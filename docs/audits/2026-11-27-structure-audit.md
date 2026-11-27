@@ -35,6 +35,7 @@ people) breaks ties. Legal and help pages were read at overview scale. Not captu
 chapters menu, Make it fit, Refund, admin. Paths: `deep/` and `overlay/` under
 `shots/shots/`, `phase/` under `shots-phase/shots/`, `extra/` is `shots-extra/`, `travel/`
 is `shots-travelling/shots/deep/`, `travel-extra/` is `shots-travelling-extra/`.
+The screenshots and the two scratch copies of the trip stay on the owner's machine, outside the repository.
 
 ## 3. Screens
 
@@ -334,6 +335,15 @@ Checklists, Wishlist, Summary 2 each), then the forms and overlay-wide work.
 25. O-04 Overlays: 22 form overlays that discard without asking.
 
 ## 7. What goes on the canvas
+
+The first-pass redesigns are on a private Design canvas at
+https://claude.ai/artifact/B3tBGEHgSVk7XK3m4TEXfo. It has four pages: Wishlist, Day, Trip
+home and Overlay family. On each screen page the screen as it is now sits on the left with
+the findings as notes, and the first pass sits on the right. The Overlay family page shows
+today's overlays by job on the left, and the proposed rule with one worked example per job
+on the right. The "now" screenshots on it are of the real trip, so share the link with
+care. Nothing on the canvas was rendered and checked before hand-over, so board heights are
+estimates and a board may show a gap or a clipped foot.
 
 1. **Wishlist.** Always: Cam's Feedback note `cmwvw7t6d000408grxu3cx9hn` asks for it, and it
    has two rank 2 findings (S-18, S-19), now judged on the List view the note is about.
