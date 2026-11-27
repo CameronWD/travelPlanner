@@ -67,3 +67,7 @@ and a first-pass redesign for Cam to argue with. No stop between critique and ca
 
 The scratch container, the dump and the saved sign-in are removed. The screenshots
 stay outside the repo.
+
+## Changed during the run
+
+The demo trips covered only Sketching and Past, so the Travelling phase was captured from a clone of the scratch copy with every date moved back 21 days; date artefacts were discounted. Desktop overlays were shot at 1512 px wide, because the harness has no 1440 overlay profile; the Transport, Cost and thing-to-do forms were hand-captured with a standalone script, with no harness change. The dump and the saved sign-ins were deleted, but the scratch container (the production copy and the clone) was kept for Cam to look at, at his request for a mid-trip version of the trip.

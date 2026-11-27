@@ -15,7 +15,7 @@ rank 2 while planning or is a minor cost while travelling).
 3. **S-13 (rank 1)** A Day's travel-time warnings sit in one "Getting around" box under the last row, not between the two rows they are about, and the hop-mode control exists only inside that box.
 4. **S-26 (rank 1)** Whether the trip is Saved for offline is shown only in Settings, on the third phone screen; Home never says it.
 5. **S-02 (rank 2)** The "8 open from the 19 Oct review" line sits on the Travelling Home between the trip header and the day line; What's new is hidden there, this line is not.
-6. **S-01 (rank 2)** Home a week out has three lists of things to do (Next steps, Still to book, Reminders) plus the Review pointer, and two of Next steps' four rows repeat Still to book.
+6. **S-01 (rank 2)** Home a week out has three lists of what to sort out (Next steps, Still to book, Reminders) plus the Review pointer, and two of Next steps' four rows repeat Still to book.
 7. **S-03 (rank 2)** Counts disagree across the app: Next steps 4 on a phone, Sort these out 50 on a desktop, 20 warnings and 27 notes on Summary, "Next payment: Nothing due" beside "To pay · 4 left".
 8. **S-04 (rank 2)** The phone Home a week out opens on a world-zoom map with every pin piled in one corner; the countdown starts at the bottom of the first screen.
 9. **S-37 (rank 2)** Mid-trip, the desktop Home shows the next Transport (number, stations, departure time) beside tonight's stay; the phone Home has no such line.
@@ -25,17 +25,18 @@ rank 2 while planning or is a minor cost while travelling).
 
 The lens is a phone in a station first ("can I find the thing"), a desktop while planning
 second. I looked at every `ok` capture, all slices, both widths: the real trip a week out
-(121, keyboard variants on one sheet), a clone of it moved 21 days back so today is Day 15
-of 36 (the Travelling phase: Home, Day, Plan, Money, Checklists, Files, More, Journal,
-Summary, Calendar, Settings, Reviews on a phone; Home, Plan, Day on a desktop; the
-Wishlist List view), 9 demo-Phase captures and 8 hand-captured form sets. In the clone, dates
-that moved into the past (Book by, due dates, reminders, cached hop times) are artefacts and
-were not ranked; only one Now / next state (09:30, a quiet day) exists. Usage (one week, two
-people) breaks ties. Legal and help pages were read at overview scale. Not captured:
+(123, keyboard variants on one sheet), 9 demo-Phase captures and 8 hand-captured form sets;
+of a clone moved 21 days back so today is Day 15 of 36 (the Travelling phase), these routes:
+Home, Day, Plan, Money, Checklists, Files, More, Journal, Summary, Calendar, Settings,
+Reviews on a phone; Home, Plan, Day on a desktop; the Wishlist List view. In the clone,
+dates that moved into the past (Book by, due dates, reminders, cached hop times) are
+artefacts and were not ranked; only one Now / next state (09:30) exists. Usage (one week,
+two people) breaks ties. Legal and help pages were read at overview scale. Not captured:
 chapters menu, Make it fit, Refund, admin. Paths: `deep/` and `overlay/` under
 `shots/shots/`, `phase/` under `shots-phase/shots/`, `extra/` is `shots-extra/`, `travel/`
 is `shots-travelling/shots/deep/`, `travel-extra/` is `shots-travelling-extra/`.
-The screenshots and the two scratch copies of the trip stay on the owner's machine, outside the repository.
+The screenshots, a full copy of the production database taken on 27 Nov, and a date-shifted
+clone of it stay on the owner's machine, outside the repository.
 
 ## 3. Screens
 
@@ -47,10 +48,10 @@ measured from full-page captures or tiled heights.
 
 | id | finding | kind | phone | desktop | evidence | rank |
 |---|---|---|---|---|---|---|
-| S-01 | A week out, Home carries three lists of things to do, Next steps (4), Still to book (10) and Reminders, plus the one-line Review pointer. Next steps' third and fourth rows ("Book … now: its book-by date has passed") are Still to book's first two rows, worded differently. Quick actions sit between Still to book and Reminders. Direction: one list (see section 7). | duplicated | About three screens from the header to the last Reminder. | Next steps and Reminders merge into "Sort these out"; Still to book stays a separate card below it with the same rows again. | `deep/home/deep/iphone17-pwa-light-part2.png`, `-part3.png`, `deep/home/deep/1440-light-part2.png` | 2 |
+| S-01 | A week out, Home carries three lists of what to sort out, Next steps (4), Still to book (10) and Reminders, plus the one-line Review pointer. Next steps' third and fourth rows ("Book … now: its book-by date has passed") are Still to book's first two rows, worded differently. Quick actions sit between Still to book and Reminders. Direction: one list (see section 7). | duplicated | About three screens from the header to the last Reminder. | Next steps and Reminders merge into "Sort these out"; Still to book stays a separate card below it with the same rows again. | `deep/home/deep/iphone17-pwa-light-part2.png`, `-part3.png`, `deep/home/deep/1440-light-part2.png` | 2 |
 | S-02 | On the Travelling phone Home the Review line ("8 open from the 19 Oct review", a five-week-old Review) sits between the trip header and the day line. The Now / next card is still whole on the first screen, so it is a small oversight rather than a block: the line above it, `page.tsx:278`, hides What's new on the Travelling phone Home, and the Review line on line 279 has no such rule. CONTEXT.md's Today view leads with the day line and Now / next. | crowded | About 60 pt above the day line. | Full-width bar at the very top, above "Hey Cam". | `travel-extra/home-phone-fold.png`, `travel/home/deep/1440-light-fold.png`, `app/(app)/trips/[tripId]/page.tsx:279` | 2 |
 | S-03 | Counts disagree. Phone Next steps says 4, desktop Sort these out says 50 for the same trip; Summary says 20 warnings and 27 notes; Checklists says 12 to do; Reviews says 8 open; the rail's Plan badge says 47. Desktop Home's "Next payment: Nothing due" sits beside Money's "To pay · 4 left", and Next steps' "Add booking confirmations (10)" sits beside Still to book's "10", which counts something else. Direction: one count, the merged list's, on both widths. | inconsistent | "4" badge. | "50" badge. | `deep/home/deep/iphone17-pwa-light-part2.png`, `deep/home/deep/1440-light-fold.png`, `deep/summary/deep/iphone17-pwa-light-fold.png`, `deep/budget/deep/1440-light-fold.png` | 2 |
-| S-04 | A week out, the phone Home's first screen is a world-zoom route map: the Stops pile up as overlapping pins in one corner and one pin sits far away. The countdown hero starts at the bottom of that screen. Desktop leads with the countdown, then a map fitted to the main cluster with Route / "{region} · N stops" / Whole trip chips. (While Travelling the phone Home has no map; this is the Planning layout.) | inconsistent | Map first, countdown second. | Countdown first, useful map. | `deep/home/deep/iphone17-pwa-light-fold.png`, `deep/home/deep/1440-light-fold.png`, `components/trip/home/desktop/route-map-tile.tsx:88` | 2 |
+| S-04 | A week out, the phone Home's first screen is a world-zoom route map: the Stops pile up as overlapping pins in one corner and one pin sits far away. The countdown hero starts at the bottom of that screen. Desktop leads with the countdown, then a map fitted to the main cluster with Route / "{region} · N stops" / Whole trip chips. (While Travelling the phone Home has no map; this is the Planning / Final prep layout, drawn a week out, in Final prep.) | inconsistent | Map first, countdown second. | Countdown first, useful map. | `deep/home/deep/iphone17-pwa-light-fold.png`, `deep/home/deep/1440-light-fold.png`, `components/trip/home/desktop/route-map-tile.tsx:88` | 2 |
 | S-05 | The same hero says "7 days to go" on a phone and "7 sleeps to go" on a desktop and on the Trips list. | inconsistent | "days" | "sleeps" | `deep/home/deep/iphone17-pwa-light-fold.png`, `deep/home/deep/1440-light-fold.png` | 3 |
 | S-06 | On the demo Past and Sketching trips, the phone Home's first screen is the What's new card and the cover; "That's a wrap" starts on the third screen. | buried | As described. | Not captured. | `phase/home/past/iphone17-pwa-light-fold.png`, `phase/home/sketching/iphone17-pwa-light-fold.png` | 3 |
 | S-07 | A Past trip's Home still offers Reminders with "Add Reminder". | crowded | Last card. | Not captured. | `phase/home/past/iphone17-pwa-light-end.png` | 3 |
@@ -251,6 +252,8 @@ entries in the family, ignoring that band; confirms are also counted by call sit
 | menu | bottom sheet (action sheet, drag handle) | anchored menu | Thumb reach, and the form the two busiest phone menus already use. One responsive menu component (DropdownMenu from md, the drag sheet below) converts the rest without touching their items. | 4: `day-add-sheet`, `stop-actions`, `more-sheet`, and `search-panel` (desktop-only, anchored) | 19 by form: the 15 DropdownMenus (including `card-actions-menu`, an anchored menu on phones for Transport, Stay and item cards) and 2 popover menus change their phone form; `share-chooser` and `assign-chapter` become anchored menus on desktop. |
 | explain | inline (`<details>` or a dismissable card) | inline | Explanation should sit next to what it explains; the app already does this 24 times. | 0 overlays (24 inline uses) | 0; `welcome` is the one named exception, a first-run greeting. |
 
+The Stop sheet stands in for a page (inline on desktop), so it keeps its actions menu; `wishlist-suggest` is counted as read by form but follows the edit rule.
+
 By form, 76 of the 102 entries already comply (read 14, edit 29, confirm 29, menu 4),
 22 would change (read 3, menu 19, `card-actions-menu` among them) and 4 are named
 exceptions (`feedback`, the two field pickers, `welcome`). A further 32 would swap primitive with no visible change (22 onto
@@ -266,6 +269,7 @@ Every row of `known-pain.md` still open ("yes", "probable", "by decision", "unde
 | known pain | screen | maps to |
 |---|---|---|
 | Feedback `cmwvw3cz9000108l97q28lohy`: "Open in Google Maps / Apple Maps" should be more obvious | Trip home | Partly met while Travelling: the phone Home's Now / next card has Directions, Directions back and Day map, and the desktop Home's Day map tile has Google Maps and Apple Maps buttons (`travel-extra/home-phone-fold.png`, `travel/home/deep/1440-light-fold.png`). The Planning Home's map has none (S-04). |
+| Feedback `cmwvw1co3000008l9qpwpn82w`: "Day map should start from the stay" | Day | met in code (merged 26 Nov, commit 5ce50327); open only until resolved |
 | Feedback `cmwvw7t6d000408grxu3cx9hn` (still "unknown"): Wishlist "everything stacked" | Wishlist | S-18, S-19, S-20, and canvas page 1 |
 | K3: weather card stays light in dark theme | Day | not structural |
 | S7 at 320 px: the Feedback button covers the sunset time | Day | S-31 |
@@ -300,7 +304,7 @@ desktop Travelling Home's hero clips the big day number at the card's foot
 ## 6. Ranked list
 
 Every rank 1 and rank 2 finding, in order. Within a rank, screens opened more this week
-come first (Trip home 45 screens, Day view 39, Plan 34, Money 8, Calendar 5, Settings 4,
+come first (Trip home 45 opens, Day view 39, Plan 34, Money 8, Calendar 5, Settings 4,
 Checklists, Wishlist, Summary 2 each), then the forms and overlay-wide work.
 
 **Rank 1: gets in the way while travelling**
@@ -353,7 +357,7 @@ estimates and a board may show a gap or a clipped foot.
 3. **Trip home.** It shares S-36, the Settings finding S-26 is fixed on it, and it carries
    five rank 2 findings (S-01 to S-04, S-37). It is the most opened screen (45 this week)
    and took 22 feature landings since 9 October, more than any screen but Plan. Its
-   redesign covers both the Travelling and the Planning layout. On the Planning layout, Next steps, Still to book and due Reminders become one ranked list of at most five rows with a single count that matches desktop; the Review stays a one-line pointer under it.
+   redesign covers both the Travelling layout and the Planning / Final prep layout (one layout; drawn a week out, in Final prep). On the Planning / Final prep layout, Next steps, Still to book and due Reminders become one ranked list of at most five rows with a single count that matches desktop; the Review stays a one-line pointer under it.
 
 Plan, with the most feature landings (27), has only rank 2 and 3 findings and reads
 cleanly on both widths, so it stays off the canvas. The Travelling captures did not change
