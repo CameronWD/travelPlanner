@@ -25,10 +25,10 @@
 ## Review Focus
 
 - **The server reads the wrong database.** A reviewer expects proof, before any capture, that port 3000 serves the scratch copy: Task 2 records the `DATABASE_URL` host and port the server was started with and that `/trips` lists "Christmas in Europe 2026".
-- **Real details leak into the repo.** Task 4 greps the audit doc for digits-heavy tokens, currency amounts and the Travellers' names before committing.
-- **A blank picture is read as an empty screen.** Pictures live in R2 and may not load locally. Task 2 lists captures with failed image requests; Task 4 does not raise findings about them.
+- **Real details leak into the repo.** Task 5 greps the audit doc for digits-heavy tokens, currency amounts and the Travellers' names before committing.
+- **A blank picture is read as an empty screen.** Pictures live in R2 and may not load locally. Task 2 lists captures with failed image requests; Task 5 does not raise findings about them.
 - **An overlay capture shows the wrong thing.** Recipes were written for the demo trip. Task 2 looks at every overlay capture and marks any that did not open the named overlay as a gap.
-- **A finding has no evidence.** Every finding in Task 4 cites a capture file or a `file:line`; the reviewer rejects one that cites neither.
+- **A finding has no evidence.** Every finding in Task 5 cites a capture file or a `file:line`; the reviewer rejects one that cites neither.
 
 ---
 
