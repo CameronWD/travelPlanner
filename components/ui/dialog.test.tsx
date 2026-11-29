@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { SPRING_POP } from "@/lib/motion";
@@ -1303,12 +1303,67 @@ describe("the discard guard", () => {
   it("isDirty asks on an outside pointer down", async () => {
     const onOpenChange = vi.fn();
     render(<Guarded onOpenChange={onOpenChange} isDirty />);
+    await pressOutside();
+    expect(await screen.findByText("Discard changes?")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  async function pressOutside() {
     // Radix listens for outside presses a macrotask after mount, and settles a left press on its click.
     await act(() => new Promise((r) => setTimeout(r, 0)));
     fireEvent.pointerDown(document.body, { button: 0 });
     fireEvent.click(document.body);
-    expect(await screen.findByText("Discard changes?")).toBeInTheDocument();
+  }
+
+  it.each(["onInteractOutside", "onPointerDownOutside"] as const)(
+    "a caller blocking outside taps through %s is not prompted",
+    async (handler) => {
+      const onOpenChange = vi.fn();
+      const block = { [handler]: (e: Event) => e.preventDefault() };
+      render(
+        <Dialog open onOpenChange={onOpenChange}>
+          <DialogContent isDirty {...block}>
+            <DialogTitle>Edit Item</DialogTitle>
+          </DialogContent>
+        </Dialog>,
+      );
+      await pressOutside();
+      await act(() => new Promise((r) => setTimeout(r, 0)));
+      expect(screen.queryByText("Discard changes?")).toBeNull();
+      expect(onOpenChange).not.toHaveBeenCalled();
+    },
+  );
+
+  it("Escape while the prompt shows leaves it as it is", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(<Guarded onOpenChange={onOpenChange} isDirty />);
+    await user.keyboard("{Escape}");
+    await user.keyboard("{Escape}");
+    expect(screen.getAllByRole("alertdialog")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Keep editing" })).toHaveFocus();
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("two headers in one dialog render one prompt", async () => {
+    const user = userEvent.setup();
+    render(
+      <Dialog open>
+        <DialogContent isDirty>
+          <DialogHeader>
+            <DialogTitle>Edit Item</DialogTitle>
+          </DialogHeader>
+          <DialogHeader>
+            <p>Second</p>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>,
+    );
+    await user.keyboard("{Escape}");
+    expect(screen.getAllByRole("alertdialog")).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Keep editing" })).toHaveLength(1);
+    const first = screen.getByRole("heading", { name: "Edit Item" }).closest('[data-slot="dialog-header"]')!;
+    expect(first.nextElementSibling).toBe(screen.getByRole("alertdialog"));
   });
 
   it("the X asks when dirty, and Discard closes (Review Focus 4)", async () => {
@@ -1456,6 +1511,34 @@ describe("the discard guard", () => {
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByText("Add a Reminder")).toBeNull();
     expect(screen.getAllByRole("button", { name: "Close" })).toHaveLength(1);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Name")).toHaveValue("Rome");
+  });
+
+  it("an outside tap closes a dialog stacked on a dirty one without prompting for the one beneath (Review Focus 5)", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    function Stacked() {
+      const [top, setTop] = React.useState(false);
+      return (
+        <Guarded onOpenChange={onOpenChange}>
+          <NameField />
+          <button type="button" onClick={() => setTop(true)}>Add a reminder</button>
+          <Dialog open={top} onOpenChange={setTop}>
+            <DialogContent>
+              <DialogTitle>Add a Reminder</DialogTitle>
+            </DialogContent>
+          </Dialog>
+        </Guarded>
+      );
+    }
+    render(<Stacked />);
+    await user.type(screen.getByLabelText("Name"), "Rome");
+    await user.click(screen.getByRole("button", { name: "Add a reminder" }));
+    expect(screen.getByText("Add a Reminder")).toBeInTheDocument();
+    await pressOutside();
+    await waitFor(() => expect(screen.queryByText("Add a Reminder")).toBeNull());
     expect(screen.queryByText("Discard changes?")).toBeNull();
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(screen.getByLabelText("Name")).toHaveValue("Rome");

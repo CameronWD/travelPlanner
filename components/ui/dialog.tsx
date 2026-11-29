@@ -40,14 +40,15 @@ function useIsDesktopDialog() {
   return React.useSyncExternalStore(subscribeDesktopQuery, getDesktopSnapshot, getDesktopServerSnapshot);
 }
 
-/* Restyle only: same exports and props as before. Mobile = bottom sheet, sm+ = centred dialog. */
+/* Mobile = bottom sheet, sm+ = centred dialog. DialogContent adds a discard guard (`isDirty`, `useDialogDirty`). */
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
 const DialogPortal = DialogPrimitive.Portal;
 const DialogClose = DialogPrimitive.Close;
 
 const DialogDirtyContext = React.createContext<((id: string, dirty: boolean) => void) | null>(null);
-const DialogPromptContext = React.createContext<{ prompt: React.ReactNode; claim: () => () => void } | null>(null);
+const DialogHeaderClaimContext = React.createContext<((id: string, header: HTMLElement) => () => void) | null>(null);
+const DialogPromptContext = React.createContext<{ prompt: React.ReactNode; owner: string | false }>({ prompt: null, owner: false });
 
 /**
  * Report a form's dirtiness to the DialogContent around it: pass every
@@ -156,7 +157,7 @@ type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.
 const DialogSheet = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, children, hideClose, bare, size = "md", cover = true, isDirty = false, onEscapeKeyDown, onPointerDownOutside, style, ...props }, ref) => {
+>(({ className, children, hideClose, bare, size = "md", cover = true, isDirty = false, onEscapeKeyDown, onPointerDownOutside, onInteractOutside, style, ...props }, ref) => {
   const reduce = useReducedMotion();
   const isDesktop = useIsDesktopDialog();
   // Only the desktop (sm+) pop gets the spring — the phone bottom sheet
@@ -228,32 +229,44 @@ const DialogSheet = React.forwardRef<
     if (dirty) dirtyIds.current.add(id);
     else dirtyIds.current.delete(id);
   }, []);
-  const headers = React.useRef(0);
-  const claim = React.useCallback(() => {
-    headers.current += 1;
+  const headers = React.useRef(new Map<string, HTMLElement>());
+  const claim = React.useCallback((id: string, header: HTMLElement) => {
+    headers.current.set(id, header);
     return () => {
-      headers.current -= 1;
+      headers.current.delete(id);
     };
   }, []);
-  const [confirming, setConfirming] = React.useState<false | "header" | "body">(false);
+  // "body", or the id of the one DialogHeader that renders the prompt.
+  const [confirming, setConfirming] = React.useState<false | string>(false);
   const confirmId = React.useId();
 
   function guard(event: { preventDefault(): void }) {
     if (!isDirty && dirtyIds.current.size === 0) return;
     event.preventDefault();
-    setConfirming(headers.current > 0 ? "header" : "body");
+    // A DialogHeader in a sheet nested in the React tree is portalled out of this frame: not ours.
+    const owner = [...headers.current].find(([, header]) => contentRef.current?.contains(header));
+    setConfirming(owner ? owner[0] : "body");
   }
 
-  // Bound to pointer-down-outside, not interact-outside: focus moving into a
+  // Pointer-down-outside, not every interact-outside: focus moving into a
   // dialog stacked on top (Add a reminder over an edit dialog) is not a tap,
-  // and Radix fires these two only on the topmost layer.
+  // and Radix fires these only on the topmost layer. Radix calls the caller's
+  // onInteractOutside after onPointerDownOutside, so the guard waits for it:
+  // a caller blocking outside taps there is not prompted.
+  const outsidePress = React.useRef<Event | null>(null);
   function guardEscape(event: KeyboardEvent) {
     onEscapeKeyDown?.(event);
     if (!event.defaultPrevented) guard(event);
   }
   function guardPointerOutside(event: Parameters<NonNullable<typeof onPointerDownOutside>>[0]) {
     onPointerDownOutside?.(event);
-    if (!event.defaultPrevented) guard(event);
+    outsidePress.current = event;
+  }
+  function guardInteractOutside(event: Parameters<NonNullable<typeof onInteractOutside>>[0]) {
+    const press = outsidePress.current === event;
+    outsidePress.current = null;
+    onInteractOutside?.(event);
+    if (press && !event.defaultPrevented) guard(event);
   }
 
   // Closed some other way while asking (a submit, the caller): hide the
@@ -269,7 +282,7 @@ const DialogSheet = React.forwardRef<
     return () => observer.disconnect();
   }, [confirming]);
 
-  const prompt = confirming ? (
+  const prompt = React.useMemo(() => confirming ? (
     <div
       role="alertdialog"
       aria-labelledby={confirmId}
@@ -287,7 +300,8 @@ const DialogSheet = React.forwardRef<
         </DialogPrimitive.Close>
       </div>
     </div>
-  ) : null;
+  ) : null, [confirming, confirmId]);
+  const promptValue = React.useMemo(() => ({ prompt, owner: confirming }), [prompt, confirming]);
 
   const content = (
     <>
@@ -375,28 +389,31 @@ const DialogSheet = React.forwardRef<
         {...props}
         onEscapeKeyDown={guardEscape}
         onPointerDownOutside={guardPointerOutside}
+        onInteractOutside={guardInteractOutside}
       >
         <DialogDirtyContext.Provider value={report}>
-          <DialogPromptContext.Provider value={{ prompt: confirming === "header" ? prompt : null, claim }}>
-            <m.div
-              className="flex min-h-0 flex-1 flex-col"
-              initial={spring ? { scale: 0.96, opacity: 0 } : false}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={SPRING_POP}
-            >
-              <SheetDepthProvider>{body}</SheetDepthProvider>
-            </m.div>
-            {/* The X sits where a thumb lands by accident, so it asks; a caller's own DialogClose (Cancel) is deliberate and does not. */}
-            {!hideClose ? (
-              <DialogPrimitive.Close
-                onClick={guard}
-                className="absolute right-4 top-4 z-20 grid size-11 place-items-center rounded-sm border-2 border-border bg-card text-foreground sm:right-5 sm:top-5"
+          <DialogHeaderClaimContext.Provider value={claim}>
+            <DialogPromptContext.Provider value={promptValue}>
+              <m.div
+                className="flex min-h-0 flex-1 flex-col"
+                initial={spring ? { scale: 0.96, opacity: 0 } : false}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={SPRING_POP}
               >
-                <X className="size-5" strokeWidth={2.5} aria-hidden="true" />
-                <span className="sr-only">Close</span>
-              </DialogPrimitive.Close>
-            ) : null}
-          </DialogPromptContext.Provider>
+                <SheetDepthProvider>{body}</SheetDepthProvider>
+              </m.div>
+              {/* The X sits where a thumb lands by accident, so it asks; a caller's own DialogClose (Cancel) is deliberate and does not. */}
+              {!hideClose ? (
+                <DialogPrimitive.Close
+                  onClick={guard}
+                  className="absolute right-4 top-4 z-20 grid size-11 place-items-center rounded-sm border-2 border-border bg-card text-foreground sm:right-5 sm:top-5"
+                >
+                  <X className="size-5" strokeWidth={2.5} aria-hidden="true" />
+                  <span className="sr-only">Close</span>
+                </DialogPrimitive.Close>
+              ) : null}
+            </DialogPromptContext.Provider>
+          </DialogHeaderClaimContext.Provider>
         </DialogDirtyContext.Provider>
       </DialogPrimitive.Content>
     </>
@@ -413,9 +430,11 @@ const DialogContent = React.forwardRef<React.ComponentRef<typeof DialogPrimitive
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  const guard = React.useContext(DialogPromptContext);
-  const claim = guard?.claim;
-  React.useLayoutEffect(() => claim?.(), [claim]);
+  const id = React.useId();
+  const headerRef = React.useRef<HTMLDivElement>(null);
+  const claim = React.useContext(DialogHeaderClaimContext);
+  const { prompt, owner } = React.useContext(DialogPromptContext);
+  React.useLayoutEffect(() => (claim && headerRef.current ? claim(id, headerRef.current) : undefined), [claim, id]);
   // Top inset ownership (LA-024 fix round 2): the scroll body (DialogContent)
   // owns the *only* top padding (pt-3.5/sm:pt-6) — the header carries none of
   // its own, so there's nothing to cancel and no negative top margin anywhere
@@ -447,6 +466,7 @@ function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
   return (
     <>
       <div
+        ref={headerRef}
         data-slot="dialog-header"
         className={cn(
           // pl/pr, not px: an `sm:px-6` would re-set the right padding from 640px and
@@ -464,7 +484,7 @@ function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
         )}
         {...props}
       />
-      {guard?.prompt}
+      {owner === id ? prompt : null}
     </>
   );
 }
