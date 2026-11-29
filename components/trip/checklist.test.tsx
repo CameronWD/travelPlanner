@@ -497,6 +497,26 @@ describe("Checklist feedback (shift check)", () => {
     expect(movePackingItem).toHaveBeenCalledTimes(1);
   });
 
+  it("on a phone the Move to another list menu is a sheet and a pick moves the item", async () => {
+    setMatchMedia((q) => q === "(min-width: 640px)");
+    const user = userEvent.setup();
+    render(
+      <Checklist
+        tripId="t"
+        kind="PACKING"
+        items={[{ ...packing("p1", "Sunscreen", 0), ownerId: "u1" }]}
+        showDueDate={false}
+        showAssignee={false}
+        moveTargets={[{ to: "SHARED", label: "Move to Shared" }]}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Move Sunscreen" }));
+    expect(screen.getByRole("dialog", { name: "Move to list" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Move to Shared" }));
+    expect(movePackingItem).toHaveBeenCalledTimes(1);
+  });
+
   it("delete says it is working on its button while the delete runs, and a second click does nothing", async () => {
     const settle = pending(deleteChecklistItem);
     const user = userEvent.setup();

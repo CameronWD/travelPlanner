@@ -2846,7 +2846,7 @@ describe("mobile sheets (PLAN.md §7.2, §7.3, §7.6)", () => {
     // the modal's aria-hidden sweep (spec 2026-10-06 §N).
     await userEvent.click(within(screen.getByRole("dialog", { name: "Paris" })).getByRole("button", { name: "Open Opera" }));
     await userEvent.click(await screen.findByRole("button", { name: "Pick a day for Opera" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: /Sat 12/ }));
+    await userEvent.click(within(await screen.findByRole("dialog", { name: "Pick a day" })).getByRole("button", { name: /Sat 12/ }));
     await waitFor(() => {
       expect(scheduleItem).toHaveBeenCalledWith("idea-1", { date: "2026-12-12", startTime: "19:00", endTime: "22:00" });
     });

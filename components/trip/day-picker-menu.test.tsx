@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { it, expect, vi } from "vitest";
+import { setMatchMedia } from "@/test/setup";
 import userEvent from "@testing-library/user-event";
 import { DayPickerMenu } from "./day-picker-menu";
 
@@ -33,4 +34,18 @@ it("renders a custom trigger when given", async () => {
   render(<DayPickerMenu days={["2026-12-11"]} label="Pick a day for X" onPick={vi.fn()} trigger={<button>X chip</button>} />);
   await userEvent.click(screen.getByRole("button", { name: "X chip" }));
   expect(await screen.findByRole("menuitem", { name: "Fri 11 Dec" })).toBeInTheDocument();
+});
+
+it("on a phone it opens a sheet, disables the current day and reports the picked day", async () => {
+  setMatchMedia((q) => q === "(min-width: 640px)");
+  const user = userEvent.setup();
+  const onPick = vi.fn();
+  render(<DayPickerMenu days={days} label="Move Louvre" onPick={onPick} currentDate="2026-12-06" />);
+  await user.click(screen.getByRole("button", { name: "Move Louvre" }));
+  expect(screen.getByRole("dialog", { name: "Pick a day" })).toBeInTheDocument();
+  expect(screen.queryByRole("menuitem")).toBeNull();
+  expect(screen.getByRole("button", { name: "Sun 6 Dec" })).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "Mon 7 Dec" }));
+  expect(onPick).toHaveBeenCalledWith("2026-12-07");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });

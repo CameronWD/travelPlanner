@@ -4,11 +4,11 @@ import * as React from "react";
 import { CalendarClock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  ResponsiveMenu,
+  ResponsiveMenuContent,
+  ResponsiveMenuItem,
+  ResponsiveMenuTrigger,
+} from "@/components/ui/responsive-menu";
 import { formatDayLabel } from "@/lib/dates";
 
 export interface DayPickerMenuProps {
@@ -36,8 +36,8 @@ export function DayPickerMenu({
 }: DayPickerMenuProps) {
   if (days.length === 0) return null;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+    <ResponsiveMenu>
+      <ResponsiveMenuTrigger asChild>
         {trigger ?? (
           <Button
             variant="ghost"
@@ -50,18 +50,18 @@ export function DayPickerMenu({
             <CalendarClock className="size-4" aria-hidden="true" />
           </Button>
         )}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      </ResponsiveMenuTrigger>
+      <ResponsiveMenuContent align="end" title="Pick a day">
         {days.map((d) => (
-          <DropdownMenuItem
+          <ResponsiveMenuItem
             key={d}
             disabled={d === currentDate}
             onSelect={() => onPick(d)}
           >
             {formatDayLabel(d)}
-          </DropdownMenuItem>
+          </ResponsiveMenuItem>
         ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </ResponsiveMenuContent>
+    </ResponsiveMenu>
   );
 }

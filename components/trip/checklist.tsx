@@ -46,11 +46,11 @@ import { Sheet, SheetTitle } from "@/components/ui/sheet";
 import { DragSheetContent } from "@/components/plan/drag-sheet-content";
 import { useMediaQuery } from "@/components/ui/use-media-query";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  ResponsiveMenu,
+  ResponsiveMenuContent,
+  ResponsiveMenuItem,
+  ResponsiveMenuTrigger,
+} from "@/components/ui/responsive-menu";
 import {
   addChecklistItem,
   updateChecklistItem,
@@ -696,8 +696,8 @@ function ChecklistRow({
               </>
             )}
             {targets.length > 0 && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
+              <ResponsiveMenu>
+                <ResponsiveMenuTrigger asChild>
                   <Button
                     type="button"
                     variant="ghost"
@@ -710,15 +710,15 @@ function ChecklistRow({
                   >
                     <ArrowRightLeft className="size-4" aria-hidden="true" />
                   </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                </ResponsiveMenuTrigger>
+                <ResponsiveMenuContent align="end" title="Move to list">
                   {targets.map((t) => (
-                    <DropdownMenuItem key={t.to} onSelect={() => moveTo(t.to)}>
+                    <ResponsiveMenuItem key={t.to} onSelect={() => moveTo(t.to)}>
                       {t.label}
-                    </DropdownMenuItem>
+                    </ResponsiveMenuItem>
                   ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
+                </ResponsiveMenuContent>
+              </ResponsiveMenu>
             )}
             {coarsePhone ? (
               <>
