@@ -280,9 +280,9 @@ Compact per-surface reference: **what it shows · data it must present · states
 
 **Timeline** (`variant="day"|"agenda"`) — chronological rows: accommodation check-in/out (emerald), transport (mode icon, From→To, times, multi-day notice), timed items (time gutter + range + category pill + address/link/booking + directions), untimed items (dot). Agenda variant is denser.
 
-**AgendaView** — one collapsible Timeline section per day; "Today" highlighted (`bg-primary/5`), "Travel day" badge; day headers link to the Day view.
+**AgendaView** — 2026-11-30: one line per day (date, Stop name on its colour, count or the day's first departure), each linking to the Day view; Days is the reader. Today's line is `#agenda-today`, scrolled into view while travelling.
 
-**Calendar** (`/calendar`, `CalendarViews`) — **Segmented** Month ↔ Agenda toggle (persisted; month default desktop, agenda default mobile). Month view: prev/next nav + **MonthGrid** + a **wishlist rail** (draggable pills → drop on a day to schedule via ScheduleItemDialog). **MonthGrid** — 7-col grid; active cells show date, transport/accommodation icons, packed-day dot, stop name/country (left-border colour per stop), item-count pill; drag-over highlights; cells link to the Day view. Horizontal-scroll on mobile.
+**Calendar** (`/calendar`, `CalendarViews`) — **Segmented** Month ↔ Agenda toggle (only a tap persists; month default desktop, agenda default mobile). Month view: prev/next nav + **MonthGrid** + a **wishlist rail** (draggable pills → drop on a day to schedule via ScheduleItemDialog). **MonthGrid** — 7-col grid; active cells show date, transport/accommodation icons, packed-day dot, stop name/country (left-border colour per stop), item-count pill; drag-over highlights; cells link to the Day view. Horizontal-scroll on mobile.
 
 ## C7 · Budget & costs
 

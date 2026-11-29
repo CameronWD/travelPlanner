@@ -126,13 +126,6 @@ export function CalendarViews({ tripId, days, tripStart, tripEnd, wishlistItems,
     getViewServerSnapshot,
   );
 
-  // On first client mount, reconcile localStorage to the resolved preference
-  // (handles the case where no stored value exists yet). Mutates the external
-  // store — NOT setState — so this is the approved pattern per theme-provider.
-  React.useEffect(() => {
-    commitView(resolveView());
-  }, []);
-
   const [monthAnchor, setMonthAnchor] = React.useState(() => startOfMonthISO(tripStart));
 
   const [pending, startTransition] = React.useTransition();

@@ -226,6 +226,24 @@ describe("resolveView", () => {
   });
 });
 
+describe("CalendarViews — storage", () => {
+  it("writes nothing to storage on mount; a tap on the switch writes", async () => {
+    const setItem = vi.fn();
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem } as unknown as Storage);
+    vi.stubGlobal("matchMedia", (() => ({ matches: true })) as unknown as typeof matchMedia);
+    const user = userEvent.setup();
+    render(
+      <>
+        <CalendarViewSwitch />
+        <CalendarViews {...baseProps} wishlistItems={[]} />
+      </>,
+    );
+    expect(setItem).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("radio", { name: "Agenda" }));
+    expect(setItem).toHaveBeenCalledWith("trip-planner-calendar-view", "agenda");
+  });
+});
+
 describe("CalendarViewSwitch (Task 22 — lifted out of the toolbar into the PageHeader action)", () => {
   it("is the kit Segmented (sun) with its accessible names, and switching commits to localStorage", async () => {
     const setItem = vi.fn();

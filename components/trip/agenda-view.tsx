@@ -1,12 +1,12 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
-import { MapPin } from "lucide-react";
 import { formatLongDate } from "@/lib/dates";
-import type { DayPlan } from "@/lib/itinerary";
-import { Badge } from "@/components/ui/badge";
-import { cardVariants } from "@/components/ui/card";
-import { Timeline } from "@/components/trip/timeline";
+import type { DayPlan, TransportDepartureEntry } from "@/lib/itinerary";
+import { TRANSPORT_MODE_META } from "@/lib/transport";
+import type { TransportMode } from "@/lib/enum-values";
+import { stopPillClass } from "@/lib/stop-colours";
 import { useTripHref } from "@/components/trip/use-trip-href";
 import { cn } from "@/lib/cn";
 
@@ -22,71 +22,68 @@ export interface AgendaViewProps {
   dayTitles?: Record<string, { title: string; stopId: string }>;
 }
 
-/**
- * The calendar's list view: one kit day card per day (Days.jsx day card —
- * sticker chips over the top edge, h4 date, the kit Days rows), centred at
- * the Day page's reading width. Today's card is lifted.
- */
+function countLine(day: DayPlan): string {
+  const items = [...day.timedItems, ...day.untimedItems]
+    .map((e) => e.item)
+    .filter((item) => !item.surprise?.youAreSurprised);
+  if (items.length === 0) return "";
+  const booked = items.filter((item) => item.bookingState === "BOOKED").length;
+  const things = `${items.length} ${items.length === 1 ? "thing" : "things"}`;
+  return booked > 0 ? `${things}, ${booked} booked` : things;
+}
+
+function travelLine(entry: TransportDepartureEntry): string {
+  const t = entry.transport;
+  const from = t.depIsHome ? "Home" : (t.depPlace ?? "");
+  const to = t.arrIsHome ? "Home" : (t.arrPlace ?? "");
+  const mode = TRANSPORT_MODE_META[t.mode as TransportMode]?.label ?? "Transport";
+  return [`${from} → ${to}`, [mode, entry.depTimeLabel].filter(Boolean).join(" ")].join(" · ");
+}
+
 export function AgendaView({ tripId, days, todayISO: today, dayTitles }: AgendaViewProps) {
   const tripHref = useTripHref(tripId);
+  const travelling = days.length > 0 && today >= days[0].dateISO && today <= days[days.length - 1].dateISO;
+
+  React.useEffect(() => {
+    if (!travelling) return;
+    document.getElementById("agenda-today")?.scrollIntoView?.({ block: "center" });
+  }, [travelling]);
+
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 pt-2">
+    <ul className="mx-auto flex w-full max-w-3xl flex-col gap-1.5 pt-2">
       {days.map((day) => {
-        const isTravelDay = day.transportEntries.length > 0;
         const isToday = day.dateISO === today;
-        const dayHref = tripHref(`/day/${day.dateISO}`);
-        const hasSticker = isToday || isTravelDay;
+        const departure = day.transportEntries.find(
+          (e): e is TransportDepartureEntry => e.kind === "transport-departure",
+        );
+        const line = departure ? travelLine(departure) : countLine(day);
+        const title = dayTitles?.[day.dateISO]?.title;
 
         return (
-          <section
-            key={day.dateISO}
-            aria-current={isToday ? "date" : undefined}
-            className={cn(
-              cardVariants({ shadow: isToday ? 3 : 2 }),
-              "p-4",
-              hasSticker && "pt-5",
-              isToday && "-translate-x-0.5 -translate-y-0.5",
-            )}
-          >
-            {hasSticker && (
-              <span className="absolute -top-3 left-3.5 flex gap-1.5">
-                {isToday && (
-                  <Badge variant="ink" caps>
-                    Today
-                  </Badge>
+          <li key={day.dateISO}>
+            <Link
+              href={tripHref(`/day/${day.dateISO}`)}
+              id={isToday ? "agenda-today" : undefined}
+              aria-current={isToday ? "date" : undefined}
+              className={cn(
+                "flex flex-col gap-0.5 rounded-lg border-2 border-border-soft px-3 py-2 transition-colors hover:bg-muted",
+                isToday && "border-ink bg-muted",
+              )}
+            >
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-display text-sm font-extrabold">{formatLongDate(day.dateISO)}</span>
+                {day.stop && (
+                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", stopPillClass(day.stop.sortOrder))}>
+                    {day.stop.name}
+                  </span>
                 )}
-                {isTravelDay && (
-                  <Badge variant="coral" caps>
-                    Travel day
-                  </Badge>
-                )}
+                {line && <span className="text-[13px] text-muted-foreground">{line}</span>}
               </span>
-            )}
-
-            <h2 className="font-display text-lg font-extrabold leading-tight tracking-[-0.03em]">
-              <Link href={dayHref} className="rounded-sm text-foreground transition-colors hover:text-coral-text">
-                {formatLongDate(day.dateISO)}
-              </Link>
-            </h2>
-            {day.stop && (
-              <p className="mt-0.5 flex items-center gap-1 text-[13px] font-medium text-muted-foreground">
-                <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-                {day.stop.name}
-                {day.stop.country ? `, ${day.stop.country}` : ""}
-              </p>
-            )}
-            {dayTitles?.[day.dateISO]?.title && (
-              <p className="mt-0.5 truncate text-[13px] font-bold text-foreground">
-                {dayTitles[day.dateISO].title}
-              </p>
-            )}
-
-            <div className="mt-3">
-              <Timeline day={day} variant="agenda" />
-            </div>
-          </section>
+              {title && <span className="truncate text-[13px] font-bold text-foreground">{title}</span>}
+            </Link>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }
