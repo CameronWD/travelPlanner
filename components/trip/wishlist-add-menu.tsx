@@ -28,6 +28,7 @@ export interface WishlistAddMenuProps {
   hasGlobe: boolean;
   globeMarkers: MarkerView[];
   addedMarkerIds: string[];
+  suggestedMarkers?: MarkerView[];
   aiConfigured: boolean;
   variant?: "primary" | "secondary" | "round";
   className?: string;
@@ -41,6 +42,7 @@ export function WishlistAddMenu({
   hasGlobe,
   globeMarkers,
   addedMarkerIds,
+  suggestedMarkers = [],
   aiConfigured,
   variant = "primary",
   className,
@@ -51,13 +53,22 @@ export function WishlistAddMenu({
   const [suggestStopId, setSuggestStopId] = React.useState("");
   const suggestStop = stops.find((s) => s.id === suggestStopId);
   const canSuggest = aiConfigured && stops.length > 0;
+  const [globeFilterIds, setGlobeFilterIds] = React.useState<string[] | null>(null);
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const picked = React.useRef(false);
   const wide = useMediaQuery("(min-width: 768px)");
 
   const choices = [
     { label: "Type it in", icon: Type, open: () => setFormOpen(true), show: true },
-    { label: "From your Globe", icon: Globe2, open: () => setGlobeOpen(true), show: hasGlobe },
+    {
+      label: suggestedMarkers.length > 0 ? `From your Globe · ${suggestedMarkers.length} on this route` : "From your Globe",
+      icon: Globe2,
+      open: () => {
+        setGlobeFilterIds(suggestedMarkers.length > 0 ? suggestedMarkers.map((m) => m.id) : null);
+        setGlobeOpen(true);
+      },
+      show: hasGlobe,
+    },
     { label: "Suggest some for a Stop", icon: Sparkles, open: () => setSuggestOpen(true), show: canSuggest },
   ].filter((c) => c.show);
 
@@ -146,6 +157,8 @@ export function WishlistAddMenu({
           tripId={tripId}
           markers={globeMarkers}
           addedMarkerIds={addedMarkerIds}
+          filterToIds={globeFilterIds ?? undefined}
+          onShowAll={() => setGlobeFilterIds(null)}
           open={globeOpen}
           onOpenChange={setGlobeOpen}
         />

@@ -10,6 +10,7 @@ import { render, screen, cleanup, within, act, waitFor } from "@testing-library/
 import type { CostRow } from "@/lib/money/cost-row";
 import userEvent from "@testing-library/user-event";
 import { setMatchMedia } from "@/test/setup";
+import * as MediaQuery from "@/components/ui/use-media-query";
 
 // Mock WishlistMapLoader so the map never touches jsdom.
 const lastMapLoaderProps: { items?: { id: string }[] } = {};
@@ -504,7 +505,6 @@ describe("WishlistBoard — one grid with Near a Stop chips", () => {
         stops={[ROME, PARIS]}
         items={[COLOSSEUM, LOUVRE, RAMEN]}
         votesByItemId={new Map([["ram", [vote("MUST")]], ["lou", [vote("KEEN")]]])}
-        
       />,
     );
     expect(cardIds()).toEqual(["ram", "lou", "col"]);
@@ -817,5 +817,18 @@ describe("WishlistBoard — phone rows", () => {
     await user.click(within(dialog).getByRole("button", { name: "Schedule Louvre" }));
     expect(await screen.findByRole("dialog", { name: "Schedule Item" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "Louvre" })).not.toBeInTheDocument();
+  });
+});
+
+describe("WishlistBoard — before the viewport is known", () => {
+  it("renders both trees, the rows under md:hidden and the grid under hidden md:block", () => {
+    vi.spyOn(MediaQuery, "useMediaQuery").mockReturnValue(null);
+    const idea = makeItem({ id: "lou", title: "Louvre", date: null, startTime: null, endTime: null, stopId: null, stopName: null });
+    render(<WishlistBoard tripId={TRIP_ID} stops={[]} items={[idea]} currentUserId="u1" votesByItemId={new Map([["lou", []]])} />);
+    const row = screen.getByRole("button", { name: "Open Louvre" });
+    const card = screen.getByTestId("stub-card-lou");
+    expect(row.closest(".md\\:hidden")).not.toBeNull();
+    expect(card.closest(".hidden.md\\:block")).not.toBeNull();
+    vi.restoreAllMocks();
   });
 });

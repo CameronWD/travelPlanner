@@ -10,6 +10,7 @@ import { WishlistAddMenu } from "@/components/trip/wishlist-add-menu";
 import { AddItemFromUrl } from "@/components/trip/add-item-from-url";
 import { VariantBanner } from "@/components/trip/variant-banner";
 import { getUserGlobe } from "@/lib/globe";
+import { suggestMarkersForTrip } from "@/lib/globe-suggestions";
 import type { MarkerView } from "@/components/globe/types";
 import type { ItemCardItem } from "@/components/trip/item-card";
 import type { BookingState } from "@/lib/enum-values";
@@ -151,11 +152,20 @@ export default async function WishlistPage({
     .map((i) => i.sourceMarkerId)
     .filter((id): id is string => id !== null);
 
+  const suggestedMarkers = suggestMarkersForTrip({
+    markers: globeMarkers,
+    stops: trip.stops.map((s) => ({ countryCode: s.countryCode, lat: s.lat, lng: s.lng })),
+    addedMarkerIds,
+  });
+
   const today = tripTodayISO(trip.stops, trip.homeTimezone);
   const travellingStop =
     computeTripPhase({ startDate: trip.startDate, endDate: trip.endDate, today }) === "travelling"
       ? stopForDate(
-          trip.stops.filter((s): s is typeof s & { arriveDate: string; departDate: string } => s.arriveDate !== null && s.departDate !== null),
+          trip.stops.filter(
+            (s): s is typeof s & { arriveDate: string; departDate: string } =>
+              s.arriveDate !== null && s.departDate !== null && !v.hiddenStopIds.includes(s.id),
+          ),
           today,
         )
       : null;
@@ -360,6 +370,7 @@ export default async function WishlistPage({
     hasGlobe: globe !== null,
     globeMarkers,
     addedMarkerIds,
+    suggestedMarkers,
     aiConfigured: isAiConfigured(),
   };
 

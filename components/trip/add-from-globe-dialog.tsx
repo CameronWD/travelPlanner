@@ -34,6 +34,8 @@ export interface AddFromGlobeDialogProps {
    * Used by the "+N more" suggestions path in the Wishlist board.
    */
   filterToIds?: string[];
+  /** With `filterToIds`: shows a way back to every Marker. */
+  onShowAll?: () => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -47,6 +49,7 @@ export function AddFromGlobeDialog({
   open,
   onOpenChange,
   filterToIds,
+  onShowAll,
 }: AddFromGlobeDialogProps) {
   const [filter, setFilter] = React.useState<MarkerFilter>({
     category: null,
@@ -120,6 +123,11 @@ export function AddFromGlobeDialog({
           </p>
         ) : (
           <div className="flex flex-col gap-4">
+            {filterToIds && onShowAll && (
+              <Button type="button" variant="outline" size="md" className="self-start" onClick={onShowAll}>
+                Show every Marker
+              </Button>
+            )}
             <MarkerFilters
               filter={filter}
               countries={countries}

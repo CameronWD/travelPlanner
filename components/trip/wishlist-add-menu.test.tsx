@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { setMatchMedia } from "@/test/setup";
 
@@ -8,8 +8,12 @@ vi.mock("./item-form-dialog", () => ({
     open ? <div role="dialog" aria-label="Idea form" data-unscheduled={String(defaultUnscheduled)} /> : null,
 }));
 vi.mock("./add-from-globe-dialog", () => ({
-  AddFromGlobeDialog: ({ open }: { open: boolean }) =>
-    open ? <div role="dialog" aria-label="Add from Globe" /> : null,
+  AddFromGlobeDialog: ({ open, filterToIds, onShowAll }: { open: boolean; filterToIds?: string[]; onShowAll?: () => void }) =>
+    open ? (
+      <div role="dialog" aria-label="Add from Globe" data-filter={filterToIds?.join(",")}>
+        <button type="button" onClick={onShowAll}>Show all</button>
+      </div>
+    ) : null,
 }));
 vi.mock("./ai-activity-suggestions", () => ({
   AiActivitySuggestions: ({ stopId, stopName }: { stopId: string; stopName: string }) => (
@@ -47,6 +51,26 @@ describe("WishlistAddMenu", () => {
     await openMenu(user);
     const items = await screen.findAllByRole("menuitem");
     expect(items.map((i) => i.textContent)).toEqual(["Type it in", "From your Globe", "Suggest some for a Stop"]);
+  });
+
+  it("the Globe choice says how many places are on this route and opens the Globe filtered to them", async () => {
+    const user = userEvent.setup();
+    const m = (id: string) => ({ id, title: id, category: "SIGHTSEEING", note: null, link: null, timing: null, lat: 1, lng: 1, city: null, country: null, countryCode: null });
+    render(<WishlistAddMenu {...baseProps} suggestedMarkers={[m("m1"), m("m2")]} />);
+    await openMenu(user);
+    await user.click(await screen.findByRole("menuitem", { name: "From your Globe · 2 on this route" }));
+    const dialog = screen.getByRole("dialog", { name: "Add from Globe" });
+    expect(dialog).toHaveAttribute("data-filter", "m1,m2");
+    await user.click(within(dialog).getByRole("button", { name: "Show all" }));
+    expect(screen.getByRole("dialog", { name: "Add from Globe" })).not.toHaveAttribute("data-filter");
+  });
+
+  it("with no suggestions the Globe choice is plain and unfiltered", async () => {
+    const user = userEvent.setup();
+    render(<WishlistAddMenu {...baseProps} suggestedMarkers={[]} />);
+    await openMenu(user);
+    await user.click(await screen.findByRole("menuitem", { name: "From your Globe" }));
+    expect(screen.getByRole("dialog", { name: "Add from Globe" })).not.toHaveAttribute("data-filter");
   });
 
   it("no Globe entry without a Globe", async () => {
@@ -121,6 +145,15 @@ describe("WishlistAddMenu on a phone", () => {
     await user.click(await screen.findByRole("button", { name: "Type it in" }));
     expect(screen.getByRole("dialog", { name: "Idea form" })).toHaveAttribute("data-unscheduled", "true");
     expect(screen.queryByRole("group", { name: "How to add it" })).not.toBeInTheDocument();
+  });
+
+  it("on a phone the Globe row carries the route count too", async () => {
+    const user = userEvent.setup();
+    const m = { id: "m1", title: "m1", category: "SIGHTSEEING", note: null, link: null, timing: null, lat: 1, lng: 1, city: null, country: null, countryCode: null };
+    render(<WishlistAddMenu {...baseProps} variant="round" suggestedMarkers={[m]} />);
+    await user.click(screen.getByRole("button", { name: "Add an idea" }));
+    await user.click(await screen.findByRole("button", { name: "From your Globe · 1 on this route" }));
+    expect(screen.getByRole("dialog", { name: "Add from Globe" })).toHaveAttribute("data-filter", "m1");
   });
 
   it("leaves out the Globe choice without a Globe", async () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { cn } from "@/lib/cn";
 import { Heart, List as ListIcon, Map as MapIcon } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ItemCard, type ItemCardItem } from "./item-card";
@@ -192,8 +193,7 @@ export function WishlistBoard({
   const notForUs = groups.find((g) => g.key === "not-for-us");
 
   function renderIdeas(ideas: typeof visibleIdeas) {
-    if (wide) {
-      return (
+    const grid = (
         <AnimatedList
           as="ul"
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-[18px] xl:grid-cols-3"
@@ -224,8 +224,7 @@ export function WishlistBoard({
           ))}
         </AnimatedList>
       );
-    }
-    return (
+    const rows = (
       <ul className="flex flex-col gap-2.5">
         {ideas.map((item) => (
           <li key={item.id} aria-busy={pendingId === item.id || undefined} className="min-w-0">
@@ -241,8 +240,16 @@ export function WishlistBoard({
         ))}
       </ul>
     );
+    if (wide === null) {
+      return (
+        <>
+          <div className="md:hidden">{rows}</div>
+          <div className="hidden md:block">{grid}</div>
+        </>
+      );
+    }
+    return wide ? grid : rows;
   }
-
 
   const mapItems = React.useMemo(
     () =>
@@ -347,8 +354,8 @@ export function WishlistBoard({
                 {renderIdeas(group.ideas)}
               </section>
             ))}
-          {wide && (
-            <div className="grid grid-cols-2 gap-[18px] xl:grid-cols-3">
+          {wide !== false && (
+            <div className={cn("grid-cols-2 gap-[18px] xl:grid-cols-3", wide ? "grid" : "hidden md:grid")}>
               <AddItemButton
                 {...addProps}
                 variant="dashed"
@@ -358,7 +365,7 @@ export function WishlistBoard({
             </div>
           )}
           {notForUs && (
-            <details className="group/notforus">
+            <details>
               <summary className="cursor-pointer text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
                 {notForUs.heading} ({notForUs.ideas.length})
               </summary>

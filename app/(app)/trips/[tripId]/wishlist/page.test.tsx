@@ -45,7 +45,8 @@ vi.mock("@/lib/surprise-visibility", async (importOriginal) => {
   return { ...actual, loadSurpriseVisibility: loadSurpriseVisibilityMock };
 });
 vi.mock("@/lib/globe", () => ({ getUserGlobe: async () => null }));
-vi.mock("@/lib/globe-suggestions", () => ({ suggestMarkersForTrip: () => [] }));
+const { suggestMock } = vi.hoisted(() => ({ suggestMock: vi.fn() }));
+vi.mock("@/lib/globe-suggestions", () => ({ suggestMarkersForTrip: suggestMock }));
 vi.mock("@/components/trip/variant-banner", () => ({ VariantBanner: () => null }));
 vi.mock("@/components/trip/trip-header-trailing", () => ({ TripHeaderTrailing: () => null }));
 vi.mock("@/lib/trip-slug-read", () => ({ tripSlugFor: async () => "t1" }));
@@ -92,6 +93,7 @@ beforeEach(() => {
   attachmentFindManyMock.mockResolvedValue([]);
   stopFindManyMock.mockResolvedValue([]);
   loadSurpriseVisibilityMock.mockResolvedValue(NO_SURPRISES);
+  suggestMock.mockReturnValue([]);
   for (const k of Object.keys(boardProps)) delete boardProps[k];
   for (const k of Object.keys(menuProps)) delete menuProps[k];
   shell.current = { forksEnabled: false };
@@ -130,6 +132,15 @@ describe("WishlistPage — the Add an idea menu", () => {
     const mobile = document.querySelector('[data-slot="page-header-mobile-action"]');
     expect(mobile?.textContent).toBe("Add an idea");
     expect(menuProps.variant).toBe("round");
+  });
+});
+
+describe("WishlistPage — Globe places on this route", () => {
+  it("hands the suggestions to the add menu, in both forms", async () => {
+    const marker = { id: "m1", title: "Senso-ji" };
+    suggestMock.mockReturnValue([marker]);
+    await renderPage();
+    expect(menuProps.suggestedMarkers).toEqual([marker]);
   });
 });
 
@@ -288,6 +299,15 @@ describe("WishlistPage — Travelling preselects the current Stop's chip", () =>
     await renderPage();
     expect(boardProps.initialChip).toBe("near:Paris");
     expect(boardProps.travellerCount).toBe(3);
+  });
+
+  it("a hidden Surprise Stop is never the preselected chip", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-07-07T12:00:00Z"));
+    tripFindUniqueMock.mockResolvedValue(trip("2026-07-01", "2026-07-10"));
+    loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ viewerId: "u1", hiddenStopIds: ["s2"] }));
+    await renderPage();
+    expect(boardProps.initialChip).toBeUndefined();
   });
 
   it("before the trip there is no initial chip", async () => {
