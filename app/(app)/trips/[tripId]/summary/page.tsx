@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import {
   MapPin,
   Calendar,
@@ -10,7 +11,7 @@ import {
 } from "lucide-react";
 import { readPlan } from "@/lib/plan-reads";
 import { requireTripAccess, isTripOwnerOrAdmin } from "@/lib/guards";
-import { tripPath } from "@/lib/trip-path";
+import { tripPath, tripSubPath } from "@/lib/trip-path";
 import { TRANSPORT_MODE_META } from "@/lib/transport";
 import type { TransportMode } from "@/lib/enum-values";
 import { formatMoney } from "@/lib/money/money";
@@ -19,6 +20,7 @@ import { formatDateRange, formatDayRange, nightsBetween } from "@/lib/dates";
 import { transportTimeDisplay, shortDate } from "@/lib/time-display";
 import { endZones } from "@/lib/leg-zones";
 import { buildBudget, applyFxRatesToCosts } from "@/lib/money/budget";
+import type { FlagDayLookup } from "@/lib/flag-days";
 import { flagsFromRows } from "@/lib/flags-loader";
 import { loadMarkedFineRows } from "@/lib/flag-dismissals-read";
 import { homePointOf, routeLegPaths } from "@/lib/travel-times/hops";
@@ -336,6 +338,23 @@ export default async function SummaryPage({
   // Sydney flight on the day before.
   const stopTimezone = new Map(stops.map((s) => [s.id, s.timezone] as const));
 
+  // Surprise: a Flag is dated from a Stop (or a Transport touching one) only when the viewer can see inside it.
+  const hiddenStops = new Set(v.hiddenStopIds);
+  const flagDayLookup: FlagDayLookup = {
+    stopArrive: Object.fromEntries(allStops.filter((s) => !hiddenStops.has(s.id)).map((s) => [s.id, s.arriveDate])),
+    transportDepart: Object.fromEntries(
+      transports.flatMap((t) => {
+        if (!t.depAt || hiddenStops.has(t.fromStopId ?? "") || hiddenStops.has(t.toStopId ?? "")) return [];
+        const dateISO = transportTimeDisplay({
+          depAt: new Date(t.depAt),
+          arrAt: null,
+          ...endZones(t, (id) => (id ? stopTimezone.get(id) : null)),
+        }).dep?.dateISO;
+        return dateISO ? [[t.id, dateISO]] : [];
+      }),
+    ),
+  };
+
   // Budget by stop as a map
   const budgetByStopId = new Map<string, { costTotalMinor: number; paidTotalMinor: number }>();
   for (const bs of budget.byStop) {
@@ -470,7 +489,10 @@ export default async function SummaryPage({
       </section>
 
       {/* ── Stops overview ── */}
-      <section aria-labelledby="stops-heading">
+      <Link href={tripSubPath(tripBasePath, "/plan")} className="text-sm font-medium text-primary hover:underline md:hidden">
+        See the itinerary in Plan
+      </Link>
+      <section aria-labelledby="stops-heading" className="max-md:hidden">
         <SectionHeading id="stops-heading" icon={Calendar} title="Itinerary at a glance" />
         {stops.length === 0 ? (
           <p className="text-sm text-muted-foreground">No stops added yet.</p>
@@ -639,9 +661,7 @@ export default async function SummaryPage({
                 />
               </div>
             )}
-            <div className="max-w-3xl">
-              <FlagList flags={flags} tripId={tripId} tripBasePath={tripBasePath} />
-            </div>
+            <FlagList flags={flags} tripId={tripId} tripBasePath={tripBasePath} dayLookup={flagDayLookup} />
           </section>
         </div>
 

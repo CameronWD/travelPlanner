@@ -8,15 +8,12 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import {
-  AlertTriangle,
-  Info,
-  CheckCircle2,
-  ChevronRight,
-} from "lucide-react";
+import { AlertTriangle, Info, CheckCircle2, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { flagDisplayMessage, canMarkFine, type Flag } from "@/lib/flags";
 import { flagHref } from "@/lib/next-steps";
+import { groupFlagsByDay, type FlagDayGroup, type FlagDayLookup } from "@/lib/flag-days";
+import { formatDayLabel } from "@/lib/dates";
 import { tripSubPath } from "@/lib/trip-path";
 import { MarkFineButton } from "@/components/trip/marked-fine";
 
@@ -29,6 +26,7 @@ export interface FlagListProps {
   tripId: string;
   /** Base path for this trip, e.g. "/trips/abc123". Used to build deep links. */
   tripBasePath: Route;
+  dayLookup?: FlagDayLookup;
 }
 
 // ---------------------------------------------------------------------------
@@ -131,64 +129,67 @@ function FlagRow({ flag, tripId, tripBasePath }: { flag: Flag; tripId: string; t
 }
 
 // ---------------------------------------------------------------------------
-// Section
+// Day group
 // ---------------------------------------------------------------------------
 
-const EMPTY_DAY_PREFIX = "empty-day-";
+const SUMMARY_CLASS = "flex cursor-pointer list-none items-center gap-2 text-sm font-medium [&::-webkit-details-marker]:hidden";
 
-function FlagSection({
-  title,
-  flags,
+function count(n: number, one: string, many: string): string | null {
+  if (n === 0) return null;
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+function DayGroup({
+  group,
   tripId,
   tripBasePath,
 }: {
-  title: string;
-  flags: Flag[];
+  group: FlagDayGroup;
   tripId: string;
   tripBasePath: Route;
 }) {
-  if (flags.length === 0) return null;
-  const emptyDays = flags.filter((f) => f.id.startsWith(EMPTY_DAY_PREFIX));
-  const fold = emptyDays.length >= 2;
-  const config = SEVERITY_CONFIG.info;
+  const label = group.dateISO ? formatDayLabel(group.dateISO) : "Whole trip";
+  const tally = [
+    count(group.warnings.length, "warning", "warnings"),
+    count(group.notes.length, "note", "notes"),
+  ]
+    .filter(Boolean)
+    .join(", ");
   return (
-    <div className="flex flex-col gap-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        {title} ({flags.length})
-      </h3>
-      <ul className="flex flex-col gap-2" role="list">
-        {flags.map((flag) => {
-          if (fold && flag.id.startsWith(EMPTY_DAY_PREFIX)) {
-            if (flag.id !== emptyDays[0].id) return null;
-            return (
-              <li key="empty-days">
-                <details className="group">
-                  <summary className={cn(ROW_CONTAINER, config.containerClass, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
-                    <Info className={cn("mt-0.5 size-4 shrink-0", config.iconClass)} aria-hidden="true" />
-                    <span className={cn("min-w-0 flex-1 leading-snug", config.labelClass)}>
-                      Nothing scheduled on {emptyDays.length} days
-                    </span>
-                    <ChevronRight className="mt-0.5 size-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" />
-                  </summary>
-                  <ul className="mt-2 flex flex-col gap-2" role="list">
-                    {emptyDays.map((f) => (
-                      <li key={f.id}>
-                        <FlagRow flag={f} tripId={tripId} tripBasePath={tripBasePath} />
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              </li>
-            );
-          }
-          return (
-            <li key={flag.id}>
-              <FlagRow flag={flag} tripId={tripId} tripBasePath={tripBasePath} />
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    <details open={group.warnings.length > 0} className="group rounded-2xl border border-border bg-card px-4 py-3">
+      <summary className={SUMMARY_CLASS}>
+        <ChevronRight className="size-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          {label} · {tally}
+        </span>
+      </summary>
+      <div className="mt-3 flex flex-col gap-2">
+        {group.dateISO && (
+          <Link
+            href={tripSubPath(tripBasePath, `/day/${group.dateISO}`)}
+            className="text-xs font-medium text-muted-foreground hover:underline"
+          >
+            Open the day
+          </Link>
+        )}
+        {group.warnings.map((flag) => (
+          <FlagRow key={flag.id} flag={flag} tripId={tripId} tripBasePath={tripBasePath} />
+        ))}
+        {group.notes.length > 0 && (
+          <details className="group/notes">
+            <summary className={cn(SUMMARY_CLASS, "text-muted-foreground")}>
+              <ChevronRight className="size-4 shrink-0 transition-transform group-open/notes:rotate-90" aria-hidden="true" />
+              {count(group.notes.length, "note", "notes")}
+            </summary>
+            <div className="mt-2 flex flex-col gap-2">
+              {group.notes.map((flag) => (
+                <FlagRow key={flag.id} flag={flag} tripId={tripId} tripBasePath={tripBasePath} />
+              ))}
+            </div>
+          </details>
+        )}
+      </div>
+    </details>
   );
 }
 
@@ -196,10 +197,9 @@ function FlagSection({
 // Main FlagList
 // ---------------------------------------------------------------------------
 
-export function FlagList({ flags, tripId, tripBasePath }: FlagListProps) {
-  const warnings = flags.filter((f) => f.severity === "warning");
-  const infos = flags.filter((f) => f.severity === "info");
+const NO_LOOKUP: FlagDayLookup = { stopArrive: {}, transportDepart: {} };
 
+export function FlagList({ flags, tripId, tripBasePath, dayLookup = NO_LOOKUP }: FlagListProps) {
   if (flags.length === 0) {
     return (
       <div className="flex items-center gap-3 rounded-2xl border border-green-200 bg-green-50 px-4 py-3 dark:border-green-800/50 dark:bg-green-950/20">
@@ -215,19 +215,10 @@ export function FlagList({ flags, tripId, tripBasePath }: FlagListProps) {
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <FlagSection
-        title="Warnings"
-        flags={warnings}
-        tripId={tripId}
-        tripBasePath={tripBasePath}
-      />
-      <FlagSection
-        title="Notes"
-        flags={infos}
-        tripId={tripId}
-        tripBasePath={tripBasePath}
-      />
+    <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start">
+      {groupFlagsByDay(flags, dayLookup).map((group) => (
+        <DayGroup key={group.dateISO ?? "whole-trip"} group={group} tripId={tripId} tripBasePath={tripBasePath} />
+      ))}
     </div>
   );
 }

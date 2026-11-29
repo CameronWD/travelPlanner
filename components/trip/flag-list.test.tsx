@@ -75,24 +75,72 @@ describe("FlagList: tight rows and empty days", () => {
     id: "tight-a-b", severity: "warning", message: "Tight between Louvre and Lunch.", targetType: "DAY", date: "2026-07-02",
     fingerprint: "fp-1", between: { from: "Louvre", to: "Lunch" }, hop: { fromItemId: "a", toItemId: "b", mode: "WALK", modeSetByHand: false },
   };
-  const empty = (d: string): Flag => ({ id: `empty-day-${d}`, severity: "info", message: `Nothing scheduled on ${d}.`, targetType: "DAY", date: d });
 
   it("keeps This is fine inside the same card as its message", () => {
     render(<FlagList flags={[tight]} tripId="t1" tripBasePath={BASE} />);
     const card = screen.getByRole("link", { name: /Louvre and Lunch/ }).parentElement?.parentElement;
     expect(card).toContainElement(screen.getByRole("button", { name: /^This is fine/ }));
   });
+});
 
-  it("folds three empty days into one line that opens to the days", () => {
-    const { container } = render(<FlagList flags={[empty("2026-07-02"), empty("2026-07-03"), empty("2026-07-04")]} tripId="t1" tripBasePath={BASE} />);
-    expect(screen.getByText("Nothing scheduled on 3 days")).toBeInTheDocument();
-    expect(container.querySelectorAll("details li")).toHaveLength(3);
-    expect(screen.getByRole("heading", { name: /Notes \(3\)/ })).toBeInTheDocument();
+describe("FlagList: grouped by day", () => {
+  const warn = (id: string, date: string): Flag => ({ id, severity: "warning", message: `Warn ${id}.`, targetType: "DAY", date });
+  const note = (id: string, date: string): Flag => ({ id, severity: "info", message: `Note ${id}.`, targetType: "DAY", date });
+  const tripFlag: Flag = { id: "trip-note", severity: "info", message: "Whole trip note.", targetType: "TRIP" };
+
+  it("renders no Flags as the existing empty state", () => {
+    const { container } = render(<FlagList flags={[]} tripId="t1" tripBasePath={BASE} />);
+    expect(screen.getByText("No issues spotted. Looks like a well-planned trip!")).toBeInTheDocument();
+    expect(container.querySelector("details")).toBeNull();
   });
 
-  it("shows a single empty day as a plain row", () => {
-    const { container } = render(<FlagList flags={[empty("2026-07-02")]} tripId="t1" tripBasePath={BASE} />);
-    expect(container.querySelector("details")).toBeNull();
-    expect(screen.getByRole("link", { name: /Nothing scheduled on/ })).toBeInTheDocument();
+  it("summarises each group as day, warnings and notes, omitting zero parts", () => {
+    render(
+      <FlagList
+        flags={[warn("a", "2026-12-17"), warn("b", "2026-12-17"), note("c", "2026-12-17"), note("d", "2026-12-18"), tripFlag]}
+        tripId="t1"
+        tripBasePath={BASE}
+      />,
+    );
+    expect(screen.getByText("Thu 17 Dec · 2 warnings, 1 note")).toBeInTheDocument();
+    expect(screen.getByText("Fri 18 Dec · 1 note")).toBeInTheDocument();
+    expect(screen.getByText("Whole trip · 1 note")).toBeInTheDocument();
+  });
+
+  it("opens a group with a warning and closes a notes-only group", () => {
+    const { container } = render(<FlagList flags={[warn("a", "2026-12-17"), note("d", "2026-12-18")]} tripId="t1" tripBasePath={BASE} />);
+    const groups = container.querySelectorAll(":scope > div > details");
+    expect(groups[0]).toHaveAttribute("open");
+    expect(groups[1]).not.toHaveAttribute("open");
+  });
+
+  it("folds notes into a closed nested details after the warnings", () => {
+    const { container } = render(<FlagList flags={[warn("a", "2026-12-17"), note("c", "2026-12-17")]} tripId="t1" tripBasePath={BASE} />);
+    const nested = container.querySelector("details details");
+    expect(nested).not.toBeNull();
+    expect(nested).not.toHaveAttribute("open");
+    expect(nested).toHaveTextContent("1 note");
+    expect(nested).toHaveTextContent("Note c.");
+  });
+
+  it("links a dated group to its day and puts Whole trip first without one", () => {
+    render(<FlagList flags={[warn("a", "2026-12-17"), tripFlag]} tripId="t1" tripBasePath={BASE} />);
+    expect(screen.getByRole("link", { name: "Open the day" })).toHaveAttribute("href", "/trips/t/day/2026-12-17");
+    const summaries = screen.getAllByText(/ · /).map((e) => e.textContent);
+    expect(summaries[0]).toMatch(/^Whole trip/);
+  });
+
+  it("dates a Stop Flag from the lookup, and leaves a Stop missing from it in Whole trip", () => {
+    const stopFlag = (id: string, stopId: string): Flag => ({ id, severity: "warning", message: `Stop ${id}.`, targetType: "STOP", targetId: stopId });
+    render(
+      <FlagList
+        flags={[stopFlag("seen", "s1"), stopFlag("hidden", "s2")]}
+        tripId="t1"
+        tripBasePath={BASE}
+        dayLookup={{ stopArrive: { s1: "2026-12-10" }, transportDepart: {} }}
+      />,
+    );
+    expect(screen.getByText("Thu 10 Dec · 1 warning")).toBeInTheDocument();
+    expect(screen.getByText("Whole trip · 1 warning")).toBeInTheDocument();
   });
 });

@@ -75,8 +75,8 @@ vi.mock("@/components/trip/chapter-chip", () => ({
 vi.mock("@/components/trip/cost-amounts", () => ({ CostAmounts: () => null }));
 vi.mock("@/components/trip/route-map-loader", () => ({ RouteMapLoader: () => <div data-testid="route-map" /> }));
 vi.mock("@/components/trip/flag-list", () => ({
-  FlagList: ({ flags, tripId }: { flags: { id: string }[]; tripId: string }) => (
-    <div data-testid="flag-list" data-trip-id={tripId}>
+  FlagList: ({ flags, tripId, dayLookup }: { flags: { id: string }[]; tripId: string; dayLookup?: unknown }) => (
+    <div data-testid="flag-list" data-trip-id={tripId} data-day-lookup={JSON.stringify(dayLookup)}>
       {flags.map((f) => f.id).join(",")}
     </div>
   ),
@@ -597,14 +597,37 @@ describe("SummaryPage — desktop rows (U3)", () => {
     expect(SUMMARY_STOP_LIST_CLASS).toBe("grid grid-cols-1 gap-3 min-[1400px]:grid-cols-2");
   });
 
-  it("uses it for the rough list and the itinerary, and caps the flags' width", async () => {
+  it("uses it for the rough list and the itinerary, and lets the flags use the column's width", async () => {
     readPlanMock.mockResolvedValue(rowsFrom({ trip: trip(BASE_TRIP), stops: [DATED_STOP, ROUGH_STOP] }));
 
     render(await renderSummary());
 
     const lists = document.querySelectorAll(".min-\\[1400px\\]\\:grid-cols-2");
     expect(lists.length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByTestId("flag-list").parentElement).toHaveClass("max-w-3xl");
+    expect(screen.getByTestId("flag-list").parentElement).not.toHaveClass("max-w-3xl");
+  });
+});
+
+describe("SummaryPage: Flags by day and the phone itinerary", () => {
+  it("hides the itinerary below md and offers Plan in its place", async () => {
+    readPlanMock.mockResolvedValue(rowsFrom({ trip: trip(BASE_TRIP), stops: [DATED_STOP] }));
+    render(await renderSummary());
+    const heading = screen.getByRole("heading", { name: "Itinerary at a glance" });
+    expect(heading.closest("section")).toHaveClass("max-md:hidden");
+    expect(screen.getByRole("link", { name: "See the itinerary in Plan" })).toHaveAttribute("href", expect.stringMatching(/\/plan$/));
+  });
+
+  it("gives the Flags each visible Stop's arrive date and leaves a hidden Stop out", async () => {
+    readPlanMock.mockResolvedValue(
+      rowsFrom({
+        trip: trip(BASE_TRIP),
+        stops: [DATED_STOP, stop({ ...DATED_STOP, id: "s2", name: "Milan", arriveDate: "2026-01-05", departDate: "2026-01-07", sortOrder: 1 })],
+        visibility: hiddenVisibility({ viewerId: "u1", hiddenStopIds: ["s1"] }),
+      }),
+    );
+    render(await renderSummary());
+    const lookup = JSON.parse(screen.getByTestId("flag-list").getAttribute("data-day-lookup")!);
+    expect(lookup.stopArrive).toEqual({ s2: "2026-01-05" });
   });
 });
 
