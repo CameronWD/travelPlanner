@@ -38,7 +38,8 @@ import { FormDialog, useFormDirty } from "@/components/ui/form-dialog";
 import { PresenceDiv } from "@/components/plan/presence";
 import { useMotionTiming } from "@/components/plan/use-motion-timing";
 import { useEntityForm } from "@/components/ui/use-entity-form";
-import { InlineCostFields } from "@/components/money/cost-fields/inline-cost-fields";
+import { InlineCostFields, costSummary, hasCostError } from "@/components/money/cost-fields/inline-cost-fields";
+import { FormSection } from "@/components/ui/form-section";
 import { useCostFields } from "@/components/money/cost-fields/use-cost-fields";
 import { seedCostFormState } from "@/lib/money/cost-form-state";
 import type { TransportMode } from "@/lib/enum-values";
@@ -633,9 +634,8 @@ function TransportForm({
   const [costSeed] = React.useState(() => seedCostFormState(singleCost, proposed, defaultCurrency));
   const cost = useCostFields(costSeed);
   // Cost starts collapsed behind "+ Add cost" unless a cost already exists.
-  const [showCost, setShowCost] = React.useState(
-    Boolean(singleCost || hasMultipleCosts || proposed?.costMinor !== undefined),
-  );
+  const [costAtStart] = React.useState(() => Boolean(singleCost || hasMultipleCosts || proposed?.costMinor !== undefined));
+  const [showCost, setShowCost] = React.useState(costAtStart);
 
   // UI-only state (showTimes, selectedAt, showCost) is not input.
   useFormDirty({ mode, fromValue, toValue, depPoint, arrPoint, pickedSlot, depAt, arrAt, reference, details, bookingState: bookingField.dirtyValues, notesText, cost: cost.dirtyValues, layover: withLayover && { layoverPlace, layoverPick, landAt, leaveAt, second } });
@@ -769,12 +769,15 @@ function TransportForm({
     fromValue.kind === "stop" || fromValue.kind === "home" || toValue.kind === "stop" || toValue.kind === "home";
   const contextDate = fromStopRecord?.departDate ?? toStopRecord?.arriveDate ?? undefined;
   const hasStopError = Boolean(errors.fromStopId?.[0] || errors.toStopId?.[0]);
+  const anyError = (keys: readonly string[]) => keys.some((k) => errors[k]?.length);
+  const hasJourneyError = anyError(["fromStopId", "toStopId", "depAt", "arrAt", "layoverPlace", "layoverLandAt", "layoverLeaveAt"]);
+  const hasDetailsError = anyError([...TRANSPORT_DETAIL_KEYS, "reference"]);
+  const hasMoreError = anyError(["anchorStopId", "bookingState", "bookBy", "notes"]);
   // The submit button lives in DialogFooter, outside this <form> (see below —
   // NoteThread needs to sit between them without nesting inside the <form>
   // itself), so it's wired back in via the `form` attribute instead of DOM
   // containment.
   const formId = React.useId();
-  const detailsHeadingId = React.useId();
   const landErrorId = React.useId();
   const leaveErrorId = React.useId();
 
@@ -808,63 +811,64 @@ function TransportForm({
 
   const stopsCombo = (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Field label="From" error={errors.fromStopId?.[0]}>
-        <LocationCombobox
-          label="From"
-          value={fromValue}
-          onChange={handleFromChange}
-          stops={stops}
-          homeBaseName={homeBaseName}
-          disabled={isPending}
-          data-testid="from-combobox"
-        />
+      {/* The point sits outside the Field so it never takes the end's id or its stop error. */}
+      <div data-pair="from" className="flex flex-col gap-2">
+        <Field label="From" error={errors.fromStopId?.[0]}>
+          <LocationCombobox
+            label="From"
+            value={fromValue}
+            onChange={handleFromChange}
+            stops={stops}
+            homeBaseName={homeBaseName}
+            disabled={isPending}
+            data-testid="from-combobox"
+          />
+        </Field>
         {fromValue.kind === "stop" && (
-          <Field label="Departure point" className="mt-2">
-            <PlaceCombobox
-              kind="venue"
-              value={depPoint}
-              onValueChange={(t) => {
-                setDepPoint(t);
-                setDepPick(null);
-              }}
-              onPick={(p) => setDepPick(endPick(p))}
-              rankNear={nearStop(fromStopRecord)}
-              placeholder="e.g. Gare du Nord, optional"
-              aria-label="Departure point"
-              disabled={isPending}
-            />
-          </Field>
+          <PlaceCombobox
+            kind="venue"
+            value={depPoint}
+            onValueChange={(t) => {
+              setDepPoint(t);
+              setDepPick(null);
+            }}
+            onPick={(p) => setDepPick(endPick(p))}
+            rankNear={nearStop(fromStopRecord)}
+            placeholder="e.g. Gare du Nord, optional"
+            aria-label="Departure point"
+            disabled={isPending}
+          />
         )}
-      </Field>
+      </div>
 
-      <Field label="To" error={errors.toStopId?.[0]}>
-        <LocationCombobox
-          label="To"
-          value={toValue}
-          onChange={handleToChange}
-          stops={stops}
-          homeBaseName={homeBaseName}
-          disabled={isPending}
-          data-testid="to-combobox"
-        />
+      <div data-pair="to" className="flex flex-col gap-2">
+        <Field label="To" error={errors.toStopId?.[0]}>
+          <LocationCombobox
+            label="To"
+            value={toValue}
+            onChange={handleToChange}
+            stops={stops}
+            homeBaseName={homeBaseName}
+            disabled={isPending}
+            data-testid="to-combobox"
+          />
+        </Field>
         {toValue.kind === "stop" && (
-          <Field label="Arrival point" className="mt-2">
-            <PlaceCombobox
-              kind="venue"
-              value={arrPoint}
-              onValueChange={(t) => {
-                setArrPoint(t);
-                setArrPick(null);
-              }}
-              onPick={(p) => setArrPick(endPick(p))}
-              rankNear={nearStop(toStopRecord)}
-              placeholder="e.g. St Pancras, optional"
-              aria-label="Arrival point"
-              disabled={isPending}
-            />
-          </Field>
+          <PlaceCombobox
+            kind="venue"
+            value={arrPoint}
+            onValueChange={(t) => {
+              setArrPoint(t);
+              setArrPick(null);
+            }}
+            onPick={(p) => setArrPick(endPick(p))}
+            rankNear={nearStop(toStopRecord)}
+            placeholder="e.g. St Pancras, optional"
+            aria-label="Arrival point"
+            disabled={isPending}
+          />
         )}
-      </Field>
+      </div>
       {/* Only when the leg actually touches Home base (final review F4). */}
       {homeBaseName == null && settingsHref && (fromValue.kind === "home" || toValue.kind === "home") && (
         <p className="text-[13px] font-semibold text-muted-foreground sm:col-span-2">
@@ -948,228 +952,254 @@ function TransportForm({
           )}
         </div>
 
-        {/* From / To — collapsed once the context row already says where the
-            leg runs, so create mode with both endpoints preset doesn't repeat
-            itself. */}
-        {!isEdit && defaultFromStopId && defaultToStopId ? (
-          <details open={hasStopError}>
-            <summary className="tap-target cursor-pointer text-[13px] font-semibold text-muted-foreground">
-              Change the stops
-            </summary>
-            <div className="mt-2">{stopsCombo}</div>
-          </details>
-        ) : (
-          stopsCombo
-        )}
-
-        {/* Leaves / Arrives — or, for a timeless Car leg, the drive estimate.
-            MOTION.md P13: Car folds the times away (height, 180ms) and the estimate rises in. */}
-        <AnimatePresence initial={false}>
-          {showLeavesArrives && (
-            <PresenceDiv
-              key="times"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1, transition: timing({ duration: 0.18 }) }}
-              exit={{ height: 0, opacity: 0, transition: timing({ duration: 0.18 }, "exit") }}
-              className="overflow-hidden"
-            >
-              {/* A native datetime-local value is ~190px wide; two half-width boxes
-                  clip it on a 360–390 phone (LA-120), so they stack until 430px. */}
-              <div className="grid grid-cols-1 gap-2 min-[430px]:grid-cols-2">
-                <div className="rounded-[14px] border-2 border-border bg-card px-3 py-2">
-                  <label htmlFor="transport-dep-at" className="block text-[11px] font-semibold text-muted-foreground">
-                    Leaves {fromName}
-                  </label>
-                  <Input
-                    id="transport-dep-at"
-                    type="datetime-local"
-                    value={depAt}
-                    onChange={(e) => setDepAt(e.target.value)}
-                    disabled={isPending}
-                    invalid={Boolean(errors.depAt?.[0])}
-                    className="h-auto border-0 bg-transparent p-0 text-[17px] font-extrabold tabular-nums shadow-none focus-visible:translate-x-0 focus-visible:translate-y-0 focus-visible:shadow-none"
-                  />
-                  {errors.depAt?.[0] && (
-                    <p className="mt-1 text-xs font-medium text-destructive">{errors.depAt?.[0]}</p>
-                  )}
-                </div>
-                <div className="rounded-[14px] border-2 border-border bg-card px-3 py-2">
-                  <label htmlFor="transport-arr-at" className="block text-[11px] font-semibold text-muted-foreground">
-                    Arrives {toName}
-                  </label>
-                  <Input
-                    id="transport-arr-at"
-                    type="datetime-local"
-                    value={arrAt}
-                    onChange={(e) => setArrAt(e.target.value)}
-                    disabled={isPending}
-                    invalid={Boolean(errors.arrAt?.[0])}
-                    className="h-auto border-0 bg-transparent p-0 text-[17px] font-extrabold tabular-nums shadow-none focus-visible:translate-x-0 focus-visible:translate-y-0 focus-visible:shadow-none"
-                  />
-                  {errors.arrAt?.[0] && (
-                    <p className="mt-1 text-xs font-medium text-destructive">{errors.arrAt?.[0]}</p>
-                  )}
-                </div>
-              </div>
-              {/* Room is kept while the lookup is out, so the line lands without moving the form. */}
-              {(drivePending || fit) && (
-                <div
-                  data-drive-time
-                  className={cn("mt-2 flex flex-col items-start gap-1", drivePending && (depAt ? "min-h-11" : "min-h-5"))}
-                >
-                  {fit && (
-                    <p className="text-[13px] font-semibold leading-5 tabular-nums text-muted-foreground">{formDriveLine(fit)}</p>
-                  )}
-                  {fit?.arriveAt && suggestedArrAt && suggestedArrAt !== arrAt && (
-                    <button
-                      type="button"
-                      className="tap-target text-[13px] font-bold leading-5 text-coral-text"
-                      onClick={() => setArrAt(suggestedArrAt)}
-                      disabled={isPending}
-                    >
-                      {setArrivalLabel(fit.arriveAt, currentZones.arrTz, depAt.slice(0, 10))}
-                    </button>
-                  )}
-                </div>
-              )}
-            </PresenceDiv>
+        <FormSection title="Journey" defaultOpen forceOpen={hasJourneyError}>
+          {/* From / To — collapsed once the context row already says where the
+              leg runs, so create mode with both endpoints preset doesn't repeat
+              itself. */}
+          {!isEdit && defaultFromStopId && defaultToStopId ? (
+            <details open={hasStopError}>
+              <summary className="tap-target cursor-pointer text-[13px] font-semibold text-muted-foreground">
+                Change the stops
+              </summary>
+              <div className="mt-2">{stopsCombo}</div>
+            </details>
+          ) : (
+            stopsCombo
           )}
-        </AnimatePresence>
-        {!showLeavesArrives && (
-          <div className="tp-rise-in flex items-center justify-between gap-2 rounded-[14px] border-2 border-border bg-card px-3 py-2 text-sm text-muted-foreground">
-            <span>
-              {transport?.driveEstimate
-                ? `${transport.driveEstimate.estimated ? "~" : ""}${formatDuration(transport.driveEstimate.minutes)} · ${transport.driveEstimate.roadKm} km${transport.driveEstimate.estimated ? " (estimated)" : ""}`
-                : "The drive estimate will show once it’s saved."}
-            </span>
+
+          {/* Leaves / Arrives — or, for a timeless Car leg, the drive estimate.
+              MOTION.md P13: Car folds the times away (height, 180ms) and the estimate rises in. */}
+          <AnimatePresence initial={false}>
+            {showLeavesArrives && (
+              <PresenceDiv
+                key="times"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1, transition: timing({ duration: 0.18 }) }}
+                exit={{ height: 0, opacity: 0, transition: timing({ duration: 0.18 }, "exit") }}
+                className="overflow-hidden"
+              >
+                {/* A native datetime-local value is ~190px wide; two half-width boxes
+                    clip it on a 360–390 phone (LA-120), so they stack until 430px. */}
+                <div className="grid grid-cols-1 gap-2 min-[430px]:grid-cols-2">
+                  <div className="rounded-[14px] border-2 border-border bg-card px-3 py-2">
+                    <label htmlFor="transport-dep-at" className="block text-[11px] font-semibold text-muted-foreground">
+                      Leaves {fromName}
+                    </label>
+                    <Input
+                      id="transport-dep-at"
+                      type="datetime-local"
+                      value={depAt}
+                      onChange={(e) => setDepAt(e.target.value)}
+                      disabled={isPending}
+                      invalid={Boolean(errors.depAt?.[0])}
+                      className="h-auto border-0 bg-transparent p-0 text-[17px] font-extrabold tabular-nums shadow-none focus-visible:translate-x-0 focus-visible:translate-y-0 focus-visible:shadow-none"
+                    />
+                    {errors.depAt?.[0] && (
+                      <p className="mt-1 text-xs font-medium text-destructive">{errors.depAt?.[0]}</p>
+                    )}
+                  </div>
+                  <div className="rounded-[14px] border-2 border-border bg-card px-3 py-2">
+                    <label htmlFor="transport-arr-at" className="block text-[11px] font-semibold text-muted-foreground">
+                      Arrives {toName}
+                    </label>
+                    <Input
+                      id="transport-arr-at"
+                      type="datetime-local"
+                      value={arrAt}
+                      onChange={(e) => setArrAt(e.target.value)}
+                      disabled={isPending}
+                      invalid={Boolean(errors.arrAt?.[0])}
+                      className="h-auto border-0 bg-transparent p-0 text-[17px] font-extrabold tabular-nums shadow-none focus-visible:translate-x-0 focus-visible:translate-y-0 focus-visible:shadow-none"
+                    />
+                    {errors.arrAt?.[0] && (
+                      <p className="mt-1 text-xs font-medium text-destructive">{errors.arrAt?.[0]}</p>
+                    )}
+                  </div>
+                </div>
+                {/* Room is kept while the lookup is out, so the line lands without moving the form. */}
+                {(drivePending || fit) && (
+                  <div
+                    data-drive-time
+                    className={cn("mt-2 flex flex-col items-start gap-1", drivePending && (depAt ? "min-h-11" : "min-h-5"))}
+                  >
+                    {fit && (
+                      <p className="text-[13px] font-semibold leading-5 tabular-nums text-muted-foreground">{formDriveLine(fit)}</p>
+                    )}
+                    {fit?.arriveAt && suggestedArrAt && suggestedArrAt !== arrAt && (
+                      <button
+                        type="button"
+                        className="tap-target text-[13px] font-bold leading-5 text-coral-text"
+                        onClick={() => setArrAt(suggestedArrAt)}
+                        disabled={isPending}
+                      >
+                        {setArrivalLabel(fit.arriveAt, currentZones.arrTz, depAt.slice(0, 10))}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </PresenceDiv>
+            )}
+          </AnimatePresence>
+          {!showLeavesArrives && (
+            <div className="tp-rise-in flex items-center justify-between gap-2 rounded-[14px] border-2 border-border bg-card px-3 py-2 text-sm text-muted-foreground">
+              <span>
+                {transport?.driveEstimate
+                  ? `${transport.driveEstimate.estimated ? "~" : ""}${formatDuration(transport.driveEstimate.minutes)} · ${transport.driveEstimate.roadKm} km${transport.driveEstimate.estimated ? " (estimated)" : ""}`
+                  : "The drive estimate will show once it’s saved."}
+              </span>
+              <button
+                type="button"
+                className="tap-target text-sm font-bold text-coral-text"
+                onClick={() => setShowTimes(true)}
+              >
+                Add times
+              </button>
+            </div>
+          )}
+
+          {offersLayover && (
+            <Checkbox
+              label={stopover.box}
+              strike={false}
+              checked={layoverTicked}
+              onChange={(e) => setLayoverTicked(e.target.checked)}
+              disabled={isPending}
+              className="font-bold"
+            />
+          )}
+          {withLayover && (
+            <div data-group="layover" className="tp-rise-in ml-3 flex flex-col gap-3 border-l-2 border-border pl-4">
+              <Field label={stopover.place} required error={errors.layoverPlace?.[0]}>
+                <PlaceCombobox
+                  kind="venue"
+                  value={layoverPlace}
+                  onValueChange={(t) => {
+                    setLayoverPlace(t);
+                    setLayoverPick(null);
+                  }}
+                  onPick={(p) => setLayoverPick(endPick(p))}
+                  placeholder="e.g. Bangkok (BKK)"
+                  aria-label={stopover.place}
+                  disabled={isPending}
+                />
+              </Field>
+              <div className="grid grid-cols-1 gap-2 min-[430px]:grid-cols-2">
+                {([
+                  { id: "transport-land-at", label: stopover.land, value: landAt, set: setLandAt, error: errors.layoverLandAt?.[0], errorId: landErrorId },
+                  { id: "transport-leave-at", label: "Leave", value: leaveAt, set: setLeaveAt, error: errors.layoverLeaveAt?.[0], errorId: leaveErrorId },
+                ] as const).map((f) => (
+                  <div key={f.id} className="rounded-[14px] border-2 border-border bg-card px-3 py-2">
+                    <label htmlFor={f.id} className="block text-[11px] font-semibold text-muted-foreground">
+                      {f.label}
+                      <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>
+                    </label>
+                    <Input
+                      id={f.id}
+                      type="datetime-local"
+                      value={f.value}
+                      onChange={(e) => f.set(e.target.value)}
+                      disabled={isPending}
+                      aria-label={f.label}
+                      aria-required
+                      invalid={Boolean(f.error)}
+                      aria-describedby={f.error ? f.errorId : undefined}
+                      className="h-auto border-0 bg-transparent p-0 text-[17px] font-extrabold tabular-nums shadow-none focus-visible:translate-x-0 focus-visible:translate-y-0 focus-visible:shadow-none"
+                    />
+                    {f.error && (
+                      <p id={f.errorId} className="mt-1 text-xs font-medium text-destructive">{f.error}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">{stopover.stays}</p>
+            </div>
+          )}
+
+          {/* Soft date-order warning */}
+          {depInstant && arrInstant && depInstant >= arrInstant && (
+            <Badge
+              role="status"
+              variant="warning"
+              className="flex w-fit items-center gap-1 text-xs"
+            >
+              Departure is on or after arrival. Double-check these times.
+            </Badge>
+          )}
+        </FormSection>
+
+        <FormSection title="Travel details" defaultOpen forceOpen={hasDetailsError}>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {transportDetailFields(mode as TransportMode).map((f) => (
+              <React.Fragment key={f.key}>
+                <Field label={f.label} error={errors[f.key]?.[0]}>
+                  <Input
+                    value={details[f.key]}
+                    onChange={(e) => setDetails((d) => ({ ...d, [f.key]: e.target.value }))}
+                    maxLength={TRANSPORT_DETAIL_MAX}
+                    disabled={isPending}
+                  />
+                </Field>
+                {withLayover && f.key === "serviceNumber" && (
+                  <>
+                    <Field label={`${stopover.second} number`}>
+                      <Input
+                        value={second.serviceNumber}
+                        onChange={(e) => setSecond((s) => ({ ...s, serviceNumber: e.target.value }))}
+                        maxLength={TRANSPORT_DETAIL_MAX}
+                        disabled={isPending}
+                      />
+                    </Field>
+                    <Field label={`${stopover.second} seat`}>
+                      <Input
+                        value={second.seat}
+                        onChange={(e) => setSecond((s) => ({ ...s, seat: e.target.value }))}
+                        maxLength={TRANSPORT_DETAIL_MAX}
+                        disabled={isPending}
+                      />
+                    </Field>
+                  </>
+                )}
+              </React.Fragment>
+            ))}
+            <Field label="Booking ref · only people on the trip see this" error={errors.reference?.[0]}>
+              <Input
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+                placeholder="e.g. BA0123 or ABC123"
+                disabled={isPending}
+              />
+            </Field>
+          </div>
+        </FormSection>
+
+        {showCost ? (
+          <FormSection title="Cost" summary={costSummary(cost.state)} defaultOpen={!costAtStart} forceOpen={hasCostError(errors)}>
+            <InlineCostFields
+              {...cost.fieldProps}
+              hasMultipleCosts={hasMultipleCosts}
+              errors={errors}
+              disabled={isPending}
+              paired
+            />
+          </FormSection>
+        ) : (
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-bold">Cost</span>
             <button
               type="button"
               className="tap-target text-sm font-bold text-coral-text"
-              onClick={() => setShowTimes(true)}
+              onClick={() => setShowCost(true)}
             >
-              Add times
+              + Add cost
             </button>
           </div>
         )}
 
-        {offersLayover && (
-          <Checkbox
-            label={stopover.box}
-            strike={false}
-            checked={layoverTicked}
-            onChange={(e) => setLayoverTicked(e.target.checked)}
-            disabled={isPending}
-            className="font-bold"
-          />
-        )}
-        {withLayover && (
-          <div data-group="layover" className="tp-rise-in ml-3 flex flex-col gap-3 border-l-2 border-border pl-4">
-            <Field label={stopover.place} required error={errors.layoverPlace?.[0]}>
-              <PlaceCombobox
-                kind="venue"
-                value={layoverPlace}
-                onValueChange={(t) => {
-                  setLayoverPlace(t);
-                  setLayoverPick(null);
-                }}
-                onPick={(p) => setLayoverPick(endPick(p))}
-                placeholder="e.g. Bangkok (BKK)"
-                aria-label={stopover.place}
-                disabled={isPending}
-              />
-            </Field>
-            <div className="grid grid-cols-1 gap-2 min-[430px]:grid-cols-2">
-              {([
-                { id: "transport-land-at", label: stopover.land, value: landAt, set: setLandAt, error: errors.layoverLandAt?.[0], errorId: landErrorId },
-                { id: "transport-leave-at", label: "Leave", value: leaveAt, set: setLeaveAt, error: errors.layoverLeaveAt?.[0], errorId: leaveErrorId },
-              ] as const).map((f) => (
-                <div key={f.id} className="rounded-[14px] border-2 border-border bg-card px-3 py-2">
-                  <label htmlFor={f.id} className="block text-[11px] font-semibold text-muted-foreground">
-                    {f.label}
-                    <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>
-                  </label>
-                  <Input
-                    id={f.id}
-                    type="datetime-local"
-                    value={f.value}
-                    onChange={(e) => f.set(e.target.value)}
-                    disabled={isPending}
-                    aria-label={f.label}
-                    aria-required
-                    invalid={Boolean(f.error)}
-                    aria-describedby={f.error ? f.errorId : undefined}
-                    className="h-auto border-0 bg-transparent p-0 text-[17px] font-extrabold tabular-nums shadow-none focus-visible:translate-x-0 focus-visible:translate-y-0 focus-visible:shadow-none"
-                  />
-                  {f.error && (
-                    <p id={f.errorId} className="mt-1 text-xs font-medium text-destructive">{f.error}</p>
-                  )}
-                </div>
-              ))}
-            </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <Field label={`${stopover.second} number`}>
-                <Input
-                  value={second.serviceNumber}
-                  onChange={(e) => setSecond((s) => ({ ...s, serviceNumber: e.target.value }))}
-                  maxLength={TRANSPORT_DETAIL_MAX}
-                  disabled={isPending}
-                />
-              </Field>
-              <Field label={`${stopover.second} seat`}>
-                <Input
-                  value={second.seat}
-                  onChange={(e) => setSecond((s) => ({ ...s, seat: e.target.value }))}
-                  maxLength={TRANSPORT_DETAIL_MAX}
-                  disabled={isPending}
-                />
-              </Field>
-            </div>
-            <p className="text-xs text-muted-foreground">{stopover.stays}</p>
-          </div>
-        )}
-
-        {/* Soft date-order warning */}
-        {depInstant && arrInstant && depInstant >= arrInstant && (
-          <Badge
-            role="status"
-            variant="warning"
-            className="flex w-fit items-center gap-1 text-xs"
-          >
-            Departure is on or after arrival. Double-check these times.
-          </Badge>
-        )}
-
-        <div data-group="travel-details" role="group" aria-labelledby={detailsHeadingId} className="space-y-2">
-          <h3 id={detailsHeadingId} className="text-[11px] font-semibold text-muted-foreground">Travel details</h3>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {transportDetailFields(mode as TransportMode).map((f) => (
-              <Field key={f.key} label={f.label} error={errors[f.key]?.[0]}>
-                <Input
-                  value={details[f.key]}
-                  onChange={(e) => setDetails((d) => ({ ...d, [f.key]: e.target.value }))}
-                  maxLength={TRANSPORT_DETAIL_MAX}
-                  disabled={isPending}
-                />
-              </Field>
-            ))}
-          </div>
-        </div>
-
-        {/* Booking ref + Position in plan — paired from sm (spec 2026-10-05 §D).
-            Position: edit mode only, and not for a Home base bookend (it sits
-            with the Home base card whatever its anchor). Opens on the slot the
-            timeline renders the leg in; the head is only offered where a null
-            anchor really lands there. */}
-        <div data-pair="booking" className="grid gap-4 sm:grid-cols-2">
-          <Field label="Booking ref · only people on the trip see this" error={errors.reference?.[0]}>
-            <Input
-              value={reference}
-              onChange={(e) => setReference(e.target.value)}
-              placeholder="e.g. BA0123 or ABC123"
-              disabled={isPending}
-            />
-          </Field>
-
+        <FormSection title="More" forceOpen={hasMoreError}>
+          {/* Edit mode only, and not for a Home base bookend (it sits with the
+              Home base card whatever its anchor). Opens on the slot the
+              timeline renders the leg in; the head is only offered where a
+              null anchor really lands there. */}
           {isEdit && !bookend && stops.length > 0 && (
             <Field label="Position in plan">
               <Select value={positionSlot} onValueChange={setPickedSlot} disabled={isPending}>
@@ -1187,74 +1217,49 @@ function TransportForm({
               </Select>
             </Field>
           )}
-        </div>
 
-        {/* Booking state (CONTEXT.md): a tentative leg is To book; a typed reference implies Booked until the Traveller picks. */}
-        <BookingStateField field={bookingField} errors={errors} disabled={isPending} />
+          {/* Booking state (CONTEXT.md): a tentative leg is To book; a typed reference implies Booked until the Traveller picks. */}
+          <BookingStateField field={bookingField} errors={errors} disabled={isPending} />
 
-        {/* Cost — collapsed behind "+ Add cost" unless a cost already exists */}
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-bold">Cost</span>
-            {!showCost && (
-              <button
-                type="button"
-                className="tap-target text-sm font-bold text-coral-text"
-                onClick={() => setShowCost(true)}
-              >
-                + Add cost
-              </button>
-            )}
-          </div>
-          {showCost && (
-            <InlineCostFields
-              {...cost.fieldProps}
-              hasMultipleCosts={hasMultipleCosts}
-              errors={errors}
+          {/* Notes */}
+          <Field label="Notes" error={errors.notes?.[0]}>
+            <Textarea
+              value={notesText}
+              onChange={(e) => setNotesText(e.target.value)}
+              placeholder="Any notes about this leg…"
               disabled={isPending}
-              paired
             />
-          )}
-        </div>
-
-        {/* Notes */}
-        <Field label="Notes" error={errors.notes?.[0]}>
-          <Textarea
-            value={notesText}
-            onChange={(e) => setNotesText(e.target.value)}
-            placeholder="Any notes about this leg…"
-            disabled={isPending}
-          />
-        </Field>
-
-        {/* Attachments */}
-        <Field label="Attachments">
-          {transport?.id ? (
-            <>
-              <AttachmentList
-                tripId={tripId}
-                targetType="TRANSPORT"
-                targetId={transport.id}
-                attachments={attachments ?? []}
-                compact
-              />
-              <AttachmentLinks attachments={partnerFiles ?? []} />
-            </>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              Save this transport first, then reopen it to attach files.
-            </p>
-          )}
-        </Field>
-        {!forkId && transport?.id && bookingField.shown === "BOOKED" && (nothingToAttach || !hasBookingConfirmation([...(attachments ?? []), ...(partnerFiles ?? [])].map((a) => a.id))) && (
-          <NothingToAttachSwitch kind="TRANSPORT" id={transport.id} value={nothingToAttach} onChange={setNothingToAttach} />
-        )}
-
-        {isEdit && transport && (reminders || onAddReminder) && (
-          <Field label="Reminders">
-            <ReminderList reminders={reminders ?? []} onAdd={onAddReminder} />
           </Field>
-        )}
+
+          {/* Attachments */}
+          <Field label="Attachments">
+            {transport?.id ? (
+              <>
+                <AttachmentList
+                  tripId={tripId}
+                  targetType="TRANSPORT"
+                  targetId={transport.id}
+                  attachments={attachments ?? []}
+                  compact
+                />
+                <AttachmentLinks attachments={partnerFiles ?? []} />
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Save this transport first, then reopen it to attach files.
+              </p>
+            )}
+          </Field>
+          {!forkId && transport?.id && bookingField.shown === "BOOKED" && (nothingToAttach || !hasBookingConfirmation([...(attachments ?? []), ...(partnerFiles ?? [])].map((a) => a.id))) && (
+            <NothingToAttachSwitch kind="TRANSPORT" id={transport.id} value={nothingToAttach} onChange={setNothingToAttach} />
+          )}
+
+          {isEdit && transport && (reminders || onAddReminder) && (
+            <Field label="Reminders">
+              <ReminderList reminders={reminders ?? []} onAdd={onAddReminder} />
+            </Field>
+          )}
+        </FormSection>
 
         <FormError>{formError(errors)}</FormError>
       </form>

@@ -5,6 +5,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { paidCurrencyChoices } from "@/lib/money/paid-currency";
+import { formatMoney, parseAmountToMinor } from "@/lib/money/money";
 import { useTripCurrencies } from "@/components/money/trip-currencies-context";
 import type { FieldErrors } from "@/lib/action-result";
 import type { CostSettlement } from "@/lib/enum-values";
@@ -47,6 +48,17 @@ export interface InlineCostFieldsProps {
 }
 
 const PAIR = "grid gap-x-4 gap-y-[inherit] sm:grid-cols-2";
+
+const COST_ERROR_KEYS = ["costMinor", "currency", "paidMinor", "paidCurrency", "paidAt", "settlement"] as const;
+
+export function hasCostError(errors: FieldErrors): boolean {
+  return COST_ERROR_KEYS.some((k) => errors[k]?.length);
+}
+
+export function costSummary({ costAmount, currency, paid }: { costAmount: string; currency: string; paid: boolean }): string | undefined {
+  const minor = parseAmountToMinor(costAmount, currency);
+  return minor === null ? undefined : `${formatMoney(minor, currency)} · ${paid ? "paid" : "not paid"}`;
+}
 
 /**
  * The inline single-cost editor (cost + paid toggle) shared by the

@@ -826,12 +826,11 @@ describe("TransportFormDialog", () => {
     expect(screen.queryByLabelText(/^cost amount$/i)).not.toBeInTheDocument();
   });
 
-  it("wide layout: one row of mode tiles from sm; Booking ref beside Position in plan (spec 2026-10-05 §D)", () => {
+  it("wide layout: one row of mode tiles from sm; Booking ref in Travel details, Position in plan in More (Task 12)", () => {
     render(<TransportFormDialog {...baseProps} transport={{ ...existingTransport, anchorStopId: "stop-a" }} />);
     expect(screen.getByRole("radiogroup", { name: "Mode" }).className).toContain("sm:grid-cols-6");
-    const pair = screen.getByText("Booking ref · only people on the trip see this").closest("[data-pair='booking']");
-    expect(pair).toContainElement(screen.getByRole("combobox", { name: /position in plan/i }));
-    expect(pair!.className).toContain("sm:grid-cols-2");
+    expect(within(screen.getByRole("group", { name: "Travel details" })).getByLabelText(/^Booking ref/)).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "More" })).getByRole("combobox", { name: /position in plan/i })).toBeInTheDocument();
   });
 });
 
@@ -1288,7 +1287,7 @@ describe("transport sheet (PLAN.md §7.5)", () => {
     const user = userEvent.setup();
     render(<TransportFormDialog tripId="t" stops={STOPS} open onOpenChange={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "+ Add cost" }));
-    expect(screen.getByLabelText(/Amount|Cost/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^cost amount$/i)).toBeInTheDocument();
   });
 
   it("edit: Train to Florence, Save, Delete leg", async () => {
@@ -2160,13 +2159,13 @@ describe("TransportFormDialog: Travel details", () => {
     expect(shown()).toEqual(["Hire company"]);
   });
 
-  it("sits in its own group between the times and the booking pair", () => {
+  it("sits in its own section after the times, with the Booking reference last inside it (Task 12)", () => {
     render(<TransportFormDialog {...baseProps} />);
-    const group = document.querySelector('[data-group="travel-details"]')!;
-    expect(group).toHaveTextContent("Travel details");
+    const group = screen.getByRole("group", { name: "Travel details" });
     expect(group).toContainElement(screen.getByLabelText("Airline"));
-    const booking = document.querySelector('[data-pair="booking"]')!;
-    expect(group.compareDocumentPosition(booking) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByLabelText(/^Leaves/).compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const booking = within(group).getByLabelText(/^Booking ref/);
+    expect(screen.getByLabelText("Gate").compareDocumentPosition(booking) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByLabelText("Airline")).toHaveAttribute("maxlength", "60");
   });
 
@@ -2450,12 +2449,13 @@ describe("TransportFormDialog: a journey with a layover", () => {
     expect(within(group).getByRole("combobox", { name: "Layover at" })).toBeInTheDocument();
     expect(within(group).getByLabelText("Land there")).toHaveAttribute("type", "datetime-local");
     expect(within(group).getByLabelText("Leave")).toHaveAttribute("type", "datetime-local");
-    expect(within(group).getByRole("textbox", { name: "Second flight number" })).toBeInTheDocument();
-    expect(within(group).getByRole("textbox", { name: "Second flight seat" })).toBeInTheDocument();
     expect(within(group).getByText("Terminal, gate and the first seat stay with the first flight.")).toBeInTheDocument();
     expect(screen.getAllByRole("textbox", { name: "Seat" })).toHaveLength(1);
     const details = screen.getByRole("group", { name: "Travel details" });
-    expect(within(details).queryByLabelText(/^Second/)).toBeNull();
+    const secondNumber = within(details).getByRole("textbox", { name: "Second flight number" });
+    expect(within(details).getByRole("textbox", { name: "Second flight seat" })).toBeInTheDocument();
+    expect(within(details).getByLabelText("Flight number").compareDocumentPosition(secondNumber) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(group).queryByLabelText(/^Second/)).toBeNull();
     await user.click(box()!);
     expect(screen.queryByLabelText("Layover at")).toBeNull();
     expect(screen.queryByLabelText("Land there")).toBeNull();
@@ -2832,5 +2832,231 @@ describe("TransportFormDialog: a drive's Travel time", () => {
     expect(screen.getByLabelText("Leaves Brisbane")).toHaveValue("2026-12-05T09:00");
     expect(driveTimeForEnds).not.toHaveBeenCalled();
     expect(screen.queryByText(/^About /)).toBeNull();
+  });
+});
+
+describe("TransportFormDialog: Journey and Travel details stay open; Cost and More fold (Task 12)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mock.reset();
+  });
+
+  const audCost = {
+    id: "c1", costMinor: 5000, paidMinor: null, currency: "AUD", rateToHome: 1, paidAt: null, dueDate: null,
+    settlement: "BEFORE", ownerType: "TRANSPORT", ownerId: "transport-99", label: null, category: null,
+  };
+  const sections = () => [...document.querySelectorAll<HTMLDetailsElement>("[data-slot='form-section']")];
+  const section = (name: string) => screen.getByRole("group", { name }) as HTMLDetailsElement;
+  const labelOf = (el: HTMLElement) => document.querySelector(`label[for='${el.id}']`)?.textContent;
+
+  it("orders the sections Journey, Travel details, Cost, More, with Journey and Travel details open", () => {
+    render(<TransportFormDialog {...baseProps} transport={existingTransport} costs={[audCost]} onAddReminder={vi.fn()} reminders={[]} />);
+    expect(sections().map((s) => s.querySelector("summary span")!.textContent)).toEqual(["Journey", "Travel details", "Cost", "More"]);
+    expect(sections().map((s) => s.open)).toEqual([true, true, false, false]);
+    const mode = screen.getByRole("radiogroup", { name: "Mode" });
+    expect(mode.compareDocumentPosition(section("Journey")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(section("Journey")).not.toContainElement(mode);
+  });
+
+  it("Journey holds the stops, the times and the layover box", async () => {
+    const user = userEvent.setup();
+    render(<TransportFormDialog {...baseProps} defaultFromStopId="stop-a" />);
+    const journey = section("Journey");
+    expect(within(journey).getByRole("button", { name: /^From:/ })).toBeInTheDocument();
+    expect(within(journey).getByRole("button", { name: /^To:/ })).toBeInTheDocument();
+    expect(within(journey).getByLabelText("Leaves London")).toHaveAttribute("id", "transport-dep-at");
+    expect(within(journey).getByLabelText(/^Arrives/)).toHaveAttribute("id", "transport-arr-at");
+    await user.click(within(journey).getByRole("checkbox", { name: "This flight includes a layover" }));
+    expect(within(journey).getByRole("textbox", { name: "Layover at" })).toBeInTheDocument();
+    expect(within(journey).getByLabelText("Land there")).toBeInTheDocument();
+  });
+
+  it("From and its Departure point read as one labelled pair; the same for To and its Arrival point", () => {
+    render(<TransportFormDialog {...baseProps} transport={existingTransport} />);
+    expect(screen.queryByText("Departure point")).toBeNull();
+    expect(screen.queryByText("Arrival point")).toBeNull();
+    const from = screen.getByText("From", { selector: "label" }).closest("[data-pair='from']")!;
+    expect(from).toContainElement(screen.getByRole("button", { name: /^From:/ }));
+    expect(from).toContainElement(screen.getByRole("textbox", { name: "Departure point" }));
+    const to = screen.getByText("To", { selector: "label" }).closest("[data-pair='to']")!;
+    expect(to).toContainElement(screen.getByRole("button", { name: /^To:/ }));
+    expect(to).toContainElement(screen.getByRole("textbox", { name: "Arrival point" }));
+  });
+
+  it("a stop error stays on its own end, not on the point", async () => {
+    vi.mocked(updateTransport).mockResolvedValueOnce({ success: false, errors: { fromStopId: ["Pick where this leg starts."] } });
+    const user = userEvent.setup();
+    render(<TransportFormDialog {...baseProps} transport={existingTransport} />);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Pick where this leg starts.")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Departure point" })).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("Travel details holds the mode's fields, then the Booking reference", () => {
+    render(<TransportFormDialog {...baseProps} />);
+    expect(within(section("Travel details")).getAllByRole("textbox").map(labelOf)).toEqual(["Airline", "Flight number", "Seat", "Terminal", "Gate", "Booking ref · only people on the trip see this"]);
+  });
+
+  it("with a layover, the second number and its seat sit in Travel details directly under the first number", async () => {
+    const user = userEvent.setup();
+    render(<TransportFormDialog {...baseProps} />);
+    await user.click(screen.getByRole("checkbox", { name: "This flight includes a layover" }));
+    expect(within(section("Travel details")).getAllByRole("textbox").map(labelOf)).toEqual([
+      "Airline", "Flight number", "Second flight number", "Second flight seat", "Seat", "Terminal", "Gate", "Booking ref · only people on the trip see this",
+    ]);
+    expect(within(document.querySelector("[data-group='layover']") as HTMLElement).queryByLabelText(/^Second/)).toBeNull();
+  });
+
+  it("+ Add cost is the closed Cost and opens it", async () => {
+    const user = userEvent.setup();
+    render(<TransportFormDialog {...baseProps} />);
+    expect(screen.queryByRole("group", { name: "Cost" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "+ Add cost" }));
+    expect(section("Cost").open).toBe(true);
+    expect(within(section("Cost")).getByLabelText(/^cost amount$/i)).toBeInTheDocument();
+  });
+
+  it("a saved cost starts folded, summarised as its amount and whether it is paid", () => {
+    const { unmount } = render(<TransportFormDialog {...baseProps} transport={existingTransport} costs={[audCost]} />);
+    expect(section("Cost").open).toBe(false);
+    expect(section("Cost").querySelector("summary")).toHaveTextContent("Cost$50.00 · not paid");
+    unmount();
+    render(<TransportFormDialog {...baseProps} transport={existingTransport} costs={[{ ...audCost, paidMinor: 5000, paidAt: new Date("2026-07-01") }]} />);
+    expect(section("Cost").querySelector("summary")).toHaveTextContent("Cost$50.00 · paid");
+  });
+
+  it("a submit that returns a cost error opens Cost", async () => {
+    vi.mocked(updateTransport).mockResolvedValueOnce({ success: false, errors: { costMinor: ["Enter the cost"] } });
+    const user = userEvent.setup();
+    render(<TransportFormDialog {...baseProps} transport={existingTransport} costs={[audCost]} />);
+    expect(section("Cost").open).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(section("Cost").open).toBe(true));
+    expect(within(section("Cost")).getByText("Enter the cost")).toBeInTheDocument();
+  });
+
+  it("More folds Position in plan, Booking state, Notes, Attachments and Reminders", () => {
+    render(<TransportFormDialog {...baseProps} transport={{ ...existingTransport, anchorStopId: "stop-a" }} onAddReminder={vi.fn()} reminders={[]} />);
+    const more = section("More");
+    expect(more.open).toBe(false);
+    expect(within(more).getByRole("combobox", { name: /position in plan/i })).toBeInTheDocument();
+    expect(within(more).getByText("Booking", { selector: "label" })).toBeInTheDocument();
+    expect(within(more).getByLabelText("Notes")).toHaveValue("Book seats in advance");
+    expect(within(more).getByText("Attachments")).toBeInTheDocument();
+    expect(within(more).getByText("Reminders")).toBeInTheDocument();
+  });
+
+  it("a submit that returns an error on a More field opens More", async () => {
+    vi.mocked(updateTransport).mockResolvedValueOnce({ success: false, errors: { notes: ["Notes are too long."] } });
+    const user = userEvent.setup();
+    render(<TransportFormDialog {...baseProps} transport={existingTransport} />);
+    expect(section("More").open).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(section("More").open).toBe(true));
+  });
+
+  it("the sections sit inside the form and the note thread stays outside it", () => {
+    render(<TransportFormDialog {...baseProps} transport={existingTransport} currentUserId="user-1" notes={[]} />);
+    const forms = [...document.querySelectorAll("form")];
+    const legForm = forms.find((f) => f.contains(section("Journey")))!;
+    expect(sections().every((s) => legForm.contains(s))).toBe(true);
+    expect(legForm.querySelector("form")).toBeNull();
+    expect(forms.length).toBeGreaterThan(1);
+    expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute("form", legForm.id);
+  });
+});
+
+describe("TransportFormDialog: the sections never change what a save sends (Task 12)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mock.reset();
+  });
+
+  it("a filled flight sends exactly what it sent before", async () => {
+    const user = userEvent.setup();
+    render(<TransportFormDialog {...baseProps} defaultFromStopId="stop-a" homeCurrency="AUD" />);
+    await user.type(screen.getByLabelText("Departure point"), "Heathrow T5");
+    await openComboboxAndSelectStop(user, "^To:", "Paris");
+    await user.type(screen.getByLabelText("Arrival point"), "CDG T2");
+    fireEvent.change(screen.getByLabelText("Leaves London"), { target: { value: "2026-07-10T09:00" } });
+    fireEvent.change(screen.getByLabelText("Arrives Paris"), { target: { value: "2026-07-10T11:20" } });
+    await user.type(screen.getByLabelText("Airline"), "British Airways");
+    await user.type(screen.getByLabelText("Flight number"), "BA 304");
+    await user.type(screen.getByLabelText("Seat"), "12A");
+    await user.type(screen.getByLabelText("Terminal"), "5");
+    await user.type(screen.getByLabelText("Gate"), "A10");
+    await user.type(screen.getByLabelText(/^Booking ref/), "ABC123");
+    await user.click(screen.getByRole("button", { name: "+ Add cost" }));
+    await user.type(screen.getByLabelText(/^cost amount$/i), "250.00");
+    await user.click(screen.getByRole("checkbox", { name: "Paid" }));
+    fireEvent.change(screen.getByLabelText("Date paid"), { target: { value: "2026-07-01" } });
+    await user.type(screen.getByLabelText("Notes"), "Window please");
+    await user.click(screen.getByRole("button", { name: "Add flight" }));
+    expect(vi.mocked(createTransport).mock.calls[0]).toMatchInlineSnapshot(`
+      [
+        "trip-1",
+        {
+          "anchorStopId": "stop-a",
+          "arrAt": "2026-07-10T11:20",
+          "arrIsHome": false,
+          "arrPlace": "CDG T2",
+          "carrier": "British Airways",
+          "coach": undefined,
+          "costMinor": 25000,
+          "currency": "AUD",
+          "depAt": "2026-07-10T09:00",
+          "depIsHome": false,
+          "depPlace": "Heathrow T5",
+          "fromStopId": "stop-a",
+          "gate": "A10",
+          "mode": "FLIGHT",
+          "notes": "Window please",
+          "paidAt": "2026-07-01",
+          "paidMinor": 25000,
+          "platform": undefined,
+          "reference": "ABC123",
+          "seat": "12A",
+          "serviceNumber": "BA 304",
+          "settlement": "BEFORE",
+          "terminal": "5",
+          "toStopId": "stop-b",
+        },
+        undefined,
+      ]
+    `);
+  });
+
+  it("an untouched edit sends exactly what it sent before", async () => {
+    const user = userEvent.setup();
+    render(<TransportFormDialog {...baseProps} transport={{ ...existingTransport, anchorStopId: "stop-a", seat: "42" }} />);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(vi.mocked(updateTransport).mock.calls[0]).toMatchInlineSnapshot(`
+      [
+        "transport-99",
+        {
+          "anchorStopId": "stop-a",
+          "arrAt": "2026-07-10T12:15",
+          "arrIsHome": false,
+          "arrPlace": "Gare du Nord",
+          "bookBy": null,
+          "carrier": null,
+          "coach": null,
+          "depAt": "2026-07-10T09:00",
+          "depIsHome": false,
+          "depPlace": "St Pancras",
+          "fromStopId": "stop-a",
+          "gate": null,
+          "mode": "TRAIN",
+          "notes": "Book seats in advance",
+          "paidAt": null,
+          "platform": null,
+          "reference": "TGV-123",
+          "seat": "42",
+          "serviceNumber": null,
+          "terminal": null,
+          "toStopId": "stop-b",
+        },
+      ]
+    `);
   });
 });
