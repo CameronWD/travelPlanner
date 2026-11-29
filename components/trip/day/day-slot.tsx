@@ -76,8 +76,17 @@ function weather(day: DayViewData, size: "regular" | "compact") {
 // stay to), and the trip's last day has no night to plan. A day owned by a hidden Stop with
 // no visible bed would read "No bed yet" about a stay it cannot see.
 function tonight(day: DayViewData, s: DaySlotShared, size: "desktop" | "phone") {
+  const onTop = size === "phone" && day.phase === "travelling";
   return !day.isLast && (day.tonight != null || (day.stop != null && !day.surprise?.dayStopHidden)) ? (
-    <TonightCard tripId={s.tripId} tonight={day.tonight} isLastDay={day.isLast} stopId={day.stop?.id ?? null} size={size} />
+    <TonightCard
+      tripId={s.tripId}
+      tonight={day.tonight}
+      isLastDay={day.isLast}
+      stopId={day.stop?.id ?? null}
+      size={size}
+      variant={onTop ? "top" : "side"}
+      attachments={onTop && day.tonight ? day.attachmentsByTarget[day.tonight.id] : undefined}
+    />
   ) : null;
 }
 
@@ -122,10 +131,12 @@ function DayBody({ day, shared }: { day: DayViewData; shared: DaySlotShared }) {
   const phoneTonight = tonight(day, shared, "phone");
   const desktopTonight = tonight(day, shared, "desktop");
   const shown = day.date === shared.shownDate;
+  const tonightOnTop = day.phase === "travelling";
   return (
     <div data-day-body className="flex flex-col gap-3.5 lg:gap-[18px]">
       {phoneWeather ? <div className="md:hidden">{phoneWeather}</div> : null}
       <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-[18px]">
+        {tonightOnTop && phoneTonight ? <div data-slot="tonight" className="md:hidden">{phoneTonight}</div> : null}
         <div className="md:hidden">
           <DayPlanCard data={day} size="phone" addButton={dashedAdd(day, shared, "phone")} shown={shown} />
         </div>
@@ -134,7 +145,7 @@ function DayBody({ day, shared }: { day: DayViewData; shared: DaySlotShared }) {
         </div>
         <div data-day-side className="flex flex-col gap-3.5 lg:sticky lg:top-6 lg:self-start lg:gap-[18px] lg:data-tall:static">
           {desktopWeather ? <div className="hidden md:block">{desktopWeather}</div> : null}
-          {phoneTonight ? <div data-slot="tonight" className="md:hidden">{phoneTonight}</div> : null}
+          {!tonightOnTop && phoneTonight ? <div data-slot="tonight" className="md:hidden">{phoneTonight}</div> : null}
           {desktopTonight ? <div data-slot="tonight" className="hidden md:block">{desktopTonight}</div> : null}
           <JournalCard tripId={shared.tripId} date={day.date} dateLabel={formatDayLabel(day.date)} journal={day.journal} />
           <p className="text-[11px] font-semibold text-muted-foreground">

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/server/actions/booking-confirmation", () => ({ setNothingToAttach: vi.fn() }));
+vi.mock("@/lib/usage/client", () => ({ recordUsageAction: vi.fn() }));
 import { TonightCard } from "@/components/trip/day/tonight-card";
 vi.mock("next/link", () => ({ useLinkStatus: () => ({ pending: false }), default: ({ href, children, ...r }: { href: string; children: React.ReactNode } & Record<string, unknown>) => <a href={href} {...r}>{children}</a> }));
 
@@ -133,5 +134,45 @@ describe("TonightCard (spec 2026-09-29 D1)", () => {
   it("hidden on the last day", () => {
     const { container } = render(<TonightCard tripId="t1" tonight={tonight} isLastDay stopId="s1" size="desktop" />);
     expect(container.firstChild).toBeNull();
+  });
+
+  describe('variant="top"', () => {
+    const hotel = { ...tonight, name: "Hotel X", nightOf: { night: 1, of: 3 } };
+    const file = { id: "f1", url: "/files/f1", mime: "application/pdf", filename: "booking.pdf", filedOn: null } as never;
+
+    it("night 1: open at once with the address, check-in, confirmation, Directions and files, and no toggle", () => {
+      render(<TonightCard tripId="t1" tonight={hotel} isLastDay={false} stopId="s1" size="phone" variant="top" attachments={[file]} />);
+      expect(screen.getByRole("link", { name: "6 Rue des Couples, Strasbourg" })).toHaveAttribute("href", "https://www.google.com/maps/search/?api=1&query=48.5795%2C7.7498");
+      expect(screen.getByText("Check-in from 15:00")).toBeInTheDocument();
+      expect(screen.getByText("HX-4471")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Copy confirmation number" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /Directions/ })).toHaveAttribute("href", expect.stringContaining("https://www.google.com/maps/dir/?api=1&destination=48.5795%2C7.7498"));
+      expect(screen.getByRole("link", { name: /booking\.pdf/ })).toBeInTheDocument();
+      expect(document.querySelector("[aria-expanded]")).toBeNull();
+    });
+
+    it("a later night: one line, 'Tonight: Hotel X · night 2 of 3', and the details only after it is clicked", () => {
+      render(<TonightCard tripId="t1" tonight={{ ...hotel, nightOf: { night: 2, of: 3 } }} isLastDay={false} stopId="s1" size="phone" variant="top" />);
+      const line = screen.getByRole("button", { name: "Tonight: Hotel X · night 2 of 3" });
+      expect(line).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByText("6 Rue des Couples, Strasbourg")).toBeNull();
+      fireEvent.click(line);
+      expect(line).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByText("6 Rue des Couples, Strasbourg")).toBeInTheDocument();
+      expect(screen.getByText("HX-4471")).toBeInTheDocument();
+      fireEvent.click(line);
+      expect(screen.queryByText("6 Rue des Couples, Strasbourg")).toBeNull();
+    });
+
+    it("no bed: nothing renders", () => {
+      const { container } = render(<TonightCard tripId="t1" tonight={null} isLastDay={false} stopId="s1" size="phone" variant="top" />);
+      expect(container.firstChild).toBeNull();
+    });
+
+    it("omitting variant keeps the side card", () => {
+      render(<TonightCard tripId="t1" tonight={hotel} isLastDay={false} stopId="s1" size="phone" />);
+      expect(screen.getByText("Night 1 of 3 · check-out Mon 14 Dec")).toBeInTheDocument();
+      expect(screen.queryByText("6 Rue des Couples, Strasbourg")).toBeNull();
+    });
   });
 });

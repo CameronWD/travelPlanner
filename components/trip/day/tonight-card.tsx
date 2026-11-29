@@ -5,9 +5,14 @@ import Link from "next/link";
 import { Bed, Check, ChevronDown, Copy, Paperclip } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { formatDayLabel } from "@/lib/dates";
-import { mapsUrl } from "@/lib/map/maps";
+import { directionsBackUrl, mapsUrl } from "@/lib/map/maps";
 import type { DayViewData } from "@/lib/day-view-loader";
 import { STAY_NAME_CLASS, StayCard, StayConfirmation } from "@/components/trip/stay-card";
+import { Button } from "@/components/ui/button";
+import { UsageAnchor } from "@/components/usage/usage-anchor";
+import { AttachmentLinks } from "@/components/trip/attachment-links";
+import type { AttachmentView } from "@/components/trip/attachment-list";
+import { CopyConfirmationButton } from "@/components/trip/home/copy-confirmation-button";
 import { useTripHref } from "@/components/trip/use-trip-href";
 
 /**
@@ -26,18 +31,26 @@ export function TonightCard({
   isLastDay,
   stopId,
   size,
+  variant = "side",
+  attachments = [],
 }: {
   tripId: string;
   tonight: DayViewData["tonight"];
   isLastDay: boolean;
   stopId: string | null;
   size: "desktop" | "phone";
+  variant?: "side" | "top";
+  attachments?: AttachmentView[];
 }) {
   const [open, setOpen] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
   const panelId = React.useId();
   const tripHref = useTripHref(tripId);
   if (isLastDay) return null;
+
+  if (variant === "top") {
+    return tonight ? <TonightTop tonight={tonight} attachments={attachments} /> : null;
+  }
 
   const planHref = tripHref(`/plan${stopId ? `#stop-${stopId}` : ""}`);
   const shell = size === "phone" ? "shadow-hard-2" : "shadow-hard-3";
@@ -127,6 +140,74 @@ export function TonightCard({
           </Link>
         </div>
       ) : null}
+    </StayCard>
+  );
+}
+
+function TonightTop({ tonight, attachments }: { tonight: NonNullable<DayViewData["tonight"]>; attachments: AttachmentView[] }) {
+  const collapsible = tonight.nightOf.night > 1;
+  const [open, setOpen] = React.useState(false);
+  const panelId = React.useId();
+  const mapHref = tonight.address
+    ? mapsUrl({ lat: tonight.lat, lng: tonight.lng, address: tonight.address, label: tonight.name, placeId: tonight.placeId })
+    : null;
+  const directions = directionsBackUrl(tonight, null);
+  const details = (
+    <div id={panelId} data-slot="tonight-details" className="flex flex-col gap-1.5 text-[13px] font-semibold">
+      {tonight.address && mapHref ? (
+        <a href={mapHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center self-start underline underline-offset-2">
+          {tonight.address}
+        </a>
+      ) : null}
+      {tonight.checkInTime ? <p>{`Check-in from ${tonight.checkInTime}`}</p> : null}
+      {tonight.confirmation ? (
+        <div className="flex items-center gap-2">
+          <span>Confirmation</span>
+          <StayConfirmation value={tonight.confirmation} />
+          <CopyConfirmationButton confirmation={tonight.confirmation} />
+        </div>
+      ) : null}
+      {directions ? (
+        <Button asChild variant="secondary" size="md" className="min-h-11 self-start">
+          <UsageAnchor action="directions-back-tapped" href={directions} target="_blank" rel="noopener noreferrer">
+            <Bed aria-hidden="true" />
+            Directions
+          </UsageAnchor>
+        </Button>
+      ) : null}
+      <AttachmentLinks attachments={attachments} />
+    </div>
+  );
+
+  return (
+    <StayCard
+      data-slot="tonight-card"
+      data-testid="tonight-card"
+      className="shadow-hard-2"
+      label="Tonight"
+      icon={Bed}
+      name={
+        collapsible ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={panelId}
+            onClick={() => setOpen((o) => !o)}
+            className="pressable flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl text-left focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <span className={cn(STAY_NAME_CLASS, "min-w-0")} title={tonight.name}>{`Tonight: ${tonight.name} · night ${tonight.nightOf.night} of ${tonight.nightOf.of}`}</span>
+            <ChevronDown
+              className={cn("size-5 shrink-0 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")}
+              strokeWidth={2.5}
+              aria-hidden="true"
+            />
+          </button>
+        ) : (
+          <span className={STAY_NAME_CLASS} title={tonight.name}>{tonight.name}</span>
+        )
+      }
+    >
+      {!collapsible || open ? details : null}
     </StayCard>
   );
 }
