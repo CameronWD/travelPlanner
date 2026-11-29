@@ -3,7 +3,7 @@ import * as React from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { FormDialog, useFormDirty } from "./form-dialog";
-import { DialogFooter } from "./dialog";
+import { DialogClose, DialogFooter } from "./dialog";
 
 function Counter({ seed }: { seed: string }) {
   const [value] = React.useState(seed);
@@ -73,6 +73,38 @@ describe("FormDialog dirty guard (spec 2026-10-06 §M)", () => {
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Discard" }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("the X and a DialogClose Cancel ask too; a submit closes through onOpenChange without asking", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    function SavingForm() {
+      const [name, setName] = React.useState("");
+      useFormDirty({ name });
+      return (
+        <form onSubmit={(e) => { e.preventDefault(); onOpenChange(false); }}>
+          <input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+          <DialogFooter>
+            <DialogClose asChild>
+              <button type="button">Cancel</button>
+            </DialogClose>
+            <button type="submit">Save</button>
+          </DialogFooter>
+        </form>
+      );
+    }
+    render(<FormDialog open onOpenChange={onOpenChange} title="Add a stop"><SavingForm /></FormDialog>);
+    await user.type(screen.getByLabelText("Name"), "Rome");
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
   });
 
   it("honours an isDirty prop too", async () => {

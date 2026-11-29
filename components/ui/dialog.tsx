@@ -5,6 +5,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/cn";
+import { Button } from "@/components/ui/button";
 import { SPRING_POP } from "@/lib/motion";
 import { DESKTOP_QUERY } from "@/lib/viewport";
 import { trackScrollEdges } from "./scroll-edges";
@@ -42,7 +43,46 @@ function useIsDesktopDialog() {
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
 const DialogPortal = DialogPrimitive.Portal;
-const DialogClose = DialogPrimitive.Close;
+
+const DialogDirtyContext = React.createContext<((id: string, dirty: boolean) => void) | null>(null);
+const DialogCloseGuardContext = React.createContext<((event: React.MouseEvent<HTMLElement>) => void) | null>(null);
+const DialogPromptContext = React.createContext<{ prompt: React.ReactNode; claim: () => () => void } | null>(null);
+
+/**
+ * Report a form's dirtiness to the DialogContent around it: pass every
+ * field's value; dirty = differs from the first render, which for a form
+ * remounted on each open is the opened state.
+ */
+function useDialogDirty(values: unknown): boolean {
+  const [initial] = React.useState(() => JSON.stringify(values));
+  const dirty = JSON.stringify(values) !== initial;
+  const report = React.useContext(DialogDirtyContext);
+  const id = React.useId();
+  React.useLayoutEffect(() => {
+    if (!report) return;
+    report(id, dirty);
+    return () => report(id, false);
+  }, [report, id, dirty]);
+  return dirty;
+}
+
+const DialogClose = React.forwardRef<
+  React.ComponentRef<typeof DialogPrimitive.Close>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Close>
+>(({ onClick, ...props }, ref) => {
+  const guard = React.useContext(DialogCloseGuardContext);
+  return (
+    <DialogPrimitive.Close
+      ref={ref}
+      onClick={(event) => {
+        guard?.(event);
+        if (!event.defaultPrevented) onClick?.(event);
+      }}
+      {...props}
+    />
+  );
+});
+DialogClose.displayName = DialogPrimitive.Close.displayName;
 
 const DialogOverlay = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Overlay>,
@@ -118,6 +158,8 @@ type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.
    * `"always"` takes the floor with no sheet beneath it: for a dialog rendered beside the sheet it opens over, not inside it.
    */
   cover?: boolean | "always";
+  /** Unsaved input: every way of closing asks "Discard changes?" first. A form inside can report this itself with `useDialogDirty`. */
+  isDirty?: boolean;
 };
 
 /*
@@ -131,7 +173,7 @@ type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.
 const DialogSheet = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, children, hideClose, bare, size = "md", cover = true, style, ...props }, ref) => {
+>(({ className, children, hideClose, bare, size = "md", cover = true, isDirty = false, onEscapeKeyDown, onPointerDownOutside, style, ...props }, ref) => {
   const reduce = useReducedMotion();
   const isDesktop = useIsDesktopDialog();
   // Only the desktop (sm+) pop gets the spring — the phone bottom sheet
@@ -188,8 +230,86 @@ const DialogSheet = React.forwardRef<
     }
   }, [keyboard]);
 
+  const contentRef = React.useRef<HTMLDivElement | null>(null);
+  const setContent = React.useCallback(
+    (el: HTMLDivElement | null) => {
+      contentRef.current = el;
+      if (typeof ref === "function") ref(el);
+      else if (ref) ref.current = el;
+    },
+    [ref],
+  );
+
+  const dirtyIds = React.useRef(new Set<string>());
+  const report = React.useCallback((id: string, dirty: boolean) => {
+    if (dirty) dirtyIds.current.add(id);
+    else dirtyIds.current.delete(id);
+  }, []);
+  const headers = React.useRef(0);
+  const claim = React.useCallback(() => {
+    headers.current += 1;
+    return () => {
+      headers.current -= 1;
+    };
+  }, []);
+  const [confirming, setConfirming] = React.useState<false | "header" | "body">(false);
+  const confirmId = React.useId();
+
+  function guard(event: { preventDefault(): void }) {
+    if (!isDirty && dirtyIds.current.size === 0) return;
+    event.preventDefault();
+    setConfirming(headers.current > 0 ? "header" : "body");
+  }
+
+  // Bound to pointer-down-outside, not interact-outside: focus moving into a
+  // dialog stacked on top (Add a reminder over an edit dialog) is not a tap,
+  // and Radix fires these two only on the topmost layer.
+  function guardEscape(event: KeyboardEvent) {
+    onEscapeKeyDown?.(event);
+    if (!event.defaultPrevented) guard(event);
+  }
+  function guardPointerOutside(event: Parameters<NonNullable<typeof onPointerDownOutside>>[0]) {
+    onPointerDownOutside?.(event);
+    if (!event.defaultPrevented) guard(event);
+  }
+  // A submit closes on saving, not discarding. And a sheet nested in the
+  // React tree is portalled out of this frame: its closes are its own.
+  function guardClose(event: React.MouseEvent<HTMLElement>) {
+    const button = event.currentTarget;
+    if (button instanceof HTMLButtonElement && button.type === "submit") return;
+    if (!contentRef.current?.contains(button)) return;
+    guard(event);
+  }
+
+  const prompt = confirming ? (
+    <div
+      role="alertdialog"
+      aria-labelledby={confirmId}
+      className="flex flex-col gap-3 rounded-xl border-2 border-border bg-sun/25 p-3.5"
+    >
+      <p id={confirmId} className="text-sm font-bold">Discard changes?</p>
+      <div className="flex gap-2">
+        <Button type="button" size="sm" autoFocus onClick={() => setConfirming(false)}>
+          Keep editing
+        </Button>
+        <DialogPrimitive.Close asChild>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setConfirming(false)}>
+            Discard
+          </Button>
+        </DialogPrimitive.Close>
+      </div>
+    </div>
+  ) : null;
+
+  const content = (
+    <>
+      {confirming === "body" ? prompt : null}
+      {children}
+    </>
+  );
+
   const body = bare ? (
-    children
+    content
   ) : (
     <>
       <div
@@ -219,7 +339,7 @@ const DialogSheet = React.forwardRef<
           size === "full" && "min-h-0 flex-1",
         )}
       >
-        {children}
+        {content}
       </div>
     </>
   );
@@ -231,7 +351,7 @@ const DialogSheet = React.forwardRef<
         <div aria-hidden="true" data-slot="keyboard-backing" className="fixed inset-x-0 bottom-0 z-50 bg-background" style={{ height: kb.bottom }} />
       ) : null}
       <DialogPrimitive.Content
-        ref={ref}
+        ref={setContent}
         data-keyboard={keyboard ? "open" : undefined}
         style={contentStyle}
         className={cn(
@@ -265,21 +385,29 @@ const DialogSheet = React.forwardRef<
           className,
         )}
         {...props}
+        onEscapeKeyDown={guardEscape}
+        onPointerDownOutside={guardPointerOutside}
       >
-        <m.div
-          className="flex min-h-0 flex-1 flex-col"
-          initial={spring ? { scale: 0.96, opacity: 0 } : false}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={SPRING_POP}
-        >
-          <SheetDepthProvider>{body}</SheetDepthProvider>
-        </m.div>
-        {!hideClose ? (
-          <DialogPrimitive.Close className="absolute right-4 top-4 z-20 grid size-11 place-items-center rounded-sm border-2 border-border bg-card text-foreground sm:right-5 sm:top-5">
-            <X className="size-5" strokeWidth={2.5} aria-hidden="true" />
-            <span className="sr-only">Close</span>
-          </DialogPrimitive.Close>
-        ) : null}
+        <DialogDirtyContext.Provider value={report}>
+          <DialogCloseGuardContext.Provider value={guardClose}>
+            <DialogPromptContext.Provider value={{ prompt: confirming === "header" ? prompt : null, claim }}>
+              <m.div
+                className="flex min-h-0 flex-1 flex-col"
+                initial={spring ? { scale: 0.96, opacity: 0 } : false}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={SPRING_POP}
+              >
+                <SheetDepthProvider>{body}</SheetDepthProvider>
+              </m.div>
+              {!hideClose ? (
+                <DialogClose className="absolute right-4 top-4 z-20 grid size-11 place-items-center rounded-sm border-2 border-border bg-card text-foreground sm:right-5 sm:top-5">
+                  <X className="size-5" strokeWidth={2.5} aria-hidden="true" />
+                  <span className="sr-only">Close</span>
+                </DialogClose>
+              ) : null}
+            </DialogPromptContext.Provider>
+          </DialogCloseGuardContext.Provider>
+        </DialogDirtyContext.Provider>
       </DialogPrimitive.Content>
     </>
   );
@@ -295,6 +423,9 @@ const DialogContent = React.forwardRef<React.ComponentRef<typeof DialogPrimitive
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  const guard = React.useContext(DialogPromptContext);
+  const claim = guard?.claim;
+  React.useLayoutEffect(() => claim?.(), [claim]);
   // Top inset ownership (LA-024 fix round 2): the scroll body (DialogContent)
   // owns the *only* top padding (pt-3.5/sm:pt-6) — the header carries none of
   // its own, so there's nothing to cancel and no negative top margin anywhere
@@ -324,24 +455,27 @@ function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
   // before: sized to that same 14/24px, covering the strip above the header
   // during iOS elastic/rubber-band overscroll at the top.
   return (
-    <div
-      data-slot="dialog-header"
-      className={cn(
-        // pl/pr, not px: an `sm:px-6` would re-set the right padding from 640px and
-        // put the title back under the Close (LA-131). pr-18 = the 44px Close + its
-        // 20px sm inset + 8px of air, so it holds at both tiers.
-        "sticky -top-3.5 z-10 shrink-0 -mx-[18px] mb-1 flex min-h-12 flex-col justify-center gap-1 bg-background pl-[18px] pr-18 text-left sm:-top-6 sm:-mx-6 sm:pl-6",
-        "before:content-[''] before:absolute before:inset-x-0 before:bottom-full before:h-3.5 before:bg-background sm:before:h-6",
-        // Scroll-aware edge (spec 2026-10-04 §G): once the body is scrolled,
-        // a 2px rule in the border colour and a soft downward shadow show
-        // content is passing beneath. Shadows, not a border, so the header
-        // never changes height; all non-inset, so the fade interpolates.
-        "transition-shadow duration-[var(--dur-base)] motion-reduce:transition-none",
-        "group-data-[scrolled]/dialog-body:shadow-[0_2px_0_var(--color-border),0_10px_16px_-10px_hsl(var(--shadow-ink)/0.3)]",
-        className,
-      )}
-      {...props}
-    />
+    <>
+      <div
+        data-slot="dialog-header"
+        className={cn(
+          // pl/pr, not px: an `sm:px-6` would re-set the right padding from 640px and
+          // put the title back under the Close (LA-131). pr-18 = the 44px Close + its
+          // 20px sm inset + 8px of air, so it holds at both tiers.
+          "sticky -top-3.5 z-10 shrink-0 -mx-[18px] mb-1 flex min-h-12 flex-col justify-center gap-1 bg-background pl-[18px] pr-18 text-left sm:-top-6 sm:-mx-6 sm:pl-6",
+          "before:content-[''] before:absolute before:inset-x-0 before:bottom-full before:h-3.5 before:bg-background sm:before:h-6",
+          // Scroll-aware edge (spec 2026-10-04 §G): once the body is scrolled,
+          // a 2px rule in the border colour and a soft downward shadow show
+          // content is passing beneath. Shadows, not a border, so the header
+          // never changes height; all non-inset, so the fade interpolates.
+          "transition-shadow duration-[var(--dur-base)] motion-reduce:transition-none",
+          "group-data-[scrolled]/dialog-body:shadow-[0_2px_0_var(--color-border),0_10px_16px_-10px_hsl(var(--shadow-ink)/0.3)]",
+          className,
+        )}
+        {...props}
+      />
+      {guard?.prompt}
+    </>
   );
 }
 DialogHeader.displayName = "DialogHeader";
@@ -399,4 +533,4 @@ const DialogDescription = React.forwardRef<
 ));
 DialogDescription.displayName = DialogPrimitive.Description.displayName;
 
-export { Dialog, DialogTrigger, DialogClose, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription };
+export { Dialog, DialogTrigger, DialogClose, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription, useDialogDirty };

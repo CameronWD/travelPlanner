@@ -48,7 +48,10 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  DialogClose,
+  useDialogDirty,
 } from "./dialog";
+import { Sheet, SheetContent, SheetTitle } from "./sheet";
 import { ConfirmDialog } from "./confirm-dialog";
 import { Field } from "./field";
 import { Checkbox } from "./checkbox";
@@ -1228,6 +1231,232 @@ describe("a sheet opened from a sheet covers it", () => {
     const all = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')];
     const bare = all.find((d) => d.querySelector("h2")?.textContent === "Picture 1 of 2")!;
     expect(bare.className).not.toContain("min-h-");
+  });
+});
+
+describe("the discard guard", () => {
+  function Guarded({
+    onOpenChange = () => {},
+    isDirty,
+    children,
+  }: {
+    onOpenChange?: (open: boolean) => void;
+    isDirty?: boolean;
+    children?: React.ReactNode;
+  }) {
+    return (
+      <Dialog open onOpenChange={onOpenChange}>
+        <DialogContent isDirty={isDirty}>
+          <DialogHeader>
+            <DialogTitle>Edit Item</DialogTitle>
+          </DialogHeader>
+          {children}
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  function NameField() {
+    const [name, setName] = React.useState("");
+    useDialogDirty({ name });
+    return <input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} />;
+  }
+
+  function CancelFooter() {
+    return (
+      <DialogFooter>
+        <DialogClose asChild>
+          <button type="button">Cancel</button>
+        </DialogClose>
+      </DialogFooter>
+    );
+  }
+
+  it("an untouched dialog closes on Escape, the X and a Cancel", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(<Guarded onOpenChange={onOpenChange}><NameField /><CancelFooter /></Guarded>);
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onOpenChange).toHaveBeenCalledTimes(3);
+    expect(onOpenChange).toHaveBeenNthCalledWith(3, false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("isDirty asks on Escape; Keep editing (focused) returns to the form", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(<Guarded onOpenChange={onOpenChange} isDirty><input aria-label="Name" defaultValue="Rome" /></Guarded>);
+    await user.keyboard("{Escape}");
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("Discard changes?");
+    expect(screen.getByRole("button", { name: "Keep editing" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByLabelText("Name")).toHaveValue("Rome");
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("isDirty asks on an outside pointer down", async () => {
+    const onOpenChange = vi.fn();
+    render(<Guarded onOpenChange={onOpenChange} isDirty />);
+    // Radix listens for outside presses a macrotask after mount, and settles a left press on its click.
+    await act(() => new Promise((r) => setTimeout(r, 0)));
+    fireEvent.pointerDown(document.body, { button: 0 });
+    fireEvent.click(document.body);
+    expect(await screen.findByText("Discard changes?")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("the X asks when dirty (Review Focus 4)", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(<Guarded onOpenChange={onOpenChange}><NameField /></Guarded>);
+    await user.type(screen.getByLabelText("Name"), "Rome");
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+  });
+
+  it("a Cancel built on DialogClose asks when dirty, and Discard closes (Review Focus 4)", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(<Guarded onOpenChange={onOpenChange}><NameField /><CancelFooter /></Guarded>);
+    await user.type(screen.getByLabelText("Name"), "Rome");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("the prompt sits under the header, above the form", async () => {
+    const user = userEvent.setup();
+    render(<Guarded isDirty><input aria-label="Name" /></Guarded>);
+    await user.keyboard("{Escape}");
+    const header = screen.getByRole("heading", { name: "Edit Item" }).closest('[data-slot="dialog-header"]')!;
+    expect(header.nextElementSibling).toBe(screen.getByRole("alertdialog"));
+    expect(screen.getByRole("alertdialog").nextElementSibling).toBe(screen.getByLabelText("Name"));
+  });
+
+  it("a submit-type DialogClose closes without asking", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
+    render(
+      <Guarded onOpenChange={onOpenChange}>
+        <form onSubmit={onSubmit}>
+          <NameField />
+          <DialogClose asChild>
+            <button type="submit">Done</button>
+          </DialogClose>
+        </form>
+      </Guarded>,
+    );
+    await user.type(screen.getByLabelText("Name"), "Rome");
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(onSubmit).toHaveBeenCalled();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("a programmatic close after saving does not ask", async () => {
+    const user = userEvent.setup();
+    function Saving() {
+      const [open, setOpen] = React.useState(true);
+      return (
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent>
+            <DialogTitle>Edit Item</DialogTitle>
+            <form onSubmit={(e) => { e.preventDefault(); setOpen(false); }}>
+              <NameField />
+              <button type="submit">Save</button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      );
+    }
+    render(<Saving />);
+    await user.type(screen.getByLabelText("Name"), "Rome");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("useDialogDirty with unchanged values never asks", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    function Typed() {
+      const [name, setName] = React.useState("Rome");
+      useDialogDirty({ name });
+      return <input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} />;
+    }
+    render(<Guarded onOpenChange={onOpenChange}><Typed /></Guarded>);
+    await user.type(screen.getByLabelText("Name"), "x");
+    await user.type(screen.getByLabelText("Name"), "{Backspace}");
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("a dialog stacked on a dirty one closes without prompting for the one beneath (Review Focus 5)", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    function Stacked() {
+      const [top, setTop] = React.useState(false);
+      return (
+        <Guarded onOpenChange={onOpenChange}>
+          <NameField />
+          <button type="button" onClick={() => setTop(true)}>Add a reminder</button>
+          <Dialog open={top} onOpenChange={setTop}>
+            <DialogContent>
+              <DialogTitle>Add a Reminder</DialogTitle>
+              <input aria-label="Reminder title" />
+              <CancelFooter />
+            </DialogContent>
+          </Dialog>
+        </Guarded>
+      );
+    }
+    render(<Stacked />);
+    await user.type(screen.getByLabelText("Name"), "Rome");
+    await user.click(screen.getByRole("button", { name: "Add a reminder" }));
+    await user.type(screen.getByLabelText("Reminder title"), "Book");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText("Add a Reminder")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Add a reminder" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText("Add a Reminder")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Close" })).toHaveLength(1);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Name")).toHaveValue("Rome");
+  });
+
+  it("a sheet opened inside a dirty dialog closes from its own DialogClose", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    function WithSheet() {
+      const [sheet, setSheet] = React.useState(false);
+      return (
+        <Guarded onOpenChange={onOpenChange} isDirty>
+          <button type="button" onClick={() => setSheet(true)}>More</button>
+          <Sheet open={sheet} onOpenChange={setSheet}>
+            <SheetContent side="bottom" hideClose>
+              <SheetTitle>More</SheetTitle>
+              <DialogClose>Done with more</DialogClose>
+            </SheetContent>
+          </Sheet>
+        </Guarded>
+      );
+    }
+    render(<WithSheet />);
+    await user.click(screen.getByRole("button", { name: "More" }));
+    await user.click(screen.getByRole("button", { name: "Done with more" }));
+    expect(screen.queryByRole("button", { name: "Done with more" })).toBeNull();
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });
 
