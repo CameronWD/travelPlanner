@@ -39,6 +39,7 @@ vi.mock("@/lib/dates", async (importOriginal) => {
   return { ...real, todayISO: () => FIXED_TODAY, todayLocalISO: () => FIXED_TODAY };
 });
 
+import { setMatchMedia } from "@/test/setup";
 import { Checklist } from "./checklist";
 import type { ChecklistItemRow } from "./checklist";
 
@@ -553,5 +554,50 @@ describe("Checklist offline (trip-proofing B4)", () => {
     await user.clear(input);
     await user.type(input, "Book a later taxi{Enter}");
     await waitFor(() => expect(updateChecklistItem).toHaveBeenCalledWith(seedItems[0].id, expect.objectContaining({ text: "Book a later taxi" })));
+  });
+});
+
+describe("Checklist row on a coarse-pointer phone", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setMatchMedia((q) => q === "(pointer: coarse) and (max-width: 639px)");
+  });
+  afterEach(() => setMatchMedia((q) => q === "(min-width: 640px)"));
+
+  function renderRows() {
+    return render(<Checklist tripId="trip-1" kind="PRETRIP" items={seedItems} showDueDate showAssignee members={[]} />);
+  }
+
+  it("one More button replaces Move up, Move down, Edit and Delete", () => {
+    renderRows();
+    expect(screen.getAllByRole("button", { name: "More" })).toHaveLength(2);
+    for (const name of ["Move up", "Move down", "Edit Item", "Delete Item"]) {
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    }
+  });
+
+  it("each sheet row calls its handler", async () => {
+    const user = userEvent.setup();
+    renderRows();
+    await user.click(screen.getAllByRole("button", { name: "More" })[1]);
+    await user.click(await screen.findByRole("button", { name: "Move up" }));
+    await waitFor(() => expect(reorderChecklistItem).toHaveBeenCalledWith("item-2", "up"));
+
+    await user.click(screen.getAllByRole("button", { name: "More" })[0]);
+    await user.click(await screen.findByRole("button", { name: "Move down" }));
+    await waitFor(() => expect(reorderChecklistItem).toHaveBeenCalledWith("item-1", "down"));
+
+    await user.click(screen.getAllByRole("button", { name: "More" })[0]);
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("Delete in the sheet asks to confirm, then deletes", async () => {
+    const user = userEvent.setup();
+    renderRows();
+    await user.click(screen.getAllByRole("button", { name: "More" })[0]);
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(deleteChecklistItem).toHaveBeenCalledWith("item-1"));
   });
 });

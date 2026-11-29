@@ -76,11 +76,14 @@ vi.mock("./checklists-layout", () => ({
 const { default: ChecklistsPage } = await import("./page");
 
 describe("ChecklistsPage panels (LA-017)", () => {
-  it("hands ChecklistsLayout the two panels with their content — the Booking parser tab is gone (it lives in Plan)", async () => {
+  it("hands ChecklistsLayout the four panels in order, Reminders last — the Booking parser tab is gone (it lives in Plan)", async () => {
     const jsx = await ChecklistsPage({ params: Promise.resolve({ tripId: "trip-1" }) });
     render(jsx);
 
     expect(screen.getByTestId("checklists-layout")).toBeInTheDocument();
+    const order = screen.getAllByTestId(/^panel-[a-z]+$/).map((el) => el.getAttribute("data-testid"));
+    expect(order).toEqual(["panel-pretrip", "panel-packing", "panel-shopping", "panel-reminders"]);
+    expect(screen.getByTestId("panel-reminders-label")).toHaveTextContent("Reminders");
     expect(screen.getByTestId("panel-pretrip")).toBeInTheDocument();
     expect(screen.getByTestId("panel-packing")).toBeInTheDocument();
     expect(screen.queryByTestId("panel-booking")).toBeNull();
@@ -90,14 +93,15 @@ describe("ChecklistsPage panels (LA-017)", () => {
   });
 });
 
-describe("ChecklistsPage Reminders (Task 16 fix — the desktop Home has no Reminders panel)", () => {
-  it("renders the Reminders card outside the tab panels, with the trip-local today and the Stops", async () => {
+describe("ChecklistsPage Reminders", () => {
+  it("renders the Reminders card inside the Reminders panel, not above the tabs, with the trip-local today and the Stops", async () => {
     const { todayISOInZone } = await import("@/lib/tz");
     const jsx = await ChecklistsPage({ params: Promise.resolve({ tripId: "trip-1" }) });
     render(jsx);
     const card = screen.getByTestId("reminders-card");
     expect(card.textContent).toBe("Print insurance|Lisbon");
-    expect(card.closest('[data-testid="checklists-layout"]')).toBeNull();
+    expect(card.closest('[data-testid="panel-reminders"]')).not.toBeNull();
+    expect(screen.getByTestId("checklists-layout").previousElementSibling?.querySelector('[data-testid="reminders-card"]') ?? null).toBeNull();
     const today = todayISOInZone("Europe/Paris");
     expect(card).toHaveAttribute("data-today", today);
     expect(listRemindersForTrip).toHaveBeenCalledWith("trip-1", today, { includePast: true });

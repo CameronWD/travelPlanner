@@ -78,7 +78,7 @@ function useIsDesktop(): boolean {
 }
 
 export type ChecklistsPanel = {
-  value: "pretrip" | "packing" | "shopping";
+  value: "pretrip" | "packing" | "shopping" | "reminders";
   label: React.ReactNode;
   content: React.ReactNode;
 };

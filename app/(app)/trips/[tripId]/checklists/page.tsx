@@ -136,14 +136,6 @@ export default async function ChecklistsPage({
         trailing={<TripHeaderTrailing tripId={tripId} slug={slug} />}
       />
 
-      <RemindersCard
-        tripId={tripId}
-        reminders={reminders}
-        dismissed={dismissedReminders}
-        today={today}
-        about={aboutOptions}
-      />
-
       <ChecklistsLayout
         panels={[
           {
@@ -213,6 +205,19 @@ export default async function ChecklistsPage({
               <div className="flex flex-col gap-4">
                 <ShoppingList tripId={tripId} entries={shoppingEntries} />
               </div>
+            ),
+          },
+          {
+            value: "reminders",
+            label: "Reminders",
+            content: (
+              <RemindersCard
+                tripId={tripId}
+                reminders={reminders}
+                dismissed={dismissedReminders}
+                today={today}
+                about={aboutOptions}
+              />
             ),
           },
         ]}

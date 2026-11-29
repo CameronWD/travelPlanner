@@ -17,6 +17,8 @@ function mockMatchMedia(matches: boolean) {
 const panels = [
   { value: "pretrip" as const, label: "Pre-trip", content: <div>Pre-trip content</div> },
   { value: "packing" as const, label: "Packing", content: <div>Packing content</div> },
+  { value: "shopping" as const, label: "Shopping", content: <div>Shopping content</div> },
+  { value: "reminders" as const, label: "Reminders", content: <div>Reminders content</div> },
 ];
 
 describe("ChecklistsLayout (LA-017)", () => {
@@ -28,7 +30,7 @@ describe("ChecklistsLayout (LA-017)", () => {
     mockMatchMedia(true);
     rerender(<ChecklistsLayout panels={panels} />);
     expect(screen.queryByRole("tablist")).toBeNull();
-    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(2);
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(4);
   });
 
   it("renders every panel's content in the desktop grid", () => {
@@ -47,6 +49,16 @@ describe("ChecklistsLayout (LA-017)", () => {
     expect(grid.className).toContain("lg:grid-cols-2");
     expect(grid.className).not.toContain("2xl:grid-cols-3");
     expect(grid.className).toContain("[&>*:last-child:nth-child(odd)]:lg:col-span-2");
+  });
+});
+
+describe("ChecklistsLayout tabs", () => {
+  it("has four tabs in order, Pre-trip first and selected", () => {
+    mockMatchMedia(false);
+    render(<ChecklistsLayout panels={panels} />);
+    const tabs = screen.getAllByRole("tab");
+    expect(tabs.map((t) => t.textContent)).toEqual(["Pre-trip", "Packing", "Shopping", "Reminders"]);
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
   });
 });
 

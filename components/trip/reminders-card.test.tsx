@@ -624,22 +624,24 @@ describe("RemindersCard Earlier", () => {
         ]}
       />,
     );
-    expect(screen.getByRole("heading", { name: "Earlier" })).toBeInTheDocument();
-    const earlier = screen.getByRole("list", { name: "Earlier reminders" });
+    const fold = screen.getByText("Earlier (2)").closest("details")!;
+    expect(fold).not.toHaveAttribute("open");
+    const earlier = within(fold).getByRole("list", { name: "Earlier reminders", hidden: true });
     expect(within(earlier).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       expect.stringContaining("Newer one"),
       expect.stringContaining("Older one"),
     ]);
     expect(within(screen.getByRole("list", { name: "Upcoming reminders" })).queryByText("Older one")).not.toBeInTheDocument();
+    fold.open = true;
     await userEvent.setup().click(within(earlier).getByRole("button", { name: /^Got it.*Newer one/ }));
     await waitFor(() => expect(updateReminderMock).toHaveBeenCalledWith("p2", { dismissed: true }));
     await userEvent.setup().click(within(earlier).getByRole("button", { name: "Edit reminder: Older one" }));
     expect(await screen.findByRole("heading", { name: "Edit Reminder" })).toBeInTheDocument();
   });
 
-  it("shows no Earlier heading when nothing is past", () => {
+  it("shows no Earlier fold when nothing is past", () => {
     render(<RemindersCard tripId="trip-1" today={TODAY} reminders={[reminderItem({ id: "n", title: "Next up", date: "2026-12-01" })]} />);
-    expect(screen.queryByRole("heading", { name: "Earlier" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Earlier \(/)).not.toBeInTheDocument();
   });
 });
 

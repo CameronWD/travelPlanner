@@ -387,14 +387,17 @@ export function RemindersCard({ tripId, reminders, today, about, dismissed }: Re
       )}
 
       {earlier.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <h3 className="text-xs font-extrabold text-muted-foreground">Earlier</h3>
+        <details className="group">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-xs font-extrabold text-muted-foreground hover:text-foreground">
+            <ChevronRight className="size-3 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" />
+            Earlier ({earlier.length})
+          </summary>
           <ul className="divide-y-2 divide-muted" aria-label="Earlier reminders">
             {earlier.map((r) => (
               <ReminderRow key={r.id} reminder={r} today={today} onGotIt={(x) => void gotIt.run(x)} />
             ))}
           </ul>
-        </div>
+        </details>
       )}
 
       {stillDismissed.length > 0 && (

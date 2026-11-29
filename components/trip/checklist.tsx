@@ -12,6 +12,9 @@ import {
   Clock3,
   ShoppingBasket,
   ArrowRightLeft,
+  Ellipsis,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -39,6 +42,9 @@ import { Card, cardVariants } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { RowActions } from "@/components/ui/row-actions";
+import { Sheet, SheetTitle } from "@/components/ui/sheet";
+import { DragSheetContent } from "@/components/plan/drag-sheet-content";
+import { useMediaQuery } from "@/components/ui/use-media-query";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -513,6 +519,8 @@ function ChecklistRow({
 }) {
   const [pending, startTransition] = useTransition();
   const [editOpen, setEditOpen] = React.useState(false);
+  const [moreOpen, setMoreOpen] = React.useState(false);
+  const coarsePhone = useMediaQuery(COARSE_PHONE) === true;
   const { requestDelete, isPending: deleteIsPending, dialog: confirmDialog } = useDeleteWithConfirm({
     action: deleteChecklistItem,
     buildConfirm: () => ({
@@ -661,28 +669,32 @@ function ChecklistRow({
                 <ShoppingBasket className="size-4" aria-hidden="true" />
               </Button>
             )}
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className={ROW_ICON_BUTTON}
-              onClick={() => onMove("up")}
-              disabled={pending || isFirst}
-              aria-label="Move up"
-            >
-              <ChevronUp className="size-4" aria-hidden="true" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className={ROW_ICON_BUTTON}
-              onClick={() => onMove("down")}
-              disabled={pending || isLast}
-              aria-label="Move down"
-            >
-              <ChevronDown className="size-4" aria-hidden="true" />
-            </Button>
+            {!coarsePhone && (
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className={ROW_ICON_BUTTON}
+                  onClick={() => onMove("up")}
+                  disabled={pending || isFirst}
+                  aria-label="Move up"
+                >
+                  <ChevronUp className="size-4" aria-hidden="true" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className={ROW_ICON_BUTTON}
+                  onClick={() => onMove("down")}
+                  disabled={pending || isLast}
+                  aria-label="Move down"
+                >
+                  <ChevronDown className="size-4" aria-hidden="true" />
+                </Button>
+              </>
+            )}
             {targets.length > 0 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -708,21 +720,68 @@ function ChecklistRow({
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-            <RowActions
-              className="pointer-coarse:max-sm:gap-2 [&_button]:pointer-coarse:max-sm:size-11"
-              onEdit={() => setEditOpen(true)}
-              onDelete={() => requestDelete(item.id)}
-              editLabel="Edit Item"
-              deleteLabel="Delete Item"
-              disabled={pending || undefined}
-              loading={deleteIsPending}
-            />
+            {coarsePhone ? (
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className={ROW_ICON_BUTTON}
+                  onClick={() => setMoreOpen(true)}
+                  aria-label="More"
+                >
+                  <Ellipsis className="size-4" aria-hidden="true" />
+                </Button>
+                <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+                  <DragSheetContent hideCloseIcon onDismiss={() => setMoreOpen(false)}>
+                    <SheetTitle className="font-display text-xl leading-tight">{item.text}</SheetTitle>
+                    <div className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-[14px] border-2 border-border bg-card">
+                      {[
+                        { label: "Move up", icon: ChevronUp, disabled: pending || isFirst, run: () => onMove("up") },
+                        { label: "Move down", icon: ChevronDown, disabled: pending || isLast, run: () => onMove("down") },
+                        { label: "Edit", icon: Pencil, disabled: pending, run: () => setEditOpen(true) },
+                        { label: "Delete", icon: Trash2, disabled: pending, run: () => requestDelete(item.id), destructive: true },
+                      ].map(({ label: rowLabel, icon: Icon, disabled, run, destructive }) => (
+                        <button
+                          key={rowLabel}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => {
+                            setMoreOpen(false);
+                            run();
+                          }}
+                          className={cn(
+                            "flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-sm font-bold disabled:opacity-45",
+                            destructive && "text-coral-text",
+                          )}
+                        >
+                          <Icon className="size-4" aria-hidden="true" />
+                          {rowLabel}
+                        </button>
+                      ))}
+                    </div>
+                  </DragSheetContent>
+                </Sheet>
+              </>
+            ) : (
+              <RowActions
+                className="pointer-coarse:max-sm:gap-2 [&_button]:pointer-coarse:max-sm:size-11"
+                onEdit={() => setEditOpen(true)}
+                onDelete={() => requestDelete(item.id)}
+                editLabel="Edit Item"
+                deleteLabel="Delete Item"
+                disabled={pending || undefined}
+                loading={deleteIsPending}
+              />
+            )}
           </div>
         )}
       </AnimatedItem>
     </>
   );
 }
+
+const COARSE_PHONE = "(pointer: coarse) and (max-width: 639px)";
 
 /** 32px ghost icon button with a 44px touch hit area — same shape as RowActions. */
 const ROW_ICON_BUTTON =
