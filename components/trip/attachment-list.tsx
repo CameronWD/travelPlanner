@@ -364,44 +364,76 @@ export function AttachmentList({
                 aria-hidden="true"
                 className={cn(
                   "grid size-10 shrink-0 place-items-center rounded-[10px] border-2 border-border text-[11px] font-extrabold md:size-12",
-                  TILE_TONE[targetType],
+                  TILE_TONE[att.place?.targetType ?? targetType],
                 )}
               >
                 {tileLabel(att.mime)}
               </span>
 
               <div className="min-w-0 flex-1 md:w-full md:flex-none md:pr-24">
-                <p className="min-w-0 text-sm font-extrabold text-foreground" title={attachmentName(att)}>
-                  {cardLink ? (
-                    <AttachmentLink
-                      href={att.url}
-                      mime={att.mime}
-                      label={`View ${attachmentName(att)}`}
-                      className="block underline-offset-2 hover:underline focus-visible:underline after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
-                    >
-                      <MiddleTruncate text={attachmentName(att)} />
-                    </AttachmentLink>
-                  ) : (
-                    <MiddleTruncate text={attachmentName(att)} />
-                  )}
-                </p>
-                <p className="mt-0.5 break-words text-xs font-semibold text-muted-foreground">
-                  {att.title ? `${att.filename} · ` : ""}
-                  {formatBytes(att.size)}
-                  {" · added "}
-                  {formatAddedDate(att.createdAt)}
-                </p>
-                {att.owner ? (
-                  <p className="mt-0.5 truncate text-xs font-semibold" title={att.owner.label}>
-                    {att.owner.href ? (
-                      <Link href={att.owner.href} className={cn(cardLink && "relative z-10", "text-foreground underline-offset-2 hover:underline")}>
-                        {att.owner.label}
-                      </Link>
-                    ) : (
-                      <span className="text-muted-foreground">{att.owner.label}</span>
-                    )}
-                  </p>
-                ) : null}
+                {cardLink && att.owner ? (
+                  <>
+                    <p className="min-w-0 truncate text-sm font-extrabold text-foreground" title={att.owner.label}>
+                      {att.owner.href ? (
+                        <Link href={att.owner.href} className="relative z-10 underline-offset-2 hover:underline">
+                          {att.owner.label}
+                        </Link>
+                      ) : (
+                        att.owner.label
+                      )}
+                    </p>
+                    <p className="mt-0.5 min-w-0 text-xs font-semibold text-muted-foreground" title={att.filename}>
+                      <AttachmentLink
+                        href={att.url}
+                        mime={att.mime}
+                        label={`View ${attachmentName(att)}`}
+                        className="block underline-offset-2 hover:underline focus-visible:underline after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
+                      >
+                        <MiddleTruncate text={att.filename} />
+                      </AttachmentLink>
+                    </p>
+                    <p className="mt-0.5 break-words text-xs font-semibold text-muted-foreground">
+                      {att.title ? `${att.title} · ` : ""}
+                      {formatBytes(att.size)}
+                      {" · added "}
+                      {formatAddedDate(att.createdAt)}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="min-w-0 text-sm font-extrabold text-foreground" title={attachmentName(att)}>
+                      {cardLink ? (
+                        <AttachmentLink
+                          href={att.url}
+                          mime={att.mime}
+                          label={`View ${attachmentName(att)}`}
+                          className="block underline-offset-2 hover:underline focus-visible:underline after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
+                        >
+                          <MiddleTruncate text={attachmentName(att)} />
+                        </AttachmentLink>
+                      ) : (
+                        <MiddleTruncate text={attachmentName(att)} />
+                      )}
+                    </p>
+                    <p className="mt-0.5 break-words text-xs font-semibold text-muted-foreground">
+                      {att.title ? `${att.filename} · ` : ""}
+                      {formatBytes(att.size)}
+                      {" · added "}
+                      {formatAddedDate(att.createdAt)}
+                    </p>
+                    {att.owner ? (
+                      <p className="mt-0.5 truncate text-xs font-semibold" title={att.owner.label}>
+                        {att.owner.href ? (
+                          <Link href={att.owner.href} className="text-foreground underline-offset-2 hover:underline">
+                            {att.owner.label}
+                          </Link>
+                        ) : (
+                          <span className="text-muted-foreground">{att.owner.label}</span>
+                        )}
+                      </p>
+                    ) : null}
+                  </>
+                )}
               </div>
 
               <div className="z-10 flex shrink-0 basis-full items-center justify-end sm:basis-auto md:absolute md:right-2 md:top-2">

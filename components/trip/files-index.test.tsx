@@ -1,7 +1,7 @@
 import { SOMETHING_WENT_WRONG } from "@/components/ui/action-failure";
 import type { Route } from "next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const setAttachmentTitle = vi.fn();
@@ -40,7 +40,13 @@ beforeEach(() => {
   refresh.mockReset();
 });
 
-function renderIndex(extra: { toAdd?: typeof toAdd } = {}) {
+const romeStops = [
+  { id: "s1", name: "Rome", arriveDate: "2026-12-05", sortOrder: 0 },
+  { id: "s2", name: "Florence", arriveDate: "2026-12-08", sortOrder: 1 },
+];
+const place = (targetType: "ITEM" | "TRANSPORT" | "STOP", stopId: string | null, date: string | null) => ({ targetType, stopId, date });
+
+function renderIndex(extra: { toAdd?: typeof toAdd; today?: string | null } = {}) {
   return render(
     <FilesIndex
       tripId="t1"
@@ -51,6 +57,25 @@ function renderIndex(extra: { toAdd?: typeof toAdd } = {}) {
         { type: "STOP", label: "Stops", attachments: [stopFile] },
       ]}
       moveTargets={moveTargets}
+      stops={romeStops}
+      today={extra.today ?? null}
+    />,
+  );
+}
+
+function renderPlaced(today: string | null, toAddRows: typeof toAdd = []) {
+  const train: AttachmentView = { ...base, id: "f-train", filename: "train.pdf", title: null, owner: { label: "Rome → Florence", href: "/trips/t1/plan#open=s1" as Route }, place: place("TRANSPORT", "s1", "2026-12-08") };
+  const tour: AttachmentView = { ...base, id: "f-tour", filename: "tour.pdf", title: "Forum tour", owner: { label: "Forum", href: "/trips/t1/day/2026-12-06" as Route }, place: place("ITEM", "s1", "2026-12-06") };
+  const wish: AttachmentView = { ...base, id: "f-wish", filename: "wish.pdf", title: null, owner: { label: "Someday", href: "/trips/t1/wishlist" as Route }, place: place("ITEM", null, null) };
+  return render(
+    <FilesIndex
+      tripId="t1"
+      tripAttachments={[tripFile]}
+      toAdd={toAddRows}
+      sections={[{ type: "ITEM", label: "Things to do", attachments: [tour, wish] }, { type: "TRANSPORT", label: "Transport", attachments: [train] }]}
+      moveTargets={moveTargets}
+      stops={romeStops}
+      today={today}
     />,
   );
 }
@@ -115,8 +140,65 @@ describe("FilesIndex", () => {
     for (const link of [screen.getByRole("link", { name: /Rome → Paris/ }), screen.getByRole("link", { name: /Louvre/ })]) {
       expect(link).toHaveAttribute("data-slot", "list-row");
     }
-    const stopsHeading = screen.getByRole("heading", { name: "Stops" });
+    const stopsHeading = screen.getByRole("heading", { name: "Whole trip" });
     expect(heading.compareDocumentPosition(stopsHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("groups files under their Stop in order, Whole trip first, and names each row for its owner above its filename", () => {
+    renderPlaced(null);
+    const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(headings).toEqual(["Whole trip", "Rome"]);
+    const rome = screen.getByRole("heading", { name: "Rome" }).parentElement!.parentElement!;
+    const lines = within(rome).getAllByRole("listitem")[0].textContent ?? "";
+    expect(lines.indexOf("Forum")).toBeLessThan(lines.indexOf("tour.pdf"));
+    expect(screen.getByRole("link", { name: "Forum" })).toHaveAttribute("href", "/trips/t1/day/2026-12-06");
+  });
+
+  it("lifts files dated today or tomorrow into a first group while travelling", () => {
+    renderPlaced("2026-12-07");
+    const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(headings).toEqual(["Today and tomorrow", "Whole trip", "Rome"]);
+  });
+
+  it("filters on owner label, title and filename, case-insensitively", async () => {
+    renderPlaced(null);
+    const box = screen.getByRole("textbox", { name: "Search files" });
+    await userEvent.type(box, "FORUM");
+    expect(screen.getByText("tour.pdf")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("train.pdf")).toBeNull());
+    await userEvent.clear(box);
+    await userEvent.type(box, "train.p");
+    expect(screen.getByText("train.pdf")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("tour.pdf")).toBeNull());
+  });
+
+  it("offers a chip only for kinds that have files, and a chip narrows the list", async () => {
+    renderPlaced(null);
+    expect(screen.getByRole("button", { name: "All" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Transport" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Things to do" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Trip" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Accommodation" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Stops" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Transport" }));
+    expect(screen.getByText("train.pdf")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("tour.pdf")).toBeNull());
+  });
+
+  it("puts Booking confirmations to add first, and last while travelling", () => {
+    const { unmount } = renderPlaced(null, toAdd);
+    let confirm = screen.getByRole("heading", { name: "Booking confirmations to add" });
+    expect(confirm.compareDocumentPosition(screen.getByRole("heading", { name: "Whole trip" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    unmount();
+    renderPlaced("2026-12-07", toAdd);
+    confirm = screen.getByRole("heading", { name: "Booking confirmations to add" });
+    expect(confirm.compareDocumentPosition(screen.getByRole("heading", { name: "Rome" })) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
+
+  it("with no files shows no search or chips, only the upload tile", () => {
+    render(<FilesIndex tripId="t1" tripAttachments={[]} sections={[]} moveTargets={[]} toAdd={[]} stops={[]} today={null} />);
+    expect(screen.queryByRole("textbox", { name: "Search files" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "All" })).toBeNull();
   });
 
   it("shows no confirmations heading when there is nothing to add", () => {

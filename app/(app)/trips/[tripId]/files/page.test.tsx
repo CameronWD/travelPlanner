@@ -22,7 +22,7 @@ vi.mock("@/lib/surprise-visibility", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/surprise-visibility")>();
   return { ...actual, loadSurpriseVisibility: loadSurpriseVisibilityMock };
 });
-vi.mock("@/lib/trip-shell-reads", () => ({ readTripShell: vi.fn(async () => ({ name: "Christmas in Europe", members: [] })) }));
+vi.mock("@/lib/trip-shell-reads", () => ({ readTripShell: vi.fn(async () => ({ name: "Christmas in Europe", members: [], startDate: null, endDate: null, homeTimezone: null, stops: [] })) }));
 vi.mock("@/lib/trip-slug-read", () => ({ tripSlugFor: async (id: string) => id }));
 vi.mock("@/components/trip/trip-header-trailing", () => ({ TripHeaderTrailing: () => <div data-testid="trip-header-trailing" /> }));
 vi.mock("@/lib/enums", () => ({
@@ -126,7 +126,7 @@ describe("Files kit shape (Task 14)", () => {
     expect(loadFileOwnersMock).toHaveBeenCalledWith("t1", "t1", [
       { targetType: "STOP", targetId: "s-rome" },
       { targetType: "ITEM", targetId: "i-gone" },
-    ]);
+    ], []);
   });
 });
 
@@ -186,5 +186,31 @@ describe("Files and one booking", () => {
     expect(screen.getAllByText("eticket.pdf")).toHaveLength(1);
     expect(screen.getByTestId("list-TRANSPORT")).toHaveTextContent("eticket.pdfFlight Bangkok → Munich");
     (db.transport.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+  });
+});
+
+describe("Files — order and Surprise", () => {
+  it("hands the index only visible Stops in plan order, and the hidden Stop ids to the owner loader", async () => {
+    const { db } = await import("@/lib/db");
+    loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ hiddenStopIds: ["s-secret"] }));
+    const all = [
+      { id: "s-secret", name: "Frankfurt", arriveDate: "2030-06-01", departDate: "2030-06-03", sortOrder: 0 },
+      { id: "s2", name: "Florence", arriveDate: "2030-06-08", departDate: "2030-06-10", sortOrder: 1 },
+      { id: "s1", name: "Rome", arriveDate: "2030-06-05", departDate: "2030-06-08", sortOrder: 2 },
+    ];
+    (db.stop.findMany as ReturnType<typeof vi.fn>).mockImplementation(async (args: { where: { id?: { notIn?: string[] } } }) =>
+      all.filter((s) => !args.where.id?.notIn?.includes(s.id)),
+    );
+    (db.attachment.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([
+      { id: "f1", filename: "a.pdf", title: null, mime: "application/pdf", size: 1, url: "/u/1", targetType: "TRANSPORT", targetId: "t1", uploadedById: "u1", createdAt: new Date() },
+    ]);
+    loadFileOwnersMock.mockClear();
+    render(await FilesPage({ params: Promise.resolve({ tripId: "t1" }) }));
+    const props = filesIndexProps.mock.lastCall?.[0];
+    expect(props.stops.map((s: { name: string }) => s.name)).toEqual(["Rome", "Florence"]);
+    expect(JSON.stringify(props)).not.toContain("Frankfurt");
+    expect(loadFileOwnersMock.mock.calls.every((c) => (c[3] as string[]).includes("s-secret"))).toBe(true);
+    (db.stop.findMany as ReturnType<typeof vi.fn>).mockReset().mockResolvedValue([]);
+    (db.attachment.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
   });
 });

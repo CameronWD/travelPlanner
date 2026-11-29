@@ -44,12 +44,12 @@ describe("loadFileOwners", () => {
       { targetType: "JOURNAL", targetId: "2026-12-06" },
     ]);
 
-    expect(owners.get(ownerKey("STOP", "s-rome"))).toEqual({ label: "Rome", href: "/trips/europe/plan#open=s-rome" });
-    expect(owners.get(ownerKey("ITEM", "i-sched"))).toEqual({ label: "Colosseum", href: "/trips/europe/day/2026-12-05" });
-    expect(owners.get(ownerKey("ITEM", "i-idea"))).toEqual({ label: "Gelato", href: "/trips/europe/plan#open=s-rome" });
-    expect(owners.get(ownerKey("ITEM", "i-wish"))).toEqual({ label: "Someday", href: "/trips/europe/wishlist" });
-    expect(owners.get(ownerKey("TRANSPORT", "t1"))).toEqual({ label: "Rome → Florence", href: "/trips/europe/plan#open=s-rome" });
-    expect(owners.get(ownerKey("ACCOMMODATION", "a1"))).toEqual({ label: "Hotel Roma", href: "/trips/europe/plan#open=s-rome" });
+    expect(owners.get(ownerKey("STOP", "s-rome"))).toMatchObject({ label: "Rome", href: "/trips/europe/plan#open=s-rome" });
+    expect(owners.get(ownerKey("ITEM", "i-sched"))).toMatchObject({ label: "Colosseum", href: "/trips/europe/day/2026-12-05" });
+    expect(owners.get(ownerKey("ITEM", "i-idea"))).toMatchObject({ label: "Gelato", href: "/trips/europe/plan#open=s-rome" });
+    expect(owners.get(ownerKey("ITEM", "i-wish"))).toMatchObject({ label: "Someday", href: "/trips/europe/wishlist" });
+    expect(owners.get(ownerKey("TRANSPORT", "t1"))).toMatchObject({ label: "Rome → Florence", href: "/trips/europe/plan#open=s-rome" });
+    expect(owners.get(ownerKey("ACCOMMODATION", "a1"))).toMatchObject({ label: "Hotel Roma", href: "/trips/europe/plan#open=s-rome" });
     expect(owners.get(ownerKey("JOURNAL", "2026-12-06"))).toEqual({ label: "Journal · 2026-12-06", href: "/trips/europe/journal" });
   });
 
@@ -82,9 +82,53 @@ describe("loadFileOwners", () => {
       { targetType: "TRANSPORT", targetId: "t-none" },
     ]);
 
-    expect(owners.get(ownerKey("TRANSPORT", "t-in"))).toEqual({ label: "→ Rovaniemi (Lapland)", href: "/trips/europe/plan" });
-    expect(owners.get(ownerKey("TRANSPORT", "t-out"))).toEqual({ label: "Helsinki →", href: "/trips/europe/plan#open=s-hel" });
-    expect(owners.get(ownerKey("TRANSPORT", "t-none"))).toEqual({ label: "Transport", href: "/trips/europe/plan" });
+    expect(owners.get(ownerKey("TRANSPORT", "t-in"))).toMatchObject({ label: "→ Rovaniemi (Lapland)", href: "/trips/europe/plan" });
+    expect(owners.get(ownerKey("TRANSPORT", "t-out"))).toMatchObject({ label: "Helsinki →", href: "/trips/europe/plan#open=s-hel" });
+    expect(owners.get(ownerKey("TRANSPORT", "t-none"))).toMatchObject({ label: "Transport", href: "/trips/europe/plan" });
     for (const o of owners.values()) expect(o.label).not.toContain("?");
+  });
+
+  it("fills place from the Stop, date and departure of each owner", async () => {
+    stopFindManyMock
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: "s-rome", name: "Rome", timezone: "Europe/Rome" }, { id: "s-flo", name: "Florence", timezone: "Europe/Rome" }]);
+    itemFindManyMock.mockResolvedValue([{ id: "i1", title: "Colosseum", date: "2026-12-05", stopId: "s-rome" }]);
+    transportFindManyMock.mockResolvedValue([{ id: "t1", fromStopId: "s-rome", toStopId: "s-flo", depAt: new Date("2026-12-07T23:30:00Z"), depTimezone: null }]);
+    accommodationFindManyMock.mockResolvedValue([{ id: "a1", name: "Hotel Roma", stopId: "s-rome" }]);
+    const owners = await loadFileOwners("trip-1", "europe", [
+      { targetType: "ITEM", targetId: "i1" },
+      { targetType: "TRANSPORT", targetId: "t1" },
+      { targetType: "ACCOMMODATION", targetId: "a1" },
+    ]);
+    expect(owners.get(ownerKey("ITEM", "i1"))?.place).toMatchObject({ targetType: "ITEM", stopId: "s-rome", date: "2026-12-05" });
+    expect(owners.get(ownerKey("TRANSPORT", "t1"))?.place).toMatchObject({ targetType: "TRANSPORT", stopId: "s-rome", date: "2026-12-08" });
+    expect(owners.get(ownerKey("ACCOMMODATION", "a1"))?.place).toMatchObject({ targetType: "ACCOMMODATION", stopId: "s-rome", date: null });
+  });
+
+  it("never places, names or links a hidden Stop: a Transport leg at one is labelled by its other end", async () => {
+    stopFindManyMock.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: "s-rome", name: "Rome", timezone: null }]);
+    itemFindManyMock.mockResolvedValue([{ id: "i-in", title: "Dinner", date: null, stopId: "s-secret" }]);
+    transportFindManyMock.mockResolvedValue([
+      { id: "t-to", fromStopId: "s-rome", toStopId: "s-secret", depAt: null, depTimezone: null },
+      { id: "t-from", fromStopId: "s-secret", toStopId: "s-rome", depAt: null, depTimezone: null },
+    ]);
+    accommodationFindManyMock.mockResolvedValue([{ id: "a1", name: "Hotel", stopId: "s-secret" }]);
+    const owners = await loadFileOwners(
+      "trip-1",
+      "europe",
+      [
+        { targetType: "ITEM", targetId: "i-in" },
+        { targetType: "TRANSPORT", targetId: "t-to" },
+        { targetType: "TRANSPORT", targetId: "t-from" },
+        { targetType: "ACCOMMODATION", targetId: "a1" },
+      ],
+      ["s-secret"],
+    );
+    expect(stopFindManyMock).toHaveBeenLastCalledWith(expect.objectContaining({ where: { tripId: "trip-1", id: { in: ["s-rome", "s-rome"] } } }));
+    expect(owners.get(ownerKey("TRANSPORT", "t-to"))).toMatchObject({ label: "Rome →", href: "/trips/europe/plan#open=s-rome", place: { stopId: "s-rome" } });
+    expect(owners.get(ownerKey("TRANSPORT", "t-from"))).toMatchObject({ label: "→ Rome", href: "/trips/europe/plan", place: { stopId: null } });
+    expect(owners.get(ownerKey("ITEM", "i-in"))).toMatchObject({ href: "/trips/europe/wishlist", place: { stopId: null } });
+    expect(owners.get(ownerKey("ACCOMMODATION", "a1"))).toMatchObject({ href: "/trips/europe/plan", place: { stopId: null } });
+    expect(JSON.stringify([...owners.values()])).not.toContain("s-secret");
   });
 });

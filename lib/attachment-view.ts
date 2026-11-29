@@ -1,4 +1,5 @@
 import type { Route } from "next";
+import type { TargetType } from "@/lib/enum-values";
 
 export interface AttachmentView {
   id: string;
@@ -15,10 +16,18 @@ export interface AttachmentView {
   /** False on files Move would refuse (an Item's photo, a Journal photo); the Files page hides Move for them. */
   movable?: boolean;
   filedOn?: string | null;
+  place?: FilePlace | null;
+}
+
+export interface FilePlace {
+  targetType: TargetType;
+  stopId: string | null;
+  date: string | null;
 }
 
 /** What a file is attached to, as Files shows it: a name, and a link to where it lives (null when the owner is gone). */
 export interface FileOwner {
   label: string;
   href: Route | null;
+  place?: FilePlace;
 }
