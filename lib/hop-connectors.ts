@@ -1,6 +1,6 @@
 import { tightFlagItems } from "@/lib/tight-flag-id";
 import type { HopModeChoice } from "@/lib/travel-times/hops";
-import type { DayHopWarning, DayMarkedFine, DayHopsView } from "@/lib/day-hops-view";
+import type { DayHopEntry, DayHopWarning, DayMarkedFine, DayHopsView } from "@/lib/day-hops-view";
 
 export interface HopConnectorModel {
   toItemId: string;
@@ -18,7 +18,7 @@ export interface HopConnectorModel {
 const pairKey = (from: string, to: string) => `${from}|${to}`;
 const TRAVEL_OF_MODE = { WALK: "walk", DRIVE: "drive", TRANSIT: "transit" } as const;
 
-export function placeHopConnectors(timedRowItemIds: (string | null)[], view: DayHopsView): Map<string, HopConnectorModel> {
+export function placeHopConnectors(timedRowItemIds: (string | null)[], view: DayHopsView): Map<string, HopConnectorModel[]> {
   const rowOf = new Map<string, number>();
   timedRowItemIds.forEach((id, i) => {
     if (id) rowOf.set(id, i);
@@ -35,30 +35,43 @@ export function placeHopConnectors(timedRowItemIds: (string | null)[], view: Day
     if (pair) markedFine.set(pairKey(pair.fromItemId, pair.toItemId), m);
   }
 
-  const out = new Map<string, HopConnectorModel>();
-  const used = new Set<string>();
+  const hopsInto = new Map<string, DayHopEntry[]>();
   for (const hop of view.hops) {
-    const row = rowOf.get(hop.toItemId);
-    if (row === undefined) continue;
-    const key = pairKey(hop.fromItemId, hop.toItemId);
-    used.add(key);
-    out.set(hop.toItemId, {
-      toItemId: hop.toItemId,
-      fromTitle: hop.fromTitle,
-      showFrom: hop.start === true || timedRowItemIds[row - 1] !== hop.fromItemId,
-      minutes: hop.minutes,
-      travel: hop.travel,
-      estimated: hop.estimated,
-      chooser: hop.start ? null : { fromItemId: hop.fromItemId, toItemId: hop.toItemId, mode: hop.mode, modeSetByHand: hop.modeSetByHand },
-      warning: warnings.get(key) ?? null,
-      markedFine: markedFine.get(key) ?? null,
-    });
+    if (!rowOf.has(hop.toItemId)) continue;
+    hopsInto.set(hop.toItemId, [...(hopsInto.get(hop.toItemId) ?? []), hop]);
+  }
+
+  const out = new Map<string, HopConnectorModel[]>();
+  const add = (toItemId: string, model: HopConnectorModel) => out.set(toItemId, [...(out.get(toItemId) ?? []), model]);
+  const used = new Set<string>();
+
+  for (const [toItemId, hops] of hopsInto) {
+    const row = rowOf.get(toItemId)!;
+    const neighbour = closestAbove(hops, row, rowOf) ?? hops.find((h) => h.start) ?? hops[0];
+    for (const hop of [neighbour, ...hops.filter((h) => h !== neighbour)]) {
+      const key = pairKey(hop.fromItemId, hop.toItemId);
+      const warning = warnings.get(key) ?? null;
+      const fine = markedFine.get(key) ?? null;
+      used.add(key);
+      if (hop !== neighbour && !warning && !fine && !hop.modeSetByHand) continue;
+      add(toItemId, {
+        toItemId,
+        fromTitle: hop.fromTitle,
+        showFrom: hop.start === true || timedRowItemIds[row - 1] !== hop.fromItemId,
+        minutes: hop.minutes,
+        travel: hop.travel,
+        estimated: hop.estimated,
+        chooser: hop.start ? null : { fromItemId: hop.fromItemId, toItemId: hop.toItemId, mode: hop.mode, modeSetByHand: hop.modeSetByHand },
+        warning,
+        markedFine: fine,
+      });
+    }
   }
 
   for (const [key, warning] of warnings) {
     const hop = warning.hop;
     if (used.has(key) || !hop || !rowOf.has(hop.toItemId)) continue;
-    out.set(hop.toItemId, {
+    add(hop.toItemId, {
       toItemId: hop.toItemId,
       fromTitle: warning.fine.between.from,
       showFrom: true,
@@ -72,8 +85,8 @@ export function placeHopConnectors(timedRowItemIds: (string | null)[], view: Day
   }
   for (const [key, fine] of markedFine) {
     const pair = tightFlagItems(fine.flagId);
-    if (used.has(key) || !pair || !rowOf.has(pair.toItemId) || out.has(pair.toItemId)) continue;
-    out.set(pair.toItemId, {
+    if (used.has(key) || !pair || !rowOf.has(pair.toItemId)) continue;
+    add(pair.toItemId, {
       toItemId: pair.toItemId,
       fromTitle: fine.between.from,
       showFrom: true,
@@ -87,4 +100,17 @@ export function placeHopConnectors(timedRowItemIds: (string | null)[], view: Day
     });
   }
   return out;
+}
+
+function closestAbove(hops: DayHopEntry[], row: number, rowOf: Map<string, number>): DayHopEntry | undefined {
+  let best: DayHopEntry | undefined;
+  let bestRow = -1;
+  for (const hop of hops) {
+    const from = rowOf.get(hop.fromItemId);
+    if (from !== undefined && from < row && from > bestRow) {
+      best = hop;
+      bestRow = from;
+    }
+  }
+  return best;
 }

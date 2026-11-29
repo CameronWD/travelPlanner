@@ -50,7 +50,7 @@ describe("HopConnector", () => {
       hops: [{ fromItemId: "a", toItemId: "b", fromTitle: "A surprise", toTitle: "x", minutes: 4, travel: "walk", estimated: false, mode: "WALK", modeSetByHand: false }],
       feasibility: [],
       markedFine: [],
-    }).get("b")!;
+    }).get("b")![0];
     render(<HopConnector tripId="t1" model={model} />);
     expect(screen.getByText("4 min walk from A surprise")).toBeInTheDocument();
   });

@@ -151,7 +151,6 @@ export function Timeline({
         return (
           <AccomCheckoutRow
             large={large}
-            key={`co-${entry.accommodation.id}`}
             entry={entry}
             attachments={attachmentsByTarget?.[entry.accommodation.id] ?? []}
             editor={editor}
@@ -161,7 +160,6 @@ export function Timeline({
         return (
           <AccomCheckinRow
             large={large}
-            key={`ci-${entry.accommodation.id}`}
             entry={entry}
             attachments={attachmentsByTarget?.[entry.accommodation.id] ?? []}
             editor={editor}
@@ -172,7 +170,6 @@ export function Timeline({
         return (
           <TransportRow
             large={large}
-            key={`tr-${entry.transport.id}-${entry.kind}`}
             entry={entry}
             attachments={attachmentsByTarget?.[entry.transport.id] ?? []}
             editor={editor}
@@ -182,7 +179,6 @@ export function Timeline({
         return (
           <TimedItemRow
             large={large}
-            key={`ti-${entry.item.id}`}
             entry={entry}
             directions={itemDirections?.[entry.item.id]}
             attachments={attachmentsByTarget?.[entry.item.id] ?? []}
@@ -200,12 +196,13 @@ export function Timeline({
   return (
     // Kit Days timeline (both variants) — rows split by a 2px dotted rule
     // (Days.jsx / DDays.jsx day panel), no gap between rows.
-    <div className="flex flex-col">
-      {entries.map((entry, i) => {
-        const connector = connectors && entry.kind === "item" ? connectors.get(entry.item.id) : undefined;
+    // A connector stands in for the rule between two rows, so the row under one draws none.
+    <div className="flex flex-col [&>[data-slot=hop-connector]+[data-timeline-row]]:border-t-0">
+      {entries.map((entry) => {
+        const rowConnectors = connectors && entry.kind === "item" ? (connectors.get(entry.item.id) ?? []) : [];
         return (
-          <React.Fragment key={i}>
-            {connector && hops ? <HopConnector tripId={hops.tripId} model={connector} large={large} /> : null}
+          <React.Fragment key={entryKey(entry)}>
+            {hops ? rowConnectors.map((c, j) => <HopConnector key={j} tripId={hops.tripId} model={c} large={large} />) : null}
             {renderEntry(entry)}
           </React.Fragment>
         );
@@ -239,6 +236,20 @@ export function Timeline({
       )}
     </div>
   );
+}
+
+function entryKey(entry: ReturnType<typeof orderDayEntries>["entries"][number]): string {
+  switch (entry.kind) {
+    case "accommodation-checkout":
+      return `co-${entry.accommodation.id}`;
+    case "accommodation-checkin":
+      return `ci-${entry.accommodation.id}`;
+    case "transport-departure":
+    case "transport-arrival":
+      return `tr-${entry.transport.id}-${entry.kind}`;
+    case "item":
+      return `ti-${entry.item.id}`;
+  }
 }
 
 // ---------------------------------------------------------------------------
