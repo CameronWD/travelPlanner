@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { tripPath } from "@/lib/trip-path";
 import { formatDateRange } from "@/lib/dates";
@@ -42,6 +43,8 @@ export interface HomeHeaderProps {
   /** The Trip's current slug (or id fallback), for building links (ADR 0064). */
   tripSlug: string;
   isOwner: boolean;
+  /** The Saved for offline line, in Final prep and Travelling only (spec 2026-11-30 D5). */
+  offline?: ReactNode;
 }
 
 const MAX_AVATARS = 5;
@@ -62,6 +65,7 @@ export function HomeHeader({
   tripId,
   tripSlug,
   isOwner,
+  offline,
 }: HomeHeaderProps) {
   const shown = members.slice(0, MAX_AVATARS);
   const extra = members.length - shown.length;
@@ -81,7 +85,12 @@ export function HomeHeader({
         <h1 className="break-words font-display text-[40px] font-extrabold leading-[1.05] tracking-[-0.02em] text-foreground">
           {tripName}
         </h1>
-        {metaLine ? <p className="text-[15px] font-semibold text-foreground">{metaLine}</p> : null}
+        {metaLine || offline ? (
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            {metaLine ? <p className="text-[15px] font-semibold text-foreground">{metaLine}</p> : null}
+            {offline}
+          </div>
+        ) : null}
       </div>
 
       <div className="flex shrink-0 items-center gap-2.5">

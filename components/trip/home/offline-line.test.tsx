@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import type { Route } from "next";
@@ -29,6 +29,7 @@ describe("OfflineLine", () => {
   afterEach(() => {
     window.localStorage.clear();
     resetOfflineStatus();
+    vi.restoreAllMocks();
   });
 
   it("renders nothing before hydration", () => {
@@ -68,5 +69,16 @@ describe("OfflineLine", () => {
     stubServiceWorker(false);
     render(<OfflineLine tripId="t" settingsHref={HREF} />);
     expect(screen.getByRole("button", { name: "Save now" })).toBeDisabled();
+  });
+
+  it("disables Save now while the browser is offline, and enables it when the signal is back", () => {
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    render(<OfflineLine tripId="t" settingsHref={HREF} />);
+    expect(screen.getByRole("button", { name: "Save now" })).toBeDisabled();
+    onLine.mockReturnValue(true);
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    expect(screen.getByRole("button", { name: "Save now" })).toBeEnabled();
   });
 });

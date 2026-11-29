@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
@@ -26,8 +25,6 @@ export interface CountdownTileProps {
   tripId: string;
   /** The "at a glance" stats (nights, Stops, countries, Chapters) — a row under the chip, or a column beside the number with a photo; omitted when empty. */
   stats?: HomeStat[];
-  /** Sits at the foot of the tile, above the stretched link. */
-  footer?: ReactNode;
 }
 
 /** The big number (or word) and its stacked two-line unit. */
@@ -56,7 +53,7 @@ function countdownParts(c: Countdown): { value: string; unit: [string, string] |
  * ("68 sleeps to go"). Dates and currency live only in the page header;
  * nights, Stops, countries and Chapters are the at-a-glance row here.
  */
-export function CountdownTile({ href, status, countdown, firstLeg, cover, tripId, stats, footer }: CountdownTileProps) {
+export function CountdownTile({ href, status, countdown, firstLeg, cover, tripId, stats }: CountdownTileProps) {
   const label = countdownLabel(countdown);
   const { value, unit, lead } = countdownParts(countdown);
   const hasPhoto = cover != null;
@@ -160,7 +157,6 @@ export function CountdownTile({ href, status, countdown, firstLeg, cover, tripId
               {numberRow}
               {legLine}
             </div>
-            {footer ? <div className="pointer-events-auto mt-3">{footer}</div> : null}
           </div>
           {statsColumn}
           <CountdownPolaroid
@@ -183,7 +179,6 @@ export function CountdownTile({ href, status, countdown, firstLeg, cover, tripId
             {numberRow}
             {legLine}
           </div>
-          {footer ? <div className="pointer-events-auto mt-3">{footer}</div> : null}
         </div>
       )}
     </Card>

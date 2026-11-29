@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { formatDateRange } from "@/lib/dates";
+import { addDays, formatDateRange } from "@/lib/dates";
 // React import needed for JSX in the mocks below (vi.mock calls are hoisted
 // above every import, so this being written before or after them doesn't
 // change execution order — top-of-file here purely for readability).
@@ -89,6 +89,7 @@ vi.mock("@/components/trip/mobile-tab-bar", () => ({ MobileTabBar: () => null })
 vi.mock("@/components/trip/notification-bell", () => ({ NotificationBell: () => null }));
 vi.mock("@/components/trip/fork-switcher", () => ({ ForkSwitcher: () => null }));
 vi.mock("@/components/offline-warmer", () => ({ OfflineWarmer: () => null }));
+vi.mock("@/components/trip/home/offline-line", () => ({ OfflineLine: () => <p data-testid="offline-line">Saved for offline</p> }));
 vi.mock("@/components/feedback/feedback-trip-marker", () => ({
   FeedbackTripMarker: () => null,
 }));
@@ -689,6 +690,30 @@ describe("Trip Home, composed with its layout", () => {
       expect(phone.closest(".lg\\:hidden")).not.toBeNull();
       expect(phone.querySelector('[data-testid="reminders-card-marker"]')).not.toBeNull();
       expect(grid.querySelector('[data-testid="reminders-card-marker"]')).toBeNull();
+    });
+
+    describe("the Saved for offline line, in the header's meta line", () => {
+      const inDays = (n: number) => addDays(new Date().toISOString().slice(0, 10), n);
+
+      it("is there while Travelling", async () => {
+        mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, ...TRAVELLING });
+        await renderTripHome();
+        expect(within(screen.getByTestId("desktop-home").querySelector("header")!).getByTestId("offline-line")).toBeInTheDocument();
+      });
+
+      it("is there in Final prep", async () => {
+        mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: inDays(5), endDate: inDays(20) });
+        await renderTripHome();
+        expect(document.querySelector('[data-trip-phase="final-prep"]')).not.toBeNull();
+        expect(within(screen.getByTestId("desktop-home").querySelector("header")!).getByTestId("offline-line")).toBeInTheDocument();
+      });
+
+      it("is not there in Planning", async () => {
+        mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: inDays(60), endDate: inDays(75) });
+        await renderTripHome();
+        expect(document.querySelector('[data-trip-phase="planning"]')).not.toBeNull();
+        expect(within(screen.getByTestId("desktop-home")).queryByTestId("offline-line")).toBeNull();
+      });
     });
 
     it("renders the Past desktop tree with the header h1 and the Phase's desktop grid", async () => {

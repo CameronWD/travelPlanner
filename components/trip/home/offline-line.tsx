@@ -12,9 +12,19 @@ const SAVED_LABEL = "Saved for offline";
 
 const noopSubscribe = () => () => {};
 
+function subscribeOnline(onChange: () => void) {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+}
+
 export function OfflineLine({ tripId, settingsHref, className }: { tripId: string; settingsHref: Route; className?: string }) {
   const hydrated = React.useSyncExternalStore(noopSubscribe, () => true, () => false);
   const status = React.useSyncExternalStore(subscribe, () => getStatus(tripId), getServerStatus);
+  const online = React.useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
 
   const [now, setNow] = React.useState(() => Date.now());
   React.useEffect(() => {
@@ -34,7 +44,7 @@ export function OfflineLine({ tripId, settingsHref, className }: { tripId: strin
   const saveNow = (
     <button
       type="button"
-      disabled={!controlled}
+      disabled={!controlled || !online}
       onClick={() => requestWarm(tripId)}
       className="font-bold underline underline-offset-2 disabled:no-underline disabled:opacity-60"
     >

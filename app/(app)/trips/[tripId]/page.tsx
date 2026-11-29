@@ -374,6 +374,7 @@ async function renderDesktopHome({
       tripId={tripId}
       tripSlug={slug}
       isOwner={isOwner}
+      offline={phase === "final-prep" || phase === "travelling" ? <OfflineLine tripId={tripId} settingsHref={tripPath(slug, "/settings#offline")} className="text-muted-foreground" /> : null}
     />
   );
 
@@ -476,7 +477,6 @@ async function renderDesktopHome({
               firstLeg={firstLeg}
               cover={cover}
               tripId={tripId}
-              footer={phase === "final-prep" ? <OfflineLine tripId={tripId} settingsHref={tripPath(slug, "/settings#offline")} /> : undefined}
               stats={homeStats({
                 startDate: trip.startDate,
                 endDate: trip.endDate,
