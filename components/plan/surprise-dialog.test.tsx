@@ -40,3 +40,36 @@ describe("SurpriseDialog (CONTEXT.md Surprise)", () => {
     expect(onConfirm).toHaveBeenCalledWith(["sam"]);
   });
 });
+
+describe("SurpriseDialog: closing with changes", () => {
+  it("closes on Escape with no prompt when nothing was touched", async () => {
+    const onOpenChange = vi.fn();
+    renderDialog({ onOpenChange });
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("asks on Escape once a tick has changed, and not after it is put back", async () => {
+    const onOpenChange = vi.fn();
+    renderDialog({ onOpenChange });
+    await userEvent.click(screen.getByRole("checkbox", { name: "Alex" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Alex" }));
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    onOpenChange.mockClear();
+    await userEvent.click(screen.getByRole("checkbox", { name: "Alex" }));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("Cancel closes without asking even with a change", async () => {
+    const onOpenChange = vi.fn();
+    renderDialog({ onOpenChange });
+    await userEvent.click(screen.getByRole("checkbox", { name: "Alex" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+});

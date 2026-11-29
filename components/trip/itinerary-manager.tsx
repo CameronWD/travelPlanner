@@ -52,6 +52,7 @@ import {
   DialogTitle,
   DialogFooter,
   DialogClose,
+  useDialogDirty,
 } from "@/components/ui/dialog";
 import { LG_UP, useMediaQuery } from "@/components/ui/use-media-query";
 import { moveStop, toggleStopPin, makeStopRough } from "@/server/actions/stops";
@@ -2502,6 +2503,7 @@ function AdjustDatesDialog({
 }) {
   const [arriveDate, setArriveDate] = React.useState(stop.arriveDate ?? "");
   const [departDate, setDepartDate] = React.useState(stop.departDate ?? "");
+  const dirty = useDialogDirty({ arriveDate, departDate });
 
   const canSave =
     arriveDate !== "" && departDate !== "" && departDate >= arriveDate;
@@ -2513,7 +2515,7 @@ function AdjustDatesDialog({
         if (!open) onCancel();
       }}
     >
-      <DialogContent>
+      <DialogContent isDirty={dirty}>
         <DialogHeader>
           <DialogTitle>Adjust Dates for {stop.name}</DialogTitle>
         </DialogHeader>

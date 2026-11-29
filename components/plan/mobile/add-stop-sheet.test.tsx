@@ -277,3 +277,28 @@ describe("AddStopSheet (PLAN.md §7.4)", () => {
     expect(document.body.innerHTML).not.toMatch(/shadow-soft|border-border\/70|bg-card\/40/);
   });
 });
+
+describe("AddStopSheet: closing with changes", () => {
+  it("closes on Escape with no prompt when nothing was touched", async () => {
+    render(<AddStopSheet {...base} />);
+    await userEvent.keyboard("{Escape}");
+    expect(base.onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("asks on Escape once a place has been typed", async () => {
+    render(<AddStopSheet {...base} />);
+    await userEvent.type(screen.getByRole("textbox", { name: "Place" }), "Lucca");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(base.onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("Cancel closes without asking even with a change", async () => {
+    render(<AddStopSheet {...base} />);
+    await userEvent.type(screen.getByRole("textbox", { name: "Place" }), "Lucca");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(base.onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+});

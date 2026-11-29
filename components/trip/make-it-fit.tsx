@@ -10,6 +10,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  useDialogDirty,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/use-toast";
@@ -137,6 +138,7 @@ function MakeItFitDialog({
       return m;
     },
   );
+  const dirty = useDialogDirty(nightsById);
   const [pending, setPending] = React.useState(false);
   const [droppingId, setDroppingId] = React.useState<string | null>(null);
   // ARCH-DAT-4: the Stop dropped here is pending its loss-preview confirm
@@ -210,7 +212,7 @@ function MakeItFitDialog({
   return (
     <>
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl" isDirty={dirty}>
         <DialogHeader>
           <DialogTitle>Make it fit</DialogTitle>
           <DialogDescription>

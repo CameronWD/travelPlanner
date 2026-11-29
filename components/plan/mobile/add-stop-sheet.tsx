@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle, useDialogDirty } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form-error";
 import { PlaceCombobox, type PickedPlace } from "@/components/ui/place-combobox";
 import { RangeCalendar } from "@/components/ui/range-calendar";
@@ -85,6 +85,7 @@ function AddStopForm({ tripId, forkId, stops, hardEndDate, chapters = [], tripSt
   // Roughly: a free choice. Exact dates: a scheduled stop's position is its
   // dates, so the anchor is derived from the range (exactStopPlacement).
   const [roughAfterId, setRoughAfterId] = React.useState<string | null>(last?.id ?? null);
+  useDialogDirty({ text, picked, mode, nights, range, roughAfterId });
   const hasRange = Boolean(range.start && range.end);
   const placement = mode === "exact" && hasRange ? exactStopPlacement(stops, range.start!, range.end!) : null;
   // Both anchors are *stored* ones (createStop inserts by sortOrder), which can differ from the plan order.

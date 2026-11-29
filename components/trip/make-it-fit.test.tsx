@@ -266,3 +266,33 @@ describe("MakeItFit", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent("your hard end date of Tue 7 Jul 2026.");
   });
 });
+
+describe("MakeItFit: closing with changes", () => {
+  beforeEach(() => {
+    setStopNights.mockReset().mockResolvedValue({ success: true });
+  });
+
+  async function open() {
+    renderMakeItFit();
+    fireEvent.click(screen.getByRole("button", { name: /make it fit/i }));
+    await screen.findByRole("dialog", { name: "Make it fit" });
+  }
+
+  it("closes on Escape with no prompt while the proposed trim is untouched", async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Make it fit" })).toBeNull());
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("asks on Escape once a night count has been changed", async () => {
+    const user = userEvent.setup();
+    await open();
+    const rome = screen.getByLabelText("Nights for Rome") as HTMLInputElement;
+    fireEvent.change(rome, { target: { value: String(Number(rome.value) - 1) } });
+    await user.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Make it fit" })).toBeInTheDocument();
+  });
+});

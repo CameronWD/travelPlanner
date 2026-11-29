@@ -6,7 +6,7 @@
  *  4. Optimistic pending state while action is in-flight
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 // ── Mock all server actions the component (and its children) import ──────────
@@ -4091,5 +4091,40 @@ describe("a Transport of one booking", () => {
     expect(link).toHaveAttribute("href", "/api/attachments/f1");
     expect(screen.queryByRole("button", { name: "Delete eticket.pdf" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Rename eticket.pdf" })).toBeNull();
+  });
+});
+
+describe("Adjust dates: closing with changes", () => {
+  async function openAdjust(user: ReturnType<typeof userEvent.setup>) {
+    renderPlan(<ItineraryManager {...baseProps} initialStops={[PARIS]} />);
+    await user.click(desktop().getByRole("button", { name: "More actions for Paris" }));
+    await user.click(await screen.findByRole("menuitem", { name: /^Adjust dates/ }));
+    return screen.findByRole("dialog", { name: /Adjust Dates for Paris/ });
+  }
+
+  it("closes on Escape with no prompt when nothing was touched", async () => {
+    const user = userEvent.setup();
+    await openAdjust(user);
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /Adjust Dates for Paris/ })).toBeNull());
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("asks on Escape once a date has changed", async () => {
+    const user = userEvent.setup();
+    const dialog = await openAdjust(user);
+    fireEvent.change(within(dialog).getByLabelText(/Arrive/), { target: { value: "2026-12-11" } });
+    await user.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: /Adjust Dates for Paris/ })).toBeInTheDocument();
+  });
+
+  it("Cancel closes without asking even with a change", async () => {
+    const user = userEvent.setup();
+    const dialog = await openAdjust(user);
+    fireEvent.change(within(dialog).getByLabelText(/Arrive/), { target: { value: "2026-12-11" } });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /Adjust Dates for Paris/ })).toBeNull());
+    expect(screen.queryByText("Discard changes?")).toBeNull();
   });
 });

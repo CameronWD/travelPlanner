@@ -26,6 +26,12 @@ export interface SurpriseDialogProps {
   onConfirm(forIds: string[]): void;
 }
 
+function sameSet(a: readonly string[], b: readonly string[]) {
+  const sa = new Set(a);
+  const sb = new Set(b);
+  return sa.size === sb.size && [...sa].every((x) => sb.has(x));
+}
+
 /** "Surprise for…": the planner picks who is surprised. The planner is never on the list. */
 export function SurpriseDialog({
   open,
@@ -47,11 +53,12 @@ export function SurpriseDialog({
 
   const toggle = (id: string, on: boolean) =>
     setForIds((prev) => (on ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter((x) => x !== id)));
+  const isDirty = !sameSet(forIds, initialForIds);
   const chosen = others.map((m) => m.id).filter((id) => forIds.includes(id));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent isDirty={isDirty}>
         <DialogHeader>
           <DialogTitle>Surprise for…</DialogTitle>
           <DialogDescription>Who shouldn’t see inside {label}? You can always see it.</DialogDescription>
