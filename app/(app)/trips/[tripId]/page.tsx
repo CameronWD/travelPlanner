@@ -220,6 +220,8 @@ export default async function TripHomePage({
   // from 7 days before its date. The phone tree (no such tile) keeps the card.
   const remindersEl = <RemindersCard tripId={tripId} reminders={reminders} today={today} />;
 
+  const reviewLineEl = reviewLine ? <ReviewHomeLine text={reviewLine.text} href={reviewLine.href} className={phase === "travelling" ? undefined : "mb-6"} /> : null;
+
   const phaseEl = (() => {
     switch (phase) {
       case "sketching":
@@ -232,7 +234,7 @@ export default async function TripHomePage({
           />
         );
       case "travelling":
-        return <PhaseTravelling tripId={tripId} userId={user.id} reminders={remindersEl} />;
+        return <PhaseTravelling tripId={tripId} userId={user.id} reminders={remindersEl} reviewLine={reviewLineEl} />;
       case "past":
         return (
           <PhasePast
@@ -276,7 +278,7 @@ export default async function TripHomePage({
     <>
       <span hidden data-trip-phase={phase} />
       <WhatsNewBanner className={cn("mb-6", phase === "travelling" && "max-lg:hidden")} />
-      {reviewLine ? <ReviewHomeLine text={reviewLine.text} href={reviewLine.href} className="mb-6" /> : null}
+      {phase !== "travelling" && reviewLineEl}
       <div className={`${HOME_STACK} lg:hidden`}>{phoneTree}</div>
       {await renderDesktopHome({
         tripId,
@@ -284,6 +286,7 @@ export default async function TripHomePage({
         today,
         phase,
         reminders,
+        reviewLine: reviewLineEl,
         userId: user.id,
         isOwner: isTripOwnerOrAdmin(membership, user.email),
         fallbackTraveller: { id: user.id, name: user.name ?? null, image: null, email: user.email },
@@ -310,6 +313,7 @@ async function renderDesktopHome({
   today,
   phase,
   reminders,
+  reviewLine,
   userId,
   isOwner,
   fallbackTraveller,
@@ -333,6 +337,7 @@ async function renderDesktopHome({
   today: string;
   phase: TripPhase;
   reminders: ReminderItem[];
+  reviewLine: React.ReactNode;
   userId: string;
   isOwner: boolean;
   fallbackTraveller: TravellerLike;
@@ -385,7 +390,7 @@ async function renderDesktopHome({
       <div data-testid="desktop-home" className="hidden flex-col gap-5 lg:flex">
         {header(unreadCount, recent)}
         {phase === "travelling" ? (
-          <PhaseTravelling tripId={tripId} userId={userId} layout="desktop" cover={cover} />
+          <PhaseTravelling tripId={tripId} userId={userId} layout="desktop" cover={cover} reviewLine={reviewLine} />
         ) : (
           <PhasePast tripId={tripId} userId={userId} trip={trip} layout="desktop" cover={cover} />
         )}

@@ -25,10 +25,10 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { tripTodayISO } from "@/lib/trip-today";
 import { effectiveTodayISO, type TransportDepartureEntry } from "@/lib/itinerary";
-import { buildDayModel, buildDayEntryEditor, buildEditorBase } from "@/lib/day-view-model";
+import { buildDayModel, buildDayEntryEditor, buildEditorBase, nightOfStay } from "@/lib/day-view-model";
 import { computeTripPhase } from "@/lib/trip-phase";
 import { withDayMapHops } from "@/lib/day-map";
-import { effectiveLocalMode, homePointOf } from "@/lib/travel-times/hops";
+import { effectiveLocalMode, homePointOf, type LocalMode } from "@/lib/travel-times/hops";
 import { loadHolidayLines } from "@/lib/holidays/trip-days";
 import { loadHopModes } from "@/lib/hop-modes";
 import { loadMarkedFineRows } from "@/lib/flag-dismissals-read";
@@ -52,6 +52,8 @@ import { tripPath } from "@/lib/trip-path";
 import { nowNext, whereYouAre, type NowNextTimed } from "@/lib/now-next";
 import { buildStillToBook } from "@/lib/still-to-book";
 import { instantToZonedDateISO } from "@/lib/tz";
+import { addDays } from "@/lib/dates";
+import { directionsBackUrl } from "@/lib/map/maps";
 
 async function loadTravellingHomeUncached(tripId: string, userId: string | null) {
   // Reminders are NOT read here: the Reminders card is rendered by the trip
@@ -138,8 +140,9 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
   const nextTransportDep =
     day.itinerary
       .filter((d) => d.dateISO >= effectiveDate)
-      .flatMap((d) => d.transportEntries)
-      .filter((e): e is TransportDepartureEntry => e.kind === "transport-departure")
+      .flatMap((d) => d.transportEntries.map((e) => ({ e, dateISO: d.dateISO })))
+      .filter((x): x is { e: TransportDepartureEntry; dateISO: string } => x.e.kind === "transport-departure")
+      .map(({ e, dateISO }) => Object.assign({}, e, { dateISO }))
       .filter((e) => e.transport.depAt != null && new Date(e.transport.depAt) > now)
       .sort((a, b) => new Date(a.transport.depAt!).getTime() - new Date(b.transport.depAt!).getTime())[0] ?? null;
 
@@ -217,6 +220,18 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
         }
       : null;
 
+  const nextTransportCard = buildNextTransportCard({
+    id: nextTransportDep?.transport.id ?? null,
+    depAt: nextTransportDep?.transport.depAt ? new Date(nextTransportDep.transport.depAt) : null,
+    dateISO: nextTransportDep?.dateISO ?? null,
+    depTimeLabel: nextTransport?.depTimeLabel ?? null,
+    depZone: nextTransport?.depZone ?? null,
+    transport: nextTransportDep ? (editor.transports[nextTransportDep.transport.id] ?? null) : null,
+    effectiveDate,
+    homeName: trip.homeName,
+    now,
+  });
+
   const hereId = whereYouAre(stops, transports, now)?.stopId;
   const here = stops.find((s) => s.id === hereId) ?? null;
 
@@ -277,6 +292,9 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
     attachmentsByTarget: day.attachmentsByTarget,
     tonightAccom: day.tonight,
     nextTransport,
+    nextTransportCard,
+    tonightCard: buildTonightCard({ accommodation: day.tonight, date: effectiveDate, localMode: here ? effectiveLocalMode(here, transports) : null }),
+    dayWeatherInput: buildDayWeatherInput(day.dayStop),
     nowNext: nowNextCard,
     effectiveStop: here,
     stopLocated: here ?? undefined,
@@ -321,4 +339,72 @@ function buildTransportLabel(transport: {
           ? ` · to ${transport.arrPlace}`
           : "";
   return `${modeLabel}${ref}${route}`;
+}
+
+type CardTransport = {
+  mode: string;
+  serviceNumber?: string | null;
+  fromStopName?: string | null;
+  toStopName?: string | null;
+  depPlace?: string | null;
+  arrPlace?: string | null;
+  depIsHome?: boolean | null;
+  arrIsHome?: boolean | null;
+};
+
+export function buildNextTransportCard(i: {
+  id: string | null;
+  depAt: Date | null;
+  dateISO: string | null;
+  depTimeLabel: string | null | undefined;
+  depZone: string | null;
+  transport: CardTransport | null;
+  effectiveDate: string;
+  homeName: string | null;
+  now: Date;
+}) {
+  if (!i.id || !i.depAt || !i.dateISO || !i.transport || i.depAt <= i.now) return null;
+  const tomorrow = addDays(i.effectiveDate, 1);
+  if (i.dateISO !== i.effectiveDate && i.dateISO !== tomorrow) return null;
+  const t = i.transport;
+  const home = i.homeName || "Home";
+  return {
+    id: i.id,
+    mode: t.mode as TransportMode,
+    serviceNumber: t.serviceNumber || null,
+    fromLabel: t.fromStopName ?? t.depPlace ?? (t.depIsHome ? home : ""),
+    toLabel: t.toStopName ?? t.arrPlace ?? (t.arrIsHome ? home : ""),
+    depTimeLabel: i.depTimeLabel ?? null,
+    depZone: i.depZone,
+    isTomorrow: i.dateISO === tomorrow,
+  };
+}
+
+export function buildTonightCard(i: {
+  accommodation: {
+    id: string; name: string; address: string | null; checkIn: string; checkOut: string; checkInTime: string | null;
+    confirmation: string | null; lat: number | null; lng: number | null;
+  } | null;
+  date: string;
+  localMode: LocalMode | null;
+}) {
+  const a = i.accommodation;
+  if (!a) return null;
+  const n = nightOfStay(i.date, a.checkIn, a.checkOut);
+  if (!n) return null;
+  return {
+    id: a.id,
+    name: a.name,
+    night: n.night,
+    of: n.of,
+    isCheckInDay: n.night === 1,
+    address: a.address,
+    checkInTime: a.checkInTime,
+    confirmation: a.confirmation,
+    directionsHref: directionsBackUrl(a, i.localMode),
+  };
+}
+
+export function buildDayWeatherInput(stop: { name: string; lat: number | null; lng: number | null; timezone: string | null } | null) {
+  return stop?.lat != null && stop.lng != null ? { lat: stop.lat, lng: stop.lng, timezone: stop.timezone ?? "UTC", placeName: stop.name } : null;
 }

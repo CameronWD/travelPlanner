@@ -126,6 +126,7 @@ vi.mock("@/components/trip/home/phase-travelling", () => ({
   // it was handed.
   PhaseTravelling: (props: {
     reminders?: React.ReactNode;
+    reviewLine?: React.ReactNode;
     userId?: string;
     layout?: string;
     cover?: { url: string } | null;
@@ -133,10 +134,12 @@ vi.mock("@/components/trip/home/phase-travelling", () => ({
     props.layout === "desktop" ? (
       <div data-testid="phase-desktop" data-user-id={props.userId} data-cover={props.cover?.url ?? ""}>
         {props.reminders}
+        {props.reviewLine}
       </div>
     ) : (
       <div data-testid="phase-marker" data-user-id={props.userId}>
         {props.reminders}
+        {props.reviewLine}
       </div>
     ),
 }));
@@ -286,6 +289,23 @@ describe("Trip Home, composed with its layout", () => {
     expect(latestReviewMock).toHaveBeenCalledWith("trip-1");
     const link = screen.getByRole("link", { name: "2 open from the 18 Oct review" });
     expect(link).toHaveAttribute("href", "/trips/trip-1/reviews");
+  });
+
+  it("while Travelling the Review line sits inside the Phase, once per tree, not above them", async () => {
+    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: "2020-01-01", endDate: "2035-01-01" });
+    latestReviewMock.mockResolvedValue({ id: "r1", startedAt: new Date("2026-10-18T04:05:00Z"), openCount: 2 });
+    await renderTripHome();
+    const links = screen.getAllByRole("link", { name: "2 open from the 18 Oct review" });
+    expect(links).toHaveLength(2);
+    expect(screen.getByTestId("phase-marker").contains(links[0])).toBe(true);
+    expect(screen.getByTestId("phase-desktop").contains(links[1])).toBe(true);
+  });
+
+  it("while Planning the Review line still sits above the Phase", async () => {
+    latestReviewMock.mockResolvedValue({ id: "r1", startedAt: new Date("2026-10-18T04:05:00Z"), openCount: 2 });
+    await renderTripHome();
+    const link = screen.getByRole("link", { name: "2 open from the 18 Oct review" });
+    expect(screen.getByTestId("phase-marker").contains(link)).toBe(false);
   });
 
   it("shows no Review line when there is nothing open", async () => {
