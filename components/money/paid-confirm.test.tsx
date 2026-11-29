@@ -15,6 +15,7 @@ vi.mock("@/components/ui/use-toast", () => ({
 }));
 
 import { PaidConfirm, type PaidConfirmRow } from "./paid-confirm";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -253,5 +254,47 @@ describe("PaidConfirm: the paid currency (spec 2026-11-26 §2)", () => {
     render(inTrip(<PaidConfirm row={{ ...jpy, currency: "AUD", costMinor: 5000 }} onCancel={vi.fn()} onDone={vi.fn()} />));
     expect(screen.queryByRole("combobox", { name: "You paid currency" })).not.toBeInTheDocument();
     expect(screen.getByRole("group", { name: "You paid currency" })).toHaveTextContent("AUD");
+  });
+});
+
+describe("PaidConfirm: closing with changes", () => {
+  function Host({ onOpenChange }: { onOpenChange: (o: boolean) => void }) {
+    return (
+      <Dialog open onOpenChange={onOpenChange}>
+        <DialogContent>
+          <DialogTitle className="sr-only">Paid how much?</DialogTitle>
+          <PaidConfirm row={row} onCancel={() => onOpenChange(false)} onDone={() => onOpenChange(false)} />
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  it("closes on Escape with no prompt when nothing was touched", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(<Host onOpenChange={onOpenChange} />);
+    await user.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("asks on Escape once the amount has changed", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(<Host onOpenChange={onOpenChange} />);
+    await user.type(screen.getByLabelText(/you paid amount/i), "1");
+    await user.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("Cancel closes without asking even with a change", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(<Host onOpenChange={onOpenChange} />);
+    await user.type(screen.getByLabelText(/you paid amount/i), "1");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
   });
 });

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Button } from "@/components/ui/button";
+import { useDialogDirty } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -42,6 +43,7 @@ export function PaidConfirm({
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [dateError, setDateError] = React.useState<string | null>(null);
+  useDialogDirty({ paidCurrency, amount, date });
 
   async function handleConfirm() {
     const minor = parseAmountToMinor(amount, paidCurrency);

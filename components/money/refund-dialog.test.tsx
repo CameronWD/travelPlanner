@@ -134,3 +134,34 @@ describe("RefundDialog paid currency", () => {
     expect(screen.getByLabelText("Refund amount")).toHaveValue("5000");
   });
 });
+
+describe("RefundDialog: closing with changes", () => {
+  it("closes on Escape with no prompt when nothing was touched", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<RefundDialog cost={paid} onClose={onClose} />);
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalled();
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("asks on Escape once a field has changed", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<RefundDialog cost={paid} onClose={onClose} />);
+    await user.type(screen.getByLabelText("Refund amount"), "1");
+    await user.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("Cancel closes without asking even with a change", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<RefundDialog cost={paid} onClose={onClose} />);
+    await user.type(screen.getByLabelText("Refund amount"), "1");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onClose).toHaveBeenCalled();
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+});

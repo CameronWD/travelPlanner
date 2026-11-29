@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  useDialogDirty,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -159,6 +160,7 @@ function OtherCostDialog({
   refundCost,
 }: OtherCostDialogProps) {
   const [form, setForm] = React.useState<FormState>(initialState);
+  const dirty = useDialogDirty(form);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -167,7 +169,7 @@ function OtherCostDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm" cover={cover}>
+      <DialogContent className="sm:max-w-sm" cover={cover} isDirty={dirty}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, useDialogDirty } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { FormError } from "@/components/ui/form-error";
 import { Input } from "@/components/ui/input";
@@ -36,6 +36,7 @@ export function RefundDialog({ cost, receiving, onClose }: { cost: RefundDialogC
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const groupId = React.useId();
+  const dirty = useDialogDirty({ amount, received, date });
 
   async function run(act: () => ReturnType<typeof clearRefund>) {
     setSubmitting(true);
@@ -80,7 +81,7 @@ export function RefundDialog({ cost, receiving, onClose }: { cost: RefundDialogC
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-sm" aria-describedby={undefined}>
+      <DialogContent className="sm:max-w-sm" aria-describedby={undefined} isDirty={dirty}>
         <DialogHeader>
           <DialogTitle>Refund</DialogTitle>
         </DialogHeader>

@@ -629,3 +629,36 @@ describe("CostEditor: the paid currency (spec 2026-11-26 §2)", () => {
     });
   });
 });
+
+describe("OwnedCostFormDialog: closing with changes", () => {
+  const open = (onOpenChange = vi.fn()) => {
+    render(<OwnedCostFormDialog cost={sampleCost} homeCurrency="AUD" open onOpenChange={onOpenChange} />);
+    return onOpenChange;
+  };
+
+  it("closes on Escape with no prompt when nothing was touched", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = open();
+    await user.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("asks on Escape once a field has changed", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = open();
+    await user.type(screen.getByLabelText(/cost amount/i), "1");
+    await user.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("Cancel closes without asking even with a change", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = open();
+    await user.type(screen.getByLabelText(/cost amount/i), "1");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+});

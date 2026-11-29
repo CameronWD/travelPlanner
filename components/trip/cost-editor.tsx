@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  useDialogDirty,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -113,6 +114,7 @@ function CostDialogForm({
   refundCost,
 }: CostDialogProps) {
   const [form, setForm] = React.useState<FormState>(initialState);
+  const dirty = useDialogDirty(form);
   // The same Home InlineCostFields offers "You paid" in.
   const homeCurrency = useTripCurrencies()?.homeCurrency ?? null;
 
@@ -123,7 +125,7 @@ function CostDialogForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm" cover={cover}>
+      <DialogContent className="sm:max-w-sm" cover={cover} isDirty={dirty}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
