@@ -5,6 +5,7 @@ import { render, screen, fireEvent, act } from "@testing-library/react";
 import { NavigationPendingProvider } from "@/components/navigation/navigation-pending";
 import { setMatchMedia } from "@/test/setup";
 import { DayChromeRegistryContext, SETTLE_QUIET_MS, type DayPanel } from "@/components/trip/day/day-carousel";
+import { TopBarAdd } from "@/components/trip/day/top-bar-add";
 import { DayCarouselFrame, DayChromeRegistry, RegisterDayChrome, type DayChromeFallbackInputs } from "@/components/trip/day/day-chrome-registry";
 import { lerpHeight } from "@/components/trip/day/carousel-maths";
 
@@ -40,6 +41,49 @@ describe("DayChromeRegistry", () => {
       </DayChromeRegistry>,
     );
     expect(screen.getByRole("heading")).toHaveTextContent("Sat 12 Dec · edited");
+  });
+});
+
+describe("DayChromeRegistry add", () => {
+  function AddFor({ iso }: { iso: string }) {
+    const { addFor } = React.useContext(DayChromeRegistryContext);
+    return <>{addFor?.(iso)}</>;
+  }
+  it("exposes each day's add, the seed over a registration, and null for a whole Surprise", () => {
+    render(
+      <DayChromeRegistry seed={{}} addSeed={{ "2026-12-12": null }}>
+        <RegisterDayChrome iso="2026-12-12" chrome={<h1>a</h1>} add={<button>registered</button>} />
+        <RegisterDayChrome iso="2026-12-13" chrome={<h1>b</h1>} add={<button>Add 13</button>} />
+        <AddFor iso="2026-12-12" />
+        <AddFor iso="2026-12-13" />
+      </DayChromeRegistry>,
+    );
+    expect(screen.queryByRole("button", { name: "registered" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Add 13" })).toBeInTheDocument();
+  });
+  it("the top bar shows one + for the day in view, beside the bell's slot, and none for a Surprise day", () => {
+    const slot = document.createElement("div");
+    slot.id = "top-bar-trip-slot";
+    document.body.appendChild(slot);
+    setMatchMedia(false);
+    const days = ["2026-12-18", "2026-12-19", "2026-12-20"];
+    const panels: DayPanel[] = days.map((iso) => ({ iso, href: `/trips/t1/day/${iso}` as Route, content: <p>{iso}</p> }));
+    const fallback: DayChromeFallbackInputs = { tripId: "t1", tripSlug: "t1", tripName: "E", days: days.map((iso) => ({ iso, heading: iso })), unreadCount: 0, recent: [], members: [] };
+    const addSeed = Object.fromEntries(days.map((iso) => [iso, <button key={iso}>{`Add ${iso}`}</button>]));
+    const { rerender } = render(
+      <NavigationPendingProvider>
+        <DayCarouselFrame panels={panels} shownDate="2026-12-19" chrome={<TopBarAdd />} seed={{}} addSeed={addSeed} fallback={fallback} />
+      </NavigationPendingProvider>,
+    );
+    expect(slot.querySelectorAll("button")).toHaveLength(1);
+    expect(slot).toContainElement(screen.getByRole("button", { name: "Add 2026-12-19" }));
+    rerender(
+      <NavigationPendingProvider>
+        <DayCarouselFrame panels={panels} shownDate="2026-12-19" chrome={<TopBarAdd />} seed={{}} addSeed={{ ...addSeed, "2026-12-19": null }} fallback={fallback} />
+      </NavigationPendingProvider>,
+    );
+    expect(slot.querySelectorAll("button")).toHaveLength(0);
+    slot.remove();
   });
 });
 

@@ -48,10 +48,12 @@ const SIDE_STICKY_TOP_PX = 24;
 
 export const DayCarouselContext = React.createContext<DayCarouselApi | null>(null);
 
-/** Each filled day's own header, by date; provided by `DayChromeRegistry` (day-chrome-registry.tsx). */
+/** Each filled day's own header and top-bar add, by date; provided by `DayChromeRegistry` (day-chrome-registry.tsx). */
 export interface DayChromeRegistryApi {
-  register: (iso: string, chrome: React.ReactNode) => void;
+  register: (iso: string, chrome: React.ReactNode, add?: React.ReactNode | null) => void;
   chromeFor: (iso: string) => React.ReactNode | undefined;
+  /** The round + for the top bar, by date; null when the day takes no add. */
+  addFor?: (iso: string) => React.ReactNode | null | undefined;
 }
 
 export const DayChromeRegistryContext = React.createContext<DayChromeRegistryApi>({ register: () => {}, chromeFor: () => undefined });

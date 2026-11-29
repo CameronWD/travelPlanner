@@ -92,6 +92,16 @@ describe("DayAddMenu (spec 2026-10-13 D5)", () => {
       await userEvent.click(screen.getByRole("button", { name: "Something to do" }));
       expect(usage.recordUsageAction).toHaveBeenCalledTimes(1);
     });
+    it("the round variant is a 44px ink + named Add to this day that opens the sheet", async () => {
+      render(<DayAddMenu {...base} variant="round" />);
+      const plus = screen.getByRole("button", { name: "Add to this day" });
+      expect(plus.className).toContain("size-11");
+      expect(plus.className).toContain("rounded-full");
+      expect(plus.className).toContain("bg-foreground");
+      expect(plus).toHaveTextContent("");
+      await userEvent.click(plus);
+      expect(within(screen.getByRole("dialog", { name: "Add to this day" })).getByRole("button", { name: "Something to do" })).toBeInTheDocument();
+    });
     it("opens a sheet titled with the label, holding both rows, instead of a menu", async () => {
       render(<DayAddMenu {...base} />);
       await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));

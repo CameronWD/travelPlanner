@@ -46,20 +46,8 @@ function addProps(day: DayViewData, s: DaySlotShared) {
   };
 }
 
-function dashedAdd(day: DayViewData, s: DaySlotShared, size: "desktop" | "phone") {
-  return (
-    <DayAddMenu
-      {...addProps(day, s)}
-      label={size === "desktop" ? "Add something else · a place, an activity, a note" : day.hasEntries ? "Add to this day" : "Add something else"}
-      variant="dashed"
-      size="md"
-      className={
-        size === "desktop"
-          ? "h-[52px] w-full rounded-2xl border-border text-sm font-extrabold text-foreground"
-          : "h-12 w-full rounded-2xl border-border text-sm font-extrabold text-foreground"
-      }
-    />
-  );
+export function dayAdd(day: DayViewData, s: DaySlotShared) {
+  return day.surprise?.whole ? null : <DayAddMenu key={day.date} {...addProps(day, s)} label="Add to this day" variant="round" size="md" />;
 }
 
 // Weather needs a located Stop; a gap day (no Stop) has none.
@@ -138,10 +126,10 @@ function DayBody({ day, shared }: { day: DayViewData; shared: DaySlotShared }) {
       <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-[18px]">
         {tonightOnTop && phoneTonight ? <div data-slot="tonight" className="md:hidden">{phoneTonight}</div> : null}
         <div className="md:hidden">
-          <DayPlanCard data={day} size="phone" addButton={dashedAdd(day, shared, "phone")} shown={shown} />
+          <DayPlanCard data={day} size="phone" shown={shown} />
         </div>
         <div className="hidden md:block">
-          <DayPlanCard data={day} size="desktop" addButton={dashedAdd(day, shared, "desktop")} shown={shown} />
+          <DayPlanCard data={day} size="desktop" shown={shown} />
         </div>
         <div data-day-side className="flex flex-col gap-3.5 lg:sticky lg:top-6 lg:self-start lg:gap-[18px] lg:data-tall:static">
           {desktopWeather ? <div className="hidden md:block">{desktopWeather}</div> : null}
@@ -170,7 +158,7 @@ export function DaySlot({ iso, read, shared, chrome }: { iso: string; read: DayR
   if (!day) return <DaySlotSkeleton />;
   return (
     <>
-      <RegisterDayChrome iso={iso} chrome={chrome ?? dayChrome(day, shared)} />
+      <RegisterDayChrome iso={iso} chrome={chrome ?? dayChrome(day, shared)} add={dayAdd(day, shared)} />
       <DayBody day={day} shared={shared} />
     </>
   );

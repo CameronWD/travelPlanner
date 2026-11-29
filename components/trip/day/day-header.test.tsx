@@ -79,6 +79,12 @@ describe("DayHeader", () => {
     expect(bell.parentElement).toContainElement(screen.getAllByRole("button", { name: "Share" })[0]);
     expect(screen.getAllByRole("button", { name: "Notifications" })).toHaveLength(3);
   });
+  it("the md row carries the add button beside Share and the bell, so no width from md has none", () => {
+    render(<DayHeader tripId="t1" tripSlug="t1" tripName="Christmas in Europe" eyebrow="E" heading="Sat 12 Dec" subLine="" subLineCompact="" dayTitle={null} prevHref={null} nextHref={null} prevLabel={null} nextLabel={null} unreadCount={0} recent={[]} members={[]} addButton={<button>+ Add to this day</button>} />);
+    const bell = document.querySelector('[data-slot="day-trip-switcher"] [aria-label="Notifications"]') as HTMLElement;
+    expect(bell.parentElement!.className).toContain("lg:hidden");
+    expect(bell.parentElement).toContainElement(screen.getAllByRole("button", { name: "+ Add to this day" })[0]);
+  });
   it("the Trip's name is not shown on the Day view at any width", () => {
     render(<DayHeader tripId="t1" tripSlug="t1" tripName="Christmas in Europe" eyebrow="E" heading="Sat 12 Dec" subLine="" subLineCompact="" dayTitle={null} prevHref={null} nextHref={null} prevLabel={null} nextLabel={null} unreadCount={0} recent={[]} members={[]} addButton={<button>+</button>} />);
     expect(document.querySelector('[data-slot="day-trip-name"]')).toBeNull();

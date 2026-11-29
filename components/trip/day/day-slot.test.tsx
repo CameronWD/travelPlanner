@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { DaySlot, type DaySlotShared } from "@/components/trip/day/day-slot";
+import { DaySlot, dayAdd, type DaySlotShared } from "@/components/trip/day/day-slot";
 import type { DayViewData } from "@/lib/day-view-loader";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -11,7 +11,7 @@ vi.mock("@/components/trip/day/day-header", () => ({ DayHeader: () => null }));
 vi.mock("@/components/trip/day/day-title-inline", () => ({ DayTitleInline: () => null }));
 vi.mock("@/components/trip/day/journal-card", () => ({ JournalCard: () => null }));
 vi.mock("@/components/trip/day/day-weather", () => ({ DayWeather: () => null }));
-vi.mock("@/components/day/day-add-menu", () => ({ DayAddMenu: () => null }));
+vi.mock("@/components/day/day-add-menu", () => ({ DayAddMenu: ({ label, variant }: { label: string; variant: string }) => <button data-variant={variant}>{label}</button> }));
 vi.mock("@/components/trip/day/day-plan-card", () => ({
   DayPlanCard: ({ size }: { size: string }) => <div data-testid="plan-card" data-size={size} />,
 }));
@@ -85,5 +85,20 @@ describe("DayBody Tonight placement", () => {
     expect(phone.closest("[data-day-side]")).not.toBeNull();
     const plan = document.querySelector('[data-testid="plan-card"][data-size="phone"]')!;
     expect(plan.compareDocumentPosition(phone) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("dayAdd", () => {
+  it("is the round + for a day the viewer can add to", () => {
+    render(<>{dayAdd(day({}), shared)}</>);
+    expect(screen.getByRole("button", { name: "Add to this day" })).toHaveAttribute("data-variant", "round");
+  });
+  it("is null when the whole day is a Surprise", () => {
+    expect(dayAdd(day({ surprise: { plannedByName: "X", whole: true, dayStopHidden: true } } as never), shared)).toBeNull();
+  });
+  it("the plan card is no longer handed an add button", () => {
+    renderDay(day({}));
+    expect(screen.queryByRole("button", { name: "Add something else" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add to this day" })).toBeNull();
   });
 });

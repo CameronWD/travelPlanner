@@ -53,7 +53,7 @@ function data(over: Partial<DayViewData> & { enabled?: boolean } = {}) {
 describe("DayPlanCard What's around", () => {
   it("renders the entry point on a planned day with the start points in order and Near me allowed today", () => {
     sheetMock.mockClear();
-    render(<DayPlanCard data={data()} size="desktop" addButton={<button>Add</button>} />);
+    render(<DayPlanCard data={data()} size="desktop" />);
     expect(screen.getByRole("button", { name: "What's around" })).toBeInTheDocument();
     expect(sheetMock).toHaveBeenCalledWith(
       expect.objectContaining({ tripId: "t1", date: "2026-12-08", stopId: "s1", startPoints: starts, allowNearMe: true }),
@@ -61,18 +61,18 @@ describe("DayPlanCard What's around", () => {
   });
 
   it("renders it on an empty day too", () => {
-    render(<DayPlanCard data={data({ hasEntries: false, planCount: 0 })} size="phone" addButton={<button>Add</button>} />);
+    render(<DayPlanCard data={data({ hasEntries: false, planCount: 0 })} size="phone" />);
     expect(screen.getByRole("button", { name: "What's around" })).toBeInTheDocument();
   });
 
   it("disallows Near me when the day is not today", () => {
     sheetMock.mockClear();
-    render(<DayPlanCard data={data({ isToday: false })} size="desktop" addButton={<button>Add</button>} />);
+    render(<DayPlanCard data={data({ isToday: false })} size="desktop" />);
     expect(sheetMock).toHaveBeenCalledWith(expect.objectContaining({ allowNearMe: false }));
   });
 
   it("renders nothing when the Trip has it off", () => {
-    render(<DayPlanCard data={data({ enabled: false })} size="desktop" addButton={<button>Add</button>} />);
+    render(<DayPlanCard data={data({ enabled: false })} size="desktop" />);
     expect(screen.queryByRole("button", { name: "What's around" })).toBeNull();
   });
 
@@ -80,27 +80,27 @@ describe("DayPlanCard What's around", () => {
     lifecycle.mount.mockClear();
     lifecycle.unmount.mockClear();
     const empty = data({ hasEntries: false, planCount: 0 });
-    const { rerender } = render(<DayPlanCard data={empty} size="desktop" addButton={<button>Add</button>} />);
-    rerender(<DayPlanCard data={data()} size="desktop" addButton={<button>Add</button>} />);
+    const { rerender } = render(<DayPlanCard data={empty} size="desktop" />);
+    rerender(<DayPlanCard data={data()} size="desktop" />);
     expect(screen.getByRole("button", { name: "What's around" })).toBeInTheDocument();
     expect(lifecycle.mount).toHaveBeenCalledTimes(1);
     expect(lifecycle.unmount).not.toHaveBeenCalled();
   });
 
   it("renders nothing with no start points and no Near me", () => {
-    render(<DayPlanCard data={data({ isToday: false, whatsAround: { enabled: true, starts: [] } } as never)} size="desktop" addButton={<button>Add</button>} />);
+    render(<DayPlanCard data={data({ isToday: false, whatsAround: { enabled: true, starts: [] } } as never)} size="desktop" />);
     expect(screen.queryByRole("button", { name: "What's around" })).toBeNull();
   });
 
   it("renders with no start points when Near me is allowed", () => {
-    render(<DayPlanCard data={data({ whatsAround: { enabled: true, starts: [] } } as never)} size="desktop" addButton={<button>Add</button>} />);
+    render(<DayPlanCard data={data({ whatsAround: { enabled: true, starts: [] } } as never)} size="desktop" />);
     expect(screen.getByRole("button", { name: "What's around" })).toBeInTheDocument();
   });
 });
 
 describe("DayPlanCard on a wide screen (spec 2026-11-18 D1)", () => {
   it("a busy day grows with the page: no max height and no inner scroll", () => {
-    const { container } = render(<DayPlanCard data={data({ planCount: 9 })} size="desktop" addButton={<button>Add</button>} />);
+    const { container } = render(<DayPlanCard data={data({ planCount: 9 })} size="desktop" />);
     const body = container.querySelector('[data-slot="day-plan-body"]') as HTMLElement;
     expect(body.className).not.toMatch(/max-h/);
     expect(body.className).not.toMatch(/overflow-y/);
@@ -111,12 +111,12 @@ describe("DayPlanCard Day map button", () => {
   const located = { points: [{ kind: "item", id: "i1", lat: 1, lng: 2, label: "Castle", order: 1 }], routePoints: [], perItemPrev: {} };
 
   it("shows a Day map button in the header when the day has a located entry", () => {
-    render(<DayPlanCard data={data({ dayMap: located } as never)} size="desktop" addButton={<button>Add</button>} />);
+    render(<DayPlanCard data={data({ dayMap: located } as never)} size="desktop" />);
     expect(screen.getByRole("button", { name: "Day map" })).toHaveAttribute("data-size", "desktop");
   });
 
   it("shows no Day map button when nothing on the day is located, and no inline Show day map toggle ever", () => {
-    render(<DayPlanCard data={data()} size="desktop" addButton={<button>Add</button>} />);
+    render(<DayPlanCard data={data()} size="desktop" />);
     expect(screen.queryByRole("button", { name: "Day map" })).toBeNull();
     expect(screen.queryByRole("button", { name: /show day map/i })).toBeNull();
   });
@@ -126,7 +126,7 @@ describe("DayPlanCard Surprise (spec 2026-11-18 D7)", () => {
   const surprise = (whole: boolean) => ({ plannedByName: "Xanthia", whole, dayStopHidden: whole });
 
   it("a whole Surprise day with nothing else is the shell alone: no add, Day map or What's around", () => {
-    render(<DayPlanCard data={data({ surprise: surprise(true), hasEntries: false })} size="desktop" addButton={<button>Add to this day</button>} />);
+    render(<DayPlanCard data={data({ surprise: surprise(true), hasEntries: false })} size="desktop" />);
     expect(screen.getByTestId("surprise-shell")).toHaveTextContent("Surprise, planned by Xanthia");
     expect(screen.queryByTestId("timeline")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add to this day" })).not.toBeInTheDocument();
@@ -136,7 +136,7 @@ describe("DayPlanCard Surprise (spec 2026-11-18 D7)", () => {
   });
 
   it("a whole Surprise day still shows what the viewer can see, beneath the shell, with no add", () => {
-    render(<DayPlanCard data={data({ surprise: surprise(true), dayMap: { points: [{}], routePoints: [], perItemPrev: {} } as never })} size="desktop" addButton={<button>Add to this day</button>} />);
+    render(<DayPlanCard data={data({ surprise: surprise(true), dayMap: { points: [{}], routePoints: [], perItemPrev: {} } as never })} size="desktop" />);
     const shell = screen.getByTestId("surprise-shell");
     const timeline = screen.getByTestId("timeline");
     expect(shell.compareDocumentPosition(timeline) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -144,15 +144,21 @@ describe("DayPlanCard Surprise (spec 2026-11-18 D7)", () => {
     expect(screen.queryByRole("button", { name: "Add to this day" })).not.toBeInTheDocument();
   });
 
-  it("the rest of a shared day is a line after the day's own things; add stays", () => {
-    render(<DayPlanCard data={data({ surprise: surprise(false) })} size="desktop" addButton={<button>Add to this day</button>} />);
+  it("the rest of a shared day is a line after the day's own things", () => {
+    render(<DayPlanCard data={data({ surprise: surprise(false) })} size="desktop" />);
     expect(screen.getByText("The rest of today is a surprise, planned by Xanthia.")).toBeInTheDocument();
     expect(screen.queryByTestId("surprise-shell")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add to this day" })).toBeInTheDocument();
+  });
+
+  it("renders no add control of its own: the add lives in the top bar and the header", () => {
+    render(<DayPlanCard data={data()} size="desktop" />);
+    expect(screen.queryByRole("button", { name: /^add/i })).not.toBeInTheDocument();
+    render(<DayPlanCard data={data({ hasEntries: false, planCount: 0 })} size="phone" />);
+    expect(screen.queryByRole("button", { name: /^add/i })).not.toBeInTheDocument();
   });
 
   it("an ordinary day shows neither", () => {
-    render(<DayPlanCard data={data({ surprise: null })} size="phone" addButton={<button>Add</button>} />);
+    render(<DayPlanCard data={data({ surprise: null })} size="phone" />);
     expect(screen.queryByTestId("surprise-shell")).not.toBeInTheDocument();
     expect(screen.queryByText(/surprise/i)).not.toBeInTheDocument();
   });
@@ -160,7 +166,7 @@ describe("DayPlanCard Surprise (spec 2026-11-18 D7)", () => {
 
 describe("DayPlanCard empty day", () => {
   it("says Nothing planned once, in a block with no fixed height, under a wrapping header", () => {
-    const { container } = render(<DayPlanCard data={data({ hasEntries: false, planCount: 0 })} size="phone" addButton={<button>Add</button>} />);
+    const { container } = render(<DayPlanCard data={data({ hasEntries: false, planCount: 0 })} size="phone" />);
     expect(screen.getAllByText(/Nothing planned/)).toHaveLength(1);
     expect(screen.queryByText("Nothing planned yet")).toBeNull();
     expect(container.querySelector('[data-slot="day-plan-empty"]')!.className).not.toContain("min-h-[12rem]");

@@ -15,10 +15,11 @@ import { tripTodayISO } from "@/lib/trip-today";
 import { defaultDayISO } from "@/lib/day-view-default";
 import type { DayPanel } from "@/components/trip/day/day-carousel";
 import { DayCarouselFrame } from "@/components/trip/day/day-chrome-registry";
-import { DaySlot, dayChrome, type DaySlotShared } from "@/components/trip/day/day-slot";
+import { DaySlot, dayAdd, dayChrome, type DaySlotShared } from "@/components/trip/day/day-slot";
 import { DaySlotSkeleton } from "@/components/trip/day/day-slot-skeleton";
 import { DayStrip } from "@/components/trip/day/day-strip";
 import { TopBarBell } from "@/components/trip/day/top-bar-bell";
+import { TopBarAdd } from "@/components/trip/day/top-bar-add";
 import { DayKeyboardNav } from "@/components/trip/day/day-keyboard-nav";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -92,6 +93,7 @@ export default async function DayPage({ params, searchParams }: { params: Promis
   const tripName = shell?.name ?? d.trip.name;
   const shared: DaySlotShared = { tripId, slug, tripName, shownDate: d.date, unreadCount, recent, members };
   const seed = Object.fromEntries([...filled.values()].map((day) => [day.date, dayChrome(day, shared)]));
+  const addSeed = Object.fromEntries([...filled.values()].map((day) => [day.date, dayAdd(day, shared)]));
 
   // Every filled slot has the same shape, so a day that moves between the near
   // read and the further one as the window re-centres keeps its state. A near
@@ -122,6 +124,7 @@ export default async function DayPage({ params, searchParams }: { params: Promis
         panels={panels}
         shownDate={d.date}
         seed={seed}
+        addSeed={addSeed}
         fallback={{
           tripId,
           tripSlug: slug,
@@ -135,6 +138,7 @@ export default async function DayPage({ params, searchParams }: { params: Promis
           <>
             <DayKeyboardNav prevHref={prevHref} nextHref={nextHref} />
             <TopBarBell tripId={tripId} unreadCount={unreadCount} recent={recent} />
+            <TopBarAdd />
             <div className="md:hidden">
               <DayStrip tripId={tripId} dates={d.strip.dates} line={d.strip.line} size="phone" />
             </div>

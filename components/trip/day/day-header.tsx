@@ -117,6 +117,7 @@ export function DayHeader({
             <div className="flex items-center gap-2.5 lg:hidden">
               <ShareTripButton />
               <NotificationBell tripId={tripId} unreadCount={unreadCount} recent={recent} />
+              {addButton}
             </div>
           </>
         ) : null}
