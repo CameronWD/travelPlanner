@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setMatchMedia } from "@/test/setup";
 
 const { setHopMode } = vi.hoisted(() => ({ setHopMode: vi.fn() }));
@@ -64,7 +64,11 @@ describe("HopModeChooser", () => {
   });
 
   describe("on a phone", () => {
+    const desktop = window.matchMedia;
     beforeEach(() => setMatchMedia((q) => q === "(min-width: 640px)"));
+    afterEach(() => {
+      window.matchMedia = desktop;
+    });
 
     it("opens as a sheet, marks the current row, and a pick calls setHopMode", async () => {
       render(<HopModeChooser {...base} mode="WALK" modeSetByHand />);

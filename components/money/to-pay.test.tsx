@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 import { render, screen, within, waitFor, fireEvent, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { setMatchMedia } from "@/test/setup";
 import { formatMoneyWhole } from "@/lib/money/format-parts";
 
 const actions = vi.hoisted(() => ({
@@ -167,6 +168,22 @@ describe("To pay (MONEY.md §4)", () => {
     await user.click(screen.getByRole("button", { name: "More for Travel insurance" }));
     await user.click(await screen.findByRole("menuitem", { name: "Mark partly paid" }));
     expect(await screen.findByTestId("paid-confirm")).toHaveAttribute("data-cost", "insurance");
+  });
+
+  it("on a phone the ⋯ menu is a sheet, and a pick opens the cost editor", async () => {
+    const desktop = window.matchMedia;
+    onTestFinished(() => {
+      window.matchMedia = desktop;
+    });
+    setMatchMedia((q) => q === "(min-width: 640px)");
+    const user = userEvent.setup();
+    renderCard();
+    await user.click(screen.getByRole("button", { name: "More for Rome apartment · balance" }));
+    expect(screen.getByRole("dialog", { name: "Cost actions" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Edit cost" }));
+    expect(await screen.findByTestId("owned-cost-dialog")).toHaveAttribute("data-cost", "rome");
+    expect(screen.queryByRole("dialog", { name: "Cost actions" })).toBeNull();
   });
 
   it("Edit cost opens the owner-appropriate editor", async () => {

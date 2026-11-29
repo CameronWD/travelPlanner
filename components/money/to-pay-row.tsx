@@ -9,11 +9,11 @@ import { formatMoneyWhole } from "@/lib/money/format-parts";
 import { RefundTag } from "@/components/money/refund-tag";
 import type { ToPayRow, DueTone } from "@/lib/money/to-pay";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  ResponsiveMenu,
+  ResponsiveMenuContent,
+  ResponsiveMenuItem,
+  ResponsiveMenuTrigger,
+} from "@/components/ui/responsive-menu";
 
 const TONE: Record<DueTone, string> = {
   overdue: "text-coral-text",
@@ -145,8 +145,8 @@ export function ToPayRowView({
         </div>
 
         {hasMenu ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+          <ResponsiveMenu>
+            <ResponsiveMenuTrigger asChild>
               <button
                 type="button"
                 aria-label={`More for ${row.label}`}
@@ -154,15 +154,15 @@ export function ToPayRowView({
               >
                 <Ellipsis className="size-5" aria-hidden="true" />
               </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {onPartlyPaid ? <DropdownMenuItem onSelect={onPartlyPaid}>Mark partly paid</DropdownMenuItem> : null}
-              {onRefund ? <DropdownMenuItem onSelect={onRefund}>Refund</DropdownMenuItem> : null}
-              {onRefundReceived ? <DropdownMenuItem onSelect={onRefundReceived}>Received</DropdownMenuItem> : null}
-              {onEdit ? <DropdownMenuItem onSelect={onEdit}>Edit cost</DropdownMenuItem> : null}
-              {onDelete ? <DropdownMenuItem onSelect={onDelete}>Delete cost</DropdownMenuItem> : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
+            </ResponsiveMenuTrigger>
+            <ResponsiveMenuContent align="end" title="Cost actions">
+              {onPartlyPaid ? <ResponsiveMenuItem onSelect={onPartlyPaid}>Mark partly paid</ResponsiveMenuItem> : null}
+              {onRefund ? <ResponsiveMenuItem onSelect={onRefund}>Refund</ResponsiveMenuItem> : null}
+              {onRefundReceived ? <ResponsiveMenuItem onSelect={onRefundReceived}>Received</ResponsiveMenuItem> : null}
+              {onEdit ? <ResponsiveMenuItem onSelect={onEdit}>Edit cost</ResponsiveMenuItem> : null}
+              {onDelete ? <ResponsiveMenuItem onSelect={onDelete}>Delete cost</ResponsiveMenuItem> : null}
+            </ResponsiveMenuContent>
+          </ResponsiveMenu>
         ) : null}
       </m.li>
     </LayoutMotion>

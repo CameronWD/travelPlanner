@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -498,6 +498,10 @@ describe("Checklist feedback (shift check)", () => {
   });
 
   it("on a phone the Move to another list menu is a sheet and a pick moves the item", async () => {
+    const desktop = window.matchMedia;
+    onTestFinished(() => {
+      window.matchMedia = desktop;
+    });
     setMatchMedia((q) => q === "(min-width: 640px)");
     const user = userEvent.setup();
     render(

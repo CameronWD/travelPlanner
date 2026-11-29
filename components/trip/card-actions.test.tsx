@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { setMatchMedia } from "@/test/setup";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -57,7 +57,11 @@ describe("MoreActionsMenu", () => {
   });
 
   describe("on a phone", () => {
+    const desktop = window.matchMedia;
     beforeEach(() => setMatchMedia((q) => q === "(min-width: 640px)"));
+    afterEach(() => {
+      window.matchMedia = desktop;
+    });
 
     it("opens as a sheet, a pick fires its handler, a disabled row does not, and groups are separated", async () => {
       const onUp = vi.fn();

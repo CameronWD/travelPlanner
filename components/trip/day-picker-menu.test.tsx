@@ -1,5 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import { it, expect, vi } from "vitest";
+import { it, expect, vi, onTestFinished } from "vitest";
 import { setMatchMedia } from "@/test/setup";
 import userEvent from "@testing-library/user-event";
 import { DayPickerMenu } from "./day-picker-menu";
@@ -37,6 +37,10 @@ it("renders a custom trigger when given", async () => {
 });
 
 it("on a phone it opens a sheet, disables the current day and reports the picked day", async () => {
+  const desktop = window.matchMedia;
+  onTestFinished(() => {
+    window.matchMedia = desktop;
+  });
   setMatchMedia((q) => q === "(min-width: 640px)");
   const user = userEvent.setup();
   const onPick = vi.fn();
