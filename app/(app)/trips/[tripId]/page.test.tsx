@@ -1,4 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { formatDateRange } from "@/lib/dates";
 // React import needed for JSX in the mocks below (vi.mock calls are hoisted
@@ -533,6 +534,23 @@ describe("Trip Home, composed with its layout", () => {
       expect(desktop.textContent).toContain("Hey Cam");
       expect(desktop.querySelector("h1")?.textContent).toBe("Test Trip");
       expect(desktop.textContent).toContain("1–10 Jun 2099 · GBP");
+    });
+
+    it("passes each Traveller's mobile and emergency contact to the header's sheet, and never bank details", async () => {
+      const withDetails = {
+        ...ME,
+        travellerDetails: { mobile: "0400 111 222", emergencyName: "Mum", emergencyPhone: "0400 333 444" },
+      };
+      mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, ...FUTURE, members: [{ user: withDetails }] });
+      await renderTripHome();
+      const select = mockDb.trip.findUnique.mock.calls[0][0].select.members.select.user.select;
+      expect(select.travellerDetails).toEqual({ select: { mobile: true, emergencyName: true, emergencyPhone: true } });
+      const desktop = screen.getByTestId("desktop-home");
+      await userEvent.click(within(desktop).getByRole("button", { name: /^Travellers \(1\)/ }));
+      const dialog = screen.getByRole("dialog", { name: "Travellers" });
+      expect(dialog.textContent).toContain("0400 111 222");
+      expect(dialog.textContent).toContain("Emergency: Mum 0400 333 444");
+      expect(dialog.textContent).not.toContain("bank");
     });
 
     it("shows 'Pick your dates' for a date-less (Sketching) trip", async () => {

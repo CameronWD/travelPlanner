@@ -95,7 +95,13 @@ export default async function TripHomePage({
         homeTimezone: true,
         roundTrip: true,
         chaptersEnabled: true,
-        members: { select: { user: { select: TRAVELLER_SELECT } } },
+        members: {
+          select: {
+            user: {
+              select: { ...TRAVELLER_SELECT, travellerDetails: { select: { mobile: true, emergencyName: true, emergencyPhone: true } } },
+            },
+          },
+        },
         stops: {
           where: { ...REAL_PLAN, arriveDate: { not: null } },
           orderBy: { sortOrder: "asc" },
