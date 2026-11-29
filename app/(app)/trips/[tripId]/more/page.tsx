@@ -8,13 +8,14 @@ import { Card } from "@/components/ui/card";
 import { AnimatedList, AnimatedItem } from "@/components/ui/animated-list";
 import { PageHeader } from "@/components/ui/page-header";
 import { TripHeaderTrailing } from "@/components/trip/trip-header-trailing";
+import { FeedbackCard } from "./feedback-card";
 
 export const metadata: Metadata = {
   title: "More",
 };
 
 /**
- * The sections the rail has no slot of its own for. Same order as the
+ * The sections the rail has no slot of its own for, after Feedback. Same order as the
  * phone's More sheet (Calendar, then Summary and Reviews, then moreNav
  * without Wishlist), Help last. Hrefs are spelled here rather than read from
  * components/trip/trip-nav.tsx: that is a client module, and none of these
@@ -56,8 +57,11 @@ export default async function TripMorePage({
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
         staggerOnMount
       >
+        <AnimatedItem as="li" index={0}>
+          <FeedbackCard />
+        </AnimatedItem>
         {SECTIONS.map((s, i) => (
-          <AnimatedItem key={s.segment} as="li" index={i}>
+          <AnimatedItem key={s.segment} as="li" index={i + 1}>
             <Link href={tripPath(slug, `/${s.segment}`)} className="block h-full rounded-lg">
               <Card interactive className="flex h-full flex-col gap-1 p-4">
                 <span className="font-display text-lg font-extrabold tracking-[-0.02em]">{s.label}</span>

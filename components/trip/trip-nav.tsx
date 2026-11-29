@@ -3,7 +3,7 @@
 import type { Route } from "next";
 import { useSearchParams } from "next/navigation";
 import { Dock, type DockItem } from "@/components/ui/dock";
-import { DockAccountMenu, DockSearchButton } from "@/components/shell/dock-extras";
+import { DockAccountMenu, DockFeedbackButton, DockSearchButton } from "@/components/shell/dock-extras";
 import { useDaysHref } from "@/components/trip/days-href-context";
 import { useTripSlug } from "@/components/trip/use-trip-href";
 import { tripPath } from "@/lib/trip-path";
@@ -205,6 +205,7 @@ export function TripNav({ tripId, tripRef: tripRefProp, daysHref: daysHrefProp }
       search={<DockSearchButton />}
       className={DOCK_STICKY_CLASS}
     >
+      <DockFeedbackButton />
       <DockAccountMenu />
     </Dock>
   );

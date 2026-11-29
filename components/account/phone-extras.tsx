@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { openFeedback } from "@/components/feedback/feedback-events";
 import { SearchField } from "@/components/shell/search-field";
 import { SignOutButton } from "@/components/ui/sign-out-button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -28,6 +29,9 @@ export function PhoneExtras({ isAdmin }: { isAdmin: boolean }) {
         <Link href="/whats-new" className={ROW}>
           What’s new
         </Link>
+        <button type="button" onClick={openFeedback} className={cn(ROW, "w-full text-left")}>
+          Feedback
+        </button>
         {isAdmin ? (
           <Link href="/admin" className={ROW}>
             Admin

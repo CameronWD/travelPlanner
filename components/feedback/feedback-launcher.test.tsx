@@ -50,10 +50,22 @@ vi.mock("@/components/ui/use-toast", () => ({
   toast: toastMock,
 }));
 
-import { FeedbackLauncher, DOCKED_FROM } from "@/components/feedback/feedback-launcher";
+import { FeedbackLauncher as RealFeedbackLauncher, DOCKED_FROM } from "@/components/feedback/feedback-launcher";
+import { openFeedback } from "@/components/feedback/feedback-events";
 import { ShellUserProvider } from "@/components/shell/shell-user";
-import { requestAttention } from "@/lib/attention";
 import { EMPTY_ADMIN_QUEUE } from "@/lib/admin-queue";
+
+// The launcher has no trigger of its own; this stands in for the places that open it.
+function FeedbackLauncher() {
+  return (
+    <>
+      <button type="button" onClick={openFeedback}>
+        Leave feedback
+      </button>
+      <RealFeedbackLauncher />
+    </>
+  );
+}
 
 const existingNote = {
   id: "n1",
@@ -237,29 +249,16 @@ afterEach(() => {
 });
 
 describe("FeedbackLauncher", () => {
-  it("renders a labelled floating button and no panel until opened", () => {
-    render(<FeedbackLauncher />);
-    expect(
-      screen.getByRole("button", { name: /leave feedback/i }),
-    ).toBeInTheDocument();
+  it("renders no button of its own and no panel until the open event", () => {
+    render(<RealFeedbackLauncher />);
+    expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByPlaceholderText(/what's on your mind/i)).toBeNull();
   });
 
-  it("pulses once when something asks for attention, then settles on its own (spec 2026-10-01 §G)", () => {
-    vi.useFakeTimers();
-    render(<FeedbackLauncher />);
-    const button = screen.getByRole("button", { name: /leave feedback/i });
-    expect(button.className).not.toMatch(/\btp-attention\b/);
-
-    act(() => requestAttention("feedback"));
-    expect(button.className).toMatch(/\btp-attention\b/);
-
-    // Two 360ms beats; the class comes off on a timer rather than animationend
-    // so it also settles under reduced motion, where the animation is `none`.
-    act(() => {
-      vi.advanceTimersByTime(800);
-    });
-    expect(button.className).not.toMatch(/\btp-attention\b/);
+  it("opens on the open event, from wherever it is dispatched", async () => {
+    render(<RealFeedbackLauncher />);
+    act(() => openFeedback());
+    expect(await screen.findByPlaceholderText(/what's on your mind/i)).toBeInTheDocument();
   });
 
   it("renders the notes the action returns, with delete gated to the viewer's own", async () => {
@@ -603,31 +602,6 @@ describe("FeedbackLauncher", () => {
     expect(within(item).queryByRole("button", { name: /delete/i })).toBeNull();
   });
 
-  it("keeps the floating button off a printed page", () => {
-    render(<FeedbackLauncher />);
-    expect(
-      screen.getByRole("button", { name: /leave feedback/i }).className,
-    ).toContain("print:hidden");
-  });
-
-  it("anchors the trigger to the bottom right", () => {
-    render(<FeedbackLauncher />);
-    const trigger = screen.getByRole("button", { name: /leave feedback/i });
-    // 24px on phone (DAY_VIEW §1); tablet/desktop keep the 1rem corner.
-    expect(trigger.className).toContain("right-6");
-    expect(trigger.className).toContain("md:right-4");
-    expect(trigger.className).not.toMatch(/\bleft-/);
-  });
-
-  it("offsets the trigger above the mobile tab bar using its published height", () => {
-    render(<FeedbackLauncher />);
-    const trigger = screen.getByRole("button", { name: /leave feedback/i });
-    expect(trigger.className).toContain(
-      "bottom-[calc(var(--tp-tab-bar-h)+1.5rem+env(safe-area-inset-bottom))]",
-    );
-    expect(trigger.className).toContain("md:bottom-[calc(1rem+env(safe-area-inset-bottom))]");
-  });
-
   it("opens a docked panel that leaves the page visible behind it", async () => {
     // This is the md-and-up case by definition — below md the panel covers the
     // page, so there is nothing to leave visible. Say so, rather than leaning
@@ -731,50 +705,21 @@ describe("FeedbackLauncher", () => {
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
 
-    it("closes when the trigger is clicked while the panel is open", async () => {
-      // SheetTrigger (asChild) composes Radix's onOpenToggle onto the click,
-      // so clicking the launcher again while open now closes the panel —
-      // it used to be a no-op before the SheetTrigger rewiring above. Every
-      // chat widget on the web closes on a second click of its launcher, and
-      // the owner chose to keep that rather than suppress it.
+    it("ignores the open event while the panel is already open", async () => {
       stubViewport(true);
       const user = userEvent.setup();
       render(<FeedbackLauncher />);
 
-      const trigger = screen.getByRole("button", { name: /leave feedback/i });
-      await user.click(trigger);
+      await user.click(screen.getByRole("button", { name: /leave feedback/i }));
       expect(await screen.findByRole("dialog")).toBeInTheDocument();
+      act(() => openFeedback());
 
-      await user.click(trigger);
-
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    });
-
-    it("returns focus to the trigger after closing it via the trigger itself", async () => {
-      // It is what was just clicked, so this should hold trivially — but the
-      // same onCloseAutoFocus wiring that returns focus on Escape/X governs
-      // this route too, so assert it rather than assume it.
-      stubViewport(true);
-      const user = userEvent.setup();
-      render(<FeedbackLauncher />);
-
-      const trigger = screen.getByRole("button", { name: /leave feedback/i });
-      await user.click(trigger);
-      expect(await screen.findByRole("dialog")).toBeInTheDocument();
-
-      await user.click(trigger);
-
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-      expect(document.activeElement).toBe(trigger);
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
 
     it("returns focus to the trigger after closing via Escape", async () => {
-      // The trigger is wired through SheetTrigger (asChild) specifically so
-      // Radix's internal triggerRef is populated — without it, Radix's
-      // onCloseAutoFocus preventDefault()s and then no-ops on a null ref,
-      // and FocusScope skips its own restore-previous-focus fallback because
-      // the default was already prevented. Left unfixed, focus lands on
-      // <body>, a WCAG 2.4.3 failure.
+      // Focus goes back to whatever held it when the open event fired; left
+      // unhandled it lands on <body>, a WCAG 2.4.3 failure.
       stubViewport(true);
       const user = userEvent.setup();
       render(<FeedbackLauncher />);

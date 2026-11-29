@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { OPEN_SHARE_EVENT } from "@/components/trip/share-events";
+import { OPEN_FEEDBACK_EVENT } from "@/components/feedback/feedback-events";
 import { MobileTabBar } from "./mobile-tab-bar";
 import { DaysHrefProvider } from "@/components/trip/days-href-context";
 import { ShellUserProvider, type ShellUser } from "@/components/shell/shell-user";
@@ -130,7 +131,7 @@ describe("MobileTabBar", () => {
       .map((el) => el.textContent)
       .filter((t) => t !== "Close");
     expect(rows).toEqual([
-      "Files", "Checklists", "Journal", "Calendar", "Summary", "Reviews", "Wishlist", "Activity", "Settings", "Help", "Share",
+      "Feedback", "Files", "Checklists", "Journal", "Calendar", "Summary", "Reviews", "Wishlist", "Activity", "Settings", "Help", "Share",
     ]);
   });
 
@@ -142,9 +143,23 @@ describe("MobileTabBar", () => {
     const close = within(dialog).getByRole("button", { name: "Close" });
     expect(close.parentElement).toContainElement(within(dialog).getByText("More"));
     const group = within(dialog).getByRole("group", { name: "Trip sections" });
-    for (const row of [...within(group).getAllByRole("link"), within(group).getByRole("button", { name: "Share" })]) {
+    for (const row of [...within(group).getAllByRole("link"), within(group).getByRole("button", { name: "Share" }), within(group).getByRole("button", { name: "Feedback" })]) {
       expect(row.className).toContain("min-h-12");
     }
+  });
+
+  it.each(["travelling", "planning", undefined] as const)("puts Feedback first in phase %s; it closes the sheet and opens Feedback", async (phase) => {
+    const user = userEvent.setup();
+    const opened = vi.fn();
+    window.addEventListener(OPEN_FEEDBACK_EVENT, opened);
+    render(<MobileTabBar tripId="t1" phase={phase} />);
+    await user.click(screen.getByRole("button", { name: "More" }));
+    const first = within(screen.getByRole("dialog")).getByRole("group", { name: "Trip sections" }).firstElementChild;
+    expect(first).toHaveTextContent("Feedback");
+    await user.click(screen.getByRole("button", { name: "Feedback" }));
+    window.removeEventListener(OPEN_FEEDBACK_EVENT, opened);
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("Share opens the Trip's share chooser and closes the sheet", async () => {

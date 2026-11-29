@@ -3,7 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { Dock, type DockItem } from "@/components/ui/dock";
 import { DOCK_STICKY_CLASS, tripRailItems } from "@/components/trip/trip-nav";
-import { DockAccountMenu, DockSearchButton } from "@/components/shell/dock-extras";
+import { DockAccountMenu, DockFeedbackButton, DockSearchButton } from "@/components/shell/dock-extras";
 import { Sidebar, SidebarTripPlaceholder, SidebarTripSkeleton } from "@/components/shell/sidebar";
 import { BackToTripCard } from "@/components/shell/back-to-trip-card";
 import { useShellUser } from "@/components/shell/shell-user";
@@ -52,6 +52,7 @@ export function AppShellRail() {
     return (
       <>
         <Dock items={APP_ITEMS} aria-label="Teepee" search={<DockSearchButton />} className={DOCK_STICKY_CLASS}>
+          <DockFeedbackButton />
           <DockAccountMenu />
         </Dock>
         <Sidebar
@@ -74,6 +75,7 @@ export function AppShellRail() {
   return (
     <>
       <Dock items={dockItems} aria-label="Trip sections" search={<DockSearchButton />} className={DOCK_STICKY_CLASS}>
+        <DockFeedbackButton />
         <DockAccountMenu />
       </Dock>
       <Sidebar

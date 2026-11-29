@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { SignOutMenuItem } from "@/components/ui/sign-out-button";
+import { openFeedback } from "@/components/feedback/feedback-events";
 import { travellerName } from "@/lib/traveller";
 import type { ShellUser } from "@/components/shell/shell-user";
 
@@ -51,6 +52,8 @@ export function AccountMenuContent({
       <DropdownMenuItem asChild>
         <Link href="/whats-new">What’s new</Link>
       </DropdownMenuItem>
+
+      <DropdownMenuItem onSelect={() => openFeedback()}>Feedback</DropdownMenuItem>
 
       {showAccount && (
         <DropdownMenuItem asChild>

@@ -20,10 +20,8 @@ describe("layout primitives in globals.css", () => {
     expect(decls(atRule("theme", "inline"))["--color-range"]).toBe("hsl(var(--coral) / 0.25)");
   });
 
-  it("publishes the Feedback launcher's footprint as --tp-fab-clearance beside --tp-tab-bar-h (spec 2026-10-12 W2)", () => {
-    // size-11 button (2.75rem) + the gap it keeps: 1.5rem above the tab bar below md, 1rem corner inset from md.
-    expect(decls(rule(":root"))).toMatchObject({ "--tp-tab-bar-h": "4.75rem", "--tp-fab-clearance": "4.25rem" });
-    expect(decls(rule(":root", atRule("media", "(min-width: 48rem)")))["--tp-fab-clearance"]).toBe("3.75rem");
+  it("reserves nothing for a floating Feedback button: --tp-fab-clearance is 0 beside --tp-tab-bar-h", () => {
+    expect(decls(rule(":root"))).toMatchObject({ "--tp-tab-bar-h": "4.75rem", "--tp-fab-clearance": "0rem" });
   });
 
   it("switches native controls to the dark scheme wherever the dark palette applies (LA-143)", () => {

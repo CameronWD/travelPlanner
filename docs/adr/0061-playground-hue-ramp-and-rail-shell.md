@@ -433,3 +433,5 @@ artefact along with it, since there is only ever one piece of chrome on
 screen at a time now. It does not revisit anything else this ADR decided:
 the hue ramp, `LEGACY_TO_HUE`, the contrast findings, and the outstanding
 designer asks (D1, D2, B9, B2a) all stand exactly as recorded above.
+
+*2026-11-30 (spec D10): Feedback is no longer a floating button. It is the first row of the phone More sheet and the More page, a button at the foot of the Dock and the sidebar, and an item in the account menu; to be revisited once Cam has lived with it.*

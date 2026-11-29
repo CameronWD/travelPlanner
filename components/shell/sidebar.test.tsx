@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { OPEN_FEEDBACK_EVENT } from "@/components/feedback/feedback-events";
 
 const mockUsePathname = vi.fn(() => "/trips/t1/plan");
 const mockUseSearchParams = vi.fn(() => new URLSearchParams());
@@ -27,8 +28,7 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenuContent: ({ children }: { children: React.ReactNode }) => <div data-testid="account-menu">{children}</div>,
   DropdownMenuLabel: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DropdownMenuSeparator: () => <hr />,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- strip Radix-only props before they reach the DOM
-  DropdownMenuItem: ({ children, onSelect: _onSelect, ...props }: React.HTMLAttributes<HTMLDivElement> & { children?: React.ReactNode; onSelect?: unknown }) => <div {...props}>{children}</div>,
+  DropdownMenuItem: ({ children, onSelect, ...props }: React.HTMLAttributes<HTMLDivElement> & { children?: React.ReactNode; onSelect?: () => void }) => <div {...props} onClick={onSelect}>{children}</div>,
 }));
 import { Sidebar, SidebarTripPlaceholder, SidebarTripSkeleton } from "./sidebar";
 import { DaysHrefProvider } from "@/components/trip/days-href-context";
@@ -308,6 +308,16 @@ describe("Sidebar", () => {
       expect(within(menu).queryByRole("link", { name: /^account$/i })).toBeNull();
       expect(within(menu).queryByRole("link", { name: /^admin/i })).toBeNull();
       expect(within(menu).queryByText(/switch to (dark|light) theme/i)).toBeNull();
+    });
+
+    it("the menu has a Feedback item and the foot a Feedback button beside the avatar, both opening Feedback", () => {
+      const opened = vi.fn();
+      window.addEventListener(OPEN_FEEDBACK_EVENT, opened);
+      renderSidebar();
+      fireEvent.click(within(screen.getByTestId("account-menu")).getByText("Feedback"));
+      fireEvent.click(screen.getByRole("button", { name: "Feedback" }));
+      window.removeEventListener(OPEN_FEEDBACK_EVENT, opened);
+      expect(opened).toHaveBeenCalledTimes(2);
     });
 
     it("shows Admin with its pending badge for an admin", () => {

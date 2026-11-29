@@ -2,14 +2,13 @@
 
 import * as React from "react";
 import { usePathname } from "next/navigation";
-import { MessageSquarePlus, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
   SheetDescription,
-  SheetTrigger,
 } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,7 +34,7 @@ import {
   getCurrentTripServerSnapshot,
   subscribeToCurrentTrip,
 } from "@/lib/feedback/trip-store";
-import { subscribeAttention } from "@/lib/attention";
+import { OPEN_FEEDBACK_EVENT } from "@/components/feedback/feedback-events";
 import {
   addFeedbackPicture,
   createFeedbackNote,
@@ -86,8 +85,6 @@ const DELETE_FAILED = "Couldn’t remove that note. Try again.";
  */
 export const DOCKED_FROM = "(min-width: 768px)";
 
-/** Two beats of tp-attention (2 × 360ms, app/globals.css) plus a breath. */
-const ATTENTION_MS = 800;
 
 /** The server (and first client render, to match it) never has a viewport to ask about. */
 function getDockedServerSnapshot(): boolean {
@@ -138,7 +135,7 @@ function getDockedMql(): MediaQueryList | null {
  * `onOpenAutoFocus` firing again to pull focus back into the panel being
  * dismissed. Latching on "ever opened" means the subscription outlives a
  * close (only unmounting tears it down) but never starts before the first
- * open, so mounting the trigger button alone still never touches
+ * open, so mounting the launcher alone still never touches
  * `matchMedia`.
  *
  * Guards `addEventListener`'s existence, not just `matchMedia`'s: Safari
@@ -248,11 +245,11 @@ function isQueued(queue: QueuedFeedbackNote[], clientKey: string): boolean {
  * The floating Feedback panel — a remark about TEEPEE itself, from any screen.
  *
  * Bottom-**right**: the panel takes the shape and position of a site's chat
- * widget, but it is a log, not a conversation — from md up it stays open above
- * the trigger, and clicking the page behind it does not dismiss it, because the
- * page there is genuinely still usable. Below md it fills the screen and is
- * modal instead (see `docked`). Toasts (`components/ui/toast.tsx`) keep out of
- * its way: above the trigger below md, in the opposite corner from md up.
+ * widget, but it is a log, not a conversation — from md up it stays open, and
+ * clicking the page behind it does not dismiss it, because the page there is
+ * genuinely still usable. Below md it fills the screen and is modal instead
+ * (see `docked`). It has no trigger of its own: it opens on OPEN_FEEDBACK_EVENT
+ * (components/feedback/feedback-events.ts).
  *
  * The panel reads as a log: the viewer's own notes oldest-first (an Admin
  * sees every author's), with anything still queued on this device beneath
@@ -270,29 +267,13 @@ export function FeedbackLauncher() {
   );
 
   const [open, setOpen] = React.useState(false);
+  const openerRef = React.useRef<HTMLElement | null>(null);
   // Latched true the first time the panel opens, and never reset — see
   // useDockedViewport for why `docked` tracks *this* rather than `open`
   // itself: `open` goes false a beat before Radix finishes unmounting the
   // exiting content, and letting the shape flip in that gap flips modality
   // underneath a panel that is mid-close.
   const [hasOpened, setHasOpened] = React.useState(false);
-  // The Welcome dialog (components/welcome) asks the launcher to pulse once on
-  // close, through lib/attention rather than props: it sits two layouts below
-  // this shell-level component. Cleared on a timer, not animationend, so it
-  // settles under reduced motion too (where the animation is `none`).
-  const [attention, setAttention] = React.useState(false);
-  React.useEffect(
-    () =>
-      subscribeAttention((target) => {
-        if (target === "feedback") setAttention(true);
-      }),
-    [],
-  );
-  React.useEffect(() => {
-    if (!attention) return;
-    const id = window.setTimeout(() => setAttention(false), ATTENTION_MS);
-    return () => window.clearTimeout(id);
-  }, [attention]);
   // Which shape the panel is in right now. Below md it is a bottom sheet that
   // grows to fill the screen (and, with the keyboard open, the space above
   // it), so "the page stays usable behind it" is meaningless and the panel
@@ -592,62 +573,38 @@ export function FeedbackLauncher() {
     }
   }
 
+  const openPanel = React.useCallback(() => {
+    // Latch on the way open, never on the way closed — see the
+    // `hasOpened` declaration above for why "ever opened" and "open right
+    // now" have to stay two different things.
+    setHasOpened(true);
+    // Every open starts with old resolved notes hidden, measured from now.
+    setShowResolved(false);
+    setOpenedAt(new Date());
+    setOpen(true);
+  }, []);
+
+  const openedRef = React.useRef(false);
+  React.useEffect(() => {
+    openedRef.current = open;
+  }, [open]);
+  React.useEffect(() => {
+    function onOpen() {
+      if (openedRef.current) return;
+      const active = document.activeElement;
+      openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+      openPanel();
+    }
+    window.addEventListener(OPEN_FEEDBACK_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_FEEDBACK_EVENT, onOpen);
+  }, [openPanel]);
+
   return (
     <Sheet
       open={open}
-      onOpenChange={(next) => {
-        // Latch on the way open, never on the way closed — see the
-        // `hasOpened` declaration above for why "ever opened" and "open right
-        // now" have to stay two different things.
-        if (next) {
-          setHasOpened(true);
-          // Every open starts with old resolved notes hidden, measured from now.
-          setShowResolved(false);
-          setOpenedAt(new Date());
-        }
-        setOpen(next);
-      }}
+      onOpenChange={(next) => (next ? openPanel() : setOpen(false))}
       modal={!docked}
     >
-      {/*
-        Below md the trip tab bar (components/trip/mobile-tab-bar.tsx) is fixed
-        to the bottom at the same z-40 — at a 1rem offset it would paint over
-        this button and swallow the taps. The bar publishes its height as
-        --tp-tab-bar-h (app/globals.css), and the offset is computed as
-        var(--tp-tab-bar-h) + 1.5rem (DAY_VIEW §1: a 24px inset above the tab
-        bar, phone only); from md up the bar is hidden and the button keeps its
-        1rem corner inset. The two layouts pad their page bottom by
-        --tp-fab-clearance (app/globals.css), which is this button's size plus
-        those two gaps — keep them in step.
-
-        `print:hidden` keeps it off the printed itinerary
-        (app/(app)/trips/[tripId]/print/page.tsx hides app chrome by tag and by
-        `.print-hide`, neither of which this floating button is).
-
-        Wrapped in SheetTrigger (asChild, so this Button is still the actual
-        DOM node — no wrapper element, no dropped classes) rather than opened
-        via a plain onClick: that's what populates Radix's internal
-        triggerRef, which onCloseAutoFocus needs to hand focus back to on
-        close. A trigger outside the Sheet leaves that ref null, Radix's
-        preventDefault() on the same callback skips FocusScope's own restore
-        fallback, and focus is dumped on <body> instead — see
-        components/trip/mobile-tab-bar.tsx:71 for the existing asChild pattern.
-      */}
-      <SheetTrigger asChild>
-        <Button
-          type="button"
-          size="icon"
-          variant="secondary"
-          aria-label="Leave feedback about Teepee"
-          className={cn(
-            "fixed bottom-[calc(var(--tp-tab-bar-h)+1.5rem+env(safe-area-inset-bottom))] right-6 z-40 size-11 rounded-full shadow-lg md:bottom-[calc(1rem+env(safe-area-inset-bottom))] md:right-4 print:hidden",
-            attention && "tp-attention",
-          )}
-        >
-          <MessageSquarePlus className="size-5" aria-hidden />
-        </Button>
-      </SheetTrigger>
-
       {/*
         `hideOverlay` tracks `docked` rather than being always-on: Radix hangs
         the scroll lock off the overlay (it wraps the content in RemoveScroll)
@@ -674,8 +631,7 @@ export function FeedbackLauncher() {
           A chat widget does not vanish the moment you touch the page behind
           it, and neither does this: the glossary promises the page stays
           visible *and usable*, which is impossible if the first click out
-          there is spent closing the panel. The X, Escape, and the trigger
-          itself (see SheetTrigger above) still close it.
+          there is spent closing the panel. The X and Escape still close it.
         */
         onInteractOutside={(event) => event.preventDefault()}
         /*
@@ -696,32 +652,27 @@ export function FeedbackLauncher() {
           bodyRef.current?.focus();
         }}
         /*
-          Now that SheetTrigger populates triggerRef (see the comment on the
-          trigger above), Radix's default here — unconditionally on the modal
-          variant, or unless an outside interaction happened on the non-modal
-          one — refocuses the trigger button whenever this content unmounts.
-          That is right on a genuine close, which is the whole point of the
-          rewiring. But it *also* fires on the docked/modal swap remount (see
-          the hideOverlay comment above): FocusScope defers its unmount
-          autofocus by a setTimeout(0)
-          (@radix-ui/react-focus-scope/dist/index.mjs), so it lands a tick
-          after the freshly-mounted content's onOpenAutoFocus above has
-          already put focus back in the box — and would yank it straight back
-          out to the trigger, even though the panel never actually closed.
-          `open` is what tells the two cases apart here: the swap flips
-          `docked`/`modal` while `open` stays true throughout, and only a
-          real close ever sets it false. Preventing default during the swap
-          leaves focus exactly where onOpenAutoFocus put it; leaving Radix's
-          default alone on a real close is what returns focus to the trigger.
+          There is no trigger inside the Sheet any more (Feedback opens from
+          More, the rail and the account menu, by OPEN_FEEDBACK_EVENT), so
+          Radix has no element to hand focus back to and its own restore is
+          skipped by preventDefault. A genuine close puts focus back on
+          whatever held it when the event fired, if that is still on the page.
+
+          `open` tells a close from the docked/modal swap remount: the swap
+          flips `docked`/`modal` while `open` stays true throughout, and
+          FocusScope's deferred unmount autofocus would otherwise yank focus
+          out of the box a tick after onOpenAutoFocus put it there.
 
           FP-09, recorded so this is not "simplified" later: `open` here is the
           last COMMITTED value, not the one being transitioned to. Both corners
           that produces were examined and are benign, and neither is reachable
           from jsdom, so there is no test to write and no ref to reach for.
-          The shape is understood, not accidental.
         */
         onCloseAutoFocus={(event) => {
-          if (open) event.preventDefault();
+          event.preventDefault();
+          if (open) return;
+          const opener = openerRef.current;
+          if (opener?.isConnected) opener.focus();
         }}
       >
         <SheetHeader className="shrink-0">

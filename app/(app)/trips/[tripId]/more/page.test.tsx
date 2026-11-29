@@ -40,6 +40,8 @@ vi.mock("@/components/ui/animated-list", () => ({
   }) => React.createElement(as, { className }, children),
 }));
 
+import userEvent from "@testing-library/user-event";
+import { OPEN_FEEDBACK_EVENT } from "@/components/feedback/feedback-events";
 import TripMorePage, { metadata } from "./page";
 
 beforeEach(() => requireTripAccess.mockReset());
@@ -84,6 +86,18 @@ describe("the trip's More page", () => {
     expect(tiles[8]).toHaveTextContent("How to use Teepee");
   });
 
+  it("leads with a Feedback card that opens Feedback", async () => {
+    await renderPage();
+    const items = within(screen.getByRole("list", { name: "Trip sections" })).getAllByRole("listitem");
+    expect(items).toHaveLength(10);
+    const card = within(items[0]!).getByRole("button", { name: /Feedback/ });
+    const opened = vi.fn();
+    window.addEventListener(OPEN_FEEDBACK_EVENT, opened);
+    await userEvent.setup().click(card);
+    window.removeEventListener(OPEN_FEEDBACK_EVENT, opened);
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
   it("describes every section in one line", async () => {
     await renderPage();
     for (const line of [
@@ -106,7 +120,7 @@ describe("the trip's More page", () => {
     // given tag (no extra wrapper element), so the accessible list is still
     // the same <ul> carrying the section <li>s.
     expect(list.tagName).toBe("UL");
-    expect(within(list).getAllByRole("listitem")).toHaveLength(9);
+    expect(within(list).getAllByRole("listitem")).toHaveLength(10);
     expect(capturedListProps?.as).toBe("ul");
     expect(capturedListProps?.staggerOnMount).toBe(true);
   });

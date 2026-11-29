@@ -1,7 +1,8 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { MessageSquarePlus, Search } from "lucide-react";
 import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { openFeedback } from "@/components/feedback/feedback-events";
 import { AdminQueueDot } from "@/components/shell/admin-queue-dot";
 import { hasAdminQueue, withAdminQueueName } from "@/lib/admin-queue";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
@@ -22,6 +23,19 @@ export function DockSearchButton() {
       className="mb-1.5 grid size-11 place-items-center rounded-md border-2 border-border bg-card text-foreground hover:shadow-hard-1"
     >
       <Search className="size-5" aria-hidden="true" />
+    </button>
+  );
+}
+
+export function DockFeedbackButton() {
+  return (
+    <button
+      type="button"
+      aria-label="Feedback"
+      onClick={openFeedback}
+      className="grid size-11 place-items-center rounded-md border-2 border-border bg-card text-foreground hover:shadow-hard-1"
+    >
+      <MessageSquarePlus className="size-5" aria-hidden="true" />
     </button>
   );
 }

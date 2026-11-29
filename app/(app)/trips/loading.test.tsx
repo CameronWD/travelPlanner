@@ -29,8 +29,9 @@ describe("TripsLoading", () => {
     expect(header.querySelector(".size-11")).not.toBeNull();
   });
 
-  it("FRAME clears the Feedback button at its foot", () => {
-    expect(FRAME).toContain("var(--tp-fab-clearance)");
+  it("FRAME clears the tab bar at its foot and reserves nothing for Feedback", () => {
+    expect(FRAME).toContain("var(--tp-tab-bar-h)");
+    expect(FRAME).not.toContain("fab-clearance");
   });
 
   it("phone skeleton: cards fill the 256px track, a dots row and the tally strip are reserved", () => {

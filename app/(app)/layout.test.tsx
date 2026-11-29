@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { OPEN_FEEDBACK_EVENT, openFeedback } from "@/components/feedback/feedback-events";
 
 // ── Module mocks (must be declared before any imports of the mocked modules) ──
 
@@ -97,7 +98,14 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenuLabel: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DropdownMenuSeparator: () => <hr />,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- strip Radix-only props before they reach the DOM
-  DropdownMenuItem: ({ children, asChild: _asChild, onSelect: _onSelect, ...props }: React.HTMLAttributes<HTMLDivElement> & { children?: React.ReactNode; asChild?: boolean; onSelect?: unknown }) => <div {...props}>{children}</div>,
+  DropdownMenuItem: ({ children, asChild: _asChild, onSelect, ...props }: React.HTMLAttributes<HTMLDivElement> & { children?: React.ReactNode; asChild?: boolean; onSelect?: () => void }) => <div {...props} onClick={onSelect}>{children}</div>,
+}));
+
+vi.mock("@/server/actions/feedback", () => ({
+  createFeedbackNote: vi.fn(),
+  listFeedbackNotes: vi.fn().mockResolvedValue({ success: true, notes: [] }),
+  deleteFeedbackNote: vi.fn(),
+  addFeedbackPicture: vi.fn(),
 }));
 
 vi.mock("@/components/usage/usage-recorder", () => ({
@@ -349,14 +357,14 @@ describe("AppLayout", () => {
     expect(main.className).not.toMatch(/max-w-(5xl|6xl|7xl)/);
   });
 
-  it("pads the page bottom for the tab bar and the Feedback launcher's footprint, print unchanged (spec 2026-10-12 W2)", async () => {
+  it("pads the page bottom for the tab bar alone, print unchanged", async () => {
     const ui = await AppLayout({ children: <div /> });
     render(ui as React.ReactElement);
     const classes = screen.getByTestId("app-main").className.split(/\s+/);
-    expect(classes).toContain("pb-[calc(2rem+var(--tp-tab-bar-h)+var(--tp-fab-clearance)+env(safe-area-inset-bottom))]");
-    expect(classes).toContain("md:pb-[calc(2rem+var(--tp-fab-clearance))]");
+    expect(classes).toContain("pb-[calc(2rem+var(--tp-tab-bar-h)+env(safe-area-inset-bottom))]");
+    expect(classes).toContain("md:pb-8");
     expect(classes).toContain("print:pb-8");
-    expect(classes).not.toContain("md:pb-8");
+    expect(classes.join(" ")).not.toContain("fab-clearance");
   });
 
   it("lets the top bar span the full width", async () => {
@@ -367,11 +375,11 @@ describe("AppLayout", () => {
     expect(header.innerHTML).not.toMatch(/max-w-(5xl|6xl|7xl)/);
   });
 
-  it("mounts the feedback launcher for a signed-in traveller", async () => {
+  it("mounts the feedback launcher for a signed-in traveller, with no floating button", async () => {
     render(await AppLayout({ children: <div /> }));
-    expect(
-      screen.getByRole("button", { name: /leave feedback/i }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /leave feedback/i })).toBeNull();
+    act(() => openFeedback());
+    expect(await screen.findByRole("dialog", { name: "Feedback" })).toBeInTheDocument();
   });
 
   it("asks a nameless Traveller for a name on any signed-in page (spec 2026-10-04 §E)", async () => {
@@ -403,6 +411,17 @@ describe("AppLayout", () => {
     // /help pages themselves (see app/(app)/help/page.tsx), not the word "Help".
     const link = within(header()).getByRole("link", { name: /how to use teepee/i });
     expect(link.getAttribute("href")).toBe("/help");
+  });
+
+  it("offers Feedback in the traveller dropdown, which opens the panel", async () => {
+    mockUsePathname.mockReturnValue("/trips/t1");
+    const opened = vi.fn();
+    window.addEventListener(OPEN_FEEDBACK_EVENT, opened);
+    const ui = await AppLayout({ children: <div /> });
+    render(ui as React.ReactElement);
+    fireEvent.click(within(header()).getByText("Feedback"));
+    window.removeEventListener(OPEN_FEEDBACK_EVENT, opened);
+    expect(opened).toHaveBeenCalledTimes(1);
   });
 
   it("offers an Account link in the traveller dropdown, above Sign out", async () => {

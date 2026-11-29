@@ -19,6 +19,7 @@ import { useDaysHref } from "@/components/trip/days-href-context";
 import { useTripSlug } from "@/components/trip/use-trip-href";
 import { tripPath } from "@/lib/trip-path";
 import type { TripPhase } from "@/lib/trip-phase";
+import { openFeedback } from "@/components/feedback/feedback-events";
 import { OPEN_SHARE_EVENT } from "@/components/trip/share-events";
 import { cn } from "@/lib/cn";
 import { recordUsageAction, recordUsageMoreRow } from "@/lib/usage/client";
@@ -103,6 +104,16 @@ export function MobileTabBar({ tripId, phase }: { tripId: string; phase?: TripPh
           </div>
           <SheetDescription className="sr-only">Jump to a trip section</SheetDescription>
           <div role="group" aria-label="Trip sections" className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-[14px] border-2 border-border bg-card">
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                openFeedback();
+              }}
+              className="flex min-h-12 w-full items-center px-3.5 text-left text-sm font-bold"
+            >
+              Feedback
+            </button>
             {sheetItems.map((item) => (
               <AppLink
                 key={item.label}

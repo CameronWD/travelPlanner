@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { MessageSquarePlus } from "lucide-react";
 import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { AdminQueueDot } from "@/components/shell/admin-queue-dot";
+import { openFeedback } from "@/components/feedback/feedback-events";
 import { AccountMenuContent } from "@/components/shell/account-menu";
 import type { ShellUser } from "@/components/shell/shell-user";
 import { hasAdminQueue, withAdminQueueName } from "@/lib/admin-queue";
@@ -45,6 +47,14 @@ export function SidebarFooter({
         <span className="truncate text-sm font-bold text-foreground">{travellerName(user)}</span>
         <span className="text-xs text-muted-foreground underline-offset-2 group-hover:underline">Account</span>
       </Link>
+      <button
+        type="button"
+        aria-label="Feedback"
+        onClick={openFeedback}
+        className="grid size-11 shrink-0 place-items-center rounded-md border-2 border-border bg-card text-foreground hover:shadow-hard-1"
+      >
+        <MessageSquarePlus className="size-5" aria-hidden="true" />
+      </button>
     </div>
   );
 }
