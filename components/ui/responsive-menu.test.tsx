@@ -243,6 +243,116 @@ describe("ResponsiveMenu, phone form", () => {
     expect(form).toContainElement(document.activeElement as HTMLElement);
   });
 
+  it("after a pick that opens no dialog, focus returns to the trigger", async () => {
+    render(<Menu />);
+    const trigger = screen.getByRole("button", { name: "Open" });
+    await userEvent.click(trigger);
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it("inside an open Dialog, a pick that opens no dialog returns focus to the trigger", async () => {
+    render(
+      <Dialog open onOpenChange={() => {}}>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>All costs</DialogTitle>
+          <Menu />
+        </DialogContent>
+      </Dialog>,
+    );
+    const trigger = screen.getByRole("button", { name: "Open" });
+    await userEvent.click(trigger);
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Card actions" })).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it("reopened by a controlled parent after a pick, Escape returns focus to the trigger", async () => {
+    function Controlled() {
+      const [open, setOpen] = React.useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Reopen
+          </button>
+          <ResponsiveMenu open={open} onOpenChange={setOpen}>
+            <ResponsiveMenuTrigger>Open</ResponsiveMenuTrigger>
+            <ResponsiveMenuContent>
+              <ResponsiveMenuItem>One</ResponsiveMenuItem>
+            </ResponsiveMenuContent>
+          </ResponsiveMenu>
+        </>
+      );
+    }
+    render(<Controlled />);
+    const trigger = screen.getByRole("button", { name: "Open" });
+    await userEvent.click(trigger);
+    await userEvent.click(screen.getByRole("button", { name: "One" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole("button", { name: "Reopen" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it("names the sheet once, and a caller's aria-labelledby and aria-describedby win", async () => {
+    render(
+      <>
+        <h2 id="own-name">Own name</h2>
+        <p id="own-help">Own help</p>
+        <ResponsiveMenu>
+          <ResponsiveMenuTrigger>Open</ResponsiveMenuTrigger>
+          <ResponsiveMenuContent title="Card actions" aria-labelledby="own-name" aria-describedby="own-help">
+            <ResponsiveMenuItem>One</ResponsiveMenuItem>
+          </ResponsiveMenuContent>
+        </ResponsiveMenu>
+      </>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Open" }));
+    const sheet = screen.getByRole("dialog", { name: "Own name" });
+    expect(sheet).toHaveAttribute("aria-describedby", "own-help");
+    expect(sheet).not.toHaveAttribute("aria-label");
+    expect(within(sheet).getByRole("group")).not.toHaveAttribute("aria-label");
+  });
+
+  it("without caller aria props the sheet is named by its title alone", async () => {
+    render(<Menu />);
+    await userEvent.click(screen.getByRole("button", { name: "Open" }));
+    const sheet = screen.getByRole("dialog", { name: "Card actions" });
+    expect(sheet).not.toHaveAttribute("aria-label");
+    expect(sheet).not.toHaveAttribute("aria-describedby");
+    expect(within(sheet).getByRole("group")).not.toHaveAttribute("aria-label");
+  });
+
+  it("forwards an item's ref to its row", async () => {
+    const ref = React.createRef<HTMLElement>();
+    render(
+      <ResponsiveMenu>
+        <ResponsiveMenuTrigger>Open</ResponsiveMenuTrigger>
+        <ResponsiveMenuContent>
+          <ResponsiveMenuItem ref={ref}>One</ResponsiveMenuItem>
+        </ResponsiveMenuContent>
+      </ResponsiveMenu>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Open" }));
+    expect(ref.current).toBe(screen.getByRole("button", { name: "One" }));
+  });
+
+  it("a disabled trigger does nothing", async () => {
+    render(
+      <ResponsiveMenu>
+        <ResponsiveMenuTrigger disabled>Open</ResponsiveMenuTrigger>
+        <ResponsiveMenuContent>
+          <ResponsiveMenuItem>One</ResponsiveMenuItem>
+        </ResponsiveMenuContent>
+      </ResponsiveMenu>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Open" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("after Escape, focus returns to the trigger", async () => {
     render(<Menu />);
     const trigger = screen.getByRole("button", { name: "Open" });

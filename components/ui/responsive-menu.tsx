@@ -20,7 +20,7 @@ import { cn } from "@/lib/cn";
 type SheetForm = {
   close(): void;
   pick(): void;
-  wasPicked(): boolean;
+  focusTakenByAnotherDialog(): boolean;
 };
 
 const SheetFormContext = React.createContext<SheetForm | null>(null);
@@ -32,9 +32,11 @@ export function ResponsiveMenu({ open: openProp, defaultOpen = false, onOpenChan
   const [ownOpen, setOwnOpen] = React.useState(defaultOpen);
   const picked = React.useRef(false);
   const open = openProp ?? ownOpen;
+  React.useEffect(() => {
+    if (open) picked.current = false;
+  }, [open]);
   const setOpen = React.useCallback(
     (next: boolean) => {
-      if (next) picked.current = false;
       if (openProp === undefined) setOwnOpen(next);
       onOpenChange?.(next);
     },
@@ -47,7 +49,10 @@ export function ResponsiveMenu({ open: openProp, defaultOpen = false, onOpenChan
         picked.current = true;
         setOpen(false);
       },
-      wasPicked: () => picked.current,
+      focusTakenByAnotherDialog: () => {
+        if (!picked.current) return false;
+        return !!document.activeElement?.closest('[role="dialog"], [role="alertdialog"]');
+      },
     }),
     [setOpen],
   );
@@ -76,6 +81,7 @@ export const ResponsiveMenuTrigger = React.forwardRef<HTMLButtonElement, Respons
 });
 ResponsiveMenuTrigger.displayName = "ResponsiveMenuTrigger";
 
+// The ref reaches the desktop menu only: the phone form's DragSheetContent takes none.
 export type ResponsiveMenuContentProps = React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content> & {
   title?: string;
 };
@@ -122,22 +128,20 @@ function SheetMenuContent({
   const themeClass = className?.split(/\s+/).filter((c) => THEME_CLASSES.has(c)).join(" ");
   return (
     <DragSheetContent
+      aria-describedby={undefined}
       {...props}
       hideCloseIcon
       compact
-      aria-label={title}
-      aria-describedby={undefined}
       onDismiss={sheetForm.close}
       className={themeClass || undefined}
       onCloseAutoFocus={(event) => {
         onCloseAutoFocus?.(event);
-        if (sheetForm.wasPicked()) event.preventDefault();
+        if (sheetForm.focusTakenByAnotherDialog()) event.preventDefault();
       }}
     >
       <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
       <div
         role="group"
-        aria-label={title}
         className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-[14px] border-2 border-border bg-card"
       >
         {children}
@@ -150,14 +154,15 @@ export type ResponsiveMenuItemProps = React.ComponentPropsWithoutRef<typeof Drop
   inset?: boolean;
 };
 
-export const ResponsiveMenuItem = React.forwardRef<HTMLDivElement, ResponsiveMenuItemProps>((props, ref) => {
+export const ResponsiveMenuItem = React.forwardRef<HTMLElement, ResponsiveMenuItemProps>((props, ref) => {
   const sheetForm = React.useContext(SheetFormContext);
-  if (!sheetForm) return <DropdownMenuItem ref={ref} {...props} />;
-  return <SheetMenuItem sheetForm={sheetForm} {...props} />;
+  if (!sheetForm) return <DropdownMenuItem ref={ref as React.Ref<HTMLDivElement>} {...props} />;
+  return <SheetMenuItem ref={ref} sheetForm={sheetForm} {...props} />;
 });
 ResponsiveMenuItem.displayName = "ResponsiveMenuItem";
 
 function SheetMenuItem({
+  ref,
   sheetForm,
   onSelect,
   asChild,
@@ -166,12 +171,13 @@ function SheetMenuItem({
   className,
   onClick,
   ...itemProps
-}: ResponsiveMenuItemProps & { sheetForm: SheetForm }) {
+}: ResponsiveMenuItemProps & { ref: React.ForwardedRef<HTMLElement>; sheetForm: SheetForm }) {
   const props = omit(itemProps, ["textValue"]);
   const Comp = asChild ? Slot : "button";
   return (
     <Comp
       {...(props as React.HTMLAttributes<HTMLElement>)}
+      ref={ref as React.Ref<HTMLButtonElement>}
       {...(asChild ? { "aria-disabled": disabled || undefined } : { type: "button" as const, disabled })}
       data-disabled={disabled ? "" : undefined}
       className={cn(
