@@ -32,7 +32,7 @@ export function DockFeedbackButton() {
     <button
       type="button"
       aria-label="Feedback"
-      onClick={openFeedback}
+      onClick={() => openFeedback()}
       className="grid size-11 place-items-center rounded-md border-2 border-border bg-card text-foreground hover:shadow-hard-1"
     >
       <MessageSquarePlus className="size-5" aria-hidden="true" />

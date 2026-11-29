@@ -166,10 +166,10 @@ describe("Sheet", () => {
     // gets a usable scroll box instead of a sliver.
     expect(sheetVariants({ side: "docked" })).toContain("md:h-auto");
     expect(sheetVariants({ side: "docked" })).toContain(
-      "md:max-h-[min(37.5rem,max(16rem,calc(100vh-9rem)))]",
+      "md:max-h-[min(37.5rem,max(16rem,calc(100vh-4rem)))]",
     );
     expect(sheetVariants({ side: "docked" })).not.toContain(
-      "md:h-[min(37.5rem,max(16rem,calc(100vh-9rem)))]",
+      "md:h-[min(37.5rem,max(16rem,calc(100vh-4rem)))]",
     );
 
     render(
@@ -181,7 +181,7 @@ describe("Sheet", () => {
     );
     const panel = screen.getByRole("dialog");
     expect(panel.className).toContain("md:h-auto");
-    expect(panel.className).toContain("md:max-h-[min(37.5rem,max(16rem,calc(100vh-9rem)))]");
+    expect(panel.className).toContain("md:max-h-[min(37.5rem,max(16rem,calc(100vh-4rem)))]");
   });
 
   it("LA-023 mobile: below md the docked sheet is a bottom sheet sized to its content", () => {
@@ -198,7 +198,7 @@ describe("Sheet", () => {
     expect(classes).not.toContain("h-full");
     // Desktop card stays as Task 10 left it.
     expect(classes).toEqual(
-      expect.arrayContaining(["md:inset-auto", "md:bottom-[5.25rem]", "md:right-4", "md:h-auto", "md:rounded-2xl", "md:border-2"]),
+      expect.arrayContaining(["md:inset-auto", "md:bottom-4", "md:right-4", "md:h-auto", "md:rounded-2xl", "md:border-2"]),
     );
   });
 

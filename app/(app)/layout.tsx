@@ -213,7 +213,8 @@ export default async function AppLayout({
         <AppShellRail />
         <main
           data-testid="app-main"
-          className="mx-auto w-full min-w-0 max-w-page-wide flex-1 px-4 pt-8 pb-[calc(2rem+var(--tp-tab-bar-h)+env(safe-area-inset-bottom))] sm:px-6 md:pb-8 print:pb-8 has-[[data-trip-shell]]:max-w-none has-[[data-trip-shell]]:p-0 has-[[data-trips-shell]]:p-0"
+          tabIndex={-1}
+          className="mx-auto w-full min-w-0 outline-none max-w-page-wide flex-1 px-4 pt-8 pb-[calc(2rem+var(--tp-tab-bar-h)+env(safe-area-inset-bottom))] sm:px-6 md:pb-8 print:pb-8 has-[[data-trip-shell]]:max-w-none has-[[data-trip-shell]]:p-0 has-[[data-trips-shell]]:p-0"
         >
           <SectionTransition>{children}</SectionTransition>
         </main>

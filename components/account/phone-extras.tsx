@@ -29,7 +29,7 @@ export function PhoneExtras({ isAdmin }: { isAdmin: boolean }) {
         <Link href="/whats-new" className={ROW}>
           What’s new
         </Link>
-        <button type="button" onClick={openFeedback} className={cn(ROW, "w-full text-left")}>
+        <button type="button" onClick={() => openFeedback()} className={cn(ROW, "w-full text-left")}>
           Feedback
         </button>
         {isAdmin ? (

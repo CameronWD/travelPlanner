@@ -34,7 +34,7 @@ import {
   getCurrentTripServerSnapshot,
   subscribeToCurrentTrip,
 } from "@/lib/feedback/trip-store";
-import { OPEN_FEEDBACK_EVENT } from "@/components/feedback/feedback-events";
+import { OPEN_FEEDBACK_EVENT, type OpenFeedbackDetail } from "@/components/feedback/feedback-events";
 import {
   addFeedbackPicture,
   createFeedbackNote,
@@ -84,7 +84,6 @@ const DELETE_FAILED = "Couldn’t remove that note. Try again.";
  * the `docked` sheet variant's `md:` styles in components/ui/sheet.tsx.
  */
 export const DOCKED_FROM = "(min-width: 768px)";
-
 
 /** The server (and first client render, to match it) never has a viewport to ask about. */
 function getDockedServerSnapshot(): boolean {
@@ -589,10 +588,12 @@ export function FeedbackLauncher() {
     openedRef.current = open;
   }, [open]);
   React.useEffect(() => {
-    function onOpen() {
+    function onOpen(event: Event) {
       if (openedRef.current) return;
+      const given = (event as CustomEvent<OpenFeedbackDetail | undefined>).detail?.returnFocusTo;
       const active = document.activeElement;
-      openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+      openerRef.current =
+        given ?? (active instanceof HTMLElement && active !== document.body ? active : null);
       openPanel();
     }
     window.addEventListener(OPEN_FEEDBACK_EVENT, onOpen);
@@ -655,8 +656,9 @@ export function FeedbackLauncher() {
           There is no trigger inside the Sheet any more (Feedback opens from
           More, the rail and the account menu, by OPEN_FEEDBACK_EVENT), so
           Radix has no element to hand focus back to and its own restore is
-          skipped by preventDefault. A genuine close puts focus back on
-          whatever held it when the event fired, if that is still on the page.
+          skipped by preventDefault. A genuine close puts focus back on the
+          element the opener named (or whatever held it when the event fired);
+          if that has unmounted, on <main>, never <body>.
 
           `open` tells a close from the docked/modal swap remount: the swap
           flips `docked`/`modal` while `open` stays true throughout, and
@@ -673,6 +675,7 @@ export function FeedbackLauncher() {
           if (open) return;
           const opener = openerRef.current;
           if (opener?.isConnected) opener.focus();
+          else document.querySelector<HTMLElement>("main")?.focus();
         }}
       >
         <SheetHeader className="shrink-0">

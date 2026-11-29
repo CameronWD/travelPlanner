@@ -59,7 +59,7 @@ import { EMPTY_ADMIN_QUEUE } from "@/lib/admin-queue";
 function FeedbackLauncher() {
   return (
     <>
-      <button type="button" onClick={openFeedback}>
+      <button type="button" onClick={() => openFeedback()}>
         Leave feedback
       </button>
       <RealFeedbackLauncher />
@@ -703,6 +703,48 @@ describe("FeedbackLauncher", () => {
       await user.click(screen.getByRole("button", { name: /^close$/i }));
 
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
+
+    it("returns focus to the element the opener named", async () => {
+      stubViewport(true);
+      const user = userEvent.setup();
+      render(
+        <>
+          <button type="button">Named</button>
+          <RealFeedbackLauncher />
+        </>,
+      );
+      const named = screen.getByRole("button", { name: "Named" });
+      act(() => openFeedback(named));
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
+      await user.keyboard("{Escape}");
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(document.activeElement).toBe(named);
+    });
+
+    it("focuses <main>, never <body>, when the opener has unmounted by the time it closes", async () => {
+      stubViewport(true);
+      const user = userEvent.setup();
+      function Page({ showOpener }: { showOpener: boolean }) {
+        return (
+          <>
+            <main tabIndex={-1}>{showOpener ? <button type="button">Row</button> : null}</main>
+            <RealFeedbackLauncher />
+          </>
+        );
+      }
+      const { rerender } = render(<Page showOpener />);
+      screen.getByRole("button", { name: "Row" }).focus();
+      act(() => openFeedback());
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
+      rerender(<Page showOpener={false} />);
+
+      await user.keyboard("{Escape}");
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(document.activeElement).toBe(screen.getByRole("main"));
     });
 
     it("ignores the open event while the panel is already open", async () => {

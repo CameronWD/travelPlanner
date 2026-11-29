@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { adminQueueLabel, adminQueueTotal } from "@/lib/admin-queue";
@@ -36,8 +37,18 @@ export function AccountMenuContent({
   align = "end",
   side,
 }: AccountMenuContentProps) {
+  const feedbackChosen = React.useRef(false);
   return (
-    <DropdownMenuContent align={align} side={side} className="min-w-0 sm:min-w-52">
+    <DropdownMenuContent
+      align={align}
+      side={side}
+      className="min-w-0 sm:min-w-52"
+      onCloseAutoFocus={(event) => {
+        if (!feedbackChosen.current) return;
+        feedbackChosen.current = false;
+        event.preventDefault();
+      }}
+    >
       <DropdownMenuLabel className="flex flex-col gap-0.5">
         <span className="text-sm font-medium text-foreground">{travellerName(user)}</span>
         {user.email ? <span className="text-xs text-muted-foreground">{user.email}</span> : null}
@@ -53,7 +64,14 @@ export function AccountMenuContent({
         <Link href="/whats-new">What’s new</Link>
       </DropdownMenuItem>
 
-      <DropdownMenuItem onSelect={() => openFeedback()}>Feedback</DropdownMenuItem>
+      <DropdownMenuItem
+        onSelect={() => {
+          feedbackChosen.current = true;
+          openFeedback(document.querySelector<HTMLElement>('button[aria-haspopup="menu"][aria-expanded="true"]'));
+        }}
+      >
+        Feedback
+      </DropdownMenuItem>
 
       {showAccount && (
         <DropdownMenuItem asChild>

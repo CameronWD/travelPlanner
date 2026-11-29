@@ -82,7 +82,7 @@ const sheetVariants = cva(
         // to content; its cap keeps the FP-13 16rem floor on short windows.
         docked:
           "gap-4 p-6 inset-x-0 bottom-0 h-auto max-h-[90dvh] w-full rounded-t-2xl border-t-2 data-[state=open]:tp-slide-up data-[state=closed]:tp-slide-down " +
-          "md:inset-auto md:bottom-[5.25rem] md:right-4 md:h-auto md:max-h-[min(37.5rem,max(16rem,calc(100vh-9rem)))] md:w-[560px] md:max-w-[calc(100vw-2rem)] md:rounded-2xl md:border-2 md:shadow-hard-5",
+          "md:inset-auto md:bottom-4 md:right-4 md:h-auto md:max-h-[min(37.5rem,max(16rem,calc(100vh-4rem)))] md:w-[560px] md:max-w-[calc(100vw-2rem)] md:rounded-2xl md:border-2 md:shadow-hard-5",
       },
     },
     defaultVariants: {

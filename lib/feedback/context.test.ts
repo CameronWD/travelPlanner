@@ -25,6 +25,7 @@ describe("pageLabelForRoute", () => {
     ["/trips/abc123/settings", "Trip settings"],
     ["/trips/abc123/print", "Print view"],
     ["/trips/abc123/help", "Trip help"],
+    ["/trips/abc123/more", "More"],
     ["/globe", "Globe"],
     ["/help", "Help"],
   ])("labels %s as %s", (route, label) => {

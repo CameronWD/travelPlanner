@@ -28,6 +28,7 @@ const TRIP_SUBPAGE_LABELS: Record<string, string> = {
   settings: "Trip settings",
   print: "Print view",
   help: "Trip help",
+  more: "More",
 };
 
 const TOP_LEVEL_LABELS: Record<string, string> = {

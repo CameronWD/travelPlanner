@@ -5,7 +5,7 @@ import { ToastProvider } from "@radix-ui/react-toast";
 import { Toast, ToastTitle, ToastViewport, ToastClose, ToastAction } from "./toast";
 
 describe("ToastViewport", () => {
-  it("has mobile bottom offset to clear the Feedback trigger and md:bottom override", () => {
+  it("has a mobile bottom offset that clears the tab bar and an md:bottom override", () => {
     const { container } = render(
       <ToastProvider>
         <ToastViewport data-testid="toast-viewport" />
@@ -14,12 +14,12 @@ describe("ToastViewport", () => {
     // The viewport is rendered into a portal — query via the testid.
     const viewport = screen.getByTestId("toast-viewport");
     // Clearance is computed from the tab bar's published height (--tp-tab-bar-h,
-    // app/globals.css) + 1rem gap + 2.75rem FAB + 0.5rem spare = tab bar + 4.25rem.
+    // app/globals.css) + 1rem gap.
     expect(viewport.className).toContain(
-      "pb-[calc(var(--tp-tab-bar-h)+4.25rem+env(safe-area-inset-bottom))]",
+      "pb-[calc(var(--tp-tab-bar-h)+1rem+env(safe-area-inset-bottom))]",
     );
     // From md up the toasts move to the opposite corner from the Feedback
-    // trigger and panel, so there is nothing left to clear and no env() term to
+    // panel, so there is nothing left to clear and no env() term to
     // carry: the plain offset is correct there.
     expect(viewport.className).toContain("md:bottom-4");
     expect(viewport.className).not.toContain(
@@ -29,17 +29,16 @@ describe("ToastViewport", () => {
     void container; // suppress unused-var lint
   });
 
-  it("reserves clearance above the bottom-right Feedback trigger below md", () => {
+  it("sits bottom-right below md", () => {
     render(
       <ToastProvider>
         <ToastViewport data-testid="toast-viewport-md" />
       </ToastProvider>,
     );
     const viewport = screen.getByTestId("toast-viewport-md");
-    // The trigger's own offset switches at md (components/feedback/feedback-launcher.tsx),
-    // so the toast treatment must switch at the same breakpoint rather than sm —
-    // sm would leave the 640-768px band (tab bar still visible, trigger still at
-    // 5rem, panel still full-screen) mishandled.
+    // The panel's shape switches at md, so the toast treatment must switch at
+    // the same breakpoint rather than sm — sm would mishandle the 640-768px
+    // band (tab bar still visible, panel still full-screen).
     expect(viewport.className).toContain("bottom-0");
     expect(viewport.className).toContain("right-0");
     expect(viewport.className).not.toContain("sm:bottom-4");
@@ -55,7 +54,7 @@ describe("ToastViewport", () => {
     );
     const viewport = screen.getByTestId("toast-viewport-left");
     // The docked panel (components/ui/sheet.tsx side="docked") is flush with
-    // md:bottom-[5.25rem] md:right-4 and up to 37.5rem tall, so a toast in that
+    // md:bottom-4 md:right-4 and up to 37.5rem tall, so a toast in that
     // corner covers its composer at z-100 however high it is lifted. It has to
     // be the other corner.
     expect(viewport.className).toContain("md:left-4");
@@ -75,7 +74,7 @@ describe("ToastViewport", () => {
 
     // Radix only sets pointerEvents:none on the viewport while the stack is
     // empty. With a toast up, the <ol> is a live z-100 surface covering the
-    // Feedback trigger and the trip tab bar, so the class has to be ours.
+    // trip tab bar, so the class has to be ours.
     const viewport = screen.getByTestId("toast-viewport-hit");
     expect(await screen.findByText("Saved")).toBeInTheDocument();
     expect(viewport.className).toContain("pointer-events-none");

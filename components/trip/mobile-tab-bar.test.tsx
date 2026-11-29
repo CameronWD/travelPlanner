@@ -162,6 +162,21 @@ describe("MobileTabBar", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("Feedback hands the More tab button over as the place to return focus to", async () => {
+    const user = userEvent.setup();
+    let target: HTMLElement | null | undefined;
+    const onOpen = (e: Event) => {
+      target = (e as CustomEvent<{ returnFocusTo: HTMLElement | null }>).detail.returnFocusTo;
+    };
+    window.addEventListener(OPEN_FEEDBACK_EVENT, onOpen);
+    render(<MobileTabBar tripId="t1" />);
+    const more = screen.getByRole("button", { name: "More" });
+    await user.click(more);
+    await user.click(screen.getByRole("button", { name: "Feedback" }));
+    window.removeEventListener(OPEN_FEEDBACK_EVENT, onOpen);
+    expect(target).toBe(more);
+  });
+
   it("Share opens the Trip's share chooser and closes the sheet", async () => {
     const user = userEvent.setup();
     const opened = vi.fn();

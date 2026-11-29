@@ -35,6 +35,7 @@ export function MobileTabBar({ tripId, phase }: { tripId: string; phase?: TripPh
   const tripRef = useTripSlug(tripId);
   const base = tripPath(tripRef);
   const [open, setOpen] = React.useState(false);
+  const moreRef = React.useRef<HTMLButtonElement>(null);
 
   const nav = primaryNav(tripRef, planParam); // Home, Plan, Days, Calendar, Money, Summary, Reviews
   const more = moreNav(tripRef, planParam); // Wishlist, Journal, Checklists, Files, Activity, Settings, Help
@@ -65,6 +66,7 @@ export function MobileTabBar({ tripId, phase }: { tripId: string; phase?: TripPh
       match: () => sheetActive,
       render: (active) => (
         <button
+          ref={moreRef}
           type="button"
           onClick={() => {
             recordUsageAction("more-opened");
@@ -108,7 +110,7 @@ export function MobileTabBar({ tripId, phase }: { tripId: string; phase?: TripPh
               type="button"
               onClick={() => {
                 setOpen(false);
-                openFeedback();
+                openFeedback(moreRef.current);
               }}
               className="flex min-h-12 w-full items-center px-3.5 text-left text-sm font-bold"
             >
