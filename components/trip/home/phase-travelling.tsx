@@ -191,7 +191,7 @@ export async function PhaseTravelling({
         </h3>
         <div className="mt-2.5">
           {dayPlan && hasEntries ? (
-            <Timeline day={dayPlan} variant="day" itemDirections={itemDirections} attachmentsByTarget={attachmentsByTarget} editor={editor} todayISO={today} />
+            <Timeline day={dayPlan} variant="day" itemDirections={itemDirections} attachmentsByTarget={attachmentsByTarget} editor={editor} todayISO={today} hops={{ tripId, view: model.hopsView }} />
           ) : (
             <EmptyState
               icon={CalendarDays}
@@ -447,6 +447,7 @@ function TravellingDesktop({
                 itemDirections={model.itemDirections}
                 attachmentsByTarget={model.attachmentsByTarget}
                 todayISO={model.today}
+                hops={{ tripId, view: model.hopsView }}
               />
             ) : null
           }

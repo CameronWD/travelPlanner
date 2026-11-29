@@ -16,7 +16,6 @@ vi.mock("@/components/trip/whats-around-sheet", () => ({
 }));
 vi.mock("@/components/trip/timeline", () => ({ Timeline: () => <div data-testid="timeline" /> }));
 vi.mock("@/components/trip/day/day-ideas-rows", () => ({ DayIdeasRows: () => null }));
-vi.mock("@/components/trip/day-feasibility", () => ({ DayFeasibility: () => null }));
 vi.mock("@/components/trip/nearby-wishlist", () => ({ NearbyWishlist: () => null }));
 vi.mock("@/components/trip/day/day-map-dialog", () => ({
   DayMapButton: ({ model, size }: { model: { points: unknown[] }; size: string }) =>

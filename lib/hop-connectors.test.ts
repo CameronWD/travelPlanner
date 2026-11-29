@@ -1,0 +1,62 @@
+import { describe, it, expect } from "vitest";
+import { placeHopConnectors } from "./hop-connectors";
+import type { DayHopEntry, DayHopWarning, DayHopsView } from "./day-hops-view";
+
+function hop(from: string, to: string, over: Partial<DayHopEntry> = {}): DayHopEntry {
+  return { fromItemId: from, toItemId: to, fromTitle: `T-${from}`, toTitle: `T-${to}`, minutes: 6, travel: "walk", estimated: false, mode: "WALK", modeSetByHand: false, ...over };
+}
+
+function warning(from: string, to: string): DayHopWarning {
+  return {
+    fine: { flagId: `tight-${from}-${to}`, fingerprint: "fp", between: { from: `T-${from}`, to: `T-${to}` } },
+    severity: "warning",
+    message: "Tight.",
+    hop: { fromItemId: from, toItemId: to, mode: "WALK", modeSetByHand: false },
+  };
+}
+
+const view = (over: Partial<DayHopsView>): DayHopsView => ({ hops: [], feasibility: [], markedFine: [], ...over });
+
+describe("placeHopConnectors", () => {
+  it("gives an empty map for an empty view", () => {
+    expect(placeHopConnectors(["a", "b"], view({})).size).toBe(0);
+  });
+
+  it("does not name the from-side when the row above is the hop's from Item", () => {
+    const m = placeHopConnectors(["a", "b"], view({ hops: [hop("a", "b")] }));
+    expect(m.get("b")).toMatchObject({ showFrom: false, minutes: 6, chooser: { fromItemId: "a", toItemId: "b", mode: "WALK", modeSetByHand: false } });
+  });
+
+  it("names the from-side when a Transport row sits between the two Items", () => {
+    const m = placeHopConnectors(["a", null, "b"], view({ hops: [hop("a", "b")] }));
+    expect(m.get("b")).toMatchObject({ showFrom: true, fromTitle: "T-a" });
+  });
+
+  it("gives the start hop no chooser and always names where it starts", () => {
+    const m = placeHopConnectors(["b"], view({ hops: [hop("acc1", "b", { start: true, fromTitle: "Hotel" })] }));
+    expect(m.get("b")).toMatchObject({ showFrom: true, chooser: null, fromTitle: "Hotel" });
+  });
+
+  it("makes no connector for a hop to an Item that is not in the timed rows", () => {
+    expect(placeHopConnectors(["a"], view({ hops: [hop("a", "untimed")] })).size).toBe(0);
+  });
+
+  it("makes a connector from a warning alone when no hop has its pair", () => {
+    const m = placeHopConnectors(["a", "b"], view({ feasibility: [warning("a", "b")] }));
+    expect(m.get("b")).toMatchObject({ showFrom: true, fromTitle: "T-a", travel: "walk", warning: { message: "Tight." }, chooser: { fromItemId: "a", toItemId: "b" } });
+  });
+
+  it("attaches a warning to the matching hop", () => {
+    const m = placeHopConnectors(["a", "b"], view({ hops: [hop("a", "b")], feasibility: [warning("a", "b")] }));
+    expect(m.get("b")?.warning?.fine.flagId).toBe("tight-a-b");
+    expect(m.get("b")?.minutes).toBe(6);
+  });
+
+  it("carries a marked-fine pair without a warning", () => {
+    const m = placeHopConnectors(["a", "b"], view({
+      hops: [hop("a", "b")],
+      markedFine: [{ flagId: "tight-a-b", message: "Tight.", markedByName: "Sam", between: { from: "T-a", to: "T-b" } }],
+    }));
+    expect(m.get("b")).toMatchObject({ warning: null, markedFine: { markedByName: "Sam" } });
+  });
+});

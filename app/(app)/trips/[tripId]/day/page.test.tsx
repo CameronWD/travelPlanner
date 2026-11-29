@@ -103,7 +103,13 @@ vi.mock("@/components/day/day-add-menu", () => ({
     </button>
   ),
 }));
-vi.mock("@/components/trip/timeline", () => ({ Timeline: (p: { variant: string }) => <ol data-testid="timeline" data-variant={p.variant} /> }));
+vi.mock("@/components/trip/timeline", () => ({ Timeline: (p: { variant: string; hops?: { view: { feasibility: { message: string }[] } } }) => (
+    <ol data-testid="timeline" data-variant={p.variant}>
+      {p.hops?.view.feasibility.map((f) => (
+        <li key={f.message}>{f.message}</li>
+      ))}
+    </ol>
+  ) }));
 vi.mock("@/components/trip/nearby-wishlist", () => ({ NearbyWishlist: () => null }));
 vi.mock("@/components/trip/day-map", () => ({ DayMap: () => <div /> }));
 vi.mock("@/components/trip/day/day-map-dialog", async (importActual) => {

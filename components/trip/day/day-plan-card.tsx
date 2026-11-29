@@ -4,7 +4,6 @@ import { planCountLabel } from "@/lib/day-view-model";
 import type { DayViewData } from "@/lib/day-view-loader";
 import { Timeline } from "@/components/trip/timeline";
 import { DayIdeasRows } from "@/components/trip/day/day-ideas-rows";
-import { DayFeasibility, type DayFeasibilityEntry } from "@/components/trip/day-feasibility";
 import { NearbyWishlist } from "@/components/trip/nearby-wishlist";
 import { DayMapButton } from "@/components/trip/day/day-map-dialog";
 import { WhatsAroundSheet } from "@/components/trip/whats-around-sheet";
@@ -84,8 +83,8 @@ export function DayPlanCard({ data, size, addButton, shown = true }: { data: Day
                   showUnschedule
                   editor={data.editor}
                   todayISO={data.today}
+                  hops={{ tripId: data.tripId, view: { hops: data.hops, feasibility: data.feasibility, markedFine: data.markedFine } }}
                 />
-                <DayFeasibility tripId={data.tripId} entries={data.feasibility as DayFeasibilityEntry[]} markedFine={data.markedFine} hops={data.hops} />
                 <NearbyWishlist tripId={data.tripId} date={data.date} items={data.nearby} />
               </>
             ) : (

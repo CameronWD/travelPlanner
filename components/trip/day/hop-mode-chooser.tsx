@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { cn } from "@/lib/cn";
 import { Check, ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toastRefused, toastRejected } from "@/components/ui/action-failure";
@@ -22,7 +23,7 @@ export interface HopModeChooserProps {
   modeSetByHand: boolean;
 }
 
-export function HopModeChooser({ fromItemId, toItemId, mode, modeSetByHand }: HopModeChooserProps) {
+export function HopModeChooser({ fromItemId, toItemId, mode, modeSetByHand, pill }: HopModeChooserProps & { pill?: string }) {
   const [isPending, startTransition] = React.useTransition();
   const current = modeSetByHand ? mode : null;
 
@@ -44,9 +45,12 @@ export function HopModeChooser({ fromItemId, toItemId, mode, modeSetByHand }: Ho
         disabled={isPending}
         aria-busy={isPending || undefined}
         aria-label={`How this hop is travelled: ${current ? HOP_MODE_LABEL[current] : "Automatic"}`}
-        className="tap-target inline-flex shrink-0 items-center gap-1 rounded-md border-2 border-border bg-card px-2 py-0.5 text-xs font-bold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+        className={cn(
+          "tap-target inline-flex shrink-0 items-center gap-1 text-xs font-bold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50",
+          pill ? "rounded-full bg-muted px-2.5 py-0.5 text-muted-foreground" : "rounded-md border-2 border-border bg-card px-2 py-0.5",
+        )}
       >
-        {current ? HOP_MODE_LABEL[current] : "Automatic"}
+        {pill ?? (current ? HOP_MODE_LABEL[current] : "Automatic")}
         <ChevronDown className="size-3" strokeWidth={2.5} aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

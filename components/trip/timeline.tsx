@@ -43,6 +43,9 @@ import { OpeningHoursLine } from "@/components/trip/opening-hours-line";
 import { TryListTicks } from "@/components/trip/try-list-ticks";
 import { triedLabel } from "@/lib/try-list";
 import type { ItemDirections } from "@/lib/day-map";
+import type { DayHopsView } from "@/lib/day-hops-view";
+import { placeHopConnectors } from "@/lib/hop-connectors";
+import { HopConnector } from "@/components/trip/hop-connector";
 
 const CATEGORIES_BY_VALUE = new Map<string, (typeof CATEGORIES)[number]>(CATEGORIES.map((c) => [c.value, c]));
 
@@ -95,6 +98,8 @@ export interface TimelineProps {
   editor?: DayEntryEditor;
   /** The trip's today (Stop-local). A row on that date says "Open … today". */
   todayISO?: string;
+  /** The day's hops, drawn as connectors between the timed rows. Day variant only; the Agenda never passes it. */
+  hops?: { tripId: string; view: DayHopsView };
 }
 
 // ---------------------------------------------------------------------------
@@ -113,6 +118,7 @@ export function Timeline({
   showUnschedule,
   editor,
   todayISO,
+  hops,
 }: TimelineProps) {
   const isDay = variant === "day";
   const large = size === "large";
@@ -137,61 +143,72 @@ export function Timeline({
   const { entries, anytime } = orderDayEntries(day);
   // The agenda variant is a read-only overview: same kit rows, no Unschedule.
   const unschedule = isDay && showUnschedule;
+  const connectors = isDay && hops ? placeHopConnectors(entries.map((e) => (e.kind === "item" ? e.item.id : null)), hops.view) : null;
+
+  const renderEntry = (entry: (typeof entries)[number]) => {
+    switch (entry.kind) {
+      case "accommodation-checkout":
+        return (
+          <AccomCheckoutRow
+            large={large}
+            key={`co-${entry.accommodation.id}`}
+            entry={entry}
+            attachments={attachmentsByTarget?.[entry.accommodation.id] ?? []}
+            editor={editor}
+          />
+        );
+      case "accommodation-checkin":
+        return (
+          <AccomCheckinRow
+            large={large}
+            key={`ci-${entry.accommodation.id}`}
+            entry={entry}
+            attachments={attachmentsByTarget?.[entry.accommodation.id] ?? []}
+            editor={editor}
+          />
+        );
+      case "transport-departure":
+      case "transport-arrival":
+        return (
+          <TransportRow
+            large={large}
+            key={`tr-${entry.transport.id}-${entry.kind}`}
+            entry={entry}
+            attachments={attachmentsByTarget?.[entry.transport.id] ?? []}
+            editor={editor}
+          />
+        );
+      case "item":
+        return (
+          <TimedItemRow
+            large={large}
+            key={`ti-${entry.item.id}`}
+            entry={entry}
+            directions={itemDirections?.[entry.item.id]}
+            attachments={attachmentsByTarget?.[entry.item.id] ?? []}
+            showUnschedule={unschedule}
+            editor={editor}
+            today={today}
+            tickable={isDay}
+          />
+        );
+      default:
+        return null;
+    }
+  };
 
   return (
     // Kit Days timeline (both variants) — rows split by a 2px dotted rule
     // (Days.jsx / DDays.jsx day panel), no gap between rows.
     <div className="flex flex-col">
-      {entries.map((entry) => {
-        switch (entry.kind) {
-          case "accommodation-checkout":
-            return (
-              <AccomCheckoutRow
-                large={large}
-                key={`co-${entry.accommodation.id}`}
-                entry={entry}
-                attachments={attachmentsByTarget?.[entry.accommodation.id] ?? []}
-                editor={editor}
-              />
-            );
-          case "accommodation-checkin":
-            return (
-              <AccomCheckinRow
-                large={large}
-                key={`ci-${entry.accommodation.id}`}
-                entry={entry}
-                attachments={attachmentsByTarget?.[entry.accommodation.id] ?? []}
-                editor={editor}
-              />
-            );
-          case "transport-departure":
-          case "transport-arrival":
-            return (
-              <TransportRow
-                large={large}
-                key={`tr-${entry.transport.id}-${entry.kind}`}
-                entry={entry}
-                attachments={attachmentsByTarget?.[entry.transport.id] ?? []}
-                editor={editor}
-              />
-            );
-          case "item":
-            return (
-              <TimedItemRow
-                large={large}
-                key={`ti-${entry.item.id}`}
-                entry={entry}
-                directions={itemDirections?.[entry.item.id]}
-                attachments={attachmentsByTarget?.[entry.item.id] ?? []}
-                showUnschedule={unschedule}
-                editor={editor}
-                today={today}
-                tickable={isDay}
-              />
-            );
-          default:
-            return null;
-        }
+      {entries.map((entry, i) => {
+        const connector = connectors && entry.kind === "item" ? connectors.get(entry.item.id) : undefined;
+        return (
+          <React.Fragment key={i}>
+            {connector && hops ? <HopConnector tripId={hops.tripId} model={connector} large={large} /> : null}
+            {renderEntry(entry)}
+          </React.Fragment>
+        );
       })}
 
       {/* Untimed items, grouped by Category */}
