@@ -4,7 +4,7 @@ import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { authClient } from "@/lib/auth/client";
 import { LogOut } from "lucide-react";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { ResponsiveMenuItem } from "@/components/ui/responsive-menu";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { forgetOfflineSaves } from "@/lib/offline-status";
 import { forgetUsage } from "@/lib/usage/client";
@@ -73,7 +73,7 @@ async function signOutNow(): Promise<void> {
 
 export function SignOutMenuItem() {
   return (
-    <DropdownMenuItem
+    <ResponsiveMenuItem
       className="text-destructive focus:text-destructive"
       onSelect={async () => {
         await signOutNow();
@@ -81,7 +81,7 @@ export function SignOutMenuItem() {
     >
       <LogOut className="size-4" aria-hidden="true" />
       Sign out
-    </DropdownMenuItem>
+    </ResponsiveMenuItem>
   );
 }
 

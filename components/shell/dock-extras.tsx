@@ -1,7 +1,7 @@
 "use client";
 
 import { MessageSquarePlus, Search } from "lucide-react";
-import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ResponsiveMenu, ResponsiveMenuTrigger } from "@/components/ui/responsive-menu";
 import { openFeedback } from "@/components/feedback/feedback-events";
 import { AdminQueueDot } from "@/components/shell/admin-queue-dot";
 import { hasAdminQueue, withAdminQueueName } from "@/lib/admin-queue";
@@ -52,15 +52,15 @@ export function DockAccountMenu() {
   const shell = useShellUser();
   if (!shell) return null;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
+    <ResponsiveMenu>
+      <ResponsiveMenuTrigger
         className="relative grid size-11 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         aria-label={withAdminQueueName("Open traveller menu", shell.isAdmin, shell.adminQueue)}
       >
         <TravellerAvatar traveller={shell.user} size={36} />
         {hasAdminQueue(shell.isAdmin, shell.adminQueue) && <AdminQueueDot />}
-      </DropdownMenuTrigger>
+      </ResponsiveMenuTrigger>
       <AccountMenuContent {...shell} side="right" align="end" />
-    </DropdownMenu>
+    </ResponsiveMenu>
   );
 }

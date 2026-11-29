@@ -1,5 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { setMatchMedia } from "@/test/setup";
+import { ResponsiveMenu, ResponsiveMenuContent, ResponsiveMenuTrigger } from "@/components/ui/responsive-menu";
 
 const signOutMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth/client", () => ({ authClient: { signOut: signOutMock } }));
@@ -157,11 +160,49 @@ describe("SignOutButton", () => {
   });
 });
 
-// SignOutMenuItem only renders inside a Radix DropdownMenu, so it's exercised
-// via the pages that mount it (app/(app)/layout.test.tsx's Dock/menu tests) —
-// this file just confirms the export still exists and shares the sequence.
 describe("SignOutMenuItem", () => {
-  it("is exported for the avatar menu to use", () => {
-    expect(typeof SignOutMenuItem).toBe("function");
+  const desktop = window.matchMedia;
+  afterEach(() => {
+    window.matchMedia = desktop;
+  });
+
+  function Menu() {
+    return (
+      <ResponsiveMenu>
+        <ResponsiveMenuTrigger>Menu</ResponsiveMenuTrigger>
+        <ResponsiveMenuContent title="Account">
+          <SignOutMenuItem />
+        </ResponsiveMenuContent>
+      </ResponsiveMenu>
+    );
+  }
+
+  it("in a desktop menu it is a menu item that signs out and redirects", async () => {
+    render(<Menu />);
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Sign out" }));
+    await waitFor(() => expect(assignMock).toHaveBeenCalledWith("/"));
+  });
+
+  it("in a phone sheet it signs out and redirects", async () => {
+    setMatchMedia((q) => q === "(min-width: 640px)");
+    render(<Menu />);
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+    expect(screen.queryByRole("menuitem")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(assignMock).toHaveBeenCalledWith("/"));
+    expect(postMessageMock).toHaveBeenCalledWith({ type: "CLEAR_CACHE" });
+  });
+
+  it("in a phone sheet it still asks first when offline, and cancel signs nobody out", async () => {
+    setMatchMedia((q) => q === "(min-width: 640px)");
+    setOnline(false);
+    render(<Menu />);
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByText("You’re offline. Signing out removes the saved copy of your trips from this phone.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(assignMock).not.toHaveBeenCalled();
+    expect(signOutMock).not.toHaveBeenCalled();
   });
 });

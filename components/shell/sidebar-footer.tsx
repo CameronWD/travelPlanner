@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { MessageSquarePlus } from "lucide-react";
-import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ResponsiveMenu, ResponsiveMenuTrigger } from "@/components/ui/responsive-menu";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { AdminQueueDot } from "@/components/shell/admin-queue-dot";
 import { openFeedback } from "@/components/feedback/feedback-events";
@@ -25,14 +25,14 @@ export function SidebarFooter({
 }: Pick<ShellUser, "user" | "isAdmin" | "adminQueue">) {
   return (
     <div className="mt-auto flex items-center gap-2 border-t-2 border-border px-1.5 pt-3.5">
-      <DropdownMenu>
-        <DropdownMenuTrigger
+      <ResponsiveMenu>
+        <ResponsiveMenuTrigger
           className="relative grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           aria-label={withAdminQueueName("Open traveller menu", isAdmin, adminQueue)}
         >
           <TravellerAvatar traveller={user} size={36} />
           {hasAdminQueue(isAdmin, adminQueue) && <AdminQueueDot />}
-        </DropdownMenuTrigger>
+        </ResponsiveMenuTrigger>
         <AccountMenuContent
           user={user}
           isAdmin={isAdmin}
@@ -41,7 +41,7 @@ export function SidebarFooter({
           side="top"
           align="start"
         />
-      </DropdownMenu>
+      </ResponsiveMenu>
       {/* The whole name-over-"Account" block is the link, so it clears the 44px floor. */}
       <Link href="/account" className="group flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-md">
         <span className="truncate text-sm font-bold text-foreground">{travellerName(user)}</span>

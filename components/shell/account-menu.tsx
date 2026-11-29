@@ -5,11 +5,11 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { adminQueueLabel, adminQueueTotal } from "@/lib/admin-queue";
 import {
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
+  ResponsiveMenuContent,
+  ResponsiveMenuItem,
+  ResponsiveMenuLabel,
+  ResponsiveMenuSeparator,
+} from "@/components/ui/responsive-menu";
 import { SignOutMenuItem } from "@/components/ui/sign-out-button";
 import { openFeedback } from "@/components/feedback/feedback-events";
 import { travellerName } from "@/lib/traveller";
@@ -20,6 +20,14 @@ export interface AccountMenuContentProps extends Pick<ShellUser, "user" | "isAdm
   showAccount?: boolean;
   align?: "start" | "center" | "end";
   side?: "top" | "right" | "bottom" | "left";
+}
+
+// The menu is a Radix menu on a desktop and a Radix dialog on a phone, and
+// either way its trigger's aria-controls names the id of the surface it opened.
+function openerOf(item: HTMLElement | null): HTMLElement | null {
+  const surfaceId = item?.closest('[role="menu"], [role="dialog"]')?.id;
+  if (!surfaceId) return null;
+  return Array.from(document.querySelectorAll<HTMLElement>("[aria-controls]")).find((el) => el.getAttribute("aria-controls") === surfaceId) ?? null;
 }
 
 /**
@@ -38,10 +46,12 @@ export function AccountMenuContent({
   side,
 }: AccountMenuContentProps) {
   const feedbackChosen = React.useRef(false);
+  const feedbackItem = React.useRef<HTMLElement>(null);
   return (
-    <DropdownMenuContent
+    <ResponsiveMenuContent
       align={align}
       side={side}
+      title="Account"
       className="min-w-0 sm:min-w-52"
       onCloseAutoFocus={(event) => {
         if (!feedbackChosen.current) return;
@@ -49,38 +59,39 @@ export function AccountMenuContent({
         event.preventDefault();
       }}
     >
-      <DropdownMenuLabel className="flex flex-col gap-0.5">
+      <ResponsiveMenuLabel className="flex flex-col gap-0.5">
         <span className="text-sm font-medium text-foreground">{travellerName(user)}</span>
         {user.email ? <span className="text-xs text-muted-foreground">{user.email}</span> : null}
-      </DropdownMenuLabel>
+      </ResponsiveMenuLabel>
 
-      <DropdownMenuSeparator />
+      <ResponsiveMenuSeparator />
 
-      <DropdownMenuItem asChild>
+      <ResponsiveMenuItem asChild>
         <Link href="/help">How to use Teepee</Link>
-      </DropdownMenuItem>
+      </ResponsiveMenuItem>
 
-      <DropdownMenuItem asChild>
+      <ResponsiveMenuItem asChild>
         <Link href="/whats-new">What’s new</Link>
-      </DropdownMenuItem>
+      </ResponsiveMenuItem>
 
-      <DropdownMenuItem
+      <ResponsiveMenuItem
+        ref={feedbackItem}
         onSelect={() => {
           feedbackChosen.current = true;
-          openFeedback(document.querySelector<HTMLElement>('button[aria-haspopup="menu"][aria-expanded="true"]'));
+          openFeedback(openerOf(feedbackItem.current));
         }}
       >
         Feedback
-      </DropdownMenuItem>
+      </ResponsiveMenuItem>
 
       {showAccount && (
-        <DropdownMenuItem asChild>
+        <ResponsiveMenuItem asChild>
           <Link href="/account">Account</Link>
-        </DropdownMenuItem>
+        </ResponsiveMenuItem>
       )}
 
       {isAdmin && (
-        <DropdownMenuItem asChild>
+        <ResponsiveMenuItem asChild>
           <Link href="/admin" className="flex items-center justify-between gap-2">
             <span>Admin</span>
             {adminQueueTotal(adminQueue) > 0 && (
@@ -89,12 +100,12 @@ export function AccountMenuContent({
               </Badge>
             )}
           </Link>
-        </DropdownMenuItem>
+        </ResponsiveMenuItem>
       )}
 
-      <DropdownMenuSeparator />
+      <ResponsiveMenuSeparator />
 
       <SignOutMenuItem />
-    </DropdownMenuContent>
+    </ResponsiveMenuContent>
   );
 }

@@ -17,7 +17,7 @@ import { tripTodayISO } from "@/lib/trip-today";
 import { tripStatusLine } from "@/lib/trip-status-line";
 import { Logo } from "@/components/ui/logo";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
-import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ResponsiveMenu, ResponsiveMenuTrigger } from "@/components/ui/responsive-menu";
 import { AccountMenuContent } from "@/components/shell/account-menu";
 import { ShellUserProvider, type ShellUser, type SwitcherTrip } from "@/components/shell/shell-user";
 import { AppShellRail } from "@/components/shell/app-shell-rail";
@@ -186,17 +186,17 @@ export default async function AppLayout({
 
             {/* Traveller avatar dropdown. A real 44px box around the 36px
                 avatar — tap-target's ::before poked 4px past a 360px screen. */}
-            <DropdownMenu>
-              <DropdownMenuTrigger
+            <ResponsiveMenu>
+              <ResponsiveMenuTrigger
                 className="relative grid size-11 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 aria-label={withAdminQueueName("Open traveller menu", isAdmin, adminQueue)}
               >
                 <TravellerAvatar traveller={traveller} size={36} />
                 {hasAdminQueue(isAdmin, adminQueue) && <AdminQueueDot />}
-              </DropdownMenuTrigger>
+              </ResponsiveMenuTrigger>
 
               <AccountMenuContent {...shellUser} />
-            </DropdownMenu>
+            </ResponsiveMenu>
           </div>
         </div>
       </header>
