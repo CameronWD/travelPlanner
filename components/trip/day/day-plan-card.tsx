@@ -14,10 +14,9 @@ import { SurpriseShell } from "@/components/plan/surprise-badge";
  * the day's Timeline, or — on an empty day — up to three Day ideas (spec
  * decision 5). The card sizes to its content (spec 2026-09-29 D5): an empty
  * day is a compact centred block, not a tall empty card, and a busy day
- * grows with the page (spec 2026-11-18 D1). *
- * A planned day also keeps the old page's feasibility advisory and the
- * collapsible "Nearby from your Wishlist" rail (both come from the loader),
- * and a header button that opens the Day map (CONTEXT.md "Day map") over the page.
+ * grows with the page (spec 2026-11-18 D1). A planned day also keeps the
+ * collapsible "Nearby from your Wishlist" rail, and a header button opens
+ * the Day map (CONTEXT.md "Day map") over the page.
  */
 export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; size: "desktop" | "phone"; shown?: boolean }) {
   const phone = size === "phone";
@@ -68,32 +67,32 @@ export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; s
         </div>
       ) : (
         <div data-slot="day-plan-body" data-size={size} className="flex flex-col gap-3.5">
-            {data.hasEntries ? (
-              <>
-                <Timeline
-                  day={data.plan}
-                  variant="day"
-                  size="large"
-                  itemDirections={data.itemDirections}
-                  attachmentsByTarget={data.attachmentsByTarget}
-                  showUnschedule
-                  editor={data.editor}
-                  todayISO={data.today}
-                  hops={{ tripId: data.tripId, view: { hops: data.hops, feasibility: data.feasibility, markedFine: data.markedFine } }}
-                />
-                <NearbyWishlist tripId={data.tripId} date={data.date} items={data.nearby} />
-              </>
-            ) : (
-              <DayIdeasRows
-                tripId={data.tripId}
-                date={data.date}
-                dateLabel={dateLabel}
-                rows={data.ideas.all}
-                eyebrow={data.ideas.eyebrow}
-                size={size}
+          {data.hasEntries ? (
+            <>
+              <Timeline
+                day={data.plan}
+                variant="day"
+                size="large"
+                itemDirections={data.itemDirections}
+                attachmentsByTarget={data.attachmentsByTarget}
+                showUnschedule
+                editor={data.editor}
+                todayISO={data.today}
+                hops={{ tripId: data.tripId, view: { hops: data.hops, feasibility: data.feasibility, markedFine: data.markedFine } }}
               />
-            )}
-            {restSurprise}
+              <NearbyWishlist tripId={data.tripId} date={data.date} items={data.nearby} />
+            </>
+          ) : (
+            <DayIdeasRows
+              tripId={data.tripId}
+              date={data.date}
+              dateLabel={dateLabel}
+              rows={data.ideas.all}
+              eyebrow={data.ideas.eyebrow}
+              size={size}
+            />
+          )}
+          {restSurprise}
         </div>
       )}
       {whatsAround ? <div className={empty ? "flex justify-center" : undefined}>{whatsAround}</div> : null}
