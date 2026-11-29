@@ -2067,6 +2067,20 @@ describe("ItemFormDialog: Cost and More fold (Task 12)", () => {
     expect(section("Cost").open).toBe(false);
   });
 
+  it("a thing with two costs shows no Cost section", () => {
+    render(<ItemFormDialog {...baseProps} item={existingItem} homeCurrency="AUD" costs={[audCost[0], { ...audCost[0], id: "cost-2" }]} />);
+    expect(screen.queryByRole("group", { name: "Cost" })).toBeNull();
+  });
+
+  it("an empty error list on a More field does not open More", async () => {
+    vi.mocked(updateItem).mockResolvedValueOnce({ success: false, errors: { notes: [], _: ["Something went wrong."] } });
+    const user = userEvent.setup();
+    render(<ItemFormDialog {...baseProps} item={existingItem} />);
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+    expect(await screen.findByText("Something went wrong.")).toBeInTheDocument();
+    expect(section("More").open).toBe(false);
+  });
+
   it("a saved cost starts folded, summarised as its amount and whether it is paid", () => {
     render(<ItemFormDialog {...baseProps} item={existingItem} homeCurrency="AUD" costs={audCost} />);
     expect(section("Cost").open).toBe(false);

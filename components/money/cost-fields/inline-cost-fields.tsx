@@ -49,11 +49,7 @@ export interface InlineCostFieldsProps {
 
 const PAIR = "grid gap-x-4 gap-y-[inherit] sm:grid-cols-2";
 
-const COST_ERROR_KEYS = ["costMinor", "currency", "paidMinor", "paidCurrency", "paidAt", "settlement"] as const;
-
-export function hasCostError(errors: FieldErrors): boolean {
-  return COST_ERROR_KEYS.some((k) => errors[k]?.length);
-}
+export const COST_ERROR_KEYS = ["costMinor", "currency", "paidMinor", "paidCurrency", "paidAt", "settlement"] as const;
 
 export function costSummary({ costAmount, currency, paid }: { costAmount: string; currency: string; paid: boolean }): string | undefined {
   const minor = parseAmountToMinor(costAmount, currency);

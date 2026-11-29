@@ -38,8 +38,8 @@ import { FormDialog, useFormDirty } from "@/components/ui/form-dialog";
 import { PresenceDiv } from "@/components/plan/presence";
 import { useMotionTiming } from "@/components/plan/use-motion-timing";
 import { useEntityForm } from "@/components/ui/use-entity-form";
-import { InlineCostFields, costSummary, hasCostError } from "@/components/money/cost-fields/inline-cost-fields";
-import { FormSection } from "@/components/ui/form-section";
+import { COST_ERROR_KEYS, InlineCostFields, costSummary } from "@/components/money/cost-fields/inline-cost-fields";
+import { FormSection, hasErrorIn } from "@/components/ui/form-section";
 import { useCostFields } from "@/components/money/cost-fields/use-cost-fields";
 import { seedCostFormState } from "@/lib/money/cost-form-state";
 import type { TransportMode } from "@/lib/enum-values";
@@ -399,7 +399,7 @@ function layoverCopy(mode: TransportMode) {
   const second = SECOND_SERVICE[mode];
   return mode === "FLIGHT"
     ? { box: "This flight includes a layover", place: "Layover at", land: "Land there", noPlace: "Add where the layover is.", noLand: "Add when you land.", second, stays: "Terminal, gate and the first seat stay with the first flight." }
-    : { box: "This journey includes a change", place: "Change at", land: "Arrive there", noPlace: "Add where the change is.", noLand: "Add when you arrive there.", second, stays: "The details below stay with the first part of the journey." };
+    : { box: "This journey includes a change", place: "Change at", land: "Arrive there", noPlace: "Add where the change is.", noLand: "Add when you arrive there.", second, stays: mode === "TRAIN" ? "Coach, platform and the first seat stay with the first part of the journey." : "The first seat stays with the first part of the journey." };
 }
 
 export { HOME_ENDPOINT } from "./transport-endpoints";
@@ -769,10 +769,14 @@ function TransportForm({
     fromValue.kind === "stop" || fromValue.kind === "home" || toValue.kind === "stop" || toValue.kind === "home";
   const contextDate = fromStopRecord?.departDate ?? toStopRecord?.arriveDate ?? undefined;
   const hasStopError = Boolean(errors.fromStopId?.[0] || errors.toStopId?.[0]);
-  const anyError = (keys: readonly string[]) => keys.some((k) => errors[k]?.length);
-  const hasJourneyError = anyError(["fromStopId", "toStopId", "depAt", "arrAt", "layoverPlace", "layoverLandAt", "layoverLeaveAt"]);
-  const hasDetailsError = anyError([...TRANSPORT_DETAIL_KEYS, "reference"]);
-  const hasMoreError = anyError(["anchorStopId", "bookingState", "bookBy", "notes"]);
+  const hasJourneyError = hasErrorIn(errors, ["fromStopId", "toStopId", "depAt", "arrAt", "layoverPlace", "layoverLandAt", "layoverLeaveAt"]);
+  const hasDetailsError = hasErrorIn(errors, [...TRANSPORT_DETAIL_KEYS, "reference"]);
+  const hasMoreError = hasErrorIn(errors, ["anchorStopId", "bookingState", "bookBy", "notes"]);
+  const detailFields = transportDetailFields(mode as TransportMode);
+  // With a layover the first seat moves up beside its number, so both flights read number then seat.
+  const shownDetails = withLayover
+    ? detailFields.filter((f) => f.key !== "seat").flatMap((f) => (f.key === "serviceNumber" ? [f, ...detailFields.filter((g) => g.key === "seat")] : [f]))
+    : detailFields;
   // The submit button lives in DialogFooter, outside this <form> (see below —
   // NoteThread needs to sit between them without nesting inside the <form>
   // itself), so it's wired back in via the `form` attribute instead of DOM
@@ -1111,7 +1115,6 @@ function TransportForm({
                   </div>
                 ))}
               </div>
-              <p className="text-xs text-muted-foreground">{stopover.stays}</p>
             </div>
           )}
 
@@ -1129,7 +1132,7 @@ function TransportForm({
 
         <FormSection title="Travel details" defaultOpen forceOpen={hasDetailsError}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {transportDetailFields(mode as TransportMode).map((f) => (
+            {shownDetails.map((f) => (
               <React.Fragment key={f.key}>
                 <Field label={f.label} error={errors[f.key]?.[0]}>
                   <Input
@@ -1139,7 +1142,7 @@ function TransportForm({
                     disabled={isPending}
                   />
                 </Field>
-                {withLayover && f.key === "serviceNumber" && (
+                {withLayover && f.key === "seat" && (
                   <>
                     <Field label={`${stopover.second} number`}>
                       <Input
@@ -1157,6 +1160,7 @@ function TransportForm({
                         disabled={isPending}
                       />
                     </Field>
+                    <p className="text-xs text-muted-foreground sm:col-span-2">{stopover.stays}</p>
                   </>
                 )}
               </React.Fragment>
@@ -1172,8 +1176,8 @@ function TransportForm({
           </div>
         </FormSection>
 
-        {showCost ? (
-          <FormSection title="Cost" summary={costSummary(cost.state)} defaultOpen={!costAtStart} forceOpen={hasCostError(errors)}>
+        {hasMultipleCosts ? null : showCost ? (
+          <FormSection title="Cost" summary={costSummary(cost.state)} defaultOpen={!costAtStart} forceOpen={hasErrorIn(errors, COST_ERROR_KEYS)}>
             <InlineCostFields
               {...cost.fieldProps}
               hasMultipleCosts={hasMultipleCosts}

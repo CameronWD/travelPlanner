@@ -2449,9 +2449,10 @@ describe("TransportFormDialog: a journey with a layover", () => {
     expect(within(group).getByRole("combobox", { name: "Layover at" })).toBeInTheDocument();
     expect(within(group).getByLabelText("Land there")).toHaveAttribute("type", "datetime-local");
     expect(within(group).getByLabelText("Leave")).toHaveAttribute("type", "datetime-local");
-    expect(within(group).getByText("Terminal, gate and the first seat stay with the first flight.")).toBeInTheDocument();
     expect(screen.getAllByRole("textbox", { name: "Seat" })).toHaveLength(1);
     const details = screen.getByRole("group", { name: "Travel details" });
+    expect(within(details).getByText("Terminal, gate and the first seat stay with the first flight.")).toBeInTheDocument();
+    expect(within(group).queryByText(/stay with the first/)).toBeNull();
     const secondNumber = within(details).getByRole("textbox", { name: "Second flight number" });
     expect(within(details).getByRole("textbox", { name: "Second flight seat" })).toBeInTheDocument();
     expect(within(details).getByLabelText("Flight number").compareDocumentPosition(secondNumber) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -2474,7 +2475,9 @@ describe("TransportFormDialog: a journey with a layover", () => {
     expect(screen.getByLabelText("Leave")).toBeInTheDocument();
     expect(screen.getByLabelText("Second train number")).toBeInTheDocument();
     expect(screen.getByLabelText("Second train seat")).toBeInTheDocument();
-    expect(screen.getByText("The details below stay with the first part of the journey.")).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Travel details" })).getByText("Coach, platform and the first seat stay with the first part of the journey.")).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Bus" }));
+    expect(screen.getByText("The first seat stays with the first part of the journey.")).toBeInTheDocument();
   });
 
   it("switching from a flight to a train while ticked keeps what was typed and changes the wording", async () => {
@@ -2897,14 +2900,28 @@ describe("TransportFormDialog: Journey and Travel details stay open; Cost and Mo
     expect(within(section("Travel details")).getAllByRole("textbox").map(labelOf)).toEqual(["Airline", "Flight number", "Seat", "Terminal", "Gate", "Booking ref · only people on the trip see this"]);
   });
 
-  it("with a layover, the second number and its seat sit in Travel details directly under the first number", async () => {
+  it("with a layover, Travel details reads first number, first seat, second number, second seat, then the note on what stays", async () => {
     const user = userEvent.setup();
     render(<TransportFormDialog {...baseProps} />);
     await user.click(screen.getByRole("checkbox", { name: "This flight includes a layover" }));
-    expect(within(section("Travel details")).getAllByRole("textbox").map(labelOf)).toEqual([
-      "Airline", "Flight number", "Second flight number", "Second flight seat", "Seat", "Terminal", "Gate", "Booking ref · only people on the trip see this",
+    const details = section("Travel details");
+    expect(within(details).getAllByRole("textbox").map(labelOf)).toEqual([
+      "Airline", "Flight number", "Seat", "Second flight number", "Second flight seat", "Terminal", "Gate", "Booking ref · only people on the trip see this",
     ]);
+    const note = within(details).getByText("Terminal, gate and the first seat stay with the first flight.");
+    expect(within(details).getByLabelText("Second flight seat").compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note.compareDocumentPosition(within(details).getByLabelText("Terminal")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(document.querySelector("[data-group='layover']") as HTMLElement).queryByLabelText(/^Second/)).toBeNull();
+    await user.click(screen.getByRole("radio", { name: "Train" }));
+    expect(within(details).getAllByRole("textbox").map(labelOf)).toEqual([
+      "Operator", "Train number", "Seat", "Second train number", "Second train seat", "Coach", "Platform", "Booking ref · only people on the trip see this",
+    ]);
+  });
+
+  it("a thing with two costs shows no Cost section and no + Add cost", () => {
+    render(<TransportFormDialog {...baseProps} transport={existingTransport} costs={[audCost, { ...audCost, id: "c2" }]} />);
+    expect(screen.queryByRole("group", { name: "Cost" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "+ Add cost" })).toBeNull();
   });
 
   it("+ Add cost is the closed Cost and opens it", async () => {
@@ -2944,6 +2961,15 @@ describe("TransportFormDialog: Journey and Travel details stay open; Cost and Mo
     expect(within(more).getByLabelText("Notes")).toHaveValue("Book seats in advance");
     expect(within(more).getByText("Attachments")).toBeInTheDocument();
     expect(within(more).getByText("Reminders")).toBeInTheDocument();
+  });
+
+  it("an empty error list on a More field does not open More", async () => {
+    vi.mocked(updateTransport).mockResolvedValueOnce({ success: false, errors: { notes: [], _: ["Something went wrong."] } });
+    const user = userEvent.setup();
+    render(<TransportFormDialog {...baseProps} transport={existingTransport} />);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Something went wrong.")).toBeInTheDocument();
+    expect(section("More").open).toBe(false);
   });
 
   it("a submit that returns an error on a More field opens More", async () => {

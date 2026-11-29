@@ -23,8 +23,8 @@ import type { AccommodationCardAccommodation } from "./accommodation-card";
 import type { CostRow } from "@/server/actions/costs";
 import { FormDialog, useFormDirty } from "@/components/ui/form-dialog";
 import { useEntityForm } from "@/components/ui/use-entity-form";
-import { InlineCostFields, costSummary, hasCostError } from "@/components/money/cost-fields/inline-cost-fields";
-import { FormSection } from "@/components/ui/form-section";
+import { COST_ERROR_KEYS, InlineCostFields, costSummary } from "@/components/money/cost-fields/inline-cost-fields";
+import { FormSection, hasErrorIn } from "@/components/ui/form-section";
 import { useCostFields } from "@/components/money/cost-fields/use-cost-fields";
 import { seedCostFormState } from "@/lib/money/cost-form-state";
 import { fail, type ActionResult } from "@/lib/action-result";
@@ -359,17 +359,19 @@ function AccommodationForm({
       )}
 
       {/* Inline cost — hidden when >1 costs exist (CostEditor is authoritative) */}
-      <FormSection title="Cost" summary={costSummary(cost.state)} defaultOpen={!isEdit && !cost.state.costAmount.trim()} forceOpen={hasCostError(errors)} className="sm:col-span-2">
-        <InlineCostFields
-          {...cost.fieldProps}
-          hasMultipleCosts={hasMultipleCosts}
-          errors={errors}
-          disabled={isPending}
-          paired
-        />
-      </FormSection>
+      {!hasMultipleCosts && (
+        <FormSection title="Cost" summary={costSummary(cost.state)} defaultOpen={!isEdit && !cost.state.costAmount.trim()} forceOpen={hasErrorIn(errors, COST_ERROR_KEYS)} className="sm:col-span-2">
+          <InlineCostFields
+            {...cost.fieldProps}
+            hasMultipleCosts={hasMultipleCosts}
+            errors={errors}
+            disabled={isPending}
+            paired
+          />
+        </FormSection>
+      )}
 
-      <FormSection title="More" forceOpen={Boolean(errors.notes)} className="sm:col-span-2">
+      <FormSection title="More" forceOpen={hasErrorIn(errors, ["notes"])} className="sm:col-span-2">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {/* Notes */}
           <Field label="Notes" error={errors.notes?.[0]} className="sm:col-span-2">

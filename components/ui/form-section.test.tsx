@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { FormSection } from "./form-section";
+import { FormSection, hasErrorIn } from "./form-section";
 
 const section = () => document.querySelector("[data-slot='form-section']") as HTMLDetailsElement;
 
@@ -51,6 +51,43 @@ describe("FormSection", () => {
     rerender(<FormSection title="Cost" forceOpen>x</FormSection>);
     rerender(<FormSection title="Cost" forceOpen={false}>x</FormSection>);
     expect(section().open).toBe(true);
+  });
+
+  it("a field the browser flags inside a closed section opens it, and it stays open across renders", () => {
+    const { rerender } = render(
+      <FormSection title="More">
+        <input aria-label="Book by" type="date" />
+      </FormSection>,
+    );
+    expect(section().open).toBe(false);
+    fireEvent.invalid(screen.getByLabelText("Book by"));
+    expect(section().open).toBe(true);
+    rerender(
+      <FormSection title="More" summary="changed">
+        <input aria-label="Book by" type="date" />
+      </FormSection>,
+    );
+    expect(section().open).toBe(true);
+  });
+
+  it("closed by hand after a flagged field, the next flag opens it again", async () => {
+    const user = userEvent.setup();
+    render(
+      <FormSection title="More">
+        <input aria-label="Book by" type="date" />
+      </FormSection>,
+    );
+    fireEvent.invalid(screen.getByLabelText("Book by"));
+    await user.click(screen.getByText("More"));
+    await waitFor(() => expect(section().open).toBe(false));
+    fireEvent.invalid(screen.getByLabelText("Book by"));
+    expect(section().open).toBe(true);
+  });
+
+  it("hasErrorIn counts a key only when it holds a message", () => {
+    expect(hasErrorIn({ notes: [] }, ["notes"])).toBe(false);
+    expect(hasErrorIn({ notes: ["Too long."] }, ["bookBy", "notes"])).toBe(true);
+    expect(hasErrorIn({ notes: ["Too long."] }, ["bookBy"])).toBe(false);
   });
 
   it("a defaultOpen that changes after mount does not close it", () => {
