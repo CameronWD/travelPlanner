@@ -81,11 +81,12 @@ export type ChecklistsPanel = {
   value: "pretrip" | "packing" | "shopping" | "reminders";
   label: React.ReactNode;
   content: React.ReactNode;
+  bare?: boolean;
 };
 
 /**
  * Below 1024px: the existing teal Segmented tabs, one panel visible at a
- * time. At ≥1024px: both panels as their own Card in a grid — the kit's
+ * time. At ≥1024px: each panel as its own Card in a grid (a bare panel supplies its own) — the kit's
  * companion-column treatment for Checklists (LA-017, spec §3). Only one of
  * the two shapes is ever mounted, never both at once.
  */
@@ -95,14 +96,18 @@ export function ChecklistsLayout({ panels }: { panels: ChecklistsPanel[] }) {
   if (isDesktop) {
     return (
       <div className="grid gap-4 lg:grid-cols-2 [&>*:last-child:nth-child(odd)]:lg:col-span-2">
-        {panels.map((panel) => (
+        {panels.map((panel) =>
+          panel.bare ? (
+            <React.Fragment key={panel.value}>{panel.content}</React.Fragment>
+          ) : (
           <Card key={panel.value}>
             <CardHeader className="p-5 pb-0">
               <CardTitle className="flex items-center gap-2">{panel.label}</CardTitle>
             </CardHeader>
             <CardContent className="p-5 pt-3">{panel.content}</CardContent>
           </Card>
-        ))}
+          ),
+        )}
       </div>
     );
   }

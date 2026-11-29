@@ -37,7 +37,8 @@ function travelLine(entry: TransportDepartureEntry): string {
   const from = t.depIsHome ? "Home" : (t.depPlace ?? "");
   const to = t.arrIsHome ? "Home" : (t.arrPlace ?? "");
   const mode = TRANSPORT_MODE_META[t.mode as TransportMode]?.label ?? "Transport";
-  return [`${from} → ${to}`, [mode, entry.depTimeLabel].filter(Boolean).join(" ")].join(" · ");
+  const modeAndTime = [mode, entry.depTimeLabel].filter(Boolean).join(" ");
+  return from.trim() && to.trim() ? `${from} → ${to} · ${modeAndTime}` : modeAndTime;
 }
 
 export function AgendaView({ tripId, days, todayISO: today, dayTitles }: AgendaViewProps) {

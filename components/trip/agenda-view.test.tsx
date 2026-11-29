@@ -37,7 +37,10 @@ function untimed(id: string, extra: Record<string, unknown> = {}) {
   return { kind: "item", item: { id, title: id, category: "SIGHTSEEING", date: "2026-07-13", startTime: null, ...extra } };
 }
 
+const originalScrollIntoView = Element.prototype.scrollIntoView;
+
 afterEach(() => {
+  Element.prototype.scrollIntoView = originalScrollIntoView;
   vi.restoreAllMocks();
 });
 
@@ -90,6 +93,22 @@ describe("AgendaView — one line a day", () => {
     render(<AgendaView tripId="t1" days={[day]} todayISO={TODAY} />);
     expect(screen.getByText("Paris → Lyon · Train 08:00")).toBeInTheDocument();
     expect(screen.queryByText("1 thing")).not.toBeInTheDocument();
+  });
+
+  it("a leg with a blank side drops the arrow", () => {
+    const day = makeDayPlan("2026-07-13", {
+      transportEntries: [
+        {
+          kind: "transport-departure",
+          transport: { id: "x", mode: "TRAIN", depPlace: null, arrPlace: "Lyon" },
+          depTimeLabel: "08:00",
+          arrivesSameDay: true,
+        },
+      ] as unknown as DayPlan["transportEntries"],
+    });
+    render(<AgendaView tripId="t1" days={[day]} todayISO={TODAY} />);
+    expect(screen.getByText("Train 08:00")).toBeInTheDocument();
+    expect(screen.queryByText(/→/)).not.toBeInTheDocument();
   });
 
   it("shows the Day title as a second line", () => {

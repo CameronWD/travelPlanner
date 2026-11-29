@@ -210,6 +210,7 @@ export default async function ChecklistsPage({
           {
             value: "reminders",
             label: "Reminders",
+            bare: true,
             content: (
               <RemindersCard
                 tripId={tripId}

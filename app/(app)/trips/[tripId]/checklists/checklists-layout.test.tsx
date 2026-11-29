@@ -40,7 +40,7 @@ describe("ChecklistsLayout (LA-017)", () => {
     expect(screen.getByText("Packing content")).toBeInTheDocument();
   });
 
-  // Down to two panels (the Booking parser tab moved to Plan), so the desktop
+  // The grid stays two columns at lg (the Booking parser tab moved to Plan), so the desktop
   // grid no longer needs a third column at 2xl.
   it("desktop grid is two columns at lg, with no 2xl:grid-cols-3", () => {
     mockMatchMedia(true);
@@ -49,6 +49,19 @@ describe("ChecklistsLayout (LA-017)", () => {
     expect(grid.className).toContain("lg:grid-cols-2");
     expect(grid.className).not.toContain("2xl:grid-cols-3");
     expect(grid.className).toContain("[&>*:last-child:nth-child(odd)]:lg:col-span-2");
+  });
+});
+
+describe("ChecklistsLayout bare panel", () => {
+  const withBare = [
+    ...panels.slice(0, 3),
+    { value: "reminders" as const, label: "Reminders", bare: true, content: <section><h2>Reminders</h2></section> },
+  ];
+
+  it("at desktop width a bare panel is not wrapped in a Card, so Reminders is named once", () => {
+    mockMatchMedia(true);
+    render(<ChecklistsLayout panels={withBare} />);
+    expect(screen.getAllByRole("heading", { name: "Reminders" })).toHaveLength(1);
   });
 });
 
