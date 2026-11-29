@@ -625,3 +625,39 @@ describe("Checklist row on a coarse-pointer phone", () => {
     await waitFor(() => expect(deleteChecklistItem).toHaveBeenCalledWith("item-1"));
   });
 });
+
+describe("Checklist edit dialog: closing with changes", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  async function openEdit(user: ReturnType<typeof userEvent.setup>) {
+    render(<Checklist tripId="trip-1" kind="PRETRIP" items={[seedItems[0]]} showDueDate={false} showAssignee={false} />);
+    await user.click(screen.getByRole("button", { name: "Edit Item" }));
+    return screen.findByRole("dialog", { name: "Edit Item" });
+  }
+
+  it("closes on Escape with no prompt when nothing was touched", async () => {
+    const user = userEvent.setup();
+    await openEdit(user);
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit Item" })).toBeNull());
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("asks on Escape once the text has changed", async () => {
+    const user = userEvent.setup();
+    await openEdit(user);
+    await user.type(screen.getByRole("textbox", { name: /^text/i }), "x");
+    await user.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Edit Item" })).toBeInTheDocument();
+  });
+
+  it("Cancel closes without asking even with a change", async () => {
+    const user = userEvent.setup();
+    await openEdit(user);
+    await user.type(screen.getByRole("textbox", { name: /^text/i }), "x");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit Item" })).toBeNull());
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+});

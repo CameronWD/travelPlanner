@@ -16,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  useDialogDirty,
 } from "@/components/ui/dialog";
 import {
   ResponsiveMenu,
@@ -49,6 +50,7 @@ function SaveTemplateForm({
   const [pending, startTransition] = useTransition();
   const [name, setName] = React.useState("");
   const [error, setError] = React.useState("");
+  useDialogDirty(name);
 
   function handleSave(e: React.FormEvent) {
     e.preventDefault();

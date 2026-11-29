@@ -54,3 +54,36 @@ describe("PackingTemplatesBar apply menu", () => {
     expect(actions.applyTemplate).not.toHaveBeenCalled();
   });
 });
+
+describe("PackingTemplatesBar save dialog: closing with changes", () => {
+  afterEach(() => vi.clearAllMocks());
+
+  async function openSave() {
+    render(<PackingTemplatesBar tripId="trip" templates={templates} />);
+    await userEvent.click(screen.getByRole("button", { name: /save.*template/i }));
+    return screen.findByRole("dialog", { name: "Save as Template" });
+  }
+
+  it("closes on Escape with no prompt when nothing was typed", async () => {
+    await openSave();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Save as Template" })).toBeNull());
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("asks on Escape once a name has been typed", async () => {
+    await openSave();
+    await userEvent.type(screen.getByLabelText(/template name/i), "x");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Save as Template" })).toBeInTheDocument();
+  });
+
+  it("Cancel closes without asking even with a name typed", async () => {
+    await openSave();
+    await userEvent.type(screen.getByLabelText(/template name/i), "x");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Save as Template" })).toBeNull());
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+});

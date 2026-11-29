@@ -36,6 +36,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  useDialogDirty,
 } from "@/components/ui/dialog";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { Card, cardVariants } from "@/components/ui/card";
@@ -353,6 +354,7 @@ function EditItemForm({
     item.assignedTo?.id ?? "",
   );
   const [error, setError] = React.useState("");
+  useDialogDirty({ text, dueDate, assignedToId });
 
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
