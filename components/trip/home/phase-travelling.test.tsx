@@ -109,7 +109,7 @@ vi.mock("@/lib/travel-times/read", () => ({ loadTravelLookupFor: async () => new
 vi.mock("@/lib/nearby", () => ({ nearbyWishlistItems: vi.fn(), dayIdeasWishlist: dayIdeasWishlistMock }));
 vi.mock("@/lib/chapters", () => ({ chapterForDate: vi.fn() }));
 vi.mock("@/lib/money/spend-so-far", () => ({ buildSpendSoFar: vi.fn() }));
-vi.mock("@/lib/transport", () => ({ TRANSPORT_MODE_META: {} }));
+vi.mock("@/lib/transport", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/transport")>()) }));
 vi.mock("@/lib/time-display", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/time-display")>()),
   zoneLabel: vi.fn(),
@@ -1327,7 +1327,7 @@ describe("PhaseTravelling next transport depZone (Task 8 fix round 1)", () => {
       departsAt: "2030-01-01T00:00:00.000Z", departsZone: "Europe/Paris", withinDay: false,
     });
     expect(model.nextTransport).toEqual({
-      id: "tr-1", depAt: "2030-01-01T00:00:00.000Z", depTimeLabel: "06:00", depZone: "Europe/Paris", label: "TRAIN", mode: "TRAIN",
+      id: "tr-1", depAt: "2030-01-01T00:00:00.000Z", depTimeLabel: "06:00", depZone: "Europe/Paris", label: "Train", mode: "TRAIN",
     });
   });
 

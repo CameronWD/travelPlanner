@@ -32,4 +32,15 @@ describe("NextTransportCard", () => {
     await userEvent.setup().click(screen.getByRole("button"));
     expect(linkMock).toHaveBeenCalledWith({ kind: "transport", transport });
   });
+  it("shows what kind of leg it is with a mode tile, even with no service number", () => {
+    render(<NextTransportCard card={{ ...card, mode: "TRAIN", serviceNumber: null }} editor={editor} attachments={[]} />);
+    expect(screen.getByTestId("timeline-tile")).toBeInTheDocument();
+    expect(screen.getByText("Train")).toBeInTheDocument();
+    expect(screen.getByText("Sydney → Rome")).toBeInTheDocument();
+  });
+  it("lets a long name wrap inside the card rather than widen it", () => {
+    render(<NextTransportCard card={{ ...card, fromLabel: "Aéroport de Paris-Charles-de-Gaulle Terminal 2E", toLabel: "Roma Fiumicino Leonardo da Vinci" }} editor={editor} attachments={[]} />);
+    expect(screen.getByTestId("next-transport-card").className).toContain("min-w-0");
+    expect(screen.getByText(/Charles-de-Gaulle/).className).toContain("break-words");
+  });
 });

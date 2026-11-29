@@ -21,7 +21,7 @@ export function TonightCompactCard({
   const body = (
     <>
       <span className="block text-label text-muted-foreground">Tonight</span>
-      <span className="mt-1 block break-words text-sm font-bold text-foreground">{card.name}</span>
+      <span className="mt-1 line-clamp-2 break-words text-sm font-bold text-foreground" title={card.name}>{card.name}</span>
       <span className="mt-0.5 block text-[13px] font-semibold text-muted-foreground">{`night ${card.night} of ${card.of}`}</span>
     </>
   );

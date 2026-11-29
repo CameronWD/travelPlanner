@@ -123,8 +123,7 @@ export async function PhaseTravelling({
   const nowNextFiles =
     nowNext.kind === "in-transit" || nowNext.kind === "next-departure" ? (attachmentsByTarget[nowNext.transportId] ?? []) : [];
 
-  // Spec 2026-11-17 C: the phone Today view leads with right now, in this
-  // order; everything after Upcoming payments keeps its old relative order.
+  // Spec 2026-11-30 D2: the phone Today view leads with right now, in this order.
   return (
     <div className={HOME_STACK}>
       {/* ── Day line (kit Today: "Day 6 of 12 · Paris" over the date) ── */}
@@ -195,7 +194,7 @@ export async function PhaseTravelling({
       </div>
 
       {(nextTransportCard || tonightCard) && (
-        <div className={cn("grid gap-3", nextTransportCard && tonightCard ? "grid-cols-2" : "grid-cols-1")}>
+        <div className={cn("grid items-start gap-3", nextTransportCard && tonightCard ? "grid-cols-2" : "grid-cols-1")}>
           {nextTransportCard && (
             <NextTransportCard card={nextTransportCard} editor={editor} attachments={attachmentsByTarget[nextTransportCard.id] ?? []} />
           )}
@@ -328,7 +327,6 @@ function TravellingDesktop({
           firstLeg={stopLine}
           cover={cover}
           tripId={tripId}
-          footer={<OfflineLine tripId={tripId} settingsHref={tripPath(tripSlug, "/settings#offline")} />}
           stats={homeStats({
             startDate: model.trip.startDate,
             endDate: model.trip.endDate,
