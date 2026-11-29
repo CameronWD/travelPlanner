@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ChevronDown, Globe2, Plus, Sparkles, Type } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,6 +11,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { DragSheetContent } from "@/components/plan/drag-sheet-content";
+import { useMediaQuery } from "@/components/ui/use-media-query";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ItemFormDialog, type StopOption } from "./item-form-dialog";
 import { AddFromGlobeDialog } from "./add-from-globe-dialog";
@@ -25,7 +29,7 @@ export interface WishlistAddMenuProps {
   globeMarkers: MarkerView[];
   addedMarkerIds: string[];
   aiConfigured: boolean;
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "round";
   className?: string;
 }
 
@@ -47,36 +51,86 @@ export function WishlistAddMenu({
   const [suggestStopId, setSuggestStopId] = React.useState("");
   const suggestStop = stops.find((s) => s.id === suggestStopId);
   const canSuggest = aiConfigured && stops.length > 0;
+  const [sheetOpen, setSheetOpen] = React.useState(false);
+  const picked = React.useRef(false);
+  const wide = useMediaQuery("(min-width: 768px)");
+
+  const choices = [
+    { label: "Type it in", icon: Type, open: () => setFormOpen(true), show: true },
+    { label: "From your Globe", icon: Globe2, open: () => setGlobeOpen(true), show: hasGlobe },
+    { label: "Suggest some for a Stop", icon: Sparkles, open: () => setSuggestOpen(true), show: canSuggest },
+  ].filter((c) => c.show);
+
+  const trigger =
+    variant === "round" ? (
+      <button
+        type="button"
+        aria-label="Add an idea"
+        className={cn("pressable grid size-11 place-items-center rounded-full border-2 border-border bg-foreground text-background shadow-cta", className)}
+      >
+        <Plus className="size-5" aria-hidden="true" />
+      </button>
+    ) : (
+      <Button type="button" variant={variant} size="md" className={className}>
+        <Plus aria-hidden="true" />
+        Add an idea
+        <ChevronDown aria-hidden="true" />
+      </Button>
+    );
+
+  const rowClass = "flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-sm font-bold";
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button type="button" variant={variant} size="md" className={className}>
-            <Plus aria-hidden="true" />
-            Add an idea
-            <ChevronDown aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem className="min-h-11" onSelect={() => setFormOpen(true)}>
-            <Type aria-hidden="true" />
-            Type it in
-          </DropdownMenuItem>
-          {hasGlobe && (
-            <DropdownMenuItem className="min-h-11" onSelect={() => setGlobeOpen(true)}>
-              <Globe2 aria-hidden="true" />
-              From your Globe
-            </DropdownMenuItem>
-          )}
-          {canSuggest && (
-            <DropdownMenuItem className="min-h-11" onSelect={() => setSuggestOpen(true)}>
-              <Sparkles aria-hidden="true" />
-              Suggest some for a Stop
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {wide === false ? (
+        <Sheet
+          open={sheetOpen}
+          onOpenChange={(o) => {
+            if (o) picked.current = false;
+            setSheetOpen(o);
+          }}
+        >
+          <SheetTrigger asChild>{trigger}</SheetTrigger>
+          <DragSheetContent
+            hideCloseIcon
+            onDismiss={() => setSheetOpen(false)}
+            onCloseAutoFocus={(e) => {
+              if (picked.current) e.preventDefault();
+            }}
+          >
+            <SheetTitle className="font-display text-[28px] leading-none">Add an idea</SheetTitle>
+            <div role="group" aria-label="How to add it" className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-[14px] border-2 border-border bg-card">
+              {choices.map(({ label, icon: ChoiceIcon, open }) => (
+                <button
+                  key={label}
+                  type="button"
+                  className={rowClass}
+                  onClick={() => {
+                    picked.current = true;
+                    setSheetOpen(false);
+                    open();
+                  }}
+                >
+                  <ChoiceIcon className="size-4" aria-hidden="true" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </DragSheetContent>
+        </Sheet>
+      ) : (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {choices.map(({ label, icon: ChoiceIcon, open }) => (
+              <DropdownMenuItem key={label} className="min-h-11" onSelect={open}>
+                <ChoiceIcon aria-hidden="true" />
+                {label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
 
       <ItemFormDialog
         tripId={tripId}

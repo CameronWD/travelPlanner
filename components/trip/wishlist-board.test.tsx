@@ -9,6 +9,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup, within, act, waitFor } from "@testing-library/react";
 import type { CostRow } from "@/lib/money/cost-row";
 import userEvent from "@testing-library/user-event";
+import { setMatchMedia } from "@/test/setup";
 
 // Mock WishlistMapLoader so the map never touches jsdom.
 const lastMapLoaderProps: { items?: { id: string }[] } = {};
@@ -80,16 +81,8 @@ vi.mock("./ai-activity-suggestions", () => ({
   AiActivitySuggestions: () => <div data-testid="ai-suggestions" />,
 }));
 
-const lastAddMenuProps: Record<string, unknown> = {};
 vi.mock("./wishlist-add-menu", () => ({
-  WishlistAddMenu: (props: { variant?: string; className?: string }) => {
-    Object.assign(lastAddMenuProps, props);
-    return (
-      <button data-testid="wishlist-add-menu" data-variant={props.variant ?? "primary"} className={props.className}>
-        Add an idea
-      </button>
-    );
-  },
+  WishlistAddMenu: () => <button data-testid="wishlist-add-menu">Add an idea</button>,
 }));
 
 // Capture props so tests can assert what the dialogs receive.
@@ -129,7 +122,6 @@ vi.mock("./schedule-item-dialog", () => ({
   },
 }));
 
-import type { MarkerView } from "@/components/globe/types";
 import { Toaster } from "@/components/ui/toaster";
 import { dismissToast } from "@/components/ui/use-toast";
 import { WishlistBoard } from "./wishlist-board";
@@ -184,6 +176,7 @@ function renderBoard(items: ItemCardItem[], costsByItemId?: Map<string, CostRow[
 
 beforeEach(() => {
   vi.clearAllMocks();
+  setMatchMedia(true);
   dismissToast(); // reset the module-level toast store between tests
   // Reset captured dialog props.
   for (const key of Object.keys(lastItemFormDialogProps)) {
@@ -427,35 +420,10 @@ describe("WishlistBoard — homeCurrency + costs forwarded to edit dialog", () =
 });
 
 describe("WishlistBoard — Globe line", () => {
-  it("says how many Globe places are on this route when hasGlobe and suggestedMarkers are provided", async () => {
-    const oneMarker: MarkerView = {
-      id: "m1",
-      title: "Senso-ji Temple",
-      category: "SIGHTSEEING",
-      note: null,
-      link: null,
-      timing: null,
-      lat: 35.71,
-      lng: 139.79,
-      city: "Tokyo",
-      country: "Japan",
-      countryCode: "jp",
-    };
-
-    render(
-      <WishlistBoard
-        tripId={TRIP_ID}
-        stops={[baseStop]}
-        items={[]}
-        hasGlobe={true}
-        globeMarkers={[oneMarker]}
-        addedMarkerIds={[]}
-        suggestedMarkers={[oneMarker]}
-      />,
-    );
-
-    expect(await screen.findByText("1 place from your Globe is on this route")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "See them" })).toBeInTheDocument();
+  it("has no Globe suggestions strip: From your Globe lives in the add menu", () => {
+    render(<WishlistBoard tripId={TRIP_ID} stops={[baseStop]} items={[]} />);
+    expect(screen.queryByText(/from your Globe is on this route/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "See them" })).not.toBeInTheDocument();
   });
 });
 
@@ -470,7 +438,6 @@ describe("WishlistBoard — Playground kit", () => {
       .getAllByRole("button", { name: "Add an idea" })
       .filter((b) => b.dataset.variant === "dashed");
     expect(dashed).toHaveLength(1);
-    expect(dashed[0].closest("li")?.className).toMatch(/\bhidden\b.*\bmd:block\b/);
   });
 
   it("lays ideas out in the kit's card grid, every second-of-three card in the sun tone", () => {
@@ -494,17 +461,8 @@ describe("WishlistBoard — Playground kit", () => {
     expect(panel).not.toBeNull();
     expect(within(panel).getByText("Drop in anything you might want to do. Your people can vote.")).toBeInTheDocument();
     expect(within(panel).getByRole("button", { name: "Add an idea" })).toBeInTheDocument();
-    // The EmptyState's add, and the phone menu below md.
-    expect(screen.getAllByRole("button", { name: "Add an idea" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Add an idea" })).toHaveLength(1);
     expect(screen.queryByText(/No items yet/)).not.toBeInTheDocument();
-  });
-
-  // Fix round 1: with ideas but no stops (Globe adds land with stopId null),
-  // a phone in list view must still have an add that isn't hidden on mobile.
-  it("keeps a mobile-visible 'Add an idea' when there are ideas but no stops", () => {
-    render(<WishlistBoard tripId={TRIP_ID} stops={[]} items={[makeItem({ stopId: null, stopName: null })]} />);
-    const adds = screen.getAllByRole("button", { name: "Add an idea" });
-    expect(adds.some((b) => !/max-sm:hidden/.test(b.getAttribute("class") ?? ""))).toBe(true);
   });
 
   it("renders a stop-less idea when the trip has no stops", () => {
@@ -539,19 +497,17 @@ describe("WishlistBoard — one grid with Near a Stop chips", () => {
   });
   const cardIds = () => screen.getAllByTestId(/^stub-card-/).map((c) => c.dataset.testid!.replace("stub-card-", ""));
 
-  it("every idea is in one list, best voted first, with no Stop headings", () => {
+  it("ideas run best voted first across the groups, with no Stop headings", () => {
     render(
       <WishlistBoard
         tripId={TRIP_ID}
         stops={[ROME, PARIS]}
         items={[COLOSSEUM, LOUVRE, RAMEN]}
         votesByItemId={new Map([["ram", [vote("MUST")]], ["lou", [vote("KEEN")]]])}
-        aiConfigured
+        
       />,
     );
     expect(cardIds()).toEqual(["ram", "lou", "col"]);
-    const lists = new Set(screen.getAllByTestId(/^stub-card-/).map((c) => c.closest("ul")));
-    expect(lists.size).toBe(1);
     expect(screen.queryByRole("heading", { name: "Rome" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Paris" })).not.toBeInTheDocument();
     expect(screen.queryByText("Not tied to a stop yet")).not.toBeInTheDocument();
@@ -610,24 +566,13 @@ describe("WishlistBoard — one grid with Near a Stop chips", () => {
     await waitFor(() => expect(cardIds()).toEqual(["lou", "ram"]));
   });
 
-  it("below md the add menu is a full-width button under the grid", () => {
-    render(<WishlistBoard tripId={TRIP_ID} stops={[ROME]} items={[COLOSSEUM]} aiConfigured />);
-    const menus = screen.getAllByTestId("wishlist-add-menu");
-    expect(menus).toHaveLength(1);
-    expect(menus[0].dataset.variant).toBe("secondary");
-    expect(menus[0].className).toMatch(/\bmd:hidden\b/);
-    expect(menus[0].className).toMatch(/\bw-full\b/);
-    expect(lastAddMenuProps).toMatchObject({ tripId: TRIP_ID, aiConfigured: true });
-    const grid = screen.getByTestId("stub-card-col").closest("ul")!;
-    expect(grid.compareDocumentPosition(menus[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    cleanup();
-
-    render(<WishlistBoard tripId={TRIP_ID} stops={[ROME]} items={[]} />);
-    expect(screen.getByTestId("wishlist-add-menu").className).toMatch(/\bmd:hidden\b/);
+  it("the board has no add menu of its own: adding lives in the page header", () => {
+    render(<WishlistBoard tripId={TRIP_ID} stops={[ROME]} items={[COLOSSEUM]} />);
+    expect(screen.queryByTestId("wishlist-add-menu")).not.toBeInTheDocument();
   });
 
   it("no AI suggestion rows on the board", () => {
-    render(<WishlistBoard tripId={TRIP_ID} stops={[ROME, PARIS]} items={[COLOSSEUM]} aiConfigured />);
+    render(<WishlistBoard tripId={TRIP_ID} stops={[ROME, PARIS]} items={[COLOSSEUM]} />);
     expect(screen.queryByTestId("ai-suggestions")).not.toBeInTheDocument();
   });
 });
@@ -775,5 +720,102 @@ describe("WishlistBoard — delete in flight", () => {
     expect(card.closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
     await act(async () => resolve({ success: true }));
     expect(card.closest("[aria-busy]")).toBeNull();
+  });
+});
+
+describe("WishlistBoard — the band", () => {
+  const ROME = { id: "rome", name: "Rome", arriveDate: "2026-09-01", departDate: "2026-09-04", lat: 41.9, lng: 12.5 };
+  const COLOSSEUM = makeItem({ id: "col", title: "Colosseum", date: null, startTime: null, endTime: null, stopId: null, stopName: null, lat: 41.89, lng: 12.49 });
+  const RAMEN = makeItem({ id: "ram", title: "Ramen", date: null, startTime: null, endTime: null, stopId: null, stopName: null });
+
+  it("Near chips and the List / Map toggle share one row, the toggle two icon buttons", () => {
+    render(<WishlistBoard tripId={TRIP_ID} stops={[ROME]} items={[COLOSSEUM, RAMEN]} />);
+    const chips = screen.getByRole("group", { name: "Filter ideas by where they are" });
+    const toggle = screen.getByRole("radiogroup", { name: "Wishlist view" });
+    expect(chips.parentElement).toBe(toggle.parentElement);
+    expect(chips.parentElement?.className).not.toMatch(/flex-col/);
+    expect(within(toggle).getAllByRole("radio").map((r) => r.getAttribute("aria-label"))).toEqual(["List", "Map"]);
+    expect(within(toggle).getAllByRole("radio").map((r) => r.textContent)).toEqual(["", ""]);
+  });
+
+  it("starts on the chosen chip when it exists, else All", () => {
+    const { unmount } = render(<WishlistBoard tripId={TRIP_ID} stops={[ROME]} items={[COLOSSEUM, RAMEN]} initialChip="near:Rome" />);
+    expect(screen.getByRole("button", { name: "Near Rome", pressed: true })).toBeInTheDocument();
+    expect(screen.queryByTestId("stub-card-ram")).not.toBeInTheDocument();
+    unmount();
+    render(<WishlistBoard tripId={TRIP_ID} stops={[ROME]} items={[COLOSSEUM, RAMEN]} initialChip="near:Paris" />);
+    expect(screen.getByRole("button", { name: "All", pressed: true })).toBeInTheDocument();
+    expect(screen.getByTestId("stub-card-ram")).toBeInTheDocument();
+  });
+});
+
+describe("WishlistBoard — grouped by how you voted", () => {
+  const idea = (id: string, title: string) =>
+    makeItem({ id, title, date: null, startTime: null, endTime: null, stopId: null, stopName: null });
+  const vote = (userId: string, level: "MUST" | "KEEN" | "MEH"): VoteView => ({
+    userId, level, user: { id: userId, name: userId, image: null },
+  });
+  const items = [idea("both", "Both"), idea("one", "One"), idea("none", "None"), idea("no", "No")];
+  const votes = new Map([
+    ["both", [vote("a", "MUST"), vote("b", "KEEN")]],
+    ["one", [vote("a", "KEEN")]],
+    ["no", [vote("a", "MEH")]],
+  ]);
+
+  it("shows headed groups in order, with no empty heading", () => {
+    render(<WishlistBoard tripId={TRIP_ID} stops={[]} items={items} votesByItemId={votes} />);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "You both want this",
+      "One of you wants this",
+      "Not voted yet",
+    ]);
+    cleanup();
+    render(<WishlistBoard tripId={TRIP_ID} stops={[]} items={[idea("none", "None")]} />);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Not voted yet"]);
+  });
+
+  it("three Travellers: You all want this", () => {
+    render(<WishlistBoard tripId={TRIP_ID} stops={[]} items={items} votesByItemId={votes} travellerCount={3} />);
+    expect(screen.queryByRole("heading", { name: "You both want this" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "One of you wants this" })).toBeInTheDocument();
+  });
+
+  it("Not for us is a closed details at the foot", () => {
+    const { container } = render(<WishlistBoard tripId={TRIP_ID} stops={[]} items={items} votesByItemId={votes} />);
+    const details = container.querySelector("details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(within(details).getByText(/Not for us/)).toBeInTheDocument();
+    expect(details.querySelector('[data-testid="stub-card-no"]')).not.toBeNull();
+    expect(details.nextElementSibling).toBeNull();
+  });
+});
+
+describe("WishlistBoard — phone rows", () => {
+  const IDEA = makeItem({ id: "lou", title: "Louvre", date: null, startTime: null, endTime: null, stopId: null, stopName: null });
+
+  beforeEach(() => setMatchMedia(false));
+
+  it("renders compact rows, not cards", () => {
+    render(<WishlistBoard tripId={TRIP_ID} stops={[]} items={[IDEA]} currentUserId="u1" votesByItemId={new Map([["lou", []]])} />);
+    expect(screen.getByRole("button", { name: "Open Louvre" })).toBeInTheDocument();
+    expect(screen.queryByTestId("stub-card-lou")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add an idea" })).not.toBeInTheDocument();
+  });
+
+  it("tapping a row opens the idea sheet with Schedule this, Edit and Delete; a vote tap does not", async () => {
+    const user = userEvent.setup();
+    render(<WishlistBoard tripId={TRIP_ID} stops={[]} items={[IDEA]} currentUserId="u1" votesByItemId={new Map([["lou", []]])} />);
+    await user.click(screen.getByRole("radio", { name: /keen/i }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Open Louvre" }));
+    const dialog = await screen.findByRole("dialog", { name: "Louvre" });
+    expect(within(dialog).getByRole("button", { name: "Schedule Louvre" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Edit Louvre" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Delete Louvre" })).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Schedule Louvre" }));
+    expect(await screen.findByRole("dialog", { name: "Schedule Item" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Louvre" })).not.toBeInTheDocument();
   });
 });

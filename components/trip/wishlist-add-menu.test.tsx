@@ -1,6 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { setMatchMedia } from "@/test/setup";
 
 vi.mock("./item-form-dialog", () => ({
   ItemFormDialog: ({ open, defaultUnscheduled }: { open: boolean; defaultUnscheduled?: boolean }) =>
@@ -37,6 +38,8 @@ async function openMenu(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("WishlistAddMenu", () => {
+  beforeEach(() => setMatchMedia(true));
+
   it('the trigger is one button named "Add an idea"', async () => {
     const user = userEvent.setup();
     render(<WishlistAddMenu {...baseProps} />);
@@ -92,5 +95,39 @@ describe("WishlistAddMenu", () => {
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Paris", "Lyon"]);
     await user.click(screen.getByRole("option", { name: "Lyon" }));
     expect(screen.getByTestId("suggestions")).toHaveAttribute("data-stop", "s2");
+  });
+});
+
+describe("WishlistAddMenu on a phone", () => {
+  beforeEach(() => setMatchMedia(false));
+
+  it("the round trigger is named Add an idea and opens a bottom sheet with the same choices", async () => {
+    const user = userEvent.setup();
+    render(<WishlistAddMenu {...baseProps} variant="round" />);
+    await user.click(screen.getByRole("button", { name: "Add an idea" }));
+    const group = await screen.findByRole("group", { name: "How to add it" });
+    expect(screen.queryByRole("menuitem")).not.toBeInTheDocument();
+    expect(Array.from(group.querySelectorAll("button")).map((b) => b.textContent)).toEqual([
+      "Type it in",
+      "From your Globe",
+      "Suggest some for a Stop",
+    ]);
+  });
+
+  it("choosing Type it in closes the sheet and opens the idea form", async () => {
+    const user = userEvent.setup();
+    render(<WishlistAddMenu {...baseProps} variant="round" />);
+    await user.click(screen.getByRole("button", { name: "Add an idea" }));
+    await user.click(await screen.findByRole("button", { name: "Type it in" }));
+    expect(screen.getByRole("dialog", { name: "Idea form" })).toHaveAttribute("data-unscheduled", "true");
+    expect(screen.queryByRole("group", { name: "How to add it" })).not.toBeInTheDocument();
+  });
+
+  it("leaves out the Globe choice without a Globe", async () => {
+    const user = userEvent.setup();
+    render(<WishlistAddMenu {...baseProps} variant="round" hasGlobe={false} />);
+    await user.click(screen.getByRole("button", { name: "Add an idea" }));
+    await screen.findByRole("group", { name: "How to add it" });
+    expect(screen.queryByRole("button", { name: "From your Globe" })).not.toBeInTheDocument();
   });
 });

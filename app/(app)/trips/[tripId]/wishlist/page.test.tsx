@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 // Wishlist page is an async server component with DB calls — pin the
@@ -103,6 +103,7 @@ beforeEach(() => {
     endDate: "2026-07-20",
     homeCurrency: "USD",
     forksEnabled: false,
+    _count: { members: 2 },
     stops: [],
     items: [],
   });
@@ -118,10 +119,17 @@ describe("WishlistPage — PageHeader (Task 22, AUDIT.md)", () => {
 });
 
 describe("WishlistPage — the Add an idea menu", () => {
-  it("is in the header even when the Wishlist is empty, once, with the AI flag", async () => {
+  it("is in the header even when the Wishlist is empty, for md and for the phone, with the AI flag", async () => {
     await renderPage();
-    expect(screen.getAllByRole("button", { name: "Add an idea" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Add an idea" })).toHaveLength(2);
     expect(menuProps).toMatchObject({ tripId: "t1", hasGlobe: false, aiConfigured: false });
+  });
+
+  it("the phone header gets the round form of the same menu", async () => {
+    await renderPage();
+    const mobile = document.querySelector('[data-slot="page-header-mobile-action"]');
+    expect(mobile?.textContent).toBe("Add an idea");
+    expect(menuProps.variant).toBe("round");
   });
 });
 
@@ -148,7 +156,7 @@ describe("WishlistPage — the current Plan's Stops for Schedule (spec 2026-10-0
   it("Fork active: loads that Fork's Stops", async () => {
     tripFindUniqueMock.mockResolvedValue({
       id: "t1", name: "Europe", startDate: "2026-07-01", endDate: "2026-07-20",
-      homeCurrency: "USD", forksEnabled: true, stops: [], items: [],
+      homeCurrency: "USD", forksEnabled: true, _count: { members: 2 }, stops: [], items: [],
     });
     shell.current = { forksEnabled: true };
     forkFindFirstMock.mockResolvedValue({ id: "fork-1", name: "Italy first" });
@@ -162,7 +170,7 @@ describe("WishlistPage — the current Plan's Stops for Schedule (spec 2026-10-0
 describe("WishlistPage reads (spec 2026-10-06 §C)", () => {
   it("loads the current Plan's Stops in the same wave as the ideas' costs, notes and votes", async () => {
     tripFindUniqueMock.mockResolvedValue({
-      id: "t1", name: "Europe", startDate: "2026-07-01", endDate: "2026-07-20", homeCurrency: "USD", forksEnabled: false, stops: [],
+      id: "t1", name: "Europe", startDate: "2026-07-01", endDate: "2026-07-20", homeCurrency: "USD", forksEnabled: false, _count: { members: 2 }, stops: [],
       items: [{
         id: "i1", title: "Louvre", category: "SIGHTSEEING", date: null, startTime: null, endTime: null, address: null, link: null,
         booking: null, notes: null, stopId: null, lat: null, lng: null, sourceMarkerId: null, hiddenFromShares: false,
@@ -192,7 +200,7 @@ describe("WishlistPage — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => 
   it("a placed copy inside a Surprise does not mark the idea: the \"in this plan\" query carries the Item fragment", async () => {
     tripFindUniqueMock.mockResolvedValue({
       id: "t1", name: "Europe", startDate: "2026-07-01", endDate: "2026-07-20",
-      homeCurrency: "USD", forksEnabled: true, stops: [], items: [IDEA],
+      homeCurrency: "USD", forksEnabled: true, _count: { members: 2 }, stops: [], items: [IDEA],
     });
     shell.current = { forksEnabled: true };
     loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ viewerId: "u1", hiddenStopIds: ["s-secret"] }));
@@ -231,7 +239,7 @@ describe("WishlistPage — the ?plan= gate (resolvePlanParam)", () => {
 describe("WishlistPage — place IDs", () => {
   it("hands an idea's placeId to the board and selects it", async () => {
     tripFindUniqueMock.mockResolvedValue({
-      id: "t1", name: "Europe", startDate: "2026-07-01", endDate: "2026-07-20", homeCurrency: "USD", forksEnabled: false, stops: [],
+      id: "t1", name: "Europe", startDate: "2026-07-01", endDate: "2026-07-20", homeCurrency: "USD", forksEnabled: false, _count: { members: 2 }, stops: [],
       items: [{
         id: "i1", title: "Louvre", category: "SIGHTSEEING", date: null, startTime: null, endTime: null, address: null, link: null,
         booking: null, notes: null, stopId: null, lat: 48.86, lng: 2.34, placeId: "ChIJlouvre", sourceMarkerId: null,
@@ -248,7 +256,7 @@ describe("WishlistPage — place IDs", () => {
 describe("WishlistPage — Ends at", () => {
   it("hands an idea's end address to the board, so editing it does not clear it", async () => {
     tripFindUniqueMock.mockResolvedValue({
-      id: "t1", name: "Europe", startDate: "2026-07-01", endDate: "2026-07-20", homeCurrency: "USD", forksEnabled: false, stops: [],
+      id: "t1", name: "Europe", startDate: "2026-07-01", endDate: "2026-07-20", homeCurrency: "USD", forksEnabled: false, _count: { members: 2 }, stops: [],
       items: [{
         id: "i1", title: "River walk", category: "ACTIVITY", date: null, startTime: null, endTime: null, address: "Tower Bridge", endAddress: "Westminster Bridge",
         link: null, booking: null, notes: null, stopId: null, lat: null, lng: null, placeId: null, sourceMarkerId: null,
@@ -258,5 +266,43 @@ describe("WishlistPage — Ends at", () => {
     await renderPage();
     expect((boardProps.items as { endAddress: string | null }[])[0].endAddress).toBe("Westminster Bridge");
     expect(tripFindUniqueMock.mock.calls[0][0].select.items.select.endAddress).toBe(true);
+  });
+});
+
+describe("WishlistPage — Travelling preselects the current Stop's chip", () => {
+  const STOPS = [
+    { id: "s1", name: "Rome", sortOrder: 0, timezone: "UTC", arriveDate: "2026-07-01", departDate: "2026-07-05", country: null, countryCode: null, lat: 41.9, lng: 12.5 },
+    { id: "s2", name: "Paris", sortOrder: 1, timezone: "UTC", arriveDate: "2026-07-05", departDate: "2026-07-10", country: null, countryCode: null, lat: 48.8, lng: 2.3 },
+  ];
+  const trip = (startDate: string, endDate: string) => ({
+    id: "t1", name: "Europe", startDate, endDate, homeCurrency: "USD", homeTimezone: null, forksEnabled: false,
+    _count: { members: 3 }, stops: STOPS, items: [],
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it("while Travelling, the initial chip is Near the Stop covering today", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-07-07T12:00:00Z"));
+    tripFindUniqueMock.mockResolvedValue(trip("2026-07-01", "2026-07-10"));
+    await renderPage();
+    expect(boardProps.initialChip).toBe("near:Paris");
+    expect(boardProps.travellerCount).toBe(3);
+  });
+
+  it("before the trip there is no initial chip", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-05-01T12:00:00Z"));
+    tripFindUniqueMock.mockResolvedValue(trip("2026-07-01", "2026-07-10"));
+    await renderPage();
+    expect(boardProps.initialChip).toBeUndefined();
+  });
+
+  it("travelling in a gap day with no covering Stop falls back to no chip", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-07-12T12:00:00Z"));
+    tripFindUniqueMock.mockResolvedValue({ ...trip("2026-07-01", "2026-07-20"), stops: STOPS });
+    await renderPage();
+    expect(boardProps.initialChip).toBeUndefined();
   });
 });

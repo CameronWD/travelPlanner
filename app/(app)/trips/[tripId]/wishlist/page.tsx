@@ -10,7 +10,6 @@ import { WishlistAddMenu } from "@/components/trip/wishlist-add-menu";
 import { AddItemFromUrl } from "@/components/trip/add-item-from-url";
 import { VariantBanner } from "@/components/trip/variant-banner";
 import { getUserGlobe } from "@/lib/globe";
-import { suggestMarkersForTrip } from "@/lib/globe-suggestions";
 import type { MarkerView } from "@/components/globe/types";
 import type { ItemCardItem } from "@/components/trip/item-card";
 import type { BookingState } from "@/lib/enum-values";
@@ -19,6 +18,9 @@ import type { NoteView } from "@/components/trip/note-thread";
 import type { VoteView } from "@/components/trip/vote-control";
 import { TRAVELLER_SELECT, type TravellerLike } from "@/lib/traveller";
 import { itemPhotoUrl } from "@/lib/item-photo";
+import { computeTripPhase } from "@/lib/trip-phase";
+import { tripTodayISO } from "@/lib/trip-today";
+import { stopForDate } from "@/lib/itinerary";
 import { tripEyebrow } from "@/lib/plan/plan-model";
 import { tripSlugFor } from "@/lib/trip-slug-read";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
@@ -57,6 +59,8 @@ export default async function WishlistPage({
         startDate: true,
         endDate: true,
         homeCurrency: true,
+        homeTimezone: true,
+        _count: { select: { members: true } },
         // Not for the gate (resolvePlanParam reads the shell): the "in this
         // plan" placements and the board's Fork affordances still need it.
         forksEnabled: true,
@@ -69,6 +73,8 @@ export default async function WishlistPage({
           select: {
             id: true,
             name: true,
+            sortOrder: true,
+            timezone: true,
             arriveDate: true,
             departDate: true,
             country: true,
@@ -145,11 +151,14 @@ export default async function WishlistPage({
     .map((i) => i.sourceMarkerId)
     .filter((id): id is string => id !== null);
 
-  const suggestedMarkers = suggestMarkersForTrip({
-    markers: globeMarkers,
-    stops: trip.stops.map((s) => ({ countryCode: s.countryCode, lat: s.lat, lng: s.lng })),
-    addedMarkerIds,
-  });
+  const today = tripTodayISO(trip.stops, trip.homeTimezone);
+  const travellingStop =
+    computeTripPhase({ startDate: trip.startDate, endDate: trip.endDate, today }) === "travelling"
+      ? stopForDate(
+          trip.stops.filter((s): s is typeof s & { arriveDate: string; departDate: string } => s.arriveDate !== null && s.departDate !== null),
+          today,
+        )
+      : null;
 
   const itemIds = trip.items.map((i) => i.id);
 
@@ -343,6 +352,17 @@ export default async function WishlistPage({
     photoUrl: itemPhotoUrl(item, attachmentsById),
   }));
 
+  const addMenuProps = {
+    tripId: trip.id,
+    stops: trip.stops,
+    tripStartDate: trip.startDate,
+    homeCurrency: trip.homeCurrency,
+    hasGlobe: globe !== null,
+    globeMarkers,
+    addedMarkerIds,
+    aiConfigured: isAiConfigured(),
+  };
+
   return (
     <div className="flex flex-col gap-6">
       {activeFork && <VariantBanner tripId={trip.id} variantName={activeFork.name} />}
@@ -350,18 +370,8 @@ export default async function WishlistPage({
         eyebrow={tripEyebrow(trip.name, trip.startDate)}
         title="Wishlist"
         meta={items.length ? `${items.length} idea${items.length === 1 ? "" : "s"}` : undefined}
-        actions={
-          <WishlistAddMenu
-            tripId={trip.id}
-            stops={trip.stops}
-            tripStartDate={trip.startDate}
-            homeCurrency={trip.homeCurrency}
-            hasGlobe={globe !== null}
-            globeMarkers={globeMarkers}
-            addedMarkerIds={addedMarkerIds}
-            aiConfigured={isAiConfigured()}
-          />
-        }
+        actions={<WishlistAddMenu {...addMenuProps} />}
+        mobileAction={<WishlistAddMenu {...addMenuProps} variant="round" />}
         trailing={<TripHeaderTrailing tripId={trip.id} slug={slug} />}
       />
       <AddItemFromUrl tripId={trip.id} stops={trip.stops} tripStartDate={trip.startDate} homeCurrency={trip.homeCurrency} />
@@ -376,14 +386,11 @@ export default async function WishlistPage({
         notesByItemId={notesByItemId}
         votesByItemId={votesByItemId}
         currentUserId={user.id}
-        aiConfigured={isAiConfigured()}
+        travellerCount={trip._count.members}
+        initialChip={travellingStop ? `near:${travellingStop.name}` : undefined}
         activeForkId={activeForkId}
         placedIdeaIds={placedIdeaIds}
         forksEnabled={trip.forksEnabled}
-        hasGlobe={globe !== null}
-        globeMarkers={globeMarkers}
-        addedMarkerIds={addedMarkerIds}
-        suggestedMarkers={suggestedMarkers}
       />
     </div>
   );

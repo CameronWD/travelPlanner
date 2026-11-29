@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Heart } from "lucide-react";
+import { Heart, List as ListIcon, Map as MapIcon } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ItemCard, type ItemCardItem } from "./item-card";
 import type { CostRow } from "@/server/actions/costs";
@@ -22,10 +22,10 @@ import { toastRefused, toastRejected } from "@/components/ui/action-failure";
 import { Segmented, SegmentedItem } from "@/components/ui/segmented";
 import { Chip } from "@/components/ui/chip";
 import { WishlistMapLoader } from "./wishlist-map-loader";
-import type { MarkerView } from "@/components/globe/types";
-import { AddFromGlobeDialog } from "./add-from-globe-dialog";
-import { GlobeSuggestionsStrip } from "./globe-suggestions-strip";
-import { WishlistAddMenu } from "./wishlist-add-menu";
+import { useMediaQuery } from "@/components/ui/use-media-query";
+import { groupIdeasByVotes } from "@/lib/wishlist-groups";
+import { WishlistIdeaRow } from "./wishlist-idea-row";
+import { WishlistIdeaSheet } from "./wishlist-idea-sheet";
 import { wishlistNear, ALL } from "@/lib/wishlist-near";
 
 // ---------------------------------------------------------------------------
@@ -62,8 +62,10 @@ export interface WishlistBoardProps {
   votesByItemId?: Map<string, VoteView[]>;
   /** Current authenticated user's ID */
   currentUserId?: string;
-  /** Whether the AI features are configured (key is set). */
-  aiConfigured?: boolean;
+  /** How many Travellers are on the Trip: decides when every one of them has voted. */
+  travellerCount?: number;
+  /** The chip chosen on first render, when that chip exists (the current Stop while Travelling). */
+  initialChip?: string;
   /** Active fork plan id — scheduling places the copy into this fork. Null/undefined = real plan. */
   activeForkId?: string | null;
   /** Idea ids that already have a scheduled copy in the active plan. */
@@ -73,14 +75,6 @@ export interface WishlistBoardProps {
    * marker is a Fork affordance, so it is hidden when off (the default).
    */
   forksEnabled?: boolean;
-  /** Whether the viewing user belongs to a Globe (controls the "From your Globe" entry in the Add an idea menu). */
-  hasGlobe?: boolean;
-  /** All Markers on the viewer's Globe (for the browser dialog). */
-  globeMarkers?: MarkerView[];
-  /** Marker ids already pulled into this trip's wishlist. */
-  addedMarkerIds?: string[];
-  /** Country-matched, proximity-ranked, added-excluded suggestions (WS-B). */
-  suggestedMarkers?: MarkerView[];
 }
 
 // ---------------------------------------------------------------------------
@@ -98,14 +92,11 @@ export function WishlistBoard({
   notesByItemId,
   votesByItemId,
   currentUserId,
-  aiConfigured = false,
+  travellerCount = 2,
+  initialChip = ALL,
   activeForkId,
   placedIdeaIds,
   forksEnabled = false,
-  hasGlobe = false,
-  globeMarkers = [],
-  addedMarkerIds = [],
-  suggestedMarkers = [],
 }: WishlistBoardProps) {
   const placedSet = React.useMemo(
     () => new Set(forksEnabled ? (placedIdeaIds ?? []) : []),
@@ -122,13 +113,8 @@ export function WishlistBoard({
   const [editingItem, setEditingItem] = React.useState<ItemCardItem | null>(null);
   const [schedulingItem, setSchedulingItem] = React.useState<ItemCardItem | null>(null);
   const [pendingId, setPendingId] = React.useState<string | null>(null);
-  const [globeDialogOpen, setGlobeDialogOpen] = React.useState(false);
-  const [globeDialogFilterIds, setGlobeDialogFilterIds] = React.useState<string[] | null>(null);
-
-  function openGlobeSuggestionsOverflow() {
-    setGlobeDialogFilterIds(suggestedMarkers.map((m) => m.id));
-    setGlobeDialogOpen(true);
-  }
+  const [openIdeaId, setOpenIdeaId] = React.useState<string | null>(null);
+  const wide = useMediaQuery("(min-width: 768px)");
 
   // ── Handlers ──
   async function handleDelete(itemId: string) {
@@ -181,7 +167,7 @@ export function WishlistBoard({
   }
 
   const near = React.useMemo(() => wishlistNear(items, stops), [items, stops]);
-  const [chosenChip, setChosenChip] = React.useState<string>(ALL);
+  const [chosenChip, setChosenChip] = React.useState<string>(initialChip);
   const chip = near.chips.some((c) => c.key === chosenChip) ? chosenChip : ALL;
 
   const sortedIdeas = React.useMemo(
@@ -198,8 +184,65 @@ export function WishlistBoard({
     () => sortedIdeas.filter((item) => near.inChip(item.id, chip)),
     [sortedIdeas, near, chip],
   );
+  const groups = React.useMemo(() => groupIdeasByVotes(visibleIdeas, travellerCount), [visibleIdeas, travellerCount]);
+  const openIdea = openIdeaId ? (items.find((i) => i.id === openIdeaId) ?? null) : null;
 
   const isEmpty = items.length === 0;
+
+  const notForUs = groups.find((g) => g.key === "not-for-us");
+
+  function renderIdeas(ideas: typeof visibleIdeas) {
+    if (wide) {
+      return (
+        <AnimatedList
+          as="ul"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-[18px] xl:grid-cols-3"
+        >
+          {ideas.map((item, i) => (
+            <AnimatedItem key={item.id} as="li" className="min-w-0">
+              <div aria-busy={pendingId === item.id || undefined} className="h-full">
+                <ItemCard
+                  item={{ ...item, stopName: near.nearLabel.get(item.id) ?? null }}
+                  mode="wishlist"
+                  // Kit rhythm (DWishlist.jsx): every second card of three is sun.
+                  tone={i % 3 === 1 ? "sun" : "white"}
+                  placed={placedSet.has(item.id)}
+                  isPending={pendingId === item.id}
+                  onEdit={setEditingItem}
+                  onDelete={handleDelete}
+                  onSchedule={setSchedulingItem}
+                  costs={costsByItemId?.get(item.id)}
+                  tripId={tripId}
+                  homeCurrency={homeCurrency}
+                  notes={notesByItemId?.get(item.id) ?? []}
+                  votes={votesByItemId?.get(item.id) ?? []}
+                  currentUserId={currentUserId}
+                  forkId={activeForkId ?? null}
+                />
+              </div>
+            </AnimatedItem>
+          ))}
+        </AnimatedList>
+      );
+    }
+    return (
+      <ul className="flex flex-col gap-2.5">
+        {ideas.map((item) => (
+          <li key={item.id} aria-busy={pendingId === item.id || undefined} className="min-w-0">
+            <WishlistIdeaRow
+              tripId={tripId}
+              idea={item}
+              nearLabel={near.nearLabel.get(item.id) ?? null}
+              votes={votesByItemId?.get(item.id) ?? []}
+              currentUserId={currentUserId}
+              onOpen={(idea) => setOpenIdeaId(idea.id)}
+            />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
 
   const mapItems = React.useMemo(
     () =>
@@ -237,12 +280,12 @@ export function WishlistBoard({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex items-center gap-2">
         {near.chips.length > 0 && (
           <div
             role="group"
             aria-label="Filter ideas by where they are"
-            className="-m-2 flex min-w-0 gap-2 overflow-x-auto p-2 sm:flex-wrap sm:overflow-visible"
+            className="-m-2 flex min-w-0 flex-1 gap-2 overflow-x-auto p-2 sm:flex-wrap sm:overflow-visible"
           >
             {near.chips.map((c) => (
               <Chip
@@ -257,26 +300,21 @@ export function WishlistBoard({
             ))}
           </div>
         )}
-        <div className="flex justify-end sm:ml-auto">
-          <Segmented
-            type="single"
-            value={view}
-            onValueChange={(v) => v && setView(v as "list" | "map")}
-            aria-label="Wishlist view"
-          >
-            <SegmentedItem value="list">List</SegmentedItem>
-            <SegmentedItem value="map">Map</SegmentedItem>
-          </Segmented>
-        </div>
+        <Segmented
+          type="single"
+          value={view}
+          onValueChange={(v) => v && setView(v as "list" | "map")}
+          aria-label="Wishlist view"
+          className="ml-auto shrink-0"
+        >
+          <SegmentedItem value="list" aria-label="List">
+            <ListIcon aria-hidden="true" />
+          </SegmentedItem>
+          <SegmentedItem value="map" aria-label="Map">
+            <MapIcon aria-hidden="true" />
+          </SegmentedItem>
+        </Segmented>
       </div>
-
-      {hasGlobe && (
-        <GlobeSuggestionsStrip
-          suggestions={suggestedMarkers}
-          addedMarkerIds={addedMarkerIds}
-          onSeeMore={openGlobeSuggestionsOverflow}
-        />
-      )}
 
       {view === "list" && isEmpty && (
         <EmptyState
@@ -300,58 +338,34 @@ export function WishlistBoard({
       )}
 
       {view === "list" && !isEmpty && (
-        <AnimatedList
-          as="ul"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-[18px] xl:grid-cols-3"
-        >
-          {visibleIdeas.map((item, i) => (
-            <AnimatedItem key={item.id} as="li" className="min-w-0">
-              <div aria-busy={pendingId === item.id || undefined} className="h-full">
-                <ItemCard
-                  item={{ ...item, stopName: near.nearLabel.get(item.id) ?? null }}
-                  mode="wishlist"
-                  // Kit rhythm (DWishlist.jsx): every second card of three is sun.
-                  tone={i % 3 === 1 ? "sun" : "white"}
-                  placed={placedSet.has(item.id)}
-                  isPending={pendingId === item.id}
-                  onEdit={setEditingItem}
-                  onDelete={handleDelete}
-                  onSchedule={setSchedulingItem}
-                  costs={costsByItemId?.get(item.id)}
-                  tripId={tripId}
-                  homeCurrency={homeCurrency}
-                  notes={notesByItemId?.get(item.id) ?? []}
-                  votes={votesByItemId?.get(item.id) ?? []}
-                  currentUserId={currentUserId}
-                  forkId={activeForkId ?? null}
-                />
-              </div>
-            </AnimatedItem>
-          ))}
-          <AnimatedItem key="add-an-idea" as="li" className="hidden min-w-0 md:block">
-            <AddItemButton
-              {...addProps}
-              variant="dashed"
-              size="md"
-              className="size-full min-h-[170px] rounded-lg text-[15px]"
-            />
-          </AnimatedItem>
-        </AnimatedList>
-      )}
-
-      {view === "list" && (
-        <WishlistAddMenu
-          tripId={tripId}
-          stops={stopOptions}
-          tripStartDate={tripStartDate}
-          homeCurrency={homeCurrency}
-          hasGlobe={hasGlobe}
-          globeMarkers={globeMarkers}
-          addedMarkerIds={addedMarkerIds}
-          aiConfigured={aiConfigured}
-          variant="secondary"
-          className="w-full md:hidden"
-        />
+        <div className="flex flex-col gap-6">
+          {groups
+            .filter((g) => g.key !== "not-for-us")
+            .map((group) => (
+              <section key={group.key} aria-label={group.heading} className="flex flex-col gap-3">
+                <h2 className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">{group.heading}</h2>
+                {renderIdeas(group.ideas)}
+              </section>
+            ))}
+          {wide && (
+            <div className="grid grid-cols-2 gap-[18px] xl:grid-cols-3">
+              <AddItemButton
+                {...addProps}
+                variant="dashed"
+                size="md"
+                className="size-full min-h-[170px] rounded-lg text-[15px]"
+              />
+            </div>
+          )}
+          {notForUs && (
+            <details className="group/notforus">
+              <summary className="cursor-pointer text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
+                {notForUs.heading} ({notForUs.ideas.length})
+              </summary>
+              <div className="mt-3">{renderIdeas(notForUs.ideas)}</div>
+            </details>
+          )}
+        </div>
       )}
 
       {/* ─── Dialogs ─── */}
@@ -389,16 +403,21 @@ export function WishlistBoard({
         />
       )}
 
-      {hasGlobe && (
-        <AddFromGlobeDialog
-          tripId={tripId}
-          markers={globeMarkers}
-          addedMarkerIds={addedMarkerIds}
-          filterToIds={globeDialogFilterIds ?? undefined}
-          open={globeDialogOpen}
-          onOpenChange={setGlobeDialogOpen}
-        />
-      )}
+      <WishlistIdeaSheet
+        tripId={tripId}
+        idea={openIdea ? { ...openIdea, stopName: near.nearLabel.get(openIdea.id) ?? null } : null}
+        homeCurrency={homeCurrency}
+        costs={openIdea ? costsByItemId?.get(openIdea.id) : undefined}
+        notes={openIdea ? (notesByItemId?.get(openIdea.id) ?? []) : []}
+        votes={openIdea ? (votesByItemId?.get(openIdea.id) ?? []) : []}
+        currentUserId={currentUserId}
+        placed={openIdea ? placedSet.has(openIdea.id) : false}
+        forkId={activeForkId ?? null}
+        onClose={() => setOpenIdeaId(null)}
+        onEdit={setEditingItem}
+        onDelete={handleDelete}
+        onSchedule={setSchedulingItem}
+      />
 
       {dialog}
       {deletePaidDialog}
