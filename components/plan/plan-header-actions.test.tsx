@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as React from "react";
 import { PlanBody, useRegisterPlanActions, type PlanActions } from "./plan-body";
-import { PlanAddStopButton, PlanFitStrip, PlanHeaderActions, PlanMobileExtras } from "./plan-header-actions";
+import { PlanFitStrip, PlanHeaderActions } from "./plan-header-actions";
 import { summarizePlan } from "@/lib/plan-overview";
 import { TAB_BAR_MENU_COLLISION_PADDING } from "@/components/ui/tab-bar";
 
@@ -98,41 +98,6 @@ describe("PlanHeaderActions", () => {
 
   it("has no soft shadows, translucent cards or 70% borders", () => {
     const { container } = setup(<PlanHeaderActions tripId="t1" chaptersEnabled aiConfigured />);
-    expect(container.innerHTML).not.toMatch(/shadow-soft|border-border\/70|bg-card\/40/);
-  });
-});
-
-describe("PlanMobileExtras", () => {
-  it("is lg:hidden and holds Chapters and Import a booking", () => {
-    const { container } = setup(<PlanMobileExtras tripId="t1" chaptersEnabled aiConfigured />);
-    expect((container.firstElementChild as HTMLElement).className).toContain("lg:hidden");
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Chapters", "Import a booking"]);
-  });
-
-  it("no Chapters button when chapters are off", () => {
-    setup(<PlanMobileExtras tripId="t1" chaptersEnabled={false} aiConfigured />);
-    expect(screen.queryByRole("button", { name: /chapters/i })).toBeNull();
-    expect(screen.getByRole("button", { name: "Import a booking" })).toBeInTheDocument();
-  });
-
-  it("renders nothing when neither applies", () => {
-    const { container } = setup(<PlanMobileExtras tripId="t1" chaptersEnabled={false} aiConfigured={false} />);
-    expect(container.innerHTML).toBe("");
-  });
-});
-
-describe("PlanAddStopButton", () => {
-  it("round: a 44px round button named Add a stop that calls addStop", async () => {
-    const { actions } = setup(<PlanAddStopButton variant="round" />);
-    const btn = screen.getByRole("button", { name: "Add a stop" });
-    expect(btn.className).toContain("size-11");
-    expect(btn.className).toContain("rounded-full");
-    await userEvent.click(btn);
-    expect(actions.addStop).toHaveBeenCalledTimes(1);
-  });
-
-  it("has no soft shadows, translucent cards or 70% borders", () => {
-    const { container } = setup(<PlanAddStopButton variant="round" />);
     expect(container.innerHTML).not.toMatch(/shadow-soft|border-border\/70|bg-card\/40/);
   });
 });

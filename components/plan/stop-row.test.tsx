@@ -160,6 +160,24 @@ describe("StopRow (PLAN.md §3)", () => {
   });
 });
 
+describe("StopRow nights and Today", () => {
+  const PINNED = { ...DATED, pinned: true, arriveDate: "2026-12-15", departDate: "2026-12-19" };
+
+  it("without onSetNights a Pinned Stop shows the plain label and no stepper", () => {
+    renderRow({ stop: PINNED });
+    expect(screen.queryByRole("group", { name: "Nights in Rome" })).toBeNull();
+    expect(screen.getByText("4 nights")).toBeInTheDocument();
+  });
+
+  it("carries a Today chip only when it is the current Stop", () => {
+    const { unmount } = renderRow();
+    expect(screen.queryByText("Today")).toBeNull();
+    unmount();
+    renderRow({ isToday: true });
+    expect(screen.getByText("Today")).toBeInTheDocument();
+  });
+});
+
 describe("StopRow header click (spec 2026-10-05 §G)", () => {
   const GRIP = <button type="button" aria-label="Reorder Rome">≡</button>;
 

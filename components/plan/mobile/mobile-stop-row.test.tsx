@@ -21,6 +21,16 @@ function renderRow(p: Partial<MobileStopRowProps> = {}) {
   return { props, ...render(<MobileStopRow {...props} />) };
 }
 
+describe("MobileStopRow Today", () => {
+  it("carries a Today chip only when it is the current Stop", () => {
+    const { unmount } = renderRow();
+    expect(screen.queryByText("Today")).toBeNull();
+    unmount();
+    renderRow({ isToday: true });
+    expect(screen.getByText("Today")).toBeInTheDocument();
+  });
+});
+
 describe("MobileStopRow (PLAN.md §7.1)", () => {
   it("a dated row: whole-row tap target, tile, name, stay summary, dates and nights pill", () => {
     const { container } = renderRow();

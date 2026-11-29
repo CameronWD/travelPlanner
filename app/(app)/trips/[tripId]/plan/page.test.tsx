@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 // React import needed for JSX in the rail mocks below (vi.mock calls
 // are hoisted above every import, so this being written before or after
 // them doesn't change execution order — top-of-file here for readability).
@@ -296,6 +296,38 @@ describe("Plan overview sticky aside (LA-038)", () => {
     scenario.items = [{ id: "i1", title: "Uffizi", category: "ACTIVITY", date: "2026-01-06", startTime: null, endTime: null, address: null, link: null, booking: null, notes: null, stopId: "s2", lat: null, lng: null, hiddenFromShares: false, photoAttachmentId: null }];
     await renderPlan();
     expect(railCapture.planBody!.initialOpen).toEqual(["s2"]);
+  });
+});
+
+describe("Plan opens at today while travelling", () => {
+  const TRAVELLING = {
+    id: "s1", name: "Rome", country: "Italy", timezone: "Europe/Rome",
+    arriveDate: "2026-01-01", departDate: "2026-01-05", sortOrder: 0, notes: null, lat: null, lng: null,
+    nights: 4, pinned: false, chapterId: null, chapterSortOrder: 0, accommodations: [],
+  };
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("hands PlanBody the current Stop while the trip is under way", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-01-03T12:00:00Z") });
+    scenario.stops = [TRAVELLING, { ...TRAVELLING, id: "s2", name: "Florence", arriveDate: "2026-01-05", departDate: "2026-01-08", sortOrder: 1 }];
+    await renderPlan();
+    expect(railCapture.planBody!.todayStopId).toBe("s1");
+  });
+
+  it("marks nothing before or after the trip", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2025-12-01T12:00:00Z") });
+    scenario.stops = [TRAVELLING];
+    await renderPlan();
+    expect(railCapture.planBody!.todayStopId ?? null).toBeNull();
+  });
+
+  it("has no PlanMobileExtras row after the list", async () => {
+    scenario.stops = [TRAVELLING];
+    const div = await renderPlan();
+    expect(div.querySelector(".lg\\:hidden.flex-wrap")).toBeNull();
   });
 });
 

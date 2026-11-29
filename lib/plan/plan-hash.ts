@@ -33,16 +33,24 @@ export function serializePlanHash({ open, day }: { open: readonly string[]; day:
  * arrival "wins" a same-day changeover), else the first stop with any
  * plans, else nothing opens by default.
  */
+export function currentStopId(
+  stops: readonly { id: string; arriveDate: string | null; departDate: string | null }[],
+  today: string,
+): string | null {
+  const dated = stops.filter((s) => s.arriveDate && s.departDate);
+  const current =
+    dated.find((s) => s.arriveDate! <= today && today < s.departDate!) ??
+    dated.find((s) => s.arriveDate! <= today && today <= s.departDate!);
+  return current?.id ?? null;
+}
+
 export function defaultOpenStops(
   stops: readonly { id: string; arriveDate: string | null; departDate: string | null }[],
   planCounts: Readonly<Record<string, number>>,
   today: string,
 ): string[] {
-  const dated = stops.filter((s) => s.arriveDate && s.departDate);
-  const current =
-    dated.find((s) => s.arriveDate! <= today && today < s.departDate!) ??
-    dated.find((s) => s.arriveDate! <= today && today <= s.departDate!);
-  if (current) return [current.id];
+  const current = currentStopId(stops, today);
+  if (current) return [current];
   const planned = stops.find((s) => (planCounts[s.id] ?? 0) > 0);
   return planned ? [planned.id] : [];
 }

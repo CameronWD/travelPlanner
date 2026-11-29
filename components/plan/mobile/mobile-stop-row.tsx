@@ -18,13 +18,14 @@ export interface MobileStopRowProps {
   plansCount: number;
   isPending?: boolean;
   onOpen(): void;
+  isToday?: boolean;
   dragProps?: React.HTMLAttributes<HTMLButtonElement>;
 }
 
 /** The mobile Plan list's stop row (PLAN.md §7.1): a whole-row tap target that
  * opens the stop sheet (Task 18). Rough rows are long-pressed to reorder
  * (spec D7) via `dragProps`, spread straight onto the button. */
-export function MobileStopRow({ stop, number, stay, plansCount, isPending, onOpen, dragProps }: MobileStopRowProps) {
+export function MobileStopRow({ stop, number, stay, plansCount, isPending, onOpen, isToday, dragProps }: MobileStopRowProps) {
   const rough = !stop.arriveDate || !stop.departDate;
   const nights = !rough ? nightsBetween(stop.arriveDate as string, stop.departDate as string) : 0;
   const summary = summaryContent(rough, stay, plansCount);
@@ -48,6 +49,9 @@ export function MobileStopRow({ stop, number, stay, plansCount, isPending, onOpe
 
       <span className="min-w-0 flex-1">
         <span className="block truncate font-display text-[19px] font-extrabold">{stop.name}</span>
+        {isToday && (
+          <span className="mb-0.5 inline-flex h-5 items-center rounded-full border-2 border-border bg-sun px-2 text-[11px] font-bold">Today</span>
+        )}
         {summary !== null && summary !== "" && (
           <span
             className={cn(

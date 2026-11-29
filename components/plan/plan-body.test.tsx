@@ -109,6 +109,23 @@ describe("PlanBody", () => {
     await waitFor(() => expect(document.getElementById("m-stop-s1")).toHaveAttribute("data-highlight", "true"));
   });
 
+  it("opens at the Today Stop when the URL has no hash, scrolling without a ring", async () => {
+    render(<PlanBody initialOpen={[]} today="2026-12-12" todayStopId="s1"><div id="stop-s1" /></PlanBody>);
+    await waitFor(() => expect(window.scrollTo).toHaveBeenCalledTimes(1));
+    expect(document.getElementById("stop-s1")).not.toHaveAttribute("data-highlight");
+  });
+
+  it("does not scroll to Today when the URL carries a hash, or when there is no Today Stop", async () => {
+    window.history.replaceState(null, "", "/trips/t/plan#open=s2");
+    const { unmount } = render(<PlanBody initialOpen={[]} today="2026-12-12" todayStopId="s1"><div id="stop-s1" /></PlanBody>);
+    await act(async () => { await Promise.resolve(); });
+    unmount();
+    window.history.replaceState(null, "", "/trips/t/plan");
+    render(<PlanBody initialOpen={[]} today="2026-12-12"><div id="stop-s1" /></PlanBody>);
+    await act(async () => { await new Promise((r) => requestAnimationFrame(() => r(null))); });
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
   it("jumpTo with reduced motion scrolls, opens and rings at once", async () => {
     setMatchMedia((q) => q.includes("reduce"));
     render(<PlanBody initialOpen={[]} today="2026-12-12"><div id="stop-a" /><Probe id="a" /></PlanBody>);

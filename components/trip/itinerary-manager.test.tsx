@@ -222,8 +222,12 @@ function HeaderAddStop() {
   return <button onClick={actions.addStop}>header add</button>;
 }
 
-function renderPlan(ui: React.ReactElement, open: string[] = []) {
-  return render(<PlanBody initialOpen={open} today="2030-01-01">{ui}</PlanBody>);
+function renderPlan(ui: React.ReactElement, open: string[] = [], opts: { today?: string; todayStopId?: string | null } = {}) {
+  return render(
+    <PlanBody initialOpen={open} today={opts.today ?? "2030-01-01"} todayStopId={opts.todayStopId}>
+      {ui}
+    </PlanBody>,
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -3529,10 +3533,28 @@ describe("?add=transport (spec 2026-10-06 §F)", () => {
 });
 
 describe("nights stepper (spec 2026-10-06 §N)", () => {
+  const BEFORE = { today: "2026-12-01" };
+
+  it("only shows where a stay can still move: not Pinned, not Booked, not ended", () => {
+    const booked = { id: "a1", bookingStateSet: true, bookingState: "BOOKED", stopId: "par", name: "Hotel", checkIn: "2026-12-10", checkOut: "2026-12-15", costs: [] } as never;
+    const { unmount } = renderPlan(<ItineraryManager {...baseProps} initialStops={[PARIS]} />, [], BEFORE);
+    expect(desktop().getByRole("group", { name: "Nights in Paris" })).toBeInTheDocument();
+    unmount();
+    const pinned = renderPlan(<ItineraryManager {...baseProps} initialStops={[{ ...PARIS, pinned: true }]} />, [], BEFORE);
+    expect(desktop().queryByRole("group", { name: "Nights in Paris" })).toBeNull();
+    expect(desktop().getByText("5 nights")).toBeInTheDocument();
+    pinned.unmount();
+    const bookedStay = renderPlan(<ItineraryManager {...baseProps} initialStops={[{ ...PARIS, accommodations: [booked] }]} />, [], BEFORE);
+    expect(desktop().queryByRole("group", { name: "Nights in Paris" })).toBeNull();
+    bookedStay.unmount();
+    renderPlan(<ItineraryManager {...baseProps} initialStops={[PARIS]} />, [], { today: "2026-12-16" });
+    expect(desktop().queryByRole("group", { name: "Nights in Paris" })).toBeNull();
+  });
+
   it("steps a scheduled Stop's nights through setStopNights, with the ripple Undo toast", async () => {
     vi.mocked(setStopNights).mockResolvedValueOnce({ success: true, changed: [{ id: "par", arriveDate: "2026-12-10", departDate: "2026-12-16" }], conflicts: [] });
     const user = userEvent.setup();
-    renderPlan(<ItineraryManager {...baseProps} initialStops={[PARIS, ROME]} />);
+    renderPlan(<ItineraryManager {...baseProps} initialStops={[PARIS, ROME]} />, [], BEFORE);
     await user.click(desktop().getByRole("button", { name: "Increase Nights in Paris" }));
     expect(setStopNights).toHaveBeenCalledWith("par", 6);
     await waitFor(() => expect(toastWithUndo).toHaveBeenCalled());
@@ -3541,7 +3563,7 @@ describe("nights stepper (spec 2026-10-06 §N)", () => {
   it("rolls back and toasts the server's reason when refused", async () => {
     vi.mocked(setStopNights).mockResolvedValueOnce({ success: false, errors: { nights: ["Nights must be between 0 and 366"] } });
     const user = userEvent.setup();
-    renderPlan(<ItineraryManager {...baseProps} initialStops={[PARIS]} />);
+    renderPlan(<ItineraryManager {...baseProps} initialStops={[PARIS]} />, [], BEFORE);
     await user.click(desktop().getByRole("button", { name: "Increase Nights in Paris" }));
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive", title: "Nights must be between 0 and 366" })),
@@ -3592,6 +3614,15 @@ describe("Day add card (spec P1)", () => {
     renderPlan(<ItineraryManager {...baseProps} currentUserId="sam" initialStops={[{ ...PARIS, surprise: view }]} />, ["par"]);
     expect(screen.queryByRole("button", { name: /^Add to / })).toBeNull();
     expect(screen.queryByRole("button", { name: /Add a stay|Add another place|Add an idea/ })).toBeNull();
+  });
+});
+
+describe("Today mark", () => {
+  it("only the current Stop carries a Today chip", () => {
+    renderPlan(<ItineraryManager {...baseProps} initialStops={[PARIS, ROME]} />, [], { today: "2026-12-12", todayStopId: "par" });
+    expect(desktop().getAllByText("Today")).toHaveLength(1);
+    expect(within(document.getElementById("stop-par")!).getByText("Today")).toBeInTheDocument();
+    expect(within(document.getElementById("stop-rom")!).queryByText("Today")).toBeNull();
   });
 });
 

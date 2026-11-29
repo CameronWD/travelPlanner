@@ -12,6 +12,8 @@ export interface PlanActions {
 
 export interface PlanBodyValue {
   today: string;
+  /** The Stop the Traveller is at today while the Trip is under way; null otherwise. */
+  todayStopId: string | null;
   /** The `day=` of the last `#open=…&day=…` hash applied — the day section a desktop open Stop scrolls to (spec 2026-10-04 §A). */
   hashDay: string | null;
   /** True for the first caller asking for the current hash day after the hash was applied, so a Changeover day under two open Stops scrolls once. */
@@ -35,6 +37,7 @@ const NOOP_ACTIONS: PlanActions = {
 
 const INERT_VALUE: PlanBodyValue = {
   today: "",
+  todayStopId: null,
   hashDay: null,
   claimHashDay: () => false,
   isOpen: () => false,
@@ -60,10 +63,12 @@ const PlanBodyContext = React.createContext<PlanBodyValue | null>(null);
 export function PlanBody({
   initialOpen,
   today,
+  todayStopId = null,
   children,
 }: {
   initialOpen: string[];
   today: string;
+  todayStopId?: string | null;
   children: React.ReactNode;
 }) {
   const [openIds, setOpenIds] = React.useState<string[]>(initialOpen);
@@ -72,6 +77,7 @@ export function PlanBody({
   const lastDayRef = React.useRef<string | null>(null);
   const claimedDayRef = React.useRef<string | null>(null);
   const registry = React.useRef<Partial<PlanActions>>({});
+  const todayStopIdRef = React.useRef(todayStopId);
 
   function writeHash(open: string[], day: string | null) {
     const h = serializePlanHash({ open, day });
@@ -158,6 +164,10 @@ export function PlanBody({
         });
       }
     }
+    const atToday = todayStopIdRef.current;
+    if (!window.location.hash && atToday) {
+      requestAnimationFrame(() => scrollToId(targetFor(atToday), { reduced: reduced() }));
+    }
     apply(window.location.hash);
     function onHashChange() {
       apply(location.hash);
@@ -187,6 +197,7 @@ export function PlanBody({
   const value = React.useMemo<PlanBodyValue>(
     () => ({
       today,
+      todayStopId,
       hashDay,
       claimHashDay,
       isOpen: (id: string) => openIds.includes(id),
@@ -199,7 +210,7 @@ export function PlanBody({
       setSuggestingChapters,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- functions close over openIds/hashDay directly; re-memoised whenever either changes.
-    [today, hashDay, openIds, actions, suggestingChapters],
+    [today, todayStopId, hashDay, openIds, actions, suggestingChapters],
   );
 
   return <PlanBodyContext.Provider value={value}>{children}</PlanBodyContext.Provider>;

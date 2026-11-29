@@ -23,6 +23,7 @@ import { stopSheetMeta } from "@/components/plan/mobile/stop-sheet-meta";
 import { IdeaSheet } from "@/components/plan/idea-sheet";
 import { stopHue } from "@/lib/stop-colours";
 import { usePlanBody, useRegisterPlanActions } from "@/components/plan/plan-body";
+import { canStepNights } from "@/lib/plan/can-step-nights";
 import { claimDragHint, daySectionId } from "@/components/plan/day-section";
 import { planCollisionDetection, POINTER_ACTIVATION, resolveItemDrop, scheduleInputFor, TOUCH_ACTIVATION, type ItemDrop } from "@/components/plan/plan-dnd";
 import { changeLabels, isConnection, journeyHome, journeyOut } from "@/lib/connections";
@@ -1608,7 +1609,8 @@ export function ItineraryManager({
                 isPending={isPending}
                 dragHandle={surprised ? undefined : dragHandle}
                 menuGroups={menuGroups}
-                onSetNights={surprised ? undefined : (n) => void handleSetNights(stop.id, n)}
+                onSetNights={surprised || !canStepNights(stop, planBody.today) ? undefined : (n) => void handleSetNights(stop.id, n)}
+                isToday={planBody.todayStopId === stop.id}
               >
                 {open && (
                   <StopOpenBody
@@ -1761,6 +1763,7 @@ export function ItineraryManager({
                 plansCount={plansCount}
                 isPending={pendingId === stop.id}
                 onOpen={() => openStopSheet(stop.id)}
+                isToday={planBody.todayStopId === stop.id}
                 dragProps={stop.surprise?.youAreSurprised ? undefined : dragProps}
               />
             )}
@@ -2360,7 +2363,7 @@ export function ItineraryManager({
           onEditDates={() => handleAdjustDates(sheetStop)}
           onActions={() => setActionsStopId(sheetStop.id)}
           isPending={pendingId === sheetStop.id}
-          onSetNights={sheetStop.surprise?.youAreSurprised ? undefined : (n) => void handleSetNights(sheetStop.id, n)}
+          onSetNights={sheetStop.surprise?.youAreSurprised || !canStepNights(sheetStop, planBody.today) ? undefined : (n) => void handleSetNights(sheetStop.id, n)}
         />
       )}
 

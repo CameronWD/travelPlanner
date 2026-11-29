@@ -28,7 +28,8 @@ import { isAiConfigured } from "@/lib/ai";
 import { tripTodayISO } from "@/lib/trip-today";
 import { homeMapPoint } from "@/lib/route-map";
 import { planDateRange, planHeaderMeta, tripEyebrow } from "@/lib/plan/plan-model";
-import { defaultOpenStops } from "@/lib/plan/plan-hash";
+import { currentStopId, defaultOpenStops } from "@/lib/plan/plan-hash";
+import { computeTripPhase } from "@/lib/trip-phase";
 import { PageHeader } from "@/components/ui/page-header";
 import { TripHeaderTrailing } from "@/components/trip/trip-header-trailing";
 import { PlanBody } from "@/components/plan/plan-body";
@@ -36,12 +37,8 @@ import { FitTile } from "@/components/plan/fit-tile";
 import { JumpList, type JumpListStop } from "@/components/plan/jump-list";
 import { PlanMapButton } from "@/components/plan/plan-mini-map";
 import { PlanRiseIn } from "@/components/plan/plan-rise-in";
-import {
-  PlanAddStopButton,
-  PlanFitStrip,
-  PlanHeaderActions,
-  PlanMobileExtras,
-} from "@/components/plan/plan-header-actions";
+import { PlanAddSheet } from "@/components/plan/plan-add-sheet";
+import { PlanFitStrip, PlanHeaderActions } from "@/components/plan/plan-header-actions";
 
 export const metadata: Metadata = { title: "Plan" };
 
@@ -367,6 +364,8 @@ export default async function TripPlanPage({
     [...dayItemsByStopId].map(([id, items]) => [id, items.filter((i) => i.stopId === id).length]),
   );
   const initialOpen = defaultOpenStops(ordered, planCounts, today);
+  const travelling = computeTripPhase({ startDate: trip?.startDate ?? null, endDate: trip?.endDate ?? null, today }) === "travelling";
+  const todayStopId = travelling ? currentStopId(ordered, today) : null;
   const mapStops = ordered
     .filter((s) => s.arriveDate && s.departDate)
     .map((s) => ({
@@ -383,7 +382,7 @@ export default async function TripPlanPage({
   const chaptersEnabled = trip?.chaptersEnabled ?? true;
 
   return (
-    <PlanBody initialOpen={initialOpen} today={today}>
+    <PlanBody initialOpen={initialOpen} today={today} todayStopId={todayStopId}>
       <div className="flex flex-col gap-5">
         {activeFork && <VariantBanner tripId={tripId} variantName={activeFork.name} />}
         {/* MOTION.md P1: header 0, then the rail's map 60, Fit 120, jump list 180ms. */}
@@ -393,7 +392,7 @@ export default async function TripPlanPage({
             title="Plan"
             meta={planHeaderMeta(planSummary, trip?.startDate ?? null, trip?.endDate ?? null)}
             actions={<PlanHeaderActions tripId={tripId} forkId={activeForkId} chaptersEnabled={chaptersEnabled} aiConfigured={aiConfigured} />}
-            mobileAction={<PlanAddStopButton variant="round" />}
+            mobileAction={<PlanAddSheet tripId={tripId} forkId={activeForkId} chaptersEnabled={chaptersEnabled} aiConfigured={aiConfigured} />}
             trailing={<TripHeaderTrailing tripId={tripId} slug={slug} />}
           />
         </PlanRiseIn>
@@ -457,7 +456,6 @@ export default async function TripPlanPage({
                 };
               })}
             />
-            <PlanMobileExtras tripId={tripId} forkId={activeForkId} chaptersEnabled={chaptersEnabled} aiConfigured={aiConfigured} />
           </div>
           {stops.length > 0 && (
             <aside aria-label="Plan overview" className={PLAN_ASIDE_CLASS}>

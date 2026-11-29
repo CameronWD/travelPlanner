@@ -51,41 +51,18 @@ export function PlanHeaderActions({ tripId, forkId, chaptersEnabled, aiConfigure
     <>
       {chaptersEnabled && <ChaptersMenu />}
       {aiConfigured && <BookingImportButton tripId={tripId} forkId={forkId ?? null} />}
-      <PlanAddStopButton variant="primary" />
+      <PlanAddStopButton />
     </>
   );
 }
 
-export function PlanAddStopButton({ variant }: { variant: "round" | "primary" }) {
+function PlanAddStopButton() {
   const { actions } = usePlanBody();
-  if (variant === "primary") {
-    return (
-      <Button variant="primary" size="md" onClick={actions.addStop}>
-        <Plus aria-hidden="true" />
-        Add a stop
-      </Button>
-    );
-  }
   return (
-    <button
-      type="button"
-      aria-label="Add a stop"
-      onClick={actions.addStop}
-      className="pressable grid size-11 place-items-center rounded-full border-2 border-border bg-foreground text-background shadow-cta"
-    >
-      <Plus className="size-5" aria-hidden="true" />
-    </button>
-  );
-}
-
-/** Below lg, PageHeader drops its pills, so Chapters and Import a booking sit after the list instead (deviation 6). */
-export function PlanMobileExtras({ tripId, forkId, chaptersEnabled, aiConfigured }: PlanExtrasProps) {
-  if (!chaptersEnabled && !aiConfigured) return null;
-  return (
-    <div className="flex flex-wrap gap-2 lg:hidden">
-      {chaptersEnabled && <ChaptersMenu />}
-      {aiConfigured && <BookingImportButton tripId={tripId} forkId={forkId ?? null} />}
-    </div>
+    <Button variant="primary" size="md" onClick={actions.addStop}>
+      <Plus aria-hidden="true" />
+      Add a stop
+    </Button>
   );
 }
 

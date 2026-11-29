@@ -37,6 +37,7 @@ export interface StopRowProps {
   onOpenStay?: () => void;
   /** Spec 2026-10-06 §N: the −/+ nights stepper (rough: writes nights; scheduled: moves depart and ripples). */
   onSetNights?: (nights: number) => void;
+  isToday?: boolean;
 }
 
 const STOP_ROW_GRID = "grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3.5 px-4 py-3.5";
@@ -94,6 +95,7 @@ export function StopRow({
   children,
   onOpenStay,
   onSetNights,
+  isToday,
 }: StopRowProps) {
   const rough = !stop.arriveDate || !stop.departDate;
   const nights = !rough ? nightsBetween(stop.arriveDate as string, stop.departDate as string) : 0;
@@ -168,6 +170,7 @@ export function StopRow({
             </div>
 
             <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {isToday && <span data-chip className={cn(CHIP, "bg-sun")}>Today</span>}
               {stay && stay.kind === "covered" && (
                 <StayChip onOpen={onOpenStay} label={`Stay in ${stop.name}: ${stay.name}`} className={cn(CHIP, "bg-teal/15")}>
                   <Check className="size-3.5" aria-hidden />
