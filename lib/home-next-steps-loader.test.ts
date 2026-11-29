@@ -44,14 +44,20 @@ describe("loadHomeNextSteps", () => {
     expect(out.all.map((r) => r.id)).toEqual(["payment-c1", "book-t1", "stop-no-accom-s1"]);
   });
 
-  it("Sketching has nudges and Reminders only", async () => {
+  it("Sketching with a To-book thing gets that row", async () => {
     loadHomePlanningData.mockResolvedValue(planning([nudge]));
+    const out = await loadHomeNextSteps("trip-1", "2026-12-01", "sketching", "u1");
+    expect(out.all.map((r) => r.id)).toEqual(["nudge-set-dates", "payment-c1", "book-t1"]);
+    expect(loadBookingConfirmationsToAdd).toHaveBeenCalledWith("trip-1", "u1");
+  });
+
+  it("Sketching with nothing to book has nudges and Reminders only", async () => {
+    loadHomePlanningData.mockResolvedValue({ steps: [nudge], stillToBook: [], upcomingPayments: [] });
     listRemindersForTrip.mockResolvedValue([
       { id: "r1", title: "Call", date: "2026-12-01", notes: null, stopId: null, stopName: null, itemId: null, itemTitle: null, transportId: null, transportLabel: null, dismissed: false },
     ]);
     const out = await loadHomeNextSteps("trip-1", "2026-12-01", "sketching", "u1");
     expect(out.all.map((r) => r.id)).toEqual(["nudge-set-dates", "reminder-r1"]);
-    expect(loadBookingConfirmationsToAdd).not.toHaveBeenCalled();
   });
 
   it("reads every Surprise-masked source as the viewer, so a hidden Stop's things never reach the list", async () => {

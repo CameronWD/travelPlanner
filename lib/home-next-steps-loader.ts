@@ -26,19 +26,18 @@ const TRIP_SELECT = {
 } as const;
 
 async function load(tripId: string, today: string, phase: TripPhase, viewerId: string): Promise<HomeNextSteps> {
-  const sketching = phase === "sketching";
   const [trip, slug, reminders, confirmations] = await Promise.all([
     db.trip.findUniqueOrThrow({ where: { id: tripId }, select: TRIP_SELECT }),
     tripSlugFor(tripId),
     listRemindersForTrip(tripId, today),
-    sketching ? Promise.resolve([]) : loadBookingConfirmationsToAdd(tripId, viewerId),
+    loadBookingConfirmationsToAdd(tripId, viewerId),
   ]);
   const planning = await loadHomePlanningData(tripId, today, phase, trip, viewerId);
   return buildHomeNextSteps({
     steps: planning.steps,
-    stillToBook: sketching ? [] : planning.stillToBook,
+    stillToBook: planning.stillToBook,
     reminders,
-    payments: sketching ? [] : planning.upcomingPayments,
+    payments: planning.upcomingPayments,
     confirmations,
     today,
     basePath: tripPath(slug),
