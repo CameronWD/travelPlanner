@@ -309,14 +309,14 @@ Checklists, Wishlist, Summary 2 each), then the forms and overlay-wide work.
 
 **Rank 1: gets in the way while travelling**
 
-1. S-36 Home and Day: two versions of today, each missing what the other has. Built 30 Nov, spec D1.
+1. S-36 Home and Day: two versions of today, each missing what the other has. Built 30 Nov, spec D1, D2.
 2. S-12 Day: tonight's stay at the foot, folded; show it open near the top, as Home does. Built 30 Nov, spec D3.
 3. S-13 Day: travel-time warnings and hop mode in a box at the foot; put each between its two rows. Built 30 Nov, spec D4.
 4. S-26 Settings: Saved for offline only in Settings; say it on Home. Built 30 Nov, spec D5.
 
 **Rank 2: gets in the way while planning, or is a minor cost while travelling**
 
-5. S-02 Trip home: the Review line above the day line on the Travelling Home. Built 30 Nov, spec D7.
+5. S-02 Trip home: the Review line above the day line on the Travelling Home. Built 30 Nov, spec D7 (moved off the top of the Travelling Home; its place under Next steps lands with D6 in batch 2).
 6. S-01 Trip home: three lists and a pointer, one repeating another.
 7. S-03 Trip home: counts that disagree; show one.
 8. S-04 Trip home: world-zoom map first on a phone, countdown second.
