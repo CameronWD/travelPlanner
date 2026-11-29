@@ -164,6 +164,32 @@ describe("TonightCard (spec 2026-09-29 D1)", () => {
       expect(screen.queryByText("6 Rue des Couples, Strasbourg")).toBeNull();
     });
 
+    it("a later night, collapsed, is one line: no Tonight band, the name may truncate, the night count may not", () => {
+      render(<TonightCard tripId="t1" tonight={{ ...hotel, nightOf: { night: 2, of: 3 } }} isLastDay={false} stopId="s1" size="phone" variant="top" />);
+      expect(document.querySelector('[data-slot="stay-band"]')).toBeNull();
+      const name = screen.getByText("Tonight: Hotel X");
+      expect(name.className).toContain("truncate");
+      const count = screen.getByText("· night 2 of 3");
+      expect(count.className).toContain("shrink-0");
+      expect(count.className).toContain("whitespace-nowrap");
+    });
+
+    it.each([
+      ["night 1", 1],
+      ["a later night, opened", 2],
+    ])("%s: the details run address, check-in, check-out, confirmation, notes, Directions, files, Edit in plan", (_label, night) => {
+      const file = { id: "f1", url: "/files/f1", mime: "application/pdf", filename: "booking.pdf", filedOn: null } as never;
+      render(<TonightCard tripId="t1" tonight={{ ...hotel, nightOf: { night, of: 3 } }} isLastDay={false} stopId="s1" size="phone" variant="top" attachments={[file]} />);
+      if (night > 1) fireEvent.click(screen.getByRole("button", { name: "Tonight: Hotel X · night 2 of 3" }));
+      const details = document.querySelector('[data-slot="tonight-details"]') as HTMLElement;
+      const text = details.textContent ?? "";
+      const order = ["6 Rue des Couples", "Check-in from 15:00", "Check-out 11:00", "HX-4471", "Door code 1942", "Directions", "booking.pdf", "Edit in plan"];
+      const at = order.map((t) => text.indexOf(t));
+      expect(at.every((i) => i >= 0)).toBe(true);
+      expect([...at].sort((a, b) => a - b)).toEqual(at);
+      expect(within(details).getByRole("link", { name: "Edit in plan" })).toHaveAttribute("href", "/trips/t1/plan#stop-s1");
+    });
+
     it("no bed: nothing renders", () => {
       const { container } = render(<TonightCard tripId="t1" tonight={null} isLastDay={false} stopId="s1" size="phone" variant="top" />);
       expect(container.firstChild).toBeNull();
