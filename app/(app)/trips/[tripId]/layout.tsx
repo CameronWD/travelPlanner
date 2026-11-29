@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { db } from "@/lib/db";
 import { cn } from "@/lib/cn";
 import { requireTripAccess } from "@/lib/guards";
@@ -24,6 +23,7 @@ import { sidebarNavCounts } from "@/components/shell/sidebar-nav-counts";
 import { MobileTabBar } from "@/components/trip/mobile-tab-bar";
 import { NotificationBell } from "@/components/trip/notification-bell";
 import { ShareChooserMount, ShareTripButton } from "@/components/trip/share-chooser";
+import { TravellersSheet } from "@/components/trip/travellers-sheet";
 import { ForkSwitcher } from "@/components/trip/fork-switcher";
 import { OfflineWarmer } from "@/components/offline-warmer";
 import { SavedCopyLine } from "@/components/trip/saved-copy-line";
@@ -209,9 +209,10 @@ export default async function TripLayout({
                   {/* Traveller avatars + fork switcher + notification bell */}
                   <div className="flex items-center gap-2">
                     {trip.members.length > 0 && (
-                      <Link
-                        href={tripPath(slug, "/settings#travellers")}
-                        aria-label={`Travellers (${trip.members.length})`}
+                      <TravellersSheet
+                        members={trip.members.map((m) => m.user)}
+                        settingsHref={tripPath(slug, "/settings#travellers")}
+                        label={`Travellers (${trip.members.length})`}
                         className="inline-flex min-h-11 items-center rounded-full px-1 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
                       >
                         <div className="flex -space-x-1.5">
@@ -224,7 +225,7 @@ export default async function TripLayout({
                             </div>
                           )}
                         </div>
-                      </Link>
+                      </TravellersSheet>
                     )}
                     {canShowForkSwitcher && (
                       <ForkSwitcher

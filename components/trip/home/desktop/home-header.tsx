@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { tripPath } from "@/lib/trip-path";
 import { formatDateRange } from "@/lib/dates";
-import type { TravellerLike } from "@/lib/traveller";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { NotificationBell, type RecentActivity } from "@/components/trip/notification-bell";
 import { ShareTripButton } from "@/components/trip/share-chooser";
+import { TravellersSheet, type TravellerContact } from "@/components/trip/travellers-sheet";
 import { TripSwitcherFromContext } from "@/components/shell/trip-switcher";
 
 /**
@@ -37,7 +37,7 @@ export interface HomeHeaderProps {
   metaLine: string | null;
   unreadCount: number;
   recent: RecentActivity[];
-  members: TravellerLike[];
+  members: TravellerContact[];
   tripId: string;
   /** The Trip's current slug (or id fallback), for building links (ADR 0064). */
   tripSlug: string;
@@ -89,9 +89,10 @@ export function HomeHeader({
         <NotificationBell tripId={tripId} unreadCount={unreadCount} recent={recent} />
 
         {members.length > 0 ? (
-          <Link
-            href={tripPath(tripSlug, "/settings#travellers")}
-            aria-label={peopleLabel}
+          <TravellersSheet
+            members={members}
+            settingsHref={tripPath(tripSlug, "/settings#travellers")}
+            label={peopleLabel}
             className="inline-flex min-h-11 items-center rounded-full px-1 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span className="flex -space-x-1.5">
@@ -104,7 +105,7 @@ export function HomeHeader({
                 </span>
               ) : null}
             </span>
-          </Link>
+          </TravellersSheet>
         ) : null}
 
         <Link

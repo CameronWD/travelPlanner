@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/trip/share-chooser", () => ({ ShareTripButton: () => <button aria-label="Share" /> }));
@@ -68,10 +69,10 @@ describe("HomeHeader", () => {
     expect(screen.getByTestId("bell")).toHaveAttribute("data-unread", "4");
   });
 
-  it("stacks 40px avatars linking to the trip's travellers", () => {
+  it("stacks 40px avatars as the button that opens the Travellers' contacts", () => {
     renderHeader();
-    const people = screen.getByRole("link", { name: /^Travellers \(2\)/ });
-    expect(people).toHaveAttribute("href", "/trips/trip-1/settings#travellers");
+    const people = screen.getByRole("button", { name: /^Travellers \(2\)/ });
+    expect(screen.queryByRole("link", { name: /^Travellers/ })).toBeNull();
     expect(people.querySelector(".-space-x-1\\.5")).not.toBeNull();
     expect(people.querySelectorAll(".size-10")).toHaveLength(2);
     for (const avatar of people.querySelectorAll(".size-10")) {
@@ -80,14 +81,26 @@ describe("HomeHeader", () => {
     }
   });
 
+  it("opens the Travellers' contacts from the avatars", async () => {
+    renderHeader({
+      members: [
+        { id: "u1", name: "Cameron Williams", image: null, travellerDetails: { mobile: "0400 111 222", emergencyName: null, emergencyPhone: null } },
+        { id: "u2", name: "Sam Lee", image: null },
+      ],
+    });
+    await userEvent.click(screen.getByRole("button", { name: /^Travellers \(2\)/ }));
+    expect(screen.getByText("0400 111 222")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Manage in Settings" })).toHaveAttribute("href", "/trips/trip-1/settings#travellers");
+  });
+
   it("offers invites in the people label only to the Owner", () => {
     renderHeader({ isOwner: false });
-    expect(screen.getByRole("link", { name: "Travellers (2)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Travellers (2)" })).toBeInTheDocument();
   });
 
   it("names the people link 'Travellers' for the Owner too, with the invite hint", () => {
     renderHeader({ isOwner: true });
-    expect(screen.getByRole("link", { name: "Travellers (2), invite people" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Travellers (2), invite people" })).toBeInTheDocument();
   });
 
   it("has a single primary '+ Add a stop' button into the Plan's add-Stop flow", () => {

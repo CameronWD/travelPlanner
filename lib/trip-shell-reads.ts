@@ -49,7 +49,13 @@ export const TRIP_SHELL_SELECT = {
   coverImageKey: true,
   coverAspect: true,
   deletedAt: true,
-  members: { select: { user: { select: TRAVELLER_SELECT } } },
+  members: {
+    select: {
+      user: {
+        select: { ...TRAVELLER_SELECT, travellerDetails: { select: { mobile: true, emergencyName: true, emergencyPhone: true } } },
+      },
+    },
+  },
   stops: {
     where: { ...REAL_PLAN, arriveDate: { not: null } },
     orderBy: { sortOrder: "asc" as const },

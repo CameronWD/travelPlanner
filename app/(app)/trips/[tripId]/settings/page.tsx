@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -42,14 +43,14 @@ export const metadata: Metadata = { title: "Settings" };
  * kit's desktop reference (trip-content cards on the left, outward-facing
  * ones on the right — see the column split below). Exported for tests.
  *
- * The DOM keeps the phone order (I-4): Details, Chapters, Offline,
- * Travellers, Sharing, Digest, Calendar feed, Driving estimates, Danger
- * zone. The two multi-card groups are `contents` below lg (so every card is
- * a direct one-column grid item) and flex columns from lg; each slot is then
- * placed explicitly. Rows are `auto 1fr auto`: the left group spans rows 1–2,
- * the right group takes row 1 alone so only it sizes that row, and the Danger
- * zone sits at the top of the flexible row 2 right under it, one gap under
- * Calendar feed however tall the left column is. Driving estimates open row 3.
+ * The DOM keeps the phone order (I-4): Details, Travellers, Sharing,
+ * Calendar feed, Offline, Digest, More settings (Chapters, What’s around,
+ * Packing lists, Driving estimates), Danger zone. The two multi-card groups
+ * are `contents` below lg (so every card is a direct one-column grid item)
+ * and flex columns from lg; each slot is then placed explicitly. Rows are
+ * `auto 1fr auto`: Details and the right group share row 1, Offline and
+ * Digest open row 2 on the left with the Danger zone at the top of row 2 on
+ * the right, and More settings opens row 3.
  */
 export const SETTINGS_GRID_CLASS =
   "grid grid-cols-1 items-start gap-3.5 lg:grid-cols-2 lg:grid-rows-[auto_1fr_auto]";
@@ -148,8 +149,7 @@ export default async function SettingsPage({
       <PageHeader eyebrow={trip.name} title="Settings" trailing={<TripHeaderTrailing tripId={tripId} slug={slug} />} />
 
       <div className={SETTINGS_GRID_CLASS}>
-        {/* ── Left column (lg), top: this trip's own content ── */}
-        <div data-slot="settings-slot" className={cn(SLOT_GROUP_CLASS, "lg:col-start-1 lg:row-span-2 lg:row-start-1")}>
+        <div data-slot="settings-slot" className="lg:col-start-1 lg:row-start-1">
           {/* ── Trip details ── */}
           <Card>
             <CardHeader className="p-5 pb-0">
@@ -184,64 +184,9 @@ export default async function SettingsPage({
             </CardContent>
           </Card>
 
-          {/* ── Chapters — the switch is always visible (Task 21a, spec §D9);
-              the manager below it only shows once chapters are turned on. ── */}
-          <Card>
-            <CardHeader className="p-5 pb-0">
-              <CardTitle className="font-display text-base font-bold tracking-tight">Chapters</CardTitle>
-            </CardHeader>
-            <CardContent className="p-5 pt-3">
-              <ChaptersSwitch tripId={tripId} enabled={trip.chaptersEnabled} />
-              {trip.chaptersEnabled && (
-                <div className="border-t-2 border-muted pt-4 mt-4">
-                  <ChaptersManager tripId={tripId} chapters={chapters} />
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="p-5 pb-0">
-              <CardTitle className="font-display text-base font-bold tracking-tight">What’s around</CardTitle>
-            </CardHeader>
-            <CardContent className="p-5 pt-3">
-              <WhatsAroundSwitch tripId={tripId} enabled={trip.whatsAroundEnabled} />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="p-5 pb-0">
-              <CardTitle className="font-display text-base font-bold tracking-tight">Packing lists</CardTitle>
-            </CardHeader>
-            <CardContent className="p-5 pt-3">
-              <PackingListsSwitch tripId={tripId} open={trip.packingListsOpen} />
-            </CardContent>
-          </Card>
-
-          {/* ── Offline — the Trip you last opened is Saved for offline on its
-              own (ADR 0016); this row says whether that finished and lets you
-              run it again after more planning. ── */}
-          <Card>
-            <CardHeader className="p-5 pb-0">
-              <CardTitle className="font-display text-base font-bold tracking-tight">Offline</CardTitle>
-            </CardHeader>
-            <CardContent className="p-5 pt-3">
-              <p className="text-xs text-muted-foreground max-w-reading">
-                Opening this trip saves its pages, photo and files on this device so you can
-                read them without a connection. Plan changes still need one.
-              </p>
-              <div className="mt-3">
-                <SavedForOffline tripId={tripId} />
-              </div>
-            </CardContent>
-          </Card>
         </div>
 
-        {/* ── Right column (lg): travellers/sharing and outward delivery ── */}
-        <div
-          data-slot="settings-slot"
-          className={cn(SLOT_GROUP_CLASS, "lg:col-start-2 lg:row-start-1")}
-        >
+        <div data-slot="settings-slot" className={cn(SLOT_GROUP_CLASS, "lg:col-start-2 lg:row-start-1")}>
           {/* ── Travellers ── */}
           <Card id="travellers" className="scroll-mt-20 md:scroll-mt-6">
             <CardHeader className="p-5 pb-0">
@@ -273,17 +218,6 @@ export default async function SettingsPage({
           <Card id="sharing" className="scroll-mt-20 md:scroll-mt-6">
             <CardContent className="p-5">
               <ShareLinksPanel tripId={tripId} initialLinks={shareLinks} />
-            </CardContent>
-          </Card>
-
-          {/* ── Digest — the app's own outward push, above the Calendar feed
-              card because the two are the trip's outward-delivery sections. ── */}
-          <Card>
-            <CardHeader className="p-5 pb-0">
-              <CardTitle className="font-display text-base font-bold tracking-tight">Digest</CardTitle>
-            </CardHeader>
-            <CardContent className="p-5 pt-3">
-              <DigestPanel tripId={tripId} initial={digestSettings} />
             </CardContent>
           </Card>
 
@@ -322,25 +256,97 @@ export default async function SettingsPage({
           </Card>
         </div>
 
-        {/* ── Left column (lg), under Details/Chapters — second to last on phones ── */}
-        <div data-slot="settings-slot" className="lg:col-start-1 lg:row-start-3">
-          {/* ── Driving estimates ── */}
-          <Card>
+        <div data-slot="settings-slot" className={cn(SLOT_GROUP_CLASS, "lg:col-start-1 lg:row-start-2")}>
+          {/* ── Offline — the Trip you last opened is Saved for offline on its
+              own (ADR 0016); this row says whether that finished and lets you
+              run it again after more planning. ── */}
+          <Card id="offline" className="scroll-mt-20 md:scroll-mt-6">
             <CardHeader className="p-5 pb-0">
-              <CardTitle className="font-display text-base font-bold tracking-tight">Driving estimates</CardTitle>
+              <CardTitle className="font-display text-base font-bold tracking-tight">Offline</CardTitle>
             </CardHeader>
             <CardContent className="p-5 pt-3">
               <p className="text-xs text-muted-foreground max-w-reading">
-                Tune the offline estimates used to flag long driving days. These are rough guides, not
-                navigation ETAs.
+                Opening this trip saves its pages, photo and files on this device so you can
+                read them without a connection. Plan changes still need one.
               </p>
-              <DrivingEstimatesPanel
-                tripId={tripId}
-                initialWindingFactor={trip.drivingWindingFactor}
-                initialAvgSpeedKph={trip.drivingAvgSpeedKph}
-              />
+              <div className="mt-3">
+                <SavedForOffline tripId={tripId} />
+              </div>
             </CardContent>
           </Card>
+          {/* ── Digest — the app's own outward push, above the Calendar feed
+              card because the two are the trip's outward-delivery sections. ── */}
+          <Card>
+            <CardHeader className="p-5 pb-0">
+              <CardTitle className="font-display text-base font-bold tracking-tight">Digest</CardTitle>
+            </CardHeader>
+            <CardContent className="p-5 pt-3">
+              <DigestPanel tripId={tripId} initial={digestSettings} />
+            </CardContent>
+          </Card>
+
+        </div>
+
+        <div data-slot="settings-slot" className="lg:col-start-1 lg:row-start-3">
+          <details className="group">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-extrabold text-muted-foreground hover:text-foreground">
+              <ChevronRight className="size-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" />
+              More settings
+            </summary>
+            <div className="mt-2 flex flex-col gap-3.5">
+              {/* ── Chapters — the switch is always visible (Task 21a, spec §D9);
+                  the manager below it only shows once chapters are turned on. ── */}
+              <Card>
+                <CardHeader className="p-5 pb-0">
+                  <CardTitle className="font-display text-base font-bold tracking-tight">Chapters</CardTitle>
+                </CardHeader>
+                <CardContent className="p-5 pt-3">
+                  <ChaptersSwitch tripId={tripId} enabled={trip.chaptersEnabled} />
+                  {trip.chaptersEnabled && (
+                    <div className="border-t-2 border-muted pt-4 mt-4">
+                      <ChaptersManager tripId={tripId} chapters={chapters} />
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="p-5 pb-0">
+                  <CardTitle className="font-display text-base font-bold tracking-tight">What’s around</CardTitle>
+                </CardHeader>
+                <CardContent className="p-5 pt-3">
+                  <WhatsAroundSwitch tripId={tripId} enabled={trip.whatsAroundEnabled} />
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="p-5 pb-0">
+                  <CardTitle className="font-display text-base font-bold tracking-tight">Packing lists</CardTitle>
+                </CardHeader>
+                <CardContent className="p-5 pt-3">
+                  <PackingListsSwitch tripId={tripId} open={trip.packingListsOpen} />
+                </CardContent>
+              </Card>
+
+              {/* ── Driving estimates ── */}
+              <Card>
+                <CardHeader className="p-5 pb-0">
+                  <CardTitle className="font-display text-base font-bold tracking-tight">Driving estimates</CardTitle>
+                </CardHeader>
+                <CardContent className="p-5 pt-3">
+                  <p className="text-xs text-muted-foreground max-w-reading">
+                    Tune the offline estimates used to flag long driving days. These are rough guides, not
+                    navigation ETAs.
+                  </p>
+                  <DrivingEstimatesPanel
+                    tripId={tripId}
+                    initialWindingFactor={trip.drivingWindingFactor}
+                    initialAvgSpeedKph={trip.drivingAvgSpeedKph}
+                  />
+                </CardContent>
+              </Card>
+            </div>
+          </details>
         </div>
 
         {/* ── Danger zone (owner or admin) — includes Duplicate ── */}

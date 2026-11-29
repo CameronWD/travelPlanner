@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { addDays } from "@/lib/dates";
 import { todayISOInZone } from "@/lib/tz";
 
@@ -328,7 +329,7 @@ describe("TripLayout", () => {
     });
   });
 
-  it("Traveller avatars are one 44px link to the travellers settings", async () => {
+  it("Traveller avatars are one 44px button that opens the Travellers' contacts", async () => {
     mockDb.trip.findUnique.mockResolvedValue({
       ...BASE_TRIP,
       members: [
@@ -337,9 +338,11 @@ describe("TripLayout", () => {
       ],
     });
     await renderLayout();
-    const link = screen.getByRole("link", { name: "Travellers (2)" });
-    expect(link).toHaveAttribute("href", "/trips/trip-1/settings#travellers");
-    expect(link.className).toContain("min-h-11");
+    const button = screen.getByRole("button", { name: "Travellers (2)" });
+    expect(button.className).toContain("min-h-11");
+    expect(screen.queryByRole("link", { name: "Travellers (2)" })).toBeNull();
+    await userEvent.click(button);
+    expect(screen.getByRole("link", { name: "Manage in Settings" })).toHaveAttribute("href", "/trips/trip-1/settings#travellers");
   });
 
   it("overlaps Traveller avatars by 6px and rings each one so both initials read", async () => {
@@ -351,7 +354,7 @@ describe("TripLayout", () => {
       ],
     });
     await renderLayout();
-    const link = screen.getByRole("link", { name: "Travellers (2)" });
+    const link = screen.getByRole("button", { name: "Travellers (2)" });
     expect(link.querySelector(".-space-x-1\\.5")).not.toBeNull();
     const avatars = link.querySelectorAll(".size-8");
     expect(avatars).toHaveLength(2);

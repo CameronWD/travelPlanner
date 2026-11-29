@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 // settings/page.tsx is an async server component. All DB access and the
 // share/calendar-feed server actions are mocked; leaf panels are marker-mocked
@@ -167,17 +167,6 @@ describe("SettingsPage Digest card", () => {
     expect(screen.getByTestId("digest-panel")).toBeInTheDocument();
     expect(screen.getByText("Digest")).toBeInTheDocument();
   });
-
-  it("places Digest immediately above the Calendar feed card", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: false });
-
-    await renderSettings();
-
-    const titles = screen
-      .getAllByRole("heading", { level: 3 })
-      .map((h) => h.textContent);
-    expect(titles.indexOf("Calendar feed")).toBe(titles.indexOf("Digest") + 1);
-  });
 });
 
 describe("Settings companion-column layout (LA-046)", () => {
@@ -199,6 +188,7 @@ describe("Settings companion-column layout (LA-046)", () => {
     expect(slot("Travellers").className).not.toContain("lg:row-span-2");
     expect(slot("Danger zone").className).toContain("lg:row-start-2");
     expect(slot("Driving estimates").className).toContain("lg:row-start-3");
+    expect(slot("Offline").className).toContain("lg:row-start-2");
   });
 
   it("puts the cover field before the form's Save button", async () => {
@@ -223,16 +213,30 @@ describe("Settings companion-column layout (LA-046)", () => {
       .map((h) => h.textContent);
     expect(titles).toEqual([
       "Trip details",
+      "Travellers",
+      "Calendar feed",
+      "Offline",
+      "Digest",
       "Chapters",
       "What’s around",
       "Packing lists",
-      "Offline",
-      "Travellers",
-      "Digest",
-      "Calendar feed",
       "Driving estimates",
       "Danger zone",
     ]);
+  });
+
+  it("folds Chapters, What’s around, Packing lists and Driving estimates into a closed More settings", async () => {
+    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: false });
+    await renderSettings();
+    const more = screen.getByText("More settings").closest("details")!;
+    expect(more).not.toHaveAttribute("open");
+    const inside = within(more).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(inside).toEqual(["Chapters", "What’s around", "Packing lists", "Driving estimates"]);
+    const sharing = document.querySelector("#sharing")!;
+    const offline = document.querySelector("#offline")!;
+    expect(offline.className).toContain("scroll-mt-20");
+    expect(sharing.compareDocumentPosition(offline) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(offline.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("places the cards into the two lg columns explicitly, not by DOM order (I-4)", async () => {
@@ -245,11 +249,13 @@ describe("Settings companion-column layout (LA-046)", () => {
     expect(cardOf("Trip details").className).toContain("lg:col-start-1");
     expect(cardOf("Driving estimates").className).toContain("lg:col-start-1");
     expect(cardOf("What’s around")).toBe(cardOf("Chapters"));
+    expect(cardOf("Digest")).toBe(cardOf("Offline"));
+    expect(cardOf("Calendar feed")).toBe(cardOf("Travellers"));
     expect(cardOf("What’s around").className).toContain("lg:col-start-1");
     expect(cardOf("Travellers").className).toContain("lg:col-start-2");
     expect(cardOf("Danger zone").className).toContain("lg:col-start-2");
     // Column wrappers dissolve below lg so the one-column stack is DOM order.
-    expect(cardOf("Trip details").className).toMatch(/(^| )contents( |$)/);
+    expect(cardOf("Offline").className).toMatch(/(^| )contents( |$)/);
     expect(cardOf("Travellers").className).toMatch(/(^| )contents( |$)/);
   });
 

@@ -29,6 +29,11 @@ describe("trip-shell reads", () => {
     }
   });
 
+  it("selects each member's contact details but never their bank details", () => {
+    const details = TRIP_SHELL_SELECT.members.select.user.select.travellerDetails.select;
+    expect(details).toEqual({ mobile: true, emergencyName: true, emergencyPhone: true });
+  });
+
   it("is the Trip header too: the Home base, the dials and deletedAt (spec 2026-10-14 card A)", () => {
     for (const key of ["hardEndDate", "homeName", "homeLat", "homeLng", "homeCountryCode", "homeTimezone", "roundTrip", "chaptersEnabled", "drivingWindingFactor", "drivingAvgSpeedKph", "deletedAt"]) {
       expect(TRIP_SHELL_SELECT).toHaveProperty(key, true);
