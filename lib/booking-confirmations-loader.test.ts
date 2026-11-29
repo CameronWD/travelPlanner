@@ -78,4 +78,11 @@ describe("loadBookingConfirmationsToAdd and one booking", () => {
       { kind: "TRANSPORT", id: "bkk", label: "→ London", href: expect.stringContaining("/plan") },
     ]);
   });
+
+  it("a leg's label never names a Stop hidden from this Traveller by a Surprise", async () => {
+    m.loadSurpriseVisibility.mockResolvedValue(hiddenVisibility({ hiddenStopIds: ["london"] }));
+    const out = await loadBookingConfirmationsToAdd("trip-1", "u-viewer");
+    expect(out.map((c) => c.id)).toEqual(["dps", "bkk"]);
+    expect(out.map((c) => c.label).join("|")).not.toContain("London");
+  });
 });

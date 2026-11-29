@@ -96,6 +96,7 @@ export async function loadBookingConfirmationsToAdd(tripId: string, viewerId: st
     tripId,
     await tripSlugFor(tripId),
     needing.map((s) => ({ targetType: s.kind, targetId: s.id })),
+    v.hiddenStopIds,
   );
   return needing.flatMap((s) => {
     const owner = owners.get(ownerKey(s.kind, s.id));
