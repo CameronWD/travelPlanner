@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const mock = await vi.hoisted(async () => (await import("@/test/google-maps-mock")).createGoogleMapsMock());
@@ -991,5 +991,118 @@ describe("AccommodationFormDialog: No ticket or file needed tick box", () => {
     render(<AccommodationFormDialog {...baseProps} accommodation={{ ...booked, bookingState: "TO_BOOK" as const }} />);
     expect(screen.queryByRole("checkbox", { name: "No ticket or file needed" })).not.toBeInTheDocument();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+  });
+});
+
+describe("AccommodationFormDialog: Cost and More fold (Task 12)", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const audCost: CostRow[] = [
+    { id: "c-1", ownerType: "ACCOMMODATION", ownerId: "acc-1", costMinor: 25000, paidMinor: 25000, currency: "AUD", rateToHome: 1, paidAt: new Date("2026-07-02"), dueDate: null, settlement: "BEFORE", label: null, category: null },
+  ];
+  const section = (name: string) => screen.getByRole("group", { name }) as HTMLDetailsElement;
+
+  it("Cost then More close the form, each across both columns", () => {
+    render(<AccommodationFormDialog {...baseProps} />);
+    const titles = [...document.querySelectorAll("[data-slot='form-section']")].map((s) => s.querySelector("summary span")!.textContent);
+    expect(titles).toEqual(["Cost", "More"]);
+    expect(section("Cost").className).toContain("sm:col-span-2");
+    expect(section("More").className).toContain("sm:col-span-2");
+  });
+
+  it("More folds Notes and Attachments", () => {
+    render(<AccommodationFormDialog {...baseProps} accommodation={existingAccommodation} tripId="trip-1" />);
+    const more = section("More");
+    expect(more.open).toBe(false);
+    expect(within(more).getByLabelText("Notes")).toHaveValue("Breakfast included");
+    expect(within(more).getByText("Attachments")).toBeInTheDocument();
+  });
+
+  it("a new stay opens with Cost open; an edit with no cost keeps it folded", () => {
+    const { unmount } = render(<AccommodationFormDialog {...baseProps} />);
+    expect(section("Cost").open).toBe(true);
+    unmount();
+    render(<AccommodationFormDialog {...baseProps} accommodation={existingAccommodation} />);
+    expect(section("Cost").open).toBe(false);
+  });
+
+  it("a saved cost starts folded, summarised as its amount and whether it is paid", () => {
+    render(<AccommodationFormDialog {...baseProps} accommodation={existingAccommodation} costs={audCost} homeCurrency="AUD" />);
+    expect(section("Cost").open).toBe(false);
+    expect(section("Cost").querySelector("summary")).toHaveTextContent("Cost$250.00 · paid");
+  });
+
+  it("a submit that returns a cost error opens Cost, and one on Notes opens More", async () => {
+    vi.mocked(updateAccommodation).mockResolvedValueOnce({ success: false, errors: { paidMinor: ["Enter what you paid"], notes: ["Too long."] } });
+    const user = userEvent.setup();
+    render(<AccommodationFormDialog {...baseProps} accommodation={existingAccommodation} costs={audCost} homeCurrency="AUD" />);
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() => expect(section("Cost").open).toBe(true));
+    expect(section("More").open).toBe(true);
+  });
+});
+
+describe("AccommodationFormDialog: the sections never change what a save sends (Task 12)", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const oneCost: CostRow[] = [
+    { id: "c-1", ownerType: "ACCOMMODATION", ownerId: "acc-1", costMinor: 25000, paidMinor: 25000, currency: "EUR", rateToHome: 0.6, paidAt: new Date("2026-07-02"), dueDate: null, settlement: "BEFORE", label: null, category: null },
+  ];
+
+  it("a filled new stay sends exactly what it sent before", async () => {
+    const user = userEvent.setup();
+    render(<AccommodationFormDialog {...baseProps} homeCurrency="AUD" />);
+    await user.type(screen.getByLabelText(/accommodation name/i), "Hotel Roma");
+    await user.type(screen.getByLabelText("Booking confirmation"), "HR-1");
+    await user.type(screen.getByLabelText("Notes"), "Late check-in");
+    await user.type(screen.getByRole("textbox", { name: /^cost amount$/i }), "300.00");
+    await user.click(screen.getByRole("button", { name: /add accommodation/i }));
+    expect(vi.mocked(createAccommodation).mock.calls[0]).toMatchInlineSnapshot(`
+      [
+        {
+          "address": undefined,
+          "checkIn": "2026-07-10",
+          "checkOut": "2026-07-15",
+          "confirmation": "HR-1",
+          "costMinor": 30000,
+          "currency": "AUD",
+          "name": "Hotel Roma",
+          "notes": "Late check-in",
+          "paidAt": undefined,
+          "paidMinor": undefined,
+          "settlement": "BEFORE",
+          "stopId": "stop-1",
+        },
+        undefined,
+      ]
+    `);
+  });
+
+  it("an untouched edit with a paid cost sends exactly what it sent before", async () => {
+    const user = userEvent.setup();
+    render(<AccommodationFormDialog {...baseProps} accommodation={existingAccommodation} costs={oneCost} homeCurrency="AUD" />);
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+    expect(vi.mocked(updateAccommodation).mock.calls[0]).toMatchInlineSnapshot(`
+      [
+        "acc-1",
+        {
+          "address": "123 Main St",
+          "bookBy": null,
+          "checkIn": "2026-07-10",
+          "checkInTime": null,
+          "checkOut": "2026-07-13",
+          "checkOutTime": null,
+          "confirmation": "HGI-ABC",
+          "costMinor": 25000,
+          "currency": "EUR",
+          "name": "Hilton Garden Inn",
+          "notes": "Breakfast included",
+          "paidAt": "2026-07-02",
+          "paidMinor": 25000,
+          "settlement": "BEFORE",
+          "stopId": "stop-1",
+        },
+      ]
+    `);
   });
 });

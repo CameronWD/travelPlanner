@@ -34,7 +34,8 @@ import type { ItemCardItem } from "./item-card";
 import type { CostRow } from "@/server/actions/costs";
 import { FormDialog, useFormDirty } from "@/components/ui/form-dialog";
 import { useEntityForm } from "@/components/ui/use-entity-form";
-import { InlineCostFields } from "@/components/money/cost-fields/inline-cost-fields";
+import { InlineCostFields, costSummary, hasCostError } from "@/components/money/cost-fields/inline-cost-fields";
+import { FormSection } from "@/components/ui/form-section";
 import { useCostFields } from "@/components/money/cost-fields/use-cost-fields";
 import { seedCostFormState } from "@/lib/money/cost-form-state";
 import { fail, type ActionResult } from "@/lib/action-result";
@@ -1003,102 +1004,8 @@ function ItemForm({
       {/* Booking state (CONTEXT.md): a reference implies Booked until the Traveller picks. */}
       <BookingStateField field={bookingField} errors={errors} disabled={isPending} className="sm:col-span-2" />
 
-      {/* Notes */}
-      <Field label="Notes" error={errors.notes?.[0]} className="sm:col-span-2">
-        <Textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="Anything else worth knowing…"
-          disabled={isPending}
-        />
-      </Field>
-
-      {/* Opening hours (CONTEXT.md "Opening hours"). Fix round 1 (controller
-          ruling): hidden in Proposal mode (onSubmitOverride) — buildInput()
-          never carries openingHours (a Proposal has nowhere to store them),
-          so showing the editor there would silently drop anything typed into
-          it, and the Try list, for the same reason. */}
-      {!onSubmitOverride && (
-        <>
-          <div className="sm:col-span-2">
-            <OpeningHoursEditor value={openingHours} onChange={setOpeningHours} disabled={isPending} error={errors.openingHours?.[0]} />
-          </div>
-          <div className="sm:col-span-2">
-            <TryListEditor value={tryDraft} onChange={setTryDraft} pending={tryPending} onPendingChange={setTryPending} disabled={isPending} error={errors.tryList?.[0]} />
-          </div>
-        </>
-      )}
-
-      {/* Hide from shared links (CONTEXT.md "Share link") — the Item stays
-          fully visible to every Traveller; this only affects what a share
-          link's public page shows. */}
-      <div className="sm:col-span-2">
-        <Checkbox
-          label="Hide from shared links"
-          strike={false}
-          checked={hiddenFromShares}
-          onChange={(e) => setHiddenFromShares(e.target.checked)}
-          disabled={isPending}
-        />
-        <p className="mt-1 pl-8 text-xs text-muted-foreground">
-          Still visible to everyone on the trip.
-        </p>
-      </div>
-
-      {/* Surprise for… (CONTEXT.md Surprise) — the ticked Travellers see only that something is planned. */}
-      {surpriseOthers && surpriseOthers.length > 0 && (
-        <fieldset className="sm:col-span-2">
-          <legend className="text-sm font-semibold">Surprise for…</legend>
-          <div className="flex flex-wrap gap-x-4">
-            {surpriseOthers.map((m) => (
-              <Checkbox
-                key={m.id}
-                strike={false}
-                label={travellerFirstName(m)}
-                checked={surpriseForIds.includes(m.id)}
-                onChange={(e) =>
-                  setSurpriseForIds((prev) =>
-                    e.target.checked ? [...new Set([...prev, m.id])].sort() : prev.filter((id) => id !== m.id),
-                  )
-                }
-                disabled={isPending}
-              />
-            ))}
-          </div>
-          {errors.surpriseForIds?.[0] && (
-            <FormError>{errors.surpriseForIds?.[0]}</FormError>
-          )}
-        </fieldset>
-      )}
-
-      {/* Attachments */}
-      <Field label="Attachments" className="sm:col-span-2">
-        {item?.id ? (
-          <AttachmentList
-            tripId={tripId}
-            targetType="ITEM"
-            targetId={item.id}
-            attachments={attachments ?? []}
-            compact
-          />
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            Save this item first, then reopen it to attach files.
-          </p>
-        )}
-      </Field>
-      {!forkId && item?.id && bookingField.shown === "BOOKED" && (nothingToAttach || !hasBookingConfirmation((attachments ?? []).map((a) => a.id), attachments?.find((a) => a.url === item.photoUrl)?.id)) && (
-        <NothingToAttachSwitch kind="ITEM" id={item.id} value={nothingToAttach} onChange={setNothingToAttach} className="sm:col-span-2" />
-      )}
-
-      {isEdit && item && (reminders || onAddReminder) && (
-        <Field label="Reminders" className="sm:col-span-2">
-          <ReminderList reminders={reminders ?? []} onAdd={onAddReminder} />
-        </Field>
-      )}
-
       {/* Inline cost — hidden when >1 costs exist (CostEditor is authoritative) */}
-      <div className="sm:col-span-2 flex flex-col gap-4">
+      <FormSection title="Cost" summary={costSummary(cost.state)} defaultOpen={!isEdit && !cost.state.costAmount.trim()} forceOpen={hasCostError(errors)} className="sm:col-span-2">
         <InlineCostFields
           {...cost.fieldProps}
           hasMultipleCosts={hasMultipleCosts}
@@ -1106,7 +1013,105 @@ function ItemForm({
           disabled={isPending}
           paired
         />
-      </div>
+      </FormSection>
+
+      <FormSection title="More" forceOpen={Boolean(errors.notes || errors.openingHours || errors.tryList || errors.hiddenFromShares || errors.surpriseForIds)} className="sm:col-span-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {/* Notes */}
+          <Field label="Notes" error={errors.notes?.[0]} className="sm:col-span-2">
+            <Textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Anything else worth knowing…"
+              disabled={isPending}
+            />
+          </Field>
+
+          {/* Opening hours (CONTEXT.md "Opening hours"). Fix round 1 (controller
+              ruling): hidden in Proposal mode (onSubmitOverride) — buildInput()
+              never carries openingHours (a Proposal has nowhere to store them),
+              so showing the editor there would silently drop anything typed into
+              it, and the Try list, for the same reason. */}
+          {!onSubmitOverride && (
+            <>
+              <div className="sm:col-span-2">
+                <OpeningHoursEditor value={openingHours} onChange={setOpeningHours} disabled={isPending} error={errors.openingHours?.[0]} />
+              </div>
+              <div className="sm:col-span-2">
+                <TryListEditor value={tryDraft} onChange={setTryDraft} pending={tryPending} onPendingChange={setTryPending} disabled={isPending} error={errors.tryList?.[0]} />
+              </div>
+            </>
+          )}
+
+          {/* Hide from shared links (CONTEXT.md "Share link") — the Item stays
+              fully visible to every Traveller; this only affects what a share
+              link's public page shows. */}
+          <div className="sm:col-span-2">
+            <Checkbox
+              label="Hide from shared links"
+              strike={false}
+              checked={hiddenFromShares}
+              onChange={(e) => setHiddenFromShares(e.target.checked)}
+              disabled={isPending}
+            />
+            <p className="mt-1 pl-8 text-xs text-muted-foreground">
+              Still visible to everyone on the trip.
+            </p>
+          </div>
+
+          {/* Surprise for… (CONTEXT.md Surprise) — the ticked Travellers see only that something is planned. */}
+          {surpriseOthers && surpriseOthers.length > 0 && (
+            <fieldset className="sm:col-span-2">
+              <legend className="text-sm font-semibold">Surprise for…</legend>
+              <div className="flex flex-wrap gap-x-4">
+                {surpriseOthers.map((m) => (
+                  <Checkbox
+                    key={m.id}
+                    strike={false}
+                    label={travellerFirstName(m)}
+                    checked={surpriseForIds.includes(m.id)}
+                    onChange={(e) =>
+                      setSurpriseForIds((prev) =>
+                        e.target.checked ? [...new Set([...prev, m.id])].sort() : prev.filter((id) => id !== m.id),
+                      )
+                    }
+                    disabled={isPending}
+                  />
+                ))}
+              </div>
+              {errors.surpriseForIds?.[0] && (
+                <FormError>{errors.surpriseForIds?.[0]}</FormError>
+              )}
+            </fieldset>
+          )}
+
+          {/* Attachments */}
+          <Field label="Attachments" className="sm:col-span-2">
+            {item?.id ? (
+              <AttachmentList
+                tripId={tripId}
+                targetType="ITEM"
+                targetId={item.id}
+                attachments={attachments ?? []}
+                compact
+              />
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Save this item first, then reopen it to attach files.
+              </p>
+            )}
+          </Field>
+          {!forkId && item?.id && bookingField.shown === "BOOKED" && (nothingToAttach || !hasBookingConfirmation((attachments ?? []).map((a) => a.id), attachments?.find((a) => a.url === item.photoUrl)?.id)) && (
+            <NothingToAttachSwitch kind="ITEM" id={item.id} value={nothingToAttach} onChange={setNothingToAttach} className="sm:col-span-2" />
+          )}
+
+          {isEdit && item && (reminders || onAddReminder) && (
+            <Field label="Reminders" className="sm:col-span-2">
+              <ReminderList reminders={reminders ?? []} onAdd={onAddReminder} />
+            </Field>
+          )}
+        </div>
+      </FormSection>
 
       <div className="sm:col-span-2">
         <FormError>{formError(errors) ?? deleteError ?? undefined}</FormError>

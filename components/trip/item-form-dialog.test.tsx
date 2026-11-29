@@ -2025,3 +2025,142 @@ describe("ItemFormDialog: footer buttons", () => {
     expect(screen.getByRole("button", { name: "Cancel" }).className).not.toContain("border-transparent");
   });
 });
+
+describe("ItemFormDialog: Cost and More fold (Task 12)", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const audCost: CostRow[] = [
+    { id: "cost-1", costMinor: 9900, paidMinor: null, currency: "AUD", rateToHome: 1, paidAt: null, dueDate: null, settlement: "BEFORE", ownerType: "ITEM", ownerId: "item-99", label: null, category: null },
+  ];
+  const section = (name: string) => screen.getByRole("group", { name }) as HTMLDetailsElement;
+  const MEMBERS = [
+    { id: "cam", name: "Cam Williams", image: null },
+    { id: "sam", name: "Sam Jones", image: null },
+  ];
+
+  it("Cost then More close the form, each across both columns", () => {
+    render(<ItemFormDialog {...baseProps} />);
+    const titles = [...document.querySelectorAll("[data-slot='form-section']")].map((s) => s.querySelector("summary span")!.textContent);
+    expect(titles).toEqual(["Cost", "More"]);
+    expect(section("Cost").className).toContain("sm:col-span-2");
+    expect(section("More").className).toContain("sm:col-span-2");
+  });
+
+  it("More folds Notes, Opening hours, Try list, Hide from shared links, Surprise for…, Attachments and Reminders", () => {
+    render(<ItemFormDialog {...baseProps} item={existingItem} members={MEMBERS} currentUserId="cam" onAddReminder={vi.fn()} reminders={[]} />);
+    const more = section("More");
+    expect(more.open).toBe(false);
+    expect(within(more).getByLabelText("Notes")).toBeInTheDocument();
+    expect(within(more).getByText("Opening hours")).toBeInTheDocument();
+    expect(within(more).getByText(/try list/i)).toBeInTheDocument();
+    expect(within(more).getByRole("checkbox", { name: "Hide from shared links" })).toBeInTheDocument();
+    expect(within(more).getByRole("group", { name: "Surprise for…" })).toBeInTheDocument();
+    expect(within(more).getByText("Attachments")).toBeInTheDocument();
+    expect(within(more).getByText("Reminders")).toBeInTheDocument();
+  });
+
+  it("a new thing to do opens with Cost open; an edit with no cost keeps it folded", () => {
+    const { unmount } = render(<ItemFormDialog {...baseProps} />);
+    expect(section("Cost").open).toBe(true);
+    unmount();
+    render(<ItemFormDialog {...baseProps} item={existingItem} />);
+    expect(section("Cost").open).toBe(false);
+  });
+
+  it("a saved cost starts folded, summarised as its amount and whether it is paid", () => {
+    render(<ItemFormDialog {...baseProps} item={existingItem} homeCurrency="AUD" costs={audCost} />);
+    expect(section("Cost").open).toBe(false);
+    expect(section("Cost").querySelector("summary")).toHaveTextContent("Cost$99.00 · not paid");
+  });
+
+  it("a submit that returns a cost error opens Cost, and one on a More field opens More", async () => {
+    vi.mocked(updateItem).mockResolvedValueOnce({ success: false, errors: { costMinor: ["Enter the cost"], notes: ["Too long."] } });
+    const user = userEvent.setup();
+    render(<ItemFormDialog {...baseProps} item={existingItem} homeCurrency="AUD" costs={audCost} />);
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() => expect(section("Cost").open).toBe(true));
+    expect(section("More").open).toBe(true);
+  });
+});
+
+describe("ItemFormDialog: the sections never change what a save sends (Task 12)", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const oneCost: CostRow[] = [
+    { id: "cost-1", costMinor: 9900, paidMinor: 9900, currency: "EUR", rateToHome: 0.6, paidAt: new Date("2026-07-02"), dueDate: null, settlement: "BEFORE", ownerType: "ITEM", ownerId: "item-99", label: null, category: null },
+  ];
+
+  it("a filled new thing to do sends exactly what it sent before", async () => {
+    const user = userEvent.setup();
+    render(<ItemFormDialog {...baseProps} homeCurrency="AUD" />);
+    await user.type(screen.getByPlaceholderText(/visit the night market/i), "Night market");
+    await user.type(screen.getByLabelText("Booking reference"), "BOOK-1");
+    await user.type(screen.getByLabelText("Link"), "https://example.com");
+    await user.type(screen.getByLabelText("Notes"), "Bring cash");
+    await user.click(screen.getByRole("checkbox", { name: "Hide from shared links" }));
+    await user.type(screen.getByLabelText(/^cost amount$/i), "40.00");
+    await user.click(screen.getByRole("button", { name: /add item/i }));
+    expect(vi.mocked(createItem).mock.calls[0]).toMatchInlineSnapshot(`
+      [
+        "trip-1",
+        {
+          "address": undefined,
+          "arriveByMinutes": undefined,
+          "booking": "BOOK-1",
+          "category": "SIGHTSEEING",
+          "costMinor": 4000,
+          "currency": "AUD",
+          "date": undefined,
+          "endAddress": undefined,
+          "endTime": undefined,
+          "hiddenFromShares": true,
+          "link": "https://example.com",
+          "notes": "Bring cash",
+          "paidAt": undefined,
+          "paidMinor": undefined,
+          "refundable": undefined,
+          "settlement": "BEFORE",
+          "slotTime": undefined,
+          "startTime": undefined,
+          "stopId": undefined,
+          "title": "Night market",
+        },
+        undefined,
+      ]
+    `);
+  });
+
+  it("an untouched edit with a paid cost sends exactly what it sent before", async () => {
+    const user = userEvent.setup();
+    render(<ItemFormDialog {...baseProps} item={{ ...existingItem, notes: "Closed Mondays" }} homeCurrency="AUD" costs={oneCost} />);
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+    expect(vi.mocked(updateItem).mock.calls[0]).toMatchInlineSnapshot(`
+      [
+        "item-99",
+        {
+          "address": null,
+          "arriveByMinutes": null,
+          "bookBy": null,
+          "booking": null,
+          "category": "SIGHTSEEING",
+          "costMinor": 9900,
+          "currency": "EUR",
+          "date": null,
+          "endAddress": null,
+          "endTime": null,
+          "hiddenFromShares": false,
+          "link": null,
+          "notes": "Closed Mondays",
+          "paidAt": "2026-07-02",
+          "paidMinor": 9900,
+          "refundable": null,
+          "settlement": "BEFORE",
+          "slotTime": null,
+          "startTime": null,
+          "stopId": null,
+          "title": "Museum visit",
+        },
+      ]
+    `);
+  });
+});
