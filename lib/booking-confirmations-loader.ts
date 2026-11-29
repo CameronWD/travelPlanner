@@ -7,10 +7,15 @@ import { transportTimeDisplay } from "@/lib/time-display";
 import { endZones } from "@/lib/leg-zones";
 import { needsBookingConfirmation, type ConfirmationKind, type ConfirmationSubject } from "@/lib/booking-confirmation";
 import { bookingPartners } from "@/lib/connections";
+import { loadFileOwners, ownerKey } from "@/lib/files-index-loader";
+import { tripSlugFor } from "@/lib/trip-slug-read";
+import type { Route } from "next";
 
 export interface BookingConfirmationToAdd {
   kind: ConfirmationKind;
   id: string;
+  label: string;
+  href: Route;
 }
 
 export async function loadBookingConfirmationsToAdd(tripId: string, viewerId: string): Promise<BookingConfirmationToAdd[]> {
@@ -79,11 +84,21 @@ export async function loadBookingConfirmationsToAdd(tripId: string, viewerId: st
     idsByTarget.set(key, [...(idsByTarget.get(key) ?? []), a.id]);
   }
 
-  return subjects
+  const needing = subjects
     .filter((s) => {
       const ids = [s.id, ...partnerIdsOf(s)].flatMap((id) => idsByTarget.get(`${s.kind}:${id}`) ?? []);
       return needsBookingConfirmation(s, ids, today);
     })
-    .sort((a, b) => (a.lastDay === b.lastDay ? 0 : a.lastDay === null ? 1 : b.lastDay === null ? -1 : a.lastDay < b.lastDay ? -1 : 1))
-    .map((s) => ({ kind: s.kind, id: s.id }));
+    .sort((a, b) => (a.lastDay === b.lastDay ? 0 : a.lastDay === null ? 1 : b.lastDay === null ? -1 : a.lastDay < b.lastDay ? -1 : 1));
+  if (needing.length === 0) return [];
+
+  const owners = await loadFileOwners(
+    tripId,
+    await tripSlugFor(tripId),
+    needing.map((s) => ({ targetType: s.kind, targetId: s.id })),
+  );
+  return needing.flatMap((s) => {
+    const owner = owners.get(ownerKey(s.kind, s.id));
+    return owner?.href ? [{ kind: s.kind, id: s.id, label: owner.label, href: owner.href }] : [];
+  });
 }

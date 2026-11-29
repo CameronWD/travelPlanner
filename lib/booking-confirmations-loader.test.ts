@@ -14,8 +14,8 @@ vi.mock("@/lib/db", () => ({
     trip: { findUniqueOrThrow: vi.fn(async () => ({ startDate: "2030-06-01", endDate: "2030-06-10", homeTimezone: "Australia/Sydney" })) },
     stop: {
       findMany: vi.fn(async () => [
-        { id: "bali", timezone: "Asia/Makassar", arriveDate: "2030-06-01", departDate: "2030-06-05", sortOrder: 0 },
-        { id: "london", timezone: "Europe/London", arriveDate: "2030-06-06", departDate: "2030-06-10", sortOrder: 1 },
+        { id: "bali", name: "Bali", timezone: "Asia/Makassar", arriveDate: "2030-06-01", departDate: "2030-06-05", sortOrder: 0 },
+        { id: "london", name: "London", timezone: "Europe/London", arriveDate: "2030-06-06", departDate: "2030-06-10", sortOrder: 1 },
       ]),
     },
     transport: {
@@ -44,6 +44,7 @@ vi.mock("@/lib/db", () => ({
     },
   },
 }));
+vi.mock("@/lib/trip-slug-read", () => ({ tripSlugFor: vi.fn(async () => "eu") }));
 vi.mock("@/lib/surprise-visibility", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/surprise-visibility")>()),
   loadSurpriseVisibility: m.loadSurpriseVisibility,
@@ -64,8 +65,8 @@ describe("loadBookingConfirmationsToAdd and one booking", () => {
 
   it("a Booked leg with no file, when no leg of the booking has a file, each still needs one", async () => {
     expect(await loadBookingConfirmationsToAdd("trip-1", "u-viewer")).toEqual([
-      { kind: "TRANSPORT", id: "dps" },
-      { kind: "TRANSPORT", id: "bkk" },
+      { kind: "TRANSPORT", id: "dps", label: "Bali →", href: expect.stringContaining("/plan") },
+      { kind: "TRANSPORT", id: "bkk", label: "→ London", href: expect.stringContaining("/plan") },
     ]);
   });
 
@@ -73,8 +74,8 @@ describe("loadBookingConfirmationsToAdd and one booking", () => {
     m.loadSurpriseVisibility.mockResolvedValue(hiddenVisibility({ hiddenStopIds: ["s-secret"] }));
     m.files = [{ id: "f1", targetType: "TRANSPORT", targetId: "bkk", hiddenBySurprise: true }];
     expect(await loadBookingConfirmationsToAdd("trip-1", "u-viewer")).toEqual([
-      { kind: "TRANSPORT", id: "dps" },
-      { kind: "TRANSPORT", id: "bkk" },
+      { kind: "TRANSPORT", id: "dps", label: "Bali →", href: expect.stringContaining("/plan") },
+      { kind: "TRANSPORT", id: "bkk", label: "→ London", href: expect.stringContaining("/plan") },
     ]);
   });
 });
