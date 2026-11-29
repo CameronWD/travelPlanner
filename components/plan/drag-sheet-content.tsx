@@ -21,16 +21,17 @@ import { useDragDismiss } from "./use-drag-dismiss";
 export function DragSheetContent({
   onDismiss,
   hideCloseIcon = false,
+  compact = false,
   className,
   children,
   ...props
-}: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { onDismiss(): void; hideCloseIcon?: boolean }) {
+}: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { onDismiss(): void; hideCloseIcon?: boolean; compact?: boolean }) {
   const { handleProps } = useDragDismiss({ onDismiss });
   const depth = useSheetDepth();
   return (
     <SheetPortal>
       <SheetOverlay data-sheet-overlay className="bg-foreground/45 backdrop-blur-none" />
-      <DialogPrimitive.Content className={cn(sheetVariants({ side: "bottom" }), depth > 0 && "min-h-[90dvh]", className)} {...props}>
+      <DialogPrimitive.Content className={cn(sheetVariants({ side: "bottom" }), depth > 0 && !compact && "min-h-[90dvh]", className)} {...props}>
         <div
           {...handleProps}
           data-drag-handle
