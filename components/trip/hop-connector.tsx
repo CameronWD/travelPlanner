@@ -39,7 +39,7 @@ export function HopConnector({ tripId, model, large }: { tripId: string; model: 
           </Card>
         ) : (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {chooser ? <HopModeChooser {...chooser} pill={label} /> : <span className={PILL}>{label}</span>}
+            {model.noHop ? null : chooser ? <HopModeChooser {...chooser} pill={label} /> : <span className={PILL}>{label}</span>}
             {markedFine ? (
               <>
                 <span className="text-xs text-muted-foreground">Marked fine by {markedFine.markedByName}</span>

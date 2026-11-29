@@ -12,6 +12,7 @@ export interface HopConnectorModel {
   chooser: { fromItemId: string; toItemId: string; mode: HopModeChoice; modeSetByHand: boolean } | null;
   warning: DayHopWarning | null;
   markedFine: DayMarkedFine | null;
+  noHop?: true;
 }
 
 const pairKey = (from: string, to: string) => `${from}|${to}`;
@@ -67,6 +68,22 @@ export function placeHopConnectors(timedRowItemIds: (string | null)[], view: Day
       chooser: { ...hop },
       warning,
       markedFine: null,
+    });
+  }
+  for (const [key, fine] of markedFine) {
+    const pair = tightFlagItems(fine.flagId);
+    if (used.has(key) || !pair || !rowOf.has(pair.toItemId) || out.has(pair.toItemId)) continue;
+    out.set(pair.toItemId, {
+      toItemId: pair.toItemId,
+      fromTitle: fine.between.from,
+      showFrom: true,
+      minutes: 0,
+      travel: "walk",
+      estimated: false,
+      chooser: null,
+      warning: null,
+      markedFine: fine,
+      noHop: true,
     });
   }
   return out;

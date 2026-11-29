@@ -59,4 +59,18 @@ describe("placeHopConnectors", () => {
     }));
     expect(m.get("b")).toMatchObject({ warning: null, markedFine: { markedByName: "Sam" } });
   });
+
+  it("keeps a marked-fine entry with no matching hop, so its Undo has a home", () => {
+    const m = placeHopConnectors(["a", "b"], view({
+      markedFine: [{ flagId: "tight-a-b", message: "Tight.", markedByName: "Sam", between: { from: "T-a", to: "T-b" } }],
+    }));
+    expect(m.get("b")).toMatchObject({ noHop: true, chooser: null, warning: null, markedFine: { flagId: "tight-a-b" } });
+  });
+
+  it("drops an unmatched marked-fine entry whose target is not a timed row", () => {
+    const m = placeHopConnectors(["a"], view({
+      markedFine: [{ flagId: "tight-a-b", message: "Tight.", markedByName: "Sam", between: { from: "T-a", to: "T-b" } }],
+    }));
+    expect(m.size).toBe(0);
+  });
 });

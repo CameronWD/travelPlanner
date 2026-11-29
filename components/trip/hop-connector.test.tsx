@@ -45,7 +45,7 @@ describe("HopConnector", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("renders the masked title it was given", () => {
+  it("names the from-side with the title the view carries", () => {
     const model = placeHopConnectors(["a", null, "b"], {
       hops: [{ fromItemId: "a", toItemId: "b", fromTitle: "A surprise", toTitle: "x", minutes: 4, travel: "walk", estimated: false, mode: "WALK", modeSetByHand: false }],
       feasibility: [],
@@ -75,5 +75,12 @@ describe("HopConnector", () => {
     expect(screen.getByText("Marked fine by Sam")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(unmarkFlagFine).toHaveBeenCalledWith("t1", "tight-a-b");
+  });
+
+  it("an orphan marked-fine connector shows the line and Undo but no pill", () => {
+    render(<HopConnector tripId="t1" model={{ ...base, noHop: true, chooser: null, markedFine: { flagId: "tight-a-b", message: "m", markedByName: "Sam", between: { from: "A", to: "B" } } }} />);
+    expect(screen.queryByText(/min walk/)).toBeNull();
+    expect(screen.getByText("Marked fine by Sam")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
   });
 });
