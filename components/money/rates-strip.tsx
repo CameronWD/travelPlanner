@@ -14,6 +14,7 @@ export function RatesStrip({
   rates,
   note,
   missingLine,
+  leadCurrency,
   className,
   style,
 }: {
@@ -22,10 +23,10 @@ export function RatesStrip({
   rates: RateEntry[];
   note: string | null;
   missingLine: string | null;
+  leadCurrency?: string;
   className?: string;
   style?: CSSProperties;
 }) {
-  // Rendered twice on one page (Money, and the All costs footer).
   const headingId = useId();
   // The refresh revalidates the page, so new rates arrive straight away: the note is held by a timer, not by the props.
   const [justRefreshed, setJustRefreshed] = useState(false);
@@ -38,6 +39,7 @@ export function RatesStrip({
   }
   const shownNote = justRefreshed ? "Updated just now" : note;
   if (rates.length === 0) return null;
+  const ordered = leadCurrency ? [...rates].sort((a, b) => Number(b.currency === leadCurrency) - Number(a.currency === leadCurrency)) : rates;
 
   return (
     <section
@@ -62,7 +64,7 @@ export function RatesStrip({
         </div>
       </div>
       <ul className="mt-2.5 grid grid-cols-3 gap-2">
-        {rates.map((r) => (
+        {ordered.map((r) => (
           <li key={r.currency} className="min-w-0">
             <RateCell tripId={tripId} homeCurrency={homeCurrency} entry={r} />
           </li>

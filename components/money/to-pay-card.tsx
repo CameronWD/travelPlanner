@@ -12,7 +12,6 @@ export function ToPayCard({
   costs,
   costRows,
   recentIds,
-  ratesFooter,
   className,
   style,
 }: {
@@ -22,7 +21,6 @@ export function ToPayCard({
   costs: ToPayInput[];
   costRows: CostRow[];
   recentIds: string[];
-  ratesFooter?: React.ReactNode;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -38,7 +36,7 @@ export function ToPayCard({
       )}
       style={style}
     >
-      <ToPayPanel tripId={tripId} homeCurrency={homeCurrency} rows={rows} costs={costRows} recentIds={recentIds} ratesFooter={ratesFooter} />
+      <ToPayPanel tripId={tripId} homeCurrency={homeCurrency} rows={rows} costs={costRows} recentIds={recentIds} />
     </section>
   );
 }

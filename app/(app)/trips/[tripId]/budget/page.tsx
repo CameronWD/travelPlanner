@@ -31,6 +31,7 @@ import { ToPayCard } from "@/components/money/to-pay-card";
 import { RefundsWaitingCard } from "@/components/money/refunds-waiting-card";
 import { mergeToPay } from "@/lib/money/to-pay";
 import { BreakdownCard } from "@/components/money/breakdown-card";
+import { SplitWithPill } from "@/components/money/split-with-pill";
 import { RatesStrip } from "@/components/money/rates-strip";
 
 export const metadata: Metadata = { title: "Money" };
@@ -205,7 +206,9 @@ export default async function BudgetPage({
   }));
 
   const today = tripTodayISO(stops, trip.homeTimezone);
-  const costDefaults = otherCostDefaults({ phase: computeTripPhase({ startDate, endDate, today }), homeCurrency, today, stops });
+  const phase = computeTripPhase({ startDate, endDate, today });
+  const costDefaults = otherCostDefaults({ phase, homeCurrency, today, stops });
+  const travelling = phase === "travelling";
 
   const spend = buildSpendSoFar({
     costs: spendCosts,
@@ -350,15 +353,16 @@ export default async function BudgetPage({
   const hasRight = showToPay || ratesStrip != null;
 
   // DOM order is the phone order (MONEY.md §8): Cost tile, To pay, Where it
-  // goes. With To pay present the phone's Rates strip lives in its All costs
-  // sheet footer instead (§6).
+  // goes. Travelling, the phone lifts the Rates card to sit under the tile:
+  // the right column dissolves into the grid so CSS order can place it.
+  const liftRates = travelling && ratesStrip != null;
   return (
     <div className={MONEY_PAGE_CLASS}>
       {header(meta, costDefaults)}
       {banner}
       <div className={activeFork ? MONEY_DESKTOP_GRID_FORK_CLASS : MONEY_DESKTOP_GRID_CLASS} data-testid="money-grid">
         <CostTile
-          className={cn(hasRight ? SPAN.tile : SPAN.full, "tp-rise-in")}
+          className={cn(hasRight ? SPAN.tile : SPAN.full, "tp-rise-in", liftRates && "max-lg:order-[-3]")}
           style={{ animationDelay: "0ms" }}
           tripId={tripId}
           homeCurrency={homeCurrency}
@@ -368,8 +372,9 @@ export default async function BudgetPage({
           memberCount={members.length}
           showPaid={!activeFork}
         />
+        <SplitWithPill slug={slug} members={members} className={cn("md:hidden justify-self-start", liftRates && "max-lg:order-[-2]")} />
         {hasRight ? (
-          <div className={SPAN.right}>
+          <div className={cn(SPAN.right, liftRates && "max-lg:contents")}>
             {showToPay ? (
               <RefundsWaitingCard
                 rows={waitingRefunds}
@@ -387,11 +392,10 @@ export default async function BudgetPage({
                 costs={toPayInputs}
                 costRows={visibleCosts}
                 recentIds={recentIds}
-                ratesFooter={ratesStrip}
               />
             ) : null}
             {ratesStrip ? (
-              <div className={cn("lg:flex-none", showToPay && "hidden md:block")}>
+              <div className={cn("lg:flex-none", liftRates && "max-lg:order-[-1]")}>
                 <RatesStrip
                   className="tp-rise-in"
                   style={{ animationDelay: "180ms" }}
@@ -400,6 +404,7 @@ export default async function BudgetPage({
                   rates={rateEntries}
                   note={ratesNote}
                   missingLine={missingLine}
+                  leadCurrency={travelling ? costDefaults.currency : undefined}
                 />
               </div>
             ) : null}

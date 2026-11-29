@@ -149,7 +149,17 @@ describe("Money page — header", () => {
     expect(screen.getByText("Christmas in Europe")).toBeInTheDocument();
     expect(screen.getByText("In GBP · 9 nights · 1 cost")).toBeInTheDocument();
     expect(document.querySelector("h2.sr-only")).toBeNull();
-    expect(screen.getByRole("link", { name: "Split with 2" })).toHaveAttribute("href", "/trips/trip-1/settings#travellers");
+    expect(screen.getAllByRole("link", { name: "Split with 2" })[0]).toHaveAttribute("href", "/trips/trip-1/settings#travellers");
+  });
+  it("Split with N also sits under the totals tile on a phone, hidden from md up", async () => {
+    await renderPage();
+    const links = screen.getAllByRole("link", { name: "Split with 2" });
+    expect(links).toHaveLength(2);
+    const under = links.find((l) => l.className.split(/\s+/).includes("md:hidden"))!;
+    expect(under).toBeDefined();
+    const grid = screen.getByTestId("money-grid");
+    expect(grid.contains(under)).toBe(true);
+    expect(under.previousElementSibling).toBe(grid.firstElementChild);
   });
   it("one traveller: no Split pill and no 'each'", async () => {
     scenario.trip = { ...TRIP, members: [MEMBERS[0]] };
@@ -247,6 +257,46 @@ describe("Money page — rates", () => {
     expect(screen.getAllByTestId("rate-IDR").length).toBeGreaterThan(0);
     expect(screen.getAllByText("2 IDR costs left out of totals until you set a rate.").length).toBeGreaterThan(0);
     expect(screen.queryByText(/Some costs are missing exchange rates/)).toBeNull();
+  });
+});
+
+describe("Money page — rates on the phone", () => {
+  const FOREIGN = () => {
+    scenario.costs = [
+      ...ONE_COST,
+      { ...ONE_COST[0], id: "c2", currency: "IDR", rateToHome: 0.0001 },
+      { ...ONE_COST[0], id: "c3", currency: "EUR", rateToHome: 0.85 },
+    ];
+  };
+  const rateOrder = () => screen.getAllByTestId(/^rate-/).map((e) => e.getAttribute("data-testid"));
+
+  it("with To pay present the Rates card renders once, and there is no hidden copy", async () => {
+    FOREIGN();
+    await renderPage();
+    expect(screen.getByTestId("to-pay-panel")).toBeInTheDocument();
+    expect(screen.getAllByRole("region", { name: /Rates to GBP/ })).toHaveLength(1);
+    expect(screen.getAllByTestId("rate-EUR")).toHaveLength(1);
+    const card = screen.getByRole("region", { name: /Rates to GBP/ });
+    expect(card.parentElement!.className).not.toContain("hidden");
+  });
+
+  it("Planning passes no lead currency", async () => {
+    FOREIGN();
+    scenario.trip = { ...TRIP, startDate: "2026-03-01", endDate: "2026-03-10" };
+    await renderPage();
+    expect(rateOrder()).toEqual(["rate-EUR", "rate-IDR"]);
+  });
+
+  it("Travelling leads with today's Stop currency and puts the card under the totals tile", async () => {
+    FOREIGN();
+    scenario.stops = [
+      { id: "s1", name: "Bali", timezone: "Asia/Makassar", arriveDate: "2026-01-04", departDate: "2026-01-07", sortOrder: 0, countryCode: "id", notes: null },
+    ];
+    await renderPage();
+    expect(rateOrder()).toEqual(["rate-IDR", "rate-EUR"]);
+    const card = screen.getByRole("region", { name: /Rates to GBP/ });
+    expect(card.parentElement!.className).toContain("max-lg:order-");
+    expect(screen.getByTestId("money-grid").firstElementChild!.className).toContain("max-lg:order-");
   });
 });
 

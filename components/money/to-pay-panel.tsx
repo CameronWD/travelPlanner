@@ -28,14 +28,12 @@ export function ToPayPanel({
   rows,
   costs,
   recentIds,
-  ratesFooter,
 }: {
   tripId: string;
   homeCurrency: string;
   rows: ToPayRow[];
   costs: CostRow[];
   recentIds: string[];
-  ratesFooter?: React.ReactNode;
 }) {
   const [optimistic, setPaid] = React.useOptimistic(rows, (state, u: { id: string; paid: boolean }) =>
     state.map((r) => (r.id === u.id ? { ...r, paid: u.paid, legacy: false, dueLine: u.paid ? "Paid today" : r.unpaidDueLine, dueTone: u.paid ? "paid" : r.unpaidDueTone } : r)),
@@ -262,7 +260,6 @@ export function ToPayPanel({
             ))}
           </ul>
           {refundedGroup(false)}
-          {ratesFooter ? <div className="md:hidden">{ratesFooter}</div> : null}
         </DialogContent>
       </Dialog>
 

@@ -42,7 +42,6 @@ vi.mock("@/components/money/paid-confirm", () => ({
 }));
 
 import { ToPayCard } from "./to-pay-card";
-import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { ToPayInput } from "@/lib/money/to-pay";
 import type { CostRow } from "@/server/actions/costs";
 
@@ -66,7 +65,7 @@ function endAnimation(el: Element) {
 }
 
 function renderCard(costs = COSTS) {
-  return render(<ToPayCard tripId="t1" homeCurrency="AUD" today="2026-10-10" costs={costs} costRows={costRows} recentIds={["flights", "eurostar"]} ratesFooter={<div data-testid="rates-footer" />} />);
+  return render(<ToPayCard tripId="t1" homeCurrency="AUD" today="2026-10-10" costs={costs} costRows={costRows} recentIds={["flights", "eurostar"]} />);
 }
 
 beforeEach(() => vi.clearAllMocks());
@@ -257,7 +256,7 @@ describe("To pay (MONEY.md §4)", () => {
     await user.click(screen.getByRole("button", { name: "All 6 costs" }));
     const dialog = await screen.findByRole("dialog", { name: "All costs" });
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(6);
-    expect(within(dialog).getByTestId("rates-footer").parentElement!.className).toContain("md:hidden");
+    expect(within(dialog).queryByTestId("rates-footer")).toBeNull();
   });
 
   it("everything paid: an All paid pill", () => {
@@ -338,32 +337,6 @@ describe("To pay (MONEY.md §4)", () => {
     // Docked flush with the true top edge (the body's pt-3.5), not 14px down
     // with a strip above it that only a pseudo-element covered.
     expect(classes).toContain("-top-3.5");
-  });
-
-  it("a rate opened from All costs covers it rather than opening short over it", async () => {
-    const user = userEvent.setup();
-    render(
-      <ToPayCard
-        tripId="t1"
-        homeCurrency="AUD"
-        today="2026-10-10"
-        costs={COSTS}
-        costRows={costRows}
-        recentIds={["flights"]}
-        ratesFooter={
-          <Dialog>
-            <DialogTrigger>EUR rate 2</DialogTrigger>
-            <DialogContent aria-describedby={undefined}>
-              <DialogTitle>EUR to AUD</DialogTitle>
-            </DialogContent>
-          </Dialog>
-        }
-      />,
-    );
-    await user.click(screen.getByRole("button", { name: /^All costs/ }));
-    await user.click(await screen.findByRole("button", { name: "EUR rate 2" }));
-    const rate = await screen.findByRole("dialog", { name: "EUR to AUD" });
-    expect(rate.className.split(/\s+/)).toContain("max-sm:min-h-[90dvh]");
   });
 });
 

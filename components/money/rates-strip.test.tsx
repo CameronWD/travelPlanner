@@ -41,18 +41,16 @@ describe("Rates strip (MONEY.md §6)", () => {
     expect(within(strip).getByText("Updated 2h ago")).toBeInTheDocument();
   });
 
-  it("two strips on one page (Money + the All costs footer) each label themselves with a unique id", () => {
-    const { container } = render(
-      <>
-        <RatesStrip {...base} />
-        <RatesStrip {...base} />
-      </>,
-    );
-    const headingIds = Array.from(container.querySelectorAll("h2")).map((h) => h.id);
-    expect(headingIds).toHaveLength(2);
-    expect(new Set(headingIds).size).toBe(2);
-    const sections = container.querySelectorAll("section");
-    sections.forEach((sec, i) => expect(sec.getAttribute("aria-labelledby")).toBe(headingIds[i]));
+  const cellOrder = (c: HTMLElement) => Array.from(c.querySelectorAll("li")).map((li) => li.querySelector("button")!.getAttribute("aria-label")!.match(/[A-Z]{3}/)![0]);
+
+  it("leadCurrency sorts that currency's row first", () => {
+    const { container } = render(<RatesStrip {...base} leadCurrency="GBP" />);
+    expect(cellOrder(container)).toEqual(["GBP", "EUR", "IDR"]);
+  });
+
+  it("without leadCurrency the rows keep their order", () => {
+    const { container } = render(<RatesStrip {...base} />);
+    expect(cellOrder(container)).toEqual(["EUR", "GBP", "IDR"]);
   });
 
   it("the heading sets its own on-accent ink — the global h2 rule paints headings --foreground, cream on sun in dark", () => {
