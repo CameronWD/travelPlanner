@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { setMatchMedia } from "@/test/setup";
 
 const { setHopMode } = vi.hoisted(() => ({ setHopMode: vi.fn() }));
 vi.mock("@/server/actions/hop-modes", () => ({ setHopMode }));
@@ -60,5 +61,20 @@ describe("HopModeChooser", () => {
     await userEvent.click(screen.getByRole("button", { name: /Walk/ }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Walk" }));
     expect(setHopMode).not.toHaveBeenCalled();
+  });
+
+  describe("on a phone", () => {
+    beforeEach(() => setMatchMedia((q) => q === "(min-width: 640px)"));
+
+    it("opens as a sheet, marks the current row, and a pick calls setHopMode", async () => {
+      render(<HopModeChooser {...base} mode="WALK" modeSetByHand />);
+      await userEvent.click(screen.getByRole("button", { name: /Walk/ }));
+      expect(screen.getByRole("dialog", { name: "How you travel this hop" })).toBeInTheDocument();
+      expect(screen.queryByRole("menuitem")).toBeNull();
+      expect(screen.getByRole("button", { name: "Walk" })).toHaveAttribute("aria-current", "true");
+      await userEvent.click(screen.getByRole("button", { name: "Drive" }));
+      expect(setHopMode).toHaveBeenCalledWith("a", "b", "DRIVE");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
   });
 });

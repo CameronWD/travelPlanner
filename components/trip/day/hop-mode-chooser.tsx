@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Check, ChevronDown } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ResponsiveMenu, ResponsiveMenuContent, ResponsiveMenuItem, ResponsiveMenuTrigger } from "@/components/ui/responsive-menu";
 import { toastRefused, toastRejected } from "@/components/ui/action-failure";
 import { setHopMode } from "@/server/actions/hop-modes";
 import type { HopModeChoice } from "@/lib/travel-times/hops";
@@ -39,8 +39,8 @@ export function HopModeChooser({ fromItemId, toItemId, mode, modeSetByHand }: Ho
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
+    <ResponsiveMenu>
+      <ResponsiveMenuTrigger
         disabled={isPending}
         aria-busy={isPending || undefined}
         aria-label={`How this hop is travelled: ${current ? HOP_MODE_LABEL[current] : "Automatic"}`}
@@ -48,15 +48,15 @@ export function HopModeChooser({ fromItemId, toItemId, mode, modeSetByHand }: Ho
       >
         {current ? HOP_MODE_LABEL[current] : "Automatic"}
         <ChevronDown className="size-3" strokeWidth={2.5} aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      </ResponsiveMenuTrigger>
+      <ResponsiveMenuContent align="end" title="How you travel this hop">
         {OPTIONS.map((o) => (
-          <DropdownMenuItem key={o.label} onSelect={() => choose(o.value)} aria-current={o.value === current ? "true" : undefined}>
+          <ResponsiveMenuItem key={o.label} onSelect={() => choose(o.value)} aria-current={o.value === current ? "true" : undefined}>
             <span className="w-4">{o.value === current ? <Check className="size-4" aria-hidden /> : null}</span>
             {o.label}
-          </DropdownMenuItem>
+          </ResponsiveMenuItem>
         ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </ResponsiveMenuContent>
+    </ResponsiveMenu>
   );
 }
