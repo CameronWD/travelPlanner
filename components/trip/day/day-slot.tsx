@@ -109,6 +109,7 @@ export function dayChrome(day: DayViewData, s: DaySlotShared) {
       recent={s.recent}
       members={s.members}
       addButton={addButton}
+      isToday={day.isToday}
     />
   );
 }
