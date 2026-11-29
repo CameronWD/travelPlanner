@@ -76,4 +76,14 @@ describe("DayBody Tonight placement", () => {
     const side = document.querySelector("[data-day-side]")!;
     expect(side.querySelectorAll('[data-slot="tonight-card"]')).toHaveLength(2);
   });
+
+  it("travelling with no bed: the Add a stay prompt shows once, after the plan card, in the side column", () => {
+    renderDay(day({ tonight: null }));
+    expect(screen.getAllByText("No bed yet")).toHaveLength(2);
+    const phone = document.querySelector('div.md\\:hidden[data-slot="tonight"]')!;
+    expect(phone.querySelectorAll('[data-slot="tonight-card"]')).toHaveLength(1);
+    expect(phone.closest("[data-day-side]")).not.toBeNull();
+    const plan = document.querySelector('[data-testid="plan-card"][data-size="phone"]')!;
+    expect(plan.compareDocumentPosition(phone) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });

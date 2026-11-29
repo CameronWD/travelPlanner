@@ -76,7 +76,7 @@ function weather(day: DayViewData, size: "regular" | "compact") {
 // stay to), and the trip's last day has no night to plan. A day owned by a hidden Stop with
 // no visible bed would read "No bed yet" about a stay it cannot see.
 function tonight(day: DayViewData, s: DaySlotShared, size: "desktop" | "phone") {
-  const onTop = size === "phone" && day.phase === "travelling";
+  const onTop = size === "phone" && day.phase === "travelling" && day.tonight != null;
   return !day.isLast && (day.tonight != null || (day.stop != null && !day.surprise?.dayStopHidden)) ? (
     <TonightCard
       tripId={s.tripId}
@@ -131,7 +131,7 @@ function DayBody({ day, shared }: { day: DayViewData; shared: DaySlotShared }) {
   const phoneTonight = tonight(day, shared, "phone");
   const desktopTonight = tonight(day, shared, "desktop");
   const shown = day.date === shared.shownDate;
-  const tonightOnTop = day.phase === "travelling";
+  const tonightOnTop = day.phase === "travelling" && day.tonight != null;
   return (
     <div data-day-body className="flex flex-col gap-3.5 lg:gap-[18px]">
       {phoneWeather ? <div className="md:hidden">{phoneWeather}</div> : null}
