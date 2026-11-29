@@ -141,7 +141,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   {
     id: "feedback",
     title: "Telling me what's wrong",
-    blurb: "The Feedback button on every screen. A note to me, about Teepee.",
+    blurb: "Feedback, from More or the side rail. A note to me, about Teepee.",
     group: "everyday",
   },
   {

@@ -1329,10 +1329,13 @@ export function HelpGuide({
 
           <Section heading={Sub} section={sectionById("feedback")}>
             <p>
-              Something wrong, or wish it worked differently? The round
-              speech-bubble button in the bottom-right corner of every screen
-              opens <strong className="font-semibold">Feedback</strong>. On a
-              phone it sits just above the bar along the bottom. Type into{" "}
+              Something wrong, or wish it worked differently? On a
+              phone, <strong className="font-semibold">Feedback</strong> is
+              the first row under{" "}
+              <strong className="font-semibold">More</strong> in the bar along
+              the bottom. On a desktop it&rsquo;s at the foot of the side
+              rail, beside your avatar. It&rsquo;s in the account menu too.
+              Type into{" "}
               <strong className="font-semibold">What&rsquo;s on your mind?</strong>{" "}
               and tap <strong className="font-semibold">Send</strong>. It notes
               which screen you were on, so you needn&rsquo;t explain where.

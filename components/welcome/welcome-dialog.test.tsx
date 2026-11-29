@@ -10,7 +10,7 @@ import { markWelcomeSeen } from "@/server/actions/welcome";
 import { WelcomeDialog, WELCOME_COPY } from "./welcome-dialog";
 
 const BODY =
-  "It’s early days and I need as much feedback as I can get. The speech-bubble button in the bottom corner opens a Feedback note from any page. Big or small, I want to hear it all.";
+  "It’s early days and I need as much feedback as I can get. On a phone, Feedback is the first row under More. On a desktop it’s at the foot of the side rail, by your avatar. Big or small, I want to hear it all.";
 
 describe("WelcomeDialog (spec 2026-10-01 §G)", () => {
   beforeEach(() => vi.clearAllMocks());
