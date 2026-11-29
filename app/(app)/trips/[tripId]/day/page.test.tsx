@@ -103,7 +103,13 @@ vi.mock("@/components/day/day-add-menu", () => ({
     </button>
   ),
 }));
-vi.mock("@/components/trip/timeline", () => ({ Timeline: (p: { variant: string }) => <ol data-testid="timeline" data-variant={p.variant} /> }));
+vi.mock("@/components/trip/timeline", () => ({ Timeline: (p: { variant: string; hops?: { view: { feasibility: { message: string }[] } } }) => (
+    <ol data-testid="timeline" data-variant={p.variant}>
+      {p.hops?.view.feasibility.map((f) => (
+        <li key={f.message}>{f.message}</li>
+      ))}
+    </ol>
+  ) }));
 vi.mock("@/components/trip/nearby-wishlist", () => ({ NearbyWishlist: () => null }));
 vi.mock("@/components/trip/day-map", () => ({ DayMap: () => <div /> }));
 vi.mock("@/components/trip/day/day-map-dialog", async (importActual) => {
@@ -268,7 +274,8 @@ describe("Day page", () => {
   it("a Changeover day whose Stop is the Surprise does not preselect that Stop on its add buttons", async () => {
     getDayMock.mockImplementation(dayFor({ surprise: { plannedByName: "Xanthia", whole: false, dayStopHidden: true }, tonight: null }));
     const { container } = await renderPage();
-    const buttons = within(shownPanel(container)).getAllByRole("button", { name: /Add/ });
+    expect(within(shownPanel(container)).queryByRole("button", { name: /^Add/ })).toBeNull();
+    const buttons = screen.getAllByRole("button", { name: "Add to this day" });
     expect(buttons.length).toBeGreaterThan(0);
     for (const b of buttons) expect(b).toHaveAttribute("data-default-stop", "");
   });
@@ -301,9 +308,7 @@ describe("Day page", () => {
     // default date to preselect.
     for (const b of screen.getAllByRole("button", { name: /^Add / }).filter((b) => b.textContent !== "Add a title"))
       expect(b).toHaveAttribute("data-default-date", "2026-12-12");
-    // Empty dashed rows: phone "Add something else", desktop with the kinds.
-    expect(screen.getByRole("button", { name: "Add something else" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add something else · a place, an activity, a note" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Add something else/ })).toBeNull();
     expect(screen.queryByTestId("timeline")).toBeNull();
     expect(screen.queryByTestId("day-map")).toBeNull();
   });
@@ -325,7 +330,7 @@ describe("Day page", () => {
     expect([...seq].sort((a, b) => a - b)).toEqual(seq);
   });
 
-  it("with items renders the Timeline and the count, and the dashed row reads '+ Add to this day' on phone / '+ Add something else · a place, an activity, a note' on desktop", async () => {
+  it("with items renders the Timeline and the count, and the plan card holds no add row", async () => {
     getDayMock.mockImplementation(dayFor({ hasEntries: true, freeForm: false, planCount: 3 }));
     await renderPage();
     const timelines = screen.getAllByTestId("timeline");
@@ -335,10 +340,9 @@ describe("Day page", () => {
     expect(screen.getAllByTestId("day-map").length).toBeGreaterThan(0);
     expect(screen.getAllByText("3 things").length).toBeGreaterThan(0);
     expect(screen.queryByTestId("ideas")).toBeNull();
-    // Header button (pill-row and date-row clusters) + phone dashed row.
+    // Header button: the md row, the lg pill-row cluster and the xl date-row cluster.
     expect(screen.getAllByRole("button", { name: "Add to this day" })).toHaveLength(3);
-    expect(screen.getByRole("button", { name: "Add something else · a place, an activity, a note" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add something else" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Add something else/ })).toBeNull();
   });
 
   it("keeps the feasibility advisory on a planned day", async () => {
@@ -347,7 +351,7 @@ describe("Day page", () => {
     expect(screen.getAllByText("Tight connection to the train").length).toBeGreaterThan(0);
   });
 
-  it("empty day (no plans, no ideas): a compact centred 'Nothing planned' block holding the add action (spec 2026-09-29 D5)", async () => {
+  it("empty day (no plans, no ideas): a compact centred 'Nothing planned' block (spec 2026-09-29 D5)", async () => {
     getDayMock.mockImplementation(dayFor({ ideas: { rows: [], all: [], more: 0, eyebrow: null } }));
     const { container } = await renderPage();
     const empties = Array.from(shownPanel(container).querySelectorAll<HTMLElement>('[data-slot="day-plan-empty"]'));
@@ -357,7 +361,7 @@ describe("Day page", () => {
       expect(e.className).not.toContain("min-h-[12rem]");
       expect(e.className).toContain("items-center");
       expect(e.textContent?.match(/Nothing planned/g)).toHaveLength(1);
-      expect(e.querySelector("button")).not.toBeNull();
+      expect(e.querySelector("button")).toBeNull();
     }
     expect(screen.queryByText("Nothing planned yet")).toBeNull();
     for (const s of Array.from(shownPanel(container).querySelectorAll<HTMLElement>('section[aria-labelledby^="day-plan-heading"]'))) {

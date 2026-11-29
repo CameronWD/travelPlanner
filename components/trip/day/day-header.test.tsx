@@ -35,6 +35,17 @@ describe("DayHeader", () => {
     expect(screen.getByText("Strasbourg, France · CET · night 3 of 4").className).toContain("md:block");
     expect(screen.getByText("Strasbourg · CET · night 3 of 4").className).toContain("md:hidden");
   });
+  it("marks today in the heading's eyebrow with a Today label, and no other day", () => {
+    const props = { tripId: "t1", tripSlug: "t1", eyebrow: "DAY 9 OF 36 · EUROPE", heading: "Sat 12 Dec", subLine: "", subLineCompact: "", dayTitle: null, prevHref: null, nextHref: null, prevLabel: null, nextLabel: null, unreadCount: 0, recent: [], members: [], addButton: null };
+    const { unmount } = render(<DayHeader {...props} isToday />);
+    expect(document.querySelector('[data-slot="day-today-mark"]')).toHaveTextContent("Today");
+    expect(screen.getByText("DAY 9 OF 36 · EUROPE", { exact: false })).toBeInTheDocument();
+    unmount();
+    render(<DayHeader {...props} />);
+    expect(document.querySelector('[data-slot="day-today-mark"]')).toBeNull();
+    expect(screen.queryByText("Today")).toBeNull();
+  });
+
   it("shows the Day title and the right-hand bell, members link and add button", () => {
     const members = [{ id: "u1", name: "Cam", email: "c@x", image: null }];
     render(<DayHeader tripId="t1" tripSlug="t1" eyebrow="E" heading="Sat 12 Dec" subLine="" subLineCompact="" dayTitle="Christmas markets" prevHref={null} nextHref={"/trips/t1/day/2026-12-13" as Route} prevLabel={null} nextLabel="Next day: Sun 13 Dec" unreadCount={2} recent={[]} members={members} addButton={<button>+ Add to this day</button>} />);
@@ -78,6 +89,12 @@ describe("DayHeader", () => {
     expect(bell.parentElement!.className.split(/\s+/)).toEqual(expect.arrayContaining(["flex", "items-center", "gap-2.5"]));
     expect(bell.parentElement).toContainElement(screen.getAllByRole("button", { name: "Share" })[0]);
     expect(screen.getAllByRole("button", { name: "Notifications" })).toHaveLength(3);
+  });
+  it("the md row carries the add button beside Share and the bell, so no width from md has none", () => {
+    render(<DayHeader tripId="t1" tripSlug="t1" tripName="Christmas in Europe" eyebrow="E" heading="Sat 12 Dec" subLine="" subLineCompact="" dayTitle={null} prevHref={null} nextHref={null} prevLabel={null} nextLabel={null} unreadCount={0} recent={[]} members={[]} addButton={<button>+ Add to this day</button>} />);
+    const bell = document.querySelector('[data-slot="day-trip-switcher"] [aria-label="Notifications"]') as HTMLElement;
+    expect(bell.parentElement!.className).toContain("lg:hidden");
+    expect(bell.parentElement).toContainElement(screen.getAllByRole("button", { name: "+ Add to this day" })[0]);
   });
   it("the Trip's name is not shown on the Day view at any width", () => {
     render(<DayHeader tripId="t1" tripSlug="t1" tripName="Christmas in Europe" eyebrow="E" heading="Sat 12 Dec" subLine="" subLineCompact="" dayTitle={null} prevHref={null} nextHref={null} prevLabel={null} nextLabel={null} unreadCount={0} recent={[]} members={[]} addButton={<button>+</button>} />);

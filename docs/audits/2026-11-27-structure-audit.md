@@ -77,10 +77,10 @@ measured from full-page captures or tiled heights.
 | S-13 | Travel-time warnings for the day are collected in a Getting around box under the last row, not between the two things they are about: mid-trip, a warning about the first two rows is read after the sixth. The hop-mode menu (Automatic / Walk / Public transport / Drive) appears only on a warning or inside the folded "All hops". (The clone's hop times may be live or missing; the finding is the box's place, not its numbers.) | buried | Box after the last row. | Same, at the foot of the plan card. | `travel-extra/day-phone-full.png`, `deep/day-checkin/deep/iphone17-pwa-light-part3.png`, `extra/hop-mode-phone.png` | 1 |
 | S-14 | Each row has two icon buttons side by side: a directions arrow and an unlabelled calendar-cross that unschedules the row. On a desktop the second is labelled "Unschedule". An Undo toast follows (`components/trip/unschedule-item-button.tsx:43`), so a slip is recoverable. | inconsistent | Icon only. | Icon and word. | `travel-extra/day-phone-fold.png`, `travel/day/deep/1440-light-fold.png`, `components/trip/unschedule-item-button.tsx:43` | 3 |
 | S-15 | A week out, the weather card fills about a sixth of the first phone screen above the plan. While Travelling it folds to one line, as CONTEXT.md's Day view says. | crowded | Full card before; one line while Travelling. | Right column. | `deep/day/deep/iphone17-pwa-light-fold.png`, `travel-extra/day-phone-fold.png`, `components/trip/day/day-slot.tsx:66` | 3 |
-| S-16 | Desktop Day has two add controls, "Add to this day" in the header and "Add something else" at the foot of the plan. | duplicated | One (see S-40). | Two. | `deep/day/deep/1440-light-fold.png`, `deep/day/deep/1440-light-part2.png` | 3 |
+| S-16 | Desktop Day has two add controls, "Add to this day" in the header and "Add something else" at the foot of the plan. Built 30 Nov, spec D8. | duplicated | One (see S-40). | Two. | `deep/day/deep/1440-light-fold.png`, `deep/day/deep/1440-light-part2.png` | 3 |
 | S-17 | Tapping a row's title opens the full edit form until the trip is Travelling, and on a desktop always. On a Travelling phone it opens the read-only sheet with Edit one step further, as designed (CONTEXT.md Today view). The desktop never gets the read-first sheet. | inconsistent | Form before Travelling, details sheet after. | Always the form. | `travel-extra/home-phone-row-open.png`, `components/trip/day-entry-link.tsx:53` | 3 |
 | S-40 | The phone Day's only add control is "Add to this day" at the foot of the plan, under the Getting around box; the phone header has none. On the second most opened screen it repeats the pattern of S-08 (Plan) and S-18 (Wishlist): on a phone, `PageHeader` actions disappear below md and the add control drops to the end of the list. | buried | Foot of the plan. | Header button. | `travel-extra/day-phone-full.png`, `deep/day-checkin/deep/iphone17-pwa-light-part3.png`, `components/ui/page-header.tsx:73` | 2 |
-| S-41 | The Day's travel-time card is titled "Getting around", which is also the name of a Category of thing to do (GETTING_AROUND in CONTEXT.md). | inconsistent | Same. | Same. | `travel-extra/day-phone-full.png` | 3 |
+| S-41 | The Day's travel-time card is titled "Getting around", which is also the name of a Category of thing to do (GETTING_AROUND in CONTEXT.md). Built 30 Nov, spec D4. | inconsistent | Same. | Same. | `travel-extra/day-phone-full.png` | 3 |
 
 ### Wishlist
 
@@ -309,19 +309,19 @@ Checklists, Wishlist, Summary 2 each), then the forms and overlay-wide work.
 
 **Rank 1: gets in the way while travelling**
 
-1. S-36 Home and Day: two versions of today, each missing what the other has.
-2. S-12 Day: tonight's stay at the foot, folded; show it open near the top, as Home does.
-3. S-13 Day: travel-time warnings and hop mode in a box at the foot; put each between its two rows.
-4. S-26 Settings: Saved for offline only in Settings; say it on Home.
+1. S-36 Home and Day: two versions of today, each missing what the other has. Built 30 Nov, spec D1, D2.
+2. S-12 Day: tonight's stay at the foot, folded; show it open near the top, as Home does. Built 30 Nov, spec D3.
+3. S-13 Day: travel-time warnings and hop mode in a box at the foot; put each between its two rows. Built 30 Nov, spec D4.
+4. S-26 Settings: Saved for offline only in Settings; say it on Home. Built 30 Nov, spec D5.
 
 **Rank 2: gets in the way while planning, or is a minor cost while travelling**
 
-5. S-02 Trip home: the Review line above the day line on the Travelling Home.
+5. S-02 Trip home: the Review line above the day line on the Travelling Home. Built 30 Nov, spec D7 (moved off the top of the Travelling Home; its place under Next steps lands with D6 in batch 2).
 6. S-01 Trip home: three lists and a pointer, one repeating another.
 7. S-03 Trip home: counts that disagree; show one.
 8. S-04 Trip home: world-zoom map first on a phone, countdown second.
-9. S-37 Trip home: the next Transport on the desktop Home, not on the phone.
-10. S-40 Day: the phone's only add control at the foot of the plan.
+9. S-37 Trip home: the next Transport on the desktop Home, not on the phone. Built 30 Nov, spec D2.
+10. S-40 Day: the phone's only add control at the foot of the plan. Built 30 Nov, spec D8.
 11. S-08 Plan: Import a booking at the foot of the phone Plan (8 imports this week).
 12. S-09 Plan: nights stepper as the biggest control on booked and past Stops.
 13. S-38 Plan and Calendar: open at day 1 mid-trip, no mark for today.

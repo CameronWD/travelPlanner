@@ -14,18 +14,28 @@ import { DayHeader } from "@/components/trip/day/day-header";
  * shows the real one before any slot registers. It is read on every render: a
  * day change keeps this registry mounted and brings a new seed.
  */
-export function DayChromeRegistry({ seed, children }: { seed: Record<string, React.ReactNode>; children: React.ReactNode }) {
-  const [chromes, setChromes] = React.useState(() => new Map<string, React.ReactNode>());
-  const register = React.useCallback((iso: string, chrome: React.ReactNode) => {
-    setChromes((prev) => (prev.get(iso) === chrome ? prev : new Map(prev).set(iso, chrome)));
+export function DayChromeRegistry({ seed, addSeed = {}, children }: { seed: Record<string, React.ReactNode>; addSeed?: Record<string, React.ReactNode | null>; children: React.ReactNode }) {
+  const [chromes, setChromes] = React.useState(() => new Map<string, { chrome: React.ReactNode; add: React.ReactNode | null }>());
+  const register = React.useCallback((iso: string, chrome: React.ReactNode, add: React.ReactNode | null = null) => {
+    setChromes((prev) => {
+      const had = prev.get(iso);
+      return had && had.chrome === chrome && had.add === add ? prev : new Map(prev).set(iso, { chrome, add });
+    });
   }, []);
-  const api = React.useMemo<DayChromeRegistryApi>(() => ({ register, chromeFor: (iso) => seed[iso] ?? chromes.get(iso) }), [register, seed, chromes]);
+  const api = React.useMemo<DayChromeRegistryApi>(
+    () => ({
+      register,
+      chromeFor: (iso) => seed[iso] ?? chromes.get(iso)?.chrome,
+      addFor: (iso) => (iso in addSeed ? addSeed[iso] : chromes.get(iso)?.add),
+    }),
+    [register, seed, addSeed, chromes],
+  );
   return <DayChromeRegistryContext.Provider value={api}>{children}</DayChromeRegistryContext.Provider>;
 }
 
-export function RegisterDayChrome({ iso, chrome }: { iso: string; chrome: React.ReactNode }) {
+export function RegisterDayChrome({ iso, chrome, add = null }: { iso: string; chrome: React.ReactNode; add?: React.ReactNode | null }) {
   const { register } = React.useContext(DayChromeRegistryContext);
-  React.useEffect(() => register(iso, chrome), [register, iso, chrome]);
+  React.useEffect(() => register(iso, chrome, add), [register, iso, chrome, add]);
   return null;
 }
 
@@ -49,12 +59,14 @@ export function DayCarouselFrame({
   shownDate,
   chrome,
   seed,
+  addSeed,
   fallback,
 }: {
   panels: DayPanel[];
   shownDate: string;
   chrome: React.ReactNode;
   seed: Record<string, React.ReactNode>;
+  addSeed?: Record<string, React.ReactNode | null>;
   fallback: DayChromeFallbackInputs;
 }) {
   const chromeFallback = React.useCallback(
@@ -88,7 +100,7 @@ export function DayCarouselFrame({
     [fallback],
   );
   return (
-    <DayChromeRegistry seed={seed}>
+    <DayChromeRegistry seed={seed} addSeed={addSeed}>
       <DayCarousel panels={panels} shownDate={shownDate} chrome={chrome} chromeFallback={chromeFallback} />
     </DayChromeRegistry>
   );

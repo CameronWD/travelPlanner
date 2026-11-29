@@ -614,6 +614,15 @@ describe("PhasePlanning Playground kit restyle (Task 10b)", () => {
     expect((row.props as Record<string, unknown>).staggerOnMount).toBe(true);
   });
 
+  it("shows the offline line under the hero in Final prep only", async () => {
+    const { OfflineLine } = await import("@/components/trip/home/offline-line");
+    const finalPrep = await PhasePlanning({ tripId: "trip-1", userId: "u-viewer", trip: baseTrip, today: "2025-12-30", phase: "final-prep" });
+    const line = findElementByType(finalPrep, OfflineLine);
+    expect(line?.props.tripId).toBe("trip-1");
+    expect(line?.props.settingsHref).toBe("/trips/trip-1/settings#offline");
+    expect(findElementByType(await render(), OfflineLine)).toBeNull();
+  });
+
   it("renders three StatTiles beside the hero: Cost so far, Next payment, Reminders", async () => {
     const { StatTile } = await import("@/components/trip/home/stat-tile");
     const tree = await render();

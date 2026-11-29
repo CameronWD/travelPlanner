@@ -55,6 +55,11 @@ describe("HopModeChooser", () => {
     await waitFor(() => expect(trigger).not.toHaveAttribute("aria-busy"));
   });
 
+  it("with a pill, the trigger is named by the pill's text, then how the hop is travelled", () => {
+    render(<HopModeChooser {...base} mode="WALK" modeSetByHand={false} pill="12 min walk from Hotel" />);
+    expect(screen.getByRole("button", { name: "12 min walk from Hotel. How this hop is travelled: Automatic" })).toBeInTheDocument();
+  });
+
   it("does not call the action when the current choice is picked again", async () => {
     render(<HopModeChooser {...base} mode="WALK" modeSetByHand />);
     await userEvent.click(screen.getByRole("button", { name: /Walk/ }));

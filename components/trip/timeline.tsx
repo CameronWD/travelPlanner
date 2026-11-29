@@ -7,7 +7,6 @@ import {
   Navigation,
   CalendarDays,
   EyeOff,
-  type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { UsageAnchor } from "@/components/usage/usage-anchor";
@@ -43,6 +42,12 @@ import { OpeningHoursLine } from "@/components/trip/opening-hours-line";
 import { TryListTicks } from "@/components/trip/try-list-ticks";
 import { triedLabel } from "@/lib/try-list";
 import type { ItemDirections } from "@/lib/day-map";
+import type { DayHopsView } from "@/lib/day-hops-view";
+import { placeHopConnectors } from "@/lib/hop-connectors";
+import { HopConnector } from "@/components/trip/hop-connector";
+import { Tile, NEUTRAL_TILE, TRANSPORT_TILE_LARGE } from "@/components/trip/timeline-tile";
+
+export { Tile, NEUTRAL_TILE, TRANSPORT_TILE_LARGE };
 
 const CATEGORIES_BY_VALUE = new Map<string, (typeof CATEGORIES)[number]>(CATEGORIES.map((c) => [c.value, c]));
 
@@ -95,6 +100,8 @@ export interface TimelineProps {
   editor?: DayEntryEditor;
   /** The trip's today (Stop-local). A row on that date says "Open … today". */
   todayISO?: string;
+  /** The day's hops, drawn as connectors between the timed rows. Day variant only; the Agenda never passes it. */
+  hops?: { tripId: string; view: DayHopsView };
 }
 
 // ---------------------------------------------------------------------------
@@ -113,6 +120,7 @@ export function Timeline({
   showUnschedule,
   editor,
   todayISO,
+  hops,
 }: TimelineProps) {
   const isDay = variant === "day";
   const large = size === "large";
@@ -137,61 +145,69 @@ export function Timeline({
   const { entries, anytime } = orderDayEntries(day);
   // The agenda variant is a read-only overview: same kit rows, no Unschedule.
   const unschedule = isDay && showUnschedule;
+  const connectors = isDay && hops ? placeHopConnectors(entries.map((e) => (e.kind === "item" ? e.item.id : null)), hops.view) : null;
+
+  const renderEntry = (entry: (typeof entries)[number]) => {
+    switch (entry.kind) {
+      case "accommodation-checkout":
+        return (
+          <AccomCheckoutRow
+            large={large}
+            entry={entry}
+            attachments={attachmentsByTarget?.[entry.accommodation.id] ?? []}
+            editor={editor}
+          />
+        );
+      case "accommodation-checkin":
+        return (
+          <AccomCheckinRow
+            large={large}
+            entry={entry}
+            attachments={attachmentsByTarget?.[entry.accommodation.id] ?? []}
+            editor={editor}
+          />
+        );
+      case "transport-departure":
+      case "transport-arrival":
+        return (
+          <TransportRow
+            large={large}
+            entry={entry}
+            attachments={attachmentsByTarget?.[entry.transport.id] ?? []}
+            editor={editor}
+          />
+        );
+      case "item":
+        return (
+          <TimedItemRow
+            large={large}
+            entry={entry}
+            directions={itemDirections?.[entry.item.id]}
+            attachments={attachmentsByTarget?.[entry.item.id] ?? []}
+            showUnschedule={unschedule}
+            editor={editor}
+            today={today}
+            tickable={isDay}
+          />
+        );
+      default:
+        return null;
+    }
+  };
 
   return (
     // Kit Days timeline (both variants) — rows split by a 2px dotted rule
     // (Days.jsx / DDays.jsx day panel), no gap between rows.
-    <div className="flex flex-col">
+    // A connector stands in for the rule between two rows, so the row under one draws none.
+    <div className="flex flex-col [&>[data-slot=hop-connector]+[data-timeline-row]]:border-t-0">
       {entries.map((entry) => {
-        switch (entry.kind) {
-          case "accommodation-checkout":
-            return (
-              <AccomCheckoutRow
-                large={large}
-                key={`co-${entry.accommodation.id}`}
-                entry={entry}
-                attachments={attachmentsByTarget?.[entry.accommodation.id] ?? []}
-                editor={editor}
-              />
-            );
-          case "accommodation-checkin":
-            return (
-              <AccomCheckinRow
-                large={large}
-                key={`ci-${entry.accommodation.id}`}
-                entry={entry}
-                attachments={attachmentsByTarget?.[entry.accommodation.id] ?? []}
-                editor={editor}
-              />
-            );
-          case "transport-departure":
-          case "transport-arrival":
-            return (
-              <TransportRow
-                large={large}
-                key={`tr-${entry.transport.id}-${entry.kind}`}
-                entry={entry}
-                attachments={attachmentsByTarget?.[entry.transport.id] ?? []}
-                editor={editor}
-              />
-            );
-          case "item":
-            return (
-              <TimedItemRow
-                large={large}
-                key={`ti-${entry.item.id}`}
-                entry={entry}
-                directions={itemDirections?.[entry.item.id]}
-                attachments={attachmentsByTarget?.[entry.item.id] ?? []}
-                showUnschedule={unschedule}
-                editor={editor}
-                today={today}
-                tickable={isDay}
-              />
-            );
-          default:
-            return null;
-        }
+        const rowConnectors = connectors && entry.kind === "item" ? (connectors.get(entry.item.id) ?? []) : [];
+        return (
+          <React.Fragment key={entryKey(entry)}>
+            {hops ? rowConnectors.map((c, j) => <HopConnector key={j} tripId={hops.tripId} model={c} large={large} />) : null}
+            {renderEntry(entry)}
+          </React.Fragment>
+        );
       })}
 
       {/* Untimed items, grouped by Category */}
@@ -222,6 +238,20 @@ export function Timeline({
       )}
     </div>
   );
+}
+
+function entryKey(entry: ReturnType<typeof orderDayEntries>["entries"][number]): string {
+  switch (entry.kind) {
+    case "accommodation-checkout":
+      return `co-${entry.accommodation.id}`;
+    case "accommodation-checkin":
+      return `ci-${entry.accommodation.id}`;
+    case "transport-departure":
+    case "transport-arrival":
+      return `tr-${entry.transport.id}-${entry.kind}`;
+    case "item":
+      return `ti-${entry.item.id}`;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -318,30 +348,6 @@ function DayRow({
   );
 }
 
-/**
- * 28px outlined tile (onthego.jsx Today timeline). `className` sets its fill:
- * an item's category hue (identity, from lib/hues.ts) or neutral paper.
- */
-export function Tile({ icon: I, className, large }: { icon: LucideIcon | undefined; className: string; large?: boolean }) {
-  return (
-    <span
-      data-testid="timeline-tile"
-      aria-hidden="true"
-      className={cn(
-        "grid shrink-0 place-items-center border-2 border-border",
-        // Explicit 12px: this repo's rounded-xl is 24px (a circle at 40px).
-        large ? "size-10 rounded-[12px] max-md:size-8 max-md:rounded-[10px]" : "size-7 rounded-sm",
-        className,
-      )}
-    >
-      {I ? <I className={large ? "size-[18px] max-md:size-4" : "size-[15px]"} strokeWidth={2.5} /> : null}
-    </span>
-  );
-}
-
-export const NEUTRAL_TILE = "bg-background text-foreground";
-/** Day view (large) rows colour by idea (HOME.md §0): sun = transport, lilac = a stay. */
-const TRANSPORT_TILE_LARGE = "island bg-sun text-on-accent";
 const STAY_TILE_LARGE = "island bg-lilac text-on-accent";
 
 function ItemTile({ category, large }: { category: Category; large?: boolean }) {

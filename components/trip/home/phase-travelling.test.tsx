@@ -82,6 +82,8 @@ vi.mock("@/lib/trip-today", async (importOriginal) => {
   return { ...actual, tripTodayISO: tripTodayISOMock };
 });
 vi.mock("@/lib/holidays/trip-days", () => ({ loadHolidayLines: async () => new Map() }));
+const { dayWeatherMock } = vi.hoisted(() => ({ dayWeatherMock: vi.fn<(props: unknown) => null>(() => null) }));
+vi.mock("@/components/trip/day/day-weather", () => ({ DayWeather: dayWeatherMock }));
 vi.mock("@/lib/trip-slug-read", () => ({ tripSlugFor: async (id: string) => id }));
 // Keep the real `daysBetween` — lib/money/upcoming-payments.ts (exercised for real,
 // not mocked) depends on it to compute daysUntil for the upcoming-payments card.
@@ -107,7 +109,7 @@ vi.mock("@/lib/travel-times/read", () => ({ loadTravelLookupFor: async () => new
 vi.mock("@/lib/nearby", () => ({ nearbyWishlistItems: vi.fn(), dayIdeasWishlist: dayIdeasWishlistMock }));
 vi.mock("@/lib/chapters", () => ({ chapterForDate: vi.fn() }));
 vi.mock("@/lib/money/spend-so-far", () => ({ buildSpendSoFar: vi.fn() }));
-vi.mock("@/lib/transport", () => ({ TRANSPORT_MODE_META: {} }));
+vi.mock("@/lib/transport", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/transport")>()) }));
 vi.mock("@/lib/time-display", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/time-display")>()),
   zoneLabel: vi.fn(),
@@ -131,6 +133,7 @@ vi.mock("@/components/trip/day-ideas", () => ({ DayIdeas: () => null }));
 vi.mock("@/components/trip/whats-around-sheet", () => ({
   WhatsAroundSheet: ({ allowNearMe }: { allowNearMe: boolean }) => <i data-testid="whats-around" data-near-me={String(allowNearMe)} />,
 }));
+vi.mock("@/components/trip/day-entry-link", () => ({ DayEntryLink: (p: { children: React.ReactNode }) => <button type="button">{p.children}</button> }));
 vi.mock("@/components/trip/map-link", () => ({ MapLink: () => null }));
 vi.mock("@/components/trip/spend-so-far-card", () => ({ SpendSoFarCard: () => null }));
 vi.mock("@/components/trip/attachment-links", () => ({ AttachmentLinks: () => null }));
@@ -166,6 +169,7 @@ const { UpcomingPaymentsCard } = await import("@/components/trip/upcoming-paymen
 const { DayIdeas } = await import("@/components/trip/day-ideas");
 const { NearbyWishlist } = await import("@/components/trip/nearby-wishlist");
 const { MapLink } = await import("@/components/trip/map-link");
+const { OfflineLine } = await import("@/components/trip/home/offline-line");
 const { WhatsAroundSheet } = await import("@/components/trip/whats-around-sheet");
 
 // Server components aren't run through a renderer here (see file-header note),
@@ -488,7 +492,7 @@ describe("PhaseTravelling upcoming payments mount", () => {
   });
 });
 
-describe("PhaseTravelling 'Where you are' map link gating (SW-02)", () => {
+describe("PhaseTravelling phone tree has no Where you are card", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     tripFindUniqueMock.mockResolvedValue({
@@ -512,18 +516,7 @@ describe("PhaseTravelling 'Where you are' map link gating (SW-02)", () => {
     });
   });
 
-  it("renders no MapLink for the current stop when it has no coordinates on record", async () => {
-    pinClockInsideStay();
-    stopFindManyMock.mockResolvedValue([
-      { id: "stop-1", name: "Munich", country: "Germany", countryCode: "de", lat: null, lng: null, timezone: "Europe/Berlin", arriveDate: "2026-01-01", departDate: "2026-01-10", sortOrder: 0 },
-    ]);
-
-    const tree = await PhaseTravelling({ tripId: "trip-1" });
-
-    expect(findElementByType(tree, MapLink)).toBeNull();
-  });
-
-  it("renders MapLink with the current stop's coordinates when present", async () => {
+  it("puts the offline line in the day line", async () => {
     pinClockInsideStay();
     stopFindManyMock.mockResolvedValue([
       { id: "stop-1", name: "Munich", country: "Germany", countryCode: "de", lat: 48.1, lng: 11.6, timezone: "Europe/Berlin", arriveDate: "2026-01-01", departDate: "2026-01-10", sortOrder: 0 },
@@ -531,10 +524,21 @@ describe("PhaseTravelling 'Where you are' map link gating (SW-02)", () => {
 
     const tree = await PhaseTravelling({ tripId: "trip-1" });
 
-    const el = findElementByType(tree, MapLink);
-    expect(el).not.toBeNull();
-    expect(el!.props.lat).toBe(48.1);
-    expect(el!.props.lng).toBe(11.6);
+    const line = findElementByType(tree, OfflineLine);
+    expect(line?.props.tripId).toBe("trip-1");
+    expect(line?.props.settingsHref).toBe("/trips/trip-1/settings#offline");
+  });
+
+  it("renders neither the card nor a MapLink for the current stop", async () => {
+    pinClockInsideStay();
+    stopFindManyMock.mockResolvedValue([
+      { id: "stop-1", name: "Munich", country: "Germany", countryCode: "de", lat: 48.1, lng: 11.6, timezone: "Europe/Berlin", arriveDate: "2026-01-01", departDate: "2026-01-10", sortOrder: 0 },
+    ]);
+
+    const tree = await PhaseTravelling({ tripId: "trip-1" });
+
+    expect(findElementByType(tree, MapLink)).toBeNull();
+    expect(toDom(tree).textContent).not.toContain("Where you are");
   });
 });
 
@@ -631,44 +635,19 @@ describe("PhaseTravelling Playground kit restyle (Task 10b)", () => {
     expect(dom.textContent).not.toContain("Sintra day trip");
   });
 
-  it("puts every module in a kit Card, headings in order, with tonight's stay as a lilac-banded StayCard", async () => {
+  it("puts the day's modules in a kit Card, headings in order", async () => {
     pinClockInsideStay();
     pickDayPlanMock.mockReturnValue({ ...EMPTY_DAY, stop: { id: "stop-1", name: "Munich", country: "Germany" } });
     const dom = toDom(await PhaseTravelling({ tripId: "trip-1" }));
 
     const headings = [...dom.querySelectorAll("h2, h3")].map((h) => h.textContent?.trim());
-    expect(headings).toEqual(["Today, Mon 5 Jan 2026", "Today’s plan", "Tonight's stay", "Where you are"]);
+    expect(headings).toEqual(["Today, Mon 5 Jan 2026", "Today’s plan"]);
 
-    for (const text of ["Today’s plan", "Where you are"]) {
-      const h = [...dom.querySelectorAll("h3")].find((el) => el.textContent?.trim() === text)!;
-      expect(closestKitCard(h), `${text} sits in a kit Card`).not.toBeNull();
-    }
-    const band = dom.querySelector('[data-testid="tonights-stay"] [data-slot="stay-band"]')!;
-    expect(band.textContent).toBe("Tonight's stay");
-    expect(band.className).toContain("bg-lilac");
-    expect(dom.querySelector('[data-testid="tonights-stay"] [data-slot="stay-body"]')!.className).not.toMatch(/bg-lilac(\s|$)/);
+    const h = [...dom.querySelectorAll("h3")].find((el) => el.textContent?.trim() === "Today’s plan")!;
+    expect(closestKitCard(h), "Today’s plan sits in a kit Card").not.toBeNull();
 
     // No old-shape containers survive.
     expect(dom.innerHTML).not.toMatch(/rounded-2xl border border-border|shadow-soft|bg-hue-leaf\/25/);
-  });
-
-  it("Tonight's stay offers Directions back", async () => {
-    pinClockInsideStay();
-    pickDayPlanMock.mockReturnValue({ ...EMPTY_DAY, stop: { id: "stop-1", name: "Munich", country: "Germany" } });
-    const dom = toDom(await PhaseTravelling({ tripId: "trip-1" }));
-    const link = [...dom.querySelectorAll('[data-testid="tonights-stay"] a')].find((a) => a.textContent?.trim() === "Directions back");
-    expect(link?.getAttribute("href")).toBe("https://www.google.com/maps/dir/?api=1&destination=48.1%2C11.6&travelmode=transit");
-  });
-
-  it("Tonight's stay offers no Directions back when the Accommodation has no address or coordinates", async () => {
-    pinClockInsideStay();
-    accommodationFindManyMock.mockResolvedValue([
-      { id: "acc-1", stopId: "stop-1", name: "Hotel Bayern", address: null, checkIn: "2026-01-01", checkOut: "2026-01-10", checkInTime: null, checkOutTime: null, confirmation: null, notes: null, lat: null, lng: null },
-    ]);
-    pickDayPlanMock.mockReturnValue({ ...EMPTY_DAY, stop: { id: "stop-1", name: "Munich", country: "Germany" } });
-    const dom = toDom(await PhaseTravelling({ tripId: "trip-1" }));
-    expect(dom.querySelector('[data-testid="tonights-stay"]')).not.toBeNull();
-    expect(dom.textContent).not.toContain("Directions back");
   });
 
   it("renders the kit empty treatment when nothing is planned today", async () => {
@@ -694,19 +673,11 @@ describe("PhaseTravelling Playground kit restyle (Task 10b)", () => {
     expect(dom.textContent).not.toMatch(/per person|each owes|split/i);
   });
 
-  it("renders the quick links as kit Buttons onto the day view and Calendar", async () => {
-    const { Button } = await import("@/components/ui/button");
-    const tree = await PhaseTravelling({ tripId: "trip-1" });
-    const buttons = findAllByType(tree, Button);
-    const hrefs = buttons.map((b) => (b.props.children as { props: { href: string } }).props.href);
-    expect(hrefs).toEqual(expect.arrayContaining(["/trips/trip-1/day/2026-01-05", "/trips/trip-1/calendar"]));
-    // The label follows the destination: /calendar is "Calendar", not "Days".
-    const cal = buttons
-      .map((b) => (b.props.children as { props: { href: string; children: unknown } }).props)
-      .find((p) => p.href === "/trips/trip-1/calendar");
-    const text = React.Children.toArray(cal?.children as React.ReactNode).filter((c) => typeof c === "string");
-    expect(text).toContain("Calendar");
-    expect(text).not.toContain("Days");
+  it("has no Full day view or Calendar quick links", async () => {
+    const dom = toDom(await PhaseTravelling({ tripId: "trip-1" }));
+    expect(dom.querySelector('a[href="/trips/trip-1/day/2026-01-05"]')).toBeNull();
+    expect(dom.querySelector('a[href="/trips/trip-1/calendar"]')).toBeNull();
+    expect(dom.textContent).not.toContain("Full day view");
   });
 });
 
@@ -740,8 +711,8 @@ describe("PhaseTravelling reminders slot (LA-029/045)", () => {
     );
     const marker = dom.querySelector('[data-testid="reminders"]');
     expect(marker!.parentElement).toBe(dom.firstElementChild);
-    const quick = dom.querySelector('[data-testid="quick-actions"]')!;
-    expect(quick.compareDocumentPosition(marker!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const plan = dom.querySelector('[data-testid="todays-plan"]')!;
+    expect(plan.compareDocumentPosition(marker!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   // M-4: the no-dates branch stacks EmptyState and Reminders with the card
@@ -787,13 +758,14 @@ describe("PhaseTravelling Today's journal placement (Task 7 / spec K)", () => {
     chapterFindManyMock.mockResolvedValue([]);
     attachmentFindManyMock.mockResolvedValue([]);
     buildItineraryMock.mockReturnValue([]);
+    vi.mocked(spendMod.buildSpendSoFar).mockReturnValue({ costTotalMinor: 0, paidSoFarMinor: 0, paidCostMinor: 0, varianceMinor: 0, costRemainingMinor: 0, recordedCount: 0, tripElapsedPct: 0 });
   });
 
-  it("renders as the last child of the phone column when a userId is given", async () => {
-    const dom = toDom(await PhaseTravelling({ tripId: "trip-1", userId: "me" }));
-    expect(dom.firstElementChild?.lastElementChild?.getAttribute("data-testid")).toBe(
-      "todays-journal",
-    );
+  it("is not on the phone column, but is on the desktop grid", async () => {
+    const phoneDom = toDom(await PhaseTravelling({ tripId: "trip-1", userId: "me" }));
+    expect(phoneDom.querySelector('[data-testid="todays-journal"]')).toBeNull();
+    const desktopDom = toDom(await PhaseTravelling({ tripId: "trip-1", userId: "me", layout: "desktop", cover: null }));
+    expect(desktopDom.querySelector('[data-testid="todays-journal"]')).not.toBeNull();
   });
 
   it("loads Today's journal for the caller", async () => {
@@ -802,7 +774,7 @@ describe("PhaseTravelling Today's journal placement (Task 7 / spec K)", () => {
   });
 
   it("neither loads nor renders Today's journal without a userId", async () => {
-    const dom = toDom(await PhaseTravelling({ tripId: "trip-1" }));
+    const dom = toDom(await PhaseTravelling({ tripId: "trip-1", layout: "desktop", cover: null }));
     expect(dom.querySelector('[data-testid="todays-journal"]')).toBeNull();
     expect(loadTodaysJournalMock).not.toHaveBeenCalled();
   });
@@ -815,7 +787,7 @@ describe("PhaseTravelling Today's journal placement (Task 7 / spec K)", () => {
       chaptersEnabled: true,
     });
 
-    const dom = toDom(await PhaseTravelling({ tripId: "trip-1", userId: "me" }));
+    const dom = toDom(await PhaseTravelling({ tripId: "trip-1", userId: "me", layout: "desktop", cover: null }));
 
     expect(dom.querySelector('[data-testid="todays-journal"]')).toBeNull();
     expect(loadTodaysJournalMock).not.toHaveBeenCalled();
@@ -1355,7 +1327,7 @@ describe("PhaseTravelling next transport depZone (Task 8 fix round 1)", () => {
       departsAt: "2030-01-01T00:00:00.000Z", departsZone: "Europe/Paris", withinDay: false,
     });
     expect(model.nextTransport).toEqual({
-      id: "tr-1", depAt: "2030-01-01T00:00:00.000Z", depTimeLabel: "06:00", depZone: "Europe/Paris", label: "TRAIN", mode: "TRAIN",
+      id: "tr-1", depAt: "2030-01-01T00:00:00.000Z", depTimeLabel: "06:00", depZone: "Europe/Paris", label: "Train", mode: "TRAIN",
     });
   });
 
@@ -1409,7 +1381,8 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     depAt: new Date("2026-01-08T09:00:00Z"), arrAt: new Date("2026-01-08T13:00:00Z"), reference: null, notes: null,
     depIsHome: false, arrIsHome: false, anchorStopId: null, bookingState: "BOOKED", bookBy: null,
   };
-  const ORDER = ["day-line", "now-next", "todays-plan", "tonights-stay", "quick-actions", "still-to-book", "upcoming-payments"];
+  const ORDER = ["day-line", "now-next", "next-transport-card", "tonight-compact-card", "todays-plan", "still-to-book", "upcoming-payments", "reminders", "review-line", "quick-actions"];
+  const DEPARTURE = [{ dateISO: "2026-01-06", stop: null, timedItems: [], untimedItems: [], accommodationEntries: [], transportEntries: [{ kind: "transport-departure", transport: { ...TRAIN, depAt: new Date("2026-01-06T09:00:00Z"), arrAt: null }, arrivesSameDay: false, depTimeLabel: "10:00" }] }];
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -1437,13 +1410,60 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
   const phone = async () => toDom(await PhaseTravelling({ tripId: "trip-1" }));
   const section = (dom: HTMLElement, id: string) => dom.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
 
-  it("leads with the day line, Now / next, today's plan, tonight's stay, quick actions, still to book, then payments", async () => {
+  it("leads with the day line, Now / next, the two cards, today's plan, still to book, payments, reminders, the Review line, then quick actions", async () => {
     transportFindManyMock.mockResolvedValue([{ ...TRAIN, bookingState: "TO_BOOK" }]);
-    const dom = await phone();
+    buildItineraryMock.mockReturnValue(DEPARTURE);
+    const dom = toDom(
+      await PhaseTravelling({
+        tripId: "trip-1",
+        reminders: React.createElement("div", { "data-testid": "reminders" }),
+        reviewLine: React.createElement("p", null, "Review: 3 open"),
+      }),
+    );
     const ids = [...dom.querySelectorAll("[data-testid]")]
       .map((el) => el.getAttribute("data-testid")!)
       .filter((id) => ORDER.includes(id));
     expect(ids).toEqual(ORDER);
+    expect(section(dom, "review-line")!.textContent).toBe("Review: 3 open");
+  });
+
+  it("drops Where you are, the quick links and the journal from the phone tree", async () => {
+    const dom = toDom(await PhaseTravelling({ tripId: "trip-1", userId: "me" }));
+    expect(dom.textContent).not.toContain("Where you are");
+    expect(dom.textContent).not.toContain("Full day view");
+    expect(dom.textContent).not.toContain("Calendar");
+    expect(dom.querySelector('[data-testid="todays-journal"]')).toBeNull();
+    expect(dom.querySelector('[data-testid="tonights-stay"]')).toBeNull();
+  });
+
+  it("a card alone takes the full width", async () => {
+    const both = section(await phone(), "tonight-compact-card")!.parentElement!;
+    expect(both.className).toContain("grid-cols-1");
+    buildItineraryMock.mockReturnValue(DEPARTURE);
+    const two = section(await phone(), "tonight-compact-card")!.parentElement!;
+    expect(two.className).toContain("grid-cols-2");
+  });
+
+  it("the Review line stays out when there is none", async () => {
+    expect(section(await phone(), "review-line")).toBeNull();
+  });
+
+  it("renders the Review line under the desktop grid", async () => {
+    const dom = toDom(await PhaseTravelling({ tripId: "trip-1", layout: "desktop", cover: null, reviewLine: React.createElement("p", null, "Review: 3 open") }));
+    expect(section(dom, "review-line")!.textContent).toBe("Review: 3 open");
+  });
+
+  it("a no-dates model still renders its EmptyState", async () => {
+    tripFindUniqueMock.mockResolvedValue({ startDate: null, endDate: null, homeCurrency: "GBP", chaptersEnabled: false });
+    const tree = await PhaseTravelling({ tripId: "trip-1" });
+    expect(findElementByType(tree, EmptyState)).not.toBeNull();
+  });
+
+  it("weather rides under the date with the Open-Meteo credit at the foot", async () => {
+    const dom = await phone();
+    expect(dom.textContent).toContain("Weather by Open-Meteo");
+    expect(dayWeatherMock).toHaveBeenCalled();
+    expect(dayWeatherMock.mock.calls[0][0]).toMatchObject({ input: { lat: 48.1, lng: 11.6 }, placeName: "Munich", size: "compact", collapsed: true });
   });
 
   it("the day line reads 'Day 5 of 10 · Munich' with today's date", async () => {
@@ -1472,38 +1492,47 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     expect(card.props.localMode).toBe("TRANSIT");
   });
 
-  it("tonight's stay shows the confirmation number with a copy button, check-in time and notes", async () => {
-    const stay = section(await phone(), "tonights-stay")!;
-    expect(stay.textContent).toContain("Hotel Bayern");
-    expect(stay.textContent).toContain("Confirmation");
-    expect(stay.textContent).toContain("ABC123");
-    expect(stay.querySelector('button[aria-label="Copy confirmation number"]')).not.toBeNull();
-    expect(stay.textContent).toContain("Check-in 15:00");
-    expect(stay.textContent).toContain("Key in the lockbox");
+  it("tonight's card shows the name, night, and the confirmation with a copy button", async () => {
+    const card = section(await phone(), "tonight-compact-card")!;
+    expect(card.textContent).toContain("Tonight");
+    expect(card.textContent).toContain("Hotel Bayern");
+    expect(card.textContent).toContain("night 5 of 7");
+    expect(card.textContent).toContain("ABC123");
+    expect(card.querySelector('button[aria-label="Copy confirmation number"]')).not.toBeNull();
+    expect(card.textContent).not.toContain("1 Main St");
+    expect(card.textContent).not.toContain("Check-in from");
+    expect(card.textContent).not.toContain("Key in the lockbox");
   });
 
-  it("tonight's stay shows a long confirmation and the address untruncated", async () => {
-    const long = "5887236633, PIN:7856 and a very long extra reference";
-    accommodationFindManyMock.mockResolvedValue([{ ...STAY, confirmation: long }]);
-    const stay = section(await phone(), "tonights-stay")!;
-    const conf = Array.from(stay.querySelectorAll("span")).find((el) => el.textContent === long)!;
-    expect(conf).toBeDefined();
-    expect(conf.className).not.toContain("truncate");
-    expect(conf.className).toContain("break-all");
-    const addr = Array.from(stay.querySelectorAll("a")).find((el) => el.textContent === "1 Main St")!;
-    expect(addr.className).not.toContain("truncate");
-    expect(addr.className).toContain("min-h-11");
-    expect(addr.getAttribute("href")).toContain("maps");
+  it("on the check-in day, tonight's card adds the address, check-in time and Directions", async () => {
+    accommodationFindManyMock.mockResolvedValue([{ ...STAY, checkIn: "2026-01-05" }]);
+    const card = section(await phone(), "tonight-compact-card")!;
+    expect(card.textContent).toContain("night 1 of 3");
+    expect(card.textContent).toContain("1 Main St");
+    expect(card.textContent).toContain("Check-in from 15:00");
+    const link = [...card.querySelectorAll("a")].find((a) => a.textContent?.trim() === "Directions");
+    expect(link?.getAttribute("href")).toBe("https://www.google.com/maps/dir/?api=1&destination=48.1%2C11.6&travelmode=transit");
   });
 
-  it("tonight's stay leaves out each row it has nothing for", async () => {
-    accommodationFindManyMock.mockResolvedValue([{ ...STAY, confirmation: null, checkInTime: null, notes: null }]);
-    const stay = section(await phone(), "tonights-stay")!;
-    expect(stay.textContent).toContain("Hotel Bayern");
-    expect(stay.textContent).not.toContain("Confirmation");
-    expect(stay.querySelector("button")).toBeNull();
-    expect(stay.textContent).not.toContain("Check-in");
-    expect(stay.textContent).not.toContain("Key in the lockbox");
+  it("tonight's card has no confirmation row when there is none", async () => {
+    accommodationFindManyMock.mockResolvedValue([{ ...STAY, confirmation: null }]);
+    const card = section(await phone(), "tonight-compact-card")!;
+    expect(card.textContent).not.toContain("ABC123");
+    expect(card.querySelector('button[aria-label="Copy confirmation number"]')).toBeNull();
+  });
+
+  it("next transport card shows tomorrow's departure with its service number", async () => {
+    transportFindManyMock.mockResolvedValue([{ ...TRAIN, serviceNumber: "ICE 90", reference: "BOOKREF" }]);
+    buildItineraryMock.mockReturnValue(DEPARTURE);
+    const card = section(await phone(), "next-transport-card")!;
+    expect(card.textContent).toContain("Tomorrow");
+    expect(card.textContent).toContain("ICE 90 · Munich → Vienna");
+    expect(card.textContent).toContain("Departs 10:00");
+    expect(card.textContent).not.toContain("BOOKREF");
+  });
+
+  it("next transport card is absent when nothing leaves today or tomorrow", async () => {
+    expect(section(await phone(), "next-transport-card")).toBeNull();
   });
 
   it("quick actions are Add a cost, Journal, Files, Checklists in that order", async () => {

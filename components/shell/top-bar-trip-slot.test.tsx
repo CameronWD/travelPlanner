@@ -18,6 +18,16 @@ describe("TopBarTripSlot", () => {
     expect(el.className).toContain("min-w-11");
     expect(hiddenWhenEmpty(el)).toBe(false);
   });
+  it("on a phone Day reserves the + and the bell with an 8px gap, and says so for the wordmark to step aside", () => {
+    pathname = "/trips/t1/day/2026-12-01";
+    const el = slot(render(<TopBarTripSlot />).container);
+    expect(el.className.split(/\s+/)).toEqual(expect.arrayContaining(["max-md:min-w-24", "gap-2"]));
+    expect(el).toHaveAttribute("data-top-bar-slot", "day");
+  });
+  it("is not marked as a Day slot elsewhere", () => {
+    pathname = "/trips/t1/plan";
+    expect(slot(render(<TopBarTripSlot />).container)).not.toHaveAttribute("data-top-bar-slot");
+  });
   it.each(["/trips/t1/plan", "/trips/t1", "/trips/t1/today", "/trips", "/globe"])("takes no space when empty on %s", (p) => {
     pathname = p;
     const el = slot(render(<TopBarTripSlot />).container);

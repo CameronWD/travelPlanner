@@ -26,7 +26,7 @@ function Logo({ variant = "lockup", size = 28, onDark, className }: LogoProps) {
   // Outlined paths (Bricolage 800 @ font-size 100). size = the old font-size, so glyph box height = size × 0.814.
   const h = size * 0.814;
   const word = (
-    <svg width={h * WORDMARK_ASPECT} height={h} viewBox={WORDMARK_VIEWBOX} aria-hidden="true" className="shrink-0 text-foreground">
+    <svg data-logo-word="" width={h * WORDMARK_ASPECT} height={h} viewBox={WORDMARK_VIEWBOX} aria-hidden="true" className="shrink-0 text-foreground">
       <g transform={WORDMARK_TRANSFORM}><path fill="currentColor" d={WORDMARK_WORD_D} /><path fill="#FF6B4A" d={WORDMARK_DOT_D} /></g>
     </svg>
   );

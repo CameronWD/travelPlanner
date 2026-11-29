@@ -21,6 +21,8 @@ vi.mock("@/server/actions/items", () => ({
   rescheduleItem: vi.fn(),
   tickTryEntry: vi.fn(),
 }));
+vi.mock("@/server/actions/flag-dismissals", () => ({ markFlagFine: vi.fn(), unmarkFlagFine: vi.fn() }));
+vi.mock("@/server/actions/hop-modes", () => ({ setHopMode: vi.fn() }));
 vi.mock("@/server/actions/booking-confirmation", () => ({ setNothingToAttach: vi.fn() }));
 // The day page's click-to-open island — stubbed so these tests see only
 // whether Timeline wraps a row title, and for which kind of entity.
@@ -1589,5 +1591,75 @@ describe("Timeline: the wait", () => {
   it("is absent otherwise", () => {
     const { container } = render(<Timeline day={dayWith("transport-arrival")} variant="day" />);
     expect(container.querySelector("[data-connection]")).toBeNull();
+  });
+});
+
+describe("Timeline: hop connectors", () => {
+  const twoItems: DayPlan = {
+    ...dayPlan,
+    timedItems: [
+      { kind: "item", item: { id: "i1", title: "Cathedral", category: "SIGHTSEEING", date: "2025-07-01", startTime: "09:00", endTime: "10:00" } },
+      { kind: "item", item: { id: "i2", title: "Market", category: "FOOD", date: "2025-07-01", startTime: "11:00", endTime: "12:00" } },
+    ],
+    untimedItems: [],
+  } as never;
+  const hops = {
+    tripId: "t1",
+    view: {
+      hops: [{ fromItemId: "i1", toItemId: "i2", fromTitle: "Cathedral", toTitle: "Market", minutes: 6, travel: "walk" as const, estimated: false, mode: "WALK" as const, modeSetByHand: false }],
+      feasibility: [],
+      markedFine: [],
+    },
+  };
+
+  it("draws a connector before the second row on the Day", () => {
+    const { container } = render(<Timeline day={twoItems} variant="day" hops={hops} />);
+    const connectors = container.querySelectorAll('[data-slot="hop-connector"]');
+    expect(connectors).toHaveLength(1);
+    expect(connectors[0]).toHaveTextContent("6 min walk");
+    expect(connectors[0].nextElementSibling).toHaveAttribute("data-timeline-row");
+    expect(connectors[0].previousElementSibling).toHaveAttribute("data-timeline-row");
+  });
+
+  it("draws none on the Agenda, even when handed hops", () => {
+    const { container } = render(<Timeline day={twoItems} variant="agenda" hops={hops} />);
+    expect(container.querySelector('[data-slot="hop-connector"]')).toBeNull();
+  });
+
+  it("draws none without hops", () => {
+    const { container } = render(<Timeline day={twoItems} variant="day" />);
+    expect(container.querySelector('[data-slot="hop-connector"]')).toBeNull();
+  });
+
+  it("draws two connectors before one row when a warned hop comes from further up", () => {
+    const threeItems: DayPlan = {
+      ...dayPlan,
+      timedItems: [
+        { kind: "item", item: { id: "m", title: "Museum", category: "SIGHTSEEING", date: "2025-07-01", startTime: "10:00", endTime: "12:00" } },
+        { kind: "item", item: { id: "l", title: "Lunch", category: "FOOD", date: "2025-07-01", startTime: "12:30", endTime: null } },
+        { kind: "item", item: { id: "t", title: "Tour", category: "ACTIVITY", date: "2025-07-01", startTime: "14:00", endTime: "16:00" } },
+      ],
+      untimedItems: [],
+    } as never;
+    const entry = (from: string, to: string, minutes: number) => ({ fromItemId: from, toItemId: to, fromTitle: from === "m" ? "Museum" : "Lunch", toTitle: "x", minutes, travel: "walk" as const, estimated: false, mode: "WALK" as const, modeSetByHand: false });
+    const view = {
+      hops: [entry("m", "l", 9), entry("l", "t", 9), entry("m", "t", 18)],
+      feasibility: [{
+        fine: { flagId: "tight-m-t", fingerprint: "fp", between: { from: "Museum", to: "Tour" } },
+        severity: "warning",
+        message: "Tight between Museum and Tour.",
+        hop: { fromItemId: "m", toItemId: "t", mode: "WALK" as const, modeSetByHand: false },
+      }],
+      markedFine: [],
+    };
+    const { container } = render(<Timeline day={threeItems} variant="day" hops={{ tripId: "t1", view }} />);
+    const connectors = container.querySelectorAll('[data-slot="hop-connector"]');
+    expect(connectors).toHaveLength(3);
+    expect(connectors[1]).toHaveTextContent("9 min walk");
+    expect(connectors[1]).not.toHaveAttribute("data-warned");
+    expect(connectors[2]).toHaveAttribute("data-warned", "true");
+    expect(connectors[1].nextElementSibling).toBe(connectors[2]);
+    expect(connectors[2].nextElementSibling).toHaveAttribute("data-timeline-row");
+    expect(connectors[2].nextElementSibling).toHaveTextContent("Tour");
   });
 });

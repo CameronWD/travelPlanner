@@ -7,6 +7,7 @@
  * and returns a list of Flag objects describing potential issues.
  */
 
+import { tightFlagId, tightFlagItems } from "@/lib/tight-flag-id";
 import { nightsBetween, isDateWithin, addDays, daysBetween, formatLongDate, formatISODate, formatDayLabel, parseISODate } from "@/lib/dates";
 import { uncoveredNights } from "@/lib/accommodation-coverage";
 import { HARD_END_APPROACHING_NIGHTS } from "@/lib/firm-up"; // threshold lives alongside computeProjectedEnd
@@ -825,19 +826,7 @@ export function canMarkFine(flag: Flag): flag is MarkableFlag {
   return flag.fingerprint !== undefined && flag.between !== undefined;
 }
 
-const TIGHT_PREFIX = "tight-";
-
-function tightFlagId(prevId: string, nextId: string): string {
-  return `${TIGHT_PREFIX}${prevId}-${nextId}`;
-}
-
-// Item ids are cuids, so never hyphenated.
-export function tightFlagItems(flagId: string): { fromItemId: string; toItemId: string } | null {
-  if (!flagId.startsWith(TIGHT_PREFIX)) return null;
-  const parts = flagId.slice(TIGHT_PREFIX.length).split("-");
-  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
-  return { fromItemId: parts[0], toItemId: parts[1] };
-}
+export { tightFlagItems };
 
 type FingerprintItem = Pick<FlagItem, "date" | "startTime" | "endTime" | "lat" | "lng" | "endLat" | "endLng">;
 

@@ -4,7 +4,6 @@ import { planCountLabel } from "@/lib/day-view-model";
 import type { DayViewData } from "@/lib/day-view-loader";
 import { Timeline } from "@/components/trip/timeline";
 import { DayIdeasRows } from "@/components/trip/day/day-ideas-rows";
-import { DayFeasibility, type DayFeasibilityEntry } from "@/components/trip/day-feasibility";
 import { NearbyWishlist } from "@/components/trip/nearby-wishlist";
 import { DayMapButton } from "@/components/trip/day/day-map-dialog";
 import { WhatsAroundSheet } from "@/components/trip/whats-around-sheet";
@@ -15,14 +14,11 @@ import { SurpriseShell } from "@/components/plan/surprise-badge";
  * the day's Timeline, or — on an empty day — up to three Day ideas (spec
  * decision 5). The card sizes to its content (spec 2026-09-29 D5): an empty
  * day is a compact centred block, not a tall empty card, and a busy day
- * grows with the page (spec 2026-11-18 D1). The dashed add row
- * (`addButton`, spec decision 7) is its footer.
- *
- * A planned day also keeps the old page's feasibility advisory and the
- * collapsible "Nearby from your Wishlist" rail (both come from the loader),
- * and a header button that opens the Day map (CONTEXT.md "Day map") over the page.
+ * grows with the page (spec 2026-11-18 D1). A planned day also keeps the
+ * collapsible "Nearby from your Wishlist" rail, and a header button opens
+ * the Day map (CONTEXT.md "Day map") over the page.
  */
-export function DayPlanCard({ data, size, addButton, shown = true }: { data: DayViewData; size: "desktop" | "phone"; addButton: React.ReactNode; shown?: boolean }) {
+export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; size: "desktop" | "phone"; shown?: boolean }) {
   const phone = size === "phone";
   const surprise = data.surprise;
   const whole = surprise?.whole === true;
@@ -68,44 +64,36 @@ export function DayPlanCard({ data, size, addButton, shown = true }: { data: Day
         <div data-slot="day-plan-empty" className="flex flex-col items-center gap-3.5 py-2 text-center">
           <p className="text-sm font-semibold text-muted-foreground">Nothing planned</p>
           {restSurprise}
-          <div className="w-full">{addButton}</div>
         </div>
       ) : (
-        <>
-          <div data-slot="day-plan-body" data-size={size} className="flex flex-col gap-3.5">
-            {data.hasEntries ? (
-              <>
-                <Timeline
-                  day={data.plan}
-                  variant="day"
-                  size="large"
-                  itemDirections={data.itemDirections}
-                  attachmentsByTarget={data.attachmentsByTarget}
-                  showUnschedule
-                  editor={data.editor}
-                  todayISO={data.today}
-                />
-                <DayFeasibility tripId={data.tripId} entries={data.feasibility as DayFeasibilityEntry[]} markedFine={data.markedFine} hops={data.hops} />
-                <NearbyWishlist tripId={data.tripId} date={data.date} items={data.nearby} />
-              </>
-            ) : (
-              <DayIdeasRows
-                tripId={data.tripId}
-                date={data.date}
-                dateLabel={dateLabel}
-                rows={data.ideas.all}
-                eyebrow={data.ideas.eyebrow}
-                size={size}
+        <div data-slot="day-plan-body" data-size={size} className="flex flex-col gap-3.5">
+          {data.hasEntries ? (
+            <>
+              <Timeline
+                day={data.plan}
+                variant="day"
+                size="large"
+                itemDirections={data.itemDirections}
+                attachmentsByTarget={data.attachmentsByTarget}
+                showUnschedule
+                editor={data.editor}
+                todayISO={data.today}
+                hops={{ tripId: data.tripId, view: { hops: data.hops, feasibility: data.feasibility, markedFine: data.markedFine } }}
               />
-            )}
-            {restSurprise}
-          </div>
-          {whole ? null : (
-            <div className="flex flex-col gap-2.5">
-              {addButton}
-            </div>
+              <NearbyWishlist tripId={data.tripId} date={data.date} items={data.nearby} />
+            </>
+          ) : (
+            <DayIdeasRows
+              tripId={data.tripId}
+              date={data.date}
+              dateLabel={dateLabel}
+              rows={data.ideas.all}
+              eyebrow={data.ideas.eyebrow}
+              size={size}
+            />
           )}
-        </>
+          {restSurprise}
+        </div>
       )}
       {whatsAround ? <div className={empty ? "flex justify-center" : undefined}>{whatsAround}</div> : null}
     </section>

@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("@/server/actions/items", () => ({ unscheduleItem: vi.fn(), setTryEntry: vi.fn() }));
+vi.mock("@/server/actions/flag-dismissals", () => ({ markFlagFine: vi.fn(), unmarkFlagFine: vi.fn() }));
+vi.mock("@/server/actions/hop-modes", () => ({ setHopMode: vi.fn() }));
 vi.mock("@/server/actions/booking-confirmation", () => ({ setNothingToAttach: vi.fn() }));
 vi.mock("@/components/trip/item-form-dialog", () => ({ ItemFormDialog: () => <div data-testid="item-dialog" /> }));
 vi.mock("@/components/trip/transport-form-dialog", () => ({ TransportFormDialog: () => <div data-testid="transport-dialog" /> }));

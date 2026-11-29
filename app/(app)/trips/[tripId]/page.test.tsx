@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { formatDateRange } from "@/lib/dates";
+import { addDays, formatDateRange } from "@/lib/dates";
 // React import needed for JSX in the mocks below (vi.mock calls are hoisted
 // above every import, so this being written before or after them doesn't
 // change execution order — top-of-file here purely for readability).
@@ -90,6 +90,7 @@ vi.mock("@/components/trip/mobile-tab-bar", () => ({ MobileTabBar: () => null })
 vi.mock("@/components/trip/notification-bell", () => ({ NotificationBell: () => null }));
 vi.mock("@/components/trip/fork-switcher", () => ({ ForkSwitcher: () => null }));
 vi.mock("@/components/offline-warmer", () => ({ OfflineWarmer: () => null }));
+vi.mock("@/components/trip/home/offline-line", () => ({ OfflineLine: () => <p data-testid="offline-line">Saved for offline</p> }));
 vi.mock("@/components/feedback/feedback-trip-marker", () => ({
   FeedbackTripMarker: () => null,
 }));
@@ -127,6 +128,7 @@ vi.mock("@/components/trip/home/phase-travelling", () => ({
   // it was handed.
   PhaseTravelling: (props: {
     reminders?: React.ReactNode;
+    reviewLine?: React.ReactNode;
     userId?: string;
     layout?: string;
     cover?: { url: string } | null;
@@ -134,10 +136,12 @@ vi.mock("@/components/trip/home/phase-travelling", () => ({
     props.layout === "desktop" ? (
       <div data-testid="phase-desktop" data-user-id={props.userId} data-cover={props.cover?.url ?? ""}>
         {props.reminders}
+        {props.reviewLine}
       </div>
     ) : (
       <div data-testid="phase-marker" data-user-id={props.userId}>
         {props.reminders}
+        {props.reviewLine}
       </div>
     ),
 }));
@@ -287,6 +291,23 @@ describe("Trip Home, composed with its layout", () => {
     expect(latestReviewMock).toHaveBeenCalledWith("trip-1");
     const link = screen.getByRole("link", { name: "2 open from the 18 Oct review" });
     expect(link).toHaveAttribute("href", "/trips/trip-1/reviews");
+  });
+
+  it("while Travelling the Review line sits inside the Phase, once per tree, not above them", async () => {
+    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: "2020-01-01", endDate: "2035-01-01" });
+    latestReviewMock.mockResolvedValue({ id: "r1", startedAt: new Date("2026-10-18T04:05:00Z"), openCount: 2 });
+    await renderTripHome();
+    const links = screen.getAllByRole("link", { name: "2 open from the 18 Oct review" });
+    expect(links).toHaveLength(2);
+    expect(screen.getByTestId("phase-marker").contains(links[0])).toBe(true);
+    expect(screen.getByTestId("phase-desktop").contains(links[1])).toBe(true);
+  });
+
+  it("while Planning the Review line still sits above the Phase", async () => {
+    latestReviewMock.mockResolvedValue({ id: "r1", startedAt: new Date("2026-10-18T04:05:00Z"), openCount: 2 });
+    await renderTripHome();
+    const link = screen.getByRole("link", { name: "2 open from the 18 Oct review" });
+    expect(screen.getByTestId("phase-marker").contains(link)).toBe(false);
   });
 
   it("shows no Review line when there is nothing open", async () => {
@@ -687,6 +708,30 @@ describe("Trip Home, composed with its layout", () => {
       expect(phone.closest(".lg\\:hidden")).not.toBeNull();
       expect(phone.querySelector('[data-testid="reminders-card-marker"]')).not.toBeNull();
       expect(grid.querySelector('[data-testid="reminders-card-marker"]')).toBeNull();
+    });
+
+    describe("the Saved for offline line, in the header's meta line", () => {
+      const inDays = (n: number) => addDays(new Date().toISOString().slice(0, 10), n);
+
+      it("is there while Travelling", async () => {
+        mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, ...TRAVELLING });
+        await renderTripHome();
+        expect(within(screen.getByTestId("desktop-home").querySelector("header")!).getByTestId("offline-line")).toBeInTheDocument();
+      });
+
+      it("is there in Final prep", async () => {
+        mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: inDays(5), endDate: inDays(20) });
+        await renderTripHome();
+        expect(document.querySelector('[data-trip-phase="final-prep"]')).not.toBeNull();
+        expect(within(screen.getByTestId("desktop-home").querySelector("header")!).getByTestId("offline-line")).toBeInTheDocument();
+      });
+
+      it("is not there in Planning", async () => {
+        mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: inDays(60), endDate: inDays(75) });
+        await renderTripHome();
+        expect(document.querySelector('[data-trip-phase="planning"]')).not.toBeNull();
+        expect(within(screen.getByTestId("desktop-home")).queryByTestId("offline-line")).toBeNull();
+      });
     });
 
     it("renders the Past desktop tree with the header h1 and the Phase's desktop grid", async () => {
