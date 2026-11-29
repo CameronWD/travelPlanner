@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { setMatchMedia } from "@/test/setup";
 
 const { scrollToId } = vi.hoisted(() => ({ scrollToId: vi.fn() }));
 vi.mock("@/lib/scroll-to", () => ({ scrollToId }));
@@ -223,6 +224,23 @@ describe("DayByDay (SHARE.md §7)", () => {
     const menu = await screen.findByRole("menu");
     expect(menu).toHaveAttribute("data-theme", "light");
     expect(menu).toHaveClass("light");
+  });
+
+  it("on a phone the picker is a light-locked sheet and a pick opens and scrolls to that Stop", async () => {
+    const desktop = window.matchMedia;
+    onTestFinished(() => {
+      window.matchMedia = desktop;
+    });
+    setMatchMedia((q) => q === "(min-width: 640px)");
+    render(<DayByDay stops={stops} initialOpenId="par" />);
+    await userEvent.click(screen.getByRole("button", { name: "Paris" }));
+    const sheet = screen.getByRole("dialog", { name: "Jump to a day" });
+    expect(screen.queryByRole("menuitem")).toBeNull();
+    expect(sheet).toHaveAttribute("data-theme", "light");
+    expect(sheet).toHaveClass("light");
+    await userEvent.click(within(sheet).getByRole("button", { name: "London" }));
+    expect(scrollToId).toHaveBeenCalledWith("share-stop-lon", expect.objectContaining({ reduced: expect.any(Boolean) }));
+    expect(screen.getByText("Borough Market")).toBeInTheDocument();
   });
 
   it("draws the leg line with no booking reference", () => {

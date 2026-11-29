@@ -7,11 +7,11 @@ import { LayoutMotion } from "@/components/ui/layout-motion";
 import { PresenceDiv } from "@/components/plan/presence";
 import { useMotionTiming } from "@/components/plan/use-motion-timing";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  ResponsiveMenu,
+  ResponsiveMenuContent,
+  ResponsiveMenuItem,
+  ResponsiveMenuTrigger,
+} from "@/components/ui/responsive-menu";
 import { scrollToId } from "@/lib/scroll-to";
 import { cn } from "@/lib/cn";
 
@@ -250,8 +250,8 @@ export function StopPicker({ stops, className }: { stops: { id: string; name: st
 
   return (
     <div className={cn("min-w-0", className)}>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+      <ResponsiveMenu>
+        <ResponsiveMenuTrigger asChild>
           <button
             type="button"
             className="pressable inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border-2 border-border bg-card px-4 py-1.5 text-left text-sm font-bold"
@@ -259,16 +259,16 @@ export function StopPicker({ stops, className }: { stops: { id: string; name: st
             <span className="min-w-0">{openName ?? "Stops"}</span>
             <ChevronDown aria-hidden className="size-4 shrink-0" />
           </button>
-        </DropdownMenuTrigger>
+        </ResponsiveMenuTrigger>
         {/* Portalled to <body>, outside the page's light root: force light here too. */}
-        <DropdownMenuContent align="end" data-theme="light" className="light">
+        <ResponsiveMenuContent align="end" data-theme="light" className="light" title="Jump to a day">
           {stops.map((s) => (
-            <DropdownMenuItem key={s.id} onSelect={() => jumpTo(s.id)} className="min-h-11 font-bold">
+            <ResponsiveMenuItem key={s.id} onSelect={() => jumpTo(s.id)} className="min-h-11 font-bold">
               {s.name}
-            </DropdownMenuItem>
+            </ResponsiveMenuItem>
           ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+        </ResponsiveMenuContent>
+      </ResponsiveMenu>
     </div>
   );
 }
