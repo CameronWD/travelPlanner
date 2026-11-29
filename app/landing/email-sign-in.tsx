@@ -5,6 +5,7 @@ import { authClient } from "@/lib/auth/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useDialogDirty } from "@/components/ui/dialog";
 
 /**
  * The Sign-in link field (CONTEXT.md "Sign-in link"; spec 2026-10-01 §B3).
@@ -28,6 +29,7 @@ export function EmailSignInForm({ callbackUrl }: { callbackUrl: string }) {
   const id = useId();
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<Status>("idle");
+  useDialogDirty(status === "sent" ? "" : email);
   const input = useRef<HTMLInputElement>(null);
   // Set only by "Use a different address", so the field takes focus when the
   // form comes back — never on first mount, where the dialog title has it.

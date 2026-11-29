@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EmailSignInForm } from "./email-sign-in";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 const magicLinkMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth/client", () => ({
@@ -101,5 +102,34 @@ describe("EmailSignInForm (spec 2026-10-01 §B3)", () => {
     resolve({ data: { status: true }, error: null });
     expect(await screen.findByText(SENT)).toBeInTheDocument();
     expect(magicLinkMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("EmailSignInForm: inside the sign-in dialog", () => {
+  const inDialog = (onOpenChange = vi.fn()) => {
+    render(
+      <Dialog open onOpenChange={onOpenChange}>
+        <DialogContent>
+          <DialogTitle>Sign in</DialogTitle>
+          <EmailSignInForm callbackUrl="/trips" />
+        </DialogContent>
+      </Dialog>,
+    );
+    return onOpenChange;
+  };
+
+  it("closes on Escape with no prompt when no address was typed", async () => {
+    const onOpenChange = inDialog();
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("asks on Escape once an address has been typed", async () => {
+    const onOpenChange = inDialog();
+    await userEvent.type(screen.getByRole("textbox", { name: "Email" }), "a@b.co");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });

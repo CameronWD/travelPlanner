@@ -13,7 +13,7 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { scheduleItem } from "@/server/actions/items";
-import { FormDialog } from "@/components/ui/form-dialog";
+import { FormDialog, useFormDirty } from "@/components/ui/form-dialog";
 import { useEntityForm } from "@/components/ui/use-entity-form";
 import type { ActionResult } from "@/lib/action-result";
 import { formatDayLabel, formatDayRange } from "@/lib/dates";
@@ -116,6 +116,7 @@ function ScheduleForm({
   const [date, setDate] = React.useState(offersDays ? "" : (defaultDate ?? ""));
   const [startTime, setStartTime] = React.useState("");
   const [endTime, setEndTime] = React.useState("");
+  useFormDirty({ mode, date, startTime, endTime });
   const [addError, setAddError] = React.useState<string | null>(null);
   const [isAdding, startAdding] = React.useTransition();
 

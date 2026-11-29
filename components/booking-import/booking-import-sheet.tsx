@@ -4,7 +4,7 @@ import * as React from "react";
 import { FileUp, Loader2, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, useDialogDirty } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_BOOKING_TEXT_CHARS } from "@/lib/ai-limits";
 import { groupProposals } from "@/lib/booking-import/group";
@@ -95,6 +95,12 @@ function BookingImportBody({ tripId, forkId }: { tripId: string; forkId: string 
   // The Proposal open in its form dialog (spec 2026-10-14 "Edit"), and how it
   // was before, so cancelling puts it back; drafts update the live entry.
   const [editing, setEditing] = React.useState<{ clientId: string; before: Proposal } | null>(null);
+  // The phase alone is no change: pasted text, or parsed Proposals not yet confirmed or discarded, is.
+  useDialogDirty(
+    phase.kind === "results"
+      ? Object.values(entries).some((e) => e.status === "pending" || e.status === "confirming")
+      : text.trim() !== "",
+  );
 
   function reset() {
     setPhase({ kind: "pick" });

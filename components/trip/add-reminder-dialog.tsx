@@ -9,7 +9,7 @@ import { DateField } from "@/components/ui/date-field";
 import { DIALOG_DESTRUCTIVE_CLASS, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form-error";
 import { formError } from "@/components/ui/action-failure";
-import { FormDialog } from "@/components/ui/form-dialog";
+import { FormDialog, useFormDirty } from "@/components/ui/form-dialog";
 import { useEntityForm } from "@/components/ui/use-entity-form";
 import { useDeleteWithConfirm } from "@/components/ui/use-delete-with-confirm";
 import { addReminder, deleteReminder, updateReminder } from "@/server/actions/reminders";
@@ -158,6 +158,7 @@ function AddReminderForm({
   const [date, setDate] = React.useState(reminder?.date ?? defaultDate ?? "");
   const [notes, setNotes] = React.useState(reminder?.notes ?? "");
   const [pick, setPick] = React.useState("");
+  useFormDirty({ title, date, notes, pick });
 
   const { requestDelete, isPending: isDeleting, dialog: deleteDialog } = useDeleteWithConfirm({
     action: (...[id]: [string, string]) => deleteReminder(id),

@@ -10,6 +10,7 @@ vi.mock("@/server/actions/rates", () => ({
 }));
 
 import { setManualRate, clearManualRate, refreshRates } from "@/server/actions/rates";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { SourceBadge, formatRate, displayRate, RatesPanel } from "./rates-panel";
 
 // ---------------------------------------------------------------------------
@@ -173,5 +174,43 @@ describe("RatesPanel busy controls", () => {
     expect(refresh).toBeDisabled();
     await user.click(refresh);
     expect(refreshRates).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("RateRow inside a dialog: closing with changes", () => {
+  function inDialog(onOpenChange = vi.fn()) {
+    render(
+      <Dialog open onOpenChange={onOpenChange}>
+        <DialogContent>
+          <DialogTitle>EUR to AUD</DialogTitle>
+          <RatesPanel tripId="t1" homeCurrency="AUD" rates={[{ currency: "EUR", rate: 1.65, source: "fetched", stale: false }]} />
+        </DialogContent>
+      </Dialog>,
+    );
+    return onOpenChange;
+  }
+
+  it("closes on Escape with no prompt when the rate form was never opened", async () => {
+    const onOpenChange = inDialog();
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("closes without asking when the rate form is open but unchanged", async () => {
+    const onOpenChange = inDialog();
+    await userEvent.click(screen.getByRole("button", { name: "Set rate" }));
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("asks on Escape once the rate has been edited", async () => {
+    const onOpenChange = inDialog();
+    await userEvent.click(screen.getByRole("button", { name: "Set rate" }));
+    await userEvent.type(screen.getByLabelText(/exchange rate/i), "1");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });

@@ -376,3 +376,42 @@ describe("BookingImportSheet records the start", () => {
     expect(recordUsageAction).not.toHaveBeenCalled();
   });
 });
+
+describe("BookingImportSheet: closing with changes", () => {
+  function openWith(onOpenChange = vi.fn()) {
+    render(<BookingImportSheet tripId="trip-1" forkId="fork-1" open onOpenChange={onOpenChange} />);
+    return onOpenChange;
+  }
+
+  it("closes on Escape with no prompt when nothing was pasted", async () => {
+    const onOpenChange = openWith();
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("asks on Escape once text has been pasted", async () => {
+    const onOpenChange = openWith();
+    await userEvent.type(screen.getByLabelText("Or paste the booking text"), "x");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("asks on Escape while parsed Proposals are waiting to be confirmed", async () => {
+    const onOpenChange = openWith();
+    await pasteAndRead();
+    await screen.findByRole("region", { name: "New stop: Lisbon" });
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("Cancel closes without asking even with pasted text", async () => {
+    const onOpenChange = openWith();
+    await userEvent.type(screen.getByLabelText("Or paste the booking text"), "x");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+});

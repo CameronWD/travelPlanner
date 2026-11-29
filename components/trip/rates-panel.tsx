@@ -3,6 +3,7 @@
 import * as React from "react";
 import { RefreshCw, Lock, Unlock, AlertCircle, CheckCircle2, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useDialogDirty } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/field";
 import { setManualRate, clearManualRate, refreshRates } from "@/server/actions/rates";
@@ -118,6 +119,7 @@ function RateRow({
   const [saving, setSaving] = React.useState(false);
   const [clearing, setClearing] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  useDialogDirty(editing && rateInput !== initialInput);
 
   async function handleSetManual(e: React.FormEvent) {
     e.preventDefault();

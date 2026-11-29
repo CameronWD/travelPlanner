@@ -186,3 +186,30 @@ describe("AddReminderDialog: title field", () => {
     submit.mockRestore();
   });
 });
+
+describe("AddReminderDialog: closing with changes", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("closes on Escape with no prompt when nothing was touched", async () => {
+    render(<AddReminderDialog {...baseProps} />);
+    await userEvent.keyboard("{Escape}");
+    expect(baseProps.onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("asks on Escape once a field has changed", async () => {
+    render(<AddReminderDialog {...baseProps} />);
+    await userEvent.type(screen.getByLabelText(/reminder title/i), "x");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(baseProps.onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("Cancel closes without asking even with a change", async () => {
+    render(<AddReminderDialog {...baseProps} />);
+    await userEvent.type(screen.getByLabelText(/reminder title/i), "x");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(baseProps.onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+});

@@ -221,3 +221,31 @@ describe("ScheduleItemDialog — Wishlist day chips (spec 2026-10-05 §E)", () =
     expect(screen.queryByRole("button", { name: /^Back to the/ })).toBeNull();
   });
 });
+
+describe("ScheduleItemDialog: closing with changes", () => {
+  it("closes on Escape with no prompt when nothing was touched", async () => {
+    const onOpenChange = vi.fn();
+    renderDialog({ onOpenChange });
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("asks on Escape once a field has changed", async () => {
+    const onOpenChange = vi.fn();
+    renderDialog({ onOpenChange });
+    fireEvent.change(screen.getByLabelText("Start time"), { target: { value: "09:00" } });
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("Cancel closes without asking even with a change", async () => {
+    const onOpenChange = vi.fn();
+    renderDialog({ onOpenChange });
+    fireEvent.change(screen.getByLabelText("Start time"), { target: { value: "09:00" } });
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+});
