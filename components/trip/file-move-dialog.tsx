@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, useDialogDirty } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { moveAttachment } from "@/server/actions/attachments";
@@ -19,6 +19,7 @@ export function FileMoveDialog({ attachmentId, targets, onDone }: FileMoveDialog
   const [value, setValue] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [pending, startTransition] = React.useTransition();
+  const dirty = useDialogDirty(value);
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -37,7 +38,7 @@ export function FileMoveDialog({ attachmentId, targets, onDone }: FileMoveDialog
 
   return (
     <Dialog open onOpenChange={(open) => !open && onDone()}>
-      <DialogContent aria-describedby={undefined}>
+      <DialogContent aria-describedby={undefined} isDirty={dirty}>
         <form onSubmit={submit} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>Move file</DialogTitle>
