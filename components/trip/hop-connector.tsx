@@ -6,10 +6,8 @@ import { cn } from "@/lib/cn";
 import { Card } from "@/components/ui/card";
 import { travelPhrase } from "@/lib/travel-times/phrase";
 import type { HopConnectorModel } from "@/lib/hop-connectors";
-import { HopModeChooser } from "@/components/trip/day/hop-mode-chooser";
+import { HOP_PILL, HOP_PILL_TEXT, HopModeChooser } from "@/components/trip/day/hop-mode-chooser";
 import { MarkFineButton, UndoFineButton } from "@/components/trip/marked-fine";
-
-const PILL = "inline-flex shrink-0 items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-bold text-muted-foreground";
 
 export function HopConnector({ tripId, model, large }: { tripId: string; model: HopConnectorModel; large?: boolean }) {
   const { warning, markedFine, chooser } = model;
@@ -23,23 +21,23 @@ export function HopConnector({ tripId, model, large }: { tripId: string; model: 
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-center py-1">
         {warning ? (
-          <Card tone="sun" className="flex flex-col gap-2 px-3 py-2.5">
+          <Card tone="sun" className="flex min-w-0 max-w-full flex-col gap-2 px-3 py-2.5">
             <div className="flex items-start gap-2 text-[13px] font-semibold">
               {warning.severity === "warning" ? (
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={2.5} aria-label="Warning" />
               ) : (
                 <Clock className="mt-0.5 size-4 shrink-0" strokeWidth={2.5} aria-hidden />
               )}
-              <p className="min-w-0 flex-1">{warning.message}</p>
+              <p className="min-w-0 flex-1 break-words">{warning.message}</p>
             </div>
-            <div className="flex flex-wrap items-center gap-2 pl-6">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 pl-6">
               <MarkFineButton tripId={tripId} target={warning.fine} />
               {chooser ? <HopModeChooser {...chooser} /> : null}
             </div>
           </Card>
         ) : (
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {model.noHop ? null : chooser ? <HopModeChooser {...chooser} pill={label} /> : <span className={PILL}>{label}</span>}
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            {model.noHop ? null : chooser ? <HopModeChooser {...chooser} pill={label} /> : <span className={HOP_PILL}><span className={HOP_PILL_TEXT}>{label}</span></span>}
             {markedFine ? (
               <>
                 <span className="text-xs text-muted-foreground">Marked fine by {markedFine.markedByName}</span>
