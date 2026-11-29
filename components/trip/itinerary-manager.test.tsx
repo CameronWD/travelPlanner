@@ -277,7 +277,7 @@ beforeEach(() => {
   navState.search = "";
   // Spec 2026-10-06 §D: one Stop list per breakpoint after hydration —
   // desktop by default here; phone tests opt in.
-  setMatchMedia((q) => q === "(min-width: 1024px)" || q === "(min-width: 640px)");
+  setMatchMedia((q) => q === "(min-width: 1024px)" || q === "(min-width: 768px)" || q === "(min-width: 640px)");
 });
 
 // ---------------------------------------------------------------------------
@@ -3028,7 +3028,7 @@ describe("Plan motion", () => {
   });
 
   it("P7 (§A): on desktop, an idea scheduled onto a folded day opens it, scrolls to it, then flashes it", async () => {
-    setMatchMedia((q) => q === "(min-width: 1024px)" || q === "(min-width: 640px)");
+    setMatchMedia((q) => q === "(min-width: 1024px)" || q === "(min-width: 768px)" || q === "(min-width: 640px)");
     const scrollTo = vi.fn();
     window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
     setDayCollapsed("trip-1", "par", "2026-12-12", true);

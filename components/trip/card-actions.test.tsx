@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { setMatchMedia } from "@/test/setup";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MoreActionsMenu } from "./card-actions";
 
@@ -53,5 +54,33 @@ describe("MoreActionsMenu", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "More actions for Rome" }));
     expect(await screen.findAllByRole("separator")).toHaveLength(2);
+  });
+
+  describe("on a phone", () => {
+    beforeEach(() => setMatchMedia((q) => q === "(min-width: 640px)"));
+
+    it("opens as a sheet, a pick fires its handler, a disabled row does not, and groups are separated", async () => {
+      const onUp = vi.fn();
+      const onDown = vi.fn();
+      const user = userEvent.setup();
+      render(
+        <MoreActionsMenu
+          label="More actions for Paris"
+          groups={[
+            [{ key: "up", label: "Move up", onSelect: onUp }, { key: "down", label: "Move down", onSelect: onDown, disabled: true }],
+            [{ key: "del", label: "Delete", onSelect: () => {}, destructive: true }],
+          ]}
+        />,
+      );
+      await user.click(screen.getByRole("button", { name: "More actions for Paris" }));
+      expect(screen.getByRole("dialog", { name: "Card actions" })).toBeInTheDocument();
+      expect(screen.queryByRole("menuitem")).toBeNull();
+      expect(screen.getAllByRole("separator")).toHaveLength(1);
+      expect(screen.getByRole("button", { name: "Move down" })).toBeDisabled();
+      await user.click(screen.getByRole("button", { name: "Move up" }));
+      expect(onUp).toHaveBeenCalledOnce();
+      expect(onDown).not.toHaveBeenCalled();
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
   });
 });

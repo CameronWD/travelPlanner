@@ -5,12 +5,12 @@ import { MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  ResponsiveMenu,
+  ResponsiveMenuContent,
+  ResponsiveMenuItem,
+  ResponsiveMenuSeparator,
+  ResponsiveMenuTrigger,
+} from "@/components/ui/responsive-menu";
 
 export interface CardActionItem {
   key: string;
@@ -43,8 +43,8 @@ export function MoreActionsMenu({
   const sets = (groups ?? (items ? [items] : [])).filter((set) => set.length > 0);
   if (sets.length === 0) return null;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+    <ResponsiveMenu>
+      <ResponsiveMenuTrigger asChild>
         <Button
           variant="ghost"
           size="icon"
@@ -56,13 +56,13 @@ export function MoreActionsMenu({
         >
           <MoreHorizontal className="size-4" aria-hidden="true" />
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      </ResponsiveMenuTrigger>
+      <ResponsiveMenuContent align="end" title="Card actions">
         {sets.map((set, i) => (
           <React.Fragment key={i}>
-            {i > 0 && <DropdownMenuSeparator />}
+            {i > 0 && <ResponsiveMenuSeparator />}
             {set.map((item) => (
-              <DropdownMenuItem
+              <ResponsiveMenuItem
                 key={item.key}
                 disabled={item.disabled}
                 onSelect={item.onSelect}
@@ -76,11 +76,11 @@ export function MoreActionsMenu({
                     <span className="text-xs text-muted-foreground font-normal">{item.hint}</span>
                   )}
                 </span>
-              </DropdownMenuItem>
+              </ResponsiveMenuItem>
             ))}
           </React.Fragment>
         ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </ResponsiveMenuContent>
+    </ResponsiveMenu>
   );
 }
