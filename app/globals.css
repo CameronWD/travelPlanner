@@ -632,7 +632,6 @@
 @media (prefers-reduced-motion: reduce) {
   .tp-build-outline, .tp-build-door, .tp-build-poles, .tp-build-word, .tp-build-dot, .tp-build-idle { animation: none; }
 }
-}
 
 /* Landing sample cards (spec 2026-09-29 §1.4; 2026-10-01 card fan): a springy
    staggered entrance, once per load. The one looping element on the page is
