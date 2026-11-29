@@ -128,3 +128,27 @@ describe("GlobeInviteButton", () => {
     expect(screen.queryByText(/invite/i)).not.toBeInTheDocument();
   });
 });
+
+describe("GlobeInviteButton: closing with changes", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("closes on Escape with no prompt when no email was typed", async () => {
+    const user = userEvent.setup();
+    render(<GlobeInviteButton members={singleMember} />);
+    await user.click(screen.getByRole("button", { name: /share/i }));
+    await screen.findByRole("dialog", { name: "Share your Globe" });
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Share your Globe" })).toBeNull());
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("asks on Escape once an email has been typed", async () => {
+    const user = userEvent.setup();
+    render(<GlobeInviteButton members={singleMember} />);
+    await user.click(screen.getByRole("button", { name: /share/i }));
+    await user.type(await screen.findByPlaceholderText("their@email.com"), "a@b.co");
+    await user.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Share your Globe" })).toBeInTheDocument();
+  });
+});

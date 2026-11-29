@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  useDialogDirty,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +25,7 @@ export function GlobeInviteButton({ members }: GlobeInviteButtonProps) {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [pending, startTransition] = useTransition();
+  const dirty = useDialogDirty(email);
 
   const submit = () => {
     setError(null);
@@ -54,7 +56,7 @@ export function GlobeInviteButton({ members }: GlobeInviteButtonProps) {
       </Button>
 
       <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent>
+        <DialogContent isDirty={dirty}>
           <DialogHeader>
             <DialogTitle>Share your Globe</DialogTitle>
             <DialogDescription>

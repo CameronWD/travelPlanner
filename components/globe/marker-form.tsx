@@ -79,6 +79,11 @@ export function MarkerForm({ open, onOpenChange, marker, prefill, initialQuery, 
   // The title a pick filled in; a later pick may replace it, but never a title the Traveller typed.
   const pickedTitle = useRef<string | null>(null);
   const [resolvingPlace, setResolvingPlace] = useState(false);
+  // What the pin-drop geocode filled in is part of the opened state, not a change.
+  const [autofill, setAutofill] = useState<{ title: string; query: string; place: ResolvedPlace } | null>(null);
+  const [seed] = useState(() => ({ title, category, note, link, timing, query, place }));
+  const opened = autofill ? { ...seed, title: seed.title || autofill.title, query: seed.query || autofill.query, place: autofill.place } : seed;
+  const dirty = JSON.stringify({ title, category, note, link, timing, query, place }) !== JSON.stringify(opened);
 
   // Save flow — create or update
   const save = useServerAction(
@@ -146,9 +151,11 @@ export function MarkerForm({ open, onOpenChange, marker, prefill, initialQuery, 
       const c = await reverseGeocodeAction(prefill.lat, prefill.lng);
       setResolvingPlace(false);
       if (!c) return;
+      const geocoded = { lat: c.lat, lng: c.lng, city: c.city, country: c.country, countryCode: c.countryCode, placeId: c.placeId };
       setTitle((t) => t || c.name.split(",")[0]);
       setQuery((q) => q || c.name);
-      setPlace({ lat: c.lat, lng: c.lng, city: c.city, country: c.country, countryCode: c.countryCode, placeId: c.placeId });
+      setPlace(geocoded);
+      setAutofill({ title: c.name.split(",")[0], query: c.name, place: geocoded });
     })();
   }, [prefill, marker]);
 
@@ -170,7 +177,7 @@ export function MarkerForm({ open, onOpenChange, marker, prefill, initialQuery, 
     <>
     {confirmDialog}
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent isDirty={dirty}>
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit Marker" : "Add Marker"}</DialogTitle>
         </DialogHeader>

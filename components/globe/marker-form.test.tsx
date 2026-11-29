@@ -260,3 +260,51 @@ describe("MarkerForm — initialQuery (spec 2026-10-05 §H)", () => {
     expect(screen.getByLabelText("Place search")).toHaveValue("Tokyo Tower");
   });
 });
+
+describe("MarkerForm: closing with changes", () => {
+  beforeEach(() => vi.clearAllMocks());
+  const titleField = () => screen.getByPlaceholderText(/tokyo tower/i);
+
+  it("closes on Escape with no prompt when nothing was touched", async () => {
+    const user = userEvent.setup();
+    render(<MarkerForm {...baseProps} marker={existingMarker} />);
+    await user.keyboard("{Escape}");
+    expect(baseProps.onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("asks on Escape once a field has changed", async () => {
+    const user = userEvent.setup();
+    render(<MarkerForm {...baseProps} marker={existingMarker} />);
+    await user.type(titleField(), "x");
+    await user.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(baseProps.onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("Cancel closes without asking even with a change", async () => {
+    const user = userEvent.setup();
+    render(<MarkerForm {...baseProps} marker={existingMarker} />);
+    await user.type(titleField(), "x");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(baseProps.onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("a dropped pin's geocoded name is not a change, but typing after it is", async () => {
+    vi.mocked(reverseGeocodeAction).mockResolvedValue({
+      name: "Tokyo Tower, Japan", lat: 35.65, lng: 139.74, city: "Tokyo", country: "Japan", countryCode: "jp", region: null, placeId: "ChIJDrop", address: null,
+    });
+    const user = userEvent.setup();
+    render(<MarkerForm {...baseProps} prefill={{ lat: 35.65, lng: 139.74 }} />);
+    await waitFor(() => expect(titleField()).toHaveValue("Tokyo Tower"));
+    await user.keyboard("{Escape}");
+    expect(baseProps.onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+    baseProps.onOpenChange.mockClear();
+    await user.type(titleField(), "x");
+    await user.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(baseProps.onOpenChange).not.toHaveBeenCalled();
+  });
+});
