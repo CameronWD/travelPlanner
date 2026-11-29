@@ -18,13 +18,13 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  ResponsiveMenu,
+  ResponsiveMenuContent,
+  ResponsiveMenuItem,
+  ResponsiveMenuLabel,
+  ResponsiveMenuSeparator,
+  ResponsiveMenuTrigger,
+} from "@/components/ui/responsive-menu";
 import {
   saveAsTemplate,
   applyTemplate,
@@ -238,8 +238,8 @@ export function PackingTemplatesBar({
 
         {/* Apply template dropdown */}
         {templates.length > 0 && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+          <ResponsiveMenu>
+            <ResponsiveMenuTrigger asChild>
               <Button
                 variant="secondary"
                 loading={applyPending}
@@ -248,13 +248,13 @@ export function PackingTemplatesBar({
                 <FolderOpen className="size-4" aria-hidden="true" />
                 Apply Template
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="min-w-56">
-              <DropdownMenuLabel>Your templates</DropdownMenuLabel>
-              <DropdownMenuSeparator />
+            </ResponsiveMenuTrigger>
+            <ResponsiveMenuContent align="start" className="min-w-56" title="Packing templates">
+              <ResponsiveMenuLabel>Your templates</ResponsiveMenuLabel>
+              <ResponsiveMenuSeparator />
               {templates.map((t) => (
                 <div key={t.id} className="flex items-center gap-1 pr-1">
-                  <DropdownMenuItem
+                  <ResponsiveMenuItem
                     className="flex-1"
                     onSelect={() => handleApply(t.id)}
                   >
@@ -262,19 +262,19 @@ export function PackingTemplatesBar({
                     <span className="ml-2 shrink-0 text-xs text-muted-foreground">
                       {t.itemCount} item{t.itemCount !== 1 ? "s" : ""}
                     </span>
-                  </DropdownMenuItem>
+                  </ResponsiveMenuItem>
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(t)}
                     aria-label={`Delete Template ${t.name}`}
-                    className="relative grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
+                    className="relative grid size-8 max-md:size-11 place-items-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
                   >
                     <Trash2 className="size-3.5" aria-hidden="true" />
                   </button>
                 </div>
               ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+            </ResponsiveMenuContent>
+          </ResponsiveMenu>
         )}
 
         {/* Save current as template */}
