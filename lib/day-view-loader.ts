@@ -19,12 +19,12 @@ import { addDays, daysBetween, formatDayLabel } from "@/lib/dates";
 import { instantToZonedTime } from "@/lib/tz";
 import { tripTodayISO } from "@/lib/trip-today";
 import { orderDayEntries, type DayPlan, type OrderedDay } from "@/lib/itinerary";
-import { resolvedPlanHops, resolvedStartHop, withDayMapHops, type DayMapModel, type ItemDirections } from "@/lib/day-map";
+import { withDayMapHops, type DayMapModel, type ItemDirections } from "@/lib/day-map";
 import type { NearbyResult } from "@/lib/nearby";
-import { flagDisplayMessage, flagTightConnections, type Flag } from "@/lib/flags";
+import { buildDayHopsView, type DayHopEntry, type DayHopWarning, type DayMarkedFine } from "@/lib/day-hops-view";
 import { loadHopModes } from "@/lib/hop-modes";
 import { loadMarkedFineRows } from "@/lib/flag-dismissals-read";
-import { applyMarkedFine, type MarkedFineRow } from "@/lib/flag-dismissals";
+import type { MarkedFineRow } from "@/lib/flag-dismissals";
 import { homePointOf, type HopModeChoice, type TravelLookup } from "@/lib/travel-times/hops";
 import { loadTravelLookupFor } from "@/lib/travel-times/read";
 import { daylight, utcHmToZone, type DaylightView } from "@/lib/daylight";
@@ -65,18 +65,7 @@ import { loadHolidayLines } from "@/lib/holidays/trip-days";
 /** Links from nearby days still resolve within this many days of the trip's ends (clamped). */
 const BUFFER_DAYS = 2;
 
-export interface DayHopEntry {
-  fromItemId: string;
-  toItemId: string;
-  fromTitle: string;
-  toTitle: string;
-  minutes: number;
-  travel: "walk" | "drive" | "transit";
-  estimated: boolean;
-  mode: HopModeChoice;
-  modeSetByHand: boolean;
-  start?: true;
-}
+export type { DayHopEntry };
 
 export interface DayViewData {
   tripId: string;
@@ -152,9 +141,9 @@ export interface DayViewData {
     mine: { body: string; updatedAt: Date | null; photo: AttachmentView | null; extraPhotos: AttachmentView[]; hiddenFromShares: boolean } | null;
     others: Array<{ authorId: string; body: string; updatedAt: Date; author: TravellerLike | null; photos: AttachmentView[] }>;
   };
-  feasibility: Array<{ fine: { flagId: string; fingerprint: string; between: { from: string; to: string } }; severity: string; message: string; hop: Flag["hop"] }>;
+  feasibility: DayHopWarning[];
   /** The day's tight Flags a Traveller Marked fine (CONTEXT.md "Marked fine"), out of `feasibility`. */
-  markedFine: Array<{ flagId: string; message: string; markedByName: string }>;
+  markedFine: DayMarkedFine[];
   /** Set only for a viewer a Surprise Stop on this day is for (ADR 0072): the planner's name, and whether it is the whole day. */
   surprise: { plannedByName: string; whole: boolean; dayStopHidden: boolean } | null;
   /** Every hop of the day the viewer can see, as the Day map and get_day resolve them. */
@@ -309,7 +298,7 @@ function projectDayView(
   shared: SharedDays,
   day: { viewerId: string; journalEntries: WindowExtras["journalEntries"]; journalPhotos: WindowExtras["journalPhotos"]; holidayLines: Map<string, string[]>; stayFilesTargets: ReadonlySet<string | null> },
 ): DayViewData {
-  const { trip, startDate, endDate, items, transports } = rows;
+  const { trip, startDate, endDate } = rows;
   const { date, dayPlan, dayStop, freeForm, hasEntries, tonight: bed } = model;
   const { stopById, today } = shared;
   const { holidayLines } = day;
@@ -424,61 +413,7 @@ function projectDayView(
     line: shared.line,
   };
 
-  const tight = applyMarkedFine(
-    flagTightConnections(
-      items
-        .filter((it) => it.date === date)
-        .map((it) => ({ id: it.id, title: it.title, stopId: it.stopId, date: it.date, startTime: it.startTime, endTime: it.endTime, sortOrder: it.sortOrder, lat: it.lat, lng: it.lng, endLat: it.endLat, endLng: it.endLng })),
-      transports.map((t) => ({ id: t.id, fromStopId: t.fromStopId, toStopId: t.toStopId, mode: t.mode })),
-      { windingFactor: trip.drivingWindingFactor, avgSpeedKph: trip.drivingAvgSpeedKph, lookup: shared.travel, travelStops: rows.stops, hopModes: shared.hopModes },
-    ),
-    shared.markedFine,
-  );
-  const feasibility = tight.shown.map((f) => ({
-    fine: { flagId: f.id, fingerprint: f.fingerprint, between: f.between },
-    severity: f.severity,
-    message: flagDisplayMessage(f),
-    hop: f.hop,
-  }));
-  const markedFine = tight.markedFine.map((f) => ({ flagId: f.id, message: flagDisplayMessage(f), markedByName: f.markedByName }));
-
-  const titleById = new Map(items.map((it) => [it.id, it.title]));
-  const hopInput = {
-    dayItems: items.filter((it) => it.date === date),
-    stops: rows.stops,
-    transports: rows.transports,
-    lookup: shared.travel,
-    estimateOpts: { windingFactor: trip.drivingWindingFactor, avgSpeedKph: trip.drivingAvgSpeedKph },
-    hopModes: shared.hopModes,
-  };
-  const startHop = resolvedStartHop({ ...hopInput, accommodations: rows.accommodations, date });
-  const hops: DayHopEntry[] = [
-    ...(startHop
-      ? [{
-          start: true as const,
-          fromItemId: startHop.fromId,
-          toItemId: startHop.toId,
-          fromTitle: rows.accommodations.find((a) => a.id === startHop.fromId)?.name ?? "",
-          toTitle: titleById.get(startHop.toId) ?? "",
-          minutes: Math.round(startHop.resolved.minutes),
-          travel: startHop.resolved.mode,
-          estimated: startHop.resolved.estimated,
-          mode: startHop.localMode,
-          modeSetByHand: false,
-        }]
-      : []),
-    ...resolvedPlanHops(hopInput).map(({ fromId, toId, resolved, forced }) => ({
-      fromItemId: fromId,
-      toItemId: toId,
-      fromTitle: titleById.get(fromId) ?? "",
-      toTitle: titleById.get(toId) ?? "",
-      minutes: Math.round(resolved.minutes),
-      travel: resolved.mode,
-      estimated: resolved.estimated,
-      mode: forced ?? (resolved.mode === "walk" ? "WALK" : resolved.mode === "drive" ? "DRIVE" : "TRANSIT"),
-      modeSetByHand: forced !== undefined,
-    })),
-  ];
+  const { hops, feasibility, markedFine } = buildDayHopsView({ rows, date, travel: shared.travel, hopModes: shared.hopModes, markedFine: shared.markedFine });
 
   const stopTimezone = dayStop?.timezone ?? "UTC";
   const isFirst = date === startDate;

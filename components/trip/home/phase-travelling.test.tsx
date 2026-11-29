@@ -70,6 +70,7 @@ vi.mock("@/lib/db", () => ({
     chapter: { findMany: chapterFindManyMock },
     attachment: { findMany: attachmentFindManyMock },
     dayTitle: { findMany: dayTitleFindManyMock },
+    flagDismissal: { findMany: async () => [] },
   },
 }));
 // tripSlugFor reads through readTripShell (whose module pulls in server
@@ -101,7 +102,7 @@ vi.mock("@/lib/itinerary", async (importOriginal) => {
     stopForDate: actual.stopForDate,
   };
 });
-vi.mock("@/lib/day-map", () => ({ buildDayMapModel: vi.fn(), buildItemDirections: vi.fn(), withDayMapHops: (m: unknown) => m }));
+vi.mock("@/lib/day-map", () => ({ buildDayMapModel: vi.fn(), buildItemDirections: vi.fn(), withDayMapHops: (m: unknown) => m, resolvedPlanHops: () => [], resolvedStartHop: () => null }));
 vi.mock("@/lib/travel-times/read", () => ({ loadTravelLookupFor: async () => new Map() }));
 vi.mock("@/lib/nearby", () => ({ nearbyWishlistItems: vi.fn(), dayIdeasWishlist: dayIdeasWishlistMock }));
 vi.mock("@/lib/chapters", () => ({ chapterForDate: vi.fn() }));

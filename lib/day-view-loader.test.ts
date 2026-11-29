@@ -515,7 +515,7 @@ describe("getDays — hops", () => {
       const d = await loadDay("2026-12-11");
       expect(flagDismissalFindManyMock).toHaveBeenCalledWith(expect.objectContaining({ where: { tripId: TRIP_ID } }));
       expect(d.feasibility).toEqual([]);
-      expect(d.markedFine).toEqual([{ flagId: "tight-h1-h2", message: before.feasibility[0].message, markedByName: "Xanthia" }]);
+      expect(d.markedFine).toEqual([{ flagId: "tight-h1-h2", message: before.feasibility[0].message, markedByName: "Xanthia", between: before.feasibility[0].fine.between }]);
     });
 
     it("a stale row is ignored", async () => {

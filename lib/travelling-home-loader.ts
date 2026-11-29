@@ -31,6 +31,8 @@ import { withDayMapHops } from "@/lib/day-map";
 import { effectiveLocalMode, homePointOf } from "@/lib/travel-times/hops";
 import { loadHolidayLines } from "@/lib/holidays/trip-days";
 import { loadHopModes } from "@/lib/hop-modes";
+import { loadMarkedFineRows } from "@/lib/flag-dismissals-read";
+import { buildDayHopsView } from "@/lib/day-hops-view";
 import { loadTravelLookupFor } from "@/lib/travel-times/read";
 import { readDayRows } from "@/lib/day-reads";
 import { buildSpendSoFar, type SpendCost } from "@/lib/money/spend-so-far";
@@ -99,10 +101,11 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
   const effectiveDate = effectiveTodayISO(today, startDate, endDate);
   const day = buildDayModel(rows, effectiveDate, { fromHere: effectiveDate === today });
   const hopModesRead = loadHopModes(tripId);
-  const [hopModes, travel, holidayLines] = await Promise.all([
+  const [hopModes, travel, holidayLines, markedFine] = await Promise.all([
     hopModesRead,
     hopModesRead.then((modes) => loadTravelLookupFor({ items, stops, transports, home: homePointOf(trip), hopModes: modes, accommodations })),
     loadHolidayLines(tripId, [effectiveDate]),
+    loadMarkedFineRows(tripId),
   ]);
 
   // Placeholders are hidden from this viewer, so never theirs to reveal.
@@ -283,6 +286,7 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
     upcomingPayments,
     stillToBook,
     dayMapModel: withDayMapHops(day.dayMap, rows, effectiveDate, travel, hopModes),
+    hopsView: buildDayHopsView({ rows, date: effectiveDate, travel, hopModes, markedFine }),
     itemDirections: day.itemDirections,
     freeForm: day.freeForm,
     thingsToDo: day.thingsToDo,
