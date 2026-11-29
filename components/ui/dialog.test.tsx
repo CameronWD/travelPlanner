@@ -1236,16 +1236,18 @@ describe("a sheet opened from a sheet covers it", () => {
 
 describe("the discard guard", () => {
   function Guarded({
+    open = true,
     onOpenChange = () => {},
     isDirty,
     children,
   }: {
+    open?: boolean;
     onOpenChange?: (open: boolean) => void;
     isDirty?: boolean;
     children?: React.ReactNode;
   }) {
     return (
-      <Dialog open onOpenChange={onOpenChange}>
+      <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent isDirty={isDirty}>
           <DialogHeader>
             <DialogTitle>Edit Item</DialogTitle>
@@ -1309,7 +1311,7 @@ describe("the discard guard", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  it("the X asks when dirty (Review Focus 4)", async () => {
+  it("the X asks when dirty, and Discard closes (Review Focus 4)", async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
     render(<Guarded onOpenChange={onOpenChange}><NameField /></Guarded>);
@@ -1317,18 +1319,43 @@ describe("the discard guard", () => {
     await user.click(screen.getByRole("button", { name: "Close" }));
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("a Cancel built on DialogClose asks when dirty, and Discard closes (Review Focus 4)", async () => {
+  it("a DialogClose Cancel closes without asking when dirty (Review Focus 4, as amended)", async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
     render(<Guarded onOpenChange={onOpenChange}><NameField /><CancelFooter /></Guarded>);
     await user.type(screen.getByLabelText("Name"), "Rome");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(onOpenChange).not.toHaveBeenCalled();
-    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Discard" }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+  });
+
+  it("closed some other way while asking, the prompt goes at once, not after the exit animation", async () => {
+    const realStyle = window.getComputedStyle.bind(window);
+    const spy = vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) => {
+      const style = realStyle(el, pseudo);
+      if (el.getAttribute("role") !== "dialog") return style;
+      return new Proxy(style, {
+        get: (target, key) =>
+          key === "animationName"
+            ? (el as HTMLElement).dataset.state === "closed" ? "tp-slide-down" : "none"
+            : Reflect.get(target, key, target),
+      });
+    });
+    try {
+      const { rerender } = render(<Guarded isDirty />);
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+      expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+      await act(async () => rerender(<Guarded open={false} isDirty />));
+      const frame = document.querySelector<HTMLElement>('[role="dialog"]');
+      expect(frame?.dataset.state).toBe("closed");
+      expect(screen.queryByRole("alertdialog", { hidden: true })).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("the prompt sits under the header, above the form", async () => {

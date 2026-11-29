@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { flushSync } from "react-dom";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
@@ -43,9 +44,9 @@ function useIsDesktopDialog() {
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
 const DialogPortal = DialogPrimitive.Portal;
+const DialogClose = DialogPrimitive.Close;
 
 const DialogDirtyContext = React.createContext<((id: string, dirty: boolean) => void) | null>(null);
-const DialogCloseGuardContext = React.createContext<((event: React.MouseEvent<HTMLElement>) => void) | null>(null);
 const DialogPromptContext = React.createContext<{ prompt: React.ReactNode; claim: () => () => void } | null>(null);
 
 /**
@@ -65,24 +66,6 @@ function useDialogDirty(values: unknown): boolean {
   }, [report, id, dirty]);
   return dirty;
 }
-
-const DialogClose = React.forwardRef<
-  React.ComponentRef<typeof DialogPrimitive.Close>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Close>
->(({ onClick, ...props }, ref) => {
-  const guard = React.useContext(DialogCloseGuardContext);
-  return (
-    <DialogPrimitive.Close
-      ref={ref}
-      onClick={(event) => {
-        guard?.(event);
-        if (!event.defaultPrevented) onClick?.(event);
-      }}
-      {...props}
-    />
-  );
-});
-DialogClose.displayName = DialogPrimitive.Close.displayName;
 
 const DialogOverlay = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Overlay>,
@@ -158,7 +141,7 @@ type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.
    * `"always"` takes the floor with no sheet beneath it: for a dialog rendered beside the sheet it opens over, not inside it.
    */
   cover?: boolean | "always";
-  /** Unsaved input: every way of closing asks "Discard changes?" first. A form inside can report this itself with `useDialogDirty`. */
+  /** Unsaved input: a stray close (outside tap, Escape, the X) asks "Discard changes?" first. A form inside can report this itself with `useDialogDirty`. */
   isDirty?: boolean;
 };
 
@@ -272,14 +255,19 @@ const DialogSheet = React.forwardRef<
     onPointerDownOutside?.(event);
     if (!event.defaultPrevented) guard(event);
   }
-  // A submit closes on saving, not discarding. And a sheet nested in the
-  // React tree is portalled out of this frame: its closes are its own.
-  function guardClose(event: React.MouseEvent<HTMLElement>) {
-    const button = event.currentTarget;
-    if (button instanceof HTMLButtonElement && button.type === "submit") return;
-    if (!contentRef.current?.contains(button)) return;
-    guard(event);
-  }
+
+  // Closed some other way while asking (a submit, the caller): hide the
+  // prompt before the exit animation paints. Radix keeps `open` to itself,
+  // so its data-state on the frame is the signal.
+  React.useLayoutEffect(() => {
+    const frame = contentRef.current;
+    if (!confirming || !frame) return;
+    const observer = new MutationObserver(() => {
+      if (frame.dataset.state === "closed") flushSync(() => setConfirming(false));
+    });
+    observer.observe(frame, { attributes: true, attributeFilter: ["data-state"] });
+    return () => observer.disconnect();
+  }, [confirming]);
 
   const prompt = confirming ? (
     <div
@@ -389,24 +377,26 @@ const DialogSheet = React.forwardRef<
         onPointerDownOutside={guardPointerOutside}
       >
         <DialogDirtyContext.Provider value={report}>
-          <DialogCloseGuardContext.Provider value={guardClose}>
-            <DialogPromptContext.Provider value={{ prompt: confirming === "header" ? prompt : null, claim }}>
-              <m.div
-                className="flex min-h-0 flex-1 flex-col"
-                initial={spring ? { scale: 0.96, opacity: 0 } : false}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={SPRING_POP}
+          <DialogPromptContext.Provider value={{ prompt: confirming === "header" ? prompt : null, claim }}>
+            <m.div
+              className="flex min-h-0 flex-1 flex-col"
+              initial={spring ? { scale: 0.96, opacity: 0 } : false}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={SPRING_POP}
+            >
+              <SheetDepthProvider>{body}</SheetDepthProvider>
+            </m.div>
+            {/* The X sits where a thumb lands by accident, so it asks; a caller's own DialogClose (Cancel) is deliberate and does not. */}
+            {!hideClose ? (
+              <DialogPrimitive.Close
+                onClick={guard}
+                className="absolute right-4 top-4 z-20 grid size-11 place-items-center rounded-sm border-2 border-border bg-card text-foreground sm:right-5 sm:top-5"
               >
-                <SheetDepthProvider>{body}</SheetDepthProvider>
-              </m.div>
-              {!hideClose ? (
-                <DialogClose className="absolute right-4 top-4 z-20 grid size-11 place-items-center rounded-sm border-2 border-border bg-card text-foreground sm:right-5 sm:top-5">
-                  <X className="size-5" strokeWidth={2.5} aria-hidden="true" />
-                  <span className="sr-only">Close</span>
-                </DialogClose>
-              ) : null}
-            </DialogPromptContext.Provider>
-          </DialogCloseGuardContext.Provider>
+                <X className="size-5" strokeWidth={2.5} aria-hidden="true" />
+                <span className="sr-only">Close</span>
+              </DialogPrimitive.Close>
+            ) : null}
+          </DialogPromptContext.Provider>
         </DialogDirtyContext.Provider>
       </DialogPrimitive.Content>
     </>

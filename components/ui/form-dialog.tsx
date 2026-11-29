@@ -23,9 +23,9 @@ export interface FormDialogProps {
   /** `lg` widens the dialog for a two-column form (Item, Transport, Accommodation). Defaults to the standard width. */
   size?: "md" | "lg";
   /**
-   * The form holds unsaved input (spec 2026-10-06 §M): every way of closing
-   * asks "Discard changes?" first. A form inside can report this itself with
-   * `useFormDirty` instead.
+   * The form holds unsaved input (spec 2026-10-06 §M): an outside tap, Escape
+   * or the X asks "Discard changes?" first; Cancel still discards. A form
+   * inside can report this itself with `useFormDirty` instead.
    */
   isDirty?: boolean;
   children: React.ReactNode;

@@ -75,7 +75,7 @@ describe("FormDialog dirty guard (spec 2026-10-06 §M)", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("the X and a DialogClose Cancel ask too; a submit closes through onOpenChange without asking", async () => {
+  it("the X asks too; a DialogClose Cancel and a submit close without asking", async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
     function SavingForm() {
@@ -98,12 +98,13 @@ describe("FormDialog dirty guard (spec 2026-10-06 §M)", () => {
     await user.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.getByText("Discard changes?")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Keep editing" }));
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Keep editing" }));
     expect(onOpenChange).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Discard changes?")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onOpenChange).toHaveBeenCalledTimes(2);
+    expect(onOpenChange).toHaveBeenNthCalledWith(2, false);
     expect(screen.queryByText("Discard changes?")).toBeNull();
   });
 
