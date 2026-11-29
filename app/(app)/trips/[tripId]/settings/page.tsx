@@ -221,7 +221,7 @@ export default async function SettingsPage({
           {/* ── Offline — the Trip you last opened is Saved for offline on its
               own (ADR 0016); this row says whether that finished and lets you
               run it again after more planning. ── */}
-          <Card>
+          <Card id="offline" className="scroll-mt-20 md:scroll-mt-6">
             <CardHeader className="p-5 pb-0">
               <CardTitle className="font-display text-base font-bold tracking-tight">Offline</CardTitle>
             </CardHeader>

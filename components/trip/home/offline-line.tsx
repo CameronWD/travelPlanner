@@ -1,0 +1,73 @@
+"use client";
+
+import * as React from "react";
+import type { Route } from "next";
+import Link from "next/link";
+import { cn } from "@/lib/cn";
+import { OFFLINE_LINE_STALE_MS } from "@/lib/offline";
+import { getServerStatus, getStatus, requestWarm, subscribe } from "@/lib/offline-status";
+import { relativeTime } from "@/lib/relative-time";
+
+const SAVED_LABEL = "Saved for offline";
+
+const noopSubscribe = () => () => {};
+
+export function OfflineLine({ tripId, settingsHref, className }: { tripId: string; settingsHref: Route; className?: string }) {
+  const hydrated = React.useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const status = React.useSyncExternalStore(subscribe, () => getStatus(tripId), getServerStatus);
+
+  const [now, setNow] = React.useState(() => Date.now());
+  React.useEffect(() => {
+    if (status.state !== "saved") return;
+    const id = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, [status.state]);
+
+  const [controlled, setControlled] = React.useState(true);
+  React.useEffect(() => {
+    const update = () => setControlled("serviceWorker" in navigator && Boolean(navigator.serviceWorker.controller));
+    update();
+  }, []);
+
+  if (!hydrated) return null;
+
+  const saveNow = (
+    <button
+      type="button"
+      disabled={!controlled}
+      onClick={() => requestWarm(tripId)}
+      className="font-bold underline underline-offset-2 disabled:no-underline disabled:opacity-60"
+    >
+      Save now
+    </button>
+  );
+
+  let body: React.ReactNode;
+  if (status.state === "saving") {
+    body = "Saving for offline…";
+  } else if (status.savedAt === null) {
+    body = (
+      <>
+        Not saved for offline yet · {saveNow}
+      </>
+    );
+  } else if (now - status.savedAt > OFFLINE_LINE_STALE_MS) {
+    body = (
+      <>
+        {SAVED_LABEL} {relativeTime(new Date(status.savedAt), new Date(now))} · {saveNow}
+      </>
+    );
+  } else {
+    body = (
+      <Link href={settingsHref} className="underline-offset-2 hover:underline">
+        {SAVED_LABEL} · {relativeTime(new Date(status.savedAt), new Date(now))}
+      </Link>
+    );
+  }
+
+  return (
+    <p role="status" className={cn("text-xs font-semibold", className)}>
+      {body}
+    </p>
+  );
+}

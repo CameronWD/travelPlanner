@@ -8,6 +8,7 @@ import { loadHomePlanningData } from "@/lib/desktop-home-loader";
 import { chapterForStop } from "@/lib/chapters";
 import { Route } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
+import { OfflineLine } from "@/components/trip/home/offline-line";
 import { CountdownHero } from "@/components/trip/home/countdown-hero";
 import { NextStepsCard } from "@/components/trip/home/next-steps-card";
 import { StillToBookCard } from "@/components/trip/home/still-to-book-card";
@@ -136,7 +137,7 @@ export async function PhasePlanning({
   // ---------------------------------------------------------------------------
   // Compose cards
   // ---------------------------------------------------------------------------
-  const hero = (
+  const countdownHero = (
     <CountdownHero
       key="hero"
       description={description}
@@ -148,6 +149,15 @@ export async function PhasePlanning({
       urgent={phase === "final-prep"}
     />
   );
+  const hero =
+    phase === "final-prep" ? (
+      <div key="hero" className="flex flex-col gap-2">
+        {countdownHero}
+        <OfflineLine tripId={tripId} settingsHref={tripPath(slug, "/settings#offline")} className="text-muted-foreground" />
+      </div>
+    ) : (
+      countdownHero
+    );
 
   const nextSteps = (
     <NextStepsCard key="steps" steps={steps} seeAllHref={tripPath(slug, "/summary")} />

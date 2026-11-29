@@ -53,3 +53,23 @@ would need touching for little extra signal; the shared message gives the
 one fact that matters). Offline editing and a mutation queue remain out of
 scope; a "Download for offline" button remains rejected; cache clearing on
 session expiry stays a follow-up (ARCH-TEN-12).
+
+## Amendment — 2026-11-30: Home says whether the trip is saved
+
+The Considered Options above reject an explicit "Download for offline" button,
+and the 2026-10-01 amendment repeats that "a 'Download for offline' button
+remains rejected". For two Phases that is now overturned: in **Final prep** and
+**Travelling**, Home carries an `OfflineLine`
+(`components/trip/home/offline-line.tsx`) that reports the save ("Saved for
+offline · 2h ago", "Saving for offline…", "Not saved for offline yet") and
+offers a manual **Save now** when the trip has never been saved or the last
+save is older than 24 hours (`OFFLINE_LINE_STALE_MS`). Those are the two
+moments a Traveller is about to lose signal or already has, and a line that
+only reports is no help to someone who wants to know before boarding. Planning
+and the other Phases show no line.
+
+What does not change: the automatic warm on opening the trip is the way a trip
+gets saved, `WARM_FRESH_MS` (6 hours) still governs when it skips its page
+paths, and "Save now" is the same request as Settings' "Save again", disabled
+without a controlling service worker. The Settings row remains the full
+account of what was saved; the line links to it.

@@ -31,6 +31,7 @@ import { readUnreadActivityCount, readRecentActivity } from "@/lib/trip-shell-re
 import { HomeHeader, homeMetaLine } from "@/components/trip/home/desktop/home-header";
 import { HOME_STACK } from "@/components/trip/home/spacing";
 import { DesktopHomeGrid } from "@/components/trip/home/desktop/desktop-home-grid";
+import { OfflineLine } from "@/components/trip/home/offline-line";
 import { CountdownTile } from "@/components/trip/home/desktop/countdown-tile";
 import { ArrivalDropIn } from "@/components/trip/home/desktop/arrival-drop-in";
 import { TripCostTile } from "@/components/trip/home/desktop/trip-cost-tile";
@@ -475,6 +476,7 @@ async function renderDesktopHome({
               firstLeg={firstLeg}
               cover={cover}
               tripId={tripId}
+              footer={phase === "final-prep" ? <OfflineLine tripId={tripId} settingsHref={tripPath(slug, "/settings#offline")} /> : undefined}
               stats={homeStats({
                 startDate: trip.startDate,
                 endDate: trip.endDate,

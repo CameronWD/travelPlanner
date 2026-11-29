@@ -338,6 +338,7 @@ describe("SettingsPage Offline card (spec 2026-10-01 §F3)", () => {
     const card = screen.getByRole("heading", { level: 3, name: "Offline" }).closest("[data-slot='settings-slot']")!;
     expect(card.className).toContain("lg:col-start-1");
     expect(card).toContainElement(row);
+    expect(card.querySelector("#offline")).not.toBeNull();
     expect(screen.getByText(/read them without a connection/).className).toContain("max-w-reading");
   });
 });

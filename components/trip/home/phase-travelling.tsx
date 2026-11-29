@@ -22,6 +22,7 @@ import { ChapterChip } from "@/components/trip/chapter-chip";
 import { UpcomingPaymentsCard } from "@/components/trip/upcoming-payments-card";
 import { TodaysJournal } from "@/components/trip/todays-journal";
 import { TravellingDesktopGrid } from "@/components/trip/home/desktop/desktop-home-grid";
+import { OfflineLine } from "@/components/trip/home/offline-line";
 import { CountdownTile, type CountdownTileProps } from "@/components/trip/home/desktop/countdown-tile";
 import { SpendSoFarTile } from "@/components/trip/home/desktop/spend-so-far-tile";
 import { TodayTile } from "@/components/trip/home/desktop/today-tile";
@@ -177,6 +178,7 @@ export async function PhaseTravelling({
             Your trip has ended. Looking back at the last day.
           </p>
         )}
+        <OfflineLine tripId={tripId} settingsHref={tripPath(slug, "/settings#offline")} className="text-muted-foreground" />
       </div>
 
       <RevealNudges nudges={revealNudges} />
@@ -326,6 +328,7 @@ function TravellingDesktop({
           firstLeg={stopLine}
           cover={cover}
           tripId={tripId}
+          footer={<OfflineLine tripId={tripId} settingsHref={tripPath(tripSlug, "/settings#offline")} />}
           stats={homeStats({
             startDate: model.trip.startDate,
             endDate: model.trip.endDate,

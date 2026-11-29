@@ -169,6 +169,7 @@ const { UpcomingPaymentsCard } = await import("@/components/trip/upcoming-paymen
 const { DayIdeas } = await import("@/components/trip/day-ideas");
 const { NearbyWishlist } = await import("@/components/trip/nearby-wishlist");
 const { MapLink } = await import("@/components/trip/map-link");
+const { OfflineLine } = await import("@/components/trip/home/offline-line");
 const { WhatsAroundSheet } = await import("@/components/trip/whats-around-sheet");
 
 // Server components aren't run through a renderer here (see file-header note),
@@ -513,6 +514,19 @@ describe("PhaseTravelling phone tree has no Where you are card", () => {
     pickDayPlanMock.mockReturnValue({
       ...EMPTY_DAY, stop: { id: "stop-1", name: "Munich", country: "Germany" },
     });
+  });
+
+  it("puts the offline line in the day line", async () => {
+    pinClockInsideStay();
+    stopFindManyMock.mockResolvedValue([
+      { id: "stop-1", name: "Munich", country: "Germany", countryCode: "de", lat: 48.1, lng: 11.6, timezone: "Europe/Berlin", arriveDate: "2026-01-01", departDate: "2026-01-10", sortOrder: 0 },
+    ]);
+
+    const tree = await PhaseTravelling({ tripId: "trip-1" });
+
+    const line = findElementByType(tree, OfflineLine);
+    expect(line?.props.tripId).toBe("trip-1");
+    expect(line?.props.settingsHref).toBe("/trips/trip-1/settings#offline");
   });
 
   it("renders neither the card nor a MapLink for the current stop", async () => {
