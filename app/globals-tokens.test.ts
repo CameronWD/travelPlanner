@@ -20,8 +20,9 @@ describe("layout primitives in globals.css", () => {
     expect(decls(atRule("theme", "inline"))["--color-range"]).toBe("hsl(var(--coral) / 0.25)");
   });
 
-  it("reserves nothing for a floating Feedback button: --tp-fab-clearance is 0 beside --tp-tab-bar-h", () => {
-    expect(decls(rule(":root"))).toMatchObject({ "--tp-tab-bar-h": "4.75rem", "--tp-fab-clearance": "0rem" });
+  it("publishes the tab bar's height as --tp-tab-bar-h and no clearance for a floating Feedback button", () => {
+    expect(decls(rule(":root"))).toMatchObject({ "--tp-tab-bar-h": "4.75rem" });
+    expect(decls(rule(":root"))).not.toHaveProperty("--tp-fab-clearance");
   });
 
   it("switches native controls to the dark scheme wherever the dark palette applies (LA-143)", () => {
