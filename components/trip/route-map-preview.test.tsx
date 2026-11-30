@@ -103,6 +103,7 @@ describe("RouteMapPreview", () => {
       </RouteMapPreview>,
     );
     expect(container.querySelector("[data-slot='map-off-frame']")).toHaveTextContent("+ Denpasar");
+    expect(container.querySelector("[data-slot='map-off-frame'] .sr-only")).toHaveTextContent("Also on the route, not on this map: Denpasar");
     fireEvent.click(screen.getByRole("button", { name: "Explore map" }));
     expect(container.querySelector("[data-slot='map-off-frame']")).toBeNull();
   });

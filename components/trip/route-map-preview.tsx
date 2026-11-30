@@ -36,8 +36,12 @@ export function RouteMapPreview({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={imageUrl} alt={alt} loading="lazy" className="size-full bg-background object-contain lg:object-cover" onError={() => setFailed(true)} />
       {chip ? (
-        <span data-slot="map-off-frame" className="absolute bottom-3 left-3 rounded-full border-2 border-border bg-card px-2.5 py-0.5 text-xs font-extrabold">
-          {chip}
+        <span
+          data-slot="map-off-frame"
+          className="absolute bottom-3 left-3 max-w-[45%] truncate rounded-full border-2 border-border bg-card px-2.5 py-0.5 text-xs font-extrabold"
+        >
+          <span aria-hidden="true">{chip}</span>
+          <span className="sr-only">Also on the route, not on this map: {chip.replace(/^\+ /, "")}</span>
         </span>
       ) : null}
       <Button

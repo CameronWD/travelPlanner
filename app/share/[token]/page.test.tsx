@@ -125,6 +125,8 @@ import { shareRefParam } from "@/lib/share/ref";
 import { NO_SURPRISES } from "@/lib/surprise-visibility";
 import { hiddenVisibility, placeholderItem, MARKER_WHERE } from "@/test/helpers/surprise-visibility";
 import { expectAccessCheckedBeforeWrite } from "@/test/helpers/access-order";
+import { staticMapUrl } from "@/lib/map/static-map";
+import { staticMapProgress } from "@/lib/share/view";
 import { driveKey } from "@/lib/travel-times/hops";
 
 /** Private values that must never reach the public page. */
@@ -1466,6 +1468,15 @@ describe("Map picture progress (D5, D6)", () => {
 
   describe("framing (D6a)", () => {
     const DENPASAR = { id: "s0", name: "Denpasar", country: "Indonesia", lat: -8.65, lng: 115.2, timezone: "Asia/Makassar", arriveDate: "2026-12-01", departDate: "2026-12-04", sortOrder: 0 };
+    let legRow: unknown = null;
+    const frameWithLeg = async (ends: { fromStopId: string; toStopId: string | null }) => {
+      legRow = { id: "trx", mode: "FLIGHT", ...ends, depPlace: "A", arrPlace: "B", depAt: "2026-12-06T08:00:00.000Z", arrAt: "2026-12-06T16:00:00.000Z", sortOrder: 0, ...PRIVATE.transport };
+      try {
+        return await frame([DENPASAR, ...europe]);
+      } finally {
+        legRow = null;
+      }
+    };
     const frame = async (stops: unknown[]) => {
       vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY", "browser-key");
       vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID", "map-id");
@@ -1473,7 +1484,7 @@ describe("Map picture progress (D5, D6)", () => {
       vi.setSystemTime(new Date("2026-12-06T12:00:00Z"));
       shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-01", endDate: "2026-12-10" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
       stopFindManyMock.mockResolvedValue(stops);
-      transportFindManyMock.mockResolvedValue([]);
+      transportFindManyMock.mockResolvedValue(legRow ? [legRow] : []);
       const { container } = await renderPage();
       const src = decodeURIComponent(screen.getByRole("img", { name: /^Route map of / }).getAttribute("src")!);
       return { src, chip: container.querySelector("[data-slot='map-off-frame']") };
@@ -1491,11 +1502,41 @@ describe("Map picture progress (D5, D6)", () => {
       expect(src).not.toContain("label:1");
       expect(chip).toHaveTextContent("+ Denpasar");
     });
-    it("one cluster: no chip, and the picture is as before", async () => {
+    it("one cluster: no chip, and the picture is what staticMapUrl gives with no framing", async () => {
       const { src, chip } = await frame(europe);
       expect(chip).toBeNull();
+      const expected = staticMapUrl({
+        key: "browser-key",
+        mapId: "map-id",
+        width: 640,
+        height: 320,
+        stops: europe.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, sortOrder: s.sortOrder })),
+        home: null,
+        showReturn: false,
+        legPaths: {},
+        progress: staticMapProgress({ stage: "during", stopIds: ["s1", "s2"], currentStopId: "s1", leg: null }),
+      });
+      expect(src).toBe(decodeURIComponent(expected!));
+    });
+    it("numbers a pin as its route card, counting a Stop with no coordinates", async () => {
+      const nowhere = { ...STOPS[0], id: "sx", name: "Somewhere", lat: null, lng: null, arriveDate: "2026-12-04", departDate: "2026-12-05", sortOrder: 1 };
+      const a = { ...STOPS[0], arriveDate: "2026-12-02", departDate: "2026-12-04", sortOrder: 0 };
+      const b = { ...STOPS[1], arriveDate: "2026-12-05", departDate: "2026-12-10", sortOrder: 2 };
+      const { src, chip } = await frame([a, nowhere, b]);
       expect(src).toContain("label:1");
-      expect(src).toContain("label:2");
+      expect(src).toContain("label:3");
+      expect(src).not.toContain("label:2");
+      expect(chip).toBeNull();
+    });
+    it("a Transport in progress from Denpasar to Munich frames Europe", async () => {
+      const { src, chip } = await frameWithLeg({ fromStopId: "s0", toStopId: "s1" });
+      expect(src).not.toContain("-8.65");
+      expect(chip).toHaveTextContent("+ Denpasar");
+    });
+    it("heading home from a European Stop frames that Stop's cluster", async () => {
+      const { src, chip } = await frameWithLeg({ fromStopId: "s2", toStopId: null });
+      expect(src).not.toContain("-8.65");
+      expect(chip).toHaveTextContent("+ Denpasar");
     });
   });
 });
