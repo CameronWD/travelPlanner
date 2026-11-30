@@ -87,7 +87,9 @@ export async function loadTripsPage(userId: string, today?: string): Promise<Tri
     const firstToday = todayByTripId.get(first.id) ?? fallbackToday;
     try {
       await requireTripAccess(first.id);
-      const row = (await loadHomeNextSteps(first.id, firstToday, firstPhase, userId)).rows[0];
+      const top = (await loadHomeNextSteps(first.id, firstToday, firstPhase, userId)).rows[0];
+      // A group has no link of its own on Home (it opens a Dialog), so the chip takes its first member.
+      const row = top?.members?.[0] ?? top;
       firstNextStep = row?.href ? row : null;
     } catch {
       firstNextStep = null;

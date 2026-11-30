@@ -129,6 +129,37 @@ describe("loadTripsPage", () => {
     expect(d.cards[0].nextStep?.href).toBe("/trips/eu/plan#t1");
   });
 
+  it("while Travelling the hero leaves planning nudges out, as Home does", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(`${TODAY}T12:00:00Z`));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    m.findMany.mockResolvedValue([
+      { role: "owner", trip: trip({ id: "eu", name: "Europe", startDate: "2026-09-20", endDate: "2026-10-05", createdAt: new Date("2026-01-01") }) },
+    ]);
+    m.nextSteps.mockResolvedValue([{ id: "nudge-packing", title: "Start your packing list", href: "/trips/eu/checklists", severity: "info", source: "nudge" }]);
+    const d = await loadTripsPage("u", TODAY);
+    expect(d.cards[0].kind).toBe("on-the-road");
+    expect(d.cards[0].nextStep).toBeNull();
+  });
+
+  it("when Home's first row is a group, the hero links its first member", async () => {
+    m.findMany.mockResolvedValue([
+      { role: "owner", trip: trip({ id: "eu", name: "Europe", startDate: "2026-12-04", endDate: "2027-01-08", createdAt: new Date("2026-01-01") }) },
+    ]);
+    m.planning.mockResolvedValue({
+      steps: [],
+      planStops: [{ id: "s" }],
+      stillToBook: ["t1", "t2", "t3"].map((id) => ({ id, kind: "TRANSPORT", title: `Train ${id}`, subtitle: "x", href: `/trips/eu/plan#${id}`, bookBy: "2026-09-20" })),
+      upcomingPayments: [],
+      confirmations: [],
+    });
+    const d = await loadTripsPage("u", TODAY);
+    expect(d.cards[0].nextStep?.title).toBe("Train t1");
+    expect(d.cards[0].nextStep?.href).toBe("/trips/eu/plan#t1");
+  });
+
   it("hides the map and stats but still builds cards when Your travels fails to load", async () => {
     m.findMany.mockResolvedValue([
       { role: "owner", trip: trip({ id: "eu", name: "Europe", startDate: "2026-12-04", endDate: "2027-01-08", createdAt: new Date("2026-01-01") }) },
@@ -219,10 +250,11 @@ describe("loadTripsPage", () => {
       { role: "owner", trip: trip({ id: "eu", name: "Europe", startDate: "2026-09-20", endDate: "2026-10-05", createdAt: new Date("2026-01-01") }) },
       { role: "owner", trip: trip({ id: "us", name: "USA", startDate: "2026-09-10", endDate: "2026-10-20", createdAt: new Date("2026-02-01") }) },
     ]);
-    m.nextSteps.mockResolvedValue([{ id: "nudge-transport-times", title: "Add times to 6 transport legs", href: "/trips/x/plan", severity: "info", source: "nudge", kind: "transport" }]);
+    // While Travelling the list holds what is due, so a warning Flag, not a planning nudge.
+    m.nextSteps.mockResolvedValue([{ id: "stop-no-accom-s1", title: "Lisbon has no stay", href: "/trips/x/plan", severity: "warning", source: "flag" }]);
     const d = await loadTripsPage("u", TODAY);
     expect(d.cards.map((c) => c.kind)).toEqual(["on-the-road", "on-the-road"]);
-    expect(d.cards[0].nextStep?.title).toBe("Add times to 6 transport legs");
+    expect(d.cards[0].nextStep?.title).toBe("Lisbon has no stay");
     expect(d.cards[0].index).toBe(0);
     expect(d.cards[1].index).toBe(0);
     expect(d.cards[1].nextStep).toBeNull();
