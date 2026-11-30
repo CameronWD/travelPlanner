@@ -41,7 +41,7 @@ import {
   type BudgetAccommodation,
   type BudgetTransport,
 } from "@/lib/money/budget";
-import { buildTripNextSteps, surprisesToReveal } from "@/lib/next-steps-builder";
+import { buildTripNextSteps, datedTripNudges, surprisesToReveal, type DatedTripNudgesInput } from "@/lib/next-steps-builder";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { buildNextSteps, type NextStep } from "@/lib/next-steps";
 import { tripHomeBase } from "@/lib/home-base";
@@ -383,46 +383,62 @@ async function load(
 
   let steps: NextStep[];
   if (trip.startDate) {
-    const projection = computeProjection({
-      trip: { startDate: trip.startDate, hardEndDate: trip.hardEndDate ?? null, roundTrip: trip.roundTrip },
-      stops: allStopsRaw,
-      transports,
-    });
-    const travel = await loadTravelLookupFor({ items: itemRows, stops: allStopsRaw, transports, home: homePointOf(trip), hopModes });
-    steps = buildTripNextSteps({
-      tripBasePath: base,
-      phase,
-      tripStart: startDate,
-      tripEnd: endDate,
-      roundTrip: trip.roundTrip,
-      home: tripHomeBase(trip),
-      homeTimezone: trip.homeTimezone,
-      datedStops: datedStops.map((s) => ({ ...s, timezone: s.timezone ?? "UTC" })),
-      roughStopCount,
+    const nudgeInput: DatedTripNudgesInput = {
       allStops: allStopsRaw, // sortOrder asc — first/last drive the flight nudges
       transports: transports as FlagTransport[],
-      accommodations: accommodations as FlagAccommodation[],
-      items: items as FlagItem[],
-      projectedEnd: projection.projectedEnd,
-      hardEndDate: projection.hardEndDate,
-      deadline: projection.deadline,
-      drivingWindingFactor: trip.drivingWindingFactor,
-      drivingAvgSpeedKph: trip.drivingAvgSpeedKph,
+      home: tripHomeBase(trip),
+      roundTrip: trip.roundTrip,
       undatedChapterCount,
       hasPackingList: packingCount > 0,
       hasPretripList: pretripCount > 0,
-      hiddenStopIds: v.hiddenStopIds,
-      hiddenItemIds: v.hiddenItemIds,
-      today,
       bookingConfirmationsToAdd: bookingConfirmationsToAdd.length,
       surprisesToReveal: surprisesToReveal({ views: v.views, viewerId, today, stops: allStopsRaw, items: itemRows }),
-      limit: Number.POSITIVE_INFINITY,
-      travel,
-      hopModes,
-      markedFine,
-      travelStops: allStopsRaw,
-      homePoint: homePointOf(trip),
-    });
+    };
+    // D19: Flags are one part of Home; if their reads or detection fail, Home
+    // still loads, with every Next step that needs no Flag.
+    try {
+      const projection = computeProjection({
+        trip: { startDate: trip.startDate, hardEndDate: trip.hardEndDate ?? null, roundTrip: trip.roundTrip },
+        stops: allStopsRaw,
+        transports,
+      });
+      const travel = await loadTravelLookupFor({ items: itemRows, stops: allStopsRaw, transports, home: homePointOf(trip), hopModes });
+      steps = buildTripNextSteps({
+        ...nudgeInput,
+        tripBasePath: base,
+        phase,
+        tripStart: startDate,
+        tripEnd: endDate,
+        homeTimezone: trip.homeTimezone,
+        datedStops: datedStops.map((s) => ({ ...s, timezone: s.timezone ?? "UTC" })),
+        roughStopCount,
+        accommodations: accommodations as FlagAccommodation[],
+        items: items as FlagItem[],
+        projectedEnd: projection.projectedEnd,
+        hardEndDate: projection.hardEndDate,
+        deadline: projection.deadline,
+        drivingWindingFactor: trip.drivingWindingFactor,
+        drivingAvgSpeedKph: trip.drivingAvgSpeedKph,
+        hiddenStopIds: v.hiddenStopIds,
+        hiddenItemIds: v.hiddenItemIds,
+        today,
+        limit: Number.POSITIVE_INFINITY,
+        travel,
+        hopModes,
+        markedFine,
+        travelStops: allStopsRaw,
+        homePoint: homePointOf(trip),
+      });
+    } catch (error) {
+      console.error("Home planning load: Flags failed, Next steps shown without them", error);
+      steps = buildNextSteps({
+        flags: [],
+        phase,
+        tripBasePath: base,
+        limit: Number.POSITIVE_INFINITY,
+        nudges: datedTripNudges(nudgeInput),
+      });
+    }
   } else {
     // Sketching: no dates, so no Flags (they need a day window) — only the
     // forward nudges, led by "Set your trip dates".

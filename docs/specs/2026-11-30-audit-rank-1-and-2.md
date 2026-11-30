@@ -241,3 +241,12 @@ Cam asked for this during the build; it ships with batch 2.
 - 29 days or fewer: as before, "29 sleeps to go" down to "1 sleep to go", then "Today".
 - Everywhere the countdown appears: the phone Home, the desktop Home tile, the Trips list line, and the screen-reader label.
 - Phone and desktop say the same thing: "sleeps" on both (this also answers the audit's S-05, a rank 3 finding).
+
+### D19. Home still loads when its Flags fail (added 30 Nov, outside the audit)
+
+Cam approved this in the batch 3 fix round; it ships with batch 3.
+
+- If reading the Travel times or detecting the Flags fails while Home loads its planning data, the error is logged and Home loads without Flag-derived Next steps.
+- Everything else still shows: the dated Stops, the budget, payments, things to book, confirmations to add, Surprises to reveal and the checklist nudges.
+- The Trips list's featured card reads the same load, so it gets the same fallback.
+- Not covered: a failure of the whole planning load. Home does not yet render around that.

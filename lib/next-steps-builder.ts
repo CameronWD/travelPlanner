@@ -17,7 +17,7 @@ import {
   type FlagAccommodation,
   type FlagItem,
 } from "@/lib/flags";
-import { buildNextSteps, type NextStep, type SurpriseToReveal } from "@/lib/next-steps";
+import { buildNextSteps, type NextStep, type NudgeInput, type SurpriseToReveal } from "@/lib/next-steps";
 import { applyMarkedFine, type MarkedFineRow } from "@/lib/flag-dismissals";
 import { hasOutboundLeg, hasReturnLeg, type HomeBase } from "@/lib/home-base";
 import type { TripPhase } from "@/lib/trip-phase";
@@ -111,27 +111,47 @@ export function buildTripNextSteps(input: BuildTripNextStepsInput): NextStep[] {
   return buildNextSteps({
     flags: applyMarkedFine(detected, input.markedFine).shown,
     phase: input.phase,
-    nudges: {
-      hasDates: true, // caller only reaches here for a dated trip
-      undatedChapterCount: input.undatedChapterCount,
-      hasPackingList: input.hasPackingList,
-      hasPretripList: input.hasPretripList,
-      unbookedTransportCount: input.transports.filter((t) => !t.depAt).length,
-      bookingConfirmationsToAdd: input.bookingConfirmationsToAdd ?? 0,
-      hasHomeBase: !!input.home,
-      hasOutboundLeg: hasOutboundLeg(input.transports, firstStop?.id ?? null),
-      hasReturnLeg: hasReturnLeg(input.transports, lastStop?.id ?? null),
-      roundTrip: input.roundTrip,
-      homeName: input.home?.name ?? null,
-      firstStopName: firstStop?.name ?? null,
-      lastStopName: lastStop?.name ?? null,
-      firstStopId: firstStop?.id ?? null,
-      lastStopId: lastStop?.id ?? null,
-      surprisesToReveal: input.surprisesToReveal,
-    },
+    nudges: datedTripNudges(input),
     tripBasePath: input.tripBasePath,
     limit: input.limit,
   });
+}
+
+export type DatedTripNudgesInput = Pick<
+  BuildTripNextStepsInput,
+  | "allStops"
+  | "transports"
+  | "home"
+  | "roundTrip"
+  | "undatedChapterCount"
+  | "hasPackingList"
+  | "hasPretripList"
+  | "bookingConfirmationsToAdd"
+  | "surprisesToReveal"
+>;
+
+/** Pure: a dated Trip's forward nudges, the Next steps that need no Flag detection. */
+export function datedTripNudges(input: DatedTripNudgesInput): NudgeInput {
+  const firstStop = input.allStops[0] ?? null;
+  const lastStop = input.allStops[input.allStops.length - 1] ?? null;
+  return {
+    hasDates: true,
+    undatedChapterCount: input.undatedChapterCount,
+    hasPackingList: input.hasPackingList,
+    hasPretripList: input.hasPretripList,
+    unbookedTransportCount: input.transports.filter((t) => !t.depAt).length,
+    bookingConfirmationsToAdd: input.bookingConfirmationsToAdd ?? 0,
+    hasHomeBase: !!input.home,
+    hasOutboundLeg: hasOutboundLeg(input.transports, firstStop?.id ?? null),
+    hasReturnLeg: hasReturnLeg(input.transports, lastStop?.id ?? null),
+    roundTrip: input.roundTrip,
+    homeName: input.home?.name ?? null,
+    firstStopName: firstStop?.name ?? null,
+    lastStopName: lastStop?.name ?? null,
+    firstStopId: firstStop?.id ?? null,
+    lastStopId: lastStop?.id ?? null,
+    surprisesToReveal: input.surprisesToReveal,
+  };
 }
 
 /**
