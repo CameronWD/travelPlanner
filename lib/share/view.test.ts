@@ -3,7 +3,7 @@ import { scopeCaption, tonightsStay } from "./view";
 import {
   shareStage, dayIndex, currentLeg, stopStatuses, nextStopAfter, shareTally,
   travellersLabel, polaroidTilt, isDoneAt, groupDaysByStop, shareSections,
-  scheduledShareStops, shareStopNights, buildRouteListStops,
+  scheduledShareStops, shareStopNights, buildRouteListStops, staticMapProgress,
 } from "./view";
 
 const scope = (over: Partial<Parameters<typeof scopeCaption>[0]> = {}) => ({
@@ -234,5 +234,42 @@ describe("rough Stops on Share (ADR 0073)", () => {
   });
   it("shareTally counts rough Stops", () => {
     expect(shareTally([rough, dated], 5).stops).toBe(2);
+  });
+});
+
+describe("staticMapProgress", () => {
+  const stopIds = ["a", "b", "c", "d"];
+  const base = { stopIds, currentStopId: null, leg: null };
+  it("is undefined before the trip", () => {
+    expect(staticMapProgress({ ...base, stage: "before" })).toBeUndefined();
+  });
+  it("has every leg travelled after the trip", () => {
+    expect(staticMapProgress({ ...base, stage: "after" })).toEqual({ travelled: 3, hereId: null, moving: null });
+    expect(staticMapProgress({ ...base, stage: "after", stopIds: [] })).toEqual({ travelled: 0, hereId: null, moving: null });
+  });
+  it("marks the leg being travelled", () => {
+    expect(staticMapProgress({ ...base, stage: "during", leg: { fromStopId: "b", toStopId: "c" } })).toEqual({
+      travelled: 1, hereId: null, moving: { fromId: "b", toId: "c" },
+    });
+  });
+  it("starts from nothing on a leg from Home", () => {
+    expect(staticMapProgress({ ...base, stage: "during", leg: { fromStopId: null, toStopId: "a" } })).toEqual({
+      travelled: 0, hereId: null, moving: { fromId: null, toId: "a" },
+    });
+  });
+  it("has everything travelled on a leg home", () => {
+    expect(staticMapProgress({ ...base, stage: "during", leg: { fromStopId: "d", toStopId: null } })).toEqual({
+      travelled: 3, hereId: null, moving: { fromId: "d", toId: null },
+    });
+  });
+  it("marks the Stop the Travellers are in", () => {
+    expect(staticMapProgress({ ...base, stage: "during", currentStopId: "c" })).toEqual({
+      travelled: 2, hereId: "c", moving: null,
+    });
+  });
+  it("counts nothing travelled when the current Stop is not located", () => {
+    expect(staticMapProgress({ ...base, stage: "during", currentStopId: "zzz" })).toEqual({
+      travelled: 0, hereId: "zzz", moving: null,
+    });
   });
 });

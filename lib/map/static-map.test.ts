@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { stopHex } from "@/lib/stop-colours";
-import { staticMapUrl, type StaticMapStop } from "./static-map";
+import { staticMapUrl, type StaticMapProgress, type StaticMapStop } from "./static-map";
 
 const base = { key: "K", mapId: "M", width: 600, height: 300, home: null, showReturn: false };
 const stop = (n: number, lat: number | null = n, lng: number | null = n): StaticMapStop => ({
@@ -120,5 +120,83 @@ describe("staticMapUrl", () => {
     })!;
     expect(url.length).toBeLessThanOrEqual(8192);
     expect(params(url, "markers")).toHaveLength(2);
+  });
+
+  describe("progress", () => {
+    const abc: StaticMapStop[] = [1, 2, 3].map((n) => ({ id: "abc"[n - 1], lat: 10 + n, lng: 20 + n * 1.5, sortOrder: n - 1 }));
+    const withProgress = (progress: StaticMapProgress, extra = {}) =>
+      staticMapUrl({ ...base, stops: abc, progress, ...extra })!;
+
+    it("without progress is byte-for-byte the current URL", () => {
+      expect(staticMapUrl({ ...base, stops: abc, legPaths: { "b>c": "_p~iF~ps|U" } })).toBe(
+        "https://maps.googleapis.com/maps/api/staticmap?size=600x300&scale=2&map_id=M&markers=color%3A0x8AD6F5%7Clabel%3A1%7C11%2C21.5&markers=color%3A0xFFD166%7Clabel%3A2%7C12%2C23&markers=color%3A0xA6D96A%7Clabel%3A3%7C13%2C24.5&path=color%3A0x1D1D1BFF%7Cweight%3A3%7C11%2C21.5%7C12%2C23&path=color%3A0x1D1D1BFF%7Cweight%3A3%7Cenc%3A_p~iF~ps%7CU&key=K",
+      );
+      expect(staticMapUrl({ ...base, stops: [abc[0]], home: { lat: 1, lng: 2 }, showReturn: true })).toBe(
+        "https://maps.googleapis.com/maps/api/staticmap?size=600x300&scale=2&map_id=M&markers=color%3A0x8AD6F5%7Clabel%3A1%7C11%2C21.5&markers=color%3A0x1D1D1B%7Clabel%3AH%7C1%2C2&path=color%3A0x1D1D1BFF%7Cweight%3A3%7C1%2C2%7C11%2C21.5%7C1%2C2&key=K",
+      );
+    });
+
+    it("in a Stop: travelled legs solid, legs ahead faint, only the current pin full size", () => {
+      const url = withProgress({ travelled: 1, hereId: "b", moving: null });
+      expect(params(url, "path")).toEqual([
+        "color:0x1D1D1BFF|weight:3|11,21.5|12,23",
+        "color:0x1D1D1B55|weight:3|12,23|13,24.5",
+      ]);
+      const markers = params(url, "markers");
+      expect(markers[0]).toContain("size:mid");
+      expect(markers[1]).not.toContain("size:mid");
+      expect(markers[2]).toContain("size:mid");
+    });
+
+    it("on a leg: the moving leg is heavy and both its ends are full size", () => {
+      const url = withProgress({ travelled: 1, hereId: null, moving: { fromId: "b", toId: "c" } });
+      expect(params(url, "path")).toEqual([
+        "color:0x1D1D1BFF|weight:3|11,21.5|12,23",
+        "color:0x1D1D1BFF|weight:6|12,23|13,24.5",
+      ]);
+      const markers = params(url, "markers");
+      expect(markers[0]).toContain("size:mid");
+      expect(markers[1]).not.toContain("size:mid");
+      expect(markers[2]).not.toContain("size:mid");
+    });
+
+    it("after the trip: every leg solid and no marker changes size", () => {
+      const url = withProgress({ travelled: 2, hereId: null, moving: null });
+      expect(params(url, "path")).toEqual([
+        "color:0x1D1D1BFF|weight:3|11,21.5|12,23",
+        "color:0x1D1D1BFF|weight:3|12,23|13,24.5",
+      ]);
+      expect(params(url, "markers").some((m) => m.includes("size:mid"))).toBe(false);
+    });
+
+    it("keeps the encoded body of a leg with the leg's style", () => {
+      const url = withProgress({ travelled: 1, hereId: "b", moving: null }, { legPaths: { "b>c": "_p~iF~ps|U" } });
+      expect(params(url, "path")).toContain("color:0x1D1D1B55|weight:3|enc:_p~iF~ps|U");
+    });
+
+    it("draws a Home leg as travelled when there is one located Stop", () => {
+      const url = staticMapUrl({
+        ...base, stops: [abc[0]], home: { lat: 1, lng: 2 }, showReturn: true,
+        progress: { travelled: 0, hereId: "a", moving: null },
+      })!;
+      expect(params(url, "path")).toEqual([
+        "color:0x1D1D1BFF|weight:3|1,2|11,21.5",
+        "color:0x1D1D1BFF|weight:3|11,21.5|1,2",
+      ]);
+    });
+
+    it("stays under the cap for a 12-Stop trip with long encoded legs", () => {
+      const stops: StaticMapStop[] = Array.from({ length: 12 }, (_, i) => ({
+        id: `s${i}`, lat: 40 + i * 0.123456, lng: 2 + i * 0.654321, sortOrder: i,
+      }));
+      const legPaths: Record<string, string> = {};
+      for (let i = 1; i < 12; i++) legPaths[`s${i - 1}>s${i}`] = "a".repeat(900);
+      const url = staticMapUrl({
+        ...base, stops, legPaths, progress: { travelled: 5, hereId: "s5", moving: null },
+      })!;
+      expect(url.length).toBeLessThanOrEqual(8192);
+      expect(params(url, "path")).toHaveLength(11);
+      expect(params(url, "path").every((p) => !p.includes("enc:"))).toBe(true);
+    });
   });
 });
