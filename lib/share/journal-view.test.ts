@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cardsByDate, journalStopId, lastEntryLabel, latestJournalCards } from "./journal-view";
+import { cardsByDate, groupJourney, journalStopId, lastEntryLabel, latestJournalCards } from "./journal-view";
 
 const c = (dateISO: string, createdAt = `${dateISO}T10:00:00.000Z`) => ({ dateISO, createdAt });
 
@@ -54,5 +54,33 @@ describe("cardsByDate", () => {
     const m = cardsByDate([c("2026-12-09"), c("2026-12-07"), c("2026-12-09", "x")]);
     expect([...m.keys()]).toEqual(["2026-12-09", "2026-12-07"]);
     expect(m.get("2026-12-09")).toHaveLength(2);
+  });
+});
+
+describe("groupJourney", () => {
+  const stops = [
+    { id: "a", name: "Munich", arriveDate: "2026-12-05", departDate: "2026-12-08" },
+    { id: "b", name: "Vienna", arriveDate: "2026-12-09", departDate: "2026-12-12" },
+  ];
+  it("groups oldest first by Stop, the day before a Stop arrives joining the first", () => {
+    const groups = groupJourney([c("2026-12-10"), c("2026-12-06"), c("2026-12-04")], stops);
+    expect(groups.map((g) => [g.stopId, g.name, g.days.map((d) => d.dateISO)])).toEqual([
+      ["a", "Munich", ["2026-12-04", "2026-12-06"]],
+      ["b", "Vienna", ["2026-12-10"]],
+    ]);
+    expect(groups[1]).toMatchObject({ arriveDate: "2026-12-09", departDate: "2026-12-12" });
+  });
+  it("a Stop visited twice makes two groups", () => {
+    const twice = [...stops, { id: "a2", name: "Munich", arriveDate: "2026-12-13", departDate: "2026-12-14" }];
+    expect(groupJourney([c("2026-12-06"), c("2026-12-10"), c("2026-12-13")], twice).map((g) => g.stopId)).toEqual(["a", "b", "a2"]);
+  });
+  it("keeps a day's cards in the order given", () => {
+    const g = groupJourney([c("2026-12-06", "x1"), c("2026-12-06", "x2")], stops);
+    expect(g[0].days[0].cards.map((x) => x.createdAt)).toEqual(["x1", "x2"]);
+  });
+  it("no Stops, one nameless group", () => {
+    expect(groupJourney([c("2026-12-06")], [])).toEqual([
+      { stopId: null, name: null, arriveDate: null, departDate: null, days: [{ dateISO: "2026-12-06", cards: [c("2026-12-06")] }] },
+    ]);
   });
 });

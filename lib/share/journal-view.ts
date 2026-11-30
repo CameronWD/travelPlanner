@@ -60,3 +60,35 @@ export function cardsByDate<C extends { dateISO: string }>(cards: readonly C[]):
   }
   return out;
 }
+
+export function groupJourney<C extends { dateISO: string }>(
+  cards: readonly C[],
+  stops: readonly { id: string; name: string; arriveDate: string; departDate: string }[],
+): {
+  stopId: string | null;
+  name: string | null;
+  arriveDate: string | null;
+  departDate: string | null;
+  days: { dateISO: string; cards: C[] }[];
+}[] {
+  const byDate = cardsByDate(cards);
+  const groups: ReturnType<typeof groupJourney<C>> = [];
+  for (const dateISO of [...byDate.keys()].sort()) {
+    const stopId = journalStopId(stops, dateISO);
+    const last = groups[groups.length - 1];
+    const day = { dateISO, cards: byDate.get(dateISO)! };
+    if (last && last.stopId === stopId) {
+      last.days.push(day);
+      continue;
+    }
+    const stop = stops.find((s) => s.id === stopId);
+    groups.push({
+      stopId,
+      name: stop?.name ?? null,
+      arriveDate: stop?.arriveDate ?? null,
+      departDate: stop?.departDate ?? null,
+      days: [day],
+    });
+  }
+  return groups;
+}
