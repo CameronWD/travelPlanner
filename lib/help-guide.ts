@@ -401,7 +401,6 @@ export const GUIDE_UI_STRINGS = [
   "Plan it",
   "Across trips",
   "Your trips",
-  "Sort these out",
   "Cover photo",
   // The Day view
   "Day plan",

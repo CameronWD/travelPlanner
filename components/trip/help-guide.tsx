@@ -1280,15 +1280,14 @@ export function HelpGuide({
               It&rsquo;s not saved just for flags.)
             </p>
             <p>
-              Once your trip has dates, and up until the day you set off, the
-              trip&rsquo;s Home screen carries the same information as{" "}
-              <strong className="font-semibold">Next steps</strong> (on a wide
-              screen it&rsquo;s called{" "}
-              <strong className="font-semibold">Sort these out</strong>): a short
+              The trip&rsquo;s Home screen carries the same information as{" "}
+              <strong className="font-semibold">Next steps</strong>: a short
               ranked list of what to deal with next, mixing the flags in with
-              gentler nudges like places that still have no dates or a packing
-              list you haven&rsquo;t started. Each line takes you to the screen
-              where you fix it. When the list is empty, you really are done.
+              things still to book, payments due soon, Reminders due today or
+              tomorrow and gentler nudges like places that still have no dates
+              or a packing list you haven&rsquo;t started. Each line takes you to
+              the screen where you fix it. When the list is empty, it leaves
+              Home: you really are done.
             </p>
           </Section>
 
@@ -1896,9 +1895,9 @@ export function HelpGuide({
               <div>
                 <dt className="font-semibold text-foreground">Next steps</dt>
                 <dd className="text-muted-foreground">
-                  The ranked list of what to deal with next (flags plus gentler
-                  nudges) on the trip&rsquo;s Home screen while you&rsquo;re
-                  still planning. Called Sort these out on a wide screen.
+                  The ranked list of what to deal with next (flags, things to
+                  book, payments, Reminders and gentler nudges) on the
+                  trip&rsquo;s Home screen, at every width.
                 </dd>
               </div>
               <div>
