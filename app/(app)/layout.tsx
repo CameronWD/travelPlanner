@@ -158,7 +158,7 @@ export default async function AppLayout({
           the only chrome) ── */}
       <OnTripPath>
       {/* A phone Day adds a + and a bell to the right-hand group; with five controls the lockup steps down to its mark so the row fits 390px. */}
-      <header className="tp-vt-top-bar sticky top-0 z-40 [&:has([data-top-bar-slot=day])_[data-logo-word]]:hidden border-b border-border bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-background/90 md:hidden">
+      <header data-sticky-top-bar className="tp-vt-top-bar sticky top-0 z-40 [&:has([data-top-bar-slot=day])_[data-logo-word]]:hidden border-b border-border bg-background/95 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-background/90 md:hidden">
         <div className="flex h-14 items-center justify-between px-4 sm:px-6">
           {/* Wordmark */}
           <AppLink
