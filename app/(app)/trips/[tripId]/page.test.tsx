@@ -435,6 +435,19 @@ describe("Trip Home, composed with its layout", () => {
     await pending;
   });
 
+  it("while Travelling a failed Next steps load still renders the Phase in both trees, without the list, and logs the error", async () => {
+    const { loadHomePlanningData } = await import("@/lib/desktop-home-loader");
+    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: "2020-01-01", endDate: "2035-01-01" });
+    vi.mocked(loadHomePlanningData).mockRejectedValueOnce(new Error("flag detection broke"));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    await renderTripHome();
+    expect(screen.getByTestId("phase-marker")).toBeInTheDocument();
+    expect(screen.getByTestId("phase-desktop")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Next steps" })).toBeNull();
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("Next steps"), expect.any(Error));
+    error.mockRestore();
+  });
+
   it("while Planning starts the desktop header's reads beside the planning load, not after it", async () => {
     const { loadHomePlanningData } = await import("@/lib/desktop-home-loader");
     const { getUnreadActivityCount } = await import("@/lib/activity-reads");

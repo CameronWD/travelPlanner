@@ -227,6 +227,10 @@ export default async function TripHomePage({
   const nextStepsElPromise = loadHomeNextSteps(tripId, today, phase, user.id, { planning: planning ?? undefined, reminders }).then(
     (nextSteps) =>
       nextSteps.all.length > 0 || reviewLineEl ? <NextStepsList tripId={tripId} steps={nextSteps} reviewLine={reviewLineEl} /> : null,
+    (err) => {
+      console.error("[TripHomePage] failed to load Next steps:", err);
+      return reviewLineEl;
+    },
   );
   const [nextStepsEl, desktopHome] = await Promise.all([
     nextStepsElPromise,
