@@ -156,7 +156,7 @@ function DayGroup({
     .filter(Boolean)
     .join(", ");
   return (
-    <details open={group.warnings.length > 0} className="group rounded-2xl border border-border bg-card px-4 py-3">
+    <details open={group.warnings.length > 0} className="group rounded-2xl border border-border bg-card px-4 py-3 lg:mb-3 lg:break-inside-avoid">
       <summary className={SUMMARY_CLASS}>
         <ChevronRight className="size-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" />
         <span className="min-w-0 flex-1">
@@ -215,7 +215,7 @@ export function FlagList({ flags, tripId, tripBasePath, dayLookup = NO_LOOKUP }:
   }
 
   return (
-    <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start">
+    <div className="flex flex-col gap-3 lg:block lg:columns-2 lg:gap-3">
       {groupFlagsByDay(flags, dayLookup).map((group) => (
         <DayGroup key={group.dateISO ?? "whole-trip"} group={group} tripId={tripId} tripBasePath={tripBasePath} />
       ))}
