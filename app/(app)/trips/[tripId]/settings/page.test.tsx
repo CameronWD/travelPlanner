@@ -175,20 +175,24 @@ describe("Settings companion-column layout (LA-046)", () => {
     expect(SETTINGS_GRID_CLASS).not.toContain("max-w-2xl");
   });
 
-  it("lets the Danger zone follow the content, not the foot of the flexible row", () => {
-    expect(SETTINGS_GRID_CLASS).toContain("lg:grid-rows-[auto_1fr_auto]");
+  it("staggers the two columns over four content-sized rows, so neither column waits for the other", () => {
+    expect(SETTINGS_GRID_CLASS).toContain("lg:grid-rows-[repeat(4,auto)]");
   });
 
-  it("places the Danger zone in the row right under the right column's group", async () => {
+  it("stacks each column on its own: Trip details then Offline, Digest and More settings; Travellers and Sharing then the Danger zone", async () => {
     mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: false });
     await renderSettings();
     const slot = (title: string) =>
       screen.getByRole("heading", { level: 3, name: title }).closest("[data-slot='settings-slot']")!;
-    expect(slot("Travellers").className).toContain("lg:row-start-1");
-    expect(slot("Travellers").className).not.toContain("lg:row-span-2");
-    expect(slot("Danger zone").className).toContain("lg:row-start-2");
-    expect(slot("Driving estimates").className).toContain("lg:row-start-3");
-    expect(slot("Offline").className).toContain("lg:row-start-2");
+    const classes = (title: string) => slot(title).className.split(/\s+/);
+    expect(classes("Trip details")).toEqual(expect.arrayContaining(["lg:col-start-1", "lg:row-start-1"]));
+    expect(classes("Travellers")).toEqual(expect.arrayContaining(["lg:col-start-2", "lg:row-start-1", "lg:row-span-2"]));
+    expect(classes("Offline")).toEqual(expect.arrayContaining(["lg:col-start-1", "lg:row-start-2", "lg:row-span-3"]));
+    expect(slot("Digest")).toBe(slot("Offline"));
+    expect(slot("Driving estimates")).toBe(slot("Offline"));
+    expect(classes("Danger zone")).toEqual(expect.arrayContaining(["lg:col-start-2", "lg:row-start-3"]));
+    const slots = Array.from(document.querySelectorAll("[data-slot='settings-slot']"));
+    expect(slots.at(-1)).toBe(slot("Danger zone"));
   });
 
   it("puts the cover field before the form's Save button", async () => {
@@ -249,6 +253,7 @@ describe("Settings companion-column layout (LA-046)", () => {
     expect(cardOf("Trip details").className).toContain("lg:col-start-1");
     expect(cardOf("Driving estimates").className).toContain("lg:col-start-1");
     expect(cardOf("What’s around")).toBe(cardOf("Chapters"));
+    expect(cardOf("Chapters")).toBe(cardOf("Offline"));
     expect(cardOf("Digest")).toBe(cardOf("Offline"));
     expect(cardOf("Calendar feed")).toBe(cardOf("Travellers"));
     expect(cardOf("What’s around").className).toContain("lg:col-start-1");
@@ -266,8 +271,7 @@ describe("Settings companion-column layout (LA-046)", () => {
 
     const calendarCopy = screen.getByText(/Subscribe to this trip/);
     expect(calendarCopy.className).toContain("max-w-reading");
-    const drivingCopy = screen.getByText(/Tune the offline estimates/);
-    expect(drivingCopy.className).toContain("max-w-reading");
+    expect(screen.queryByText(/Tune the offline estimates/)).toBeNull();
   });
 
   // LA-050: the Travellers card is the scroll target for the trip header's
