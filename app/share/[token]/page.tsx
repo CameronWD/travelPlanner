@@ -49,7 +49,7 @@ import { ShareHero } from "./share-hero";
 import { RightNowCard, NextRow, type RightNowPlace, type RightNowProps } from "./right-now-card";
 import { ShareTally } from "./share-tally";
 import { ShareRouteList } from "./share-route-list";
-import { DayByDay, type DayByDayStop } from "./day-by-day";
+import { DayByDay, stopThumbs, type DayByDayStop } from "./day-by-day";
 import { shareJourneys, shareRouteLegs } from "./share-leg";
 import { rightNowMoment, type Moment } from "@/lib/share/right-now";
 import { stopSummary } from "./stop-summary";
@@ -548,17 +548,7 @@ export default async function SharePage({
       country: s.country,
       status: statuses.get(s.id) ?? "future",
       days,
-      thumbs: days
-        .flatMap((d) => d.polaroids)
-        .filter((c) => c.photoUrl)
-        .slice(0, 3)
-        .map((c) => ({
-          key: c.key,
-          photoUrl: c.photoUrl!,
-          href: c.href,
-          alt: `Photo from ${c.author.firstName}`,
-          label: `Open ${c.author.firstName}’s photo from ${formatDayLabel(c.dateISO)}`,
-        })),
+      thumbs: stopThumbs(days.flatMap((d) => d.polaroids)),
       summary: stopSummary({
         stays: accommodations.filter((a) => a.stopId === s.id),
         plans: days.reduce((n, d) => n + d.rows.filter((r) => r.kind === "item").length, 0),

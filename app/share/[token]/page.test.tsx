@@ -752,8 +752,26 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
     ]);
     const { container } = await renderPage();
     const images = container.querySelectorAll("img");
-    expect(images.length).toBeGreaterThan(0);
+    expect(images).toHaveLength(2);
     for (const img of images) expect(img).toHaveAttribute("src", "/share/tok/journal-photo/photo-1");
+  });
+
+  it("puts the newer day's photo first in a past Stop's thumbnails, and none with includeJournal off", async () => {
+    shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
+    journalEntryFindManyMock.mockResolvedValue([]);
+    attachmentFindManyMock.mockResolvedValue([
+      { id: "old", targetId: "2020-12-06", uploadedById: "u1", createdAt: new Date("2020-12-06T10:00:00Z"), uploadedBy: cam },
+      { id: "new", targetId: "2020-12-07", uploadedById: "u1", createdAt: new Date("2020-12-07T10:00:00Z"), uploadedBy: cam },
+    ]);
+    const on = await renderPage();
+    const thumbs = [...on.container.querySelectorAll("[data-slot='stop-thumb'] img")];
+    expect(thumbs.map((i) => i.getAttribute("src"))).toEqual(["/share/tok/journal-photo/new", "/share/tok/journal-photo/old"]);
+    on.unmount();
+
+    shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: false });
+    const off = await renderPage();
+    expect(off.container.querySelector("[data-slot='stop-thumb']")).toBeNull();
+    expect(off.container.querySelector("[data-slot='share-polaroid']")).toBeNull();
   });
 });
 
