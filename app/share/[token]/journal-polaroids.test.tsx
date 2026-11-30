@@ -24,6 +24,8 @@ vi.mock("@/components/ui/traveller-avatar", () => ({
 
 import { buildJournalDays, JournalPolaroids, buildJournalCards, type JournalPolaroidsProps } from "./journal-polaroids";
 
+const at = new Date("2026-09-25T10:00:00Z");
+
 const traveller = (over: Partial<Record<string, unknown>> = {}) => ({
   id: "u1",
   name: "Cam Williams",
@@ -34,14 +36,29 @@ const traveller = (over: Partial<Record<string, unknown>> = {}) => ({
   ...over,
 });
 
+describe("buildJournalCards anchors", () => {
+  it("a card carries its anchor, href and the later creation time", () => {
+    const cards = buildJournalCards({
+      token: "tok",
+      dates: ["2026-12-06"],
+      entries: [{ date: "2026-12-06", authorId: "u1", body: "Hi", createdAt: new Date("2026-12-06T09:00:00Z"), author: traveller() }],
+      photos: [{ id: "p1", targetId: "2026-12-06", uploadedById: "u1", createdAt: new Date("2026-12-06T11:00:00Z"), uploadedBy: traveller() }],
+      stage: "during",
+      stopNameByDate: {},
+      showTravellers: false,
+    } as JournalPolaroidsProps);
+    expect(cards[0]).toMatchObject({ anchor: "j-2026-12-06-1", href: "/share/tok/journey#j-2026-12-06-1", createdAt: "2026-12-06T11:00:00.000Z" });
+  });
+});
+
 describe("buildJournalDays", () => {
   it("orders arrived days newest first", () => {
     const days = buildJournalDays(
       "tok",
       ["2026-09-25", "2026-09-26", "2026-09-27"],
       [
-        { date: "2026-09-25", authorId: "u1", body: "Day one", author: traveller() },
-        { date: "2026-09-27", authorId: "u1", body: "Day three", author: traveller() },
+        { date: "2026-09-25", authorId: "u1", body: "Day one", createdAt: at, author: traveller() },
+        { date: "2026-09-27", authorId: "u1", body: "Day three", createdAt: at, author: traveller() },
       ],
       [],
     );
@@ -58,8 +75,8 @@ describe("buildJournalDays", () => {
       "tok",
       ["2026-09-25"],
       [
-        { date: "2026-09-25", authorId: "u1", body: "From Cam", author: traveller({ id: "u1", name: "Cam" }) },
-        { date: "2026-09-25", authorId: "u2", body: "From Robin", author: traveller({ id: "u2", name: "Robin" }) },
+        { date: "2026-09-25", authorId: "u1", body: "From Cam", createdAt: at, author: traveller({ id: "u1", name: "Cam" }) },
+        { date: "2026-09-25", authorId: "u2", body: "From Robin", createdAt: at, author: traveller({ id: "u2", name: "Robin" }) },
       ],
       [],
     );
@@ -71,8 +88,8 @@ describe("buildJournalDays", () => {
     const days = buildJournalDays(
       "tok",
       ["2026-09-25"],
-      [{ date: "2026-09-25", authorId: "u1", body: "Note", author: traveller() }],
-      [{ id: "photo-1", targetId: "2026-09-25", uploadedById: "u1", uploadedBy: traveller() }],
+      [{ date: "2026-09-25", authorId: "u1", body: "Note", createdAt: at, author: traveller() }],
+      [{ id: "photo-1", targetId: "2026-09-25", uploadedById: "u1", createdAt: at, uploadedBy: traveller() }],
     );
     expect(days[0]!.entries[0]!.photoUrl).toBe("/share/tok/journal-photo/photo-1");
   });
@@ -82,7 +99,7 @@ describe("buildJournalDays", () => {
       "tok",
       ["2026-09-25"],
       [],
-      [{ id: "photo-1", targetId: "2026-09-25", uploadedById: "u1", uploadedBy: traveller({ name: "Robin Hood" }) }],
+      [{ id: "photo-1", targetId: "2026-09-25", uploadedById: "u1", createdAt: at, uploadedBy: traveller({ name: "Robin Hood" }) }],
     );
     expect(days[0]!.entries).toMatchObject([
       { authorId: "u1", authorFirstName: "Robin", body: "", photoUrl: "/share/tok/journal-photo/photo-1" },
@@ -93,7 +110,7 @@ describe("buildJournalDays", () => {
     const days = buildJournalDays(
       "tok",
       ["2026-09-25"],
-      [{ date: "2026-09-25", authorId: "u1", body: "Hi", author: traveller() }],
+      [{ date: "2026-09-25", authorId: "u1", body: "Hi", createdAt: at, author: traveller() }],
       [],
     );
     expect(days[0]!.entries[0]!.authorId).toBe("u1");
@@ -103,7 +120,7 @@ describe("buildJournalDays", () => {
     const days = buildJournalDays(
       "tok",
       ["2026-09-25"],
-      [{ date: "2026-09-25", authorId: "u1", body: "Hi", author: traveller({ name: "Cameron Williams" }) }],
+      [{ date: "2026-09-25", authorId: "u1", body: "Hi", createdAt: at, author: traveller({ name: "Cameron Williams" }) }],
       [],
     );
     expect(days[0]!.entries[0]!.authorFirstName).toBe("Cameron");
@@ -115,10 +132,10 @@ const props = (over: Partial<JournalPolaroidsProps> = {}): JournalPolaroidsProps
   token: "tok",
   dates: ["2026-12-05", "2026-12-06", "2026-12-07"],
   entries: [
-    { date: "2026-12-05", authorId: "u1", body: "Made it.", author: cam },
-    { date: "2026-12-07", authorId: "u1", body: "Hamilton", author: cam },
+    { date: "2026-12-05", authorId: "u1", body: "Made it.", createdAt: at, author: cam },
+    { date: "2026-12-07", authorId: "u1", body: "Hamilton", createdAt: at, author: cam },
   ],
-  photos: [{ id: "p1", targetId: "2026-12-07", uploadedById: "u1", uploadedBy: cam }],
+  photos: [{ id: "p1", targetId: "2026-12-07", uploadedById: "u1", createdAt: at, uploadedBy: cam }],
   stage: "during",
   stopNameByDate: { "2026-12-05": "London", "2026-12-07": "London" },
   showTravellers: false,
@@ -173,7 +190,7 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
   it("on mobile shows the latest 2 during and offers the rest", async () => {
     const many = props({
       dates: ["2026-12-01", "2026-12-02", "2026-12-03"],
-      entries: ["01", "02", "03"].map((d) => ({ date: `2026-12-${d}`, authorId: "u1", body: `Day ${d}`, author: cam })),
+      entries: ["01", "02", "03"].map((d) => ({ date: `2026-12-${d}`, authorId: "u1", body: `Day ${d}`, createdAt: at, author: cam })),
       photos: [],
     });
     render(<JournalPolaroids {...many} />);
@@ -192,8 +209,8 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     const { container } = render(
       <JournalPolaroids
         {...props({ photos: [
-          { id: "p1", targetId: "2026-12-07", uploadedById: "u1", uploadedBy: cam },
-          { id: "p0", targetId: "2026-12-05", uploadedById: "u1", uploadedBy: cam },
+          { id: "p1", targetId: "2026-12-07", uploadedById: "u1", createdAt: at, uploadedBy: cam },
+          { id: "p0", targetId: "2026-12-05", uploadedById: "u1", createdAt: at, uploadedBy: cam },
         ] })}
       />,
     );

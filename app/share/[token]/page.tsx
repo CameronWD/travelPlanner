@@ -35,6 +35,7 @@ import { todayISOInZone, currentTripTimezone, instantToZonedDateISO, instantToZo
 import { journalWritableDates } from "@/lib/journal-window";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
 import { findShareLink, loadShareStops } from "@/lib/share/lookup";
+import { loadShareJournal } from "@/lib/share/journal";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { mergePlanItems } from "@/lib/plan-reads";
 import { shareTraveller } from "@/lib/share/share-traveller";
@@ -180,7 +181,7 @@ export default async function SharePage({
   // the second wave, excludes exactly those pairs at the query level too.
   //
   // Wave 1: every read that needs only the link, the Stops and `v`, at once.
-  const [transports, accommodations, itemRows, dayTitles, members, journalHiddenPairs, journalEntryRows] = await Promise.all([
+  const [transports, accommodations, itemRows, dayTitles, members, journal] = await Promise.all([
     scope.includeTransport
       ? db.transport.findMany({
           where: { tripId, ...REAL_PLAN },
@@ -273,55 +274,9 @@ export default async function SharePage({
         })
       : [],
     shareLink.includeJournal
-      ? db.journalEntry.findMany({
-          where: { tripId, date: { in: journalDates }, hiddenFromShares: true },
-          select: { date: true, authorId: true },
-        })
-      : [],
-    shareLink.includeJournal
-      ? db.journalEntry.findMany({
-          where: { tripId, date: { in: journalDates }, hiddenFromShares: false },
-          orderBy: [{ date: "desc" }, { createdAt: "asc" }],
-          select: {
-            date: true,
-            authorId: true,
-            body: true,
-            author: { select: TRAVELLER_SELECT },
-          },
-        })
-      : [],
+      ? loadShareJournal(tripId, journalDates)
+      : { entries: [], photos: [] },
   ]);
-
-  // Wave 2: the Journal photos, which exclude the hidden pairs read above.
-  const journalPhotoRows = shareLink.includeJournal
-    ? await db.attachment.findMany({
-        where: {
-          tripId,
-          targetType: "JOURNAL",
-          targetId: { in: journalDates },
-          // Only photos (final review #11) — the link-scoped photo route
-          // refuses non-images too; never list one it would 404.
-          mime: { startsWith: "image/" },
-          ...(journalHiddenPairs.length > 0
-            ? {
-                NOT: {
-                  OR: journalHiddenPairs.map((p) => ({
-                    targetId: p.date,
-                    uploadedById: p.authorId,
-                  })),
-                },
-              }
-            : {}),
-        },
-        orderBy: [{ targetId: "desc" }, { createdAt: "asc" }],
-        select: {
-          id: true,
-          targetId: true,
-          uploadedById: true,
-          uploadedBy: { select: TRAVELLER_SELECT },
-        },
-      })
-    : [];
 
   // A hidden real-plan Item keeps its slot as "Surprise" (the shared merge,
   // lib/plan-reads.ts), under the same dial and the same hiddenFromShares
@@ -540,8 +495,8 @@ export default async function SharePage({
   const journalProps: JournalPolaroidsProps = {
     token,
     dates: journalDates,
-    entries: journalEntryRows,
-    photos: journalPhotoRows,
+    entries: journal.entries,
+    photos: journal.photos,
     stage,
     stopNameByDate,
     showTravellers: shareLink.showTravellers,

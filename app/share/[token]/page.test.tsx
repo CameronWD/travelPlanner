@@ -260,7 +260,7 @@ async function renderStage(stage: keyof typeof STAGE_TRIPS, over: Record<string,
   );
   journalEntryFindManyMock.mockImplementation((a: { where: { hiddenFromShares?: boolean } }) =>
     Promise.resolve(
-      a.where.hiddenFromShares ? [] : [{ date: t.stops[0].arriveDate, authorId: "u1", body: "Great day", author: MEMBER.user }],
+      a.where.hiddenFromShares ? [] : [{ date: t.stops[0].arriveDate, authorId: "u1", body: "Great day", createdAt: new Date("2020-12-07T10:00:00Z"), author: MEMBER.user }],
     ),
   );
   return renderPage();
@@ -558,7 +558,7 @@ describe("SharePage — Show who's going (ADR 0051 amendment 2026-09-30)", () =>
 });
 
 describe("SharePage — reads (ADR 0051 floor, one wave)", () => {
-  it("starts every dial-gated read together, and the Journal photo read only after the hidden pairs", async () => {
+  it("starts every dial-gated read together, and the Journal loader chains its photo read after the hidden pairs", async () => {
     shareFindFirstMock.mockResolvedValue({
       ...share({ startDate: STAGE_TRIPS.during.startDate, endDate: STAGE_TRIPS.during.endDate }),
       id: "link-1",
@@ -580,8 +580,8 @@ describe("SharePage — reads (ADR 0051 floor, one wave)", () => {
     expect(dayTitleFindManyMock).toHaveBeenCalledTimes(1);
     expect(tripMemberFindManyMock).toHaveBeenCalledTimes(1);
     expect(journalEntryFindManyMock).toHaveBeenCalledTimes(2);
-    // …and the photo read, which needs the hidden pairs, waits for the wave.
-    expect(attachmentFindManyMock).not.toHaveBeenCalled();
+    // …the Journal loader chains the photo read after the hidden pairs inside the same wave.
+    expect(attachmentFindManyMock).toHaveBeenCalledTimes(1);
 
     release([]);
     render(await page);
@@ -637,7 +637,7 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
   it("shows 'How it went' with the author's first name and note text when includeJournal is on", async () => {
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
     journalEntryFindManyMock.mockResolvedValue([
-      { date: "2020-12-07", authorId: "u1", body: "Great day in Munich", author: cam },
+      { date: "2020-12-07", authorId: "u1", body: "Great day in Munich", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam },
     ]);
     const { container } = await renderPage();
     expect(screen.getByRole("heading", { name: "How it went" })).toBeInTheDocument();
@@ -731,11 +731,11 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
         Promise.resolve(
           args.where.hiddenFromShares === true
             ? []
-            : [{ date: "2020-12-07", authorId: "u1", body: "", author: cam }],
+            : [{ date: "2020-12-07", authorId: "u1", body: "", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam }],
         ),
     );
     attachmentFindManyMock.mockResolvedValue([
-      { id: "photo-1", targetId: "2020-12-07", uploadedById: "u1", uploadedBy: cam },
+      { id: "photo-1", targetId: "2020-12-07", uploadedById: "u1", createdAt: new Date("2020-12-07T10:00:00Z"), uploadedBy: cam },
     ]);
     const { container } = await renderPage();
     const images = container.querySelectorAll("img");

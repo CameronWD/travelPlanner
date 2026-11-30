@@ -2,9 +2,9 @@ import type { CSSProperties } from "react";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { avatarInput, shareTraveller, type ShareTraveller } from "@/lib/share/share-traveller";
 import { polaroidTilt, type ShareStage } from "@/lib/share/view";
+import type { ShareJournalEntryRow, ShareJournalPhotoRow } from "@/lib/share/journal-view";
 import { formatDayLabel } from "@/lib/dates";
 import { cn } from "@/lib/cn";
-import type { TravellerLike } from "@/lib/traveller";
 import { JournalExpand } from "./journal-expand";
 
 // ---------------------------------------------------------------------------
@@ -20,20 +20,7 @@ import { JournalExpand } from "./journal-expand";
 // route.
 // ---------------------------------------------------------------------------
 
-export interface ShareJournalEntryRow {
-  date: string;
-  authorId: string;
-  body: string;
-  author: TravellerLike;
-}
-
-export interface ShareJournalPhotoRow {
-  id: string;
-  /** The date (YYYY-MM-DD) this Journal photo is for. */
-  targetId: string | null;
-  uploadedById: string;
-  uploadedBy: TravellerLike;
-}
+export type { ShareJournalEntryRow, ShareJournalPhotoRow };
 
 export interface JournalPolaroidsProps {
   token: string;
@@ -53,6 +40,7 @@ interface JournalDayEntryView {
   author: ShareTraveller;
   body: string;
   photoUrl: string | null;
+  createdAt: Date;
 }
 
 export interface JournalDayView {
@@ -68,6 +56,9 @@ export interface JournalCard {
   body: string;
   photoUrl: string | null;
   tilt: number;
+  createdAt: string;
+  anchor: string;
+  href: string;
 }
 
 /**
@@ -113,6 +104,7 @@ export function buildJournalDays(
         author,
         body: entry.body,
         photoUrl: photo ? `/share/${token}/journal-photo/${photo.id}` : null,
+        createdAt: photo && photo.createdAt > entry.createdAt ? photo.createdAt : entry.createdAt,
       });
       seenAuthors.add(entry.authorId);
     }
@@ -127,6 +119,7 @@ export function buildJournalDays(
         author,
         body: "",
         photoUrl: `/share/${token}/journal-photo/${photo.id}`,
+        createdAt: photo.createdAt,
       });
       seenAuthors.add(photo.uploadedById);
     }
@@ -143,8 +136,9 @@ export function buildJournalCards(p: JournalPolaroidsProps): JournalCard[] {
   const days = buildJournalDays(p.token, p.dates, p.entries, p.photos, { showPhoto: p.showTravellers });
   const cards: JournalCard[] = [];
   for (const day of days) {
-    for (const entry of day.entries) {
+    day.entries.forEach((entry, i) => {
       const key = `${day.dateISO}:${entry.authorId}`;
+      const anchor = `j-${day.dateISO}-${i + 1}`;
       cards.push({
         key,
         dateISO: day.dateISO,
@@ -153,8 +147,11 @@ export function buildJournalCards(p: JournalPolaroidsProps): JournalCard[] {
         body: entry.body,
         photoUrl: entry.photoUrl,
         tilt: polaroidTilt(key),
+        createdAt: entry.createdAt.toISOString(),
+        anchor,
+        href: `/share/${p.token}/journey#${anchor}`,
       });
-    }
+    });
   }
   return cards;
 }
