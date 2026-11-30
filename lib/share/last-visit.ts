@@ -26,6 +26,15 @@ function parseRecord(raw: string | null): VisitRecord | null {
   }
 }
 
+export function keepVisit(refKey: string, now: Date = new Date()): void {
+  const key = `tp-share-visit:${refKey}`;
+  try {
+    const prev = parseRecord(localStorage.getItem(key));
+    if (!prev) return;
+    localStorage.setItem(key, JSON.stringify({ baseline: prev.baseline, seenAt: now.toISOString() }));
+  } catch {}
+}
+
 export function touchVisit(refKey: string, now: Date = new Date()): VisitRecord | null {
   const key = `tp-share-visit:${refKey}`;
   try {

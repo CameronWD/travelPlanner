@@ -2,7 +2,9 @@
 
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { newSinceLabel, touchVisit } from "@/lib/share/last-visit";
+import { keepVisit, newSinceLabel, touchVisit } from "@/lib/share/last-visit";
+
+const KEEP_EVERY_MS = 60_000;
 
 const BaselineContext = createContext<string | null>(null);
 
@@ -22,10 +24,17 @@ function createVisitStore(refKey: string) {
       const onVisible = () => {
         if (document.visibilityState === "visible") touch();
       };
+      const keep = () => keepVisit(refKey);
+      const keeper = setInterval(() => {
+        if (document.visibilityState === "visible") keep();
+      }, KEEP_EVERY_MS);
       document.addEventListener("visibilitychange", onVisible);
+      window.addEventListener("pagehide", keep);
       return () => {
         listeners.delete(listener);
+        clearInterval(keeper);
         document.removeEventListener("visibilitychange", onVisible);
+        window.removeEventListener("pagehide", keep);
       };
     },
     getSnapshot: () => baseline,

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { nextVisit, newSinceLabel, touchVisit } from "./last-visit";
+import { keepVisit, nextVisit, newSinceLabel, touchVisit } from "./last-visit";
 
 const T0 = new Date("2026-12-10T12:00:00.000Z");
 const plus = (d: Date, min: number) => new Date(d.getTime() + min * 60_000);
@@ -34,6 +34,24 @@ describe("touchVisit", () => {
   it("carries the last look forward as the baseline on a later visit", () => {
     touchVisit("abc", T0);
     expect(touchVisit("abc", plus(T0, 60))?.baseline).toBe(iso(T0));
+  });
+});
+
+describe("keepVisit", () => {
+  it("moves seenAt and keeps the baseline", () => {
+    localStorage.setItem("tp-share-visit:abc", JSON.stringify({ baseline: "B", seenAt: iso(T0) }));
+    keepVisit("abc", plus(T0, 45));
+    expect(JSON.parse(localStorage.getItem("tp-share-visit:abc")!)).toEqual({ baseline: "B", seenAt: iso(plus(T0, 45)) });
+  });
+  it("does nothing when there is no record", () => {
+    keepVisit("abc", T0);
+    expect(localStorage.getItem("tp-share-visit:abc")).toBeNull();
+  });
+  it("does not throw when storage is blocked", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    expect(() => keepVisit("abc", T0)).not.toThrow();
   });
 });
 
