@@ -65,8 +65,8 @@ describe("loadBookingConfirmationsToAdd and one booking", () => {
 
   it("a Booked leg with no file, when no leg of the booking has a file, each still needs one", async () => {
     expect(await loadBookingConfirmationsToAdd("trip-1", "u-viewer")).toEqual([
-      { kind: "TRANSPORT", id: "dps", label: "Bali →", href: expect.stringContaining("/plan") },
-      { kind: "TRANSPORT", id: "bkk", label: "→ London", href: expect.stringContaining("/plan") },
+      { kind: "TRANSPORT", id: "dps", label: "Bali → Bangkok", href: expect.stringContaining("/plan") },
+      { kind: "TRANSPORT", id: "bkk", label: "Bangkok → London", href: expect.stringContaining("/plan") },
     ]);
   });
 
@@ -74,8 +74,8 @@ describe("loadBookingConfirmationsToAdd and one booking", () => {
     m.loadSurpriseVisibility.mockResolvedValue(hiddenVisibility({ hiddenStopIds: ["s-secret"] }));
     m.files = [{ id: "f1", targetType: "TRANSPORT", targetId: "bkk", hiddenBySurprise: true }];
     expect(await loadBookingConfirmationsToAdd("trip-1", "u-viewer")).toEqual([
-      { kind: "TRANSPORT", id: "dps", label: "Bali →", href: expect.stringContaining("/plan") },
-      { kind: "TRANSPORT", id: "bkk", label: "→ London", href: expect.stringContaining("/plan") },
+      { kind: "TRANSPORT", id: "dps", label: "Bali → Bangkok", href: expect.stringContaining("/plan") },
+      { kind: "TRANSPORT", id: "bkk", label: "Bangkok → London", href: expect.stringContaining("/plan") },
     ]);
   });
 

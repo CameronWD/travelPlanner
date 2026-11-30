@@ -44,7 +44,10 @@ export async function loadFileOwners(
     db.item.findMany({ where: { tripId, id: { in: idsOf("ITEM") } }, select: { id: true, title: true, date: true, stopId: true } }),
     db.transport.findMany({
       where: { tripId, id: { in: idsOf("TRANSPORT") } },
-      select: { id: true, fromStopId: true, toStopId: true, depIsHome: true, arrIsHome: true, depAt: true, depTimezone: true, arrTimezone: true },
+      select: {
+        id: true, fromStopId: true, toStopId: true, depIsHome: true, arrIsHome: true, depPlace: true, arrPlace: true,
+        depAt: true, depTimezone: true, arrTimezone: true,
+      },
     }),
     db.accommodation.findMany({ where: { tripId, id: { in: idsOf("ACCOMMODATION") } }, select: { id: true, name: true, stopId: true, checkIn: true, checkOut: true } }),
   ]);
@@ -76,12 +79,12 @@ export async function loadFileOwners(
     });
   }
   for (const t of transports) {
-    // A leg with no Stop at one end (home-departure / return-home, or a Stop
-    // since removed) names the end it has — never a bare "?" (LA-162).
+    // A leg with an unnamed end names the end it has — never a bare "?" (LA-162).
     const fromId = shown(t.fromStopId);
     const toId = shown(t.toStopId);
-    const from = t.depIsHome ? homeName : fromId ? stopName.get(fromId) : undefined;
-    const to = t.arrIsHome ? homeName : toId ? stopName.get(toId) : undefined;
+    // An end with no Stop is named by its point, as the Plan names it; a hidden Stop's end stays unnamed.
+    const from = t.depIsHome ? homeName : fromId ? stopName.get(fromId) : t.fromStopId ? undefined : t.depPlace?.trim() || undefined;
+    const to = t.arrIsHome ? homeName : toId ? stopName.get(toId) : t.toStopId ? undefined : t.arrPlace?.trim() || undefined;
     const label = from && to ? `${from} → ${to}` : to ? `→ ${to}` : from ? `${from} →` : "Transport";
     const { depTz: zone } = resolveEndpointZones(
       (fromId ? stopZone.get(fromId) : null) ?? t.depTimezone,
