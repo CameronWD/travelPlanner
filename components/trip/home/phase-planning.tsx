@@ -12,7 +12,8 @@ import { OfflineLine } from "@/components/trip/home/offline-line";
 import { CountdownHero } from "@/components/trip/home/countdown-hero";
 import { BudgetGlance } from "@/components/trip/home/budget-glance";
 import { QuickActions } from "@/components/trip/home/quick-actions";
-import { RouteMapLoader as RouteMap } from "@/components/trip/route-map-loader";
+import { RouteMapTile } from "@/components/trip/home/desktop/route-map-tile";
+import { buildHomeMapStops } from "@/lib/home-map-stops";
 import { MapFallback } from "@/components/trip/route-map-fallback";
 import { routeMapCanDraw, type RouteMapStop } from "@/lib/route-map";
 import { StatTile } from "@/components/trip/home/stat-tile";
@@ -56,7 +57,7 @@ interface PhasePlanningProps {
    * the countdown hero here instead of full width above the Phase. */
   cover?: ReactNode;
   /** Whether `cover` is the Trip's photo. Without one, a Trip with a drawable
-   * Stop shows the route map in the cover's place instead — never two maps. */
+   * Stop shows no cover tile — the route map follows the countdown instead, never two maps. */
   coverIsPhoto?: boolean;
   /** Extra classes on the cover's grid item — the page passes "max-sm:hidden"
    * when the phone header shows a portrait cover frame instead (spec
@@ -71,9 +72,6 @@ export const PLANNING_DESKTOP_GRID_CLASS =
 
 /** The second row of tiles (map, next steps, quick actions) at tile widths. */
 const PLANNING_TILE_ROW_CLASS = `grid grid-cols-1 ${HOME_GRID_GAP} lg:grid-cols-3 lg:items-start`;
-
-const MAP_HEADER_BOX_CLASS =
-  "h-56 w-full sm:h-48 [&_[data-map-fallback]]:max-h-full [&_[data-map-fallback]]:overflow-y-auto";
 
 export async function PhasePlanning({
   tripId,
@@ -167,14 +165,10 @@ export async function PhasePlanning({
 
   const route =
     mapStops.length > 0 ? (
-      // The map draws its own kit frame (2px outline, hard shadow) — no Card around it.
-      mapIsHeader ? (
-        // The box is in the server HTML at the cover tile's size; the map only fills it.
-        <div key="route" className={MAP_HEADER_BOX_CLASS}>
-          <RouteMap stops={mapStops} frameClassName="h-full rounded-lg shadow-hard-2" mountWhen="phone" />
+      routeMapCanDraw(mapStops) ? (
+        <div key="route" className="h-64">
+          <RouteMapTile stops={buildHomeMapStops(planStops)} tripId={tripId} stopCount={planStops.length} mountWhen="phone" />
         </div>
-      ) : routeMapCanDraw(mapStops) ? (
-        <RouteMap key="route" stops={mapStops} aspect="4/3" mountWhen="phone" />
       ) : (
         // The map is phone-only, so the card it would show is drawn here and hidden from lg up.
         <div key="route" className="lg:hidden">
@@ -236,7 +230,7 @@ export async function PhasePlanning({
   // the three-column grid, the cover tile and the stat tiles beside it; the
   // map, Next steps and quick actions follow at tile widths. On a phone every
   // grid collapses to one column in the order
-  // cover → hero → route → Next steps → money → actions.
+  // cover → hero → route → Next steps → money → actions; the map is never first.
   return (
     <div className={HOME_STACK}>
       {/* Spec H4: staggered entrance for the home tile grids on mount. */}
@@ -256,11 +250,7 @@ export async function PhasePlanning({
         {/* Phones keep the single-column Home unchanged: the cover band
             sits ABOVE the hero (-order-1), and returns to grid order beside
             the hero at lg. */}
-        {mapIsHeader ? (
-          <AnimatedItem key="route" index={1} className="-order-1 lg:hidden">
-            {route}
-          </AnimatedItem>
-        ) : cover ? (
+        {mapIsHeader ? null : cover ? (
           <AnimatedItem key="cover" index={1} className={cn("-order-1 lg:order-none", coverClassName)}>
             {cover}
           </AnimatedItem>
@@ -281,7 +271,7 @@ export async function PhasePlanning({
         data-testid="planning-tile-row"
         staggerOnMount
       >
-        {mapIsHeader ? null : <AnimatedItem key="route" index={0}>{route}</AnimatedItem>}
+        <AnimatedItem key="route" index={0}>{route}</AnimatedItem>
         {nextSteps ? <AnimatedItem key="next-steps" index={1}>{nextSteps}</AnimatedItem> : null}
         {/* This tile is lg:hidden itself (spec E1's desktop stat tiles take
             over from lg) — repeated on the AnimatedItem grid item for the
