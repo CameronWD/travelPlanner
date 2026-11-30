@@ -21,7 +21,7 @@ describe("buildStillToBook (Home, spec R2)", () => {
     expect(rows.map((r) => r.id)).toEqual(["stay", "leg", "tour", "someday"]);
   });
 
-  it("says when to book it by and when it happens, and links to its thing", () => {
+  it("says one date: when to book it by, else when it happens, and links to its thing", () => {
     const [leg, stay, tour, someday] = buildStillToBook(
       [
         src({ id: "leg", kind: "TRANSPORT", label: "Train · Strasbourg → Frankfurt", bookBy: "2027-05-01", date: "2027-06-04", stopId: "stras" }),
@@ -31,10 +31,14 @@ describe("buildStillToBook (Home, spec R2)", () => {
       ],
       "/trips/xmas",
     );
-    expect(leg).toMatchObject({ title: "Train · Strasbourg → Frankfurt", subtitle: "Book by Sat 1 May · Leaves Fri 4 Jun", href: "/trips/xmas/day/2027-06-04" });
-    expect(stay).toMatchObject({ subtitle: "Book by Sun 2 May · Check-in Tue 1 Jun", href: "/trips/xmas/plan?stop=porto" });
-    expect(tour).toMatchObject({ subtitle: "Book by Mon 3 May · Wed 2 Jun", href: "/trips/xmas/day/2027-06-02" });
+    expect(leg).toMatchObject({ title: "Train · Strasbourg → Frankfurt", subtitle: "Book by Sat 1 May", href: "/trips/xmas/day/2027-06-04" });
+    expect(stay).toMatchObject({ subtitle: "Book by Sun 2 May", href: "/trips/xmas/plan?stop=porto" });
+    expect(tour).toMatchObject({ subtitle: "Book by Mon 3 May", href: "/trips/xmas/day/2027-06-02" });
     expect(someday).toMatchObject({ subtitle: "Book by Tue 4 May", href: "/trips/xmas/plan?stop=porto" });
+  });
+
+  it("with no book-by date, says when it happens", () => {
+    expect(buildStillToBook([src({ id: "leg", kind: "TRANSPORT", date: "2027-06-04", stopId: "stras" })], "/trips/xmas")[0].subtitle).toBe("Leaves Fri 4 Jun");
   });
 
   it("an undated thing with no Stop and no book-by date still links to the Plan", () => {

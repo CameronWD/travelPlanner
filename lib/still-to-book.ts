@@ -57,15 +57,16 @@ export function buildStillToBook(sources: StillToBookSource[], basePath: string)
     .filter((s) => s.bookingState === "TO_BOOK")
     .sort((a, b) => byNullable(a.bookBy, b.bookBy) || byNullable(a.date, b.date) || a.label.localeCompare(b.label))
     .map((s) => {
-      const parts = [
-        s.bookBy ? `Book by ${formatDayLabel(s.bookBy)}` : null,
-        s.date ? `${WHEN[s.kind]}${formatDayLabel(s.date)}` : null,
-      ].filter((p): p is string => p !== null);
+      const subtitle = s.bookBy
+        ? `Book by ${formatDayLabel(s.bookBy)}`
+        : s.date
+          ? `${WHEN[s.kind]}${formatDayLabel(s.date)}`
+          : "No date yet";
       return {
         id: s.id, // cuids are unique across the three tables
         kind: s.kind,
         title: s.label,
-        subtitle: parts.join(" · ") || "No date yet",
+        subtitle,
         href: hrefFor(s, basePath),
         bookBy: s.bookBy,
       };
