@@ -13,6 +13,7 @@ import {
   shareSections,
   shareStage,
   shareTally,
+  staticMapProgress,
   stopStatuses,
   tonightsStay,
 } from "@/lib/share/view";
@@ -643,6 +644,12 @@ export default async function SharePage({
               home: homeMapPoint(trip),
               showReturn: trip.roundTrip ?? false,
               legPaths,
+              progress: staticMapProgress({
+                stage,
+                stopIds: mapStops.filter((s) => s.lat != null && s.lng != null).map((s) => s.id),
+                currentStopId,
+                leg,
+              }),
             })
           : null;
         const frameClassName = cn("rounded-3xl shadow-hard-4 lg:h-[400px]", stage === "during" ? "h-[180px]" : "h-[200px]");

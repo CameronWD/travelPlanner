@@ -1421,3 +1421,32 @@ describe("SharePage — Usage", () => {
     expect(screen.queryByTestId("usage-share-opened")).toBeNull();
   });
 });
+
+describe("Map picture progress (D5, D6)", () => {
+  const picture = async (nowISO: string) => {
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY", "browser-key");
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID", "map-id");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(nowISO));
+    shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+    stopFindManyMock.mockResolvedValue([
+      { ...STOPS[0], arriveDate: "2026-12-05", departDate: "2026-12-08" },
+      { ...STOPS[1], arriveDate: "2026-12-08", departDate: "2026-12-10" },
+    ]);
+    transportFindManyMock.mockResolvedValue([]);
+    await renderPage();
+    return decodeURIComponent(screen.getByRole("img", { name: /^Route map of / }).getAttribute("src")!);
+  };
+  afterEach(() => vi.useRealTimers());
+
+  it("during the Trip, in a Stop: the other pin is smaller and the leg ahead is faint", async () => {
+    const src = await picture("2026-12-06T12:00:00Z");
+    expect(src).toContain("size:mid");
+    expect(src).toContain("55|weight:3");
+  });
+  it("before the Trip: neither", async () => {
+    const src = await picture("2026-11-20T12:00:00Z");
+    expect(src).not.toContain("size:mid");
+    expect(src).not.toContain("55|weight:3");
+  });
+});
