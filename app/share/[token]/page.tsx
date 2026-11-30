@@ -16,7 +16,7 @@ import {
   stopStatuses,
   tonightsStay,
 } from "@/lib/share/view";
-import { daysBetween, formatDayLabel, formatWeekday, nightsBetween } from "@/lib/dates";
+import { formatDayLabel, formatWeekday, nightsBetween } from "@/lib/dates";
 import { buildItinerary } from "@/lib/itinerary";
 import { loadDayTitles } from "@/lib/day-titles-loader";
 import { RouteMapLoader as RouteMap } from "@/components/trip/route-map-loader";
@@ -54,11 +54,6 @@ import { JournalPolaroids, buildJournalCards, type JournalPolaroidsProps } from 
 import { ShareCta, ShareFooter } from "./share-cta";
 import { ShareReveal } from "./share-reveal";
 import { MODE_LABELS, buildShareRows, type ShareRowModel } from "./share-rows";
-
-function shareSleeps(startDate: string, today: string): { n: number; unit: "sleep" | "sleeps" } {
-  const n = daysBetween(today, startDate);
-  return { n, unit: n === 1 ? "sleep" : "sleeps" };
-}
 
 // ---------------------------------------------------------------------------
 // Metadata — noindex so search engines don't index private trips
@@ -593,7 +588,7 @@ export default async function SharePage({
             endDate={trip.endDate!}
             totalNights={totalNights}
             stopCount={stops.length}
-            countdown={stage === "before" && countdown.kind === "sleeps" ? shareSleeps(trip.startDate!, todayISO) : null}
+            countdown={stage === "before" && countdown.kind === "sleeps" ? { n: countdown.n, unit: countdown.unit } : null}
             progress={stage === "during" ? dayIndex({ startDate: trip.startDate!, endDate: trip.endDate!, today: todayISO }) : null}
             travellers={travellers}
             coverStops={coverStops}

@@ -405,6 +405,19 @@ function stickySections(c: HTMLElement) {
 }
 
 describe("SharePage — stages (SHARE.md §1)", () => {
+  it.each([
+    [60, "8", /weeks/],
+    [20, null, /sleeps/],
+  ])("before: a trip %i days out reads %s in the unit %s", async (daysOut, n, unit) => {
+    shareFindFirstMock.mockResolvedValue({ ...share({ startDate: addDays(T, daysOut), endDate: addDays(T, daysOut + 3) }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+    stopFindManyMock.mockResolvedValue([]);
+    const { container } = await renderPage();
+    const countdown = container.querySelector("[data-slot='share-countdown']")!;
+    expect(countdown.textContent).toMatch(unit);
+    expect(countdown.textContent).toContain("to go");
+    if (n) expect(countdown.querySelector(`[aria-label="${n}"]`)).not.toBeNull();
+  });
+
   it("before: hero → map → days → cta (one route section)", async () => {
     const { container } = await renderStage("before");
     expect(sectionOrder(container)).toEqual(["hero", "map", "days", "cta"]);
