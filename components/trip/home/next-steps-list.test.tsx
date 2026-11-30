@@ -52,8 +52,8 @@ describe("NextStepsList", () => {
   it("a grouped row opens a Dialog of its members, titled with the row's title", async () => {
     const members = ["x", "y", "z"].map((id) => row(`book-${id}`, { kind: "book-overdue", title: `Book ${id}`, rank: 1 }));
     render(<NextStepsList tripId="t-group" steps={steps(members)} />);
-    await userEvent.setup().click(screen.getByRole("button", { name: /Book 3 things/ }));
-    const dialog = screen.getByRole("dialog", { name: "Book 3 things" });
+    await userEvent.setup().click(screen.getByRole("button", { name: /Book 3 overdue things/ }));
+    const dialog = screen.getByRole("dialog", { name: "Book 3 overdue things" });
     expect(within(dialog).getAllByRole("link").map((l) => l.textContent)).toEqual(["Book x", "Book y", "Book z"]);
   });
 

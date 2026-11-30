@@ -105,9 +105,18 @@ function bookRow(row: StillToBookRow, overdue: boolean): Unranked {
   };
 }
 
-export function groupTitle(kind: HomeStepKind, n: number): string {
+const TIDY_RANK = 5.5;
+
+// Remaining nudges and info Flags share one group, so the list never shows two "to tidy up" rows.
+function groupKey(rank: number): number {
+  return rank >= TIDY_RANK && rank < 6 ? TIDY_RANK : rank;
+}
+
+export function groupTitle(kind: HomeStepKind, n: number, rank: number): string {
+  if (groupKey(rank) === TIDY_RANK) return `${n} things to tidy up`;
   switch (kind) {
     case "book-overdue":
+      return `Book ${n} overdue things`;
     case "book":
       return `Book ${n} things`;
     case "payment":
@@ -119,9 +128,9 @@ export function groupTitle(kind: HomeStepKind, n: number): string {
     case "nudge-first":
       return `${n} things to do first`;
     case "flag":
-      return `${n} things to check`;
+      return `${n} warnings to check`;
     case "nudge":
-      return `${n} things to set up`;
+      return `${n} things to tidy up`;
   }
 }
 
@@ -129,7 +138,10 @@ export function groupTitle(kind: HomeStepKind, n: number): string {
 export function groupHomeSteps(all: HomeStepRow[]): HomeStepRow[] {
   const out: HomeStepRow[] = [];
   const groups = new Map<number, HomeStepRow[]>();
-  for (const row of all) groups.set(row.rank, [...(groups.get(row.rank) ?? []), row]);
+  for (const row of all) {
+    const key = groupKey(row.rank);
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
   for (const members of groups.values()) {
     if (members.length <= GROUP_OVER) {
       out.push(...members);
@@ -139,7 +151,7 @@ export function groupHomeSteps(all: HomeStepRow[]): HomeStepRow[] {
     out.push({
       id: `group-${first.id}`,
       kind: first.kind,
-      title: groupTitle(first.kind, members.length),
+      title: groupTitle(first.kind, members.length, first.rank),
       ...(first.kind === "book-overdue" ? { subtitle: `${members.length} are past their book-by date` } : {}),
       href: null,
       tone: first.tone,
@@ -171,7 +183,7 @@ export function buildHomeNextSteps(input: BuildHomeNextStepsInput): HomeNextStep
     if (step.id === "nudge-set-dates" || step.id.startsWith("nudge-reveal-surprise-")) {
       ranked.push({ rank: 0, row: stepRow(step, "nudge-first") });
     } else if (step.source === "nudge") {
-      ranked.push({ rank: 5.5, row: stepRow(step, "nudge") });
+      ranked.push({ rank: TIDY_RANK, row: stepRow(step, "nudge") });
     } else {
       ranked.push({ rank: step.severity === "warning" ? 5 : 5.9, row: stepRow(step, "flag") });
     }
