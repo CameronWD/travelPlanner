@@ -99,7 +99,7 @@ export function ChecklistsLayout({ panels }: { panels: ChecklistsPanel[] }) {
       <div className="grid gap-4 lg:grid-cols-2 [&>*:last-child:nth-child(odd)]:lg:col-span-2">
         {panels.map((panel) =>
           panel.bare ? (
-            <React.Fragment key={panel.value}>{panel.content}</React.Fragment>
+            <div key={panel.value} className="lg:col-span-2">{panel.content}</div>
           ) : (
           <Card key={panel.value}>
             <CardHeader className="p-5 pb-0">

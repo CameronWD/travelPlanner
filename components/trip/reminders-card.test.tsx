@@ -288,6 +288,20 @@ describe("RemindersCard Stop chip (Task 7: a Reminder about a Stop)", () => {
     expect(screen.getByText("Denpasar")).toBeInTheDocument();
   });
 
+  it("keeps a long chip inside its row: it truncates rather than spill past its border, and says it all on hover", () => {
+    const long = "Train · Strasbourg Gare Centrale → Köln Messe/Deutz Hauptbahnhof";
+    render(
+      <RemindersCard
+        tripId="trip-1"
+        today={TODAY}
+        reminders={[reminderItem({ id: "r1", title: "Reconfirm the tour", date: "2026-11-29", stopId: "s1", stopName: long })]}
+      />,
+    );
+    const chip = screen.getByText(long);
+    expect(chip.className.split(/\s+/)).toEqual(expect.arrayContaining(["truncate", "max-w-full"]));
+    expect(chip).toHaveAttribute("title", long);
+  });
+
   it("renders no chip for a reminder about the Trip as a whole (no stopName)", () => {
     render(
       <RemindersCard

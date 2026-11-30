@@ -64,6 +64,13 @@ describe("ChecklistsLayout bare panel", () => {
     render(<ChecklistsLayout panels={withBare} />);
     expect(screen.getAllByRole("heading", { name: "Reminders" })).toHaveLength(1);
   });
+
+  it("at desktop width a bare panel spans the whole grid", () => {
+    mockMatchMedia(true);
+    render(<ChecklistsLayout panels={withBare} />);
+    const cell = screen.getByRole("heading", { name: "Reminders" }).closest("section")!.parentElement!;
+    expect(cell.className.split(/\s+/)).toContain("lg:col-span-2");
+  });
 });
 
 describe("ChecklistsLayout tabs", () => {
