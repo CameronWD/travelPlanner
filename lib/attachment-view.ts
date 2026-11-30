@@ -23,6 +23,8 @@ export interface FilePlace {
   targetType: TargetType;
   stopId: string | null;
   date: string | null;
+  // A stay's last night: Files counts its file as today's from `date` through this.
+  until?: string | null;
 }
 
 /** What a file is attached to, as Files shows it: a name, and a link to where it lives (null when the owner is gone). */

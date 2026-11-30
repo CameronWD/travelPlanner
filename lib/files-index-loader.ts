@@ -4,6 +4,8 @@ import { serializePlanHash } from "@/lib/plan/plan-hash";
 import type { TargetType } from "@/lib/enum-values";
 import type { FileOwner } from "@/lib/attachment-view";
 import { instantToZonedDateISO } from "@/lib/tz";
+import { resolveEndpointZones } from "@/lib/time-display";
+import { addDays } from "@/lib/dates";
 
 export interface OwnerRef {
   targetType: TargetType;
@@ -40,9 +42,16 @@ export async function loadFileOwners(
   const [stops, items, transports, accommodations] = await Promise.all([
     db.stop.findMany({ where: { tripId, id: { in: idsOf("STOP") } }, select: { id: true, name: true } }),
     db.item.findMany({ where: { tripId, id: { in: idsOf("ITEM") } }, select: { id: true, title: true, date: true, stopId: true } }),
-    db.transport.findMany({ where: { tripId, id: { in: idsOf("TRANSPORT") } }, select: { id: true, fromStopId: true, toStopId: true, depAt: true, depTimezone: true } }),
-    db.accommodation.findMany({ where: { tripId, id: { in: idsOf("ACCOMMODATION") } }, select: { id: true, name: true, stopId: true } }),
+    db.transport.findMany({
+      where: { tripId, id: { in: idsOf("TRANSPORT") } },
+      select: { id: true, fromStopId: true, toStopId: true, depIsHome: true, arrIsHome: true, depAt: true, depTimezone: true, arrTimezone: true },
+    }),
+    db.accommodation.findMany({ where: { tripId, id: { in: idsOf("ACCOMMODATION") } }, select: { id: true, name: true, stopId: true, checkIn: true, checkOut: true } }),
   ]);
+  const trip = transports.some((t) => t.depIsHome || t.arrIsHome)
+    ? await db.trip.findUnique({ where: { id: tripId }, select: { homeName: true, homeTimezone: true } })
+    : null;
+  const homeName = trip?.homeName ?? "Home";
 
   const legStopIds = transports.flatMap((t) => [shown(t.fromStopId), shown(t.toStopId)]).filter((id): id is string => id !== null);
   const legStops =
@@ -70,10 +79,15 @@ export async function loadFileOwners(
     // A leg with no Stop at one end (home-departure / return-home, or a Stop
     // since removed) names the end it has — never a bare "?" (LA-162).
     const fromId = shown(t.fromStopId);
-    const from = fromId ? stopName.get(fromId) : undefined;
-    const to = shown(t.toStopId) ? stopName.get(t.toStopId as string) : undefined;
+    const toId = shown(t.toStopId);
+    const from = t.depIsHome ? homeName : fromId ? stopName.get(fromId) : undefined;
+    const to = t.arrIsHome ? homeName : toId ? stopName.get(toId) : undefined;
     const label = from && to ? `${from} → ${to}` : to ? `→ ${to}` : from ? `${from} →` : "Transport";
-    const zone = (fromId ? stopZone.get(fromId) : null) ?? t.depTimezone ?? "UTC";
+    const { depTz: zone } = resolveEndpointZones(
+      (fromId ? stopZone.get(fromId) : null) ?? t.depTimezone,
+      (toId ? stopZone.get(toId) : null) ?? t.arrTimezone,
+      { depIsHome: t.depIsHome, arrIsHome: t.arrIsHome, homeTimezone: trip?.homeTimezone },
+    );
     owners.set(ownerKey("TRANSPORT", t.id), {
       label,
       href: planWith(t.fromStopId),
@@ -81,10 +95,12 @@ export async function loadFileOwners(
     });
   }
   for (const a of accommodations) {
+    const placed = shown(a.stopId) !== null;
+    const lastNight = a.checkOut > a.checkIn ? addDays(a.checkOut, -1) : a.checkIn;
     owners.set(ownerKey("ACCOMMODATION", a.id), {
       label: a.name,
       href: planWith(a.stopId),
-      place: { targetType: "ACCOMMODATION", stopId: shown(a.stopId), date: null },
+      place: { targetType: "ACCOMMODATION", stopId: shown(a.stopId), date: placed ? a.checkIn : null, until: placed ? lastNight : null },
     });
   }
   for (const r of refs) {
