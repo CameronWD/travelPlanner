@@ -80,6 +80,10 @@ describe("JourneyStory", () => {
     expect(screen.getByRole("link", { name: "Jump to latest" })).toHaveAttribute("href", "#j-2026-12-10-1");
     expect(screen.getByRole("link", { name: "Back to the trip" })).toHaveAttribute("href", "/share/tok");
   });
+  it("jump to latest targets the last article in reading order", () => {
+    renderStory("during", [card("2026-12-10", 1), card("2026-12-10", 2), card("2026-12-06", 1)]);
+    expect(screen.getByRole("link", { name: "Jump to latest" })).toHaveAttribute("href", "#j-2026-12-10-2");
+  });
   it("no jump link with a single entry; empty state with none", () => {
     const { unmount } = renderStory("during", [cards[0]]);
     expect(screen.queryByRole("link", { name: "Jump to latest" })).toBeNull();

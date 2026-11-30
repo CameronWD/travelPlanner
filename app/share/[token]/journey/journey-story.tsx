@@ -17,8 +17,9 @@ export interface JourneyStoryProps {
 
 export function JourneyStory({ token, stage, cards, stops }: JourneyStoryProps) {
   const groups = groupJourney(cards, stops);
-  const newest = cards[0];
-  const firstPhotoKey = groups.flatMap((g) => g.days.flatMap((d) => d.cards)).find((c) => c.photoUrl)?.key;
+  const ordered = groups.flatMap((g) => g.days.flatMap((d) => d.cards));
+  const newest = ordered[ordered.length - 1];
+  const firstPhotoKey = ordered.find((c) => c.photoUrl)?.key;
 
   return (
     <div className="mx-auto w-full max-w-[640px]">
@@ -75,7 +76,7 @@ export function JourneyStory({ token, stage, cards, stops }: JourneyStoryProps) 
                       />
                     )}
                     <div className="flex items-center gap-2">
-                      <TravellerAvatar traveller={avatarInput(card.author)} size={24} className="size-[22px]" />
+                      <TravellerAvatar traveller={avatarInput(card.author)} size={22} />
                       <p className="min-w-0 text-xs font-extrabold">
                         {card.author.firstName} · {formatDayLabel(card.dateISO)}
                       </p>

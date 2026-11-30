@@ -57,7 +57,7 @@ export default async function JourneyPage({ params }: { params: Promise<{ token:
       <ShareVisitProvider refKey={shareRefParam(token)}>
         <ShareRefresh />
         <main className="mx-auto w-full max-w-page-wide overflow-x-clip px-4 pb-5 pt-4 sm:px-6 lg:px-12 lg:pt-8">
-          <JourneyStory token={token} stage={stage} cards={cards} stops={scheduled} />
+          <JourneyStory token={token} stage={stage} cards={cards} stops={scheduled.map(({ id, name, arriveDate, departDate }) => ({ id, name, arriveDate, departDate }))} />
           <ShareFooter />
         </main>
       </ShareVisitProvider>
