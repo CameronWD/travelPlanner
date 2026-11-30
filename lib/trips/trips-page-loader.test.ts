@@ -6,10 +6,18 @@ const m = vi.hoisted(() => ({
   yourTravels: vi.fn(),
   nextSteps: vi.fn(),
   reminders: vi.fn(),
+  access: vi.fn(),
+  planning: vi.fn(),
 }));
-vi.mock("@/lib/db", () => ({ db: { tripMember: { findMany: m.findMany }, user: { findUnique: m.userFind } } }));
+vi.mock("@/lib/db", () => ({
+  db: { tripMember: { findMany: m.findMany }, user: { findUnique: m.userFind }, trip: { findUniqueOrThrow: vi.fn(async () => ({ id: "t" })) } },
+}));
 vi.mock("@/lib/travel-stats-loader", () => ({ loadYourTravels: m.yourTravels }));
-vi.mock("@/lib/next-steps-loader", () => ({ loadNextSteps: m.nextSteps }));
+vi.mock("@/lib/guards", () => ({ requireTripAccess: m.access }));
+vi.mock("@/lib/trip-slug-read", () => ({ tripSlugFor: vi.fn(async (id: string) => id) }));
+// The hero is Home's first Next step: the real loader and builder run over a
+// stubbed planning read, so the ranking under test is Home's own.
+vi.mock("@/lib/desktop-home-loader", () => ({ loadHomePlanningData: m.planning }));
 vi.mock("@/lib/reminder-reads", () => ({ listRemindersForTrip: m.reminders }));
 
 import { loadTripsPage } from "./trips-page-loader";
@@ -29,6 +37,13 @@ beforeEach(() => {
   m.yourTravels.mockResolvedValue({ stats: { countries: { done: [], planned: [] }, places: { done: 0, planned: 0 }, trips: { done: 0, planned: 0 }, nightsAway: { done: 0, planned: 0 }, accommodationNights: { done: 0, planned: 0 }, transport: { FLIGHT: { done: 0, planned: 0 }, TRAIN: { done: 0, planned: 0 }, BUS: { done: 0, planned: 0 }, FERRY: { done: 0, planned: 0 }, CAR: { done: 0, planned: 0 } }, distanceKm: { done: 0, planned: 0 }, longestTrip: null, mostVisitedCountry: null, farthestFromHome: null }, mapTrips: [] });
   m.nextSteps.mockResolvedValue([]);
   m.reminders.mockResolvedValue([]);
+  m.planning.mockImplementation(async () => ({
+    steps: await m.nextSteps(),
+    planStops: [{ id: "s" }],
+    stillToBook: [],
+    upcomingPayments: [],
+    confirmations: [],
+  }));
 });
 
 describe("loadTripsPage", () => {
@@ -84,15 +99,34 @@ describe("loadTripsPage", () => {
     expect(m.nextSteps).toHaveBeenCalledTimes(1);
   });
 
-  it("hero's next step includes a Reminder due within 7 days, ahead of a transport step", async () => {
+  it("hero's next step is Home's first Next step: a Reminder due tomorrow leads a transport step", async () => {
     m.findMany.mockResolvedValue([
       { role: "owner", trip: trip({ id: "eu", name: "Europe", startDate: "2026-12-04", endDate: "2027-01-08", createdAt: new Date("2026-01-01") }) },
     ]);
     m.nextSteps.mockResolvedValue([{ id: "nudge-transport-times", title: "Add times to 6 transport legs", href: "/trips/eu/plan", severity: "info", source: "nudge", kind: "transport" }]);
-    m.reminders.mockResolvedValue([reminderItem({ id: "r1", title: "Pay the deposit", date: "2026-10-01" })]);
+    m.reminders.mockResolvedValue([reminderItem({ id: "r1", title: "Pay the deposit", date: "2026-09-29" })]);
     const d = await loadTripsPage("u", TODAY);
+    expect(m.access).toHaveBeenCalledWith("eu");
     expect(m.reminders).toHaveBeenCalledWith("eu", TODAY);
+    expect(m.planning).toHaveBeenCalledWith("eu", TODAY, "planning", expect.anything(), "u");
     expect(d.cards[0].nextStep?.title).toBe("Pay the deposit");
+  });
+
+  it("a thing past its book-by date leads the hero over a Reminder five days out, which Home leaves for later", async () => {
+    m.findMany.mockResolvedValue([
+      { role: "owner", trip: trip({ id: "eu", name: "Europe", startDate: "2026-12-04", endDate: "2027-01-08", createdAt: new Date("2026-01-01") }) },
+    ]);
+    m.reminders.mockResolvedValue([reminderItem({ id: "r1", title: "Pay the deposit", date: "2026-10-03" })]);
+    m.planning.mockResolvedValue({
+      steps: [],
+      planStops: [{ id: "s" }],
+      stillToBook: [{ id: "t1", kind: "TRANSPORT", title: "Train London → Paris", subtitle: "Book by Fri 25 Sep", href: "/trips/eu/plan#t1", bookBy: "2026-09-25" }],
+      upcomingPayments: [],
+      confirmations: [],
+    });
+    const d = await loadTripsPage("u", TODAY);
+    expect(d.cards[0].nextStep?.title).toBe("Train London → Paris");
+    expect(d.cards[0].nextStep?.href).toBe("/trips/eu/plan#t1");
   });
 
   it("hides the map and stats but still builds cards when Your travels fails to load", async () => {
@@ -180,6 +214,7 @@ describe("loadTripsPage", () => {
 
   it("two travelling trips: only the hero (cards[0]) gets the next step; the second on-the-road card is a standard card (Minor 7)", async () => {
     m.nextSteps.mockClear();
+    m.planning.mockClear();
     m.findMany.mockResolvedValue([
       { role: "owner", trip: trip({ id: "eu", name: "Europe", startDate: "2026-09-20", endDate: "2026-10-05", createdAt: new Date("2026-01-01") }) },
       { role: "owner", trip: trip({ id: "us", name: "USA", startDate: "2026-09-10", endDate: "2026-10-20", createdAt: new Date("2026-02-01") }) },
@@ -192,8 +227,8 @@ describe("loadTripsPage", () => {
     expect(d.cards[1].index).toBe(0);
     expect(d.cards[1].nextStep).toBeNull();
     // The signed-in Traveller reads the card (Surprise visibility, ADR 0051).
-    expect(m.nextSteps).toHaveBeenCalledWith(d.cards[0].id, TODAY, "u");
-    expect(m.nextSteps).not.toHaveBeenCalledWith(d.cards[1].id, TODAY, "u");
+    expect(m.planning).toHaveBeenCalledWith(d.cards[0].id, TODAY, "travelling", expect.anything(), "u");
+    expect(m.planning).not.toHaveBeenCalledWith(d.cards[1].id, expect.anything(), expect.anything(), expect.anything(), expect.anything());
   });
 
   it("a date-less trip with a rough month: card lead is Sometime in, cover stamp shows the stamped month", async () => {

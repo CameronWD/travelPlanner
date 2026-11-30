@@ -38,13 +38,13 @@ describe("TripCardHero", () => {
     render(<TripCardHero model={{ ...hero, nextStep: null }} />);
     expect(screen.queryByRole("link", { name: /transport/ })).toBeNull();
   });
-  it("hides the chip for the all-sorted sentinel (null href)", () => {
+  it("hides the chip for a grouped row, which has no link of its own (null href)", () => {
     render(
       <TripCardHero
-        model={{ ...hero, nextStep: { id: "all-sorted", title: "You're all sorted", href: null, tone: "teal", icon: "check" } }}
+        model={{ ...hero, nextStep: { id: "group-book-t1", title: "Book 3 things", href: null, tone: "sun", icon: "clipboard-list" } }}
       />,
     );
-    expect(screen.queryByRole("link", { name: /all sorted/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Book 3 things/i })).toBeNull();
   });
   it("still renders the hero article verbatim (600×280, coral) with the stretched link's accessible name", () => {
     const { container } = render(<TripCardHero model={hero} />);

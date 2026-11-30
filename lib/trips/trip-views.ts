@@ -1,7 +1,7 @@
 import type { Route } from "next";
 import type { Hue } from "@/lib/hues";
 import type { SketchStop } from "@/lib/trips/route-sketch";
-import type { SortRow } from "@/lib/sort-these-out";
+import type { HomeStepRow } from "@/lib/home-next-steps";
 import type { BigNumber, TripCardKind } from "@/lib/trips/trip-status";
 
 export interface TripCoverInput {
@@ -31,8 +31,8 @@ export interface TripCardModel {
   cover: TripCoverInput;
   /** Position among the standard cards (polaroid tilt). */
   index: number;
-  /** Up next / On the road only: the first "Sort these out" row. */
-  nextStep?: SortRow | null;
+  /** Up next / On the road only: Home's first Next steps row. */
+  nextStep?: Pick<HomeStepRow, "id" | "title" | "href" | "tone" | "icon"> | null;
 }
 
 interface TravelMapPoint {
