@@ -50,7 +50,7 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight }: RightNow
       <p className="text-[11px] font-extrabold uppercase tracking-[0.08em]">Right now</p>
       {clock && (
         <p className="mt-1.5 text-[15px] font-bold">
-          <PlaceTime {...clock} />
+          <PlaceTime key={clock.timeZone} {...clock} />
         </p>
       )}
 

@@ -58,6 +58,12 @@ describe("RightNowCard (SHARE.md §4)", () => {
     expect(screen.getByText("It’s 14:20 in Rome")).toBeInTheDocument();
   });
 
+  it("starts the time line afresh when a refresh moves it to another place", () => {
+    const { rerender } = render(<RightNowCard {...base} />);
+    rerender(<RightNowCard {...base} clock={{ ...base.clock!, timeZone: "Europe/London", initial: "13:20", placeName: "London" }} />);
+    expect(screen.getByText("Sat 13:20 in London")).toBeInTheDocument();
+  });
+
   it("with no clock, renders no time line and keeps the eyebrow", () => {
     const { container } = render(<RightNowCard {...base} clock={null} place={{ kind: "home" }} rows={null} tonight={null} />);
     expect(screen.getByText("Right now")).toBeInTheDocument();
