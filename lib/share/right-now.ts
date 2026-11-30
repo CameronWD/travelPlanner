@@ -28,6 +28,7 @@ export function rightNowMoment(i: {
   now: Date;
   todayISO: string;
   startDate: string;
+  endDate: string;
   hasCurrentStop: boolean;
   journeys: MomentJourney[];
 }): Moment {
@@ -61,10 +62,12 @@ export function rightNowMoment(i: {
   const allTimed = timed.flatMap(({ legs }) => legs);
   if (i.todayISO === i.startDate && allTimed.every((l) => l.depAt.getTime() > t)) {
     const earliest = allTimed.reduce<TimedLeg | null>((a, l) => (!a || l.depAt < a.depAt ? l : a), null);
-    return { kind: "leaving", nextLegId: earliest?.id ?? null };
+    return { kind: "leaving", nextLegId: earliest?.depDateISO === i.todayISO ? earliest.id : null };
   }
-  // With no Transports to read (the dial is off), a day between Stops can say only this much.
-  if (i.todayISO > i.startDate && i.journeys.length === 0) return { kind: "layover", toHome: false, toStopId: null, nextLegId: null };
+  // No current Stop, no journeys at all, a day strictly inside the trip: they are somewhere between.
+  if (i.startDate < i.todayISO && i.todayISO < i.endDate && i.journeys.length === 0) {
+    return { kind: "layover", toHome: false, toStopId: null, nextLegId: null };
+  }
 
   return { kind: "none" };
 }

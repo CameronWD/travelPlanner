@@ -30,7 +30,7 @@ const BACK: MomentJourney = {
 const ALL = [OUT, BETWEEN, BACK];
 
 const moment = (now: string, over: Partial<Parameters<typeof rightNowMoment>[0]> = {}) =>
-  rightNowMoment({ now: at(now), todayISO: now.slice(0, 10), startDate: "2026-12-04", hasCurrentStop: false, journeys: ALL, ...over });
+  rightNowMoment({ now: at(now), todayISO: now.slice(0, 10), startDate: "2026-12-04", endDate: "2026-12-12", hasCurrentStop: false, journeys: ALL, ...over });
 
 describe("rightNowMoment", () => {
   it("is leaving on the morning of the first leg from Home, before it departs", () => {
@@ -85,9 +85,20 @@ describe("rightNowMoment", () => {
     expect(moment("2026-12-04T03:00:00Z", { journeys: [unflagged], hasCurrentStop: true })).toEqual({ kind: "stop" });
   });
 
+  it("names the earliest leg on the start date only when it departs that day", () => {
+    const later: MomentJourney = { ...BETWEEN, legs: [leg("t5", "2026-12-05T08:10:00Z", "2026-12-05T10:00:00Z")] };
+    expect(moment("2026-12-04T03:00:00Z", { journeys: [later] })).toEqual({ kind: "leaving", nextLegId: null });
+    const today: MomentJourney = { ...BETWEEN, legs: [leg("t1", "2026-12-04T08:10:00Z", "2026-12-04T10:00:00Z")] };
+    expect(moment("2026-12-04T03:00:00Z", { journeys: [today, later] })).toEqual({ kind: "leaving", nextLegId: "t1" });
+  });
+
   it("is on the way, with nothing named, on a later day with no Stop and no journeys to read", () => {
     expect(moment("2026-12-05T03:00:00Z", { journeys: [] })).toEqual({ kind: "layover", toHome: false, toStopId: null, nextLegId: null });
     expect(moment("2026-12-05T03:00:00Z", { journeys: [], hasCurrentStop: true })).toEqual({ kind: "stop" });
     expect(moment("2026-12-03T03:00:00Z", { journeys: [] })).toEqual({ kind: "none" });
+  });
+
+  it("is nothing on the last day with no Stop and no journeys: Home again cannot be known", () => {
+    expect(moment("2026-12-12T03:00:00Z", { journeys: [] })).toEqual({ kind: "none" });
   });
 });

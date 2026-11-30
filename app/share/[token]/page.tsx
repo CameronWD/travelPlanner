@@ -409,6 +409,7 @@ export default async function SharePage({
           now,
           todayISO,
           startDate: trip.startDate,
+          endDate: trip.endDate,
           hasCurrentStop: currentStop !== null,
           journeys: journeys.map(({ rows, ...j }) => ({
             ...j,
