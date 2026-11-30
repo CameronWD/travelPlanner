@@ -104,8 +104,9 @@ describe("loadTripsPage", () => {
       { role: "owner", trip: trip({ id: "eu", name: "Europe", startDate: "2026-12-04", endDate: "2027-01-08", createdAt: new Date("2026-01-01") }) },
     ]);
     m.nextSteps.mockResolvedValue([{ id: "nudge-transport-times", title: "Add times to 6 transport legs", href: "/trips/eu/plan", severity: "info", source: "nudge", kind: "transport" }]);
-    m.reminders.mockResolvedValue([reminderItem({ id: "r1", title: "Pay the deposit", date: "2026-09-29" })]);
+    m.reminders.mockResolvedValue([reminderItem({ id: "r1", title: "Pay the deposit", date: "2026-09-29", notes: "Card ending 4421" })]);
     const d = await loadTripsPage("u", TODAY);
+    expect(Object.keys(d.cards[0].nextStep ?? {}).sort()).toEqual(["href", "icon", "id", "title", "tone"]);
     expect(m.access).toHaveBeenCalledWith("eu");
     expect(m.reminders).toHaveBeenCalledWith("eu", TODAY);
     expect(m.planning).toHaveBeenCalledWith("eu", TODAY, "planning", expect.anything(), "u");
