@@ -5,8 +5,7 @@ import { cn } from "@/lib/cn";
 
 /**
  * Home's pointer to the latest Review (spec 2026-10-17 R10): "N open from
- * the <date> review". One node above both the phone and desktop trees, like
- * the What's new banner, so it reads the same at every width.
+ * the <date> review". Rendered under Next steps' rows in both Home trees.
  */
 export function ReviewHomeLine({ text, href, className }: { text: string; href: Route; className?: string }) {
   return (

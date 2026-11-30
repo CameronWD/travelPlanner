@@ -2,11 +2,11 @@
  * The trip Home's ONE query path for its planning data — budget totals,
  * upcoming payments, Stops (dated + all) and the full ranked Next steps.
  *
- * Called by both Home trees on the same request: the phone Planning/Final-prep
- * Phase (components/trip/home/phase-planning.tsx) and the desktop (lg+) Home's
- * Trip cost / Route map / "Sort these out" tiles (app/(app)/trips/[tripId]/
- * page.tsx). Wrapped in React's `cache()` so the second call on a request is
- * free when both pass the same `trip` object (the page does).
+ * Called once by the trip Home page (app/(app)/trips/[tripId]/page.tsx) for
+ * the desktop tiles and the Next steps list both trees share, and again by the
+ * phone Planning/Final-prep Phase (components/trip/home/phase-planning.tsx).
+ * Wrapped in React's `cache()` so that second call is free when both pass the
+ * same `trip` object (the page does).
  *
  * Deliberately NO auth import: every caller is a page that has already run
  * `requireTripAccess` (the projection is computed from the rows read here,
