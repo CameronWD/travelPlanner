@@ -3095,6 +3095,22 @@ describe("rejected chapter actions fail like their siblings (spec 2026-10-01 §F
     await waitFor(() => expect(main).toHaveFocus());
   });
 
+  it("assign to chapter: on a computer, closing the dialog puts focus on main", async () => {
+    const user = userEvent.setup();
+    const athens = makeStop({ id: "s-athens", name: "Athens", arriveDate: null, departDate: null });
+    const main = document.body.appendChild(document.createElement("main"));
+    main.tabIndex = -1;
+    onTestFinished(() => main.remove());
+    renderPlan(<ItineraryManager {...baseProps} initialStops={[athens]} chapters={[roughChapter]} />);
+
+    await user.click(desktop().getByRole("button", { name: "More actions for Athens" }));
+    await user.click(await screen.findByRole("menuitem", { name: /Assign to chapter/ }));
+    await screen.findByRole("dialog", { name: /Assign “Athens” to a Chapter/ });
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /Assign/ })).toBeNull());
+    await waitFor(() => expect(main).toHaveFocus());
+  });
+
   it("assign to chapter: a rejected action reverts the optimistic move and toasts", async () => {
     const user = userEvent.setup();
     let reject!: (e: Error) => void;

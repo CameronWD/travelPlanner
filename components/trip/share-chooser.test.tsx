@@ -93,6 +93,38 @@ describe("Share chooser (spec 2026-10-06 §O)", () => {
     expect(listShareLinks).toHaveBeenCalledTimes(1);
   });
 
+  describe("on a computer, closing never leaves focus on body", () => {
+    afterEach(() => document.querySelector("main")?.remove());
+
+    it("gives focus back to the Share button", async () => {
+      listShareLinks.mockResolvedValue([LINK]);
+      setup();
+      const button = screen.getByRole("button", { name: "Share" });
+      await userEvent.click(button);
+      await screen.findByRole("button", { name: "Mum & Dad" });
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() => expect(button).toHaveFocus());
+    });
+
+    it("when the opener is gone by close time, focus goes to main", async () => {
+      listShareLinks.mockResolvedValue([LINK]);
+      const main = document.body.appendChild(document.createElement("main"));
+      main.tabIndex = -1;
+      const gone = document.body.appendChild(document.createElement("button"));
+      gone.focus();
+      render(<ShareChooserMount tripId="t1" />);
+      act(() => {
+        window.dispatchEvent(new Event(OPEN_SHARE_EVENT));
+      });
+      await screen.findByRole("dialog", { name: "Share" });
+      gone.remove();
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() => expect(main).toHaveFocus());
+    });
+  });
+
   describe("on a phone", () => {
     let original: typeof window.matchMedia;
     beforeEach(() => {

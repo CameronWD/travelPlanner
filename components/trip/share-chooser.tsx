@@ -13,6 +13,7 @@ import { OPEN_SHARE_EVENT } from "@/components/trip/share-events";
 import { Sheet, SheetTitle } from "@/components/ui/sheet";
 import { DragSheetContent } from "@/components/plan/drag-sheet-content";
 import { useMediaQuery } from "@/components/ui/use-media-query";
+import { focusMain } from "@/components/ui/focus-fallback";
 
 /**
  * Hand a Share link's URL to the OS share sheet on phones (coarse pointer),
@@ -86,6 +87,13 @@ export function ShareChooserMount({ tripId }: { tripId: string }) {
     if (outcome !== "cancelled") setOpen(false);
   }
 
+  // Opened by an event, so neither form has a trigger for Radix to hand focus back to.
+  function restoreFocus(event: Event) {
+    event.preventDefault();
+    if (opener.current?.isConnected) opener.current.focus();
+    else focusMain();
+  }
+
   const row = "pressable flex min-h-11 w-full items-center gap-2.5 rounded-md border-2 border-border bg-card px-3 text-left text-sm font-bold";
 
   const list =
@@ -118,11 +126,7 @@ export function ShareChooserMount({ tripId }: { tripId: string }) {
           hideCloseIcon
           aria-describedby={undefined}
           onDismiss={() => setOpen(false)}
-          onCloseAutoFocus={(e) => {
-            e.preventDefault();
-            if (opener.current?.isConnected) opener.current.focus();
-            else document.querySelector<HTMLElement>("main")?.focus();
-          }}
+          onCloseAutoFocus={restoreFocus}
         >
           <SheetTitle className="font-display text-[28px] leading-none">Share</SheetTitle>
           <p className="text-sm text-muted-foreground">Each share link is made for one audience.</p>
@@ -134,7 +138,7 @@ export function ShareChooserMount({ tripId }: { tripId: string }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent>
+      <DialogContent onCloseAutoFocus={restoreFocus}>
         <DialogHeader>
           <DialogTitle>Share</DialogTitle>
           <DialogDescription>Each share link is made for one audience.</DialogDescription>

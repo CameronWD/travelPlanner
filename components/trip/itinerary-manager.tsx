@@ -23,6 +23,7 @@ import { stopSheetMeta } from "@/components/plan/mobile/stop-sheet-meta";
 import { IdeaSheet } from "@/components/plan/idea-sheet";
 import { DragSheetContent } from "@/components/plan/drag-sheet-content";
 import { Sheet, SheetTitle } from "@/components/ui/sheet";
+import { focusMain } from "@/components/ui/focus-fallback";
 import { stopHue } from "@/lib/stop-colours";
 import { usePlanBody, useRegisterPlanActions } from "@/components/plan/plan-body";
 import { canStepNights } from "@/lib/plan/can-step-nights";
@@ -2460,7 +2461,7 @@ export function ItineraryManager({
               onDismiss={() => setAssigningStop(null)}
               onCloseAutoFocus={(e) => {
                 e.preventDefault();
-                document.querySelector<HTMLElement>("main")?.focus();
+                focusMain();
               }}
             >
               <SheetTitle className="font-display text-[28px] leading-none">Assign “{assigningStop.name}” to a Chapter</SheetTitle>
@@ -2476,7 +2477,12 @@ export function ItineraryManager({
           </Sheet>
         ) : (
           <Dialog open onOpenChange={(o) => !o && setAssigningStop(null)}>
-            <DialogContent>
+            <DialogContent
+              onCloseAutoFocus={(e) => {
+                e.preventDefault();
+                focusMain();
+              }}
+            >
               <DialogHeader><DialogTitle>Assign “{assigningStop.name}” to a Chapter</DialogTitle></DialogHeader>
               <div className="flex flex-col gap-2">
                 {planChapters.map((c) => (
