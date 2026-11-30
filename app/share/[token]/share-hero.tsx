@@ -17,7 +17,7 @@ export interface ShareHeroProps {
   totalNights: number;
   stopCount: number;
   /** Before only: countdownFor(…) when kind === "sleeps". */
-  countdown: { n: number; unit: "week" | "weeks" | "sleep" | "sleeps" } | null;
+  countdown: { n: number; unit: "weeks" | "sleep" | "sleeps" } | null;
   /** During only. */
   progress: DayIndex | null;
   /** [] unless the link's showTravellers is on. */

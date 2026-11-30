@@ -11,7 +11,7 @@ import { daysBetween, dayNumberInTrip, formatDayLabel } from "@/lib/dates";
 import { formatRoughMonth } from "@/lib/rough-month";
 
 export type Countdown =
-  | { kind: "sleeps"; n: number; unit: "week" | "weeks" | "sleep" | "sleeps" }
+  | { kind: "sleeps"; n: number; unit: "weeks" | "sleep" | "sleeps" }
   | { kind: "today" }
   | { kind: "day"; n: number; of: number }
   | { kind: "home" }
@@ -20,11 +20,8 @@ export type Countdown =
 
 export const COUNTDOWN_WEEKS_FROM_DAYS = 30;
 
-export function countdownParts(daysToGo: number): { n: number; unit: "week" | "weeks" | "sleep" | "sleeps" } {
-  if (daysToGo >= COUNTDOWN_WEEKS_FROM_DAYS) {
-    const n = Math.floor(daysToGo / 7);
-    return { n, unit: n === 1 ? "week" : "weeks" };
-  }
+export function countdownParts(daysToGo: number): { n: number; unit: "weeks" | "sleep" | "sleeps" } {
+  if (daysToGo >= COUNTDOWN_WEEKS_FROM_DAYS) return { n: Math.floor(daysToGo / 7), unit: "weeks" };
   return { n: daysToGo, unit: daysToGo === 1 ? "sleep" : "sleeps" };
 }
 
