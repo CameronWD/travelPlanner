@@ -1,0 +1,106 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+
+import { NewCount, NewTag, ShareRefresh, ShareVisitProvider } from "./share-visit";
+
+const KEY = "tp-share-visit:abc";
+const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+
+function setVisibility(state: "visible" | "hidden") {
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+}
+
+afterEach(() => {
+  localStorage.clear();
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+  setVisibility("visible");
+  refresh.mockClear();
+});
+
+describe("NewTag and NewCount", () => {
+  it("render nothing on a first visit", () => {
+    render(
+      <ShareVisitProvider refKey="abc">
+        <NewTag createdAt="2026-12-05T00:00:00.000Z" />
+        <NewCount createdAts={["2026-12-05T00:00:00.000Z"]} />
+      </ShareVisitProvider>,
+    );
+    expect(screen.queryByText("New")).toBeNull();
+    expect(screen.queryByText(/new since/)).toBeNull();
+  });
+
+  it("mark only what is newer than a baseline from a visit over 30 minutes ago", () => {
+    localStorage.setItem(KEY, JSON.stringify({ baseline: null, seenAt: day(-5) }));
+    render(
+      <ShareVisitProvider refKey="abc">
+        <NewTag createdAt={day(-3)} />
+        <NewTag createdAt={day(-8)} />
+        <NewCount createdAts={[day(-3), day(-2), day(-8)]} />
+      </ShareVisitProvider>,
+    );
+    expect(screen.getAllByText("New")).toHaveLength(1);
+    expect(screen.getByText(/^2 new since /)).toBeTruthy();
+  });
+
+  it("reads 'since you last looked' when the baseline is today", () => {
+    const seen = new Date(Date.now() - 2 * 3_600_000).toISOString();
+    localStorage.setItem(KEY, JSON.stringify({ baseline: null, seenAt: seen }));
+    const future = new Date(Date.now() + 1000).toISOString();
+    render(
+      <ShareVisitProvider refKey="abc">
+        <NewCount createdAts={[future, future]} />
+      </ShareVisitProvider>,
+    );
+    expect(screen.getByText("2 new since you last looked")).toBeTruthy();
+  });
+
+  it("render nothing and do not throw when storage is blocked", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    render(
+      <ShareVisitProvider refKey="abc">
+        <NewTag createdAt="2026-12-05T00:00:00.000Z" />
+        <NewCount createdAts={["2026-12-05T00:00:00.000Z"]} />
+      </ShareVisitProvider>,
+    );
+    expect(screen.queryByText("New")).toBeNull();
+    expect(screen.queryByText(/new since/)).toBeNull();
+  });
+});
+
+describe("ShareRefresh", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setVisibility("visible");
+  });
+
+  it("refreshes every 300s while visible", () => {
+    render(<ShareRefresh />);
+    act(() => void vi.advanceTimersByTime(299_000));
+    expect(refresh).not.toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(1_000));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("never refreshes while hidden", () => {
+    render(<ShareRefresh />);
+    setVisibility("hidden");
+    act(() => void vi.advanceTimersByTime(900_000));
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("refreshes on return to visible only after 60s", () => {
+    render(<ShareRefresh />);
+    act(() => void vi.advanceTimersByTime(30_000));
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(refresh).not.toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(31_000));
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+});
