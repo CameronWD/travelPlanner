@@ -43,8 +43,8 @@ and reads only what ADR 0051 allows.
   Before: unchanged. After: every leg solid.
 - **D6. Whole route.** The map stays framed on the whole route. "Explore
   map" still opens the live map.
-- **D6a. Amended 2026-12-01 after the first real-browser look (Lichen's
-  ruling, for Cam to confirm or reverse).** On a Trip whose Stops sit in
+- **D6a. Amended 2026-12-01 after the first real-browser look (Cam
+  confirmed on seeing the picture).** On a Trip whose Stops sit in
   more than one part of the world (the real one has a Bali stopover before
   Europe) the whole-route picture is a smear: every European pin overlaps
   and the "here" pin cannot be told apart, which defeats D5. So the map
