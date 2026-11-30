@@ -3,13 +3,14 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("./item-card", () => ({
-  ItemCard: ({ item, onEdit, onDelete, onSchedule }: {
+  ItemCard: ({ item, bare, onEdit, onDelete, onSchedule }: {
     item: { id: string; title: string };
+    bare?: boolean;
     onEdit(i: unknown): void;
     onDelete(id: string): void;
     onSchedule(i: unknown): void;
   }) => (
-    <div>
+    <div data-testid="card" data-bare={String(!!bare)}>
       <button onClick={() => onSchedule(item)}>Schedule this</button>
       <button onClick={() => onEdit(item)}>Edit</button>
       <button onClick={() => onDelete(item.id)}>Delete</button>
@@ -37,6 +38,11 @@ describe("WishlistIdeaSheet", () => {
   it("is a dialog named for the idea", () => {
     setup();
     expect(screen.getByRole("dialog", { name: "Louvre" })).toBeInTheDocument();
+  });
+
+  it("shows the idea's card bare, so its title is said once", () => {
+    setup();
+    expect(screen.getByTestId("card")).toHaveAttribute("data-bare", "true");
   });
 
   it("Schedule this, Edit and Delete close the sheet and hand the idea on", async () => {
