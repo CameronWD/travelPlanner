@@ -280,7 +280,6 @@ export default async function TripHomePage({
             today={today}
             phase={phase}
             nextSteps={nextStepsEl}
-            reminderItems={reminders}
             cover={coverTile}
             coverIsPhoto={!!coverUrl}
             coverClassName={phonePortrait ? "max-sm:hidden" : undefined}

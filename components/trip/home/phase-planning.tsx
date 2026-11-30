@@ -16,10 +16,6 @@ import { RouteMapTile } from "@/components/trip/home/desktop/route-map-tile";
 import { buildHomeMapStops } from "@/lib/home-map-stops";
 import { MapFallback } from "@/components/trip/route-map-fallback";
 import { routeMapCanDraw, type RouteMapStop } from "@/lib/route-map";
-import { StatTile } from "@/components/trip/home/stat-tile";
-import { formatMoneyAuto } from "@/lib/money/money";
-import { paymentAmountLabel } from "@/lib/money/upcoming-payments";
-import type { ReminderItem } from "@/server/actions/reminders";
 import { AnimatedList, AnimatedItem } from "@/components/ui/animated-list";
 import { HOME_GRID_GAP, HOME_STACK } from "@/components/trip/home/spacing";
 
@@ -50,9 +46,6 @@ interface PhasePlanningProps {
   phase: TripPhase; // "planning" | "final-prep"
   /** Home's Next steps list, built once by the page for both trees. */
   nextSteps?: ReactNode;
-  /** The Reminders the page already listed — summarised in the
-   * "Reminders" stat tile (count + next), so no second query. */
-  reminderItems?: ReminderItem[];
   /** The cover as a grid tile (spec E2), rendered by the page — it sits beside
    * the countdown hero here instead of full width above the Phase. */
   cover?: ReactNode;
@@ -80,7 +73,6 @@ export async function PhasePlanning({
   today,
   phase,
   nextSteps,
-  reminderItems = [],
   cover,
   coverIsPhoto = false,
   coverClassName,
@@ -95,7 +87,7 @@ export async function PhasePlanning({
 
   // One query path for the Home's planning data (lib/desktop-home-loader.ts),
   // shared with the desktop Home tiles on the same request.
-  const { datedStops, planStops, datedChapters, budget, upcomingPayments } =
+  const { datedStops, planStops, datedChapters, budget } =
     await loadHomePlanningData(tripId, today, phase, trip, userId);
 
   // ---------------------------------------------------------------------------
@@ -190,47 +182,9 @@ export async function PhasePlanning({
       />
     );
 
-  // Stat tiles beside the hero (spec E1) — fed by what this page already
-  // loaded for BudgetGlance and the page's Reminders.
-  const nextPayment = upcomingPayments[0] ?? null;
-  const nextReminder = reminderItems[0] ?? null;
-  // The tiles are the desktop's money + reminders summary; on a phone the
-  // full money cards keep their slot below Next steps instead (layout
-  // unchanged there), so the tiles only show from lg.
-  const statTiles = [
-    <StatTile
-      key="cost"
-      className="hidden lg:flex"
-      tone="sun"
-      label="Cost so far"
-      value={formatMoneyAuto(budget.grandTotal.costTotalMinor, homeCurrency)}
-      sub={<>{formatMoneyAuto(budget.grandTotal.paidTotalMinor, homeCurrency)} paid</>}
-      href={tripPath(slug, "/budget")}
-    />,
-    <StatTile
-      key="next-payment"
-      className="hidden lg:flex"
-      tone="teal"
-      label="Next payment"
-      value={nextPayment ? paymentAmountLabel(nextPayment, formatMoneyAuto) : "Nothing due"}
-      sub={nextPayment ? `${nextPayment.label} · ${paymentWhen(nextPayment.daysUntil)}` : "No unpaid cost has a due date"}
-      href={tripPath(slug, "/budget")}
-    />,
-    <StatTile
-      key="reminders"
-      className="hidden lg:flex"
-      tone="lilac"
-      label="Reminders"
-      value={reminderItems.length}
-      sub={nextReminder ? `Next: ${nextReminder.title}` : "Nothing to remember yet"}
-    />,
-  ];
-
-  // Kit DHome.jsx grid (spec E1): the coral countdown hero spans two rows of
-  // the three-column grid, the cover tile and the stat tiles beside it; the
-  // map, Next steps and quick actions follow at tile widths. On a phone every
-  // grid collapses to one column in the order
-  // cover → hero → route → Next steps → money → actions; the map is never first.
+  // The phone Home before the trip (the page renders the desktop Home from lg):
+  // one column in the order cover → hero → route → Next steps → money →
+  // actions; the map is never first.
   return (
     <div className={HOME_STACK}>
       {/* Spec H4: staggered entrance for the home tile grids on mount. */}
@@ -240,12 +194,9 @@ export async function PhasePlanning({
         data-testid="planning-desktop-grid"
         staggerOnMount
       >
-        {/* Grid-placement/visibility classes that used to live on the tile's
-            own root element must be repeated on the AnimatedItem: it is now
-            the direct grid child, and row-span/col-span (and the stat tiles'
-            `hidden` at non-lg — an un-hidden empty grid cell would still eat
-            a track + gap) only take effect on the element that IS the grid
-            item, not a nested descendant of it. */}
+        {/* Grid-placement classes go on the AnimatedItem, the direct grid
+            child: row-span/col-span only take effect on the element that IS
+            the grid item, not a nested descendant of it. */}
         <AnimatedItem key="hero" index={0} className="lg:row-span-2">{hero}</AnimatedItem>
         {/* Phones keep the single-column Home unchanged: the cover band
             sits ABOVE the hero (-order-1), and returns to grid order beside
@@ -255,15 +206,6 @@ export async function PhasePlanning({
             {cover}
           </AnimatedItem>
         ) : null}
-        {statTiles.map((tile, i) => (
-          <AnimatedItem
-            key={typeof tile.key === "string" ? tile.key : `stat-${i}`}
-            index={(mapIsHeader || cover ? 2 : 1) + i}
-            className="hidden lg:flex"
-          >
-            {tile}
-          </AnimatedItem>
-        ))}
       </AnimatedList>
       <AnimatedList
         as="div"
@@ -273,10 +215,7 @@ export async function PhasePlanning({
       >
         <AnimatedItem key="route" index={0}>{route}</AnimatedItem>
         {nextSteps ? <AnimatedItem key="next-steps" index={1}>{nextSteps}</AnimatedItem> : null}
-        {/* This tile is lg:hidden itself (spec E1's desktop stat tiles take
-            over from lg) — repeated on the AnimatedItem grid item for the
-            same reason as the desktop grid above: an un-hidden empty grid
-            cell would still claim a track + gap at lg. */}
+        {/* lg:hidden on the grid item too: an un-hidden empty grid cell would still claim a track + gap. */}
         <AnimatedItem key="money" index={3} className="lg:hidden">
           <div className={`${HOME_STACK} lg:hidden`} data-home-money>
             {money}
@@ -286,12 +225,4 @@ export async function PhasePlanning({
       </AnimatedList>
     </div>
   );
-}
-
-/** The "Next payment" tile's timing, in the Upcoming payments card's words. */
-function paymentWhen(daysUntil: number): string {
-  if (daysUntil === 0) return "due today";
-  if (daysUntil === 1) return "due tomorrow";
-  if (daysUntil > 1) return `due in ${daysUntil} days`;
-  return "overdue";
 }
