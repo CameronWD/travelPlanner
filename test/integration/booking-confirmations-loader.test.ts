@@ -73,9 +73,9 @@ describe.skipIf(process.env.INTEGRATION !== "1")("loadBookingConfirmationsToAdd 
   it("lists Booked real-plan things with no file, ordered by last day, skipping photo-only exclusions", async () => {
     const rows = await loadBookingConfirmationsToAdd(TRIP_ID, A);
     expect(rows).toEqual([
-      { kind: "ITEM", id: "it-bcl-photo-only" },
-      { kind: "TRANSPORT", id: "it-bcl-train" },
-      { kind: "ITEM", id: "it-bcl-secret-item" },
+      { kind: "ITEM", id: "it-bcl-photo-only", label: "IT Photo only", href: expect.stringContaining("/day/2030-06-02") },
+      { kind: "TRANSPORT", id: "it-bcl-train", label: "IT Lisbon → IT Secret", href: expect.stringContaining("/plan#open=it-bcl-lisbon") },
+      { kind: "ITEM", id: "it-bcl-secret-item", label: "IT Secret spa", href: expect.stringContaining("/day/2030-06-06") },
     ]);
   });
 
