@@ -38,6 +38,7 @@ import { findShareLink, loadShareStops } from "@/lib/share/lookup";
 import { loadShareJournal } from "@/lib/share/journal";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { mergePlanItems } from "@/lib/plan-reads";
+import { cardsByDate } from "@/lib/share/journal-view";
 import { shareTraveller } from "@/lib/share/share-traveller";
 import { shareHrefs, shareRefParam } from "@/lib/share/ref";
 import { stopDotClass } from "@/lib/stop-colours";
@@ -446,6 +447,25 @@ export default async function SharePage({
       }
     : null;
 
+  // ── Journal ──
+  const stopNameByDate = Object.fromEntries(
+    itinerary.filter((d) => d.stop).map((d) => [d.dateISO, d.stop!.name]),
+  );
+  const journalProps: JournalPolaroidsProps = {
+    token,
+    dates: journalDates,
+    entries: journal.entries,
+    photos: journal.photos,
+    stage,
+    stopNameByDate,
+    showTravellers: shareLink.showTravellers,
+    now,
+    timeZone,
+  };
+  const journalCards = shareLink.includeJournal ? buildJournalCards(journalProps) : [];
+  const journalHasCards = journalCards.length > 0;
+  const journalByDate = cardsByDate(journalCards);
+
   // ── The route ──
   const daysByStop = groupDaysByStop(itinerary, scheduled.map((s) => s.id));
   const routeLegs = shareRouteLegs(
@@ -458,6 +478,7 @@ export default async function SharePage({
         isToday: stage === "during" && day.dateISO === todayISO,
         title: scope.includeDailyPlans ? (dayTitles.get(day.dateISO)?.title ?? null) : null,
         rows: buildShareRows(day, { nowHHMM: day.dateISO === localDateISO ? nowHHMM : null, withAddress: true }),
+        polaroids: journalByDate.get(day.dateISO) ?? [],
       }));
     return {
       id: s.id,
@@ -470,6 +491,17 @@ export default async function SharePage({
       country: s.country,
       status: statuses.get(s.id) ?? "future",
       days,
+      thumbs: days
+        .flatMap((d) => d.polaroids)
+        .filter((c) => c.photoUrl)
+        .slice(0, 3)
+        .map((c) => ({
+          key: c.key,
+          photoUrl: c.photoUrl!,
+          href: c.href,
+          alt: `Photo from ${c.author.firstName}`,
+          label: `Open ${c.author.firstName}’s photo from ${formatDayLabel(c.dateISO)}`,
+        })),
       summary: stopSummary({
         stays: accommodations.filter((a) => a.stopId === s.id),
         plans: days.reduce((n, d) => n + d.rows.filter((r) => r.kind === "item").length, 0),
@@ -487,23 +519,6 @@ export default async function SharePage({
   // first stop before, everything folded after).
   const initialOpenId =
     stage === "before" ? (scheduled[0]?.id ?? null) : stage === "during" ? (currentStopId ?? next?.id ?? null) : null;
-
-  // ── Journal ──
-  const stopNameByDate = Object.fromEntries(
-    itinerary.filter((d) => d.stop).map((d) => [d.dateISO, d.stop!.name]),
-  );
-  const journalProps: JournalPolaroidsProps = {
-    token,
-    dates: journalDates,
-    entries: journal.entries,
-    photos: journal.photos,
-    stage,
-    stopNameByDate,
-    showTravellers: shareLink.showTravellers,
-    now,
-    timeZone,
-  };
-  const journalHasCards = shareLink.includeJournal && buildJournalCards(journalProps).length > 0;
 
   // ── Hero ──
   const countdown = countdownFor({ startDate: trip.startDate, endDate: trip.endDate, today: todayISO });
@@ -613,6 +628,7 @@ export default async function SharePage({
       case "days":
         return <DayByDay
             stops={dayStops}
+            stage={stage}
             initialOpenId={initialOpenId}
             homeOut={routeLegs.out}
             homeBack={routeLegs.back}

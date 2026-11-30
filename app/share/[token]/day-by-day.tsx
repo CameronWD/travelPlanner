@@ -1,12 +1,15 @@
+import Link from "next/link";
+import type { Route } from "next";
 import { Check, House } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { HUE_CLASSES } from "@/lib/hues";
 import { stopDotClass, stopHue } from "@/lib/stop-colours";
 import { formatDateRangeCompact, formatDayLabel, formatNights } from "@/lib/dates";
-import type { StopStatus } from "@/lib/share/view";
+import type { ShareStage, StopStatus } from "@/lib/share/view";
 import { ShareRows, type ShareRowModel } from "./share-rows";
 import type { ShareLegStack } from "./share-leg";
 import { ShareTravelRow } from "./share-travel-row";
+import { JournalPolaroidCard, type JournalCard } from "./journal-polaroids";
 import { DayByDayProvider, StopBlock, StopIndex, StopPicker } from "./day-by-day-client";
 
 interface DayByDayDay {
@@ -15,6 +18,7 @@ interface DayByDayDay {
   /** null when includeDailyPlans is off or the day has no title. */
   title: string | null;
   rows: ShareRowModel[];
+  polaroids: JournalCard[];
 }
 
 export interface DayByDayStop {
@@ -30,6 +34,7 @@ export interface DayByDayStop {
   summary: string | null;
   status: StopStatus;
   days: DayByDayDay[];
+  thumbs: { key: string; photoUrl: string; href: string; alt: string; label: string }[];
   /** Transport from this stop to the next, one leg or a journey of several; null when includeTransport is off or none. */
   legAfter: ShareLegStack | null;
 }
@@ -50,6 +55,7 @@ export interface RoughStop {
  */
 export function DayByDay({
   stops,
+  stage,
   initialOpenId,
   homeOut = null,
   homeBack = null,
@@ -57,6 +63,7 @@ export function DayByDay({
   roughStops = [],
 }: {
   stops: DayByDayStop[];
+  stage: ShareStage;
   initialOpenId: string | null;
   homeOut?: ShareLegStack | null;
   homeBack?: ShareLegStack | null;
@@ -114,7 +121,7 @@ export function DayByDay({
                   name={s.name}
                   dashed={s.status === "past"}
                   folded={<FoldedStop s={s} />}
-                  open={<OpenStop s={s} />}
+                  open={<OpenStop s={s} stage={stage} />}
                 />
                 {s.legAfter && <ShareTravelRow {...s.legAfter} />}
               </li>
@@ -192,7 +199,14 @@ function FoldedStop({ s }: { s: DayByDayStop }) {
           </span>
         )}
       </span>
-      <span className="col-span-2 col-start-2 flex items-center gap-2 sm:col-auto sm:shrink-0">
+      <span className="col-span-2 col-start-2 flex flex-wrap items-center gap-2 sm:col-auto sm:shrink-0">
+        {s.status === "past" &&
+          s.thumbs.map((t) => (
+            <Link key={t.key} href={t.href as Route} aria-label={t.label} data-slot="stop-thumb" className="shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={t.photoUrl} alt={t.alt} loading="lazy" decoding="async" width={32} height={32} className="size-8 rounded-md border-2 border-border object-cover" />
+            </Link>
+          ))}
         {s.status === "past" ? (
           <span className="inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-bold text-teal-text">
             <Check aria-hidden className="size-3.5" />
@@ -216,7 +230,7 @@ function FoldedStop({ s }: { s: DayByDayStop }) {
   );
 }
 
-function OpenStop({ s }: { s: DayByDayStop }) {
+function OpenStop({ s, stage }: { s: DayByDayStop; stage: ShareStage }) {
   return (
     <>
       {/* pr-28 keeps the range clear of StopBlock's absolutely placed Hide button. */}
@@ -262,6 +276,13 @@ function OpenStop({ s }: { s: DayByDayStop }) {
                 <ShareRows rows={d.rows} />
               ) : (
                 <p className="text-sm font-medium text-muted-foreground">Free day</p>
+              )}
+              {d.polaroids.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-3">
+                  {d.polaroids.map((c) => (
+                    <JournalPolaroidCard key={c.key} card={c} stage={stage} compact />
+                  ))}
+                </div>
               )}
             </div>
           </li>
