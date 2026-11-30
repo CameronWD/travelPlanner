@@ -21,6 +21,7 @@ import { cn } from "@/lib/cn";
 type SheetForm = {
   close(): void;
   pick(): void;
+  hasPicked(): boolean;
   focusTakenByAnotherDialog(): boolean;
 };
 
@@ -58,6 +59,7 @@ export function ResponsiveMenu({ open: openProp, defaultOpen = false, onOpenChan
         picked.current = true;
         setOpen(false);
       },
+      hasPicked: () => picked.current,
       focusTakenByAnotherDialog: () => {
         if (!picked.current) return false;
         return !!document.activeElement?.closest('[role="dialog"], [role="alertdialog"]');
@@ -233,7 +235,7 @@ function SheetMenuItem({
         className,
       )}
       onClick={(event: React.MouseEvent<HTMLElement>) => {
-        if (disabled) {
+        if (disabled || sheetForm.hasPicked()) {
           event.preventDefault();
           return;
         }

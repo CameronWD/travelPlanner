@@ -1,5 +1,5 @@
 import * as React from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import { setMatchMedia } from "@/test/setup";
@@ -93,6 +93,18 @@ describe("ResponsiveMenu, phone form", () => {
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(onPick).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("a second tap while the sheet slides away does not run the pick again", async () => {
+    const onPick = vi.fn();
+    render(<Menu onPick={onPick} />);
+    await userEvent.click(screen.getByRole("button", { name: "Open" }));
+    const row = screen.getByRole("button", { name: "Edit" });
+    act(() => {
+      row.click();
+      row.click();
+    });
+    expect(onPick).toHaveBeenCalledTimes(1);
   });
 
   it("a row whose onSelect prevents default keeps the sheet open", async () => {
