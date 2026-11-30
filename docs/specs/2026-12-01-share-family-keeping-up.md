@@ -43,6 +43,18 @@ and reads only what ADR 0051 allows.
   Before: unchanged. After: every leg solid.
 - **D6. Whole route.** The map stays framed on the whole route. "Explore
   map" still opens the live map.
+- **D6a. Amended 2026-12-01 after the first real-browser look (Lichen's
+  ruling, for Cam to confirm or reverse).** On a Trip whose Stops sit in
+  more than one part of the world (the real one has a Bali stopover before
+  Europe) the whole-route picture is a smear: every European pin overlaps
+  and the "here" pin cannot be told apart, which defeats D5. So the map
+  *picture* frames one cluster of Stops, the same grouping the Trip cover
+  and the Home route map already use (CONTEXT.md **Main cluster**): during
+  the Trip, the cluster holding the current Stop (or the Stop being
+  travelled to); before and after, the Main cluster. Stops outside it are
+  named in a small chip on the picture ("+ Denpasar"). A cluster of one
+  Stop, or a Trip with a single cluster, keeps the whole route. "Explore
+  map" still opens the whole route. Still not zoomed to a city.
 
 ### C. Journal in three places
 

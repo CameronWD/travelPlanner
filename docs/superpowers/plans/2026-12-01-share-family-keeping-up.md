@@ -26,7 +26,7 @@
 
 ## Lanes
 
-`app/share/[token]/page.tsx` is the shared file. Tasks that touch it run in order: **1 → 2 → 5 → 7 → 8 → 9**. Tasks **3** and **4** touch no shared file and may run alongside from the start. Task **6** (new files only) may run once 1 and 4 are done.
+`app/share/[token]/page.tsx` is the shared file. Tasks that touch it run in order: **1 → 2 → 5 → 7 → 8 → 9 → 10**. Tasks **3** and **4** touch no shared file and may run alongside from the start. Task **6** (new files only) may run once 1 and 4 are done.
 
 ## Review Focus
 
@@ -341,6 +341,37 @@ it.each([[0, "3 new since you last looked"], [2, /^3 new since (Mon|Tues|Wednes|
 - [ ] **Step 2: Run, expect failures.**
 - [ ] **Step 3: Implement**, and pass `progress: staticMapProgress({ stage, stopIds: <located scheduled ids in order>, currentStopId, leg })` to `staticMapUrl` in `page.tsx`. The live `RouteMap` call is unchanged.
 - [ ] **Step 4: Verify and commit**: `feat(share): the map picture shows how far the trip has got`
+
+---
+
+### Task 10: The map picture frames the part of the world they are in (D6a)
+
+Added after the first real-browser look: with a Bali stopover the whole-route picture overlaps every European pin, so Task 9's progress cannot be read.
+
+**Files:**
+- Modify: `lib/share/view.ts`, `lib/share/view.test.ts`, `components/trip/route-map-preview.tsx` (and its test file if one exists), `app/share/[token]/page.tsx`, `app/share/[token]/page.test.tsx`
+
+**Interfaces:**
+- Consumes: `clusterStops` (`lib/geo-cluster.ts`), `pickMainCluster` and `offFrameChip` (`lib/trips/route-sketch.ts`), Task 9's `staticMapProgress` and `StaticMapStop.number`.
+- Produces, in `view.ts`:
+  `shareMapFrame<T extends { id: string; name: string; lat: number; lng: number; nights: number; sortOrder: number }>(stops: readonly T[], focusId: string | null): { main: T[]; offFrame: T[] }`. `stops` are the located scheduled Stops in route order. Rules, first match wins:
+  1. `focusId` names a Stop whose cluster (`clusterStops`) holds two or more Stops: `main` is that cluster, in route order.
+  2. `pickMainCluster(stops)` is not null: its `main`.
+  3. Otherwise `main` is every Stop.
+  `offFrame` is the rest, in route order.
+- `RouteMapPreview` gains an optional `chip?: string | null`, drawn over the picture's bottom-left corner (only while the picture shows, not on the live map): `rounded-full border-2 border-border bg-card px-2.5 py-0.5 text-xs font-extrabold`, `data-slot="map-off-frame"`.
+
+- [ ] **Step 1: Failing tests.**
+  `view.test.ts`, with Denpasar (-8.65, 115.2) then Munich, Paris, London, Rome (real coordinates):
+  - `focusId: "london"` gives `main` = the four European Stops in route order and `offFrame` = `[denpasar]`.
+  - `focusId: "denpasar"` (a cluster of one) falls to the Main cluster: the four European Stops.
+  - `focusId: null` gives the Main cluster.
+  - four European Stops only: `main` is all four, `offFrame` is `[]`.
+  - a single Stop: `main` is that Stop, `offFrame` is `[]`.
+  `page.test.tsx`: during the Trip in a European Stop, with a far-away first Stop, the map picture's `src` holds no marker at the far Stop's coordinates, the European pins keep their route numbers (the second Stop of the route is `label:2`, not `label:1`), and a `[data-slot="map-off-frame"]` reads `+ <far Stop's name>`; with every Stop in one cluster there is no chip and the `src` is what it was before this task.
+- [ ] **Step 2: Run, expect failures.**
+- [ ] **Step 3: Implement.** In `page.tsx` the picture's `stops` become `main` (each with `number` = its 1-based place among all located scheduled Stops), `progress` is `staticMapProgress` over `main`'s ids, `legPaths` is unchanged (unused pairs are ignored), and `chip` is `offFrameChip(offFrame)`. `focusId` is the Stop being travelled to when a Transport is in progress, else `currentStopId`; null before and after. The live `RouteMap` keeps every Stop.
+- [ ] **Step 4: Verify and commit**: `feat(share): the map picture frames the part of the world they are in`
 
 ---
 
