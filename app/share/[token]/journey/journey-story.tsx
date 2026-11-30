@@ -76,7 +76,7 @@ export function JourneyStory({ token, stage, cards, stops }: JourneyStoryProps) 
                       />
                     )}
                     <div className="flex items-center gap-2">
-                      <TravellerAvatar traveller={avatarInput(card.author)} size={22} />
+                      <TravellerAvatar traveller={avatarInput(card.author)} size={24} />
                       <p className="min-w-0 text-xs font-extrabold">
                         {card.author.firstName} · {formatDayLabel(card.dateISO)}
                       </p>
