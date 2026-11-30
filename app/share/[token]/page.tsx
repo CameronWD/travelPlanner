@@ -371,7 +371,8 @@ export default async function SharePage({
   const leg = stage === "during" ? currentLeg(transports, now) : null;
   const currentStop = scheduled.find((s) => s.id === currentStopId) ?? null;
   // The Home timezone is never sent to the browser or printed: on the days around the trip
-  // (before the first arrival, after the last departure) the clock reads the adjacent Stop's zone.
+  // (before the first arrival, after the last departure) today's rows and Next read the
+  // adjacent Stop's zone. The Right now clock takes only a Stop's own zone (clockAt below).
   const firstScheduled = scheduled[0];
   const lastScheduled = scheduled[scheduled.length - 1];
   const legDestinationZone = leg ? scheduled.find((s) => s.id === leg.toStopId)?.timezone : null;
@@ -443,12 +444,12 @@ export default async function SharePage({
     };
     clock = clockAt(journeys.find((j) => j.rows.some((r) => r.id === t.id))?.toStopId ?? null, "its", false);
   } else if (moment.kind === "layover") {
-    const t = transportOf(moment.nextLegId);
+    const t = moment.nextLegId ? transportOf(moment.nextLegId) : null;
     place = {
       kind: "layover",
       toName: scheduled.find((s) => s.id === moment.toStopId)?.name ?? null,
       toHome: moment.toHome,
-      next: { mode: t.mode, departs: departs(t) },
+      next: t ? { mode: t.mode, departs: departs(t) } : null,
     };
     clock = moment.toHome ? null : clockAt(moment.toStopId, "its", false);
   } else if (moment.kind === "leaving") {

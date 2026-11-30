@@ -15,7 +15,7 @@ export interface MomentJourney {
 export type Moment =
   | { kind: "home" }
   | { kind: "leg"; legId: string }
-  | { kind: "layover"; toHome: boolean; toStopId: string | null; nextLegId: string }
+  | { kind: "layover"; toHome: boolean; toStopId: string | null; nextLegId: string | null }
   | { kind: "leaving"; nextLegId: string | null }
   | { kind: "stop" }
   | { kind: "none" };
@@ -56,7 +56,15 @@ export function rightNowMoment(i: {
       return { kind: "leaving", nextLegId: first.id };
     }
   }
-  if (i.journeys.length === 0 && !i.hasCurrentStop && i.todayISO === i.startDate) return { kind: "leaving", nextLegId: null };
+  if (i.hasCurrentStop) return { kind: "stop" };
 
-  return i.hasCurrentStop ? { kind: "stop" } : { kind: "none" };
+  const allTimed = timed.flatMap(({ legs }) => legs);
+  if (i.todayISO === i.startDate && allTimed.every((l) => l.depAt.getTime() > t)) {
+    const earliest = allTimed.reduce<TimedLeg | null>((a, l) => (!a || l.depAt < a.depAt ? l : a), null);
+    return { kind: "leaving", nextLegId: earliest?.id ?? null };
+  }
+  // With no Transports to read (the dial is off), a day between Stops can say only this much.
+  if (i.todayISO > i.startDate && i.journeys.length === 0) return { kind: "layover", toHome: false, toStopId: null, nextLegId: null };
+
+  return { kind: "none" };
 }

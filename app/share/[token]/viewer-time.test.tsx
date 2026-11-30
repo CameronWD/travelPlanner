@@ -76,6 +76,13 @@ describe("PlaceTime", () => {
     expect(container.textContent).toBe("Sat 15:21 in Paris · Sun 00:21 for you");
   });
 
+  it("brings the place half to now on mount, alongside the viewer half", () => {
+    deviceTimeZone.mockReturnValue("Australia/Brisbane");
+    vi.setSystemTime(new Date("2026-12-12T13:21:10Z"));
+    const { container } = render(<PlaceTime {...paris} />);
+    expect(container.textContent).toBe("Sat 14:21 in Paris · Sat 23:21 for you");
+  });
+
   it("renders the place half alone on the server", () => {
     deviceTimeZone.mockReturnValue("Australia/Brisbane");
     const html = renderToString(<PlaceTime {...paris} />);

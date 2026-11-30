@@ -77,6 +77,17 @@ describe("rightNowMoment", () => {
 
   it("is leaving on the start date when there are no journeys and no Stop yet", () => {
     expect(moment("2026-12-04T03:00:00Z", { journeys: [] })).toEqual({ kind: "leaving", nextLegId: null });
-    expect(moment("2026-12-05T03:00:00Z", { journeys: [] })).toEqual({ kind: "none" });
+  });
+
+  it("is leaving on the start date before an outbound not flagged Home departs, naming its earliest leg", () => {
+    const unflagged: MomentJourney = { ...OUT, fromHome: false };
+    expect(moment("2026-12-04T03:00:00Z", { journeys: [BETWEEN, unflagged] })).toEqual({ kind: "leaving", nextLegId: "l1" });
+    expect(moment("2026-12-04T03:00:00Z", { journeys: [unflagged], hasCurrentStop: true })).toEqual({ kind: "stop" });
+  });
+
+  it("is on the way, with nothing named, on a later day with no Stop and no journeys to read", () => {
+    expect(moment("2026-12-05T03:00:00Z", { journeys: [] })).toEqual({ kind: "layover", toHome: false, toStopId: null, nextLegId: null });
+    expect(moment("2026-12-05T03:00:00Z", { journeys: [], hasCurrentStop: true })).toEqual({ kind: "stop" });
+    expect(moment("2026-12-03T03:00:00Z", { journeys: [] })).toEqual({ kind: "none" });
   });
 });

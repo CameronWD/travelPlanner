@@ -1235,7 +1235,7 @@ describe("SharePage — travel legs", () => {
       expect(container.textContent).not.toMatch(/AEDT|AEST|GMT\+11/);
     };
 
-    it("after the last Stop's departure, with no Transports, shows no clock", async () => {
+    it("after the last Stop's departure, with no Transports, reads On the way with no clock", async () => {
       duringAt(
         [
           { ...STOPS[0], arriveDate: addDays(T, -8), departDate: addDays(T, -5) },
@@ -1247,7 +1247,8 @@ describe("SharePage — travel legs", () => {
       const { container } = await renderPage();
       expect(rightNowSpy).toHaveBeenCalled();
       expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
-      expect(screen.getByRole("heading", { name: "On the move" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "On the way" })).toBeInTheDocument();
+      expect(container.querySelector("[data-slot='right-now-sub']")).toBeNull();
       expectNoHomeZone(container);
     });
 
@@ -1327,6 +1328,19 @@ describe("SharePage — travel legs", () => {
       expect(card(container).querySelector("time")).toBeNull();
       expect(card(container)).not.toHaveTextContent("Tonight");
       expect(container.querySelector("[data-slot='share-next']")).toBeNull();
+      expectNoZoneOrHome(container);
+    });
+
+    it("with the Transport dial off, a day between Stops reads On the way, with no line and no clock", async () => {
+      edgeAt("2026-12-07T12:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10", homeTimezone: "Australia/Sydney" } as never), id: "link-1", includeTransport: false, includeJournal: false, showTravellers: false, includeContacts: false });
+      stopFindManyMock.mockResolvedValue([{ ...EDGE_STOPS[0], departDate: "2026-12-06" }, EDGE_STOPS[1]]);
+      const { container } = await renderPage();
+      expect(transportFindManyMock).not.toHaveBeenCalled();
+      expect(screen.getByRole("heading", { name: "On the way" })).toBeInTheDocument();
+      expect(card(container).querySelector("[data-slot='right-now-sub']")).toBeNull();
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
+      expect(card(container).querySelector("time")).toBeNull();
       expectNoZoneOrHome(container);
     });
 

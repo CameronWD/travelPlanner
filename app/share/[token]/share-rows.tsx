@@ -9,7 +9,7 @@ import { isDoneAt } from "@/lib/share/view";
 // Pure row builder + row renderer for the share page's "today" lists (the
 // Right now card and, later, the day-by-day). No "use client" here — the
 // builder is plain data shaping and ShareRow is a Server Component; only the
-// clock that reads `nowHHMM` needs the client (local-clock.tsx).
+// clock that reads `nowHHMM` needs the client (viewer-time.tsx).
 // ---------------------------------------------------------------------------
 
 export const MODE_LABELS: Record<string, string> = {

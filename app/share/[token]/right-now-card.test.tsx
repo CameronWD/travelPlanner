@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { RightNowCard, NextRow, type RightNowProps } from "./right-now-card";
 
@@ -14,6 +14,13 @@ const base: RightNowProps = {
 };
 
 describe("RightNowCard (SHARE.md §4)", () => {
+  // The time line reads the device clock from mount: pin it to the clock's `initial`.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-12T13:20:10Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
   it("heads with RIGHT NOW and the time line, then the place and sub line", () => {
     const { container } = render(<RightNowCard {...base} />);
     expect(screen.getByText("Right now")).toBeInTheDocument();

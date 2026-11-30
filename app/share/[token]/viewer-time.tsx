@@ -9,9 +9,9 @@ import type { RightNowProps } from "./right-now-card";
 
 // The viewer's zone is known only in the browser, so the viewer's half renders
 // nothing on the server and on first client render, then fills in after mount.
-// The place's half renders `initial` until the next minute boundary, so the
-// first client render matches the server's. A time that already reads the same
-// in the viewer's zone is not repeated.
+// The place's half renders `initial` on the server and on first client render,
+// then both halves read the device clock together from mount, ticking on the
+// minute. A time that already reads the same in the viewer's zone is not repeated.
 
 function viewerZoneFor(instant: Date, placeLocal: string): string | null {
   const zone = deviceTimeZone();
@@ -29,16 +29,13 @@ export function PlaceTime({ timeZone, initial, localDateISO, placeName, lead, sl
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | undefined;
-    const showViewer = (now: Date) => {
-      const zone = viewerZoneFor(now, wallClock(now, timeZone));
-      setViewer(zone ? `${formatWeekday(instantToZonedDateISO(now, zone))} ${instantToZonedTime(now, zone)}` : null);
-    };
     const tick = () => {
       const now = new Date();
       setPlace({ time: instantToZonedTime(now, timeZone), dateISO: instantToZonedDateISO(now, timeZone) });
-      showViewer(now);
+      const zone = viewerZoneFor(now, wallClock(now, timeZone));
+      setViewer(zone ? `${formatWeekday(instantToZonedDateISO(now, zone))} ${instantToZonedTime(now, zone)}` : null);
     };
-    showViewer(new Date());
+    tick();
     const timeout = setTimeout(() => {
       tick();
       interval = setInterval(tick, 60_000);
