@@ -6,7 +6,7 @@ import type { TripPhase } from "@/lib/trip-phase";
 import { loadHomePlanningData, type HomePlanningData } from "@/lib/desktop-home-loader";
 import { listRemindersForTrip, type ReminderItem } from "@/lib/reminder-reads";
 import type { NextStep } from "@/lib/next-steps";
-import { buildHomeNextSteps, type HomeNextSteps } from "@/lib/home-next-steps";
+import { buildHomeNextSteps, isBookFlagId, type HomeNextSteps } from "@/lib/home-next-steps";
 
 const TRIP_SELECT = {
   id: true,
@@ -26,7 +26,8 @@ const TRIP_SELECT = {
 } as const;
 
 export interface HomeNextStepsPreloaded {
-  planning: HomePlanningData;
+  /** Unused, and needn't be loaded, while Past. */
+  planning?: HomePlanningData | Promise<HomePlanningData>;
   reminders: ReminderItem[];
 }
 
@@ -41,6 +42,26 @@ function firstStopStep(basePath: string): NextStep {
   };
 }
 
+// While Travelling the list is what is due, not planning: no nudges (the
+// reveal nudge has its own card there) and no info Flags. The book-by Flags
+// stay because they mark which bookings are overdue.
+function travellingStep(step: NextStep): boolean {
+  return isBookFlagId(step.id) || (step.source === "flag" && step.severity === "warning");
+}
+
+function stepsFor(phase: TripPhase, planning: HomePlanningData, basePath: string): NextStep[] {
+  if (phase === "travelling") return planning.steps.filter(travellingStep);
+  if ((phase === "planning" || phase === "final-prep") && planning.planStops.length === 0) {
+    return [...planning.steps, firstStopStep(basePath)];
+  }
+  return planning.steps;
+}
+
+async function loadPlanning(tripId: string, today: string, phase: TripPhase, viewerId: string): Promise<HomePlanningData> {
+  const trip = await db.trip.findUniqueOrThrow({ where: { id: tripId }, select: TRIP_SELECT });
+  return loadHomePlanningData(tripId, today, phase, trip, viewerId);
+}
+
 async function load(
   tripId: string,
   today: string,
@@ -48,24 +69,18 @@ async function load(
   viewerId: string,
   preloaded?: HomeNextStepsPreloaded,
 ): Promise<HomeNextSteps> {
-  const [slug, { planning, reminders }] = await Promise.all([
+  const [slug, reminders, planning] = await Promise.all([
     tripSlugFor(tripId),
-    preloaded ??
-      Promise.all([
-        db.trip.findUniqueOrThrow({ where: { id: tripId }, select: TRIP_SELECT }),
-        listRemindersForTrip(tripId, today),
-      ]).then(async ([trip, reminders]) => ({
-        planning: await loadHomePlanningData(tripId, today, phase, trip, viewerId),
-        reminders,
-      })),
+    preloaded?.reminders ?? listRemindersForTrip(tripId, today),
+    phase === "past" ? null : (preloaded?.planning ?? loadPlanning(tripId, today, phase, viewerId)),
   ]);
   const basePath = tripPath(slug);
   return buildHomeNextSteps({
-    steps: planning.planStops.length === 0 && phase !== "past" ? [...planning.steps, firstStopStep(basePath)] : planning.steps,
-    stillToBook: planning.stillToBook,
+    steps: planning ? stepsFor(phase, planning, basePath) : [],
+    stillToBook: planning?.stillToBook ?? [],
     reminders,
-    payments: planning.upcomingPayments,
-    confirmations: planning.confirmations,
+    payments: planning?.upcomingPayments ?? [],
+    confirmations: planning?.confirmations ?? [],
     today,
     basePath,
   });

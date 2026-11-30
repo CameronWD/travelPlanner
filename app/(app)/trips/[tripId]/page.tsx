@@ -43,6 +43,7 @@ import { homeReviewLine } from "@/lib/review/view";
 import { ReviewHomeLine } from "@/components/trip/home/review-home-line";
 import { NextStepsList } from "@/components/trip/home/next-steps-list";
 import { loadHomeNextSteps } from "@/lib/home-next-steps-loader";
+import { loadTravellingHome } from "@/lib/travelling-home-loader";
 
 export default async function TripHomePage({
   params,
@@ -215,11 +216,32 @@ export default async function TripHomePage({
   // One planning load and one Next steps list per request, handed to both
   // trees, so the phone and desktop counts can never disagree. The same
   // `trip` object goes to PhasePlanning, so its own load is a cache() hit.
-  const planning = await loadHomePlanningData(tripId, today, phase, trip, user.id);
-  const nextSteps = await loadHomeNextSteps(tripId, today, phase, user.id, { planning, reminders });
+  // Past's list is Reminders only, so it skips the planning load. The
+  // independent loads start together: while Travelling the Phase's own
+  // loadTravellingHome call then hits cache(), and the desktop's reads run
+  // beside the planning load. The catch only marks the early start handled;
+  // the Phase awaits the same promise and sees any failure.
+  if (phase === "travelling") loadTravellingHome(tripId, user.id).catch(() => {});
+  const planning = phase === "past" ? null : loadHomePlanningData(tripId, today, phase, trip, user.id);
   const reviewLineEl = reviewLine ? <ReviewHomeLine text={reviewLine.text} href={reviewLine.href} /> : null;
-  const nextStepsEl =
-    nextSteps.all.length > 0 || reviewLineEl ? <NextStepsList tripId={tripId} steps={nextSteps} reviewLine={reviewLineEl} /> : null;
+  const nextStepsElPromise = loadHomeNextSteps(tripId, today, phase, user.id, { planning: planning ?? undefined, reminders }).then(
+    (nextSteps) =>
+      nextSteps.all.length > 0 || reviewLineEl ? <NextStepsList tripId={tripId} steps={nextSteps} reviewLine={reviewLineEl} /> : null,
+  );
+  const [nextStepsEl, desktopHome] = await Promise.all([
+    nextStepsElPromise,
+    renderDesktopHome({
+      tripId,
+      trip,
+      today,
+      phase,
+      planning,
+      nextSteps: nextStepsElPromise,
+      userId: user.id,
+      isOwner: isTripOwnerOrAdmin(membership, user.email),
+      fallbackTraveller: { id: user.id, name: user.name ?? null, image: null, email: user.email },
+    }),
+  ]);
 
   const phaseEl = (() => {
     switch (phase) {
@@ -278,17 +300,7 @@ export default async function TripHomePage({
       <span hidden data-trip-phase={phase} />
       <WhatsNewBanner className={cn("mb-6", phase === "travelling" && "max-lg:hidden")} />
       <div className={`${HOME_STACK} lg:hidden`}>{phoneTree}</div>
-      {await renderDesktopHome({
-        tripId,
-        trip,
-        today,
-        phase,
-        planning,
-        nextSteps: nextStepsEl,
-        userId: user.id,
-        isOwner: isTripOwnerOrAdmin(membership, user.email),
-        fallbackTraveller: { id: user.id, name: user.name ?? null, image: null, email: user.email },
-      })}
+      {desktopHome}
     </>
   );
 }
@@ -334,8 +346,9 @@ async function renderDesktopHome({
   };
   today: string;
   phase: TripPhase;
-  planning: HomePlanningData;
-  nextSteps: React.ReactNode;
+  /** Null only while Past, which has no planning tiles. */
+  planning: Promise<HomePlanningData> | null;
+  nextSteps: Promise<React.ReactNode>;
   userId: string;
   isOwner: boolean;
   fallbackTraveller: TravellerLike;
@@ -380,25 +393,28 @@ async function renderDesktopHome({
   // row, not the header: Travelling builds its own (the dated Stops it is
   // built from); Past has its own stat tiles (Nights among them).
   if (phase === "travelling" || phase === "past") {
-    const [unreadCount, recent] = await Promise.all([
+    const [unreadCount, recent, nextStepsEl] = await Promise.all([
       readUnreadActivityCount(tripId),
       readRecentActivity(tripId, 10),
+      nextSteps,
     ]);
     return (
       <div data-testid="desktop-home" className="hidden flex-col gap-5 lg:flex">
         {header(unreadCount, recent)}
         {phase === "travelling" ? (
-          <PhaseTravelling tripId={tripId} userId={userId} layout="desktop" cover={cover} nextSteps={nextSteps} />
+          <PhaseTravelling tripId={tripId} userId={userId} layout="desktop" cover={cover} nextSteps={nextStepsEl} />
         ) : (
-          <PhasePast tripId={tripId} userId={userId} trip={trip} layout="desktop" cover={cover} nextSteps={nextSteps} />
+          <PhasePast tripId={tripId} userId={userId} trip={trip} layout="desktop" cover={cover} nextSteps={nextStepsEl} />
         )}
       </div>
     );
   }
 
-  const [unreadCount, recent, leg] = await Promise.all([
+  const [unreadCount, recent, planningData, nextStepsEl, leg] = await Promise.all([
     readUnreadActivityCount(tripId),
     readRecentActivity(tripId, 10),
+    planning!,
+    nextSteps,
     // The first Transport leg: earliest departure; legs with no time yet
     // after those, in their own order.
     db.transport.findFirst({
@@ -416,7 +432,7 @@ async function renderDesktopHome({
     }),
   ]);
 
-  const planStops = planning.planStops;
+  const planStops = planningData.planStops;
   // A Home departure has no fromStop of its own (CONTEXT.md "Home base"): its
   // zone is the Trip's own `homeTimezone` when set, else the usual fallback.
   const zone =
@@ -437,7 +453,7 @@ async function renderDesktopHome({
     firstStop: planStops[0] ?? null,
   });
 
-  const nextPayment = planning.upcomingPayments[0] ?? null;
+  const nextPayment = planningData.upcomingPayments[0] ?? null;
 
   return (
     <div data-testid="desktop-home" className="hidden flex-col gap-5 lg:flex">
@@ -458,7 +474,7 @@ async function renderDesktopHome({
                 endDate: trip.endDate,
                 stops: planStops,
                 chaptersEnabled: trip.chaptersEnabled,
-                chapterCount: planning.datedChapters.length + planning.undatedChapterCount,
+                chapterCount: planningData.datedChapters.length + planningData.undatedChapterCount,
               })}
             />
           </ArrivalDropIn>
@@ -467,9 +483,9 @@ async function renderDesktopHome({
           <TripCostTile
             href={tripPath(slug, "/budget")}
             hasCover={hasCover}
-            costTotalMinor={planning.budget.grandTotal.costTotalMinor}
-            costCount={planning.budget.costCount}
-            paidTotalMinor={planning.budget.grandTotal.paidTotalMinor}
+            costTotalMinor={planningData.budget.grandTotal.costTotalMinor}
+            costCount={planningData.budget.costCount}
+            paidTotalMinor={planningData.budget.grandTotal.paidTotalMinor}
             currency={trip.homeCurrency}
             nextPayment={
               nextPayment
@@ -485,7 +501,7 @@ async function renderDesktopHome({
           />
         }
         map={<RouteMapTile stops={buildHomeMapStops(planStops)} tripId={tripId} stopCount={planStops.length} mountWhen="desktop" />}
-        nextSteps={nextSteps}
+        nextSteps={nextStepsEl}
       />
     </div>
   );

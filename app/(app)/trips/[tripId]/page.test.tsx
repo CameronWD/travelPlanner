@@ -169,6 +169,8 @@ const loaderData = vi.hoisted(() => ({
 vi.mock("@/lib/desktop-home-loader", () => ({
   loadHomePlanningData: vi.fn(async () => loaderData.current),
 }));
+const loadTravellingHomeMock = vi.hoisted(() => vi.fn(async () => ({ kind: "no-dates" as const })));
+vi.mock("@/lib/travelling-home-loader", () => ({ loadTravellingHome: loadTravellingHomeMock }));
 vi.mock("@/components/trip/home/desktop/route-map-tile", () => ({
   RouteMapTile: (p: { stops: { name: string }[]; mountWhen?: unknown }) => (
     <div data-testid="route-map-tile" data-mount-when={String(p.mountWhen)}>{p.stops.map((s) => s.name).join(",")}</div>
@@ -312,7 +314,26 @@ describe("Trip Home, composed with its layout", () => {
     expect(links).toHaveLength(2);
     expect(screen.getByTestId("phase-marker").contains(links[0])).toBe(true);
     expect(screen.getByTestId("desktop-home").contains(links[1])).toBe(true);
-    for (const link of links) expect(link.closest('[data-testid="next-steps"]')).not.toBeNull();
+  });
+
+  it("with steps, the Review line sits under the list's rows; with none, it stands bare with no heading", async () => {
+    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: "2099-06-01", endDate: "2099-06-10" });
+    latestReviewMock.mockResolvedValue({ id: "r1", startedAt: new Date("2026-10-18T04:05:00Z"), openCount: 2 });
+    loaderData.current = { ...loaderData.current, planStops: [{ id: "s1" }] };
+    await renderTripHome();
+    for (const link of screen.getAllByRole("link", { name: "2 open from the 18 Oct review" })) {
+      expect(link.closest('[data-testid="next-steps"]')).toBeNull();
+    }
+    expect(screen.queryByRole("heading", { name: /^Next steps/ })).toBeNull();
+    cleanup();
+    loaderData.current = {
+      ...loaderData.current,
+      steps: [{ id: "nudge-packing", title: "Start your packing list", href: "/trips/trip-1/checklists", severity: "info", source: "nudge" }],
+    };
+    await renderTripHome();
+    for (const link of screen.getAllByRole("link", { name: "2 open from the 18 Oct review" })) {
+      expect(link.closest('[data-testid="next-steps"]')).not.toBeNull();
+    }
   });
 
   it("shows no Review line when there is nothing open", async () => {
@@ -396,11 +417,43 @@ describe("Trip Home, composed with its layout", () => {
     expect(vi.mocked(loadHomePlanningData).mock.calls[0][4]).toBe("traveller-42");
   });
 
+  it("never runs the planning load while Past, whose Next steps are Reminders only", async () => {
+    const { loadHomePlanningData } = await import("@/lib/desktop-home-loader");
+    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: "2020-01-01", endDate: "2020-01-10" });
+    await renderTripHome();
+    expect(loadHomePlanningData).not.toHaveBeenCalled();
+  });
+
+  it("while Travelling starts the Travelling Home load beside the planning load, not after it", async () => {
+    const { loadHomePlanningData } = await import("@/lib/desktop-home-loader");
+    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: "2020-01-01", endDate: "2035-01-01" });
+    let release!: (v: unknown) => void;
+    vi.mocked(loadHomePlanningData).mockImplementationOnce(() => new Promise((r) => { release = r as (v: unknown) => void; }) as never);
+    const pending = TripHomePage({ params: Promise.resolve({ tripId: "trip-1" }) });
+    await vi.waitFor(() => expect(loadTravellingHomeMock).toHaveBeenCalledWith("trip-1", "owner-1"));
+    release(loaderData.current);
+    await pending;
+  });
+
+  it("while Planning starts the desktop header's reads beside the planning load, not after it", async () => {
+    const { loadHomePlanningData } = await import("@/lib/desktop-home-loader");
+    const { getUnreadActivityCount } = await import("@/lib/activity-reads");
+    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: "2099-06-01", endDate: "2099-06-10" });
+    let release!: (v: unknown) => void;
+    vi.mocked(loadHomePlanningData).mockImplementationOnce(() => new Promise((r) => { release = r as (v: unknown) => void; }) as never);
+    const pending = TripHomePage({ params: Promise.resolve({ tripId: "trip-1" }) });
+    await vi.waitFor(() => {
+      expect(getUnreadActivityCount).toHaveBeenCalled();
+      expect(mockDb.transport.findFirst).toHaveBeenCalled();
+    });
+    release(loaderData.current);
+    await pending;
+  });
+
   it.each([
     ["Sketching", { startDate: null, endDate: null }],
     ["Planning", { startDate: "2099-06-01", endDate: "2099-06-10" }],
     ["Travelling", { startDate: "2020-01-01", endDate: "2035-01-01" }],
-    ["Past", { startDate: "2020-01-01", endDate: "2020-01-10" }],
   ])("does the heavy Home load once per request while %s, with the trip object PhasePlanning gets", async (_phase, dates) => {
     const { loadHomePlanningData } = await import("@/lib/desktop-home-loader");
     const trip = { ...BASE_TRIP, ...dates };
@@ -411,12 +464,15 @@ describe("Trip Home, composed with its layout", () => {
   });
 
   it.each([
-    ["Sketching", { startDate: null, endDate: null }],
-    ["Planning", { startDate: "2099-06-01", endDate: "2099-06-10" }],
-    ["Travelling", { startDate: "2020-01-01", endDate: "2035-01-01" }],
-    ["Past", { startDate: "2020-01-01", endDate: "2020-01-10" }],
-  ])("while %s hands one Next steps list to each tree, with the same count", async (_phase, dates) => {
+    ["Sketching", { startDate: null, endDate: null }, 3],
+    ["Planning", { startDate: "2099-06-01", endDate: "2099-06-10" }, 3],
+    ["Travelling", { startDate: "2020-01-01", endDate: "2035-01-01" }, 2],
+    ["Past", { startDate: "2020-01-01", endDate: "2020-01-10" }, 1],
+  ])("while %s hands one Next steps list to each tree, with the same count", async (_phase, dates, count) => {
     mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, ...dates });
+    listRemindersMock.mockResolvedValue([
+      { id: "r1", title: "Print the tickets", date: new Date().toISOString().slice(0, 10), notes: null, stopId: null, stopName: null, itemId: null, itemTitle: null, transportId: null, transportLabel: null, dismissed: false },
+    ]);
     loaderData.current = {
       ...loaderData.current,
       planStops: [{ id: "s1", name: "Paris", sortOrder: 0, lat: null, lng: null, countryCode: null, arriveDate: null, departDate: null, nights: 2 }],
@@ -429,7 +485,7 @@ describe("Trip Home, composed with its layout", () => {
     const phone = within(screen.getByTestId("phase-marker")).getByTestId("next-steps");
     const desktop = within(screen.getByTestId("desktop-home")).getByTestId("next-steps");
     for (const list of [phone, desktop]) {
-      expect(within(list).getByRole("heading", { level: 2, name: /^Next steps\s*, 2$/ })).toBeInTheDocument();
+      expect(within(list).getByRole("heading", { level: 2, name: new RegExp(`^Next steps\\s*, ${count}$`) })).toBeInTheDocument();
     }
     expect(screen.getAllByTestId("next-steps")).toHaveLength(2);
     expect(screen.queryByText("Sort these out")).toBeNull();
@@ -723,11 +779,17 @@ describe("Trip Home, composed with its layout", () => {
       expect(steps.textContent).toContain("Start your packing list");
     });
 
-    it("suggests adding a Stop in Next steps, in both trees, when the trip has none", async () => {
-      mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: null, endDate: null });
+    it("suggests adding a Stop in Next steps, in both trees, when a Planning trip has none", async () => {
+      mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, ...FUTURE });
       await renderTripHome();
       expect(within(screen.getByTestId("desktop-home")).getByTestId("next-steps").textContent).toContain("Add your first stop");
       expect(within(screen.getByTestId("phase-marker")).getByTestId("next-steps").textContent).toContain("Add your first stop");
+    });
+
+    it("leaves the first Stop out of a Sketching trip's list, where the empty state already asks for one", async () => {
+      mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: null, endDate: null });
+      await renderTripHome();
+      expect(screen.queryByText("Add your first stop")).toBeNull();
     });
 
     it("lists a thing still To book as a Next step on the desktop grid, with no Still to book row", async () => {

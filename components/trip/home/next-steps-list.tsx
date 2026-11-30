@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { HOME_NEXT_STEPS_LIMIT, type HomeNextSteps, type HomeStepRow } from "@/lib/home-next-steps";
+import { groupHomeSteps, type HomeNextSteps, type HomeStepRow } from "@/lib/home-next-steps";
 import { Card } from "@/components/ui/card";
 import { CountBadge } from "@/components/ui/count-badge";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,9 @@ import { updateReminder } from "@/server/actions/reminders";
 import { recordUsageAction } from "@/lib/usage/client";
 
 // Home renders a phone and a desktop copy of this list on one page (CSS
-// hides one), so a Reminder dismissed in one must leave both.
+// hides one), so a Reminder dismissed in one must leave both. An id is
+// forgotten once the server's list no longer has it, so a Reminder brought
+// back elsewhere shows again.
 const EMPTY: ReadonlySet<string> = new Set();
 const dismissedByTrip = new Map<string, ReadonlySet<string>>();
 const listeners = new Set<() => void>();
@@ -47,12 +49,6 @@ function useDismissed(tripId: string): ReadonlySet<string> {
   );
 }
 
-function withoutDismissed(rows: HomeStepRow[], gone: ReadonlySet<string>): HomeStepRow[] {
-  return rows
-    .filter((r) => !r.reminderId || !gone.has(r.reminderId))
-    .map((r) => (r.members ? { ...r, members: withoutDismissed(r.members, gone) } : r))
-    .filter((r) => !r.members || r.members.length > 0);
-}
 
 function RowBody({ row }: { row: HomeStepRow }) {
   const Icon = ICONS[row.icon];
@@ -112,7 +108,12 @@ export function NextStepsList({ tripId, steps, reviewLine }: { tripId: string; s
   const headingId = useId();
   const gone = useDismissed(tripId);
   const [seeAll, setSeeAll] = useState(false);
-  const [groupId, setGroupId] = useState<string | null>(null);
+  const [groupRank, setGroupRank] = useState<number | null>(null);
+
+  useEffect(() => {
+    const present = new Set(steps.all.flatMap((r) => (r.reminderId ? [r.reminderId] : [])));
+    for (const id of gone) if (!present.has(id)) setDismissed(tripId, id, false);
+  }, [steps, gone, tripId]);
 
   const gotIt = useUndoableAction<{ reminderId: string; title: string }>({
     apply: (r) => setDismissed(tripId, r.reminderId, true),
@@ -125,19 +126,19 @@ export function NextStepsList({ tripId, steps, reviewLine }: { tripId: string; s
     failure: "Couldn’t dismiss that reminder.",
   });
 
-  const all = withoutDismissed(steps.all, gone);
-  const rows = withoutDismissed(steps.rows, gone).slice(0, HOME_NEXT_STEPS_LIMIT);
+  const all = steps.all.filter((r) => !r.reminderId || !gone.has(r.reminderId));
+  const rows = groupHomeSteps(all);
   const total = steps.total - (steps.all.length - all.length);
-  if (all.length === 0 && !reviewLine) return null;
+  if (steps.all.length === 0) return reviewLine ?? null;
 
   const onGotIt = (row: HomeStepRow) => {
     recordUsageAction("reminder-got-it");
     void gotIt.run({ reminderId: row.reminderId!, title: row.title });
   };
-  const onOpenGroup = (row: HomeStepRow) => setGroupId(row.id);
-  const group = rows.find((r) => r.id === groupId) ?? null;
-  const shownCount = rows.reduce((n, r) => n + (r.members?.length ?? 1), 0);
-  const hasMore = all.length > rows.length || shownCount < all.length;
+  const onOpenGroup = (row: HomeStepRow) => setGroupRank(row.rank);
+  const group = rows.find((r) => r.members && r.rank === groupRank) ?? null;
+  const reachable = rows.reduce((n, r) => n + (r.members?.length ?? 1), 0);
+  const hasMore = reachable < all.length;
 
   return (
     <Card className="flex min-h-0 flex-col p-4 lg:p-[22px]" aria-labelledby={headingId} data-testid="next-steps">
@@ -154,7 +155,9 @@ export function NextStepsList({ tripId, steps, reviewLine }: { tripId: string; s
             <StepRow key={row.id} row={row} onGotIt={onGotIt} onOpenGroup={onOpenGroup} />
           ))}
         </ul>
-      ) : null}
+      ) : (
+        <p className="mt-1.5 text-sm text-muted-foreground">Nothing to sort out right now.</p>
+      )}
       {hasMore ? (
         <button
           type="button"
@@ -178,7 +181,7 @@ export function NextStepsList({ tripId, steps, reviewLine }: { tripId: string; s
           </ul>
         </DialogContent>
       </Dialog>
-      <Dialog open={group != null} onOpenChange={(open) => (open ? null : setGroupId(null))}>
+      <Dialog open={group != null} onOpenChange={(open) => (open ? null : setGroupRank(null))}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{group?.title}</DialogTitle>

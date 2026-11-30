@@ -38,6 +38,8 @@ export interface HomeStepRow {
   reminderId?: string;
   notes?: string;
   members?: HomeStepRow[];
+  /** The rank it was ordered by; rows of one rank group together. */
+  rank: number;
 }
 
 export interface HomeNextSteps {
@@ -52,6 +54,10 @@ const PAYMENT_WINDOW_DAYS = 7;
 const GROUP_OVER = 2;
 const DROPPED_NUDGES = new Set(["nudge-unbooked-transport", "nudge-booking-confirmations"]);
 const BOOK_FLAG = /^(book-by-overdue|book-by-soon|still-to-book)-(.+)$/;
+
+export function isBookFlagId(id: string): boolean {
+  return BOOK_FLAG.test(id);
+}
 const EMPTY_DAY = /^empty-day-(\d{4}-\d{2}-\d{2})$/;
 
 export interface BuildHomeNextStepsInput {
@@ -64,12 +70,14 @@ export interface BuildHomeNextStepsInput {
   basePath: string;
 }
 
+type Unranked = Omit<HomeStepRow, "rank">;
+
 interface Ranked {
   rank: number;
-  row: HomeStepRow;
+  row: Unranked;
 }
 
-function stepRow(step: NextStep, kind: "nudge-first" | "flag" | "nudge"): HomeStepRow {
+function stepRow(step: NextStep, kind: "nudge-first" | "flag" | "nudge"): Unranked {
   const base = { id: step.id, kind, title: step.title, subtitle: step.subtitle, href: step.href };
   if (step.id === "nudge-set-dates") return { ...base, tone: "pink", icon: "calendar" };
   if (step.id.startsWith("nudge-reveal-surprise-")) return { ...base, tone: "lilac", icon: "circle-alert" };
@@ -85,7 +93,7 @@ function stepRow(step: NextStep, kind: "nudge-first" | "flag" | "nudge"): HomeSt
   return { ...base, tone: step.severity === "warning" ? "sun" : "stone", icon: "circle-alert" };
 }
 
-function bookRow(row: StillToBookRow, overdue: boolean): HomeStepRow {
+function bookRow(row: StillToBookRow, overdue: boolean): Unranked {
   return {
     id: `book-${row.id}`,
     kind: overdue ? "book-overdue" : "book",
@@ -97,7 +105,7 @@ function bookRow(row: StillToBookRow, overdue: boolean): HomeStepRow {
   };
 }
 
-function groupTitle(kind: HomeStepKind, n: number): string {
+export function groupTitle(kind: HomeStepKind, n: number): string {
   switch (kind) {
     case "book-overdue":
     case "book":
@@ -117,10 +125,11 @@ function groupTitle(kind: HomeStepKind, n: number): string {
   }
 }
 
-function groupRows(ranked: Ranked[]): HomeStepRow[] {
+/** Rows of one rank fold into one row once there are more than two; capped at HOME_NEXT_STEPS_LIMIT. */
+export function groupHomeSteps(all: HomeStepRow[]): HomeStepRow[] {
   const out: HomeStepRow[] = [];
   const groups = new Map<number, HomeStepRow[]>();
-  for (const { rank, row } of ranked) groups.set(rank, [...(groups.get(rank) ?? []), row]);
+  for (const row of all) groups.set(row.rank, [...(groups.get(row.rank) ?? []), row]);
   for (const members of groups.values()) {
     if (members.length <= GROUP_OVER) {
       out.push(...members);
@@ -135,10 +144,11 @@ function groupRows(ranked: Ranked[]): HomeStepRow[] {
       href: null,
       tone: first.tone,
       icon: first.icon,
+      rank: first.rank,
       members,
     });
   }
-  return out;
+  return out.slice(0, HOME_NEXT_STEPS_LIMIT);
 }
 
 export function buildHomeNextSteps(input: BuildHomeNextStepsInput): HomeNextSteps {
@@ -168,7 +178,7 @@ export function buildHomeNextSteps(input: BuildHomeNextStepsInput): HomeNextStep
   }
 
   const seen = new Set<string>();
-  const addBook = (entityId: string, overdue: boolean, row: HomeStepRow) => {
+  const addBook = (entityId: string, overdue: boolean, row: Unranked) => {
     if (seen.has(entityId)) return;
     seen.add(entityId);
     ranked.push({ rank: overdue ? 1 : 4, row });
@@ -240,6 +250,6 @@ export function buildHomeNextSteps(input: BuildHomeNextStepsInput): HomeNextStep
   }
 
   ranked.sort((a, b) => a.rank - b.rank);
-  const all = ranked.map((x) => x.row);
-  return { rows: groupRows(ranked).slice(0, HOME_NEXT_STEPS_LIMIT), all, total: all.length };
+  const all: HomeStepRow[] = ranked.map((x) => ({ ...x.row, rank: x.rank }));
+  return { rows: groupHomeSteps(all), all, total: all.length };
 }
