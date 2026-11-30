@@ -3074,6 +3074,23 @@ describe("rejected chapter actions fail like their siblings (spec 2026-10-01 §F
     sortOrder: 0,
   };
 
+  it("assign to chapter: on a phone it is a sheet of the same buttons, and picking one assigns", async () => {
+    setMatchMedia((q) => q === "(min-width: 640px)");
+    const user = userEvent.setup();
+    const athens = makeStop({ id: "s-athens", name: "Athens", arriveDate: null, departDate: null });
+    navState.search = "stop=s-athens";
+    renderPlan(<ItineraryManager {...baseProps} initialStops={[athens]} chapters={[roughChapter]} />);
+
+    await user.click(await screen.findByRole("button", { name: "Actions for Athens" }));
+    await user.click(await screen.findByRole("button", { name: /Assign to chapter/ }));
+    const sheet = await screen.findByRole("dialog", { name: /Assign “Athens” to a Chapter/ });
+    expect(sheet.querySelector("[data-drag-handle]")).not.toBeNull();
+    expect(within(sheet).getByRole("button", { name: "Remove from chapter" })).toBeInTheDocument();
+    await user.click(within(sheet).getByRole("button", { name: "Asia" }));
+    expect(assignStopToChapter).toHaveBeenCalledWith("s-athens", "ch-asia");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /Assign/ })).toBeNull());
+  });
+
   it("assign to chapter: a rejected action reverts the optimistic move and toasts", async () => {
     const user = userEvent.setup();
     let reject!: (e: Error) => void;

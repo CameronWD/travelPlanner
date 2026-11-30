@@ -21,6 +21,8 @@ import { isLoneOnDatedTrip } from "@/components/plan/lone-stop";
 import { setSurprise, revealSurprise } from "@/server/actions/surprise";
 import { stopSheetMeta } from "@/components/plan/mobile/stop-sheet-meta";
 import { IdeaSheet } from "@/components/plan/idea-sheet";
+import { DragSheetContent } from "@/components/plan/drag-sheet-content";
+import { Sheet, SheetTitle } from "@/components/ui/sheet";
 import { stopHue } from "@/lib/stop-colours";
 import { usePlanBody, useRegisterPlanActions } from "@/components/plan/plan-body";
 import { canStepNights } from "@/lib/plan/can-step-nights";
@@ -645,6 +647,7 @@ export function ItineraryManager({
 
   // ── Assign-to-chapter dialog state ──
   const [assigningStop, setAssigningStop] = React.useState<StopCardStop | null>(null);
+  const assignWide = useMediaQuery("(min-width: 768px)");
   // CONTEXT.md Surprise: the Stop whose "Surprise for…" picker is open.
   const [surpriseStopId, setSurpriseStopId] = React.useState<string | null>(null);
 
@@ -2448,19 +2451,35 @@ export function ItineraryManager({
 
       {/* Assign stop to chapter picker */}
       {assigningStop && (
-        <Dialog open onOpenChange={(o) => !o && setAssigningStop(null)}>
-          <DialogContent>
-            <DialogHeader><DialogTitle>Assign “{assigningStop.name}” to a Chapter</DialogTitle></DialogHeader>
-            <div className="flex flex-col gap-2">
-              {planChapters.map((c) => (
-                <Button key={c.id} variant="ghost" className="justify-start"
-                  onClick={() => handleAssign(assigningStop.id, c.id)}>{c.name}</Button>
-              ))}
-              <Button variant="ghost" className="justify-start text-muted-foreground"
-                onClick={() => handleAssign(assigningStop.id, null)}>Remove from chapter</Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+        assignWide === false ? (
+          <Sheet open onOpenChange={(o) => !o && setAssigningStop(null)}>
+            <DragSheetContent compact hideCloseIcon aria-describedby={undefined} onDismiss={() => setAssigningStop(null)}>
+              <SheetTitle className="font-display text-[28px] leading-none">Assign “{assigningStop.name}” to a Chapter</SheetTitle>
+              <div className="flex flex-col gap-2">
+                {planChapters.map((c) => (
+                  <Button key={c.id} variant="ghost" className="min-h-11 justify-start"
+                    onClick={() => handleAssign(assigningStop.id, c.id)}>{c.name}</Button>
+                ))}
+                <Button variant="ghost" className="min-h-11 justify-start text-muted-foreground"
+                  onClick={() => handleAssign(assigningStop.id, null)}>Remove from chapter</Button>
+              </div>
+            </DragSheetContent>
+          </Sheet>
+        ) : (
+          <Dialog open onOpenChange={(o) => !o && setAssigningStop(null)}>
+            <DialogContent>
+              <DialogHeader><DialogTitle>Assign “{assigningStop.name}” to a Chapter</DialogTitle></DialogHeader>
+              <div className="flex flex-col gap-2">
+                {planChapters.map((c) => (
+                  <Button key={c.id} variant="ghost" className="justify-start"
+                    onClick={() => handleAssign(assigningStop.id, c.id)}>{c.name}</Button>
+                ))}
+                <Button variant="ghost" className="justify-start text-muted-foreground"
+                  onClick={() => handleAssign(assigningStop.id, null)}>Remove from chapter</Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+        )
       )}
 
       {/* CONTEXT.md Surprise: "Surprise for…", who the Stop is a surprise for */}

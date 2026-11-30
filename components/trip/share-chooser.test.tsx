@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { setMatchMedia } from "@/test/setup";
 
 const listShareLinks = vi.hoisted(() => vi.fn());
 vi.mock("@/server/actions/share", () => ({ listShareLinks: (id: string) => listShareLinks(id) }));
@@ -90,5 +91,48 @@ describe("Share chooser (spec 2026-10-06 §O)", () => {
     await screen.findByRole("link", { name: "New share link…" });
     // The module imports only listShareLinks; a createShareLink call would throw on the mock.
     expect(listShareLinks).toHaveBeenCalledTimes(1);
+  });
+
+  describe("on a phone", () => {
+    let original: typeof window.matchMedia;
+    beforeEach(() => {
+      original = window.matchMedia;
+      setMatchMedia((q) => q === "(min-width: 640px)");
+    });
+    afterEach(() => {
+      window.matchMedia = original;
+    });
+
+    it("is a sheet holding the same buttons, and a pick hands the URL to the share sheet and closes it", async () => {
+      listShareLinks.mockResolvedValue([LINK]);
+      const share = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "share", { value: share, configurable: true });
+      window.matchMedia = (q: string) => ({ matches: q === "(pointer: coarse)" || q === "(min-width: 640px)", media: q, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList;
+      setup();
+      await userEvent.click(screen.getByRole("button", { name: "Share" }));
+      const sheet = await screen.findByRole("dialog", { name: "Share" });
+      expect(sheet.querySelector("[data-drag-handle]")).not.toBeNull();
+      expect(within(sheet).getByRole("link", { name: "New share link…" })).toBeInTheDocument();
+      await userEvent.click(await within(sheet).findByRole("button", { name: "Mum & Dad" }));
+      await waitFor(() => expect(share).toHaveBeenCalled());
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    });
+
+    it("keeps the sheet open while the share sheet is up, and gives focus back to the Share button", async () => {
+      listShareLinks.mockResolvedValue([LINK]);
+      let finish!: () => void;
+      const share = vi.fn(() => new Promise<void>((r) => { finish = r; }));
+      Object.defineProperty(navigator, "share", { value: share, configurable: true });
+      window.matchMedia = (q: string) => ({ matches: q === "(pointer: coarse)" || q === "(min-width: 640px)", media: q, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList;
+      setup();
+      const button = screen.getByRole("button", { name: "Share" });
+      await userEvent.click(button);
+      await userEvent.click(await screen.findByRole("button", { name: "Mum & Dad" }));
+      await waitFor(() => expect(share).toHaveBeenCalled());
+      expect(screen.getByRole("dialog", { name: "Share" })).toBeInTheDocument();
+      finish();
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() => expect(button).toHaveFocus());
+    });
   });
 });

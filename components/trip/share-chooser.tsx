@@ -10,6 +10,9 @@ import { listShareLinks, type ShareLinkView } from "@/server/actions/share";
 import { shareUrl } from "@/lib/share/share-url";
 import { useTripHref } from "@/components/trip/use-trip-href";
 import { OPEN_SHARE_EVENT } from "@/components/trip/share-events";
+import { Sheet, SheetTitle } from "@/components/ui/sheet";
+import { DragSheetContent } from "@/components/plan/drag-sheet-content";
+import { useMediaQuery } from "@/components/ui/use-media-query";
 
 /**
  * Hand a Share link's URL to the OS share sheet on phones (coarse pointer),
@@ -57,9 +60,12 @@ export function ShareChooserMount({ tripId }: { tripId: string }) {
   const tripHref = useTripHref(tripId);
   const [open, setOpen] = React.useState(false);
   const [links, setLinks] = React.useState<ShareLinkView[] | null>(null);
+  const wide = useMediaQuery("(min-width: 768px)");
+  const opener = React.useRef<HTMLElement | null>(null);
 
   React.useEffect(() => {
     function onOpen() {
+      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setOpen(true);
       setLinks(null);
       listShareLinks(tripId)
@@ -82,6 +88,49 @@ export function ShareChooserMount({ tripId }: { tripId: string }) {
 
   const row = "pressable flex min-h-11 w-full items-center gap-2.5 rounded-md border-2 border-border bg-card px-3 text-left text-sm font-bold";
 
+  const list =
+    links === null ? (
+      <p className="text-sm text-muted-foreground">Loading…</p>
+    ) : (
+      <ul className="flex flex-col gap-2">
+        {links.map((link) => (
+          <li key={link.id}>
+            <button type="button" className={row} onClick={() => void pick(link)}>
+              <LinkIcon className="size-4 shrink-0" aria-hidden="true" />
+              {link.label}
+            </button>
+          </li>
+        ))}
+        <li>
+          <Link href={tripHref("/settings#sharing")} className={row} onClick={() => setOpen(false)}>
+            <Plus className="size-4 shrink-0" aria-hidden="true" />
+            New share link…
+          </Link>
+        </li>
+      </ul>
+    );
+
+  if (wide === false) {
+    return (
+      <Sheet open={open} onOpenChange={setOpen}>
+        <DragSheetContent
+          compact
+          hideCloseIcon
+          aria-describedby={undefined}
+          onDismiss={() => setOpen(false)}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            if (opener.current?.isConnected) opener.current.focus();
+          }}
+        >
+          <SheetTitle className="font-display text-[28px] leading-none">Share</SheetTitle>
+          <p className="text-sm text-muted-foreground">Each share link is made for one audience.</p>
+          {list}
+        </DragSheetContent>
+      </Sheet>
+    );
+  }
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent>
@@ -89,26 +138,7 @@ export function ShareChooserMount({ tripId }: { tripId: string }) {
           <DialogTitle>Share</DialogTitle>
           <DialogDescription>Each share link is made for one audience.</DialogDescription>
         </DialogHeader>
-        {links === null ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {links.map((link) => (
-              <li key={link.id}>
-                <button type="button" className={row} onClick={() => void pick(link)}>
-                  <LinkIcon className="size-4 shrink-0" aria-hidden="true" />
-                  {link.label}
-                </button>
-              </li>
-            ))}
-            <li>
-              <Link href={tripHref("/settings#sharing")} className={row} onClick={() => setOpen(false)}>
-                <Plus className="size-4 shrink-0" aria-hidden="true" />
-                New share link…
-              </Link>
-            </li>
-          </ul>
-        )}
+        {list}
       </DialogContent>
     </Dialog>
   );

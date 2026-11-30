@@ -262,7 +262,8 @@ async function deleteCost(page: Page, url: string, label: string): Promise<void>
     await (await firstInView(page, page.getByRole("button", { name: /^(All \d+ costs|\d+ left|All paid|All costs)$/ }), "way into All costs")).click();
     const all = page.getByRole("dialog", { name: "All costs" });
     await all.getByRole("button", { name: `More for ${label}`, exact: true }).click();
-    await page.getByRole("menuitem", { name: "Delete cost" }).click();
+    if (isPhone(page)) await page.getByRole("dialog", { name: "Cost actions" }).getByRole("button", { name: "Delete cost", exact: true }).click();
+    else await page.getByRole("menuitem", { name: "Delete cost" }).click();
     await press(page, page.getByRole("dialog", { name: /^Delete/ }).getByRole("button", { name: "Delete", exact: true }));
     await load(page, url);
   }

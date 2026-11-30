@@ -32,14 +32,25 @@ describe("OVERLAYS", () => {
 
   it("has unique ids", () => expect(new Set(OVERLAYS.map((o) => o.id)).size).toBe(OVERLAYS.length));
   // A changed count is a prompt to re-read the list, not a contract.
-  it("covers the 46 recipes last walked against the app", () => expect(OVERLAYS).toHaveLength(46));
+  it("covers the 56 recipes last walked against the app", () => expect(OVERLAYS).toHaveLength(56));
   it("drops the recipes whose surface is gone: What-if plans (hidden) and the trips list's Trip actions", () => {
     const ids = OVERLAYS.map((o) => o.id);
     for (const gone of ["fork-switcher", "new-variant", "promote-fork", "trip-actions"]) expect(ids).not.toContain(gone);
   });
-  it("only a step that says so may click inside an open dialog, and only on phones' Stop sheet", () => {
+  it("only a step that says so may click inside an open dialog, and only on phones, where a sheet holds the next step", () => {
     const within = OVERLAYS.filter((o) => o.steps.some((s) => "click" in s && s.click.within));
-    expect(within.map((o) => o.id)).toEqual(["stop-menu-phone", "item-add-phone"]);
+    expect(within.map((o) => o.id)).toEqual([
+      "feedback-phone",
+      "feedback-reviews-phone",
+      "stop-add-phone",
+      "import-booking-phone",
+      "stop-menu-phone",
+      "item-add-phone",
+      "chapter-add-phone",
+      "wishlist-add-phone",
+      "add-from-globe-phone",
+      "checklist-edit-phone",
+    ]);
     expect(within.every((o) => o.only === "phone")).toBe(true);
   });
   it("never clicks a submit/confirm/destructive label", () => {
@@ -107,6 +118,36 @@ describe("day add recipes", () => {
   it("expects a menu on desktop and a sheet (dialog) on phones", () => {
     expect(byId("day-add-menu")).toMatchObject({ only: "desktop", expect: { role: "menu" } });
     expect(byId("day-add-sheet-phone")).toMatchObject({ only: "phone", expect: { role: "dialog" } });
+  });
+});
+
+describe("recipes that differ by form", () => {
+  const byId = (id: string) => OVERLAYS.find((o) => o.id === id)!;
+  it.each([
+    ["traveller-menu", "traveller-menu-phone"],
+    ["hop-mode", "hop-mode-phone"],
+    ["stop-add", "stop-add-phone"],
+    ["import-booking", "import-booking-phone"],
+    ["chapter-add", "chapter-add-phone"],
+    ["wishlist-add", "wishlist-add-phone"],
+    ["add-from-globe", "add-from-globe-phone"],
+    ["checklist-edit", "checklist-edit-phone"],
+    ["feedback", "feedback-phone"],
+    ["feedback-reviews", "feedback-reviews-phone"],
+  ])("%s is desktop-only and %s is its phone pair", (desktop, phone) => {
+    expect(byId(desktop).only).toBe("desktop");
+    expect(byId(phone).only).toBe("phone");
+  });
+  it("a converted menu opens as a dialog on a phone and a menu on a desktop", () => {
+    expect(byId("traveller-menu").expect.role).toBe("menu");
+    expect(byId("traveller-menu-phone").expect).toEqual({ role: "dialog", name: "Account" });
+    expect(byId("hop-mode").expect.role).toBe("menu");
+    expect(byId("hop-mode-phone").expect).toEqual({ role: "dialog", name: "How you travel this hop" });
+  });
+  it("no phone recipe asks for a menuitem, which a sheet does not have", () => {
+    for (const o of OVERLAYS.filter((r) => r.only === "phone")) {
+      expect(o.steps.some((s) => "click" in s && s.click.role === "menuitem")).toBe(false);
+    }
   });
 });
 
