@@ -232,13 +232,12 @@ export function JournalPolaroidCard({
   );
 }
 
-export function JournalPolaroids(p: JournalPolaroidsProps) {
-  const allCards = buildJournalCards(p);
+export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProps & { cards: JournalCard[] }) {
   if (allCards.length === 0) return null;
 
-  const cards = latestJournalCards(allCards);
   const after = p.stage === "after";
-  const lastEntry = lastEntryLabel(cards, p.now, p.timeZone);
+  const cards = after ? allCards : latestJournalCards(allCards);
+  const lastEntry = lastEntryLabel(allCards, p.now, p.timeZone);
 
   return (
     <section aria-labelledby="journal-heading" data-testid="share-journal">

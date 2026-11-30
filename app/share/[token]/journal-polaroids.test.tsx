@@ -143,6 +143,8 @@ const props = (over: Partial<JournalPolaroidsProps> = {}): JournalPolaroidsProps
   ...over,
 });
 
+const show = (p: JournalPolaroidsProps) => <JournalPolaroids {...p} cards={buildJournalCards(p)} />;
+
 const fourDays = (over: Partial<JournalPolaroidsProps> = {}) =>
   props({
     dates: ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"],
@@ -160,14 +162,14 @@ const fourDays = (over: Partial<JournalPolaroidsProps> = {}) =>
 
 describe("JournalPolaroids (SHARE.md §8)", () => {
   it("heads How it's going during and How it went after", () => {
-    const { rerender } = render(<JournalPolaroids {...props()} />);
+    const { rerender } = render(show(props()));
     expect(screen.getByRole("heading", { name: "How it’s going" })).toBeInTheDocument();
-    rerender(<JournalPolaroids {...props({ stage: "after" })} />);
+    rerender(show(props({ stage: "after" })));
     expect(screen.getByRole("heading", { name: "How it went" })).toBeInTheDocument();
   });
 
   it("one polaroid per entry, newest first, with date · place and the photo via the link route", () => {
-    const { container } = render(<JournalPolaroids {...props()} />);
+    const { container } = render(show(props()));
     const cards = container.querySelectorAll("[data-slot='share-polaroid']");
     expect(cards).toHaveLength(2);
     expect(cards[0].textContent).toContain("Mon 7 Dec · London");
@@ -181,7 +183,7 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
   });
 
   it("carries the tilt as --tp-tilt, so the desktop hover can straighten the card (MOTION.md S9)", () => {
-    const { container } = render(<JournalPolaroids {...props()} />);
+    const { container } = render(show(props()));
     const card = container.querySelector("[data-slot='share-polaroid']") as HTMLElement;
     const tilt = buildJournalCards(props())[0].tilt;
     expect(card.style.getPropertyValue("--tp-tilt")).toBe(`${tilt}deg`);
@@ -190,21 +192,21 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
   });
 
   it("attributes by first name; avatars show initials unless showTravellers is on", () => {
-    const { rerender } = render(<JournalPolaroids {...props()} />);
+    const { rerender } = render(show(props()));
     expect(screen.getAllByText("Cam")[0]).toBeInTheDocument();
     expect(screen.getAllByTestId("avatar").every((a) => a.getAttribute("data-image") === "")).toBe(true);
-    rerender(<JournalPolaroids {...props({ showTravellers: true })} />);
+    rerender(show(props({ showTravellers: true })));
     expect(screen.getAllByTestId("avatar")[0]).toHaveAttribute("data-image", "https://lh3.example/cam.png");
   });
 
   it("never carries an email", () => {
-    const { container } = render(<JournalPolaroids {...props({ showTravellers: true })} />);
+    const { container } = render(show(props({ showTravellers: true })));
     expect(container.innerHTML).not.toContain("cam@example.com");
     expect(JSON.stringify(buildJournalCards(props({ showTravellers: true })))).not.toContain("cam@example.com");
   });
 
   it("during, shows only the two most recent days and no entries toggle", () => {
-    render(<JournalPolaroids {...fourDays()} />);
+    render(show(fourDays()));
     expect(screen.getByText("Day 04")).toBeInTheDocument();
     expect(screen.getByText("Day 03")).toBeInTheDocument();
     expect(screen.queryByText("Day 02")).not.toBeInTheDocument();
@@ -212,19 +214,35 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
   });
 
   it("says when the last entry was written", () => {
-    render(<JournalPolaroids {...fourDays({ now: new Date("2026-12-04T12:00:00Z") })} />);
+    render(show(fourDays({ now: new Date("2026-12-04T12:00:00Z") })));
     expect(screen.getByText("Last entry 2 hours ago")).toBeInTheDocument();
   });
 
+  it("counts a catch-up entry written for an older day in the last entry line", () => {
+    const twoDaysAgo = new Date("2026-12-05T12:00:00Z");
+    const catchUp = fourDays({
+      dates: ["2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"],
+      entries: [
+        { date: "2026-12-07", authorId: "u1", body: "Newest", createdAt: twoDaysAgo, author: cam },
+        { date: "2026-12-06", authorId: "u1", body: "Next", createdAt: twoDaysAgo, author: cam },
+        { date: "2026-12-04", authorId: "u1", body: "Caught up", createdAt: new Date("2026-12-07T11:00:00Z"), author: cam },
+      ],
+      now: new Date("2026-12-07T12:00:00Z"),
+    });
+    render(show(catchUp));
+    expect(screen.queryByText("Caught up")).not.toBeInTheDocument();
+    expect(screen.getByText("Last entry 1 hour ago")).toBeInTheDocument();
+  });
+
   it("links to the journey page, worded for the stage", () => {
-    const { rerender } = render(<JournalPolaroids {...props()} />);
+    const { rerender } = render(show(props()));
     expect(screen.getByRole("link", { name: "See the journey so far" })).toHaveAttribute("href", "/share/tok/journey");
-    rerender(<JournalPolaroids {...props({ stage: "after" })} />);
+    rerender(show(props({ stage: "after" })));
     expect(screen.getByRole("link", { name: "See the whole journey" })).toHaveAttribute("href", "/share/tok/journey");
   });
 
   it("makes every card a link to its entry on the journey page", () => {
-    render(<JournalPolaroids {...props()} />);
+    render(show(props()));
     const link = screen.getByRole("link", { name: "Open Cam’s entry for Mon 7 Dec" });
     expect(link).toHaveAttribute("href", "/share/tok/journey#j-2026-12-07-1");
     expect(screen.getByRole("link", { name: "Open Cam’s entry for Sat 5 Dec" })).toBeInTheDocument();
@@ -232,7 +250,7 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
 
   it("clamps the teaser to three lines, two when compact, and the phone list is a scroller of every latest card", () => {
     const cards = buildJournalCards(props());
-    const { container, rerender } = render(<JournalPolaroids {...props()} />);
+    const { container, rerender } = render(show(props()));
     expect(screen.getByText("Hamilton").className).toContain("line-clamp-3");
     const items = [...container.querySelectorAll("li")];
     expect(items).toHaveLength(2);
@@ -243,15 +261,20 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     expect(container.querySelector("article")!.className).toContain("w-[160px]");
   });
 
-  it("after, keeps every latest card in the DOM and hides those past the fourth on a phone", () => {
-    const five = fourDays({
+  it("after, keeps every card of every day in the DOM and hides those past the fourth on a phone", () => {
+    const fiveDays = fourDays({
       stage: "after",
-      dates: ["2026-12-04", "2026-12-05"],
-      entries: ["a", "b", "c"].map((id, i) => ({ date: i < 2 ? "2026-12-05" : "2026-12-04", authorId: `u${id}`, body: `Body ${id}`, createdAt: at, author: { ...cam, id: `u${id}`, name: `Person ${id}` } })).concat(
-        ["d", "e"].map((id) => ({ date: "2026-12-04", authorId: `u${id}`, body: `Body ${id}`, createdAt: at, author: { ...cam, id: `u${id}`, name: `Person ${id}` } })),
-      ),
+      dates: ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"],
+      entries: ["01", "02", "03", "04", "05"].map((d) => ({
+        date: `2026-12-${d}`,
+        authorId: "u1",
+        body: `Day ${d}`,
+        createdAt: new Date(`2026-12-${d}T10:00:00Z`),
+        author: cam,
+      })),
     });
-    const { container } = render(<JournalPolaroids {...five} />);
+    const { container } = render(show(fiveDays));
+    for (const d of ["01", "02", "03", "04", "05"]) expect(screen.getByText(`Day ${d}`)).toBeInTheDocument();
     const items = [...container.querySelectorAll("li")];
     expect(items).toHaveLength(5);
     expect(items.map((li) => li.className.includes("max-lg:hidden"))).toEqual([false, false, false, false, true]);
@@ -259,7 +282,7 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
   });
 
   it("keeps the New tag's wrapper inside the card's box, so a clipping scroller cannot cut it", () => {
-    const { container } = render(<JournalPolaroids {...props()} />);
+    const { container } = render(show(props()));
     const wrapper = container.querySelector("[data-slot='share-polaroid'] > span") as HTMLElement;
     expect(wrapper.className).toContain("right-2");
     expect(wrapper.className).toContain("top-2");
@@ -267,18 +290,16 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
   });
 
   it("renders nothing with no entries, so no line and no button", () => {
-    const { container } = render(<JournalPolaroids {...props({ entries: [], photos: [] })} />);
+    const { container } = render(show(props({ entries: [], photos: [] })));
     expect(container).toBeEmptyDOMElement();
   });
 
   it("the first polaroid's photo loads eagerly; later ones lazily, all async-decoded and sized 4:3 (spec 2026-10-06 §S)", () => {
     const { container } = render(
-      <JournalPolaroids
-        {...props({ photos: [
-          { id: "p1", targetId: "2026-12-07", uploadedById: "u1", createdAt: at, uploadedBy: cam },
-          { id: "p0", targetId: "2026-12-05", uploadedById: "u1", createdAt: at, uploadedBy: cam },
-        ] })}
-      />,
+      show(props({ photos: [
+        { id: "p1", targetId: "2026-12-07", uploadedById: "u1", createdAt: at, uploadedBy: cam },
+        { id: "p0", targetId: "2026-12-05", uploadedById: "u1", createdAt: at, uploadedBy: cam },
+      ] })),
     );
     const imgs = [...container.querySelectorAll("[data-slot='share-polaroid'] img")];
     expect(imgs).toHaveLength(2);

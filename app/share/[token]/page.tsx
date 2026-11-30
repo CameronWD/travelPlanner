@@ -184,7 +184,7 @@ export default async function SharePage({
   // an author marked "Keep off Share links" is never selected into this
   // page's props, and chains the photo read after the hidden pairs.
   //
-  // Wave 1: every read that needs only the link, the Stops and `v`, at once.
+  // One wave: every read that needs only the link, the Stops and `v`, at once.
   const [transports, accommodations, itemRows, dayTitles, members, journal] = await Promise.all([
     scope.includeTransport
       ? db.transport.findMany({
@@ -432,6 +432,7 @@ export default async function SharePage({
       ? { timeZone: s.timezone, initial: instantToZonedTime(now, s.timezone), localDateISO: instantToZonedDateISO(now, s.timezone), placeName: s.name, lead, sleepCue }
       : null;
   };
+  const todaysDayTitle = scope.includeDailyPlans ? (dayTitles.get(todayISO)?.title ?? null) : null;
   let place: RightNowPlace = { kind: "none" };
   let clock: RightNowProps["clock"] = null;
   if (moment.kind === "leg") {
@@ -469,14 +470,16 @@ export default async function SharePage({
       country: currentStop.country,
       night: nightsBetween(currentStop.arriveDate, todayISO) + 1,
       nights: nightsBetween(currentStop.arriveDate, currentStop.departDate),
-      dayTitle: dayTitles.get(todayISO)?.title ?? null,
+      dayTitle: todaysDayTitle,
       next: next ? { name: next.name, weekday: formatWeekday(next.arriveDate) } : null,
     };
     clock = clockAt(currentStop.id, "plain", true);
   }
 
+  // Home again: the day's last rows happen at home, so they are struck by Home's clock (server-side only).
+  const rightNowHHMM = moment.kind === "home" && trip.homeTimezone ? instantToZonedTime(now, trip.homeTimezone) : nowHHMM;
   let rightNowRows: ShareRowModel[] | null =
-    scope.includeDailyPlans && todayPlan ? buildShareRows(todayPlan, { nowHHMM, withAddress: false }) : null;
+    scope.includeDailyPlans && todayPlan ? buildShareRows(todayPlan, { nowHHMM: rightNowHHMM, withAddress: false }) : null;
   if (rightNowRows && leg && !rightNowRows.some((r) => r.key === `transport-departure-${leg.id}`)) {
     const toName = place.kind === "leg" && !place.toHome ? place.toName : null;
     rightNowRows = [
@@ -624,7 +627,7 @@ export default async function SharePage({
             clock={clock}
             place={place}
             rows={rightNowRows}
-            dayTitle={scope.includeDailyPlans ? (dayTitles.get(todayISO)?.title ?? null) : null}
+            dayTitle={todaysDayTitle}
             tonight={place.kind === "home" ? null : (stayTonight?.name ?? null)}
           />
         );
@@ -633,7 +636,7 @@ export default async function SharePage({
       case "tally":
         return <ShareTally {...shareTally(stops, totalNights)} />;
       case "journal":
-        return <JournalPolaroids {...journalProps} />;
+        return <JournalPolaroids {...journalProps} cards={journalCards} />;
       case "map": {
         const maps = mapsConfig();
         const located = scheduled.flatMap((s, i) =>
