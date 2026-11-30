@@ -62,6 +62,13 @@ describe("InlineCostFields", () => {
     expect(screen.queryByText(/estimated cost/i)).not.toBeInTheDocument();
   });
 
+  it("under a Cost section heading keeps the field's name but does not show the word again", () => {
+    renderFields({ inSection: true });
+    const label = screen.getByText("Cost", { selector: "label *, label" });
+    expect(label.className.split(/\s+/)).toContain("sr-only");
+    expect(screen.getByLabelText(/^cost amount$/i)).toBeInTheDocument();
+  });
+
   it("hides the paid amount until Paid is ticked", () => {
     renderFields();
     expect(screen.queryByLabelText(/you paid amount/i)).not.toBeInTheDocument();

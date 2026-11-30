@@ -1013,6 +1013,7 @@ function ItemForm({
             errors={errors}
             disabled={isPending}
             paired
+            inSection
           />
         </FormSection>
       )}
