@@ -12,6 +12,28 @@ import { ShareTravelRow } from "./share-travel-row";
 import { JournalPolaroidCard, type JournalCard } from "./journal-polaroids";
 import { DayByDayProvider, StopBlock, StopIndex, StopPicker } from "./day-by-day-client";
 
+export interface StopThumb {
+  key: string;
+  photoUrl: string;
+  href: string;
+  alt: string;
+  label: string;
+}
+
+export function stopThumbs(cards: readonly JournalCard[]): StopThumb[] {
+  return cards
+    .filter((c) => c.photoUrl)
+    .sort((a, b) => b.dateISO.localeCompare(a.dateISO) || b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 3)
+    .map((c) => ({
+      key: c.key,
+      photoUrl: c.photoUrl!,
+      href: c.href,
+      alt: `Photo from ${c.author.firstName}`,
+      label: `Open ${c.author.firstName}’s photo from ${formatDayLabel(c.dateISO)}`,
+    }));
+}
+
 interface DayByDayDay {
   dateISO: string;
   isToday: boolean;
@@ -34,7 +56,7 @@ export interface DayByDayStop {
   summary: string | null;
   status: StopStatus;
   days: DayByDayDay[];
-  thumbs: { key: string; photoUrl: string; href: string; alt: string; label: string }[];
+  thumbs: StopThumb[];
   /** Transport from this stop to the next, one leg or a journey of several; null when includeTransport is off or none. */
   legAfter: ShareLegStack | null;
 }
@@ -201,7 +223,7 @@ function FoldedStop({ s }: { s: DayByDayStop }) {
       </span>
       <span className="col-span-2 col-start-2 flex flex-wrap items-center gap-2 sm:col-auto sm:shrink-0">
         {s.status === "past" &&
-          s.thumbs.map((t) => (
+          s.thumbs.slice(0, 3).map((t) => (
             <Link key={t.key} href={t.href as Route} aria-label={t.label} data-slot="stop-thumb" className="shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={t.photoUrl} alt={t.alt} loading="lazy" decoding="async" width={32} height={32} className="size-8 rounded-md border-2 border-border object-cover" />

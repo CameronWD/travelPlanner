@@ -8,7 +8,7 @@ vi.mock("@/lib/scroll-to", async (orig) => ({ ...(await orig<typeof import("@/li
 
 vi.mock("./viewer-time", () => ({ ViewerArrival: ({ instant }: { instant: string }) => <i data-testid="viewer-arrival">{instant}</i> }));
 
-import { DayByDay, type DayByDayStop } from "./day-by-day";
+import { DayByDay, stopThumbs, type DayByDayStop } from "./day-by-day";
 import type { ShareLeg } from "./share-leg";
 import type { JournalCard } from "./journal-polaroids";
 import { MotionProvider } from "@/components/ui/motion-provider";
@@ -479,7 +479,7 @@ describe("DayByDay (SHARE.md §7)", () => {
     });
 
     it("gives a folded past Stop its thumbnails, and a future or current one none", () => {
-      const cs = ["a", "b", "c"].map((k) => card(k, k.toUpperCase(), `/${k}.jpg`));
+      const cs = ["a", "b", "c", "d"].map((k) => card(k, k.toUpperCase(), `/${k}.jpg`));
       const thumbs = cs.map(thumb);
       const { container, unmount } = render(<DayByDay stage="during" stops={[{ ...stops[0], thumbs }, stops[1]]} initialOpenId="par" />);
       const links = container.querySelectorAll("[data-share-stop='lon'] [data-slot='stop-thumb']");
@@ -495,6 +495,21 @@ describe("DayByDay (SHARE.md §7)", () => {
         expect(r.container.querySelector("[data-slot='stop-thumb']")).toBeNull();
         r.unmount();
       }
+    });
+
+    it("picks at most three photo thumbnails, newest first, skipping cards without a photo", () => {
+      const at = (c: ReturnType<typeof card>, dateISO: string, createdAt: string) => ({ ...c, dateISO, createdAt });
+      const cards = [
+        at(card("old", "Ann", "/o.jpg"), "2026-12-10", "2026-12-10T09:00:00.000Z"),
+        at(card("none", "Bo", null), "2026-12-12", "2026-12-12T09:00:00.000Z"),
+        at(card("early", "Cy", "/e.jpg"), "2026-12-12", "2026-12-12T08:00:00.000Z"),
+        at(card("late", "Di", "/l.jpg"), "2026-12-12", "2026-12-12T11:00:00.000Z"),
+        at(card("mid", "Ed", "/m.jpg"), "2026-12-11", "2026-12-11T09:00:00.000Z"),
+      ];
+      const out = stopThumbs(cards);
+      expect(out.map((t) => t.key)).toEqual(["late", "early", "mid"]);
+      expect(out[0]).toMatchObject({ alt: "Photo from Di", label: "Open Di’s photo from Sat 12 Dec" });
+      expect(stopThumbs([])).toEqual([]);
     });
 
     it("leaves the markup alone with the dial off", () => {
