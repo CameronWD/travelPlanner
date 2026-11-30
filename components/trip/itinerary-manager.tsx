@@ -2453,7 +2453,16 @@ export function ItineraryManager({
       {assigningStop && (
         assignWide === false ? (
           <Sheet open onOpenChange={(o) => !o && setAssigningStop(null)}>
-            <DragSheetContent compact hideCloseIcon aria-describedby={undefined} onDismiss={() => setAssigningStop(null)}>
+            <DragSheetContent
+              compact
+              hideCloseIcon
+              aria-describedby={undefined}
+              onDismiss={() => setAssigningStop(null)}
+              onCloseAutoFocus={(e) => {
+                e.preventDefault();
+                document.querySelector<HTMLElement>("main")?.focus();
+              }}
+            >
               <SheetTitle className="font-display text-[28px] leading-none">Assign “{assigningStop.name}” to a Chapter</SheetTitle>
               <div className="flex flex-col gap-2">
                 {planChapters.map((c) => (

@@ -244,6 +244,18 @@ export const OVERLAYS: OverlayRecipe[] = [
     expect: { role: "menu", hasText: "Notifications" },
   },
   {
+    id: "share-more-phone",
+    route: "",
+    tripScoped: true,
+    only: "phone",
+    form: false,
+    steps: [
+      { click: { role: "button", name: "/^More( trip sections.*)?$/" } },
+      { click: { role: "button", name: "Share", exact: true, within: "dialog" } },
+    ],
+    expect: { role: "dialog", name: "Share" },
+  },
+  {
     id: "mobile-more",
     route: "",
     tripScoped: true,
@@ -407,6 +419,19 @@ export const OVERLAYS: OverlayRecipe[] = [
     // A second sheet titled with the Stop's name, like the one under it;
     // told apart by an action only it lists.
     expect: { role: "dialog", hasText: "Edit name & place" },
+  },
+  {
+    // A card's ··· inside the Stop sheet (a stay, a transport or a thing to do).
+    id: "card-actions-menu-phone",
+    route: "/plan",
+    tripScoped: true,
+    only: "phone",
+    form: false,
+    steps: [
+      { click: { role: "button", name: "/^Open (?!traveller menu)/" } },
+      { click: { role: "button", name: "/^More actions for /", within: "dialog" } },
+    ],
+    expect: { role: "dialog", name: "Card actions" },
   },
   {
     id: "item-add-phone",
@@ -728,6 +753,27 @@ export const OVERLAYS: OverlayRecipe[] = [
     expect: { role: "dialog", name: "Edit Item" },
   },
   {
+    id: "checklist-move-phone",
+    route: "/checklists",
+    tripScoped: true,
+    only: "phone",
+    form: false,
+    steps: [{ click: { role: "button", name: "/^Move (?!up$|down$)/" } }],
+    expect: { role: "dialog", name: "Move to list" },
+  },
+  {
+    id: "apply-template-phone",
+    route: "/checklists",
+    tripScoped: true,
+    only: "phone",
+    form: false,
+    steps: [
+      { click: { role: "tab", name: "/Packing/", optional: true } },
+      { click: { role: "button", name: "Apply Template", exact: true } },
+    ],
+    expect: { role: "dialog", name: "Packing templates" },
+  },
+  {
     // A phone row has one "More" button (the tab bar's is outside <main>).
     id: "checklist-edit-phone",
     route: "/checklists",
@@ -756,6 +802,18 @@ export const OVERLAYS: OverlayRecipe[] = [
       { clickInCard: { heading: "Packing", role: "button", name: "Save as template", exact: true } },
     ],
     expect: { role: "dialog", name: "Save as template" },
+  },
+  {
+    id: "to-pay-row-menu-phone",
+    route: "/budget",
+    tripScoped: true,
+    only: "phone",
+    form: false,
+    steps: [
+      { click: { role: "button", name: "/^(All \\d+ costs|\\d+ left|All paid|All costs)$/" } },
+      { click: { role: "button", name: "/^More for /", within: "dialog" } },
+    ],
+    expect: { role: "dialog", name: "Cost actions" },
   },
   {
     id: "other-cost-add",

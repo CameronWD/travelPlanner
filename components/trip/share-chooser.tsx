@@ -121,6 +121,7 @@ export function ShareChooserMount({ tripId }: { tripId: string }) {
           onCloseAutoFocus={(e) => {
             e.preventDefault();
             if (opener.current?.isConnected) opener.current.focus();
+            else document.querySelector<HTMLElement>("main")?.focus();
           }}
         >
           <SheetTitle className="font-display text-[28px] leading-none">Share</SheetTitle>

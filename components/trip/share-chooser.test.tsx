@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { setMatchMedia } from "@/test/setup";
 
 const listShareLinks = vi.hoisted(() => vi.fn());
 vi.mock("@/server/actions/share", () => ({ listShareLinks: (id: string) => listShareLinks(id) }));
@@ -12,6 +11,7 @@ vi.mock("next/link", () => ({
 
 import { toast } from "@/components/ui/use-toast";
 import { ShareChooserMount, ShareTripButton } from "./share-chooser";
+import { OPEN_SHARE_EVENT } from "./share-events";
 
 const LINK = { id: "l1", token: "tok-1", label: "Mum & Dad", includeAccommodation: true, includeTransport: true,
   includeDailyPlans: true, includeJournal: false, showTravellers: false, includeContacts: false, createdAt: "2026-09-20T00:00:00.000Z" };
@@ -97,17 +97,22 @@ describe("Share chooser (spec 2026-10-06 §O)", () => {
     let original: typeof window.matchMedia;
     beforeEach(() => {
       original = window.matchMedia;
-      setMatchMedia((q) => q === "(min-width: 640px)");
+      window.matchMedia = ((q: string) => ({
+        matches: q === "(pointer: coarse)" || q === "(min-width: 640px)",
+        media: q,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })) as unknown as typeof window.matchMedia;
     });
     afterEach(() => {
       window.matchMedia = original;
+      document.querySelector("main")?.remove();
     });
 
     it("is a sheet holding the same buttons, and a pick hands the URL to the share sheet and closes it", async () => {
       listShareLinks.mockResolvedValue([LINK]);
       const share = vi.fn().mockResolvedValue(undefined);
       Object.defineProperty(navigator, "share", { value: share, configurable: true });
-      window.matchMedia = (q: string) => ({ matches: q === "(pointer: coarse)" || q === "(min-width: 640px)", media: q, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList;
       setup();
       await userEvent.click(screen.getByRole("button", { name: "Share" }));
       const sheet = await screen.findByRole("dialog", { name: "Share" });
@@ -123,7 +128,6 @@ describe("Share chooser (spec 2026-10-06 §O)", () => {
       let finish!: () => void;
       const share = vi.fn(() => new Promise<void>((r) => { finish = r; }));
       Object.defineProperty(navigator, "share", { value: share, configurable: true });
-      window.matchMedia = (q: string) => ({ matches: q === "(pointer: coarse)" || q === "(min-width: 640px)", media: q, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList;
       setup();
       const button = screen.getByRole("button", { name: "Share" });
       await userEvent.click(button);
@@ -133,6 +137,24 @@ describe("Share chooser (spec 2026-10-06 §O)", () => {
       finish();
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       await waitFor(() => expect(button).toHaveFocus());
+    });
+
+    it("when the opener is gone by close time, focus goes to main, never body", async () => {
+      listShareLinks.mockResolvedValue([LINK]);
+      const main = document.body.appendChild(document.createElement("main"));
+      main.tabIndex = -1;
+      const gone = document.body.appendChild(document.createElement("button"));
+      gone.focus();
+      render(<ShareChooserMount tripId="t1" />);
+      act(() => {
+        window.dispatchEvent(new Event(OPEN_SHARE_EVENT));
+      });
+      await screen.findByRole("dialog", { name: "Share" });
+      gone.remove();
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() => expect(main).toHaveFocus());
+      expect(document.body).not.toHaveFocus();
     });
   });
 });

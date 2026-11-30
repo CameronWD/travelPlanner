@@ -32,25 +32,30 @@ describe("OVERLAYS", () => {
 
   it("has unique ids", () => expect(new Set(OVERLAYS.map((o) => o.id)).size).toBe(OVERLAYS.length));
   // A changed count is a prompt to re-read the list, not a contract.
-  it("covers the 56 recipes last walked against the app", () => expect(OVERLAYS).toHaveLength(56));
+  it("covers the 61 recipes last walked against the app", () => expect(OVERLAYS).toHaveLength(61));
   it("drops the recipes whose surface is gone: What-if plans (hidden) and the trips list's Trip actions", () => {
     const ids = OVERLAYS.map((o) => o.id);
     for (const gone of ["fork-switcher", "new-variant", "promote-fork", "trip-actions"]) expect(ids).not.toContain(gone);
   });
   it("only a step that says so may click inside an open dialog, and only on phones, where a sheet holds the next step", () => {
     const within = OVERLAYS.filter((o) => o.steps.some((s) => "click" in s && s.click.within));
-    expect(within.map((o) => o.id)).toEqual([
-      "feedback-phone",
-      "feedback-reviews-phone",
-      "stop-add-phone",
-      "import-booking-phone",
-      "stop-menu-phone",
-      "item-add-phone",
-      "chapter-add-phone",
-      "wishlist-add-phone",
-      "add-from-globe-phone",
-      "checklist-edit-phone",
-    ]);
+    expect(within.map((o) => o.id).sort()).toEqual(
+      [
+        "feedback-phone",
+        "feedback-reviews-phone",
+        "share-more-phone",
+        "stop-add-phone",
+        "import-booking-phone",
+        "stop-menu-phone",
+        "card-actions-menu-phone",
+        "item-add-phone",
+        "chapter-add-phone",
+        "to-pay-row-menu-phone",
+        "wishlist-add-phone",
+        "add-from-globe-phone",
+        "checklist-edit-phone",
+      ].sort(),
+    );
     expect(within.every((o) => o.only === "phone")).toBe(true);
   });
   it("never clicks a submit/confirm/destructive label", () => {
@@ -142,6 +147,15 @@ describe("recipes that differ by form", () => {
     expect(byId("traveller-menu").expect.role).toBe("menu");
     expect(byId("traveller-menu-phone").expect).toEqual({ role: "dialog", name: "Account" });
     expect(byId("hop-mode").expect.role).toBe("menu");
+    for (const [id, name] of [
+      ["card-actions-menu-phone", "Card actions"],
+      ["to-pay-row-menu-phone", "Cost actions"],
+      ["checklist-move-phone", "Move to list"],
+      ["apply-template-phone", "Packing templates"],
+    ]) {
+      expect(byId(id)).toMatchObject({ only: "phone", expect: { role: "dialog", name } });
+    }
+    expect(byId("share-more-phone").expect).toEqual({ role: "dialog", name: "Share" });
     expect(byId("hop-mode-phone").expect).toEqual({ role: "dialog", name: "How you travel this hop" });
   });
   it("no phone recipe asks for a menuitem, which a sheet does not have", () => {

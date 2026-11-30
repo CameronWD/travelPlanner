@@ -3078,6 +3078,8 @@ describe("rejected chapter actions fail like their siblings (spec 2026-10-01 §F
     setMatchMedia((q) => q === "(min-width: 640px)");
     const user = userEvent.setup();
     const athens = makeStop({ id: "s-athens", name: "Athens", arriveDate: null, departDate: null });
+    const main = document.body.appendChild(document.createElement("main"));
+    main.tabIndex = -1;
     navState.search = "stop=s-athens";
     renderPlan(<ItineraryManager {...baseProps} initialStops={[athens]} chapters={[roughChapter]} />);
 
@@ -3089,6 +3091,8 @@ describe("rejected chapter actions fail like their siblings (spec 2026-10-01 §F
     await user.click(within(sheet).getByRole("button", { name: "Asia" }));
     expect(assignStopToChapter).toHaveBeenCalledWith("s-athens", "ch-asia");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: /Assign/ })).toBeNull());
+    await waitFor(() => expect(main).toHaveFocus());
+    main.remove();
   });
 
   it("assign to chapter: a rejected action reverts the optimistic move and toasts", async () => {
