@@ -50,23 +50,25 @@ export function Sidebar({ user, isAdmin, adminQueue, trip, switcher, counts, tri
   return (
     <aside
       data-testid="sidebar"
-      className="rail sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col gap-1 self-start overflow-y-auto border-r-2 border-border bg-rail px-4 py-[22px] xl:flex print:hidden"
+      className="rail sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col gap-1 self-start overflow-hidden border-r-2 border-border bg-rail px-4 py-[22px] xl:flex print:hidden"
     >
-      <Link
-        href="/trips"
-        aria-label="Teepee, go to your trips"
-        className="mb-[18px] ml-1.5 flex w-fit items-center rounded-md"
-      >
-        <Logo variant="lockup" size={34} />
-      </Link>
-      <div className={hideSwitcher ? "mb-6" : "mb-2.5"}>
-        <SearchField tripId={trip?.id ?? null} />
+      <div data-rail-scroll className="-mx-4 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-4 pb-1">
+        <Link
+          href="/trips"
+          aria-label="Teepee, go to your trips"
+          className="mb-[18px] ml-1.5 flex w-fit items-center rounded-md"
+        >
+          <Logo variant="lockup" size={34} />
+        </Link>
+        <div className={hideSwitcher ? "mb-6" : "mb-2.5"}>
+          <SearchField tripId={trip?.id ?? null} />
+        </div>
+        {hideSwitcher ? null : <div className="mb-3.5">{switcher}</div>}
+        {/* Controller ruling: the Trips row count is a trips-level affordance
+            only — inside a Trip the row is just a plain nav link, so pass
+            `undefined` there rather than gating inside SidebarNav. */}
+        <SidebarNav tripId={trip?.id ?? null} tripRef={trip?.ref} daysHref={trip?.daysHref} counts={counts} tripCount={trip ? undefined : tripCount} />
       </div>
-      {hideSwitcher ? null : <div className="mb-3.5">{switcher}</div>}
-      {/* Controller ruling: the Trips row count is a trips-level affordance
-          only — inside a Trip the row is just a plain nav link, so pass
-          `undefined` there rather than gating inside SidebarNav. */}
-      <SidebarNav tripId={trip?.id ?? null} tripRef={trip?.ref} daysHref={trip?.daysHref} counts={counts} tripCount={trip ? undefined : tripCount} />
       <SidebarFooter user={user} isAdmin={isAdmin} adminQueue={adminQueue} />
     </aside>
   );

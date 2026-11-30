@@ -84,12 +84,19 @@ describe("Sidebar", () => {
     }
   });
 
-  it("scrolls on its own when it is taller than the window", () => {
+  it("scrolls its nav inside itself when taller than the window, keeping the avatar and Feedback pinned at the foot", () => {
     renderSidebar();
-    const classes = screen.getByTestId("sidebar").className.split(/\s+/);
+    const aside = screen.getByTestId("sidebar");
+    const classes = aside.className.split(/\s+/);
     expect(classes).not.toContain("bg-sun");
     expect(classes).toContain("h-dvh");
-    expect(classes).toContain("overflow-y-auto");
+    expect(classes).toContain("overflow-hidden");
+    const scroller = aside.querySelector("[data-rail-scroll]")!;
+    expect(scroller.className.split(/\s+/)).toEqual(expect.arrayContaining(["min-h-0", "flex-1", "overflow-y-auto"]));
+    expect(scroller).toContainElement(mainNav());
+    const feedback = screen.getByRole("button", { name: "Feedback" });
+    expect(scroller).not.toContainElement(feedback);
+    expect(aside).toContainElement(feedback);
   });
 
   it("renders exactly one lockup link, to /trips", () => {
@@ -256,10 +263,10 @@ describe("Sidebar", () => {
   it("hides the switcher slot when the user has 0 trips, and widens the gap under search", () => {
     renderSidebar({ trip: null, trips: [], switcher: <div data-testid="switcher" /> });
     expect(screen.queryByTestId("switcher")).toBeNull();
-    const aside = screen.getByTestId("sidebar");
-    const combobox = within(aside).getByRole("combobox", { name: /search or jump/i });
+    const scroller = screen.getByTestId("sidebar").querySelector("[data-rail-scroll]")!;
+    const combobox = within(screen.getByTestId("sidebar")).getByRole("combobox", { name: /search or jump/i });
     let searchWrapper: HTMLElement | null = combobox;
-    while (searchWrapper && searchWrapper.parentElement !== aside) searchWrapper = searchWrapper.parentElement;
+    while (searchWrapper && searchWrapper.parentElement !== scroller) searchWrapper = searchWrapper.parentElement;
     expect(searchWrapper).not.toBeNull();
     expect(searchWrapper!.className).toContain("mb-6");
   });
