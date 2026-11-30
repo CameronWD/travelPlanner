@@ -52,6 +52,7 @@ vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
+  useRouter: () => ({ refresh: vi.fn() }),
 }));
 // Renders its props so the privacy scan covers the one client prop set the page serializes.
 vi.mock("@/components/trip/route-map-loader", () => ({
@@ -114,7 +115,6 @@ vi.mock("./viewer-time", async (orig) => spyClient(await orig()));
 vi.mock("./local-clock", async (orig) => spyClient(await orig()));
 vi.mock("./share-reveal", async (orig) => spyClient(await orig()));
 vi.mock("./share-countdown", async (orig) => spyClient(await orig()));
-vi.mock("./journal-expand", async (orig) => spyClient(await orig()));
 vi.mock("./pending-link", async (orig) => spyClient(await orig()));
 
 vi.mock("@/components/usage/usage-share-opened", () => ({ UsageShareOpened: () => <i data-testid="usage-share-opened" /> }));
@@ -645,6 +645,7 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
     expect(journalEntryFindManyMock).not.toHaveBeenCalled();
     expect(attachmentFindManyMock).not.toHaveBeenCalled();
     expect(screen.queryByRole("heading", { name: "How it went" })).not.toBeInTheDocument();
+    expect(document.querySelector('[data-testid="share-journal"]')).toBeNull();
   });
 
   it("shows 'How it went' with the author's first name and note text when includeJournal is on", async () => {

@@ -53,6 +53,7 @@ import { shareRouteLegs } from "./share-leg";
 import { stopSummary } from "./stop-summary";
 import { JournalPolaroids, buildJournalCards, type JournalPolaroidsProps } from "./journal-polaroids";
 import { ShareCta, ShareFooter } from "./share-cta";
+import { ShareRefresh, ShareVisitProvider } from "./share-visit";
 import { ShareReveal } from "./share-reveal";
 import { MODE_LABELS, buildShareRows, type ShareRowModel } from "./share-rows";
 
@@ -173,16 +174,11 @@ export default async function SharePage({
   const contacts = shareLink.showTravellers && shareLink.includeContacts;
 
   // Journal ("How it's going", spec L / ADR 0051 amendment) — arrived Trip
-  // days only, gated at the query itself: an off dial means none of the
-  // three Journal calls ever run at all, never mind what they'd return.
-  //
-  // hiddenFromShares is filtered in the `where`, not in JS (same pattern as
-  // the Item query): a body an author marked "Keep off Share links" must
-  // never be selected into this page's props at all, not merely dropped by
-  // the render. A photo has no `hiddenFromShares` of its own — that lives on
-  // the (date, author) JournalEntry — so a minimal query fetches just the
-  // hidden (date, authorId) pairs (no body, ever) and the photo query, in
-  // the second wave, excludes exactly those pairs at the query level too.
+  // days only, gated at the query itself: an off dial means no Journal call
+  // runs at all, never mind what it'd return. `loadShareJournal`
+  // (lib/share/journal.ts) filters hiddenFromShares in the `where`, so a body
+  // an author marked "Keep off Share links" is never selected into this
+  // page's props, and chains the photo read after the hidden pairs.
   //
   // Wave 1: every read that needs only the link, the Stops and `v`, at once.
   const [transports, accommodations, itemRows, dayTitles, members, journal] = await Promise.all([
@@ -504,6 +500,8 @@ export default async function SharePage({
     stage,
     stopNameByDate,
     showTravellers: shareLink.showTravellers,
+    now,
+    timeZone,
   };
   const journalHasCards = shareLink.includeJournal && buildJournalCards(journalProps).length > 0;
 
@@ -639,6 +637,8 @@ export default async function SharePage({
       </noscript>
       <ShareTopBar />
       <UsageShareOpened />
+      <ShareRefresh />
+      <ShareVisitProvider refKey={shareRefParam(token)}>
       <main className="mx-auto w-full max-w-page-wide overflow-x-clip px-4 pb-5 pt-2 sm:px-6 lg:px-12 lg:pt-8">
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[7fr_5fr] lg:gap-6">
           {sections.map((key, i) => (
@@ -658,6 +658,7 @@ export default async function SharePage({
         </div>
         <ShareFooter />
       </main>
+      </ShareVisitProvider>
     </div>
   );
 }

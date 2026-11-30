@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 
 // Task 20 (spec L / ADR 0051 amendment): "How it's going" — arrived Trip
 // days, newest first, each Traveller's note and photo by display name only
@@ -22,7 +21,7 @@ vi.mock("@/components/ui/traveller-avatar", () => ({
   ),
 }));
 
-import { buildJournalDays, JournalPolaroids, buildJournalCards, type JournalPolaroidsProps } from "./journal-polaroids";
+import { buildJournalDays, JournalPolaroids, JournalPolaroidCard, buildJournalCards, type JournalPolaroidsProps } from "./journal-polaroids";
 
 const at = new Date("2026-09-25T10:00:00Z");
 
@@ -139,8 +138,25 @@ const props = (over: Partial<JournalPolaroidsProps> = {}): JournalPolaroidsProps
   stage: "during",
   stopNameByDate: { "2026-12-05": "London", "2026-12-07": "London" },
   showTravellers: false,
+  now: new Date("2026-12-07T12:00:00Z"),
+  timeZone: "UTC",
   ...over,
 });
+
+const fourDays = (over: Partial<JournalPolaroidsProps> = {}) =>
+  props({
+    dates: ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"],
+    entries: ["01", "02", "03", "04"].map((d) => ({
+      date: `2026-12-${d}`,
+      authorId: "u1",
+      body: `Day ${d}`,
+      createdAt: new Date(`2026-12-${d}T10:00:00Z`),
+      author: cam,
+    })),
+    photos: [],
+    stopNameByDate: {},
+    ...over,
+  });
 
 describe("JournalPolaroids (SHARE.md §8)", () => {
   it("heads How it's going during and How it went after", () => {
@@ -187,20 +203,62 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     expect(JSON.stringify(buildJournalCards(props({ showTravellers: true })))).not.toContain("cam@example.com");
   });
 
-  it("on mobile shows the latest 2 during and offers the rest", async () => {
-    const many = props({
-      dates: ["2026-12-01", "2026-12-02", "2026-12-03"],
-      entries: ["01", "02", "03"].map((d) => ({ date: `2026-12-${d}`, authorId: "u1", body: `Day ${d}`, createdAt: at, author: cam })),
-      photos: [],
-    });
-    render(<JournalPolaroids {...many} />);
-    const more = screen.getByRole("button", { name: "3 entries" });
-    expect(screen.getByText("Day 01").closest("li")!.className).toMatch(/max-lg:hidden/);
-    await userEvent.click(more);
-    expect(screen.getByText("Day 01").closest("li")!.className).not.toMatch(/max-lg:hidden/);
+  it("during, shows only the two most recent days and no entries toggle", () => {
+    render(<JournalPolaroids {...fourDays()} />);
+    expect(screen.getByText("Day 04")).toBeInTheDocument();
+    expect(screen.getByText("Day 03")).toBeInTheDocument();
+    expect(screen.queryByText("Day 02")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /entries/ })).not.toBeInTheDocument();
   });
 
-  it("renders nothing with no entries", () => {
+  it("says when the last entry was written", () => {
+    render(<JournalPolaroids {...fourDays({ now: new Date("2026-12-04T12:00:00Z") })} />);
+    expect(screen.getByText("Last entry 2 hours ago")).toBeInTheDocument();
+  });
+
+  it("links to the journey page, worded for the stage", () => {
+    const { rerender } = render(<JournalPolaroids {...props()} />);
+    expect(screen.getByRole("link", { name: "See the journey so far" })).toHaveAttribute("href", "/share/tok/journey");
+    rerender(<JournalPolaroids {...props({ stage: "after" })} />);
+    expect(screen.getByRole("link", { name: "See the whole journey" })).toHaveAttribute("href", "/share/tok/journey");
+  });
+
+  it("makes every card a link to its entry on the journey page", () => {
+    render(<JournalPolaroids {...props()} />);
+    const link = screen.getByRole("link", { name: "Open Cam’s entry for Mon 7 Dec" });
+    expect(link).toHaveAttribute("href", "/share/tok/journey#j-2026-12-07-1");
+    expect(screen.getByRole("link", { name: "Open Cam’s entry for Sat 5 Dec" })).toBeInTheDocument();
+  });
+
+  it("clamps the teaser to three lines, two when compact, and the phone list is a scroller of every latest card", () => {
+    const cards = buildJournalCards(props());
+    const { container, rerender } = render(<JournalPolaroids {...props()} />);
+    expect(screen.getByText("Hamilton").className).toContain("line-clamp-3");
+    const items = [...container.querySelectorAll("li")];
+    expect(items).toHaveLength(2);
+    expect(items.every((li) => !li.className.includes("max-lg:hidden"))).toBe(true);
+    expect(container.querySelector("ul")!.className).toContain("overflow-x-auto");
+    rerender(<JournalPolaroidCard card={cards[0]} stage="during" compact />);
+    expect(screen.getByText("Hamilton").className).toContain("line-clamp-2");
+    expect(container.querySelector("article")!.className).toContain("w-[160px]");
+  });
+
+  it("after, keeps every latest card in the DOM and hides those past the fourth on a phone", () => {
+    const five = fourDays({
+      stage: "after",
+      dates: ["2026-12-04", "2026-12-05"],
+      entries: ["a", "b", "c"].map((id, i) => ({ date: i < 2 ? "2026-12-05" : "2026-12-04", authorId: `u${id}`, body: `Body ${id}`, createdAt: at, author: { ...cam, id: `u${id}`, name: `Person ${id}` } })).concat(
+        ["d", "e"].map((id) => ({ date: "2026-12-04", authorId: `u${id}`, body: `Body ${id}`, createdAt: at, author: { ...cam, id: `u${id}`, name: `Person ${id}` } })),
+      ),
+    });
+    const { container } = render(<JournalPolaroids {...five} />);
+    const items = [...container.querySelectorAll("li")];
+    expect(items).toHaveLength(5);
+    expect(items.map((li) => li.className.includes("max-lg:hidden"))).toEqual([false, false, false, false, true]);
+    expect(screen.getByRole("link", { name: "See the whole journey" })).toBeInTheDocument();
+  });
+
+  it("renders nothing with no entries, so no line and no button", () => {
     const { container } = render(<JournalPolaroids {...props({ entries: [], photos: [] })} />);
     expect(container).toBeEmptyDOMElement();
   });
