@@ -113,7 +113,7 @@ describe("TravellingDesktopGrid (spec D)", () => {
     ]);
   });
 
-  it("puts Next steps under Today, and the map keeps Today's row: the list never stretches it", () => {
+  it("puts Next steps under Today, and the map keeps its own height: neither Today nor the list stretches it", () => {
     render(
       <TravellingDesktopGrid
         hasCover
@@ -126,7 +126,7 @@ describe("TravellingDesktopGrid (spec D)", () => {
       />,
     );
     const slot = (id: string) => screen.getByTestId(id).parentElement as HTMLElement;
-    expect(slot("map")).toHaveClass("col-span-5");
+    expect(slot("map")).toHaveClass("col-span-5", "self-start");
     expect(slot("map").className).not.toMatch(/row-span/);
     expect(slot("next-steps")).toHaveClass("col-span-7");
     expect([...slot("countdown").parentElement!.children].map((c) => (c.firstElementChild as HTMLElement).dataset.testid)).toEqual([
