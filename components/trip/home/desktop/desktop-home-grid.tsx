@@ -61,8 +61,8 @@ export function DesktopHomeGrid({ hasCover, countdown, cost, map, nextSteps }: D
 // Travelling (spec D): row 1 the "Day N of M" countdown + Spend so far (same
 // 300px/200px heights and 8·4 / 6·6 split as Planning), row 2 Today 7 · Day
 // map 5 (at least 26rem, grows with the day's plan); with Next steps, row 3
-// is Next steps under Today while the map runs down beside both; then Today's
-// journal full width — always last.
+// is Next steps under Today, and the map keeps to row 2 so a long list never
+// stretches it; then Today's journal full width — always last.
 // ---------------------------------------------------------------------------
 
 const TRAVELLING_BASE = `grid grid-cols-12 ${HOME_GRID_GAP_DESKTOP_ONLY}`;
@@ -85,7 +85,6 @@ export const TRAVELLING_GRID_SPANS = {
   },
   today: `col-span-7 ${SLOT}`,
   map: `col-span-5 ${SLOT}`,
-  mapBesideNextSteps: `col-span-5 row-span-2 ${SLOT}`,
   nextSteps: `col-span-7 ${SLOT}`,
   journal: `col-span-12 ${SLOT}`,
 } as const;
@@ -109,7 +108,7 @@ export function TravellingDesktopGrid({ hasCover, countdown, spend, today, map, 
       <div className={row1.countdown}>{countdown}</div>
       <div className={row1.spend}>{spend}</div>
       <div className={TRAVELLING_GRID_SPANS.today}>{today}</div>
-      <div className={nextSteps ? TRAVELLING_GRID_SPANS.mapBesideNextSteps : TRAVELLING_GRID_SPANS.map}>{map}</div>
+      <div className={TRAVELLING_GRID_SPANS.map}>{map}</div>
       {nextSteps ? <div className={TRAVELLING_GRID_SPANS.nextSteps}>{nextSteps}</div> : null}
       {journal != null ? <div className={TRAVELLING_GRID_SPANS.journal}>{journal}</div> : null}
     </div>

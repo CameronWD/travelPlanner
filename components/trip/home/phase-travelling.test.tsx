@@ -1420,12 +1420,13 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     expect(section(await phone(), "next-steps")).toBeNull();
   });
 
-  it("renders Next steps under the desktop Today tile, with the day map running down beside both", async () => {
+  it("renders Next steps under the desktop Today tile, with the day map beside Today only", async () => {
     const dom = toDom(await PhaseTravelling({ tripId: "trip-1", layout: "desktop", cover: null, nextSteps: React.createElement("div", { "data-testid": "next-steps" }) }));
     const cell = section(dom, "next-steps")!.parentElement!;
     expect(cell.className).toContain("col-span-7");
     const map = cell.previousElementSibling!;
-    expect(map.className).toContain("row-span-2");
+    expect(map.className).toContain("col-span-5");
+    expect(map.className).not.toContain("row-span");
     expect(map.previousElementSibling!.className).toContain("col-span-7");
   });
 
