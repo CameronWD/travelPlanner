@@ -316,25 +316,25 @@ Checklists, Wishlist, Summary 2 each), then the forms and overlay-wide work.
 
 **Rank 2: gets in the way while planning, or is a minor cost while travelling**
 
-5. S-02 Trip home: the Review line above the day line on the Travelling Home. Built 30 Nov, spec D7 (moved off the top of the Travelling Home; its place under Next steps lands with D6 in batch 2).
-6. S-01 Trip home: three lists and a pointer, one repeating another.
-7. S-03 Trip home: counts that disagree; show one.
-8. S-04 Trip home: world-zoom map first on a phone, countdown second.
+5. S-02 Trip home: the Review line above the day line on the Travelling Home. Built 30 Nov, spec D7 (moved off the top of the Travelling Home, and now under Next steps on every Home with D6).
+6. S-01 Trip home: three lists and a pointer, one repeating another. Built 30 Nov, spec D6.
+7. S-03 Trip home: counts that disagree; show one. Built 30 Nov, spec D6.
+8. S-04 Trip home: world-zoom map first on a phone, countdown second. Built 30 Nov, spec D7.
 9. S-37 Trip home: the next Transport on the desktop Home, not on the phone. Built 30 Nov, spec D2.
 10. S-40 Day: the phone's only add control at the foot of the plan. Built 30 Nov, spec D8.
-11. S-08 Plan: Import a booking at the foot of the phone Plan (8 imports this week).
-12. S-09 Plan: nights stepper as the biggest control on booked and past Stops.
-13. S-38 Plan and Calendar: open at day 1 mid-trip, no mark for today.
-14. S-31 Shell: the Feedback button over content.
-15. S-21 Money: exchange rates and Split with N hidden on a phone.
-16. S-25 Calendar: an eighteen-screen Agenda duplicating Days.
-17. S-29 Settings: six screens of mixed sections; Travellers' contacts near the end.
-18. S-27 Checklists: Reminders first, lists on the third screen.
-19. S-18 Wishlist: no add control on a phone except at the foot of List view.
-20. S-19 Wishlist: four stacked bands and tall cards.
-21. S-23 Summary: ten screens, 47 ungrouped Flags, a third itinerary.
-22. S-28 Files: thirty files by kind over seven screens.
-23. S-33 Forms: 23 controls before Save on a flight.
+11. S-08 Plan: Import a booking at the foot of the phone Plan (8 imports this week). Built 30 Nov, spec D8.
+12. S-09 Plan: nights stepper as the biggest control on booked and past Stops. Built 30 Nov, spec D9.
+13. S-38 Plan and Calendar: open at day 1 mid-trip, no mark for today. Built 30 Nov, spec D9.
+14. S-31 Shell: the Feedback button over content. Built 30 Nov, spec D10.
+15. S-21 Money: exchange rates and Split with N hidden on a phone. Built 30 Nov, spec D11.
+16. S-25 Calendar: an eighteen-screen Agenda duplicating Days. Built 30 Nov, spec D12.
+17. S-29 Settings: six screens of mixed sections; Travellers' contacts near the end. Built 30 Nov, spec D13.
+18. S-27 Checklists: Reminders first, lists on the third screen. Built 30 Nov, spec D11.
+19. S-18 Wishlist: no add control on a phone except at the foot of List view. Built 30 Nov, spec D8.
+20. S-19 Wishlist: four stacked bands and tall cards. Built 30 Nov, spec D15.
+21. S-23 Summary: ten screens, 47 ungrouped Flags, a third itinerary. Built 30 Nov, spec D12.
+22. S-28 Files: thirty files by kind over seven screens. Built 30 Nov, spec D13.
+23. S-33 Forms: 23 controls before Save on a flight. Built 30 Nov, spec D14.
 24. O-01 Overlays: two phone forms for menus.
 25. O-04 Overlays: 22 form overlays that discard without asking.
 
