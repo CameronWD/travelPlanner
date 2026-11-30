@@ -242,11 +242,10 @@ Cam asked for this during the build; it ships with batch 2.
 - Everywhere the countdown appears: the phone Home, the desktop Home tile, the Trips list line, and the screen-reader label.
 - Phone and desktop say the same thing: "sleeps" on both (this also answers the audit's S-05, a rank 3 finding).
 
-### D19. Home still loads when its Flags fail (added 30 Nov, outside the audit)
+### D19. A Flag failure does not take Home down (added 30 Nov, outside the audit)
 
-Cam approved this in the batch 3 fix round; it ships with batch 3.
+Cam approved this in the batch 3 fix round; it ships with batch 3. Two places run the Flag work while trip Home renders, and both now survive it failing:
 
-- If reading the Travel times or detecting the Flags fails while Home loads its planning data, the error is logged and Home loads without Flag-derived Next steps.
-- Everything else still shows: the dated Stops, the budget, payments, things to book, confirmations to add, Surprises to reveal and the checklist nudges.
-- The Trips list's featured card reads the same load, so it gets the same fallback.
-- Not covered: a failure of the whole planning load. Home does not yet render around that.
+- **Home's planning load.** If reading the Travel times or detecting the Flags fails, the error is logged and the load returns without Flag-derived Next steps. Everything else still shows: the dated Stops, the budget, payments, things to book, confirmations to add, Surprises to reveal and the checklist nudges. The Trips list's featured card reads the same load, so it gets the same fallback.
+- **The Plan count in the trip layout's nav.** If loading the Flag rows or detecting the Flags fails, the error is logged and the count is 0; the Wishlist count still shows. Any other failure of the nav counts surfaces as before.
+- Not covered: a failure of the whole planning load, or of anything outside the Flag work. Home does not yet render around those.

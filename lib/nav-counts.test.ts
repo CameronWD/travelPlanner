@@ -145,4 +145,31 @@ describe("loadNavCounts", () => {
     loadFlagRowsMock.mockResolvedValue({ ...BASE_ROWS, markedFine: [{ flagId: "tight-a-b", fingerprint: "fp-1", markedByName: "Xanthia", createdAt: new Date() }] });
     expect((await loadNavCounts("t2")).flags).toBe(1);
   });
+
+  describe("D19: a Flag failure counts 0 Flags instead of failing the trip layout", () => {
+    it("when the Flag rows fail to load, the Wishlist count still comes back and the error is logged", async () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      db.item.count.mockResolvedValue(3);
+      loadFlagRowsMock.mockRejectedValue(new Error("travel times unreachable"));
+      await expect(loadNavCounts("t-rows")).resolves.toEqual({ flags: 0, wishlist: 3 });
+      expect(error).toHaveBeenCalled();
+      error.mockRestore();
+    });
+
+    it("when Flag detection throws, the Wishlist count still comes back and the error is logged", async () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      db.item.count.mockResolvedValue(2);
+      detectFlagsMock.mockImplementation(() => {
+        throw new Error("bad row");
+      });
+      await expect(loadNavCounts("t-detect")).resolves.toEqual({ flags: 0, wishlist: 2 });
+      expect(error).toHaveBeenCalled();
+      error.mockRestore();
+    });
+
+    it("any other failure still surfaces", async () => {
+      db.item.count.mockRejectedValue(new Error("db down"));
+      await expect(loadNavCounts("t-other")).rejects.toThrow("db down");
+    });
+  });
 });

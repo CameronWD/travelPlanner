@@ -44,7 +44,7 @@ export const loadNavCounts = cache(async (tripId: string): Promise<NavCounts> =>
   // dates.
   const [wishlist, rows, projection] = await Promise.all([
     db.item.count({ where: { tripId, ...REAL_PLAN, ...WISHLIST_IDEA_WHERE } }),
-    loadFlagRows(tripId, user.id),
+    loadFlagRows(tripId, user.id).catch(flagsFailed),
     getTripProjection(tripId),
   ]);
 
@@ -53,5 +53,17 @@ export const loadNavCounts = cache(async (tripId: string): Promise<NavCounts> =>
   // start/end it doesn't have.
   if (!rows) return { flags: 0, wishlist };
 
-  return { flags: flagsForRows(rows, projection).length, wishlist };
+  try {
+    return { flags: flagsForRows(rows, projection).length, wishlist };
+  } catch (error) {
+    flagsFailed(error);
+    return { flags: 0, wishlist };
+  }
 });
+
+// D19: this count renders in every trip page's layout, so a failed Flag read
+// or detection counts no Flags rather than taking the page down.
+function flagsFailed(error: unknown): null {
+  console.error("Trip nav counts: Flags failed, Plan count shown as 0", error);
+  return null;
+}
