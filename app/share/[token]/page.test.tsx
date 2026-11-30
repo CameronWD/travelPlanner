@@ -118,7 +118,7 @@ vi.mock("./journal-expand", async (orig) => spyClient(await orig()));
 vi.mock("./pending-link", async (orig) => spyClient(await orig()));
 
 vi.mock("@/components/usage/usage-share-opened", () => ({ UsageShareOpened: () => <i data-testid="usage-share-opened" /> }));
-import SharePage, { dynamic, metadata } from "./page";
+import SharePage, { dynamic, generateMetadata } from "./page";
 import { SHARE_FOOTER_COPY } from "./share-cta";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
 import { addDays } from "@/lib/dates";
@@ -270,8 +270,20 @@ const sectionOrder = (c: HTMLElement) =>
   Array.from(c.querySelectorAll("[data-share-section]")).map((el) => el.getAttribute("data-share-section"));
 
 describe("SharePage — public guarantees", () => {
-  it("keeps robots noindex in metadata", () => {
-    expect(metadata.robots).toEqual({ index: false, follow: false });
+  it("titles the page with the trip's name and keeps robots noindex", async () => {
+    shareFindFirstMock.mockResolvedValue(share());
+    expect(await generateMetadata({ params: Promise.resolve({ token: "tok" }) })).toEqual({
+      title: "EU Christmas",
+      robots: { index: false, follow: false },
+    });
+  });
+
+  it("falls back to a generic title for an unknown token, still noindex", async () => {
+    shareFindFirstMock.mockResolvedValue(null);
+    expect(await generateMetadata({ params: Promise.resolve({ token: "nope" }) })).toEqual({
+      title: "Shared itinerary",
+      robots: { index: false, follow: false },
+    });
   });
 
   it("renders per request, so a revoked link stops working at once (ADR 0051)", () => {
@@ -502,9 +514,10 @@ describe("SharePage — stages (SHARE.md §1)", () => {
     expect(screen.getByText("Flight to London")).toBeInTheDocument();
   });
 
-  it("the top bar's Plan your own trip goes to Join the waiting list with a hashed ref, never the token", async () => {
-    await renderStage("before");
-    const href = screen.getByRole("link", { name: "Plan your own trip" }).getAttribute("href")!;
+  it("the top bar has no sign-up button; the waiting-list card links with a hashed ref, never the token", async () => {
+    const { container } = await renderStage("before");
+    expect(container.querySelector("[data-slot='share-top-bar'] a")).toBeNull();
+    const href = screen.getByRole("link", { name: "Join the waiting list" }).getAttribute("href")!;
     expect(href).toMatch(/^\/\?panel=request&ref=share&t=[0-9a-f]{10}$/);
     expect(href).not.toContain("tok");
   });

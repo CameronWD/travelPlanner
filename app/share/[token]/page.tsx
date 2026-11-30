@@ -64,10 +64,14 @@ import { MODE_LABELS, buildShareRows, type ShareRowModel } from "./share-rows";
 // Right now must be current; cacheComponents is off, so segment config applies.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Shared itinerary",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  const shareLink = await findShareLink(token);
+  return {
+    title: shareLink?.trip.name ?? "Shared itinerary",
+    robots: { index: false, follow: false },
+  };
+}
 
 // Light-only until the share page has had its own dark pass (spec 2026-10-01
 // §A): the root below forces the light tokens, the map is pinned light, and
@@ -633,7 +637,7 @@ export default async function SharePage({
       <noscript>
         <style>{".tp-reveal{opacity:1}"}</style>
       </noscript>
-      <ShareTopBar requestAccessHref={hrefs.requestAccess} />
+      <ShareTopBar />
       <UsageShareOpened />
       <main className="mx-auto w-full max-w-page-wide overflow-x-clip px-4 pb-5 pt-2 sm:px-6 lg:px-12 lg:pt-8">
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[7fr_5fr] lg:gap-6">
