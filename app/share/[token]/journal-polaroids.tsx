@@ -137,7 +137,7 @@ export function buildJournalDays(
 }
 
 /** Flattens `buildJournalDays` into one polaroid per entry, newest day first. */
-export function buildJournalCards(p: JournalPolaroidsProps): JournalCard[] {
+export function buildJournalCards(p: Omit<JournalPolaroidsProps, "now" | "timeZone">): JournalCard[] {
   const days = buildJournalDays(p.token, p.dates, p.entries, p.photos, { showPhoto: p.showTravellers });
   const cards: JournalCard[] = [];
   for (const day of days) {
