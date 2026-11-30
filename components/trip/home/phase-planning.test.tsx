@@ -530,10 +530,11 @@ describe("PhasePlanning Playground kit restyle (Task 10b)", () => {
       const row = findByTestId(tree, "planning-tile-row")!;
       const map = findElementByType(row, RouteMapTile)!;
       expect(map.props.mountWhen).toBe("phone");
+      expect(map.props.compact).toBe(true);
       expect(map.props.tripId).toBe("trip-1");
       expect((map.props.stops as { id: string }[]).map((x) => x.id)).toEqual(["a", "b"]);
       const box = findParentOf(row, RouteMapTile) as unknown as { props: { className: string } };
-      expect(box.props.className).toBe("h-64");
+      expect(box.props.className).toBe("h-72");
     });
 
     it("with a cover photo, the order is photo, countdown, map", async () => {
@@ -548,7 +549,7 @@ describe("PhasePlanning Playground kit restyle (Task 10b)", () => {
       const div = document.createElement("div");
       div.innerHTML = renderToStaticMarkup(tree as Parameters<typeof renderToStaticMarkup>[0]);
       expect(div.querySelector('[data-testid="cover-tile"]')!.parentElement!.className).toContain("-order-1");
-      expect(div.querySelector('[data-testid="planning-desktop-grid"]')!.innerHTML).not.toContain("h-64");
+      expect(div.querySelector('[data-testid="planning-desktop-grid"]')!.innerHTML).not.toContain("h-72");
     });
 
     it("with no cover photo and a map that cannot draw (one located Stop, or Stops with no coordinates), the generated cover stays", async () => {

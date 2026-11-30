@@ -37,6 +37,8 @@ export interface RouteMapTileProps {
   stopCount?: number;
   /** Spec 2026-10-06 §D: the breakpoint this tile is shown at; elsewhere the map never loads. */
   mountWhen?: MapMountWhen;
+  // The phone's tile: no inset cards (Whole trip already reaches the outlying Stops), chips wrap inside the box.
+  compact?: boolean;
 }
 
 /** Most outlying Stops shown as inset cards; the rest are reachable via "Whole trip". */
@@ -88,7 +90,7 @@ const HIT = "relative after:absolute after:-inset-x-0 after:-inset-y-1.5 after:c
  * (selected by default, pins only) · Whole trip. Pin click → the Plan at
  * that Stop (`#stop-<id>`).
  */
-export function RouteMapTile({ stops, tripId, stopCount, mountWhen = true }: RouteMapTileProps) {
+export function RouteMapTile({ stops, tripId, stopCount, mountWhen = true, compact = false }: RouteMapTileProps) {
   const router = useAppRouter();
   const tripHref = useTripHref(tripId);
   const [view, setView] = React.useState<MapView>("cluster");
@@ -145,7 +147,7 @@ export function RouteMapTile({ stops, tripId, stopCount, mountWhen = true }: Rou
         </MapErrorBoundary>
       ) : null}
 
-      <div role="group" aria-label="Map view" className="absolute left-4 top-4 z-10 flex flex-wrap gap-2">
+      <div role="group" aria-label="Map view" className={cn("absolute left-4 top-4 z-10 flex flex-wrap gap-2", compact && "right-4")}>
         {chips.map((c) => {
           const selected = view === c.value;
           return (
@@ -166,7 +168,7 @@ export function RouteMapTile({ stops, tripId, stopCount, mountWhen = true }: Rou
         })}
       </div>
 
-      {outlying.length > 0 ? (
+      {outlying.length > 0 && !compact ? (
         <div className="absolute bottom-4 right-4 z-10 flex flex-col gap-2">
           {outlying.slice(0, MAX_INSETS).map((s) => (
             <button

@@ -166,8 +166,8 @@ export async function PhasePlanning({
   const route =
     mapStops.length > 0 ? (
       routeMapCanDraw(mapStops) ? (
-        <div key="route" className="h-64">
-          <RouteMapTile stops={buildHomeMapStops(planStops)} tripId={tripId} stopCount={planStops.length} mountWhen="phone" />
+        <div key="route" className="h-72">
+          <RouteMapTile stops={buildHomeMapStops(planStops)} tripId={tripId} stopCount={planStops.length} mountWhen="phone" compact />
         </div>
       ) : (
         // The map is phone-only, so the card it would show is drawn here and hidden from lg up.
