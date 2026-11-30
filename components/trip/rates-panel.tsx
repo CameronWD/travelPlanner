@@ -116,10 +116,11 @@ function RateRow({
   const inverted = entry.rate !== null && displayRate({ currency: entry.currency, rate: entry.rate }, homeCurrency).inverted;
   const initialInput = entry.rate === null ? "" : inverted ? formatRate(1 / entry.rate) : String(entry.rate);
   const [rateInput, setRateInput] = React.useState(initialInput);
+  const [editStart, setEditStart] = React.useState(initialInput);
   const [saving, setSaving] = React.useState(false);
   const [clearing, setClearing] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  useDialogDirty(editing && rateInput !== initialInput);
+  useDialogDirty(editing && rateInput !== editStart);
 
   async function handleSetManual(e: React.FormEvent) {
     e.preventDefault();
@@ -197,6 +198,7 @@ function RateRow({
               className="h-7 px-2 text-xs text-muted-foreground"
               onClick={() => {
                 setRateInput(initialInput);
+                setEditStart(initialInput);
                 setError(null);
                 setEditing(true);
               }}

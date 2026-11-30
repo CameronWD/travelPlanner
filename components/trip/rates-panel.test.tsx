@@ -205,6 +205,24 @@ describe("RateRow inside a dialog: closing with changes", () => {
     expect(screen.queryByText("Discard changes?")).toBeNull();
   });
 
+  it("closes without asking when the live rate changes under the open, untouched form", async () => {
+    const onOpenChange = vi.fn();
+    const at = (rate: number) => (
+      <Dialog open onOpenChange={onOpenChange}>
+        <DialogContent>
+          <DialogTitle>GBP to AUD</DialogTitle>
+          <RatesPanel tripId="t1" homeCurrency="AUD" rates={[{ currency: "GBP", rate, source: "fetched", stale: false }]} />
+        </DialogContent>
+      </Dialog>
+    );
+    const { rerender } = render(at(1.9677));
+    await userEvent.click(screen.getByRole("button", { name: "Set rate" }));
+    rerender(at(1.9722));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
   it("asks on Escape once the rate has been edited", async () => {
     const onOpenChange = inDialog();
     await userEvent.click(screen.getByRole("button", { name: "Set rate" }));
