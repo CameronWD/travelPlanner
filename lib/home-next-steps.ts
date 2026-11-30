@@ -1,11 +1,21 @@
 import type { Route } from "next";
 import { addDays, formatDayLabel } from "@/lib/dates";
 import type { NextStep } from "@/lib/next-steps";
-import type { SortIcon, SortTone } from "@/lib/sort-these-out";
 import type { StillToBookRow } from "@/lib/still-to-book";
 import type { UpcomingPayment } from "@/lib/money/upcoming-payments";
 import { reminderAboutLabel, type ReminderItem } from "@/lib/reminder-about";
 import { tripSubPath } from "@/lib/trip-path";
+
+export type SortTone = "coral" | "sun" | "teal" | "lilac" | "pink" | "stone";
+export type SortIcon =
+  | "bell"
+  | "plane"
+  | "list-checks"
+  | "clipboard-list"
+  | "calendar"
+  | "circle-alert"
+  | "map-pin"
+  | "check";
 
 export type HomeStepKind =
   | "nudge-first"

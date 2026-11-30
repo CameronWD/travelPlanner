@@ -49,7 +49,7 @@ import { computeProjection } from "@/lib/trip-projection";
 import { orderPlanStops } from "@/lib/plan-order";
 import { buildCostLabelMap } from "@/lib/money/cost-labels";
 import { buildUpcomingPayments, type UpcomingPayment } from "@/lib/money/upcoming-payments";
-import { loadBookingConfirmationsToAdd } from "@/lib/booking-confirmations-loader";
+import { loadBookingConfirmationsToAdd, type BookingConfirmationToAdd } from "@/lib/booking-confirmations-loader";
 import { buildStillToBook, type StillToBookRow } from "@/lib/still-to-book";
 import { resolveEndpointZones } from "@/lib/time-display";
 import { endZones } from "@/lib/leg-zones";
@@ -143,6 +143,7 @@ export interface HomePlanningData {
   steps: NextStep[];
   /** CONTEXT.md "Booking state": everything still To book, soonest book-by first (lib/still-to-book.ts). Real plan; nothing hidden by a Surprise. */
   stillToBook: StillToBookRow[];
+  confirmations: BookingConfirmationToAdd[];
 }
 
 async function load(
@@ -447,7 +448,7 @@ async function load(
       },
     });
   }
-  return { datedStops, planStops, datedChapters, undatedChapterCount, budget, upcomingPayments, steps, stillToBook };
+  return { datedStops, planStops, datedChapters, undatedChapterCount, budget, upcomingPayments, steps, stillToBook, confirmations: bookingConfirmationsToAdd };
 }
 
 /** Per-request memoised: the phone and desktop Home trees share one load. */

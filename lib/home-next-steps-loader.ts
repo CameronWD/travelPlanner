@@ -1,11 +1,11 @@
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { tripSlugFor } from "@/lib/trip-slug-read";
-import { tripPath } from "@/lib/trip-path";
+import { tripPath, tripSubPath } from "@/lib/trip-path";
 import type { TripPhase } from "@/lib/trip-phase";
-import { loadHomePlanningData } from "@/lib/desktop-home-loader";
-import { loadBookingConfirmationsToAdd } from "@/lib/booking-confirmations-loader";
-import { listRemindersForTrip } from "@/lib/reminder-reads";
+import { loadHomePlanningData, type HomePlanningData } from "@/lib/desktop-home-loader";
+import { listRemindersForTrip, type ReminderItem } from "@/lib/reminder-reads";
+import type { NextStep } from "@/lib/next-steps";
 import { buildHomeNextSteps, type HomeNextSteps } from "@/lib/home-next-steps";
 
 const TRIP_SELECT = {
@@ -25,22 +25,49 @@ const TRIP_SELECT = {
   chaptersEnabled: true,
 } as const;
 
-async function load(tripId: string, today: string, phase: TripPhase, viewerId: string): Promise<HomeNextSteps> {
-  const [trip, slug, reminders, confirmations] = await Promise.all([
-    db.trip.findUniqueOrThrow({ where: { id: tripId }, select: TRIP_SELECT }),
+export interface HomeNextStepsPreloaded {
+  planning: HomePlanningData;
+  reminders: ReminderItem[];
+}
+
+function firstStopStep(basePath: string): NextStep {
+  return {
+    id: "nudge-first-stop",
+    title: "Add your first stop",
+    subtitle: "The route fills in as you go",
+    href: tripSubPath(basePath, "/plan?add=stop"),
+    severity: "info",
+    source: "nudge",
+  };
+}
+
+async function load(
+  tripId: string,
+  today: string,
+  phase: TripPhase,
+  viewerId: string,
+  preloaded?: HomeNextStepsPreloaded,
+): Promise<HomeNextSteps> {
+  const [slug, { planning, reminders }] = await Promise.all([
     tripSlugFor(tripId),
-    listRemindersForTrip(tripId, today),
-    loadBookingConfirmationsToAdd(tripId, viewerId),
+    preloaded ??
+      Promise.all([
+        db.trip.findUniqueOrThrow({ where: { id: tripId }, select: TRIP_SELECT }),
+        listRemindersForTrip(tripId, today),
+      ]).then(async ([trip, reminders]) => ({
+        planning: await loadHomePlanningData(tripId, today, phase, trip, viewerId),
+        reminders,
+      })),
   ]);
-  const planning = await loadHomePlanningData(tripId, today, phase, trip, viewerId);
+  const basePath = tripPath(slug);
   return buildHomeNextSteps({
-    steps: planning.steps,
+    steps: planning.planStops.length === 0 ? [...planning.steps, firstStopStep(basePath)] : planning.steps,
     stillToBook: planning.stillToBook,
     reminders,
     payments: planning.upcomingPayments,
-    confirmations,
+    confirmations: planning.confirmations,
     today,
-    basePath: tripPath(slug),
+    basePath,
   });
 }
 
