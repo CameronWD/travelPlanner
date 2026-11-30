@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useMediaQuery } from "@/components/ui/use-media-query";
+import { focusHomeOf, keepFocusOffBody, type FocusHome } from "@/components/ui/focus-fallback";
 import { cn } from "@/lib/cn";
 
 type SheetForm = {
@@ -25,12 +26,20 @@ type SheetForm = {
 
 const SheetFormContext = React.createContext<SheetForm | null>(null);
 
+type MenuFocus = {
+  setTrigger(el: HTMLElement | null): void;
+  afterClose(): void;
+};
+
+const MenuFocusContext = React.createContext<MenuFocus | null>(null);
+
 export type ResponsiveMenuProps = React.ComponentProps<typeof DropdownMenuPrimitive.Root>;
 
 export function ResponsiveMenu({ open: openProp, defaultOpen = false, onOpenChange, children, ...props }: ResponsiveMenuProps) {
   const wide = useMediaQuery("(min-width: 768px)");
   const [ownOpen, setOwnOpen] = React.useState(defaultOpen);
   const picked = React.useRef(false);
+  const home = React.useRef<FocusHome | null>(null);
   const open = openProp ?? ownOpen;
   React.useEffect(() => {
     if (open) picked.current = false;
@@ -56,20 +65,33 @@ export function ResponsiveMenu({ open: openProp, defaultOpen = false, onOpenChan
     }),
     [setOpen],
   );
+  const menuFocus = React.useMemo<MenuFocus>(
+    () => ({
+      setTrigger: (el) => {
+        if (el) home.current = focusHomeOf(el);
+      },
+      afterClose: () => keepFocusOffBody(home.current),
+    }),
+    [],
+  );
 
   if (wide !== false) {
     return (
-      <DropdownMenu open={openProp} defaultOpen={defaultOpen} onOpenChange={onOpenChange} {...props}>
-        {children}
-      </DropdownMenu>
+      <MenuFocusContext.Provider value={menuFocus}>
+        <DropdownMenu open={openProp} defaultOpen={defaultOpen} onOpenChange={onOpenChange} {...props}>
+          {children}
+        </DropdownMenu>
+      </MenuFocusContext.Provider>
     );
   }
   return (
-    <SheetFormContext.Provider value={sheetForm}>
-      <Sheet open={open} onOpenChange={setOpen}>
-        {children}
-      </Sheet>
-    </SheetFormContext.Provider>
+    <MenuFocusContext.Provider value={menuFocus}>
+      <SheetFormContext.Provider value={sheetForm}>
+        <Sheet open={open} onOpenChange={setOpen}>
+          {children}
+        </Sheet>
+      </SheetFormContext.Provider>
+    </MenuFocusContext.Provider>
   );
 }
 
@@ -77,7 +99,16 @@ export type ResponsiveMenuTriggerProps = React.ComponentPropsWithoutRef<typeof D
 
 export const ResponsiveMenuTrigger = React.forwardRef<HTMLButtonElement, ResponsiveMenuTriggerProps>((props, ref) => {
   const sheetForm = React.useContext(SheetFormContext);
-  return sheetForm ? <SheetTrigger ref={ref} {...props} /> : <DropdownMenuTrigger ref={ref} {...props} />;
+  const menuFocus = React.useContext(MenuFocusContext);
+  const setRef = React.useCallback(
+    (el: HTMLButtonElement | null) => {
+      menuFocus?.setTrigger(el);
+      if (typeof ref === "function") ref(el);
+      else if (ref) ref.current = el;
+    },
+    [menuFocus, ref],
+  );
+  return sheetForm ? <SheetTrigger ref={setRef} {...props} /> : <DropdownMenuTrigger ref={setRef} {...props} />;
 });
 ResponsiveMenuTrigger.displayName = "ResponsiveMenuTrigger";
 
@@ -88,8 +119,20 @@ export type ResponsiveMenuContentProps = React.ComponentPropsWithoutRef<typeof D
 
 export const ResponsiveMenuContent = React.forwardRef<HTMLDivElement, ResponsiveMenuContentProps>(({ title, ...props }, ref) => {
   const sheetForm = React.useContext(SheetFormContext);
-  if (!sheetForm) return <DropdownMenuContent ref={ref} {...props} />;
-  return <SheetMenuContent sheetForm={sheetForm} title={title ?? "Menu"} {...props} />;
+  const menuFocus = React.useContext(MenuFocusContext);
+  if (!sheetForm) {
+    return (
+      <DropdownMenuContent
+        ref={ref}
+        {...props}
+        onCloseAutoFocus={(event) => {
+          props.onCloseAutoFocus?.(event);
+          menuFocus?.afterClose();
+        }}
+      />
+    );
+  }
+  return <SheetMenuContent sheetForm={sheetForm} afterClose={menuFocus?.afterClose} title={title ?? "Menu"} {...props} />;
 });
 ResponsiveMenuContent.displayName = "ResponsiveMenuContent";
 
@@ -118,12 +161,13 @@ function omit<T extends object, K extends keyof T>(source: T, keys: readonly K[]
 
 function SheetMenuContent({
   sheetForm,
+  afterClose,
   title,
   className,
   children,
   onCloseAutoFocus,
   ...anchorAndSheetProps
-}: Omit<ResponsiveMenuContentProps, "title"> & { sheetForm: SheetForm; title: string }) {
+}: Omit<ResponsiveMenuContentProps, "title"> & { sheetForm: SheetForm; afterClose?: () => void; title: string }) {
   const props = omit(anchorAndSheetProps, ANCHOR_ONLY_PROPS);
   const themeClass = className?.split(/\s+/).filter((c) => THEME_CLASSES.has(c)).join(" ");
   return (
@@ -137,6 +181,7 @@ function SheetMenuContent({
       onCloseAutoFocus={(event) => {
         onCloseAutoFocus?.(event);
         if (sheetForm.focusTakenByAnotherDialog()) event.preventDefault();
+        afterClose?.();
       }}
     >
       <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>

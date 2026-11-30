@@ -378,3 +378,129 @@ describe("ResponsiveMenu, desktop form", () => {
     expect(onPick).toHaveBeenCalledTimes(1);
   });
 });
+
+function MenuThatDisablesItsTrigger({ after = 0 }: { after?: number }) {
+  const [busy, setBusy] = React.useState(false);
+  return (
+    <ResponsiveMenu>
+      <ResponsiveMenuTrigger asChild>
+        <button type="button" disabled={busy}>
+          Open
+        </button>
+      </ResponsiveMenuTrigger>
+      <ResponsiveMenuContent title="Modes">
+        <ResponsiveMenuItem onSelect={() => (after ? setTimeout(() => setBusy(true), after) : setBusy(true))}>Walk</ResponsiveMenuItem>
+      </ResponsiveMenuContent>
+    </ResponsiveMenu>
+  );
+}
+
+function MenuThatRemovesItself({ onGone }: { onGone?: () => void }) {
+  const [gone, setGone] = React.useState(false);
+  if (gone) return null;
+  return (
+    <ResponsiveMenu>
+      <ResponsiveMenuTrigger asChild>
+        <button type="button">Open</button>
+      </ResponsiveMenuTrigger>
+      <ResponsiveMenuContent title="Move to list">
+        <ResponsiveMenuItem
+          onSelect={() => {
+            setGone(true);
+            onGone?.();
+          }}
+        >
+          Move
+        </ResponsiveMenuItem>
+      </ResponsiveMenuContent>
+    </ResponsiveMenu>
+  );
+}
+
+function NestedSheets() {
+  const [ideaOpen, setIdeaOpen] = React.useState(true);
+  return (
+    <Dialog open onOpenChange={() => {}}>
+      <DialogContent aria-describedby={undefined}>
+        <DialogTitle>Munich</DialogTitle>
+        <Dialog open={ideaOpen} onOpenChange={setIdeaOpen}>
+          <DialogContent aria-describedby={undefined}>
+            <DialogTitle>Idea</DialogTitle>
+            <MenuThatRemovesItself onGone={() => setIdeaOpen(false)} />
+          </DialogContent>
+        </Dialog>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+describe.each([
+  ["phone", (query: string) => query === "(min-width: 640px)"],
+  ["desktop", () => true],
+] as const)("ResponsiveMenu, %s form: focus never rests on body after a close", (_form, media) => {
+  beforeEach(() => setMatchMedia(media));
+
+  it("a trigger disabled by the pick hands focus to main", async () => {
+    render(
+      <main tabIndex={-1}>
+        <MenuThatDisablesItsTrigger />
+      </main>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Open" }));
+    await userEvent.click(screen.getByText("Walk"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("main")));
+  });
+
+  it("a trigger disabled just after it got focus back hands focus to main", async () => {
+    render(
+      <main tabIndex={-1}>
+        <MenuThatDisablesItsTrigger after={150} />
+      </main>,
+    );
+    const trigger = screen.getByRole("button", { name: "Open" });
+    await userEvent.click(trigger);
+    await userEvent.click(screen.getByText("Walk"));
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await waitFor(() => expect(trigger).toBeDisabled());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("main")));
+  });
+
+  it("a trigger removed by the pick hands focus to main", async () => {
+    render(
+      <main tabIndex={-1}>
+        <MenuThatRemovesItself />
+      </main>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Open" }));
+    await userEvent.click(screen.getByText("Move"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("main")));
+  });
+
+  it("inside a parent dialog, a removed trigger hands focus to that dialog", async () => {
+    render(
+      <main tabIndex={-1}>
+        <Dialog open onOpenChange={() => {}}>
+          <DialogContent aria-describedby={undefined}>
+            <DialogTitle>All costs</DialogTitle>
+            <MenuThatRemovesItself />
+          </DialogContent>
+        </Dialog>
+      </main>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Open" }));
+    await userEvent.click(screen.getByText("Move"));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("dialog", { name: "All costs" })));
+  });
+
+  it("when the pick also closes the dialog holding the trigger, focus goes to the dialog still open", async () => {
+    render(
+      <main tabIndex={-1}>
+        <NestedSheets />
+      </main>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Open" }));
+    await userEvent.click(screen.getByText("Move"));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Idea" })).not.toBeInTheDocument());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("dialog", { name: "Munich" })));
+  });
+});
