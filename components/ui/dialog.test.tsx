@@ -136,6 +136,8 @@ describe("Dialog", () => {
     const classes = header.className.split(/\s+/);
     expect(classes).toContain("pr-18");
     expect(classes).toContain("min-h-12");
+    // A title that wraps to two lines would otherwise sit flush under the sheet's handle once the header docks.
+    expect(classes).toContain("py-1.5");
     expect(classes).not.toContain("min-h-[72px]");
     expect(classes.filter((c) => /^sm:(px|pr)-/.test(c))).toEqual([]);
   });
