@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Sheet, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { DragSheetContent } from "@/components/plan/drag-sheet-content";
 import { useMediaQuery } from "@/components/ui/use-media-query";
+import { useReturnFocusAfterPick } from "@/components/ui/use-return-focus";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ItemFormDialog, type StopOption } from "./item-form-dialog";
 import { AddFromGlobeDialog } from "./add-from-globe-dialog";
@@ -56,6 +57,7 @@ export function WishlistAddMenu({
   const [globeFilterIds, setGlobeFilterIds] = React.useState<string[] | null>(null);
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const picked = React.useRef(false);
+  const { target: sheetTrigger, arm } = useReturnFocusAfterPick<HTMLButtonElement>();
   const wide = useMediaQuery("(min-width: 768px)");
 
   const choices = [
@@ -101,7 +103,7 @@ export function WishlistAddMenu({
             setSheetOpen(o);
           }}
         >
-          <SheetTrigger asChild>{trigger}</SheetTrigger>
+          <SheetTrigger asChild ref={sheetTrigger}>{trigger}</SheetTrigger>
           <DragSheetContent
             hideCloseIcon
             onDismiss={() => setSheetOpen(false)}
@@ -119,6 +121,7 @@ export function WishlistAddMenu({
                   onClick={() => {
                     picked.current = true;
                     setSheetOpen(false);
+                    arm();
                     open();
                   }}
                 >

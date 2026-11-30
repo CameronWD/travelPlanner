@@ -6,6 +6,7 @@ import { Sheet, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { BookingImportSheet } from "@/components/booking-import/booking-import-sheet";
 import { DragSheetContent } from "./drag-sheet-content";
 import { usePlanBody } from "./plan-body";
+import { useReturnFocusAfterPick } from "@/components/ui/use-return-focus";
 
 const ROW = "flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-sm font-bold";
 
@@ -24,10 +25,12 @@ export function PlanAddSheet({
   const [open, setOpen] = React.useState(false);
   const [importOpen, setImportOpen] = React.useState(false);
   const picked = React.useRef(false);
+  const { target: trigger, arm } = useReturnFocusAfterPick<HTMLButtonElement>();
 
   function pick(run: () => void) {
     picked.current = true;
     setOpen(false);
+    arm();
     run();
   }
 
@@ -42,8 +45,9 @@ export function PlanAddSheet({
       >
         <SheetTrigger asChild>
           <button
+            ref={trigger}
             type="button"
-            aria-label="Add a stop"
+            aria-label="Add to the plan"
             className="pressable grid size-11 place-items-center rounded-full border-2 border-border bg-foreground text-background shadow-cta"
           >
             <Plus className="size-5" aria-hidden="true" />
