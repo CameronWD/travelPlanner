@@ -1463,4 +1463,39 @@ describe("Map picture progress (D5, D6)", () => {
     expect(src).not.toContain("size:mid");
     expect(src).not.toContain("55|weight:3");
   });
+
+  describe("framing (D6a)", () => {
+    const DENPASAR = { id: "s0", name: "Denpasar", country: "Indonesia", lat: -8.65, lng: 115.2, timezone: "Asia/Makassar", arriveDate: "2026-12-01", departDate: "2026-12-04", sortOrder: 0 };
+    const frame = async (stops: unknown[]) => {
+      vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY", "browser-key");
+      vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID", "map-id");
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-06T12:00:00Z"));
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-01", endDate: "2026-12-10" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+      stopFindManyMock.mockResolvedValue(stops);
+      transportFindManyMock.mockResolvedValue([]);
+      const { container } = await renderPage();
+      const src = decodeURIComponent(screen.getByRole("img", { name: /^Route map of / }).getAttribute("src")!);
+      return { src, chip: container.querySelector("[data-slot='map-off-frame']") };
+    };
+    const europe = [
+      { ...STOPS[0], arriveDate: "2026-12-05", departDate: "2026-12-08" },
+      { ...STOPS[1], arriveDate: "2026-12-08", departDate: "2026-12-10" },
+    ];
+
+    it("leaves a far-away first Stop off the picture, keeps route numbers, and names it in a chip", async () => {
+      const { src, chip } = await frame([DENPASAR, ...europe]);
+      expect(src).not.toContain("-8.65");
+      expect(src).toContain("label:2");
+      expect(src).toContain("label:3");
+      expect(src).not.toContain("label:1");
+      expect(chip).toHaveTextContent("+ Denpasar");
+    });
+    it("one cluster: no chip, and the picture is as before", async () => {
+      const { src, chip } = await frame(europe);
+      expect(chip).toBeNull();
+      expect(src).toContain("label:1");
+      expect(src).toContain("label:2");
+    });
+  });
 });

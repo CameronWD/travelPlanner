@@ -95,4 +95,24 @@ describe("RouteMapPreview", () => {
     expect(cls).toContain("lg:object-cover");
     expect(cls).toContain("bg-background");
   });
+
+  it("draws the chip over the picture only, and not on the live map", () => {
+    const { container } = render(
+      <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps" chip="+ Denpasar">
+        {live}
+      </RouteMapPreview>,
+    );
+    expect(container.querySelector("[data-slot='map-off-frame']")).toHaveTextContent("+ Denpasar");
+    fireEvent.click(screen.getByRole("button", { name: "Explore map" }));
+    expect(container.querySelector("[data-slot='map-off-frame']")).toBeNull();
+  });
+
+  it("draws no chip without one", () => {
+    const { container } = render(
+      <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps">
+        {live}
+      </RouteMapPreview>,
+    );
+    expect(container.querySelector("[data-slot='map-off-frame']")).toBeNull();
+  });
 });

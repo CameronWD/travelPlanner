@@ -10,6 +10,7 @@ import {
   groupDaysByStop,
   nextStopAfter,
   scheduledShareStops,
+  shareMapFrame,
   shareSections,
   shareStage,
   shareTally,
@@ -43,7 +44,7 @@ import { cardsByDate } from "@/lib/share/journal-view";
 import { shareTraveller } from "@/lib/share/share-traveller";
 import { shareHrefs, shareRefParam } from "@/lib/share/ref";
 import { stopDotClass } from "@/lib/stop-colours";
-import type { SketchStop } from "@/lib/trips/route-sketch";
+import { offFrameChip, type SketchStop } from "@/lib/trips/route-sketch";
 import { UsageShareOpened } from "@/components/usage/usage-share-opened";
 import { ShareTopBar } from "./share-top-bar";
 import { ShareHero } from "./share-hero";
@@ -634,20 +635,27 @@ export default async function SharePage({
         return <JournalPolaroids {...journalProps} />;
       case "map": {
         const maps = mapsConfig();
+        const located = scheduled.flatMap((s, i) =>
+          s.lat != null && s.lng != null
+            ? [{ id: s.id, name: s.name, lat: s.lat, lng: s.lng, nights: nightsBetween(s.arriveDate, s.departDate), sortOrder: s.sortOrder, number: i + 1 }]
+            : [],
+        );
+        const focusId = leg ? (leg.toStopId ?? leg.fromStopId ?? currentStopId) : currentStopId;
+        const { main, offFrame } = shareMapFrame(located, stage === "during" ? focusId : null);
         const mapImageUrl =
-          maps && mapStops.filter((s) => s.lat != null && s.lng != null).length >= 2
+          maps && located.length >= 2
           ? staticMapUrl({
               key: maps.apiKey,
               mapId: staticMapId() ?? maps.mapId,
               width: 640,
               height: 320,
-              stops: mapStops.map((s) => ({ id: s.id, lat: s.lat ?? null, lng: s.lng ?? null, sortOrder: s.sortOrder })),
+              stops: main.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, sortOrder: s.sortOrder, number: s.number })),
               home: homeMapPoint(trip),
               showReturn: trip.roundTrip ?? false,
               legPaths,
               progress: staticMapProgress({
                 stage,
-                stopIds: mapStops.filter((s) => s.lat != null && s.lng != null).map((s) => s.id),
+                stopIds: main.map((s) => s.id),
                 currentStopId,
                 leg,
               }),
@@ -656,7 +664,7 @@ export default async function SharePage({
         const frameClassName = cn("rounded-3xl shadow-hard-4 lg:h-[400px]", stage === "during" ? "h-[180px]" : "h-[200px]");
         return (
           <section aria-label="Route map">
-            <RouteMapPreview imageUrl={mapImageUrl} alt={`Route map of ${trip.name}`} frameClassName={frameClassName}>
+            <RouteMapPreview imageUrl={mapImageUrl} alt={`Route map of ${trip.name}`} frameClassName={frameClassName} chip={offFrameChip(offFrame)}>
               <RouteMap
                 stops={mapStops}
                 home={homeMapPoint(trip)}
