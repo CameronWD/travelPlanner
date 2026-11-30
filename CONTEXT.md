@@ -504,7 +504,7 @@ A panel that slides up from the foot of a phone screen and covers part of the pa
 _Avoid_: Popover, modal, drawer, bottom bar (as words shown to Travellers)
 
 **Dialog**:
-A panel over a dimmed page that asks for one thing and has to be answered or closed before the page behind it can be used. On a desktop it is centred and sized to what it holds; on a phone it runs edge to edge. A Dialog is not a **Sheet**: a short list of choices that would be a Dialog on a desktop may be a **Sheet** on a phone, but a form stays a Dialog at both widths.
+A panel over a dimmed page that asks for one thing and has to be answered or closed before the page behind it can be used. On a desktop it is centred and sized to what it holds; on a phone it fills the screen from the bottom. A short list of choices is not a Dialog on a phone but a **Sheet**.
 _Avoid_: Popover, modal, popup, pop-up (as words shown to Travellers)
 
 **Menu**:
