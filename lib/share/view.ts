@@ -257,7 +257,7 @@ export function shareMapFrame<T extends { id: string; name: string; lat: number;
   });
   if (focusId !== null) {
     const cluster = clusterStops([...stops]).find((c) => c.some((s) => s.id === focusId));
-    if (cluster && cluster.length >= 2) return split(new Set(cluster.map((s) => s.id)));
+    if (cluster) return cluster.length >= 2 ? split(new Set(cluster.map((s) => s.id))) : { main: [...stops], offFrame: [] };
   }
   const picked = pickMainCluster([...stops]);
   if (picked) return split(new Set(picked.main.map((s) => s.id)));

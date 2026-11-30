@@ -290,8 +290,13 @@ describe("shareMapFrame", () => {
     expect(ids(r.main)).toEqual(ids(europe));
     expect(ids(r.offFrame)).toEqual(["denpasar"]);
   });
-  it("a focus alone in its cluster falls to the Main cluster", () => {
+  it("a focus alone in its cluster keeps the whole route", () => {
     const r = shareMapFrame(all, "denpasar");
+    expect(ids(r.main)).toEqual(ids(all));
+    expect(r.offFrame).toEqual([]);
+  });
+  it("a focus naming no located Stop gives the Main cluster", () => {
+    const r = shareMapFrame(all, "nowhere");
     expect(ids(r.main)).toEqual(ids(europe));
     expect(ids(r.offFrame)).toEqual(["denpasar"]);
   });

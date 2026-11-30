@@ -1477,11 +1477,11 @@ describe("Map picture progress (D5, D6)", () => {
         legRow = null;
       }
     };
-    const frame = async (stops: unknown[]) => {
+    const frame = async (stops: unknown[], nowISO = "2026-12-06T12:00:00Z") => {
       vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY", "browser-key");
       vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID", "map-id");
       vi.useFakeTimers({ toFake: ["Date"] });
-      vi.setSystemTime(new Date("2026-12-06T12:00:00Z"));
+      vi.setSystemTime(new Date(nowISO));
       shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-01", endDate: "2026-12-10" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
       stopFindManyMock.mockResolvedValue(stops);
       transportFindManyMock.mockResolvedValue(legRow ? [legRow] : []);
@@ -1526,6 +1526,14 @@ describe("Map picture progress (D5, D6)", () => {
       expect(src).toContain("label:1");
       expect(src).toContain("label:3");
       expect(src).not.toContain("label:2");
+      expect(chip).toBeNull();
+    });
+    it("in Denpasar, a cluster of one Stop, the picture keeps the whole route with Denpasar as here", async () => {
+      const { src, chip } = await frame([DENPASAR, ...europe], "2026-12-02T12:00:00Z");
+      expect(src).toContain("-8.65");
+      const denpasarMarker = src.split("&markers=").find((m) => m.includes("-8.65"))!;
+      expect(denpasarMarker).not.toContain("size:mid");
+      expect(src).toContain("size:mid");
       expect(chip).toBeNull();
     });
     it("a Transport in progress from Denpasar to Munich frames Europe", async () => {
