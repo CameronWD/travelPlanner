@@ -112,7 +112,6 @@ const { clientProps, spyClient } = vi.hoisted(() => {
 vi.mock("./share-travel-row", async (orig) => spyClient(await orig()));
 vi.mock("./day-by-day-client", async (orig) => spyClient(await orig()));
 vi.mock("./viewer-time", async (orig) => spyClient(await orig()));
-vi.mock("./local-clock", async (orig) => spyClient(await orig()));
 vi.mock("./share-reveal", async (orig) => spyClient(await orig()));
 vi.mock("./share-countdown", async (orig) => spyClient(await orig()));
 vi.mock("./pending-link", async (orig) => spyClient(await orig()));
@@ -1218,7 +1217,7 @@ describe("SharePage — travel legs", () => {
       expect(container.textContent).not.toMatch(/AEDT|AEST|GMT\+11/);
     };
 
-    it("after the last Stop's departure, reads the last Stop's zone", async () => {
+    it("after the last Stop's departure, with no Transports, shows no clock", async () => {
       duringAt(
         [
           { ...STOPS[0], arriveDate: addDays(T, -8), departDate: addDays(T, -5) },
@@ -1229,11 +1228,12 @@ describe("SharePage — travel legs", () => {
       );
       const { container } = await renderPage();
       expect(rightNowSpy).toHaveBeenCalled();
-      expect(rightNowSpy.mock.calls.at(-1)![0].timeZone).toBe("Europe/London");
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
+      expect(screen.getByRole("heading", { name: "On the move" })).toBeInTheDocument();
       expectNoHomeZone(container);
     });
 
-    it("before the first Stop's arrival, reads the first Stop's zone", async () => {
+    it("before the first Stop's arrival, after the first day, shows no clock", async () => {
       duringAt(
         [
           { ...STOPS[0], arriveDate: addDays(T, 2), departDate: addDays(T, 5) },
@@ -1244,8 +1244,81 @@ describe("SharePage — travel legs", () => {
       );
       const { container } = await renderPage();
       expect(rightNowSpy).toHaveBeenCalled();
-      expect(rightNowSpy.mock.calls.at(-1)![0].timeZone).toBe("Europe/Berlin");
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
       expectNoHomeZone(container);
+    });
+  });
+
+  describe("Right now at the edges of the Trip (D3, D4)", () => {
+    const EDGE_STOPS = [
+      { ...STOPS[0], arriveDate: "2026-12-05", departDate: "2026-12-08" },
+      { ...STOPS[1], arriveDate: "2026-12-08", departDate: "2026-12-10" },
+    ];
+    const edgeAt = (nowISO: string, legs: Record<string, unknown>[]) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(nowISO));
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10", homeTimezone: "Australia/Sydney" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+      stopFindManyMock.mockResolvedValue(EDGE_STOPS);
+      transportFindManyMock.mockResolvedValue(legs);
+    };
+    const card = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-slot='right-now']")!;
+    const expectNoZoneOrHome = (container: HTMLElement) => {
+      const props = JSON.stringify(rightNowSpy.mock.calls.at(-1)![0]);
+      for (const secret of ["Australia/Sydney", "Asia/Singapore", "Example St", "Home Rd"]) {
+        expect(props).not.toContain(secret);
+        expect(container.innerHTML).not.toContain(secret);
+      }
+      expect(container.innerHTML).not.toContain("Europe/");
+    };
+    afterEach(() => vi.useRealTimers());
+
+    const OUT_TO_SINGAPORE = { ...BASE, id: "sin", mode: "FLIGHT", fromStopId: null, toStopId: null, depIsHome: true, depPlace: "5 Example St", arrPlace: "Singapore (SIN)", arrTimezone: "Asia/Singapore", depAt: new Date("2026-12-04T08:00:00Z"), arrAt: new Date("2026-12-04T16:00:00Z") };
+    const ON_TO_MUNICH = { ...BASE, id: "muc", mode: "FLIGHT", fromStopId: null, toStopId: "s1", depPlace: "Singapore (SIN)", depTimezone: "Asia/Singapore", arrPlace: "Munich (MUC)", depAt: new Date("2026-12-04T18:30:00Z"), arrAt: new Date("2026-12-05T05:00:00Z"), sortOrder: 1 };
+
+    it("on the first morning, before the first leg leaves: Leaving today, its departure in Home's time, no clock", async () => {
+      edgeAt("2026-12-04T01:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "Leaving today" })).toBeInTheDocument();
+      expect(card(container)).toHaveTextContent("Flight to Singapore (SIN) · departs 19:00");
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
+      expect(card(container).querySelector("time")).toBeNull();
+      expectNoZoneOrHome(container);
+    });
+
+    it("between the legs of the journey out: On the way to the Stop, the next departure, and the time there", async () => {
+      edgeAt("2026-12-04T17:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "On the way to Munich" })).toBeInTheDocument();
+      expect(card(container)).toHaveTextContent("Next flight departs 02:30");
+      expect(card(container)).toHaveTextContent("It’s 18:00 in Munich");
+      expect(card(container)).not.toHaveTextContent("probably asleep");
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toMatchObject({ timeZone: "Europe/Berlin", lead: "its", sleepCue: false });
+      expectNoZoneOrHome(container);
+    });
+
+    it("once the last leg home has landed: Home again, with no clock, no Tonight and no Next", async () => {
+      edgeAt("2026-12-10T12:00:00Z", [
+        { ...BASE, id: "home", mode: "FLIGHT", fromStopId: "s2", toStopId: null, arrIsHome: true, depPlace: "London (LHR)", arrPlace: "12 Home Rd", depAt: new Date("2026-12-09T09:00:00Z"), arrAt: new Date("2026-12-10T08:00:00Z") },
+      ]);
+      accommodationFindManyMock.mockResolvedValue([
+        { id: "a2", stopId: "s2", name: "Hotel Strand", address: null, checkIn: "2026-12-08", checkOut: "2026-12-11", checkInTime: null, checkOutTime: null },
+      ]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
+      expect(card(container).querySelector("time")).toBeNull();
+      expect(card(container)).not.toHaveTextContent("Tonight");
+      expect(container.querySelector("[data-slot='share-next']")).toBeNull();
+      expectNoZoneOrHome(container);
+    });
+
+    it("in a Stop: the place's weekday and time lead, with the overnight cue allowed", async () => {
+      edgeAt("2026-12-06T12:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
+      expect(card(container)).toHaveTextContent("Sun 13:00 in Munich");
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toMatchObject({ lead: "plain", sleepCue: true, placeName: "Munich" });
+      expectNoZoneOrHome(container);
     });
   });
 

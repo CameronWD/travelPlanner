@@ -1,34 +1,47 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Moon } from "lucide-react";
 import { formatWeekday } from "@/lib/dates";
 import { deviceTimeZone, instantToZonedDateISO, instantToZonedTime } from "@/lib/tz";
 import { wallClock } from "./wall-clock";
+import type { RightNowProps } from "./right-now-card";
 
-// The viewer's zone is known only in the browser, so both pieces render nothing
-// on the server and on first client render, then fill in after mount (the same
-// no-mismatch rule as LocalClock). A time that already reads the same in the
-// viewer's zone is not repeated.
+// The viewer's zone is known only in the browser, so the viewer's half renders
+// nothing on the server and on first client render, then fills in after mount.
+// The place's half renders `initial` until the next minute boundary, so the
+// first client render matches the server's. A time that already reads the same
+// in the viewer's zone is not repeated.
 
 function viewerZoneFor(instant: Date, placeLocal: string): string | null {
   const zone = deviceTimeZone();
   return zone && wallClock(instant, zone) !== placeLocal ? zone : null;
 }
 
-export function ViewerNow({ timeZone }: { timeZone: string }) {
-  const [text, setText] = useState<string | null>(null);
+const asleepAt = (hhmm: string) => {
+  const hour = Number(hhmm.slice(0, 2));
+  return hour === 23 || hour < 7;
+};
+
+export function PlaceTime({ timeZone, initial, localDateISO, placeName, lead, sleepCue }: NonNullable<RightNowProps["clock"]>) {
+  const [place, setPlace] = useState({ time: initial, dateISO: localDateISO });
+  const [viewer, setViewer] = useState<string | null>(null);
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | undefined;
-    const update = () => {
-      const now = new Date();
+    const showViewer = (now: Date) => {
       const zone = viewerZoneFor(now, wallClock(now, timeZone));
-      setText(zone ? instantToZonedTime(now, zone) : null);
+      setViewer(zone ? `${formatWeekday(instantToZonedDateISO(now, zone))} ${instantToZonedTime(now, zone)}` : null);
     };
-    update();
+    const tick = () => {
+      const now = new Date();
+      setPlace({ time: instantToZonedTime(now, timeZone), dateISO: instantToZonedDateISO(now, timeZone) });
+      showViewer(now);
+    };
+    showViewer(new Date());
     const timeout = setTimeout(() => {
-      update();
-      interval = setInterval(update, 60_000);
+      tick();
+      interval = setInterval(tick, 60_000);
     }, 60_000 - (Date.now() % 60_000));
     return () => {
       clearTimeout(timeout);
@@ -36,8 +49,18 @@ export function ViewerNow({ timeZone }: { timeZone: string }) {
     };
   }, [timeZone]);
 
-  if (!text) return null;
-  return <span className="whitespace-nowrap tabular-nums">{`· ${text} for you`}</span>;
+  return (
+    <span className="tabular-nums">
+      <time>{lead === "its" ? `It’s ${place.time} in ${placeName}` : `${formatWeekday(place.dateISO)} ${place.time} in ${placeName}`}</time>
+      {viewer && <span>{` · ${viewer} for you`}</span>}
+      {sleepCue && asleepAt(place.time) && (
+        <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap text-muted-foreground">
+          <Moon aria-hidden className="size-3.5 shrink-0" />
+          <span>probably asleep</span>
+        </span>
+      )}
+    </span>
+  );
 }
 
 export function ViewerArrival({ instant: iso, placeLocal }: { instant: string; placeLocal: string }) {

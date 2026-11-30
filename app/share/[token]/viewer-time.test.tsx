@@ -5,7 +5,7 @@ import { renderToString } from "react-dom/server";
 const { deviceTimeZone } = vi.hoisted(() => ({ deviceTimeZone: vi.fn<() => string | null>() }));
 vi.mock("@/lib/tz", async (orig) => ({ ...(await orig<typeof import("@/lib/tz")>()), deviceTimeZone }));
 
-import { ViewerArrival, ViewerNow } from "./viewer-time";
+import { PlaceTime, ViewerArrival } from "./viewer-time";
 import { wallClock } from "./wall-clock";
 
 const ARRIVES = "2026-12-06T05:45:00Z";
@@ -44,29 +44,60 @@ describe("ViewerArrival", () => {
   });
 });
 
-describe("ViewerNow", () => {
+describe("PlaceTime", () => {
+  const paris = { timeZone: "Europe/Paris", initial: "14:20", localDateISO: "2026-12-12", placeName: "Paris", lead: "plain", sleepCue: false } as const;
+
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-12-06T05:45:10Z"));
+    vi.setSystemTime(new Date("2026-12-12T13:20:10Z"));
   });
   afterEach(() => vi.useRealTimers());
 
-  it("adds the viewer's clock after mount and ticks it each minute", () => {
+  it("plain: leads with the place's weekday and time", () => {
+    deviceTimeZone.mockReturnValue("Europe/Berlin");
+    render(<PlaceTime {...paris} />);
+    expect(screen.getByText("Sat 14:20 in Paris")).toBeInTheDocument();
+    expect(screen.queryByText(/for you/)).not.toBeInTheDocument();
+  });
+
+  it("its: reads It’s and the time", () => {
+    deviceTimeZone.mockReturnValue("Europe/Berlin");
+    render(<PlaceTime {...paris} lead="its" />);
+    expect(screen.getByText("It’s 14:20 in Paris")).toBeInTheDocument();
+  });
+
+  it("adds the viewer's weekday and time after mount, and ticks both each minute", () => {
     deviceTimeZone.mockReturnValue("Australia/Brisbane");
-    render(<ViewerNow timeZone="Europe/Berlin" />);
-    expect(screen.getByText(/15:45 for you/)).toBeInTheDocument();
+    const { container } = render(<PlaceTime {...paris} />);
+    expect(container.textContent).toBe("Sat 14:20 in Paris · Sat 23:20 for you");
     act(() => vi.advanceTimersByTime(60_000));
-    expect(screen.getByText(/15:46 for you/)).toBeInTheDocument();
+    expect(container.textContent).toBe("Sat 14:21 in Paris · Sat 23:21 for you");
+    act(() => vi.advanceTimersByTime(60 * 60_000));
+    expect(container.textContent).toBe("Sat 15:21 in Paris · Sun 00:21 for you");
   });
 
-  it("shows nothing when the zones give the same time", () => {
-    deviceTimeZone.mockReturnValue("Europe/Paris");
-    const { container } = render(<ViewerNow timeZone="Europe/Berlin" />);
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it("renders nothing on the server", () => {
+  it("renders the place half alone on the server", () => {
     deviceTimeZone.mockReturnValue("Australia/Brisbane");
-    expect(renderToString(<ViewerNow timeZone="Europe/Berlin" />)).toBe("");
+    const html = renderToString(<PlaceTime {...paris} />);
+    expect(html).toContain("14:20");
+    expect(html).not.toContain("for you");
+    expect(html).not.toContain("Europe/Paris");
+  });
+
+  it("says probably asleep overnight at the place when asked to", () => {
+    deviceTimeZone.mockReturnValue("Europe/Paris");
+    expect(renderToString(<PlaceTime {...paris} sleepCue initial="23:30" />)).toContain("probably asleep");
+    expect(renderToString(<PlaceTime {...paris} sleepCue initial="06:59" />)).toContain("probably asleep");
+    expect(renderToString(<PlaceTime {...paris} sleepCue initial="07:00" />)).not.toContain("probably asleep");
+    expect(renderToString(<PlaceTime {...paris} initial="23:30" />)).not.toContain("probably asleep");
+  });
+
+  it("follows the ticking clock into the night", () => {
+    deviceTimeZone.mockReturnValue("Europe/Paris");
+    vi.setSystemTime(new Date("2026-12-12T21:59:30Z"));
+    render(<PlaceTime {...paris} sleepCue initial="22:59" />);
+    expect(screen.queryByText("probably asleep")).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(30_000));
+    expect(screen.getByText("probably asleep")).toBeInTheDocument();
   });
 });

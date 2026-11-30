@@ -3,9 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { RightNowCard, NextRow, type RightNowProps } from "./right-now-card";
 
 const base: RightNowProps = {
-  timeZone: "Europe/Paris",
-  localDateISO: "2026-12-12",
-  nowHHMM: "14:20",
+  clock: { timeZone: "Europe/Paris", initial: "14:20", localDateISO: "2026-12-12", placeName: "Paris", lead: "plain", sleepCue: true },
   place: { kind: "stop", name: "Paris", country: "France", night: 3, nights: 5, dayTitle: "Versailles day", next: { name: "Rome", weekday: "Tue" } },
   rows: [
     { key: "a", time: "08:40", title: "RER to Versailles", sub: null, kind: "item", category: "GETTING_AROUND", mode: null, done: true },
@@ -16,10 +14,11 @@ const base: RightNowProps = {
 };
 
 describe("RightNowCard (SHARE.md §4)", () => {
-  it("heads with RIGHT NOW and the local time, then the place and sub line", () => {
-    render(<RightNowCard {...base} />);
+  it("heads with RIGHT NOW and the time line, then the place and sub line", () => {
+    const { container } = render(<RightNowCard {...base} />);
     expect(screen.getByText("Right now")).toBeInTheDocument();
-    expect(screen.getByText("14:20")).toBeInTheDocument();
+    expect(screen.getByText("Sat 14:20 in Paris")).toBeInTheDocument();
+    expect(container.innerHTML).not.toContain("Europe/Paris");
     expect(screen.getByRole("heading", { name: "In Paris" })).toBeInTheDocument();
     expect(screen.getByText("France · Night 3 of 5 · then Rome on Tue")).toBeInTheDocument();
   });
@@ -51,10 +50,36 @@ describe("RightNowCard (SHARE.md §4)", () => {
     render(<RightNowCard {...base} rows={null} />);
     expect(screen.queryByText("RER to Versailles")).not.toBeInTheDocument();
   });
-  it("leg in progress: Travelling to …, lands at local time", () => {
-    render(<RightNowCard {...base} place={{ kind: "leg", toName: "Rome", mode: "FLIGHT", landsAt: "12:15" }} />);
+  it("leg in progress: Travelling to …, lands at local time, with the destination's time", () => {
+    const clock = { ...base.clock!, placeName: "Rome", timeZone: "Europe/Rome", lead: "its" as const, sleepCue: false };
+    render(<RightNowCard {...base} clock={clock} place={{ kind: "leg", toName: "Rome", mode: "FLIGHT", landsAt: "12:15" }} />);
     expect(screen.getByRole("heading", { name: "Travelling to Rome" })).toBeInTheDocument();
     expect(screen.getByText("Flight · lands 12:15 local")).toBeInTheDocument();
+    expect(screen.getByText("It’s 14:20 in Rome")).toBeInTheDocument();
+  });
+
+  it("with no clock, renders no time line and keeps the eyebrow", () => {
+    const { container } = render(<RightNowCard {...base} clock={null} place={{ kind: "home" }} rows={null} tonight={null} />);
+    expect(screen.getByText("Right now")).toBeInTheDocument();
+    expect(container.querySelector("time")).toBeNull();
+  });
+
+  const sub = (container: HTMLElement) => container.querySelector("[data-slot='right-now-sub']");
+
+  it.each([
+    ["leaving, with next", { kind: "leaving", next: { mode: "FLIGHT", toName: "Singapore (SIN)", departs: "15:40" } }, "Leaving today", "Flight to Singapore (SIN) · departs 15:40"],
+    ["leaving, next with no name", { kind: "leaving", next: { mode: "TRAIN", toName: null, departs: "07:05" } }, "Leaving today", "Train · departs 07:05"],
+    ["leaving, no next", { kind: "leaving", next: null }, "Leaving today", null],
+    ["layover, to a Stop", { kind: "layover", toName: "Rome", toHome: false, next: { mode: "FLIGHT", departs: "21:10" } }, "On the way to Rome", "Next flight departs 21:10"],
+    ["layover, home", { kind: "layover", toName: null, toHome: true, next: { mode: "FLIGHT", departs: "21:10" } }, "On the way home", "Next flight departs 21:10"],
+    ["layover, no name", { kind: "layover", toName: null, toHome: false, next: { mode: "TRAIN", departs: "09:02" } }, "On the way", "Next train departs 09:02"],
+    ["layover, no next", { kind: "layover", toName: "Rome", toHome: false, next: null }, "On the way to Rome", null],
+    ["home", { kind: "home" }, "Home again", null],
+  ] as const)("%s", (_n, place, heading, line) => {
+    const { container } = render(<RightNowCard {...base} clock={null} place={place as RightNowProps["place"]} rows={null} tonight={null} />);
+    expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+    if (line) expect(sub(container)).toHaveTextContent(new RegExp(`^${line.replace(/[()]/g, "\\$&")}$`));
+    else expect(sub(container)).toBeNull();
   });
 });
 
