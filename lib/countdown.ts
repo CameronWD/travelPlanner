@@ -11,12 +11,22 @@ import { daysBetween, dayNumberInTrip, formatDayLabel } from "@/lib/dates";
 import { formatRoughMonth } from "@/lib/rough-month";
 
 export type Countdown =
-  | { kind: "sleeps"; n: number; unit: "sleep" | "sleeps" }
+  | { kind: "sleeps"; n: number; unit: "week" | "weeks" | "sleep" | "sleeps" }
   | { kind: "today" }
   | { kind: "day"; n: number; of: number }
   | { kind: "home" }
   | { kind: "no-dates" }
   | { kind: "rough-month"; month: string };
+
+export const COUNTDOWN_WEEKS_FROM_DAYS = 30;
+
+export function countdownParts(daysToGo: number): { n: number; unit: "week" | "weeks" | "sleep" | "sleeps" } {
+  if (daysToGo >= COUNTDOWN_WEEKS_FROM_DAYS) {
+    const n = Math.floor(daysToGo / 7);
+    return { n, unit: n === 1 ? "week" : "weeks" };
+  }
+  return { n: daysToGo, unit: daysToGo === 1 ? "sleep" : "sleeps" };
+}
 
 export function countdownFor({
   startDate,
@@ -32,8 +42,7 @@ export function countdownFor({
   if (!startDate) return roughMonth ? { kind: "rough-month", month: formatRoughMonth(roughMonth, today) } : { kind: "no-dates" };
   const end = endDate ?? startDate; // soft end falls back to the start date
   if (today < startDate) {
-    const n = daysBetween(today, startDate);
-    return { kind: "sleeps", n, unit: n === 1 ? "sleep" : "sleeps" };
+    return { kind: "sleeps", ...countdownParts(daysBetween(today, startDate)) };
   }
   if (today === startDate) return { kind: "today" };
   if (today <= end) {
@@ -42,7 +51,7 @@ export function countdownFor({
   return { kind: "home" };
 }
 
-/** Screen-reader / label text for a countdown ("68 sleeps to go", "Day 5 of 36"). */
+/** Screen-reader / label text for a countdown ("9 weeks to go", "29 sleeps to go", "Day 5 of 36"). */
 export function countdownLabel(c: Countdown): string {
   switch (c.kind) {
     case "sleeps":

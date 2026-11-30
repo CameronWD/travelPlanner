@@ -82,7 +82,7 @@ describe("loadTripsPage", () => {
     const d = await loadTripsPage("u", TODAY);
     expect(d.cards.map((c) => c.id)).toEqual(["eu", "nz", "old"]);
     expect(d.cards[0].kind).toBe("up-next");
-    expect(d.cards[0].big).toEqual({ value: "67", unit: ["sleeps", "to go"] });
+    expect(d.cards[0].big).toEqual({ value: "9", unit: ["weeks", "to go"] });
     expect(d.cards[0].dateLine).toBe("4 Dec – 8 Jan · 2 stops");
     expect(d.cards[0].nextStep?.title).toBe("Add times to 6 transport legs");
     expect(d.cards[0].cover.photo?.url).toBe("/api/trips/eu/cover?v=k1");

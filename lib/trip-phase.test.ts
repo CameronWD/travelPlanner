@@ -97,14 +97,19 @@ describe("describePhase countdown value/unit (Bold-Modular hero)", () => {
     expect(d.phase).toBe("planning");
     expect(d.countdown).toBe("In 26 days"); // unchanged
     expect(d.countdownValue).toBe("26");
-    expect(d.countdownUnit).toBe("DAYS TO GO");
+    expect(d.countdownUnit).toBe("SLEEPS TO GO");
+  });
+  it("counts whole weeks from 30 days out", () => {
+    const d = describePhase({ startDate: "2026-09-02", endDate: "2026-09-10", today: "2026-07-02" });
+    expect(d.countdownValue).toBe("8");
+    expect(d.countdownUnit).toBe("WEEKS TO GO");
   });
   it("uses the singular unit one day out (final-prep)", () => {
     const d = describePhase({ startDate: "2026-07-15", endDate: "2026-07-20", today: "2026-07-14" });
     expect(d.phase).toBe("final-prep");
     expect(d.countdown).toBe("Tomorrow"); // unchanged
     expect(d.countdownValue).toBe("1");
-    expect(d.countdownUnit).toBe("DAY TO GO");
+    expect(d.countdownUnit).toBe("SLEEP TO GO");
   });
   it("exposes value/unit for travelling and past", () => {
     const t = describePhase({ startDate: "2026-07-10", endDate: "2026-07-20", today: "2026-07-14" });

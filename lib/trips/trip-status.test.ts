@@ -51,7 +51,9 @@ describe("cardKind / cardLabel", () => {
 describe("cardBigNumber", () => {
   it("sleeps to go for upcoming", () => {
     expect(cardBigNumber({ kind: "up-next", startDate: "2026-12-04", endDate: "2027-01-08", today: TODAY }))
-      .toEqual({ value: "67", unit: ["sleeps", "to go"] });
+      .toEqual({ value: "9", unit: ["weeks", "to go"] });
+    expect(cardBigNumber({ kind: "up-next", startDate: "2026-10-27", endDate: "2026-11-05", today: TODAY }))
+      .toEqual({ value: "29", unit: ["sleeps", "to go"] });
     expect(cardBigNumber({ kind: "planning", startDate: "2026-09-29", endDate: null, today: TODAY }))
       .toEqual({ value: "1", unit: ["sleep", "to go"] });
   });
