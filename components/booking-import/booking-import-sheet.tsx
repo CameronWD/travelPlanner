@@ -95,11 +95,11 @@ function BookingImportBody({ tripId, forkId }: { tripId: string; forkId: string 
   // The Proposal open in its form dialog (spec 2026-10-14 "Edit"), and how it
   // was before, so cancelling puts it back; drafts update the live entry.
   const [editing, setEditing] = React.useState<{ clientId: string; before: Proposal } | null>(null);
-  // The phase alone is no change: pasted text, or parsed Proposals not yet confirmed or discarded, is.
+  // Pasted text, a booking being read, or parsed Proposals not yet confirmed or discarded count as a change.
   useDialogDirty(
     phase.kind === "results"
       ? Object.values(entries).some((e) => e.status === "pending" || e.status === "confirming")
-      : text.trim() !== "",
+      : phase.kind === "reading" || text.trim() !== "",
   );
 
   function reset() {

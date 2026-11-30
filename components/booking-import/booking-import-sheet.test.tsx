@@ -407,6 +407,28 @@ describe("BookingImportSheet: closing with changes", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
+  async function readAFileThatNeverFinishes() {
+    m.importBooking.mockReturnValue(new Promise<BookingImportResult>(() => {}));
+    await userEvent.upload(screen.getByLabelText("Booking file"), new File(["%PDF-1.4"], "ticket.pdf", { type: "application/pdf" }));
+    await screen.findByText("Reading your booking…");
+  }
+
+  it("asks on Escape while an uploaded file is being read", async () => {
+    const onOpenChange = openWith();
+    await readAFileThatNeverFinishes();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("asks on the dialog's own X while an uploaded file is being read", async () => {
+    const onOpenChange = openWith();
+    await readAFileThatNeverFinishes();
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.getByText("Discard changes?")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
   it("Cancel closes without asking even with pasted text", async () => {
     const onOpenChange = openWith();
     await userEvent.type(screen.getByLabelText("Or paste the booking text"), "x");
