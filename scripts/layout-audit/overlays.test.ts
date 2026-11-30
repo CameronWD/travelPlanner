@@ -32,13 +32,13 @@ describe("OVERLAYS", () => {
 
   it("has unique ids", () => expect(new Set(OVERLAYS.map((o) => o.id)).size).toBe(OVERLAYS.length));
   // A changed count is a prompt to re-read the list, not a contract.
-  it("covers the 60 recipes last walked against the app", () => expect(OVERLAYS).toHaveLength(60));
+  it("covers the 61 recipes last walked against the app", () => expect(OVERLAYS).toHaveLength(61));
   it("drops the recipes whose surface is gone: What-if plans (hidden) and the trips list's Trip actions", () => {
     const ids = OVERLAYS.map((o) => o.id);
     for (const gone of ["fork-switcher", "new-variant", "promote-fork", "trip-actions"]) expect(ids).not.toContain(gone);
   });
   it("only a step that says so may click inside an open dialog, and only on phones, where a sheet holds the next step", () => {
-    const within = OVERLAYS.filter((o) => o.steps.some((s) => "click" in s && s.click.within));
+    const within = OVERLAYS.filter((o) => o.steps.some((s) => ("click" in s && s.click.within) || ("css" in s && s.within)));
     expect(within.map((o) => o.id).sort()).toEqual(
       [
         "feedback-phone",
@@ -47,6 +47,8 @@ describe("OVERLAYS", () => {
         "import-booking-phone",
         "stop-menu-phone",
         "card-actions-menu-phone",
+        "cost-add",
+        "schedule-item-phone",
         "item-add-phone",
         "chapter-add-phone",
         "to-pay-row-menu-phone",
@@ -138,6 +140,7 @@ describe("recipes that differ by form", () => {
     ["checklist-edit", "checklist-edit-phone"],
     ["feedback", "feedback-phone"],
     ["feedback-reviews", "feedback-reviews-phone"],
+    ["schedule-item", "schedule-item-phone"],
   ])("%s is desktop-only and %s is its phone pair", (desktop, phone) => {
     expect(byId(desktop).only).toBe("desktop");
     expect(byId(phone).only).toBe("phone");
@@ -161,6 +164,28 @@ describe("recipes that differ by form", () => {
       expect(o.steps.some((s) => "click" in s && s.click.role === "menuitem")).toBe(false);
     }
   });
+});
+
+describe("recipes repaired after batch 2 (unverified against the app)", () => {
+  const byId = (id: string) => OVERLAYS.find((o) => o.id === id)!;
+  const firstClick = (id: string) => {
+    const step = byId(id).steps[0];
+    if (!("click" in step)) throw new Error(`${id} starts with no click`);
+    return step.click;
+  };
+  it.each(["stop-add-phone", "import-booking-phone", "chapter-add-phone"])("%s opens the phone Plan's Add to the plan sheet first", (id) =>
+    expect(firstClick(id)).toEqual({ role: "button", name: "Add to the plan", exact: true }));
+  it.each(["hop-mode", "hop-mode-phone"])("%s matches a pill whose name leads with its own text", (id) =>
+    expect((parseName(firstClick(id).name, {}) as RegExp).test("8 min walk. How this hop is travelled: Automatic")).toBe(true));
+  it.each(["reminder-add", "reminder-edit"])("%s opens the phone Checklists' Reminders tab first", (id) => {
+    expect(byId(id)).toMatchObject({ route: "/checklists", only: "phone" });
+    expect(firstClick(id).role).toBe("tab");
+  });
+  it.each(["card-actions-menu-phone", "cost-add"])("%s expands a stay card in the Stop sheet's Stay tab", (id) =>
+    expect(byId(id).steps.slice(1, 3)).toEqual([
+      { click: { role: "radio", name: "/^Stay/", within: "dialog" } },
+      { css: '[data-testid="accommodation-row"] > button[aria-expanded="false"]', within: "dialog" },
+    ]));
 });
 
 describe("openOverlay", () => {

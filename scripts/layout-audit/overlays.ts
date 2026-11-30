@@ -30,7 +30,7 @@ import type { OverlayMeta } from "./config";
 // Types
 // --------------------------------------------------------------------------
 
-type Role = "button" | "menuitem" | "tab" | "link";
+type Role = "button" | "menuitem" | "tab" | "link" | "radio";
 
 /**
  * `click.optional` — skip this step instead of reporting a gap when the
@@ -69,12 +69,12 @@ type Role = "button" | "menuitem" | "tab" | "link";
  * accessible name (a Day's plan rows are named by their own titles). The
  * element's text is checked against SUBMIT_LABELS at run time before the
  * click, since a selector can't be vetted by the test suite the way a name
- * can.
+ * can. `css.within: "dialog"` scopes it to the open dialog, as for `click`.
  */
 export type Step =
   | { click: { role: Role; name: string; exact?: boolean; optional?: boolean; within?: "dialog" } }
   | { clickInCard: { heading: string; role: Role; name: string; exact?: boolean } }
-  | { css: string }
+  | { css: string; within?: "dialog" }
   | { press: string }
   | { deriveStop: true };
 
@@ -185,6 +185,8 @@ export function parseName(name: string, vars: Record<string, string>): string | 
 // --------------------------------------------------------------------------
 // The recipes
 // --------------------------------------------------------------------------
+
+const STAY_ROW_TOGGLE = '[data-testid="accommodation-row"] > button[aria-expanded="false"]';
 
 export const OVERLAYS: OverlayRecipe[] = [
   // --- Shell (opened from trip Home: on phones the across-trips pages have
@@ -299,25 +301,33 @@ export const OVERLAYS: OverlayRecipe[] = [
     expect: { role: "dialog", name: "Feedback" },
   },
 
-  // --- Reminders (the card is on Home on phones, on Checklists on desktop) ---
+  // --- Reminders (a Checklists tab on phones, a Checklists card on desktop) ---
   {
     id: "reminder-add",
-    route: "",
+    route: "/checklists",
     tripScoped: true,
     only: "phone",
     form: true,
-    // Opens in place. Its submit is also "Add Reminder", but it replaces the
-    // trigger, and this recipe clicks once.
-    steps: [{ click: { role: "button", name: "Add Reminder", exact: true } }],
-    expect: { role: "textbox", name: "Reminder title" },
+    // On a phone "Add Reminder" opens the Add a Reminder dialog
+    // (components/trip/reminders-card.tsx), not the in-place form. Its
+    // submit is also "Add Reminder"; this recipe clicks once, before any
+    // dialog is open.
+    steps: [
+      { click: { role: "tab", name: "/^Reminders/" } },
+      { click: { role: "button", name: "Add Reminder", exact: true } },
+    ],
+    expect: { role: "dialog", name: "Add a Reminder" },
   },
   {
     id: "reminder-edit",
-    route: "",
+    route: "/checklists",
     tripScoped: true,
     only: "phone",
     form: true,
-    steps: [{ click: { role: "button", name: "/^Edit reminder: /" } }],
+    steps: [
+      { click: { role: "tab", name: "/^Reminders/" } },
+      { click: { role: "button", name: "/^Edit reminder: /" } },
+    ],
     expect: { role: "dialog", name: "Edit reminder" },
   },
   {
@@ -350,14 +360,14 @@ export const OVERLAYS: OverlayRecipe[] = [
     expect: { role: "dialog", name: "Add a stop" },
   },
   {
-    // Phones: the header's round + opens an "Add to the plan" sheet.
+    // Phones: the header's round + ("Add to the plan") opens a sheet of kinds.
     id: "stop-add-phone",
     route: "/plan",
     tripScoped: true,
     only: "phone",
     form: true,
     steps: [
-      { click: { role: "button", name: "Add a stop", exact: true } },
+      { click: { role: "button", name: "Add to the plan", exact: true } },
       { click: { role: "button", name: "Add a stop", exact: true, within: "dialog" } },
     ],
     expect: { role: "dialog", name: "Add a stop" },
@@ -378,7 +388,7 @@ export const OVERLAYS: OverlayRecipe[] = [
     only: "phone",
     form: true,
     steps: [
-      { click: { role: "button", name: "Add a stop", exact: true } },
+      { click: { role: "button", name: "Add to the plan", exact: true } },
       { click: { role: "button", name: "Import a booking", exact: true, within: "dialog" } },
     ],
     expect: { role: "dialog", name: "Import a booking" },
@@ -409,7 +419,9 @@ export const OVERLAYS: OverlayRecipe[] = [
     expect: { role: "dialog", hasText: "Edit name & place" },
   },
   {
-    // A card's ··· inside the Stop sheet (a stay, a transport or a thing to do).
+    // A stay card's ··· inside the Stop sheet: the sheet lists compact rows,
+    // so the Stay tab's row is expanded first (components/trip/
+    // accommodation-row.tsx; its toggle is named by the stay's own text).
     id: "card-actions-menu-phone",
     route: "/plan",
     tripScoped: true,
@@ -417,6 +429,8 @@ export const OVERLAYS: OverlayRecipe[] = [
     form: false,
     steps: [
       { click: { role: "button", name: "/^Open (?!traveller menu)/" } },
+      { click: { role: "radio", name: "/^Stay/", within: "dialog" } },
+      { css: STAY_ROW_TOGGLE, within: "dialog" },
       { click: { role: "button", name: "/^More actions for /", within: "dialog" } },
     ],
     expect: { role: "dialog", name: "Card actions" },
@@ -538,13 +552,21 @@ export const OVERLAYS: OverlayRecipe[] = [
     expect: { role: "dialog", name: "/^(Flight|Train|Bus|Car|Drive|Ferry|Other) to /i" },
   },
   {
+    // "Add Cost" sits in an expanded stay card: on a phone the Stay tab's row
+    // in the Stop sheet always carries the card's CostEditor. On a desktop
+    // the stay dialog shows one only for a stay with two or more costs, so
+    // there is no desktop recipe.
     id: "cost-add",
     route: "/plan",
     tripScoped: true,
+    only: "phone",
     form: true,
-    // CostEditor only mounts where a thing has more than one cost, so most
-    // trips report a gap here.
-    steps: [{ click: { role: "button", name: "Add Cost", exact: true } }],
+    steps: [
+      { click: { role: "button", name: "/^Open (?!traveller menu)/" } },
+      { click: { role: "radio", name: "/^Stay/", within: "dialog" } },
+      { css: STAY_ROW_TOGGLE, within: "dialog" },
+      { click: { role: "button", name: "Add Cost", exact: true, within: "dialog" } },
+    ],
     expect: { role: "dialog", name: "Add Cost" },
   },
   {
@@ -575,7 +597,7 @@ export const OVERLAYS: OverlayRecipe[] = [
     only: "phone",
     form: true,
     steps: [
-      { click: { role: "button", name: "Add a stop", exact: true } },
+      { click: { role: "button", name: "Add to the plan", exact: true } },
       { click: { role: "button", name: "New Chapter", exact: true, within: "dialog" } },
     ],
     expect: { role: "dialog", name: "Add Chapter" },
@@ -645,7 +667,8 @@ export const OVERLAYS: OverlayRecipe[] = [
     tripScoped: true,
     only: "desktop",
     form: false,
-    steps: [{ click: { role: "button", name: "/^How this hop is travelled/" } }],
+    // The pill's name leads with its own text ("8 min walk. How this hop is travelled: …").
+    steps: [{ click: { role: "button", name: "/How this hop is travelled/" } }],
     expect: { role: "menu" },
   },
   {
@@ -654,7 +677,7 @@ export const OVERLAYS: OverlayRecipe[] = [
     tripScoped: true,
     only: "phone",
     form: false,
-    steps: [{ click: { role: "button", name: "/^How this hop is travelled/" } }],
+    steps: [{ click: { role: "button", name: "/How this hop is travelled/" } }],
     expect: { role: "dialog", name: "How you travel this hop" },
   },
 
@@ -687,8 +710,23 @@ export const OVERLAYS: OverlayRecipe[] = [
     id: "schedule-item",
     route: "/wishlist",
     tripScoped: true,
+    only: "desktop",
     form: false,
     steps: [{ click: { role: "button", name: "/^Schedule /" } }],
+    expect: { role: "dialog", name: "Schedule Item" },
+  },
+  {
+    // Phones list ideas as compact rows ("Open {idea}"); Schedule is in the
+    // idea's sheet, which closes as Schedule Item opens.
+    id: "schedule-item-phone",
+    route: "/wishlist",
+    tripScoped: true,
+    only: "phone",
+    form: false,
+    steps: [
+      { click: { role: "button", name: "/^Open (?!traveller menu)/" } },
+      { click: { role: "button", name: "/^Schedule /", within: "dialog" } },
+    ],
     expect: { role: "dialog", name: "Schedule Item" },
   },
   {
@@ -976,7 +1014,7 @@ export async function openOverlay(page: Page, recipe: OverlayRecipe): Promise<{ 
         continue;
       }
 
-      const within = "click" in step ? step.click.within : undefined;
+      const within = "click" in step ? step.click.within : "css" in step ? step.within : undefined;
       // Refuse to click with a dialog open (an open menu is fine: that's
       // how menu -> menuitem recipes work) — unless the step says its
       // trigger is inside that dialog.
@@ -985,7 +1023,7 @@ export async function openOverlay(page: Page, recipe: OverlayRecipe): Promise<{ 
       }
 
       if ("css" in step) {
-        const target = await inView(page, page.locator(step.css));
+        const target = await inView(page, (within ? page.locator(OPEN_DIALOG_SELECTOR) : page).locator(step.css));
         if (!target) return { ok: false, reason: `trigger not found: ${step.css}` };
         const label = ((await target.innerText()) ?? "").trim();
         if (isSubmitLabel(label)) {
