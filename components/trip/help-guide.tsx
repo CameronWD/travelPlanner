@@ -1418,14 +1418,17 @@ export function HelpGuide({
               </li>
             </ul>
             <p>
-              Both ways of making one live in that same{" "}
-              <strong className="font-semibold">Chapters</strong> menu on the{" "}
+              Both ways of making one live on the{" "}
               <Go tripId={tripId} segment="plan">
                 Plan
               </Go>
-              : <strong className="font-semibold">New Chapter</strong> draws one
+              , in its <strong className="font-semibold">Chapters</strong> menu,
+              or on a phone under its round +.{" "}
+              <strong className="font-semibold">New Chapter</strong> draws one
               by hand, and{" "}
               <strong className="font-semibold">Suggest from countries</strong>{" "}
+              (on a phone,{" "}
+              <strong className="font-semibold">Suggest Chapters from countries</strong>)
               proposes a set based on where you&rsquo;re going. Either way you
               can rename and redraw them freely afterwards. A suggestion is only
               a starting point.
@@ -1558,8 +1561,9 @@ export function HelpGuide({
               </Go>
               , <strong className="font-semibold">Add an idea</strong> then{" "}
               <strong className="font-semibold">From your Globe</strong> pulls a
-              Marker in, and the board suggests Markers near where
-              you&rsquo;re going without you having to remember them. Pulling
+              Marker in. When some sit near where you&rsquo;re going, that row
+              says how many are on this route and opens on them, so you
+              don&rsquo;t have to remember them. Pulling
               one in takes a <strong className="font-semibold">copy</strong>:
               the Marker stays on the Globe for the next trip, and editing the
               copy inside the trip doesn&rsquo;t change it.

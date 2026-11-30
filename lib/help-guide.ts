@@ -372,6 +372,7 @@ export const GUIDE_UI_STRINGS = [
   "Group this trip into chapters",
   "New Chapter",
   "Suggest from countries",
+  "Suggest Chapters from countries",
   "Firm up all stops",
   "Make rough",
   // Search
