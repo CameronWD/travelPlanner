@@ -10,9 +10,17 @@ export function scrollToId(id: string, opts: { reduced?: boolean; offset?: numbe
   if (typeof window === "undefined") return;
   const el = document.getElementById(id);
   if (!el) return;
+  window.scrollTo({ top: window.scrollY + missFromAim(el, opts.offset), behavior: opts.reduced ? "auto" : "smooth" });
+}
+
+export function distanceFromAim(id: string, offset?: number): number | null {
+  const el = document.getElementById(id);
+  return el ? missFromAim(el, offset) : null;
+}
+
+function missFromAim(el: Element, offset = 24): number {
   const bar = document.querySelector("[data-sticky-top-bar]")?.getBoundingClientRect().bottom ?? 0;
-  const top = el.getBoundingClientRect().top + window.scrollY - Math.max(0, bar) - (opts.offset ?? 24);
-  window.scrollTo({ top, behavior: opts.reduced ? "auto" : "smooth" });
+  return el.getBoundingClientRect().top - Math.max(0, bar) - offset;
 }
 
 export function ringId(id: string, ms: number = HIGHLIGHT_MS): void {

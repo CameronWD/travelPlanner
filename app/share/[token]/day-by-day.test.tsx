@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
-import { render, screen, within, waitFor } from "@testing-library/react";
+import { render, screen, within, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { setMatchMedia } from "@/test/setup";
 
 const { scrollToId } = vi.hoisted(() => ({ scrollToId: vi.fn() }));
-vi.mock("@/lib/scroll-to", () => ({ scrollToId }));
+vi.mock("@/lib/scroll-to", async (orig) => ({ ...(await orig<typeof import("@/lib/scroll-to")>()), scrollToId }));
 
 vi.mock("./viewer-time", () => ({ ViewerArrival: ({ instant }: { instant: string }) => <i data-testid="viewer-arrival">{instant}</i> }));
 
@@ -195,7 +195,7 @@ describe("DayByDay (SHARE.md §7)", () => {
     expect(screen.getByText("Louvre")).toBeInTheDocument();
     for (const n of ["London", "Paris", "Rome"]) expect(screen.getByRole("button", { name: `Hide ${n}` })).toHaveAttribute("aria-expanded", "true");
     await userEvent.click(within(screen.getByRole("navigation", { name: "Stops" })).getByRole("button", { name: /London/ }));
-    expect(scrollToId).toHaveBeenLastCalledWith("share-stop-lon", expect.anything());
+    await waitFor(() => expect(scrollToId).toHaveBeenLastCalledWith("share-stop-lon", expect.anything()));
     for (const n of ["London", "Paris", "Rome"]) expect(screen.getByRole("button", { name: `Hide ${n}` })).toHaveAttribute("aria-expanded", "true");
   });
 
@@ -203,8 +203,60 @@ describe("DayByDay (SHARE.md §7)", () => {
     render(<DayByDay stops={stops} initialOpenId="par" />);
     const index = screen.getByRole("navigation", { name: "Stops" });
     await userEvent.click(within(index).getByRole("button", { name: /London/ }));
-    expect(scrollToId).toHaveBeenCalledWith("share-stop-lon", expect.objectContaining({ reduced: expect.any(Boolean) }));
+    await waitFor(() => expect(scrollToId).toHaveBeenCalledWith("share-stop-lon", expect.objectContaining({ reduced: expect.any(Boolean) })));
     expect(screen.getByText("Borough Market")).toBeInTheDocument();
+  });
+
+  // Motion's keyframe measuring restores the pre-jump scroll and cancels a
+  // smooth one (browser re-check F1), so a jump re-lands once it settles.
+  describe("a jump the browser cuts short", () => {
+    async function jumpWithScrollTo(onScroll: () => void) {
+      const actual = await vi.importActual<typeof import("@/lib/scroll-to")>("@/lib/scroll-to");
+      scrollToId.mockImplementation(actual.scrollToId);
+      const scrollTo = vi.fn(onScroll);
+      const realScrollTo = window.scrollTo;
+      window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+      onTestFinished(() => {
+        window.scrollTo = realScrollTo;
+        scrollToId.mockReset();
+      });
+      render(<DayByDay stops={stops} initialOpenId="par" />);
+      await userEvent.click(within(screen.getByRole("navigation", { name: "Stops" })).getByRole("button", { name: /London/ }));
+      await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1));
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 1851, behavior: "smooth" });
+      return scrollTo;
+    }
+
+    function targetTop(top: () => number) {
+      const real = Element.prototype.getBoundingClientRect;
+      const rect = vi.spyOn(Element.prototype, "getBoundingClientRect");
+      rect.mockImplementation(function (this: Element) {
+        return this.id === "share-stop-lon" ? ({ top: top(), bottom: top() + 200 } as DOMRect) : real.call(this);
+      });
+      onTestFinished(() => rect.mockRestore());
+    }
+
+    it("scrolls again, instantly and to the same place, when the target is still far off", async () => {
+      targetTop(() => 1875);
+      const scrollTo = await jumpWithScrollTo(() => {});
+      act(() => {
+        window.dispatchEvent(new Event("scrollend"));
+      });
+      expect(scrollTo).toHaveBeenCalledTimes(2);
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 1851, behavior: "auto" });
+    });
+
+    it("leaves a jump alone when it landed within 8px", async () => {
+      let landed = false;
+      targetTop(() => (landed ? 24 + 7 : 1875));
+      const scrollTo = await jumpWithScrollTo(() => {
+        landed = true;
+      });
+      act(() => {
+        window.dispatchEvent(new Event("scrollend"));
+      });
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("the mobile picker names the latest open Stop and adds the one picked", async () => {

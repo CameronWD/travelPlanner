@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { scrollToId, ringId, whenScrollSettles, HIGHLIGHT_MS } from "./scroll-to";
+import { scrollToId, ringId, whenScrollSettles, distanceFromAim, HIGHLIGHT_MS } from "./scroll-to";
 
 let scrollTo: ReturnType<typeof vi.fn>;
 beforeEach(() => {
@@ -41,6 +41,18 @@ describe("scrollToId", () => {
     expect(() => scrollToId("stop-a")).not.toThrow();
     vi.unstubAllGlobals();
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+describe("distanceFromAim", () => {
+  it("measures how far the element sits below where scrollToId aims it, past the bar and offset", () => {
+    document.body.insertAdjacentHTML("afterbegin", `<header data-sticky-top-bar></header>`);
+    document.querySelector("header")!.getBoundingClientRect = () => ({ bottom: 103 }) as DOMRect;
+    expect(distanceFromAim("stop-a")).toBe(173);
+    expect(distanceFromAim("stop-a", 0)).toBe(197);
+  });
+  it("is null for a missing id", () => {
+    expect(distanceFromAim("nope")).toBeNull();
   });
 });
 
