@@ -1027,7 +1027,7 @@ export function HelpGuide({
               from a Checklist item because they&rsquo;re said once rather
               than ticked off. <strong className="font-semibold">Add Reminder</strong>{" "}
               writes one, with an optional stop it&rsquo;s about. One due
-              within the next week also turns up in{" "}
+              today or tomorrow also turns up in{" "}
               <strong className="font-semibold">Next steps</strong> on Home,
               so you don&rsquo;t have to come looking for it.
             </p>

@@ -50,8 +50,8 @@ import { addDays } from "@/lib/dates";
 import { directionsBackUrl } from "@/lib/map/maps";
 
 async function loadTravellingHomeUncached(tripId: string, userId: string | null) {
-  // Reminders are NOT read here: the Reminders card is rendered by the trip
-  // Home page in every Phase, not only while Travelling.
+  // Reminders are NOT read here: the trip Home page reads them once for Next
+  // steps in every Phase.
   const read = await readDayRows(tripId, userId, async (ctx) => {
     const [costs, exchangeRates, todaysJournal, slug] = await Promise.all([
       db.cost.findMany({

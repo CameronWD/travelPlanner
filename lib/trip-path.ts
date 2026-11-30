@@ -22,7 +22,7 @@ export function tripPath(ref: string, sub = ""): Route {
 
 /**
  * A page under a Trip URL `tripPath` already built — for the pure engines
- * handed that base rather than the ref (next-steps, sort-these-out, Flags):
+ * handed that base rather than the ref (next-steps, home-next-steps, Flags):
  * `tripSubPath(base, "/plan")`. `sub` follows tripPath's rule.
  */
 export function tripSubPath(base: string, sub: string): Route {
