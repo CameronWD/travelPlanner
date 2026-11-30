@@ -367,6 +367,7 @@ function AccommodationForm({
             errors={errors}
             disabled={isPending}
             paired
+            inSection
           />
         </FormSection>
       )}

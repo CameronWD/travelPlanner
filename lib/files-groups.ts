@@ -23,7 +23,8 @@ export function groupFilesByTrip(
   stops: { id: string; name: string; arriveDate: string | null; sortOrder: number }[],
   today: string | null,
 ): FilesGroup[] {
-  const soon = today ? new Set([today, addDays(today, 1)]) : null;
+  const tomorrow = today ? addDays(today, 1) : null;
+  const isSoon = (date: string, until: string | null) => today !== null && tomorrow !== null && date <= tomorrow && (until ?? date) >= today;
   const known = new Set(stops.map((s) => s.id));
   const soonFiles: AttachmentView[] = [];
   const wholeTrip: AttachmentView[] = [];
@@ -31,7 +32,7 @@ export function groupFilesByTrip(
   for (const f of files) {
     const date = f.place?.date ?? null;
     const stopId = f.place?.stopId ?? null;
-    if (soon && date && soon.has(date)) soonFiles.push(f);
+    if (date && isSoon(date, f.place?.until ?? null)) soonFiles.push(f);
     else if (stopId && known.has(stopId)) byStop.set(stopId, [...(byStop.get(stopId) ?? []), f]);
     else wholeTrip.push(f);
   }

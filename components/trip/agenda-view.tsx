@@ -8,6 +8,7 @@ import { TRANSPORT_MODE_META } from "@/lib/transport";
 import type { TransportMode } from "@/lib/enum-values";
 import { stopPillClass } from "@/lib/stop-colours";
 import { useTripHref } from "@/components/trip/use-trip-href";
+import { endpointLabel } from "@/lib/home-base";
 import { cn } from "@/lib/cn";
 
 export interface AgendaViewProps {
@@ -20,6 +21,8 @@ export interface AgendaViewProps {
    * `lib/day-titles.ts`'s `titlesByDate`, serialised to a plain object.
    */
   dayTitles?: Record<string, { title: string; stopId: string }>;
+  stopNames?: Record<string, string>;
+  homeBaseName?: string | null;
 }
 
 function countLine(day: DayPlan): string {
@@ -32,16 +35,17 @@ function countLine(day: DayPlan): string {
   return booked > 0 ? `${things}, ${booked} booked` : things;
 }
 
-function travelLine(entry: TransportDepartureEntry): string {
+function travelLine(entry: TransportDepartureEntry, stopNames: Record<string, string>, homeBaseName: string | null): string {
   const t = entry.transport;
-  const from = t.depIsHome ? "Home" : (t.depPlace ?? "");
-  const to = t.arrIsHome ? "Home" : (t.arrPlace ?? "");
+  const home = homeBaseName ?? "Home";
+  const from = (t.depIsHome ? home : endpointLabel(t.fromStopId ? stopNames[t.fromStopId] : null, t.depPlace)) ?? "";
+  const to = (t.arrIsHome ? home : endpointLabel(t.toStopId ? stopNames[t.toStopId] : null, t.arrPlace)) ?? "";
   const mode = TRANSPORT_MODE_META[t.mode as TransportMode]?.label ?? "Transport";
   const modeAndTime = [mode, entry.depTimeLabel].filter(Boolean).join(" ");
   return from.trim() && to.trim() ? `${from} → ${to} · ${modeAndTime}` : modeAndTime;
 }
 
-export function AgendaView({ tripId, days, todayISO: today, dayTitles }: AgendaViewProps) {
+export function AgendaView({ tripId, days, todayISO: today, dayTitles, stopNames = {}, homeBaseName = null }: AgendaViewProps) {
   const tripHref = useTripHref(tripId);
   const travelling = days.length > 0 && today >= days[0].dateISO && today <= days[days.length - 1].dateISO;
 
@@ -57,7 +61,7 @@ export function AgendaView({ tripId, days, todayISO: today, dayTitles }: AgendaV
         const departure = day.transportEntries.find(
           (e): e is TransportDepartureEntry => e.kind === "transport-departure",
         );
-        const line = departure ? travelLine(departure) : countLine(day);
+        const line = departure ? travelLine(departure, stopNames, homeBaseName) : countLine(day);
         const title = dayTitles?.[day.dateISO]?.title;
 
         return (
@@ -71,14 +75,14 @@ export function AgendaView({ tripId, days, todayISO: today, dayTitles }: AgendaV
                 isToday && "border-ink bg-muted",
               )}
             >
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="font-display text-sm font-extrabold">{formatLongDate(day.dateISO)}</span>
+              <span className="flex min-w-0 items-center gap-x-2">
+                <span className="shrink-0 whitespace-nowrap font-display text-sm font-extrabold">{formatLongDate(day.dateISO)}</span>
                 {day.stop && (
-                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", stopPillClass(day.stop.sortOrder))}>
+                  <span className={cn("min-w-0 max-w-[45%] shrink-0 truncate whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", stopPillClass(day.stop.sortOrder))}>
                     {day.stop.name}
                   </span>
                 )}
-                {line && <span className="text-[13px] text-muted-foreground">{line}</span>}
+                {line && <span className="min-w-0 flex-1 truncate whitespace-nowrap text-[13px] text-muted-foreground">{line}</span>}
               </span>
               {title && <span className="truncate text-[13px] font-bold text-foreground">{title}</span>}
             </Link>

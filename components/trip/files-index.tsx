@@ -73,6 +73,7 @@ export function FilesIndex({
   const all = React.useMemo(() => [...tripAttachments, ...sections.flatMap((s) => s.attachments)], [tripAttachments, sections]);
   const kinds = KIND_ORDER.filter((k) => all.some((f) => kindOf(f) === k));
   const q = query.trim().toLowerCase();
+  const filtering = kind !== null || q !== "";
   const shown = all.filter((f) => (!kind || kindOf(f) === kind) && (!q || matches(f, q)));
   const groups = groupFilesByTrip(shown, stops, today);
   const wholeTrip = groups.find((g) => g.key === WHOLE_TRIP_KEY);
@@ -143,16 +144,20 @@ export function FilesIndex({
 
       {soon.map(groupBlock)}
 
-      <div className="flex flex-col gap-3">
-        {all.length > 0 ? (
-          <div className="flex items-center gap-2 pt-2">
-            <h3 className={FILES_SECTION_HEADER_CLASS}>Whole trip</h3>
-            <span className="text-xs font-semibold tabular-nums text-muted-foreground">{wholeTrip?.files.length ?? 0}</span>
-            <span aria-hidden="true" className="h-px flex-1 bg-border-soft" />
-          </div>
-        ) : null}
-        <AttachmentList tripId={tripId} targetType="TRIP" attachments={wholeTrip?.files ?? []} cardLink onRename={setRenaming} onMove={setMoving} />
-      </div>
+      {filtering && shown.length === 0 ? <p className="text-sm text-muted-foreground">No files match.</p> : null}
+
+      {filtering && !wholeTrip ? null : (
+        <div className="flex flex-col gap-3">
+          {all.length > 0 ? (
+            <div className="flex items-center gap-2 pt-2">
+              <h3 className={FILES_SECTION_HEADER_CLASS}>Whole trip</h3>
+              <span className="text-xs font-semibold tabular-nums text-muted-foreground">{wholeTrip?.files.length ?? 0}</span>
+              <span aria-hidden="true" className="h-px flex-1 bg-border-soft" />
+            </div>
+          ) : null}
+          <AttachmentList tripId={tripId} targetType="TRIP" attachments={wholeTrip?.files ?? []} cardLink onRename={setRenaming} onMove={setMoving} />
+        </div>
+      )}
 
       {byStop.map(groupBlock)}
 

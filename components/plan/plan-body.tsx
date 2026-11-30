@@ -143,13 +143,24 @@ export function PlanBody({
   // in the effect body) to satisfy react-hooks/set-state-in-effect — same
   // idiom as itinerary-manager.tsx's accommodation-nudge effect.
   React.useEffect(() => {
+    let left = false;
+    const frames = new Set<number>();
+    const nextFrame = (fn: () => void) => {
+      if (left) return;
+      const id = requestAnimationFrame(() => {
+        frames.delete(id);
+        fn();
+      });
+      frames.add(id);
+    };
     function apply(hash: string) {
       const p = parsePlanHash(hash);
       if (p.stopTarget) {
         const stopTarget = p.stopTarget;
         void Promise.resolve().then(() => {
+          if (left) return;
           setOpenIds((o) => (o.includes(stopTarget) ? o : [...o, stopTarget]));
-          requestAnimationFrame(() => {
+          nextFrame(() => {
             const t = targetFor(stopTarget);
             scrollToId(t, { reduced: reduced() });
             ringId(t);
@@ -166,14 +177,18 @@ export function PlanBody({
     }
     const atToday = todayStopIdRef.current;
     if (!window.location.hash && atToday) {
-      requestAnimationFrame(() => scrollToId(targetFor(atToday), { reduced: reduced() }));
+      nextFrame(() => scrollToId(targetFor(atToday), { reduced: reduced() }));
     }
     apply(window.location.hash);
     function onHashChange() {
       apply(location.hash);
     }
     window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
+    return () => {
+      left = true;
+      for (const id of frames) cancelAnimationFrame(id);
+      window.removeEventListener("hashchange", onHashChange);
+    };
   }, []);
 
   const actions = React.useMemo<PlanActions>(

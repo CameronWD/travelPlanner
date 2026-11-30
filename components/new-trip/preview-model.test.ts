@@ -18,11 +18,11 @@ describe("previewModel (NEW_TRIP.md §7 table)", () => {
     expect(m).toMatchObject({ title: "Your trip", placeholder: true });
     expect(m.stamp.place).toBe("TRIP");
   });
-  it("exact dates: UP NEXT, the range, the sleeps and the stamp date", () => {
+  it("exact dates: UP NEXT, the range, the weeks and the stamp date", () => {
     const m = previewModel({ ...base, step: 2, startDate: "2026-12-04", endDate: "2027-01-08" });
     expect(m.pill.label).toBe("UP NEXT");
     expect(m.dateLine).toBe("4 Dec – 8 Jan");
-    expect(m.bottom).toEqual({ kind: "big", big: { value: "67", unit: ["sleeps", "to go"] } });
+    expect(m.bottom).toEqual({ kind: "big", big: { value: "9", unit: ["weeks", "to go"] } });
     expect(m.stamp).toMatchObject({ startDate: "2026-12-04", dateLabel: "04 DEC 26" });
     expect(m.caption).toBe("Dates start the countdown and date the stamp");
   });

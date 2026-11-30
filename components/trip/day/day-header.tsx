@@ -42,6 +42,7 @@ export interface DayHeaderProps {
   recent: RecentActivity[];
   members: TravellerLike[];
   addButton: React.ReactNode;
+  isToday?: boolean;
 }
 
 /**
@@ -72,6 +73,7 @@ export function DayHeader({
   recent,
   members,
   addButton,
+  isToday = false,
 }: DayHeaderProps) {
   const shown = members.slice(0, MAX_AVATARS);
   const extra = members.length - shown.length;
@@ -117,6 +119,7 @@ export function DayHeader({
             <div className="flex items-center gap-2.5 lg:hidden">
               <ShareTripButton />
               <NotificationBell tripId={tripId} unreadCount={unreadCount} recent={recent} />
+              {addButton}
             </div>
           </>
         ) : null}
@@ -146,7 +149,15 @@ export function DayHeader({
             {/* A day change keeps this header mounted, so the text crossfades as an update. */}
             <ViewTransition {...DAY_TEXT_TRANSITION} update={DAY_TEXT_TRANSITION.enter}>
               <div data-slot="day-heading-text" className="flex w-full min-w-0 flex-col items-center">
-                <p className="h-4 w-0 min-w-full truncate text-[10px] font-extrabold uppercase leading-4 tracking-[0.08em] text-muted-foreground md:text-[11px]">{eyebrow}</p>
+                <p className="h-4 w-0 min-w-full truncate text-[10px] font-extrabold uppercase leading-4 tracking-[0.08em] text-muted-foreground md:text-[11px]">
+                  {isToday ? (
+                    <>
+                      <span data-slot="day-today-mark" className="text-coral-text">Today</span>
+                      {eyebrow ? " · " : null}
+                    </>
+                  ) : null}
+                  {eyebrow}
+                </p>
                 <div data-slot="day-title-line" className="flex h-5 w-0 min-w-full items-center justify-center text-sm font-bold leading-5 text-muted-foreground">{dayTitle}</div>
                 <h1 className="font-display md:whitespace-nowrap text-[30px] font-extrabold leading-none tracking-[-0.02em] text-foreground md:text-[40px]">{heading}</h1>
                 <p data-slot="day-sub-line" className="mt-1 hidden min-h-5 w-0 min-w-full text-balance text-center text-[15px] font-semibold leading-5 text-foreground md:block">{subLine}</p>

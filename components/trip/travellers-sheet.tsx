@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import type { Route } from "next";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { travellerName, type TravellerLike } from "@/lib/traveller";
@@ -20,7 +21,7 @@ export function TravellersSheet({
   children,
 }: {
   members: TravellerContact[];
-  settingsHref: string;
+  settingsHref: Route;
   label: string;
   className?: string;
   children: React.ReactNode;

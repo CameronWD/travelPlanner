@@ -110,9 +110,21 @@ describe("PlanBody", () => {
   });
 
   it("opens at the Today Stop when the URL has no hash, scrolling without a ring", async () => {
-    render(<PlanBody initialOpen={[]} today="2026-12-12" todayStopId="s1"><div id="stop-s1" /></PlanBody>);
+    render(<PlanBody initialOpen={[]} today="2026-12-12" todayStopId="today-s9"><div id="stop-today-s9" /></PlanBody>);
     await waitFor(() => expect(window.scrollTo).toHaveBeenCalledTimes(1));
-    expect(document.getElementById("stop-s1")).not.toHaveAttribute("data-highlight");
+    expect(document.getElementById("stop-today-s9")).not.toHaveAttribute("data-highlight");
+  });
+
+  it("leaving the Plan cancels its pending scroll and ring", async () => {
+    render(<PlanBody initialOpen={[]} today="2026-12-12" todayStopId="s1"><div id="stop-s1" /></PlanBody>).unmount();
+    window.history.replaceState(null, "", "/trips/t/plan#stop-s1");
+    render(<PlanBody initialOpen={[]} today="2026-12-12"><div id="stop-s1" /></PlanBody>).unmount();
+    const later = document.createElement("div");
+    later.id = "stop-s1";
+    document.body.appendChild(later);
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(later).not.toHaveAttribute("data-highlight");
+    expect(window.scrollTo).not.toHaveBeenCalled();
   });
 
   it("does not scroll to Today when the URL carries a hash, or when there is no Today Stop", async () => {

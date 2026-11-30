@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { Bell, Calendar, Check, CircleAlert, ClipboardList, ListChecks, MapPin, Plane } from "lucide-react";
-import type { SortIcon, SortTone } from "@/lib/sort-these-out";
+import type { SortIcon, SortTone } from "@/lib/home-next-steps";
 
 export const ICONS: Record<SortIcon, LucideIcon> = {
   bell: Bell,

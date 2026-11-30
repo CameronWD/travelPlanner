@@ -40,25 +40,27 @@ function Dock({ items, children, search, className, "aria-label": ariaLabel = "T
   const { pathname, effectivePathname, pendingPathname } = useNavState();
   const matches = (it: DockItem, p: string) => (it.match ? it.match(p) : p.startsWith(it.href));
   return (
-    <nav aria-label={ariaLabel} className={cn("rail hidden w-24 shrink-0 flex-col items-center gap-2 overflow-y-auto border-r-2 border-border bg-rail py-5 md:flex print:hidden", className)}>
-      {/* /trips, not "/": "/" redirects to /trips, and a redirect that lands on the
-          page already shown never changes the URL to settle the pending state on. */}
-      <AppLink href="/trips" aria-label="Teepee home" className="mb-3.5 grid size-11 place-items-center rounded-md bg-[hsl(var(--on-accent))]"><Logo variant="mark" size={30} /></AppLink>
-      {search}
-      {items.map(it => {
-        const on = matches(it, effectivePathname);
-        if (it.render) {
-          return <React.Fragment key={it.label}>{it.render(on)}</React.Fragment>;
-        }
-        return (
-          <AppLink key={it.label} href={it.href} aria-current={matches(it, pathname) ? "page" : undefined}
-            data-pending={pendingPathname != null && matches(it, pendingPathname) ? "true" : undefined}
-            className={cn("grid h-11 w-16 place-items-center rounded-md border-2 text-[11px] font-bold", on ? "border-border bg-coral font-extrabold text-on-accent shadow-hard-1" : "border-transparent", it.muted && !on && "text-muted-foreground")}>
-            {it.label}
-          </AppLink>
-        );
-      })}
-      <div className="mt-auto flex flex-col gap-1.5">{children}</div>
+    <nav aria-label={ariaLabel} className={cn("rail hidden w-24 shrink-0 flex-col items-center gap-2 overflow-hidden border-r-2 border-border bg-rail py-5 md:flex print:hidden", className)}>
+      <div data-rail-scroll className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 overflow-y-auto pb-1">
+        {/* /trips, not "/": "/" redirects to /trips, and a redirect that lands on the
+            page already shown never changes the URL to settle the pending state on. */}
+        <AppLink href="/trips" aria-label="Teepee home" className="mb-3.5 grid size-11 place-items-center rounded-md bg-[hsl(var(--on-accent))]"><Logo variant="mark" size={30} /></AppLink>
+        {search}
+        {items.map(it => {
+          const on = matches(it, effectivePathname);
+          if (it.render) {
+            return <React.Fragment key={it.label}>{it.render(on)}</React.Fragment>;
+          }
+          return (
+            <AppLink key={it.label} href={it.href} aria-current={matches(it, pathname) ? "page" : undefined}
+              data-pending={pendingPathname != null && matches(it, pendingPathname) ? "true" : undefined}
+              className={cn("grid h-11 w-16 place-items-center rounded-md border-2 text-[11px] font-bold", on ? "border-border bg-coral font-extrabold text-on-accent shadow-hard-1" : "border-transparent", it.muted && !on && "text-muted-foreground")}>
+              {it.label}
+            </AppLink>
+          );
+        })}
+      </div>
+      <div className="flex shrink-0 flex-col gap-1.5">{children}</div>
     </nav>
   );
 }

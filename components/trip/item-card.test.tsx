@@ -170,6 +170,15 @@ describe("ItemCard — Playground kit wishlist card", () => {
     expect(card.className).toMatch(/\bbg-card\b/);
   });
 
+  it("bare, inside a sheet that already names the idea: no outline, shadow or second title", () => {
+    render(<ItemCard item={baseItem} mode="wishlist" bare />);
+    const card = screen.getByTestId("item-card-item-1");
+    expect(card.className).toMatch(/\bborder-0\b/);
+    expect(card.className).toMatch(/\bshadow-none\b/);
+    expect(card.className).not.toMatch(/\bshadow-hard-2\b/);
+    expect(screen.queryByRole("heading", { name: "Eiffel Tower" })).toBeNull();
+  });
+
   it("titles the idea with a kit display heading", () => {
     render(<ItemCard item={baseItem} mode="wishlist" />);
     const h = screen.getByRole("heading", { name: "Eiffel Tower" });

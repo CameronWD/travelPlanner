@@ -1,17 +1,17 @@
 import { ChevronRight } from "lucide-react";
 import { AppLink } from "@/components/navigation/app-link";
-import type { SortRow } from "@/lib/sort-these-out";
+import type { HomeStepRow } from "@/lib/home-next-steps";
 import { ICONS, TONES } from "@/components/trip/home/desktop/sort-row-style";
 import { cn } from "@/lib/cn";
 import { ROW_NAME_CLASS } from "@/components/ui/row-text";
 
 /**
- * The hero card's next-step chip (TRIPS_PAGE.md §4a): the first "Sort these
- * out" row, a separate link that sits beside the card's stretched link.
+ * The hero card's next-step chip (TRIPS_PAGE.md §4a): Home's first Next
+ * steps row, a separate link that sits beside the card's stretched link.
  */
-export function NextStepChip({ row }: { row: SortRow }) {
-  // row.href is null only for the "You're all sorted" sentinel, which goes
-  // nowhere and must never render as a link — the chip just disappears.
+export function NextStepChip({ row }: { row: Pick<HomeStepRow, "id" | "title" | "href" | "tone" | "icon"> }) {
+  // A grouped row opens a Dialog on Home and has no link of its own, so the
+  // chip just disappears.
   if (row.href == null) return null;
   const Icon = ICONS[row.icon];
   return (

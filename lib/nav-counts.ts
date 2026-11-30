@@ -1,9 +1,8 @@
 /**
  * Plan and Wishlist counts for the trip nav (sidebar rows ≥1280px; see
- * docs/specs/2026-09-27-beta-feedback.md §A). Self-contained — a caller that
- * hasn't already fetched a trip's stops/transports/etc for some other reason
- * (like lib/next-steps-loader.ts) — so it can be dropped into the nav's own
- * Suspense boundary without any other page having to thread this data down.
+ * docs/specs/2026-09-27-beta-feedback.md §A). Self-contained, so it can be
+ * dropped into the nav's own Suspense boundary without any other page having
+ * to thread this data down.
  *
  * Plan count = number of Flags on the real plan. Reads through
  * `lib/flags-loader.ts`'s `loadFlagRows`/`flagsForRows` — the one place every

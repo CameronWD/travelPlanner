@@ -31,6 +31,16 @@ describe("groupFilesByTrip", () => {
     expect(groupFilesByTrip(files, stops, null).map((g) => g.heading)).toEqual(["Rome", "Florence"]);
   });
 
+  it("keeps a stay's file in Today and tomorrow from the day before check-in through its last night", () => {
+    const stay: AttachmentView = { ...file("h", "hotel.pdf", "s1", "2026-12-05"), place: { targetType: "ACCOMMODATION", stopId: "s1", date: "2026-12-05", until: "2026-12-07" } };
+    const soonOn = (today: string) => groupFilesByTrip([stay], stops, today)[0].heading;
+    expect(soonOn("2026-12-03")).toBe("Rome");
+    expect(soonOn("2026-12-04")).toBe("Today and tomorrow");
+    expect(soonOn("2026-12-05")).toBe("Today and tomorrow");
+    expect(soonOn("2026-12-07")).toBe("Today and tomorrow");
+    expect(soonOn("2026-12-08")).toBe("Rome");
+  });
+
   it("omits empty groups", () => {
     expect(groupFilesByTrip([], stops, "2026-12-07")).toEqual([]);
   });

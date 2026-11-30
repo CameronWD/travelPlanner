@@ -1,11 +1,16 @@
 "use client";
 
 import * as React from "react";
+import { cn } from "@/lib/cn";
 import { Check, ChevronDown } from "lucide-react";
 import { ResponsiveMenu, ResponsiveMenuContent, ResponsiveMenuItem, ResponsiveMenuTrigger } from "@/components/ui/responsive-menu";
 import { toastRefused, toastRejected } from "@/components/ui/action-failure";
 import { setHopMode } from "@/server/actions/hop-modes";
 import type { HopModeChoice } from "@/lib/travel-times/hops";
+
+// Wraps to two lines at most and never outgrows its column; a long "from …" name ends in an ellipsis.
+export const HOP_PILL = "inline-flex min-w-0 max-w-full items-center rounded-[12px] bg-muted px-2.5 py-0.5 text-left text-xs font-bold text-muted-foreground";
+export const HOP_PILL_TEXT = "line-clamp-2 min-w-0 break-words";
 
 const HOP_MODE_LABEL: Record<HopModeChoice, string> = { WALK: "Walk", TRANSIT: "Public transport", DRIVE: "Drive" };
 const OPTIONS: { value: HopModeChoice | null; label: string }[] = [
@@ -22,7 +27,7 @@ export interface HopModeChooserProps {
   modeSetByHand: boolean;
 }
 
-export function HopModeChooser({ fromItemId, toItemId, mode, modeSetByHand }: HopModeChooserProps) {
+export function HopModeChooser({ fromItemId, toItemId, mode, modeSetByHand, pill }: HopModeChooserProps & { pill?: string }) {
   const [isPending, startTransition] = React.useTransition();
   const current = modeSetByHand ? mode : null;
 
@@ -43,11 +48,14 @@ export function HopModeChooser({ fromItemId, toItemId, mode, modeSetByHand }: Ho
       <ResponsiveMenuTrigger
         disabled={isPending}
         aria-busy={isPending || undefined}
-        aria-label={`How this hop is travelled: ${current ? HOP_MODE_LABEL[current] : "Automatic"}`}
-        className="tap-target inline-flex shrink-0 items-center gap-1 rounded-md border-2 border-border bg-card px-2 py-0.5 text-xs font-bold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+        aria-label={`${pill ? `${pill}. ` : ""}How this hop is travelled: ${current ? HOP_MODE_LABEL[current] : "Automatic"}`}
+        className={cn(
+          "tap-target inline-flex items-center gap-1 text-xs font-bold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50",
+          pill ? HOP_PILL : "shrink-0 rounded-md border-2 border-border bg-card px-2 py-0.5",
+        )}
       >
-        {current ? HOP_MODE_LABEL[current] : "Automatic"}
-        <ChevronDown className="size-3" strokeWidth={2.5} aria-hidden />
+        {pill ? <span className={HOP_PILL_TEXT}>{pill}</span> : current ? HOP_MODE_LABEL[current] : "Automatic"}
+        <ChevronDown className="size-3 shrink-0" strokeWidth={2.5} aria-hidden />
       </ResponsiveMenuTrigger>
       <ResponsiveMenuContent align="end" title="How you travel this hop">
         {OPTIONS.map((o) => (

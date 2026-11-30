@@ -28,7 +28,7 @@ export interface CountdownTileProps {
 }
 
 /** The big number (or word) and its stacked two-line unit. */
-function countdownParts(c: Countdown): { value: string; unit: [string, string] | null; lead?: string } {
+function tileParts(c: Countdown): { value: string; unit: [string, string] | null; lead?: string } {
   switch (c.kind) {
     case "sleeps":
       return { value: String(c.n), unit: [c.unit, "to go"] };
@@ -55,7 +55,7 @@ function countdownParts(c: Countdown): { value: string; unit: [string, string] |
  */
 export function CountdownTile({ href, status, countdown, firstLeg, cover, tripId, stats }: CountdownTileProps) {
   const label = countdownLabel(countdown);
-  const { value, unit, lead } = countdownParts(countdown);
+  const { value, unit, lead } = tileParts(countdown);
   const hasPhoto = cover != null;
   const isWord = unit === null;
 

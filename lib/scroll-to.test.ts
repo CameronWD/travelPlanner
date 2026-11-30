@@ -25,6 +25,12 @@ describe("scrollToId", () => {
     scrollToId("stop-a", { reduced: true, offset: 0 });
     expect(scrollTo).toHaveBeenCalledWith({ top: 800, behavior: "auto" });
   });
+  it("clears the phone's sticky top bar as well as the offset", () => {
+    document.body.insertAdjacentHTML("afterbegin", `<header data-sticky-top-bar></header>`);
+    document.querySelector("header")!.getBoundingClientRect = () => ({ bottom: 103 }) as DOMRect;
+    scrollToId("stop-a");
+    expect(scrollTo).toHaveBeenCalledWith({ top: 673, behavior: "smooth" });
+  });
   it("does nothing for a missing id", () => {
     scrollToId("nope");
     expect(scrollTo).not.toHaveBeenCalled();

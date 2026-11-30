@@ -201,6 +201,8 @@ export default async function CalendarPage({
         todayISO={agendaToday}
         dayTitles={dayTitles}
         holidayDates={holidayDates}
+        stopNames={Object.fromEntries(rows.stops.map((s) => [s.id, s.name]))}
+        homeBaseName={trip.homeName}
       />
     );
   }

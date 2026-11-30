@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import type { Route } from "next";
 import { TravellersSheet } from "./travellers-sheet";
 
 const MEMBERS = [
@@ -16,7 +17,7 @@ const MEMBERS = [
 describe("TravellersSheet", () => {
   it("opens from the avatars button and lists each Traveller's contacts", async () => {
     render(
-      <TravellersSheet members={MEMBERS} settingsHref="/trips/t/settings#travellers" label="Travellers (2)">
+      <TravellersSheet members={MEMBERS} settingsHref={"/trips/t/settings#travellers" as Route} label="Travellers (2)">
         <span>avatars</span>
       </TravellersSheet>,
     );

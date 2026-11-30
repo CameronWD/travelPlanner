@@ -50,17 +50,23 @@ export interface MarkedFineEntry {
   markedByName: string;
 }
 
+export function UndoFineButton({ tripId, flagId }: { tripId: string; flagId: string }) {
+  const [isPending, run] = useFlagAction(() => unmarkFlagFine(tripId, flagId), "Couldn’t undo that.");
+  return (
+    <button type="button" disabled={isPending} aria-busy={isPending || undefined} onClick={run} className={CHIP}>
+      Undo
+    </button>
+  );
+}
+
 function MarkedFineRow({ tripId, entry }: { tripId: string; entry: MarkedFineEntry }) {
-  const [isPending, run] = useFlagAction(() => unmarkFlagFine(tripId, entry.flagId), "Couldn’t undo that.");
   return (
     <div className="flex items-start gap-2 text-[13px] font-medium">
       <div className="min-w-0 flex-1">
         <p>{entry.message}</p>
         <p className="text-xs text-muted-foreground">Marked fine by {entry.markedByName}</p>
       </div>
-      <button type="button" disabled={isPending} aria-busy={isPending || undefined} onClick={run} className={CHIP}>
-        Undo
-      </button>
+      <UndoFineButton tripId={tripId} flagId={entry.flagId} />
     </div>
   );
 }

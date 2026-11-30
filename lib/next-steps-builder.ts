@@ -3,14 +3,12 @@
  * ranked to-do list — see lib/next-steps.ts and CONTEXT.md): detect Flags,
  * assemble the forward-looking nudges, hand both to `buildNextSteps`.
  *
- * Deliberately has NO Prisma/auth imports — components/trip/home/phase-planning.tsx
- * (the trip Home, which has already fetched all this data for the budget/route/
- * etc cards) and lib/next-steps-loader.ts's `loadNextSteps` (a self-contained
- * loader for a caller that hasn't, e.g. the trips list's featured card) both
- * call this one function, so the two can never drift apart. Keeping it
- * pure/DB-free also means importing it (e.g. from phase-planning.tsx) never
- * pulls in `@/lib/guards`' Better Auth dependency — pulling that into a test
- * that doesn't expect it breaks module resolution (see phase-planning.test.tsx).
+ * Deliberately has NO Prisma/auth imports — lib/desktop-home-loader.ts (the
+ * trip Home's planning read, which feeds Home's Next steps and the trips
+ * list's featured card) calls this one function. Keeping it pure/DB-free also
+ * means importing it never pulls in `@/lib/guards`' Better Auth dependency —
+ * pulling that into a test that doesn't expect it breaks module resolution
+ * (see phase-planning.test.tsx).
  */
 import {
   detectFlags,

@@ -5,10 +5,15 @@ const START = "2026-12-04";
 const END = "2027-01-08";
 
 describe("tripStatusLine", () => {
-  it("counts down in sleeps before final-prep", () => {
+  it("counts whole weeks while the trip is far off", () => {
     expect(tripStatusLine({ startDate: START, endDate: END, today: "2026-09-27" })).toBe(
-      "68 sleeps to go",
+      "9 weeks to go",
     );
+  });
+
+  it("counts whole weeks from 30 days out, and sleeps under that", () => {
+    expect(tripStatusLine({ startDate: START, endDate: END, today: "2026-10-03" })).toBe("8 weeks to go");
+    expect(tripStatusLine({ startDate: START, endDate: END, today: "2026-11-05" })).toBe("29 sleeps to go");
   });
 
   it("singular sleep the night before", () => {

@@ -11,6 +11,7 @@ import { ItemFormDialog } from "@/components/trip/item-form-dialog";
 import { TransportFormDialog } from "@/components/trip/transport-form-dialog";
 import { HOME_ENDPOINT } from "@/components/trip/transport-endpoints";
 import { dayTransportDefaults } from "@/lib/day-transport-defaults";
+import { cn } from "@/lib/cn";
 import { tripPath } from "@/lib/trip-path";
 import { recordUsageAction } from "@/lib/usage/client";
 
@@ -24,7 +25,7 @@ export type DayAddMenuProps = {
   homeBaseName: string | null;
   homeTimezone?: string | null;
   label: string;
-  variant: "primary" | "dashed";
+  variant: "primary" | "dashed" | "round";
   size: "md";
   className?: string;
 };
@@ -46,12 +47,22 @@ export function DayAddMenu({ tripId, slug, date, stop, stopOptions, homeCurrency
     setWhich(null);
     if (wide === false) setTimeout(() => triggerRef.current?.focus(), 50);
   };
-  const trigger = (
-    <Button ref={triggerRef} variant={variant} size={size} className={className}>
-      <Plus className="size-4" aria-hidden="true" />
-      {label}
-    </Button>
-  );
+  const trigger =
+    variant === "round" ? (
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-label={label}
+        className={cn("pressable grid size-11 place-items-center rounded-full border-2 border-border bg-foreground text-background shadow-cta", className)}
+      >
+        <Plus className="size-5" aria-hidden="true" />
+      </button>
+    ) : (
+      <Button ref={triggerRef} variant={variant} size={size} className={className}>
+        <Plus className="size-4" aria-hidden="true" />
+        {label}
+      </Button>
+    );
   const pick = (next: "item" | "transport") => {
     picked.current = true;
     setSheetOpen(false);

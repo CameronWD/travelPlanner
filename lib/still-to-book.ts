@@ -36,9 +36,6 @@ export interface StillToBookRow {
   bookBy: string | null;
 }
 
-export const STILL_TO_BOOK_LIMIT_PHONE = 5;
-export const STILL_TO_BOOK_LIMIT_DESKTOP = 6;
-
 const WHEN: Record<StillToBookKind, string> = { ITEM: "", TRANSPORT: "Leaves ", ACCOMMODATION: "Check-in " };
 
 /** Ascending, nulls last. */

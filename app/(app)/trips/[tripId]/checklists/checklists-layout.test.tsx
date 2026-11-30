@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import {
   ChecklistsLayout,
   CHECKLISTS_TAB_CLASS,
@@ -63,6 +64,13 @@ describe("ChecklistsLayout bare panel", () => {
     render(<ChecklistsLayout panels={withBare} />);
     expect(screen.getAllByRole("heading", { name: "Reminders" })).toHaveLength(1);
   });
+
+  it("at desktop width a bare panel spans the whole grid", () => {
+    mockMatchMedia(true);
+    render(<ChecklistsLayout panels={withBare} />);
+    const cell = screen.getByRole("heading", { name: "Reminders" }).closest("section")!.parentElement!;
+    expect(cell.className.split(/\s+/)).toContain("lg:col-span-2");
+  });
 });
 
 describe("ChecklistsLayout tabs", () => {
@@ -76,22 +84,11 @@ describe("ChecklistsLayout tabs", () => {
 });
 
 describe("Checklists tab classes (LA-052)", () => {
-  it("segmented tabs are 44px tall on touch and the third label fits at 360", () => {
+  it("segmented tabs are 44px tall on touch, and tighter on a phone so all four fit at 390", () => {
     expect(CHECKLISTS_TAB_CLASS).toContain("pointer-coarse:h-11");
-    expect(CHECKLISTS_TAB_CLASS).toContain("max-sm:px-2");
-    expect(CHECKLISTS_TAB_CLASS).not.toContain("max-sm:px-2.5");
-  });
-
-  // LA-052 residual: at exactly 360px the tab strip's rounded right border
-  // still clipped the last "r" of "Booking parser" with only ~5px of
-  // clearance — one more padding step below the general max-sm cut buys
-  // that back.
-  it("takes one more padding step below 375px so 'Booking parser' clears the border (LA-052)", () => {
-    expect(CHECKLISTS_TAB_CLASS).toContain("max-[375px]:px-1.5");
-    // The two ranges must abut (not overlap another max-width rule at the
-    // same breakpoint) or Tailwind's generated stylesheet order — not the
-    // breakpoint size — decides which one silently wins.
-    expect(CHECKLISTS_TAB_CLASS).toContain("min-[375px]:max-sm:px-2");
+    expect(CHECKLISTS_TAB_CLASS).toContain("max-sm:px-1.5");
+    expect(CHECKLISTS_TAB_CLASS).toContain("max-sm:gap-1");
+    expect(CHECKLISTS_TAB_CLASS).toContain("max-sm:text-[12px]");
   });
 
   it("tab list grows enough to hold the 44px hit area without clipping", () => {
@@ -103,5 +100,19 @@ describe("Checklists tab classes (LA-052)", () => {
     expect(CHECKLISTS_TAB_CLASS).toContain("data-[state=active]:bg-teal");
     expect(CHECKLISTS_TAB_CLASS).toContain("data-[state=active]:text-on-accent");
     expect(CHECKLISTS_TAB_CLASS).toContain("shrink-0");
+  });
+});
+
+describe("ChecklistsLayout tab strip on a narrow phone", () => {
+  it("keeps the picked tab in view when the strip scrolls within itself", async () => {
+    mockMatchMedia(false);
+    const scroll = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    render(<ChecklistsLayout panels={panels} />);
+    await userEvent.setup().click(screen.getByRole("tab", { name: "Reminders" }));
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" }));
+    expect(scroll.mock.contexts.at(-1)).toBe(screen.getByRole("tab", { name: "Reminders" }));
+    Element.prototype.scrollIntoView = original;
   });
 });

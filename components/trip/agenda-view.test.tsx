@@ -111,6 +111,36 @@ describe("AgendaView — one line a day", () => {
     expect(screen.queryByText(/→/)).not.toBeInTheDocument();
   });
 
+  it("names a leg's Stops when it has no departure or arrival point", () => {
+    const day = makeDayPlan("2026-07-13", {
+      transportEntries: [
+        {
+          kind: "transport-departure",
+          transport: { id: "x", mode: "TRAIN", fromStopId: "s1", toStopId: "s2", depPlace: null, arrPlace: null },
+          depTimeLabel: "10:30",
+          arrivesSameDay: true,
+        },
+      ] as unknown as DayPlan["transportEntries"],
+    });
+    render(<AgendaView tripId="t1" days={[day]} todayISO={TODAY} stopNames={{ s1: "Paris", s2: "Lyon" }} />);
+    expect(screen.getByText("Paris → Lyon · Train 10:30")).toBeInTheDocument();
+  });
+
+  it("names a Home end with the Home base", () => {
+    const day = makeDayPlan("2026-07-13", {
+      transportEntries: [
+        {
+          kind: "transport-departure",
+          transport: { id: "x", mode: "FLIGHT", fromStopId: "s1", toStopId: null, depPlace: "CDG", arrPlace: null, arrIsHome: true },
+          depTimeLabel: "18:00",
+          arrivesSameDay: false,
+        },
+      ] as unknown as DayPlan["transportEntries"],
+    });
+    render(<AgendaView tripId="t1" days={[day]} todayISO={TODAY} stopNames={{ s1: "Paris" }} homeBaseName="Brisbane" />);
+    expect(screen.getByText("Paris · CDG → Brisbane · Flight 18:00")).toBeInTheDocument();
+  });
+
   it("shows the Day title as a second line", () => {
     render(
       <AgendaView

@@ -21,7 +21,7 @@ function renderGrid(hasCover: boolean) {
       countdown={<div data-testid="countdown" />}
       cost={<div data-testid="cost" />}
       map={<div data-testid="map" />}
-      sort={<div data-testid="sort" />}
+      nextSteps={<div data-testid="next-steps" />}
     />,
   );
   const slot = (id: string) => screen.getByTestId(id).parentElement as HTMLElement;
@@ -48,7 +48,7 @@ describe("DesktopHomeGrid", () => {
     expect(slot("countdown")).toHaveClass("col-span-8");
     expect(slot("cost")).toHaveClass("col-span-4");
     expect(slot("map")).toHaveClass("col-span-7");
-    expect(slot("sort")).toHaveClass("col-span-5");
+    expect(slot("next-steps")).toHaveClass("col-span-5");
   });
 
   it("spans 6/6 then 7/5 without a cover", () => {
@@ -57,14 +57,14 @@ describe("DesktopHomeGrid", () => {
     expect(slot("countdown")).toHaveClass("col-span-6");
     expect(slot("cost")).toHaveClass("col-span-6");
     expect(slot("map")).toHaveClass("col-span-7");
-    expect(slot("sort")).toHaveClass("col-span-5");
+    expect(slot("next-steps")).toHaveClass("col-span-5");
   });
 
-  it("puts Still to book in a full-width third row, and leaves it out when there's none", () => {
-    const { rerender } = render(<DesktopHomeGrid hasCover={false} countdown={<i />} cost={<i />} map={<i />} sort={<i />} stillToBook={<p>STB</p>} />);
-    expect(screen.getByText("STB").parentElement).toHaveClass("col-span-12");
-    rerender(<DesktopHomeGrid hasCover={false} countdown={<i />} cost={<i />} map={<i />} sort={<i />} stillToBook={null} />);
-    expect(screen.queryByText("STB")).not.toBeInTheDocument();
+  it("gives the map the whole row, and leaves no empty cell, when there are no Next steps", () => {
+    render(<DesktopHomeGrid hasCover={false} countdown={<i />} cost={<i />} map={<div data-testid="map" />} nextSteps={null} />);
+    const map = screen.getByTestId("map").parentElement as HTMLElement;
+    expect(map).toHaveClass("col-span-12");
+    expect(map.parentElement!.children).toHaveLength(3);
   });
 
   it("exports the span classes", () => {
@@ -113,6 +113,32 @@ describe("TravellingDesktopGrid (spec D)", () => {
     ]);
   });
 
+  it("puts Next steps under Today, and the map keeps its own height: neither Today nor the list stretches it", () => {
+    render(
+      <TravellingDesktopGrid
+        hasCover
+        countdown={<div data-testid="countdown" />}
+        spend={<div data-testid="spend" />}
+        today={<div data-testid="today" />}
+        map={<div data-testid="map" />}
+        nextSteps={<div data-testid="next-steps" />}
+        journal={<div data-testid="journal" />}
+      />,
+    );
+    const slot = (id: string) => screen.getByTestId(id).parentElement as HTMLElement;
+    expect(slot("map")).toHaveClass("col-span-5", "self-start");
+    expect(slot("map").className).not.toMatch(/row-span/);
+    expect(slot("next-steps")).toHaveClass("col-span-7");
+    expect([...slot("countdown").parentElement!.children].map((c) => (c.firstElementChild as HTMLElement).dataset.testid)).toEqual([
+      "countdown",
+      "spend",
+      "today",
+      "map",
+      "next-steps",
+      "journal",
+    ]);
+  });
+
   it("spans row 1 6/6 without a cover and drops the journal row when there is none", () => {
     const { grid, slot } = renderTravelling(false, false);
     expect(grid.className).toBe(TRAVELLING_GRID_CLASS_NO_COVER);
@@ -144,6 +170,23 @@ describe("PastDesktopGrid (spec D)", () => {
     for (const id of ["s1", "s2", "s3"]) expect(slot(id)).toHaveClass("col-span-4");
     expect(slot("map")).toHaveClass("col-span-12");
     expect(PAST_GRID_SPANS.map).toContain("col-span-12");
+    expect(grid.children).toHaveLength(6);
+  });
+
+  it("puts Next steps in a full-width row before the route map when there are any", () => {
+    render(
+      <PastDesktopGrid
+        hasCover={false}
+        countdown={<i />}
+        wrap={<i />}
+        stats={[]}
+        nextSteps={<div data-testid="next-steps" />}
+        map={<div data-testid="map" />}
+      />,
+    );
+    const cell = screen.getByTestId("next-steps").parentElement as HTMLElement;
+    expect(cell).toHaveClass("col-span-12");
+    expect(cell.nextElementSibling!.firstElementChild).toBe(screen.getByTestId("map"));
   });
 });
 

@@ -2,11 +2,11 @@
  * The trip Home's ONE query path for its planning data — budget totals,
  * upcoming payments, Stops (dated + all) and the full ranked Next steps.
  *
- * Called by both Home trees on the same request: the phone Planning/Final-prep
- * Phase (components/trip/home/phase-planning.tsx) and the desktop (lg+) Home's
- * Trip cost / Route map / "Sort these out" tiles (app/(app)/trips/[tripId]/
- * page.tsx). Wrapped in React's `cache()` so the second call on a request is
- * free when both pass the same `trip` object (the page does).
+ * Called once by the trip Home page (app/(app)/trips/[tripId]/page.tsx) for
+ * the desktop tiles and the Next steps list both trees share, and again by the
+ * phone Planning/Final-prep Phase (components/trip/home/phase-planning.tsx).
+ * Wrapped in React's `cache()` so that second call is free when both pass the
+ * same `trip` object (the page does).
  *
  * Deliberately NO auth import: every caller is a page that has already run
  * `requireTripAccess` (the projection is computed from the rows read here,
@@ -49,7 +49,7 @@ import { computeProjection } from "@/lib/trip-projection";
 import { orderPlanStops } from "@/lib/plan-order";
 import { buildCostLabelMap } from "@/lib/money/cost-labels";
 import { buildUpcomingPayments, type UpcomingPayment } from "@/lib/money/upcoming-payments";
-import { loadBookingConfirmationsToAdd } from "@/lib/booking-confirmations-loader";
+import { loadBookingConfirmationsToAdd, type BookingConfirmationToAdd } from "@/lib/booking-confirmations-loader";
 import { buildStillToBook, type StillToBookRow } from "@/lib/still-to-book";
 import { resolveEndpointZones } from "@/lib/time-display";
 import { endZones } from "@/lib/leg-zones";
@@ -139,10 +139,11 @@ export interface HomePlanningData {
   budget: Pick<BudgetResult, "grandTotal" | "costCount">;
   /** Unpaid costs with a due date, soonest first. */
   upcomingPayments: UpcomingPayment[];
-  /** Every Next step, ranked — callers cap it (the phone card shows 4). */
+  /** Every Flag and nudge, ranked; lib/home-next-steps.ts builds Home's list from them. */
   steps: NextStep[];
   /** CONTEXT.md "Booking state": everything still To book, soonest book-by first (lib/still-to-book.ts). Real plan; nothing hidden by a Surprise. */
   stillToBook: StillToBookRow[];
+  confirmations: BookingConfirmationToAdd[];
 }
 
 async function load(
@@ -447,7 +448,7 @@ async function load(
       },
     });
   }
-  return { datedStops, planStops, datedChapters, undatedChapterCount, budget, upcomingPayments, steps, stillToBook };
+  return { datedStops, planStops, datedChapters, undatedChapterCount, budget, upcomingPayments, steps, stillToBook, confirmations: bookingConfirmationsToAdd };
 }
 
 /** Per-request memoised: the phone and desktop Home trees share one load. */

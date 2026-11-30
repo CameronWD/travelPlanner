@@ -319,3 +319,32 @@ Item and Accommodation forms: wrap Cost in the same `Cost` section (closed with 
 ## Batch checks (the orchestrator, before the push)
 
 `npm test`, `npm run build`, `npm run test:integration`; phone (402×874) and desktop (1440) screenshots, light and dark, of every screen this batch changed, on the local dev database and, for the Travelling variants (Home, Plan, Money, Files, Wishlist chips, Agenda), on the date-shifted clone; `npm run audit:layout`; a whole-branch review on the strongest model.
+
+### Task 14: The countdown counts weeks until it is under 30 days
+
+Added 30 Nov at Cam's request (spec D18). Runs after Task 13; it shares no file with Tasks 1 to 13 except `components/trip/home/countdown-hero.tsx`'s caller, which it does not edit.
+
+**Files:**
+- Modify: `lib/countdown.ts` (+ test), `lib/trip-status-line.ts` (+ test), `components/trip/home/countdown-hero.tsx` (+ test), `components/trip/home/desktop/countdown-tile.tsx` (+ test), and any other place grep finds that formats "days to go" or "sleeps to go" for a trip that has not started
+- Modify: `docs/audits/2026-11-27-structure-audit.md` (S-05's row in section 3: append `Built 30 Nov, spec D18`), `CONTEXT.md` only if an entry states the countdown's wording
+
+**Interfaces:**
+- One pure function decides the number and the unit for a trip that has not started, used by every surface:
+
+```ts
+export const COUNTDOWN_WEEKS_FROM_DAYS = 30;
+export function countdownParts(daysToGo: number): { n: number; unit: "week" | "weeks" | "sleep" | "sleeps" }
+```
+
+  `daysToGo >= 30` gives `Math.floor(daysToGo / 7)` weeks; `1..29` gives sleeps (`1` is `sleep`). It is not called for 0 or less (those are "Today" and the in-trip and after-trip states, unchanged).
+
+Behaviour:
+- 62 days reads `8 weeks to go`; 30 days reads `4 weeks to go`; 29 days reads `29 sleeps to go`; 1 day reads `1 sleep to go`.
+- The phone hero, the desktop tile, the Trips list status line and the screen-reader label all use `countdownParts`, so they cannot disagree. The phone hero stops saying "days".
+- Nothing else about the countdown changes: "Today", "Day 5 of 36", "Back home", the urgent styling in Final prep, the stats under the number.
+
+- [ ] **Step 1:** Tests for `countdownParts` at 62, 35, 30, 29, 8, 7, 2 and 1. Tests that each of the four surfaces renders `8 weeks to go` for 62 days and `29 sleeps to go` for 29, and that the phone hero no longer renders "days to go".
+- [ ] **Step 2:** Run. Expected: FAIL.
+- [ ] **Step 3:** Implement, replacing each surface's own formatting with the shared function.
+- [ ] **Step 4:** Run the touched tests plus any snapshot that holds the old wording. Expected: PASS.
+- [ ] **Step 5:** Mark S-05 in the audit. Task-done checks. Commit: `feat(countdown): weeks to go until it is under 30 days, and sleeps on every screen`.

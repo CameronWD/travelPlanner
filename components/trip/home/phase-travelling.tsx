@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
-import { CalendarDays, CalendarHeart, Bed, ArrowRight } from "lucide-react";
+import { CalendarDays, CalendarHeart, ArrowRight } from "lucide-react";
 import { formatDayLabel, formatLongDate } from "@/lib/dates";
 import { tripSlugFor } from "@/lib/trip-slug-read";
 import { tripPath } from "@/lib/trip-path";
@@ -10,36 +10,33 @@ import { homeStats } from "@/lib/home-stats";
 import { loadTravellingHome, type DatedTravellingHome } from "@/lib/travelling-home-loader";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { UsageAnchor } from "@/components/usage/usage-anchor";
 import { Timeline } from "@/components/trip/timeline";
 import { DayMapPanel } from "@/components/trip/day-map-panel";
 import { NearbyWishlist } from "@/components/trip/nearby-wishlist";
 import { DayIdeas } from "@/components/trip/day-ideas";
 import { WhatsAroundSheet } from "@/components/trip/whats-around-sheet";
-import { StayCard, StayConfirmation } from "@/components/trip/stay-card";
-import { MapLink } from "@/components/trip/map-link";
-import { mapsUrl, directionsBackUrl } from "@/lib/map/maps";
+import { directionsBackUrl } from "@/lib/map/maps";
 import { SpendSoFarCard } from "@/components/trip/spend-so-far-card";
 import { AttachmentLinks } from "@/components/trip/attachment-links";
 import { ChapterChip } from "@/components/trip/chapter-chip";
-import { UpcomingPaymentsCard } from "@/components/trip/upcoming-payments-card";
 import { TodaysJournal } from "@/components/trip/todays-journal";
 import { TravellingDesktopGrid } from "@/components/trip/home/desktop/desktop-home-grid";
+import { OfflineLine } from "@/components/trip/home/offline-line";
 import { CountdownTile, type CountdownTileProps } from "@/components/trip/home/desktop/countdown-tile";
 import { SpendSoFarTile } from "@/components/trip/home/desktop/spend-so-far-tile";
 import { TodayTile } from "@/components/trip/home/desktop/today-tile";
 import { HOME_STACK } from "@/components/trip/home/spacing";
 import { NowNextCard } from "@/components/trip/home/now-next-card";
 import { QuickActions } from "@/components/trip/home/quick-actions";
-import { StillToBookCard } from "@/components/trip/home/still-to-book-card";
-import { CopyConfirmationButton } from "@/components/trip/home/copy-confirmation-button";
-import { STILL_TO_BOOK_LIMIT_PHONE } from "@/lib/still-to-book";
+import { NextTransportCard } from "@/components/trip/home/next-transport-card";
+import { TonightCompactCard } from "@/components/trip/home/tonight-compact-card";
+import { DayWeather } from "@/components/trip/day/day-weather";
+import { cn } from "@/lib/cn";
 
 export async function PhaseTravelling({
   tripId,
   userId,
-  reminders,
+  nextSteps,
   layout = "phone",
   cover = null,
 }: {
@@ -49,11 +46,10 @@ export async function PhaseTravelling({
    * callers/tests that don't exercise the Journal card keep compiling;
    * the real page always has one. */
   userId?: string;
-  /** The trip Home's Reminders card, rendered by the page for every Phase —
-   * this phase's job is only to place it at the end of the right rail.
-   * Phone layout only: the desktop grid has no Reminders panel (they live
-   * on Checklists, Task 16). */
-  reminders?: ReactNode;
+  /** Home's Next steps list (the Review line inside it), built once by the
+   * page for both trees: after today's plan on the phone, under the Today
+   * tile on the desktop. */
+  nextSteps?: ReactNode;
   /** "phone" (default): the single-column/rail Phase, unchanged. "desktop":
    * the lg+ 3-row grid (spec D) under the page's HomeHeader. Both read the
    * same cache()d model, so rendering both on one request queries once. */
@@ -64,9 +60,7 @@ export async function PhaseTravelling({
   const model = await loadTravellingHome(tripId, userId ?? null);
   const slug = await tripSlugFor(tripId);
 
-  // A date-less trip has no calendar to anchor "today" against. Reminders
-  // still need a home even in this defensive branch, since the page passes
-  // them in regardless of phase.
+  // A date-less trip has no calendar to anchor "today" against.
   if (model.kind === "no-dates") {
     return (
       <div className={HOME_STACK}>
@@ -76,12 +70,12 @@ export async function PhaseTravelling({
           title="No dates yet."
           description="Set your trip’s start date to see a day-by-day view of today."
         />
-        {layout === "phone" ? reminders : null}
+        {nextSteps}
       </div>
     );
   }
 
-  if (layout === "desktop") return <TravellingDesktop tripId={tripId} tripSlug={slug} model={model} cover={cover} />;
+  if (layout === "desktop") return <TravellingDesktop tripId={tripId} tripSlug={slug} model={model} cover={cover} nextSteps={nextSteps} />;
 
   const {
     startDate,
@@ -98,30 +92,27 @@ export async function PhaseTravelling({
     editor,
     hasEntries,
     attachmentsByTarget,
-    tonightAccom,
+    nextTransportCard,
+    tonightCard,
+    dayWeatherInput,
     nowNext,
     localMode,
     effectiveStop,
-    stopLocated,
     spend,
     homeCurrency,
-    upcomingPayments,
-    stillToBook,
     itemDirections,
     freeForm,
     thingsToDo,
     wishlistIdeas,
     nearby,
-    todaysJournal,
     revealNudges,
     holidays,
   } = model;
-  const directionsBack = directionsBackUrl(tonightAccom, localMode);
+  const directionsBack = directionsBackUrl(model.tonightAccom, localMode);
   const nowNextFiles =
     nowNext.kind === "in-transit" || nowNext.kind === "next-departure" ? (attachmentsByTarget[nowNext.transportId] ?? []) : [];
 
-  // Spec 2026-11-17 C: the phone Today view leads with right now, in this
-  // order; everything after Upcoming payments keeps its old relative order.
+  // Spec 2026-11-30 D2: the phone Today view leads with right now, in this order.
   return (
     <div className={HOME_STACK}>
       {/* ── Day line (kit Today: "Day 6 of 12 · Paris" over the date) ── */}
@@ -152,6 +143,11 @@ export async function PhaseTravelling({
           <span className="sr-only">Today, </span>
           {formatLongDate(effectiveDate)}
         </h2>
+        {dayWeatherInput && (
+          <Suspense fallback={<div role="status" aria-label="Loading weather" className="tp-pulse h-11 w-full rounded-2xl border-2 border-border bg-card" />}>
+            <DayWeather input={dayWeatherInput} dateISO={effectiveDate} today={today} placeName={dayWeatherInput.placeName} size="compact" collapsed />
+          </Suspense>
+        )}
         {holidays.map((line) => (
           <p key={line} role="note" className="flex items-start gap-1.5 text-[13px] font-semibold leading-5 text-muted-foreground">
             <CalendarHeart aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -170,6 +166,7 @@ export async function PhaseTravelling({
             Your trip has ended. Looking back at the last day.
           </p>
         )}
+        <OfflineLine tripId={tripId} settingsHref={tripPath(slug, "/settings#offline")} className="text-muted-foreground" />
       </div>
 
       <RevealNudges nudges={revealNudges} />
@@ -185,13 +182,24 @@ export async function PhaseTravelling({
         {nowNextFiles.length > 0 && <AttachmentLinks attachments={nowNextFiles} />}
       </div>
 
+      {(nextTransportCard || tonightCard) && (
+        <div className={cn("grid items-start gap-3", nextTransportCard && tonightCard ? "grid-cols-2" : "grid-cols-1")}>
+          {nextTransportCard && (
+            <NextTransportCard card={nextTransportCard} editor={editor} attachments={attachmentsByTarget[nextTransportCard.id] ?? []} />
+          )}
+          {tonightCard && (
+            <TonightCompactCard card={tonightCard} editor={editor} attachments={attachmentsByTarget[tonightCard.id] ?? []} />
+          )}
+        </div>
+      )}
+
       <Card className="p-3.5 lg:p-5" data-testid="todays-plan">
         <h3 className="font-display text-lg font-extrabold leading-tight tracking-[-0.03em] text-foreground">
           Today’s plan
         </h3>
         <div className="mt-2.5">
           {dayPlan && hasEntries ? (
-            <Timeline day={dayPlan} variant="day" itemDirections={itemDirections} attachmentsByTarget={attachmentsByTarget} editor={editor} todayISO={today} />
+            <Timeline day={dayPlan} variant="day" itemDirections={itemDirections} attachmentsByTarget={attachmentsByTarget} editor={editor} todayISO={today} hops={{ tripId, view: model.hopsView }} />
           ) : (
             <EmptyState
               icon={CalendarDays}
@@ -204,113 +212,14 @@ export async function PhaseTravelling({
         </div>
       </Card>
 
-      {/* Tonight's accommodation (kit "Tonight" card on the stay fill), with
-          the Day view Tonight card's details shown open. */}
-      {tonightAccom && (
-        <StayCard data-testid="tonights-stay" label="Tonight's stay" labelAs="h3" icon={Bed} name={tonightAccom.name}>
-          {tonightAccom.address && (
-            <a
-              href={mapsUrl({ lat: tonightAccom.lat, lng: tonightAccom.lng, address: tonightAccom.address, label: tonightAccom.name, placeId: tonightAccom.placeId }) ?? undefined}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 items-center self-start text-[13px] font-semibold underline underline-offset-2"
-            >
-              {tonightAccom.address}
-            </a>
-          )}
-          {!tonightAccom.address && (
-            <MapLink
-              lat={tonightAccom.lat}
-              lng={tonightAccom.lng}
-              label={tonightAccom.name}
-              placeId={tonightAccom.placeId}
-              className="text-[13px] font-semibold text-foreground"
-            />
-          )}
-          {tonightAccom.confirmation && (
-            <div className="flex items-center gap-2 text-[13px] font-semibold">
-              <span>Confirmation</span>
-              <StayConfirmation value={tonightAccom.confirmation} />
-              <CopyConfirmationButton confirmation={tonightAccom.confirmation} />
-            </div>
-          )}
-          {tonightAccom.checkInTime && (
-            <p className="text-[13px] font-semibold">{`Check-in ${tonightAccom.checkInTime}`}</p>
-          )}
-          {tonightAccom.notes && (
-            <p className="whitespace-pre-line text-[13px] font-medium">{tonightAccom.notes}</p>
-          )}
-          {directionsBack && (
-            <Button asChild variant="secondary" size="md" className="min-h-11 self-start">
-              <UsageAnchor action="directions-back-tapped" href={directionsBack} target="_blank" rel="noopener noreferrer">
-                <Bed aria-hidden="true" />
-                Directions back
-              </UsageAnchor>
-            </Button>
-          )}
-          <AttachmentLinks attachments={attachmentsByTarget[tonightAccom.id] ?? []} />
-        </StayCard>
-      )}
+      {nextSteps}
 
       <div data-testid="quick-actions">
         <QuickActions tripId={tripId} phase="travelling" />
       </div>
 
-      {stillToBook.length > 0 && (
-        <div data-testid="still-to-book">
-          <StillToBookCard rows={stillToBook} limit={STILL_TO_BOOK_LIMIT_PHONE} />
-        </div>
-      )}
-
-      {upcomingPayments.length > 0 && (
-        <div data-testid="upcoming-payments">
-          <UpcomingPaymentsCard payments={upcomingPayments} tripId={tripId} tripSlug={slug} />
-        </div>
-      )}
-
-      {/* Where you are */}
-      {effectiveStop && (
-        <Card className="p-4">
-          <h3 className="text-label text-muted-foreground">Where you are</h3>
-          <div className="mt-1.5 flex items-center gap-2">
-            {/* No decorative pin here: MapLink below renders the real one,
-                and help-legend.tsx teaches that glyph as "has a location"
-                (HG-02/HG-10, missed instance found as SW-02). */}
-            <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-              <span className="font-display text-xl font-extrabold tracking-[-0.03em] text-foreground">
-                {effectiveStop.name}
-              </span>
-              {effectiveStop.country && (
-                <span className="text-[13px] font-semibold text-muted-foreground">
-                  {effectiveStop.country}
-                </span>
-              )}
-            </div>
-            {/* Gate on real coordinates explicitly: MapLink's own fallback
-                (address || label) would otherwise treat the name/country
-                label as a searchable "location" for every stop, firing the
-                pin even where no location is on record. */}
-            {stopLocated?.lat != null && stopLocated?.lng != null && (
-              <MapLink
-                lat={stopLocated.lat}
-                lng={stopLocated.lng}
-                placeId={stopLocated.placeId}
-                label={
-                  effectiveStop.country
-                    ? `${effectiveStop.name}, ${effectiveStop.country}`
-                    : effectiveStop.name
-                }
-                className="text-muted-foreground hover:text-foreground"
-              />
-            )}
-          </div>
-        </Card>
-      )}
-
       {/* Spend so far (compact glance) */}
       <SpendSoFarCard compact spend={spend} homeCurrency={homeCurrency} />
-
-      {reminders}
 
       {/* Day ideas on free-form days; Nearby Wishlist on planned days */}
       {freeForm ? (
@@ -325,34 +234,12 @@ export async function PhaseTravelling({
       )}
       {whatsAroundFor(tripId, model)}
 
-      {/* ── Quick links ── */}
-      <div className="flex flex-wrap gap-2">
-        <Button asChild variant="secondary" size="md">
-          <Link href={tripPath(slug, `/day/${effectiveDate}`)}>
-            <CalendarDays aria-hidden="true" />
-            Full day view
-            <ArrowRight aria-hidden="true" />
-          </Link>
-        </Button>
-        <Button asChild variant="secondary" size="md">
-          <Link href={tripPath(slug, "/calendar")}>
-            <CalendarDays aria-hidden="true" />
-            Calendar
-            <ArrowRight aria-hidden="true" />
-          </Link>
-        </Button>
-      </div>
-
-      {/* Today's journal (spec K) — last card on the phone column (and the
-          last, full-width row of the desktop grid — TravellingDesktop). */}
-      {todaysJournal && (
-        <TodaysJournal
-          tripId={tripId}
-          date={effectiveDate}
-          mine={todaysJournal.mine}
-          minePhoto={todaysJournal.minePhoto}
-          others={todaysJournal.others}
-        />
+      {dayWeatherInput && (
+        <p className="text-[11px] font-semibold text-muted-foreground">
+          <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+            Weather by Open-Meteo
+          </a>
+        </p>
       )}
     </div>
   );
@@ -388,11 +275,13 @@ function TravellingDesktop({
   tripSlug,
   model,
   cover,
+  nextSteps,
 }: {
   tripId: string;
   tripSlug: string;
   model: DatedTravellingHome;
   cover: CountdownTileProps["cover"];
+  nextSteps?: ReactNode;
 }) {
   const { effectiveDate, effectiveStop, spend, todaysJournal } = model;
   const whatsAround = whatsAroundFor(tripId, model);
@@ -447,6 +336,7 @@ function TravellingDesktop({
                 itemDirections={model.itemDirections}
                 attachmentsByTarget={model.attachmentsByTarget}
                 todayISO={model.today}
+                hops={{ tripId, view: model.hopsView }}
               />
             ) : null
           }
@@ -455,6 +345,7 @@ function TravellingDesktop({
           whatsAround={whatsAround}
         />
       }
+      nextSteps={nextSteps}
       map={<DayMapPanel tripId={tripId} model={model.dayMapModel} mountWhen="desktop" openHref={tripPath(tripSlug, `/day/${effectiveDate}?map=1`)} />}
       journal={
         todaysJournal ? (
@@ -470,13 +361,11 @@ function TravellingDesktop({
       }
     />
   );
-  return model.revealNudges.length > 0 ? (
+  return (
     <>
-      <RevealNudges nudges={model.revealNudges} />
+      {model.revealNudges.length > 0 && <RevealNudges nudges={model.revealNudges} />}
       {grid}
     </>
-  ) : (
-    grid
   );
 }
 

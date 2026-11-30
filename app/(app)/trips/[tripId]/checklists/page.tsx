@@ -49,8 +49,8 @@ export default async function ChecklistsPage({
   const { user } = await requireTripAccess(tripId);
 
   // One wave after the gate (spec 2026-10-06 §C). Reminders live here at every
-  // width (Task 16): the desktop Home shows them only as "Sort these out" rows
-  // in their last week, so this is where a Traveller lists and adds them.
+  // width: Home shows them only as Next steps on their day and the day
+  // before, so this is where a Traveller lists and adds them.
   // "today" is the trip's, never the machine's, so Reminders chain on the
   // Stops. Real plan only, like Home — Reminders are about the Trip, not a
   // variant. `.then((rows) => rows)`: one settled promise for both consumers.

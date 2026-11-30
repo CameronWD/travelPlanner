@@ -4,8 +4,10 @@ const stopFindManyMock = vi.hoisted(() => vi.fn());
 const itemFindManyMock = vi.hoisted(() => vi.fn());
 const transportFindManyMock = vi.hoisted(() => vi.fn());
 const accommodationFindManyMock = vi.hoisted(() => vi.fn());
+const tripFindUniqueMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/db", () => ({
   db: {
+    trip: { findUnique: tripFindUniqueMock },
     stop: { findMany: stopFindManyMock },
     item: { findMany: itemFindManyMock },
     transport: { findMany: transportFindManyMock },
@@ -19,6 +21,7 @@ beforeEach(() => {
   for (const m of [stopFindManyMock, itemFindManyMock, transportFindManyMock, accommodationFindManyMock]) {
     m.mockReset().mockResolvedValue([]);
   }
+  tripFindUniqueMock.mockReset().mockResolvedValue({ homeName: "Brisbane", homeTimezone: "Australia/Brisbane" });
 });
 
 describe("loadFileOwners", () => {
@@ -94,7 +97,7 @@ describe("loadFileOwners", () => {
       .mockResolvedValueOnce([{ id: "s-rome", name: "Rome", timezone: "Europe/Rome" }, { id: "s-flo", name: "Florence", timezone: "Europe/Rome" }]);
     itemFindManyMock.mockResolvedValue([{ id: "i1", title: "Colosseum", date: "2026-12-05", stopId: "s-rome" }]);
     transportFindManyMock.mockResolvedValue([{ id: "t1", fromStopId: "s-rome", toStopId: "s-flo", depAt: new Date("2026-12-07T23:30:00Z"), depTimezone: null }]);
-    accommodationFindManyMock.mockResolvedValue([{ id: "a1", name: "Hotel Roma", stopId: "s-rome" }]);
+    accommodationFindManyMock.mockResolvedValue([{ id: "a1", name: "Hotel Roma", stopId: "s-rome", checkIn: "2026-12-05", checkOut: "2026-12-08" }]);
     const owners = await loadFileOwners("trip-1", "europe", [
       { targetType: "ITEM", targetId: "i1" },
       { targetType: "TRANSPORT", targetId: "t1" },
@@ -102,17 +105,53 @@ describe("loadFileOwners", () => {
     ]);
     expect(owners.get(ownerKey("ITEM", "i1"))?.place).toMatchObject({ targetType: "ITEM", stopId: "s-rome", date: "2026-12-05" });
     expect(owners.get(ownerKey("TRANSPORT", "t1"))?.place).toMatchObject({ targetType: "TRANSPORT", stopId: "s-rome", date: "2026-12-08" });
-    expect(owners.get(ownerKey("ACCOMMODATION", "a1"))?.place).toMatchObject({ targetType: "ACCOMMODATION", stopId: "s-rome", date: null });
+    expect(owners.get(ownerKey("ACCOMMODATION", "a1"))?.place).toEqual({ targetType: "ACCOMMODATION", stopId: "s-rome", date: "2026-12-05", until: "2026-12-07" });
+  });
+
+  it("dates a departure from Home in the Trip's Home timezone, and names the Home end with the Home base", async () => {
+    stopFindManyMock.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: "s-dps", name: "Denpasar", timezone: "Asia/Makassar" }, { id: "s-rome", name: "Rome", timezone: "Europe/Rome" }]);
+    transportFindManyMock.mockResolvedValue([
+      { id: "t-out", fromStopId: null, toStopId: "s-dps", depIsHome: true, arrIsHome: false, depAt: new Date("2026-12-04T20:00:00Z"), depTimezone: null, arrTimezone: null },
+      { id: "t-back", fromStopId: "s-rome", toStopId: null, depIsHome: false, arrIsHome: true, depAt: null, depTimezone: null, arrTimezone: null },
+    ]);
+    const owners = await loadFileOwners("trip-1", "europe", [
+      { targetType: "TRANSPORT", targetId: "t-out" },
+      { targetType: "TRANSPORT", targetId: "t-back" },
+    ]);
+    expect(owners.get(ownerKey("TRANSPORT", "t-out"))).toMatchObject({ label: "Brisbane → Denpasar", place: { stopId: null, date: "2026-12-05" } });
+    expect(owners.get(ownerKey("TRANSPORT", "t-back"))).toMatchObject({ label: "Rome → Brisbane" });
+  });
+
+  it("names an end with no Stop by its departure or arrival point, as the Plan does", async () => {
+    stopFindManyMock.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: "s-rome", name: "Rome", timezone: "Europe/Rome" }]);
+    transportFindManyMock.mockResolvedValue([
+      { id: "t-doha", fromStopId: "s-rome", toStopId: null, depIsHome: false, arrIsHome: false, depPlace: "FCO T3", arrPlace: "Doha (DOH)", depAt: null, depTimezone: null, arrTimezone: null },
+      { id: "t-bne", fromStopId: null, toStopId: null, depIsHome: false, arrIsHome: false, depPlace: "Doha (DOH)", arrPlace: "Brisbane (BNE)", depAt: null, depTimezone: null, arrTimezone: null },
+    ]);
+    const owners = await loadFileOwners("trip-1", "europe", [
+      { targetType: "TRANSPORT", targetId: "t-doha" },
+      { targetType: "TRANSPORT", targetId: "t-bne" },
+    ]);
+    expect(owners.get(ownerKey("TRANSPORT", "t-doha"))?.label).toBe("Rome → Doha (DOH)");
+    expect(owners.get(ownerKey("TRANSPORT", "t-bne"))?.label).toBe("Doha (DOH) → Brisbane (BNE)");
+  });
+
+  it("names a Home end Home when the Trip has no Home base name", async () => {
+    tripFindUniqueMock.mockResolvedValue({ homeName: null, homeTimezone: null });
+    stopFindManyMock.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: "s-dps", name: "Denpasar", timezone: null }]);
+    transportFindManyMock.mockResolvedValue([{ id: "t-out", fromStopId: null, toStopId: "s-dps", depIsHome: true, arrIsHome: false, depAt: null, depTimezone: null, arrTimezone: null }]);
+    const owners = await loadFileOwners("trip-1", "europe", [{ targetType: "TRANSPORT", targetId: "t-out" }]);
+    expect(owners.get(ownerKey("TRANSPORT", "t-out"))?.label).toBe("Home → Denpasar");
   });
 
   it("never places, names or links a hidden Stop: a Transport leg at one is labelled by its other end", async () => {
     stopFindManyMock.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: "s-rome", name: "Rome", timezone: null }]);
     itemFindManyMock.mockResolvedValue([{ id: "i-in", title: "Dinner", date: null, stopId: "s-secret" }]);
     transportFindManyMock.mockResolvedValue([
-      { id: "t-to", fromStopId: "s-rome", toStopId: "s-secret", depAt: null, depTimezone: null },
+      { id: "t-to", fromStopId: "s-rome", toStopId: "s-secret", arrPlace: "Secret Hbf", depAt: null, depTimezone: null },
       { id: "t-from", fromStopId: "s-secret", toStopId: "s-rome", depAt: null, depTimezone: null },
     ]);
-    accommodationFindManyMock.mockResolvedValue([{ id: "a1", name: "Hotel", stopId: "s-secret" }]);
+    accommodationFindManyMock.mockResolvedValue([{ id: "a1", name: "Hotel", stopId: "s-secret", checkIn: "2026-12-10", checkOut: "2026-12-12" }]);
     const owners = await loadFileOwners(
       "trip-1",
       "europe",
@@ -128,7 +167,7 @@ describe("loadFileOwners", () => {
     expect(owners.get(ownerKey("TRANSPORT", "t-to"))).toMatchObject({ label: "Rome →", href: "/trips/europe/plan#open=s-rome", place: { stopId: "s-rome" } });
     expect(owners.get(ownerKey("TRANSPORT", "t-from"))).toMatchObject({ label: "→ Rome", href: "/trips/europe/plan", place: { stopId: null } });
     expect(owners.get(ownerKey("ITEM", "i-in"))).toMatchObject({ href: "/trips/europe/wishlist", place: { stopId: null } });
-    expect(owners.get(ownerKey("ACCOMMODATION", "a1"))).toMatchObject({ href: "/trips/europe/plan", place: { stopId: null } });
+    expect(owners.get(ownerKey("ACCOMMODATION", "a1"))).toMatchObject({ href: "/trips/europe/plan", place: { stopId: null, date: null, until: null } });
     expect(JSON.stringify([...owners.values()])).not.toContain("s-secret");
   });
 });

@@ -46,6 +46,7 @@ import { RowActions } from "@/components/ui/row-actions";
 import { Sheet, SheetTitle } from "@/components/ui/sheet";
 import { DragSheetContent } from "@/components/plan/drag-sheet-content";
 import { useMediaQuery } from "@/components/ui/use-media-query";
+import { useReturnFocusAfterPick } from "@/components/ui/use-return-focus";
 import {
   ResponsiveMenu,
   ResponsiveMenuContent,
@@ -522,6 +523,8 @@ function ChecklistRow({
   const [pending, startTransition] = useTransition();
   const [editOpen, setEditOpen] = React.useState(false);
   const [moreOpen, setMoreOpen] = React.useState(false);
+  const morePicked = React.useRef(false);
+  const { target: moreButton, arm: armMoreReturn } = useReturnFocusAfterPick<HTMLButtonElement>();
   const coarsePhone = useMediaQuery(COARSE_PHONE) === true;
   const { requestDelete, isPending: deleteIsPending, dialog: confirmDialog } = useDeleteWithConfirm({
     action: deleteChecklistItem,
@@ -646,15 +649,14 @@ function ChecklistRow({
 
         {/* Actions (ours; not in the kit). Mouse: overlaid on the row's right
             edge on hover/focus, so the label keeps the full width. Touch (no
-            hover): always visible; on phones they drop to their own line so
-            the item text isn't squeezed. */}
+            hover): always visible; on phones they end the row's first line. */}
         {!readOnly && (
           <div
             className={cn(
               "flex shrink-0 items-center gap-1 pointer-coarse:max-sm:gap-2",
               "pointer-fine:absolute pointer-fine:inset-y-0 pointer-fine:right-0 pointer-fine:bg-card pointer-fine:pl-2",
               "pointer-fine:opacity-0 pointer-fine:transition-opacity pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100",
-              "pointer-coarse:max-sm:-mt-1 pointer-coarse:max-sm:mb-1 pointer-coarse:max-sm:basis-full pointer-coarse:max-sm:justify-end",
+              "pointer-coarse:max-sm:self-start",
             )}
           >
             {item.kind === "PACKING" && !item.buy && (
@@ -725,17 +727,28 @@ function ChecklistRow({
             {coarsePhone ? (
               <>
                 <Button
+                  ref={moreButton}
                   type="button"
                   variant="ghost"
                   size="icon"
                   className={ROW_ICON_BUTTON}
-                  onClick={() => setMoreOpen(true)}
+                  onClick={() => {
+                    morePicked.current = false;
+                    setMoreOpen(true);
+                  }}
                   aria-label="More"
                 >
                   <Ellipsis className="size-4" aria-hidden="true" />
                 </Button>
                 <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-                  <DragSheetContent hideCloseIcon onDismiss={() => setMoreOpen(false)}>
+                  <DragSheetContent
+                    hideCloseIcon
+                    onDismiss={() => setMoreOpen(false)}
+                    onCloseAutoFocus={(e) => {
+                      e.preventDefault();
+                      if (!morePicked.current) moreButton.current?.focus();
+                    }}
+                  >
                     <SheetTitle className="font-display text-xl leading-tight">{item.text}</SheetTitle>
                     <div className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-[14px] border-2 border-border bg-card">
                       {[
@@ -749,7 +762,9 @@ function ChecklistRow({
                           type="button"
                           disabled={disabled}
                           onClick={() => {
+                            morePicked.current = true;
                             setMoreOpen(false);
+                            armMoreReturn();
                             run();
                           }}
                           className={cn(

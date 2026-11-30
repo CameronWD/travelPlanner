@@ -41,6 +41,16 @@ describe("Dock", () => {
     expect(screen.getByRole("link", { name: "Plan" }).className.split(/\s+/)).not.toContain("text-on-accent");
   });
 
+  it("scrolls its items inside itself and keeps the pinned children at the foot", () => {
+    render(<NavigationPendingProvider><Dock items={items}><button type="button">Feedback</button></Dock></NavigationPendingProvider>);
+    const nav = screen.getByRole("navigation");
+    expect(nav.className.split(/\s+/)).toContain("overflow-hidden");
+    const scroller = nav.querySelector("[data-rail-scroll]")!;
+    expect(scroller.className.split(/\s+/)).toEqual(expect.arrayContaining(["min-h-0", "flex-1", "overflow-y-auto"]));
+    expect(scroller).toContainElement(screen.getByRole("link", { name: "Plan" }));
+    expect(scroller).not.toContainElement(screen.getByRole("button", { name: "Feedback" }));
+  });
+
   it("lights the tapped item before the URL changes (ADR 0063)", () => {
     render(<NavigationPendingProvider><Dock items={items} /></NavigationPendingProvider>);
     expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");

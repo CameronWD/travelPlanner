@@ -72,6 +72,8 @@ export interface ItemCardProps {
   placed?: boolean;
   /** Booking import: field keys to mark as uncertain (components/trip/card-highlight.ts). */
   highlight?: readonly string[];
+  // Inside a sheet titled with the idea: no frame, and the title is not said twice.
+  bare?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -97,6 +99,7 @@ export function ItemCard({
   tone = "white",
   placed = false,
   highlight,
+  bare = false,
 }: ItemCardProps) {
   const hasTime = Boolean(item.startTime);
   const timeLabel = hasTime
@@ -111,6 +114,7 @@ export function ItemCard({
     <Card
       data-testid={`item-card-${item.id}`}
       tone={placed || !wishlist ? "white" : tone}
+      shadow={bare ? 0 : undefined}
       className={cn(
         "group flex min-w-0 flex-col gap-2.5 p-3.5 sm:p-[18px]",
         wishlist && "h-full sm:min-h-[170px]",
@@ -120,6 +124,7 @@ export function ItemCard({
         // kit keeps every glyph on an island in on-accent ink.
         wishlist && (placed || tone !== "white") && "[&_.text-destructive]:text-foreground",
         isPending && "pointer-events-none opacity-60",
+        bare && "border-0 bg-transparent p-0 shadow-none sm:min-h-0 sm:p-0",
       )}
     >
       {/* Top row (wishlist): category chip left, actions right — the kit's
@@ -213,9 +218,11 @@ export function ItemCard({
         <div className="flex min-w-0 items-start gap-2.5">
           {item.photoUrl && <ItemPhotoThumb src={item.photoUrl} alt={item.title} />}
           <div className="min-w-0 flex-1">
-            <h4 {...highlightAttrs(highlight, "title", "break-words font-display text-[17px] font-extrabold leading-[1.15] tracking-[-0.03em] text-foreground sm:text-[22px]")}>
-              {item.title}
-            </h4>
+            {!bare && (
+              <h4 {...highlightAttrs(highlight, "title", "break-words font-display text-[17px] font-extrabold leading-[1.15] tracking-[-0.03em] text-foreground sm:text-[22px]")}>
+                {item.title}
+              </h4>
+            )}
             {/* No decorative pin beside the stop name: the address row below (if
                 any) carries MapLink, the real one, and help-legend.tsx teaches
                 that glyph as "has a location" (HG-02/HG-10). */}

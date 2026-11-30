@@ -6,6 +6,7 @@
  * trip's start date and today — never stored. See ADR 0010.
  */
 import { WHAT_IF_PLANS_HIDDEN } from "@/lib/plan-scope";
+import { countdownParts } from "@/lib/countdown";
 import { addDays, daysBetween, dayNumberInTrip } from "@/lib/dates";
 
 const FINAL_PREP_WINDOW_DAYS = 14;
@@ -61,9 +62,9 @@ export interface PhaseDescription {
   label: string;
   /** Short status line: "In 26 days", "Day 5 of 11", "Ended 14 days ago". */
   countdown: string;
-  /** Big display value for the Home countdown hero, e.g. "26", "5", "Not dated". */
+  /** Big display value for the Home countdown hero, e.g. "8", "5", "Not dated". */
   countdownValue: string;
-  /** Small stacked unit beside the value, e.g. "DAYS TO GO"; null when it stands alone. */
+  /** Small stacked unit beside the value, e.g. "SLEEPS TO GO"; null when it stands alone. */
   countdownUnit: string | null;
 }
 
@@ -88,8 +89,9 @@ export function describePhase(input: TripPhaseInput): PhaseDescription {
     case "final-prep": {
       const days = daysBetween(today, startDate!); // > 0 (today < start)
       countdown = days === 1 ? "Tomorrow" : `In ${pluralDays(days)}`;
-      countdownValue = String(days);
-      countdownUnit = days === 1 ? "DAY TO GO" : "DAYS TO GO";
+      const parts = countdownParts(days);
+      countdownValue = String(parts.n);
+      countdownUnit = `${parts.unit.toUpperCase()} TO GO`;
       break;
     }
     case "travelling": {

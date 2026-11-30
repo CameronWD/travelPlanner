@@ -113,9 +113,11 @@ export interface CalendarViewsProps {
    */
   dayTitles?: Record<string, { title: string; stopId: string }>;
   holidayDates?: Record<string, string[]>;
+  stopNames?: Record<string, string>;
+  homeBaseName?: string | null;
 }
 
-export function CalendarViews({ tripId, days, tripStart, tripEnd, wishlistItems, todayISO, dayTitles, holidayDates }: CalendarViewsProps) {
+export function CalendarViews({ tripId, days, tripStart, tripEnd, wishlistItems, todayISO, dayTitles, holidayDates, stopNames, homeBaseName }: CalendarViewsProps) {
   const reduce = useReducedMotion();
 
   // useSyncExternalStore gives us the SSR-safe default (agenda on server) and
@@ -315,7 +317,7 @@ export function CalendarViews({ tripId, days, tripStart, tripEnd, wishlistItems,
               )}
             </div>
           ) : (
-            <AgendaView tripId={tripId} days={days} todayISO={todayISO} dayTitles={dayTitles} />
+            <AgendaView tripId={tripId} days={days} todayISO={todayISO} dayTitles={dayTitles} stopNames={stopNames} homeBaseName={homeBaseName} />
           )}
         </m.div>
       </AnimatePresence>

@@ -17,6 +17,7 @@ Never run `feedback:resolve`; never hand-edit `docs/feedback/inbox.md`.
 - Expanded view carries an "Edit in plan" link to the old target
   (`/trips/<trip>/plan#stop-<stopId>`).
 - Accessible: the toggle is a button with `aria-expanded`.
+- 2026-11-30: on a phone while Travelling the Day shows it near the top, open on the check-in day and one line on later nights; this decision otherwise stands. See spec 2026-11-30-audit-rank-1-and-2 D3.
 
 ### D2 · Desktop header and strip — `cmum825bd000004l7ju9uxfsy`
 - Desktop (lg+): the date heading with its prev/next arrows is centred.

@@ -50,6 +50,7 @@ export function WishlistIdeaSheet({
               item={idea}
               mode="wishlist"
               expanded
+              bare
               placed={placed}
               tripId={tripId}
               homeCurrency={homeCurrency}

@@ -185,6 +185,21 @@ describe("FilesIndex", () => {
     await waitFor(() => expect(screen.queryByText("tour.pdf")).toBeNull());
   });
 
+  it("while searching, shows no heading for a group left empty, and says when nothing matches", async () => {
+    renderPlaced(null);
+    const box = screen.getByRole("textbox", { name: "Search files" });
+    await userEvent.type(box, "forum");
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Whole trip" })).toBeNull());
+    expect(screen.getByRole("heading", { name: "Rome" })).toBeInTheDocument();
+    expect(screen.queryByText("No files match.")).toBeNull();
+    await userEvent.clear(box);
+    await userEvent.type(box, "nothing like this");
+    expect(await screen.findByText("No files match.")).toBeInTheDocument();
+    expect(screen.queryAllByRole("heading", { level: 3 })).toEqual([]);
+    await userEvent.clear(box);
+    expect(screen.getByRole("heading", { name: "Whole trip" })).toBeInTheDocument();
+  });
+
   it("puts Booking confirmations to add first, and last while travelling", () => {
     const { unmount } = renderPlaced(null, toAdd);
     let confirm = screen.getByRole("heading", { name: "Booking confirmations to add" });

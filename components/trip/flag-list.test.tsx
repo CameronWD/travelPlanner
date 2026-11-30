@@ -114,6 +114,16 @@ describe("FlagList: grouped by day", () => {
     expect(groups[1]).not.toHaveAttribute("open");
   });
 
+  it("flows the day groups through two balanced columns from lg, each group kept whole", () => {
+    const { container } = render(<FlagList flags={[warn("a", "2026-12-17"), note("d", "2026-12-18"), tripFlag]} tripId="t1" tripBasePath={BASE} />);
+    const list = container.firstElementChild as HTMLElement;
+    expect(list.className.split(/\s+/)).toEqual(expect.arrayContaining(["lg:block", "lg:columns-2"]));
+    expect(list.className).not.toContain("lg:grid");
+    for (const group of Array.from(list.querySelectorAll(":scope > details"))) {
+      expect(group.className.split(/\s+/)).toEqual(expect.arrayContaining(["lg:break-inside-avoid", "lg:mb-3"]));
+    }
+  });
+
   it("folds notes into a closed nested details after the warnings", () => {
     const { container } = render(<FlagList flags={[warn("a", "2026-12-17"), note("c", "2026-12-17")]} tripId="t1" tripBasePath={BASE} />);
     const nested = container.querySelector("details details");

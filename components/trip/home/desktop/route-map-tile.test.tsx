@@ -75,6 +75,13 @@ describe("RouteMapTile", () => {
     expect(screen.getByRole("region", { name: "Trip route map" })).toBeInTheDocument();
   });
 
+  it("compact (the phone's tile) shows no inset cards and keeps the chips off the right edge", () => {
+    render(<RouteMapTile stops={STOPS} tripId="t1" compact />);
+    expect(screen.queryAllByRole("button", { name: /^Show .* on the map$/ })).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Whole trip" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Map view" }).className.split(/\s+/)).toContain("right-4");
+  });
+
   it("builds the map with no zoom control and no scroll-wheel hijack, fitted to the main cluster", () => {
     render(<RouteMapTile stops={STOPS} tripId="t1" />);
     expect(mock.recorded.map.at(-1)).toMatchObject({ disableDefaultUI: true, zoomControl: false, gestureHandling: "cooperative" });

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import type { Route } from "next";
 import Link from "next/link";
 import { Bed, Check, ChevronDown, Copy, Paperclip } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -49,7 +50,7 @@ export function TonightCard({
   if (isLastDay) return null;
 
   if (variant === "top") {
-    return tonight ? <TonightTop tonight={tonight} attachments={attachments} /> : null;
+    return tonight ? <TonightTop tonight={tonight} attachments={attachments} planHref={tripHref(`/plan${stopId ? `#stop-${stopId}` : ""}`)} /> : null;
   }
 
   const planHref = tripHref(`/plan${stopId ? `#stop-${stopId}` : ""}`);
@@ -144,7 +145,15 @@ export function TonightCard({
   );
 }
 
-function TonightTop({ tonight, attachments }: { tonight: NonNullable<DayViewData["tonight"]>; attachments: AttachmentView[] }) {
+function TonightTop({
+  tonight,
+  attachments,
+  planHref,
+}: {
+  tonight: NonNullable<DayViewData["tonight"]>;
+  attachments: AttachmentView[];
+  planHref: Route;
+}) {
   const collapsible = tonight.nightOf.night > 1;
   const [open, setOpen] = React.useState(false);
   const panelId = React.useId();
@@ -160,6 +169,7 @@ function TonightTop({ tonight, attachments }: { tonight: NonNullable<DayViewData
         </a>
       ) : null}
       {tonight.checkInTime ? <p>{`Check-in from ${tonight.checkInTime}`}</p> : null}
+      {tonight.checkOutTime ? <p>{`Check-out ${tonight.checkOutTime}`}</p> : null}
       {tonight.confirmation ? (
         <div className="flex items-center gap-2">
           <span>Confirmation</span>
@@ -167,6 +177,7 @@ function TonightTop({ tonight, attachments }: { tonight: NonNullable<DayViewData
           <CopyConfirmationButton confirmation={tonight.confirmation} />
         </div>
       ) : null}
+      {tonight.notes ? <p className="whitespace-pre-line font-medium">{tonight.notes}</p> : null}
       {directions ? (
         <Button asChild variant="secondary" size="md" className="min-h-11 self-start">
           <UsageAnchor action="directions-back-tapped" href={directions} target="_blank" rel="noopener noreferrer">
@@ -176,38 +187,50 @@ function TonightTop({ tonight, attachments }: { tonight: NonNullable<DayViewData
         </Button>
       ) : null}
       <AttachmentLinks attachments={attachments} />
+      <Link href={planHref} className="inline-flex min-h-11 items-center self-start font-bold underline underline-offset-2">
+        Edit in plan
+      </Link>
     </div>
   );
 
+  if (!collapsible) {
+    return (
+      <StayCard
+        data-slot="tonight-card"
+        data-testid="tonight-card"
+        className="shadow-hard-2"
+        label="Tonight"
+        icon={Bed}
+        name={<span className={STAY_NAME_CLASS} title={tonight.name}>{tonight.name}</span>}
+      >
+        {details}
+      </StayCard>
+    );
+  }
+
   return (
-    <StayCard
+    <div
       data-slot="tonight-card"
       data-testid="tonight-card"
-      className="shadow-hard-2"
-      label="Tonight"
-      icon={Bed}
-      name={
-        collapsible ? (
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-controls={panelId}
-            onClick={() => setOpen((o) => !o)}
-            className="pressable flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl text-left focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <span className={cn(STAY_NAME_CLASS, "min-w-0")} title={tonight.name}>{`Tonight: ${tonight.name} · night ${tonight.nightOf.night} of ${tonight.nightOf.of}`}</span>
-            <ChevronDown
-              className={cn("size-5 shrink-0 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")}
-              strokeWidth={2.5}
-              aria-hidden="true"
-            />
-          </button>
-        ) : (
-          <span className={STAY_NAME_CLASS} title={tonight.name}>{tonight.name}</span>
-        )
-      }
+      className="overflow-hidden rounded-2xl border-2 border-border bg-hue-lilac/15 text-foreground shadow-hard-2"
     >
-      {!collapsible || open ? details : null}
-    </StayCard>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((o) => !o)}
+        className="pressable flex min-h-11 w-full min-w-0 items-center gap-2 px-3 text-left text-sm font-semibold focus-visible:outline-[3px] focus-visible:-outline-offset-4 focus-visible:outline-ring"
+      >
+        <Bed className="size-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+        <span className="min-w-0 truncate" title={tonight.name}>{`Tonight: ${tonight.name}`}</span>{" "}
+        <span className="shrink-0 whitespace-nowrap">{`· night ${tonight.nightOf.night} of ${tonight.nightOf.of}`}</span>
+        <ChevronDown
+          className={cn("ml-auto size-5 shrink-0 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")}
+          strokeWidth={2.5}
+          aria-hidden="true"
+        />
+      </button>
+      {open ? <div className="border-t-2 border-border/30 px-3 pt-1 pb-3">{details}</div> : null}
+    </div>
   );
 }

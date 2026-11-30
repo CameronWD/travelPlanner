@@ -18,16 +18,15 @@ interface PhaseSketchingProps {
   /** A disabled trip renders as if it had no chapters (Task 13). Defaults to
    * on so existing call sites that predate the toggle keep their chapters. */
   chaptersEnabled?: boolean;
-  /** The trip Home's Reminders card, rendered by the page for every Phase —
-   * this phase's job is only to place it at the end of the right column. */
-  reminders?: ReactNode;
+  /** Home's Next steps list, built once by the page for both trees. */
+  nextSteps?: ReactNode;
 }
 
 export async function PhaseSketching({
   tripId,
   tripName,
   chaptersEnabled = true,
-  reminders,
+  nextSteps,
 }: PhaseSketchingProps) {
   const slug = await tripSlugFor(tripId);
   const { stops, chapters } = await readSketchingPlan(tripId, chaptersEnabled);
@@ -36,9 +35,7 @@ export async function PhaseSketching({
   const chapterById = new Map(chapters.map((c) => [c.id, c]));
 
   if (stops.length === 0) {
-    // Kit shared/states.jsx "Plan" empty. No two-column grid here, so
-    // reminders (still owed a home on every Phase) join the end of this
-    // single column rather than an aside.
+    // Kit shared/states.jsx "Plan" empty.
     return (
       <div className={HOME_STACK}>
         <EmptyState
@@ -52,24 +49,14 @@ export async function PhaseSketching({
             </Button>
           }
         />
-        {reminders}
+        {nextSteps}
       </div>
     );
   }
 
   // Kit DHome.jsx / Home.jsx: coral hero (chip + name + figure) beside the
-  // Route card; quick actions below.
-  //
-  // One grid, not a grid nested in a flex column: below `lg` every item
-  // falls into the single auto-placed column in DOM order (hero → route →
-  // quick actions → reminders — reminders last, per the interface contract).
-  // At `lg`, quick actions used to take its own full-width row
-  // (`lg:col-span-2`) with reminders alone underneath in the right column —
-  // leaving a blank rectangle in the left column beside it whenever nothing
-  // else follows Route there (a short, undated Sketching-phase trip). Quick
-  // actions now shares that row with reminders instead (`lg:col-start-1
-  // lg:col-span-1` beside reminders' `lg:col-start-2`), so neither column
-  // dead-ends.
+  // Route card; below `lg` every item stacks in DOM order (hero → route →
+  // Next steps → quick actions).
 
   return (
     <div className={`grid grid-cols-1 ${HOME_GRID_GAP} lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start`}>
@@ -109,12 +96,14 @@ export async function PhaseSketching({
         </ul>
       </Card>
 
+      {nextSteps ? (
+        <div className="lg:col-start-2" data-home-aside>
+          {nextSteps}
+        </div>
+      ) : null}
+
       <div className="lg:col-start-1 lg:col-span-1" data-testid="sketching-actions-row">
         <QuickActions tripId={tripId} phase="sketching" />
-      </div>
-
-      <div className="lg:col-start-2" data-home-aside>
-        {reminders}
       </div>
     </div>
   );

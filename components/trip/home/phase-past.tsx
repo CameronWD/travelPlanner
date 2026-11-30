@@ -33,11 +33,9 @@ interface PhasePastProps {
     homeCurrency: string;
     chaptersEnabled: boolean;
   };
-  /** The trip Home's Reminders card, rendered by the page for every Phase —
-   * this phase's job is only to place it at the end of the right rail.
-   * Phone layout only: the desktop grid has no Reminders panel (they live on
-   * Checklists, Task 16). */
-  reminders?: ReactNode;
+  /** Home's Next steps list, built once by the page for both trees; the page
+   * passes it only when it is not empty. */
+  nextSteps?: ReactNode;
   /** "phone" (default): the recap + rail, unchanged. "desktop": the same
    * wrap-up content as tiles on the lg+ 12-column grid (spec D), under the
    * page's HomeHeader. Both read the same cache()d model (lib/past-home-loader). */
@@ -78,11 +76,9 @@ const MAP_BOX_CLASS = "w-full [&_[data-map-fallback]]:max-h-full [&_[data-map-fa
 // Component
 // ---------------------------------------------------------------------------
 
-export async function PhasePast({ tripId, userId, trip, reminders, layout = "phone", cover = null, phoneCover, coverIsPhoto = false }: PhasePastProps) {
+export async function PhasePast({ tripId, userId, trip, nextSteps, layout = "phone", cover = null, phoneCover, coverIsPhoto = false }: PhasePastProps) {
   const ref = await tripSlugFor(tripId);
-  // Reminders still need a home even in this defensive branch, since the
-  // page passes them in regardless of phase.
-  if (!trip.startDate) return <>{layout === "phone" ? reminders : null}</>;
+  if (!trip.startDate) return <>{nextSteps}</>;
 
   const {
     totalNights,
@@ -224,6 +220,7 @@ export async function PhasePast({ tripId, userId, trip, reminders, layout = "pho
           </Card>
         }
         stats={[nightsStat, costStat, paidStat("h-full")]}
+        nextSteps={nextSteps}
         map={routeMapAt(320, "desktop")}
       />
     );
@@ -246,7 +243,7 @@ export async function PhasePast({ tripId, userId, trip, reminders, layout = "pho
         {/* Rail: CTAs */}
         <div className={`${HOME_STACK} lg:order-2`} data-home-aside>
           {ctas}
-          {reminders}
+          {nextSteps}
         </div>
       </div>
     </div>

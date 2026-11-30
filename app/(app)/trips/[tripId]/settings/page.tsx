@@ -39,21 +39,25 @@ export const metadata: Metadata = { title: "Settings" };
 
 /**
  * Companion-column grid for the settings cards (LA-046, spec §3): below
- * `lg` a single stack, as today; from `lg` up, two columns grouped like the
- * kit's desktop reference (trip-content cards on the left, outward-facing
- * ones on the right — see the column split below). Exported for tests.
+ * `lg` a single stack, as today; from `lg` up, two columns that stack
+ * independently (trip-content cards on the left, outward-facing ones on the
+ * right). Exported for tests.
  *
  * The DOM keeps the phone order (I-4): Details, Travellers, Sharing,
  * Calendar feed, Offline, Digest, More settings (Chapters, What’s around,
  * Packing lists, Driving estimates), Danger zone. The two multi-card groups
  * are `contents` below lg (so every card is a direct one-column grid item)
- * and flex columns from lg; each slot is then placed explicitly. Rows are
- * `auto 1fr auto`: Details and the right group share row 1, Offline and
- * Digest open row 2 on the left with the Danger zone at the top of row 2 on
- * the right, and More settings opens row 3.
+ * and flex columns from lg.
+ *
+ * The columns interleave in the DOM, so from lg each slot spans a staggered
+ * run of four content-sized rows: Details r1 | Travellers+Sharing r1–2,
+ * Offline+Digest+More r2–4 | Danger zone r3. Grid sizing grows a spanned
+ * row only while it has room under its growth limit, so row 2 ends where
+ * the right group ends and the empty row 4 absorbs the left group's extra:
+ * neither column opens a gap beside a taller card in the other.
  */
 export const SETTINGS_GRID_CLASS =
-  "grid grid-cols-1 items-start gap-3.5 lg:grid-cols-2 lg:grid-rows-[auto_1fr_auto]";
+  "grid grid-cols-1 items-start gap-3.5 lg:grid-cols-2 lg:grid-rows-[repeat(4,auto)]";
 
 /** A multi-card slot: dissolves into the grid below lg, a flex column from lg. */
 const SLOT_GROUP_CLASS = "contents lg:flex lg:flex-col lg:gap-3.5";
@@ -186,7 +190,7 @@ export default async function SettingsPage({
 
         </div>
 
-        <div data-slot="settings-slot" className={cn(SLOT_GROUP_CLASS, "lg:col-start-2 lg:row-start-1")}>
+        <div data-slot="settings-slot" className={cn(SLOT_GROUP_CLASS, "lg:col-start-2 lg:row-start-1 lg:row-span-2")}>
           {/* ── Travellers ── */}
           <Card id="travellers" className="scroll-mt-20 md:scroll-mt-6">
             <CardHeader className="p-5 pb-0">
@@ -256,7 +260,7 @@ export default async function SettingsPage({
           </Card>
         </div>
 
-        <div data-slot="settings-slot" className={cn(SLOT_GROUP_CLASS, "lg:col-start-1 lg:row-start-2")}>
+        <div data-slot="settings-slot" className={cn(SLOT_GROUP_CLASS, "lg:col-start-1 lg:row-start-2 lg:row-span-3")}>
           {/* ── Offline — the Trip you last opened is Saved for offline on its
               own (ADR 0016); this row says whether that finished and lets you
               run it again after more planning. ── */}
@@ -285,9 +289,6 @@ export default async function SettingsPage({
             </CardContent>
           </Card>
 
-        </div>
-
-        <div data-slot="settings-slot" className="lg:col-start-1 lg:row-start-3">
           <details className="group">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-extrabold text-muted-foreground hover:text-foreground">
               <ChevronRight className="size-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" />
@@ -334,10 +335,6 @@ export default async function SettingsPage({
                   <CardTitle className="font-display text-base font-bold tracking-tight">Driving estimates</CardTitle>
                 </CardHeader>
                 <CardContent className="p-5 pt-3">
-                  <p className="text-xs text-muted-foreground max-w-reading">
-                    Tune the offline estimates used to flag long driving days. These are rough guides, not
-                    navigation ETAs.
-                  </p>
                   <DrivingEstimatesPanel
                     tripId={tripId}
                     initialWindingFactor={trip.drivingWindingFactor}
@@ -351,7 +348,7 @@ export default async function SettingsPage({
 
         {/* ── Danger zone (owner or admin) — includes Duplicate ── */}
         {canManageTrip && (
-          <div data-slot="settings-slot" className="lg:col-start-2 lg:row-start-2">
+          <div data-slot="settings-slot" className="lg:col-start-2 lg:row-start-3">
             <Card className="bg-destructive/5 border-destructive/30">
               <CardHeader className="p-5 pb-0">
                 <CardTitle className="font-display text-base font-bold tracking-tight text-destructive">Danger zone</CardTitle>

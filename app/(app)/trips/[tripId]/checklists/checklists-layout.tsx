@@ -21,7 +21,7 @@ export const CHECKLISTS_TABS_LIST_CLASS = "max-sm:gap-0 pointer-coarse:h-[3.25re
  * Exported for tests.
  */
 export const CHECKLISTS_TAB_CLASS =
-  "relative shrink-0 min-[375px]:max-sm:px-2 max-[375px]:px-1.5 data-[state=active]:bg-teal data-[state=active]:text-on-accent pointer-coarse:h-11 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5 pointer-coarse:after:content-['']";
+  "relative shrink-0 max-sm:gap-1 max-sm:px-1.5 max-sm:text-[12px] data-[state=active]:bg-teal data-[state=active]:text-on-accent pointer-coarse:h-11 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5 pointer-coarse:after:content-['']";
 
 /** Breakpoint the card grid takes over from the tab strip at (spec §3). */
 const DESKTOP_QUERY = "(min-width: 1024px)";
@@ -92,13 +92,14 @@ export type ChecklistsPanel = {
  */
 export function ChecklistsLayout({ panels }: { panels: ChecklistsPanel[] }) {
   const isDesktop = useIsDesktop();
+  const listRef = React.useRef<HTMLDivElement>(null);
 
   if (isDesktop) {
     return (
       <div className="grid gap-4 lg:grid-cols-2 [&>*:last-child:nth-child(odd)]:lg:col-span-2">
         {panels.map((panel) =>
           panel.bare ? (
-            <React.Fragment key={panel.value}>{panel.content}</React.Fragment>
+            <div key={panel.value} className="lg:col-span-2">{panel.content}</div>
           ) : (
           <Card key={panel.value}>
             <CardHeader className="p-5 pb-0">
@@ -113,8 +114,16 @@ export function ChecklistsLayout({ panels }: { panels: ChecklistsPanel[] }) {
   }
 
   return (
-    <Tabs defaultValue="pretrip" className="w-full">
-      <TabsList className={CHECKLISTS_TABS_LIST_CLASS}>
+    <Tabs
+      defaultValue="pretrip"
+      className="w-full"
+      onValueChange={() =>
+        requestAnimationFrame(() =>
+          listRef.current?.querySelector('[role="tab"][data-state="active"]')?.scrollIntoView({ block: "nearest", inline: "nearest" }),
+        )
+      }
+    >
+      <TabsList ref={listRef} className={CHECKLISTS_TABS_LIST_CLASS}>
         {panels.map((panel) => (
           <TabsTrigger key={panel.value} value={panel.value} className={CHECKLISTS_TAB_CLASS}>
             {panel.label}

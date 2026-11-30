@@ -1027,7 +1027,7 @@ export function HelpGuide({
               from a Checklist item because they&rsquo;re said once rather
               than ticked off. <strong className="font-semibold">Add Reminder</strong>{" "}
               writes one, with an optional stop it&rsquo;s about. One due
-              within the next week also turns up in{" "}
+              today or tomorrow also turns up in{" "}
               <strong className="font-semibold">Next steps</strong> on Home,
               so you don&rsquo;t have to come looking for it.
             </p>
@@ -1280,15 +1280,14 @@ export function HelpGuide({
               It&rsquo;s not saved just for flags.)
             </p>
             <p>
-              Once your trip has dates, and up until the day you set off, the
-              trip&rsquo;s Home screen carries the same information as{" "}
-              <strong className="font-semibold">Next steps</strong> (on a wide
-              screen it&rsquo;s called{" "}
-              <strong className="font-semibold">Sort these out</strong>): a short
+              The trip&rsquo;s Home screen carries the same information as{" "}
+              <strong className="font-semibold">Next steps</strong>: a short
               ranked list of what to deal with next, mixing the flags in with
-              gentler nudges like places that still have no dates or a packing
-              list you haven&rsquo;t started. Each line takes you to the screen
-              where you fix it. When the list is empty, you really are done.
+              things still to book, payments due soon, Reminders due today or
+              tomorrow and gentler nudges like places that still have no dates
+              or a packing list you haven&rsquo;t started. Each line takes you to
+              the screen where you fix it. When the list is empty, it leaves
+              Home: you really are done.
             </p>
           </Section>
 
@@ -1419,14 +1418,17 @@ export function HelpGuide({
               </li>
             </ul>
             <p>
-              Both ways of making one live in that same{" "}
-              <strong className="font-semibold">Chapters</strong> menu on the{" "}
+              Both ways of making one live on the{" "}
               <Go tripId={tripId} segment="plan">
                 Plan
               </Go>
-              : <strong className="font-semibold">New Chapter</strong> draws one
+              , in its <strong className="font-semibold">Chapters</strong> menu,
+              or on a phone under its round +.{" "}
+              <strong className="font-semibold">New Chapter</strong> draws one
               by hand, and{" "}
               <strong className="font-semibold">Suggest from countries</strong>{" "}
+              (on a phone,{" "}
+              <strong className="font-semibold">Suggest Chapters from countries</strong>)
               proposes a set based on where you&rsquo;re going. Either way you
               can rename and redraw them freely afterwards. A suggestion is only
               a starting point.
@@ -1559,8 +1561,9 @@ export function HelpGuide({
               </Go>
               , <strong className="font-semibold">Add an idea</strong> then{" "}
               <strong className="font-semibold">From your Globe</strong> pulls a
-              Marker in, and the board suggests Markers near where
-              you&rsquo;re going without you having to remember them. Pulling
+              Marker in. When some sit near where you&rsquo;re going, that row
+              says how many are on this route and opens on them, so you
+              don&rsquo;t have to remember them. Pulling
               one in takes a <strong className="font-semibold">copy</strong>:
               the Marker stays on the Globe for the next trip, and editing the
               copy inside the trip doesn&rsquo;t change it.
@@ -1896,9 +1899,9 @@ export function HelpGuide({
               <div>
                 <dt className="font-semibold text-foreground">Next steps</dt>
                 <dd className="text-muted-foreground">
-                  The ranked list of what to deal with next (flags plus gentler
-                  nudges) on the trip&rsquo;s Home screen while you&rsquo;re
-                  still planning. Called Sort these out on a wide screen.
+                  The ranked list of what to deal with next (flags, things to
+                  book, payments, Reminders and gentler nudges) on the
+                  trip&rsquo;s Home screen, at every width.
                 </dd>
               </div>
               <div>

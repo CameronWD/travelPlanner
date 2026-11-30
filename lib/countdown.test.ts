@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { countdownFor, countdownLabel, firstLegLine } from "@/lib/countdown";
+import { countdownFor, countdownLabel, countdownParts, firstLegLine } from "@/lib/countdown";
 
 const TRIP = { startDate: "2026-12-04", endDate: "2027-01-08" };
 
 describe("countdownFor", () => {
-  it("counts sleeps to go before departure", () => {
-    expect(countdownFor({ ...TRIP, today: "2026-09-27" })).toEqual({ kind: "sleeps", n: 68, unit: "sleeps" });
+  it("counts weeks to go from 30 days out, sleeps under that", () => {
+    expect(countdownFor({ ...TRIP, today: "2026-09-27" })).toEqual({ kind: "sleeps", n: 9, unit: "weeks" });
+    expect(countdownFor({ ...TRIP, today: "2026-11-05" })).toEqual({ kind: "sleeps", n: 29, unit: "sleeps" });
   });
 
   it("uses the singular for one sleep", () => {
@@ -83,5 +84,26 @@ describe("firstLegLine", () => {
 
   it("is null with no leg and no Stops", () => {
     expect(firstLegLine({ transport: null, homeName: "Sydney", firstStop: null })).toBeNull();
+  });
+});
+
+describe("countdownParts", () => {
+  it.each([
+    [62, { n: 8, unit: "weeks" }],
+    [35, { n: 5, unit: "weeks" }],
+    [30, { n: 4, unit: "weeks" }],
+    [29, { n: 29, unit: "sleeps" }],
+    [8, { n: 8, unit: "sleeps" }],
+    [7, { n: 7, unit: "sleeps" }],
+    [2, { n: 2, unit: "sleeps" }],
+    [1, { n: 1, unit: "sleep" }],
+  ])("%i days to go", (days, parts) => {
+    expect(countdownParts(days)).toEqual(parts);
+  });
+
+  it("reads through the model and its label", () => {
+    const trip = { startDate: "2026-12-04", endDate: "2027-01-08" };
+    expect(countdownLabel(countdownFor({ ...trip, today: "2026-10-03" }))).toBe("8 weeks to go");
+    expect(countdownLabel(countdownFor({ ...trip, today: "2026-11-05" }))).toBe("29 sleeps to go");
   });
 });

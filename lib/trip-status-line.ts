@@ -1,6 +1,6 @@
 /**
  * The trip switcher's status line (desktop-home spec §1 / beta-feedback §A):
- * "68 sleeps to go" / "1 sleep to go" / "Today" / "Day 5 of 36" / "Back home" /
+ * "9 weeks to go" / "29 sleeps to go" / "1 sleep to go" / "Today" / "Day 5 of 36" / "Back home" /
  * "No dates yet". Built on `describePhase` (lib/trip-phase.ts) — the same
  * engine that drives the Home countdown — so the two can never disagree
  * about which phase a Trip is in, or (fix round 1) about the day math: the
@@ -12,6 +12,7 @@
  */
 import { describePhase } from "@/lib/trip-phase";
 import { daysBetween } from "@/lib/dates";
+import { countdownParts } from "@/lib/countdown";
 
 export interface TripStatusLineInput {
   startDate: string | null;
@@ -19,9 +20,9 @@ export interface TripStatusLineInput {
   today: string; // YYYY-MM-DD
 }
 
-/** One "sleep to go" per day; single/plural agrees with the count. */
-function sleepsToGo(days: number): string {
-  return days === 1 ? "1 sleep to go" : `${days} sleeps to go`;
+function toGo(days: number): string {
+  const { n, unit } = countdownParts(days);
+  return `${n} ${unit} to go`;
 }
 
 export function tripStatusLine({ startDate, endDate, today }: TripStatusLineInput): string {
@@ -33,7 +34,7 @@ export function tripStatusLine({ startDate, endDate, today }: TripStatusLineInpu
     case "planning":
     case "final-prep":
       // today < startDate in both these phases (see computeTripPhase).
-      return sleepsToGo(daysBetween(today, startDate!));
+      return toGo(daysBetween(today, startDate!));
     case "travelling":
       // Same-day trip: describePhase's own "Day 1 of 1" reads awkwardly for
       // a status line — say "Today" instead.

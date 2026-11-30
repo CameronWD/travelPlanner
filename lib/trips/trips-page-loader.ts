@@ -13,9 +13,8 @@ import { whereYouAre } from "@/lib/now-next";
 import { computeTripPhase } from "@/lib/trip-phase";
 import { TRAVELLER_SELECT, travellerFirstName } from "@/lib/traveller";
 import { loadYourTravels } from "@/lib/travel-stats-loader";
-import { loadNextSteps } from "@/lib/next-steps-loader";
-import { listRemindersForTrip } from "@/lib/reminder-reads";
-import { sortTheseOut } from "@/lib/sort-these-out";
+import { requireTripAccess } from "@/lib/guards";
+import { loadHomeNextSteps } from "@/lib/home-next-steps-loader";
 import type { TravelStats } from "@/lib/travel-stats";
 import { assignTripHues } from "@/lib/trips/trip-colour";
 import { roughMonthStamp } from "@/lib/rough-month";
@@ -80,19 +79,18 @@ export async function loadTripsPage(userId: string, today?: string): Promise<Tri
   const ordered = orderForCarousel(cardTrips, fallbackToday, todayByTripId);
   const byId = new Map(trips.map((t) => [t.id, t]));
 
-  // The hero's next step: one extra query set, for the first trip only.
+  // The hero's next step: Home's first Next step, for the first trip only.
   let firstNextStep: TripCardModel["nextStep"] = null;
   const first = ordered[0];
   const firstPhase = first ? computeTripPhase({ startDate: first.startDate, endDate: first.endDate, today: todayByTripId.get(first.id) ?? fallbackToday }) : null;
   if (first && firstPhase && firstPhase !== "past" && firstPhase !== "sketching") {
     const firstToday = todayByTripId.get(first.id) ?? fallbackToday;
     try {
-      const [steps, reminders] = await Promise.all([
-        loadNextSteps(first.id, firstToday, userId),
-        listRemindersForTrip(first.id, firstToday),
-      ]);
-      const row = sortTheseOut({ steps, reminders, today: firstToday, basePath: tripPath(byId.get(first.id)?.slug ?? first.id) }).rows[0];
-      firstNextStep = row?.href ? row : null;
+      await requireTripAccess(first.id);
+      const top = (await loadHomeNextSteps(first.id, firstToday, firstPhase, userId)).rows[0];
+      // A group has no link of its own on Home (it opens a Dialog), so the chip takes its first member.
+      const row = top?.members?.[0] ?? top;
+      firstNextStep = row?.href ? { id: row.id, title: row.title, href: row.href, tone: row.tone, icon: row.icon } : null;
     } catch {
       firstNextStep = null;
     }

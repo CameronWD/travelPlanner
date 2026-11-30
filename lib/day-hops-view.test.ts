@@ -67,4 +67,13 @@ describe("buildDayHopsView", () => {
   it("returns three empty arrays for a day with no located Items", () => {
     expect(buildDayHopsView(input([item("a", "09:00", "10:00", null), item("b", "10:05", "11:00", null)]))).toEqual({ hops: [], feasibility: [], markedFine: [] });
   });
+
+  it("a masked Surprise Item (title only, no location, as readDayRows hands it over) is never an end of a hop", () => {
+    const masked = { ...item("m", "10:30", "11:30", null), title: "Surprise" };
+    const { hops, feasibility } = buildDayHopsView(input([three[0], masked, three[2]]));
+    const ends = hops.flatMap((h) => [h.fromItemId, h.toItemId]);
+    expect(ends).not.toContain("m");
+    expect(hops.some((h) => h.fromTitle === "Surprise" || h.toTitle === "Surprise")).toBe(false);
+    expect(feasibility.flatMap((f) => [f.fine.between.from, f.fine.between.to])).not.toContain("Surprise");
+  });
 });

@@ -1184,6 +1184,7 @@ function TransportForm({
               errors={errors}
               disabled={isPending}
               paired
+              inSection
             />
           </FormSection>
         ) : (

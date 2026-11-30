@@ -1,17 +1,27 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { CountdownHero } from "./countdown-hero";
-import type { PhaseDescription } from "@/lib/trip-phase";
+import { describePhase, type PhaseDescription } from "@/lib/trip-phase";
 
 const planning: PhaseDescription = {
   phase: "planning",
   label: "Planning",
   countdown: "In 26 days",
   countdownValue: "26",
-  countdownUnit: "DAYS TO GO",
+  countdownUnit: "SLEEPS TO GO",
 };
 
 describe("CountdownHero", () => {
+  it.each([
+    ["2026-10-03", "8", "weeks to go"],
+    ["2026-11-05", "29", "sleeps to go"],
+  ])("from %s reads %s %s, never days", (today, n, unit) => {
+    const description = describePhase({ startDate: "2026-12-04", endDate: "2027-01-08", today });
+    render(<CountdownHero description={description} startDate="2026-12-04" endDate="2027-01-08" nights={35} stopCount={3} homeCurrency="JPY" />);
+    expect(screen.getByLabelText(`${n} ${unit}`)).toBeInTheDocument();
+    expect(screen.queryByText(/days to go/i)).toBeNull();
+  });
+
   it("renders the big value, date range and nights/stops/currency pills", () => {
     render(
       <CountdownHero
@@ -30,12 +40,12 @@ describe("CountdownHero", () => {
     expect(screen.getByText("3 stops")).toBeInTheDocument();
     expect(screen.getByText("JPY ¥")).toBeInTheDocument();
     // number + unit exposed as one accessible phrase
-    expect(screen.getByLabelText("26 days to go")).toBeInTheDocument();
+    expect(screen.getByLabelText("26 sleeps to go")).toBeInTheDocument();
   });
 
   it("reads the unit on one line and leaves the chips room", () => {
     render(<CountdownHero description={planning} startDate="2026-07-20" endDate="2026-07-30" nights={11} stopCount={3} homeCurrency="JPY" />);
-    const unit = screen.getByText("days to go");
+    const unit = screen.getByText("sleeps to go");
     expect(unit).toHaveClass("whitespace-nowrap");
     expect(unit).not.toHaveClass("whitespace-pre-line");
     expect(screen.getByText("11 nights").parentElement).toHaveClass("mt-5");
@@ -82,7 +92,7 @@ describe("CountdownHero", () => {
         homeCurrency="JPY"
       />,
     );
-    const numberElement = screen.getByLabelText("26 days to go").querySelector("span");
+    const numberElement = screen.getByLabelText("26 sleeps to go").querySelector("span");
     expect(numberElement?.className).toContain("lg:text-[120px]");
   });
 

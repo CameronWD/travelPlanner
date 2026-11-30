@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // React import needed for JSX in the reminders-slot test below.
 import React from "react";
 import { render } from "@testing-library/react";
-import { reminderItem } from "@/test/helpers/reminder-item";
 
 vi.mock("@/lib/hop-modes", () => ({ loadHopModes: vi.fn().mockResolvedValue(new Map()) }));
 
@@ -77,11 +76,10 @@ vi.mock("@/lib/trip-projection", () => ({ computeProjection: vi.fn(() => ({ proj
 vi.mock("@/lib/chapters", () => ({ chapterForStop: vi.fn() }));
 vi.mock("@/lib/chapter-colours", () => ({ chapterColourSwatch: vi.fn() }));
 vi.mock("@/components/trip/home/countdown-hero", () => ({ CountdownHero: () => null }));
-vi.mock("@/components/trip/home/next-steps-card", () => ({ NextStepsCard: () => null }));
 vi.mock("@/components/trip/home/budget-glance", () => ({ BudgetGlance: () => null }));
 vi.mock("@/components/trip/home/quick-actions", () => ({ QuickActions: () => null }));
-vi.mock("@/components/trip/route-map-loader", () => ({ RouteMapLoader: () => null }));
-vi.mock("@/components/trip/upcoming-payments-card", () => ({ UpcomingPaymentsCard: () => null }));
+vi.mock("@/lib/home-map-stops", () => ({ buildHomeMapStops: (stops: { id: string; lat: number | null }[]) => stops.filter((s) => s.lat != null) }));
+vi.mock("@/components/trip/home/desktop/route-map-tile", () => ({ RouteMapTile: () => null }));
 // Task 16 (spec H4): the tile grids are wrapped in AnimatedList/AnimatedItem
 // for a staggered mount. Real (unmocked) passthroughs here so the tree-walk
 // helpers below still find the wrapped elements and the renderToStaticMarkup
@@ -114,9 +112,8 @@ vi.mock("@/components/ui/animated-list", () => ({
 
 const { PLANNING_DESKTOP_GRID_CLASS, PhasePlanning } = await import("./phase-planning");
 const { AnimatedItem } = await import("@/components/ui/animated-list");
-const { RouteMapLoader } = await import("@/components/trip/route-map-loader");
+const { RouteMapTile } = await import("@/components/trip/home/desktop/route-map-tile");
 const { MapFallback } = await import("@/components/trip/route-map-fallback");
-const { UpcomingPaymentsCard } = await import("@/components/trip/upcoming-payments-card");
 
 // Server components aren't run through a renderer here (see file-header note),
 // so a mocked child is never actually invoked. To assert its props without
@@ -301,7 +298,7 @@ describe("PhasePlanning route map order (ADR 0038)", () => {
 
     const tree = await renderPlanning();
 
-    const routeMapEl = findElementByType(tree, RouteMapLoader);
+    const routeMapEl = findElementByType(tree, RouteMapTile);
     expect(routeMapEl).not.toBeNull();
     const stops = routeMapEl!.props.stops as Array<{ id: string }>;
     expect(stops.map((s) => s.id)).toEqual(["florence", "rome"]);
@@ -424,34 +421,13 @@ describe("PhasePlanning upcoming payments mount", () => {
     });
   }
 
-  it("mounts UpcomingPaymentsCard in the right rail, fed by unpaid dated costs", async () => {
+  it("has no payments card on Home: the Next payment tile and Next steps carry what is due", async () => {
     costFindManyMock.mockResolvedValue([
-      {
-        id: "c1",
-        costMinor: 1000,
-        currency: "GBP",
-        paidAt: null,
-        dueDate: "2026-01-08",
-        ownerType: "OTHER",
-        ownerId: null,
-        label: "Deposit",
-      },
+      { id: "c1", costMinor: 1000, currency: "GBP", paidAt: null, dueDate: "2026-01-08", ownerType: "OTHER", ownerId: null, label: "Deposit" },
     ]);
-
-    const tree = await renderPlanning();
-
-    const el = findElementByType(tree, UpcomingPaymentsCard);
-    expect(el).not.toBeNull();
-    expect(el!.props.tripId).toBe("trip-1");
-    expect((el!.props.payments as unknown[]).length).toBe(1);
-  });
-
-  it("passes an empty payments list through when nothing is unpaid-with-a-due-date", async () => {
-    const tree = await renderPlanning();
-
-    const el = findElementByType(tree, UpcomingPaymentsCard);
-    expect(el).not.toBeNull();
-    expect(el!.props.payments).toEqual([]);
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const html = renderToStaticMarkup((await renderPlanning()) as Parameters<typeof renderToStaticMarkup>[0]);
+    expect(html).not.toContain("upcoming-payments-heading");
   });
 });
 
@@ -542,31 +518,37 @@ describe("PhasePlanning Playground kit restyle (Task 10b)", () => {
       return out;
     };
 
-    it("with no cover photo and a drawable Stop, the map is the header: no cover tile, one map, before the stat tiles", async () => {
-      const { StatTile } = await import("@/components/trip/home/stat-tile");
-      stopFindManyMock.mockResolvedValue([...DATED, { ...DATED[0], id: "b", lat: 43.8, lng: 11.3, arriveDate: "2026-01-06", departDate: "2026-01-08", sortOrder: 1 }]);
+    it("with no cover photo and a drawable Stop, there is no cover tile and the countdown precedes the one map", async () => {
+      const { CountdownHero } = await import("@/components/trip/home/countdown-hero");
+      stopFindManyMock.mockResolvedValue(DRAWABLE);
       const tree = await renderWith(false);
       const order = typesInOrder(tree);
       expect(order).not.toContain("cover-tile");
-      expect(order.filter((t) => t === RouteMapLoader)).toHaveLength(1);
-      expect(order.indexOf(RouteMapLoader)).toBeLessThan(order.indexOf(StatTile));
-      const map = findElementByType(tree, RouteMapLoader)!;
+      expect(order.filter((t) => t === RouteMapTile)).toHaveLength(1);
+      expect(order.indexOf(CountdownHero)).toBeLessThan(order.indexOf(RouteMapTile));
+      const row = findByTestId(tree, "planning-tile-row")!;
+      const map = findElementByType(row, RouteMapTile)!;
       expect(map.props.mountWhen).toBe("phone");
-      expect(map.props.aspect).toBeUndefined();
-      expect(map.props.frameClassName).toMatch(/\bh-full\b/);
-      const box = findParentOf(tree, RouteMapLoader) as unknown as { props: { className: string } };
-      expect(box.props.className).toMatch(/\bh-56\b.*\bw-full\b.*\bsm:h-48\b/);
+      expect(map.props.compact).toBe(true);
+      expect(map.props.tripId).toBe("trip-1");
+      expect((map.props.stops as { id: string }[]).map((x) => x.id)).toEqual(["a", "b"]);
+      const box = findParentOf(row, RouteMapTile) as unknown as { props: { className: string } };
+      expect(box.props.className).toBe("h-72");
     });
 
-    it("with a cover photo, the cover stays on top and the map stays in the tile row", async () => {
+    it("with a cover photo, the order is photo, countdown, map", async () => {
+      const { CountdownHero } = await import("@/components/trip/home/countdown-hero");
       stopFindManyMock.mockResolvedValue(DRAWABLE);
       const tree = await renderWith(true);
       const order = typesInOrder(tree);
-      expect(order).toContain("cover-tile");
-      expect(order.filter((t) => t === RouteMapLoader)).toHaveLength(1);
-      expect(order.indexOf("cover-tile")).toBeLessThan(order.indexOf(RouteMapLoader));
-      const row = findByTestId(tree, "planning-tile-row")!;
-      expect(findElementByType(row, RouteMapLoader)!.props.aspect).toBe("4/3");
+      expect(order.filter((t) => t === RouteMapTile)).toHaveLength(1);
+      expect(order.indexOf(CountdownHero)).toBeLessThan(order.indexOf("cover-tile"));
+      expect(order.indexOf("cover-tile")).toBeLessThan(order.indexOf(RouteMapTile));
+      const { renderToStaticMarkup } = await import("react-dom/server");
+      const div = document.createElement("div");
+      div.innerHTML = renderToStaticMarkup(tree as Parameters<typeof renderToStaticMarkup>[0]);
+      expect(div.querySelector('[data-testid="cover-tile"]')!.parentElement!.className).toContain("-order-1");
+      expect(div.querySelector('[data-testid="planning-desktop-grid"]')!.innerHTML).not.toContain("h-72");
     });
 
     it("with no cover photo and a map that cannot draw (one located Stop, or Stops with no coordinates), the generated cover stays", async () => {
@@ -581,25 +563,18 @@ describe("PhasePlanning Playground kit restyle (Task 10b)", () => {
         const tree = await renderWith(false);
         expect(typesInOrder(tree)).toContain("cover-tile");
         const row = findByTestId(tree, "planning-tile-row");
-        expect(findElementByType(row, RouteMapLoader)).toBeNull();
+        expect(findElementByType(row, RouteMapTile)).toBeNull();
         const card = findElementByType(row, MapFallback)!;
         expect(card.props.stops).toHaveLength(stops.length);
         expect((findParentOf(row, MapFallback) as unknown as { props: { className: string } }).props.className).toBe("lg:hidden");
       }
     });
 
-    it("the header box holds whatever the map shows, so a fallback list cannot spill onto the tiles below", async () => {
-      stopFindManyMock.mockResolvedValue([...DATED, { ...DATED[0], id: "b", lat: 43.8, lng: 11.3, arriveDate: "2026-01-06", departDate: "2026-01-08", sortOrder: 1 }]);
-      const box = findParentOf(await renderWith(false), RouteMapLoader) as unknown as { props: { className: string } };
-      expect(box.props.className).toContain("[&_[data-map-fallback]]:max-h-full");
-      expect(box.props.className).toContain("[&_[data-map-fallback]]:overflow-y-auto");
-    });
-
     it("with no cover photo and nothing to draw, the generated cover shows and there is no map", async () => {
       const tree = await renderWith(false);
       const order = typesInOrder(tree);
       expect(order).toContain("cover-tile");
-      expect(order).not.toContain(RouteMapLoader);
+      expect(order).not.toContain(RouteMapTile);
     });
   });
 
@@ -614,130 +589,52 @@ describe("PhasePlanning Playground kit restyle (Task 10b)", () => {
     expect((row.props as Record<string, unknown>).staggerOnMount).toBe(true);
   });
 
-  it("renders three StatTiles beside the hero: Cost so far, Next payment, Reminders", async () => {
-    const { StatTile } = await import("@/components/trip/home/stat-tile");
-    const tree = await render();
-    const g = findByTestId(tree, "planning-desktop-grid")!;
-    const tiles = findAllByType(g, StatTile);
-    expect(tiles.map((t) => t.props.label)).toEqual(["Cost so far", "Next payment", "Reminders"]);
+  it("shows the offline line under the hero in Final prep only", async () => {
+    const { OfflineLine } = await import("@/components/trip/home/offline-line");
+    const finalPrep = await PhasePlanning({ tripId: "trip-1", userId: "u-viewer", trip: baseTrip, today: "2025-12-30", phase: "final-prep" });
+    const line = findElementByType(finalPrep, OfflineLine);
+    expect(line?.props.tripId).toBe("trip-1");
+    expect(line?.props.settingsHref).toBe("/trips/trip-1/settings#offline");
+    expect(findElementByType(await render(), OfflineLine)).toBeNull();
   });
 
-  it("feeds the stat tiles from the data the home already loads (budget, upcoming payments, reminders)", async () => {
-    const { StatTile } = await import("@/components/trip/home/stat-tile");
-    buildBudgetMock.mockReturnValue({ grandTotal: { costTotalMinor: 120000, paidTotalMinor: 30000 } });
-    costFindManyMock.mockResolvedValue([
-      {
-        id: "c1", costMinor: 5000, currency: "GBP", paidAt: null, dueDate: "2025-12-08",
-        ownerType: "OTHER", ownerId: null, label: "Deposit",
-      },
-    ]);
-    const tree = await PhasePlanning({
-      tripId: "trip-1", userId: "u-viewer",
-      trip: baseTrip,
-      today: "2025-12-01",
-      phase: "planning",
-      reminderItems: [
-        reminderItem({ id: "r1", title: "Book the ferry", date: "2025-12-03", stopId: null, stopName: null }),
-        reminderItem({ id: "r2", title: "Renew passport", date: "2025-12-09", stopId: null, stopName: null }),
-      ],
-    });
-    const { renderToStaticMarkup } = await import("react-dom/server");
-    const [cost, next, rem] = findAllByType(tree, StatTile);
-    const html = (el: unknown) => renderToStaticMarkup(el as Parameters<typeof renderToStaticMarkup>[0]);
-    expect(html(cost)).toMatch(/1,200|1\.2k/);
-    expect(html(next)).toContain("Deposit");
-    expect(html(rem)).toContain(">2<");
-    expect(html(rem)).toContain("Book the ferry");
-  });
-
-  it("shows the cost tile's money under 1,000 with its cents", async () => {
-    const { StatTile } = await import("@/components/trip/home/stat-tile");
-    buildBudgetMock.mockReturnValue({ grandTotal: { costTotalMinor: 95050, paidTotalMinor: 12050 } });
-    costFindManyMock.mockResolvedValue([]);
-    const tree = await PhasePlanning({
-      tripId: "trip-1", userId: "u-viewer",
-      trip: baseTrip,
-      today: "2025-12-01",
-      phase: "planning",
-      reminderItems: [],
-    });
-    const { renderToStaticMarkup } = await import("react-dom/server");
-    const [cost] = findAllByType(tree, StatTile);
-    const html = renderToStaticMarkup(cost as Parameters<typeof renderToStaticMarkup>[0]);
-    expect(html).toContain("950.50");
-    expect(html).toContain("120.50");
-  });
-
-  it.each([
-    ["USD", "(USD 150.00)"],
-    ["EUR", "(€"],
-  ])("shows a %s Next payment as the Home amount with the original in brackets", async (currency, expected) => {
-    const { StatTile } = await import("@/components/trip/home/stat-tile");
-    buildBudgetMock.mockReturnValue({ grandTotal: { costTotalMinor: 120000, paidTotalMinor: 30000 } });
-    costFindManyMock.mockResolvedValue([
-      {
-        id: "c1", costMinor: 15000, currency, rateToHome: 1.65, paidAt: null, dueDate: "2025-12-08",
-        ownerType: "OTHER", ownerId: null, label: "Deposit",
-      },
-    ]);
-    const tree = await PhasePlanning({
-      tripId: "trip-1", userId: "u-viewer",
-      trip: { ...baseTrip, homeCurrency: "AUD" },
-      today: "2025-12-01",
-      phase: "planning",
-      reminderItems: [],
-    });
-    const { renderToStaticMarkup } = await import("react-dom/server");
-    const [, next] = findAllByType(tree, StatTile);
-    const html = renderToStaticMarkup(next as Parameters<typeof renderToStaticMarkup>[0]).replace(/\u00a0/g, " ");
-    expect(html).toContain(expected);
-    expect(html).toContain("$247.50 (");
-  });
-
-  it("draws the home map at a 4/3 tile aspect, not a fixed full-width height", async () => {
+  it("draws the home map as the route map tile for a phone", async () => {
     stopFindManyMock.mockImplementation((args: { select?: { lat?: boolean } }) =>
       Promise.resolve(args.select?.lat ? DRAWABLE : [{ id: "a", name: "Rome", sortOrder: 0 }]),
     );
     const tree = await PhasePlanning({
       tripId: "trip-1", userId: "u-viewer", trip: baseTrip, today: "2025-12-01", phase: "planning", coverIsPhoto: true,
     });
-    const map = findElementByType(tree, RouteMapLoader);
+    const map = findElementByType(tree, RouteMapTile);
     expect(map).not.toBeNull();
-    expect(map!.props.aspect).toBe("4/3");
-    expect(map!.props.height).toBeUndefined();
+    expect(map!.props.mountWhen).toBe("phone");
   });
 
-  // Spec 2026-10-17 R2: Still to book sits in the phone tile row, after Next steps.
-  const stillToBookHeading = async () => {
-    const { renderToStaticMarkup } = await import("react-dom/server");
-    const tree = await render();
-    const div = document.createElement("div");
-    div.innerHTML = renderToStaticMarkup(tree as Parameters<typeof renderToStaticMarkup>[0]);
-    const row = div.querySelector('[data-testid="planning-tile-row"]')!;
-    return [...row.querySelectorAll("h2")].find((h) => /still to book/i.test(h.textContent ?? "")) ?? null;
-  };
-
-  it("lists what's still to book in the tile row, linked to its day", async () => {
+  it("has no Still to book card: Next steps lists what is To book", async () => {
     itemFindManyMock.mockResolvedValue([
       { id: "i1", title: "Lodge tour", stopId: "s1", category: "ACTIVITY", date: "2026-07-02", startTime: null, endTime: null, lat: null, lng: null, bookingState: "TO_BOOK", bookBy: null },
     ]);
-    const heading = await stillToBookHeading();
-    expect(heading).not.toBeNull();
-    const link = heading!.closest("div.p-4")!.querySelector("a")!;
-    expect(link.textContent).toContain("Lodge tour");
-    expect(link.getAttribute("href")).toBe("/trips/trip-1/day/2026-07-02");
-  });
-
-  it("leaves Still to book out when nothing is To book", async () => {
-    itemFindManyMock.mockResolvedValue([
-      { id: "i1", title: "Walk", stopId: "s1", category: "ACTIVITY", date: "2026-07-02", startTime: null, endTime: null, lat: null, lng: null, bookingState: "NONE", bookBy: null },
-    ]);
-    expect(await stillToBookHeading()).toBeNull();
-  });
-
-  it("keeps the phone order: cover, hero, route, next steps, money, actions, reminders", async () => {
     const { renderToStaticMarkup } = await import("react-dom/server");
-    const { NextStepsCard } = await import("@/components/trip/home/next-steps-card");
+    const html = renderToStaticMarkup((await render()) as Parameters<typeof renderToStaticMarkup>[0]);
+    expect(html).not.toMatch(/still to book/i);
+    expect(html).not.toContain("Lodge tour");
+  });
+
+  it("leaves no empty tile when there are no Next steps", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const div = document.createElement("div");
+    div.innerHTML = renderToStaticMarkup((await render()) as Parameters<typeof renderToStaticMarkup>[0]);
+    const row = div.querySelector('[data-testid="planning-tile-row"]')!;
+    expect(row.children).toHaveLength(3);
+    const withSteps = document.createElement("div");
+    withSteps.innerHTML = renderToStaticMarkup(
+      (await PhasePlanning({ tripId: "trip-1", userId: "u-viewer", trip: baseTrip, today: "2025-12-01", phase: "planning", nextSteps: <div data-testid="next-steps" /> })) as Parameters<typeof renderToStaticMarkup>[0],
+    );
+    expect(withSteps.querySelector('[data-testid="planning-tile-row"]')!.children).toHaveLength(4);
+  });
+
+  it("keeps the phone order: cover, hero, route, Next steps, money, actions", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
     const { BudgetGlance } = await import("@/components/trip/home/budget-glance");
     const { QuickActions } = await import("@/components/trip/home/quick-actions");
     const { CountdownHero } = await import("@/components/trip/home/countdown-hero");
@@ -751,27 +648,21 @@ describe("PhasePlanning Playground kit restyle (Task 10b)", () => {
       phase: "planning",
       cover: <div data-testid="cover-tile" />,
       coverIsPhoto: true,
-      reminders: <div data-testid="reminders" />,
+      nextSteps: <div data-testid="next-steps" />,
     });
-    // Visible-on-phone order = DOM order minus the lg-only stat tiles.
     const order = flattenTypes(tree);
     const idx = (t: unknown) => order.indexOf(t);
     // DOM order is hero, cover (the lg grid order); the cover's grid item
     // carries -order-1 below lg so a phone shows it above the hero.
     expect(idx(CountdownHero)).toBeLessThan(idx("cover-tile"));
-    expect(idx("cover-tile")).toBeLessThan(idx(RouteMapLoader));
-    expect(idx(RouteMapLoader)).toBeLessThan(idx(NextStepsCard));
-    expect(idx(NextStepsCard)).toBeLessThan(idx(BudgetGlance));
+    expect(idx("cover-tile")).toBeLessThan(idx(RouteMapTile));
+    expect(idx(RouteMapTile)).toBeLessThan(idx("next-steps"));
+    expect(idx("next-steps")).toBeLessThan(idx(BudgetGlance));
     expect(idx(BudgetGlance)).toBeLessThan(idx(QuickActions));
-    expect(idx(QuickActions)).toBeLessThan(idx("reminders"));
-    // The stat tiles are the desktop's money; on a phone the money cards keep their slot.
+    expect(order[order.length - 1]).toBe(QuickActions);
     const div = document.createElement("div");
     div.innerHTML = renderToStaticMarkup(tree as Parameters<typeof renderToStaticMarkup>[0]);
-    for (const tile of Array.from(div.querySelectorAll("[data-stat-tile]"))) {
-      expect(tile.className).toMatch(/(^|\s)hidden(\s|$)/);
-      expect(tile.className.split(/\s+/)).toContain("lg:flex");
-      expect(tile.className).not.toContain("lg:block");
-    }
+    expect(div.querySelector("[data-stat-tile]")).toBeNull();
     expect(div.querySelector("[data-home-money]")!.className).toContain("lg:hidden");
   });
 
@@ -810,14 +701,14 @@ describe("PhasePlanning Playground kit restyle (Task 10b)", () => {
     expect(classes).toEqual(expect.arrayContaining(["-order-1", "lg:order-none", "max-sm:hidden"]));
   });
 
-  it("renders the route map bare — it draws its own kit frame, so no Card doubles the outline", async () => {
+  it("gives the route map tile a set-height box, with no Card around it", async () => {
     stopFindManyMock.mockImplementation((args: { select?: { lat?: boolean } }) =>
       Promise.resolve(args.select?.lat ? DRAWABLE : [{ id: "a", name: "Rome", sortOrder: 0 }]),
     );
     const { Card } = await import("@/components/ui/card");
     const tree = await render();
-    expect(findElementByType(tree, RouteMapLoader)).not.toBeNull();
-    const parent = findParentOf(tree, RouteMapLoader);
+    expect(findElementByType(tree, RouteMapTile)).not.toBeNull();
+    const parent = findParentOf(tree, RouteMapTile);
     expect(parent?.type).not.toBe(Card);
   });
 
@@ -826,7 +717,7 @@ describe("PhasePlanning Playground kit restyle (Task 10b)", () => {
     const empty = findElementByType(await render(), EmptyState);
     expect(empty).not.toBeNull();
     expect(empty!.props.title).toBe("No stops yet");
-    expect(findElementByType(await render(), RouteMapLoader)).toBeNull();
+    expect(findElementByType(await render(), RouteMapTile)).toBeNull();
   });
 
   it("never frames money per person", async () => {
@@ -834,62 +725,6 @@ describe("PhasePlanning Playground kit restyle (Task 10b)", () => {
     const html = renderToStaticMarkup((await render()) as Parameters<typeof renderToStaticMarkup>[0]);
     expect(html).not.toMatch(/shared pot/i);
     expect(html).not.toMatch(/per person|each owes|split/i);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Reminders slot (Task 5 — LA-029/045)
-// ---------------------------------------------------------------------------
-
-describe("PhasePlanning reminders slot (LA-029/045)", () => {
-  const baseTrip = {
-    id: "trip-1",
-    name: "Test Trip",
-    startDate: "2026-01-01",
-    endDate: "2026-01-10",
-    homeCurrency: "GBP",
-    drivingWindingFactor: 1.3,
-    drivingAvgSpeedKph: 80,
-    homeName: null,
-    homeLat: null,
-    homeLng: null,
-    homeCountryCode: null,
-    homeTimezone: null,
-    roundTrip: false,
-    chaptersEnabled: true,
-  };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    stopFindManyMock.mockResolvedValue([]);
-    stopCountMock.mockResolvedValue(0);
-    transportFindManyMock.mockResolvedValue([]);
-    accommodationFindManyMock.mockResolvedValue([]);
-    itemFindManyMock.mockResolvedValue([]);
-    costFindManyMock.mockResolvedValue([]);
-    exchangeRateFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
-    chapterCountMock.mockResolvedValue(0);
-    checklistItemCountMock.mockResolvedValue(0);
-    buildBudgetMock.mockReturnValue({ grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 } });
-  });
-
-  it("renders the Reminders card last, full width below the tile grids (spec E1)", async () => {
-    const { renderToStaticMarkup } = await import("react-dom/server");
-    const tree = await PhasePlanning({
-      tripId: "trip-1", userId: "u-viewer",
-      trip: baseTrip,
-      today: "2026-01-05",
-      phase: "planning",
-      reminders: <div data-testid="reminders" />,
-    });
-    const div = document.createElement("div");
-    div.innerHTML = renderToStaticMarkup(tree as Parameters<typeof renderToStaticMarkup>[0]);
-    const marker = div.querySelector('[data-testid="reminders"]');
-    expect(marker).not.toBeNull();
-    expect(marker!.closest("[data-testid='planning-desktop-grid']")).toBeNull();
-    expect(marker!.closest("[data-testid='planning-tile-row']")).toBeNull();
-    expect(marker!.parentElement!.lastElementChild).toBe(marker);
   });
 });
 
@@ -921,14 +756,6 @@ function findParentOf(node: unknown, type: unknown): { type?: unknown } | null {
   const kids = ([] as unknown[]).concat(el.props?.children ?? []);
   if (kids.some((k) => k && typeof k === "object" && (k as { type?: unknown }).type === type)) return el;
   return findParentOf(el.props?.children, type);
-}
-
-function findAllByType(node: unknown, type: unknown): { props: Record<string, unknown> }[] {
-  if (node == null || typeof node !== "object") return [];
-  if (Array.isArray(node)) return node.flatMap((n) => findAllByType(n, type));
-  const el = node as { type?: unknown; props?: { children?: unknown } };
-  if (el.type === type) return [node as { props: Record<string, unknown> }];
-  return findAllByType(el.props?.children, type);
 }
 
 /** Depth-first element order: component types, plus data-testid markers. */
@@ -1002,22 +829,11 @@ describe("PhasePlanning grid-item classes stay on the animated wrapper (Task 16 
     expect(heroItem.className).toContain("lg:row-span-2");
   });
 
-  it("keeps hidden + lg:flex on each stat tile's direct grid-item element", async () => {
-    const { container } = await renderGrid();
-    const grid = container.querySelector('[data-testid="planning-desktop-grid"]') as HTMLElement;
-    const statItems = Array.from(grid.children).slice(1) as HTMLElement[];
-    expect(statItems).toHaveLength(3);
-    for (const item of statItems) {
-      expect(item.className.split(/\s+/)).toContain("hidden");
-      expect(item.className.split(/\s+/)).toContain("lg:flex");
-    }
-  });
-
   it("keeps lg:hidden on the money tile's direct grid-item element in the tile row", async () => {
     const { container } = await renderGrid();
     const row = container.querySelector('[data-testid="planning-tile-row"]') as HTMLElement;
-    // route, next-steps, money, actions — money is index 2.
-    const moneyItem = row.children[2] as HTMLElement;
+    // route, money, actions (no Next steps passed) — money is index 1.
+    const moneyItem = row.children[1] as HTMLElement;
     expect(moneyItem.className.split(/\s+/)).toContain("lg:hidden");
   });
 });
@@ -1081,12 +897,12 @@ describe("PhasePlanning — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
       { id: "c-hidden", costMinor: 5000, paidMinor: 0, currency: "GBP", rateToHome: null, paidAt: null, dueDate: "2026-01-08", ownerType: "ITEM", ownerId: "i-secret", label: "Dinner deposit", category: "FOOD", settlement: null },
       { id: "c-seen", costMinor: 1000, paidMinor: 0, currency: "GBP", rateToHome: null, paidAt: null, dueDate: "2026-01-08", ownerType: "OTHER", ownerId: null, label: "Deposit", category: "OTHER", settlement: null },
     ]);
-    const tree = await run();
+    const { loadHomePlanningData } = await import("@/lib/desktop-home-loader");
+    const planning = await loadHomePlanningData("trip-1", "2026-01-05", "planning", baseTrip, "u-viewer");
     const budgetInput = buildBudgetMock.mock.calls[0][0];
     expect(budgetInput.costs.map((c: { id: string }) => c.id)).toEqual(["c-hidden", "c-seen"]);
     expect(budgetInput.surpriseOwnerIds).toEqual(["i-secret"]);
-    const el = findElementByType(tree, UpcomingPaymentsCard);
-    expect((el!.props.payments as { costId?: string; id?: string; label?: string }[]).map((p) => p.label)).toEqual(["Deposit"]);
+    expect(planning.upcomingPayments.map((p) => p.label)).toEqual(["Deposit"]);
     vi.mocked(budgetMod.applyFxRatesToCosts).mockReset();
   });
 

@@ -117,19 +117,19 @@ describe("TripPreview motion (MOTION N5–N7, N11)", () => {
     expect(next).not.toBe(first);
     expect(next?.textContent).toContain("Japan");
   });
-  it("the countdown counts up to the sleeps (MOTION N7)", async () => {
+  it("the countdown counts up to the weeks (MOTION N7)", async () => {
     render(<TripPreview {...base} step={2} startDate="2026-12-04" endDate="2027-01-08" />, { wrapper: MotionProvider });
-    expect(await within(screen.getByTestId("trip-preview")).findByText("67", {}, { timeout: 2000 })).toBeInTheDocument();
-    expect(screen.getByText(/sleeps/).className).toMatch(/\btp-fade-in\b/);
+    expect(await within(screen.getByTestId("trip-preview")).findByText("9", {}, { timeout: 2000 })).toBeInTheDocument();
+    expect(screen.getByText(/weeks/).className).toMatch(/\btp-fade-in\b/);
   });
   it("a date change tweens from the old number to the new one, not from 0", async () => {
     const { rerender } = render(<TripPreview {...base} step={2} startDate="2026-12-04" endDate="2027-01-08" />, { wrapper: MotionProvider });
-    await within(screen.getByTestId("trip-preview")).findByText("67", {}, { timeout: 2000 });
+    await within(screen.getByTestId("trip-preview")).findByText("9", {}, { timeout: 2000 });
     rerender(<TripPreview {...base} step={2} startDate="2026-12-14" endDate="2027-01-08" />);
     const n = () => Number(screen.getByTestId("trip-preview").querySelector("[data-count-up]")!.textContent);
     await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
-    expect(n()).toBeGreaterThanOrEqual(67);
-    expect(await within(screen.getByTestId("trip-preview")).findByText("77", {}, { timeout: 2000 })).toBeInTheDocument();
+    expect(n()).toBeGreaterThanOrEqual(9);
+    expect(await within(screen.getByTestId("trip-preview")).findByText("11", {}, { timeout: 2000 })).toBeInTheDocument();
   });
 });
 
@@ -146,9 +146,9 @@ describe("TripPreviewMini / CountdownStrip", () => {
     expect(within(el).getByText("JAC")).toBeInTheDocument();
     expect(within(el).getAllByText("Japan at Christmas")).toHaveLength(1);
   });
-  it("the countdown strip reads sleeps, range and nights", () => {
+  it("the countdown strip reads weeks, range and nights", () => {
     render(<CountdownStrip startDate="2026-12-04" endDate="2027-01-08" today="2026-09-28" />);
-    expect(screen.getByText("67")).toBeInTheDocument();
+    expect(screen.getByText("9")).toBeInTheDocument();
     expect(screen.getByText("4 Dec – 8 Jan")).toBeInTheDocument();
     expect(screen.getByText("35 nights")).toBeInTheDocument();
   });

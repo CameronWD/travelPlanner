@@ -616,6 +616,30 @@ describe("Checklist row on a coarse-pointer phone", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
+  it("the More button sits at the end of the row's first line, not on a line of its own", () => {
+    renderRows();
+    const actions = screen.getAllByRole("button", { name: "More" })[0].parentElement!;
+    expect(actions.className).not.toContain("basis-full");
+    expect(actions.className).toContain("pointer-coarse:max-sm:self-start");
+  });
+
+  it("focus goes back to More when the sheet is dismissed, and when the Edit form it opened closes", async () => {
+    const user = userEvent.setup();
+    renderRows();
+    const more = screen.getAllByRole("button", { name: "More" })[0];
+    await user.click(more);
+    await screen.findByRole("button", { name: "Edit" });
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(document.activeElement).toBe(more));
+
+    await user.click(more);
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(more));
+  });
+
   it("Delete in the sheet asks to confirm, then deletes", async () => {
     const user = userEvent.setup();
     renderRows();

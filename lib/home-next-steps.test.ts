@@ -153,11 +153,30 @@ describe("buildHomeNextSteps", () => {
       ],
     });
     expect(out.rows).toHaveLength(1);
-    expect(out.rows[0].title).toBe("Book 3 things");
+    expect(out.rows[0].title).toBe("Book 3 overdue things");
     expect(out.rows[0].subtitle).toBe("3 are past their book-by date");
     expect(out.rows[0].members).toHaveLength(3);
     expect(out.rows[0].href).toBeNull();
     expect(out.total).toBe(3);
+  });
+
+  it("never gives two rows the same title: warnings, the rest to tidy up, and overdue bookings apart from the others", () => {
+    const out = buildHomeNextSteps({
+      ...empty,
+      steps: [
+        step("w1", { severity: "warning" }), step("w2", { severity: "warning" }), step("w3", { severity: "warning" }),
+        step("nudge-packing"), step("i1"), step("i2"), step("i3"),
+        step("book-by-overdue-a"), step("book-by-overdue-b"), step("book-by-overdue-c"),
+      ],
+      stillToBook: [
+        stb("a", { bookBy: "2026-11-01" }), stb("b", { bookBy: "2026-11-02" }), stb("c", { bookBy: "2026-11-03" }),
+        stb("d"), stb("e"), stb("f"),
+      ],
+    });
+    const titles = out.rows.map((x) => x.title);
+    expect(titles).toEqual(["Book 3 overdue things", "Book 3 things", "3 warnings to check", "4 things to tidy up"]);
+    expect(new Set(titles).size).toBe(titles.length);
+    expect(out.rows[3].members?.map((m) => m.id)).toEqual(["nudge-packing", "i1", "i2", "i3"]);
   });
 
   it("does not group two of a kind", () => {

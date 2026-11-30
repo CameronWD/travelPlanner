@@ -45,6 +45,8 @@ export interface InlineCostFieldsProps {
    * the fields stay one flat column.
    */
   paired?: boolean;
+  // Under a "Cost" section heading the label stays for screen readers only, so the word is not shown twice.
+  inSection?: boolean;
 }
 
 const PAIR = "grid gap-x-4 gap-y-[inherit] sm:grid-cols-2";
@@ -81,13 +83,14 @@ export function InlineCostFields({
   errors,
   disabled,
   paired = false,
+  inSection = false,
 }: InlineCostFieldsProps): React.ReactElement | null {
   const homeCurrency = useTripCurrencies()?.homeCurrency ?? null;
   if (hasMultipleCosts) return null;
 
   const costField = (
     <Field
-      label="Cost"
+      label={inSection ? <span className="sr-only">Cost</span> : "Cost"}
       description="Your best number: the real price if it’s already booked."
       error={errors.costMinor?.[0]}
     >

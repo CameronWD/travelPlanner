@@ -10,7 +10,8 @@ export function scrollToId(id: string, opts: { reduced?: boolean; offset?: numbe
   if (typeof window === "undefined") return;
   const el = document.getElementById(id);
   if (!el) return;
-  const top = el.getBoundingClientRect().top + window.scrollY - (opts.offset ?? 24);
+  const bar = document.querySelector("[data-sticky-top-bar]")?.getBoundingClientRect().bottom ?? 0;
+  const top = el.getBoundingClientRect().top + window.scrollY - Math.max(0, bar) - (opts.offset ?? 24);
   window.scrollTo({ top, behavior: opts.reduced ? "auto" : "smooth" });
 }
 

@@ -2,6 +2,7 @@ import type { Route } from "next";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { countdownFor } from "@/lib/countdown";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/server/actions/cover", () => ({
@@ -65,6 +66,15 @@ describe("CountdownTile", () => {
     renderTile();
     const link = screen.getByRole("link", { name: /68 sleeps to go/ });
     expect(link).toHaveAttribute("href", "/trips/trip-1/plan");
+  });
+
+  it("reads weeks from 30 days out and sleeps under it, from the shared model", () => {
+    const trip = { startDate: "2026-12-04", endDate: "2027-01-08" };
+    const { unmount } = renderTile({ countdown: countdownFor({ ...trip, today: "2026-10-03" }) });
+    expect(screen.getByLabelText("8 weeks to go")).toHaveTextContent("8");
+    unmount();
+    renderTile({ countdown: countdownFor({ ...trip, today: "2026-11-05" }) });
+    expect(screen.getByLabelText("29 sleeps to go")).toHaveTextContent("29");
   });
 
   it("uses 'sleep' for one", () => {
