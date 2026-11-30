@@ -225,7 +225,7 @@ export function JournalPolaroidCard({
           </p>
         )}
       </Link>
-      <span className="pointer-events-none absolute -right-1 -top-2">
+      <span className="pointer-events-none absolute right-2 top-2">
         <NewTag createdAt={card.createdAt} />
       </span>
     </article>

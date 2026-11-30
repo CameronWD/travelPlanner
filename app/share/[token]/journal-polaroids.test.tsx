@@ -8,8 +8,8 @@ import { render, screen } from "@testing-library/react";
 // union.
 //
 // hiddenFromShares filtering is NOT this module's job (fix round 1): the
-// two queries in app/share/[token]/page.tsx exclude hidden rows in their
-// `where`, so `entries`/`photos` here are always already visible. See
+// queries in `loadShareJournal` (lib/share/journal.ts) exclude hidden rows in
+// their `where`, so `entries`/`photos` here are always already visible. See
 // page.test.tsx for the hidden-entry coverage.
 //
 // Task 14 (SHARE.md §8): journal entries as tilted polaroids, with an
@@ -256,6 +256,14 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     expect(items).toHaveLength(5);
     expect(items.map((li) => li.className.includes("max-lg:hidden"))).toEqual([false, false, false, false, true]);
     expect(screen.getByRole("link", { name: "See the whole journey" })).toBeInTheDocument();
+  });
+
+  it("keeps the New tag's wrapper inside the card's box, so a clipping scroller cannot cut it", () => {
+    const { container } = render(<JournalPolaroids {...props()} />);
+    const wrapper = container.querySelector("[data-slot='share-polaroid'] > span") as HTMLElement;
+    expect(wrapper.className).toContain("right-2");
+    expect(wrapper.className).toContain("top-2");
+    expect(wrapper.className).not.toMatch(/(^|\s)-(top|right|left|bottom)-/);
   });
 
   it("renders nothing with no entries, so no line and no button", () => {
