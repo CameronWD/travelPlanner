@@ -247,6 +247,7 @@ export function StopIndex({
 export function StopPicker({ stops, className }: { stops: { id: string; name: string }[]; className?: string }) {
   const { openIds, jumpTo } = useDayByDay();
   const openName = stops.find((s) => s.id === openIds.at(-1))?.name;
+  const picked = useRef<string | null>(null);
 
   return (
     <div className={cn("min-w-0", className)}>
@@ -261,9 +262,20 @@ export function StopPicker({ stops, className }: { stops: { id: string; name: st
           </button>
         </ResponsiveMenuTrigger>
         {/* Portalled to <body>, outside the page's light root: force light here too. */}
-        <ResponsiveMenuContent align="end" data-theme="light" className="light" title="Jump to a day">
+        {/* Jump once the menu has closed: while open, the page is scroll-locked and the scroll never lands. */}
+        <ResponsiveMenuContent
+          align="end"
+          data-theme="light"
+          className="light"
+          title="Jump to a day"
+          onCloseAutoFocus={() => {
+            const id = picked.current;
+            picked.current = null;
+            if (id) jumpTo(id);
+          }}
+        >
           {stops.map((s) => (
-            <ResponsiveMenuItem key={s.id} onSelect={() => jumpTo(s.id)} className="min-h-11 font-bold">
+            <ResponsiveMenuItem key={s.id} onSelect={() => (picked.current = s.id)} className="min-h-11 font-bold">
               {s.name}
             </ResponsiveMenuItem>
           ))}

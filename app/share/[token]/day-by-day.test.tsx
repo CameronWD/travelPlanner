@@ -189,7 +189,7 @@ describe("DayByDay (SHARE.md §7)", () => {
     expect(screen.getByText("Louvre")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Paris" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Rome" }));
-    expect(scrollToId).toHaveBeenLastCalledWith("share-stop-rom", expect.anything());
+    await waitFor(() => expect(scrollToId).toHaveBeenLastCalledWith("share-stop-rom", expect.anything()));
     expect(screen.getByText("Colosseum")).toBeInTheDocument();
     expect(screen.getByText("Borough Market")).toBeInTheDocument();
     expect(screen.getByText("Louvre")).toBeInTheDocument();
@@ -211,7 +211,7 @@ describe("DayByDay (SHARE.md §7)", () => {
     render(<DayByDay stops={stops} initialOpenId="par" />);
     await userEvent.click(screen.getByRole("button", { name: "Paris" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "London" }));
-    expect(scrollToId).toHaveBeenCalledWith("share-stop-lon", expect.objectContaining({ reduced: expect.any(Boolean) }));
+    await waitFor(() => expect(scrollToId).toHaveBeenCalledWith("share-stop-lon", expect.objectContaining({ reduced: expect.any(Boolean) })));
     expect(screen.getByText("Borough Market")).toBeInTheDocument();
     expect(screen.getByText("Louvre")).toBeInTheDocument();
   });
@@ -239,8 +239,29 @@ describe("DayByDay (SHARE.md §7)", () => {
     expect(sheet).toHaveAttribute("data-theme", "light");
     expect(sheet).toHaveClass("light");
     await userEvent.click(within(sheet).getByRole("button", { name: "London" }));
-    expect(scrollToId).toHaveBeenCalledWith("share-stop-lon", expect.objectContaining({ reduced: expect.any(Boolean) }));
+    await waitFor(() => expect(scrollToId).toHaveBeenCalledWith("share-stop-lon", expect.objectContaining({ reduced: expect.any(Boolean) })));
     expect(screen.getByText("Borough Market")).toBeInTheDocument();
+  });
+
+  it("on a phone the jump scrolls only once the sheet has closed and handed focus back", async () => {
+    const desktop = window.matchMedia;
+    onTestFinished(() => {
+      window.matchMedia = desktop;
+    });
+    setMatchMedia((q) => q === "(min-width: 640px)");
+    render(<DayByDay stops={stops} initialOpenId="par" />);
+    const trigger = screen.getByRole("button", { name: "Paris" });
+    const atScroll: { sheetOpen: boolean; focusOnTrigger: boolean }[] = [];
+    scrollToId.mockImplementation(() => {
+      atScroll.push({ sheetOpen: !!document.querySelector('[role="dialog"]'), focusOnTrigger: document.activeElement === trigger });
+    });
+    onTestFinished(() => {
+      scrollToId.mockReset();
+    });
+    await userEvent.click(trigger);
+    await userEvent.click(within(screen.getByRole("dialog", { name: "Jump to a day" })).getByRole("button", { name: "London" }));
+    await waitFor(() => expect(atScroll).toHaveLength(1));
+    expect(atScroll[0]).toEqual({ sheetOpen: false, focusOnTrigger: true });
   });
 
   it("draws the leg line with no booking reference", () => {
