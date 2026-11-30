@@ -138,7 +138,6 @@ vi.mock("@/components/trip/map-link", () => ({ MapLink: () => null }));
 vi.mock("@/components/trip/spend-so-far-card", () => ({ SpendSoFarCard: () => null }));
 vi.mock("@/components/trip/attachment-links", () => ({ AttachmentLinks: () => null }));
 vi.mock("@/components/trip/chapter-chip", () => ({ ChapterChip: () => null }));
-vi.mock("@/components/trip/upcoming-payments-card", () => ({ UpcomingPaymentsCard: () => null }));
 vi.mock("@/lib/journal-loader", () => ({ loadTodaysJournal: loadTodaysJournalMock }));
 vi.mock("@/components/trip/todays-journal", () => ({
   TodaysJournal: ({ headingLevel }: { headingLevel?: number }) => (
@@ -165,7 +164,6 @@ function pinClockInsideStay() {
 const EMPTY_DAY = { timedItems: [], untimedItems: [], transportEntries: [], accommodationEntries: [] };
 
 const { PhaseTravelling } = await import("./phase-travelling");
-const { UpcomingPaymentsCard } = await import("@/components/trip/upcoming-payments-card");
 const { DayIdeas } = await import("@/components/trip/day-ideas");
 const { NearbyWishlist } = await import("@/components/trip/nearby-wishlist");
 const { MapLink } = await import("@/components/trip/map-link");
@@ -393,8 +391,8 @@ describe("PhaseTravelling Day ideas mount (Task 16)", () => {
     stopFindManyMock.mockImplementationOnce(() => new Promise((r) => { release = r; }));
     const pending = PhaseTravelling({ tripId: "trip-1" });
     await vi.waitFor(() => expect(dayTitleFindManyMock).toHaveBeenCalled());
-    // Dated Items, Wishlist ideas, things to do, and the things to do still To book.
-    expect(itemFindManyMock).toHaveBeenCalledTimes(4);
+    // Dated Items, Wishlist ideas and things to do.
+    expect(itemFindManyMock).toHaveBeenCalledTimes(3);
     release([]);
     await pending;
   });
@@ -463,32 +461,13 @@ describe("PhaseTravelling upcoming payments mount", () => {
     buildItineraryMock.mockReturnValue([]);
   });
 
-  it("mounts UpcomingPaymentsCard, fed by unpaid dated costs", async () => {
+  it("has no payments card on Home: Next steps carries what is due", async () => {
     costFindManyMock.mockResolvedValue([
-      {
-        id: "c1",
-        costMinor: 1000,
-        currency: "GBP",
-        paidAt: null,
-        dueDate: "2026-01-08",
-        ownerType: "OTHER",
-        ownerId: null,
-        label: "Deposit",
-      },
+      { id: "c1", costMinor: 1000, currency: "GBP", paidAt: null, dueDate: "2026-01-08", ownerType: "OTHER", ownerId: null, label: "Deposit" },
     ]);
-
-    const tree = await PhaseTravelling({ tripId: "trip-1" });
-
-    const el = findElementByType(tree, UpcomingPaymentsCard);
-    expect(el).not.toBeNull();
-    expect(el!.props.tripId).toBe("trip-1");
-    expect((el!.props.payments as unknown[]).length).toBe(1);
-  });
-
-  it("leaves Upcoming payments out when nothing is unpaid-with-a-due-date", async () => {
-    const tree = await PhaseTravelling({ tripId: "trip-1" });
-
-    expect(findElementByType(tree, UpcomingPaymentsCard)).toBeNull();
+    const dom = toDom(await PhaseTravelling({ tripId: "trip-1" }));
+    expect(dom.querySelector("#upcoming-payments-heading")).toBeNull();
+    expect(dom.textContent).not.toContain("Deposit");
   });
 });
 
@@ -682,10 +661,10 @@ describe("PhaseTravelling Playground kit restyle (Task 10b)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Reminders slot (Task 5 — LA-029/045)
+// Next steps slot
 // ---------------------------------------------------------------------------
 
-describe("PhaseTravelling reminders slot (LA-029/045)", () => {
+describe("PhaseTravelling Next steps slot", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     tripFindUniqueMock.mockResolvedValue({
@@ -705,19 +684,17 @@ describe("PhaseTravelling reminders slot (LA-029/045)", () => {
     buildItineraryMock.mockReturnValue([]);
   });
 
-  it("renders reminders in the phone column, after the Today view's lead sections", async () => {
+  it("renders Next steps in the phone column, after the Today view's lead sections", async () => {
     const dom = toDom(
-      await PhaseTravelling({ tripId: "trip-1", reminders: React.createElement("div", { "data-testid": "reminders" }) }),
+      await PhaseTravelling({ tripId: "trip-1", nextSteps: React.createElement("div", { "data-testid": "next-steps" }) }),
     );
-    const marker = dom.querySelector('[data-testid="reminders"]');
+    const marker = dom.querySelector('[data-testid="next-steps"]');
     expect(marker!.parentElement).toBe(dom.firstElementChild);
     const plan = dom.querySelector('[data-testid="todays-plan"]')!;
     expect(plan.compareDocumentPosition(marker!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  // M-4: the no-dates branch stacks EmptyState and Reminders with the card
-  // gap, rather than rendering Reminders flush under the empty state.
-  it("spaces reminders below the no-dates empty state with the card gap", async () => {
+  it("spaces Next steps below the no-dates empty state with the card gap", async () => {
     tripFindUniqueMock.mockResolvedValue({
       startDate: null,
       endDate: null,
@@ -725,9 +702,9 @@ describe("PhaseTravelling reminders slot (LA-029/045)", () => {
       chaptersEnabled: true,
     });
     const dom = toDom(
-      await PhaseTravelling({ tripId: "trip-1", reminders: React.createElement("div", { "data-testid": "reminders" }) }),
+      await PhaseTravelling({ tripId: "trip-1", nextSteps: React.createElement("div", { "data-testid": "next-steps" }) }),
     );
-    const stack = dom.querySelector('[data-testid="reminders"]')!.parentElement!;
+    const stack = dom.querySelector('[data-testid="next-steps"]')!.parentElement!;
     expect(stack.className).toMatch(/\bflex\b/);
     expect(stack.className).toMatch(/\bflex-col\b/);
     expect(stack.className).toMatch(/\bgap-3\.5\b/);
@@ -1041,8 +1018,8 @@ describe("PhaseTravelling — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
 
     expect(loadSurpriseVisibilityMock).toHaveBeenCalledWith("trip-1", "u-viewer");
     expect(loadSurpriseVisibilityMock.mock.invocationCallOrder[0]).toBeLessThan(stopFindManyMock.mock.invocationCallOrder[0]);
-    // Dated Items, Wishlist ideas, things to do and the things to do still To book: all four Item reads.
-    expect(itemFindManyMock).toHaveBeenCalledTimes(4);
+    // Dated Items, Wishlist ideas and things to do: all three Item reads.
+    expect(itemFindManyMock).toHaveBeenCalledTimes(3);
     for (const [arg] of itemFindManyMock.mock.calls) expect(arg.where).toMatchObject(MARKER_WHERE.item);
     expect(accommodationFindManyMock.mock.calls[0][0].where).toMatchObject(MARKER_WHERE.accommodation);
     // Costs are read whole: money stays in spend so far (CONTEXT.md Surprise).
@@ -1053,7 +1030,7 @@ describe("PhaseTravelling — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
     expect(JSON.stringify(transportFindManyMock.mock.calls[0][0])).not.toContain("surpriseMarker");
   });
 
-  it("a hidden-owner Cost counts in spend so far but is not an upcoming payment line", async () => {
+  it("a hidden-owner Cost counts in spend so far", async () => {
     const { hiddenVisibility, placeholderItem } = await import("@/test/helpers/surprise-visibility");
     const { buildSpendSoFar } = await import("@/lib/money/spend-so-far");
     loadSurpriseVisibilityMock.mockResolvedValueOnce(
@@ -1063,10 +1040,8 @@ describe("PhaseTravelling — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
       { id: "c-hidden", costMinor: 5000, paidMinor: 0, currency: "GBP", rateToHome: null, paidAt: null, dueDate: "2026-01-08", ownerType: "ITEM", ownerId: "i-secret", label: "Dinner deposit", category: "FOOD", settlement: null },
       { id: "c-seen", costMinor: 1000, paidMinor: 0, currency: "GBP", rateToHome: null, paidAt: null, dueDate: "2026-01-08", ownerType: "OTHER", ownerId: null, label: "Deposit", category: "OTHER", settlement: null },
     ]);
-    const tree = await PhaseTravelling({ tripId: "trip-1", userId: "u-viewer" });
+    await PhaseTravelling({ tripId: "trip-1", userId: "u-viewer" });
     expect(vi.mocked(buildSpendSoFar).mock.calls[0][0].costs.map((c) => c.id)).toEqual(["c-hidden", "c-seen"]);
-    const el = findElementByType(tree, UpcomingPaymentsCard);
-    expect((el!.props.payments as { label: string }[]).map((p) => p.label)).toEqual(["Deposit"]);
   });
 
   it("nudges the planner to reveal their Surprise on its day, above the day's plan (phone and desktop)", async () => {
@@ -1381,7 +1356,7 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     depAt: new Date("2026-01-08T09:00:00Z"), arrAt: new Date("2026-01-08T13:00:00Z"), reference: null, notes: null,
     depIsHome: false, arrIsHome: false, anchorStopId: null, bookingState: "BOOKED", bookBy: null,
   };
-  const ORDER = ["day-line", "now-next", "next-transport-card", "tonight-compact-card", "todays-plan", "still-to-book", "upcoming-payments", "reminders", "review-line", "quick-actions"];
+  const ORDER = ["day-line", "now-next", "next-transport-card", "tonight-compact-card", "todays-plan", "next-steps", "quick-actions"];
   const DEPARTURE = [{ dateISO: "2026-01-06", stop: null, timedItems: [], untimedItems: [], accommodationEntries: [], transportEntries: [{ kind: "transport-departure", transport: { ...TRAIN, depAt: new Date("2026-01-06T09:00:00Z"), arrAt: null }, arrivesSameDay: false, depTimeLabel: "10:00" }] }];
 
   beforeEach(() => {
@@ -1410,21 +1385,18 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
   const phone = async () => toDom(await PhaseTravelling({ tripId: "trip-1" }));
   const section = (dom: HTMLElement, id: string) => dom.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
 
-  it("leads with the day line, Now / next, the two cards, today's plan, still to book, payments, reminders, the Review line, then quick actions", async () => {
-    transportFindManyMock.mockResolvedValue([{ ...TRAIN, bookingState: "TO_BOOK" }]);
+  it("leads with the day line, Now / next, the two cards, today's plan, Next steps, then quick actions", async () => {
     buildItineraryMock.mockReturnValue(DEPARTURE);
     const dom = toDom(
       await PhaseTravelling({
         tripId: "trip-1",
-        reminders: React.createElement("div", { "data-testid": "reminders" }),
-        reviewLine: React.createElement("p", null, "Review: 3 open"),
+        nextSteps: React.createElement("div", { "data-testid": "next-steps" }),
       }),
     );
     const ids = [...dom.querySelectorAll("[data-testid]")]
       .map((el) => el.getAttribute("data-testid")!)
       .filter((id) => ORDER.includes(id));
     expect(ids).toEqual(ORDER);
-    expect(section(dom, "review-line")!.textContent).toBe("Review: 3 open");
   });
 
   it("drops Where you are, the quick links and the journal from the phone tree", async () => {
@@ -1444,13 +1416,17 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     expect(two.className).toContain("grid-cols-2");
   });
 
-  it("the Review line stays out when there is none", async () => {
-    expect(section(await phone(), "review-line")).toBeNull();
+  it("Next steps stays out when there is nothing to do", async () => {
+    expect(section(await phone(), "next-steps")).toBeNull();
   });
 
-  it("renders the Review line under the desktop grid", async () => {
-    const dom = toDom(await PhaseTravelling({ tripId: "trip-1", layout: "desktop", cover: null, reviewLine: React.createElement("p", null, "Review: 3 open") }));
-    expect(section(dom, "review-line")!.textContent).toBe("Review: 3 open");
+  it("renders Next steps under the desktop Today tile, with the day map running down beside both", async () => {
+    const dom = toDom(await PhaseTravelling({ tripId: "trip-1", layout: "desktop", cover: null, nextSteps: React.createElement("div", { "data-testid": "next-steps" }) }));
+    const cell = section(dom, "next-steps")!.parentElement!;
+    expect(cell.className).toContain("col-span-7");
+    const map = cell.previousElementSibling!;
+    expect(map.className).toContain("row-span-2");
+    expect(map.previousElementSibling!.className).toContain("col-span-7");
   });
 
   it("a no-dates model still renders its EmptyState", async () => {
@@ -1537,34 +1513,6 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
 
   it("quick actions are Add a cost, Journal, Files, Checklists in that order", async () => {
     expect(section(await phone(), "quick-actions")!.textContent).toBe("Add a costJournalFilesChecklists");
-  });
-
-  it("still to book is absent when nothing is outstanding", async () => {
-    const dom = await phone();
-    expect(section(dom, "still-to-book")).toBeNull();
-    expect(dom.textContent).not.toContain("Still to book");
-  });
-
-  it("still to book lists a To book leg and a Stop's To book thing to do", async () => {
-    transportFindManyMock.mockResolvedValue([{ ...TRAIN, bookingState: "TO_BOOK" }]);
-    itemFindManyMock.mockImplementation(async ({ where }: { where: Record<string, unknown> }) =>
-      where.bookingState === "TO_BOOK"
-        ? [{ id: "i-tour", title: "Bike tour", stopId: "stop-1", date: null, bookingState: "TO_BOOK", bookBy: "2026-01-06" }]
-        : [],
-    );
-    const books = section(await phone(), "still-to-book")!;
-    expect(books.textContent).toContain("Still to book");
-    expect(books.textContent).toContain("Bike tour");
-    expect(books.textContent).toContain("Munich → Vienna");
-    itemFindManyMock.mockResolvedValue([]);
-  });
-
-  it("the still-to-book read carries the Surprise fragment", async () => {
-    const { hiddenVisibility, MARKER_WHERE } = await import("@/test/helpers/surprise-visibility");
-    loadSurpriseVisibilityMock.mockResolvedValueOnce(hiddenVisibility({ hiddenStopIds: ["stop-1"] }));
-    await PhaseTravelling({ tripId: "trip-1", userId: "u-viewer" });
-    const read = itemFindManyMock.mock.calls.find(([arg]) => arg.where.bookingState === "TO_BOOK")!;
-    expect(read[0].where).toMatchObject(MARKER_WHERE.item);
   });
 
   it("has no Up next card of its own: Now / next is the lead", async () => {

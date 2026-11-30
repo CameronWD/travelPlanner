@@ -17,8 +17,7 @@ import { CoverArt } from "@/components/trips/trip-cover";
 import { showsPortraitCoverFrame } from "@/lib/cover";
 import { cn } from "@/lib/cn";
 import { assignTripHues } from "@/lib/trips/trip-colour";
-import { RemindersCard } from "@/components/trip/reminders-card";
-import { listRemindersForTrip, type ReminderItem } from "@/lib/reminder-reads";
+import { listRemindersForTrip } from "@/lib/reminder-reads";
 import { readMemberTrips } from "@/lib/membership-reads";
 import { orderPlanStops } from "@/lib/plan-order";
 import { nightsBetween } from "@/lib/dates";
@@ -36,17 +35,14 @@ import { CountdownTile } from "@/components/trip/home/desktop/countdown-tile";
 import { ArrivalDropIn } from "@/components/trip/home/desktop/arrival-drop-in";
 import { TripCostTile } from "@/components/trip/home/desktop/trip-cost-tile";
 import { RouteMapTile } from "@/components/trip/home/desktop/route-map-tile";
-import { SortTheseOutTile } from "@/components/trip/home/desktop/sort-these-out-tile";
-import { StillToBookCard } from "@/components/trip/home/still-to-book-card";
-import { STILL_TO_BOOK_LIMIT_DESKTOP } from "@/lib/still-to-book";
-import { loadHomePlanningData } from "@/lib/desktop-home-loader";
+import { loadHomePlanningData, type HomePlanningData } from "@/lib/desktop-home-loader";
 import { buildHomeMapStops } from "@/lib/home-map-stops";
-import { sortTheseOut, SORT_ROW_LIMIT_DESKTOP } from "@/lib/sort-these-out";
-import type { NextStep } from "@/lib/next-steps";
 import type { TripPhase } from "@/lib/trip-phase";
 import { latestReviewOpenCount, runningReview } from "@/lib/review-reads";
 import { homeReviewLine } from "@/lib/review/view";
 import { ReviewHomeLine } from "@/components/trip/home/review-home-line";
+import { NextStepsList } from "@/components/trip/home/next-steps-list";
+import { loadHomeNextSteps } from "@/lib/home-next-steps-loader";
 
 export default async function TripHomePage({
   params,
@@ -119,8 +115,8 @@ export default async function TripHomePage({
       select: { id: true, name: true, sortOrder: true, arriveDate: true, departDate: true, lat: true, lng: true },
     }),
     readMemberTrips(user.id, user.email ?? null),
-    // Reminders are a Trip's dated notes and belong on Home in *every* Phase
-    // (see remindersEl below). "today" is the Trip's own.
+    // Reminders due today or tomorrow are Next steps in every Phase. "today"
+    // is the Trip's own.
     tripPromise.then((row) => (row ? listRemindersForTrip(tripId, tripTodayISO(row.stops, row.homeTimezone)) : [])),
     // Spec 2026-10-17 R10: Home's "N open from the <date> review". Every
     // Traveller may read every Review (R9); the count drops Findings a
@@ -216,18 +212,14 @@ export default async function TripHomePage({
     </TripCoverCard>
   );
 
-  // Reminders are a Trip's dated notes and belong on Home in *every* Phase —
-  // they used to render only inside PhaseTravelling, so on a trip that had not
-  // started nobody could see or write one.
-  // Reminders join whichever Phase's own right column/aside, rather than a
-  // full-width row of their own below it (LA-029/045) — each phase component
-  // renders this node at the end of its aside (desktop) / single column
-  // (mobile). Task 16: the desktop (lg+) Sketching/Planning/Final-prep Home
-  // has no Reminders panel — a Reminder shows there as a "Sort these out" row
-  // from 7 days before its date. The phone tree (no such tile) keeps the card.
-  const remindersEl = <RemindersCard tripId={tripId} reminders={reminders} today={today} />;
-
-  const reviewLineEl = reviewLine ? <ReviewHomeLine text={reviewLine.text} href={reviewLine.href} className={phase === "travelling" ? undefined : "mb-6"} /> : null;
+  // One planning load and one Next steps list per request, handed to both
+  // trees, so the phone and desktop counts can never disagree. The same
+  // `trip` object goes to PhasePlanning, so its own load is a cache() hit.
+  const planning = await loadHomePlanningData(tripId, today, phase, trip, user.id);
+  const nextSteps = await loadHomeNextSteps(tripId, today, phase, user.id, { planning, reminders });
+  const reviewLineEl = reviewLine ? <ReviewHomeLine text={reviewLine.text} href={reviewLine.href} /> : null;
+  const nextStepsEl =
+    nextSteps.all.length > 0 || reviewLineEl ? <NextStepsList tripId={tripId} steps={nextSteps} reviewLine={reviewLineEl} /> : null;
 
   const phaseEl = (() => {
     switch (phase) {
@@ -237,18 +229,18 @@ export default async function TripHomePage({
             tripId={tripId}
             tripName={trip.name}
             chaptersEnabled={trip.chaptersEnabled}
-            reminders={remindersEl}
+            nextSteps={nextStepsEl}
           />
         );
       case "travelling":
-        return <PhaseTravelling tripId={tripId} userId={user.id} reminders={remindersEl} reviewLine={reviewLineEl} />;
+        return <PhaseTravelling tripId={tripId} userId={user.id} nextSteps={nextStepsEl} />;
       case "past":
         return (
           <PhasePast
             tripId={tripId}
             userId={user.id}
             trip={trip}
-            reminders={remindersEl}
+            nextSteps={nextStepsEl}
             phoneCover={cover}
             coverIsPhoto={!!coverUrl}
           />
@@ -261,7 +253,7 @@ export default async function TripHomePage({
             trip={trip}
             today={today}
             phase={phase}
-            reminders={remindersEl}
+            nextSteps={nextStepsEl}
             reminderItems={reminders}
             cover={coverTile}
             coverIsPhoto={!!coverUrl}
@@ -285,15 +277,14 @@ export default async function TripHomePage({
     <>
       <span hidden data-trip-phase={phase} />
       <WhatsNewBanner className={cn("mb-6", phase === "travelling" && "max-lg:hidden")} />
-      {phase !== "travelling" && reviewLineEl}
       <div className={`${HOME_STACK} lg:hidden`}>{phoneTree}</div>
       {await renderDesktopHome({
         tripId,
         trip,
         today,
         phase,
-        reminders,
-        reviewLine: reviewLineEl,
+        planning,
+        nextSteps: nextStepsEl,
         userId: user.id,
         isOwner: isTripOwnerOrAdmin(membership, user.email),
         fallbackTraveller: { id: user.id, name: user.name ?? null, image: null, email: user.email },
@@ -307,7 +298,7 @@ export default async function TripHomePage({
  * §2–§4; spec D for Travelling/Past): HomeHeader owns the page's h1, bell,
  * people and "+ Add a stop" here (the trip layout's header is lg:hidden on
  * Home — ruling R2). Sketching/Planning/Final prep fill the Trip cost, Route
- * map and "Sort these out" slots with their own tiles; Travelling and Past
+ * map and Next steps slots; Travelling and Past
  * render their Phase's desktop grid, which reads the same cache()d model as
  * the phone Phase on this request.
  *
@@ -319,8 +310,8 @@ async function renderDesktopHome({
   trip,
   today,
   phase,
-  reminders,
-  reviewLine,
+  planning,
+  nextSteps,
   userId,
   isOwner,
   fallbackTraveller,
@@ -343,14 +334,13 @@ async function renderDesktopHome({
   };
   today: string;
   phase: TripPhase;
-  reminders: ReminderItem[];
-  reviewLine: React.ReactNode;
+  planning: HomePlanningData;
+  nextSteps: React.ReactNode;
   userId: string;
   isOwner: boolean;
   fallbackTraveller: TravellerLike;
 }) {
   const slug = await tripSlugFor(tripId);
-  const base = tripPath(slug);
   const members = trip.members.map((m) => m.user);
   const me = members.find((m) => m.id === userId) ?? fallbackTraveller;
 
@@ -398,20 +388,17 @@ async function renderDesktopHome({
       <div data-testid="desktop-home" className="hidden flex-col gap-5 lg:flex">
         {header(unreadCount, recent)}
         {phase === "travelling" ? (
-          <PhaseTravelling tripId={tripId} userId={userId} layout="desktop" cover={cover} reviewLine={reviewLine} />
+          <PhaseTravelling tripId={tripId} userId={userId} layout="desktop" cover={cover} nextSteps={nextSteps} />
         ) : (
-          <PhasePast tripId={tripId} userId={userId} trip={trip} layout="desktop" cover={cover} />
+          <PhasePast tripId={tripId} userId={userId} trip={trip} layout="desktop" cover={cover} nextSteps={nextSteps} />
         )}
       </div>
     );
   }
 
-  const [unreadCount, recent, planning, leg] = await Promise.all([
+  const [unreadCount, recent, leg] = await Promise.all([
     readUnreadActivityCount(tripId),
     readRecentActivity(tripId, 10),
-    // Same object as PhasePlanning gets, so the phone tree's call on this
-    // request is a cache hit (lib/desktop-home-loader.ts).
-    loadHomePlanningData(tripId, today, phase, trip, userId),
     // The first Transport leg: earliest departure; legs with no time yet
     // after those, in their own order.
     db.transport.findFirst({
@@ -451,23 +438,6 @@ async function renderDesktopHome({
   });
 
   const nextPayment = planning.upcomingPayments[0] ?? null;
-
-  // Spec §9: with no Stops yet, "Sort these out" suggests adding one.
-  const firstStopStep: NextStep = {
-    id: "nudge-first-stop",
-    title: "Add your first stop",
-    subtitle: "The route fills in as you go",
-    href: tripPath(slug, "/plan?add=stop"),
-    severity: "info",
-    source: "nudge",
-  };
-  const sort = sortTheseOut({
-    steps: planStops.length === 0 ? [firstStopStep, ...planning.steps] : planning.steps,
-    reminders,
-    today,
-    basePath: base,
-    limit: SORT_ROW_LIMIT_DESKTOP,
-  });
 
   return (
     <div data-testid="desktop-home" className="hidden flex-col gap-5 lg:flex">
@@ -515,12 +485,7 @@ async function renderDesktopHome({
           />
         }
         map={<RouteMapTile stops={buildHomeMapStops(planStops)} tripId={tripId} stopCount={planStops.length} mountWhen="desktop" />}
-        sort={<SortTheseOutTile rows={sort.rows} total={sort.total} seeAllHref={tripPath(slug, "/summary")} />}
-        stillToBook={
-          planning.stillToBook.length > 0 ? (
-            <StillToBookCard rows={planning.stillToBook} limit={STILL_TO_BOOK_LIMIT_DESKTOP} />
-          ) : null
-        }
+        nextSteps={nextSteps}
       />
     </div>
   );

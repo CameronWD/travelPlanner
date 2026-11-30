@@ -19,7 +19,6 @@ import { directionsBackUrl } from "@/lib/map/maps";
 import { SpendSoFarCard } from "@/components/trip/spend-so-far-card";
 import { AttachmentLinks } from "@/components/trip/attachment-links";
 import { ChapterChip } from "@/components/trip/chapter-chip";
-import { UpcomingPaymentsCard } from "@/components/trip/upcoming-payments-card";
 import { TodaysJournal } from "@/components/trip/todays-journal";
 import { TravellingDesktopGrid } from "@/components/trip/home/desktop/desktop-home-grid";
 import { OfflineLine } from "@/components/trip/home/offline-line";
@@ -29,18 +28,15 @@ import { TodayTile } from "@/components/trip/home/desktop/today-tile";
 import { HOME_STACK } from "@/components/trip/home/spacing";
 import { NowNextCard } from "@/components/trip/home/now-next-card";
 import { QuickActions } from "@/components/trip/home/quick-actions";
-import { StillToBookCard } from "@/components/trip/home/still-to-book-card";
 import { NextTransportCard } from "@/components/trip/home/next-transport-card";
 import { TonightCompactCard } from "@/components/trip/home/tonight-compact-card";
 import { DayWeather } from "@/components/trip/day/day-weather";
 import { cn } from "@/lib/cn";
-import { STILL_TO_BOOK_LIMIT_PHONE } from "@/lib/still-to-book";
 
 export async function PhaseTravelling({
   tripId,
   userId,
-  reminders,
-  reviewLine,
+  nextSteps,
   layout = "phone",
   cover = null,
 }: {
@@ -50,13 +46,10 @@ export async function PhaseTravelling({
    * callers/tests that don't exercise the Journal card keep compiling;
    * the real page always has one. */
   userId?: string;
-  /** The trip Home's Reminders card, rendered by the page for every Phase —
-   * this phase's job is only to place it at the end of the right rail.
-   * Phone layout only: the desktop grid has no Reminders panel (they live
-   * on Checklists, Task 16). */
-  reminders?: ReactNode;
-  /** The Review line, placed after Next steps' rows and before Quick actions on the phone, and under the grid on the desktop. */
-  reviewLine?: ReactNode;
+  /** Home's Next steps list (the Review line inside it), built once by the
+   * page for both trees: after today's plan on the phone, under the Today
+   * tile on the desktop. */
+  nextSteps?: ReactNode;
   /** "phone" (default): the single-column/rail Phase, unchanged. "desktop":
    * the lg+ 3-row grid (spec D) under the page's HomeHeader. Both read the
    * same cache()d model, so rendering both on one request queries once. */
@@ -67,9 +60,7 @@ export async function PhaseTravelling({
   const model = await loadTravellingHome(tripId, userId ?? null);
   const slug = await tripSlugFor(tripId);
 
-  // A date-less trip has no calendar to anchor "today" against. Reminders
-  // still need a home even in this defensive branch, since the page passes
-  // them in regardless of phase.
+  // A date-less trip has no calendar to anchor "today" against.
   if (model.kind === "no-dates") {
     return (
       <div className={HOME_STACK}>
@@ -79,12 +70,12 @@ export async function PhaseTravelling({
           title="No dates yet."
           description="Set your trip’s start date to see a day-by-day view of today."
         />
-        {layout === "phone" ? reminders : null}
+        {nextSteps}
       </div>
     );
   }
 
-  if (layout === "desktop") return <TravellingDesktop tripId={tripId} tripSlug={slug} model={model} cover={cover} reviewLine={reviewLine} />;
+  if (layout === "desktop") return <TravellingDesktop tripId={tripId} tripSlug={slug} model={model} cover={cover} nextSteps={nextSteps} />;
 
   const {
     startDate,
@@ -109,8 +100,6 @@ export async function PhaseTravelling({
     effectiveStop,
     spend,
     homeCurrency,
-    upcomingPayments,
-    stillToBook,
     itemDirections,
     freeForm,
     thingsToDo,
@@ -223,21 +212,7 @@ export async function PhaseTravelling({
         </div>
       </Card>
 
-      {stillToBook.length > 0 && (
-        <div data-testid="still-to-book">
-          <StillToBookCard rows={stillToBook} limit={STILL_TO_BOOK_LIMIT_PHONE} />
-        </div>
-      )}
-
-      {upcomingPayments.length > 0 && (
-        <div data-testid="upcoming-payments">
-          <UpcomingPaymentsCard payments={upcomingPayments} tripId={tripId} tripSlug={slug} />
-        </div>
-      )}
-
-      {reminders}
-
-      {reviewLine ? <div data-testid="review-line">{reviewLine}</div> : null}
+      {nextSteps}
 
       <div data-testid="quick-actions">
         <QuickActions tripId={tripId} phase="travelling" />
@@ -300,13 +275,13 @@ function TravellingDesktop({
   tripSlug,
   model,
   cover,
-  reviewLine,
+  nextSteps,
 }: {
   tripId: string;
   tripSlug: string;
   model: DatedTravellingHome;
   cover: CountdownTileProps["cover"];
-  reviewLine?: ReactNode;
+  nextSteps?: ReactNode;
 }) {
   const { effectiveDate, effectiveStop, spend, todaysJournal } = model;
   const whatsAround = whatsAroundFor(tripId, model);
@@ -370,6 +345,7 @@ function TravellingDesktop({
           whatsAround={whatsAround}
         />
       }
+      nextSteps={nextSteps}
       map={<DayMapPanel tripId={tripId} model={model.dayMapModel} mountWhen="desktop" openHref={tripPath(tripSlug, `/day/${effectiveDate}?map=1`)} />}
       journal={
         todaysJournal ? (
@@ -389,7 +365,6 @@ function TravellingDesktop({
     <>
       {model.revealNudges.length > 0 && <RevealNudges nudges={model.revealNudges} />}
       {grid}
-      {reviewLine ? <div data-testid="review-line">{reviewLine}</div> : null}
     </>
   );
 }

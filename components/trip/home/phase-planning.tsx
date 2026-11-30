@@ -10,15 +10,11 @@ import { Route } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { OfflineLine } from "@/components/trip/home/offline-line";
 import { CountdownHero } from "@/components/trip/home/countdown-hero";
-import { NextStepsCard } from "@/components/trip/home/next-steps-card";
-import { StillToBookCard } from "@/components/trip/home/still-to-book-card";
-import { STILL_TO_BOOK_LIMIT_PHONE } from "@/lib/still-to-book";
 import { BudgetGlance } from "@/components/trip/home/budget-glance";
 import { QuickActions } from "@/components/trip/home/quick-actions";
 import { RouteMapLoader as RouteMap } from "@/components/trip/route-map-loader";
 import { MapFallback } from "@/components/trip/route-map-fallback";
 import { routeMapCanDraw, type RouteMapStop } from "@/lib/route-map";
-import { UpcomingPaymentsCard } from "@/components/trip/upcoming-payments-card";
 import { StatTile } from "@/components/trip/home/stat-tile";
 import { formatMoneyAuto } from "@/lib/money/money";
 import { paymentAmountLabel } from "@/lib/money/upcoming-payments";
@@ -51,10 +47,9 @@ interface PhasePlanningProps {
   };
   today: string;
   phase: TripPhase; // "planning" | "final-prep"
-  /** The trip Home's Reminders card, rendered by the page for every Phase —
-   * this phase places it last, full width below the tile grids. */
-  reminders?: ReactNode;
-  /** The Reminders the page already listed for that card — summarised in the
+  /** Home's Next steps list, built once by the page for both trees. */
+  nextSteps?: ReactNode;
+  /** The Reminders the page already listed — summarised in the
    * "Reminders" stat tile (count + next), so no second query. */
   reminderItems?: ReminderItem[];
   /** The cover as a grid tile (spec E2), rendered by the page — it sits beside
@@ -86,16 +81,14 @@ export async function PhasePlanning({
   trip,
   today,
   phase,
-  reminders,
+  nextSteps,
   reminderItems = [],
   cover,
   coverIsPhoto = false,
   coverClassName,
 }: PhasePlanningProps) {
   // This phase only renders for dated trips; bail safely if called otherwise.
-  // Reminders still need a home even in this defensive branch, since the
-  // page passes them in regardless of phase.
-  if (!trip.startDate) return <>{reminders}</>;
+  if (!trip.startDate) return <>{nextSteps}</>;
 
   const slug = await tripSlugFor(tripId);
   const startDate = trip.startDate!;
@@ -104,9 +97,8 @@ export async function PhasePlanning({
 
   // One query path for the Home's planning data (lib/desktop-home-loader.ts),
   // shared with the desktop Home tiles on the same request.
-  const { datedStops, planStops, datedChapters, budget, upcomingPayments, steps: allSteps, stillToBook } =
+  const { datedStops, planStops, datedChapters, budget, upcomingPayments } =
     await loadHomePlanningData(tripId, today, phase, trip, userId);
-  const steps = allSteps.slice(0, 4);
 
   // ---------------------------------------------------------------------------
   // Derive phase description for the hero
@@ -159,10 +151,6 @@ export async function PhasePlanning({
       countdownHero
     );
 
-  const nextSteps = (
-    <NextStepsCard key="steps" steps={steps} seeAllHref={tripPath(slug, "/summary")} />
-  );
-
   const actions = <QuickActions key="actions" tripId={tripId} phase={phase} />;
 
   const money = (
@@ -173,10 +161,6 @@ export async function PhasePlanning({
       homeCurrency={homeCurrency}
       href={tripPath(slug, "/budget")}
     />
-  );
-
-  const upcomingEl = (
-    <UpcomingPaymentsCard key="upcoming-payments" payments={upcomingPayments} tripId={tripId} tripSlug={slug} />
   );
 
   const mapIsHeader = !coverIsPhoto && routeMapCanDraw(mapStops);
@@ -213,7 +197,7 @@ export async function PhasePlanning({
     );
 
   // Stat tiles beside the hero (spec E1) — fed by what this page already
-  // built for BudgetGlance / UpcomingPaymentsCard and the page's Reminders.
+  // loaded for BudgetGlance and the page's Reminders.
   const nextPayment = upcomingPayments[0] ?? null;
   const nextReminder = reminderItems[0] ?? null;
   // The tiles are the desktop's money + reminders summary; on a phone the
@@ -250,9 +234,9 @@ export async function PhasePlanning({
 
   // Kit DHome.jsx grid (spec E1): the coral countdown hero spans two rows of
   // the three-column grid, the cover tile and the stat tiles beside it; the
-  // map, next steps and quick actions follow at tile widths; Reminders last,
-  // full width. On a phone every grid collapses to one column in the order
-  // cover → hero → route → next steps → money → actions → reminders.
+  // map, Next steps and quick actions follow at tile widths. On a phone every
+  // grid collapses to one column in the order
+  // cover → hero → route → Next steps → money → actions.
   return (
     <div className={HOME_STACK}>
       {/* Spec H4: staggered entrance for the home tile grids on mount. */}
@@ -298,13 +282,7 @@ export async function PhasePlanning({
         staggerOnMount
       >
         {mapIsHeader ? null : <AnimatedItem key="route" index={0}>{route}</AnimatedItem>}
-        <AnimatedItem key="next-steps" index={1}>{nextSteps}</AnimatedItem>
-        {/* Spec 2026-10-17 R2: what is still To book; no tile when nothing is. */}
-        {stillToBook.length > 0 ? (
-          <AnimatedItem key="still-to-book" index={2}>
-            <StillToBookCard rows={stillToBook} limit={STILL_TO_BOOK_LIMIT_PHONE} />
-          </AnimatedItem>
-        ) : null}
+        {nextSteps ? <AnimatedItem key="next-steps" index={1}>{nextSteps}</AnimatedItem> : null}
         {/* This tile is lg:hidden itself (spec E1's desktop stat tiles take
             over from lg) — repeated on the AnimatedItem grid item for the
             same reason as the desktop grid above: an un-hidden empty grid
@@ -312,12 +290,10 @@ export async function PhasePlanning({
         <AnimatedItem key="money" index={3} className="lg:hidden">
           <div className={`${HOME_STACK} lg:hidden`} data-home-money>
             {money}
-            {upcomingEl}
           </div>
         </AnimatedItem>
         <AnimatedItem key="actions" index={4}>{actions}</AnimatedItem>
       </AnimatedList>
-      {reminders}
     </div>
   );
 }

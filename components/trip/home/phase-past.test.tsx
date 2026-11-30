@@ -506,10 +506,10 @@ describe("PhasePast Playground kit restyle (Task 10b)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Reminders slot (Task 5 — LA-029/045)
+// Next steps slot
 // ---------------------------------------------------------------------------
 
-describe("PhasePast reminders slot (LA-029/045)", () => {
+describe("PhasePast Next steps slot", () => {
   const baseTrip = {
     id: "trip-1",
     name: "Test Trip",
@@ -540,18 +540,19 @@ describe("PhasePast reminders slot (LA-029/045)", () => {
     });
   });
 
-  it("renders reminders inside the right column, not as a full-width row", async () => {
+  it("renders Next steps in the rail after the CTAs on a phone", async () => {
     const { renderToStaticMarkup } = await import("react-dom/server");
     const tree = await PhasePast({
       tripId: "trip-1", userId: "u-viewer",
       trip: baseTrip,
-      reminders: React.createElement("div", { "data-testid": "reminders" }),
+      nextSteps: React.createElement("div", { "data-testid": "next-steps" }),
     });
     const div = document.createElement("div");
     div.innerHTML = renderToStaticMarkup(tree as Parameters<typeof renderToStaticMarkup>[0]);
-    const marker = div.querySelector('[data-testid="reminders"]');
+    const marker = div.querySelector('[data-testid="next-steps"]');
     expect(marker).not.toBeNull();
     expect(marker!.closest("[data-home-aside]")).not.toBeNull();
+    expect(marker!.parentElement!.lastElementChild).toBe(marker);
   });
 });
 
@@ -650,18 +651,28 @@ describe("PhasePast desktop layout (spec D)", () => {
     expect(div.querySelector("h1")).toBeNull();
   });
 
-  it("puts no Reminders on the desktop grid (they live on Checklists)", async () => {
+  it("puts Next steps on the desktop grid as a full-width row before the route map", async () => {
     const { renderToStaticMarkup } = await import("react-dom/server");
     const tree = await PhasePast({
       tripId: "trip-1", userId: "u-viewer",
       trip: baseTrip,
       layout: "desktop",
       cover: null,
-      reminders: React.createElement("div", { "data-testid": "reminders" }),
+      nextSteps: React.createElement("div", { "data-testid": "next-steps" }),
     });
     const div = document.createElement("div");
     div.innerHTML = renderToStaticMarkup(tree as Parameters<typeof renderToStaticMarkup>[0]);
-    expect(div.querySelector('[data-testid="reminders"]')).toBeNull();
+    const cell = div.querySelector('[data-testid="next-steps"]')!.parentElement!;
+    expect(cell.className).toContain("col-span-12");
+    expect(cell.nextElementSibling!.className).toContain("col-span-12");
+  });
+
+  it("leaves no Next steps row on the desktop grid when there is nothing to do", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const tree = await PhasePast({ tripId: "trip-1", userId: "u-viewer", trip: baseTrip, layout: "desktop", cover: null });
+    const div = document.createElement("div");
+    div.innerHTML = renderToStaticMarkup(tree as Parameters<typeof renderToStaticMarkup>[0]);
+    expect(div.querySelector(".grid-cols-12")!.children).toHaveLength(6);
   });
 });
 

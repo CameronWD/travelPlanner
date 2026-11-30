@@ -96,4 +96,10 @@ describe("loadHomeNextSteps", () => {
     expect(out.all.map((r) => r.title)).toEqual(["Set your trip dates", "Add your first stop"]);
     expect(out.all[1].href).toBe("/trips/eu/plan?add=stop");
   });
+
+  it("never suggests a first Stop on a trip that is over", async () => {
+    loadHomePlanningData.mockResolvedValue(empty({ planStops: [] }));
+    const out = await loadHomeNextSteps("trip-1", "2026-12-01", "past", "u1");
+    expect(out.total).toBe(0);
+  });
 });

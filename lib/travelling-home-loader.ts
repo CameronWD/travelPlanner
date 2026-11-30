@@ -14,8 +14,7 @@
  * assembly — so Today and the Day view agree by construction (card 3.M).
  * Surprise (ADR 0051): readDayRows applies the viewer's fragments, masking
  * and placeholders; this loader's own Cost read is whole: money stays in
- * spend so far (CONTEXT.md Surprise), and only the upcoming payment lines
- * drop the Costs owned by hidden Items and Accommodation. The planner's own
+ * spend so far (CONTEXT.md Surprise). The planner's own
  * Surprises whose day has come (the Stop's arrive date or the Item's day on
  * or before the Trip's today) become `revealNudges`, the same nudge the
  * Planning Home's Next steps show.
@@ -37,21 +36,16 @@ import { loadTravelLookupFor } from "@/lib/travel-times/read";
 import { readDayRows } from "@/lib/day-reads";
 import { buildSpendSoFar, type SpendCost } from "@/lib/money/spend-so-far";
 import { TRANSPORT_MODE_META } from "@/lib/transport";
-import { resolveEndpointZones, zoneLabel } from "@/lib/time-display";
-import { endZones } from "@/lib/leg-zones";
-import type { BookingState, TransportMode } from "@/lib/enum-values";
-import { REAL_PLAN, THINGS_TO_DO_WHERE } from "@/lib/plan-scope";
-import { buildCostLabelMap } from "@/lib/money/cost-labels";
-import { buildUpcomingPayments } from "@/lib/money/upcoming-payments";
-import { applyFxRatesToCosts, withPaidRates } from "@/lib/money/budget";
+import { zoneLabel } from "@/lib/time-display";
+import type { TransportMode } from "@/lib/enum-values";
+import { REAL_PLAN } from "@/lib/plan-scope";
+import { withPaidRates } from "@/lib/money/budget";
 import { loadTodaysJournal } from "@/lib/journal-loader";
 import { surprisesToReveal } from "@/lib/next-steps-builder";
 import { revealSurpriseStep } from "@/lib/next-steps";
 import { tripSlugFor } from "@/lib/trip-slug-read";
 import { tripPath } from "@/lib/trip-path";
 import { nowNext, whereYouAre, type NowNextTimed } from "@/lib/now-next";
-import { buildStillToBook } from "@/lib/still-to-book";
-import { instantToZonedDateISO } from "@/lib/tz";
 import { addDays } from "@/lib/dates";
 import { directionsBackUrl } from "@/lib/map/maps";
 
@@ -59,7 +53,7 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
   // Reminders are NOT read here: the Reminders card is rendered by the trip
   // Home page in every Phase, not only while Travelling.
   const read = await readDayRows(tripId, userId, async (ctx) => {
-    const [costs, exchangeRates, todaysJournal, slug, thingsToBook] = await Promise.all([
+    const [costs, exchangeRates, todaysJournal, slug] = await Promise.all([
       db.cost.findMany({
         where: { tripId, ...REAL_PLAN },
         select: {
@@ -80,20 +74,15 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
       }),
       // For the reveal nudges' links; cache()d, so the Phase's own read is free.
       tripSlugFor(tripId),
-      // Still to book: the day read holds only dated Items, so a Stop's undated things to do are read here.
-      db.item.findMany({
-        where: { tripId, ...REAL_PLAN, ...THINGS_TO_DO_WHERE, bookingState: "TO_BOOK", ...ctx.visibility.where.item },
-        select: { id: true, title: true, stopId: true, date: true, bookingState: true, bookBy: true },
-      }),
     ]);
-    return { costs, exchangeRates, todaysJournal, slug, thingsToBook };
+    return { costs, exchangeRates, todaysJournal, slug };
   });
   if (read === "missing") notFound();
   // A date-less trip has no calendar to anchor "today" against — the Phase
   // renders its empty treatment.
   if (read === "dateless") return { kind: "no-dates" as const };
 
-  const { rows, visibility: v, alongside: { costs, exchangeRates, todaysJournal, slug, thingsToBook } } = read;
+  const { rows, visibility: v, alongside: { costs, exchangeRates, todaysJournal, slug } } = read;
   const { trip, startDate, endDate, stops, items, transports, accommodations, chapters } = rows;
   const base = tripPath(slug);
 
@@ -149,54 +138,6 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
   // ── Spend so far ──
   const homeCurrency = trip.homeCurrency;
   const spend = buildSpendSoFar({ costs: withPaidRates(costs, exchangeRates, homeCurrency).map((c) => ({ ...c, ownerType: c.ownerType as SpendCost["ownerType"] })), homeCurrency, tripStart: startDate, tripEnd: endDate, today: effectiveDate });
-
-  // ── Upcoming payments ── Owner labels (lib/money/cost-labels.ts) prefer the
-  // linked Stop's current name over the Transport's free text.
-  const stopName = new Map(stops.map((s) => [s.id, s.name] as const));
-  const ownerNames = buildCostLabelMap({
-    items: items.map((i) => ({ id: i.id, title: i.title })),
-    accommodations: accommodations.map((a) => ({ id: a.id, name: a.name })),
-    transports: transports.map((t) => ({
-      id: t.id,
-      mode: t.mode,
-      depPlace: (t.fromStopId ? stopName.get(t.fromStopId) : null) ?? t.depPlace ?? null,
-      arrPlace: (t.toStopId ? stopName.get(t.toStopId) : null) ?? t.arrPlace ?? null,
-    })),
-  });
-  // `today` (trip-timezone "now"), not `effectiveDate` — a due date can fall
-  // outside the trip. Surprise: the lines leave out money inside a Surprise
-  // hidden from the viewer.
-  const rateById = new Map(applyFxRatesToCosts({ costs, exchangeRates, homeCurrency }).map((c) => [c.id, c.rateToHome] as const));
-  const lineCosts = costs
-    .filter((c) => !c.ownerId || !hiddenOwners.has(c.ownerId))
-    .map((c) => ({ ...c, rateToHome: rateById.get(c.id) ?? null }));
-  const upcomingPayments = buildUpcomingPayments({ costs: lineCosts, ownerNames, homeCurrency, today });
-
-  // Still to book, built as the Planning Home's is (lib/desktop-home-loader.ts).
-  const tzById = new Map(stops.map((s) => [s.id, s.timezone] as const));
-  const stillToBook = buildStillToBook(
-    [
-      ...[...items, ...thingsToBook].map((i) => ({
-        kind: "ITEM" as const, id: i.id, label: i.title, bookingState: i.bookingState as BookingState, bookBy: i.bookBy, date: i.date, stopId: i.stopId,
-      })),
-      ...transports.map((t) => {
-        const { fromTimezone, toTimezone } = endZones(t, (id) => (id ? tzById.get(id) : null));
-        const { depTz } = resolveEndpointZones(fromTimezone, toTimezone, {
-          depIsHome: t.depIsHome,
-          arrIsHome: t.arrIsHome,
-          homeTimezone: trip.homeTimezone,
-        });
-        return {
-          kind: "TRANSPORT" as const, id: t.id, label: ownerNames.get(t.id) ?? "Transport", bookingState: t.bookingState, bookBy: t.bookBy,
-          date: t.depAt ? instantToZonedDateISO(t.depAt, depTz) : null, stopId: t.anchorStopId ?? t.fromStopId ?? t.toStopId,
-        };
-      }),
-      ...accommodations.map((a) => ({
-        kind: "ACCOMMODATION" as const, id: a.id, label: a.name, bookingState: a.bookingState, bookBy: a.bookBy, date: a.checkIn, stopId: a.stopId,
-      })),
-    ],
-    base,
-  );
 
   // The next departure, resolved for display (TransportCountdown on the
   // phone, the desktop Today tile).
@@ -301,8 +242,6 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
     localMode: here ? effectiveLocalMode(here, transports) : null,
     spend,
     homeCurrency,
-    upcomingPayments,
-    stillToBook,
     dayMapModel: withDayMapHops(day.dayMap, rows, effectiveDate, travel, hopModes),
     hopsView: buildDayHopsView({ rows, date: effectiveDate, travel, hopModes, markedFine }),
     itemDirections: day.itemDirections,

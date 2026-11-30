@@ -59,10 +59,12 @@ vi.mock("@/lib/fork-reads", () => ({
   listForks: vi.fn(async () => []),
 }));
 vi.mock("@/server/actions/forks", () => ({}));
-vi.mock("@/server/actions/reminders", () => ({}));
-vi.mock("@/lib/reminder-reads", () => ({
-  listRemindersForTrip: vi.fn(async () => []),
-}));
+const updateReminderMock = vi.hoisted(() => vi.fn(async () => ({ success: true })));
+vi.mock("@/server/actions/reminders", () => ({ updateReminder: updateReminderMock }));
+const listRemindersMock = vi.hoisted(() => vi.fn(async () => [] as unknown[]));
+vi.mock("@/lib/reminder-reads", () => ({ listRemindersForTrip: listRemindersMock }));
+vi.mock("@/components/ui/use-toast", () => ({ toast: vi.fn() }));
+vi.mock("@/lib/usage/client", async (orig) => ({ ...(await orig<typeof import("@/lib/usage/client")>()), recordUsageAction: vi.fn() }));
 const latestReviewMock = vi.hoisted(() => vi.fn(async () => null as unknown));
 const runningReviewMock = vi.hoisted(() => vi.fn(async () => null as unknown));
 vi.mock("@/lib/review-reads", () => ({ latestReviewOpenCount: latestReviewMock, runningReview: runningReviewMock }));
@@ -99,25 +101,19 @@ vi.mock("@/components/whats-new/whats-new-banner", () => ({
     <div data-testid="whats-new" className={p.className} />
   ),
 }));
-vi.mock("@/components/trip/reminders-card", () => ({
-  RemindersCard: () => <div data-testid="reminders-card-marker" />,
-}));
-// Phase content isn't this task's concern (Task 10 restyles only page.tsx,
-// trip-cover.tsx, reminders-card.tsx) — mocked away as markers so this test
-// doesn't depend on which phase the fixture's dates land in. Each marker
-// renders its `reminders` prop so Task 5's wiring (the page passes
-// RemindersCard into whichever phase renders, instead of a full-width
-// section of its own) is still checkable.
+// Phase content is mocked away as markers so this test doesn't depend on
+// which phase the fixture's dates land in. Each marker renders its
+// `nextSteps` prop, so the page's one Next steps list is checkable in each tree.
 vi.mock("@/components/trip/home/phase-sketching", () => ({
-  PhaseSketching: (props: { reminders?: React.ReactNode }) => (
-    <div data-testid="phase-marker">{props.reminders}</div>
+  PhaseSketching: (props: { nextSteps?: React.ReactNode }) => (
+    <div data-testid="phase-marker">{props.nextSteps}</div>
   ),
 }));
 vi.mock("@/components/trip/home/phase-planning", () => ({
-  PhasePlanning: (props: { reminders?: React.ReactNode; cover?: React.ReactNode; coverIsPhoto?: boolean; coverClassName?: string; userId?: string }) => (
+  PhasePlanning: (props: { nextSteps?: React.ReactNode; cover?: React.ReactNode; coverIsPhoto?: boolean; coverClassName?: string; userId?: string }) => (
     <div data-testid="phase-marker" data-user-id={props.userId} data-cover-is-photo={String(!!props.coverIsPhoto)}>
       <div data-testid="cover-slot" data-cover-class={props.coverClassName ?? ""}>{props.cover}</div>
-      {props.reminders}
+      {props.nextSteps}
     </div>
   ),
 }));
@@ -127,34 +123,31 @@ vi.mock("@/components/trip/home/phase-travelling", () => ({
   // the desktop (lg+) instance renders as its own marker, carrying the cover
   // it was handed.
   PhaseTravelling: (props: {
-    reminders?: React.ReactNode;
-    reviewLine?: React.ReactNode;
+    nextSteps?: React.ReactNode;
     userId?: string;
     layout?: string;
     cover?: { url: string } | null;
   }) =>
     props.layout === "desktop" ? (
       <div data-testid="phase-desktop" data-user-id={props.userId} data-cover={props.cover?.url ?? ""}>
-        {props.reminders}
-        {props.reviewLine}
+        {props.nextSteps}
       </div>
     ) : (
       <div data-testid="phase-marker" data-user-id={props.userId}>
-        {props.reminders}
-        {props.reviewLine}
+        {props.nextSteps}
       </div>
     ),
 }));
 vi.mock("@/components/trip/home/phase-past", () => ({
-  PhasePast: (props: { reminders?: React.ReactNode; layout?: string; cover?: { url: string } | null; phoneCover?: React.ReactNode; coverIsPhoto?: boolean; userId?: string }) =>
+  PhasePast: (props: { nextSteps?: React.ReactNode; layout?: string; cover?: { url: string } | null; phoneCover?: React.ReactNode; coverIsPhoto?: boolean; userId?: string }) =>
     props.layout === "desktop" ? (
       <div data-testid="phase-desktop" data-user-id={props.userId} data-cover={props.cover?.url ?? ""}>
-        {props.reminders}
+        {props.nextSteps}
       </div>
     ) : (
       <div data-testid="phase-marker" data-user-id={props.userId} data-cover-is-photo={String(!!props.coverIsPhoto)}>
         {props.phoneCover}
-        {props.reminders}
+        {props.nextSteps}
       </div>
     ),
 }));
@@ -170,6 +163,7 @@ const loaderData = vi.hoisted(() => ({
     upcomingPayments: [] as unknown[],
     steps: [] as unknown[],
     stillToBook: [] as unknown[],
+    confirmations: [] as unknown[],
   },
 }));
 vi.mock("@/lib/desktop-home-loader", () => ({
@@ -218,6 +212,7 @@ beforeEach(() => {
   mockDb.tripMember.findMany.mockResolvedValue([]);
   latestReviewMock.mockResolvedValue(null);
   runningReviewMock.mockResolvedValue(null);
+  listRemindersMock.mockResolvedValue([]);
   loaderData.current = {
     datedStops: [],
     planStops: [],
@@ -227,6 +222,7 @@ beforeEach(() => {
     upcomingPayments: [],
     steps: [],
     stillToBook: [],
+    confirmations: [],
   };
 });
 
@@ -289,8 +285,9 @@ describe("Trip Home, composed with its layout", () => {
     latestReviewMock.mockResolvedValue({ id: "r1", startedAt: new Date("2026-10-18T04:05:00Z"), openCount: 2 });
     await renderTripHome();
     expect(latestReviewMock).toHaveBeenCalledWith("trip-1");
-    const link = screen.getByRole("link", { name: "2 open from the 18 Oct review" });
-    expect(link).toHaveAttribute("href", "/trips/trip-1/reviews");
+    for (const link of screen.getAllByRole("link", { name: "2 open from the 18 Oct review" })) {
+      expect(link).toHaveAttribute("href", "/trips/trip-1/reviews");
+    }
   });
 
   it("while Travelling the Review line sits inside the Phase, once per tree, not above them", async () => {
@@ -303,11 +300,19 @@ describe("Trip Home, composed with its layout", () => {
     expect(screen.getByTestId("phase-desktop").contains(links[1])).toBe(true);
   });
 
-  it("while Planning the Review line still sits above the Phase", async () => {
+  it.each([
+    ["Sketching", { startDate: null, endDate: null }],
+    ["Planning", { startDate: "2099-06-01", endDate: "2099-06-10" }],
+    ["Past", { startDate: "2020-01-01", endDate: "2020-01-10" }],
+  ])("while %s the Review line sits inside Next steps, once per tree, not above them", async (_phase, dates) => {
+    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, ...dates });
     latestReviewMock.mockResolvedValue({ id: "r1", startedAt: new Date("2026-10-18T04:05:00Z"), openCount: 2 });
     await renderTripHome();
-    const link = screen.getByRole("link", { name: "2 open from the 18 Oct review" });
-    expect(screen.getByTestId("phase-marker").contains(link)).toBe(false);
+    const links = screen.getAllByRole("link", { name: "2 open from the 18 Oct review" });
+    expect(links).toHaveLength(2);
+    expect(screen.getByTestId("phase-marker").contains(links[0])).toBe(true);
+    expect(screen.getByTestId("desktop-home").contains(links[1])).toBe(true);
+    for (const link of links) expect(link.closest('[data-testid="next-steps"]')).not.toBeNull();
   });
 
   it("shows no Review line when there is nothing open", async () => {
@@ -321,7 +326,7 @@ describe("Trip Home, composed with its layout", () => {
     runningReviewMock.mockResolvedValue({ startedAt: new Date() });
     await renderTripHome();
     expect(runningReviewMock).toHaveBeenCalledWith("trip-1");
-    const link = screen.getByRole("link", { name: /^Review running, back around \d\d:\d\d$/ });
+    const [link] = screen.getAllByRole("link", { name: /^Review running, back around \d\d:\d\d$/ });
     expect(link).toHaveAttribute("href", "/trips/trip-1/reviews");
     expect(screen.queryByRole("link", { name: /open from the/ })).toBeNull();
   });
@@ -329,7 +334,7 @@ describe("Trip Home, composed with its layout", () => {
   it("a running Review past its check-back time says it is nearly done", async () => {
     runningReviewMock.mockResolvedValue({ startedAt: new Date(Date.now() - 6 * 60_000) });
     await renderTripHome();
-    expect(screen.getByRole("link", { name: "Review running, nearly done" })).toHaveAttribute("href", "/trips/trip-1/reviews");
+    expect(screen.getAllByRole("link", { name: "Review running, nearly done" })[0]).toHaveAttribute("href", "/trips/trip-1/reviews");
   });
 
   it("exposes the derived Phase as a hidden data-trip-phase marker (for the layout audit)", async () => {
@@ -391,15 +396,79 @@ describe("Trip Home, composed with its layout", () => {
     expect(vi.mocked(loadHomePlanningData).mock.calls[0][4]).toBe("traveller-42");
   });
 
-  // LA-029/045: Reminders used to render as the page's own full-width section
-  // below the phase content; now the page hands it to the phase component as
-  // a prop, so the phase decides where it lands (its own right column/aside).
-  it("passes Reminders into the phase component instead of rendering a section of its own", async () => {
+  it.each([
+    ["Sketching", { startDate: null, endDate: null }],
+    ["Planning", { startDate: "2099-06-01", endDate: "2099-06-10" }],
+    ["Travelling", { startDate: "2020-01-01", endDate: "2035-01-01" }],
+    ["Past", { startDate: "2020-01-01", endDate: "2020-01-10" }],
+  ])("does the heavy Home load once per request while %s, with the trip object PhasePlanning gets", async (_phase, dates) => {
+    const { loadHomePlanningData } = await import("@/lib/desktop-home-loader");
+    const trip = { ...BASE_TRIP, ...dates };
+    mockDb.trip.findUnique.mockResolvedValue(trip);
     await renderTripHome();
-    const phaseMarker = screen.getByTestId("phase-marker");
-    expect(
-      phaseMarker.querySelector('[data-testid="reminders-card-marker"]'),
-    ).not.toBeNull();
+    expect(loadHomePlanningData).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(loadHomePlanningData).mock.calls[0][3]).toBe(trip);
+  });
+
+  it.each([
+    ["Sketching", { startDate: null, endDate: null }],
+    ["Planning", { startDate: "2099-06-01", endDate: "2099-06-10" }],
+    ["Travelling", { startDate: "2020-01-01", endDate: "2035-01-01" }],
+    ["Past", { startDate: "2020-01-01", endDate: "2020-01-10" }],
+  ])("while %s hands one Next steps list to each tree, with the same count", async (_phase, dates) => {
+    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, ...dates });
+    loaderData.current = {
+      ...loaderData.current,
+      planStops: [{ id: "s1", name: "Paris", sortOrder: 0, lat: null, lng: null, countryCode: null, arriveDate: null, departDate: null, nights: 2 }],
+      steps: [
+        { id: "nudge-packing", title: "Start your packing list", href: "/trips/trip-1/checklists", severity: "info", source: "nudge" },
+        { id: "stop-no-accom-s1", title: "Paris has no stay", href: "/trips/trip-1/plan", severity: "warning", source: "flag" },
+      ],
+    };
+    await renderTripHome();
+    const phone = within(screen.getByTestId("phase-marker")).getByTestId("next-steps");
+    const desktop = within(screen.getByTestId("desktop-home")).getByTestId("next-steps");
+    for (const list of [phone, desktop]) {
+      expect(within(list).getByRole("heading", { level: 2, name: /^Next steps\s*, 2$/ })).toBeInTheDocument();
+    }
+    expect(screen.getAllByTestId("next-steps")).toHaveLength(2);
+    expect(screen.queryByText("Sort these out")).toBeNull();
+    expect(screen.queryByText(/still to book/i)).toBeNull();
+  });
+
+  it("Got it on a Reminder in the phone tree drops the count in both trees, and Undo restores both", async () => {
+    const { toast } = await import("@/components/ui/use-toast");
+    const today = new Date().toISOString().slice(0, 10);
+    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: "2099-06-01", endDate: "2099-06-10" });
+    listRemindersMock.mockResolvedValue([
+      { id: "r1", title: "Print the tickets", date: today, notes: null, stopId: null, stopName: null, itemId: null, itemTitle: null, transportId: null, transportLabel: null, dismissed: false },
+    ]);
+    loaderData.current = {
+      ...loaderData.current,
+      planStops: [{ id: "s1", name: "Paris", sortOrder: 0, lat: null, lng: null, countryCode: null, arriveDate: null, departDate: null, nights: 2 }],
+      steps: [{ id: "nudge-packing", title: "Start your packing list", href: "/trips/trip-1/checklists", severity: "info", source: "nudge" }],
+    };
+    await renderTripHome();
+    const phone = () => within(screen.getByTestId("phase-marker")).getByTestId("next-steps");
+    const desktop = () => within(screen.getByTestId("desktop-home")).getByTestId("next-steps");
+    const count = (el: HTMLElement) => within(el).getByRole("heading", { level: 2 }).textContent;
+    expect(count(phone())).toBe("Next steps, 2");
+    await userEvent.setup().click(within(phone()).getByRole("button", { name: /^Got it/ }));
+    expect(updateReminderMock).toHaveBeenCalledWith("r1", { dismissed: true });
+    expect(count(phone())).toBe("Next steps, 1");
+    expect(count(desktop())).toBe("Next steps, 1");
+    expect(within(desktop()).queryByRole("link", { name: /Print the tickets/ })).toBeNull();
+    await vi.waitFor(() => expect(toast).toHaveBeenCalled());
+    const undo = (vi.mocked(toast).mock.calls.at(-1)![0].action as React.ReactElement<{ onClick: () => void }>).props.onClick;
+    undo();
+    await vi.waitFor(() => expect(count(desktop())).toBe("Next steps, 2"));
+    expect(count(phone())).toBe("Next steps, 2");
+  });
+
+  it("renders no Next steps list in either tree when there is nothing to do and no Review line", async () => {
+    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: "2020-01-01", endDate: "2020-01-10" });
+    await renderTripHome();
+    expect(screen.queryAllByTestId("next-steps")).toHaveLength(0);
   });
 
   // Spec E1/E2: on the Planning/Final-prep home the cover is a tile in the
@@ -630,7 +699,7 @@ describe("Trip Home, composed with its layout", () => {
       expect([...row!.querySelectorAll("li")].map((li) => li.textContent)).toContain("3Chapters");
     });
 
-    it("fills the grid with Trip cost, Route map and Sort these out — and no Reminders panel", async () => {
+    it("fills the grid with Trip cost, Route map and Next steps", async () => {
       mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, ...FUTURE, homeCurrency: "AUD" });
       loaderData.current = {
         ...loaderData.current,
@@ -649,38 +718,41 @@ describe("Trip Home, composed with its layout", () => {
       expect(desktop.textContent).toContain("Kuta pool villa");
       expect(desktop.querySelector('[data-testid="route-map-tile"]')?.textContent).toBe("Paris");
       expect(desktop.querySelector('[data-testid="route-map-tile"]')).toHaveAttribute("data-mount-when", "desktop");
-      expect(desktop.querySelector("h2")).not.toBeNull();
-      expect(desktop.textContent).toContain("Sort these out");
-      expect(desktop.textContent).toContain("Start your packing list");
-      expect(desktop.querySelector('[data-testid="reminders-card-marker"]')).toBeNull();
-      // Phones keep the Reminders panel (no Sort these out tile there).
-      const phone = screen.getByTestId("phase-marker");
-      expect(phone.querySelector('[data-testid="reminders-card-marker"]')).not.toBeNull();
+      const steps = within(desktop).getByTestId("next-steps");
+      expect(within(steps).getByRole("heading", { level: 2, name: /^Next steps/ })).toBeInTheDocument();
+      expect(steps.textContent).toContain("Start your packing list");
     });
 
-    it("suggests adding a Stop in Sort these out when the trip has none", async () => {
+    it("suggests adding a Stop in Next steps, in both trees, when the trip has none", async () => {
       mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: null, endDate: null });
       await renderTripHome();
-      const desktop = screen.getByTestId("desktop-home");
-      expect(desktop.textContent).toContain("Add your first stop");
+      expect(within(screen.getByTestId("desktop-home")).getByTestId("next-steps").textContent).toContain("Add your first stop");
+      expect(within(screen.getByTestId("phase-marker")).getByTestId("next-steps").textContent).toContain("Add your first stop");
     });
 
-    it("shows Still to book as the desktop grid's third row when something is To book (spec 2026-10-17 R2)", async () => {
+    it("lists a thing still To book as a Next step on the desktop grid, with no Still to book row", async () => {
       mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, ...FUTURE });
       loaderData.current = {
         ...loaderData.current,
-        stillToBook: [{ id: "leg-1", kind: "TRANSPORT", title: "Train · A → B", subtitle: "Book by Sat 1 May", href: "/trips/trip-1/day/2026-01-04", bookBy: "2026-01-01" }],
+        planStops: [{ id: "s1", name: "Paris", sortOrder: 0, lat: null, lng: null, countryCode: null, arriveDate: null, departDate: null, nights: 2 }],
+        stillToBook: [{ id: "leg-1", kind: "TRANSPORT", title: "Train · A → B", subtitle: "Book by Sat 1 May", href: "/trips/trip-1/day/2026-01-04", bookBy: "2099-01-01" }],
       };
       await renderTripHome();
       const desktop = screen.getByTestId("desktop-home");
-      expect(within(desktop).getByRole("heading", { name: /still to book/i })).toBeInTheDocument();
-      expect(within(desktop).getByRole("link", { name: /Train · A → B/ })).toHaveAttribute("href", "/trips/trip-1/day/2026-01-04");
+      expect(within(desktop).queryByRole("heading", { name: /still to book/i })).toBeNull();
+      expect(within(within(desktop).getByTestId("next-steps")).getByRole("link", { name: /Train · A → B/ })).toHaveAttribute("href", "/trips/trip-1/day/2026-01-04");
     });
 
-    it("leaves Still to book out of the desktop grid when nothing is To book", async () => {
+    it("gives the desktop route map the whole row when there is nothing to do", async () => {
       mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, ...FUTURE });
+      loaderData.current = {
+        ...loaderData.current,
+        planStops: [{ id: "s1", name: "Paris", sortOrder: 0, lat: 48.8, lng: 2.3, countryCode: "fr", arriveDate: null, departDate: null, nights: 2 }],
+      };
       await renderTripHome();
-      expect(within(screen.getByTestId("desktop-home")).queryByRole("heading", { name: /still to book/i })).toBeNull();
+      const desktop = screen.getByTestId("desktop-home");
+      expect(within(desktop).queryByTestId("next-steps")).toBeNull();
+      expect(desktop.querySelector('[data-testid="route-map-tile"]')!.parentElement).toHaveClass("col-span-12");
     });
 
     // Task 17 (spec D): Travelling and Past get their own desktop layouts.
@@ -703,11 +775,9 @@ describe("Trip Home, composed with its layout", () => {
       expect(desktop.contains(grid)).toBe(true);
       expect(grid).toHaveAttribute("data-user-id", "owner-1");
       expect(grid.getAttribute("data-cover")).toBe("/api/trips/trip-1/cover?v=covers%2Fk1");
-      // The phone Phase stays below lg, with its Reminders.
+      // The phone Phase stays below lg.
       const phone = screen.getByTestId("phase-marker");
       expect(phone.closest(".lg\\:hidden")).not.toBeNull();
-      expect(phone.querySelector('[data-testid="reminders-card-marker"]')).not.toBeNull();
-      expect(grid.querySelector('[data-testid="reminders-card-marker"]')).toBeNull();
     });
 
     describe("the Saved for offline line, in the header's meta line", () => {

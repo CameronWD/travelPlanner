@@ -61,7 +61,7 @@ async function load(
   ]);
   const basePath = tripPath(slug);
   return buildHomeNextSteps({
-    steps: planning.planStops.length === 0 ? [...planning.steps, firstStopStep(basePath)] : planning.steps,
+    steps: planning.planStops.length === 0 && phase !== "past" ? [...planning.steps, firstStopStep(basePath)] : planning.steps,
     stillToBook: planning.stillToBook,
     reminders,
     payments: planning.upcomingPayments,
