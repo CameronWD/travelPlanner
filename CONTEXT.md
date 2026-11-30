@@ -497,6 +497,20 @@ _Avoid_: Note (that's trip content), update (as a noun — **Activity** avoids i
 The surface **Release note**s are read on, in two parts. A compact, dismissible card greets a Traveller on *arrival* — the trips list and a Trip's **Home**, never inside a Day view or the plan editor, which are places you are using the app rather than returning to it — carrying at most three unread Release notes and a link to the rest, so however large a release is the interruption stays a fixed small size. Behind the avatar menu sits the full dated list, which is always there to go back to and is the only part that is ever navigated to deliberately. Dismissing the card marks *every* Release note it covered as read, not only the three it showed, so news a Traveller chose not to read never returns to ask again. What counts as unread is a fact about the *person* rather than the browser (see **Account**), so it follows a Traveller to every device they sign in on; and a Traveller who has dismissed nothing — a brand-new one above all — starts caught up rather than meeting the entire history at once, because to them none of it is new, it is simply how the app is.
 _Avoid_: Changelog, release notes (as the name of the surface — that's the plural of the entry), news feed, announcements, banner, modal
 
+### Screens and overlays
+
+**Sheet**:
+A panel that slides up from the foot of a phone screen and covers part of the page behind it, holding a short list of choices or a small piece of work. It has a handle at the top, can be dragged down to close, and always has a Close button for anyone who cannot drag.
+_Avoid_: Popover, modal, drawer, bottom bar (as words shown to Travellers)
+
+**Dialog**:
+A panel centred on a desktop screen, over a dimmed page, that asks for one thing and has to be answered or closed before the page behind it can be used. On a phone, a Dialog that holds a form is shown as a Sheet instead.
+_Avoid_: Popover, modal, popup, pop-up (as words shown to Travellers)
+
+**Menu**:
+A short list of actions that belong to one button. On a phone it is a **Sheet**; on a desktop it is anchored to the button that opened it. A list with no button to belong to, such as the choices for sharing a Trip, stays a **Dialog** on a desktop.
+_Avoid_: Popover, modal, dropdown, context menu (as words shown to Travellers)
+
 ## Flagged ambiguities
 
 _(none yet)_
