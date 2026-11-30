@@ -5,7 +5,7 @@
  *  3. Firm-up "Firm up" → firmUpSegment + conflict toast
  *  4. Optimistic pending state while action is in-flight
  */
-import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, onTestFinished } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -3080,6 +3080,7 @@ describe("rejected chapter actions fail like their siblings (spec 2026-10-01 §F
     const athens = makeStop({ id: "s-athens", name: "Athens", arriveDate: null, departDate: null });
     const main = document.body.appendChild(document.createElement("main"));
     main.tabIndex = -1;
+    onTestFinished(() => main.remove());
     navState.search = "stop=s-athens";
     renderPlan(<ItineraryManager {...baseProps} initialStops={[athens]} chapters={[roughChapter]} />);
 
@@ -3092,7 +3093,6 @@ describe("rejected chapter actions fail like their siblings (spec 2026-10-01 §F
     expect(assignStopToChapter).toHaveBeenCalledWith("s-athens", "ch-asia");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: /Assign/ })).toBeNull());
     await waitFor(() => expect(main).toHaveFocus());
-    main.remove();
   });
 
   it("assign to chapter: a rejected action reverts the optimistic move and toasts", async () => {

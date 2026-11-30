@@ -244,18 +244,6 @@ export const OVERLAYS: OverlayRecipe[] = [
     expect: { role: "menu", hasText: "Notifications" },
   },
   {
-    id: "share-more-phone",
-    route: "",
-    tripScoped: true,
-    only: "phone",
-    form: false,
-    steps: [
-      { click: { role: "button", name: "/^More( trip sections.*)?$/" } },
-      { click: { role: "button", name: "Share", exact: true, within: "dialog" } },
-    ],
-    expect: { role: "dialog", name: "Share" },
-  },
-  {
     id: "mobile-more",
     route: "",
     tripScoped: true,

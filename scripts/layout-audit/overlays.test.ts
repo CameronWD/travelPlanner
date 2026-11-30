@@ -32,7 +32,7 @@ describe("OVERLAYS", () => {
 
   it("has unique ids", () => expect(new Set(OVERLAYS.map((o) => o.id)).size).toBe(OVERLAYS.length));
   // A changed count is a prompt to re-read the list, not a contract.
-  it("covers the 61 recipes last walked against the app", () => expect(OVERLAYS).toHaveLength(61));
+  it("covers the 60 recipes last walked against the app", () => expect(OVERLAYS).toHaveLength(60));
   it("drops the recipes whose surface is gone: What-if plans (hidden) and the trips list's Trip actions", () => {
     const ids = OVERLAYS.map((o) => o.id);
     for (const gone of ["fork-switcher", "new-variant", "promote-fork", "trip-actions"]) expect(ids).not.toContain(gone);
@@ -43,7 +43,6 @@ describe("OVERLAYS", () => {
       [
         "feedback-phone",
         "feedback-reviews-phone",
-        "share-more-phone",
         "stop-add-phone",
         "import-booking-phone",
         "stop-menu-phone",
@@ -155,7 +154,6 @@ describe("recipes that differ by form", () => {
     ]) {
       expect(byId(id)).toMatchObject({ only: "phone", expect: { role: "dialog", name } });
     }
-    expect(byId("share-more-phone").expect).toEqual({ role: "dialog", name: "Share" });
     expect(byId("hop-mode-phone").expect).toEqual({ role: "dialog", name: "How you travel this hop" });
   });
   it("no phone recipe asks for a menuitem, which a sheet does not have", () => {
