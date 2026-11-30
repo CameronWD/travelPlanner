@@ -232,3 +232,12 @@ clone. It is a Surprise for Cam.
 - DESIGN-BRIEF C6: the compact Agenda (D12).
 - `CONTEXT.md`: Today view, Day view, Next steps, and the hop connector, in glossary terms only.
 - The audit: mark each of the 25 with the decision that answers it.
+
+### D18. The countdown counts weeks until it is under 30 days (added 30 Nov, outside the audit)
+
+Cam asked for this during the build; it ships with batch 2.
+
+- 30 days or more to go: whole weeks, rounded down ("8 weeks to go" for 62 days).
+- 29 days or fewer: as before, "29 sleeps to go" down to "1 sleep to go", then "Today".
+- Everywhere the countdown appears: the phone Home, the desktop Home tile, the Trips list line, and the screen-reader label.
+- Phone and desktop say the same thing: "sleeps" on both (this also answers the audit's S-05, a rank 3 finding).
