@@ -85,6 +85,7 @@ export function legLabel(
   const to = stops.find((s) => s.id === t.toStopId) ?? null;
   const meta = TRANSPORT_MODE_META[t.mode];
   const isCar = t.mode === "CAR";
+  const routed = isCar || t.mode === "WALK";
   const word = isCar ? "Drive" : meta.label;
   const home = homeName ?? "home";
   const fromName = t.depIsHome ? home : (from?.name ?? t.depPlace ?? null);
@@ -126,12 +127,12 @@ export function legLabel(
       arrival = `→ ${arr.time}${plus}${mins ? ` · ${formatDuration(mins)}` : ""}`;
       arrivalSpoken = ` Arrives ${arr.time}${plus}.`;
     }
-    if (isCar && t.driveTime) {
+    if (routed && t.driveTime) {
       const fit = driveFit(t.driveTime, t.depAt, t.arrAt ?? null);
       drive = { text: planDriveLine(fit), tooShort: fit.tooShort };
       arrivalSpoken += ` ${drive.text}.`;
     }
-  } else if (isCar && t.driveEstimate) {
+  } else if (routed && t.driveEstimate) {
     sub = `${t.driveEstimate.estimated ? "~" : ""}${formatDuration(t.driveEstimate.minutes)} · ${t.driveEstimate.roadKm} km${t.driveEstimate.estimated ? " (estimated)" : ""}`;
     spoken = sub;
   } else {

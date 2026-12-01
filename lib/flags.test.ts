@@ -33,7 +33,7 @@ import {
 } from "./flags";
 import { formatDayLabel } from "@/lib/dates";
 import type { HomeBase } from "@/lib/home-base";
-import { driveKey, hopKeys, planTravelKeys, pointKey, type TravelLookup } from "@/lib/travel-times/hops";
+import { driveKey, hopKeys, planTravelKeys, pointKey, routeKey, type TravelLookup } from "@/lib/travel-times/hops";
 import { flagsToFindings } from "@/lib/review/from-flags";
 import { offeredFix } from "@/lib/review/fixed";
 
@@ -751,6 +751,12 @@ describe("flagLongDrivingDays", () => {
     ], { windingFactor: 1.5, avgSpeedKph: 80 })).toEqual([]);
   });
 
+  it("ignores a 3-hour Walk leg", () => {
+    expect(flagLongDrivingDays(stops, [
+      { id: "w1", fromStopId: "a", toStopId: "b", mode: "WALK", depAt: "2026-07-02T21:00:00Z", arrAt: "2026-07-03T00:00:00Z" },
+    ], { windingFactor: 1.5, avgSpeedKph: 80 })).toEqual([]);
+  });
+
   it("ignores non-Car legs", () => {
     expect(flagLongDrivingDays(stops, [
       { id: "t1", fromStopId: "a", toStopId: "b", mode: "FLIGHT", depAt: null, arrAt: null },
@@ -1180,6 +1186,16 @@ describe("flagDrivesShorterThanTimes", () => {
     expect(isTightFlag(flags[0])).toBe(false);
     expect(driveShortFlagTransport(flags[0].id)).toBe("t1");
     expect(driveShortFlagTransport("tight-a-b")).toBeNull();
+  });
+
+  it("flags a Walk whose times allow 10 minutes against a stored 20 minute walk", () => {
+    const walk = makeTransport({ id: "w1", mode: "WALK", fromStopId: "bne", toStopId: "twd", depAt: "2026-12-04T23:00:00Z", arrAt: "2026-12-04T23:10:00Z" });
+    const lookup: TravelLookup = new Map([[routeKey("WALK", BNE, TWD), { status: "OK" as const, minutes: 20, distanceM: 1500, polyline: null }]]);
+    const flags = flagsFor([walk], lookup);
+    expect(flags).toHaveLength(1);
+    expect(flags[0].id).toBe("drive-short-w1");
+    expect(flags[0].message).toMatch(/^Walk from Brisbane to Tweed Heads on /);
+    expect(flags[0].message).toContain("the walk takes about 20m");
   });
 
   it("never flags from the estimate", () => {

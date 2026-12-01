@@ -474,7 +474,7 @@ describe("Plan page with stops (LA-038)", () => {
     mockDb.travelTime.findMany.mockResolvedValue([{ key, status: "OK", minutes: 190, distanceM: 275400, polyline: null }]);
     await renderPlan();
     expect(itineraryManagerCapture.props?.initialTransports).toMatchObject([
-      { driveEstimate: { minutes: 190, roadKm: 275, estimated: false } },
+      { driveEstimate: { minutes: 190, roadKm: 275, estimated: false, mode: "drive" } },
     ]);
   });
 
@@ -495,7 +495,7 @@ describe("Plan page with stops (LA-038)", () => {
       mockDb.travelTime.findMany.mockResolvedValue([row]);
       await renderPlan();
       expect(itineraryManagerCapture.props?.initialTransports).toMatchObject([
-        { driveTime: { minutes: 190, roadKm: 275, estimated: false }, driveEstimate: null },
+        { driveTime: { minutes: 190, roadKm: 275, estimated: false, mode: "drive" }, driveEstimate: null },
       ]);
     });
 
@@ -505,7 +505,7 @@ describe("Plan page with stops (LA-038)", () => {
       mockDb.travelTime.findMany.mockResolvedValue([row]);
       await renderPlan();
       const [t] = itineraryManagerCapture.props?.initialTransports as { driveTime: unknown; driveEstimate: unknown }[];
-      expect(t.driveEstimate).toEqual({ minutes: 190, roadKm: 275, estimated: false });
+      expect(t.driveEstimate).toEqual({ minutes: 190, roadKm: 275, estimated: false, mode: "drive" });
       expect(t.driveTime).toEqual(t.driveEstimate);
     });
 

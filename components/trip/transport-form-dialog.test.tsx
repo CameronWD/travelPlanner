@@ -2658,7 +2658,7 @@ describe("TransportFormDialog: a drive's Travel time", () => {
     sortOrder: 0,
   };
   const fixtureProps = { tripId: "trip-1", stops: DRIVE_STOPS, open: true, onOpenChange: vi.fn() };
-  const REAL = { minutes: 72, roadKm: 95, estimated: false };
+  const REAL = { minutes: 72, roadKm: 95, estimated: false, mode: "drive" as const };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -2765,7 +2765,7 @@ describe("TransportFormDialog: a drive's Travel time", () => {
     let answerFirst: (d: typeof REAL) => void = () => {};
     vi.mocked(driveTimeForEnds)
       .mockImplementationOnce(() => new Promise((resolve) => { answerFirst = resolve; }))
-      .mockResolvedValueOnce({ minutes: 60, roadKm: 80, estimated: false });
+      .mockResolvedValueOnce({ minutes: 60, roadKm: 80, estimated: false, mode: "drive" as const });
     const user = userEvent.setup();
     render(<TransportFormDialog {...fixtureProps} transport={savedDrive} />);
     await waitFor(() => expect(driveTimeForEnds).toHaveBeenCalledTimes(1));

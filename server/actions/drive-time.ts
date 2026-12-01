@@ -5,8 +5,8 @@ import { requirePlanAccess } from "@/lib/guards";
 import { planScope } from "@/lib/plan-scope";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { driveTimeOf, type DriveTime } from "@/lib/travel-times/drive-fit";
-import { homePointOf, located, samePoint, type Pt } from "@/lib/travel-times/hops";
-import { driveTimeNow } from "@/lib/travel-times/refresh";
+import { homePointOf, legRouteMode, located, samePoint, type Pt } from "@/lib/travel-times/hops";
+import { legTravelNow } from "@/lib/travel-times/refresh";
 
 export type DriveEnd = { home: true } | { stopId: string } | { lat: number; lng: number };
 
@@ -22,7 +22,7 @@ function shapeOf(end: unknown): Shaped | null {
   return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 ? { kind: "point", at: { lat, lng } } : null;
 }
 
-export async function driveTimeForEnds(tripId: string, forkId: string | null, from: DriveEnd, to: DriveEnd): Promise<DriveTime | null> {
+export async function driveTimeForEnds(tripId: string, forkId: string | null, from: DriveEnd, to: DriveEnd, mode: "CAR" | "WALK" = "CAR"): Promise<DriveTime | null> {
   const { user, plan } = await requirePlanAccess(tripId, typeof forkId === "string" && forkId ? forkId : undefined);
   const fromEnd = shapeOf(from);
   const toEnd = shapeOf(to);
@@ -50,5 +50,5 @@ export async function driveTimeForEnds(tripId: string, forkId: string | null, fr
   const [a, b] = await Promise.all([locate(fromEnd), locate(toEnd)]);
   if (!a || !b || samePoint(a, b)) return null;
   const windingFactor = trip.drivingWindingFactor;
-  return driveTimeOf(await driveTimeNow(a, b, { windingFactor, avgSpeedKph: trip.drivingAvgSpeedKph }), windingFactor);
+  return driveTimeOf(await legTravelNow(legRouteMode(mode) ?? "DRIVE", a, b, { windingFactor, avgSpeedKph: trip.drivingAvgSpeedKph }), windingFactor);
 }

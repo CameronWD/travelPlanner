@@ -487,11 +487,11 @@ describe("loadTripPlanForMcp", () => {
         { ...base, id: "t-car-unlocated", mode: "CAR" },
         { ...base, id: "t-train", mode: "TRAIN" },
       ]);
-      loadDriveTimes.mockResolvedValue(new Map([["t-car", { minutes: 72, roadKm: 95, estimated: false }]]));
+      loadDriveTimes.mockResolvedValue(new Map([["t-car", { minutes: 72, roadKm: 95, estimated: false, mode: "drive" }]]));
       const plan = await loadTripPlanForMcp(TRIP_ID);
       expect(loadDriveTimes).toHaveBeenCalledWith(TRIP_ID, []);
       const byId = (id: string) => plan.transports.find((t) => t.id === id)!;
-      expect(byId("t-car").travelTime).toEqual({ minutes: 72, roadKm: 95, estimated: false });
+      expect(byId("t-car").travelTime).toEqual({ minutes: 72, roadKm: 95, estimated: false, mode: "drive" });
       expect(byId("t-car-unlocated").travelTime).toBeNull();
       expect("travelTime" in byId("t-train")).toBe(false);
     });

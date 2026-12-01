@@ -4,14 +4,16 @@ import { durationMinutes, formatDuration } from "@/lib/transport";
 import { instantToZonedDateISO, instantToZonedTime } from "@/lib/tz";
 import type { ResolvedHop } from "./hops";
 
-export type DriveTime = { minutes: number; roadKm: number; estimated: boolean };
+export type DriveTime = { minutes: number; roadKm: number; estimated: boolean; mode: "drive" | "walk" };
 export type DriveFit = DriveTime & { allowedMinutes: number | null; tooShort: boolean; arriveAt: Date | null };
 
 export function driveTimeOf(hop: ResolvedHop, windingFactor: number): DriveTime {
+  const walk = hop.mode === "walk";
   return {
     minutes: Math.round(hop.minutes),
-    roadKm: Math.round(hop.estimated ? estimateRoadKm(hop.distanceKm, windingFactor) : hop.distanceKm),
+    roadKm: walk ? Math.round(hop.distanceKm * 10) / 10 : Math.round(hop.estimated ? estimateRoadKm(hop.distanceKm, windingFactor) : hop.distanceKm),
     estimated: hop.estimated,
+    mode: walk ? "walk" : "drive",
   };
 }
 
@@ -42,11 +44,11 @@ export function drivingMinutes(
 const KM = new Intl.NumberFormat("en-AU");
 
 export function planDriveLine(fit: DriveFit): string {
-  return `${KM.format(fit.roadKm)} km · about ${formatDuration(fit.minutes)} driving${fit.estimated ? " (estimated)" : ""}${fit.tooShort ? " · longer than your times" : ""}`;
+  return `${KM.format(fit.roadKm)} km · about ${formatDuration(fit.minutes)} ${fit.mode === "walk" ? "walking" : "driving"}${fit.estimated ? " (estimated)" : ""}${fit.tooShort ? " · longer than your times" : ""}`;
 }
 
 export function formDriveLine(fit: DriveFit): string {
-  const base = `About ${formatDuration(fit.minutes)} · ${KM.format(fit.roadKm)} km by road${fit.estimated ? " (estimated)" : ""}`;
+  const base = `About ${formatDuration(fit.minutes)} · ${KM.format(fit.roadKm)} km ${fit.mode === "walk" ? "on foot" : "by road"}${fit.estimated ? " (estimated)" : ""}`;
   return fit.tooShort && fit.allowedMinutes !== null ? `${base}. Your times allow ${formatDuration(fit.allowedMinutes)}.` : base;
 }
 

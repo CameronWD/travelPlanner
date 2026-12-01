@@ -20,7 +20,8 @@ import {
   hopInputs,
   hopStopsById,
   pointKey,
-  resolveDriveLeg,
+  legRouteMode,
+  resolveLegTravel,
   forcedModeFor,
   samePoint,
   resolveHop,
@@ -683,7 +684,7 @@ export function flagLongDrivingDays(
 
     const dep = toDate(t.depAt ?? null);
     const arr = toDate(t.arrAt ?? null);
-    const leg = drivingMinutes(resolveDriveLeg(ends.from, ends.to, lookup, opts), dep, arr);
+    const leg = drivingMinutes(resolveLegTravel("DRIVE", ends.from, ends.to, lookup, opts), dep, arr);
 
     const arrivalZone = (t.arrIsHome && opts.homeTimezone) || to?.timezone || t.arrTimezone || from?.timezone || t.depTimezone;
     const driveDate = dep
@@ -716,7 +717,7 @@ export function flagLongDrivingDays(
 // ---------------------------------------------------------------------------
 // A drive that does not fit its times (warning)
 //
-// A CAR leg with both times whose span is shorter than its real Travel time
+// A CAR or WALK leg with both times whose span is shorter than its real Travel time
 // (never the estimate; lib/travel-times/drive-fit.ts driveFit). Dated by the
 // departure's own day, in the zone the Plan card shows it in.
 // ---------------------------------------------------------------------------
@@ -743,10 +744,11 @@ export function flagDrivesShorterThanTimes(
   for (const t of transports) {
     const dep = toDate(t.depAt);
     const arr = toDate(t.arrAt);
-    if (t.mode !== "CAR" || !dep || !arr) continue;
+    const routeMode = legRouteMode(t.mode);
+    if (!routeMode || !dep || !arr) continue;
     const ends = transportEnds(toPlanTransport(t), pointsById, opts.homePoint ?? null);
     if (!ends || samePoint(ends.from, ends.to)) continue;
-    const fit = driveFit(driveTimeOf(resolveDriveLeg(ends.from, ends.to, lookup, opts), opts.windingFactor), dep, arr);
+    const fit = driveFit(driveTimeOf(resolveLegTravel(routeMode, ends.from, ends.to, lookup, opts), opts.windingFactor), dep, arr);
     if (!fit.tooShort || fit.allowedMinutes === null) continue;
     const { fromTimezone, toTimezone } = endZones(t, (id) => (id ? pointsById.get(id)?.timezone : null));
     const { depTz } = resolveEndpointZones(fromTimezone, toTimezone, { depIsHome: t.depIsHome, arrIsHome: t.arrIsHome, homeTimezone: opts.homeTimezone });
@@ -755,7 +757,7 @@ export function flagDrivesShorterThanTimes(
     flags.push({
       id: `drive-short-${t.id}`,
       severity: "warning",
-      message: `Drive from ${between.from} to ${between.to} on ${date}: your times allow ${formatDuration(fit.allowedMinutes)} but the road takes about ${formatDuration(fit.minutes)}.`,
+      message: `${routeMode === "WALK" ? "Walk" : "Drive"} from ${between.from} to ${between.to} on ${date}: your times allow ${formatDuration(fit.allowedMinutes)} but the ${routeMode === "WALK" ? "walk" : "road"} takes about ${formatDuration(fit.minutes)}.`,
       targetType: "DAY",
       date,
       between,

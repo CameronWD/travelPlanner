@@ -9,14 +9,14 @@ import {
   type DriveTime,
 } from "./drive-fit";
 
-const real: DriveTime = { minutes: 72, roadKm: 95, estimated: false };
+const real: DriveTime = { minutes: 72, roadKm: 95, estimated: false, mode: "drive" };
 const dep = new Date("2026-12-04T23:00:00Z");
 const arr = new Date("2026-12-05T00:00:00Z");
 
 describe("drive-fit", () => {
   it("driveTimeOf keeps a real time's road distance and winds an estimate's", () => {
     expect(driveTimeOf({ minutes: 72.4, distanceKm: 95.2, mode: "drive", estimated: false, polyline: null }, 1.5)).toEqual(real);
-    expect(driveTimeOf({ minutes: 71.6, distanceKm: 60, mode: "drive", estimated: true, polyline: null }, 1.5)).toEqual({ minutes: 72, roadKm: 90, estimated: true });
+    expect(driveTimeOf({ minutes: 71.6, distanceKm: 60, mode: "drive", estimated: true, polyline: null }, 1.5)).toEqual({ minutes: 72, roadKm: 90, estimated: true, mode: "drive" });
   });
   it("a cross-zone drive 09:00 Brisbane to 11:00 Sydney allows 60 minutes and is too short for 72", () => {
     expect(driveFit(real, dep, arr)).toEqual({ ...real, allowedMinutes: 60, tooShort: true, arriveAt: new Date("2026-12-05T00:12:00Z") });
@@ -51,11 +51,17 @@ describe("drive-fit", () => {
     expect(planDriveLine(driveFit({ ...real, estimated: true }, dep, null))).toBe("95 km · about 1h 12m driving (estimated)");
     expect(planDriveLine(driveFit(real, dep, arr))).toBe("95 km · about 1h 12m driving · longer than your times");
   });
+  it("a walk reads walking and on foot, with the real distance", () => {
+    const walk: DriveTime = { minutes: 20, roadKm: 1.5, estimated: true, mode: "walk" };
+    expect(planDriveLine(driveFit(walk, dep, null))).toBe("1.5 km · about 20m walking (estimated)");
+    expect(formDriveLine(driveFit(walk, dep, null))).toBe("About 20m · 1.5 km on foot (estimated)");
+    expect(driveTimeOf({ minutes: 15.2, distanceKm: 1.23, mode: "walk", estimated: true, polyline: null }, 1.5)).toEqual({ minutes: 15, roadKm: 1.2, estimated: true, mode: "walk" });
+  });
   it("an estimated card line never says it is longer than the times", () => {
     expect(planDriveLine(driveFit({ ...real, estimated: true }, dep, arr))).toBe("95 km · about 1h 12m driving (estimated)");
   });
   it("thousands of kilometres are separated", () => {
-    const long: DriveTime = { minutes: 860, roadKm: 1422, estimated: false };
+    const long: DriveTime = { minutes: 860, roadKm: 1422, estimated: false, mode: "drive" };
     expect(planDriveLine(driveFit(long, dep, null))).toBe("1,422 km · about 14h 20m driving");
     expect(formDriveLine(driveFit(long, dep, null))).toBe("About 14h 20m · 1,422 km by road");
     expect(planDriveLine(driveFit(long, dep, arr))).toBe("1,422 km · about 14h 20m driving · longer than your times");

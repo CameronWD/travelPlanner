@@ -792,17 +792,17 @@ function TransportForm({
   const fromDriveEnd = driveEnd(fromValue, depPoint, depPick, saved?.dep ?? null, transport?.fromStopId ?? null);
   const toDriveEnd = driveEnd(toValue, arrPoint, arrPick, saved?.arr ?? null, transport?.toStopId ?? null);
   const driveKey =
-    mode === "CAR" && !onSubmitOverride && showLeavesArrives && fromDriveEnd && toDriveEnd &&
+    (mode === "CAR" || mode === "WALK") && !onSubmitOverride && showLeavesArrives && fromDriveEnd && toDriveEnd &&
     !("lat" in fromDriveEnd && "lat" in toDriveEnd && pointKey(fromDriveEnd) === pointKey(toDriveEnd))
-      ? JSON.stringify([fromDriveEnd, toDriveEnd])
+      ? JSON.stringify([mode, fromDriveEnd, toDriveEnd])
       : null;
   const [driveReply, setDriveReply] = React.useState<{ key: string; drive: DriveTime | null } | null>(null);
   React.useEffect(() => {
     if (!driveKey) return;
     let current = true;
-    const [from, to] = JSON.parse(driveKey) as [DriveEnd, DriveEnd];
+    const [legMode, from, to] = JSON.parse(driveKey) as ["CAR" | "WALK", DriveEnd, DriveEnd];
     React.startTransition(async () => {
-      const drive = await driveTimeForEnds(tripId, forkId ?? null, from, to).catch(() => null);
+      const drive = await driveTimeForEnds(tripId, forkId ?? null, from, to, ...(legMode === "WALK" ? (["WALK"] as const) : [])).catch(() => null);
       if (current) setDriveReply({ key: driveKey, drive });
     });
     return () => {

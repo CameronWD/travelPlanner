@@ -232,8 +232,8 @@ export interface McpTransport {
   /** True when it is Booked, has no file and nothing-to-attach is off: ask the Traveller for the ticket or confirmation. */
   needsBookingConfirmation: boolean;
   files: McpFileRef[];
-  /** A drive's (mode CAR) Travel time: minutes, road km and whether it is an estimate; null when its ends are not located. Absent for any other mode. */
-  travelTime?: { minutes: number; roadKm: number; estimated: boolean } | null;
+  /** A drive's (mode CAR) or walk's (mode WALK) Travel time: minutes, km, whether it is an estimate and which mode; null when its ends are not located. Absent for any other mode. */
+  travelTime?: { minutes: number; roadKm: number; estimated: boolean; mode: "drive" | "walk" } | null;
 }
 
 export interface McpChapter {
@@ -577,7 +577,7 @@ export function toMcpTransport(
     bookingState: t.bookingState as BookingState, bookBy: t.bookBy,
     nothingToAttach: t.nothingToAttach, needsBookingConfirmation: ctx.needsConfirmation.has(t.id),
     files: ctx.filesFor("TRANSPORT", t.id),
-    ...(t.mode === "CAR" ? { travelTime: ctx.driveTimes?.get(t.id) ?? null } : {}),
+    ...(t.mode === "CAR" || t.mode === "WALK" ? { travelTime: ctx.driveTimes?.get(t.id) ?? null } : {}),
   };
 }
 

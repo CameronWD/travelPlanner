@@ -30,7 +30,7 @@ import { daysBetween, nightsBetween } from "@/lib/dates";
 import { resolveTripDeadline } from "@/lib/trip-deadline";
 import { tripHomeBase } from "@/lib/home-base";
 import { applyMarkedFine, type MarkedFineRow } from "@/lib/flag-dismissals";
-import { carLegs, hopStopsById, homePointOf, resolveDriveLeg, toPlanTransport, type HopModeChoice, type TravelLookup } from "@/lib/travel-times/hops";
+import { routedLegs, hopStopsById, homePointOf, resolveLegTravel, toPlanTransport, type HopModeChoice, type TravelLookup } from "@/lib/travel-times/hops";
 import { drivingMinutes as legDrivingMinutes } from "@/lib/travel-times/drive-fit";
 
 // ---------------------------------------------------------------------------
@@ -487,11 +487,12 @@ export function computePlanMetrics(input: PlanMetricsInput): PlanMetrics {
   const estimateOpts = { windingFactor: trip.drivingWindingFactor, avgSpeedKph: trip.drivingAvgSpeedKph };
   const carTransports = new Map(transports.map((t) => [t.id, t]));
   let drivingMinutes = 0;
-  for (const leg of carLegs(transports.map(toPlanTransport), hopStopsById(stops), homePointOf(trip))) {
+  for (const leg of routedLegs(transports.map(toPlanTransport), hopStopsById(stops), homePointOf(trip))) {
+    if (leg.routeMode !== "DRIVE") continue;
     const t = carTransports.get(leg.transportId);
     const dep = t?.depAt ? new Date(t.depAt) : null;
     const arr = t?.arrAt ? new Date(t.arrAt) : null;
-    drivingMinutes += legDrivingMinutes(resolveDriveLeg(leg.from, leg.to, input.travel, estimateOpts), dep, arr).minutes;
+    drivingMinutes += legDrivingMinutes(resolveLegTravel("DRIVE", leg.from, leg.to, input.travel, estimateOpts), dep, arr).minutes;
   }
 
   return {

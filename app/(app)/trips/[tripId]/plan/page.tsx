@@ -13,7 +13,7 @@ import { ItineraryManager } from "@/components/trip/itinerary-manager";
 import type { TransportMode } from "@/lib/enum-values";
 import type { NoteView } from "@/components/trip/note-thread";
 import type { AttachmentView } from "@/components/trip/attachment-list";
-import { carLegs, hopStopsById, homePointOf, resolveDriveLeg, routeLegPaths, samePoint, toPlanTransport } from "@/lib/travel-times/hops";
+import { hopStopsById, homePointOf, resolveLegTravel, routedLegs, routeLegPaths, samePoint, toPlanTransport } from "@/lib/travel-times/hops";
 import { driveTimeOf } from "@/lib/travel-times/drive-fit";
 import { loadTravelLookupFor } from "@/lib/travel-times/read";
 import { summarizePlan, showFitTile } from "@/lib/plan-overview";
@@ -301,10 +301,10 @@ export default async function TripPlanPage({
   const windingFactor = trip.drivingWindingFactor ?? 1.5;
   const travel = await loadTravelLookupFor({ items: rows.items, stops: rows.stops, transports, home: homePointOf(trip) });
   const driveLegs = new Map(
-    carLegs(transports.map(toPlanTransport), hopStopsById(rows.stops), homePointOf(trip)).map((leg) => [
+    routedLegs(transports.map(toPlanTransport), hopStopsById(rows.stops), homePointOf(trip)).map((leg) => [
       leg.transportId,
       {
-        hop: resolveDriveLeg(leg.from, leg.to, travel, { windingFactor, avgSpeedKph: trip.drivingAvgSpeedKph ?? 80 }),
+        hop: resolveLegTravel(leg.routeMode, leg.from, leg.to, travel, { windingFactor, avgSpeedKph: trip.drivingAvgSpeedKph ?? 80 }),
         samePoint: samePoint(leg.from, leg.to),
       },
     ]),
@@ -444,8 +444,8 @@ export default async function TripPlanPage({
               initialTransports={transports.map((t) => {
                 const hasTimes = t.depAt != null && t.arrAt != null;
                 const leg = driveLegs.get(t.id);
-                const driveEstimate = t.mode === "CAR" && !hasTimes && leg ? driveTimeOf(leg.hop, windingFactor) : null;
-                const driveTime = t.mode === "CAR" && leg && !leg.samePoint ? driveTimeOf(leg.hop, windingFactor) : null;
+                const driveEstimate = leg && !hasTimes ? driveTimeOf(leg.hop, windingFactor) : null;
+                const driveTime = leg && !leg.samePoint ? driveTimeOf(leg.hop, windingFactor) : null;
                 return {
                   ...t,
                   mode: t.mode as TransportMode,

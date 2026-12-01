@@ -191,7 +191,7 @@ export function TransportCard({
             </div>
           )}
           {!duration && t.driveEstimate && (
-            <div className="flex items-center gap-1" title={t.driveEstimate.estimated ? "Rough offline estimate" : "Driving time from Google"}>
+            <div className="flex items-center gap-1" title={t.driveEstimate.estimated ? "Rough offline estimate" : "Travel time from Google"}>
               <Clock className="size-3.5 shrink-0" aria-hidden="true" />
               <span>
                 {t.driveEstimate.estimated

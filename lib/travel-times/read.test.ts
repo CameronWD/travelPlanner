@@ -207,7 +207,7 @@ describe("loadDriveTimes", () => {
 
   it("gives each located drive its Travel time", async () => {
     serve([drive("t1")], [{ key: driveKey(BNE, TWD), status: "OK", minutes: 72, distanceM: 95_000 }]);
-    expect(await loadDriveTimes("t1", [])).toEqual(new Map([["t1", { minutes: 72, roadKm: 95, estimated: false }]]));
+    expect(await loadDriveTimes("t1", [])).toEqual(new Map([["t1", { minutes: 72, roadKm: 95, estimated: false, mode: "drive" }]]));
   });
 
   it("an unlooked-up drive is estimated with the trip's winding factor", async () => {
