@@ -1348,6 +1348,42 @@ describe("SharePage — travel legs", () => {
       expectNoZoneOrHome(container);
     });
 
+    const HOME_AGAIN_LEG = { ...BASE, id: "home", mode: "FLIGHT", fromStopId: "s2", toStopId: null, arrIsHome: true, depPlace: "London (LHR)", arrPlace: "12 Home Rd", depAt: new Date("2026-12-09T09:00:00Z"), arrAt: new Date("2026-12-10T06:00:00Z") };
+    const HOME_AGAIN_ITEMS = [
+      { id: "car", title: "Car home", category: "OTHER", date: "2026-12-10", startTime: "18:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
+      { id: "tea", title: "Late tea", category: "FOOD", date: "2026-12-10", startTime: "21:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
+    ];
+    const routeDone = (c: HTMLElement) =>
+      [...c.querySelectorAll<HTMLElement>("[data-done]")].filter((el) => !card(c).contains(el)).map((el) => el.textContent);
+
+    it("on the Home again day, the route strikes the day's rows by Home's clock too", async () => {
+      edgeAt("2026-12-10T10:00:00Z", [HOME_AGAIN_LEG]);
+      itemFindManyMock.mockResolvedValue(HOME_AGAIN_ITEMS);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
+      expect(routeDone(container).join("|")).toContain("Car home");
+      expect(routeDone(container).join("|")).not.toContain("Late tea");
+      expectNoZoneOrHome(container);
+    });
+
+    it("with no Home timezone, the Home again day's route rows keep the last Stop's clock", async () => {
+      edgeAt("2026-12-10T10:00:00Z", [HOME_AGAIN_LEG]);
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10", homeTimezone: null } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+      itemFindManyMock.mockResolvedValue(HOME_AGAIN_ITEMS);
+      const { container } = await renderPage();
+      expect(routeDone(container).join("|")).not.toContain("Car home");
+    });
+
+    it("with Home's date already a day ahead, the route and Right now agree on the day's rows", async () => {
+      edgeAt("2026-12-10T20:00:00Z", [HOME_AGAIN_LEG]);
+      itemFindManyMock.mockResolvedValue(HOME_AGAIN_ITEMS);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
+      expect(routeDone(container).join("|")).not.toContain("Car home");
+      expect(routeDone(container).join("|")).not.toContain("Late tea");
+      expect([...card(container).querySelectorAll("[data-done]")].map((el) => el.textContent).join("|")).not.toContain("Car home");
+    });
+
     it("with the Transport dial off, a day between Stops reads On the way, with no line and no clock", async () => {
       edgeAt("2026-12-07T12:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
       shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10", homeTimezone: "Australia/Sydney" } as never), id: "link-1", includeTransport: false, includeJournal: false, showTravellers: false, includeContacts: false });

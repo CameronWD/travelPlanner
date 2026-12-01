@@ -476,10 +476,10 @@ export default async function SharePage({
     clock = clockAt(currentStop.id, "plain", true);
   }
 
-  // Home again: the day's last rows happen at home, so they are struck by Home's clock (server-side only).
-  const rightNowHHMM = moment.kind === "home" && trip.homeTimezone ? instantToZonedTime(now, trip.homeTimezone) : nowHHMM;
+  // Home again: the day's last rows happen at home, so Right now and the route strike them by Home's clock (server-side only).
+  const todayRowsHHMM = moment.kind === "home" && trip.homeTimezone ? instantToZonedTime(now, trip.homeTimezone) : nowHHMM;
   let rightNowRows: ShareRowModel[] | null =
-    scope.includeDailyPlans && todayPlan ? buildShareRows(todayPlan, { nowHHMM: rightNowHHMM, withAddress: false }) : null;
+    scope.includeDailyPlans && todayPlan ? buildShareRows(todayPlan, { nowHHMM: todayRowsHHMM, withAddress: false }) : null;
   if (rightNowRows && leg && !rightNowRows.some((r) => r.key === `transport-departure-${leg.id}`)) {
     const toName = place.kind === "leg" && !place.toHome ? place.toName : null;
     rightNowRows = [
@@ -541,7 +541,7 @@ export default async function SharePage({
         dateISO: day.dateISO,
         isToday: stage === "during" && day.dateISO === todayISO,
         title: scope.includeDailyPlans ? (dayTitles.get(day.dateISO)?.title ?? null) : null,
-        rows: buildShareRows(day, { nowHHMM: day.dateISO === localDateISO ? nowHHMM : null, withAddress: true }),
+        rows: buildShareRows(day, { nowHHMM: day.dateISO === localDateISO ? todayRowsHHMM : null, withAddress: true }),
         polaroids: journalByDate.get(day.dateISO) ?? [],
       }));
     return {
