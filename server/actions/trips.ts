@@ -317,7 +317,7 @@ export async function updateTrip(
     } else {
       const { place } = await placeForSave({
         text,
-        pick: null,
+        pick: pickedPlace({ placeId: parsed.data.homeAddressPlaceId, lat: parsed.data.homeAddressLat, lng: parsed.data.homeAddressLng }),
         before: { text: before.homeAddress, place: { lat: before.homeAddressLat, lng: before.homeAddressLng, countryCode: null, region: null, placeId: null } },
         lookUp: geocodePlaceDetailed,
       });

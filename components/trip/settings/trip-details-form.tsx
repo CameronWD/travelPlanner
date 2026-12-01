@@ -64,6 +64,7 @@ export function TripDetailsForm({ tripId, defaultValues }: TripDetailsFormProps)
   const [homeTimezoneTouched, setHomeTimezoneTouched] = React.useState(false);
   // A Home base picked in THIS form session; an unchanged save never resends the Trip's own place.
   const [homePick, setHomePick] = React.useState<PickedPlace | null>(null);
+  const [addressPick, setAddressPick] = React.useState<PickedPlace | null>(null);
 
   function fieldError(name: string): string | undefined {
     return errors[name]?.[0];
@@ -85,6 +86,7 @@ export function TripDetailsForm({ tripId, defaultValues }: TripDetailsFormProps)
       homeCurrency: data.get("homeCurrency") as string,
       homeName,
       homeAddress: homeName.trim() === "" ? "" : homeAddress,
+      ...(addressPick && homeName.trim() !== "" && { homeAddressPlaceId: addressPick.placeId, homeAddressLat: addressPick.lat, homeAddressLng: addressPick.lng }),
       ...(homePick && { homePlaceId: homePick.placeId, homeLat: homePick.lat, homeLng: homePick.lng, ...(homePick.countryCode && { homeCountryCode: homePick.countryCode }), ...(homePick.region && { homeRegion: homePick.region }) }),
       homeTimezone: homeTimezoneTouched ? homeTimezone : "",
       roundTrip: data.get("roundTrip") === "on",
@@ -222,8 +224,14 @@ export function TripDetailsForm({ tripId, defaultValues }: TripDetailsFormProps)
           <PlaceCombobox
             kind="venue"
             value={homeAddress}
-            onValueChange={setHomeAddress}
-            onPick={(p) => setHomeAddress(p.address ?? p.name)}
+            onValueChange={(t) => {
+              setHomeAddress(t);
+              setAddressPick(null);
+            }}
+            onPick={(p) => {
+              setHomeAddress(p.address ?? p.name);
+              setAddressPick(p);
+            }}
             placeholder="e.g. 123 Main Street"
             aria-label="Home address"
             disabled={isPending}

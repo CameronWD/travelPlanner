@@ -394,6 +394,27 @@ describe("Home base place picks", () => {
     );
   });
 
+  it("picking a Home address sends the picked point, and typing after the pick drops it", async () => {
+    const ADDRESS = { ...SYDNEY, placeId: "ChIJHouse", mainText: "1 Test St", secondaryText: "Southport QLD, Australia", lat: -27.97, lng: 153.41 };
+    mock.places.predictions = [ADDRESS];
+    render(<TripDetailsForm tripId="t1" defaultValues={{ ...values, homeAddress: "" }} />);
+    const field = screen.getByRole("combobox", { name: "Home address" });
+    await userEvent.type(field, "1 Test");
+    await screen.findByRole("option", { name: /1 Test St/ });
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(field).not.toHaveValue("1 Test"));
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() =>
+      expect(updateMock).toHaveBeenCalledWith("t1", expect.objectContaining({ homeAddressPlaceId: "ChIJHouse", homeAddressLat: -27.97, homeAddressLng: 153.41 })),
+    );
+
+    await waitFor(() => expect(field).toBeEnabled());
+    await userEvent.type(field, "x");
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() => expect(updateMock).toHaveBeenCalledTimes(2));
+    expect(updateMock.mock.calls[1][1]).not.toHaveProperty("homeAddressPlaceId");
+  });
+
   it("an unchanged Home base never resends a place, and typing after a pick drops it", async () => {
     render(<TripDetailsForm tripId="t1" defaultValues={values} />);
     fireEvent.click(screen.getByRole("button", { name: /save changes/i }));

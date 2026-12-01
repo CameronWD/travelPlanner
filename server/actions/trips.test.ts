@@ -1020,6 +1020,16 @@ describe("updateTrip", () => {
       expect(data).not.toHaveProperty("homeName");
     });
 
+    it("stores a picked address's own point without looking it up", async () => {
+      geocodePlaceDetailedMock.mockClear();
+      tripFindUniqueMock.mockResolvedValueOnce({ homeName: "Brisbane", homeAddress: null, homeAddressLat: null, homeAddressLng: null });
+      tripUpdateMock.mockResolvedValue({});
+      const result = await updateTrip("t1", { ...BASE, homeAddress: "1 Test St, Southport QLD", homeAddressPlaceId: "ChIJHouse", homeAddressLat: -27.97, homeAddressLng: 153.41 });
+      expect(result.success).toBe(true);
+      expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
+      expect(tripUpdateMock.mock.calls.at(-1)![0].data).toMatchObject({ homeAddress: "1 Test St, Southport QLD", homeAddressLat: -27.97, homeAddressLng: 153.41 });
+    });
+
     it("keeps the stored point when the address text is unchanged", async () => {
       geocodePlaceDetailedMock.mockClear();
       tripFindUniqueMock.mockResolvedValueOnce({ homeName: "Brisbane", homeAddress: "1 Test St", homeAddressLat: -28, homeAddressLng: 153.4 });
