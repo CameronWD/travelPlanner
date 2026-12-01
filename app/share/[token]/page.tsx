@@ -477,7 +477,9 @@ export default async function SharePage({
   }
 
   // Home again: the day's last rows happen at home, so Right now and the route strike them by Home's clock (server-side only).
-  const todayRowsHHMM = moment.kind === "home" && trip.homeTimezone ? instantToZonedTime(now, trip.homeTimezone) : nowHHMM;
+  const homeAheadOfToday = moment.kind === "home" && !!trip.homeTimezone && instantToZonedDateISO(now, trip.homeTimezone) > localDateISO;
+  const todayRowsHHMM =
+    moment.kind === "home" && trip.homeTimezone ? (homeAheadOfToday ? "24:00" : instantToZonedTime(now, trip.homeTimezone)) : nowHHMM;
   let rightNowRows: ShareRowModel[] | null =
     scope.includeDailyPlans && todayPlan ? buildShareRows(todayPlan, { nowHHMM: todayRowsHHMM, withAddress: false }) : null;
   if (rightNowRows && leg && !rightNowRows.some((r) => r.key === `transport-departure-${leg.id}`)) {

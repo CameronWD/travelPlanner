@@ -1371,17 +1371,18 @@ describe("SharePage — travel legs", () => {
       shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10", homeTimezone: null } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
       itemFindManyMock.mockResolvedValue(HOME_AGAIN_ITEMS);
       const { container } = await renderPage();
+      expect(container.textContent).toContain("Car home");
       expect(routeDone(container).join("|")).not.toContain("Car home");
     });
 
-    it("with Home's date already a day ahead, the route and Right now agree on the day's rows", async () => {
+    it("with Home's date already a day ahead, the day is over at Home: the route and Right now strike every row", async () => {
       edgeAt("2026-12-10T20:00:00Z", [HOME_AGAIN_LEG]);
       itemFindManyMock.mockResolvedValue(HOME_AGAIN_ITEMS);
       const { container } = await renderPage();
       expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
-      expect(routeDone(container).join("|")).not.toContain("Car home");
-      expect(routeDone(container).join("|")).not.toContain("Late tea");
-      expect([...card(container).querySelectorAll("[data-done]")].map((el) => el.textContent).join("|")).not.toContain("Car home");
+      expect(routeDone(container)).toEqual(expect.arrayContaining(["Flight arrives", "Car home", "Late tea"]));
+      expect([...card(container).querySelectorAll("[data-done]")].map((el) => el.textContent)).toEqual(["Flight arrives", "Car home", "Late tea"]);
+      expectNoZoneOrHome(container);
     });
 
     it("with the Transport dial off, a day between Stops reads On the way, with no line and no clock", async () => {
