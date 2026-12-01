@@ -72,6 +72,8 @@ export interface FlagsAssemblyInput {
     homeName: string | null;
     homeLat: number | null;
     homeLng: number | null;
+    homeAddressLat?: number | null;
+    homeAddressLng?: number | null;
     homeCountryCode: string | null;
     /** The Trip's Home base IANA timezone (spec 2026-10-14) — a Home-flagged transport end reads its calendar date in this zone. */
     homeTimezone?: string | null;
@@ -184,6 +186,8 @@ const FLAG_TRIP_SELECT = {
   homeName: true,
   homeLat: true,
   homeLng: true,
+  homeAddressLat: true,
+  homeAddressLng: true,
   homeCountryCode: true,
   homeTimezone: true,
   roundTrip: true,

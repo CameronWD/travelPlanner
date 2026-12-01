@@ -10,6 +10,7 @@ import {
   driveKey,
   effectiveLocalMode,
   hopInputs,
+  homePointOf,
   hopKeys,
   itemDeparture,
   parseHopKey,
@@ -784,5 +785,21 @@ describe("planTravelKeys with an Accommodation", () => {
 
   it("planTravelKeys asks for none without accommodations", () => {
     expect([...planTravelKeys(plan, now)]).toEqual([]);
+  });
+});
+
+describe("homePointOf", () => {
+  it("routes to the Home address when both of its coordinates are set", () => {
+    expect(homePointOf({ homeLat: 1, homeLng: 2, homeAddressLat: 3, homeAddressLng: 4 })).toEqual({ lat: 3, lng: 4 });
+  });
+
+  it("falls back to the Home base point without a Home address", () => {
+    expect(homePointOf({ homeLat: 1, homeLng: 2, homeAddressLat: null, homeAddressLng: null })).toEqual({ lat: 1, lng: 2 });
+    expect(homePointOf({ homeLat: 1, homeLng: 2, homeAddressLat: 3, homeAddressLng: null })).toEqual({ lat: 1, lng: 2 });
+    expect(homePointOf({ homeLat: 1, homeLng: 2 })).toEqual({ lat: 1, lng: 2 });
+  });
+
+  it("is null with neither", () => {
+    expect(homePointOf({ homeLat: null, homeLng: null, homeAddressLat: null, homeAddressLng: null })).toBeNull();
   });
 });

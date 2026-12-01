@@ -1003,6 +1003,69 @@ describe("updateTrip", () => {
     expect(tripUpdateMock).toHaveBeenLastCalledWith(expect.objectContaining({ data: expect.objectContaining({ homeRegion: null }) }));
   });
 
+  describe("Home address", () => {
+    const BASE = { name: "T", homeCurrency: "AUD" };
+    const placeAt = (lat: number, lng: number) => ({ name: "1 Test St", lat, lng, city: null, country: null, countryCode: "au", region: null, placeId: "p1", address: null });
+
+    it("geocodes a typed address and stores its text and point, leaving the Home base alone", async () => {
+      geocodePlaceDetailedMock.mockResolvedValueOnce(placeAt(-28, 153.4));
+      tripFindUniqueMock.mockResolvedValueOnce({ homeName: "Brisbane", homeAddress: null, homeAddressLat: null, homeAddressLng: null });
+      tripUpdateMock.mockResolvedValue({});
+      const result = await updateTrip("t1", { ...BASE, homeAddress: "1 Test St, Southport QLD" });
+      expect(result.success).toBe(true);
+      expect(geocodePlaceDetailedMock).toHaveBeenCalledWith("1 Test St, Southport QLD");
+      const data = tripUpdateMock.mock.calls.at(-1)![0].data;
+      expect(data).toMatchObject({ homeAddress: "1 Test St, Southport QLD", homeAddressLat: -28, homeAddressLng: 153.4 });
+      expect(data).not.toHaveProperty("homeLat");
+      expect(data).not.toHaveProperty("homeName");
+    });
+
+    it("keeps the stored point when the address text is unchanged", async () => {
+      geocodePlaceDetailedMock.mockClear();
+      tripFindUniqueMock.mockResolvedValueOnce({ homeName: "Brisbane", homeAddress: "1 Test St", homeAddressLat: -28, homeAddressLng: 153.4 });
+      tripUpdateMock.mockResolvedValue({});
+      await updateTrip("t1", { ...BASE, homeAddress: "1 Test St" });
+      expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
+      expect(tripUpdateMock.mock.calls.at(-1)![0].data).toMatchObject({ homeAddress: "1 Test St", homeAddressLat: -28, homeAddressLng: 153.4 });
+    });
+
+    it("answers a homeAddress field error when the lookup finds nothing, and writes nothing", async () => {
+      geocodePlaceDetailedMock.mockResolvedValueOnce(null);
+      tripFindUniqueMock.mockResolvedValueOnce({ homeName: "Brisbane", homeAddress: null, homeAddressLat: null, homeAddressLng: null });
+      tripUpdateMock.mockClear();
+      const result = await updateTrip("t1", { ...BASE, homeAddress: "zzzz" });
+      expect(result).toMatchObject({ success: false, errors: { homeAddress: [expect.any(String)] } });
+      expect(tripUpdateMock).not.toHaveBeenCalled();
+    });
+
+    it.each([[null], [""]])("clears text and both coordinates for %j", async (cleared) => {
+      tripFindUniqueMock.mockResolvedValueOnce({ homeName: "Brisbane", homeAddress: "1 Test St", homeAddressLat: -28, homeAddressLng: 153.4 });
+      tripUpdateMock.mockResolvedValue({});
+      await updateTrip("t1", { ...BASE, homeAddress: cleared });
+      expect(tripUpdateMock.mock.calls.at(-1)![0].data).toMatchObject({ homeAddress: null, homeAddressLat: null, homeAddressLng: null });
+    });
+
+    it("leaves the address alone when it is not sent", async () => {
+      tripFindUniqueMock.mockResolvedValueOnce({ homeName: "Brisbane", homeAddress: "1 Test St", homeAddressLat: -28, homeAddressLng: 153.4 });
+      tripUpdateMock.mockResolvedValue({});
+      await updateTrip("t1", BASE);
+      const data = tripUpdateMock.mock.calls.at(-1)![0].data;
+      expect(data).not.toHaveProperty("homeAddress");
+      expect(data).not.toHaveProperty("homeAddressLat");
+    });
+  });
+
+  it("renames the Home base only when asked to, leaving its point, country and zone", async () => {
+    geocodePlaceDetailedMock.mockClear();
+    tripFindUniqueMock.mockResolvedValueOnce({ homeName: "Brisbane", homeTimezone: "Australia/Brisbane", homeCountryCode: "au" });
+    tripUpdateMock.mockResolvedValue({});
+    await updateTrip("t1", { name: "T", homeCurrency: "AUD", homeName: "Home" }, { renameHomeOnly: true });
+    expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
+    const data = tripUpdateMock.mock.calls.at(-1)![0].data;
+    expect(data.homeName).toBe("Home");
+    for (const key of ["homeLat", "homeLng", "homeCountryCode", "homeRegion", "homePlaceId", "homeTimezone"]) expect(data).not.toHaveProperty(key);
+  });
+
   it("createTrip stores a picked home's region, else the lookup's", async () => {
     requireUserMock.mockResolvedValue({ id: "user-1", email: "you@example.com" });
     tripCreateMock.mockResolvedValue({ id: "trip-1", name: "Oz" });

@@ -33,6 +33,7 @@ interface TripDetailsFormProps {
     hardEndDate: string;
     homeCurrency: string;
     homeName?: string | null;
+    homeAddress?: string | null;
     homeTimezone?: string | null;
     roundTrip?: boolean;
     /** Plan variants (Forks) on for this trip — opt-in, off by default (spec B3). */
@@ -58,6 +59,7 @@ export function TripDetailsForm({ tripId, defaultValues }: TripDetailsFormProps)
   // picker in this form session — otherwise a Home base rename would resend
   // the stale old zone, which wins server-side and blocks the re-guess.
   const [homeName, setHomeName] = React.useState(defaultValues.homeName ?? "");
+  const [homeAddress, setHomeAddress] = React.useState(defaultValues.homeAddress ?? "");
   const [homeTimezone, setHomeTimezone] = React.useState(defaultValues.homeTimezone ?? "");
   const [homeTimezoneTouched, setHomeTimezoneTouched] = React.useState(false);
   // A Home base picked in THIS form session; an unchanged save never resends the Trip's own place.
@@ -82,6 +84,7 @@ export function TripDetailsForm({ tripId, defaultValues }: TripDetailsFormProps)
       hardEndDate: data.get("hardEndDate") as string,
       homeCurrency: data.get("homeCurrency") as string,
       homeName,
+      homeAddress: homeName.trim() === "" ? "" : homeAddress,
       ...(homePick && { homePlaceId: homePick.placeId, homeLat: homePick.lat, homeLng: homePick.lng, ...(homePick.countryCode && { homeCountryCode: homePick.countryCode }), ...(homePick.region && { homeRegion: homePick.region }) }),
       homeTimezone: homeTimezoneTouched ? homeTimezone : "",
       roundTrip: data.get("roundTrip") === "on",
@@ -209,6 +212,24 @@ export function TripDetailsForm({ tripId, defaultValues }: TripDetailsFormProps)
           disabled={isPending}
         />
       </Field>
+
+      {homeName.trim() !== "" && (
+        <Field
+          label="Home address"
+          error={fieldError("homeAddress")}
+          description="Optional. Only you and your travellers see it; distances and travel times to and from home are measured to it. It never appears on a shared link."
+        >
+          <PlaceCombobox
+            kind="venue"
+            value={homeAddress}
+            onValueChange={setHomeAddress}
+            onPick={(p) => setHomeAddress(p.address ?? p.name)}
+            placeholder="e.g. 123 Main Street"
+            aria-label="Home address"
+            disabled={isPending}
+          />
+        </Field>
+      )}
 
       {homeName.trim() !== "" && (
         <Field

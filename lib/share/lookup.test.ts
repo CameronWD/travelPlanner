@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 
 const { findFirst, findMany } = vi.hoisted(() => ({ findFirst: vi.fn(), findMany: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: { shareLink: { findFirst }, stop: { findMany } } }));
@@ -15,6 +17,25 @@ describe("findShareLink", () => {
     expect(arg.where).toEqual({ token: "tok", trip: { deletedAt: null } });
     expect(Object.keys(arg.select)).toEqual(expect.arrayContaining(["id", "includeJournal", "showTravellers", "trip"]));
     expect(Object.keys(arg.select.trip.select)).not.toContain("homeCurrency");
+  });
+
+  it("never selects the Home address, so it cannot reach a share page", async () => {
+    findFirst.mockResolvedValue(null);
+    await findShareLink("tok");
+    const keys = Object.keys(findFirst.mock.calls[0][0].select.trip.select);
+    expect(keys).toEqual(expect.arrayContaining(["homeLat", "homeLng"]));
+    expect(keys.filter((k) => k.startsWith("homeAddress"))).toEqual([]);
+  });
+
+  it("keeps routing's Home point out of the share code", () => {
+    const sourceFiles = (dir: string): string[] =>
+      readdirSync(dir).flatMap((name) => {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) return sourceFiles(path);
+        return /\.(ts|tsx)$/.test(name) && !/\.test\./.test(name) ? [path] : [];
+      });
+    const offenders = [...sourceFiles("lib/share"), ...sourceFiles("app/share")].filter((f) => /homePointOf|homeAddress/.test(readFileSync(f, "utf8")));
+    expect(offenders).toEqual([]);
   });
 
   // ADR 0067 (Recently deleted): findUnique can't filter on a relation, so

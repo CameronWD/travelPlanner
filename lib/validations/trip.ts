@@ -27,6 +27,7 @@ const tripFields = {
   homeLng: longitude.optional(),
   homeCountryCode: countryCode.optional(),
   homeRegion: region.optional(),
+  homeAddress: z.string().trim().max(300, "Home address must be 300 characters or fewer").optional().or(z.literal("")),
   homeTimezone: z.string().trim()
     .refine((zone) => zone === "" || isValidTimeZone(zone), "Pick a timezone from the list.")
     .optional(),

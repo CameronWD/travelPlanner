@@ -209,6 +209,8 @@ describe("loadTripPlanForMcp", () => {
       hardEndDate: "2026-01-12",
       homeCurrency: "AUD",
       homeBase: "Sydney",
+      homeName: "Sydney",
+      homeAddress: null,
       homeTimezone: null,
       roundTrip: true,
       files: [],

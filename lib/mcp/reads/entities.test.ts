@@ -194,7 +194,7 @@ describe("loadChapterForMcp / loadTripSummaryForMcp", () => {
     expect(m.loadTripAttachments).toHaveBeenCalledWith("trip-1", NO_SURPRISES, { tripFiles: true });
     expect(out).toEqual({
       id: "trip-1", name: "Europe", startDate: "2027-06-01", endDate: "2027-06-07", hardEndDate: null, homeCurrency: "AUD",
-      homeBase: "Brisbane", homeTimezone: "Australia/Brisbane", roundTrip: true, files: [file],
+      homeBase: "Brisbane", homeName: "Brisbane", homeAddress: null, homeTimezone: "Australia/Brisbane", roundTrip: true, files: [file],
     });
   });
 });

@@ -203,10 +203,12 @@ export function registerTripStopWriteTools(server: McpServer): void {
         endDate: isoDate.optional(),
         homeCurrency: z.enum(CURRENCY_CODES as [string, ...string[]]).optional(),
         homeTimezone: z.string().trim().optional().describe("IANA timezone of the Home base, e.g. Australia/Brisbane. Home ends of Transport are read and written in it; changing it keeps their local times."),
+        homeName: z.string().trim().min(1).optional().describe("Renames the Home base only: its point, country and timezone stay as they are."),
+        homeAddress: z.string().trim().nullable().optional().describe("The Travellers' street address, private to the Travellers, used for distances and never shown on share links. A full address is looked up to a point; null clears it."),
       },
     },
     ({ tripId, ...patch }) =>
-      runWrite("update_trip", () => updateTrip(tripId, patch), async () => ({ trip: await loadTripSummaryForMcp(tripId) })),
+      runWrite("update_trip", () => (patch.homeName === undefined ? updateTrip(tripId, patch) : updateTrip(tripId, patch, { renameHomeOnly: true })), async () => ({ trip: await loadTripSummaryForMcp(tripId) })),
   );
 
   server.registerTool(

@@ -8,7 +8,7 @@ import { computeRoute, type RouteResult } from "@/lib/routes";
 import { loadHopModes } from "@/lib/hop-modes";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import {
-  ITEM_HOP_ORDER, legKey, parseHopKey, planTravelKeys, resolveLegTravel,
+  ITEM_HOP_ORDER, homePointOf, legKey, parseHopKey, planTravelKeys, resolveLegTravel,
   type HopItem, type LegRouteMode, type Pt, type ResolvedHop, type TravelLookup, type TravelMode,
 } from "@/lib/travel-times/hops";
 import { loadTravelTimes, saveTravelTime, settledTravelKeys } from "@/lib/travel-times/store";
@@ -60,7 +60,7 @@ function forkFilter() {
 }
 
 async function wantedKeys(tripId: string, now: Date): Promise<string[] | null> {
-  const trip = await db.trip.findUnique({ where: { id: tripId, deletedAt: null }, select: { homeLat: true, homeLng: true } });
+  const trip = await db.trip.findUnique({ where: { id: tripId, deletedAt: null }, select: { homeLat: true, homeLng: true, homeAddressLat: true, homeAddressLng: true } });
   if (!trip) return null;
   const [stops, items, transports, accommodations, views, hopModes] = await Promise.all([
     db.stop.findMany({
@@ -87,7 +87,7 @@ async function wantedKeys(tripId: string, now: Date): Promise<string[] | null> {
     loadHopModes(tripId),
   ]);
 
-  const home = trip.homeLat != null && trip.homeLng != null ? { lat: trip.homeLat, lng: trip.homeLng } : null;
+  const home = homePointOf(trip);
   const itemsByPlan = groupByFork<PlanItem>(items);
   const transportsByPlan = groupByFork(transports);
   const accommodationsByPlan = groupByFork(accommodations);

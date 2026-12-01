@@ -468,7 +468,8 @@ export function toPlanTransport(t: HopTransportRow) {
   };
 }
 
-export function homePointOf(trip: { homeLat?: number | null; homeLng?: number | null }): Pt | null {
+export function homePointOf(trip: { homeLat?: number | null; homeLng?: number | null; homeAddressLat?: number | null; homeAddressLng?: number | null }): Pt | null {
+  if (trip.homeAddressLat != null && trip.homeAddressLng != null) return { lat: trip.homeAddressLat, lng: trip.homeAddressLng };
   return trip.homeLat != null && trip.homeLng != null ? { lat: trip.homeLat, lng: trip.homeLng } : null;
 }
 

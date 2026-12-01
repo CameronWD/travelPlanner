@@ -31,7 +31,7 @@ export async function driveTimeForEnds(tripId: string, forkId: string | null, fr
   const [trip, v] = await Promise.all([
     db.trip.findUnique({
       where: { id: tripId, deletedAt: null },
-      select: { homeLat: true, homeLng: true, drivingWindingFactor: true, drivingAvgSpeedKph: true },
+      select: { homeLat: true, homeLng: true, homeAddressLat: true, homeAddressLng: true, drivingWindingFactor: true, drivingAvgSpeedKph: true },
     }),
     loadSurpriseVisibility(tripId, user.id),
   ]);

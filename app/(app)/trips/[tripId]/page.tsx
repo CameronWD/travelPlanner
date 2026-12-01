@@ -89,6 +89,8 @@ export default async function TripHomePage({
         homeName: true,
         homeLat: true,
         homeLng: true,
+        homeAddressLat: true,
+        homeAddressLng: true,
         homeCountryCode: true,
         homeTimezone: true,
         roundTrip: true,

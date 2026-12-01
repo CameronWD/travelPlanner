@@ -269,6 +269,8 @@ export interface McpTripSummary {
   hardEndDate: string | null;
   homeCurrency: string;
   homeBase: string | null;
+  homeName: string | null;
+  homeAddress: string | null;
   homeTimezone: string | null;
   roundTrip: boolean;
   files: McpFileRef[];
@@ -313,7 +315,7 @@ export const MCP_CHAPTER_SELECT = { id: true, name: true, startDate: true, endDa
 
 export const MCP_TRIP_SELECT = {
   name: true, startDate: true, endDate: true, hardEndDate: true, homeCurrency: true,
-  homeName: true, homeTimezone: true, roundTrip: true,
+  homeName: true, homeAddress: true, homeTimezone: true, roundTrip: true,
 } as const;
 
 // ── Row types (what the selects above return) ────────────────────────────
@@ -583,7 +585,7 @@ export function toMcpTransport(
 
 type TripRow = {
   name: string; startDate: string | null; endDate: string | null; hardEndDate: string | null; homeCurrency: string;
-  homeName: string | null; homeTimezone: string | null; roundTrip: boolean;
+  homeName: string | null; homeAddress: string | null; homeTimezone: string | null; roundTrip: boolean;
 };
 
 export function toMcpTrip(tripId: string, trip: TripRow | null, files: McpFileRef[]): McpTripSummary {
@@ -595,6 +597,8 @@ export function toMcpTrip(tripId: string, trip: TripRow | null, files: McpFileRe
     hardEndDate: trip?.hardEndDate ?? null,
     homeCurrency: trip?.homeCurrency ?? "AUD",
     homeBase: trip?.homeName ?? null,
+    homeName: trip?.homeName ?? null,
+    homeAddress: trip?.homeAddress ?? null,
     homeTimezone: trip?.homeTimezone ?? null,
     roundTrip: trip?.roundTrip ?? false,
     files,

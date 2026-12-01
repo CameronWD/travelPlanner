@@ -38,6 +38,8 @@ export const TRIP_SHELL_SELECT = {
   homeName: true,
   homeLat: true,
   homeLng: true,
+  homeAddressLat: true,
+  homeAddressLng: true,
   homeCountryCode: true,
   homeTimezone: true,
   roundTrip: true,

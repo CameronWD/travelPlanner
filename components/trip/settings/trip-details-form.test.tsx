@@ -75,6 +75,34 @@ describe("TripDetailsForm", () => {
     );
   });
 
+  it("submits the Home address typed under the Home base", async () => {
+    render(
+      <TripDetailsForm
+        tripId="t1"
+        defaultValues={{ name: "Europe", startDate: "", endDate: "", hardEndDate: "", homeCurrency: "AUD", homeName: "Brisbane", homeAddress: "" }}
+      />,
+    );
+    await userEvent.type(screen.getByLabelText(/home address/i), "1 Test St, Southport QLD");
+    await userEvent.click(screen.getByRole("button", { name: /save/i }));
+    await waitFor(() =>
+      expect(updateMock).toHaveBeenCalledWith("t1", expect.objectContaining({ homeName: "Brisbane", homeAddress: "1 Test St, Southport QLD" })),
+    );
+  });
+
+  it("starts from the saved Home address and submits it empty once cleared", async () => {
+    render(
+      <TripDetailsForm
+        tripId="t1"
+        defaultValues={{ name: "Europe", startDate: "", endDate: "", hardEndDate: "", homeCurrency: "AUD", homeName: "Brisbane", homeAddress: "1 Test St" }}
+      />,
+    );
+    const field = screen.getByLabelText(/home address/i);
+    expect(field).toHaveValue("1 Test St");
+    await userEvent.clear(field);
+    await userEvent.click(screen.getByRole("button", { name: /save/i }));
+    await waitFor(() => expect(updateMock).toHaveBeenCalledWith("t1", expect.objectContaining({ homeAddress: "" })));
+  });
+
   it("draws Round trip with the kit Checkbox, not the browser's native box (LA-199)", () => {
     render(
       <TripDetailsForm
