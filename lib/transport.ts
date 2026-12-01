@@ -11,6 +11,7 @@ import {
   Bus,
   Car,
   Ship,
+  Footprints,
   MoreHorizontal,
   type LucideIcon,
 } from "lucide-react";
@@ -32,6 +33,7 @@ export const TRANSPORT_MODE_META: Record<TransportMode, TransportModeMeta> = {
   BUS: { value: "BUS", label: "Bus", icon: Bus },
   CAR: { value: "CAR", label: "Car", icon: Car },
   FERRY: { value: "FERRY", label: "Ferry", icon: Ship },
+  WALK: { value: "WALK", label: "Walk", icon: Footprints },
   OTHER: { value: "OTHER", label: "Other", icon: MoreHorizontal },
 };
 
@@ -42,7 +44,7 @@ export const TRANSPORT_MODE_LIST: TransportModeMeta[] = TRANSPORT_MODES.map(
 
 /**
  * The transport sheet's mode grid (PLAN.md §7.5): Train, Car, Flight, Bus,
- * Ferry, Other — a display order distinct from TRANSPORT_MODES, with Train
+ * Ferry, Walk, Other — a display order distinct from TRANSPORT_MODES, with Train
  * shown as the `TrainFront` glyph (README glyph mapping) rather than the
  * plainer `Train` icon TRANSPORT_MODE_META uses elsewhere.
  */
@@ -52,6 +54,7 @@ export const TRANSPORT_MODE_TILES: TransportModeMeta[] = [
   { value: "FLIGHT", label: "Flight", icon: Plane },
   { value: "BUS", label: "Bus", icon: Bus },
   { value: "FERRY", label: "Ferry", icon: Ship },
+  { value: "WALK", label: "Walk", icon: Footprints },
   { value: "OTHER", label: "Other", icon: MoreHorizontal },
 ];
 

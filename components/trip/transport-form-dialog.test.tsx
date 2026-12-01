@@ -1222,7 +1222,7 @@ const STOPS = [
 describe("transport sheet (PLAN.md §7.5)", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("create: context row, How are you getting there?, six mode tiles", () => {
+  it("create: context row, How are you getting there?, seven mode tiles", () => {
     render(<TransportFormDialog tripId="t" stops={STOPS} defaultFromStopId="rom" defaultToStopId="flo" open onOpenChange={vi.fn()} />);
     expect(screen.getByRole("dialog", { name: "How are you getting there?" })).toBeInTheDocument();
     const ctx = screen.getByTestId("leg-context");
@@ -1230,7 +1230,7 @@ describe("transport sheet (PLAN.md §7.5)", () => {
     expect(ctx).toHaveTextContent("Florence");
     expect(ctx).toHaveTextContent("Tue 22 Dec");
     const tiles = within(screen.getByRole("radiogroup", { name: "Mode" })).getAllByRole("radio");
-    expect(tiles.map((t) => t.textContent)).toEqual(["Train", "Car", "Flight", "Bus", "Ferry", "Other"]);
+    expect(tiles.map((t) => t.textContent)).toEqual(["Train", "Car", "Flight", "Bus", "Ferry", "Walk", "Other"]);
   });
 
   it("picking a tile fills it coral; Car hides the times; the CTA names the mode", async () => {

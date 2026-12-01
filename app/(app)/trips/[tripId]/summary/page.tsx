@@ -89,6 +89,7 @@ const MODE_LABELS: Record<string, string> = {
   BUS: "Bus",
   CAR: "Car",
   FERRY: "Ferry",
+  WALK: "Walk",
   OTHER: "Transport",
 };
 

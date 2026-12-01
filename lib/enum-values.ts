@@ -15,6 +15,7 @@ export const TRANSPORT_MODES = [
   "BUS",
   "CAR",
   "FERRY",
+  "WALK",
   "OTHER",
 ] as const;
 export type TransportMode = (typeof TRANSPORT_MODES)[number];

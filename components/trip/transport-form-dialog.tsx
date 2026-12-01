@@ -391,6 +391,7 @@ const SECOND_SERVICE: Record<TransportMode, string> = {
   TRAIN: "Second train",
   BUS: "Second bus",
   FERRY: "Second ferry",
+  WALK: "Second walk",
   OTHER: "Second transport",
   CAR: "Second transport",
 };

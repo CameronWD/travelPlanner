@@ -85,7 +85,7 @@ describe("transportSchema", () => {
   });
 
   it("accepts all TRANSPORT_MODES values", () => {
-    for (const mode of ["FLIGHT", "TRAIN", "BUS", "CAR", "FERRY", "OTHER"] as const) {
+    for (const mode of ["FLIGHT", "TRAIN", "BUS", "CAR", "FERRY", "WALK", "OTHER"] as const) {
       const result = transportSchema.safeParse({ mode });
       expect(result.success).toBe(true);
     }

@@ -36,6 +36,7 @@ export const TRANSPORT_MODE_MEANING: Record<TransportMode, string> = {
   BUS: "an intercity or long-distance coach",
   CAR: "a drive (own car or hire)",
   FERRY: "a ferry crossing",
+  WALK: "a walk",
   OTHER: "anything else that moves you between Stops",
 };
 

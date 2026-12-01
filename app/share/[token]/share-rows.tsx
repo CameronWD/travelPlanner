@@ -1,4 +1,4 @@
-import { Plane, TrainFront, Bus, Car, Ship, ArrowRight, BedDouble, type LucideIcon } from "lucide-react";
+import { Plane, TrainFront, Bus, Car, Ship, Footprints, ArrowRight, BedDouble, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { categoryDotClass } from "@/components/trip/category-dot";
 import { orderDayEntries, type DayPlan } from "@/lib/itinerary";
@@ -16,6 +16,7 @@ export const MODE_LABELS: Record<string, string> = {
   BUS: "Bus",
   CAR: "Car",
   FERRY: "Ferry",
+  WALK: "Walk",
   OTHER: "Transport",
 };
 
@@ -25,6 +26,7 @@ export const MODE_ICONS: Record<string, LucideIcon> = {
   BUS: Bus,
   CAR: Car,
   FERRY: Ship,
+  WALK: Footprints,
   OTHER: ArrowRight,
 };
 

@@ -1334,7 +1334,7 @@ interface BookingSubjectRow {
   target: Pick<Flag, "targetType" | "targetId" | "date" | "stopId">;
 }
 
-const MODE_NOUN: Record<string, string> = { FLIGHT: "flight", TRAIN: "train", BUS: "bus", CAR: "drive", FERRY: "ferry", OTHER: "transport" };
+const MODE_NOUN: Record<string, string> = { FLIGHT: "flight", TRAIN: "train", BUS: "bus", CAR: "drive", FERRY: "ferry", WALK: "walk", OTHER: "transport" };
 
 function legLabel(t: FlagTransport, names: ReadonlyMap<string, string>, home: HomeBase | null | undefined): string {
   const end = (isHome: boolean | null | undefined, stopId: string | null | undefined) =>
