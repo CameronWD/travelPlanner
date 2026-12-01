@@ -108,22 +108,20 @@ export default async function JournalPage({
           icon={BookOpen}
           tone="lilac"
           title="No journal entries yet"
-          description="Capture the trip as you go: notes and photos, day by day."
+          description="Capture the trip as you go: a photo a day, with a line or two."
         />
       </div>
     );
   }
 
   const entryCount = entries.length === 1 ? "1 entry" : `${entries.length} entries`;
-  const photoCount =
-    entries.length === 0 ? null : entries.length === 1 ? "1 photo" : `${entries.length} photos`;
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow={shell?.name}
         title="Journal"
-        meta={photoCount ? `${entryCount} · ${photoCount}` : entryCount}
+        meta={entryCount}
         metaOnMobile
         trailing={<TripHeaderTrailing tripId={tripId} slug={slug} />}
       />

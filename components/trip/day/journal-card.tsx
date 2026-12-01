@@ -9,7 +9,7 @@ import type { DayViewData } from "@/lib/day-view-loader";
  * "Opens on the day" copy and no editor; on the day and after, co-Travellers'
  * entries (read-only) above the viewer's own autosaving editor. An empty card
  * (spec 2026-09-29 D6) stays compact: a one-line prompt via `JournalCompose`,
- * opening the full editor only once the Traveller chooses to write.
+ * opening the full editor only once the Traveller chooses to add a photo.
  */
 export function JournalCard({
   tripId,
@@ -41,7 +41,7 @@ export function JournalCard({
         {!journal.open ? <span className="text-[13px] font-semibold text-muted-foreground">Opens on the day</span> : null}
       </div>
       {!journal.open ? (
-        <p className="text-sm font-medium text-muted-foreground">Come back on {dateLabel} to jot down a memory.</p>
+        <p className="text-sm font-medium text-muted-foreground">Come back on {dateLabel} to add your photo of the day.</p>
       ) : null}
       {journal.others.map((o) => (
         <JournalEntryView key={o.authorId} body={o.body} updatedAt={o.updatedAt} author={o.author} photos={o.photos} framed={false} />

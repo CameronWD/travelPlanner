@@ -34,11 +34,22 @@ afterEach(() => {
 });
 
 
+const PHOTO = {
+  id: "photo-1",
+  filename: "beach.jpg",
+  mime: "image/jpeg",
+  size: 10,
+  url: "/api/attachments/photo-1",
+  uploadedById: "me",
+  createdAt: new Date("2026-06-01T09:00:00Z"),
+};
+
 const BASE_PROPS = {
   tripId: "trip-1",
   date: "2026-06-01",
   initialBody: "Hello world",
-  photo: null,
+  updatedAt: new Date("2026-06-01T10:00:00Z"),
+  photo: PHOTO,
 };
 
 describe("JournalEditor", () => {
@@ -48,7 +59,7 @@ describe("JournalEditor", () => {
     const user = userEvent.setup();
     render(<JournalEditor {...BASE_PROPS} />);
 
-    const textarea = screen.getByRole("textbox", { name: /journal entry/i });
+    const textarea = screen.getByRole("textbox", { name: "Caption" });
 
     // Change the body so blur triggers a save
     await user.clear(textarea);
@@ -76,7 +87,7 @@ describe("JournalEditor", () => {
     const user = userEvent.setup();
     render(<JournalEditor {...BASE_PROPS} />);
 
-    const textarea = screen.getByRole("textbox", { name: /journal entry/i });
+    const textarea = screen.getByRole("textbox", { name: "Caption" });
     // Focus then blur without changing the content
     await user.click(textarea);
     await user.tab();
@@ -88,7 +99,7 @@ describe("JournalEditor", () => {
     const user = userEvent.setup();
     const compressedFile = new File([new Uint8Array(10)], "photo.webp", { type: "image/webp" });
     vi.mocked(compressImage).mockResolvedValueOnce(compressedFile);
-    const { container } = render(<JournalEditor {...BASE_PROPS} />);
+    const { container } = render(<JournalEditor {...BASE_PROPS} photo={null} />);
 
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
     expect(fileInput).not.toBeNull();
@@ -110,7 +121,7 @@ describe("JournalEditor", () => {
     const user = userEvent.setup();
     const stillHuge = new File([new Uint8Array(5 * 1024 * 1024)], "big.jpg", { type: "image/webp" });
     vi.mocked(compressImage).mockResolvedValueOnce(stillHuge);
-    const { container } = render(<JournalEditor {...BASE_PROPS} />);
+    const { container } = render(<JournalEditor {...BASE_PROPS} photo={null} />);
 
     await user.upload(
       container.querySelector('input[type="file"]') as HTMLInputElement,
@@ -121,65 +132,93 @@ describe("JournalEditor", () => {
     expect(uploadAttachment).not.toHaveBeenCalled();
   });
 
-  // ARCH-DAT-6: removing an entry is an explicit, confirmed action —
-  // blanking the textarea must never silently delete (covered by the
-  // server-action tests); this component-level suite covers the separate
-  // "Remove entry" affordance.
   describe("date heading", () => {
     it("uses the deterministic formatter, not toLocaleDateString", () => {
       const spy = vi.spyOn(Date.prototype, "toLocaleDateString");
-      render(<JournalEditor {...BASE_PROPS} initialBody="" updatedAt={null} />);
+      render(<JournalEditor {...BASE_PROPS} />);
       expect(screen.getByText("Mon 1 Jun 2026")).toBeInTheDocument();
       expect(spy).not.toHaveBeenCalled();
       spy.mockRestore();
     });
   });
 
-  describe("removing an entry", () => {
-    it("does not show a remove control when there is no saved entry yet", () => {
-      render(<JournalEditor {...BASE_PROPS} initialBody="" updatedAt={null} />);
-      expect(
-        screen.queryByRole("button", { name: /remove/i }),
-      ).not.toBeInTheDocument();
+  describe("photo first (ADR 0081)", () => {
+    it("with no photo, offers only the photo of the day: no caption, no share switch, no remove", () => {
+      render(<JournalEditor {...BASE_PROPS} initialBody="" updatedAt={null} photo={null} />);
+      expect(screen.getByText("Add your photo of the day")).toBeInTheDocument();
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+      expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
 
-    it("shows a remove control once an entry exists", () => {
-      render(<JournalEditor {...BASE_PROPS} updatedAt={new Date("2026-06-01T10:00:00Z")} />);
-      expect(
-        screen.getByRole("button", { name: /remove/i }),
-      ).toBeInTheDocument();
+    it("with a photo, shows the caption box", () => {
+      render(<JournalEditor {...BASE_PROPS} />);
+      const caption = screen.getByRole("textbox", { name: "Caption" });
+      expect(caption).toHaveValue("Hello world");
+      expect(caption).toHaveAttribute("placeholder", "Say something about it (optional)");
     });
 
-    it("asks for confirmation before deleting, and does not call deleteJournalEntry until confirmed", async () => {
+    it("clearing the caption saves it empty and never removes the entry", async () => {
       const user = userEvent.setup();
-      render(<JournalEditor {...BASE_PROPS} updatedAt={new Date("2026-06-01T10:00:00Z")} />);
+      render(<JournalEditor {...BASE_PROPS} />);
+      await user.clear(screen.getByRole("textbox", { name: "Caption" }));
+      await user.tab();
+      await waitFor(() => expect(saveJournalEntry).toHaveBeenCalledWith("trip-1", "2026-06-01", ""));
+      expect(deleteJournalEntry).not.toHaveBeenCalled();
+    });
 
-      await user.click(screen.getByRole("button", { name: /remove/i }));
+    it("has no separate text Remove button", () => {
+      render(<JournalEditor {...BASE_PROPS} />);
+      expect(screen.getAllByRole("button", { name: /remove/i })).toHaveLength(1);
+    });
+  });
 
-      expect(await screen.findByRole("heading")).toBeInTheDocument();
+  describe("removing the entry from its photo", () => {
+    it("asks to remove the entry, and does not call deleteJournalEntry until confirmed", async () => {
+      const user = userEvent.setup();
+      render(<JournalEditor {...BASE_PROPS} />);
+
+      await user.click(screen.getByRole("button", { name: "Remove entry" }));
+
+      expect(await screen.findByRole("heading", { name: "Remove your entry for this day?" })).toBeInTheDocument();
+      expect(screen.getByText("Your photo and caption go.")).toBeInTheDocument();
       expect(deleteJournalEntry).not.toHaveBeenCalled();
     });
 
     it("does not delete when the confirmation is cancelled", async () => {
       const user = userEvent.setup();
-      render(<JournalEditor {...BASE_PROPS} updatedAt={new Date("2026-06-01T10:00:00Z")} />);
+      render(<JournalEditor {...BASE_PROPS} />);
 
-      await user.click(screen.getByRole("button", { name: /remove/i }));
+      await user.click(screen.getByRole("button", { name: "Remove entry" }));
       await screen.findByRole("heading");
       await user.click(screen.getByRole("button", { name: "Cancel" }));
 
       expect(deleteJournalEntry).not.toHaveBeenCalled();
-      // The entry is still there — remove control still shown.
-      expect(screen.getByRole("button", { name: /remove/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Remove entry" })).toBeInTheDocument();
     });
 
-    it("Remove entry is aria-busy and disabled while deleteJournalEntry is unresolved", async () => {
+    it("removes the entry, not just the photo, once confirmed, and clears the caption", async () => {
+      const user = userEvent.setup();
+      const { deleteAttachment } = await import("@/server/actions/attachments");
+      render(<JournalEditor {...BASE_PROPS} />);
+
+      await user.click(screen.getByRole("button", { name: "Remove entry" }));
+      await screen.findByRole("heading");
+      await user.click(screen.getByRole("button", { name: /^remove$/i }));
+
+      await waitFor(() => expect(deleteJournalEntry).toHaveBeenCalledWith("trip-1", "2026-06-01"));
+      expect(deleteAttachment).not.toHaveBeenCalled();
+      await waitFor(() => expect(screen.getByRole("textbox", { name: "Caption" })).toHaveValue(""));
+    });
+
+    it("the remove control is aria-busy and disabled while deleteJournalEntry is unresolved", async () => {
       const user = userEvent.setup();
       let release!: (v: { success: true }) => void;
       vi.mocked(deleteJournalEntry).mockReturnValueOnce(new Promise((r) => { release = r; }) as never);
-      render(<JournalEditor {...BASE_PROPS} updatedAt={new Date("2026-06-01T10:00:00Z")} />);
+      render(<JournalEditor {...BASE_PROPS} />);
 
-      const remove = screen.getByRole("button", { name: /remove/i });
+      const remove = screen.getByRole("button", { name: "Remove entry" });
       await user.click(remove);
       await screen.findByRole("heading");
       await user.click(screen.getByRole("button", { name: /^remove$/i }));
@@ -187,31 +226,10 @@ describe("JournalEditor", () => {
       expect(remove).toBeDisabled();
       expect(deleteJournalEntry).toHaveBeenCalledTimes(1);
       release({ success: true });
-      await waitFor(() => expect(screen.queryByRole("button", { name: /^remove/i })).not.toBeInTheDocument());
+      await waitFor(() => expect(remove).not.toHaveAttribute("aria-busy"));
     });
 
-    it("deletes the entry and clears the textarea once confirmed", async () => {
-      const user = userEvent.setup();
-      render(<JournalEditor {...BASE_PROPS} updatedAt={new Date("2026-06-01T10:00:00Z")} />);
-
-      await user.click(screen.getByRole("button", { name: /remove/i }));
-      await screen.findByRole("heading");
-      // Two or more buttons could match "remove" loosely — target the dialog's
-      // destructive confirm button precisely by its accessible name.
-      await user.click(screen.getByRole("button", { name: /^remove$/i }));
-
-      await waitFor(() => expect(deleteJournalEntry).toHaveBeenCalledWith("trip-1", "2026-06-01"));
-
-      const textarea = screen.getByRole("textbox", { name: /journal entry/i });
-      await waitFor(() => expect(textarea).toHaveValue(""));
-
-      // Once removed, the remove control itself disappears again.
-      await waitFor(() =>
-        expect(screen.queryByRole("button", { name: /^remove/i })).not.toBeInTheDocument(),
-      );
-    });
-
-    it("ARCH-DAT-6 (fix round 1, Finding 1): a slow in-flight save cannot resurrect an entry that was explicitly removed", async () => {
+    it("waits for a caption save still in flight before removing the entry", async () => {
       const callOrder: string[] = [];
       let resolveSave: (() => void) | undefined;
       vi.mocked(saveJournalEntry).mockImplementationOnce(
@@ -229,57 +247,25 @@ describe("JournalEditor", () => {
       });
 
       const user = userEvent.setup();
-      render(<JournalEditor {...BASE_PROPS} updatedAt={new Date("2026-06-01T10:00:00Z")} />);
+      render(<JournalEditor {...BASE_PROPS} />);
 
-      const textarea = screen.getByRole("textbox", { name: /journal entry/i });
+      const textarea = screen.getByRole("textbox", { name: "Caption" });
       await user.type(textarea, " more");
-
-      // Open the confirm dialog first, while Remove is still enabled (no
-      // save has started yet). This deliberately routes around the
-      // Remove-button `disabled={isSaving}` guard and the relatedTarget
-      // blur-suppression — jsdom faithfully blocks both userEvent and
-      // fireEvent clicks on a genuinely disabled button, so there's no way
-      // to reproduce the literal same-gesture mousedown→blur→click browser
-      // timing footgun here. What this test isolates instead is the actual
-      // correctness mechanism the fix relies on: once a save is in flight,
-      // however it started, the pending confirm must not let delete run
-      // ahead of it.
-      const removeButton = screen.getByRole("button", { name: /^remove entry$/i });
-      await user.click(removeButton);
-      expect(await screen.findByRole("heading")).toBeInTheDocument();
-
-      // Put a slow save in flight *while the confirm dialog is open and
-      // awaiting the Traveller's click* — e.g. focus briefly returning to
-      // the textarea, or any other blur source the relatedTarget check
-      // doesn't cover.
-      fireEvent.blur(textarea);
+      await user.click(screen.getByRole("button", { name: "Remove entry" }));
+      await screen.findByRole("heading");
       expect(saveJournalEntry).toHaveBeenCalledTimes(1);
 
-      // Confirm the removal. The dialog's own "Remove" button isn't gated
-      // by isSaving, so this always succeeds.
       await user.click(screen.getByRole("button", { name: /^remove$/i }));
-
-      // The save is still in flight (we haven't resolved it) — deleting
-      // must wait for it, not race it.
       expect(deleteJournalEntry).not.toHaveBeenCalled();
-      expect(callOrder).toEqual([]);
 
-      // Now let the slow save land.
       resolveSave?.();
 
-      await waitFor(() =>
-        expect(deleteJournalEntry).toHaveBeenCalledWith("trip-1", "2026-06-01"),
-      );
-      // The save must resolve strictly before the delete fires — never the
-      // other way round, or the confirmed removal could be undone by a
-      // stale upsert landing late.
+      await waitFor(() => expect(deleteJournalEntry).toHaveBeenCalledWith("trip-1", "2026-06-01"));
       expect(callOrder).toEqual(["save-resolved", "delete-called"]);
     });
 
     it("never uses 'Member' language in visible or assistive-tech copy", () => {
-      const { container } = render(
-        <JournalEditor {...BASE_PROPS} updatedAt={new Date("2026-06-01T10:00:00Z")} />,
-      );
+      const { container } = render(<JournalEditor {...BASE_PROPS} />);
       expect(container.textContent).not.toMatch(/\bmember\b/i);
       expect(document.body.innerHTML).not.toMatch(/aria-label="[^"]*member[^"]*"/i);
     });
@@ -294,9 +280,9 @@ describe("JournalEditor", () => {
       expect(container.innerHTML).not.toMatch(/shadow-soft|rounded-2xl/);
     });
 
-    it("names the icon-only add-photo control", () => {
+    it("names the icon-only replace-photo control", () => {
       render(<JournalEditor {...BASE_PROPS} />);
-      expect(screen.getByLabelText("Add a photo")).toBeInTheDocument();
+      expect(screen.getByLabelText("Replace photo")).toBeInTheDocument();
     });
   });
 
@@ -308,7 +294,7 @@ describe("JournalEditor", () => {
       const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} initialBody="" />);
 
-      const textarea = screen.getByRole("textbox", { name: /journal entry/i });
+      const textarea = screen.getByRole("textbox", { name: "Caption" });
       await user.type(textarea, "Hello");
 
       expect(screen.getByRole("status").textContent).toContain("5 / 500");
@@ -318,7 +304,7 @@ describe("JournalEditor", () => {
       const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} initialBody="" />);
 
-      const textarea = screen.getByRole("textbox", { name: /journal entry/i });
+      const textarea = screen.getByRole("textbox", { name: "Caption" });
       await user.click(textarea);
       fireEvent.change(textarea, { target: { value: "a".repeat(501) } });
 
@@ -335,7 +321,7 @@ describe("JournalEditor", () => {
 
     it("does not autosave on blur while new text is over the limit", async () => {
       render(<JournalEditor {...BASE_PROPS} initialBody="" />);
-      const textarea = screen.getByRole("textbox", { name: /journal entry/i });
+      const textarea = screen.getByRole("textbox", { name: "Caption" });
       fireEvent.change(textarea, { target: { value: "a".repeat(501) } });
       fireEvent.blur(textarea);
 
@@ -344,7 +330,7 @@ describe("JournalEditor", () => {
 
     it("re-enables Save once the over-limit text is shortened back under the cap", async () => {
       render(<JournalEditor {...BASE_PROPS} initialBody="" />);
-      const textarea = screen.getByRole("textbox", { name: /journal entry/i });
+      const textarea = screen.getByRole("textbox", { name: "Caption" });
       fireEvent.change(textarea, { target: { value: "a".repeat(501) } });
       fireEvent.change(textarea, { target: { value: "a".repeat(400) } });
 
@@ -356,7 +342,7 @@ describe("JournalEditor", () => {
       const longBody = "x".repeat(600);
       render(<JournalEditor {...BASE_PROPS} initialBody={longBody} updatedAt={new Date("2026-06-01T10:00:00Z")} />);
 
-      const textarea = screen.getByRole("textbox", { name: /journal entry/i }) as HTMLTextAreaElement;
+      const textarea = screen.getByRole("textbox", { name: "Caption" }) as HTMLTextAreaElement;
       // Full legacy text is present, not truncated.
       expect(textarea.value).toHaveLength(600);
       expect(screen.getByRole("status").textContent).toContain("600 / 500");
@@ -370,21 +356,21 @@ describe("JournalEditor", () => {
       const longBody = "x".repeat(600);
       render(<JournalEditor {...BASE_PROPS} initialBody={longBody} updatedAt={new Date("2026-06-01T10:00:00Z")} />);
 
-      const textarea = screen.getByRole("textbox", { name: /journal entry/i });
+      const textarea = screen.getByRole("textbox", { name: "Caption" });
       fireEvent.change(textarea, { target: { value: "y".repeat(550) } });
 
       expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
     });
 
     it("shows just 'n / 500' with no leading separator before anything has been saved (LA-181)", () => {
-      render(<JournalEditor {...BASE_PROPS} initialBody="" />);
+      render(<JournalEditor {...BASE_PROPS} initialBody="" updatedAt={null} />);
       expect(screen.getByRole("status").textContent).toBe("0 / 500");
     });
 
     it("keeps the separator once there is a save status to separate", async () => {
       const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} initialBody="" />);
-      const textarea = screen.getByRole("textbox", { name: /journal entry/i });
+      const textarea = screen.getByRole("textbox", { name: "Caption" });
       await user.type(textarea, "Hi");
       await user.tab(); // blur-save
       await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Saved · 2 / 500"));
@@ -392,19 +378,9 @@ describe("JournalEditor", () => {
   });
 
   describe("photo Replace confirmation (Task 7 / spec K)", () => {
-    const EXISTING_PHOTO = {
-      id: "photo-1",
-      filename: "beach.jpg",
-      mime: "image/jpeg",
-      size: 10,
-      url: "/api/attachments/photo-1",
-      uploadedById: "me",
-      createdAt: new Date("2026-06-01T09:00:00Z"),
-    };
-
     it("asks for confirmation before replacing an existing photo, then uploads with replace=1", async () => {
       const user = userEvent.setup();
-      const { container } = render(<JournalEditor {...BASE_PROPS} photo={EXISTING_PHOTO} />);
+      const { container } = render(<JournalEditor {...BASE_PROPS} />);
 
       const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
       await user.upload(fileInput, new File([new Uint8Array(5)], "new.jpg", { type: "image/jpeg" }));
@@ -422,7 +398,7 @@ describe("JournalEditor", () => {
 
     it("does not upload when the replace confirmation is cancelled", async () => {
       const user = userEvent.setup();
-      const { container } = render(<JournalEditor {...BASE_PROPS} photo={EXISTING_PHOTO} />);
+      const { container } = render(<JournalEditor {...BASE_PROPS} />);
 
       const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
       await user.upload(fileInput, new File([new Uint8Array(5)], "new.jpg", { type: "image/jpeg" }));
@@ -445,36 +421,11 @@ describe("JournalEditor", () => {
       expect(formData.get("replace")).toBeNull();
     });
 
-    it("names the Remove control for an existing photo, and calls deleteAttachment for it", async () => {
-      const user = userEvent.setup();
-      const { deleteAttachment } = await import("@/server/actions/attachments");
-      render(<JournalEditor {...BASE_PROPS} photo={EXISTING_PHOTO} />);
-
-      await user.click(screen.getByRole("button", { name: /remove photo beach\.jpg/i }));
-
-      await waitFor(() => expect(deleteAttachment).toHaveBeenCalledWith("photo-1"));
-    });
-
-    it("the photo remove x is aria-busy and disabled while deleteAttachment is unresolved", async () => {
-      const user = userEvent.setup();
-      const { deleteAttachment } = await import("@/server/actions/attachments");
-      let release!: (v: { success: true }) => void;
-      vi.mocked(deleteAttachment).mockReturnValueOnce(new Promise((r) => { release = r; }) as never);
-      render(<JournalEditor {...BASE_PROPS} photo={EXISTING_PHOTO} />);
-
-      const remove = screen.getByRole("button", { name: /remove photo beach\.jpg/i });
-      await user.click(remove);
-      await waitFor(() => expect(remove).toHaveAttribute("aria-busy", "true"));
-      expect(remove).toBeDisabled();
-      release({ success: true });
-      await waitFor(() => expect(remove).not.toHaveAttribute("aria-busy"));
-    });
-
     it("the photo picker is aria-busy and disabled while the upload is unresolved", async () => {
       const user = userEvent.setup();
       let release!: (v: { success: true }) => void;
       vi.mocked(uploadAttachment).mockReturnValueOnce(new Promise((r) => { release = r; }) as never);
-      const { container } = render(<JournalEditor {...BASE_PROPS} />);
+      const { container } = render(<JournalEditor {...BASE_PROPS} photo={null} />);
       const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
       await user.upload(fileInput, new File([new Uint8Array(5)], "big.jpg", { type: "image/jpeg" }));
       await waitFor(() => expect(fileInput).toHaveAttribute("aria-busy", "true"));
@@ -483,20 +434,21 @@ describe("JournalEditor", () => {
       await waitFor(() => expect(fileInput).not.toHaveAttribute("aria-busy"));
     });
 
-    it("the photo and earlier photos are lazy, async-decoded and sized (spec 2026-10-06 §S)", () => {
-      render(<JournalEditor {...BASE_PROPS} photo={EXISTING_PHOTO} extraPhotos={[{ ...EXISTING_PHOTO, id: "photo-2", filename: "dunes.jpg", url: "/api/attachments/photo-2" }]} />);
+    it("the photo is lazy, async-decoded and sized (spec 2026-10-06 §S)", () => {
+      render(<JournalEditor {...BASE_PROPS} />);
       const own = screen.getByAltText("beach.jpg");
       expect(own).toHaveAttribute("loading", "lazy");
       expect(own).toHaveAttribute("decoding", "async");
       expect(own).toHaveAttribute("width", "96");
-      const extra = screen.getByAltText("dunes.jpg");
-      expect(extra).toHaveAttribute("loading", "lazy");
-      expect(extra).toHaveAttribute("width", "64");
-      expect(extra).toHaveAttribute("height", "64");
     });
   });
 
   describe("'Keep off Share links' switch (spec L)", () => {
+    it("is not offered before there is a photo", () => {
+      render(<JournalEditor {...BASE_PROPS} photo={null} />);
+      expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+    });
+
     it("defaults to off when no hiddenFromShares prop is given", () => {
       render(<JournalEditor {...BASE_PROPS} />);
       expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "false");
@@ -576,32 +528,6 @@ describe("JournalEditor", () => {
       expect(container.querySelector(".shadow-hard-2")).toBeNull();
     });
   });
-
-  describe("legacy extra photos (final review #1)", () => {
-    const mk = (id: string) => ({
-      id,
-      filename: `${id}.jpg`,
-      mime: "image/jpeg",
-      size: 1,
-      url: `/api/attachments/${id}`,
-      uploadedById: "me",
-      createdAt: new Date(),
-    });
-
-    it("shows the viewer's photos beyond the first as read-only thumbnails", () => {
-      render(<JournalEditor {...BASE_PROPS} photo={mk("p1")} extraPhotos={[mk("p2"), mk("p3")]} />);
-      expect(screen.getByRole("img", { name: "p2.jpg" })).toBeInTheDocument();
-      expect(screen.getByRole("img", { name: "p3.jpg" })).toBeInTheDocument();
-      // Only the slot photo is removable — the extras are read-only.
-      expect(screen.getAllByRole("button", { name: /remove photo/i })).toHaveLength(1);
-      expect(screen.queryByRole("button", { name: /remove photo p2/i })).toBeNull();
-    });
-
-    it("renders no extra-photo strip when there are none", () => {
-      const { container } = render(<JournalEditor {...BASE_PROPS} photo={mk("p1")} />);
-      expect(container.querySelector('[data-slot="journal-extra-photos"]')).toBeNull();
-    });
-  });
 });
 
 describe("JournalEditor offline (trip-proofing B4)", () => {
@@ -611,7 +537,7 @@ describe("JournalEditor offline (trip-proofing B4)", () => {
     const user = userEvent.setup();
     vi.mocked(saveJournalEntry).mockRejectedValueOnce(new TypeError("Failed to fetch"));
     render(<JournalEditor {...BASE_PROPS} />);
-    const textarea = screen.getByRole("textbox", { name: /journal entry/i });
+    const textarea = screen.getByRole("textbox", { name: "Caption" });
     await user.clear(textarea);
     await user.type(textarea, "Ate at the station");
     goOffline();
@@ -624,7 +550,7 @@ describe("JournalEditor offline (trip-proofing B4)", () => {
   it("says why and clears the picker when a photo upload fails offline", async () => {
     const user = userEvent.setup();
     vi.mocked(uploadAttachment).mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    const { container } = render(<JournalEditor {...BASE_PROPS} />);
+    const { container } = render(<JournalEditor {...BASE_PROPS} photo={null} />);
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
     goOffline();
     await user.upload(fileInput, new File([new Uint8Array(10)], "a.jpg", { type: "image/jpeg" }));

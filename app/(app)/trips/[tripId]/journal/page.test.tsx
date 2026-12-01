@@ -118,7 +118,7 @@ describe("Journal page — final review #1 / #10", () => {
 
     render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
 
-    expect(screen.getByText("1 entry · 1 photo")).toBeInTheDocument();
+    expect(screen.getByText("1 entry")).toBeInTheDocument();
     expect(screen.getByAltText("t1.jpg")).toBeInTheDocument();
   });
 });
@@ -143,6 +143,7 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
         updatedAt: new Date("2026-01-05T20:00:00Z"),
         authorId: "me",
         author: { id: "me", name: "Cam", image: null },
+        photo: photoOf("p-entry-me", "me"),
       },
       {
         id: "entry-them",
@@ -168,7 +169,7 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
     expect(screen.getByText(/Alex/)).toBeInTheDocument();
 
     // "2 entries" — the entry count reflects both, not a collapsed one.
-    expect(screen.getByText("2 entries · 2 photos")).toBeInTheDocument();
+    expect(screen.getByText("2 entries")).toBeInTheDocument();
   });
 
   it("keeps entries for different dates on their own date headings", async () => {
@@ -416,7 +417,7 @@ describe("Journal page header (Task 6)", () => {
     requireTripAccessMock.mockResolvedValue({ user: { id: "me" }, membership: {} });
   });
 
-  it("renders the h1 Journal with the entries/photos meta on the populated page", async () => {
+  it("renders the h1 Journal with the entry count meta on the populated page", async () => {
     loadJournalWindowMock.mockResolvedValue({
       startDate: "2026-01-05",
       endDate: "2030-01-01",
@@ -437,7 +438,7 @@ describe("Journal page header (Task 6)", () => {
     render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
 
     expect(screen.getByRole("heading", { level: 1, name: "Journal" })).toBeInTheDocument();
-    expect(screen.getByText("1 entry · 1 photo")).toBeInTheDocument();
+    expect(screen.getByText("1 entry")).toBeInTheDocument();
   });
 
   it("still renders the h1 Journal on the 'opens on day 1' empty state", async () => {
@@ -507,7 +508,7 @@ describe("Journal page — Playground kit shape (Task 13)", () => {
     expect(container.querySelector(".md\\:grid-cols-2")).toBeTruthy();
   });
 
-  it("gives every photo alt text and counts photos in the kit summary line", async () => {
+  it("gives every photo alt text and counts entries in the kit summary line", async () => {
     loadJournalWindowMock.mockResolvedValue({
       startDate: "2026-01-05",
       endDate: "2030-01-01",
@@ -538,10 +539,10 @@ describe("Journal page — Playground kit shape (Task 13)", () => {
 
     expect(screen.getByAltText("igloo.jpg")).toBeInTheDocument();
     expect(screen.getByAltText("aurora.jpg")).toBeInTheDocument();
-    expect(screen.getByText("2 entries · 2 photos")).toBeInTheDocument();
+    expect(screen.getByText("2 entries")).toBeInTheDocument();
   });
 
-  it("renders the kit EmptyState when there are no entries and no photos (date-less Trip)", async () => {
+  it("renders the kit EmptyState when there are no entries (date-less Trip)", async () => {
     loadJournalWindowMock.mockResolvedValue({ startDate: null, endDate: null, today: "2026-01-05" });
     journalEntryFindManyMock.mockResolvedValue([]);
 
