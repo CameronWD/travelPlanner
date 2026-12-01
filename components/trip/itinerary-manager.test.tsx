@@ -3673,7 +3673,7 @@ describe("the ready leg home (J4)", () => {
     const user = userEvent.setup();
     renderPlan(<ItineraryManager {...homeProps} readyLegs={{ out: null, home: BNE_HOME }} />);
     const label = desktop().getByText(`BNE → home · about ${formatDuration(31)} drive`);
-    await user.click(within(label.parentElement!).getByRole("button", { name: "Add" }));
+    await user.click(within(label.parentElement!).getByRole("button", { name: `Add BNE → home · about ${formatDuration(31)} drive` }));
     await expectReadyForm();
   });
 });

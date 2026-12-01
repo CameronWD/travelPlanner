@@ -47,7 +47,7 @@ describe("HomeBaseBookend (PLAN.md §1.3)", () => {
     expect(home.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(label.closest("a")).toBeNull();
     expect(label.parentElement!.className).toMatch(/border-dashed/);
-    await userEvent.click(screen.getByRole("button", { name: "Add" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add home → OOL · about 31m drive" }));
     expect(onAdd).toHaveBeenCalledOnce();
   });
 

@@ -44,7 +44,7 @@ export function HomeBaseBookend({ tripId, name, variant, dateISO, anchorId, gap 
   const gapRow = (
     <div className="flex h-11 items-center gap-2.5 rounded-[14px] border-2 border-dashed border-border bg-background pl-3.5 pr-1">
       <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-muted-foreground">{gap.label}</span>
-      <Button type="button" size="sm" variant="secondary" onClick={gap.onAdd}>
+      <Button type="button" size="sm" variant="secondary" aria-label={`Add ${gap.label}`} onClick={gap.onAdd}>
         Add
       </Button>
     </div>
