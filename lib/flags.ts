@@ -36,6 +36,7 @@ import {
 } from "@/lib/travel-times/hops";
 import { hasOutboundLeg, hasReturnLeg, type HomeBase } from "@/lib/home-base";
 import { journeyBetween, journeyHome } from "@/lib/connections";
+import { journeyLegs, journeyShortfalls, pointShortName, type ReadyLeg, type ReadyLegs } from "@/lib/home-journey";
 import { deadlineNoun, type TripDeadline } from "@/lib/trip-deadline";
 import { hoursOn, type DayHours, type OpeningHours } from "@/lib/opening-hours";
 import { defaultStartFromSlot } from "@/lib/slot-time";
@@ -77,6 +78,8 @@ export interface Flag {
   fingerprint?: string;
   /** A tight connection's two things, or a drive's two ends, named as its message names them. */
   between?: { from: string; to: string };
+  /** A journey out or home that stops short: its missing leg, filled in (spec 2026-12-02 J3). */
+  readyLeg?: ReadyLeg;
 }
 
 /** Writes every ISO day in a message as the app writes days; the stored message stays ISO for MCP and Reviews. */
@@ -121,6 +124,8 @@ export interface FlagTransport {
   arrLng?: number | null;
   depTimezone?: string | null;
   arrTimezone?: string | null;
+  depCountryCode?: string | null;
+  arrCountryCode?: string | null;
   /** CONTEXT.md "Booking state" (the stored, effective state) and its book-by date, "YYYY-MM-DD" (spec 2026-10-17 R2). */
   bookingState?: string | null;
   bookBy?: string | null;
@@ -232,6 +237,8 @@ export interface DetectFlagsInput {
   homePoint?: Pt | null;
   /** Hop modes Travellers chose (lib/hop-modes.ts loadHopModes). Omitted: every hop resolves automatically. */
   hopModes?: ReadonlyMap<string, HopModeChoice>;
+  /** The missing legs out and home, filled in (lib/home-journey-loader.ts loadReadyLegs). Omitted: the Flags name the gap without one. */
+  readyLegs?: ReadyLegs;
 }
 
 // ---------------------------------------------------------------------------
@@ -1059,19 +1066,21 @@ export function flagMissingConnections(stops: FlagStop[], transports: FlagTransp
 //
 // Checks whether the trip has the outbound/return leg as lib/home-base.ts
 // defines it (by shape, ADR 0032 amendment) — arriving at the first stop and,
-// for round trips, departing the last stop. Silent when no home base is set
-// or no stops exist.
+// for round trips, departing the last stop, and whether that journey reaches
+// the Home base or stops short at a point (lib/home-journey.ts, spec
+// 2026-12-02 J2). Silent when no home base is set or no stops exist.
 // ---------------------------------------------------------------------------
 
 export function flagMissingHomeConnection(
   stops: { id: string; name: string; sortOrder: number }[],
-  transports: Pick<FlagTransport, "depIsHome" | "arrIsHome" | "fromStopId" | "toStopId">[],
+  transports: FlagTransport[],
   home: HomeBase | null,
   roundTrip: boolean,
   overrides?: {
     firstStop?: { id: string; name: string } | null;
     lastStop?: { id: string; name: string } | null;
   },
+  ready?: ReadyLegs,
 ): Flag[] {
   if (!home || stops.length === 0) return [];
   // Use caller-supplied first/last (all stops by sortOrder) when provided;
@@ -1086,6 +1095,8 @@ export function flagMissingHomeConnection(
     first = sorted[0];
     last = sorted[sorted.length - 1];
   }
+  const short = journeyShortfalls(journeyLegs(transports), first.id, last.id, roundTrip);
+  const withReady = (leg: ReadyLeg | null | undefined) => (leg ? { readyLeg: leg } : {});
   const flags: Flag[] = [];
   if (!hasOutboundLeg(transports, first.id)) {
     flags.push({
@@ -1095,6 +1106,15 @@ export function flagMissingHomeConnection(
       targetType: "TRANSPORT",
       connection: { from: "home", to: first.id },
     });
+  } else if (short.out) {
+    flags.push({
+      id: "missing-home-outbound",
+      severity: "info",
+      message: `How are you getting to ${pointShortName(short.out.point.name)}?`,
+      targetType: "TRANSPORT",
+      connection: { from: "home", to: first.id },
+      ...withReady(ready?.out),
+    });
   }
   if (roundTrip && !hasReturnLeg(transports, last.id)) {
     flags.push({
@@ -1103,6 +1123,15 @@ export function flagMissingHomeConnection(
       message: `No transport booked from ${last.name} back to ${home.name}.`,
       targetType: "TRANSPORT",
       connection: { from: last.id, to: "home" },
+    });
+  } else if (short.home) {
+    flags.push({
+      id: "missing-home-return",
+      severity: "info",
+      message: `How are you getting home from ${pointShortName(short.home.point.name)}?`,
+      targetType: "TRANSPORT",
+      connection: { from: last.id, to: "home" },
+      ...withReady(ready?.home),
     });
   }
   return flags;
@@ -1492,6 +1521,7 @@ export function detectFlags({
   travelStops,
   homePoint,
   hopModes,
+  readyLegs,
 }: DetectFlagsInput): Flag[] {
   const hidden = new Set(hiddenStopIds ?? []);
   const hiddenStops = stops.filter((s) => hidden.has(s.id));
@@ -1534,7 +1564,7 @@ export function detectFlags({
     ...flagMissingHomeConnection(stops, transports, home ?? null, roundTrip ?? true, {
       firstStop: homeFirstStop ?? null,
       lastStop: homeLastStop ?? null,
-    }),
+    }, readyLegs),
     // ADR 0068: while the return leg IS the deadline this would compare the leg with itself.
     ...(effectiveDeadline?.kind === "return-leg" ? [] : flagReturnLegAfterHardEnd(transports, hardEndDate, lastStopId, homeTimezone)),
     // Spec 2026-10-17 R7: the planning Flags, on what the viewer can see.

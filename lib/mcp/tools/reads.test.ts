@@ -187,8 +187,8 @@ describe("read tools", () => {
     expect(r.isError).toBeFalsy();
     expect(JSON.parse((r.content as { text: string }[])[0].text)).toEqual({
       flags: [
-        { severity: "warning", title: "stop", detail: "Rome has no accommodation booked.", stopId: "s1", itemId: null, flagId: null, fingerprint: null },
-        { severity: "warning", title: "trip", detail: "Your trip runs past its hard end date.", stopId: null, itemId: null, flagId: null, fingerprint: null },
+        { severity: "warning", title: "stop", detail: "Rome has no accommodation booked.", stopId: "s1", itemId: null, flagId: null, fingerprint: null, readyLeg: null },
+        { severity: "warning", title: "trip", detail: "Your trip runs past its hard end date.", stopId: null, itemId: null, flagId: null, fingerprint: null, readyLeg: null },
       ],
       markedFine: [],
     });
@@ -204,7 +204,7 @@ describe("read tools", () => {
     const c = await connectTestClient();
     const r = await c.callTool({ name: "get_flags", arguments: { tripId: TRIP_ID } });
     expect(JSON.parse((r.content as { text: string }[])[0].text)).toEqual({
-      flags: [{ severity: "warning", title: "day", detail: "Tight on 2026-07-02 between Louvre and Lunch.", stopId: null, itemId: null, flagId: "tight-a-b", fingerprint: "fp-1" }],
+      flags: [{ severity: "warning", title: "day", detail: "Tight on 2026-07-02 between Louvre and Lunch.", stopId: null, itemId: null, flagId: "tight-a-b", fingerprint: "fp-1", readyLeg: null }],
       markedFine: [{ flagId: "tight-c-d", detail: "Cutting it close between Tea and Tower.", by: "Xanthia", at: "2026-06-01T10:00:00.000Z" }],
     });
   });
@@ -223,10 +223,32 @@ describe("read tools", () => {
     const r = await c.callTool({ name: "get_flags", arguments: { tripId: TRIP_ID } });
     expect(JSON.parse((r.content as { text: string }[])[0].text).flags).toEqual([
       {
-        severity: "warning", title: "day", stopId: null, itemId: null, flagId: "drive-short-t1", fingerprint: "fp-d",
+        severity: "warning", title: "day", stopId: null, itemId: null, flagId: "drive-short-t1", fingerprint: "fp-d", readyLeg: null,
         detail: "Drive from Brisbane to Tweed Heads on 2026-12-05: your times allow 1h but the road takes about 1h 12m.",
       },
     ]);
+  });
+
+  it("get_flags carries a missing-home Flag's ready leg for add_transport, times as ISO (spec 2026-12-02 J4)", async () => {
+    const readyLeg = {
+      direction: "home", mode: "CAR", minutes: 40, estimated: false,
+      point: { name: "Brisbane Airport (BNE)", placeId: "ChIJ-bne", lat: -27.38, lng: 153.12, countryCode: "au", timezone: "Australia/Brisbane" },
+      depAt: "2026-12-29T05:55:00.000Z", arrAt: "2026-12-29T06:35:00.000Z",
+    };
+    loadFlags.mockResolvedValue({
+      shown: [{
+        id: "missing-home-return", severity: "info", message: "How are you getting home from BNE?", targetType: "TRANSPORT",
+        connection: { from: "s9", to: "home" }, readyLeg,
+      }],
+      markedFine: [],
+    });
+    const c = await connectTestClient();
+    const r = await c.callTool({ name: "get_flags", arguments: { tripId: TRIP_ID } });
+    expect(JSON.parse((r.content as { text: string }[])[0].text).flags).toEqual([{
+      severity: "info", title: "transport", detail: "How are you getting home from BNE?", stopId: null, itemId: null, flagId: null, fingerprint: null, readyLeg,
+    }]);
+    const { tools } = await c.listTools();
+    expect(tools.find((t) => t.name === "get_flags")?.description).toMatch(/readyLeg[^.]*add_transport/);
   });
 
   it("get_flags' markedFine omits rows about a Surprise hidden from the caller: it is the caller's own Flags, never the raw rows", async () => {
@@ -254,8 +276,8 @@ describe("read tools", () => {
     const c = await connectTestClient();
     const r = await c.callTool({ name: "get_flags", arguments: { tripId: TRIP_ID } });
     expect(JSON.parse((r.content as { text: string }[])[0].text).flags).toEqual([
-      { severity: "warning", title: "item", detail: "Memorium Nuremberg Trials is closed on Tuesdays.", stopId: "s1", itemId: "i1", flagId: null, fingerprint: null },
-      { severity: "info", title: "transport", detail: "The train from Nuremberg to Munich is still to book and leaves in 8 days (Wed 9 Dec).", stopId: "s1", itemId: null, flagId: null, fingerprint: null },
+      { severity: "warning", title: "item", detail: "Memorium Nuremberg Trials is closed on Tuesdays.", stopId: "s1", itemId: "i1", flagId: null, fingerprint: null, readyLeg: null },
+      { severity: "info", title: "transport", detail: "The train from Nuremberg to Munich is still to book and leaves in 8 days (Wed 9 Dec).", stopId: "s1", itemId: null, flagId: null, fingerprint: null, readyLeg: null },
     ]);
   });
 

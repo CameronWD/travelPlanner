@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import type { Flag } from "@/lib/flags";
-import { flagsForRows, loadFlagRows } from "@/lib/flags-loader";
+import { flagsForRows, loadFlagRows, readyLegsFor } from "@/lib/flags-loader";
 import { getTripProjection } from "@/lib/trip-projection-reads";
 
 /**
@@ -18,5 +18,6 @@ import { getTripProjection } from "@/lib/trip-projection-reads";
 export const loadLiveFlags = cache(async (tripId: string): Promise<ReadonlyMap<string, Flag> | null> => {
   const [rows, projection] = await Promise.all([loadFlagRows(tripId, null), getTripProjection(tripId)]);
   if (!rows) return null;
-  return new Map(flagsForRows(rows, projection).map((f) => [f.id, f]));
+  const readyLegs = await readyLegsFor(rows.trip, rows.allStops, rows.transports);
+  return new Map(flagsForRows(rows, projection, readyLegs).map((f) => [f.id, f]));
 });

@@ -12,7 +12,8 @@ import { canMarkFine } from "@/lib/flags";
  * or drive Flag, the kinds mark_flag_fine takes (with both, so a Flag that changed
  * since it was read is refused). `markedFine` lists the travel-time Flags a Traveller
  * Marked fine (spec 2026-11-18 T5), from the same Flags, so nothing about a
- * Surprise hidden from the caller is in it.
+ * Surprise hidden from the caller is in it. `readyLeg` is a missing-home
+ * Flag's leg out or home, filled in (spec 2026-12-02 J4), for add_transport.
  */
 export async function loadFlagsForMcp(tripId: string) {
   const { user } = await requireTripAccess(tripId);
@@ -26,6 +27,7 @@ export async function loadFlagsForMcp(tripId: string) {
       itemId: f.targetType === "ITEM" ? (f.targetId ?? null) : null,
       flagId: canMarkFine(f) ? f.id : null,
       fingerprint: canMarkFine(f) ? f.fingerprint : null,
+      readyLeg: f.readyLeg ?? null,
     })),
     markedFine: markedFine.map((f) => ({ flagId: f.id, detail: f.message, by: f.markedByName, at: f.markedAt.toISOString() })),
   };

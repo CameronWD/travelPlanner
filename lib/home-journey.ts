@@ -11,6 +11,13 @@ export type Shortfall = { direction: "out" | "home"; point: JourneyPoint; edgeLe
 
 const MINUTE = 60_000;
 
+type TimeIn = Date | string | null | undefined;
+const toDate = (v: TimeIn) => (v ? new Date(v) : null);
+
+export function journeyLegs(legs: readonly (Omit<JourneyLeg, "depAt" | "arrAt"> & { depAt?: TimeIn; arrAt?: TimeIn })[]): JourneyLeg[] {
+  return legs.map((t) => ({ ...t, depAt: toDate(t.depAt), arrAt: toDate(t.arrAt) }));
+}
+
 const byId = (x: JourneyLeg, y: JourneyLeg) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
 
 const latestArrival = (x: JourneyLeg, y: JourneyLeg) => {
@@ -104,6 +111,7 @@ export type ReadyLeg = {
   depAt: string | null; arrAt: string | null;
   minutes: number; estimated: boolean;
 };
+export type ReadyLegs = { out: ReadyLeg | null; home: ReadyLeg | null };
 
 export function readyLegBufferMinutes(s: Shortfall): number {
   const leg = s.edgeLeg;

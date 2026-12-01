@@ -33,6 +33,7 @@ import {
 } from "./flags";
 import { formatDayLabel } from "@/lib/dates";
 import type { HomeBase } from "@/lib/home-base";
+import type { ReadyLeg } from "@/lib/home-journey";
 import { driveKey, hopKeys, planTravelKeys, pointKey, routeKey, type TravelLookup } from "@/lib/travel-times/hops";
 import { flagsToFindings } from "@/lib/review/from-flags";
 import { offeredFix } from "@/lib/review/fixed";
@@ -1373,8 +1374,8 @@ describe("flagMissingHomeConnection", () => {
   });
   it("is silent when both legs exist", () => {
     const transports = [
-      { depIsHome: true, toStopId: "s1", arrIsHome: false, fromStopId: null },
-      { arrIsHome: true, fromStopId: "s2", depIsHome: false, toStopId: null },
+      { id: "t1", mode: "FLIGHT", depIsHome: true, toStopId: "s1", arrIsHome: false, fromStopId: null },
+      { id: "t2", mode: "FLIGHT", arrIsHome: true, fromStopId: "s2", depIsHome: false, toStopId: null },
     ];
     expect(flagMissingHomeConnection(homelessStops, transports, home, true)).toEqual([]);
   });
@@ -1403,16 +1404,16 @@ describe("flagMissingHomeConnection", () => {
     const last = homelessStops[homelessStops.length - 1];
     const first = homelessStops[0];
     const transports = [
-      { depIsHome: false, arrIsHome: false, fromStopId: null, toStopId: first.id },
-      { depIsHome: false, arrIsHome: false, fromStopId: last.id, toStopId: null },
+      { id: "t1", mode: "FLIGHT", depIsHome: false, arrIsHome: false, fromStopId: null, toStopId: first.id },
+      { id: "t2", mode: "FLIGHT", depIsHome: false, arrIsHome: false, fromStopId: last.id, toStopId: null },
     ];
     expect(flagMissingHomeConnection(homelessStops, transports, home, true)).toEqual([]);
   });
   it("a journey home in two legs (to a place, then Home) is a return leg like a one-leg return — no missing-return Flag", () => {
     const transports = [
-      { depIsHome: true, arrIsHome: false, fromStopId: null, toStopId: "s1" },
-      { depIsHome: false, arrIsHome: false, fromStopId: "s2", toStopId: null, arrPlace: "Doha (DOH)" },
-      { depIsHome: false, arrIsHome: true, fromStopId: null, toStopId: null, depPlace: "Doha (DOH)" },
+      { id: "t1", mode: "FLIGHT", depIsHome: true, arrIsHome: false, fromStopId: null, toStopId: "s1" },
+      { id: "t2", mode: "FLIGHT", depIsHome: false, arrIsHome: false, fromStopId: "s2", toStopId: null, arrPlace: "Doha (DOH)" },
+      { id: "t3", mode: "FLIGHT", depIsHome: false, arrIsHome: true, fromStopId: null, toStopId: null, depPlace: "Doha (DOH)" },
     ];
     expect(flagMissingHomeConnection(homelessStops, transports, home, true)).toEqual([]);
   });
@@ -1447,6 +1448,69 @@ describe("flagMissingHomeConnection", () => {
     const ret = flags.find((f) => f.id === "missing-home-return");
     expect(outbound?.message).toContain("Zurich");
     expect(ret?.message).toContain("Amsterdam");
+  });
+});
+
+describe("missing-home Flag where the journey stops short (spec 2026-12-02 J2)", () => {
+  const OOL = "Gold Coast Airport (OOL)";
+  const BNE = "Brisbane Airport (BNE)";
+  const point = (name: string) => ({ name, placeId: null, lat: -28.16, lng: 153.5, countryCode: "au", timezone: "Australia/Brisbane" });
+  const readyOut: ReadyLeg = {
+    direction: "out", mode: "CAR", point: point(OOL), depAt: "2026-12-04T05:19:00.000Z", arrAt: "2026-12-04T05:50:00.000Z", minutes: 31, estimated: false,
+  };
+  const readyHome: ReadyLeg = {
+    direction: "home", mode: "CAR", point: point(BNE), depAt: "2026-12-29T05:55:00.000Z", arrAt: "2026-12-29T06:35:00.000Z", minutes: 40, estimated: false,
+  };
+  const oolFlight: FlagTransport = {
+    id: "va83", mode: "FLIGHT", depPlace: OOL, toStopId: "s1", depAt: new Date("2026-12-04T07:50:00Z"), depCountryCode: "au", arrCountryCode: "id",
+  };
+  const driveToOol: FlagTransport = { id: "drive", mode: "CAR", depIsHome: true, arrPlace: OOL, arrAt: new Date("2026-12-04T05:00:00Z") };
+  const toDoha: FlagTransport = { id: "r", mode: "FLIGHT", fromStopId: "s2", arrPlace: "Doha", arrAt: new Date("2026-12-28T20:00:00Z") };
+  const toBne: FlagTransport = {
+    id: "q", mode: "FLIGHT", depPlace: "Doha", arrPlace: BNE, depAt: "2026-12-28T23:00:00Z", arrAt: "2026-12-29T05:10:00Z",
+  };
+
+  it("names the airport the journey out stops at and carries its ready leg", () => {
+    const flags = flagMissingHomeConnection(homelessStops, [oolFlight], home, false, undefined, { out: readyOut, home: null });
+    expect(flags).toEqual([{
+      id: "missing-home-outbound", severity: "info", message: "How are you getting to OOL?", targetType: "TRANSPORT",
+      connection: { from: "home", to: "s1" }, readyLeg: readyOut,
+    }]);
+  });
+
+  it("is silent when a drive from Home reaches the flight's airport", () => {
+    expect(flagMissingHomeConnection(homelessStops, [driveToOol, oolFlight], home, false, undefined, { out: readyOut, home: null })).toEqual([]);
+  });
+
+  it("still names the gap with no ready leg when none could be built", () => {
+    const [flag] = flagMissingHomeConnection(homelessStops, [oolFlight], home, false);
+    expect(flag.message).toBe("How are you getting to OOL?");
+    expect(flag.readyLeg).toBeUndefined();
+    expect(flag.connection).toEqual({ from: "home", to: "s1" });
+  });
+
+  it("names the airport the journey home stops at, keeping the return Flag's id", () => {
+    const flags = flagMissingHomeConnection(homelessStops, [driveToOol, oolFlight, toDoha, toBne], home, true, undefined, { out: null, home: readyHome });
+    expect(flags).toEqual([{
+      id: "missing-home-return", severity: "info", message: "How are you getting home from BNE?", targetType: "TRANSPORT",
+      connection: { from: "s2", to: "home" }, readyLeg: readyHome,
+    }]);
+  });
+
+  it("keeps today's wording, and no ready leg, when there is no leg at all", () => {
+    const flags = flagMissingHomeConnection(homelessStops, [], home, true, undefined, { out: readyOut, home: readyHome });
+    expect(flags.map((f) => f.message)).toEqual(["No transport booked from Sydney to Paris.", "No transport booked from Rome back to Sydney."]);
+    expect(flags.every((f) => f.readyLeg === undefined)).toBe(true);
+  });
+
+  it("detectFlags passes the ready legs through", () => {
+    const flags = detectFlags({
+      travel: new Map(), stops: [makeStop({ id: "s1", name: "Paris", arriveDate: "2026-12-04", departDate: "2026-12-10" })], transports: [oolFlight], accommodations: [], items: [],
+      tripStart: "2026-12-04", tripEnd: "2026-12-10", home, roundTrip: false,
+      homeFirstStop: { id: "s1", name: "Paris" }, homeLastStop: { id: "s2", name: "Rome" },
+      readyLegs: { out: readyOut, home: null },
+    });
+    expect(flags.find((f) => f.id === "missing-home-outbound")?.readyLeg).toEqual(readyOut);
   });
 });
 
