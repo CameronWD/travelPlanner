@@ -21,13 +21,12 @@ export interface StopThumb {
 }
 
 export function stopThumbs(cards: readonly JournalCard[]): StopThumb[] {
-  return cards
-    .filter((c) => c.photoUrl)
+  return [...cards]
     .sort((a, b) => b.dateISO.localeCompare(a.dateISO) || b.createdAt.localeCompare(a.createdAt))
     .slice(0, 3)
     .map((c) => ({
       key: c.key,
-      photoUrl: c.photoUrl!,
+      photoUrl: c.photoUrl,
       href: c.href,
       alt: `Photo from ${c.author.firstName}`,
       label: `Open ${c.author.firstName}’s photo from ${formatDayLabel(c.dateISO)}`,
@@ -300,9 +299,18 @@ function OpenStop({ s, stage }: { s: DayByDayStop; stage: ShareStage }) {
                 <p className="text-sm font-medium text-muted-foreground">Free day</p>
               )}
               {d.polaroids.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-3">
-                  {d.polaroids.map((c) => (
-                    <JournalPolaroidCard key={c.key} card={c} stage={stage} compact />
+                <div data-slot="share-day-polaroids" className="mt-2 flex flex-nowrap lg:gap-3">
+                  {d.polaroids.map((c, i) => (
+                    <div
+                      key={c.key}
+                      className={cn(
+                        "min-w-0 max-w-[160px] flex-1 basis-0 lg:max-w-none lg:flex-none lg:basis-auto",
+                        i % 2 === 0 ? "max-lg:-rotate-2" : "max-lg:rotate-2",
+                        i > 0 && (d.polaroids.length === 2 ? "max-lg:-ml-3" : "max-lg:-ml-8"),
+                      )}
+                    >
+                      <JournalPolaroidCard card={c} stage={stage} compact />
+                    </div>
                   ))}
                 </div>
               )}

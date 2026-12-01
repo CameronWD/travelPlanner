@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 // Task 20 (spec L / ADR 0051 amendment): "How it's going" — arrived Trip
 // days, newest first, each Traveller's entry (its photo and caption, ADR
@@ -171,7 +171,7 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
 
   it("one polaroid per entry, newest first, with date · place and the photo via the link route", () => {
     const { container } = render(show(props()));
-    const cards = container.querySelectorAll("[data-slot='share-polaroid']");
+    const cards = container.querySelectorAll("ul [data-slot='share-polaroid']");
     expect(cards).toHaveLength(2);
     expect(cards[0].textContent).toContain("Mon 7 Dec · London");
     expect(cards[0].querySelector("img")).toHaveAttribute("src", "/share/tok/journal-photo/p1");
@@ -207,9 +207,10 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
   });
 
   it("during, shows only the two most recent days and no entries toggle", () => {
-    render(show(fourDays()));
-    expect(screen.getByText("Day 04")).toBeInTheDocument();
-    expect(screen.getByText("Day 03")).toBeInTheDocument();
+    const { container } = render(show(fourDays()));
+    const scroller = within(container.querySelector("ul")!);
+    expect(scroller.getByText("Day 04")).toBeInTheDocument();
+    expect(scroller.getByText("Day 03")).toBeInTheDocument();
     expect(screen.queryByText("Day 02")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /entries/ })).not.toBeInTheDocument();
   });
@@ -249,14 +250,15 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     expect(screen.getByRole("link", { name: "Open Cam’s entry for Sat 5 Dec" })).toBeInTheDocument();
   });
 
-  it("clamps the teaser to three lines, two when compact, and the phone list is a scroller of every latest card", () => {
+  it("clamps the teaser to three lines, two when compact, and the desktop list is a scroller of every latest card", () => {
     const cards = buildJournalCards(props());
     const { container, rerender } = render(show(props()));
-    expect(screen.getByText("Hamilton").className).toContain("line-clamp-3");
+    const ul = container.querySelector("ul")!;
+    expect(within(ul).getByText("Hamilton").className).toContain("line-clamp-3");
     const items = [...container.querySelectorAll("li")];
     expect(items).toHaveLength(2);
     expect(items.every((li) => !li.className.includes("max-lg:hidden"))).toBe(true);
-    expect(container.querySelector("ul")!.className).toContain("overflow-x-auto");
+    expect(ul.className).toContain("lg:overflow-x-auto");
     rerender(<JournalPolaroidCard card={cards[0]} stage="during" compact />);
     expect(screen.getByText("Hamilton").className).toContain("line-clamp-2");
     expect(container.querySelector("article")!.className).toContain("w-[160px]");
@@ -298,7 +300,7 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
 
   it("the first polaroid's photo loads eagerly; later ones lazily, all async-decoded and sized 4:3 (spec 2026-10-06 §S)", () => {
     const { container } = render(show(props()));
-    const imgs = [...container.querySelectorAll("[data-slot='share-polaroid'] img")];
+    const imgs = [...container.querySelectorAll("ul [data-slot='share-polaroid'] img")];
     expect(imgs).toHaveLength(2);
     expect(imgs[0]).toHaveAttribute("loading", "eager");
     expect(imgs[1]).toHaveAttribute("loading", "lazy");
@@ -307,5 +309,61 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
       expect(img).toHaveAttribute("width", "400");
       expect(img).toHaveAttribute("height", "300");
     }
+  });
+  describe("the phone pile (spec S2)", () => {
+    const pileOf = (n: number, stage: JournalPolaroidsProps["stage"] = "during") =>
+      props({
+        stage,
+        dates: ["2026-12-06", "2026-12-07"],
+        entries: Array.from({ length: n }, (_, i) => ({
+          date: i < 3 ? "2026-12-07" : "2026-12-06",
+          authorId: `u${i}`,
+          body: `Entry ${i}`,
+          createdAt: at,
+          author: { ...cam, id: `u${i}` },
+          photoId: `p${i}`,
+        })),
+      });
+
+    it("during, wraps the newest three polaroids in one link to the latest entry, with no links inside", () => {
+      const p = pileOf(3);
+      const { container } = render(show(p));
+      const pile = screen.getByRole("link", { name: "Open the journey at the latest entry" });
+      expect(pile).toHaveAttribute("href", buildJournalCards(p)[0].href);
+      expect(pile.className).toContain("lg:hidden");
+      const inPile = pile.querySelectorAll("[data-slot='share-polaroid']");
+      expect(inPile).toHaveLength(3);
+      expect(pile.querySelector("a")).toBeNull();
+      expect(inPile[0].textContent).toContain("Entry 0");
+      expect(container.querySelector("ul")!.className).toContain("max-lg:hidden");
+      expect(container.querySelector("ul")!.className).not.toMatch(/(^|\s)overflow-x-auto/);
+      expect(screen.getByRole("link", { name: "See the journey so far" })).toBeInTheDocument();
+    });
+
+    it("piles only the first three of more", () => {
+      const p = pileOf(5);
+      expect(buildJournalCards(p)).toHaveLength(5);
+      const { container } = render(show(p));
+      const pile = screen.getByRole("link", { name: "Open the journey at the latest entry" });
+      expect(pile.querySelectorAll("[data-slot='share-polaroid']")).toHaveLength(3);
+      expect(container.querySelectorAll("ul [data-slot='share-polaroid']")).toHaveLength(5);
+    });
+
+    it("after, leaves the grid as it was and adds no pile", () => {
+      const { container } = render(show(pileOf(3, "after")));
+      expect(screen.queryByRole("link", { name: "Open the journey at the latest entry" })).toBeNull();
+      const ul = container.querySelector("ul")!;
+      expect(ul.className).toContain("grid grid-cols-2 gap-3");
+      expect(ul.className).not.toContain("max-lg:hidden");
+      expect(container.querySelectorAll("[data-slot='share-polaroid']")).toHaveLength(3);
+    });
+
+    it("a card with asLink off renders the same card with no link", () => {
+      const [card] = buildJournalCards(props());
+      const { container } = render(<JournalPolaroidCard card={card} stage="during" asLink={false} />);
+      expect(container.querySelector("[data-slot='share-polaroid']")).not.toBeNull();
+      expect(container.querySelector("a")).toBeNull();
+      expect(screen.getByText("Hamilton")).toBeInTheDocument();
+    });
   });
 });

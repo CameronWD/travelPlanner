@@ -471,6 +471,26 @@ describe("DayByDay (SHARE.md §7)", () => {
       expect(within(polaroids[1] as HTMLElement).getByRole("link")).toHaveAttribute("href", "/share/t/journey#j-b");
     });
 
+    it("sets a day's polaroids in one row that never wraps, overlapping more for three", () => {
+      const rowOf = (n: number) => {
+        const cards = ["a", "b", "c"].slice(0, n).map((k) => card(k, k.toUpperCase(), `/${k}.jpg`));
+        const withCards: DayByDayStop[] = [stops[0], { ...stops[1], days: [{ ...stops[1].days[0], polaroids: cards }, stops[1].days[1]] }];
+        const r = render(<DayByDay stage="during" stops={withCards} initialOpenId="par" />);
+        const row = r.container.querySelector("[data-slot='share-day-polaroids']") as HTMLElement;
+        const items = [...row.children] as HTMLElement[];
+        r.unmount();
+        return { row, items };
+      };
+      const two = rowOf(2);
+      expect(two.row.className).toContain("flex-nowrap");
+      expect(two.row.className).not.toMatch(/(^|\s)flex-wrap(\s|$)/);
+      expect(two.items[0].className).toContain("flex-1");
+      expect(two.items[0].className).not.toContain("-ml-");
+      expect(two.items[1].className).toContain("max-lg:-ml-3");
+      const three = rowOf(3);
+      expect(three.items.slice(1).every((el) => el.className.includes("max-lg:-ml-8"))).toBe(true);
+    });
+
     it("keeps Free day above polaroids on a day with no plan rows", () => {
       const withCards: DayByDayStop[] = [stops[0], { ...stops[1], days: [{ ...stops[1].days[0], rows: [], polaroids: [card("a", "Ann", "/a.jpg")] }, stops[1].days[1]] }];
       render(<DayByDay stage="during" stops={withCards} initialOpenId="par" />);

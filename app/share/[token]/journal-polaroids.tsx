@@ -141,14 +141,51 @@ export function JournalPolaroidCard({
   stage,
   eager = false,
   compact = false,
+  asLink = true,
 }: {
   card: JournalCard;
   stage: ShareStage;
   eager?: boolean;
   compact?: boolean;
+  asLink?: boolean;
 }) {
   const { dateISO, place, author, body, photoUrl, tilt } = card;
   const dayLabel = formatDayLabel(dateISO);
+  const content = (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={photoUrl}
+        alt={`Photo from ${author.firstName}`}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        width={400}
+        height={300}
+        className={cn(
+          "w-full rounded-[5px] border-2 border-border object-cover",
+          stage === "after" && !compact ? "aspect-square lg:aspect-[4/3]" : "aspect-[4/3]",
+        )}
+      />
+      <div className="mt-2 flex items-center gap-1.5">
+        <TravellerAvatar traveller={avatarInput(author)} size={24} className="size-[22px]" />
+        <span className="sr-only">{author.firstName}</span>
+        <p className="min-w-0 truncate text-xs font-extrabold">
+          {dayLabel}
+          {place ? ` · ${place}` : ""}
+        </p>
+      </div>
+      {body && (
+        <p
+          className={cn(
+            "mt-1 whitespace-pre-wrap text-sm font-medium leading-[1.4]",
+            compact ? "line-clamp-2" : "line-clamp-3",
+          )}
+        >
+          {body}
+        </p>
+      )}
+    </>
+  );
   return (
     <article
       data-slot="share-polaroid"
@@ -157,49 +194,20 @@ export function JournalPolaroidCard({
       style={{ "--tp-tilt": `${tilt}deg` } as CSSProperties}
       className={cn(
         "relative rounded-xl border-2 border-border bg-card shadow-hard-4 [rotate:var(--tp-tilt)]",
-        compact && "w-[160px]",
+        compact && "lg:w-[160px]",
       )}
     >
-      <Link
-        href={card.href as Route}
-        aria-label={`Open ${author.firstName}’s entry for ${dayLabel}`}
-        className="block rounded-xl p-[9px] pb-[14px]"
-      >
-        {photoUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={photoUrl}
-            alt={`Photo from ${author.firstName}`}
-            loading={eager ? "eager" : "lazy"}
-            decoding="async"
-            width={400}
-            height={300}
-            className={cn(
-              "w-full rounded-[5px] border-2 border-border object-cover",
-              stage === "after" && !compact ? "aspect-square lg:aspect-[4/3]" : "aspect-[4/3]",
-            )}
-          />
-        )}
-        <div className="mt-2 flex items-center gap-1.5">
-          <TravellerAvatar traveller={avatarInput(author)} size={24} className="size-[22px]" />
-          <span className="sr-only">{author.firstName}</span>
-          <p className="min-w-0 truncate text-xs font-extrabold">
-            {dayLabel}
-            {place ? ` · ${place}` : ""}
-          </p>
-        </div>
-        {body && (
-          <p
-            className={cn(
-              "mt-1 whitespace-pre-wrap font-medium leading-[1.4]",
-              compact ? "line-clamp-2" : "line-clamp-3",
-              photoUrl || compact ? "text-sm" : "text-base",
-            )}
-          >
-            {body}
-          </p>
-        )}
-      </Link>
+      {asLink ? (
+        <Link
+          href={card.href as Route}
+          aria-label={`Open ${author.firstName}’s entry for ${dayLabel}`}
+          className="block rounded-xl p-[9px] pb-[14px]"
+        >
+          {content}
+        </Link>
+      ) : (
+        <div className="block rounded-xl p-[9px] pb-[14px]">{content}</div>
+      )}
       <span className="pointer-events-none absolute right-2 top-2">
         <NewTag createdAt={card.createdAt} />
       </span>
@@ -223,10 +231,31 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
         <NewCount createdAts={allCards.map((c) => c.createdAt)} />
       </div>
       {lastEntry && <p className="mt-1 text-sm font-semibold text-muted-foreground">{lastEntry}</p>}
+      {!after && (
+        <Link
+          href={cards[0].href as Route}
+          aria-label="Open the journey at the latest entry"
+          data-slot="share-journal-pile"
+          className="relative mx-auto mt-4 block w-[min(100%,240px)] lg:hidden"
+        >
+          {cards.slice(0, 3).map((card, i) => (
+            <div
+              key={card.key}
+              className={cn(
+                i === 0 && "relative z-30",
+                i === 1 && "absolute inset-0 z-20 -translate-x-2 translate-y-1 -rotate-6",
+                i === 2 && "absolute inset-0 z-10 translate-x-2 translate-y-2 rotate-5",
+              )}
+            >
+              <JournalPolaroidCard card={card} stage={p.stage} eager={i === 0} asLink={false} />
+            </div>
+          ))}
+        </Link>
+      )}
       <ul
         className={cn(
           "mt-3",
-          after ? "grid grid-cols-2 gap-3" : "flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2",
+          after ? "grid grid-cols-2 gap-3" : "max-lg:hidden",
           // pt-2: the scroller clips vertically too; leave room for the hover lift (S9).
           "lg:flex lg:snap-x lg:gap-6 lg:overflow-x-auto lg:pb-3 lg:pt-2",
         )}
@@ -235,7 +264,6 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
           <li
             key={card.key}
             className={cn(
-              !after && "w-[200px] shrink-0 snap-start",
               "lg:w-[250px] lg:shrink-0 lg:snap-start",
               after && i >= 4 && "max-lg:hidden",
             )}
