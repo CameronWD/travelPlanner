@@ -94,7 +94,9 @@ vi.mock("@/components/trip/day/day-weather", () => ({
     return <section aria-label="Weather" data-size={p.size} />;
   },
 }));
-vi.mock("@/components/trip/journal-editor", () => ({ JournalEditor: () => <div data-testid="journal-editor" /> }));
+vi.mock("@/components/trip/journal-editor", () => ({
+  JournalEditor: ({ photo }: { photo: unknown }) => <div data-testid="journal-editor">{photo ? null : "Add your photo of the day"}</div>,
+}));
 vi.mock("@/components/trip/journal-entry-view", () => ({ JournalEntryView: () => null }));
 vi.mock("@/components/day/day-add-menu", () => ({
   DayAddMenu: ({ label, date, stop }: { label: string; date: string; stop: { id: string } | null }) => (
@@ -444,20 +446,19 @@ describe("Day page", () => {
     expect(screen.getAllByText("Strasbourg → Colmar · CET")).toHaveLength(2);
   });
 
-  it("on the day with nothing written: a compact prompt; the editor opens on 'Add your photo' (spec 2026-09-29 D6)", async () => {
+  it("on the day with nothing written: the editor straight away, offering only 'Add your photo of the day' (ADR 0081)", async () => {
     getDayMock.mockImplementation(dayFor({ journal: { open: true, mine: { body: "", updatedAt: null, photo: null, hiddenFromShares: false }, others: [] } }));
     const { container } = await renderPage();
     expect(screen.queryByText("Opens on the day")).toBeNull();
-    expect(screen.queryByTestId("journal-editor")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Add your photo" }));
-    expect(within(shownPanel(container)).getByTestId("journal-editor")).toBeInTheDocument();
+    const panel = within(shownPanel(container));
+    expect(panel.getByTestId("journal-editor")).toHaveTextContent("Add your photo of the day");
+    expect(panel.getAllByText(/add your photo/i)).toHaveLength(1);
   });
 
   it("on the day with an entry: the editor shows straight away", async () => {
     getDayMock.mockImplementation(dayFor({ journal: { open: true, mine: { body: "Snow!", updatedAt: new Date(), photo: { id: "p1", filename: "snow.jpg", mime: "image/jpeg", size: 1, url: "/snow.jpg", uploadedById: "u1", createdAt: new Date() }, hiddenFromShares: false }, others: [] } }));
     const { container } = await renderPage();
     expect(within(shownPanel(container)).getByTestId("journal-editor")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add your photo" })).toBeNull();
   });
 
   it("last day hides Tonight", async () => {
@@ -608,11 +609,10 @@ describe("Day page: a slot for every day", () => {
     expect(h.getByRole("button", { name: "Add a title" })).toBeInTheDocument();
   });
 
-  it("a day two away keeps its own state when a navigation lands on it and it becomes a near day", async () => {
+  it("a day two away shows its Journal editor, and still does once a navigation lands on it", async () => {
     getDayMock.mockImplementation(tenDays({ journal: { open: true, mine: { body: "", updatedAt: null, photo: null, hiddenFromShares: false }, others: [] } }));
     const { container, rerender } = await renderPage("2026-12-05");
     const slot = () => container.querySelector('[data-day-panel="2026-12-07"]') as HTMLElement;
-    fireEvent.click(within(slot()).getByRole("button", { name: "Add your photo", hidden: true }));
     expect(within(slot()).getByTestId("journal-editor")).toBeInTheDocument();
     const landed = await dayPage("2026-12-07");
     await act(async () => {
