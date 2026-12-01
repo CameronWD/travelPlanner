@@ -57,6 +57,7 @@ interface RawAllStopRow {
   lat?: number | null;
   lng?: number | null;
   timezone?: string | null;
+  countryCode?: string | null;
   arriveDate: string | null;
   departDate: string | null;
   sortOrder: number;
@@ -136,7 +137,9 @@ export function readyLegsFor(
   transports: readonly FlagTransport[],
 ): Promise<ReadyLegs> {
   const { first, last } = homeEndStops(allStops);
-  return loadReadyLegs({ trip, firstStopId: first?.id ?? null, lastStopId: last?.id ?? null, legs: journeyLegs(transports) });
+  const stopCountry = new Map(allStops.map((s) => [s.id, s.countryCode ?? null]));
+  const legs = journeyLegs(transports.map((t) => ({ ...t, arrCountryCode: t.arrCountryCode ?? (t.toStopId ? stopCountry.get(t.toStopId) : null) ?? null })));
+  return loadReadyLegs({ trip, firstStopId: first?.id ?? null, lastStopId: last?.id ?? null, legs });
 }
 
 function splitFlagsFromRows({
@@ -217,6 +220,7 @@ const FLAG_STOP_SELECT = {
   lat: true,
   lng: true,
   timezone: true,
+  countryCode: true,
   arriveDate: true,
   departDate: true,
   sortOrder: true,

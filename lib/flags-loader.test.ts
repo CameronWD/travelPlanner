@@ -183,6 +183,24 @@ describe("loadFlags — the ready leg (spec 2026-12-02 J3)", () => {
     }));
   });
 
+  it("takes a flight's missing arrival country from the Stop it lands at, so an international way out still arrives 2 h early", async () => {
+    legTravelNow.mockResolvedValue({ minutes: 31, distanceKm: 20, mode: "drive", estimated: false, polyline: null });
+    db.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, homeName: "Home", homeLat: -28.0, homeLng: 153.4 });
+    db.stop.findMany.mockResolvedValue([
+      { id: "s1", name: "Bali", lat: null, lng: null, timezone: "Asia/Makassar", countryCode: "id", arriveDate: "2026-01-02", departDate: "2026-01-05", sortOrder: 0 },
+    ]);
+    db.transport.findMany.mockResolvedValue([{
+      id: "va83", mode: "FLIGHT", fromStopId: null, toStopId: "s1", depIsHome: false, arrIsHome: false,
+      depPlace: "Gold Coast Airport (OOL)", depLat: -28.16, depLng: 153.5, depAt: new Date("2026-01-02T07:50:00Z"),
+      depCountryCode: "au", arrCountryCode: null,
+    }]);
+    await loadFlags(TRIP_ID, "u1");
+    expect(db.stop.findMany).toHaveBeenCalledWith(expect.objectContaining({ select: expect.objectContaining({ countryCode: true }) }));
+    expect(detectFlags).toHaveBeenCalledWith(expect.objectContaining({
+      readyLegs: { out: expect.objectContaining({ arrAt: "2026-01-02T05:50:00.000Z" }), home: null },
+    }));
+  });
+
   it("passes the ready legs it is given straight through flagsFromRows", () => {
     const out = { direction: "out" as const, mode: "CAR" as const, point: { name: "OOL", placeId: null, lat: 1, lng: 2, countryCode: null, timezone: null }, depAt: null, arrAt: null, minutes: 31, estimated: true };
     flagsFromRows({
