@@ -10,7 +10,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { AlertTriangle, Info, CheckCircle2, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { flagDisplayMessage, canMarkFine, type Flag } from "@/lib/flags";
+import { flagDisplayMessage, flagMissingLeg, canMarkFine, type Flag } from "@/lib/flags";
 import { flagHref } from "@/lib/next-steps";
 import { groupFlagsByDay, type FlagDayGroup, type FlagDayLookup } from "@/lib/flag-days";
 import { formatDayLabel } from "@/lib/dates";
@@ -87,6 +87,8 @@ function buildLink(flag: Flag, basePath: Route): Route | null {
 // ---------------------------------------------------------------------------
 
 const ROW_CONTAINER = "flex items-start gap-3 rounded-xl border px-4 py-3 text-sm transition-colors";
+const ACTION_CHIP =
+  "tap-target inline-flex shrink-0 items-center rounded-md border-2 border-border bg-card px-2 py-0.5 text-xs font-bold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 function FlagRow({ flag, tripId, tripBasePath }: { flag: Flag; tripId: string; tripBasePath: Route }) {
   const config = SEVERITY_CONFIG[flag.severity];
@@ -94,8 +96,10 @@ function FlagRow({ flag, tripId, tripBasePath }: { flag: Flag; tripId: string; t
   const link = buildLink(flag, tripBasePath);
   const icon = <Icon className={cn("mt-0.5 size-4 shrink-0", config.iconClass)} aria-hidden="true" />;
   const message = flagDisplayMessage(flag);
+  const markFine = canMarkFine(flag);
+  const missingLeg = link ? flagMissingLeg(flag) : null;
 
-  if (canMarkFine(flag)) {
+  if (markFine || missingLeg) {
     const text = cn("leading-snug", config.labelClass);
     return (
       <div className={cn(ROW_CONTAINER, config.containerClass)}>
@@ -109,8 +113,13 @@ function FlagRow({ flag, tripId, tripBasePath }: { flag: Flag; tripId: string; t
             <span className={text}>{message}</span>
           )}
           <div className="flex flex-wrap items-center gap-2">
+            {missingLeg && link ? (
+              <Link href={link} className={ACTION_CHIP}>
+                {missingLeg.label}
+              </Link>
+            ) : null}
             {flag.rearrive ? <SetArrivalButton tripId={tripId} rearrive={flag.rearrive} /> : null}
-            <MarkFineButton tripId={tripId} target={{ flagId: flag.id, fingerprint: flag.fingerprint, between: flag.between }} />
+            {markFine ? <MarkFineButton tripId={tripId} target={{ flagId: flag.id, fingerprint: flag.fingerprint, between: flag.between }} /> : null}
           </div>
         </div>
       </div>

@@ -33,6 +33,32 @@ describe("FlagList: Item Flags (spec 2026-10-17 R7)", () => {
   });
 });
 
+describe("FlagList: a journey that stops short (spec 2026-12-02 J4.1)", () => {
+  const point = { name: "Gold Coast Airport (OOL)", placeId: null, lat: -28.16, lng: 153.5, countryCode: "au", timezone: "Australia/Brisbane" };
+  const out: Flag = {
+    id: "missing-home-outbound", severity: "info", message: "How are you getting to OOL?", targetType: "TRANSPORT",
+    connection: { from: "home", to: "s1" }, shortfall: { direction: "out", pointName: point.name },
+    readyLeg: { direction: "out", mode: "CAR", point, depAt: null, arrAt: null, minutes: 31, estimated: false },
+  };
+  const back: Flag = {
+    id: "missing-home-return", severity: "info", message: "How are you getting home from BNE?", targetType: "TRANSPORT",
+    connection: { from: "s9", to: "home" }, shortfall: { direction: "home", pointName: "Brisbane Airport (BNE)" },
+  };
+
+  it("offers Add the leg as a visible action going where the row goes, with or without a ready leg", () => {
+    render(<FlagList flags={[out, back]} tripId="t1" tripBasePath={BASE} />);
+    expect(screen.getByRole("link", { name: "Add the leg to OOL" })).toHaveAttribute("href", "/trips/t/plan?add=transport&ready=out");
+    expect(screen.getByRole("link", { name: "Add the leg home" })).toHaveAttribute("href", "/trips/t/plan?add=transport&ready=home");
+    expect(screen.getByRole("link", { name: "How are you getting home from BNE?" })).toHaveAttribute("href", "/trips/t/plan?add=transport&ready=home");
+  });
+
+  it("a plain missing leg has no Add the leg action", () => {
+    const plain: Flag = { id: "missing-home-return", severity: "info", message: "No transport booked from Rome back to Sydney.", targetType: "TRANSPORT", connection: { from: "s9", to: "home" } };
+    render(<FlagList flags={[plain]} tripId="t1" tripBasePath={BASE} />);
+    expect(screen.queryByRole("link", { name: /^Add the leg/ })).toBeNull();
+  });
+});
+
 describe("FlagList: Marked fine (spec 2026-11-18 T5)", () => {
   const tight: Flag = {
     id: "tight-a-b", severity: "warning", message: "Tight on 2026-07-02 between Louvre and Lunch.", targetType: "DAY", date: "2026-07-02",
