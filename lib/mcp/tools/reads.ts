@@ -333,7 +333,8 @@ export function registerReadTools(server: McpServer): void {
       description:
         "Reads the trip's health flags: things worth a second look, such as a stop with no accommodation booked, a packed day, a thing to do on a day it is closed, a ticket you would be late for, a booking due soon, too little time to get between two things to do, or a drive whose times are shorter than the road takes. A drive flag has a flagId, like a travel-time flag; markedFine lists the travel-time flags a Traveller marked fine, by whom and when, which show again when either thing's time or place or the travel time changes. " +
           "When the journey out or home stops short of Home (at an airport or station), its flag has a readyLeg: the missing leg filled in, with direction (out: Home to the point; home: the point to Home), mode (CAR or WALK), point (name, placeId, lat, lng, countryCode, timezone), depAt and arrAt (ISO, null when the leg it joins has no time), minutes and estimated. " +
-          "To add a readyLeg, call add_transport with its mode, depAt and arrAt as given, without working out times yourself: for out, depIsHome true and arrPlace the point's name; for home, depPlace the point's name and arrIsHome true. Other flags have readyLeg null.",
+          "To add a readyLeg, call add_transport with its mode, depAt and arrAt as given, without working out times yourself: for out, depIsHome true and arrPlace the point's name; for home, depPlace the point's name and arrIsHome true. Other flags have readyLeg null. " +
+          "A drive or walk flag also has suggestedArrAt: the arrival (ISO) that fits its Travel time, departure plus the road or walk time. To fix it, call update_transport with that value as arrAt; departure never moves. Other flags have suggestedArrAt null.",
       inputSchema: { tripId: z.string() },
       annotations: { readOnlyHint: true },
     },

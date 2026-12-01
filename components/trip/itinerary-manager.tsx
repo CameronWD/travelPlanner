@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createLazyDialog, usePreloadWhenIdle } from "@/components/ui/lazy-loader";
 import { Plus, CalendarClock, GripVertical, MapPin, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toastRefused, toastRejected } from "@/components/ui/action-failure";
 import { cn } from "@/lib/cn";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { StopCardStop, ThingToDo } from "@/components/plan/types";
@@ -67,7 +68,7 @@ import { usePlanEditor } from "@/components/plan/use-plan-editor";
 import { touchedPlacements, type PlanRestore } from "@/components/plan/plan-editor-state";
 import { suggestResultToast } from "@/lib/suggest-toast";
 import { suggestNextStopDates, formatDayLabel, formatLongDate } from "@/lib/dates";
-import { deleteTransport } from "@/server/actions/transport";
+import { deleteTransport, setTransportArrival } from "@/server/actions/transport";
 import { effectiveLocalMode } from "@/lib/travel-times/hops";
 import type { DriveTime } from "@/lib/travel-times/drive-fit";
 import { deleteAccommodation } from "@/server/actions/accommodation";
@@ -1441,12 +1442,24 @@ export function ItineraryManager({
   // Desktop list render helpers (PLAN.md §1.3–§4)
   // ---------------------------------------------------------------------------
 
+  async function setArrival(transportId: string, arrAt: string | undefined) {
+    if (!arrAt) return;
+    try {
+      const result = await setTransportArrival(tripId, transportId, arrAt);
+      if ("error" in result) toastRefused({ success: false, errors: { _: [result.error] } }, "Couldn’t set the arrival.");
+      else router.refresh();
+    } catch {
+      toastRejected("Couldn’t set the arrival.");
+    }
+  }
+
   function renderLegPill(t: ItineraryTransport, compact?: boolean) {
+    const label = legLabel(t, stops, homeBaseName, homeTimezone);
     return (
       <LegPill
         key={t.id}
         compact={compact}
-        label={legLabel(t, stops, homeBaseName, homeTimezone)}
+        label={label}
         bookingState={t.bookingState}
         bookBy={t.bookBy}
         attached={(attachmentsByTransportId?.get(t.id)?.length ?? 0) + (partnerFilesByTransportId?.get(t.id)?.length ?? 0) > 0}
@@ -1454,6 +1467,7 @@ export function ItineraryManager({
           setEditingTransport(enrichTransport(t, stops));
           setEditingTransportCosts(t.costs);
         }}
+        onSetArrival={() => void setArrival(t.id, label.drive?.rearrive?.arrAt)}
       />
     );
   }

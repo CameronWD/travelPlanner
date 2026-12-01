@@ -41,7 +41,7 @@ import { deadlineNoun, type TripDeadline } from "@/lib/trip-deadline";
 import { hoursOn, type DayHours, type OpeningHours } from "@/lib/opening-hours";
 import { defaultStartFromSlot } from "@/lib/slot-time";
 import { activeBookBy } from "@/lib/booking-state";
-import { driveFit, driveTimeOf, drivingMinutes } from "@/lib/travel-times/drive-fit";
+import { driveFit, driveTimeOf, drivingMinutes, setArrivalLabel } from "@/lib/travel-times/drive-fit";
 import { formatDuration } from "@/lib/transport";
 
 // ---------------------------------------------------------------------------
@@ -80,6 +80,8 @@ export interface Flag {
   between?: { from: string; to: string };
   /** A journey out or home that stops short: its missing leg, filled in (spec 2026-12-02 J3). */
   readyLeg?: ReadyLeg;
+  /** A drive or walk shorter than its Travel time: set its arrival to departure plus that time (spec 2026-12-02 A1). */
+  rearrive?: { transportId: string; arrAt: string; label: string };
 }
 
 /** Writes every ISO day in a message as the app writes days; the stored message stays ISO for MCP and Reviews. */
@@ -758,7 +760,7 @@ export function flagDrivesShorterThanTimes(
     const fit = driveFit(driveTimeOf(resolveLegTravel(routeMode, ends.from, ends.to, lookup, opts), opts.windingFactor), dep, arr);
     if (!fit.tooShort || fit.allowedMinutes === null) continue;
     const { fromTimezone, toTimezone } = endZones(t, (id) => (id ? pointsById.get(id)?.timezone : null));
-    const { depTz } = resolveEndpointZones(fromTimezone, toTimezone, { depIsHome: t.depIsHome, arrIsHome: t.arrIsHome, homeTimezone: opts.homeTimezone });
+    const { depTz, arrTz } = resolveEndpointZones(fromTimezone, toTimezone, { depIsHome: t.depIsHome, arrIsHome: t.arrIsHome, homeTimezone: opts.homeTimezone });
     const date = instantToZonedDateISO(dep, depTz);
     const between = { from: endName(t.depIsHome, t.depPlace, t.fromStopId), to: endName(t.arrIsHome, t.arrPlace, t.toStopId) };
     flags.push({
@@ -769,6 +771,7 @@ export function flagDrivesShorterThanTimes(
       date,
       between,
       fingerprint: [dep.toISOString(), arr.toISOString(), pointKey(ends.from), pointKey(ends.to), Math.round(fit.minutes / 5) * 5].join("|"),
+      rearrive: { transportId: t.id, arrAt: fit.arriveAt!.toISOString(), label: setArrivalLabel(fit.arriveAt!, arrTz, date) },
     });
   }
   return flags;

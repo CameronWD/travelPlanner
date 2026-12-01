@@ -392,6 +392,21 @@ describe("drive line", () => {
     expect(line).toHaveTextContent("95 km · about 1h 12m driving · longer than your times");
     expect(line.className).toContain("text-sun-text");
   });
+  it("a short drive with an arrival to offer gets a button with the same label that calls onSetArrival, beside (not inside) the pill", async () => {
+    const onSetArrival = vi.fn();
+    const label = { ...DRIVE, drive: { text: "95 km · about 1h 12m driving · longer than your times", tooShort: true, rearrive: { transportId: "t1", arrAt: "2026-12-05T00:12:00.000Z", label: "Set arrival to 11:12" } } };
+    render(<LegPill label={label} onClick={vi.fn()} onSetArrival={onSetArrival} />);
+    const button = screen.getByRole("button", { name: "Set arrival to 11:12" });
+    expect(button.closest("[data-travel-row]")).toBeNull();
+    await userEvent.click(button);
+    expect(onSetArrival).toHaveBeenCalled();
+  });
+
+  it("without tooShort the drive line is plain text and there is no Set arrival button", () => {
+    render(<LegPill label={{ ...DRIVE, drive: { text: "95 km · about 1h 12m driving", tooShort: false } }} onClick={vi.fn()} onSetArrival={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /^Set arrival/ })).toBeNull();
+  });
+
   it("a drive line that fits is muted", () => {
     const { container } = render(<LegPill label={{ ...DRIVE, drive: { text: "95 km · about 1h 12m driving", tooShort: false } }} onClick={vi.fn()} />);
     const line = container.querySelector('[data-travel-line="drive"]')!;

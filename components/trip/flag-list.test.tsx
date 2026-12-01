@@ -1,10 +1,14 @@
 import { describe, it, expect, vi } from "vitest";
 import type { Route } from "next";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const { markFlagFine } = vi.hoisted(() => ({ markFlagFine: vi.fn() }));
 vi.mock("@/server/actions/flag-dismissals", () => ({ markFlagFine, unmarkFlagFine: vi.fn() }));
+
+const { setTransportArrival, refresh } = vi.hoisted(() => ({ setTransportArrival: vi.fn(), refresh: vi.fn() }));
+vi.mock("@/server/actions/transport", () => ({ setTransportArrival }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
 import { FlagList } from "./flag-list";
 import type { Flag } from "@/lib/flags";
@@ -62,6 +66,21 @@ describe("FlagList: drive Flags", () => {
     render(<FlagList flags={[drive]} tripId="t1" tripBasePath={BASE} />);
     await userEvent.click(screen.getByRole("button", { name: "This is fine: Brisbane to Tweed Heads" }));
     expect(markFlagFine).toHaveBeenCalledWith("t1", "drive-short-t1", "fp");
+  });
+
+  it("offers Set arrival beside This is fine, saves the suggested arrival, then refreshes", async () => {
+    setTransportArrival.mockResolvedValue({ ok: true });
+    const withArrival: Flag = { ...drive, rearrive: { transportId: "t1", arrAt: "2026-12-05T00:12:00.000Z", label: "Set arrival to 15:16" } };
+    render(<FlagList flags={[withArrival]} tripId="t1" tripBasePath={BASE} />);
+    expect(screen.getByRole("button", { name: "This is fine: Brisbane to Tweed Heads" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Set arrival to 15:16" }));
+    expect(setTransportArrival).toHaveBeenCalledWith("t1", "t1", "2026-12-05T00:12:00.000Z");
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it("a drive Flag with no suggestion offers no Set arrival", () => {
+    render(<FlagList flags={[drive]} tripId="t1" tripBasePath={BASE} />);
+    expect(screen.queryByRole("button", { name: /^Set arrival/ })).toBeNull();
   });
 
   it("a long driving day Flag offers no This is fine", () => {

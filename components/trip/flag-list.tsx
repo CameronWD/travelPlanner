@@ -16,6 +16,7 @@ import { groupFlagsByDay, type FlagDayGroup, type FlagDayLookup } from "@/lib/fl
 import { formatDayLabel } from "@/lib/dates";
 import { tripSubPath } from "@/lib/trip-path";
 import { MarkFineButton } from "@/components/trip/marked-fine";
+import { SetArrivalButton } from "@/components/trip/set-arrival-button";
 
 // ---------------------------------------------------------------------------
 // Props
@@ -107,7 +108,10 @@ function FlagRow({ flag, tripId, tripBasePath }: { flag: Flag; tripId: string; t
           ) : (
             <span className={text}>{message}</span>
           )}
-          <MarkFineButton tripId={tripId} target={{ flagId: flag.id, fingerprint: flag.fingerprint, between: flag.between }} />
+          <div className="flex flex-wrap items-center gap-2">
+            {flag.rearrive ? <SetArrivalButton tripId={tripId} rearrive={flag.rearrive} /> : null}
+            <MarkFineButton tripId={tripId} target={{ flagId: flag.id, fingerprint: flag.fingerprint, between: flag.between }} />
+          </div>
         </div>
       </div>
     );

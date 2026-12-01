@@ -200,6 +200,12 @@ describe("legLabel drive line", () => {
     expect(l.drive).toEqual({ text: "95 km · about 1h 12m driving · longer than your times", tooShort: true });
     expect(l.accessibleName).toContain("95 km · about 1h 12m driving · longer than your times.");
   });
+  it("a short drive with an id offers to set its arrival, labelled in the arrival zone", () => {
+    expect(legLabel({ ...drive, id: "t1" }, STOPS).drive?.rearrive).toEqual({ transportId: "t1", arrAt: "2026-12-05T00:12:00.000Z", label: "Set arrival to 11:12" });
+  });
+  it("offers nothing when the times allow the drive", () => {
+    expect(legLabel({ ...drive, id: "t1", arrAt: new Date("2026-12-05T01:00:00Z") }, STOPS).drive?.rearrive).toBeUndefined();
+  });
   it("an estimated drive line is never short", () => {
     expect(legLabel({ ...drive, driveTime: { ...drive.driveTime, estimated: true } }, STOPS).drive).toEqual({ text: "95 km · about 1h 12m driving (estimated)", tooShort: false });
   });

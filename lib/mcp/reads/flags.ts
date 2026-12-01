@@ -14,6 +14,7 @@ import { canMarkFine } from "@/lib/flags";
  * Marked fine (spec 2026-11-18 T5), from the same Flags, so nothing about a
  * Surprise hidden from the caller is in it. `readyLeg` is a missing-home
  * Flag's leg out or home, filled in (spec 2026-12-02 J4), for add_transport.
+ * `suggestedArrAt` is a too-short drive or walk's arrival, for update_transport (A3).
  */
 export async function loadFlagsForMcp(tripId: string) {
   const { user } = await requireTripAccess(tripId);
@@ -28,6 +29,7 @@ export async function loadFlagsForMcp(tripId: string) {
       flagId: canMarkFine(f) ? f.id : null,
       fingerprint: canMarkFine(f) ? f.fingerprint : null,
       readyLeg: f.readyLeg ?? null,
+      suggestedArrAt: f.rearrive?.arrAt ?? null,
     })),
     markedFine: markedFine.map((f) => ({ flagId: f.id, detail: f.message, by: f.markedByName, at: f.markedAt.toISOString() })),
   };

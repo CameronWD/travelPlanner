@@ -1200,6 +1200,16 @@ describe("flagDrivesShorterThanTimes", () => {
     expect(flags[0].message).toContain("the walk takes about 20m");
   });
 
+  it("offers to set the arrival to departure plus the Travel time, labelled in the arrival zone", () => {
+    expect(flagsFor([drive])[0].rearrive).toEqual({ transportId: "t1", arrAt: "2026-12-05T00:12:00.000Z", label: "Set arrival to 11:12" });
+  });
+
+  it("offers the same for a Walk", () => {
+    const walk = makeTransport({ id: "w1", mode: "WALK", fromStopId: "bne", toStopId: "twd", depAt: "2026-12-04T23:00:00Z", arrAt: "2026-12-04T23:10:00Z" });
+    const lookup: TravelLookup = new Map([[routeKey("WALK", BNE, TWD), { status: "OK" as const, minutes: 20, distanceM: 1500, polyline: null }]]);
+    expect(flagsFor([walk], lookup)[0].rearrive).toEqual({ transportId: "w1", arrAt: "2026-12-04T23:20:00.000Z", label: "Set arrival to 10:20" });
+  });
+
   it("never flags from the estimate", () => {
     expect(flagsFor([drive], new Map())).toEqual([]);
   });

@@ -150,10 +150,11 @@ export interface LegPillProps {
   bookingState?: BookingState | null;
   bookBy?: string | null;
   attached?: boolean;
+  onSetArrival?(): void;
 }
 
 /** A single leg on the strip: a real transport, or the dashed "missing" prompt (PLAN.md §2). */
-export function LegPill({ label, onClick, compact, bookingState, bookBy, attached }: LegPillProps) {
+export function LegPill({ label, onClick, compact, bookingState, bookBy, attached, onSetArrival }: LegPillProps) {
   // An explicit aria-label overrides name-from-content, so the visual
   // BookingStateBadge below would otherwise go unheard. Speak the same copy
   // here instead, and hide the badge from the accessibility tree.
@@ -185,7 +186,7 @@ export function LegPill({ label, onClick, compact, bookingState, bookBy, attache
       </button>
     );
   }
-  return (
+  const pill = (
     <button
       type="button"
       aria-label={accessibleName}
@@ -201,6 +202,16 @@ export function LegPill({ label, onClick, compact, bookingState, bookBy, attache
     >
       <TravelRowText label={label} compact={compact} bookingState={bookingState} bookBy={bookBy} attached={attached} />
     </button>
+  );
+  const rearrive = label.drive?.tooShort ? label.drive.rearrive : undefined;
+  if (!rearrive || !onSetArrival) return pill;
+  return (
+    <div className="flex min-w-0 max-w-full flex-col items-start gap-1 max-md:w-full [&>[data-travel-row]]:max-w-full">
+      {pill}
+      <button type="button" onClick={onSetArrival} className="tap-target pressable rounded-md px-1 text-xs font-bold text-sun-text underline underline-offset-2">
+        {rearrive.label}
+      </button>
+    </div>
   );
 }
 
