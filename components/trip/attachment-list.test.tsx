@@ -139,6 +139,19 @@ describe("AttachmentList", () => {
     expect(deleteAttachment).toHaveBeenCalledWith("att-1");
   });
 
+  it("deleting a Journal photo on Files warns that the day's entry goes with it (J4)", async () => {
+    const user = userEvent.setup();
+    const journal: AttachmentView = { ...sampleAttachments[1], id: "att-j", filename: "beach.jpg", place: { targetType: "JOURNAL", stopId: null, date: null } };
+    render(<AttachmentList tripId="trip-1" targetType="TRIP" attachments={[journal]} cardLink />);
+
+    await user.click(screen.getByRole("button", { name: "Delete beach.jpg" }));
+
+    expect(await screen.findByRole("heading", { name: "Remove your entry for this day?" })).toBeInTheDocument();
+    expect(screen.getByText("Your photo and caption go.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    expect(deleteAttachment).toHaveBeenCalledWith("att-j");
+  });
+
   it("the delete button is aria-busy and disabled while deleteAttachment is unresolved", async () => {
     let release!: (v: { success: true }) => void;
     vi.mocked(deleteAttachment).mockReturnValueOnce(new Promise((r) => { release = r; }) as never);
