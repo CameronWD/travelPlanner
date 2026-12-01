@@ -69,7 +69,7 @@ describe("FlagList: drive Flags", () => {
   });
 
   it("offers Set arrival beside This is fine, saves the suggested arrival, then refreshes", async () => {
-    setTransportArrival.mockResolvedValue({ ok: true });
+    setTransportArrival.mockResolvedValue({ success: true });
     const withArrival: Flag = { ...drive, rearrive: { transportId: "t1", arrAt: "2026-12-05T00:12:00.000Z", label: "Set arrival to 15:16" } };
     render(<FlagList flags={[withArrival]} tripId="t1" tripBasePath={BASE} />);
     expect(screen.getByRole("button", { name: "This is fine: Brisbane to Tweed Heads" })).toBeInTheDocument();

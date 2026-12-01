@@ -636,7 +636,7 @@ describe("setTransportArrival", () => {
 
     const result = await setTransportArrival("trip-1", "t-1", "2026-12-05T00:12:00.000Z");
 
-    expect(result).toEqual({ ok: true });
+    expect(result).toEqual({ success: true });
     expect(transportUpdateMock).toHaveBeenCalledTimes(1);
     const data = transportUpdateMock.mock.calls[0][0].data;
     expect(data.arrAt).toEqual(new Date("2026-12-05T00:12:00.000Z"));
@@ -649,7 +649,7 @@ describe("setTransportArrival", () => {
 
     const result = await setTransportArrival("trip-1", "t-1", "2026-12-05T00:12:00.000Z");
 
-    expect(result).toEqual({ error: expect.any(String) });
+    expect(result.success).toBe(false);
     expect(transportUpdateMock).not.toHaveBeenCalled();
   });
 });

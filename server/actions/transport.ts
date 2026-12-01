@@ -510,13 +510,12 @@ export async function setTransportArrival(
   tripId: string,
   transportId: string,
   arrAtISO: string,
-): Promise<{ ok: true } | { error: string }> {
+): Promise<TransportActionResult> {
   const transport = await requireTransportAccess(transportId);
-  if (transport.tripId !== tripId) return { error: "That transport isn't on this trip." };
+  if (transport.tripId !== tripId) return formFail("That transport isn't on this trip.");
   const arrAt = new Date(arrAtISO);
-  if (Number.isNaN(arrAt.getTime())) return { error: "That arrival time isn't a time." };
-  const result = await updateTransport(transportId, { arrAt });
-  return result.success ? { ok: true } : { error: Object.values(result.errors).flat()[0] ?? "Couldn’t set the arrival." };
+  if (Number.isNaN(arrAt.getTime())) return formFail("That arrival time isn't a time.");
+  return updateTransport(transportId, { arrAt });
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

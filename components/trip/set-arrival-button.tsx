@@ -15,7 +15,7 @@ export function SetArrivalButton({ tripId, rearrive }: { tripId: string; rearriv
     startTransition(async () => {
       try {
         const r = await setTransportArrival(tripId, rearrive.transportId, rearrive.arrAt);
-        if ("error" in r) toastRefused({ success: false, errors: { _: [r.error] } }, "Couldn’t set the arrival.");
+        if (!r.success) toastRefused(r, "Couldn’t set the arrival.");
         else router.refresh();
       } catch {
         toastRejected("Couldn’t set the arrival.");

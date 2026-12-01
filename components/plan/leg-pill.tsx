@@ -206,7 +206,7 @@ export function LegPill({ label, onClick, compact, bookingState, bookBy, attache
   const rearrive = label.drive?.tooShort ? label.drive.rearrive : undefined;
   if (!rearrive || !onSetArrival) return pill;
   return (
-    <div className="flex min-w-0 max-w-full flex-col items-start gap-1 max-md:w-full [&>[data-travel-row]]:max-w-full">
+    <div className="flex w-full min-w-0 max-w-full flex-col items-start gap-1 [@media(pointer:coarse)]:gap-3 [&>[data-travel-row]]:max-w-full">
       {pill}
       <button type="button" onClick={onSetArrival} className="tap-target pressable rounded-md px-1 text-xs font-bold text-sun-text underline underline-offset-2">
         {rearrive.label}
