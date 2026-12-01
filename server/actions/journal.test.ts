@@ -10,9 +10,11 @@ const {
   revalidateTripMock,
   notFoundMock,
   journalFindUniqueMock,
-  journalUpsertMock,
   journalUpdateMock,
-  journalDeleteManyMock,
+  journalUpdateManyMock,
+  attachmentDeleteMock,
+  scheduleBlobDeletionMock,
+  recordActivityMock,
   tripFindUniqueMock,
   todayISOInZoneMock,
   currentTripTimezoneMock,
@@ -26,9 +28,11 @@ const {
     throw new Error("NOT_FOUND");
   }),
   journalFindUniqueMock: vi.fn(),
-  journalUpsertMock: vi.fn().mockResolvedValue({}),
   journalUpdateMock: vi.fn().mockResolvedValue({}),
-  journalDeleteManyMock: vi.fn().mockResolvedValue({ count: 1 }),
+  journalUpdateManyMock: vi.fn().mockResolvedValue({ count: 1 }),
+  attachmentDeleteMock: vi.fn().mockResolvedValue({}),
+  scheduleBlobDeletionMock: vi.fn().mockResolvedValue(undefined),
+  recordActivityMock: vi.fn().mockResolvedValue(undefined),
   tripFindUniqueMock: vi.fn(),
   todayISOInZoneMock: vi.fn(),
   currentTripTimezoneMock: vi.fn().mockReturnValue("UTC"),
@@ -37,6 +41,8 @@ const {
 vi.mock("@/lib/guards", () => ({ requireTripAccess: requireTripAccessMock }));
 vi.mock("@/lib/revalidate", () => ({ revalidateTrip: revalidateTripMock }));
 vi.mock("next/navigation", () => ({ notFound: notFoundMock }));
+vi.mock("@/lib/blob-retention", () => ({ scheduleBlobDeletion: scheduleBlobDeletionMock }));
+vi.mock("@/lib/activity-record", () => ({ recordActivity: recordActivityMock }));
 vi.mock("@/lib/tz", () => ({
   todayISOInZone: todayISOInZoneMock,
   currentTripTimezone: currentTripTimezoneMock,
@@ -45,9 +51,11 @@ vi.mock("@/lib/db", () => ({
   db: {
     journalEntry: {
       findUnique: journalFindUniqueMock,
-      upsert: journalUpsertMock,
       update: journalUpdateMock,
-      deleteMany: journalDeleteManyMock,
+      updateMany: journalUpdateManyMock,
+    },
+    attachment: {
+      delete: attachmentDeleteMock,
     },
     trip: {
       findUnique: tripFindUniqueMock,
@@ -62,6 +70,8 @@ import { JOURNAL_NOTE_MAX } from "@/lib/journal-window";
 const TRIP_ID = "trip-1";
 const DATE = "2026-07-15";
 const TODAY = "2026-07-15";
+const PHOTO = { id: "photo-1", filename: "day.png", storageKey: "trips/trip-1/photo-1-day.png" };
+const WHERE_MINE = { tripId_date_authorId: { tripId: TRIP_ID, date: DATE, authorId: "user-1" } };
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -81,10 +91,12 @@ beforeEach(() => {
     user: { id: "user-1" },
     membership: { role: "member" },
   });
-  journalFindUniqueMock.mockResolvedValue(null);
-  journalUpsertMock.mockResolvedValue({});
+  journalFindUniqueMock.mockResolvedValue({ body: "", photo: PHOTO });
   journalUpdateMock.mockResolvedValue({});
-  journalDeleteManyMock.mockResolvedValue({ count: 1 });
+  journalUpdateManyMock.mockResolvedValue({ count: 1 });
+  attachmentDeleteMock.mockResolvedValue({});
+  scheduleBlobDeletionMock.mockResolvedValue(undefined);
+  recordActivityMock.mockResolvedValue(undefined);
   todayISOInZoneMock.mockReturnValue(TODAY);
   currentTripTimezoneMock.mockReturnValue("UTC");
   mockTrip();
@@ -102,59 +114,45 @@ describe("saveJournalEntry", () => {
   it("is access-checked — calls requireTripAccess with tripId", async () => {
     await saveJournalEntry(TRIP_ID, DATE, "Hello world");
     expect(requireTripAccessMock).toHaveBeenCalledWith(TRIP_ID);
-    expectAccessCheckedBeforeWrite(requireTripAccessMock, journalUpsertMock);
+    expectAccessCheckedBeforeWrite(requireTripAccessMock, journalUpdateMock);
   });
 
-  it("upserts by (tripId, date, authorId) and sets authorId to current user on create", async () => {
+  it("updates the caller's own entry by (tripId, date, authorId)", async () => {
     await saveJournalEntry(TRIP_ID, DATE, "A wonderful day in Paris.");
-    expect(journalUpsertMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          tripId_date_authorId: { tripId: TRIP_ID, date: DATE, authorId: "user-1" },
-        },
-        create: expect.objectContaining({
-          tripId: TRIP_ID,
-          date: DATE,
-          body: "A wonderful day in Paris.",
-          authorId: "user-1",
-        }),
-        update: expect.objectContaining({
-          body: "A wonderful day in Paris.",
-        }),
-      }),
-    );
+    expect(journalFindUniqueMock).toHaveBeenCalledWith(expect.objectContaining({ where: WHERE_MINE }));
+    expect(journalUpdateMock).toHaveBeenCalledWith({
+      where: WHERE_MINE,
+      data: { body: "A wonderful day in Paris." },
+    });
   });
 
-  it("ARCH-DAT-6: two Travellers writing the same day get separate composite keys — both entries are kept", async () => {
+  it("ARCH-DAT-6: two Travellers captioning the same day each update only their own entry", async () => {
     requireTripAccessMock.mockResolvedValueOnce({
       user: { id: "user-1" },
       membership: { role: "member" },
     });
     await saveJournalEntry(TRIP_ID, DATE, "Cam's account of the day");
-    expect(journalUpsertMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          tripId_date_authorId: { tripId: TRIP_ID, date: DATE, authorId: "user-1" },
-        },
-      }),
-    );
-
     requireTripAccessMock.mockResolvedValueOnce({
       user: { id: "user-2" },
       membership: { role: "member" },
     });
     await saveJournalEntry(TRIP_ID, DATE, "Alex's account of the day");
-    expect(journalUpsertMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          tripId_date_authorId: { tripId: TRIP_ID, date: DATE, authorId: "user-2" },
-        },
-      }),
-    );
 
-    // Neither call clobbers the other — both upserts happened, scoped to
-    // their own author.
-    expect(journalUpsertMock).toHaveBeenCalledTimes(2);
+    expect(journalUpdateMock.mock.calls.map((c) => c[0].where)).toEqual([
+      { tripId_date_authorId: { tripId: TRIP_ID, date: DATE, authorId: "user-1" } },
+      { tripId_date_authorId: { tripId: TRIP_ID, date: DATE, authorId: "user-2" } },
+    ]);
+  });
+
+  it("refuses a caption with no entry: the photo comes first (ADR 0081)", async () => {
+    journalFindUniqueMock.mockResolvedValue(null);
+    const result = await saveJournalEntry(TRIP_ID, DATE, "Words only");
+    expect(result).toEqual({
+      success: false,
+      errors: { _: ["Add your photo first."] },
+      code: "JOURNAL_NO_PHOTO",
+    });
+    expect(journalUpdateMock).not.toHaveBeenCalled();
   });
 
   it("returns { success: true } on successful save", async () => {
@@ -174,7 +172,7 @@ describe("saveJournalEntry", () => {
       expect(result.errors.date).toBeDefined();
       expect(result.errors.date.length).toBeGreaterThan(0);
     }
-    expect(journalUpsertMock).not.toHaveBeenCalled();
+    expect(journalUpdateMock).not.toHaveBeenCalled();
   });
 
   it("is access-checked — throws when user is not a trip member", async () => {
@@ -182,16 +180,13 @@ describe("saveJournalEntry", () => {
     await expect(saveJournalEntry(TRIP_ID, DATE, "Entry")).rejects.toThrow(
       "NOT_FOUND",
     );
-    expect(journalUpsertMock).not.toHaveBeenCalled();
+    expect(journalUpdateMock).not.toHaveBeenCalled();
   });
 
   it("trims the body before saving", async () => {
     await saveJournalEntry(TRIP_ID, DATE, "  Trimmed content  ");
-    expect(journalUpsertMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        create: expect.objectContaining({ body: "Trimmed content" }),
-        update: expect.objectContaining({ body: "Trimmed content" }),
-      }),
+    expect(journalUpdateMock).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { body: "Trimmed content" } }),
     );
   });
 
@@ -204,15 +199,14 @@ describe("saveJournalEntry", () => {
       todayISOInZoneMock.mockReturnValue("2026-07-15");
       const result = await saveJournalEntry(TRIP_ID, "2026-07-20", "Too soon");
       expect(result.success).toBe(false);
-      expect(journalUpsertMock).not.toHaveBeenCalled();
-      expect(journalDeleteManyMock).not.toHaveBeenCalled();
+      expect(journalUpdateMock).not.toHaveBeenCalled();
     });
 
     it("refuses a date-less Trip entirely", async () => {
       mockTrip({ startDate: null, endDate: null });
       const result = await saveJournalEntry(TRIP_ID, DATE, "No dates yet");
       expect(result.success).toBe(false);
-      expect(journalUpsertMock).not.toHaveBeenCalled();
+      expect(journalUpdateMock).not.toHaveBeenCalled();
     });
 
     it("stays open after the Trip has ended", async () => {
@@ -220,7 +214,7 @@ describe("saveJournalEntry", () => {
       todayISOInZoneMock.mockReturnValue("2026-09-01");
       const result = await saveJournalEntry(TRIP_ID, "2026-07-05", "Catching up on a missed day");
       expect(result.success).toBe(true);
-      expect(journalUpsertMock).toHaveBeenCalled();
+      expect(journalUpdateMock).toHaveBeenCalled();
     });
 
     it("accepts a trip-local 'today' one calendar day ahead of UTC (far-east zone) — window uses the trip's zone, not raw UTC", async () => {
@@ -245,14 +239,14 @@ describe("saveJournalEntry", () => {
       expect(accepted.success).toBe(true);
       expect(todayISOInZoneMock).toHaveBeenCalledWith("Pacific/Auckland");
 
-      journalUpsertMock.mockClear();
+      journalUpdateMock.mockClear();
       const refused = await saveJournalEntry(
         TRIP_ID,
         "2026-07-17",
         "Still ahead even in Auckland",
       );
       expect(refused.success).toBe(false);
-      expect(journalUpsertMock).not.toHaveBeenCalled();
+      expect(journalUpdateMock).not.toHaveBeenCalled();
     });
 
     it("loads the real plan's dated stops (forkId null) to compute the trip's current timezone", async () => {
@@ -274,93 +268,64 @@ describe("saveJournalEntry", () => {
       if (!result.success) {
         expect(result.errors.body).toBeDefined();
       }
-      expect(journalUpsertMock).not.toHaveBeenCalled();
+      expect(journalUpdateMock).not.toHaveBeenCalled();
     });
 
     it(`accepts exactly ${JOURNAL_NOTE_MAX} new chars`, async () => {
       const result = await saveJournalEntry(TRIP_ID, DATE, "x".repeat(JOURNAL_NOTE_MAX));
       expect(result.success).toBe(true);
-      expect(journalUpsertMock).toHaveBeenCalled();
+      expect(journalUpdateMock).toHaveBeenCalled();
     });
 
     it("accepts an existing 900-char entry saved unchanged", async () => {
       const legacy = "y".repeat(900);
-      journalFindUniqueMock.mockResolvedValue({ body: legacy, hiddenFromShares: false });
+      journalFindUniqueMock.mockResolvedValue({ body: legacy });
       const result = await saveJournalEntry(TRIP_ID, DATE, legacy);
       expect(result.success).toBe(true);
-      expect(journalUpsertMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          update: expect.objectContaining({ body: legacy }),
-        }),
+      expect(journalUpdateMock).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { body: legacy } }),
       );
     });
 
     it("refuses an existing 900-char entry edited but still over the cap", async () => {
       const legacy = "y".repeat(900);
       const edited = legacy.slice(0, -1) + "z";
-      journalFindUniqueMock.mockResolvedValue({ body: legacy, hiddenFromShares: false });
+      journalFindUniqueMock.mockResolvedValue({ body: legacy });
       const result = await saveJournalEntry(TRIP_ID, DATE, edited);
       expect(result.success).toBe(false);
-      expect(journalUpsertMock).not.toHaveBeenCalled();
+      expect(journalUpdateMock).not.toHaveBeenCalled();
     });
 
     it("accepts an existing 900-char entry shortened under the cap", async () => {
       const legacy = "y".repeat(900);
       const shortened = "z".repeat(200);
-      journalFindUniqueMock.mockResolvedValue({ body: legacy, hiddenFromShares: false });
+      journalFindUniqueMock.mockResolvedValue({ body: legacy });
       const result = await saveJournalEntry(TRIP_ID, DATE, shortened);
       expect(result.success).toBe(true);
-      expect(journalUpsertMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          update: expect.objectContaining({ body: shortened }),
-        }),
+      expect(journalUpdateMock).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { body: shortened } }),
       );
     });
   });
 
   // -------------------------------------------------------------------------
-  // Empty body (deletes unless hiddenFromShares)
+  // Empty body clears the caption, never the entry (ADR 0081)
   // -------------------------------------------------------------------------
 
   describe("an empty body", () => {
-    it("is a no-op when there is no existing entry", async () => {
-      const result = await saveJournalEntry(TRIP_ID, DATE, "");
-      expect(journalDeleteManyMock).not.toHaveBeenCalled();
-      expect(journalUpsertMock).not.toHaveBeenCalled();
-      expect(journalUpdateMock).not.toHaveBeenCalled();
-      expect(result).toEqual({ success: true });
-    });
-
-    it("is also a no-op for a whitespace-only body with no existing entry", async () => {
+    it("clears the caption and keeps the entry", async () => {
+      journalFindUniqueMock.mockResolvedValue({ body: "Old caption" });
       const result = await saveJournalEntry(TRIP_ID, DATE, "   ");
-      expect(journalDeleteManyMock).not.toHaveBeenCalled();
-      expect(journalUpsertMock).not.toHaveBeenCalled();
+      expect(journalUpdateMock).toHaveBeenCalledWith({ where: WHERE_MINE, data: { body: "" } });
+      expect(attachmentDeleteMock).not.toHaveBeenCalled();
       expect(result).toEqual({ success: true });
     });
 
-    it("deletes the existing entry when hiddenFromShares is false", async () => {
-      journalFindUniqueMock.mockResolvedValue({ body: "Old entry", hiddenFromShares: false });
+    it("with no entry is refused like any caption", async () => {
+      journalFindUniqueMock.mockResolvedValue(null);
       const result = await saveJournalEntry(TRIP_ID, DATE, "");
-      expect(journalDeleteManyMock).toHaveBeenCalledWith({
-        where: { tripId: TRIP_ID, date: DATE, authorId: "user-1" },
-      });
+      expect(result).toMatchObject({ success: false, code: "JOURNAL_NO_PHOTO" });
       expect(journalUpdateMock).not.toHaveBeenCalled();
-      expect(result).toEqual({ success: true });
-    });
-
-    it("keeps the row with body: '' when hiddenFromShares is true", async () => {
-      journalFindUniqueMock.mockResolvedValue({ body: "Old entry", hiddenFromShares: true });
-      const result = await saveJournalEntry(TRIP_ID, DATE, "");
-      expect(journalDeleteManyMock).not.toHaveBeenCalled();
-      expect(journalUpdateMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            tripId_date_authorId: { tripId: TRIP_ID, date: DATE, authorId: "user-1" },
-          },
-          data: expect.objectContaining({ body: "" }),
-        }),
-      );
-      expect(result).toEqual({ success: true });
     });
   });
 
@@ -369,21 +334,16 @@ describe("saveJournalEntry", () => {
   // -------------------------------------------------------------------------
 
   describe("opts.hiddenFromShares", () => {
-    it("is passed through to the upsert when provided", async () => {
+    it("is passed through to the update when provided", async () => {
       await saveJournalEntry(TRIP_ID, DATE, "Entry", { hiddenFromShares: true });
-      expect(journalUpsertMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          create: expect.objectContaining({ hiddenFromShares: true }),
-          update: expect.objectContaining({ hiddenFromShares: true }),
-        }),
+      expect(journalUpdateMock).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { body: "Entry", hiddenFromShares: true } }),
       );
     });
 
-    it("is omitted from the upsert when not provided, leaving existing rows' hiddenFromShares untouched", async () => {
+    it("is omitted from the update when not provided, leaving the entry's hiddenFromShares untouched", async () => {
       await saveJournalEntry(TRIP_ID, DATE, "Entry");
-      const call = journalUpsertMock.mock.calls[0][0];
-      expect(call.update).not.toHaveProperty("hiddenFromShares");
-      expect(call.create).not.toHaveProperty("hiddenFromShares");
+      expect(journalUpdateMock.mock.calls[0][0].data).not.toHaveProperty("hiddenFromShares");
     });
   });
 });
@@ -396,25 +356,47 @@ describe("deleteJournalEntry", () => {
   it("is access-checked — calls requireTripAccess with tripId", async () => {
     await deleteJournalEntry(TRIP_ID, DATE);
     expect(requireTripAccessMock).toHaveBeenCalledWith(TRIP_ID);
-    expectAccessCheckedBeforeWrite(requireTripAccessMock, journalDeleteManyMock);
+    expectAccessCheckedBeforeWrite(requireTripAccessMock, attachmentDeleteMock);
   });
 
-  it("ARCH-DAT-6: deleteJournalEntry only removes the caller's own entry", async () => {
+  it("deletes the entry's photo (the entry cascades) and schedules its blob", async () => {
     await deleteJournalEntry(TRIP_ID, DATE);
-    expect(journalDeleteManyMock).toHaveBeenCalledWith({
-      where: { tripId: TRIP_ID, date: DATE, authorId: "user-1" },
+    expect(scheduleBlobDeletionMock).toHaveBeenCalledWith([PHOTO.storageKey]);
+    expect(attachmentDeleteMock).toHaveBeenCalledWith({ where: { id: PHOTO.id } });
+  });
+
+  it("records the same activity deleteAttachment does", async () => {
+    await deleteJournalEntry(TRIP_ID, DATE);
+    expect(recordActivityMock).toHaveBeenCalledWith({
+      tripId: TRIP_ID,
+      verb: "DELETED",
+      entityType: "ATTACHMENT",
+      entityId: PHOTO.id,
+      entityLabel: PHOTO.filename,
+      changes: { excerpt: PHOTO.filename },
+      surpriseOf: null,
     });
   });
 
-  it("scopes deletion to a different caller's own id", async () => {
+  it("ARCH-DAT-6: looks up only the caller's own entry", async () => {
     requireTripAccessMock.mockResolvedValueOnce({
       user: { id: "user-2" },
       membership: { role: "member" },
     });
     await deleteJournalEntry(TRIP_ID, DATE);
-    expect(journalDeleteManyMock).toHaveBeenCalledWith({
-      where: { tripId: TRIP_ID, date: DATE, authorId: "user-2" },
-    });
+    expect(journalFindUniqueMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tripId_date_authorId: { tripId: TRIP_ID, date: DATE, authorId: "user-2" } },
+      }),
+    );
+  });
+
+  it("does nothing when the caller has no entry", async () => {
+    journalFindUniqueMock.mockResolvedValue(null);
+    const result = await deleteJournalEntry(TRIP_ID, DATE);
+    expect(result).toEqual({ success: true });
+    expect(attachmentDeleteMock).not.toHaveBeenCalled();
+    expect(recordActivityMock).not.toHaveBeenCalled();
   });
 
   it("returns { success: true } after deletion", async () => {
@@ -430,7 +412,7 @@ describe("deleteJournalEntry", () => {
   it("is access-checked — throws when user is not a trip member", async () => {
     requireTripAccessMock.mockRejectedValue(new Error("NOT_FOUND"));
     await expect(deleteJournalEntry(TRIP_ID, DATE)).rejects.toThrow("NOT_FOUND");
-    expect(journalDeleteManyMock).not.toHaveBeenCalled();
+    expect(attachmentDeleteMock).not.toHaveBeenCalled();
   });
 });
 
@@ -442,35 +424,29 @@ describe("setJournalShareHidden", () => {
   it("is access-checked — calls requireTripAccess with tripId", async () => {
     await setJournalShareHidden(TRIP_ID, DATE, true);
     expect(requireTripAccessMock).toHaveBeenCalledWith(TRIP_ID);
-    expectAccessCheckedBeforeWrite(requireTripAccessMock, journalUpsertMock);
+    expectAccessCheckedBeforeWrite(requireTripAccessMock, journalUpdateManyMock);
   });
 
-  it("creates a row with an empty body when none exists", async () => {
+  it("updates the caller's own entry", async () => {
     await setJournalShareHidden(TRIP_ID, DATE, true);
-    expect(journalUpsertMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          tripId_date_authorId: { tripId: TRIP_ID, date: DATE, authorId: "user-1" },
-        },
-        create: expect.objectContaining({
-          tripId: TRIP_ID,
-          date: DATE,
-          authorId: "user-1",
-          body: "",
-          hiddenFromShares: true,
-        }),
-        update: expect.objectContaining({ hiddenFromShares: true }),
-      }),
-    );
+    expect(journalUpdateManyMock).toHaveBeenCalledWith({
+      where: { tripId: TRIP_ID, date: DATE, authorId: "user-1" },
+      data: { hiddenFromShares: true },
+    });
   });
 
   it("can clear the switch back to false", async () => {
     await setJournalShareHidden(TRIP_ID, DATE, false);
-    expect(journalUpsertMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        update: expect.objectContaining({ hiddenFromShares: false }),
-      }),
+    expect(journalUpdateManyMock).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { hiddenFromShares: false } }),
     );
+  });
+
+  it("refuses with no entry: the photo comes first (ADR 0081)", async () => {
+    journalUpdateManyMock.mockResolvedValue({ count: 0 });
+    const result = await setJournalShareHidden(TRIP_ID, DATE, true);
+    expect(result).toMatchObject({ success: false, code: "JOURNAL_NO_PHOTO" });
+    expect(revalidateTripMock).not.toHaveBeenCalled();
   });
 
   it("revalidates the trip's journal scope", async () => {
@@ -481,27 +457,27 @@ describe("setJournalShareHidden", () => {
   it("is access-checked — throws when user is not a trip member", async () => {
     requireTripAccessMock.mockRejectedValue(new Error("NOT_FOUND"));
     await expect(setJournalShareHidden(TRIP_ID, DATE, true)).rejects.toThrow("NOT_FOUND");
-    expect(journalUpsertMock).not.toHaveBeenCalled();
+    expect(journalUpdateManyMock).not.toHaveBeenCalled();
   });
 
-  // Final review #10: the switch upserts a row, so it must validate the
-  // date exactly like saveJournalEntry — shape and the writability window.
+  // Final review #10: date shape and the writability window are checked
+  // exactly like saveJournalEntry.
   it("refuses a malformed date without writing", async () => {
     const result = await setJournalShareHidden(TRIP_ID, "not-a-date", true);
     expect(result.success).toBe(false);
-    expect(journalUpsertMock).not.toHaveBeenCalled();
+    expect(journalUpdateManyMock).not.toHaveBeenCalled();
   });
 
   it("refuses a day that hasn't arrived yet without writing", async () => {
     const result = await setJournalShareHidden(TRIP_ID, "2026-07-20", true);
     expect(result.success).toBe(false);
-    expect(journalUpsertMock).not.toHaveBeenCalled();
+    expect(journalUpdateManyMock).not.toHaveBeenCalled();
   });
 
   it("refuses a date outside the Trip without writing", async () => {
     const result = await setJournalShareHidden(TRIP_ID, "2026-06-01", true);
     expect(result.success).toBe(false);
-    expect(journalUpsertMock).not.toHaveBeenCalled();
+    expect(journalUpdateManyMock).not.toHaveBeenCalled();
   });
 });
 

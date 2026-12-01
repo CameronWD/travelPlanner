@@ -1041,6 +1041,8 @@ model Attachment {
   globe      Globe? @relation(fields: [globeId], references: [id], onDelete: Cascade)
   uploadedBy User   @relation("AttachmentUploadedBy", fields: [uploadedById], references: [id], onDelete: Cascade)
 
+  journalEntry JournalEntry?
+
   createdAt DateTime @default(now())
 
   @@index([tripId])
@@ -1190,6 +1192,10 @@ model JournalEntry {
   /// off by default, so a Share link with its Journal dial on still shows
   /// every existing entry exactly as it does today.
   hiddenFromShares Boolean @default(false)
+
+  /// ADR 0081: an entry is its photo; `body` is the photo's caption ("" = none).
+  photoId String     @unique
+  photo   Attachment @relation(fields: [photoId], references: [id], onDelete: Cascade)
 
   trip   Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
   author User @relation(fields: [authorId], references: [id])

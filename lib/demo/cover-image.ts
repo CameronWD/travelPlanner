@@ -44,3 +44,9 @@ export function gradientPng(topHex: string, bottomHex: string, width = 640, heig
   const magic = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   return Buffer.concat([magic, chunk("IHDR", ihdr), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
 }
+
+export const DEMO_JOURNAL_PHOTO = {
+  filename: "photo-of-the-day.png",
+  mime: "image/png",
+  body: gradientPng("#fbbf24", "#0e7490").toString("base64"),
+};

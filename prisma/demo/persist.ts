@@ -151,10 +151,11 @@ async function saveAttachment(
   scope: { trip: string } | { globe: string },
   targetType: string,
   targetId: string | null,
-  att: { filename: string; mime: string; body: string },
+  att: { filename: string; mime: string; body: string | Buffer },
   uploadedById: string,
-): Promise<void> {
+): Promise<string> {
   const storage = getStorage();
+  const bytes = typeof att.body === "string" ? Buffer.from(att.body) : att.body;
 
   const created = await db.attachment.create({
     data: {
@@ -164,19 +165,20 @@ async function saveAttachment(
       targetId,
       filename: att.filename,
       mime: att.mime,
-      size: Buffer.byteLength(att.body),
+      size: bytes.length,
       url: "", // filled in below once we have the id
       uploadedById,
     },
   });
 
   const key = generateKey(scope, created.id, att.filename);
-  await storage.save(key, Buffer.from(att.body), att.mime);
+  await storage.save(key, bytes, att.mime);
 
   await db.attachment.update({
     where: { id: created.id },
     data: { storageKey: key, url: `/api/attachments/${created.id}` },
   });
+  return created.id;
 }
 
 // ---------------------------------------------------------------------------
@@ -713,12 +715,21 @@ export async function persistTrip(
 
   // Journal entries
   for (const j of trip.journal ?? []) {
+    const authorId = who(j.author);
+    const photoId = await saveAttachment(
+      { trip: tripId },
+      "JOURNAL",
+      j.date,
+      { ...j.photo, body: Buffer.from(j.photo.body, "base64") },
+      authorId,
+    );
     await db.journalEntry.create({
       data: {
         tripId,
         date: j.date,
         body: j.body,
-        authorId: who(j.author),
+        authorId,
+        photoId,
       },
     });
   }

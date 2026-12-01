@@ -273,16 +273,14 @@ export async function uploadAttachment(
   const quota = await checkQuota({ tripId, size: file.size });
   if (!quota.ok) return formFail(quota.error);
 
-  // Journal photos (spec K / ADR 0058): window-checked like a Journal note,
-  // and capped at one per author per date — a second upload replaces the
-  // first, but only when the caller confirms via `replace=1`. The OLD
-  // attachment is deleted only after the NEW one has fully landed (blob
-  // written, row updated) — see `journalPhotoToReplace` below. Deleting it
-  // up front, before the new blob write is even attempted, would mean a
-  // failed `storage.save` destroys the Traveller's existing photo while the
-  // replacement never persists — silent data loss underneath a message
-  // that says "nothing was saved" (fix round 1, Important finding).
-  let journalPhotoToReplace: { id: string; storageKey: string | null } | null = null;
+  // Journal photos (spec K / ADR 0058, ADR 0081): window-checked, one entry
+  // per author per date, and the entry is its photo. A second upload replaces
+  // the entry's photo only when the caller confirms via `replace=1`. The old
+  // photo is deleted only after the new one has fully landed (blob written,
+  // row updated): deleting it up front would mean a failed `storage.save`
+  // destroys the Traveller's photo while the replacement never persists
+  // (fix round 1, Important finding).
+  let journal: { date: string; entry: { id: string; photo: { id: string; storageKey: string | null } } | null } | null = null;
   if (targetType === "JOURNAL") {
     // A Journal photo is a photo (final review #11): refuse any other
     // otherwise-allowed upload type (PDF etc.) here, server-side.
@@ -299,18 +297,14 @@ export async function uploadAttachment(
       return formFail("The Journal isn't open for this day yet.");
     }
 
-    const existingPhoto = await db.attachment.findFirst({
-      where: { tripId, targetType: "JOURNAL", targetId: date, uploadedById: user.id },
-      select: { id: true, storageKey: true },
+    const entry = await db.journalEntry.findUnique({
+      where: { tripId_date_authorId: { tripId, date, authorId: user.id } },
+      select: { id: true, photo: { select: { id: true, storageKey: true } } },
     });
-
-    if (existingPhoto) {
-      const replace = formData.get("replace") === "1";
-      if (!replace) {
-        return formFail("You already have a photo for this day.", "JOURNAL_PHOTO_EXISTS");
-      }
-      journalPhotoToReplace = existingPhoto;
+    if (entry && formData.get("replace") !== "1") {
+      return formFail("You already have a photo for this day.", "JOURNAL_PHOTO_EXISTS");
     }
+    journal = { date, entry };
   }
 
   // Create-and-persist the row + blob (factored out so setItemPhoto can
@@ -328,11 +322,31 @@ export async function uploadAttachment(
     return formFail(created.error);
   }
 
-  // The new photo is fully persisted (blob written, row updated) — only now
-  // is it safe to remove the one it's replacing (fix round 1).
-  if (journalPhotoToReplace) {
-    await scheduleBlobDeletion([journalPhotoToReplace.storageKey]).catch(() => {});
-    await db.attachment.delete({ where: { id: journalPhotoToReplace.id } });
+  if (journal?.entry) {
+    const { entry } = journal;
+    // Repoint before deleting: the entry cascades from its photo, so deleting
+    // the old one first would take the caption with it.
+    await db.$transaction(async (tx) => {
+      await tx.journalEntry.update({ where: { id: entry.id }, data: { photoId: created.id } });
+      await scheduleBlobDeletion([entry.photo.storageKey], tx);
+      await tx.attachment.delete({ where: { id: entry.photo.id } });
+    });
+  } else if (journal) {
+    const { date } = journal;
+    try {
+      await db.journalEntry.create({
+        data: { tripId, date, body: "", authorId: user.id, hiddenFromShares: false, photoId: created.id },
+      });
+    } catch (err) {
+      if ((err as { code?: unknown }).code !== "P2002") throw err;
+      // A double-tap: the other upload made the entry first. Drop this photo
+      // so it isn't left in Files with no entry.
+      await db.$transaction(async (tx) => {
+        await tx.attachment.delete({ where: { id: created.id } });
+        await scheduleBlobDeletion([created.storageKey], tx);
+      });
+      return formFail("You already have a photo for this day.", "JOURNAL_PHOTO_EXISTS");
+    }
   }
 
   await recordActivity({

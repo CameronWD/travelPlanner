@@ -60,7 +60,8 @@ describe.skipIf(process.env.INTEGRATION !== "1")("getDays (real Postgres)", () =
   it("serves the Day page's window from one read, each day with its own Journal", async () => {
     await db.user.upsert({ where: { id: CO }, update: {}, create: { id: CO, email: "day-co@example.test", name: "Day Co" } });
     await db.tripMember.create({ data: { tripId: TRIP_ID, userId: CO, role: "member" } });
-    await db.journalEntry.create({ data: { tripId: TRIP_ID, date: "2027-05-02", authorId: CO, body: "IT Custard tarts" } });
+    const photo = await db.attachment.create({ data: { tripId: TRIP_ID, targetType: "JOURNAL", targetId: "2027-05-02", filename: "tarts.png", mime: "image/png", size: 1, url: "", uploadedById: CO } });
+    await db.journalEntry.create({ data: { tripId: TRIP_ID, date: "2027-05-02", authorId: CO, body: "IT Custard tarts", photoId: photo.id } });
     const days = await getDays(TRIP_ID, ["2027-05-02", "2027-05-01", "2027-05-03"], USER);
     expect(days.map((d) => (typeof d === "string" ? d : d.dayNumber))).toEqual([2, 1, 3]);
     const bodies = days.map((d) => (typeof d === "string" ? d : d.journal.others.map((o) => o.body)));

@@ -12,6 +12,7 @@
 
 import type { DemoTrip, DemoStop, DemoTransport, DemoAccommodation, DemoItem, DemoCost, DemoChecklistItem, DemoReminder, DemoJournalEntry } from "./types";
 import { phaseDates } from "./phase-dates";
+import { DEMO_JOURNAL_PHOTO } from "./cover-image";
 import { addDays } from "@/lib/dates";
 
 // ---------------------------------------------------------------------------
@@ -857,16 +858,19 @@ export function buildPastTrip(today: string): DemoTrip {
       date: addDays(d.past.start, 1),
       author: "you",
       body: "Woke up as the ferry pulled into Devonport at dawn. The air tasted different — cleaner, colder. Picked up the Subaru and drove down through apple orchards to Launceston. Cataract Gorge before lunch. Tasmania doesn't waste any time.",
+      photo: DEMO_JOURNAL_PHOTO,
     },
     {
       date: addDays(d.past.start, 5),
       author: "you",
       body: "MONA destroyed us. Spent four hours in there and barely scratched the surface. The piece about time and decay in the basement — we stood in front of it for probably twenty minutes without speaking. This whole island feels like that.",
+      photo: DEMO_JOURNAL_PHOTO,
     },
     {
       date: addDays(d.past.start, 12),
       author: "partner",
       body: "Gordon River cruise was the best thing we've done all trip. Three hours of mirror-calm water, ancient Huon pines, total silence except for the engine. The wilderness railway back through the mountains was almost as good. Already talking about coming back.",
+      photo: DEMO_JOURNAL_PHOTO,
     },
   ];
 
