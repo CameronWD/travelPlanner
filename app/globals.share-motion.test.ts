@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { allSelectors, declValues, decls, findRules, keyframes, mentions, reducedMotion, rule, selectorsOf, utility } from "@/test/helpers/css";
 
-describe("share motion (MOTION.md S1–S10)", () => {
-  it.each(["tp-share-hero-in", "tp-share-polaroid-in", "tp-live-ring", "tp-progress-fill", "tp-strike", "tp-reveal", "tp-tag-drop"])(
+describe("share motion (MOTION.md S1–S5, S7–S10)", () => {
+  it.each(["tp-share-hero-in", "tp-share-polaroid-in", "tp-live-ring", "tp-progress-fill", "tp-reveal", "tp-tag-drop"])(
     "defines %s",
     (name) => {
       expect(mentions(name)).toBe(true);
@@ -10,7 +10,7 @@ describe("share motion (MOTION.md S1–S10)", () => {
   );
   it("only the live ring loops (S2)", () => {
     const infinite = declValues("animation").filter((a) => a.includes("infinite"));
-    const shareInfinite = infinite.filter((a) => /tp-(share|live|progress|strike|reveal|tag)/.test(a));
+    const shareInfinite = infinite.filter((a) => /tp-(share|live|progress|reveal|tag)/.test(a));
     expect(shareInfinite).toHaveLength(1);
     expect(shareInfinite[0]).toContain("tp-live-ring");
   });
@@ -28,7 +28,7 @@ describe("share motion (MOTION.md S1–S10)", () => {
     for (const block of reducedMotion()) {
       block.walkRules((r) => { if (decls(r)["animation-delay"] === "0s !important") settled.push(...selectorsOf(r)); });
     }
-    for (const cls of [".tp-share-polaroid-in", ".tp-progress-fill", "[data-revealed] .tp-strike", ".tp-reveal[data-revealed]", ".tp-tag-drop"]) {
+    for (const cls of [".tp-share-polaroid-in", ".tp-progress-fill", ".tp-reveal[data-revealed]", ".tp-tag-drop"]) {
       expect(settled).toContain(cls);
     }
   });
@@ -44,15 +44,5 @@ describe("share motion (MOTION.md S1–S10)", () => {
   });
   it("a pending countdown hides its digits until the count starts, with the same failsafe", () => {
     expect(decls(rule("[data-count-pending] > [aria-hidden]"))).toEqual({ opacity: "0", animation: "tp-unhide 0s 3s forwards" });
-  });
-  it("a strike is drawn at rest and only animates once its section has revealed (S6)", () => {
-    const strike = utility("tp-strike");
-    expect(decls(strike).background).toContain("100% 2px");
-    expect(declValues(/animation/, strike)).toEqual([]);
-    expect(decls(rule("[data-revealed] .tp-strike"))).toEqual({
-      animation: "tp-strike var(--dur-base) var(--ease-pop) backwards",
-      "animation-delay": "calc(var(--tp-i, 0) * 60ms)",
-    });
-    expect(allSelectors().filter((s) => /:is\([^)]*tp-strike/.test(s))).toEqual([]);
   });
 });

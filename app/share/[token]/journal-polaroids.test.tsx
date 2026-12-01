@@ -1,15 +1,13 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 // Task 20 (spec L / ADR 0051 amendment): "How it's going" — arrived Trip
-// days, newest first, each Traveller's note and photo by display name only
-// (no avatar, no email). A photo-only contribution (no note) still
-// surfaces its author, mirroring lib/journal-loader.ts's loadTodaysJournal
-// union.
+// days, newest first, each Traveller's entry (its photo and caption, ADR
+// 0081) by display name only (no avatar, no email).
 //
 // hiddenFromShares filtering is NOT this module's job (fix round 1): the
-// queries in `loadShareJournal` (lib/share/journal.ts) exclude hidden rows in
-// their `where`, so `entries`/`photos` here are always already visible. See
+// query in `loadShareJournal` (lib/share/journal.ts) excludes hidden rows in
+// its `where`, so `entries` here are always already visible. See
 // page.test.tsx for the hidden-entry coverage.
 //
 // Task 14 (SHARE.md §8): journal entries as tilted polaroids, with an
@@ -36,17 +34,36 @@ const traveller = (over: Partial<Record<string, unknown>> = {}) => ({
 });
 
 describe("buildJournalCards anchors", () => {
-  it("a card carries its anchor, href and the later creation time", () => {
+  it("a card carries its anchor, href and the entry's creation time", () => {
     const cards = buildJournalCards({
       token: "tok",
       dates: ["2026-12-06"],
-      entries: [{ date: "2026-12-06", authorId: "u1", body: "Hi", createdAt: new Date("2026-12-06T09:00:00Z"), author: traveller() }],
-      photos: [{ id: "p1", targetId: "2026-12-06", uploadedById: "u1", createdAt: new Date("2026-12-06T11:00:00Z"), uploadedBy: traveller() }],
+      entries: [{ date: "2026-12-06", authorId: "u1", body: "Hi", createdAt: new Date("2026-12-06T09:00:00Z"), author: traveller(), photoId: "p1" }],
       stage: "during",
       stopNameByDate: {},
       showTravellers: false,
     } as JournalPolaroidsProps);
-    expect(cards[0]).toMatchObject({ anchor: "j-2026-12-06-1", href: "/share/tok/journey#j-2026-12-06-1", createdAt: "2026-12-06T11:00:00.000Z" });
+    expect(cards[0]).toMatchObject({ anchor: "j-2026-12-06-1", href: "/share/tok/journey#j-2026-12-06-1", createdAt: "2026-12-06T09:00:00.000Z" });
+  });
+
+  it("gives every card a photoUrl ending in its entry's photoId", () => {
+    const cards = buildJournalCards({
+      token: "tok",
+      dates: ["2026-12-06", "2026-12-07"],
+      entries: [
+        { date: "2026-12-07", authorId: "u1", body: "", createdAt: at, author: traveller(), photoId: "ph-a" },
+        { date: "2026-12-07", authorId: "u2", body: "Snow", createdAt: at, author: traveller({ id: "u2" }), photoId: "ph-b" },
+        { date: "2026-12-06", authorId: "u1", body: "Hi", createdAt: at, author: traveller(), photoId: "ph-c" },
+      ],
+      stage: "during",
+      stopNameByDate: {},
+      showTravellers: false,
+    });
+    expect(cards.map((c) => c.photoUrl)).toEqual([
+      "/share/tok/journal-photo/ph-a",
+      "/share/tok/journal-photo/ph-b",
+      "/share/tok/journal-photo/ph-c",
+    ]);
   });
 });
 
@@ -56,16 +73,15 @@ describe("buildJournalDays", () => {
       "tok",
       ["2026-09-25", "2026-09-26", "2026-09-27"],
       [
-        { date: "2026-09-25", authorId: "u1", body: "Day one", createdAt: at, author: traveller() },
-        { date: "2026-09-27", authorId: "u1", body: "Day three", createdAt: at, author: traveller() },
+        { date: "2026-09-25", authorId: "u1", body: "Day one", createdAt: at, author: traveller(), photoId: "p1" },
+        { date: "2026-09-27", authorId: "u1", body: "Day three", createdAt: at, author: traveller(), photoId: "p3" },
       ],
-      [],
     );
     expect(days.map((d) => d.dateISO)).toEqual(["2026-09-27", "2026-09-25"]);
   });
 
-  it("omits a day with no entries and no photos", () => {
-    const days = buildJournalDays("tok", ["2026-09-25"], [], []);
+  it("omits a day with no entries", () => {
+    const days = buildJournalDays("tok", ["2026-09-25"], []);
     expect(days).toEqual([]);
   });
 
@@ -74,31 +90,19 @@ describe("buildJournalDays", () => {
       "tok",
       ["2026-09-25"],
       [
-        { date: "2026-09-25", authorId: "u1", body: "From Cam", createdAt: at, author: traveller({ id: "u1", name: "Cam" }) },
-        { date: "2026-09-25", authorId: "u2", body: "From Robin", createdAt: at, author: traveller({ id: "u2", name: "Robin" }) },
+        { date: "2026-09-25", authorId: "u1", body: "From Cam", createdAt: at, author: traveller({ id: "u1", name: "Cam" }), photoId: "p1" },
+        { date: "2026-09-25", authorId: "u2", body: "From Robin", createdAt: at, author: traveller({ id: "u2", name: "Robin" }), photoId: "p2" },
       ],
-      [],
     );
     expect(days[0]!.entries).toHaveLength(2);
     expect(days[0]!.entries.map((e) => e.authorFirstName).sort()).toEqual(["Cam", "Robin"]);
   });
 
-  it("builds the photo URL from the token and photo id, matched by date + author", () => {
+  it("builds the photo URL from the token and the entry's photo id", () => {
     const days = buildJournalDays(
       "tok",
       ["2026-09-25"],
-      [{ date: "2026-09-25", authorId: "u1", body: "Note", createdAt: at, author: traveller() }],
-      [{ id: "photo-1", targetId: "2026-09-25", uploadedById: "u1", createdAt: at, uploadedBy: traveller() }],
-    );
-    expect(days[0]!.entries[0]!.photoUrl).toBe("/share/tok/journal-photo/photo-1");
-  });
-
-  it("surfaces a photo-only contribution (no note) under its author", () => {
-    const days = buildJournalDays(
-      "tok",
-      ["2026-09-25"],
-      [],
-      [{ id: "photo-1", targetId: "2026-09-25", uploadedById: "u1", createdAt: at, uploadedBy: traveller({ name: "Robin Hood" }) }],
+      [{ date: "2026-09-25", authorId: "u1", body: "", createdAt: at, author: traveller({ name: "Robin Hood" }), photoId: "photo-1" }],
     );
     expect(days[0]!.entries).toMatchObject([
       { authorId: "u1", authorFirstName: "Robin", body: "", photoUrl: "/share/tok/journal-photo/photo-1" },
@@ -109,8 +113,7 @@ describe("buildJournalDays", () => {
     const days = buildJournalDays(
       "tok",
       ["2026-09-25"],
-      [{ date: "2026-09-25", authorId: "u1", body: "Hi", createdAt: at, author: traveller() }],
-      [],
+      [{ date: "2026-09-25", authorId: "u1", body: "Hi", createdAt: at, author: traveller(), photoId: "p1" }],
     );
     expect(days[0]!.entries[0]!.authorId).toBe("u1");
   });
@@ -119,8 +122,7 @@ describe("buildJournalDays", () => {
     const days = buildJournalDays(
       "tok",
       ["2026-09-25"],
-      [{ date: "2026-09-25", authorId: "u1", body: "Hi", createdAt: at, author: traveller({ name: "Cameron Williams" }) }],
-      [],
+      [{ date: "2026-09-25", authorId: "u1", body: "Hi", createdAt: at, author: traveller({ name: "Cameron Williams" }), photoId: "p1" }],
     );
     expect(days[0]!.entries[0]!.authorFirstName).toBe("Cameron");
   });
@@ -131,10 +133,9 @@ const props = (over: Partial<JournalPolaroidsProps> = {}): JournalPolaroidsProps
   token: "tok",
   dates: ["2026-12-05", "2026-12-06", "2026-12-07"],
   entries: [
-    { date: "2026-12-05", authorId: "u1", body: "Made it.", createdAt: at, author: cam },
-    { date: "2026-12-07", authorId: "u1", body: "Hamilton", createdAt: at, author: cam },
+    { date: "2026-12-05", authorId: "u1", body: "Made it.", createdAt: at, author: cam, photoId: "p0" },
+    { date: "2026-12-07", authorId: "u1", body: "Hamilton", createdAt: at, author: cam, photoId: "p1" },
   ],
-  photos: [{ id: "p1", targetId: "2026-12-07", uploadedById: "u1", createdAt: at, uploadedBy: cam }],
   stage: "during",
   stopNameByDate: { "2026-12-05": "London", "2026-12-07": "London" },
   showTravellers: false,
@@ -154,8 +155,8 @@ const fourDays = (over: Partial<JournalPolaroidsProps> = {}) =>
       body: `Day ${d}`,
       createdAt: new Date(`2026-12-${d}T10:00:00Z`),
       author: cam,
+      photoId: `p${d}`,
     })),
-    photos: [],
     stopNameByDate: {},
     ...over,
   });
@@ -170,7 +171,7 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
 
   it("one polaroid per entry, newest first, with date · place and the photo via the link route", () => {
     const { container } = render(show(props()));
-    const cards = container.querySelectorAll("[data-slot='share-polaroid']");
+    const cards = container.querySelectorAll("ul [data-slot='share-polaroid']");
     expect(cards).toHaveLength(2);
     expect(cards[0].textContent).toContain("Mon 7 Dec · London");
     expect(cards[0].querySelector("img")).toHaveAttribute("src", "/share/tok/journal-photo/p1");
@@ -206,9 +207,10 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
   });
 
   it("during, shows only the two most recent days and no entries toggle", () => {
-    render(show(fourDays()));
-    expect(screen.getByText("Day 04")).toBeInTheDocument();
-    expect(screen.getByText("Day 03")).toBeInTheDocument();
+    const { container } = render(show(fourDays()));
+    const scroller = within(container.querySelector("ul")!);
+    expect(scroller.getByText("Day 04")).toBeInTheDocument();
+    expect(scroller.getByText("Day 03")).toBeInTheDocument();
     expect(screen.queryByText("Day 02")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /entries/ })).not.toBeInTheDocument();
   });
@@ -223,9 +225,9 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     const catchUp = fourDays({
       dates: ["2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"],
       entries: [
-        { date: "2026-12-07", authorId: "u1", body: "Newest", createdAt: twoDaysAgo, author: cam },
-        { date: "2026-12-06", authorId: "u1", body: "Next", createdAt: twoDaysAgo, author: cam },
-        { date: "2026-12-04", authorId: "u1", body: "Caught up", createdAt: new Date("2026-12-07T11:00:00Z"), author: cam },
+        { date: "2026-12-07", authorId: "u1", body: "Newest", createdAt: twoDaysAgo, author: cam, photoId: "p7" },
+        { date: "2026-12-06", authorId: "u1", body: "Next", createdAt: twoDaysAgo, author: cam, photoId: "p6" },
+        { date: "2026-12-04", authorId: "u1", body: "Caught up", createdAt: new Date("2026-12-07T11:00:00Z"), author: cam, photoId: "p4" },
       ],
       now: new Date("2026-12-07T12:00:00Z"),
     });
@@ -248,14 +250,15 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     expect(screen.getByRole("link", { name: "Open Cam’s entry for Sat 5 Dec" })).toBeInTheDocument();
   });
 
-  it("clamps the teaser to three lines, two when compact, and the phone list is a scroller of every latest card", () => {
+  it("clamps the teaser to three lines, two when compact, and the desktop list is a scroller of every latest card", () => {
     const cards = buildJournalCards(props());
     const { container, rerender } = render(show(props()));
-    expect(screen.getByText("Hamilton").className).toContain("line-clamp-3");
+    const ul = container.querySelector("ul")!;
+    expect(within(ul).getByText("Hamilton").className).toContain("line-clamp-3");
     const items = [...container.querySelectorAll("li")];
     expect(items).toHaveLength(2);
     expect(items.every((li) => !li.className.includes("max-lg:hidden"))).toBe(true);
-    expect(container.querySelector("ul")!.className).toContain("overflow-x-auto");
+    expect(ul.className).toContain("lg:overflow-x-auto");
     rerender(<JournalPolaroidCard card={cards[0]} stage="during" compact />);
     expect(screen.getByText("Hamilton").className).toContain("line-clamp-2");
     expect(container.querySelector("article")!.className).toContain("w-[160px]");
@@ -271,6 +274,7 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
         body: `Day ${d}`,
         createdAt: new Date(`2026-12-${d}T10:00:00Z`),
         author: cam,
+        photoId: `p${d}`,
       })),
     });
     const { container } = render(show(fiveDays));
@@ -290,18 +294,13 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
   });
 
   it("renders nothing with no entries, so no line and no button", () => {
-    const { container } = render(show(props({ entries: [], photos: [] })));
+    const { container } = render(show(props({ entries: [] })));
     expect(container).toBeEmptyDOMElement();
   });
 
   it("the first polaroid's photo loads eagerly; later ones lazily, all async-decoded and sized 4:3 (spec 2026-10-06 §S)", () => {
-    const { container } = render(
-      show(props({ photos: [
-        { id: "p1", targetId: "2026-12-07", uploadedById: "u1", createdAt: at, uploadedBy: cam },
-        { id: "p0", targetId: "2026-12-05", uploadedById: "u1", createdAt: at, uploadedBy: cam },
-      ] })),
-    );
-    const imgs = [...container.querySelectorAll("[data-slot='share-polaroid'] img")];
+    const { container } = render(show(props()));
+    const imgs = [...container.querySelectorAll("ul [data-slot='share-polaroid'] img")];
     expect(imgs).toHaveLength(2);
     expect(imgs[0]).toHaveAttribute("loading", "eager");
     expect(imgs[1]).toHaveAttribute("loading", "lazy");
@@ -310,5 +309,81 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
       expect(img).toHaveAttribute("width", "400");
       expect(img).toHaveAttribute("height", "300");
     }
+  });
+  describe("the phone pile (spec S2)", () => {
+    const pileOf = (n: number, stage: JournalPolaroidsProps["stage"] = "during") =>
+      props({
+        stage,
+        dates: ["2026-12-06", "2026-12-07"],
+        entries: Array.from({ length: n }, (_, i) => ({
+          date: i < 3 ? "2026-12-07" : "2026-12-06",
+          authorId: `u${i}`,
+          body: `Entry ${i}`,
+          createdAt: at,
+          author: { ...cam, id: `u${i}` },
+          photoId: `p${i}`,
+        })),
+      });
+
+    it("during, wraps the newest three polaroids in one link to the latest entry, with no links inside", () => {
+      const p = pileOf(3);
+      const { container } = render(show(p));
+      const pile = screen.getByRole("link", { name: "Open the journey at the latest entry" });
+      expect(pile).toHaveAttribute("href", buildJournalCards(p)[0].href);
+      expect(pile.className).toContain("lg:hidden");
+      const inPile = pile.querySelectorAll("[data-slot='share-polaroid']");
+      expect(inPile).toHaveLength(3);
+      expect(pile.querySelector("a")).toBeNull();
+      expect(inPile[0].textContent).toContain("Entry 0");
+      expect(container.querySelector("ul")!.className).toContain("max-lg:hidden");
+      expect(container.querySelector("ul")!.className).not.toMatch(/(^|\s)overflow-x-auto/);
+      expect(screen.getByRole("link", { name: "See the journey so far" })).toBeInTheDocument();
+    });
+
+    it("piles only the first three of more", () => {
+      const p = pileOf(5);
+      expect(buildJournalCards(p)).toHaveLength(5);
+      const { container } = render(show(p));
+      const pile = screen.getByRole("link", { name: "Open the journey at the latest entry" });
+      expect(pile.querySelectorAll("[data-slot='share-polaroid']")).toHaveLength(3);
+      expect(container.querySelectorAll("ul [data-slot='share-polaroid']")).toHaveLength(5);
+    });
+
+    it("puts the newest entry of the latest day on top, and links the pile to it", () => {
+      const p = props({
+        dates: ["2026-12-06", "2026-12-07"],
+        entries: [
+          { date: "2026-12-07", authorId: "u1", body: "Morning", createdAt: new Date("2026-12-07T08:00:00Z"), author: cam, photoId: "p1" },
+          { date: "2026-12-07", authorId: "u2", body: "Evening", createdAt: new Date("2026-12-07T19:00:00Z"), author: { ...cam, id: "u2" }, photoId: "p2" },
+          { date: "2026-12-06", authorId: "u1", body: "Yesterday", createdAt: new Date("2026-12-06T19:00:00Z"), author: cam, photoId: "p0" },
+        ],
+      });
+      render(show(p));
+      const pile = screen.getByRole("link", { name: "Open the journey at the latest entry" });
+      const inPile = pile.querySelectorAll("[data-slot='share-polaroid']");
+      expect([...inPile].map((c) => c.querySelector("img")!.getAttribute("src"))).toEqual([
+        "/share/tok/journal-photo/p2",
+        "/share/tok/journal-photo/p1",
+        "/share/tok/journal-photo/p0",
+      ]);
+      expect(pile).toHaveAttribute("href", buildJournalCards(p).find((c) => c.body === "Evening")!.href);
+    });
+
+    it("after, leaves the grid as it was and adds no pile", () => {
+      const { container } = render(show(pileOf(3, "after")));
+      expect(screen.queryByRole("link", { name: "Open the journey at the latest entry" })).toBeNull();
+      const ul = container.querySelector("ul")!;
+      expect(ul.className).toContain("grid grid-cols-2 gap-3");
+      expect(ul.className).not.toContain("max-lg:hidden");
+      expect(container.querySelectorAll("[data-slot='share-polaroid']")).toHaveLength(3);
+    });
+
+    it("a card with asLink off renders the same card with no link", () => {
+      const [card] = buildJournalCards(props());
+      const { container } = render(<JournalPolaroidCard card={card} stage="during" asLink={false} />);
+      expect(container.querySelector("[data-slot='share-polaroid']")).not.toBeNull();
+      expect(container.querySelector("a")).toBeNull();
+      expect(screen.getByText("Hamilton")).toBeInTheDocument();
+    });
   });
 });

@@ -123,7 +123,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   {
     id: "journal",
     title: "Keeping a journal",
-    blurb: "Your own few lines on each day, side by side with everyone else's.",
+    blurb: "Your own photo of each day, side by side with everyone else's.",
     group: "everyday",
   },
   {

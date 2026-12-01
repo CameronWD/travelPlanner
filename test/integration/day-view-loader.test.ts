@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { getDays } from "@/lib/day-view-loader";
 
@@ -39,8 +39,12 @@ describe.skipIf(process.env.INTEGRATION !== "1")("getDays (real Postgres)", () =
     await db.dayTitle.create({ data: { stopId: STOP_ID, dayIndex: 1, title: "IT Belém day" } });
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   afterAll(async () => {
-    await db.journalEntry.deleteMany({ where: { authorId: CO } });
+    await db.journalEntry.deleteMany({ where: { authorId: { in: [USER, CO] } } });
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
   });
 
@@ -60,11 +64,34 @@ describe.skipIf(process.env.INTEGRATION !== "1")("getDays (real Postgres)", () =
   it("serves the Day page's window from one read, each day with its own Journal", async () => {
     await db.user.upsert({ where: { id: CO }, update: {}, create: { id: CO, email: "day-co@example.test", name: "Day Co" } });
     await db.tripMember.create({ data: { tripId: TRIP_ID, userId: CO, role: "member" } });
-    await db.journalEntry.create({ data: { tripId: TRIP_ID, date: "2027-05-02", authorId: CO, body: "IT Custard tarts" } });
+    const photo = await db.attachment.create({ data: { tripId: TRIP_ID, targetType: "JOURNAL", targetId: "2027-05-02", filename: "tarts.png", mime: "image/png", size: 1, url: "", uploadedById: CO } });
+    await db.journalEntry.create({ data: { tripId: TRIP_ID, date: "2027-05-02", authorId: CO, body: "IT Custard tarts", photoId: photo.id } });
     const days = await getDays(TRIP_ID, ["2027-05-02", "2027-05-01", "2027-05-03"], USER);
     expect(days.map((d) => (typeof d === "string" ? d : d.dayNumber))).toEqual([2, 1, 3]);
     const bodies = days.map((d) => (typeof d === "string" ? d : d.journal.others.map((o) => o.body)));
     expect(bodies).toEqual([["IT Custard tarts"], [], []]);
+  });
+
+  it("returns every Traveller's entry on a day, each with its own photo", async () => {
+    // Only Date: Prisma's own timers stay real. Noon in Lisbon on the day, so it is writable.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-05-02T12:00:00Z"));
+    await db.user.upsert({ where: { id: CO }, update: {}, create: { id: CO, email: "day-co@example.test", name: "Day Co" } });
+    await db.tripMember.create({ data: { tripId: TRIP_ID, userId: CO, role: "member" } });
+    const entryWithPhoto = async (authorId: string, filename: string, body: string) => {
+      const photo = await db.attachment.create({ data: { tripId: TRIP_ID, targetType: "JOURNAL", targetId: "2027-05-02", filename, mime: "image/png", size: 1, url: "", uploadedById: authorId } });
+      await db.journalEntry.create({ data: { tripId: TRIP_ID, date: "2027-05-02", authorId, body, photoId: photo.id } });
+      return photo.id;
+    };
+    const coPhoto = await entryWithPhoto(CO, "tarts.png", "IT Custard tarts");
+    const myPhoto = await entryWithPhoto(USER, "tram.png", "");
+    const day = await one("2027-05-02");
+    if (typeof day === "string") throw new Error(`getDays returned ${day}`);
+    expect(day.journal.open).toBe(true);
+    expect(day.journal.mine?.photo?.id).toBe(myPhoto);
+    expect(day.journal.others.map((o) => ({ authorId: o.authorId, body: o.body, photos: o.photos.map((p) => p.id) }))).toEqual([
+      { authorId: CO, body: "IT Custard tarts", photos: [coPhoto] },
+    ]);
   });
 
   it("answers out-of-range far outside the Trip", async () => {

@@ -383,6 +383,17 @@ describe("HelpGuide", () => {
     expect(body).toContain("Include journal");
     expect(body).toContain("Show who’s going");
     expect(body).toContain("Use this route");
+    expect(body).toContain("Journal photos and captions");
+    expect(body).not.toContain("notes and photos");
+  });
+
+  it("describes the Journal as a photo a day with an optional caption (ADR 0081)", () => {
+    const { container } = render(<HelpGuide tripId="t1" />);
+    const body = container.querySelector("details#journal")?.textContent ?? "";
+    expect(body).toContain("Add your photo of the day");
+    expect(body).toContain("caption");
+    expect(body).toContain("Removing the photo removes the entry");
+    expect(body).not.toMatch(/short note|Write in the box|dashed/);
   });
 
   it("says the per-person figure only shows when sharing, and To pay lists every cost", () => {

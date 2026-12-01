@@ -8,8 +8,10 @@ import {
   saveJournalEntrySchema,
   journalBodyExceedsLimit,
 } from "@/lib/validations/journal";
-import { type ActionResult, validationResult, fail } from "@/lib/action-result";
+import { type ActionResult, validationResult, fail, formFail } from "@/lib/action-result";
 import { revalidateTrip } from "@/lib/revalidate";
+import { scheduleBlobDeletion } from "@/lib/blob-retention";
+import { recordActivity } from "@/lib/activity-record";
 
 // ---------------------------------------------------------------------------
 // Result types
@@ -21,8 +23,7 @@ export interface SaveJournalEntryOpts {
   /**
    * Set alongside the body — e.g. a "Keep off Share links" switch next to
    * the editor — so the Traveller doesn't need a second round trip. Omit to
-   * leave `hiddenFromShares` untouched (existing rows) or default (`false`,
-   * new rows).
+   * leave `hiddenFromShares` untouched.
    */
   hiddenFromShares?: boolean;
 }
@@ -44,11 +45,9 @@ export interface SaveJournalEntryOpts {
 // ---------------------------------------------------------------------------
 
 /**
- * Upsert the current Traveller's journal entry for a specific (tripId, date).
- *
- * Journal entries are per-Traveller (ARCH-DAT-6): each Traveller keeps their
- * own entry for a given day rather than sharing one row, so two Travellers
- * writing about the same day never clobber each other.
+ * Set the caption on the current Traveller's journal entry for a specific
+ * (tripId, date). The entry is made by uploading its photo (ADR 0081), so
+ * with no entry there is nothing to caption.
  *
  * - Access-checked: user must be a member of the trip.
  * - Validates date (YYYY-MM-DD) and trims the body.
@@ -57,11 +56,9 @@ export interface SaveJournalEntryOpts {
  * - Length-checked (spec K): new or changed text over JOURNAL_NOTE_MAX (500)
  *   chars is refused. A legacy entry already longer than that stays
  *   editable, but only by shortening — resaving it unchanged is exempt.
- * - Empty body: deletes the row when `hiddenFromShares` is false (or there
- *   is nothing to delete); when `hiddenFromShares` is true, keeps the row
- *   — and the Traveller's "off Share links" choice — with `body: ""`.
- * - Non-empty body → upsert by (tripId, date, authorId), scoped to the
- *   current user so it can never overwrite another Traveller's entry.
+ * - Empty body clears the caption; the entry and its photo stay.
+ * - Scoped to the current user so it can never touch another Traveller's
+ *   entry (ARCH-DAT-6).
  */
 export async function saveJournalEntry(
   tripId: string,
@@ -82,61 +79,23 @@ export async function saveJournalEntry(
     return fail({ date: ["The Journal isn't open for this day yet."] });
   }
 
-  const existing = await db.journalEntry.findUnique({
-    where: {
-      tripId_date_authorId: { tripId, date: validDate, authorId: user.id },
-    },
-    select: { body: true, hiddenFromShares: true },
-  });
+  const where = { tripId_date_authorId: { tripId, date: validDate, authorId: user.id } };
+  const existing = await db.journalEntry.findUnique({ where, select: { body: true } });
+  if (!existing) {
+    return formFail("Add your photo first.", "JOURNAL_NO_PHOTO");
+  }
 
-  if (journalBodyExceedsLimit(trimmedBody, existing?.body ?? "")) {
+  if (journalBodyExceedsLimit(trimmedBody, existing.body)) {
     return fail({
       body: [`Journal entry must be ${JOURNAL_NOTE_MAX} characters or fewer`],
     });
   }
 
-  const hiddenPatch =
-    opts?.hiddenFromShares !== undefined
-      ? { hiddenFromShares: opts.hiddenFromShares }
-      : {};
-
-  if (trimmedBody === "") {
-    if (!existing) {
-      // Nothing stored, nothing to do.
-      return { success: true };
-    }
-    if (existing.hiddenFromShares) {
-      // Keep the row — and the Traveller's "off Share links" choice — but
-      // blank the text.
-      await db.journalEntry.update({
-        where: {
-          tripId_date_authorId: { tripId, date: validDate, authorId: user.id },
-        },
-        data: { body: "", ...hiddenPatch },
-      });
-    } else {
-      await db.journalEntry.deleteMany({
-        where: { tripId, date: validDate, authorId: user.id },
-      });
-    }
-    revalidateTrip(tripId, "journal");
-    return { success: true };
-  }
-
-  await db.journalEntry.upsert({
-    where: {
-      tripId_date_authorId: { tripId, date: validDate, authorId: user.id },
-    },
-    create: {
-      tripId,
-      date: validDate,
+  await db.journalEntry.update({
+    where,
+    data: {
       body: trimmedBody,
-      authorId: user.id,
-      ...hiddenPatch,
-    },
-    update: {
-      body: trimmedBody,
-      ...hiddenPatch,
+      ...(opts?.hiddenFromShares !== undefined ? { hiddenFromShares: opts.hiddenFromShares } : {}),
     },
   });
 
@@ -146,12 +105,12 @@ export async function saveJournalEntry(
 
 /**
  * Delete the current Traveller's own journal entry for a specific
- * (tripId, date) pair.
+ * (tripId, date): its photo goes, and the entry and caption go with it
+ * (the entry cascades from its photo, ADR 0081).
  *
  * - Access-checked: user must be a member of the trip.
  * - Scoped to `authorId: user.id` — a Traveller can only remove their own
  *   entry, never another Traveller's.
- * - Does NOT delete associated photos (managed separately as Attachments).
  */
 export async function deleteJournalEntry(
   tripId: string,
@@ -159,22 +118,34 @@ export async function deleteJournalEntry(
 ): Promise<JournalActionResult> {
   const { user } = await requireTripAccess(tripId);
 
-  await db.journalEntry.deleteMany({
-    where: { tripId, date, authorId: user.id },
+  const entry = await db.journalEntry.findUnique({
+    where: { tripId_date_authorId: { tripId, date, authorId: user.id } },
+    select: { photo: { select: { id: true, filename: true, storageKey: true } } },
   });
+
+  if (entry) {
+    const { photo } = entry;
+    await scheduleBlobDeletion([photo.storageKey]).catch(() => {});
+    await db.attachment.delete({ where: { id: photo.id } });
+    await recordActivity({
+      tripId,
+      verb: "DELETED",
+      entityType: "ATTACHMENT",
+      entityId: photo.id,
+      entityLabel: photo.filename,
+      changes: { excerpt: photo.filename },
+      surpriseOf: null,
+    });
+  }
 
   revalidateTrip(tripId, "journal");
   return { success: true };
 }
 
 /**
- * Set (or clear) the current Traveller's "Keep off Share links" switch for
- * their own entry on a date (spec L / ADR 0051 amendment). Upserts so the
- * switch can be set even before the Traveller has written any text for the
- * day — `body` defaults to "" on create. Date- and window-checked like
- * `saveJournalEntry` (final review #10): it can create a row, so it must
- * not mint one for a malformed date or a day the Journal isn't open for.
- * (The blank row it may leave is not an entry — see lib/journal-authors.ts.)
+ * Set (or clear) the current Traveller's "Keep off Share links" switch on
+ * their own entry for a date (spec L / ADR 0051 amendment). Date- and
+ * window-checked like `saveJournalEntry` (final review #10).
  */
 export async function setJournalShareHidden(
   tripId: string,
@@ -192,21 +163,13 @@ export async function setJournalShareHidden(
     return fail({ date: ["The Journal isn't open for this day yet."] });
   }
 
-  await db.journalEntry.upsert({
-    where: {
-      tripId_date_authorId: { tripId, date, authorId: user.id },
-    },
-    create: {
-      tripId,
-      date,
-      body: "",
-      authorId: user.id,
-      hiddenFromShares: hidden,
-    },
-    update: {
-      hiddenFromShares: hidden,
-    },
+  const { count } = await db.journalEntry.updateMany({
+    where: { tripId, date, authorId: user.id },
+    data: { hiddenFromShares: hidden },
   });
+  if (count === 0) {
+    return formFail("Add your photo first.", "JOURNAL_NO_PHOTO");
+  }
 
   revalidateTrip(tripId, "journal");
   return { success: true };

@@ -32,15 +32,19 @@ const {
   reportErrorMock,
   loadJournalWindowMock,
   checkQuotaMock,
+  journalFindUniqueMock,
+  journalCreateMock,
+  journalUpdateMock,
 } = vi.hoisted(() => {
   const attachmentDeleteMock = vi.fn();
+  const journalUpdateMock = vi.fn();
   // db.$transaction(cb) — invokes cb with a fake tx whose attachment.delete
   // is the SAME mock as the top-level one, so existing assertions on
   // attachmentDeleteMock keep working whether a call goes through db.* or
   // tx.* (I3, fix round 1: uploadAttachment's cleanup now runs inside a
   // transaction so the row-delete and the blob schedule commit atomically).
   const transactionMock = vi.fn(async (cb: (tx: unknown) => Promise<unknown>) => {
-    const tx = { attachment: { delete: attachmentDeleteMock } };
+    const tx = { attachment: { delete: attachmentDeleteMock }, journalEntry: { update: journalUpdateMock } };
     return cb(tx);
   });
   return {
@@ -89,6 +93,9 @@ const {
       today: "2026-07-15",
     }),
     checkQuotaMock: vi.fn().mockResolvedValue({ ok: true }),
+    journalFindUniqueMock: vi.fn().mockResolvedValue(null),
+    journalCreateMock: vi.fn(),
+    journalUpdateMock,
   };
 });
 
@@ -128,6 +135,7 @@ vi.mock("@/lib/db", () => ({
       delete: attachmentDeleteMock,
     },
     item: { findFirst: itemFindFirstMock },
+    journalEntry: { findUnique: journalFindUniqueMock, create: journalCreateMock, update: journalUpdateMock },
     $transaction: transactionMock,
   },
 }));
@@ -208,6 +216,9 @@ beforeEach(() => {
   attachmentUpdateMock.mockResolvedValue({});
   attachmentDeleteMock.mockResolvedValue({});
   attachmentFindFirstMock.mockResolvedValue(null);
+  journalFindUniqueMock.mockResolvedValue(null);
+  journalCreateMock.mockResolvedValue({});
+  journalUpdateMock.mockResolvedValue({});
   storageSaveMock.mockResolvedValue(undefined);
   storageDeleteMock.mockResolvedValue(undefined);
   storageCopyMock.mockResolvedValue(undefined);
@@ -555,11 +566,17 @@ describe("uploadAttachment", () => {
   });
 
   // -------------------------------------------------------------------------
-  // JOURNAL photos (spec K / ADR 0058): window-checked, one per author per
-  // date, second upload replaces the first only with an explicit confirm.
+  // JOURNAL photos (spec K / ADR 0058, ADR 0081): window-checked, one entry
+  // per author per date, and the entry is its photo. A second upload replaces
+  // the entry's photo only with an explicit confirm.
   // -------------------------------------------------------------------------
 
   describe("JOURNAL uploads", () => {
+    const ENTRY = {
+      id: "entry-1",
+      photo: { id: "old-attach", storageKey: "trips/trip-1/old-attach-yesterday.png" },
+    };
+
     function makeJournalFormData(overrides: Record<string, string | File> = {}): FormData {
       return makeFormData({
         targetType: "JOURNAL",
@@ -569,35 +586,38 @@ describe("uploadAttachment", () => {
       });
     }
 
-    it("uploads the first photo for the day", async () => {
+    it("creates the entry with the new photo and an empty caption", async () => {
       const result = await uploadAttachment(makeJournalFormData());
       expect(result).toEqual({ success: true, id: ATTACHMENT_ID });
-      expect(attachmentFindFirstMock).toHaveBeenCalledWith(
+      expect(journalFindUniqueMock).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: {
-            tripId: TRIP_ID,
-            targetType: "JOURNAL",
-            targetId: "2026-07-15",
-            uploadedById: "user-1",
-          },
+          where: { tripId_date_authorId: { tripId: TRIP_ID, date: "2026-07-15", authorId: "user-1" } },
         }),
       );
-      expect(attachmentCreateMock).toHaveBeenCalled();
+      expect(journalCreateMock).toHaveBeenCalledWith({
+        data: {
+          tripId: TRIP_ID,
+          date: "2026-07-15",
+          body: "",
+          authorId: "user-1",
+          hiddenFromShares: false,
+          photoId: ATTACHMENT_ID,
+        },
+      });
+      expect(attachmentCreateMock.mock.invocationCallOrder[0]).toBeLessThan(
+        journalCreateMock.mock.invocationCallOrder[0],
+      );
     });
 
-    it("is scoped per author — someone else's existing photo for the date doesn't block this upload", async () => {
-      // findFirst is scoped to uploadedById in the where clause above; a
-      // null result (no row for THIS author) means the flow proceeds.
-      attachmentFindFirstMock.mockResolvedValue(null);
+    it("checks for the caller's entry, not for a stray Journal attachment", async () => {
+      attachmentFindFirstMock.mockResolvedValue({ id: "stray", storageKey: "k" });
       const result = await uploadAttachment(makeJournalFormData());
       expect(result.success).toBe(true);
+      expect(attachmentFindFirstMock).not.toHaveBeenCalled();
     });
 
     it("refuses a second photo for the same author/date without replace", async () => {
-      attachmentFindFirstMock.mockResolvedValue({
-        id: "old-attach",
-        storageKey: "trips/trip-1/old-attach-yesterday.png",
-      });
+      journalFindUniqueMock.mockResolvedValue(ENTRY);
       const result = await uploadAttachment(makeJournalFormData());
       expect(result).toEqual({
         success: false,
@@ -609,21 +629,27 @@ describe("uploadAttachment", () => {
       expect(scheduleBlobDeletionMock).not.toHaveBeenCalled();
     });
 
-    it("replaces the existing photo when replace=1: deletes the old attachment and schedules its blob only after the new one lands", async () => {
-      attachmentFindFirstMock.mockResolvedValue({
-        id: "old-attach",
-        storageKey: "trips/trip-1/old-attach-yesterday.png",
-      });
+    it("replace=1 repoints the entry to the new photo before deleting the old one, keeping the caption", async () => {
+      journalFindUniqueMock.mockResolvedValue(ENTRY);
       const result = await uploadAttachment(makeJournalFormData({ replace: "1" }));
       expect(result.success).toBe(true);
-      expect(scheduleBlobDeletionMock).toHaveBeenCalledWith([
-        "trips/trip-1/old-attach-yesterday.png",
-      ]);
+      expect(journalUpdateMock).toHaveBeenCalledWith({
+        where: { id: "entry-1" },
+        data: { photoId: ATTACHMENT_ID },
+      });
+      expect(journalCreateMock).not.toHaveBeenCalled();
+      expect(scheduleBlobDeletionMock).toHaveBeenCalledWith(
+        ["trips/trip-1/old-attach-yesterday.png"],
+        expect.anything(),
+      );
       expect(attachmentDeleteMock).toHaveBeenCalledWith({ where: { id: "old-attach" } });
-      expect(attachmentCreateMock).toHaveBeenCalled();
-      // Fix round 1: the old row/blob must not be touched until the new
-      // photo has fully landed — new blob write, then new row update, THEN
-      // old-row delete.
+      // The entry cascades from its photo: deleting the old photo before the
+      // repoint would take the entry and its caption with it.
+      expect(journalUpdateMock.mock.invocationCallOrder[0]).toBeLessThan(
+        attachmentDeleteMock.mock.invocationCallOrder[0],
+      );
+      // Fix round 1: nothing old is touched until the new photo has fully
+      // landed — new blob write, then new row update, THEN old-row delete.
       expect(storageSaveMock.mock.invocationCallOrder[0]).toBeLessThan(
         attachmentDeleteMock.mock.invocationCallOrder[0],
       );
@@ -633,23 +659,41 @@ describe("uploadAttachment", () => {
     });
 
     it("fix round 1: does not delete the old photo (or schedule its blob) when the new blob write fails", async () => {
-      attachmentFindFirstMock.mockResolvedValue({
-        id: "old-attach",
-        storageKey: "trips/trip-1/old-attach-yesterday.png",
-      });
+      journalFindUniqueMock.mockResolvedValue(ENTRY);
       storageSaveMock.mockRejectedValueOnce(new Error("EROFS: read-only file system"));
 
       const result = await uploadAttachment(makeJournalFormData({ replace: "1" }));
 
       expect(result.success).toBe(false);
-      // The old attachment survives untouched...
+      expect(journalUpdateMock).not.toHaveBeenCalled();
       expect(attachmentDeleteMock).not.toHaveBeenCalledWith({ where: { id: "old-attach" } });
-      expect(scheduleBlobDeletionMock).not.toHaveBeenCalledWith([
-        "trips/trip-1/old-attach-yesterday.png",
-      ]);
-      // ...only the failed placeholder row's own cleanup ran (existing
-      // storage-write-failure behaviour, unaffected by the JOURNAL path).
+      expect(scheduleBlobDeletionMock).not.toHaveBeenCalledWith(
+        ["trips/trip-1/old-attach-yesterday.png"],
+        expect.anything(),
+      );
+      // ...only the failed placeholder row's own cleanup ran.
       expect(attachmentDeleteMock).toHaveBeenCalledWith({ where: { id: ATTACHMENT_ID } });
+    });
+
+    it("a double-tap that loses the unique key drops its own photo and reports JOURNAL_PHOTO_EXISTS", async () => {
+      journalCreateMock.mockRejectedValueOnce(Object.assign(new Error("Unique constraint failed"), { code: "P2002" }));
+      const result = await uploadAttachment(makeJournalFormData());
+      expect(result).toEqual({
+        success: false,
+        errors: { _: ["You already have a photo for this day."] },
+        code: "JOURNAL_PHOTO_EXISTS",
+      });
+      expect(attachmentDeleteMock).toHaveBeenCalledWith({ where: { id: ATTACHMENT_ID } });
+      expect(scheduleBlobDeletionMock).toHaveBeenCalledWith(
+        [expect.stringContaining(`trips/${TRIP_ID}/${ATTACHMENT_ID}-`)],
+        expect.anything(),
+      );
+      expect(recordActivityMock).not.toHaveBeenCalled();
+    });
+
+    it("rethrows any other failure creating the entry", async () => {
+      journalCreateMock.mockRejectedValueOnce(new Error("connection lost"));
+      await expect(uploadAttachment(makeJournalFormData())).rejects.toThrow("connection lost");
     });
 
     it("refuses a date the Journal isn't open for yet", async () => {
@@ -661,7 +705,7 @@ describe("uploadAttachment", () => {
       const result = await uploadAttachment(makeJournalFormData({ targetId: "2026-07-15" }));
       expect(result.success).toBe(false);
       expect(attachmentCreateMock).not.toHaveBeenCalled();
-      expect(attachmentFindFirstMock).not.toHaveBeenCalled();
+      expect(journalFindUniqueMock).not.toHaveBeenCalled();
     });
 
     it("refuses a missing targetId", async () => {
@@ -689,6 +733,12 @@ describe("uploadAttachment", () => {
       expect(result.success).toBe(false);
       expect(attachmentCreateMock).not.toHaveBeenCalled();
       expect(storageSaveMock).not.toHaveBeenCalled();
+    });
+
+    it("leaves non-Journal uploads without an entry", async () => {
+      await uploadAttachment(makeFormData());
+      expect(journalFindUniqueMock).not.toHaveBeenCalled();
+      expect(journalCreateMock).not.toHaveBeenCalled();
     });
   });
 });

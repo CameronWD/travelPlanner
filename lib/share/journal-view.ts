@@ -9,14 +9,7 @@ export interface ShareJournalEntryRow {
   body: string;
   createdAt: Date;
   author: TravellerLike;
-}
-
-export interface ShareJournalPhotoRow {
-  id: string;
-  targetId: string | null;
-  uploadedById: string;
-  createdAt: Date;
-  uploadedBy: TravellerLike;
+  photoId: string;
 }
 
 export function latestJournalCards<C extends { dateISO: string }>(cards: readonly C[], days = 2): C[] {

@@ -687,25 +687,12 @@
 @keyframes tp-share-polaroid-in { from { rotate: 10deg; } to { rotate: 4deg; } }
 @keyframes tp-live-ring { from { box-shadow: 0 0 0 0 hsl(var(--coral) / 0.35); } to { box-shadow: 0 0 0 6px hsl(var(--coral) / 0); } }
 @keyframes tp-progress-fill { from { transform: scaleX(0); } }
-@keyframes tp-strike { from { background-size: 0% 2px; } }
 @keyframes tp-tag-drop { from { opacity: 0; transform: translateY(-8px); } }
 @utility tp-share-hero-in { animation: tp-share-hero-in 420ms var(--ease-bounce) backwards; }
 @utility tp-share-polaroid-in { animation: tp-share-polaroid-in 420ms var(--ease-bounce) 120ms backwards; }
 @utility tp-live-ring { animation: tp-live-ring 1.8s ease-out infinite; }
 @utility tp-progress-fill { animation: tp-progress-fill 700ms var(--ease-pop) 200ms backwards; }
 @utility tp-tag-drop { animation: tp-tag-drop 240ms var(--ease-pop) 200ms backwards; }
-/* Done rows' strike (S6): a 2px gradient in the text colour in place of
-   text-decoration, drawn at rest. Put it on an inline element, so a wrapped
-   title gets a line through every line box. It draws in left to right only
-   once its section has revealed: the rows are server-rendered, and an
-   animation from first paint would finish while the section is still hidden.
-   Keyed on [data-revealed], which outlives the tp-reveal class, so a stop
-   unfolded later still draws its strikes. */
-@utility tp-strike {
-  text-decoration: none;
-  background: linear-gradient(currentColor, currentColor) no-repeat 0 55% / 100% 2px;
-}
-[data-revealed] .tp-strike { animation: tp-strike var(--dur-base) var(--ease-pop) backwards; animation-delay: calc(var(--tp-i, 0) * 60ms); }
 /* ShareReveal (share-reveal.tsx) sets data-revealed once in view and drops
    the class when the rise-in ends. */
 .tp-reveal { opacity: 0; }
@@ -730,7 +717,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .tp-live-ring { animation: none !important; }
-  .tp-share-polaroid-in, .tp-progress-fill, [data-revealed] .tp-strike, .tp-reveal[data-revealed], .tp-tag-drop { animation-delay: 0s !important; }
+  .tp-share-polaroid-in, .tp-progress-fill, .tp-reveal[data-revealed], .tp-tag-drop { animation-delay: 0s !important; }
   .tp-reveal { opacity: 1; }
 }
 @keyframes tp-wiggle { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }

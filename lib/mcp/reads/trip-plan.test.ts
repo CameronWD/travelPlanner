@@ -303,10 +303,20 @@ describe("loadTripPlanForMcp", () => {
     ]);
   });
 
+  it("lists a gap's legs in time order: the drive to OOL before VA 83 (feedback cmx4fehl9000108jv7o8gqfmi)", async () => {
+    const leg = { fromStopId: null, toStopId: null, anchorStopId: null, depIsHome: true, arrIsHome: false, depPlace: null, arrPlace: null, reference: null, notes: null };
+    transportFindMany.mockResolvedValue([
+      { ...leg, id: "va83", mode: "FLIGHT", sortOrder: 0, toStopId: "stopA", serviceNumber: "VA 83", depAt: new Date("2026-12-04T07:50:00Z"), arrAt: new Date("2026-12-04T14:00:00Z") },
+      { ...leg, id: "drive", mode: "CAR", sortOrder: 1, arrPlace: "Gold Coast Airport (OOL)", depAt: new Date("2026-12-04T04:45:00Z"), arrAt: new Date("2026-12-04T05:05:00Z") },
+    ]);
+    const plan = await loadTripPlanForMcp(TRIP_ID);
+    expect(plan.transports.map((t) => t.id)).toEqual(["drive", "va83"]);
+  });
+
   it("marks a Booked leg that needs a Booking confirmation, from one loader call per read", async () => {
     transportFindMany.mockResolvedValue([
-      { id: "t-fileless", mode: "TRAIN", fromStopId: "stopA", toStopId: null, depIsHome: false, arrIsHome: false, depPlace: null, arrPlace: null, depAt: null, arrAt: null, reference: null, carrier: null, serviceNumber: null, seat: null, terminal: null, gate: null, coach: null, platform: null, notes: null, bookingState: "BOOKED", bookBy: null, nothingToAttach: false },
-      { id: "t-filed", mode: "TRAIN", fromStopId: "stopA", toStopId: null, depIsHome: false, arrIsHome: false, depPlace: null, arrPlace: null, depAt: null, arrAt: null, reference: null, carrier: null, serviceNumber: null, seat: null, terminal: null, gate: null, coach: null, platform: null, notes: null, bookingState: "BOOKED", bookBy: null, nothingToAttach: true },
+      { id: "t-fileless", sortOrder: 0, mode: "TRAIN", fromStopId: "stopA", toStopId: null, depIsHome: false, arrIsHome: false, depPlace: null, arrPlace: null, depAt: null, arrAt: null, reference: null, carrier: null, serviceNumber: null, seat: null, terminal: null, gate: null, coach: null, platform: null, notes: null, bookingState: "BOOKED", bookBy: null, nothingToAttach: false },
+      { id: "t-filed", sortOrder: 1, mode: "TRAIN", fromStopId: "stopA", toStopId: null, depIsHome: false, arrIsHome: false, depPlace: null, arrPlace: null, depAt: null, arrAt: null, reference: null, carrier: null, serviceNumber: null, seat: null, terminal: null, gate: null, coach: null, platform: null, notes: null, bookingState: "BOOKED", bookBy: null, nothingToAttach: true },
     ]);
     loadNeedsConfirmation.mockResolvedValue(new Set(["t-fileless"]));
     const plan = await loadTripPlanForMcp(TRIP_ID);
@@ -490,7 +500,7 @@ describe("loadTripPlanForMcp", () => {
       // Stops: LIS (Europe/Lisbon), MUC (Europe/Berlin). Transport LIS→MUC
       // depAt 2026-12-12T07:30:00Z, arrAt 2026-12-12T11:15:00Z, depPlace "Lisbon Airport", arrPlace "Munich Airport", notes "Gate closes 40 min before".
       const plan = await loadTripPlanForMcp("trip-1");
-      const t = plan.transports[0]!;
+      const t = plan.transports.find((x) => x.id === "t-main")!;
       expect(t).toMatchObject({
         depPlace: "Lisbon Airport",
         arrPlace: "Munich Airport",

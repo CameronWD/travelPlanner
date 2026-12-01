@@ -138,10 +138,12 @@ export function AttachmentList({
     void tray.addFiles(files);
   }
 
-  async function handleDelete(id: string, filename: string) {
+  async function handleDelete(att: AttachmentView) {
+    const id = att.id;
+    const journal = (att.place?.targetType ?? targetType) === "JOURNAL";
     const confirmed = await confirm({
-      title: `Delete “${filename}”?`,
-      description: "This attachment will be permanently removed.",
+      title: journal ? "Remove your entry for this day?" : `Delete “${attachmentName(att)}”?`,
+      description: journal ? "Your photo and caption go." : "This attachment will be permanently removed.",
       confirmLabel: "Delete",
       destructive: true,
     });
@@ -269,7 +271,7 @@ export function AttachmentList({
                     aria-label={`Delete ${attachmentName(att)}`}
                     disabled={isPending && deletingId === att.id}
                     aria-busy={(isPending && deletingId === att.id) || undefined}
-                    onClick={() => handleDelete(att.id, attachmentName(att))}
+                    onClick={() => handleDelete(att)}
                   >
                     {isPending && deletingId === att.id ? (
                       <Loader2 className="size-4 animate-spin" />
@@ -479,7 +481,7 @@ export function AttachmentList({
                   aria-label={`Delete ${attachmentName(att)}`}
                   disabled={isPending && deletingId === att.id}
                   aria-busy={(isPending && deletingId === att.id) || undefined}
-                  onClick={() => handleDelete(att.id, attachmentName(att))}
+                  onClick={() => handleDelete(att)}
                 >
                   {isPending && deletingId === att.id ? (
                     <Loader2 className="size-[18px] animate-spin" aria-hidden="true" />

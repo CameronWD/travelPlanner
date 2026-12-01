@@ -72,6 +72,7 @@ import type { DriveTime } from "@/lib/travel-times/drive-fit";
 import { deleteAccommodation } from "@/server/actions/accommodation";
 import { groupStopsByChapter, sortGroupStops } from "@/lib/chapters";
 import { groupTransportsBySlot, HEAD_SLOT } from "@/lib/transport-anchor";
+import { orderLegsInGap } from "@/lib/leg-order";
 import type { BookingState, TransportMode } from "@/lib/enum-values";
 import { TRANSPORT_MODE_META } from "@/lib/transport";
 import type { TransportDetails } from "@/lib/transport-details";
@@ -1295,10 +1296,19 @@ export function ItineraryManager({
    * Transports grouped by their anchor slot (stop id or HEAD_SLOT).
    * Home bookend legs are excluded via bookendLegIds.
    */
-  const legsBySlot = React.useMemo(
-    () => groupTransportsBySlot(transports, stops, bookendLegIds),
-    [transports, stops, bookendLegIds],
-  );
+  const legsBySlot = React.useMemo(() => {
+    const slots = groupTransportsBySlot(transports, stops, bookendLegIds);
+    for (const [slot, legs] of slots) slots.set(slot, orderLegsInGap(legs));
+    return slots;
+  }, [transports, stops, bookendLegIds]);
+  // A bookend's gap also holds the legs in its slot (a drive to the airport
+  // that no journey chains): one stack, in time order.
+  const headLegs = legsBySlot.get(HEAD_SLOT) ?? [];
+  const headJoinsBookend = hasHomeBase && outboundJourney.length > 0 && headLegs.length > 0;
+  const outboundLegs = headJoinsBookend ? orderLegsInGap([...outboundJourney, ...headLegs]) : outboundJourney;
+  const tailLegs = lastStopId ? (legsBySlot.get(lastStopId) ?? []) : [];
+  const tailJoinsBookend = hasReturnBookend && returnJourney.length > 0 && tailLegs.length > 0;
+  const returnLegs = tailJoinsBookend ? orderLegsInGap([...tailLegs, ...returnJourney]) : returnJourney;
 
   const hasStops = stops.length > 0;
   // Show the planning UI when there are stops OR chapters. A freshly created
@@ -1450,7 +1460,7 @@ export function ItineraryManager({
   function legNodes(stop: ItineraryStop, globalIdx: number, compact: boolean) {
     const legs = legsBySlot.get(stop.id) ?? [];
     const next = stops[globalIdx + 1] ?? null;
-    if (!next) return legs.length > 0 ? renderLegStack(legs, compact) : null;
+    if (!next) return legs.length > 0 && !tailJoinsBookend ? renderLegStack(legs, compact) : null;
     switch (legSlotKind(stop, next, legs.length)) {
       case "legs":
         return renderLegStack(legs, compact);
@@ -1738,7 +1748,6 @@ export function ItineraryManager({
   const actionsStop = actionsStopId ? (stops.find((s) => s.id === actionsStopId) ?? null) : null;
   const surpriseStop = surpriseStopId ? (stops.find((s) => s.id === surpriseStopId) ?? null) : null;
   const openIdeaStop = openIdea ? (stops.find((s) => s.id === openIdea.stopId) ?? null) : null;
-  const headLegs = legsBySlot.get(HEAD_SLOT) ?? [];
   const emptyChapters = hasChapters
     ? planChapters.filter((c) => !groups.some((g) => g.chapter?.id === c.id))
     : [];
@@ -1831,7 +1840,7 @@ export function ItineraryManager({
                 anchorId="m-home-base-top"
               />
               {outboundJourney.length > 0 ? (
-                renderLegStack(outboundJourney, true)
+                renderLegStack(outboundLegs, true)
               ) : firstStop?.arriveDate ? (
                 <LegRow kind="missing" compact>
                   <LegPill
@@ -1846,7 +1855,7 @@ export function ItineraryManager({
             </>
           )}
 
-          {headLegs.length > 0 && renderLegStack(headLegs, true)}
+          {!headJoinsBookend && headLegs.length > 0 && renderLegStack(headLegs, true)}
 
           {!hasChapters ? (
             <SortableContext items={stops.map((s) => s.id)} strategy={verticalListSortingStrategy}>
@@ -1895,7 +1904,7 @@ export function ItineraryManager({
           {hasReturnBookend && lastStop && (
             <>
               {returnJourney.length > 0 ? (
-                renderLegStack(returnJourney, true)
+                renderLegStack(returnLegs, true)
               ) : lastStop.arriveDate ? (
                 <LegRow kind="missing" compact>
                   <LegPill
@@ -1970,7 +1979,7 @@ export function ItineraryManager({
                       dateISO={firstStop?.arriveDate ?? tripStartDate ?? null}
                     />
                     {outboundJourney.length > 0 ? (
-                      renderLegStack(outboundJourney)
+                      renderLegStack(outboundLegs)
                     ) : firstStop?.arriveDate ? (
                       <LegRow kind="missing">
                         <LegPill
@@ -1985,7 +1994,7 @@ export function ItineraryManager({
                 )}
 
                 {/* HEAD_SLOT legs: transports that belong before the first stop. */}
-                {headLegs.length > 0 && renderLegStack(headLegs)}
+                {!headJoinsBookend && headLegs.length > 0 && renderLegStack(headLegs)}
 
                 {!hasChapters ? (
                   <SortableContext items={stops.map((s) => s.id)} strategy={verticalListSortingStrategy}>
@@ -2067,7 +2076,7 @@ export function ItineraryManager({
                 {hasReturnBookend && lastStop && (
                   <>
                     {returnJourney.length > 0 ? (
-                      renderLegStack(returnJourney)
+                      renderLegStack(returnLegs)
                     ) : lastStop.arriveDate ? (
                       <LegRow kind="missing">
                         <LegPill

@@ -6,8 +6,8 @@ const base: RightNowProps = {
   clock: { timeZone: "Europe/Paris", initial: "14:20", localDateISO: "2026-12-12", placeName: "Paris", lead: "plain", sleepCue: true },
   place: { kind: "stop", name: "Paris", country: "France", night: 3, nights: 5, dayTitle: "Versailles day", next: { name: "Rome", weekday: "Tue" } },
   rows: [
-    { key: "a", time: "08:40", title: "RER to Versailles", sub: null, kind: "item", category: "GETTING_AROUND", mode: null, done: true },
-    { key: "b", time: "09:30", title: "Palace + gardens", sub: null, kind: "item", category: "SIGHTSEEING", mode: null, done: false },
+    { key: "a", time: "08:40", title: "RER to Versailles", sub: null, kind: "item", category: "GETTING_AROUND", mode: null },
+    { key: "b", time: "09:30", title: "Palace + gardens", sub: null, kind: "item", category: "SIGHTSEEING", mode: null },
   ],
   dayTitle: "Versailles day",
   tonight: "Hôtel Grands Boulevards",
@@ -29,22 +29,13 @@ describe("RightNowCard (SHARE.md §4)", () => {
     expect(screen.getByRole("heading", { name: "In Paris" })).toBeInTheDocument();
     expect(screen.getByText("France · Night 3 of 5 · then Rome on Tue")).toBeInTheDocument();
   });
-  it("lists today with done rows struck, and tonight's stay without an address", () => {
+  it("lists today plainly, and tonight's stay without an address", () => {
     const { container } = render(<RightNowCard {...base} />);
-    expect(screen.getByText("RER to Versailles").className).toMatch(/\btp-strike\b/);
+    expect(container.querySelector("[data-done]")).toBeNull();
+    expect(screen.getByText("RER to Versailles").className).not.toMatch(/tp-strike/);
     expect(screen.getByText("Tonight")).toBeInTheDocument();
     expect(screen.getByText("Hôtel Grands Boulevards")).toBeInTheDocument();
     expect(container.querySelector("[data-slot='right-now']")!.className).toMatch(/\bshadow-hard-5\b/);
-  });
-  it("staggers the done rows' strikes in list order (MOTION.md S6)", () => {
-    const rows = [
-      { ...base.rows![0], key: "d1", title: "First done" },
-      { ...base.rows![1], key: "u1", title: "Not yet" },
-      { ...base.rows![0], key: "d2", title: "Second done" },
-    ];
-    render(<RightNowCard {...base} rows={rows} />);
-    expect(screen.getByText("First done").style.getPropertyValue("--tp-i")).toBe("0");
-    expect(screen.getByText("Second done").style.getPropertyValue("--tp-i")).toBe("1");
   });
   it("caps the list at 5 rows and says how many more", () => {
     const rows = Array.from({ length: 7 }, (_, i) => ({ ...base.rows![1], key: `r${i}`, title: `Thing ${i}` }));

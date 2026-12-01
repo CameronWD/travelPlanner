@@ -9,12 +9,10 @@ import { render, screen, within } from "@testing-library/react";
 const {
   requireTripAccessMock,
   journalEntryFindManyMock,
-  attachmentFindManyMock,
   loadJournalWindowMock,
 } = vi.hoisted(() => ({
   requireTripAccessMock: vi.fn(),
   journalEntryFindManyMock: vi.fn(),
-  attachmentFindManyMock: vi.fn(),
   loadJournalWindowMock: vi.fn(),
 }));
 
@@ -22,7 +20,6 @@ vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("@/lib/db", () => ({
   db: {
     journalEntry: { findMany: journalEntryFindManyMock },
-    attachment: { findMany: attachmentFindManyMock },
   },
 }));
 vi.mock("@/lib/trip-slug-read", () => ({ tripSlugFor: async (id: string) => id }));
@@ -42,22 +39,11 @@ vi.mock("@/lib/relative-time", () => ({ relativeTime: () => "just now" }));
 // so fix round 1's "viewer's photo renders exactly once" regression test
 // can find it exactly the way the real PhotoSlot would.
 vi.mock("@/components/trip/journal-editor", () => ({
-  JournalEditor: ({
-    initialBody,
-    photo,
-    extraPhotos = [],
-  }: {
-    initialBody: string;
-    photo: { filename: string } | null;
-    extraPhotos?: { filename: string }[];
-  }) => (
+  JournalEditor: ({ initialBody, photo }: { initialBody: string; photo: { filename: string } | null }) => (
     <div data-testid="journal-editor">
       {initialBody}
+      {/* eslint-disable-next-line @next/next/no-img-element -- test double for the editor's own <img> */}
       {photo ? <img alt={photo.filename} src="" /> : null}
-      {extraPhotos.map((p) => (
-        // eslint-disable-next-line @next/next/no-img-element -- test double for the editor's own <img>
-        <img key={p.filename} alt={p.filename} data-extra="" src="" />
-      ))}
     </div>
   ),
 }));
@@ -95,16 +81,14 @@ describe("Journal reading-width cap", () => {
   });
 });
 
-const photoRow = (id: string, uploadedById: string, date = "2026-01-05") => ({
+const photoOf = (id: string, uploadedById: string, filename = `${id}.jpg`) => ({
   id,
-  targetId: date,
-  filename: `${id}.jpg`,
+  filename,
   mime: "image/jpeg",
   size: 1,
   url: `/api/attachments/${id}`,
   uploadedById,
   createdAt: new Date("2026-01-05T09:00:00Z"),
-  uploadedBy: { id: uploadedById, name: uploadedById === "me" ? "Cam" : "Alex", image: null },
 });
 
 describe("Journal page — final review #1 / #10", () => {
@@ -118,66 +102,24 @@ describe("Journal page — final review #1 / #10", () => {
     });
   });
 
-  it("hands the viewer's legacy photos beyond the first to the editor as extras", async () => {
-    journalEntryFindManyMock.mockResolvedValue([]);
-    attachmentFindManyMock.mockResolvedValue([photoRow("m1", "me"), photoRow("m2", "me"), photoRow("m3", "me")]);
-
-    render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
-
-    const editor = screen.getByTestId("journal-editor");
-    expect(within(editor).getByAltText("m1.jpg")).not.toHaveAttribute("data-extra");
-    expect(within(editor).getByAltText("m2.jpg")).toHaveAttribute("data-extra");
-    expect(within(editor).getByAltText("m3.jpg")).toHaveAttribute("data-extra");
-  });
-
-  it("does not count or show a blank switch-only row with no photo", async () => {
+  it("counts an entry with no caption", async () => {
     journalEntryFindManyMock.mockResolvedValue([
       {
-        id: "blank-them",
-        date: "2026-01-05",
-        body: "",
-        hiddenFromShares: true,
-        updatedAt: new Date("2026-01-05T21:00:00Z"),
-        authorId: "them",
-        author: { id: "them", name: "Alex", image: null },
-      },
-      {
-        id: "blank-me",
-        date: "2026-01-05",
-        body: "",
-        hiddenFromShares: true,
-        updatedAt: new Date("2026-01-05T21:00:00Z"),
-        authorId: "me",
-        author: { id: "me", name: "Cam", image: null },
-      },
-    ]);
-    attachmentFindManyMock.mockResolvedValue([]);
-
-    render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
-
-    expect(screen.getByText("0 entries")).toBeInTheDocument();
-    expect(screen.queryByText(/Alex/)).toBeNull();
-    // The viewer still gets their (blank) editor on a writable day.
-    expect(screen.getByTestId("journal-editor")).toBeInTheDocument();
-  });
-
-  it("counts a blank row that rides with a photo", async () => {
-    journalEntryFindManyMock.mockResolvedValue([
-      {
-        id: "blank-them",
+        id: "entry-them",
         date: "2026-01-05",
         body: "",
         hiddenFromShares: false,
         updatedAt: new Date("2026-01-05T21:00:00Z"),
         authorId: "them",
         author: { id: "them", name: "Alex", image: null },
+        photo: photoOf("t1", "them"),
       },
     ]);
-    attachmentFindManyMock.mockResolvedValue([photoRow("t1", "them")]);
 
     render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
 
-    expect(screen.getByText("1 entry · 1 photo")).toBeInTheDocument();
+    expect(screen.getByText("1 entry")).toBeInTheDocument();
+    expect(screen.getByAltText("t1.jpg")).toBeInTheDocument();
   });
 });
 
@@ -185,7 +127,6 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
   beforeEach(() => {
     vi.clearAllMocks();
     requireTripAccessMock.mockResolvedValue({ user: { id: "me" }, membership: {} });
-    attachmentFindManyMock.mockResolvedValue([]);
   });
 
   it("renders both Travellers' entries for a shared date — the caller's own editable, the other read-only and attributed", async () => {
@@ -202,6 +143,7 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
         updatedAt: new Date("2026-01-05T20:00:00Z"),
         authorId: "me",
         author: { id: "me", name: "Cam", image: null },
+        photo: photoOf("p-entry-me", "me"),
       },
       {
         id: "entry-them",
@@ -210,6 +152,7 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
         updatedAt: new Date("2026-01-05T21:00:00Z"),
         authorId: "them",
         author: { id: "them", name: "Alex", image: null },
+        photo: photoOf("p-entry-them", "them"),
       },
     ]);
 
@@ -243,6 +186,7 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
         updatedAt: new Date("2026-01-05T20:00:00Z"),
         authorId: "me",
         author: { id: "me", name: "Cam", image: null },
+        photo: photoOf("p-entry-day1", "me"),
       },
       {
         id: "entry-day2",
@@ -251,6 +195,7 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
         updatedAt: new Date("2026-01-06T20:00:00Z"),
         authorId: "me",
         author: { id: "me", name: "Cam", image: null },
+        photo: photoOf("p-entry-day2", "me"),
       },
     ]);
 
@@ -275,6 +220,7 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
         updatedAt: new Date("2026-01-05T20:00:00Z"),
         authorId: "them",
         author: { id: "them", name: "Alex", image: null },
+        photo: photoOf("p-entry-day1", "them"),
       },
       {
         id: "entry-day2",
@@ -283,6 +229,7 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
         updatedAt: new Date("2026-01-06T20:00:00Z"),
         authorId: "them",
         author: { id: "them", name: "Alex", image: null },
+        photo: photoOf("p-entry-day2", "them"),
       },
     ]);
 
@@ -292,10 +239,10 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
     expect(headings).toEqual(["2026-01-06", "2026-01-05"]);
   });
 
-  // Fix round 1, Finding 1: spec §K — a day shows every Traveller's note AND
-  // photo side by side. The viewer's own photo must render exactly once
-  // (through their own editable card), and a co-Traveller's photo must sit
-  // inside *their* card, not the viewer's.
+  // Fix round 1, Finding 1: spec §K — a day shows every Traveller's entry
+  // side by side. The viewer's own photo must render exactly once (through
+  // their own editable card), and a co-Traveller's photo must sit inside
+  // *their* card, not the viewer's.
   it("renders the viewer's photo exactly once, and a co-Traveller's photo inside their own card", async () => {
     loadJournalWindowMock.mockResolvedValue({
       startDate: "2026-01-05",
@@ -310,30 +257,16 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
         updatedAt: new Date("2026-01-05T21:00:00Z"),
         authorId: "them",
         author: { id: "them", name: "Alex", image: null },
-      },
-    ]);
-    attachmentFindManyMock.mockResolvedValue([
-      {
-        id: "photo-me",
-        targetId: "2026-01-05",
-        filename: "mine.jpg",
-        mime: "image/jpeg",
-        size: 1,
-        url: "/api/attachments/photo-me",
-        uploadedById: "me",
-        createdAt: new Date("2026-01-05T09:00:00Z"),
-        uploadedBy: { id: "me", name: "Cam", image: null },
+        photo: photoOf("photo-them", "them", "theirs.jpg"),
       },
       {
-        id: "photo-them",
-        targetId: "2026-01-05",
-        filename: "theirs.jpg",
-        mime: "image/jpeg",
-        size: 1,
-        url: "/api/attachments/photo-them",
-        uploadedById: "them",
-        createdAt: new Date("2026-01-05T09:00:00Z"),
-        uploadedBy: { id: "them", name: "Alex", image: null },
+        id: "entry-me",
+        date: "2026-01-05",
+        body: "",
+        updatedAt: new Date("2026-01-05T22:00:00Z"),
+        authorId: "me",
+        author: { id: "me", name: "Cam", image: null },
+        photo: photoOf("photo-me", "me", "mine.jpg"),
       },
     ]);
 
@@ -349,27 +282,21 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
     expect(within(editor).queryByAltText("theirs.jpg")).toBeNull();
   });
 
-  // Fix round 1, Finding 1: a co-Traveller who only ever added a photo (no
-  // note, no JournalEntry row) still gets a card — uploadedById always
-  // exists on an Attachment, so that's their photo's home.
-  it("gives a photo-only co-Traveller (no note) their own attributed card", async () => {
+  it("gives a co-Traveller's entry with no caption their own attributed card", async () => {
     loadJournalWindowMock.mockResolvedValue({
       startDate: "2026-01-05",
       endDate: "2030-01-01",
       today: "2026-01-05",
     });
-    journalEntryFindManyMock.mockResolvedValue([]);
-    attachmentFindManyMock.mockResolvedValue([
+    journalEntryFindManyMock.mockResolvedValue([
       {
-        id: "photo-them",
-        targetId: "2026-01-05",
-        filename: "theirs.jpg",
-        mime: "image/jpeg",
-        size: 1,
-        url: "/api/attachments/photo-them",
-        uploadedById: "them",
-        createdAt: new Date("2026-01-05T09:00:00Z"),
-        uploadedBy: { id: "them", name: "Alex", image: null },
+        id: "entry-them",
+        date: "2026-01-05",
+        body: "",
+        updatedAt: new Date("2026-01-05T21:00:00Z"),
+        authorId: "them",
+        author: { id: "them", name: "Alex", image: null },
+        photo: photoOf("photo-them", "them", "theirs.jpg"),
       },
     ]);
 
@@ -385,7 +312,6 @@ describe("Journal page — lets you write any arrived day (spec K ruling)", () =
     vi.clearAllMocks();
     requireTripAccessMock.mockResolvedValue({ user: { id: "me" }, membership: {} });
     journalEntryFindManyMock.mockResolvedValue([]);
-    attachmentFindManyMock.mockResolvedValue([]);
   });
 
   it("shows the viewer's own editable card for every arrived day, even ones with no entries yet", async () => {
@@ -423,6 +349,7 @@ describe("Journal page — lets you write any arrived day (spec K ruling)", () =
         updatedAt: new Date("2026-01-01T20:00:00Z"),
         authorId: "them",
         author: { id: "them", name: "Alex", image: null },
+        photo: photoOf("p-legacy-entry", "them"),
       },
     ]);
 
@@ -442,7 +369,6 @@ describe("Journal page — before day 1 (spec K)", () => {
     vi.clearAllMocks();
     requireTripAccessMock.mockResolvedValue({ user: { id: "me" }, membership: {} });
     journalEntryFindManyMock.mockResolvedValue([]);
-    attachmentFindManyMock.mockResolvedValue([]);
   });
 
   it("shows 'Opens on day 1' before the Trip's first day has arrived", async () => {
@@ -491,7 +417,7 @@ describe("Journal page header (Task 6)", () => {
     requireTripAccessMock.mockResolvedValue({ user: { id: "me" }, membership: {} });
   });
 
-  it("renders the h1 Journal with the entries/photos meta on the populated page", async () => {
+  it("renders the h1 Journal with the entry count meta on the populated page", async () => {
     loadJournalWindowMock.mockResolvedValue({
       startDate: "2026-01-05",
       endDate: "2030-01-01",
@@ -505,19 +431,18 @@ describe("Journal page header (Task 6)", () => {
         updatedAt: new Date("2026-01-05T20:00:00Z"),
         authorId: "me",
         author: { id: "me", name: "Cam", image: null },
+        photo: photoOf("p-entry-1", "me"),
       },
     ]);
-    attachmentFindManyMock.mockResolvedValue([photoRow("p1", "me")]);
 
     render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
 
     expect(screen.getByRole("heading", { level: 1, name: "Journal" })).toBeInTheDocument();
-    expect(screen.getByText("1 entry · 1 photo")).toBeInTheDocument();
+    expect(screen.getByText("1 entry")).toBeInTheDocument();
   });
 
   it("still renders the h1 Journal on the 'opens on day 1' empty state", async () => {
     journalEntryFindManyMock.mockResolvedValue([]);
-    attachmentFindManyMock.mockResolvedValue([]);
     loadJournalWindowMock.mockResolvedValue({
       startDate: "2026-06-01",
       endDate: "2026-06-10",
@@ -534,7 +459,6 @@ describe("Journal page header (Task 6)", () => {
 
   it("still renders the h1 Journal on the generic 'no entries' empty state", async () => {
     journalEntryFindManyMock.mockResolvedValue([]);
-    attachmentFindManyMock.mockResolvedValue([]);
     loadJournalWindowMock.mockResolvedValue({ startDate: null, endDate: null, today: "2026-06-01" });
 
     render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
@@ -564,9 +488,9 @@ describe("Journal page — Playground kit shape (Task 13)", () => {
         updatedAt: new Date("2026-01-05T20:00:00Z"),
         authorId: "me",
         author: { id: "me", name: "Cam", image: null },
+        photo: photoOf("p-entry-1", "me"),
       },
     ]);
-    attachmentFindManyMock.mockResolvedValue([]);
 
     const { container } = render(
       await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }),
@@ -584,35 +508,30 @@ describe("Journal page — Playground kit shape (Task 13)", () => {
     expect(container.querySelector(".md\\:grid-cols-2")).toBeTruthy();
   });
 
-  it("gives every photo alt text and counts photos in the kit summary line", async () => {
+  it("gives every photo alt text and counts entries in the kit summary line", async () => {
     loadJournalWindowMock.mockResolvedValue({
       startDate: "2026-01-05",
       endDate: "2030-01-01",
       today: "2026-01-05",
     });
-    journalEntryFindManyMock.mockResolvedValue([]);
-    attachmentFindManyMock.mockResolvedValue([
+    journalEntryFindManyMock.mockResolvedValue([
       {
-        id: "p1",
-        targetId: "2026-01-05",
-        filename: "igloo.jpg",
-        mime: "image/jpeg",
-        size: 1,
-        url: "/api/attachments/p1",
-        uploadedById: "them",
-        createdAt: new Date("2026-01-05T09:00:00Z"),
-        uploadedBy: { id: "them", name: "Alex", image: null },
+        id: "entry-them",
+        date: "2026-01-05",
+        body: "",
+        updatedAt: new Date("2026-01-05T20:00:00Z"),
+        authorId: "them",
+        author: { id: "them", name: "Alex", image: null },
+        photo: photoOf("p1", "them", "igloo.jpg"),
       },
       {
-        id: "p2",
-        targetId: "2026-01-05",
-        filename: "aurora.jpg",
-        mime: "image/jpeg",
-        size: 1,
-        url: "/api/attachments/p2",
-        uploadedById: "them",
-        createdAt: new Date("2026-01-05T09:05:00Z"),
-        uploadedBy: { id: "them", name: "Alex", image: null },
+        id: "entry-third",
+        date: "2026-01-05",
+        body: "",
+        updatedAt: new Date("2026-01-05T20:05:00Z"),
+        authorId: "third",
+        author: { id: "third", name: "Sam", image: null },
+        photo: photoOf("p2", "third", "aurora.jpg"),
       },
     ]);
 
@@ -620,15 +539,12 @@ describe("Journal page — Playground kit shape (Task 13)", () => {
 
     expect(screen.getByAltText("igloo.jpg")).toBeInTheDocument();
     expect(screen.getByAltText("aurora.jpg")).toBeInTheDocument();
-    expect(screen.getByText("0 entries · 2 photos")).toBeInTheDocument();
-    // A photos-only date still gets its heading.
-    expect(screen.getByRole("heading", { level: 3, name: "2026-01-05" })).toBeInTheDocument();
+    expect(screen.getByText("2 entries")).toBeInTheDocument();
   });
 
-  it("renders the kit EmptyState when there are no entries and no photos (date-less Trip)", async () => {
+  it("renders the kit EmptyState when there are no entries (date-less Trip)", async () => {
     loadJournalWindowMock.mockResolvedValue({ startDate: null, endDate: null, today: "2026-01-05" });
     journalEntryFindManyMock.mockResolvedValue([]);
-    attachmentFindManyMock.mockResolvedValue([]);
 
     render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
 

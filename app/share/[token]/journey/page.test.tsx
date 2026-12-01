@@ -1,13 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-const { findShareLinkMock, loadShareStopsMock, loadShareJournalMock } = vi.hoisted(() => ({
+const { findShareLinkMock, loadShareStopsMock, loadShareJournalMock, dayTitleFindManyMock, loadSurpriseVisibilityMock } = vi.hoisted(() => ({
   findShareLinkMock: vi.fn(),
   loadShareStopsMock: vi.fn(),
   loadShareJournalMock: vi.fn(),
+  dayTitleFindManyMock: vi.fn(),
+  loadSurpriseVisibilityMock: vi.fn(),
 }));
 
-vi.mock("@/lib/db", () => ({ db: {} }));
+vi.mock("@/lib/db", () => ({ db: { dayTitle: { findMany: dayTitleFindManyMock } } }));
+vi.mock("@/lib/surprise-visibility", async (orig) => ({
+  ...(await orig<typeof import("@/lib/surprise-visibility")>()),
+  loadSurpriseVisibility: loadSurpriseVisibilityMock,
+}));
 vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
@@ -25,10 +31,27 @@ vi.mock("@/components/ui/traveller-avatar", () => ({
 }));
 
 import JourneyPage, { generateMetadata } from "./page";
+import { NO_SURPRISES } from "@/lib/surprise-visibility";
 
 const STOPS = [
   { id: "s1", name: "Munich", country: null, placeId: null, lat: 1, lng: 1, timezone: "Europe/Berlin", arriveDate: "2020-12-06", departDate: "2020-12-08", nights: 2, sortOrder: 0 },
 ];
+const TWO_STOPS = [
+  { ...STOPS[0] },
+  { id: "s2", name: "Salzburg", country: null, placeId: null, lat: 2, lng: 2, timezone: "Europe/Vienna", arriveDate: "2020-12-08", departDate: "2020-12-09", nights: 1, sortOrder: 1 },
+];
+const DAY_TITLES = [
+  { stopId: "s1", dayIndex: 0, title: "Old town walk" },
+  { stopId: "s2", dayIndex: 1, title: "Secret spa" },
+];
+const entry = (date: string) => ({
+  date,
+  authorId: "u1",
+  body: `Caption ${date}`,
+  createdAt: new Date(`${date}T10:00:00.000Z`),
+  author: { id: "u1", name: "Sam", image: null },
+  photoId: `p-${date}`,
+});
 const link = (over: Record<string, unknown> = {}, trip: Record<string, unknown> = {}) => ({
   includeJournal: true,
   showTravellers: false,
@@ -41,7 +64,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   findShareLinkMock.mockResolvedValue(link());
   loadShareStopsMock.mockResolvedValue(STOPS);
-  loadShareJournalMock.mockResolvedValue({ entries: [], photos: [] });
+  loadShareJournalMock.mockResolvedValue([]);
+  loadSurpriseVisibilityMock.mockResolvedValue(NO_SURPRISES);
+  dayTitleFindManyMock.mockImplementation(async ({ where }: { where: { stopId: { in: string[] } } }) =>
+    DAY_TITLES.filter((t) => where.stopId.in.includes(t.stopId)),
+  );
 });
 
 describe("journey page", () => {
@@ -72,6 +99,43 @@ describe("journey page", () => {
     await run();
     expect(loadShareJournalMock).toHaveBeenCalledWith("t1", []);
     expect(screen.getByText("Nothing here yet.")).toBeInTheDocument();
+  });
+
+  describe("Day titles", () => {
+    beforeEach(() => {
+      loadShareStopsMock.mockResolvedValue(TWO_STOPS);
+      loadShareJournalMock.mockResolvedValue([entry("2020-12-06"), entry("2020-12-09")]);
+    });
+
+    it("with daily plans shared, a day heading carries its Day title", async () => {
+      findShareLinkMock.mockResolvedValue(link({ includeDailyPlans: true }));
+      await run();
+      expect(loadSurpriseVisibilityMock).toHaveBeenCalledWith("t1", null);
+      const h3s = screen.getAllByRole("heading", { level: 3 });
+      expect(h3s[0]).toHaveTextContent("Old town walk");
+      expect(h3s[1]).toHaveTextContent("Secret spa");
+    });
+
+    it("never reads or shows a hidden Surprise Stop's Day titles", async () => {
+      findShareLinkMock.mockResolvedValue(link({ includeDailyPlans: true }));
+      loadSurpriseVisibilityMock.mockResolvedValue({ ...NO_SURPRISES, isEmpty: false, hiddenStopIds: ["s2"] });
+      const { container } = await run();
+      expect(dayTitleFindManyMock).toHaveBeenCalledWith(expect.objectContaining({ where: { stopId: { in: ["s1"] } } }));
+      const h3s = screen.getAllByRole("heading", { level: 3 });
+      expect(h3s).toHaveLength(2);
+      expect(h3s[0]).toHaveTextContent("Old town walk");
+      expect(h3s[1]).toHaveTextContent("9 Dec");
+      expect(container.textContent).not.toContain("Secret spa");
+    });
+
+    it("without daily plans shared, no Day title is read or shown", async () => {
+      findShareLinkMock.mockResolvedValue(link({ includeDailyPlans: false }));
+      const { container } = await run();
+      expect(dayTitleFindManyMock).not.toHaveBeenCalled();
+      expect(loadSurpriseVisibilityMock).not.toHaveBeenCalled();
+      expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(2);
+      expect(container.textContent).not.toContain("Old town walk");
+    });
   });
 
   it("metadata is the Trip's name, noindex", async () => {

@@ -9,18 +9,19 @@ import { NextRequest } from "next/server";
 //      or its includeJournal dial is off
 //   2. the attachment isn't a JOURNAL photo of THIS link's trip
 //   3. the day hasn't arrived yet (Trip-local "today", canWriteJournal)
-//   4. the author's JournalEntry for that date is hiddenFromShares
+//   4. the attachment is not the photo of a visible JournalEntry on that
+//      trip and date (ADR 0081: an entry is its photo)
 
 const {
   shareFindFirstMock,
   attachmentFindUniqueMock,
-  journalEntryFindUniqueMock,
+  journalEntryFindFirstMock,
   loadJournalWindowMock,
   serveAttachmentMock,
 } = vi.hoisted(() => ({
   shareFindFirstMock: vi.fn(),
   attachmentFindUniqueMock: vi.fn(),
-  journalEntryFindUniqueMock: vi.fn(),
+  journalEntryFindFirstMock: vi.fn(),
   loadJournalWindowMock: vi.fn(),
   serveAttachmentMock: vi.fn(),
 }));
@@ -29,7 +30,7 @@ vi.mock("@/lib/db", () => ({
   db: {
     shareLink: { findFirst: shareFindFirstMock },
     attachment: { findUnique: attachmentFindUniqueMock },
-    journalEntry: { findUnique: journalEntryFindUniqueMock },
+    journalEntry: { findFirst: journalEntryFindFirstMock },
   },
 }));
 vi.mock("@/lib/journal-window-loader", () => ({
@@ -67,12 +68,29 @@ const attachment = (over: Partial<Record<string, unknown>> = {}) => ({
   tripId: TRIP_ID,
   targetType: "JOURNAL",
   targetId: "2026-09-27",
-  uploadedById: "author-1",
   filename: "photo.jpg",
   mime: "image/jpeg",
   storageKey: "trips/trip-1/photo.jpg",
   ...over,
 });
+
+const entry = (over: Partial<Record<string, unknown>> = {}) => ({
+  id: "entry-1",
+  photoId: ATTACHMENT_ID,
+  tripId: TRIP_ID,
+  date: "2026-09-27",
+  hiddenFromShares: false,
+  ...over,
+});
+
+// Models Postgres: the entry rows that match every key of the query's where.
+function journalEntries(...rows: ReturnType<typeof entry>[]) {
+  journalEntryFindFirstMock.mockImplementation(({ where }: { where: Record<string, unknown> }) =>
+    Promise.resolve(
+      rows.find((r) => Object.entries(where).every(([k, v]) => r[k as keyof typeof r] === v)) ?? null,
+    ),
+  );
+}
 
 // Trip-local "today" is 2026-09-27, trip runs 2026-09-20..2026-09-30, so
 // 2026-09-27 has arrived and 2026-09-28 has not.
@@ -82,7 +100,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   shareFindFirstMock.mockResolvedValue(shareLink());
   attachmentFindUniqueMock.mockResolvedValue(attachment());
-  journalEntryFindUniqueMock.mockResolvedValue(null);
+  journalEntries(entry());
   loadJournalWindowMock.mockResolvedValue(WINDOW);
   serveAttachmentMock.mockResolvedValue(new Response(null, { status: 302 }));
 });
@@ -146,26 +164,28 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
     expect(serveAttachmentMock).not.toHaveBeenCalled();
   });
 
-  it("404s when the author's JournalEntry for that date is hiddenFromShares", async () => {
-    journalEntryFindUniqueMock.mockResolvedValue({ hiddenFromShares: true });
+  it("404s for a hidden entry's photo", async () => {
+    journalEntries(entry({ hiddenFromShares: true }));
     const res = await callGET();
     expect(res.status).toBe(404);
     expect(serveAttachmentMock).not.toHaveBeenCalled();
-    expect(journalEntryFindUniqueMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          tripId_date_authorId: {
-            tripId: TRIP_ID,
-            date: "2026-09-27",
-            authorId: "author-1",
-          },
-        },
-      }),
-    );
   });
 
-  it("serves the photo when every check passes, even with no JournalEntry row (photo-only day)", async () => {
-    journalEntryFindUniqueMock.mockResolvedValue(null);
+  it("404s for a JOURNAL attachment that is no entry's photo", async () => {
+    journalEntries(entry({ photoId: "another-photo" }));
+    const res = await callGET();
+    expect(res.status).toBe(404);
+    expect(serveAttachmentMock).not.toHaveBeenCalled();
+  });
+
+  it("404s when the photo's entry is on another trip or date", async () => {
+    journalEntries(entry({ tripId: "other-trip" }), entry({ date: "2026-09-26" }));
+    const res = await callGET();
+    expect(res.status).toBe(404);
+    expect(serveAttachmentMock).not.toHaveBeenCalled();
+  });
+
+  it("serves the photo when every check passes", async () => {
     const res = await callGET();
     expect(res.status).toBe(302);
     expect(serveAttachmentMock).toHaveBeenCalledWith(
@@ -174,13 +194,6 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
       // photos should drop out of a viewer's cache soon after.
       { cacheControl: "private, max-age=300" },
     );
-  });
-
-  it("serves the photo when the author's entry exists and is not hidden", async () => {
-    journalEntryFindUniqueMock.mockResolvedValue({ hiddenFromShares: false });
-    const res = await callGET();
-    expect(res.status).toBe(302);
-    expect(serveAttachmentMock).toHaveBeenCalled();
   });
 
   it("every 404 carries Cache-Control: no-store", async () => {

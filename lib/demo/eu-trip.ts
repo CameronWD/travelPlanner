@@ -13,6 +13,7 @@
 import type { DemoTrip, DemoFork, DemoStop, DemoTransport, DemoAccommodation, DemoItem, DemoCost, DemoChapter } from "./types";
 import type { Category } from "@/lib/categories";
 import { GLOBE_MARKER_KEYS } from "./globe";
+import { DEMO_JOURNAL_PHOTO } from "./cover-image";
 
 // ---------------------------------------------------------------------------
 // Stop keys
@@ -1470,21 +1471,25 @@ export function buildEuTrip(): DemoTrip {
         date: "2026-12-07",
         author: "you",
         body: "Made it to the Arctic Circle after ~24 hours of flying. Stepped outside and the cold genuinely takes your breath away. The igloo is unreal — lying in bed looking up at the stars through the glass roof.",
+        photo: DEMO_JOURNAL_PHOTO,
       },
       {
         date: "2026-12-09",
         author: "partner",
         body: "AURORA. We almost gave up around 10pm and then the whole sky turned green and rippled for twenty minutes. No photo does it justice. Best night of my life, easily.",
+        photo: DEMO_JOURNAL_PHOTO,
       },
       {
         date: "2026-12-25",
         author: "you",
         body: "Christmas morning in Dublin. The whole city is shut and silent — we walked through St Stephen's Green with takeaway coffees and had it almost to ourselves. Quiet and perfect.",
+        photo: DEMO_JOURNAL_PHOTO,
       },
       {
         date: "2026-12-31",
         author: "partner",
         body: "New Year's Eve on the Seine. Midnight on the deck, freezing, the Eiffel Tower sparkling. Counting down in French with strangers. What a way to end the year.",
+        photo: DEMO_JOURNAL_PHOTO,
       },
     ],
 

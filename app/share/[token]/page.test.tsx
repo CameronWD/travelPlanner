@@ -261,7 +261,7 @@ async function renderStage(stage: keyof typeof STAGE_TRIPS, over: Record<string,
   );
   journalEntryFindManyMock.mockImplementation((a: { where: { hiddenFromShares?: boolean } }) =>
     Promise.resolve(
-      a.where.hiddenFromShares ? [] : [{ date: t.stops[0].arriveDate, authorId: "u1", body: "Great day", createdAt: new Date("2020-12-07T10:00:00Z"), author: MEMBER.user }],
+      a.where.hiddenFromShares ? [] : [{ date: t.stops[0].arriveDate, authorId: "u1", body: "Great day", createdAt: new Date("2020-12-07T10:00:00Z"), author: MEMBER.user, photoId: "ph-1", photo: { createdAt: new Date("2020-12-07T10:00:00Z") } }],
     ),
   );
   return renderPage();
@@ -572,7 +572,7 @@ describe("SharePage — Show who's going (ADR 0051 amendment 2026-09-30)", () =>
 });
 
 describe("SharePage — reads (ADR 0051 floor, one wave)", () => {
-  it("starts every dial-gated read together, and the Journal loader chains its photo read after the hidden pairs", async () => {
+  it("starts every dial-gated read together, the Journal in one entry read and no attachment read", async () => {
     shareFindFirstMock.mockResolvedValue({
       ...share({ startDate: STAGE_TRIPS.during.startDate, endDate: STAGE_TRIPS.during.endDate }),
       id: "link-1",
@@ -593,13 +593,11 @@ describe("SharePage — reads (ADR 0051 floor, one wave)", () => {
     expect(itemFindManyMock).toHaveBeenCalledTimes(1);
     expect(dayTitleFindManyMock).toHaveBeenCalledTimes(1);
     expect(tripMemberFindManyMock).toHaveBeenCalledTimes(1);
-    expect(journalEntryFindManyMock).toHaveBeenCalledTimes(2);
-    // …the Journal loader chains the photo read after the hidden pairs inside the same wave.
-    expect(attachmentFindManyMock).toHaveBeenCalledTimes(1);
+    expect(journalEntryFindManyMock).toHaveBeenCalledTimes(1);
 
     release([]);
     render(await page);
-    expect(attachmentFindManyMock).toHaveBeenCalledTimes(1);
+    expect(attachmentFindManyMock).not.toHaveBeenCalled();
   });
 });
 
@@ -652,105 +650,51 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
   it("shows 'How it went' with the author's first name and note text when includeJournal is on", async () => {
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
     journalEntryFindManyMock.mockResolvedValue([
-      { date: "2020-12-07", authorId: "u1", body: "Great day in Munich", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam },
+      { date: "2020-12-07", authorId: "u1", body: "Great day in Munich", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam, photoId: "photo-1", photo: { createdAt: new Date("2020-12-07T10:00:00Z") } },
     ]);
     const { container } = await renderPage();
     expect(screen.getByRole("heading", { name: "How it went" })).toBeInTheDocument();
     expect(screen.getByText("Cam")).toBeInTheDocument();
     expect(screen.getByText("Great day in Munich")).toBeInTheDocument();
-    // No avatar/profile-photo <img> anywhere on the page (showTravellers off).
-    expect(container.querySelectorAll("img")).toHaveLength(0);
+    // No avatar/profile-photo <img> anywhere on the page (showTravellers off) — only the entry's photo.
+    const srcs = [...container.querySelectorAll("img")].map((i) => i.getAttribute("src"));
+    expect(srcs.length).toBeGreaterThan(0);
+    expect(srcs.every((src) => src === "/share/tok/journal-photo/photo-1")).toBe(true);
   });
 
   // Fix round 1 (Important): hiddenFromShares must be filtered in the
-  // `where`, not dropped in JS after being selected — a body an author
-  // marked "Keep off Share links" must never even reach this page's props.
-  it("queries visible entries with hiddenFromShares:false in the where, and never selects body in the separate hidden-pairs query", async () => {
+  // `where`, not dropped in JS after being selected — an entry an author
+  // marked "Keep off Share links" (photo and caption) must never even reach
+  // this page's props.
+  it("reads entries once, with hiddenFromShares:false and an image photo in the where", async () => {
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
     journalEntryFindManyMock.mockResolvedValue([]);
     await renderPage();
 
-    const calls = journalEntryFindManyMock.mock.calls.map((c) => c[0]);
-    const visibleCall = calls.find((c) => c.where.hiddenFromShares === false);
-    const hiddenPairsCall = calls.find((c) => c.where.hiddenFromShares === true);
-    expect(visibleCall).toBeDefined();
-    expect(hiddenPairsCall).toBeDefined();
-    // The hidden-pairs query is date+authorId only — it must never select a
-    // body, ever, even one that will end up excluded from the render.
-    expect(Object.keys(hiddenPairsCall!.select)).toEqual(
-      expect.arrayContaining(["date", "authorId"]),
-    );
-    expect(Object.keys(hiddenPairsCall!.select)).not.toContain("body");
+    expect(journalEntryFindManyMock).toHaveBeenCalledTimes(1);
+    expect(journalEntryFindManyMock.mock.calls[0][0].where).toMatchObject({
+      hiddenFromShares: false,
+      photo: { mime: { startsWith: "image/" } },
+    });
+    expect(attachmentFindManyMock).not.toHaveBeenCalled();
   });
 
-  it("never renders a hidden entry's body — the visible-entries query (modelling a real hiddenFromShares:false filter) simply doesn't return it", async () => {
+  it("never renders a hidden entry — the query (modelling a real hiddenFromShares:false filter) simply doesn't return it", async () => {
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
-    // Models what Postgres actually does: the hidden-pairs call sees the
-    // row (date+authorId only); the visible-entries call — filtered by
-    // `hiddenFromShares: false` in its own `where` — never returns it.
-    journalEntryFindManyMock.mockImplementation(
-      (args: { where: { hiddenFromShares?: boolean } }) =>
-        Promise.resolve(
-          args.where.hiddenFromShares === true ? [{ date: "2020-12-07", authorId: "u1" }] : [],
-        ),
+    const hidden = { date: "2020-12-07", authorId: "u1", body: "Secret diary text", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam, photoId: "secret-photo", photo: { createdAt: new Date("2020-12-07T10:00:00Z") }, hiddenFromShares: true };
+    journalEntryFindManyMock.mockImplementation((args: { where: { hiddenFromShares?: boolean } }) =>
+      Promise.resolve([hidden].filter((e) => e.hiddenFromShares === args.where.hiddenFromShares)),
     );
     const { container } = await renderPage();
     expect(screen.queryByText("Secret diary text")).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "How it went" })).not.toBeInTheDocument();
+    expect(container.innerHTML).not.toContain("secret-photo");
     expect(sectionOrder(container)).not.toContain("journal");
-  });
-
-  it("excludes a hidden author's photo from the photo query via the hidden-pairs (targetId, uploadedById) in the where", async () => {
-    shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
-    journalEntryFindManyMock.mockImplementation(
-      (args: { where: { hiddenFromShares?: boolean } }) =>
-        Promise.resolve(
-          args.where.hiddenFromShares === true ? [{ date: "2020-12-07", authorId: "u1" }] : [],
-        ),
-    );
-    attachmentFindManyMock.mockResolvedValue([]);
-    await renderPage();
-
-    expect(attachmentFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          NOT: { OR: [{ targetId: "2020-12-07", uploadedById: "u1" }] },
-        }),
-      }),
-    );
-  });
-
-  // Final review #11: only image Journal uploads ever reach a Share link
-  // (the photo route refuses non-images too; the query shouldn't list them).
-  it("scopes the Journal photo query to image mime types", async () => {
-    shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
-    journalEntryFindManyMock.mockResolvedValue([]);
-    attachmentFindManyMock.mockResolvedValue([]);
-    await renderPage();
-
-    expect(attachmentFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          targetType: "JOURNAL",
-          mime: { startsWith: "image/" },
-        }),
-      }),
-    );
   });
 
   it("shows a Journal photo through the link-scoped photo route, not /api/attachments", async () => {
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
-    // No hidden pairs — this author's entry/photo is fully visible.
-    journalEntryFindManyMock.mockImplementation(
-      (args: { where: { hiddenFromShares?: boolean } }) =>
-        Promise.resolve(
-          args.where.hiddenFromShares === true
-            ? []
-            : [{ date: "2020-12-07", authorId: "u1", body: "", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam }],
-        ),
-    );
-    attachmentFindManyMock.mockResolvedValue([
-      { id: "photo-1", targetId: "2020-12-07", uploadedById: "u1", createdAt: new Date("2020-12-07T10:00:00Z"), uploadedBy: cam },
+    journalEntryFindManyMock.mockResolvedValue([
+      { date: "2020-12-07", authorId: "u1", body: "", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam, photoId: "photo-1", photo: { createdAt: new Date("2020-12-07T10:00:00Z") } },
     ]);
     const { container } = await renderPage();
     const images = container.querySelectorAll("img");
@@ -760,10 +704,9 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
 
   it("puts the newer day's photo first in a past Stop's thumbnails, and none with includeJournal off", async () => {
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
-    journalEntryFindManyMock.mockResolvedValue([]);
-    attachmentFindManyMock.mockResolvedValue([
-      { id: "old", targetId: "2020-12-06", uploadedById: "u1", createdAt: new Date("2020-12-06T10:00:00Z"), uploadedBy: cam },
-      { id: "new", targetId: "2020-12-07", uploadedById: "u1", createdAt: new Date("2020-12-07T10:00:00Z"), uploadedBy: cam },
+    journalEntryFindManyMock.mockResolvedValue([
+      { date: "2020-12-07", authorId: "u1", body: "", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam, photoId: "new", photo: { createdAt: new Date("2020-12-07T10:00:00Z") } },
+      { date: "2020-12-06", authorId: "u1", body: "", createdAt: new Date("2020-12-06T10:00:00Z"), author: cam, photoId: "old", photo: { createdAt: new Date("2020-12-06T10:00:00Z") } },
     ]);
     const on = await renderPage();
     const thumbs = [...on.container.querySelectorAll("[data-slot='stop-thumb'] img")];
@@ -1306,15 +1249,21 @@ describe("SharePage — travel legs", () => {
       expectNoZoneOrHome(container);
     });
 
-    it("between the legs of the journey out: On the way to the Stop, the next departure, and the time there", async () => {
+    it("between the legs of the journey out: On the way to the Stop, the next departure, and the time where they are (S6)", async () => {
       edgeAt("2026-12-04T17:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
       const { container } = await renderPage();
       expect(screen.getByRole("heading", { name: "On the way to Munich" })).toBeInTheDocument();
       expect(card(container)).toHaveTextContent("Next flight departs 02:30");
-      expect(card(container)).toHaveTextContent("It’s 18:00 in Munich");
+      expect(card(container)).toHaveTextContent("It’s 01:00 in Singapore");
       expect(card(container)).not.toHaveTextContent("probably asleep");
-      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toMatchObject({ timeZone: "Europe/Berlin", lead: "its", sleepCue: false });
-      expectNoZoneOrHome(container);
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toMatchObject({ timeZone: "Asia/Singapore", placeName: "Singapore", lead: "its", sleepCue: false });
+      // The landed place's zone may reach the clock (S6); Home's zone and places never do.
+      const props = JSON.stringify(rightNowSpy.mock.calls.at(-1)![0]);
+      for (const secret of ["Australia/Sydney", "Example St", "Home Rd"]) {
+        expect(props).not.toContain(secret);
+        expect(container.innerHTML).not.toContain(secret);
+      }
+      expect(container.innerHTML).not.toMatch(/Asia\/|Europe\//);
     });
 
     it("once the last leg home has landed: Home again, with no clock, no Tonight and no Next", async () => {
@@ -1333,8 +1282,8 @@ describe("SharePage — travel legs", () => {
       expectNoZoneOrHome(container);
     });
 
-    it("on the Home again day, Right now strikes its rows by Home's clock, without naming Home's zone", async () => {
-      edgeAt("2026-12-10T10:00:00Z", [
+    it("on the Home again day, Right now and the route list the rows plainly, without naming Home's zone", async () => {
+      edgeAt("2026-12-10T20:00:00Z", [
         { ...BASE, id: "home", mode: "FLIGHT", fromStopId: "s2", toStopId: null, arrIsHome: true, depPlace: "London (LHR)", arrPlace: "12 Home Rd", depAt: new Date("2026-12-09T09:00:00Z"), arrAt: new Date("2026-12-10T06:00:00Z") },
       ]);
       itemFindManyMock.mockResolvedValue([
@@ -1343,82 +1292,11 @@ describe("SharePage — travel legs", () => {
       ]);
       const { container } = await renderPage();
       expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
+      expect(card(container)).toHaveTextContent("Car home");
       expect(card(container)).toHaveTextContent("Late tea");
-      expect([...card(container).querySelectorAll("[data-done]")].map((el) => el.textContent)).toEqual(["Flight arrives", "Car home"]);
+      expect(container.querySelector("[data-done]")).toBeNull();
+      expect(container.innerHTML).not.toMatch(/tp-strike|line-through/);
       expectNoZoneOrHome(container);
-    });
-
-    const HOME_AGAIN_LEG = { ...BASE, id: "home", mode: "FLIGHT", fromStopId: "s2", toStopId: null, arrIsHome: true, depPlace: "London (LHR)", arrPlace: "12 Home Rd", depAt: new Date("2026-12-09T09:00:00Z"), arrAt: new Date("2026-12-10T06:00:00Z") };
-    const HOME_AGAIN_ITEMS = [
-      { id: "car", title: "Car home", category: "OTHER", date: "2026-12-10", startTime: "18:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
-      { id: "tea", title: "Late tea", category: "FOOD", date: "2026-12-10", startTime: "21:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
-    ];
-    const routeDone = (c: HTMLElement) =>
-      [...c.querySelectorAll<HTMLElement>("[data-done]")].filter((el) => !card(c).contains(el)).map((el) => el.textContent);
-
-    it("on the Home again day, the route strikes the day's rows by Home's clock too", async () => {
-      edgeAt("2026-12-10T10:00:00Z", [HOME_AGAIN_LEG]);
-      itemFindManyMock.mockResolvedValue(HOME_AGAIN_ITEMS);
-      const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
-      expect(routeDone(container).join("|")).toContain("Car home");
-      expect(routeDone(container).join("|")).not.toContain("Late tea");
-      expectNoZoneOrHome(container);
-    });
-
-    it("with no Home timezone, the Home again day's route rows keep the last Stop's clock", async () => {
-      edgeAt("2026-12-10T10:00:00Z", [HOME_AGAIN_LEG]);
-      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10", homeTimezone: null } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
-      itemFindManyMock.mockResolvedValue(HOME_AGAIN_ITEMS);
-      const { container } = await renderPage();
-      expect(container.textContent).toContain("Car home");
-      expect(routeDone(container).join("|")).not.toContain("Car home");
-    });
-
-    it("with Home's date already a day ahead, the day is over at Home: the route and Right now strike every row", async () => {
-      edgeAt("2026-12-10T20:00:00Z", [HOME_AGAIN_LEG]);
-      itemFindManyMock.mockResolvedValue(HOME_AGAIN_ITEMS);
-      const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
-      expect(routeDone(container)).toEqual(expect.arrayContaining(["Flight arrives", "Car home", "Late tea"]));
-      expect([...card(container).querySelectorAll("[data-done]")].map((el) => el.textContent)).toEqual(["Flight arrives", "Car home", "Late tea"]);
-      expectNoZoneOrHome(container);
-    });
-
-    it("on the morning the flight home lands a day later at Home, Right now strikes only what is done by Home's clock", async () => {
-      edgeAt("2026-12-09T21:00:00Z", [
-        { ...HOME_AGAIN_LEG, depAt: new Date("2026-12-08T12:00:00Z"), arrAt: new Date("2026-12-09T20:00:00Z") },
-      ]);
-      stopFindManyMock.mockResolvedValue([
-        { ...EDGE_STOPS[0], arriveDate: "2026-12-05", departDate: "2026-12-07" },
-        { ...EDGE_STOPS[1], arriveDate: "2026-12-07", departDate: "2026-12-08" },
-      ]);
-      itemFindManyMock.mockResolvedValue([
-        { id: "car", title: "Car home", category: "OTHER", date: "2026-12-10", startTime: "07:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
-        { id: "lunch", title: "Family lunch", category: "FOOD", date: "2026-12-10", startTime: "12:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
-      ]);
-      const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
-      expect(card(container)).toHaveTextContent("Family lunch");
-      expect([...card(container).querySelectorAll("[data-done]")].map((el) => el.textContent)).toEqual(["Flight arrives"]);
-      expectNoZoneOrHome(container);
-    });
-
-    it("with Home's date still behind the last Stop's, that Stop's day keeps the Stop's clock", async () => {
-      edgeAt("2026-12-10T05:00:00Z", [
-        { ...HOME_AGAIN_LEG, depAt: new Date("2026-12-09T18:00:00Z"), arrAt: new Date("2026-12-10T04:00:00Z") },
-      ]);
-      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10", homeTimezone: "America/Los_Angeles" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
-      itemFindManyMock.mockResolvedValue([
-        { id: "early", title: "Early coffee", category: "FOOD", date: "2026-12-10", startTime: "03:00", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
-        { id: "dinner", title: "Late dinner", category: "FOOD", date: "2026-12-10", startTime: "20:00", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
-      ]);
-      const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
-      expect(container.textContent).toContain("Late dinner");
-      expect(routeDone(container)).toContain("Early coffee");
-      expect(routeDone(container)).not.toContain("Late dinner");
-      expect(container.innerHTML).not.toContain("America/Los_Angeles");
     });
 
     it("with the Transport dial off, a day between Stops reads On the way, with no line and no clock", async () => {
@@ -1441,6 +1319,132 @@ describe("SharePage — travel legs", () => {
       expect(card(container)).toHaveTextContent("Sun 13:00 in Munich");
       expect(rightNowSpy.mock.calls.at(-1)![0].clock).toMatchObject({ lead: "plain", sleepCue: true, placeName: "Munich" });
       expectNoZoneOrHome(container);
+    });
+  });
+
+  describe("Right now in transit (S5, S6)", () => {
+    const BALI_MUNICH = [
+      { ...STOPS[0], id: "s1", name: "Bali", country: "Indonesia", timezone: "Asia/Makassar", arriveDate: "2026-11-28", departDate: "2026-12-02" },
+      { ...STOPS[0], id: "s2", sortOrder: 1, arriveDate: "2026-12-03", departDate: "2026-12-08" },
+    ];
+    const TO_BANGKOK = { ...BASE, id: "bkk", mode: "FLIGHT", fromStopId: "s1", toStopId: null, depPlace: "Denpasar (DPS)", arrPlace: "Bangkok (BKK)", arrPlaceId: "PLACE-BKK", arrTimezone: "Asia/Bangkok", depAt: new Date("2026-12-02T11:00:00Z"), arrAt: new Date("2026-12-02T14:30:00Z") };
+    const TO_MUNICH = { ...BASE, id: "muc", mode: "FLIGHT", fromStopId: null, toStopId: "s2", depPlace: "Bangkok (BKK)", depPlaceId: "PLACE-BKK", depTimezone: "Asia/Bangkok", arrPlace: "Munich (MUC)", depAt: new Date("2026-12-02T17:50:00Z"), arrAt: new Date("2026-12-03T04:10:00Z"), sortOrder: 1 };
+    const SECRET = { id: "i-secret", title: "Champagne tasting", category: "FOOD", stopId: "s2", startTime: "20:00", endTime: null, address: "Weinstube 1" };
+    const at = (nowISO: string, legs: Record<string, unknown>[], over: Record<string, unknown> = {}) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(nowISO));
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-11-28", endDate: "2026-12-08", homeTimezone: "Australia/Sydney" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false, ...over });
+      stopFindManyMock.mockResolvedValue(BALI_MUNICH);
+      transportFindManyMock.mockResolvedValue(legs);
+      accommodationFindManyMock.mockResolvedValue([]);
+      dayTitleFindManyMock.mockResolvedValue([{ stopId: "s1", dayIndex: 4, title: "Reset Day" }]);
+      itemFindManyMock.mockImplementation(async (a: { where: { AND?: unknown } }) => [
+        { id: "beach", title: "Last swim", category: "ACTIVITY", date: "2026-12-02", startTime: "08:00", endTime: null, stopId: "s1", address: null },
+        { id: "market", title: "Christmas market", category: "FOOD", date: "2026-12-03", startTime: "18:00", endTime: null, stopId: "s2", address: null },
+        ...(a.where.AND === MARKER_WHERE.item.AND ? [] : [{ ...SECRET, date: "2026-12-02" }]),
+      ]);
+    };
+    const card = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-slot='right-now']")!;
+    const props = () => rightNowSpy.mock.calls.at(-1)![0];
+    const rowKeys = () => (props().rows ?? []).map((r: { key: string }) => r.key);
+    afterEach(() => vi.useRealTimers());
+
+    it("on the Bangkok layover: the time in Bangkok and the journey's rows, not the Bali day they left", async () => {
+      at("2026-12-02T16:00:00Z", [TO_BANGKOK, TO_MUNICH]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "On the way to Munich" })).toBeInTheDocument();
+      expect(card(container)).toHaveTextContent("It’s 23:00 in Bangkok");
+      expect(props().clock).toMatchObject({ timeZone: "Asia/Bangkok", placeName: "Bangkok", lead: "its", sleepCue: false });
+      expect(card(container)).not.toHaveTextContent("probably asleep");
+      expect(rowKeys()).toEqual(["transit-bkk", "transit-muc", "transit-lands"]);
+      expect(props().rows.map((r: { time: string; title: string; sub: string | null }) => [r.time, r.title, r.sub])).toEqual([
+        ["19:00", "Flight to Bangkok (BKK)", "landed 21:30"],
+        ["00:50", "Flight to Munich", "departs in 1h 50m"],
+        ["05:10", "Lands Munich", null],
+      ]);
+      expect(props().dayTitle).toBeNull();
+      expect(card(container)).not.toHaveTextContent("Reset Day");
+      expect(card(container)).not.toHaveTextContent("Last swim");
+      const sent = JSON.stringify(props());
+      expect(sent).not.toContain("Australia/Sydney");
+      expect(container.innerHTML).not.toContain("Australia/Sydney");
+    });
+
+    it("on a layover whose landed leg has no zone, the clock is Munich's", async () => {
+      at("2026-12-02T16:00:00Z", [{ ...TO_BANGKOK, arrTimezone: null }, TO_MUNICH]);
+      const { container } = await renderPage();
+      expect(card(container)).toHaveTextContent("It’s 17:00 in Munich");
+      expect(props().clock).toMatchObject({ timeZone: "Europe/Berlin", placeName: "Munich", lead: "its", sleepCue: false });
+    });
+
+    it.each([
+      [
+        "home, landed in Brisbane before the drive home",
+        "2026-12-09T08:30:00Z",
+        [
+          { ...BASE, id: "doh", mode: "FLIGHT", fromStopId: "s2", toStopId: null, depPlace: "Munich (MUC)", arrPlace: "Doha (DOH)", arrTimezone: "Asia/Qatar", depAt: new Date("2026-12-08T10:00:00Z"), arrAt: new Date("2026-12-08T16:00:00Z") },
+          { ...BASE, id: "bne", mode: "FLIGHT", fromStopId: null, toStopId: null, depPlace: "Doha (DOH)", depTimezone: "Asia/Qatar", arrPlace: "Brisbane (BNE)", arrTimezone: "Australia/Brisbane", depAt: new Date("2026-12-08T18:00:00Z"), arrAt: new Date("2026-12-09T08:00:00Z"), sortOrder: 1 },
+          { ...BASE, id: "drive", mode: "CAR", fromStopId: null, toStopId: null, arrIsHome: true, depPlace: "Brisbane (BNE)", depTimezone: "Australia/Brisbane", arrPlace: "12 Home Rd", depAt: new Date("2026-12-09T09:00:00Z"), arrAt: new Date("2026-12-09T10:30:00Z"), sortOrder: 2 },
+        ],
+        null,
+      ],
+      [
+        "out, at the airport after the drive from Home",
+        "2026-11-28T00:30:00Z",
+        [
+          { ...BASE, id: "drive", mode: "CAR", fromStopId: null, toStopId: null, depIsHome: true, depPlace: "5 Example St", arrPlace: "Gold Coast (OOL)", arrTimezone: "Australia/Brisbane", depAt: new Date("2026-11-27T23:00:00Z"), arrAt: new Date("2026-11-28T00:00:00Z") },
+          { ...BASE, id: "dps", mode: "FLIGHT", fromStopId: null, toStopId: "s1", depPlace: "Gold Coast (OOL)", depTimezone: "Australia/Brisbane", arrPlace: "Denpasar (DPS)", depAt: new Date("2026-11-28T02:00:00Z"), arrAt: new Date("2026-11-28T08:00:00Z"), sortOrder: 1 },
+        ],
+        "Asia/Makassar",
+      ],
+    ])("on a layover %s, the Home zone never reaches the clock (S6)", async (_n, nowISO, legs, clockZone) => {
+      at(nowISO, legs);
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-11-28", endDate: "2026-12-09", homeTimezone: "Australia/Brisbane" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+      const { container } = await renderPage();
+      expect(props().clock?.timeZone ?? null).toBe(clockZone);
+      for (const text of [JSON.stringify(props()), container.innerHTML]) {
+        expect(text).not.toContain("Australia/Brisbane");
+        expect(text).not.toContain("Home Rd");
+        expect(text).not.toContain("Example St");
+      }
+    });
+
+    it("in the air, the rows follow the journey and the clock is the destination's", async () => {
+      at("2026-12-02T20:00:00Z", [TO_BANGKOK, TO_MUNICH]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "Travelling to Munich" })).toBeInTheDocument();
+      expect(card(container)).toHaveTextContent("It’s 21:00 in Munich");
+      expect(props().rows.map((r: { sub: string | null }) => r.sub)).toEqual(["landed 21:30", "in the air", null]);
+      expect(props().dayTitle).toBeNull();
+    });
+
+    it("once arrived, the Stop's day rows are back", async () => {
+      at("2026-12-03T12:00:00Z", [TO_BANGKOK, TO_MUNICH]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
+      expect(card(container)).toHaveTextContent("Christmas market");
+      expect(rowKeys().some((k: string) => k.startsWith("transit-"))).toBe(false);
+    });
+
+    it("with the Transport dial off, a time mid-journey shows no transit rows", async () => {
+      at("2026-12-02T16:00:00Z", [TO_BANGKOK, TO_MUNICH], { includeTransport: false });
+      const { container } = await renderPage();
+      expect(transportFindManyMock).not.toHaveBeenCalled();
+      expect(rowKeys().some((k: string) => k.startsWith("transit-"))).toBe(false);
+      expect(card(container)).not.toHaveTextContent("Lands");
+      expect(card(container)).not.toHaveTextContent("Bangkok");
+    });
+
+    it("a journey into a Surprise Stop shows its shell name only, nothing from inside it", async () => {
+      loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ hiddenStopIds: ["s2"] }));
+      at("2026-12-02T16:00:00Z", [TO_BANGKOK, TO_MUNICH]);
+      const { container } = await renderPage();
+      expect(props().rows.map((r: { title: string }) => r.title)).toEqual(["Flight to Bangkok (BKK)", "Flight to Munich", "Lands Munich"]);
+      const sent = JSON.stringify(props());
+      for (const text of [sent, card(container).innerHTML]) {
+        expect(text).not.toContain("Champagne");
+        expect(text).not.toContain("Weinstube");
+      }
     });
   });
 

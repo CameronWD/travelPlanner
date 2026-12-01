@@ -1,15 +1,13 @@
-import type { CSSProperties } from "react";
 import { Plane, TrainFront, Bus, Car, Ship, ArrowRight, BedDouble, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { categoryDotClass } from "@/components/trip/category-dot";
 import { orderDayEntries, type DayPlan } from "@/lib/itinerary";
-import { isDoneAt } from "@/lib/share/view";
 
 // ---------------------------------------------------------------------------
 // Pure row builder + row renderer for the share page's "today" lists (the
 // Right now card and, later, the day-by-day). No "use client" here — the
 // builder is plain data shaping and ShareRow is a Server Component; only the
-// clock that reads `nowHHMM` needs the client (viewer-time.tsx).
+// clock needs the client (viewer-time.tsx).
 // ---------------------------------------------------------------------------
 
 export const MODE_LABELS: Record<string, string> = {
@@ -41,7 +39,6 @@ export interface ShareRowModel {
   category: string | null;
   /** kind "transport" only. */
   mode: string | null;
-  done: boolean;
 }
 
 /**
@@ -51,9 +48,9 @@ export interface ShareRowModel {
  */
 export function buildShareRows(
   day: DayPlan,
-  opts: { nowHHMM: string | null; withAddress: boolean },
+  opts: { withAddress: boolean },
 ): ShareRowModel[] {
-  const { nowHHMM, withAddress } = opts;
+  const { withAddress } = opts;
   const { entries, anytime } = orderDayEntries(day);
 
   const rows: ShareRowModel[] = entries.map((entry): ShareRowModel => {
@@ -68,11 +65,10 @@ export function buildShareRows(
           kind: "item",
           category: item.category,
           mode: null,
-          done: nowHHMM ? isDoneAt(item.startTime, item.endTime, nowHHMM) : false,
         };
       }
       case "transport-departure": {
-        const { transport, arrivesSameDay, depTimeLabel, arrTimeLabel } = entry;
+        const { transport, depTimeLabel } = entry;
         return {
           key: `transport-departure-${transport.id}`,
           time: depTimeLabel ?? null,
@@ -83,10 +79,6 @@ export function buildShareRows(
           kind: "transport",
           category: null,
           mode: transport.mode,
-          done:
-            nowHHMM && depTimeLabel
-              ? isDoneAt(depTimeLabel, arrivesSameDay ? arrTimeLabel ?? null : null, nowHHMM)
-              : false,
         };
       }
       case "transport-arrival": {
@@ -99,7 +91,6 @@ export function buildShareRows(
           kind: "transport",
           category: null,
           mode: transport.mode,
-          done: nowHHMM && arrTimeLabel ? arrTimeLabel <= nowHHMM : false,
         };
       }
       case "accommodation-checkin": {
@@ -112,7 +103,6 @@ export function buildShareRows(
           kind: "stay",
           category: null,
           mode: null,
-          done: nowHHMM && accommodation.checkInTime ? accommodation.checkInTime <= nowHHMM : false,
         };
       }
       case "accommodation-checkout": {
@@ -125,7 +115,6 @@ export function buildShareRows(
           kind: "stay",
           category: null,
           mode: null,
-          done: nowHHMM && accommodation.checkOutTime ? accommodation.checkOutTime <= nowHHMM : false,
         };
       }
     }
@@ -139,19 +128,16 @@ export function buildShareRows(
     kind: "item",
     category: entry.item.category,
     mode: null,
-    done: false,
   }));
 
   return [...rows, ...anytimeRows];
 }
 
-/** A list of rows; each done row's strike is staggered by its place among the done rows (MOTION.md S6). */
 export function ShareRows({ rows, dense }: { rows: ShareRowModel[]; dense?: boolean }) {
-  let done = 0;
-  return rows.map((row) => <ShareRow key={row.key} row={row} dense={dense} doneIndex={row.done ? done++ : undefined} />);
+  return rows.map((row) => <ShareRow key={row.key} row={row} dense={dense} />);
 }
 
-export function ShareRow({ row, dense, doneIndex }: { row: ShareRowModel; dense?: boolean; doneIndex?: number }) {
+export function ShareRow({ row, dense }: { row: ShareRowModel; dense?: boolean }) {
   const Icon = row.kind === "transport" ? MODE_ICONS[row.mode ?? "OTHER"] ?? ArrowRight : null;
   return (
     <div className={cn("grid grid-cols-[44px_12px_minmax(0,1fr)] items-baseline gap-2.5", dense ? "py-1.5" : "py-1")}>
@@ -161,19 +147,7 @@ export function ShareRow({ row, dense, doneIndex }: { row: ShareRowModel; dense?
       )}
       {row.kind === "transport" && Icon && <Icon aria-hidden className="size-3" />}
       {row.kind === "stay" && <BedDouble aria-hidden className="size-3" />}
-      <span
-        className={cn("min-w-0 break-words text-[15px] font-bold", row.done && "text-muted-foreground")}
-        data-done={row.done || undefined}
-      >
-        {row.done ? (
-          // Inline, so a wrapped title is struck through on every line (MOTION.md S6).
-          <span className="tp-strike" style={{ "--tp-i": String(doneIndex ?? 0) } as CSSProperties}>
-            {row.title}
-          </span>
-        ) : (
-          row.title
-        )}
-      </span>
+      <span className="min-w-0 break-words text-[15px] font-bold">{row.title}</span>
       {row.sub && (
         <span className="col-start-3 break-words text-[13px] font-medium text-muted-foreground">{row.sub}</span>
       )}

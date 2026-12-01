@@ -98,7 +98,7 @@ describe("ShareLinksPanel", () => {
     render(<ShareLinksPanel tripId="t" initialLinks={[]} />);
 
     await userEvent.click(screen.getByRole("button", { name: /new share link/i }));
-    expect(screen.getByText("Each day’s notes and photos, by first name")).toBeInTheDocument();
+    expect(screen.getByText("Each day’s photos and captions, by first name")).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText(/label/i), "Nana");
     await userEvent.click(screen.getByRole("switch", { name: /include journal/i }));
     await userEvent.click(screen.getByRole("button", { name: /^create$/i }));

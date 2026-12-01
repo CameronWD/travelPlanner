@@ -178,7 +178,7 @@ const traveller = (id: string, name: string) => ({ id, name, image: null, displa
 
 type Where = Record<string, unknown>;
 
-function setup(opts: { today?: string; transports?: unknown[]; thingsToDo?: unknown[]; journal?: unknown[]; photos?: unknown[]; stayFiles?: unknown[] } = {}) {
+function setup(opts: { today?: string; transports?: unknown[]; thingsToDo?: unknown[]; journal?: unknown[]; stayFiles?: unknown[] } = {}) {
   tripTodayISOMock.mockReturnValue(opts.today ?? "2026-09-27");
   todayISOInZoneMock.mockReturnValue(opts.today ?? "2026-09-27");
   tripFindUniqueMock.mockResolvedValue(TRIP);
@@ -192,7 +192,7 @@ function setup(opts: { today?: string; transports?: unknown[]; thingsToDo?: unkn
   accommodationFindManyMock.mockResolvedValue([HOTEL]);
   journalEntryFindManyMock.mockResolvedValue(opts.journal ?? []);
   attachmentFindManyMock.mockImplementation(async ({ where }: { where: Where }) =>
-    where.targetType === "JOURNAL" ? (opts.photos ?? []) : where.targetType === "ACCOMMODATION" ? (opts.stayFiles ?? []) : [],
+    where.targetType === "ACCOMMODATION" ? (opts.stayFiles ?? []) : [],
   );
   costFindManyMock.mockResolvedValue([]);
   dayTitleFindManyMock.mockResolvedValue([]);
@@ -401,6 +401,8 @@ describe("getDays — one day", () => {
   });
 
   it("journal is closed on a future date and open on the day", async () => {
+    const coPhoto = { id: "p-sam", filename: "a.jpg", mime: "image/jpeg", size: 1, url: "/a.jpg", uploadedById: CO, createdAt: new Date("2026-12-12T19:00:00Z") };
+    const myPhoto = { ...coPhoto, id: "p-cam", filename: "b.jpg", url: "/b.jpg", uploadedById: VIEWER };
     const coEntry = {
       id: "j-sam",
       body: "Mulled wine by the cathedral.",
@@ -409,21 +411,21 @@ describe("getDays — one day", () => {
       updatedAt: new Date("2026-12-12T20:00:00Z"),
       hiddenFromShares: false,
       author: traveller(CO, "Sam"),
+      photo: coPhoto,
     };
-    const myEntry = { id: "j-cam", body: "Snow!", date: "2026-12-12", authorId: VIEWER, updatedAt: new Date("2026-12-12T21:00:00Z"), hiddenFromShares: true, author: traveller(VIEWER, "Cam") };
-    const coPhoto = { id: "p-sam", filename: "a.jpg", mime: "image/jpeg", size: 1, url: "/a.jpg", uploadedById: CO, createdAt: new Date("2026-12-12T19:00:00Z"), targetId: "2026-12-12", uploadedBy: traveller(CO, "Sam") };
+    const myEntry = { id: "j-cam", body: "Snow!", date: "2026-12-12", authorId: VIEWER, updatedAt: new Date("2026-12-12T21:00:00Z"), hiddenFromShares: true, author: traveller(VIEWER, "Cam"), photo: myPhoto };
 
-    setup({ today: "2026-09-27", journal: [coEntry, myEntry], photos: [coPhoto] });
+    setup({ today: "2026-09-27", journal: [coEntry, myEntry] });
     const future = await loadDay("2026-12-12");
     expect(future.journal.open).toBe(false);
     expect(future.journal.mine).toBeNull();
 
-    setup({ today: "2026-12-12", journal: [coEntry, myEntry], photos: [coPhoto] });
+    setup({ today: "2026-12-12", journal: [coEntry, myEntry] });
     const onTheDay = await loadDay("2026-12-12");
     expect(onTheDay.isToday).toBe(true);
     expect(onTheDay.phase).toBe("travelling");
     expect(onTheDay.journal.open).toBe(true);
-    expect(onTheDay.journal.mine).toEqual({ body: "Snow!", updatedAt: myEntry.updatedAt, photo: null, extraPhotos: [], hiddenFromShares: true });
+    expect(onTheDay.journal.mine).toEqual({ body: "Snow!", updatedAt: myEntry.updatedAt, photo: myPhoto, hiddenFromShares: true });
     expect(onTheDay.journal.others).toEqual([
       { authorId: CO, body: coEntry.body, updatedAt: coEntry.updatedAt, author: coEntry.author, photos: [coPhoto] },
     ]);
@@ -663,7 +665,7 @@ describe("getDays — the carousel window in one read (NAV-05)", () => {
     expect(itemGroupByMock).not.toHaveBeenCalled();
     expect(journalEntryFindManyMock.mock.calls[0][0].where).toEqual({ tripId: TRIP_ID, date: { in: ["2026-12-12", "2026-12-11", "2026-12-13"] } });
     const photoReads = attachmentFindManyMock.mock.calls.map(([a]) => (a as { where: Where }).where).filter((w) => w.targetType === "JOURNAL");
-    expect(photoReads).toEqual([{ tripId: TRIP_ID, targetType: "JOURNAL", targetId: { in: ["2026-12-12", "2026-12-11", "2026-12-13"] } }]);
+    expect(photoReads).toEqual([]);
   });
 
   it("answers each date on its own: malformed, beyond the buffer, clamped; clamped twins read one Journal date", async () => {
@@ -687,7 +689,10 @@ describe("getDays — the carousel window in one read (NAV-05)", () => {
   });
 
   it("each day keeps its own Journal", async () => {
-    const entry = (id: string, date: string, body: string) => ({ id, body, date, authorId: CO, updatedAt: new Date(`${date}T20:00:00Z`), hiddenFromShares: false, author: traveller(CO, "Sam") });
+    const entry = (id: string, date: string, body: string) => ({
+      id, body, date, authorId: CO, updatedAt: new Date(`${date}T20:00:00Z`), hiddenFromShares: false, author: traveller(CO, "Sam"),
+      photo: { id: `p-${id}`, filename: "a.jpg", mime: "image/jpeg", size: 1, url: "/a.jpg", uploadedById: CO, createdAt: new Date(`${date}T19:00:00Z`) },
+    });
     setup({ today: "2026-12-12", journal: [entry("j-11", "2026-12-11", "Petite France"), entry("j-12", "2026-12-12", "Snow!")] });
     const [d11, d12, d13] = await getDays(TRIP_ID, ["2026-12-11", "2026-12-12", "2026-12-13"], VIEWER);
     if (typeof d11 === "string" || typeof d12 === "string" || typeof d13 === "string") throw new Error("expected three days");

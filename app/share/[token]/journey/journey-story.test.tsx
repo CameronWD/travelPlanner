@@ -17,7 +17,7 @@ const card = (dateISO: string, n: number, over: Partial<JournalCard> = {}): Jour
   place: null,
   author: author("Sam"),
   body: `Body ${dateISO} ${n}. ` + "long ".repeat(60),
-  photoUrl: null,
+  photoUrl: `/share/tok/journal-photo/${dateISO}-${n}`,
   tilt: 0,
   createdAt: `${dateISO}T10:00:00.000Z`,
   anchor: `j-${dateISO}-${n}`,
@@ -33,10 +33,10 @@ const cards = [
   card("2026-12-06", 1, { photoUrl: "/share/tok/journal-photo/p2" }),
 ];
 
-const renderStory = (stage: "during" | "after" = "during", c = cards) =>
+const renderStory = (stage: "during" | "after" = "during", c = cards, dayTitles: Record<string, string> = {}) =>
   render(
     <ShareVisitProvider refKey="x">
-      <JourneyStory token="tok" stage={stage} cards={c} stops={stops} />
+      <JourneyStory token="tok" stage={stage} cards={c} stops={stops} dayTitles={dayTitles} />
     </ShareVisitProvider>,
   );
 
@@ -57,15 +57,50 @@ describe("JourneyStory", () => {
     expect(h2s[0]).toHaveTextContent("5");
     expect(h2s[1]).toHaveTextContent("Vienna");
   });
-  it("articles carry the anchor id, the full body, the day label and a visible first name", () => {
+  it("articles carry the anchor id, the full body and the name, but no date", () => {
     const { container } = renderStory();
     const art = container.querySelector("#j-2026-12-10-1") as HTMLElement;
     expect(art.tagName).toBe("ARTICLE");
     expect(art.className).toContain("scroll-mt-6");
     expect(art.querySelector(".line-clamp-3, [class*='line-clamp']")).toBeNull();
-    expect(within(art).getByText(/Alex ·/)).toBeVisible();
+    expect(within(art).getAllByText("Alex").length).toBeGreaterThan(0);
     expect(art).toHaveTextContent(/Body 2026-12-10 1/);
-    expect(art).toHaveTextContent(/10 Dec/);
+    expect(art).not.toHaveTextContent(/10 Dec/);
+    expect(art).not.toHaveTextContent("·");
+  });
+  it("two days in one Stop: an h3 per day in date order, each followed by its own cards", () => {
+    const { container } = renderStory("during", [card("2026-12-07", 1), card("2026-12-06", 1)]);
+    const h3s = screen.getAllByRole("heading", { level: 3 });
+    expect(h3s).toHaveLength(2);
+    expect(h3s[0]).toHaveTextContent("6 Dec");
+    expect(h3s[0]).toHaveAttribute("id", "day-2026-12-06");
+    expect(h3s[1]).toHaveTextContent("7 Dec");
+    expect(h3s[1]).toHaveAttribute("id", "day-2026-12-07");
+    const first = container.querySelector("#j-2026-12-06-1")!;
+    const second = container.querySelector("#j-2026-12-07-1")!;
+    const follows = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(h3s[0], first)).toBe(true);
+    expect(follows(first, h3s[1])).toBe(true);
+    expect(follows(h3s[1], second)).toBe(true);
+    expect(first.parentElement).toHaveClass("lg:grid-cols-2");
+  });
+  it("the photo opens full size in a new tab", () => {
+    renderStory();
+    const link = screen.getByRole("link", { name: "Open Alex's photo full size" });
+    expect(link).toHaveAttribute("href", "/share/tok/journal-photo/p1");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener");
+    expect(within(link).getByRole("img")).toHaveAttribute("src", "/share/tok/journal-photo/p1");
+  });
+  it("a day heading shows the Day title when there is one", () => {
+    renderStory("during", [card("2026-12-07", 1), card("2026-12-06", 1)], { "2026-12-06": "Old town walk" });
+    const h3s = screen.getAllByRole("heading", { level: 3 });
+    expect(h3s[0]).toHaveTextContent("Old town walk");
+    expect(h3s[1]).not.toHaveTextContent("Old town walk");
+  });
+  it("no Day title without one", () => {
+    renderStory("during", [card("2026-12-06", 1)]);
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(/^Sun 6 Dec$/);
   });
   it("photo is full width with alt, only the first eager", () => {
     renderStory();

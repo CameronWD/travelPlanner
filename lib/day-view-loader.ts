@@ -33,7 +33,7 @@ import { getWeatherTheme, type WeatherTheme } from "@/lib/weather/theme";
 import { zoneLabel } from "@/lib/time-display";
 import { computeTripPhase, type TripPhase } from "@/lib/trip-phase";
 import { canWriteJournal } from "@/lib/journal-window";
-import { groupJournalDayByAuthor } from "@/lib/journal-authors";
+import { groupJournalDayByAuthor, JOURNAL_PHOTO_SELECT } from "@/lib/journal-authors";
 import { readDayRows, type DayReadContext } from "@/lib/day-reads";
 import {
   buildDayModel,
@@ -138,7 +138,7 @@ export interface DayViewData {
   holidays: string[];
   journal: {
     open: boolean;
-    mine: { body: string; updatedAt: Date | null; photo: AttachmentView | null; extraPhotos: AttachmentView[]; hiddenFromShares: boolean } | null;
+    mine: { body: string; updatedAt: Date | null; photo: AttachmentView | null; hiddenFromShares: boolean } | null;
     others: Array<{ authorId: string; body: string; updatedAt: Date; author: TravellerLike | null; photos: AttachmentView[] }>;
   };
   feasibility: DayHopWarning[];
@@ -177,7 +177,7 @@ async function readWindowExtras(ctx: DayReadContext, dates: readonly string[]) {
         .filter((d) => d !== "out-of-range"),
     ),
   ];
-  const [costs, journalEntries, journalPhotos, stayFiles] = await Promise.all([
+  const [costs, journalEntries, stayFiles] = await Promise.all([
     db.cost.findMany({
       where: { tripId: ctx.tripId, ...REAL_PLAN, ownerType: { in: ["ITEM", "TRANSPORT", "ACCOMMODATION"] }, ownerId: { not: null }, ...ctx.visibility.where.cost },
       orderBy: { createdAt: "asc" },
@@ -189,15 +189,9 @@ async function readWindowExtras(ctx: DayReadContext, dates: readonly string[]) {
     db.journalEntry.findMany({
       where: { tripId: ctx.tripId, date: { in: shown } },
       orderBy: { createdAt: "asc" },
-      select: { id: true, body: true, date: true, authorId: true, updatedAt: true, hiddenFromShares: true, author: { select: TRAVELLER_SELECT } },
-    }),
-    db.attachment.findMany({
-      where: { tripId: ctx.tripId, targetType: "JOURNAL", targetId: { in: shown } },
-      orderBy: { createdAt: "asc" },
       select: {
-        id: true, filename: true, title: true, mime: true, size: true, url: true, uploadedById: true, createdAt: true, targetId: true,
-        // Attributes a photo-only co-Traveller (no JournalEntry row).
-        uploadedBy: { select: TRAVELLER_SELECT },
+        id: true, body: true, date: true, authorId: true, updatedAt: true, hiddenFromShares: true,
+        author: { select: TRAVELLER_SELECT }, photo: { select: JOURNAL_PHOTO_SELECT },
       },
     }),
     db.attachment.findMany({
@@ -205,7 +199,7 @@ async function readWindowExtras(ctx: DayReadContext, dates: readonly string[]) {
       select: { targetId: true },
     }),
   ]);
-  return { costs, journalEntries, journalPhotos, stayFilesTargets: new Set(stayFiles.map((a) => a.targetId)) };
+  return { costs, journalEntries, stayFilesTargets: new Set(stayFiles.map((a) => a.targetId)) };
 }
 type WindowExtras = NonNullable<Awaited<ReturnType<typeof readWindowExtras>>>;
 
@@ -244,7 +238,6 @@ export async function getDays(tripId: string, dates: readonly string[], viewerId
     return projectDayView(rows, { ...model, dayPlan: model.dayPlan }, shared, {
       viewerId,
       journalEntries: alongside.journalEntries.filter((e) => e.date === date),
-      journalPhotos: alongside.journalPhotos.filter((p) => p.targetId === date),
       holidayLines,
       stayFilesTargets: alongside.stayFilesTargets,
     });
@@ -296,7 +289,7 @@ function projectDayView(
   rows: DayRows,
   model: DayModel & { dayPlan: DayPlan },
   shared: SharedDays,
-  day: { viewerId: string; journalEntries: WindowExtras["journalEntries"]; journalPhotos: WindowExtras["journalPhotos"]; holidayLines: Map<string, string[]>; stayFilesTargets: ReadonlySet<string | null> },
+  day: { viewerId: string; journalEntries: WindowExtras["journalEntries"]; holidayLines: Map<string, string[]>; stayFilesTargets: ReadonlySet<string | null> },
 ): DayViewData {
   const { trip, startDate, endDate } = rows;
   const { date, dayPlan, dayStop, freeForm, hasEntries, tonight: bed } = model;
@@ -320,34 +313,27 @@ function projectDayView(
   const journalOpen = canWriteJournal({ startDate, endDate, today, date });
   const journalSlots = groupJournalDayByAuthor({
     entries: day.journalEntries,
-    photos: day.journalPhotos,
     viewerId: day.viewerId,
     includeViewerSlot: journalOpen,
   });
   // The viewer's slot feeds the editor only when the day is writable; on a
-  // day still ahead, any legacy content of theirs shows read-only.
+  // day still ahead, any legacy entry of theirs shows read-only.
   const mySlot = journalOpen ? journalSlots.find((s) => s.isViewer) : undefined;
-  const [myPhoto = null, ...myExtraPhotos] = mySlot?.photos ?? [];
   const journal: DayViewData["journal"] = {
     open: journalOpen,
     mine: journalOpen
       ? {
           body: mySlot?.entry?.body ?? "",
           updatedAt: mySlot?.entry?.updatedAt ?? null,
-          photo: myPhoto,
-          extraPhotos: myExtraPhotos,
+          photo: mySlot?.entry?.photo ?? null,
           hiddenFromShares: mySlot?.entry?.hiddenFromShares ?? false,
         }
       : null,
-    others: journalSlots
-      .filter((s) => s !== mySlot)
-      .map((slot) => ({
-        authorId: slot.authorId,
-        body: slot.entry?.body ?? "",
-        updatedAt: slot.entry?.updatedAt ?? slot.photos[0]?.createdAt ?? new Date(0),
-        author: slot.entry?.author ?? slot.photos[0]?.uploadedBy ?? null,
-        photos: slot.photos,
-      })),
+    others: journalSlots.flatMap(({ entry }) =>
+      entry && entry !== mySlot?.entry
+        ? [{ authorId: entry.authorId, body: entry.body, updatedAt: entry.updatedAt, author: entry.author, photos: [entry.photo] }]
+        : [],
+    ),
   };
 
   // ── The day's shape ──

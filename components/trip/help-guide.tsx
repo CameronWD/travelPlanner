@@ -1218,17 +1218,18 @@ export function HelpGuide({
               <Go tripId={tripId} segment="journal">
                 Journal
               </Go>{" "}
-              is a few lines a day while you&rsquo;re away. Each traveller writes
-              their own entry per day: a short note (500 characters) and one
-              photo, and everyone on the trip sees them side by side, so two of
-              you never write over each other.
+              is a photo a day while you&rsquo;re away. Each traveller adds
+              their own photo per day, with a caption if they like (up to 500
+              characters), and everyone on the trip sees them side by side, so
+              two of you never write over each other.
             </p>
             <p>
-              Write in the box on any day&rsquo;s page; the dashed{" "}
-              <strong className="font-semibold">+</strong> tile adds your photo.
-              The Journal tab gathers every day into one thread. It opens on the
-              trip&rsquo;s first day and stays open, so a missed day can be
-              caught up.
+              Start with{" "}
+              <strong className="font-semibold">Add your photo of the day</strong>{" "}
+              on any day&rsquo;s page, then write the caption under it. Removing
+              the photo removes the entry, caption and all. The Journal tab
+              gathers every day into one thread. It opens on the trip&rsquo;s
+              first day and stays open, so a missed day can be caught up.
             </p>
             <p>
               For a Share link, turn on{" "}
@@ -1635,7 +1636,7 @@ export function HelpGuide({
               and booking confirmations are never shared on any link, whatever
               you tick.{" "}
               <strong className="font-semibold">Include journal</strong> adds
-              each day&rsquo;s Journal notes and photos, by first name, and is
+              each day&rsquo;s Journal photos and captions, by first name, and is
               off until you turn it on;{" "}
               <strong className="font-semibold">Show who&rsquo;s going</strong>{" "}
               puts everyone&rsquo;s names and photos on the page. Once the trip

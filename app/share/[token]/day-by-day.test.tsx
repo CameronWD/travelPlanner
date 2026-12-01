@@ -14,7 +14,7 @@ import type { JournalCard } from "./journal-polaroids";
 import { MotionProvider } from "@/components/ui/motion-provider";
 
 const stack = (leg: ShareLeg) => ({ legs: [leg], changeovers: [null] });
-const row = (title: string) => ({ key: title, time: "10:00", title, sub: null, kind: "item" as const, category: "SIGHTSEEING", mode: null, done: false });
+const row = (title: string) => ({ key: title, time: "10:00", title, sub: null, kind: "item" as const, category: "SIGHTSEEING", mode: null });
 const stops: DayByDayStop[] = [
   { id: "lon", name: "London", summary: "Ritz +1 · 3 plans", number: 1, sortOrder: 0, arriveDate: "2026-12-05", departDate: "2026-12-10", nights: 5, status: "past",
     days: [{ dateISO: "2026-12-05", isToday: false, title: null, rows: [row("Borough Market")], polaroids: [] }],
@@ -453,14 +453,14 @@ describe("DayByDay (SHARE.md §7)", () => {
   });
 
   describe("Journal polaroids (D10, D12)", () => {
-    const card = (key: string, name: string, photoUrl: string | null) => ({
+    const card = (key: string, name: string, photoUrl: string) => ({
       key, dateISO: "2026-12-11", place: "Paris", author: { firstName: name } as unknown as JournalCard["author"], body: `${name} was here`, photoUrl,
       tilt: 0, createdAt: "2026-12-11T10:00:00.000Z", anchor: `j-${key}`, href: `/share/t/journey#j-${key}`,
     });
-    const thumb = (c: ReturnType<typeof card>) => ({ key: c.key, photoUrl: c.photoUrl!, href: c.href, alt: `Photo from ${c.author.firstName}`, label: `Open ${c.author.firstName}’s photo from Fri 11 Dec` });
+    const thumb = (c: ReturnType<typeof card>) => ({ key: c.key, photoUrl: c.photoUrl, href: c.href, alt: `Photo from ${c.author.firstName}`, label: `Open ${c.author.firstName}’s photo from Fri 11 Dec` });
 
     it("shows a day's polaroids after its rows, each linking to its entry", () => {
-      const cards = [card("a", "Ann", "/a.jpg"), card("b", "Bo", null)];
+      const cards = [card("a", "Ann", "/a.jpg"), card("b", "Bo", "/b.jpg")];
       const withCards: DayByDayStop[] = [stops[0], { ...stops[1], days: [{ ...stops[1].days[0], polaroids: cards }, stops[1].days[1]] }];
       render(<DayByDay stage="during" stops={withCards} initialOpenId="par" />);
       const day = screen.getAllByTestId("share-day").find((d) => d.textContent?.includes("Louvre"))!;
@@ -471,8 +471,28 @@ describe("DayByDay (SHARE.md §7)", () => {
       expect(within(polaroids[1] as HTMLElement).getByRole("link")).toHaveAttribute("href", "/share/t/journey#j-b");
     });
 
+    it("sets a day's polaroids in one row that never wraps, overlapping more for three", () => {
+      const rowOf = (n: number) => {
+        const cards = ["a", "b", "c"].slice(0, n).map((k) => card(k, k.toUpperCase(), `/${k}.jpg`));
+        const withCards: DayByDayStop[] = [stops[0], { ...stops[1], days: [{ ...stops[1].days[0], polaroids: cards }, stops[1].days[1]] }];
+        const r = render(<DayByDay stage="during" stops={withCards} initialOpenId="par" />);
+        const row = r.container.querySelector("[data-slot='share-day-polaroids']") as HTMLElement;
+        const items = [...row.children] as HTMLElement[];
+        r.unmount();
+        return { row, items };
+      };
+      const two = rowOf(2);
+      expect(two.row.className).toContain("flex-nowrap");
+      expect(two.row.className).not.toMatch(/(^|\s)flex-wrap(\s|$)/);
+      expect(two.items[0].className).toContain("flex-1");
+      expect(two.items[0].className).not.toContain("-ml-");
+      expect(two.items[1].className).toContain("max-lg:-ml-3");
+      const three = rowOf(3);
+      expect(three.items.slice(1).every((el) => el.className.includes("max-lg:-ml-8"))).toBe(true);
+    });
+
     it("keeps Free day above polaroids on a day with no plan rows", () => {
-      const withCards: DayByDayStop[] = [stops[0], { ...stops[1], days: [{ ...stops[1].days[0], rows: [], polaroids: [card("a", "Ann", null)] }, stops[1].days[1]] }];
+      const withCards: DayByDayStop[] = [stops[0], { ...stops[1], days: [{ ...stops[1].days[0], rows: [], polaroids: [card("a", "Ann", "/a.jpg")] }, stops[1].days[1]] }];
       render(<DayByDay stage="during" stops={withCards} initialOpenId="par" />);
       const day = screen.getAllByTestId("share-day")[0];
       expect(day.textContent!.indexOf("Free day")).toBeLessThan(day.textContent!.indexOf("Ann was here"));
@@ -497,11 +517,10 @@ describe("DayByDay (SHARE.md §7)", () => {
       }
     });
 
-    it("picks at most three photo thumbnails, newest first, skipping cards without a photo", () => {
+    it("picks at most three photo thumbnails, newest first", () => {
       const at = (c: ReturnType<typeof card>, dateISO: string, createdAt: string) => ({ ...c, dateISO, createdAt });
       const cards = [
         at(card("old", "Ann", "/o.jpg"), "2026-12-10", "2026-12-10T09:00:00.000Z"),
-        at(card("none", "Bo", null), "2026-12-12", "2026-12-12T09:00:00.000Z"),
         at(card("early", "Cy", "/e.jpg"), "2026-12-12", "2026-12-12T08:00:00.000Z"),
         at(card("late", "Di", "/l.jpg"), "2026-12-12", "2026-12-12T11:00:00.000Z"),
         at(card("mid", "Ed", "/m.jpg"), "2026-12-11", "2026-12-11T09:00:00.000Z"),
