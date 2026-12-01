@@ -491,6 +491,11 @@ model Trip {
   homeCountryCode String?
   homeRegion      String? // English name of the Home base's first-level area (Google's administrative_area_level_1); null where it has none
   homeTimezone    String? // IANA — the Home base's zone (ADR 0030 amendment 2026-10-14)
+  // The Travellers' street address (ADR 0030 amendment 2026-12-02). Private:
+  // only Travel time routing reads the point; share code never selects these.
+  homeAddress     String?
+  homeAddressLat  Float?
+  homeAddressLng  Float?
   roundTrip       Boolean @default(true)
 
   // Route copy (CONTEXT.md): the Share link this Trip's rough Stops were

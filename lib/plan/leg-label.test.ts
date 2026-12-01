@@ -193,12 +193,18 @@ describe("legSlotKind", () => {
 });
 
 describe("legLabel drive line", () => {
-  const drive = { mode: "CAR", fromStopId: "bne", toStopId: "twd", depAt: new Date("2026-12-04T23:00:00Z"), arrAt: new Date("2026-12-05T00:00:00Z"), driveTime: { minutes: 72, roadKm: 95, estimated: false } } as const;
+  const drive = { mode: "CAR", fromStopId: "bne", toStopId: "twd", depAt: new Date("2026-12-04T23:00:00Z"), arrAt: new Date("2026-12-05T00:00:00Z"), driveTime: { minutes: 72, roadKm: 95, estimated: false, mode: "drive" } } as const;
   it("a timed drive keeps its times and gains the drive line, short when the times allow less", () => {
     const l = legLabel(drive, STOPS);
     expect(l.arrival).toBe("→ 11:00 · 1h");
     expect(l.drive).toEqual({ text: "95 km · about 1h 12m driving · longer than your times", tooShort: true });
     expect(l.accessibleName).toContain("95 km · about 1h 12m driving · longer than your times.");
+  });
+  it("a short drive with an id offers to set its arrival, labelled in the arrival zone", () => {
+    expect(legLabel({ ...drive, id: "t1" }, STOPS).drive?.rearrive).toEqual({ transportId: "t1", arrAt: "2026-12-05T00:12:00.000Z", label: "Set arrival to 11:12" });
+  });
+  it("offers nothing when the times allow the drive", () => {
+    expect(legLabel({ ...drive, id: "t1", arrAt: new Date("2026-12-05T01:00:00Z") }, STOPS).drive?.rearrive).toBeUndefined();
   });
   it("an estimated drive line is never short", () => {
     expect(legLabel({ ...drive, driveTime: { ...drive.driveTime, estimated: true } }, STOPS).drive).toEqual({ text: "95 km · about 1h 12m driving (estimated)", tooShort: false });
@@ -213,6 +219,10 @@ describe("legLabel drive line", () => {
     const l = legLabel({ mode: "CAR", fromStopId: "bne", toStopId: "twd", driveTime: drive.driveTime, driveEstimate: drive.driveTime }, STOPS);
     expect(l.sub).toBe("1h 12m · 95 km");
     expect(l.drive).toBeUndefined();
+  });
+  it("a timed walk gains a walking line", () => {
+    const l = legLabel({ ...drive, mode: "WALK", driveTime: { minutes: 15, roadKm: 1.2, estimated: false, mode: "walk" } }, STOPS);
+    expect(l.drive).toEqual({ text: "1.2 km · about 15m walking", tooShort: false });
   });
   it("a timed train has no drive line", () => {
     expect(legLabel({ ...drive, mode: "TRAIN" }, STOPS).drive).toBeUndefined();

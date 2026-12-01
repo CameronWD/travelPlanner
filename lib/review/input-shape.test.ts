@@ -14,6 +14,13 @@ describe("reviewPlanJson (spec 2026-10-17 R9)", () => {
     expect(json).not.toMatch(/"(booking|reference|confirmation|files|you)":/);
   });
 
+  it("never sends the Trip's Home address", () => {
+    const withHome = { ...SAMPLE_PLAN, trip: { ...SAMPLE_PLAN.trip, homeAddress: "12 Example Street, Paddington QLD" } };
+    const sent = reviewPlanJson(withHome);
+    expect(sent).not.toContain("12 Example Street");
+    expect(JSON.parse(sent).trip).not.toHaveProperty("homeAddress");
+  });
+
   it("sends how many Travellers are going, never their names", () => {
     expect(plan.travellerCount).toBe(2);
     expect(plan).not.toHaveProperty("travellers");

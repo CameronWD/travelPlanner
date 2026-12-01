@@ -76,6 +76,8 @@ const PLAN_TRANSPORT_SELECT = {
   arrLat: true,
   arrLng: true,
   arrPlaceId: true,
+  depCountryCode: true,
+  arrCountryCode: true,
   reference: true,
   carrier: true,
   serviceNumber: true,

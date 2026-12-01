@@ -41,6 +41,7 @@ const FIELDS: Record<TransportMode, TransportDetailField[]> = {
     { key: "seat", label: "Seat" },
   ],
   CAR: [{ key: "carrier", label: "Hire company" }],
+  WALK: [],
 };
 
 /** The fields a mode shows, in form order. */

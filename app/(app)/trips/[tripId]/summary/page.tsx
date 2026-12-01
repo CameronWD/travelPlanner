@@ -21,7 +21,7 @@ import { transportTimeDisplay, shortDate } from "@/lib/time-display";
 import { endZones } from "@/lib/leg-zones";
 import { buildBudget, applyFxRatesToCosts } from "@/lib/money/budget";
 import type { FlagDayLookup } from "@/lib/flag-days";
-import { flagsFromRows } from "@/lib/flags-loader";
+import { flagsFromRows, readyLegsFor } from "@/lib/flags-loader";
 import { loadMarkedFineRows } from "@/lib/flag-dismissals-read";
 import { homePointOf, routeLegPaths } from "@/lib/travel-times/hops";
 import { loadHopModes } from "@/lib/hop-modes";
@@ -89,6 +89,7 @@ const MODE_LABELS: Record<string, string> = {
   BUS: "Bus",
   CAR: "Car",
   FERRY: "Ferry",
+  WALK: "Walk",
   OTHER: "Transport",
 };
 
@@ -264,7 +265,10 @@ export default async function SummaryPage({
   // The projection is computed from Stops/Transports already read above (spec
   // 2026-10-06 §C) — never `getTripProjection`, which would re-read them.
   const projection = computeProjection({ trip, stops: allStops, transports });
-  const travel = await loadTravelLookupFor({ items, stops: allStops, transports, home: homePointOf(trip), hopModes });
+  const [travel, readyLegs] = await Promise.all([
+    loadTravelLookupFor({ items, stops: allStops, transports, home: homePointOf(trip), hopModes }),
+    readyLegsFor(trip, allStops, transports as FlagTransport[]),
+  ]);
 
   // lib/flags-loader.ts's `flagsFromRows` is the same detectFlags input
   // assembly `get_flags`'s loadFlags uses, run here against rows this page
@@ -285,6 +289,7 @@ export default async function SummaryPage({
     travel,
     hopModes,
     markedFine,
+    readyLegs,
   });
 
   // ---------------------------------------------------------------------------

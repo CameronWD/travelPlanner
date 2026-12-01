@@ -21,7 +21,7 @@ const dayItem = {
 export const SAMPLE_PLAN: McpTripPlan = {
   trip: {
     id: "sample-trip", name: "Autumn in Kyoto", startDate: "2026-11-01", endDate: "2026-11-06", hardEndDate: null,
-    homeCurrency: "AUD", homeBase: "Sydney", homeTimezone: "Australia/Sydney", roundTrip: false, files: [],
+    homeCurrency: "AUD", homeBase: "Sydney", homeName: "Sydney", homeAddress: null, homeTimezone: "Australia/Sydney", roundTrip: false, files: [],
   },
   stops: [
     {

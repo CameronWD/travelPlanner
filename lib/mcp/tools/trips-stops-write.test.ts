@@ -273,6 +273,30 @@ describe("trip and stop write tools", () => {
       );
     });
 
+    it("homeName renames the Home base only", async () => {
+      updateTrip.mockResolvedValue({ success: true });
+      const c = await connectTestClient();
+      await c.callTool({ name: "update_trip", arguments: { tripId: TRIP_ID, homeName: "Home" } });
+      expect(updateTrip).toHaveBeenCalledWith(TRIP_ID, { homeName: "Home" }, { renameHomeOnly: true });
+    });
+
+    it("forwards a Home address, and null to clear it", async () => {
+      updateTrip.mockResolvedValue({ success: true });
+      const c = await connectTestClient();
+      await c.callTool({ name: "update_trip", arguments: { tripId: TRIP_ID, homeAddress: "1 Test St, Southport QLD" } });
+      expect(updateTrip).toHaveBeenLastCalledWith(TRIP_ID, { homeAddress: "1 Test St, Southport QLD" });
+      await c.callTool({ name: "update_trip", arguments: { tripId: TRIP_ID, homeAddress: null } });
+      expect(updateTrip).toHaveBeenLastCalledWith(TRIP_ID, { homeAddress: null });
+    });
+
+    it("says the Home address is private to the Travellers", async () => {
+      const c = await connectTestClient();
+      const tool = (await c.listTools()).tools.find((t) => t.name === "update_trip")!;
+      const props = (tool.inputSchema as { properties: Record<string, { description?: string }> }).properties;
+      expect(props.homeAddress.description).toMatch(/private to the Travellers/i);
+      expect(props.homeAddress.description).toMatch(/never shown on share links/i);
+    });
+
     it("surfaces updateTrip's validation error for an invalid homeTimezone", async () => {
       updateTrip.mockResolvedValue({
         success: false,

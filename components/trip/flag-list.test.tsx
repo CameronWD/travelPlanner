@@ -1,10 +1,14 @@
 import { describe, it, expect, vi } from "vitest";
 import type { Route } from "next";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const { markFlagFine } = vi.hoisted(() => ({ markFlagFine: vi.fn() }));
 vi.mock("@/server/actions/flag-dismissals", () => ({ markFlagFine, unmarkFlagFine: vi.fn() }));
+
+const { setTransportArrival, refresh } = vi.hoisted(() => ({ setTransportArrival: vi.fn(), refresh: vi.fn() }));
+vi.mock("@/server/actions/transport", () => ({ setTransportArrival }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
 import { FlagList } from "./flag-list";
 import type { Flag } from "@/lib/flags";
@@ -26,6 +30,32 @@ describe("FlagList: Item Flags (spec 2026-10-17 R7)", () => {
     ];
     render(<FlagList flags={flags} tripId="t1" tripBasePath={BASE} />);
     expect(screen.getByRole("link", { name: /Tram pass/ })).toHaveAttribute("href", "/trips/t/plan?stop=s1");
+  });
+});
+
+describe("FlagList: a journey that stops short (spec 2026-12-02 J4.1)", () => {
+  const point = { name: "Gold Coast Airport (OOL)", placeId: null, lat: -28.16, lng: 153.5, countryCode: "au", timezone: "Australia/Brisbane" };
+  const out: Flag = {
+    id: "missing-home-outbound", severity: "info", message: "How are you getting to OOL?", targetType: "TRANSPORT",
+    connection: { from: "home", to: "s1" }, shortfall: { direction: "out", pointName: point.name },
+    readyLeg: { direction: "out", mode: "CAR", point, depAt: null, arrAt: null, minutes: 31, estimated: false },
+  };
+  const back: Flag = {
+    id: "missing-home-return", severity: "info", message: "How are you getting home from BNE?", targetType: "TRANSPORT",
+    connection: { from: "s9", to: "home" }, shortfall: { direction: "home", pointName: "Brisbane Airport (BNE)" },
+  };
+
+  it("offers Add the leg as a visible action going where the row goes, with or without a ready leg", () => {
+    render(<FlagList flags={[out, back]} tripId="t1" tripBasePath={BASE} />);
+    expect(screen.getByRole("link", { name: "Add the leg to OOL" })).toHaveAttribute("href", "/trips/t/plan?add=transport&ready=out");
+    expect(screen.getByRole("link", { name: "Add the leg home" })).toHaveAttribute("href", "/trips/t/plan?add=transport&ready=home");
+    expect(screen.getByRole("link", { name: "How are you getting home from BNE?" })).toHaveAttribute("href", "/trips/t/plan?add=transport&ready=home");
+  });
+
+  it("a plain missing leg has no Add the leg action", () => {
+    const plain: Flag = { id: "missing-home-return", severity: "info", message: "No transport booked from Rome back to Sydney.", targetType: "TRANSPORT", connection: { from: "s9", to: "home" } };
+    render(<FlagList flags={[plain]} tripId="t1" tripBasePath={BASE} />);
+    expect(screen.queryByRole("link", { name: /^Add the leg/ })).toBeNull();
   });
 });
 
@@ -62,6 +92,21 @@ describe("FlagList: drive Flags", () => {
     render(<FlagList flags={[drive]} tripId="t1" tripBasePath={BASE} />);
     await userEvent.click(screen.getByRole("button", { name: "This is fine: Brisbane to Tweed Heads" }));
     expect(markFlagFine).toHaveBeenCalledWith("t1", "drive-short-t1", "fp");
+  });
+
+  it("offers Set arrival beside This is fine, saves the suggested arrival, then refreshes", async () => {
+    setTransportArrival.mockResolvedValue({ success: true });
+    const withArrival: Flag = { ...drive, rearrive: { transportId: "t1", arrAt: "2026-12-05T00:12:00.000Z", label: "Set arrival to 15:16" } };
+    render(<FlagList flags={[withArrival]} tripId="t1" tripBasePath={BASE} />);
+    expect(screen.getByRole("button", { name: "This is fine: Brisbane to Tweed Heads" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Set arrival to 15:16" }));
+    expect(setTransportArrival).toHaveBeenCalledWith("t1", "t1", "2026-12-05T00:12:00.000Z");
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it("a drive Flag with no suggestion offers no Set arrival", () => {
+    render(<FlagList flags={[drive]} tripId="t1" tripBasePath={BASE} />);
+    expect(screen.queryByRole("button", { name: /^Set arrival/ })).toBeNull();
   });
 
   it("a long driving day Flag offers no This is fine", () => {

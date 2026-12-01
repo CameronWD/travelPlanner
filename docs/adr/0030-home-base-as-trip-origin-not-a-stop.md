@@ -135,3 +135,32 @@ departure to 05:10. For a ticket, the local time is the fact.
    so Claude fixes a zone instead of retyping times.
 
 No backfill: stored times are already the moments that were typed.
+
+## Amendment — 2026-12-02: the Home address
+
+A Trip may carry a **Home address**: the Travellers' exact street address,
+looked up to a point. It is private, and Travel times measure to it.
+
+1. **Separate columns.** `Trip.homeAddress` (the text) with
+   `homeAddressLat`/`homeAddressLng` sit beside the Home base fields. The Home
+   base's own point (`homeLat`/`homeLng`) is unchanged.
+2. **Only routing reads them.** `homePointOf` returns the address point when
+   both coordinates are set, else the Home base point. Every Travel time
+   lookup (car and walk legs to or from Home, the long-driving-day Flag, and,
+   in this same change, the ready-made journey leg of spec J3) goes through it, so a Home-end Travel time is
+   measured to the address. Travel time keys are point-based, so setting,
+   changing or clearing the address needs no invalidation: new keys are
+   looked up on the next refresh or on the spot.
+3. **Share code never sees it.** `lib/share/lookup.ts` selects `homeLat` and
+   `homeLng` only, share pages build their Home map point from those, and no
+   share code calls `homePointOf`. The address never reaches a share page, a
+   Digest or a notification. Only Trip Settings and the Claude connection
+   show it, to Travellers only.
+4. **Why not overwrite the Home base point.** The point is displayed, it
+   seeds the timezone guess, and share pages read it. Moving it to a street
+   address would leak the address to every shared link and shift the zone
+   derivation.
+5. **Setting it.** Trip Settings has a Home address field under the Home base;
+   `update_trip` gains `homeAddress` (geocoded like an Accommodation address;
+   `null` or empty clears all three columns) and `homeName`, which renames the
+   Home base only, leaving its point, country and timezone.

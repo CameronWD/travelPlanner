@@ -232,8 +232,8 @@ export interface McpTransport {
   /** True when it is Booked, has no file and nothing-to-attach is off: ask the Traveller for the ticket or confirmation. */
   needsBookingConfirmation: boolean;
   files: McpFileRef[];
-  /** A drive's (mode CAR) Travel time: minutes, road km and whether it is an estimate; null when its ends are not located. Absent for any other mode. */
-  travelTime?: { minutes: number; roadKm: number; estimated: boolean } | null;
+  /** A drive's (mode CAR) or walk's (mode WALK) Travel time: minutes, km, whether it is an estimate and which mode; null when its ends are not located. Absent for any other mode. */
+  travelTime?: { minutes: number; roadKm: number; estimated: boolean; mode: "drive" | "walk" } | null;
 }
 
 export interface McpChapter {
@@ -269,6 +269,8 @@ export interface McpTripSummary {
   hardEndDate: string | null;
   homeCurrency: string;
   homeBase: string | null;
+  homeName: string | null;
+  homeAddress: string | null;
   homeTimezone: string | null;
   roundTrip: boolean;
   files: McpFileRef[];
@@ -313,7 +315,7 @@ export const MCP_CHAPTER_SELECT = { id: true, name: true, startDate: true, endDa
 
 export const MCP_TRIP_SELECT = {
   name: true, startDate: true, endDate: true, hardEndDate: true, homeCurrency: true,
-  homeName: true, homeTimezone: true, roundTrip: true,
+  homeName: true, homeAddress: true, homeTimezone: true, roundTrip: true,
 } as const;
 
 // ── Row types (what the selects above return) ────────────────────────────
@@ -577,13 +579,13 @@ export function toMcpTransport(
     bookingState: t.bookingState as BookingState, bookBy: t.bookBy,
     nothingToAttach: t.nothingToAttach, needsBookingConfirmation: ctx.needsConfirmation.has(t.id),
     files: ctx.filesFor("TRANSPORT", t.id),
-    ...(t.mode === "CAR" ? { travelTime: ctx.driveTimes?.get(t.id) ?? null } : {}),
+    ...(t.mode === "CAR" || t.mode === "WALK" ? { travelTime: ctx.driveTimes?.get(t.id) ?? null } : {}),
   };
 }
 
 type TripRow = {
   name: string; startDate: string | null; endDate: string | null; hardEndDate: string | null; homeCurrency: string;
-  homeName: string | null; homeTimezone: string | null; roundTrip: boolean;
+  homeName: string | null; homeAddress: string | null; homeTimezone: string | null; roundTrip: boolean;
 };
 
 export function toMcpTrip(tripId: string, trip: TripRow | null, files: McpFileRef[]): McpTripSummary {
@@ -595,6 +597,8 @@ export function toMcpTrip(tripId: string, trip: TripRow | null, files: McpFileRe
     hardEndDate: trip?.hardEndDate ?? null,
     homeCurrency: trip?.homeCurrency ?? "AUD",
     homeBase: trip?.homeName ?? null,
+    homeName: trip?.homeName ?? null,
+    homeAddress: trip?.homeAddress ?? null,
     homeTimezone: trip?.homeTimezone ?? null,
     roundTrip: trip?.roundTrip ?? false,
     files,

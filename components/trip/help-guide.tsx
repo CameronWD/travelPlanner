@@ -885,8 +885,8 @@ export function HelpGuide({
             </p>
             <p>
               <strong className="font-semibold">Transport</strong> is how you get
-              from one place to the next: flight, train, drive, ferry, whatever
-              it is. The{" "}
+              from one place to the next: flight, train, drive, walk, ferry,
+              whatever it is. The{" "}
               <strong className="font-semibold">Add transport</strong> buttons
               sit in the gaps between the stop cards, so the leg you&rsquo;re
               adding is the one you&rsquo;re looking at. Record the mode, where
@@ -897,10 +897,9 @@ export function HelpGuide({
               : one box, whatever you&rsquo;re travelling on.
             </p>
             <p>
-              Once both ends of a drive are known and you&rsquo;re entering
-              its times, the form shows how long the road takes and how far it
-              is. If you&rsquo;ve put in when you leave, a button offers to set
-              the arrival to match, in one tap. A drive with times shows the
+              Once both ends of a drive or a walk are known and you&rsquo;re entering
+              its times, the form shows how long it takes and how far it is. If you&rsquo;ve put in when you leave, a button offers to set
+              the arrival to match, in one tap. A drive or walk with times shows the
               same figure on its card on the Plan; when your times leave too
               little, it&rsquo;s shown in amber and marked &ldquo;longer than
               your times&rdquo;.
@@ -1872,7 +1871,7 @@ export function HelpGuide({
                 <dt className="font-semibold text-foreground">Transport</dt>
                 <dd className="text-muted-foreground">
                   A leg between two places, with times and a reference number.
-                  It can be a flight, train, bus, car or ferry, and anything
+                  It can be a flight, train, bus, car, walk or ferry, and anything
                   that isn&rsquo;t one of those goes under Other.
                 </dd>
               </div>

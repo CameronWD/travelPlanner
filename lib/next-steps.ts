@@ -6,7 +6,7 @@
  * ("Next steps") and ADR 0010. PURE — no Prisma/React.
  */
 import type { Route } from "next";
-import { flagDisplayMessage, type Flag } from "@/lib/flags";
+import { flagDisplayMessage, flagMissingLeg, type Flag } from "@/lib/flags";
 import { tripSubPath } from "@/lib/trip-path";
 import type { TripPhase } from "@/lib/trip-phase";
 
@@ -81,6 +81,8 @@ const addTransportHref = (base: string, from: string, to: string) =>
 export function flagHref(flag: Flag, base: string): Route {
   if (flag.targetType === "DAY") return flag.date ? tripSubPath(base, `/day/${flag.date}`) : tripSubPath(base, "/calendar");
   if (flag.targetType === "ITEM" && flag.date) return tripSubPath(base, `/day/${flag.date}`);
+  const missingLeg = flagMissingLeg(flag);
+  if (missingLeg) return tripSubPath(base, `/plan?add=transport&ready=${missingLeg.direction}`);
   if (flag.connection) return addTransportHref(base, flag.connection.from, flag.connection.to);
   const stopId = flag.targetType === "STOP" ? flag.targetId : flag.stopId;
   if (stopId && flag.targetType !== "TRIP") return tripSubPath(base, `/plan?stop=${encodeURIComponent(stopId)}`);

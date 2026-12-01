@@ -240,8 +240,8 @@ describe("a drive's Travel time in toMcpTransport", () => {
   const ctx = { stopNameById: new Map(), tzById: new Map(), homeTimezone: null, filesFor: noFiles, needsConfirmation: none };
 
   it("a drive carries its travelTime", () => {
-    const driveTimes = new Map([["t1", { minutes: 72, roadKm: 95, estimated: false }]]);
-    expect(toMcpTransport(row("CAR"), { ...ctx, driveTimes }).travelTime).toEqual({ minutes: 72, roadKm: 95, estimated: false });
+    const driveTimes = new Map([["t1", { minutes: 72, roadKm: 95, estimated: false, mode: "drive" as const }]]);
+    expect(toMcpTransport(row("CAR"), { ...ctx, driveTimes }).travelTime).toEqual({ minutes: 72, roadKm: 95, estimated: false, mode: "drive" });
   });
 
   it("a drive with unlocated ends carries travelTime null", () => {
@@ -250,7 +250,7 @@ describe("a drive's Travel time in toMcpTransport", () => {
   });
 
   it("a flight has no travelTime key", () => {
-    const driveTimes = new Map([["t1", { minutes: 72, roadKm: 95, estimated: false }]]);
+    const driveTimes = new Map([["t1", { minutes: 72, roadKm: 95, estimated: false, mode: "drive" as const }]]);
     expect("travelTime" in toMcpTransport(row("FLIGHT"), { ...ctx, driveTimes })).toBe(false);
   });
 });

@@ -514,6 +514,8 @@ export async function getComparison(tripId: string): Promise<ComparisonResult> {
     homeName: shell.homeName,
     homeLat: shell.homeLat,
     homeLng: shell.homeLng,
+    homeAddressLat: shell.homeAddressLat,
+    homeAddressLng: shell.homeAddressLng,
     homeCountryCode: shell.homeCountryCode,
     homeTimezone: shell.homeTimezone,
   };
@@ -644,6 +646,8 @@ export async function getPromotionPreview(forkId: string): Promise<PromotionPrev
         homeName: true,
         homeLat: true,
         homeLng: true,
+        homeAddressLat: true,
+        homeAddressLng: true,
         homeCountryCode: true,
         homeTimezone: true,
       },
@@ -726,6 +730,8 @@ export async function getPromotionPreview(forkId: string): Promise<PromotionPrev
     homeName: trip.homeName,
     homeLat: trip.homeLat,
     homeLng: trip.homeLng,
+    homeAddressLat: trip.homeAddressLat,
+    homeAddressLng: trip.homeAddressLng,
     homeCountryCode: trip.homeCountryCode,
     homeTimezone: trip.homeTimezone,
   };

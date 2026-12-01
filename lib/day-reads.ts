@@ -48,7 +48,7 @@ export async function readDayRows<X>(
     where: { id: tripId },
     select: {
       name: true, startDate: true, endDate: true, homeCurrency: true, homeName: true, homeTimezone: true, chaptersEnabled: true, whatsAroundEnabled: true, roundTrip: true,
-      homeLat: true, homeLng: true, drivingWindingFactor: true, drivingAvgSpeedKph: true,
+      homeLat: true, homeLng: true, homeAddressLat: true, homeAddressLng: true, drivingWindingFactor: true, drivingAvgSpeedKph: true,
     },
   });
   // The callers have already checked access; a missing row is a bad link.

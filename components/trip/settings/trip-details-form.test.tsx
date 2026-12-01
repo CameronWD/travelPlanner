@@ -75,6 +75,34 @@ describe("TripDetailsForm", () => {
     );
   });
 
+  it("submits the Home address typed under the Home base", async () => {
+    render(
+      <TripDetailsForm
+        tripId="t1"
+        defaultValues={{ name: "Europe", startDate: "", endDate: "", hardEndDate: "", homeCurrency: "AUD", homeName: "Brisbane", homeAddress: "" }}
+      />,
+    );
+    await userEvent.type(screen.getByLabelText(/home address/i), "1 Test St, Southport QLD");
+    await userEvent.click(screen.getByRole("button", { name: /save/i }));
+    await waitFor(() =>
+      expect(updateMock).toHaveBeenCalledWith("t1", expect.objectContaining({ homeName: "Brisbane", homeAddress: "1 Test St, Southport QLD" })),
+    );
+  });
+
+  it("starts from the saved Home address and submits it empty once cleared", async () => {
+    render(
+      <TripDetailsForm
+        tripId="t1"
+        defaultValues={{ name: "Europe", startDate: "", endDate: "", hardEndDate: "", homeCurrency: "AUD", homeName: "Brisbane", homeAddress: "1 Test St" }}
+      />,
+    );
+    const field = screen.getByLabelText(/home address/i);
+    expect(field).toHaveValue("1 Test St");
+    await userEvent.clear(field);
+    await userEvent.click(screen.getByRole("button", { name: /save/i }));
+    await waitFor(() => expect(updateMock).toHaveBeenCalledWith("t1", expect.objectContaining({ homeAddress: "" })));
+  });
+
   it("draws Round trip with the kit Checkbox, not the browser's native box (LA-199)", () => {
     render(
       <TripDetailsForm
@@ -364,6 +392,27 @@ describe("Home base place picks", () => {
     await waitFor(() =>
       expect(updateMock).toHaveBeenCalledWith("t1", expect.objectContaining({ homeName: "Sydney", homePlaceId: "ChIJSydney", homeLat: -33.87, homeLng: 151.21, homeCountryCode: "au" })),
     );
+  });
+
+  it("picking a Home address sends the picked point, and typing after the pick drops it", async () => {
+    const ADDRESS = { ...SYDNEY, placeId: "ChIJHouse", mainText: "1 Test St", secondaryText: "Southport QLD, Australia", lat: -27.97, lng: 153.41 };
+    mock.places.predictions = [ADDRESS];
+    render(<TripDetailsForm tripId="t1" defaultValues={{ ...values, homeAddress: "" }} />);
+    const field = screen.getByRole("combobox", { name: "Home address" });
+    await userEvent.type(field, "1 Test");
+    await screen.findByRole("option", { name: /1 Test St/ });
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(field).not.toHaveValue("1 Test"));
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() =>
+      expect(updateMock).toHaveBeenCalledWith("t1", expect.objectContaining({ homeAddressPlaceId: "ChIJHouse", homeAddressLat: -27.97, homeAddressLng: 153.41 })),
+    );
+
+    await waitFor(() => expect(field).toBeEnabled());
+    await userEvent.type(field, "x");
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() => expect(updateMock).toHaveBeenCalledTimes(2));
+    expect(updateMock.mock.calls[1][1]).not.toHaveProperty("homeAddressPlaceId");
   });
 
   it("an unchanged Home base never resends a place, and typing after a pick drops it", async () => {

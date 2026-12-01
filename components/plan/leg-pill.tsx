@@ -59,8 +59,11 @@ export function LegRow({ kind, compact, children, changeovers }: LegRowProps) {
               className={cn("flex min-w-0 max-w-full flex-col items-start max-md:w-full", run.length > 1 && "w-fit")}
             >
               {run.map(({ node, key, changeover }) => {
-                const label = React.isValidElement<LegPillProps>(node) ? node.props.label : null;
+                const pillProps = React.isValidElement<LegPillProps>(node) ? node.props : null;
+                const label = pillProps?.label ?? null;
                 const Icon = label && !label.missing ? label.icon : null;
+                const rearrive = label?.drive?.tooShort ? label.drive.rearrive : undefined;
+                const onSetArrival = rearrive ? pillProps?.onSetArrival : undefined;
                 return (
                   <div
                     key={key}
@@ -99,6 +102,16 @@ export function LegRow({ kind, compact, children, changeovers }: LegRowProps) {
                       ) : null}
                       {node}
                     </div>
+                    {rearrive && onSetArrival ? (
+                      // tap-target's 44px hit area is centred on this ~16px button, so on touch it reaches 14px above it: mt-4 keeps it off the pill.
+                      <button
+                        type="button"
+                        onClick={onSetArrival}
+                        className="tap-target pressable mt-1 rounded-md px-1 text-xs font-bold text-sun-text underline underline-offset-2 [@media(pointer:coarse)]:mt-4"
+                      >
+                        {rearrive.label}
+                      </button>
+                    ) : null}
                   </div>
                 );
               })}
@@ -150,6 +163,8 @@ export interface LegPillProps {
   bookingState?: BookingState | null;
   bookBy?: string | null;
   attached?: boolean;
+  /** LegRow draws the Set arrival button below this pill's row, so the pill keeps its own geometry. */
+  onSetArrival?(): void;
 }
 
 /** A single leg on the strip: a real transport, or the dashed "missing" prompt (PLAN.md §2). */

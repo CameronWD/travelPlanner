@@ -126,10 +126,10 @@ describe("loadTransportForMcp and a drive's Travel time", () => {
     m.stopFindMany.mockResolvedValue([{ id: "s1", name: "Brisbane", timezone: "Australia/Brisbane" }, { id: "s2", name: "Tweed Heads", timezone: "Australia/Sydney" }]);
     m.transportFindMany.mockResolvedValue([]);
     m.loadTripAttachments.mockResolvedValue({ attachments: [], byOwner: new Map() });
-    loadDriveTimes.mockResolvedValue(new Map([["t1", { minutes: 72, roadKm: 95, estimated: false }]]));
+    loadDriveTimes.mockResolvedValue(new Map([["t1", { minutes: 72, roadKm: 95, estimated: false, mode: "drive" }]]));
     const out = await loadTransportForMcp("t1");
     expect(loadDriveTimes).toHaveBeenCalledWith("trip-1", []);
-    expect(out.travelTime).toEqual({ minutes: 72, roadKm: 95, estimated: false });
+    expect(out.travelTime).toEqual({ minutes: 72, roadKm: 95, estimated: false, mode: "drive" });
   });
 });
 
@@ -194,7 +194,7 @@ describe("loadChapterForMcp / loadTripSummaryForMcp", () => {
     expect(m.loadTripAttachments).toHaveBeenCalledWith("trip-1", NO_SURPRISES, { tripFiles: true });
     expect(out).toEqual({
       id: "trip-1", name: "Europe", startDate: "2027-06-01", endDate: "2027-06-07", hardEndDate: null, homeCurrency: "AUD",
-      homeBase: "Brisbane", homeTimezone: "Australia/Brisbane", roundTrip: true, files: [file],
+      homeBase: "Brisbane", homeName: "Brisbane", homeAddress: null, homeTimezone: "Australia/Brisbane", roundTrip: true, files: [file],
     });
   });
 });

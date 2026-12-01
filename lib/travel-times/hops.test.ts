@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { estimateDriveMinutes, haversineKm } from "@/lib/geo";
 import {
-  carLegs,
+  legRouteMode,
+  routedLegs,
+  resolveLegTravel,
   dayHops,
   departurePoint,
   itemRouteKey,
   driveKey,
   effectiveLocalMode,
   hopInputs,
+  homePointOf,
   hopKeys,
   itemDeparture,
   parseHopKey,
@@ -139,7 +142,7 @@ describe("transportEnds", () => {
   const HOME = { lat: 9, lng: 9 };
   const car = { mode: "CAR", fromStopId: "s1", toStopId: "s2" };
 
-  it("ignores legs that are not CAR", () => {
+  it("ignores legs that are not CAR or WALK", () => {
     expect(transportEnds({ ...car, mode: "TRAIN" }, stops, HOME)).toBeNull();
   });
 
@@ -549,7 +552,7 @@ describe("hopInputs", () => {
   });
 });
 
-describe("carLegs", () => {
+describe("routedLegs", () => {
   const stopsById = new Map([
     ["s1", { lat: 1, lng: 1 }],
     ["s2", { lat: 2, lng: 2 }],
@@ -557,7 +560,7 @@ describe("carLegs", () => {
   const HOME = { lat: 9, lng: 9 };
 
   it("lists every CAR leg whose ends resolve, with its Transport id", () => {
-    const legs = carLegs(
+    const legs = routedLegs(
       [
         { id: "t1", mode: "CAR", fromStopId: "s1", toStopId: "s2" },
         { id: "t2", mode: "TRAIN", fromStopId: "s1", toStopId: "s2" },
@@ -568,9 +571,53 @@ describe("carLegs", () => {
       HOME,
     );
     expect(legs).toEqual([
-      { transportId: "t1", from: { lat: 1, lng: 1 }, to: { lat: 2, lng: 2 } },
-      { transportId: "t3", from: HOME, to: { lat: 1, lng: 1 } },
+      { transportId: "t1", from: { lat: 1, lng: 1 }, to: { lat: 2, lng: 2 }, routeMode: "DRIVE" },
+      { transportId: "t3", from: HOME, to: { lat: 1, lng: 1 }, routeMode: "DRIVE" },
     ]);
+  });
+
+  it("lists a WALK leg with routeMode WALK and skips a TRAIN leg", () => {
+    const legs = routedLegs(
+      [
+        { id: "w1", mode: "WALK", fromStopId: "s1", toStopId: "s2" },
+        { id: "t2", mode: "TRAIN", fromStopId: "s1", toStopId: "s2" },
+      ],
+      stopsById,
+      HOME,
+    );
+    expect(legs).toEqual([{ transportId: "w1", from: { lat: 1, lng: 1 }, to: { lat: 2, lng: 2 }, routeMode: "WALK" }]);
+  });
+});
+
+describe("legRouteMode and resolveLegTravel", () => {
+  it("maps CAR to DRIVE, WALK to WALK, else null", () => {
+    expect([legRouteMode("CAR"), legRouteMode("WALK"), legRouteMode("TRAIN")]).toEqual(["DRIVE", "WALK", null]);
+  });
+
+  it("estimates a walk at 4.5 km/h when no row is stored", () => {
+    const p = { lat: 0, lng: 0 };
+    const q = { lat: 0, lng: 1.5 / 111.195 };
+    const hop = resolveLegTravel("WALK", p, q, new Map(), OPTS);
+    expect(hop).toMatchObject({ mode: "walk", estimated: true });
+    expect(hop.minutes).toBeCloseTo(20, 0);
+  });
+
+  it("uses the stored WALK row", () => {
+    const lookup: TravelLookup = new Map([[routeKey("WALK", A, NEAR), ok(9, 1100, "w")]]);
+    expect(resolveLegTravel("WALK", A, NEAR, lookup, OPTS)).toEqual({ minutes: 9, distanceKm: 1.1, mode: "walk", estimated: false, polyline: "w" });
+  });
+
+  it("plans a WALK key for a WALK leg", () => {
+    const keys = planTravelKeys(
+      {
+        items: [],
+        stops: [{ id: "s1", lat: 1, lng: 1 }, { id: "s2", lat: 2, lng: 2 }],
+        transports: [{ id: "w1", mode: "WALK", fromStopId: "s1", toStopId: "s2" }],
+        home: null,
+      },
+      new Date("2026-01-01T00:00:00Z"),
+    );
+    expect([...keys]).toEqual([routeKey("WALK", { lat: 1, lng: 1 }, { lat: 2, lng: 2 })]);
   });
 });
 
@@ -738,5 +785,21 @@ describe("planTravelKeys with an Accommodation", () => {
 
   it("planTravelKeys asks for none without accommodations", () => {
     expect([...planTravelKeys(plan, now)]).toEqual([]);
+  });
+});
+
+describe("homePointOf", () => {
+  it("routes to the Home address when both of its coordinates are set", () => {
+    expect(homePointOf({ homeLat: 1, homeLng: 2, homeAddressLat: 3, homeAddressLng: 4 })).toEqual({ lat: 3, lng: 4 });
+  });
+
+  it("falls back to the Home base point without a Home address", () => {
+    expect(homePointOf({ homeLat: 1, homeLng: 2, homeAddressLat: null, homeAddressLng: null })).toEqual({ lat: 1, lng: 2 });
+    expect(homePointOf({ homeLat: 1, homeLng: 2, homeAddressLat: 3, homeAddressLng: null })).toEqual({ lat: 1, lng: 2 });
+    expect(homePointOf({ homeLat: 1, homeLng: 2 })).toEqual({ lat: 1, lng: 2 });
+  });
+
+  it("is null with neither", () => {
+    expect(homePointOf({ homeLat: null, homeLng: null, homeAddressLat: null, homeAddressLng: null })).toBeNull();
   });
 });

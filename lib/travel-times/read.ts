@@ -3,11 +3,11 @@ import { db } from "@/lib/db";
 import { REAL_PLAN } from "@/lib/plan-scope";
 import { driveTimeOf, type DriveTime } from "@/lib/travel-times/drive-fit";
 import {
-  carLegs,
+  routedLegs,
   hopStopsById,
   homePointOf,
   legPathKeys,
-  resolveDriveLeg,
+  resolveLegTravel,
   samePoint,
   toPlanTransport,
   planTravelKeys,
@@ -53,10 +53,10 @@ export async function loadRouteLegPaths(
 // A drive's ends are resolved only from Stops the reader may see: a hidden Surprise Stop is left out, so its drives report null.
 export async function loadDriveTimes(tripId: string, hiddenStopIds: readonly string[]): Promise<Map<string, DriveTime>> {
   const [trip, stopRows, transports] = await Promise.all([
-    db.trip.findUnique({ where: { id: tripId }, select: { homeLat: true, homeLng: true, drivingWindingFactor: true, drivingAvgSpeedKph: true } }),
+    db.trip.findUnique({ where: { id: tripId }, select: { homeLat: true, homeLng: true, homeAddressLat: true, homeAddressLng: true, drivingWindingFactor: true, drivingAvgSpeedKph: true } }),
     db.stop.findMany({ where: { tripId, ...REAL_PLAN, id: { notIn: [...hiddenStopIds] } }, select: { id: true, lat: true, lng: true } }),
     db.transport.findMany({
-      where: { tripId, ...REAL_PLAN, mode: "CAR" },
+      where: { tripId, ...REAL_PLAN, mode: { in: ["CAR", "WALK"] } },
       select: { id: true, mode: true, fromStopId: true, toStopId: true, depLat: true, depLng: true, arrLat: true, arrLng: true, depIsHome: true, arrIsHome: true },
     }),
   ]);
@@ -65,9 +65,9 @@ export async function loadDriveTimes(tripId: string, hiddenStopIds: readonly str
   const home = homePointOf(trip);
   const lookup = await loadTravelTimes(legPathKeys(stopRows, transports, home));
   const estimateOpts = { windingFactor: trip.drivingWindingFactor, avgSpeedKph: trip.drivingAvgSpeedKph };
-  for (const leg of carLegs(transports.map(toPlanTransport), hopStopsById(stopRows), home)) {
+  for (const leg of routedLegs(transports.map(toPlanTransport), hopStopsById(stopRows), home)) {
     if (samePoint(leg.from, leg.to)) continue;
-    times.set(leg.transportId, driveTimeOf(resolveDriveLeg(leg.from, leg.to, lookup, estimateOpts), trip.drivingWindingFactor));
+    times.set(leg.transportId, driveTimeOf(resolveLegTravel(leg.routeMode, leg.from, leg.to, lookup, estimateOpts), trip.drivingWindingFactor));
   }
   return times;
 }

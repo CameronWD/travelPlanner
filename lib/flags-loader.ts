@@ -36,6 +36,8 @@ import { ITEM_HOP_ORDER, homePointOf, type HopModeChoice, type TravelLookup } fr
 import { loadTravelLookupFor } from "@/lib/travel-times/read";
 import { loadMarkedFineRows } from "@/lib/flag-dismissals-read";
 import { applyMarkedFine, type MarkedFineRow, type MarkedFineSplit } from "@/lib/flag-dismissals";
+import { loadReadyLegs } from "@/lib/home-journey-loader";
+import { journeyLegs, type ReadyLegs } from "@/lib/home-journey";
 import {
   detectFlags,
   type Flag,
@@ -55,6 +57,7 @@ interface RawAllStopRow {
   lat?: number | null;
   lng?: number | null;
   timezone?: string | null;
+  countryCode?: string | null;
   arriveDate: string | null;
   departDate: string | null;
   sortOrder: number;
@@ -72,6 +75,8 @@ export interface FlagsAssemblyInput {
     homeName: string | null;
     homeLat: number | null;
     homeLng: number | null;
+    homeAddressLat?: number | null;
+    homeAddressLng?: number | null;
     homeCountryCode: string | null;
     /** The Trip's Home base IANA timezone (spec 2026-10-14) — a Home-flagged transport end reads its calendar date in this zone. */
     homeTimezone?: string | null;
@@ -101,6 +106,8 @@ export interface FlagsAssemblyInput {
   hopModes?: ReadonlyMap<string, HopModeChoice>;
   /** The Trip's Marked fine rows (lib/flag-dismissals-read.ts). Required, so no surface counts a Flag another hides. */
   markedFine: readonly MarkedFineRow[];
+  /** The missing legs out and home, filled in (readyLegsFor). Omitted: the missing-home Flags carry none. */
+  readyLegs?: ReadyLegs;
 }
 
 /**
@@ -112,6 +119,27 @@ export interface FlagsAssemblyInput {
  */
 export function flagsFromRows(input: FlagsAssemblyInput): Flag[] {
   return splitFlagsFromRows(input).shown;
+}
+
+// First/last stop by sortOrder across ALL stops (dated + rough) — the
+// home-connection flag needs this, matching phase-planning's nudges.
+function homeEndStops(allStops: readonly RawAllStopRow[]) {
+  const sorted = [...allStops.filter((s) => s.arriveDate !== null), ...allStops.filter((s) => s.arriveDate === null)]
+    .map((s) => ({ id: s.id, name: s.name, sortOrder: s.sortOrder ?? 0 }))
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  return { first: sorted[0] ?? null, last: sorted[sorted.length - 1] ?? null };
+}
+
+/** The ready legs for the same journey out and home the missing-home Flags check. Traveller-only: it routes to the Home address. */
+export function readyLegsFor(
+  trip: FlagsAssemblyInput["trip"],
+  allStops: readonly RawAllStopRow[],
+  transports: readonly FlagTransport[],
+): Promise<ReadyLegs> {
+  const { first, last } = homeEndStops(allStops);
+  const stopCountry = new Map(allStops.map((s) => [s.id, s.countryCode ?? null]));
+  const legs = journeyLegs(transports.map((t) => ({ ...t, arrCountryCode: t.arrCountryCode ?? (t.toStopId ? stopCountry.get(t.toStopId) : null) ?? null })));
+  return loadReadyLegs({ trip, firstStopId: first?.id ?? null, lastStopId: last?.id ?? null, legs });
 }
 
 function splitFlagsFromRows({
@@ -129,17 +157,11 @@ function splitFlagsFromRows({
   travel,
   hopModes,
   markedFine,
+  readyLegs,
 }: FlagsAssemblyInput): MarkedFineSplit {
   const stops = allStops.filter((s) => s.arriveDate !== null);
   const roughStops = allStops.filter((s) => s.arriveDate === null);
-
-  // First/last stop by sortOrder across ALL stops (dated + rough) — the
-  // home-connection flag needs this, matching phase-planning's nudges.
-  const allStopsSorted = [...stops, ...roughStops]
-    .map((s) => ({ id: s.id, name: s.name, sortOrder: s.sortOrder ?? 0 }))
-    .sort((a, b) => a.sortOrder - b.sortOrder);
-  const homeFirstStop = allStopsSorted[0] ?? null;
-  const homeLastStop = allStopsSorted[allStopsSorted.length - 1] ?? null;
+  const { first: homeFirstStop, last: homeLastStop } = homeEndStops(allStops);
 
   const flags = detectFlags({
     stops: stops as FlagStop[],
@@ -167,6 +189,7 @@ function splitFlagsFromRows({
     travelStops: allStops,
     homePoint: homePointOf(trip),
     hopModes,
+    readyLegs,
   });
   return applyMarkedFine(flags, markedFine);
 }
@@ -184,6 +207,8 @@ const FLAG_TRIP_SELECT = {
   homeName: true,
   homeLat: true,
   homeLng: true,
+  homeAddressLat: true,
+  homeAddressLng: true,
   homeCountryCode: true,
   homeTimezone: true,
   roundTrip: true,
@@ -195,6 +220,7 @@ const FLAG_STOP_SELECT = {
   lat: true,
   lng: true,
   timezone: true,
+  countryCode: true,
   arriveDate: true,
   departDate: true,
   sortOrder: true,
@@ -222,6 +248,8 @@ const FLAG_TRANSPORT_SELECT = {
   arrLng: true,
   depTimezone: true,
   arrTimezone: true,
+  depCountryCode: true,
+  arrCountryCode: true,
   bookingState: true,
   bookBy: true,
 } as const;
@@ -360,11 +388,11 @@ export async function loadFlagRows(tripId: string, viewerId: string | null, plan
 }
 
 /** `flagsFromRows`, fed straight from `loadFlagRows`'s rows and a `TripProjection`. */
-export function flagsForRows(rows: FlagRows, projection: TripProjection): Flag[] {
-  return splitFlagsForRows(rows, projection).shown;
+export function flagsForRows(rows: FlagRows, projection: TripProjection, readyLegs?: ReadyLegs): Flag[] {
+  return splitFlagsForRows(rows, projection, readyLegs).shown;
 }
 
-function splitFlagsForRows(rows: FlagRows, projection: TripProjection): MarkedFineSplit {
+function splitFlagsForRows(rows: FlagRows, projection: TripProjection, readyLegs?: ReadyLegs): MarkedFineSplit {
   return splitFlagsFromRows({
     trip: rows.trip,
     allStops: rows.allStops,
@@ -380,6 +408,7 @@ function splitFlagsForRows(rows: FlagRows, projection: TripProjection): MarkedFi
     travel: rows.travel,
     hopModes: rows.hopModes,
     markedFine: rows.markedFine,
+    readyLegs,
   });
 }
 
@@ -407,5 +436,5 @@ export async function loadFlags(tripId: string, viewerId: string): Promise<Marke
   const [rows, projection] = await Promise.all([loadFlagRows(tripId, viewerId), getTripProjection(tripId)]);
   if (!rows) return { shown: [], markedFine: [] };
 
-  return splitFlagsForRows(rows, projection);
+  return splitFlagsForRows(rows, projection, await readyLegsFor(rows.trip, rows.allStops, rows.transports));
 }

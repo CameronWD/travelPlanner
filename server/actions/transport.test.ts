@@ -188,6 +188,7 @@ vi.mock("@/server/actions/target-cleanup", async (importOriginal) => {
 import {
   createTransport,
   updateTransport,
+  setTransportArrival,
   deleteTransport,
   reorderTransports,
   saveTransportWithLayover,
@@ -617,6 +618,41 @@ describe("createTransport: wall-time tz interpretation (P0-1)", () => {
 // ---------------------------------------------------------------------------
 // updateTransport
 // ---------------------------------------------------------------------------
+
+describe("setTransportArrival", () => {
+  const HELD = {
+    id: "t-1", tripId: "trip-1", forkId: null, mode: "CAR",
+    depAt: new Date("2026-12-04T23:00:00Z"), arrAt: new Date("2026-12-05T00:00:00Z"),
+    fromStopId: "stop-a", toStopId: "stop-b", depIsHome: false, arrIsHome: false,
+    depPlace: null, arrPlace: null, anchorStopId: null,
+  };
+
+  it("writes the arrival through the same save and leaves the departure alone", async () => {
+    transportFindUniqueMock.mockResolvedValue(HELD);
+    stopFindManyMock.mockResolvedValue([
+      { id: "stop-a", tripId: "trip-1", forkId: null, timezone: "Australia/Brisbane" },
+      { id: "stop-b", tripId: "trip-1", forkId: null, timezone: "Australia/Sydney" },
+    ]);
+
+    const result = await setTransportArrival("trip-1", "t-1", "2026-12-05T00:12:00.000Z");
+
+    expect(result).toEqual({ success: true });
+    expect(transportUpdateMock).toHaveBeenCalledTimes(1);
+    const data = transportUpdateMock.mock.calls[0][0].data;
+    expect(data.arrAt).toEqual(new Date("2026-12-05T00:12:00.000Z"));
+    expect(data.depAt).toEqual(HELD.depAt);
+    expect(revalidateTripMock).toHaveBeenCalledWith("trip-1", "plan", "money");
+  });
+
+  it("refuses a Transport that is not on this trip and writes nothing", async () => {
+    transportFindUniqueMock.mockResolvedValue({ ...HELD, tripId: "trip-2" });
+
+    const result = await setTransportArrival("trip-1", "t-1", "2026-12-05T00:12:00.000Z");
+
+    expect(result.success).toBe(false);
+    expect(transportUpdateMock).not.toHaveBeenCalled();
+  });
+});
 
 describe("updateTransport", () => {
   it("updates and revalidates", async () => {

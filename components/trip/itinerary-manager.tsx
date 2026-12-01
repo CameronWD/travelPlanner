@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createLazyDialog, usePreloadWhenIdle } from "@/components/ui/lazy-loader";
 import { Plus, CalendarClock, GripVertical, MapPin, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toastRefused, toastRejected } from "@/components/ui/action-failure";
 import { cn } from "@/lib/cn";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { StopCardStop, ThingToDo } from "@/components/plan/types";
@@ -30,6 +31,7 @@ import { canStepNights } from "@/lib/plan/can-step-nights";
 import { claimDragHint, daySectionId } from "@/components/plan/day-section";
 import { planCollisionDetection, POINTER_ACTIVATION, resolveItemDrop, scheduleInputFor, TOUCH_ACTIVATION, type ItemDrop } from "@/components/plan/plan-dnd";
 import { changeLabels, isConnection, journeyHome, journeyOut } from "@/lib/connections";
+import { journeyLegs, journeyShortfalls, readyGapLabel, type ReadyLeg, type ReadyLegDraft, type ReadyLegs } from "@/lib/home-journey";
 import { legLabel, missingLegLabel, legSlotKind } from "@/lib/plan/leg-label";
 import { daySlots, type DaySlot } from "@/lib/plan/day-density";
 import { planDateRange, stayStatus } from "@/lib/plan/plan-model";
@@ -66,7 +68,7 @@ import { usePlanEditor } from "@/components/plan/use-plan-editor";
 import { touchedPlacements, type PlanRestore } from "@/components/plan/plan-editor-state";
 import { suggestResultToast } from "@/lib/suggest-toast";
 import { suggestNextStopDates, formatDayLabel, formatLongDate } from "@/lib/dates";
-import { deleteTransport } from "@/server/actions/transport";
+import { deleteTransport, setTransportArrival } from "@/server/actions/transport";
 import { effectiveLocalMode } from "@/lib/travel-times/hops";
 import type { DriveTime } from "@/lib/travel-times/drive-fit";
 import { deleteAccommodation } from "@/server/actions/accommodation";
@@ -251,6 +253,7 @@ interface ItineraryManagerProps {
   homeTimezone?: string | null;
   /** Whether the trip returns to its Home base — drives the bottom bookend. */
   roundTrip?: boolean;
+  readyLegs?: ReadyLegs;
   /**
    * Whether chapters are opted in for this trip (spec 2026-08-24: chapters are
    * off by default for new trips). Defaults `true` so existing callers/tests
@@ -511,6 +514,7 @@ export function ItineraryManager({
   homeBaseName,
   homeTimezone,
   roundTrip,
+  readyLegs,
   chaptersEnabled = true,
   isOwner = true,
 }: ItineraryManagerProps) {
@@ -565,6 +569,7 @@ export function ItineraryManager({
     toStopId?: string;
     anchorStopId?: string;
     defaultDate?: string;
+    ready?: ReadyLegDraft;
   } | null>(null);
 
   // `/plan?add=stop` (the desktop Home's "+ Add a stop") opens the add-Stop
@@ -577,19 +582,22 @@ export function ItineraryManager({
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+  const shortfallDraft = (direction: "out" | "home"): ReadyLegDraft => {
+    const short = journeyShortfalls(journeyLegs(transports), stops[0]?.id ?? null, stops.at(-1)?.id ?? null, roundTrip ?? true)[direction];
+    return { direction, point: short?.point ?? null };
+  };
   const addParam = searchParams?.get("add") ?? null;
   const [seenAddParam, setSeenAddParam] = React.useState<string | null>(null);
   if (addParam !== seenAddParam) {
     setSeenAddParam(addParam);
     if (addParam === "stop") setAddStopOpen(true);
     if (addParam === "transport") {
+      const readyParam = searchParams?.get("ready");
+      const direction = readyParam === "out" || readyParam === "home" ? readyParam : null;
       setAddTransportDefaults(
-        transportDefaultsFromParams(
-          searchParams?.get("from") ?? null,
-          searchParams?.get("to") ?? null,
-          stops.map((s) => s.id),
-          Boolean(homeBaseName),
-        ),
+        direction
+          ? { ready: readyLegs?.[direction] ?? shortfallDraft(direction) }
+          : transportDefaultsFromParams(searchParams?.get("from") ?? null, searchParams?.get("to") ?? null, stops.map((s) => s.id), Boolean(homeBaseName)),
       );
     }
   }
@@ -600,6 +608,7 @@ export function ItineraryManager({
     if (addParam === "transport") {
       next.delete("from");
       next.delete("to");
+      next.delete("ready");
     }
     const qs = next.toString();
     router.replace((qs ? `${pathname}?${qs}` : pathname) as Route, { scroll: false });
@@ -1282,6 +1291,10 @@ export function ItineraryManager({
   // after the last Stop and no standalone "Add transport" below it (ADR 0032
   // amendment 2026-09-29 — at most one prompt per bookend).
   const hasReturnBookend = hasHomeBase && Boolean(roundTrip) && lastStop != null;
+  const readyGap = (ready: ReadyLeg | null | undefined) =>
+    ready ? { label: readyGapLabel(ready), onAdd: () => setAddTransportDefaults({ ready }) } : undefined;
+  const gapOut = readyGap(readyLegs?.out);
+  const gapHome = readyGap(readyLegs?.home);
   // A journey's seed leg stays out of the Stop slots even with no bookend to
   // draw it (as before journeys); its Connections only join a drawn bookend.
   const bookendLegIds = React.useMemo(() => {
@@ -1425,12 +1438,24 @@ export function ItineraryManager({
   // Desktop list render helpers (PLAN.md §1.3–§4)
   // ---------------------------------------------------------------------------
 
+  async function setArrival(transportId: string, arrAt: string | undefined) {
+    if (!arrAt) return;
+    try {
+      const result = await setTransportArrival(tripId, transportId, arrAt);
+      if (!result.success) toastRefused(result, "Couldn’t set the arrival.");
+      else router.refresh();
+    } catch {
+      toastRejected("Couldn’t set the arrival.");
+    }
+  }
+
   function renderLegPill(t: ItineraryTransport, compact?: boolean) {
+    const label = legLabel(t, stops, homeBaseName, homeTimezone);
     return (
       <LegPill
         key={t.id}
         compact={compact}
-        label={legLabel(t, stops, homeBaseName, homeTimezone)}
+        label={label}
         bookingState={t.bookingState}
         bookBy={t.bookBy}
         attached={(attachmentsByTransportId?.get(t.id)?.length ?? 0) + (partnerFilesByTransportId?.get(t.id)?.length ?? 0) > 0}
@@ -1438,6 +1463,7 @@ export function ItineraryManager({
           setEditingTransport(enrichTransport(t, stops));
           setEditingTransportCosts(t.costs);
         }}
+        onSetArrival={() => void setArrival(t.id, label.drive?.rearrive?.arrAt)}
       />
     );
   }
@@ -1838,6 +1864,7 @@ export function ItineraryManager({
                 variant="origin"
                 dateISO={firstStop?.arriveDate ?? tripStartDate ?? null}
                 anchorId="m-home-base-top"
+                gap={gapOut}
               />
               {outboundJourney.length > 0 ? (
                 renderLegStack(outboundLegs, true)
@@ -1922,6 +1949,7 @@ export function ItineraryManager({
                 variant="return"
                 dateISO={lastStop.departDate ?? tripEndDate ?? null}
                 anchorId="m-home-base-bottom"
+                gap={gapHome}
               />
             </>
           )}
@@ -1977,6 +2005,7 @@ export function ItineraryManager({
                       name={homeBaseName!}
                       variant="origin"
                       dateISO={firstStop?.arriveDate ?? tripStartDate ?? null}
+                      gap={gapOut}
                     />
                     {outboundJourney.length > 0 ? (
                       renderLegStack(outboundLegs)
@@ -2092,6 +2121,7 @@ export function ItineraryManager({
                       name={homeBaseName!}
                       variant="return"
                       dateISO={lastStop.departDate ?? tripEndDate ?? null}
+                      gap={gapHome}
                     />
                   </>
                 )}
@@ -2173,6 +2203,7 @@ export function ItineraryManager({
           defaultToStopId={addTransportDefaults.toStopId}
           defaultAnchorStopId={addTransportDefaults.anchorStopId}
           defaultDate={addTransportDefaults.defaultDate}
+          defaultReady={addTransportDefaults.ready}
           open={true}
           onOpenChange={(open) => {
             if (!open) setAddTransportDefaults(null);

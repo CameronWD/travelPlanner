@@ -7,6 +7,7 @@ export type Pt = { lat: number; lng: number };
 export type LocalMode = "DRIVE" | "TRANSIT" | "WALK";
 export type TravelMode = LocalMode;
 export type HopModeChoice = LocalMode;
+export type LegRouteMode = "DRIVE" | "WALK";
 export type TravelTimeStatus = "OK" | "NONE" | "ERROR";
 
 export type HopItem = {
@@ -79,8 +80,16 @@ export function routeKey(mode: TravelMode, from: Pt, to: Pt, departure?: Date): 
   return `${base}|${slot.toISOString()}`;
 }
 
+export function legKey(routeMode: LegRouteMode, from: Pt, to: Pt): string {
+  return routeKey(routeMode, from, to);
+}
+
 export function driveKey(from: Pt, to: Pt): string {
-  return routeKey("DRIVE", from, to);
+  return legKey("DRIVE", from, to);
+}
+
+export function legRouteMode(mode: string): LegRouteMode | null {
+  return mode === "CAR" ? "DRIVE" : mode === "WALK" ? "WALK" : null;
 }
 
 function parsePoint(raw: string): Pt | null {
@@ -193,7 +202,7 @@ export function transportEnds(
   stopsById: Map<string, { lat?: number | null; lng?: number | null }>,
   home: Pt | null,
 ): { from: Pt; to: Pt } | null {
-  if (t.mode !== "CAR") return null;
+  if (!legRouteMode(t.mode)) return null;
   const end = (lat: number | null | undefined, lng: number | null | undefined, stopId: string | null, isHome?: boolean) => {
     const row = located(lat, lng);
     if (row) return row;
@@ -241,14 +250,15 @@ export function hopInputs(
   };
 }
 
-export function carLegs<T extends Parameters<typeof transportEnds>[0] & { id: string }>(
+export function routedLegs<T extends Parameters<typeof transportEnds>[0] & { id: string }>(
   planTransports: T[],
   stopsById: Map<string, { lat?: number | null; lng?: number | null }>,
   home: Pt | null,
-): { transportId: string; from: Pt; to: Pt }[] {
+): { transportId: string; from: Pt; to: Pt; routeMode: LegRouteMode }[] {
   return planTransports.flatMap((t) => {
-    const ends = transportEnds(t, stopsById, home);
-    return ends ? [{ transportId: t.id, ...ends }] : [];
+    const routeMode = legRouteMode(t.mode);
+    const ends = routeMode ? transportEnds(t, stopsById, home) : null;
+    return routeMode && ends ? [{ transportId: t.id, ...ends, routeMode }] : [];
   });
 }
 
@@ -343,23 +353,34 @@ function resolveForcedHop(
   return { minutes, distanceKm: km, mode, estimated: true, polyline: null };
 }
 
+export function resolveLegTravel(
+  routeMode: LegRouteMode,
+  from: Pt,
+  to: Pt,
+  lookup: TravelLookup,
+  estimateOpts: { windingFactor: number; avgSpeedKph: number },
+): ResolvedHop {
+  const mode = routeMode === "WALK" ? "walk" : "drive";
+  if (samePoint(from, to)) return noRoute(mode);
+  const km = haversineKm(from, to);
+  return (
+    realHop(lookup, legKey(routeMode, from, to), mode, km) ?? {
+      minutes: routeMode === "WALK" ? (km / ESTIMATE_WALK_KMH) * 60 : estimateDriveMinutes(km, estimateOpts),
+      distanceKm: km,
+      mode,
+      estimated: true,
+      polyline: null,
+    }
+  );
+}
+
 export function resolveDriveLeg(
   from: Pt,
   to: Pt,
   lookup: TravelLookup,
   estimateOpts: { windingFactor: number; avgSpeedKph: number },
 ): ResolvedHop {
-  if (samePoint(from, to)) return noRoute("drive");
-  const km = haversineKm(from, to);
-  return (
-    realHop(lookup, driveKey(from, to), "drive", km) ?? {
-      minutes: estimateDriveMinutes(km, estimateOpts),
-      distanceKm: km,
-      mode: "drive",
-      estimated: true,
-      polyline: null,
-    }
-  );
+  return resolveLegTravel("DRIVE", from, to, lookup, estimateOpts);
 }
 
 // Every keying field required (nullable): a loader that forgets to select one fails to compile instead of silently estimating.
@@ -447,7 +468,8 @@ export function toPlanTransport(t: HopTransportRow) {
   };
 }
 
-export function homePointOf(trip: { homeLat?: number | null; homeLng?: number | null }): Pt | null {
+export function homePointOf(trip: { homeLat?: number | null; homeLng?: number | null; homeAddressLat?: number | null; homeAddressLng?: number | null }): Pt | null {
+  if (trip.homeAddressLat != null && trip.homeAddressLng != null) return { lat: trip.homeAddressLat, lng: trip.homeAddressLng };
   return trip.homeLat != null && trip.homeLng != null ? { lat: trip.homeLat, lng: trip.homeLng } : null;
 }
 
@@ -481,8 +503,8 @@ export function planTravelKeys(
       if (start) for (const k of hopKeys(start.from, start.to, start.localMode, start.departure, now, opts.purpose)) keys.add(k);
     }
   }
-  for (const leg of carLegs(planTransports, stopsById, plan.home)) {
-    if (!samePoint(leg.from, leg.to)) keys.add(driveKey(leg.from, leg.to));
+  for (const leg of routedLegs(planTransports, stopsById, plan.home)) {
+    if (!samePoint(leg.from, leg.to)) keys.add(legKey(leg.routeMode, leg.from, leg.to));
   }
   return keys;
 }
@@ -509,9 +531,10 @@ export function routeLegPaths(
     if (!t.fromStopId || !t.toStopId || !stopIds.has(t.fromStopId) || !stopIds.has(t.toStopId)) continue;
     const key = `${t.fromStopId}>${t.toStopId}`;
     if (paths[key]) continue;
-    const ends = transportEnds(toPlanTransport(t), stopsById, home);
-    if (!ends || samePoint(ends.from, ends.to)) continue;
-    const row = lookup.get(driveKey(ends.from, ends.to));
+    const routeMode = legRouteMode(t.mode);
+    const ends = routeMode ? transportEnds(toPlanTransport(t), stopsById, home) : null;
+    if (!routeMode || !ends || samePoint(ends.from, ends.to)) continue;
+    const row = lookup.get(legKey(routeMode, ends.from, ends.to));
     if (row?.status === "OK" && row.polyline) paths[key] = row.polyline;
   }
   return paths;
@@ -523,7 +546,7 @@ export function legPathKeys(
   home: Pt | null,
 ): string[] {
   const stopsById = new Map(stops.map((s) => [s.id, s]));
-  return carLegs(transports.map(toPlanTransport), stopsById, home)
+  return routedLegs(transports.map(toPlanTransport), stopsById, home)
     .filter((leg) => !samePoint(leg.from, leg.to))
-    .map((leg) => driveKey(leg.from, leg.to));
+    .map((leg) => legKey(leg.routeMode, leg.from, leg.to));
 }

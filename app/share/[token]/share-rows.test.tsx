@@ -35,6 +35,21 @@ describe("buildShareRows", () => {
   });
 });
 
+describe("buildShareRows walk", () => {
+  it("reads a Walk leg as Walk", () => {
+    const walkDay = {
+      ...day,
+      timedItems: [],
+      untimedItems: [],
+      accommodationEntries: [],
+      transportEntries: [
+        { kind: "transport-departure", transport: { id: "t2", mode: "WALK", depPlace: "Station", arrPlace: "Home", reference: null }, arrivesSameDay: true, depTimeLabel: "10:05", arrTimeLabel: "10:25" },
+      ],
+    } as unknown as DayPlan;
+    expect(buildShareRows(walkDay, { withAddress: false })[0].title).toBe("Walk to Home");
+  });
+});
+
 describe("ShareRow", () => {
   it("reads a row plainly, and uses a mode icon for transport", () => {
     const rows = buildShareRows(day, { withAddress: false });

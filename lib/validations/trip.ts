@@ -27,6 +27,10 @@ const tripFields = {
   homeLng: longitude.optional(),
   homeCountryCode: countryCode.optional(),
   homeRegion: region.optional(),
+  homeAddress: z.string().trim().max(300, "Home address must be 300 characters or fewer").optional().or(z.literal("")),
+  homeAddressPlaceId: placeId.optional(),
+  homeAddressLat: latitude.optional(),
+  homeAddressLng: longitude.optional(),
   homeTimezone: z.string().trim()
     .refine((zone) => zone === "" || isValidTimeZone(zone), "Pick a timezone from the list.")
     .optional(),
@@ -59,12 +63,19 @@ const createOnlyFields = {
 };
 
 function withTripRules<
-  T extends z.ZodType<{ startDate?: string; endDate?: string; hardEndDate?: string; homePlaceId?: string; homeLat?: number; homeLng?: number }>,
+  T extends z.ZodType<{
+    startDate?: string; endDate?: string; hardEndDate?: string; homePlaceId?: string; homeLat?: number; homeLng?: number;
+    homeAddressPlaceId?: string; homeAddressLat?: number; homeAddressLng?: number;
+  }>,
 >(schema: T) {
   return schema
     .refine((d) => d.homePlaceId != null || (d.homeLat === undefined && d.homeLng === undefined), {
       message: "Coordinates only come with a picked place",
       path: ["homeLat"],
+    })
+    .refine((d) => d.homeAddressPlaceId != null || (d.homeAddressLat === undefined && d.homeAddressLng === undefined), {
+      message: "Coordinates only come with a picked place",
+      path: ["homeAddressLat"],
     })
     .refine((d) => d.startDate == null || d.endDate == null || d.endDate >= d.startDate, {
       message: "End date must be on or after the start date",

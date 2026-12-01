@@ -9,7 +9,7 @@ import { checkQuota } from "@/lib/storage-quota";
 import { acceptSmallCover, saveCoverFiles, coverAspectOf } from "@/lib/cover-save";
 import { buildDuplicatePlan } from "@/lib/duplicate-trip";
 import { geocodePlaceDetailed } from "@/lib/geocode";
-import { foundPlace, pickedPlace } from "@/lib/place-save";
+import { foundPlace, pickedPlace, placeForSave } from "@/lib/place-save";
 import { resolveHomeTimezone } from "@/lib/tz-point";
 import { assignTripSlug } from "@/lib/trip-slug-store";
 import { tripPath } from "@/lib/trip-path";
@@ -257,6 +257,7 @@ type HomeCoordFields = { homeLat: number | null; homeLng: number | null; homeCou
 export async function updateTrip(
   tripId: string,
   patch: Patch<TripInput>,
+  opts: { renameHomeOnly?: boolean } = {},
 ): Promise<UpdateTripResult> {
   await requireTripAccess(tripId);
 
@@ -266,6 +267,7 @@ export async function updateTrip(
     select: {
       name: true, startDate: true, endDate: true, hardEndDate: true, homeCurrency: true,
       homeName: true, homeCountryCode: true, homeTimezone: true,
+      homeAddress: true, homeAddressLat: true, homeAddressLng: true,
     },
   });
   if (!before) notFound();
@@ -305,6 +307,26 @@ export async function updateTrip(
   const datesChanged =
     (startDate ?? null) !== (before.startDate ?? null) ||
     (endDate ?? null) !== (before.endDate ?? null);
+
+  const sentAddress = patch.homeAddress;
+  let addressUpdate: { homeAddress: string | null; homeAddressLat: number | null; homeAddressLng: number | null } | null = null;
+  if (sentAddress !== undefined) {
+    const text = sentAddress?.trim() || null;
+    if (text === null) {
+      addressUpdate = { homeAddress: null, homeAddressLat: null, homeAddressLng: null };
+    } else {
+      const { place } = await placeForSave({
+        text,
+        pick: pickedPlace({ placeId: parsed.data.homeAddressPlaceId, lat: parsed.data.homeAddressLat, lng: parsed.data.homeAddressLng }),
+        before: { text: before.homeAddress, place: { lat: before.homeAddressLat, lng: before.homeAddressLng, countryCode: null, region: null, placeId: null } },
+        lookUp: geocodePlaceDetailed,
+      });
+      if (place.lat == null || place.lng == null) {
+        return { success: false, errors: { homeAddress: ["We couldn’t find that address. Check it and try again."] } };
+      }
+      addressUpdate = { homeAddress: text, homeAddressLat: place.lat, homeAddressLng: place.lng };
+    }
+  }
 
   // Home base update logic:
   //   - key absent (undefined)  → leave homeName + coords completely unchanged
@@ -352,7 +374,7 @@ export async function updateTrip(
       // no timezone, regardless of anything sent alongside it.
       coordFields = { homeLat: null, homeLng: null, homeCountryCode: null, homeRegion: null, homePlaceId: null };
       timezoneUpdate = null;
-    } else if (nameChanged || homePick) {
+    } else if (!opts.renameHomeOnly && (nameChanged || homePick)) {
       const geo = homePick ?? foundPlace(await geocodePlaceDetailed(nextHomeName!));
       coordFields = geo
         ? { homeLat: geo.lat, homeLng: geo.lng, homeCountryCode: geo.countryCode, homeRegion: geo.region, homePlaceId: geo.placeId }
@@ -404,6 +426,7 @@ export async function updateTrip(
           }
         : {}),
       ...(timezoneUpdate !== KEEP_TIMEZONE ? { homeTimezone: timezoneUpdate } : {}),
+      ...(addressUpdate ?? {}),
       ...(roundTrip !== undefined ? { roundTrip } : {}),
     },
   };

@@ -1,5 +1,6 @@
 import * as React from "react";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 
 vi.mock("next/link", () => ({
@@ -36,5 +37,28 @@ describe("HomeBaseBookend (PLAN.md §1.3)", () => {
     expect(screen.getByRole("link")).toHaveAttribute("id", "m-home-base-top");
     rerender(<HomeBaseBookend tripId="t1" name="Sydney" variant="return" dateISO={null} anchorId="m-home-base-bottom" />);
     expect(screen.getByRole("link")).toHaveAttribute("id", "m-home-base-bottom");
+  });
+
+  it("a gap row under the origin's Home row, with an Add button", async () => {
+    const onAdd = vi.fn();
+    render(<HomeBaseBookend tripId="t1" name="Sydney" variant="origin" dateISO={null} gap={{ label: "home → OOL · about 31m drive", onAdd }} />);
+    const home = screen.getByRole("link");
+    const label = screen.getByText("home → OOL · about 31m drive");
+    expect(home.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(label.closest("a")).toBeNull();
+    expect(label.parentElement!.className).toMatch(/border-dashed/);
+    await userEvent.click(screen.getByRole("button", { name: "Add home → OOL · about 31m drive" }));
+    expect(onAdd).toHaveBeenCalledOnce();
+  });
+
+  it("a gap row above the return's Home row", () => {
+    render(<HomeBaseBookend tripId="t1" name="Sydney" variant="return" dateISO={null} gap={{ label: "BNE → home · about 31m drive", onAdd: vi.fn() }} />);
+    const label = screen.getByText("BNE → home · about 31m drive");
+    expect(screen.getByRole("link").compareDocumentPosition(label) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
+
+  it("no gap: no Add button", () => {
+    render(<HomeBaseBookend tripId="t1" name="Sydney" variant="origin" dateISO={null} />);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

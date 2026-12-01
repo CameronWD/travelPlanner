@@ -647,6 +647,11 @@ describe("drivingMinutes", () => {
     expect(computePlanMetrics(carInput({ transports })).drivingMinutes).toBe(360);
   });
 
+  it("ignores a 3-hour WALK leg in driving minutes", () => {
+    const transports = [makeTransport("t1", { mode: "WALK", fromStopId: "london", toStopId: "paris", depAt: "2026-07-03T08:00:00Z", arrAt: "2026-07-03T11:00:00Z" })];
+    expect(computePlanMetrics(carInput({ transports })).drivingMinutes).toBe(0);
+  });
+
   it("returns 0 for non-CAR transports or missing coords", () => {
     const input: PlanMetricsInput = {
       ...emptyInput(),

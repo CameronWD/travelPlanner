@@ -515,7 +515,7 @@ describe("HelpGuide", () => {
     // lib/enums.ts TRANSPORT_MODES: FLIGHT, TRAIN, BUS, CAR, FERRY, OTHER.
     const { container } = render(<HelpGuide tripId="t1" />);
     const body = container.querySelector("details#word-list")?.textContent ?? "";
-    expect(body).toContain("bus, car or ferry");
+    expect(body).toContain("bus, car, walk or ferry");
     expect(body).toContain("Other");
   });
 

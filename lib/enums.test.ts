@@ -34,6 +34,7 @@ describe("enums", () => {
       "BUS",
       "CAR",
       "FERRY",
+      "WALK",
       "OTHER",
     ]);
   });

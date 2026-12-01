@@ -1,5 +1,5 @@
 import type { Route } from "next";
-import type { Flag } from "@/lib/flags";
+import { flagMissingLeg, type Flag } from "@/lib/flags";
 import { flagHref } from "@/lib/next-steps";
 import { tripSubPath } from "@/lib/trip-path";
 import { summaryForDisplay } from "@/lib/review/model-output";
@@ -210,6 +210,8 @@ function findingHref(f: Pick<FindingForView, "targetType" | "targetId" | "date">
 /** The verb for a Finding's go-to link: what opening its href does. */
 function goToLabel(f: { targetType: FindingTargetType; date: string | null; liveFlag?: Flag | null }): string {
   const flag = f.liveFlag;
+  const missingLeg = flag ? flagMissingLeg(flag) : null;
+  if (missingLeg) return missingLeg.label;
   if (flag?.connection) return "Add the transport";
   if (f.targetType === "DAY") return f.date ? "Open the day" : "Open the calendar";
   if (f.targetType === "ITEM" && f.date) return "Open the day";

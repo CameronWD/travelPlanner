@@ -157,6 +157,7 @@ const ALLOWLIST: Record<string, string[]> = {
     "deleteTransport",
     "reorderTransports",
     "saveTransportWithLayover",
+    "setTransportArrival",
     "updateTransport",
   ],
   "traveller-details.ts": ["saveTravelNumber", "saveTravellerDetails"],

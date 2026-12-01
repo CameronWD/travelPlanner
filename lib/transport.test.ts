@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { durationMinutes, formatDuration } from "./transport";
+import { Footprints } from "lucide-react";
+import { durationMinutes, formatDuration, TRANSPORT_MODE_META, TRANSPORT_MODE_TILES } from "./transport";
 
 // ---------------------------------------------------------------------------
 // durationMinutes
@@ -83,5 +84,15 @@ describe("formatDuration", () => {
 
   it("formats 1h 1m", () => {
     expect(formatDuration(61)).toBe("1h 1m");
+  });
+});
+
+describe("Walk mode", () => {
+  it("has meta with the Footprints icon", () => {
+    expect(TRANSPORT_MODE_META.WALK).toEqual({ value: "WALK", label: "Walk", icon: Footprints });
+  });
+
+  it("is offered in the mode grid", () => {
+    expect(TRANSPORT_MODE_TILES.map((t) => t.label)).toContain("Walk");
   });
 });

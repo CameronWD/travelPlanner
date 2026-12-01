@@ -96,6 +96,17 @@ describe("findingGoTo (spec 2026-10-18 A1)", () => {
       .toEqual({ href: "/trips/xmas/calendar", label: "Open the calendar" });
   });
 
+  it("a missing-home Flag with a ready leg reads as adding that leg (spec 2026-12-02 J4)", () => {
+    const point = (name: string) => ({ name, placeId: null, lat: -28.16, lng: 153.5, countryCode: "au", timezone: "Australia/Brisbane" });
+    const ready = (direction: "out" | "home", name: string) => ({ direction, mode: "CAR" as const, point: point(name), depAt: null, arrAt: null, minutes: 31, estimated: false });
+    const out = flag({ id: "missing-home-outbound", targetType: "TRANSPORT", connection: { from: "home", to: "s1" }, readyLeg: ready("out", "Gold Coast Airport (OOL)") });
+    const back = flag({ id: "missing-home-return", targetType: "TRANSPORT", connection: { from: "s9", to: "home" }, readyLeg: ready("home", "Brisbane Airport (BNE)") });
+    expect(findingGoTo(finding({ targetType: "TRANSPORT", targetId: null, date: null, liveFlag: out }), base))
+      .toEqual({ href: "/trips/xmas/plan?add=transport&ready=out", label: "Add the leg to OOL" });
+    expect(findingGoTo(finding({ targetType: "TRANSPORT", targetId: null, date: null, liveFlag: back }), base))
+      .toEqual({ href: "/trips/xmas/plan?add=transport&ready=home", label: "Add the leg home" });
+  });
+
   it("no live Flag: by the Finding's own target; the Trip has no link", () => {
     expect(findingGoTo(finding(), base)).toEqual({ href: "/trips/xmas/day/2026-12-08", label: "Open the day" });
     expect(findingGoTo(finding({ targetType: "STOP", targetId: "s1", date: null }), base)).toEqual({ href: "/trips/xmas/plan?stop=s1", label: "Open the stop" });

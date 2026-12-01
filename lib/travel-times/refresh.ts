@@ -8,8 +8,8 @@ import { computeRoute, type RouteResult } from "@/lib/routes";
 import { loadHopModes } from "@/lib/hop-modes";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import {
-  ITEM_HOP_ORDER, driveKey, parseHopKey, planTravelKeys, resolveDriveLeg,
-  type HopItem, type Pt, type ResolvedHop, type TravelLookup, type TravelMode,
+  ITEM_HOP_ORDER, homePointOf, legKey, parseHopKey, planTravelKeys, resolveLegTravel,
+  type HopItem, type LegRouteMode, type Pt, type ResolvedHop, type TravelLookup, type TravelMode,
 } from "@/lib/travel-times/hops";
 import { loadTravelTimes, saveTravelTime, settledTravelKeys } from "@/lib/travel-times/store";
 
@@ -60,7 +60,7 @@ function forkFilter() {
 }
 
 async function wantedKeys(tripId: string, now: Date): Promise<string[] | null> {
-  const trip = await db.trip.findUnique({ where: { id: tripId, deletedAt: null }, select: { homeLat: true, homeLng: true } });
+  const trip = await db.trip.findUnique({ where: { id: tripId, deletedAt: null }, select: { homeLat: true, homeLng: true, homeAddressLat: true, homeAddressLng: true } });
   if (!trip) return null;
   const [stops, items, transports, accommodations, views, hopModes] = await Promise.all([
     db.stop.findMany({
@@ -87,7 +87,7 @@ async function wantedKeys(tripId: string, now: Date): Promise<string[] | null> {
     loadHopModes(tripId),
   ]);
 
-  const home = trip.homeLat != null && trip.homeLng != null ? { lat: trip.homeLat, lng: trip.homeLng } : null;
+  const home = homePointOf(trip);
   const itemsByPlan = groupByFork<PlanItem>(items);
   const transportsByPlan = groupByFork(transports);
   const accommodationsByPlan = groupByFork(accommodations);
@@ -164,23 +164,33 @@ export async function refreshTripTravelTimes(tripId: string, opts: { now?: Date;
   return counts;
 }
 
-export async function driveTimeNow(
+export async function legTravelNow(
+  routeMode: LegRouteMode,
   from: Pt,
   to: Pt,
   estimateOpts: { windingFactor: number; avgSpeedKph: number },
   now: Date = new Date(),
 ): Promise<ResolvedHop> {
-  const key = driveKey(from, to);
-  const stored = resolveDriveLeg(from, to, await loadTravelTimes([key]), estimateOpts);
+  const key = legKey(routeMode, from, to);
+  const stored = resolveLegTravel(routeMode, from, to, await loadTravelTimes([key]), estimateOpts);
   if (!stored.estimated || !hasServerKey()) return stored;
   if ((await settledTravelKeys([key], now)).has(key)) return stored;
   if (!(await takeGoogleQuota("routes", dailyCap("routes")))) return stored;
   try {
-    const res = await fetchAndStore(key, "DRIVE", from, to, null);
+    const res = await fetchAndStore(key, routeMode, from, to, null);
     if (res.status !== "ok") return stored;
     const fetched: TravelLookup = new Map([[key, { status: "OK", minutes: res.minutes, distanceM: Math.round(res.distanceM), polyline: res.polyline || null }]]);
-    return resolveDriveLeg(from, to, fetched, estimateOpts);
+    return resolveLegTravel(routeMode, from, to, fetched, estimateOpts);
   } catch {
     return stored;
   }
+}
+
+export function driveTimeNow(
+  from: Pt,
+  to: Pt,
+  estimateOpts: { windingFactor: number; avgSpeedKph: number },
+  now: Date = new Date(),
+): Promise<ResolvedHop> {
+  return legTravelNow("DRIVE", from, to, estimateOpts, now);
 }

@@ -207,6 +207,7 @@ import { PlanHeaderActions } from "@/components/plan/plan-header-actions";
 import { createChapter, deleteChapter, assignStopToChapter, suggestChaptersFromCountries } from "@/server/actions/chapters";
 import { toast } from "@/components/ui/use-toast";
 import { setSurprise, revealSurprise } from "@/server/actions/surprise";
+import { formatDuration } from "@/lib/transport";
 import { ItineraryManager, transportDefaultsFromParams, type ItineraryStop, type ItineraryTransport } from "./itinerary-manager";
 import { summariseReorder, undoPayloadFor } from "@/components/plan/plan-editor-copy";
 import { PlanBody, usePlanBody } from "@/components/plan/plan-body";
@@ -3603,6 +3604,77 @@ describe("?add=transport (spec 2026-10-06 §F)", () => {
     await user.click(await screen.findByRole("button", { name: /^add flight$/i }));
     await waitFor(() => expect(createTransport).toHaveBeenCalled());
     expect(vi.mocked(createTransport).mock.calls[0][1]).toEqual(expect.objectContaining({ fromStopId: "par", toStopId: "rom" }));
+  });
+});
+
+describe("the ready leg home (J4)", () => {
+  const BNE_HOME = {
+    direction: "home" as const, mode: "CAR" as const,
+    point: { name: "Brisbane Airport (BNE)", placeId: "ChIJBNE", lat: -27.3842, lng: 153.1175, countryCode: "au", timezone: "Australia/Brisbane" },
+    depAt: "2026-12-22T10:45:00.000Z", arrAt: "2026-12-22T11:16:00.000Z", minutes: 31, estimated: false,
+  };
+  const homeProps = { ...baseProps, initialStops: [PARIS, ROME], homeBaseName: "Gold Coast", homeTimezone: "Australia/Brisbane", roundTrip: true };
+
+  afterEach(() => {
+    navState.search = "";
+    routerReplaceMock.mockClear();
+  });
+
+  async function expectReadyForm() {
+    expect(await screen.findByRole("dialog", { name: "How are you getting there?" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Car" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("button", { name: "From: Brisbane Airport (BNE)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "To: 🏠 Gold Coast" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Leaves Brisbane Airport (BNE)")).toHaveValue("2026-12-22T20:45");
+    expect(screen.getByLabelText("Arrives Gold Coast")).toHaveValue("2026-12-22T21:16");
+  }
+
+  it("?add=transport&ready=home opens the form filled in, strips ready, and saves the BNE place to Home", async () => {
+    navState.search = "add=transport&ready=home";
+    const user = userEvent.setup();
+    renderPlan(<ItineraryManager {...homeProps} readyLegs={{ out: null, home: BNE_HOME }} />);
+    await expectReadyForm();
+    await waitFor(() => expect(routerReplaceMock).toHaveBeenCalledWith("/trips/trip-1/plan", { scroll: false }));
+    await user.click(screen.getByRole("button", { name: "Add car" }));
+    await waitFor(() => expect(createTransport).toHaveBeenCalled());
+    expect(vi.mocked(createTransport).mock.calls[0][1]).toEqual(expect.objectContaining({
+      depPlace: "Brisbane Airport (BNE)", depPlaceId: "ChIJBNE", depLat: -27.3842, depLng: 153.1175, arrIsHome: true,
+    }));
+  });
+
+  it("?ready=home with no ready leg opens the airport the journey home stops at to Home", async () => {
+    navState.search = "add=transport&ready=home";
+    const back = makeTransport({ id: "ret", fromStopId: "rom", depPlace: "Rome (FCO)", arrPlace: "Brisbane Airport (BNE)" });
+    renderPlan(<ItineraryManager {...homeProps} initialTransports={[back]} readyLegs={{ out: null, home: null }} />);
+    expect(await screen.findByRole("dialog", { name: "How are you getting there?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "From: Brisbane Airport (BNE)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "To: 🏠 Gold Coast" })).toBeInTheDocument();
+  });
+
+  it("?ready=out with no ready leg opens Home to the airport the journey out leaves from", async () => {
+    navState.search = "add=transport&ready=out";
+    const out = makeTransport({ id: "out", toStopId: "par", depPlace: "Gold Coast Airport (OOL)", arrPlace: "Paris (CDG)" });
+    renderPlan(<ItineraryManager {...homeProps} initialTransports={[out]} readyLegs={{ out: null, home: null }} />);
+    expect(await screen.findByRole("dialog", { name: "How are you getting there?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "From: 🏠 Gold Coast" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "To: Gold Coast Airport (OOL)" })).toBeInTheDocument();
+  });
+
+  it("?ready=home with no journey to read opens Home on the To side and never a Stop as From", async () => {
+    navState.search = "add=transport&ready=home";
+    renderPlan(<ItineraryManager {...homeProps} readyLegs={{ out: null, home: null }} />);
+    expect(await screen.findByRole("dialog", { name: "How are you getting there?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "To: 🏠 Gold Coast" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "From: Rome" })).toBeNull();
+    expect(screen.queryByText("Change the stops")).toBeNull();
+  });
+
+  it("the return bookend's gap row reads the leg and its Add opens the same form", async () => {
+    const user = userEvent.setup();
+    renderPlan(<ItineraryManager {...homeProps} readyLegs={{ out: null, home: BNE_HOME }} />);
+    const label = desktop().getByText(`BNE → home · about ${formatDuration(31)} drive`);
+    await user.click(within(label.parentElement!).getByRole("button", { name: `Add BNE → home · about ${formatDuration(31)} drive` }));
+    await expectReadyForm();
   });
 });
 

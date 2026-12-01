@@ -2,12 +2,13 @@ import type { LucideIcon } from "lucide-react";
 import type { TransportMode } from "@/lib/enum-values";
 import { TRANSPORT_MODE_META, durationMinutes, formatDuration } from "@/lib/transport";
 import { transportDetailsLine, type TransportDetails } from "@/lib/transport-details";
-import { transportTimeDisplay } from "@/lib/time-display";
+import { resolveEndpointZones, transportTimeDisplay } from "@/lib/time-display";
 import { endZones } from "@/lib/leg-zones";
 import { formatDayLabel } from "@/lib/dates";
-import { driveFit, planDriveLine, type DriveTime } from "@/lib/travel-times/drive-fit";
+import { driveFit, planDriveLine, setArrivalLabel, type DriveTime } from "@/lib/travel-times/drive-fit";
 
 export interface LegTransport extends TransportDetails {
+  id?: string;
   mode: TransportMode;
   depPlace?: string | null;
   arrPlace?: string | null;
@@ -40,7 +41,7 @@ export interface LegLabel {
   accessibleName: string;
   arrival: string;
   detail: string;
-  drive?: { text: string; tooShort: boolean };
+  drive?: { text: string; tooShort: boolean; rearrive?: { transportId: string; arrAt: string; label: string } };
 }
 
 const SPOKEN_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
@@ -85,6 +86,7 @@ export function legLabel(
   const to = stops.find((s) => s.id === t.toStopId) ?? null;
   const meta = TRANSPORT_MODE_META[t.mode];
   const isCar = t.mode === "CAR";
+  const routed = isCar || t.mode === "WALK";
   const word = isCar ? "Drive" : meta.label;
   const home = homeName ?? "home";
   const fromName = t.depIsHome ? home : (from?.name ?? t.depPlace ?? null);
@@ -126,12 +128,16 @@ export function legLabel(
       arrival = `→ ${arr.time}${plus}${mins ? ` · ${formatDuration(mins)}` : ""}`;
       arrivalSpoken = ` Arrives ${arr.time}${plus}.`;
     }
-    if (isCar && t.driveTime) {
+    if (routed && t.driveTime) {
       const fit = driveFit(t.driveTime, t.depAt, t.arrAt ?? null);
       drive = { text: planDriveLine(fit), tooShort: fit.tooShort };
+      if (fit.tooShort && fit.arriveAt && t.id && dep) {
+        const { arrTz } = resolveEndpointZones(fromTimezone, toTimezone, { depIsHome: t.depIsHome, arrIsHome: t.arrIsHome, homeTimezone });
+        drive.rearrive = { transportId: t.id, arrAt: fit.arriveAt.toISOString(), label: setArrivalLabel(fit.arriveAt, arrTz, dep.dateISO) };
+      }
       arrivalSpoken += ` ${drive.text}.`;
     }
-  } else if (isCar && t.driveEstimate) {
+  } else if (routed && t.driveEstimate) {
     sub = `${t.driveEstimate.estimated ? "~" : ""}${formatDuration(t.driveEstimate.minutes)} · ${t.driveEstimate.roadKm} km${t.driveEstimate.estimated ? " (estimated)" : ""}`;
     spoken = sub;
   } else {

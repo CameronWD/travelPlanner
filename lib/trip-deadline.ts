@@ -103,15 +103,15 @@ export function resolveTripDeadline(input: {
 }
 
 const HOME_LEAD: Record<TransportMode, string> = {
-  FLIGHT: "Flying", TRAIN: "Train", BUS: "Bus", CAR: "Driving", FERRY: "Ferry", OTHER: "Heading",
+  FLIGHT: "Flying", TRAIN: "Train", BUS: "Bus", CAR: "Driving", FERRY: "Ferry", WALK: "Walking", OTHER: "Heading",
 };
 const HOME_NOUN: Record<TransportMode, string> = {
-  FLIGHT: "flight home", TRAIN: "train home", BUS: "bus home", CAR: "drive home", FERRY: "ferry home", OTHER: "trip home",
+  FLIGHT: "flight home", TRAIN: "train home", BUS: "bus home", CAR: "drive home", FERRY: "ferry home", WALK: "walk home", OTHER: "trip home",
 };
 // R8: a one-way Trip's onward leg from the last Stop isn't headed home —
 // "Flying out", "your flight out" in place of "home" wording.
 const AWAY_NOUN: Record<TransportMode, string> = {
-  FLIGHT: "flight out", TRAIN: "train out", BUS: "bus out", CAR: "drive out", FERRY: "ferry out", OTHER: "trip out",
+  FLIGHT: "flight out", TRAIN: "train out", BUS: "bus out", CAR: "drive out", FERRY: "ferry out", WALK: "walk out", OTHER: "trip out",
 };
 
 /** The Fit tile's reference line: "Flying home Fri 8 Jan" or "Home by Fri 8 Jan". */

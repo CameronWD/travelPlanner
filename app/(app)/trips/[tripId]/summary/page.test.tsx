@@ -58,6 +58,8 @@ vi.mock("@/lib/money/budget", () => ({
 }));
 vi.mock("@/lib/flags", () => ({ detectFlags: vi.fn(() => []) }));
 vi.mock("@/lib/home-base", () => ({ tripHomeBase: vi.fn(() => null) }));
+const loadReadyLegs = vi.hoisted(() => vi.fn(async () => ({ out: null, home: null })));
+vi.mock("@/lib/home-journey-loader", () => ({ loadReadyLegs }));
 vi.mock("@/lib/route-map", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/route-map")>()), homeMapPoint: vi.fn(() => null) }));
 vi.mock("@/server/actions/stops", () => ({}));
 vi.mock("@/lib/trip-projection-reads", () => ({
@@ -523,6 +525,18 @@ describe("SummaryPage — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
     const input = vi.mocked(buildBudget).mock.calls[0][0] as unknown as { accommodations: Array<Record<string, unknown>> };
     expect(input.accommodations).toEqual([{ id: "acc-1", stopId: "s1", checkIn: "2026-01-02", checkOut: "2026-01-04", name: "The Hideaway Inn" }]);
     expect(html).not.toContain("The Hideaway Inn");
+  });
+
+  it("hands the ready legs out and home to the Flags (spec 2026-12-02 J4)", async () => {
+    const out = { direction: "out", mode: "CAR", point: { name: "Gold Coast Airport (OOL)", placeId: null, lat: -28.16, lng: 153.5, countryCode: "au", timezone: null }, depAt: null, arrAt: null, minutes: 31, estimated: false };
+    loadReadyLegs.mockResolvedValueOnce({ out, home: null } as never);
+    readPlanMock.mockResolvedValue(rowsFrom({ trip: trip(BASE_TRIP), stops: [DATED_STOP] }));
+
+    render(await renderSummary());
+
+    const { detectFlags } = await import("@/lib/flags");
+    expect(loadReadyLegs).toHaveBeenCalledWith(expect.objectContaining({ firstStopId: "s1", lastStopId: "s1" }));
+    expect(vi.mocked(detectFlags)).toHaveBeenCalledWith(expect.objectContaining({ readyLegs: { out, home: null } }));
   });
 
   it("hands the Trip's today and the hidden Items to the Flags (spec 2026-10-17 R7)", async () => {

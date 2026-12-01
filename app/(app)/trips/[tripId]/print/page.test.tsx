@@ -383,6 +383,19 @@ describe("Print view — route map image", () => {
     expect(html.indexOf(img)).toBeLessThan(html.indexOf(">Route</h2>"));
   });
 
+  it("routes the map's Home legs to the Home address while the marker stays on the Home base", async () => {
+    const { loadRouteLegPaths } = await import("@/lib/travel-times/read");
+    mapsConfigMock.mockReturnValue({ apiKey: "browser-key", mapId: "map-id" });
+    readPlanMock.mockResolvedValue(
+      rowsFrom({
+        trip: trip({ id: "trip-1", homeLat: -33.87, homeLng: 151.21, homeAddressLat: -33.9, homeAddressLng: 151.3 } as Parameters<typeof trip>[0]),
+        stops: [stop({ id: "s1", arriveDate: "2026-01-01", departDate: "2026-01-05", lat: 41.9, lng: 12.5 })],
+      }),
+    );
+    await renderPrint();
+    expect(vi.mocked(loadRouteLegPaths).mock.calls.at(-1)![2]).toEqual({ lat: -33.9, lng: 151.3 });
+  });
+
   it("renders no image without a Maps config", async () => {
     mapsConfigMock.mockReturnValue(null);
     readPlanMock.mockResolvedValue(located());
