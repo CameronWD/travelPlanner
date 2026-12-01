@@ -140,6 +140,28 @@ entry per Traveller per arrived day, note and photo both optional.
 - A dark version of the share page.
 - Any change to how a Traveller writes a Journal entry.
 
+## Follow-ups (2026-12-01)
+
+Four items parked at the end of the build; Cam asked for all of them to be
+fixed on the same branch.
+
+- **F-A. Home again day, the route.** On the Home again day the route's
+  rows for that day are struck by Home's clock, the same as Right now's rows
+  (final-wave F5). Computed on the server; the Home timezone is still never
+  sent or printed. With no Home timezone the last Stop's clock stands.
+- **F-B. An ended visit stays ended (D14).** A visit ends after more than 30
+  minutes unseen. Leaving a tab that has been hidden longer than that, or a
+  timer firing after the device slept, must not move the visit's "last
+  seen" forward. A timer firing on a visible page after such a gap starts a
+  new visit.
+- **F-C. "Explore map" sits top right** of the map picture, so it cannot
+  cover a southern pin (Bali on the whole-route picture on a phone). The
+  off-frame chip stays bottom left.
+- **F-D. The title is the trip's name alone (D16).** The share page and the
+  story page drop the app's " · Teepee" suffix, so the tab and a link
+  preview read just the trip's name ("Shared itinerary" for an unknown
+  link).
+
 ## Shipping
 
 One branch (`feat/share-family-keeping-up-2026-12-01`). Checked in a real
