@@ -108,6 +108,19 @@ describe("RouteMapPreview", () => {
     expect(container.querySelector("[data-slot='map-off-frame']")).toBeNull();
   });
 
+  it("sits the button top right, clear of the off-frame chip at bottom left", () => {
+    const { container } = render(
+      <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps" chip="+ Denpasar">
+        {live}
+      </RouteMapPreview>,
+    );
+    const button = screen.getByRole("button", { name: "Explore map" });
+    expect(button).toHaveClass("top-3", "right-3");
+    expect(button).not.toHaveClass("bottom-3");
+    const chip = container.querySelector("[data-slot='map-off-frame']");
+    expect(chip).toHaveClass("bottom-3", "left-3");
+  });
+
   it("draws no chip without one", () => {
     const { container } = render(
       <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps">

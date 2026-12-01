@@ -48,7 +48,7 @@ export function RouteMapPreview({
         type="button"
         variant="secondary"
         size="sm"
-        className="absolute bottom-3 right-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className="absolute top-3 right-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         onClick={() => setLive(true)}
       >
         Explore map
