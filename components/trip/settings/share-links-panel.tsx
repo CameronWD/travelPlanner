@@ -95,7 +95,7 @@ function JournalDial({
         <Switch id={id} checked={checked} onCheckedChange={onChange} />
       </div>
       <p className="text-xs text-muted-foreground">
-        Each day’s notes and photos, by first name
+        Each day’s photos and captions, by first name
       </p>
     </div>
   );
