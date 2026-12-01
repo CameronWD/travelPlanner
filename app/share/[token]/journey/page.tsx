@@ -8,6 +8,8 @@ import { describePhase } from "@/lib/trip-phase";
 import { currentTripTimezone, todayISOInZone } from "@/lib/tz";
 import { journalWritableDates } from "@/lib/journal-window";
 import { MAP_INK } from "@/lib/map/palette";
+import { loadDayTitles } from "@/lib/day-titles-loader";
+import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { ShareTopBar } from "../share-top-bar";
 import { ShareFooter } from "../share-cta";
 import { ShareRefresh, ShareVisitProvider } from "../share-visit";
@@ -40,7 +42,10 @@ export default async function JourneyPage({ params }: { params: Promise<{ token:
   const journalDates = journalWritableDates({ startDate: trip.startDate, endDate: trip.endDate, today: todayISO });
   const stage = shareStage(describePhase({ startDate: trip.startDate, endDate: trip.endDate, today: todayISO }).phase);
 
-  const entries = await loadShareJournal(trip.id, journalDates);
+  const [entries, dayTitles] = await Promise.all([
+    loadShareJournal(trip.id, journalDates),
+    shareLink.includeDailyPlans ? loadShareDayTitles(trip.id, scheduled) : {},
+  ]);
   const cards = buildJournalCards({
     token,
     dates: journalDates,
@@ -56,10 +61,24 @@ export default async function JourneyPage({ params }: { params: Promise<{ token:
       <ShareVisitProvider refKey={shareRefParam(token)}>
         <ShareRefresh />
         <main className="mx-auto w-full max-w-page-wide overflow-x-clip px-4 pb-5 pt-4 sm:px-6 lg:px-12 lg:pt-8">
-          <JourneyStory token={token} stage={stage} cards={cards} stops={scheduled.map(({ id, name, arriveDate, departDate }) => ({ id, name, arriveDate, departDate }))} />
+          <JourneyStory token={token} stage={stage} cards={cards} stops={scheduled.map(({ id, name, arriveDate, departDate }) => ({ id, name, arriveDate, departDate }))} dayTitles={dayTitles} />
           <ShareFooter />
         </main>
       </ShareVisitProvider>
     </div>
   );
+}
+
+async function loadShareDayTitles(
+  tripId: string,
+  scheduled: { id: string; arriveDate: string; departDate: string }[],
+): Promise<Record<string, string>> {
+  const v = await loadSurpriseVisibility(tripId, null);
+  const titles = await loadDayTitles(
+    // A hidden Surprise Stop's Day titles are inside it, so they are never read.
+    scheduled
+      .filter((s) => !v.hiddenStopIds.includes(s.id))
+      .map((s) => ({ id: s.id, arriveDate: s.arriveDate, departDate: s.departDate })),
+  );
+  return Object.fromEntries([...titles].map(([dateISO, t]) => [dateISO, t.title]));
 }
