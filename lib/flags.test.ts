@@ -751,8 +751,9 @@ describe("flagLongDrivingDays", () => {
     ], { windingFactor: 1.5, avgSpeedKph: 80 })).toEqual([]);
   });
 
-  it("ignores a 3-hour Walk leg", () => {
+  it("ignores a 3-hour Walk leg on a day that already has a 3-hour drive", () => {
     expect(flagLongDrivingDays(stops, [
+      { id: "c1", fromStopId: "a", toStopId: "b", mode: "CAR", depAt: "2026-07-02T21:00:00Z", arrAt: "2026-07-03T00:00:00Z" },
       { id: "w1", fromStopId: "a", toStopId: "b", mode: "WALK", depAt: "2026-07-02T21:00:00Z", arrAt: "2026-07-03T00:00:00Z" },
     ], { windingFactor: 1.5, avgSpeedKph: 80 })).toEqual([]);
   });
