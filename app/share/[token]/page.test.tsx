@@ -1377,6 +1377,38 @@ describe("SharePage — travel legs", () => {
       expect(props().clock).toMatchObject({ timeZone: "Europe/Berlin", placeName: "Munich", lead: "its", sleepCue: false });
     });
 
+    it.each([
+      [
+        "home, landed in Brisbane before the drive home",
+        "2026-12-09T08:30:00Z",
+        [
+          { ...BASE, id: "doh", mode: "FLIGHT", fromStopId: "s2", toStopId: null, depPlace: "Munich (MUC)", arrPlace: "Doha (DOH)", arrTimezone: "Asia/Qatar", depAt: new Date("2026-12-08T10:00:00Z"), arrAt: new Date("2026-12-08T16:00:00Z") },
+          { ...BASE, id: "bne", mode: "FLIGHT", fromStopId: null, toStopId: null, depPlace: "Doha (DOH)", depTimezone: "Asia/Qatar", arrPlace: "Brisbane (BNE)", arrTimezone: "Australia/Brisbane", depAt: new Date("2026-12-08T18:00:00Z"), arrAt: new Date("2026-12-09T08:00:00Z"), sortOrder: 1 },
+          { ...BASE, id: "drive", mode: "CAR", fromStopId: null, toStopId: null, arrIsHome: true, depPlace: "Brisbane (BNE)", depTimezone: "Australia/Brisbane", arrPlace: "12 Home Rd", depAt: new Date("2026-12-09T09:00:00Z"), arrAt: new Date("2026-12-09T10:30:00Z"), sortOrder: 2 },
+        ],
+        null,
+      ],
+      [
+        "out, at the airport after the drive from Home",
+        "2026-11-28T00:30:00Z",
+        [
+          { ...BASE, id: "drive", mode: "CAR", fromStopId: null, toStopId: null, depIsHome: true, depPlace: "5 Example St", arrPlace: "Gold Coast (OOL)", arrTimezone: "Australia/Brisbane", depAt: new Date("2026-11-27T23:00:00Z"), arrAt: new Date("2026-11-28T00:00:00Z") },
+          { ...BASE, id: "dps", mode: "FLIGHT", fromStopId: null, toStopId: "s1", depPlace: "Gold Coast (OOL)", depTimezone: "Australia/Brisbane", arrPlace: "Denpasar (DPS)", depAt: new Date("2026-11-28T02:00:00Z"), arrAt: new Date("2026-11-28T08:00:00Z"), sortOrder: 1 },
+        ],
+        "Asia/Makassar",
+      ],
+    ])("on a layover %s, the Home zone never reaches the clock (S6)", async (_n, nowISO, legs, clockZone) => {
+      at(nowISO, legs);
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-11-28", endDate: "2026-12-09", homeTimezone: "Australia/Brisbane" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+      const { container } = await renderPage();
+      expect(props().clock?.timeZone ?? null).toBe(clockZone);
+      for (const text of [JSON.stringify(props()), container.innerHTML]) {
+        expect(text).not.toContain("Australia/Brisbane");
+        expect(text).not.toContain("Home Rd");
+        expect(text).not.toContain("Example St");
+      }
+    });
+
     it("in the air, the rows follow the journey and the clock is the destination's", async () => {
       at("2026-12-02T20:00:00Z", [TO_BANGKOK, TO_MUNICH]);
       const { container } = await renderPage();

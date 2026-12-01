@@ -207,7 +207,8 @@ export default async function SharePage({
             sortOrder: true,
             depIsHome: true,
             arrIsHome: true,
-            // Server-only: read into times and the Connection line here, never passed to a client component.
+            // Server-only: read into times and the Connection line here. The one exception is a
+            // layover clock (S6), which passes the landed place's zone on purpose — never the Home zone.
             depTimezone: true,
             arrTimezone: true,
             depPlaceId: true,
@@ -457,7 +458,7 @@ export default async function SharePage({
     const rows = journeyOf(moment.nextLegId)?.rows ?? [];
     const landed = rows[rows.findIndex((r) => r.id === moment.nextLegId) - 1];
     clock =
-      landed?.arrTimezone && landed.arrPlace && !landed.arrIsHome
+      landed?.arrTimezone && landed.arrPlace && !landed.arrIsHome && landed.arrTimezone !== trip.homeTimezone
         ? {
             timeZone: landed.arrTimezone,
             initial: instantToZonedTime(now, landed.arrTimezone),
