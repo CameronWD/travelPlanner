@@ -1385,6 +1385,42 @@ describe("SharePage — travel legs", () => {
       expectNoZoneOrHome(container);
     });
 
+    it("on the morning the flight home lands a day later at Home, Right now strikes only what is done by Home's clock", async () => {
+      edgeAt("2026-12-09T21:00:00Z", [
+        { ...HOME_AGAIN_LEG, depAt: new Date("2026-12-08T12:00:00Z"), arrAt: new Date("2026-12-09T20:00:00Z") },
+      ]);
+      stopFindManyMock.mockResolvedValue([
+        { ...EDGE_STOPS[0], arriveDate: "2026-12-05", departDate: "2026-12-07" },
+        { ...EDGE_STOPS[1], arriveDate: "2026-12-07", departDate: "2026-12-08" },
+      ]);
+      itemFindManyMock.mockResolvedValue([
+        { id: "car", title: "Car home", category: "OTHER", date: "2026-12-10", startTime: "07:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
+        { id: "lunch", title: "Family lunch", category: "FOOD", date: "2026-12-10", startTime: "12:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
+      ]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
+      expect(card(container)).toHaveTextContent("Family lunch");
+      expect([...card(container).querySelectorAll("[data-done]")].map((el) => el.textContent)).toEqual(["Flight arrives"]);
+      expectNoZoneOrHome(container);
+    });
+
+    it("with Home's date still behind the last Stop's, that Stop's day keeps the Stop's clock", async () => {
+      edgeAt("2026-12-10T05:00:00Z", [
+        { ...HOME_AGAIN_LEG, depAt: new Date("2026-12-09T18:00:00Z"), arrAt: new Date("2026-12-10T04:00:00Z") },
+      ]);
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10", homeTimezone: "America/Los_Angeles" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+      itemFindManyMock.mockResolvedValue([
+        { id: "early", title: "Early coffee", category: "FOOD", date: "2026-12-10", startTime: "03:00", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
+        { id: "dinner", title: "Late dinner", category: "FOOD", date: "2026-12-10", startTime: "20:00", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
+      ]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
+      expect(container.textContent).toContain("Late dinner");
+      expect(routeDone(container)).toContain("Early coffee");
+      expect(routeDone(container)).not.toContain("Late dinner");
+      expect(container.innerHTML).not.toContain("America/Los_Angeles");
+    });
+
     it("with the Transport dial off, a day between Stops reads On the way, with no line and no clock", async () => {
       edgeAt("2026-12-07T12:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
       shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10", homeTimezone: "Australia/Sydney" } as never), id: "link-1", includeTransport: false, includeJournal: false, showTravellers: false, includeContacts: false });
