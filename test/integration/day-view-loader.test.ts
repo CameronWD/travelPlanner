@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { getDays } from "@/lib/day-view-loader";
 
@@ -39,6 +39,10 @@ describe.skipIf(process.env.INTEGRATION !== "1")("getDays (real Postgres)", () =
     await db.dayTitle.create({ data: { stopId: STOP_ID, dayIndex: 1, title: "IT Belém day" } });
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   afterAll(async () => {
     await db.journalEntry.deleteMany({ where: { authorId: { in: [USER, CO] } } });
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
@@ -69,6 +73,9 @@ describe.skipIf(process.env.INTEGRATION !== "1")("getDays (real Postgres)", () =
   });
 
   it("returns every Traveller's entry on a day, each with its own photo", async () => {
+    // Only Date: Prisma's own timers stay real. Noon in Lisbon on the day, so it is writable.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-05-02T12:00:00Z"));
     await db.user.upsert({ where: { id: CO }, update: {}, create: { id: CO, email: "day-co@example.test", name: "Day Co" } });
     await db.tripMember.create({ data: { tripId: TRIP_ID, userId: CO, role: "member" } });
     const entryWithPhoto = async (authorId: string, filename: string, body: string) => {
@@ -80,11 +87,11 @@ describe.skipIf(process.env.INTEGRATION !== "1")("getDays (real Postgres)", () =
     const myPhoto = await entryWithPhoto(USER, "tram.png", "");
     const day = await one("2027-05-02");
     if (typeof day === "string") throw new Error(`getDays returned ${day}`);
-    const byAuthor = Object.fromEntries(day.journal.others.map((o) => [o.authorId, { body: o.body, photos: o.photos.map((p) => p.id) }]));
-    expect(byAuthor).toEqual({
-      [CO]: { body: "IT Custard tarts", photos: [coPhoto] },
-      [USER]: { body: "", photos: [myPhoto] },
-    });
+    expect(day.journal.open).toBe(true);
+    expect(day.journal.mine?.photo?.id).toBe(myPhoto);
+    expect(day.journal.others.map((o) => ({ authorId: o.authorId, body: o.body, photos: o.photos.map((p) => p.id) }))).toEqual([
+      { authorId: CO, body: "IT Custard tarts", photos: [coPhoto] },
+    ]);
   });
 
   it("answers out-of-range far outside the Trip", async () => {
