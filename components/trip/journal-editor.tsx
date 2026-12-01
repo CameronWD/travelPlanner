@@ -296,6 +296,8 @@ export function JournalEditor({
           setLastSaved(null);
           setSaveStatus(null);
           setSaveError(null);
+          setHiddenFromShares(false);
+          setHiddenError(null);
         }
       } catch {
         toastRejected("Couldn’t remove that entry.");

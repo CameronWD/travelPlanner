@@ -212,6 +212,17 @@ describe("JournalEditor", () => {
       await waitFor(() => expect(screen.getByRole("textbox", { name: "Caption" })).toHaveValue(""));
     });
 
+    it("a new photo after a remove starts back on Share links, as the new entry does", async () => {
+      const user = userEvent.setup();
+      render(<JournalEditor {...BASE_PROPS} hiddenFromShares />);
+
+      await user.click(screen.getByRole("button", { name: "Remove entry" }));
+      await screen.findByRole("heading");
+      await user.click(screen.getByRole("button", { name: /^remove$/i }));
+
+      await waitFor(() => expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "false"));
+    });
+
     it("the remove control is aria-busy and disabled while deleteJournalEntry is unresolved", async () => {
       const user = userEvent.setup();
       let release!: (v: { success: true }) => void;
