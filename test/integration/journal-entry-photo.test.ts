@@ -162,7 +162,16 @@ describe.skipIf(process.env.INTEGRATION !== "1")("a Journal entry is its photo (
 
   it("the database refuses an entry without a photo", async () => {
     await expect(
-      db.journalEntry.create({ data: { tripId: TRIP_ID, date: DATE, authorId: A, body: "No photo" } as unknown as Parameters<typeof db.journalEntry.create>[0]["data"] }),
-    ).rejects.toThrow();
+      db.$executeRaw`INSERT INTO "JournalEntry" ("id", "tripId", "date", "body", "authorId", "updatedAt") VALUES ('it-jep-nophoto', ${TRIP_ID}, ${DATE}, 'No photo', ${A}, NOW())`,
+    ).rejects.toThrow(/null value in column "photoId" of relation "JournalEntry" violates not-null constraint/);
+    expect(await db.journalEntry.count({ where: { tripId: TRIP_ID } })).toBe(0);
+  });
+
+  it("the database refuses two entries sharing one photo", async () => {
+    const photoId = await upload();
+    await expect(
+      db.$executeRaw`INSERT INTO "JournalEntry" ("id", "tripId", "date", "body", "authorId", "updatedAt", "photoId") VALUES ('it-jep-shared', ${TRIP_ID}, ${DATE}, 'Same photo', ${B}, NOW(), ${photoId})`,
+    ).rejects.toThrow(/duplicate key value violates unique constraint "JournalEntry_photoId_key"/);
+    expect(await db.journalEntry.count({ where: { tripId: TRIP_ID } })).toBe(1);
   });
 });

@@ -17,7 +17,7 @@ SELECT
     ORDER BY "createdAt", "id"
   ) AS "rank"
 FROM "Attachment"
-WHERE "targetType" = 'JOURNAL';
+WHERE "targetType" = 'JOURNAL' AND "tripId" IS NOT NULL AND "targetId" IS NOT NULL;
 
 UPDATE "JournalEntry" e
 SET "photoId" = r."id"
