@@ -1,6 +1,8 @@
 -- ADR 0081 / spec 2026-12-01 J3: a Journal entry is its photo.
 -- Keeper = each Traveller's earliest Journal photo for a day. Text-only
 -- entries go; extra photos go, their blobs recorded for sweep:blobs.
+-- Only images rank: before 2026-09-27 a non-image could be uploaded as a
+-- Journal photo, and it must never win over, or delete, the real photo.
 
 ALTER TABLE "JournalEntry" ADD COLUMN "photoId" TEXT;
 
@@ -17,7 +19,8 @@ SELECT
     ORDER BY "createdAt", "id"
   ) AS "rank"
 FROM "Attachment"
-WHERE "targetType" = 'JOURNAL' AND "tripId" IS NOT NULL AND "targetId" IS NOT NULL;
+WHERE "targetType" = 'JOURNAL' AND "tripId" IS NOT NULL AND "targetId" IS NOT NULL
+  AND "mime" LIKE 'image/%';
 
 UPDATE "JournalEntry" e
 SET "photoId" = r."id"
