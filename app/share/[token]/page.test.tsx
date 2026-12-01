@@ -261,7 +261,7 @@ async function renderStage(stage: keyof typeof STAGE_TRIPS, over: Record<string,
   );
   journalEntryFindManyMock.mockImplementation((a: { where: { hiddenFromShares?: boolean } }) =>
     Promise.resolve(
-      a.where.hiddenFromShares ? [] : [{ date: t.stops[0].arriveDate, authorId: "u1", body: "Great day", createdAt: new Date("2020-12-07T10:00:00Z"), author: MEMBER.user, photoId: "ph-1" }],
+      a.where.hiddenFromShares ? [] : [{ date: t.stops[0].arriveDate, authorId: "u1", body: "Great day", createdAt: new Date("2020-12-07T10:00:00Z"), author: MEMBER.user, photoId: "ph-1", photo: { createdAt: new Date("2020-12-07T10:00:00Z") } }],
     ),
   );
   return renderPage();
@@ -650,7 +650,7 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
   it("shows 'How it went' with the author's first name and note text when includeJournal is on", async () => {
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
     journalEntryFindManyMock.mockResolvedValue([
-      { date: "2020-12-07", authorId: "u1", body: "Great day in Munich", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam, photoId: "photo-1" },
+      { date: "2020-12-07", authorId: "u1", body: "Great day in Munich", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam, photoId: "photo-1", photo: { createdAt: new Date("2020-12-07T10:00:00Z") } },
     ]);
     const { container } = await renderPage();
     expect(screen.getByRole("heading", { name: "How it went" })).toBeInTheDocument();
@@ -681,7 +681,7 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
 
   it("never renders a hidden entry — the query (modelling a real hiddenFromShares:false filter) simply doesn't return it", async () => {
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
-    const hidden = { date: "2020-12-07", authorId: "u1", body: "Secret diary text", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam, photoId: "secret-photo", hiddenFromShares: true };
+    const hidden = { date: "2020-12-07", authorId: "u1", body: "Secret diary text", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam, photoId: "secret-photo", photo: { createdAt: new Date("2020-12-07T10:00:00Z") }, hiddenFromShares: true };
     journalEntryFindManyMock.mockImplementation((args: { where: { hiddenFromShares?: boolean } }) =>
       Promise.resolve([hidden].filter((e) => e.hiddenFromShares === args.where.hiddenFromShares)),
     );
@@ -694,7 +694,7 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
   it("shows a Journal photo through the link-scoped photo route, not /api/attachments", async () => {
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
     journalEntryFindManyMock.mockResolvedValue([
-      { date: "2020-12-07", authorId: "u1", body: "", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam, photoId: "photo-1" },
+      { date: "2020-12-07", authorId: "u1", body: "", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam, photoId: "photo-1", photo: { createdAt: new Date("2020-12-07T10:00:00Z") } },
     ]);
     const { container } = await renderPage();
     const images = container.querySelectorAll("img");
@@ -705,8 +705,8 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
   it("puts the newer day's photo first in a past Stop's thumbnails, and none with includeJournal off", async () => {
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
     journalEntryFindManyMock.mockResolvedValue([
-      { date: "2020-12-07", authorId: "u1", body: "", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam, photoId: "new" },
-      { date: "2020-12-06", authorId: "u1", body: "", createdAt: new Date("2020-12-06T10:00:00Z"), author: cam, photoId: "old" },
+      { date: "2020-12-07", authorId: "u1", body: "", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam, photoId: "new", photo: { createdAt: new Date("2020-12-07T10:00:00Z") } },
+      { date: "2020-12-06", authorId: "u1", body: "", createdAt: new Date("2020-12-06T10:00:00Z"), author: cam, photoId: "old", photo: { createdAt: new Date("2020-12-06T10:00:00Z") } },
     ]);
     const on = await renderPage();
     const thumbs = [...on.container.querySelectorAll("[data-slot='stop-thumb'] img")];
