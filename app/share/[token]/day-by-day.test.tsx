@@ -14,7 +14,7 @@ import type { JournalCard } from "./journal-polaroids";
 import { MotionProvider } from "@/components/ui/motion-provider";
 
 const stack = (leg: ShareLeg) => ({ legs: [leg], changeovers: [null] });
-const row = (title: string) => ({ key: title, time: "10:00", title, sub: null, kind: "item" as const, category: "SIGHTSEEING", mode: null, done: false });
+const row = (title: string) => ({ key: title, time: "10:00", title, sub: null, kind: "item" as const, category: "SIGHTSEEING", mode: null });
 const stops: DayByDayStop[] = [
   { id: "lon", name: "London", summary: "Ritz +1 · 3 plans", number: 1, sortOrder: 0, arriveDate: "2026-12-05", departDate: "2026-12-10", nights: 5, status: "past",
     days: [{ dateISO: "2026-12-05", isToday: false, title: null, rows: [row("Borough Market")], polaroids: [] }],

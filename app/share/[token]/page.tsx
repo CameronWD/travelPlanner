@@ -381,8 +381,6 @@ export default async function SharePage({
   const zone =
     currentStop?.timezone ??
     (trip.homeTimezone && timeZone === trip.homeTimezone ? (legDestinationZone ?? adjacentStopZone ?? "UTC") : timeZone);
-  const localDateISO = todayISOInZone(zone);
-  const nowHHMM = instantToZonedTime(now, zone);
   const next = nextStopAfter(scheduled, currentStopId ?? leg?.toStopId ?? null);
   const hrefs = shareHrefs(token);
   const stayTonight = stage === "during" ? tonightsStay(accommodations, todayISO) : null;
@@ -476,14 +474,8 @@ export default async function SharePage({
     clock = clockAt(currentStop.id, "plain", true);
   }
 
-  // Home again: the day's last rows happen at home, so Right now and the route strike them by Home's clock (server-side only).
-  const homeZone = moment.kind === "home" ? trip.homeTimezone : null;
-  const homeDateISO = homeZone ? instantToZonedDateISO(now, homeZone) : null;
-  // "24:00" sorts after every HH:MM, so a day already over at Home strikes every timed row.
-  const rowsHHMMOn = (dateISO: string) =>
-    !homeZone || !homeDateISO || homeDateISO < dateISO ? nowHHMM : homeDateISO > dateISO ? "24:00" : instantToZonedTime(now, homeZone);
   let rightNowRows: ShareRowModel[] | null =
-    scope.includeDailyPlans && todayPlan ? buildShareRows(todayPlan, { nowHHMM: rowsHHMMOn(todayISO), withAddress: false }) : null;
+    scope.includeDailyPlans && todayPlan ? buildShareRows(todayPlan, { withAddress: false }) : null;
   if (rightNowRows && leg && !rightNowRows.some((r) => r.key === `transport-departure-${leg.id}`)) {
     const toName = place.kind === "leg" && !place.toHome ? place.toName : null;
     rightNowRows = [
@@ -495,7 +487,6 @@ export default async function SharePage({
         kind: "transport",
         category: null,
         mode: leg.mode,
-        done: false,
       },
       ...rightNowRows,
     ];
@@ -545,7 +536,7 @@ export default async function SharePage({
         dateISO: day.dateISO,
         isToday: stage === "during" && day.dateISO === todayISO,
         title: scope.includeDailyPlans ? (dayTitles.get(day.dateISO)?.title ?? null) : null,
-        rows: buildShareRows(day, { nowHHMM: day.dateISO === localDateISO || (homeDateISO !== null && day.dateISO === todayISO) ? rowsHHMMOn(day.dateISO) : null, withAddress: true }),
+        rows: buildShareRows(day, { withAddress: true }),
         polaroids: journalByDate.get(day.dateISO) ?? [],
       }));
     return {

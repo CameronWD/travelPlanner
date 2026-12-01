@@ -175,22 +175,6 @@ export function polaroidTilt(id: string): number {
   return TILTS[Math.abs(h) % TILTS.length];
 }
 
-function plusHour(hhmm: string): string {
-  const [h, m] = hhmm.split(":").map(Number);
-  const t = Math.min(23 * 60 + 59, h * 60 + m + 60);
-  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
-}
-
-/** SHARE.md §4: a row is done once its end time (or start + 1h) has passed, local time. */
-export function isDoneAt(
-  startTime: string | null | undefined,
-  endTime: string | null | undefined,
-  nowHHMM: string,
-): boolean {
-  const end = endTime ?? (startTime ? plusHour(startTime) : null);
-  return end != null && end <= nowHHMM;
-}
-
 export function groupDaysByStop<D extends { stop: { id: string } | null }>(
   days: D[],
   stopIds: string[],

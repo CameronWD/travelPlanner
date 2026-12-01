@@ -1333,8 +1333,8 @@ describe("SharePage — travel legs", () => {
       expectNoZoneOrHome(container);
     });
 
-    it("on the Home again day, Right now strikes its rows by Home's clock, without naming Home's zone", async () => {
-      edgeAt("2026-12-10T10:00:00Z", [
+    it("on the Home again day, Right now and the route list the rows plainly, without naming Home's zone", async () => {
+      edgeAt("2026-12-10T20:00:00Z", [
         { ...BASE, id: "home", mode: "FLIGHT", fromStopId: "s2", toStopId: null, arrIsHome: true, depPlace: "London (LHR)", arrPlace: "12 Home Rd", depAt: new Date("2026-12-09T09:00:00Z"), arrAt: new Date("2026-12-10T06:00:00Z") },
       ]);
       itemFindManyMock.mockResolvedValue([
@@ -1343,82 +1343,11 @@ describe("SharePage — travel legs", () => {
       ]);
       const { container } = await renderPage();
       expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
+      expect(card(container)).toHaveTextContent("Car home");
       expect(card(container)).toHaveTextContent("Late tea");
-      expect([...card(container).querySelectorAll("[data-done]")].map((el) => el.textContent)).toEqual(["Flight arrives", "Car home"]);
+      expect(container.querySelector("[data-done]")).toBeNull();
+      expect(container.innerHTML).not.toMatch(/tp-strike|line-through/);
       expectNoZoneOrHome(container);
-    });
-
-    const HOME_AGAIN_LEG = { ...BASE, id: "home", mode: "FLIGHT", fromStopId: "s2", toStopId: null, arrIsHome: true, depPlace: "London (LHR)", arrPlace: "12 Home Rd", depAt: new Date("2026-12-09T09:00:00Z"), arrAt: new Date("2026-12-10T06:00:00Z") };
-    const HOME_AGAIN_ITEMS = [
-      { id: "car", title: "Car home", category: "OTHER", date: "2026-12-10", startTime: "18:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
-      { id: "tea", title: "Late tea", category: "FOOD", date: "2026-12-10", startTime: "21:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
-    ];
-    const routeDone = (c: HTMLElement) =>
-      [...c.querySelectorAll<HTMLElement>("[data-done]")].filter((el) => !card(c).contains(el)).map((el) => el.textContent);
-
-    it("on the Home again day, the route strikes the day's rows by Home's clock too", async () => {
-      edgeAt("2026-12-10T10:00:00Z", [HOME_AGAIN_LEG]);
-      itemFindManyMock.mockResolvedValue(HOME_AGAIN_ITEMS);
-      const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
-      expect(routeDone(container).join("|")).toContain("Car home");
-      expect(routeDone(container).join("|")).not.toContain("Late tea");
-      expectNoZoneOrHome(container);
-    });
-
-    it("with no Home timezone, the Home again day's route rows keep the last Stop's clock", async () => {
-      edgeAt("2026-12-10T10:00:00Z", [HOME_AGAIN_LEG]);
-      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10", homeTimezone: null } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
-      itemFindManyMock.mockResolvedValue(HOME_AGAIN_ITEMS);
-      const { container } = await renderPage();
-      expect(container.textContent).toContain("Car home");
-      expect(routeDone(container).join("|")).not.toContain("Car home");
-    });
-
-    it("with Home's date already a day ahead, the day is over at Home: the route and Right now strike every row", async () => {
-      edgeAt("2026-12-10T20:00:00Z", [HOME_AGAIN_LEG]);
-      itemFindManyMock.mockResolvedValue(HOME_AGAIN_ITEMS);
-      const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
-      expect(routeDone(container)).toEqual(expect.arrayContaining(["Flight arrives", "Car home", "Late tea"]));
-      expect([...card(container).querySelectorAll("[data-done]")].map((el) => el.textContent)).toEqual(["Flight arrives", "Car home", "Late tea"]);
-      expectNoZoneOrHome(container);
-    });
-
-    it("on the morning the flight home lands a day later at Home, Right now strikes only what is done by Home's clock", async () => {
-      edgeAt("2026-12-09T21:00:00Z", [
-        { ...HOME_AGAIN_LEG, depAt: new Date("2026-12-08T12:00:00Z"), arrAt: new Date("2026-12-09T20:00:00Z") },
-      ]);
-      stopFindManyMock.mockResolvedValue([
-        { ...EDGE_STOPS[0], arriveDate: "2026-12-05", departDate: "2026-12-07" },
-        { ...EDGE_STOPS[1], arriveDate: "2026-12-07", departDate: "2026-12-08" },
-      ]);
-      itemFindManyMock.mockResolvedValue([
-        { id: "car", title: "Car home", category: "OTHER", date: "2026-12-10", startTime: "07:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
-        { id: "lunch", title: "Family lunch", category: "FOOD", date: "2026-12-10", startTime: "12:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
-      ]);
-      const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
-      expect(card(container)).toHaveTextContent("Family lunch");
-      expect([...card(container).querySelectorAll("[data-done]")].map((el) => el.textContent)).toEqual(["Flight arrives"]);
-      expectNoZoneOrHome(container);
-    });
-
-    it("with Home's date still behind the last Stop's, that Stop's day keeps the Stop's clock", async () => {
-      edgeAt("2026-12-10T05:00:00Z", [
-        { ...HOME_AGAIN_LEG, depAt: new Date("2026-12-09T18:00:00Z"), arrAt: new Date("2026-12-10T04:00:00Z") },
-      ]);
-      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10", homeTimezone: "America/Los_Angeles" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
-      itemFindManyMock.mockResolvedValue([
-        { id: "early", title: "Early coffee", category: "FOOD", date: "2026-12-10", startTime: "03:00", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
-        { id: "dinner", title: "Late dinner", category: "FOOD", date: "2026-12-10", startTime: "20:00", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
-      ]);
-      const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
-      expect(container.textContent).toContain("Late dinner");
-      expect(routeDone(container)).toContain("Early coffee");
-      expect(routeDone(container)).not.toContain("Late dinner");
-      expect(container.innerHTML).not.toContain("America/Los_Angeles");
     });
 
     it("with the Transport dial off, a day between Stops reads On the way, with no line and no clock", async () => {

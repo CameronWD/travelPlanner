@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { scopeCaption, tonightsStay } from "./view";
 import {
   shareStage, dayIndex, currentLeg, stopStatuses, nextStopAfter, shareTally,
-  travellersLabel, polaroidTilt, isDoneAt, groupDaysByStop, shareSections,
+  travellersLabel, polaroidTilt, groupDaysByStop, shareSections,
   scheduledShareStops, shareStopNights, buildRouteListStops, staticMapProgress, shareMapFrame,
 } from "./view";
 
@@ -169,17 +169,6 @@ describe("polaroidTilt", () => {
       expect(Math.abs(t)).toBeLessThanOrEqual(2);
       expect(t).not.toBe(0);
     }
-  });
-});
-
-describe("isDoneAt", () => {
-  it("uses the end time, else start + 1h; untimed is never done", () => {
-    expect(isDoneAt("08:40", "09:10", "09:10")).toBe(true);
-    expect(isDoneAt("08:40", "09:10", "09:09")).toBe(false);
-    expect(isDoneAt("13:30", null, "14:29")).toBe(false);
-    expect(isDoneAt("13:30", null, "14:30")).toBe(true);
-    expect(isDoneAt("23:30", null, "23:59")).toBe(true);
-    expect(isDoneAt(null, null, "23:59")).toBe(false);
   });
 });
 
