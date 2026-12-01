@@ -1,5 +1,6 @@
 import { findOutboundLeg, findReturnLeg } from "@/lib/home-base";
 import { isConnection, type ConnectionLeg } from "@/lib/connections";
+import { formatDuration } from "@/lib/transport";
 
 export type JourneyLeg = ConnectionLeg & {
   depCountryCode?: string | null; arrCountryCode?: string | null;
@@ -140,4 +141,10 @@ export function readyLeg(s: Shortfall, travel: LegTravel): ReadyLeg {
     depAt = new Date(arr - minutes * MINUTE).toISOString();
   }
   return { direction: s.direction, mode, point: s.point, depAt, arrAt, minutes, estimated: travel.estimated };
+}
+
+export function readyGapLabel(r: ReadyLeg): string {
+  const short = pointShortName(r.point.name);
+  const route = r.direction === "home" ? `${short} → home` : `home → ${short}`;
+  return `${route} · about ${formatDuration(r.minutes)} ${r.mode === "WALK" ? "walk" : "drive"}${r.estimated ? " (estimated)" : ""}`;
 }

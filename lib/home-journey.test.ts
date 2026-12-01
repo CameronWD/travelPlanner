@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { journeyShortfalls, pointShortName, readyLeg, readyLegBufferMinutes, type JourneyLeg } from "@/lib/home-journey";
+import { journeyShortfalls, pointShortName, readyGapLabel, readyLeg, readyLegBufferMinutes, type JourneyLeg, type ReadyLeg } from "@/lib/home-journey";
+import { formatDuration } from "@/lib/transport";
 
 const d = (s: string) => new Date(s);
 const leg = (o: Partial<JourneyLeg> & { id: string; mode: string }): JourneyLeg => ({ ...o });
@@ -104,5 +105,21 @@ describe("helpers", () => {
   it("walks when the route mode is WALK", () => {
     const s = journeyShortfalls([leg({ id: "b", mode: "TRAIN", depPlace: "X", toStopId: "s1" })], "s1", null, false).out!;
     expect(readyLeg(s, { routeMode: "WALK", minutes: 9.6, estimated: false })).toMatchObject({ mode: "WALK", minutes: 10 });
+  });
+});
+
+describe("readyGapLabel", () => {
+  const point = (name: string) => ({ name, placeId: null, lat: 0, lng: 0, countryCode: "au", timezone: "Australia/Brisbane" });
+  const ready = (o: Partial<ReadyLeg>): ReadyLeg => ({
+    direction: "home", mode: "CAR", point: point(BNE), depAt: null, arrAt: null, minutes: 31, estimated: false, ...o,
+  });
+
+  it("reads the way home as a drive from the point", () => {
+    expect(readyGapLabel(ready({}))).toBe(`BNE → home · about ${formatDuration(31)} drive`);
+  });
+
+  it("reads the way out as an estimated walk to the point", () => {
+    expect(readyGapLabel(ready({ direction: "out", mode: "WALK", point: point(OOL), minutes: 12, estimated: true })))
+      .toBe(`home → OOL · about ${formatDuration(12)} walk (estimated)`);
   });
 });

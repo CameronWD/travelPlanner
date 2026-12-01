@@ -16,6 +16,7 @@ import type { AttachmentView } from "@/components/trip/attachment-list";
 import { hopStopsById, homePointOf, resolveLegTravel, routedLegs, routeLegPaths, samePoint, toPlanTransport } from "@/lib/travel-times/hops";
 import { driveTimeOf } from "@/lib/travel-times/drive-fit";
 import { loadTravelLookupFor } from "@/lib/travel-times/read";
+import { readyLegsFor } from "@/lib/flags-loader";
 import { summarizePlan, showFitTile } from "@/lib/plan-overview";
 import { resolveTripDeadline } from "@/lib/trip-deadline";
 import { VariantBanner } from "@/components/trip/variant-banner";
@@ -299,7 +300,10 @@ export default async function TripPlanPage({
   );
 
   const windingFactor = trip.drivingWindingFactor ?? 1.5;
-  const travel = await loadTravelLookupFor({ items: rows.items, stops: rows.stops, transports, home: homePointOf(trip) });
+  const [travel, readyLegs] = await Promise.all([
+    loadTravelLookupFor({ items: rows.items, stops: rows.stops, transports, home: homePointOf(trip) }),
+    readyLegsFor(trip, rows.stops, transports),
+  ]);
   const driveLegs = new Map(
     routedLegs(transports.map(toPlanTransport), hopStopsById(rows.stops), homePointOf(trip)).map((leg) => [
       leg.transportId,
@@ -410,6 +414,7 @@ export default async function TripPlanPage({
               homeBaseName={trip?.homeName}
               homeTimezone={trip?.homeTimezone}
               roundTrip={trip?.roundTrip}
+              readyLegs={readyLegs}
               forkId={activeForkId}
               tripStartDate={tripStartDate}
               tripEndDate={tripEndDate}

@@ -30,6 +30,7 @@ import { canStepNights } from "@/lib/plan/can-step-nights";
 import { claimDragHint, daySectionId } from "@/components/plan/day-section";
 import { planCollisionDetection, POINTER_ACTIVATION, resolveItemDrop, scheduleInputFor, TOUCH_ACTIVATION, type ItemDrop } from "@/components/plan/plan-dnd";
 import { changeLabels, isConnection, journeyHome, journeyOut } from "@/lib/connections";
+import { readyGapLabel, type ReadyLeg, type ReadyLegs } from "@/lib/home-journey";
 import { legLabel, missingLegLabel, legSlotKind } from "@/lib/plan/leg-label";
 import { daySlots, type DaySlot } from "@/lib/plan/day-density";
 import { planDateRange, stayStatus } from "@/lib/plan/plan-model";
@@ -251,6 +252,7 @@ interface ItineraryManagerProps {
   homeTimezone?: string | null;
   /** Whether the trip returns to its Home base — drives the bottom bookend. */
   roundTrip?: boolean;
+  readyLegs?: ReadyLegs;
   /**
    * Whether chapters are opted in for this trip (spec 2026-08-24: chapters are
    * off by default for new trips). Defaults `true` so existing callers/tests
@@ -511,6 +513,7 @@ export function ItineraryManager({
   homeBaseName,
   homeTimezone,
   roundTrip,
+  readyLegs,
   chaptersEnabled = true,
   isOwner = true,
 }: ItineraryManagerProps) {
@@ -565,6 +568,7 @@ export function ItineraryManager({
     toStopId?: string;
     anchorStopId?: string;
     defaultDate?: string;
+    ready?: ReadyLeg;
   } | null>(null);
 
   // `/plan?add=stop` (the desktop Home's "+ Add a stop") opens the add-Stop
@@ -583,13 +587,20 @@ export function ItineraryManager({
     setSeenAddParam(addParam);
     if (addParam === "stop") setAddStopOpen(true);
     if (addParam === "transport") {
+      const readyParam = searchParams?.get("ready");
+      const direction = readyParam === "out" || readyParam === "home" ? readyParam : null;
+      const ready = direction ? readyLegs?.[direction] : null;
+      const [from, to] =
+        direction === "home" ? [stops.at(-1)?.id ?? null, "home"] : direction === "out" ? ["home", stops[0]?.id ?? null] : [null, null];
       setAddTransportDefaults(
-        transportDefaultsFromParams(
-          searchParams?.get("from") ?? null,
-          searchParams?.get("to") ?? null,
-          stops.map((s) => s.id),
-          Boolean(homeBaseName),
-        ),
+        ready
+          ? { ready }
+          : transportDefaultsFromParams(
+              searchParams?.get("from") ?? from,
+              searchParams?.get("to") ?? to,
+              stops.map((s) => s.id),
+              Boolean(homeBaseName),
+            ),
       );
     }
   }
@@ -600,6 +611,7 @@ export function ItineraryManager({
     if (addParam === "transport") {
       next.delete("from");
       next.delete("to");
+      next.delete("ready");
     }
     const qs = next.toString();
     router.replace((qs ? `${pathname}?${qs}` : pathname) as Route, { scroll: false });
@@ -1282,6 +1294,10 @@ export function ItineraryManager({
   // after the last Stop and no standalone "Add transport" below it (ADR 0032
   // amendment 2026-09-29 — at most one prompt per bookend).
   const hasReturnBookend = hasHomeBase && Boolean(roundTrip) && lastStop != null;
+  const readyGap = (ready: ReadyLeg | null | undefined) =>
+    ready ? { label: readyGapLabel(ready), onAdd: () => setAddTransportDefaults({ ready }) } : undefined;
+  const gapOut = readyGap(readyLegs?.out);
+  const gapHome = readyGap(readyLegs?.home);
   // A journey's seed leg stays out of the Stop slots even with no bookend to
   // draw it (as before journeys); its Connections only join a drawn bookend.
   const bookendLegIds = React.useMemo(() => {
@@ -1838,6 +1854,7 @@ export function ItineraryManager({
                 variant="origin"
                 dateISO={firstStop?.arriveDate ?? tripStartDate ?? null}
                 anchorId="m-home-base-top"
+                gap={gapOut}
               />
               {outboundJourney.length > 0 ? (
                 renderLegStack(outboundLegs, true)
@@ -1922,6 +1939,7 @@ export function ItineraryManager({
                 variant="return"
                 dateISO={lastStop.departDate ?? tripEndDate ?? null}
                 anchorId="m-home-base-bottom"
+                gap={gapHome}
               />
             </>
           )}
@@ -1977,6 +1995,7 @@ export function ItineraryManager({
                       name={homeBaseName!}
                       variant="origin"
                       dateISO={firstStop?.arriveDate ?? tripStartDate ?? null}
+                      gap={gapOut}
                     />
                     {outboundJourney.length > 0 ? (
                       renderLegStack(outboundLegs)
@@ -2092,6 +2111,7 @@ export function ItineraryManager({
                       name={homeBaseName!}
                       variant="return"
                       dateISO={lastStop.departDate ?? tripEndDate ?? null}
+                      gap={gapHome}
                     />
                   </>
                 )}
@@ -2173,6 +2193,7 @@ export function ItineraryManager({
           defaultToStopId={addTransportDefaults.toStopId}
           defaultAnchorStopId={addTransportDefaults.anchorStopId}
           defaultDate={addTransportDefaults.defaultDate}
+          defaultReady={addTransportDefaults.ready}
           open={true}
           onOpenChange={(open) => {
             if (!open) setAddTransportDefaults(null);

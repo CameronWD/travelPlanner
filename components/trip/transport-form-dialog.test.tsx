@@ -3086,3 +3086,59 @@ describe("TransportFormDialog: the sections never change what a save sends (Task
     `);
   });
 });
+
+describe("TransportFormDialog: a ready leg (J3)", () => {
+  const SYD = { name: "Sydney Airport (SYD)", placeId: "ChIJSYD", lat: -33.9399, lng: 151.1753, countryCode: "au", timezone: "Australia/Sydney" };
+  const home = {
+    direction: "home" as const, mode: "CAR" as const, point: SYD,
+    depAt: "2026-12-20T08:45:00.000Z", arrAt: "2026-12-20T09:16:00.000Z", minutes: 31, estimated: false,
+  };
+  const props = { ...baseProps, homeBaseName: "Gold Coast", homeTimezone: "Australia/Brisbane" };
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it("the way home: the point to Home, by car, each time in its own end's zone", () => {
+    render(<TransportFormDialog {...props} defaultReady={home} />);
+    expect(screen.getByRole("radio", { name: "Car" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("button", { name: "From: Sydney Airport (SYD)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "To: 🏠 Gold Coast" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Leaves Sydney Airport (SYD)")).toHaveValue("2026-12-20T19:45");
+    expect(screen.getByLabelText("Arrives Gold Coast")).toHaveValue("2026-12-20T19:16");
+  });
+
+  it("the way out: Home to the point, on foot", () => {
+    render(<TransportFormDialog {...props} defaultReady={{ ...home, direction: "out", mode: "WALK" }} />);
+    expect(screen.getByRole("radio", { name: "Walk" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("button", { name: "From: 🏠 Gold Coast" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "To: Sydney Airport (SYD)" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Leaves Gold Coast")).toHaveValue("2026-12-20T18:45");
+    expect(screen.getByLabelText("Arrives Sydney Airport (SYD)")).toHaveValue("2026-12-20T20:16");
+  });
+
+  it("no ready times: the time fields stay empty", () => {
+    render(<TransportFormDialog {...props} defaultReady={{ ...home, mode: "WALK", depAt: null, arrAt: null }} />);
+    expect(screen.getByLabelText("Leaves Sydney Airport (SYD)")).toHaveValue("");
+    expect(screen.getByLabelText("Arrives Gold Coast")).toHaveValue("");
+  });
+
+  it("saves through createTransport with the point as a picked place and Home on the other end", async () => {
+    const user = userEvent.setup();
+    render(<TransportFormDialog {...props} defaultReady={home} />);
+    await user.click(screen.getByRole("button", { name: "Add car" }));
+    expect(createTransport).toHaveBeenCalledWith(
+      "trip-1",
+      expect.objectContaining({
+        mode: "CAR", depPlace: "Sydney Airport (SYD)", depPlaceId: "ChIJSYD", depLat: -33.9399, depLng: 151.1753, depCountryCode: "au",
+        arrIsHome: true, depAt: "2026-12-20T19:45", arrAt: "2026-12-20T19:16",
+      }),
+      undefined,
+    );
+  });
+
+  it("looks up the Travel time between the point and Home", async () => {
+    render(<TransportFormDialog {...props} defaultReady={{ ...home, mode: "WALK" }} />);
+    await waitFor(() =>
+      expect(driveTimeForEnds).toHaveBeenCalledWith("trip-1", null, { lat: -33.9399, lng: 151.1753 }, { home: true }, "WALK"),
+    );
+  });
+});

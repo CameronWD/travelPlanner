@@ -43,6 +43,7 @@ import { FormSection, hasErrorIn } from "@/components/ui/form-section";
 import { useCostFields } from "@/components/money/cost-fields/use-cost-fields";
 import { seedCostFormState } from "@/lib/money/cost-form-state";
 import type { TransportMode } from "@/lib/enum-values";
+import type { ReadyLeg } from "@/lib/home-journey";
 import { fail, type ActionResult } from "@/lib/action-result";
 import type { ProposedTransportInput } from "@/lib/booking-import/types";
 import { useDraftReporter } from "@/components/ui/use-draft-reporter";
@@ -177,6 +178,7 @@ export interface TransportFormDialogProps {
   defaultToStopId?: string;
   /** Pre-fill anchorStopId (the slot this leg will render under). */
   defaultAnchorStopId?: string;
+  defaultReady?: ReadyLeg;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved?: () => void;
@@ -268,6 +270,7 @@ export function TransportFormDialog({
   defaultFromStopId,
   defaultToStopId,
   defaultAnchorStopId,
+  defaultReady,
   open,
   onOpenChange,
   onSaved,
@@ -322,6 +325,7 @@ export function TransportFormDialog({
         defaultFromStopId={defaultFromStopId}
         defaultToStopId={defaultToStopId}
         defaultAnchorStopId={defaultAnchorStopId}
+        defaultReady={defaultReady}
         onClose={() => onOpenChange(false)}
         onSaved={onSaved}
         forkId={forkId}
@@ -360,6 +364,7 @@ interface TransportFormProps {
   defaultFromStopId?: string;
   defaultToStopId?: string;
   defaultAnchorStopId?: string;
+  defaultReady?: ReadyLeg;
   onClose: () => void;
   onSaved?: () => void;
   forkId?: string | null;
@@ -412,6 +417,7 @@ function TransportForm({
   defaultFromStopId,
   defaultToStopId,
   defaultAnchorStopId,
+  defaultReady,
   onClose,
   onSaved,
   forkId,
@@ -446,7 +452,18 @@ function TransportForm({
 
   const defaultCurrency = homeCurrency ?? "AUD";
 
-  const [mode, setMode] = React.useState<string>(transport?.mode ?? proposed?.mode ?? "FLIGHT");
+  const ready = transport ? undefined : defaultReady;
+  const [mode, setMode] = React.useState<string>(transport?.mode ?? proposed?.mode ?? ready?.mode ?? "FLIGHT");
+  const readyPoint: LocationValue | null = ready
+    ? {
+        kind: "place",
+        name: ready.point.name,
+        placeId: ready.point.placeId ?? undefined,
+        lat: ready.point.lat ?? undefined,
+        lng: ready.point.lng ?? undefined,
+        countryCode: ready.point.countryCode ?? undefined,
+      }
+    : null;
 
   // Derive initial LocationValue for From endpoint
   const initialFrom = React.useMemo((): LocationValue => {
@@ -466,6 +483,7 @@ function TransportForm({
       return { kind: "stop", stopId: proposed.fromStopId, name: stop?.name ?? proposed.fromStopId };
     }
     if (proposed?.depPlace) return { kind: "place", name: proposed.depPlace };
+    if (ready && readyPoint) return ready.direction === "out" ? { kind: "home" } : readyPoint;
     if (defaultFromStopId === HOME_ENDPOINT) return { kind: "home" };
     if (defaultFromStopId) {
       const stop = stops.find((s) => s.id === defaultFromStopId);
@@ -493,6 +511,7 @@ function TransportForm({
       return { kind: "stop", stopId: proposed.toStopId, name: stop?.name ?? proposed.toStopId };
     }
     if (proposed?.arrPlace) return { kind: "place", name: proposed.arrPlace };
+    if (ready && readyPoint) return ready.direction === "home" ? { kind: "home" } : readyPoint;
     if (defaultToStopId === HOME_ENDPOINT) return { kind: "home" };
     if (defaultToStopId) {
       const stop = stops.find((s) => s.id === defaultToStopId);
@@ -527,7 +546,10 @@ function TransportForm({
   const [depPick, setDepPick] = React.useState<EndPick | null>(null);
   const [arrPick, setArrPick] = React.useState<EndPick | null>(null);
   const saved = savedEnds(transport);
-  const [pointZones, setPointZones] = React.useState<Record<string, string | null>>({});
+  const [pointZones, setPointZones] = React.useState<Record<string, string | null>>(() => {
+    const p = ready?.point;
+    return p?.lat != null && p.lng != null && p.timezone ? { [pointKey({ lat: p.lat, lng: p.lng })]: p.timezone } : {};
+  });
   function lookUpPlaceZone(next: LocationValue, savedEnd: SavedEnd | null) {
     if (next.kind === "stop" || next.kind === "home" || keepsSavedZone(next, savedEnd)) return;
     const at = placePoint(next, savedEnd);
@@ -594,15 +616,28 @@ function TransportForm({
     arrIsHome: transport?.arrIsHome,
     homeTimezone,
   });
+  const readyZones = ready
+    ? resolveEndpointZones(
+        ready.direction === "home" ? ready.point.timezone : null,
+        ready.direction === "out" ? ready.point.timezone : null,
+        { depIsHome: ready.direction === "out", arrIsHome: ready.direction === "home", homeTimezone },
+      )
+    : null;
   const [depAt, setDepAt] = React.useState(
     proposed?.depAt
       ? proposed.depAt
+      : ready && readyZones
+      ? instantToWallTimeInput(ready.depAt ? new Date(ready.depAt) : null, readyZones.depTz)
       : !transport && defaultDate
       ? `${defaultDate}T09:00`
       : instantToWallTimeInput(transport?.depAt, initialZones.depTz),
   );
   const [arrAt, setArrAt] = React.useState(
-    proposed?.arrAt ? proposed.arrAt : instantToWallTimeInput(transport?.arrAt, initialZones.arrTz),
+    proposed?.arrAt
+      ? proposed.arrAt
+      : ready && readyZones
+      ? instantToWallTimeInput(ready.arrAt ? new Date(ready.arrAt) : null, readyZones.arrTz)
+      : instantToWallTimeInput(transport?.arrAt, initialZones.arrTz),
   );
   const [reference, setReference] = React.useState(transport?.reference ?? proposed?.reference ?? "");
   // Values of fields the current mode hides stay here and are still sent: toPatch clears what is absent.
