@@ -72,3 +72,16 @@ Glossary: CONTEXT.md **Journal**. Decision record: ADR 0081.
   `docs/DEPLOY.md` §4b hazard #1 shape, taken knowingly.
 - Cam authorised the whole thing: merge to `main`, push `main`, confirm it's
   live, then push `main:beta`. After that, reshoot the gallery.
+
+## F — Feedback folded into this branch
+
+- **F1** (Feedback `cmx4fehl9000108jv7o8gqfmi`, item 1): between two Stops (and
+  before the first or after the last), legs list in **time order** wherever a gap's
+  legs are listed: the Plan overview, the Claude connection's trip plan, and the
+  share route. Rule: the positions the timed legs hold, in their stored order, are
+  refilled with those timed legs sorted by departure instant, ties broken by
+  arrival instant, then by stored order. Untimed legs keep their positions. So the
+  14:45 drive to OOL comes before the 17:50 VA 83, and the return's BNE → Home drive
+  after the Doha → BNE flight. Items 2 and 3 of that note (a point on a Home end,
+  Home base address through the Claude tools) and the "adjust arrival" idea are not
+  part of this branch.

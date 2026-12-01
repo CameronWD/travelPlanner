@@ -35,6 +35,7 @@
 - **Task 1 runs alone first** (it changes the schema and runs `prisma generate` on the shared checkout, which breaks other lanes' `tsc` mid-task).
 - **Then Lane A (Journal):** Task 2 → Task 3, **alongside Lane B (Right now):** Task 5 → Task 6. No file overlap.
 - **Then:** Task 4 (after Task 1 and Task 6, since it edits `app/share/[token]/page.tsx`), then Task 7 ∥ Task 8.
+- **Task 9** (added mid-run, feedback) runs once Task 3 and Task 4 are done, in parallel with Task 7/8 (it touches `share-leg.ts`, `itinerary-manager.tsx`, `lib/mcp/reads/`, `lib/leg-order.ts`; none of those are Task 7's or Task 8's).
 
 ---
 
@@ -254,6 +255,37 @@ Behaviour: oldest first (as now). For each Stop group: the existing heading. For
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Task-done tier**, expect PASS.
 - [ ] **Step 5: Commit** — `feat(share): the story page reads by Stop, then by day`.
+
+---
+
+### Task 9: Legs in a gap list in time order (F1, feedback cmx4fehl9000108jv7o8gqfmi)
+
+**Files:**
+- Create: `lib/leg-order.ts`, `lib/leg-order.test.ts`
+- Modify: every place that lists one gap's legs in stored `sortOrder`. Known: `lib/mcp/reads/trip-plan.ts` (and `lib/mcp/reads/plan-shapes.ts` if it groups legs), `components/trip/itinerary-manager.tsx` (the Plan overview), `app/share/[token]/share-leg.ts` (`shareJourneys`). Find any others with `resolveTransportSlot` / per-gap grouping and list them in the report.
+- Test: `lib/leg-order.test.ts`, plus each touched surface's existing tests
+
+**Interfaces:**
+- Produces: `orderLegsInGap<T extends { sortOrder: number; depAt: Date | string | null; arrAt: Date | string | null }>(legs: readonly T[]): T[]`. Input in any order. It sorts by `sortOrder` first, then the positions held by legs with a `depAt` are refilled with those legs sorted by `depAt` instant, ties by `arrAt` instant (null last), then `sortOrder`. Legs with no `depAt` keep their positions.
+
+- [ ] **Step 1: Failing tests** in `lib/leg-order.test.ts`:
+  - the feedback case: VA 83 (sortOrder 0, dep 2026-12-04T07:50Z) and drive to OOL (sortOrder 1, dep 2026-12-04T04:45Z) → `[drive, VA 83]`
+  - the return case: drive BNE→Home (sortOrder 0, dep later) after Doha→BNE flight (sortOrder 1, dep earlier) → `[flight, drive]`
+  - an untimed leg at position 1 of 3 stays at position 1 while the two timed legs swap around it
+  - equal `depAt` → earlier `arrAt` first; both equal → `sortOrder`
+  - returns a new array; input untouched
+- [ ] **Step 2: Run, expect FAIL.**
+- [ ] **Step 3: Implement** `orderLegsInGap`.
+- [ ] **Step 4: Apply it** at each surface, per gap (not across the whole trip): after legs are grouped into their gap/slot, order each group with `orderLegsInGap`. In `itinerary-manager.tsx`, check what dragging a timed leg does. If a drag could now reorder two timed legs, they snap back to time order; record what you found in the report. Don't change the drag code unless it breaks.
+- [ ] **Step 5: Surface tests**: for the MCP trip plan and the share route, a gap with the feedback's two legs lists the drive first. Add an itinerary-manager test only if a cheap one exists nearby.
+- [ ] **Step 6: Task-done tier**, expect PASS.
+- [ ] **Step 7: Commit** with the trailer, as in the repo's CLAUDE.md:
+  ```
+  fix(plan): legs between two Stops list in time order
+
+  Resolves-Feedback: cmx4fehl9000108jv7o8gqfmi
+  ```
+  Do NOT run `feedback:resolve`.
 
 ---
 
