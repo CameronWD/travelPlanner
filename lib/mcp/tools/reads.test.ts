@@ -251,6 +251,7 @@ describe("read tools", () => {
     const { tools } = await c.listTools();
     expect(tools.find((t) => t.name === "get_flags")?.description).toMatch(/readyLeg[^.]*add_transport/);
     expect(tools.find((t) => t.name === "get_flags")?.description).toMatch(/suggestedArrAt[^.]*[\s\S]*update_transport with that value as arrAt/);
+    expect(tools.find((t) => t.name === "get_flags")?.description).toMatch(/When depAt or arrAt is null, ask the Traveller/);
   });
 
   it("get_flags' markedFine omits rows about a Surprise hidden from the caller: it is the caller's own Flags, never the raw rows", async () => {
