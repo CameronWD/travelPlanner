@@ -39,10 +39,10 @@ export interface ReviewInput {
 
 /**
  * Never sent to Claude: booking references and confirmation numbers (a
- * Review never needs one), Attachment titles, and who is asking (a Review
- * asks as nobody).
+ * Review never needs one), Attachment titles, who is asking (a Review
+ * asks as nobody), and the Trip's private Home address.
  */
-const OMIT = new Set(["booking", "reference", "confirmation", "files", "you"]);
+const OMIT = new Set(["booking", "reference", "confirmation", "files", "you", "homeAddress"]);
 
 /**
  * The plan as compact JSON. Travellers become a count. Every live Surprise
