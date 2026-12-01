@@ -96,6 +96,11 @@ describe("a drive (a CAR Transport leg) needs no booking by default (I4)", () =>
     for (const mode of ["FLIGHT", "TRAIN", "BUS", "FERRY", "OTHER"]) expect(transportBookingSubject(mode)).toBe("TRANSPORT");
   });
 
+  it("a WALK leg needs no booking either", () => {
+    expect(transportBookingSubject("WALK")).toBe("DRIVE");
+    expect(bookingStateWrite(transportBookingSubject("WALK"), null, undefined, null)).toEqual({ bookingState: "NONE", bookingStateSet: false });
+  });
+
   it("with no reference it is No booking needed; a reference still means Booked", () => {
     expect(bookingStateWrite(car, null, undefined, null)).toEqual({ bookingState: "NONE", bookingStateSet: false });
     expect(bookingStateWrite(car, null, undefined, "  ")).toEqual({ bookingState: "NONE", bookingStateSet: false });

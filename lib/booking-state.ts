@@ -14,13 +14,13 @@ import { BOOKING_STATES, type BookingState } from "@/lib/enum-values";
 export type BookingSubject = "ITEM" | "TRANSPORT" | "DRIVE" | "ACCOMMODATION";
 
 /**
- * A Transport leg's subject, by its mode: a CAR leg is a drive (DRIVE), which
- * needs no booking unless it carries a reference or the Traveller says so;
- * every other mode is TRANSPORT. Every Transport writer passes this, never a
+ * A Transport leg's subject, by its mode: a CAR or WALK leg is a drive (DRIVE),
+ * which needs no booking unless it carries a reference or the Traveller says
+ * so; every other mode is TRANSPORT. Every Transport writer passes this, never a
  * bare "TRANSPORT", so a mode change on an unchosen leg re-derives its state.
  */
 export function transportBookingSubject(mode: string): "TRANSPORT" | "DRIVE" {
-  return mode === "CAR" ? "DRIVE" : "TRANSPORT";
+  return mode === "CAR" || mode === "WALK" ? "DRIVE" : "TRANSPORT";
 }
 
 export const BOOKING_STATE_LABELS: Record<BookingState, string> = {
