@@ -1306,15 +1306,21 @@ describe("SharePage — travel legs", () => {
       expectNoZoneOrHome(container);
     });
 
-    it("between the legs of the journey out: On the way to the Stop, the next departure, and the time there", async () => {
+    it("between the legs of the journey out: On the way to the Stop, the next departure, and the time where they are (S6)", async () => {
       edgeAt("2026-12-04T17:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
       const { container } = await renderPage();
       expect(screen.getByRole("heading", { name: "On the way to Munich" })).toBeInTheDocument();
       expect(card(container)).toHaveTextContent("Next flight departs 02:30");
-      expect(card(container)).toHaveTextContent("It’s 18:00 in Munich");
+      expect(card(container)).toHaveTextContent("It’s 01:00 in Singapore");
       expect(card(container)).not.toHaveTextContent("probably asleep");
-      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toMatchObject({ timeZone: "Europe/Berlin", lead: "its", sleepCue: false });
-      expectNoZoneOrHome(container);
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toMatchObject({ timeZone: "Asia/Singapore", placeName: "Singapore", lead: "its", sleepCue: false });
+      // The landed place's zone may reach the clock (S6); Home's zone and places never do.
+      const props = JSON.stringify(rightNowSpy.mock.calls.at(-1)![0]);
+      for (const secret of ["Australia/Sydney", "Example St", "Home Rd"]) {
+        expect(props).not.toContain(secret);
+        expect(container.innerHTML).not.toContain(secret);
+      }
+      expect(container.innerHTML).not.toMatch(/Asia\/|Europe\//);
     });
 
     it("once the last leg home has landed: Home again, with no clock, no Tonight and no Next", async () => {
@@ -1370,6 +1376,100 @@ describe("SharePage — travel legs", () => {
       expect(card(container)).toHaveTextContent("Sun 13:00 in Munich");
       expect(rightNowSpy.mock.calls.at(-1)![0].clock).toMatchObject({ lead: "plain", sleepCue: true, placeName: "Munich" });
       expectNoZoneOrHome(container);
+    });
+  });
+
+  describe("Right now in transit (S5, S6)", () => {
+    const BALI_MUNICH = [
+      { ...STOPS[0], id: "s1", name: "Bali", country: "Indonesia", timezone: "Asia/Makassar", arriveDate: "2026-11-28", departDate: "2026-12-02" },
+      { ...STOPS[0], id: "s2", sortOrder: 1, arriveDate: "2026-12-03", departDate: "2026-12-08" },
+    ];
+    const TO_BANGKOK = { ...BASE, id: "bkk", mode: "FLIGHT", fromStopId: "s1", toStopId: null, depPlace: "Denpasar (DPS)", arrPlace: "Bangkok (BKK)", arrPlaceId: "PLACE-BKK", arrTimezone: "Asia/Bangkok", depAt: new Date("2026-12-02T11:00:00Z"), arrAt: new Date("2026-12-02T14:30:00Z") };
+    const TO_MUNICH = { ...BASE, id: "muc", mode: "FLIGHT", fromStopId: null, toStopId: "s2", depPlace: "Bangkok (BKK)", depPlaceId: "PLACE-BKK", depTimezone: "Asia/Bangkok", arrPlace: "Munich (MUC)", depAt: new Date("2026-12-02T17:50:00Z"), arrAt: new Date("2026-12-03T04:10:00Z"), sortOrder: 1 };
+    const SECRET = { id: "i-secret", title: "Champagne tasting", category: "FOOD", stopId: "s2", startTime: "20:00", endTime: null, address: "Weinstube 1" };
+    const at = (nowISO: string, legs: Record<string, unknown>[], over: Record<string, unknown> = {}) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(nowISO));
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-11-28", endDate: "2026-12-08", homeTimezone: "Australia/Sydney" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false, ...over });
+      stopFindManyMock.mockResolvedValue(BALI_MUNICH);
+      transportFindManyMock.mockResolvedValue(legs);
+      accommodationFindManyMock.mockResolvedValue([]);
+      dayTitleFindManyMock.mockResolvedValue([{ stopId: "s1", dayIndex: 4, title: "Reset Day" }]);
+      itemFindManyMock.mockImplementation(async (a: { where: { AND?: unknown } }) => [
+        { id: "beach", title: "Last swim", category: "ACTIVITY", date: "2026-12-02", startTime: "08:00", endTime: null, stopId: "s1", address: null },
+        { id: "market", title: "Christmas market", category: "FOOD", date: "2026-12-03", startTime: "18:00", endTime: null, stopId: "s2", address: null },
+        ...(a.where.AND === MARKER_WHERE.item.AND ? [] : [{ ...SECRET, date: "2026-12-02" }]),
+      ]);
+    };
+    const card = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-slot='right-now']")!;
+    const props = () => rightNowSpy.mock.calls.at(-1)![0];
+    const rowKeys = () => (props().rows ?? []).map((r: { key: string }) => r.key);
+    afterEach(() => vi.useRealTimers());
+
+    it("on the Bangkok layover: the time in Bangkok and the journey's rows, not the Bali day they left", async () => {
+      at("2026-12-02T16:00:00Z", [TO_BANGKOK, TO_MUNICH]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "On the way to Munich" })).toBeInTheDocument();
+      expect(card(container)).toHaveTextContent("It’s 23:00 in Bangkok");
+      expect(props().clock).toMatchObject({ timeZone: "Asia/Bangkok", placeName: "Bangkok", lead: "its", sleepCue: false });
+      expect(card(container)).not.toHaveTextContent("probably asleep");
+      expect(rowKeys()).toEqual(["transit-bkk", "transit-muc", "transit-lands"]);
+      expect(props().rows.map((r: { time: string; title: string; sub: string | null }) => [r.time, r.title, r.sub])).toEqual([
+        ["19:00", "Flight to Bangkok (BKK)", "landed 21:30"],
+        ["00:50", "Flight to Munich", "departs in 1h 50m"],
+        ["05:10", "Lands Munich", null],
+      ]);
+      expect(props().dayTitle).toBeNull();
+      expect(card(container)).not.toHaveTextContent("Reset Day");
+      expect(card(container)).not.toHaveTextContent("Last swim");
+      const sent = JSON.stringify(props());
+      expect(sent).not.toContain("Australia/Sydney");
+      expect(container.innerHTML).not.toContain("Australia/Sydney");
+    });
+
+    it("on a layover whose landed leg has no zone, the clock is Munich's", async () => {
+      at("2026-12-02T16:00:00Z", [{ ...TO_BANGKOK, arrTimezone: null }, TO_MUNICH]);
+      const { container } = await renderPage();
+      expect(card(container)).toHaveTextContent("It’s 17:00 in Munich");
+      expect(props().clock).toMatchObject({ timeZone: "Europe/Berlin", placeName: "Munich", lead: "its", sleepCue: false });
+    });
+
+    it("in the air, the rows follow the journey and the clock is the destination's", async () => {
+      at("2026-12-02T20:00:00Z", [TO_BANGKOK, TO_MUNICH]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "Travelling to Munich" })).toBeInTheDocument();
+      expect(card(container)).toHaveTextContent("It’s 21:00 in Munich");
+      expect(props().rows.map((r: { sub: string | null }) => r.sub)).toEqual(["landed 21:30", "in the air", null]);
+      expect(props().dayTitle).toBeNull();
+    });
+
+    it("once arrived, the Stop's day rows are back", async () => {
+      at("2026-12-03T12:00:00Z", [TO_BANGKOK, TO_MUNICH]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
+      expect(card(container)).toHaveTextContent("Christmas market");
+      expect(rowKeys().some((k: string) => k.startsWith("transit-"))).toBe(false);
+    });
+
+    it("with the Transport dial off, a time mid-journey shows no transit rows", async () => {
+      at("2026-12-02T16:00:00Z", [TO_BANGKOK, TO_MUNICH], { includeTransport: false });
+      const { container } = await renderPage();
+      expect(transportFindManyMock).not.toHaveBeenCalled();
+      expect(rowKeys().some((k: string) => k.startsWith("transit-"))).toBe(false);
+      expect(card(container)).not.toHaveTextContent("Lands");
+      expect(card(container)).not.toHaveTextContent("Bangkok");
+    });
+
+    it("a journey into a Surprise Stop shows its shell name only, nothing from inside it", async () => {
+      loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ hiddenStopIds: ["s2"] }));
+      at("2026-12-02T16:00:00Z", [TO_BANGKOK, TO_MUNICH]);
+      const { container } = await renderPage();
+      expect(props().rows.map((r: { title: string }) => r.title)).toEqual(["Flight to Bangkok (BKK)", "Flight to Munich", "Lands Munich"]);
+      const sent = JSON.stringify(props());
+      for (const text of [sent, card(container).innerHTML]) {
+        expect(text).not.toContain("Champagne");
+        expect(text).not.toContain("Weinstube");
+      }
     });
   });
 

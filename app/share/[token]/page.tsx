@@ -59,7 +59,8 @@ import { JournalPolaroids, buildJournalCards, type JournalPolaroidsProps } from 
 import { ShareCta, ShareFooter } from "./share-cta";
 import { ShareRefresh, ShareVisitProvider } from "./share-visit";
 import { ShareReveal } from "./share-reveal";
-import { MODE_LABELS, buildShareRows, type ShareRowModel } from "./share-rows";
+import { buildShareRows, type ShareRowModel } from "./share-rows";
+import { transitRows } from "./transit-rows";
 
 // ---------------------------------------------------------------------------
 // Metadata — noindex so search engines don't index private trips
@@ -421,6 +422,7 @@ export default async function SharePage({
         })
       : { kind: "none" };
   const transportOf = (id: string) => shareTransports.find((t) => t.id === id)!;
+  const journeyOf = (legId: string | null) => journeys.find((j) => j.rows.some((r) => r.id === legId));
   // A Home end's time is printed; its zone never is.
   const departs = (t: (typeof shareTransports)[number]) =>
     instantToZonedTime(t.depAt!, zoneOfEnd(t.fromStopId, t.depIsHome, t.depTimezone));
@@ -443,7 +445,7 @@ export default async function SharePage({
       mode: t.mode,
       landsAt: t.arrAt ? instantToZonedTime(t.arrAt, zoneOfEnd(t.toStopId, t.arrIsHome, t.arrTimezone)) : null,
     };
-    clock = clockAt(journeys.find((j) => j.rows.some((r) => r.id === t.id))?.toStopId ?? null, "its", false);
+    clock = clockAt(journeyOf(t.id)?.toStopId ?? null, "its", false);
   } else if (moment.kind === "layover") {
     const t = moment.nextLegId ? transportOf(moment.nextLegId) : null;
     place = {
@@ -452,7 +454,21 @@ export default async function SharePage({
       toHome: moment.toHome,
       next: t ? { mode: t.mode, departs: departs(t) } : null,
     };
-    clock = moment.toHome ? null : clockAt(moment.toStopId, "its", false);
+    const rows = journeyOf(moment.nextLegId)?.rows ?? [];
+    const landed = rows[rows.findIndex((r) => r.id === moment.nextLegId) - 1];
+    clock =
+      landed?.arrTimezone && landed.arrPlace && !landed.arrIsHome
+        ? {
+            timeZone: landed.arrTimezone,
+            initial: instantToZonedTime(now, landed.arrTimezone),
+            localDateISO: instantToZonedDateISO(now, landed.arrTimezone),
+            placeName: landed.arrPlace.replace(/\s*\([A-Z]{3}\)$/, ""),
+            lead: "its",
+            sleepCue: false,
+          }
+        : moment.toHome
+          ? null
+          : clockAt(moment.toStopId, "its", false);
   } else if (moment.kind === "leaving") {
     const t = moment.nextLegId ? transportOf(moment.nextLegId) : null;
     place = {
@@ -474,23 +490,25 @@ export default async function SharePage({
     clock = clockAt(currentStop.id, "plain", true);
   }
 
-  let rightNowRows: ShareRowModel[] | null =
-    scope.includeDailyPlans && todayPlan ? buildShareRows(todayPlan, { withAddress: false }) : null;
-  if (rightNowRows && leg && !rightNowRows.some((r) => r.key === `transport-departure-${leg.id}`)) {
-    const toName = place.kind === "leg" && !place.toHome ? place.toName : null;
-    rightNowRows = [
-      {
-        key: `transport-departure-${leg.id}`,
-        time: leg.depAt ? instantToZonedTime(leg.depAt, zoneOfEnd(leg.fromStopId, leg.depIsHome, leg.depTimezone)) : null,
-        title: `${MODE_LABELS[leg.mode] ?? "Transport"}${place.kind === "leg" && place.toHome ? " home" : toName ? ` to ${toName}` : ""}`,
-        sub: null,
-        kind: "transport",
-        category: null,
-        mode: leg.mode,
-      },
-      ...rightNowRows,
-    ];
-  }
+  const transit =
+    moment.kind === "leg" ? journeyOf(moment.legId) : moment.kind === "layover" ? journeyOf(moment.nextLegId) : undefined;
+  const rightNowRows: ShareRowModel[] | null = transit
+    ? transitRows(
+        transit.rows.map((t) => ({
+          id: t.id,
+          mode: t.mode,
+          toName: t.arrIsHome ? null : (scheduled.find((s) => s.id === t.toStopId)?.name ?? t.arrPlace),
+          toHome: Boolean(t.arrIsHome),
+          depAt: t.depAt ? new Date(t.depAt) : null,
+          arrAt: t.arrAt ? new Date(t.arrAt) : null,
+          depHHMM: t.depAt ? instantToZonedTime(t.depAt, zoneOfEnd(t.fromStopId, t.depIsHome, t.depTimezone)) : null,
+          arrHHMM: t.arrAt ? instantToZonedTime(t.arrAt, zoneOfEnd(t.toStopId, t.arrIsHome, t.arrTimezone)) : null,
+        })),
+        now,
+      )
+    : scope.includeDailyPlans && todayPlan
+      ? buildShareRows(todayPlan, { withAddress: false })
+      : null;
 
   // ── Next (During, mobile) ──
   const outgoing = currentStopId ? transports.find((t) => t.fromStopId === currentStopId) : undefined;
@@ -622,7 +640,7 @@ export default async function SharePage({
             clock={clock}
             place={place}
             rows={rightNowRows}
-            dayTitle={todaysDayTitle}
+            dayTitle={transit ? null : todaysDayTitle}
             tonight={place.kind === "home" ? null : (stayTonight?.name ?? null)}
           />
         );
