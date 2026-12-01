@@ -9,30 +9,25 @@ import { loadShareJournal } from "./journal";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  attachmentFindMany.mockResolvedValue([]);
+  entryFindMany.mockResolvedValue([]);
 });
 
 describe("loadShareJournal", () => {
-  it("filters hidden entries in the where and selects createdAt", async () => {
-    entryFindMany.mockImplementation((a: { where: { hiddenFromShares: boolean } }) =>
-      Promise.resolve(a.where.hiddenFromShares ? [{ date: "2026-12-06", authorId: "u2" }] : []),
-    );
-    await loadShareJournal("t1", ["2026-12-06"]);
+  it("reads visible entries once, hidden filtered in the where, each with its photoId and createdAt", async () => {
+    const rows = [{ date: "2026-12-06", authorId: "u1", body: "", createdAt: new Date(), author: {}, photoId: "p1" }];
+    entryFindMany.mockResolvedValue(rows);
 
-    const calls = entryFindMany.mock.calls.map((c) => c[0]);
-    const hidden = calls.find((a) => a.where.hiddenFromShares === true);
-    const visible = calls.find((a) => a.where.hiddenFromShares === false);
-    expect(visible.select.createdAt).toBe(true);
-    expect(Object.keys(hidden.select)).not.toContain("body");
+    expect(await loadShareJournal("t1", ["2026-12-06"])).toBe(rows);
 
-    const photoArg = attachmentFindMany.mock.calls[0][0];
-    expect(photoArg.select.createdAt).toBe(true);
-    expect(photoArg.where.NOT.OR).toEqual([{ targetId: "2026-12-06", uploadedById: "u2" }]);
+    expect(entryFindMany).toHaveBeenCalledTimes(1);
+    const arg = entryFindMany.mock.calls[0][0];
+    expect(arg.where).toMatchObject({ tripId: "t1", date: { in: ["2026-12-06"] }, hiddenFromShares: false });
+    expect(arg.select).toMatchObject({ photoId: true, createdAt: true, body: true });
+    expect(attachmentFindMany).not.toHaveBeenCalled();
   });
 
-  it("adds no NOT clause when nothing is hidden", async () => {
-    entryFindMany.mockResolvedValue([]);
+  it("only selects entries whose photo is an image", async () => {
     await loadShareJournal("t1", ["2026-12-06"]);
-    expect(attachmentFindMany.mock.calls[0][0].where).not.toHaveProperty("NOT");
+    expect(entryFindMany.mock.calls[0][0].where.photo).toEqual({ mime: { startsWith: "image/" } });
   });
 });

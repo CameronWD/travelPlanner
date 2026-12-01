@@ -17,7 +17,7 @@ const card = (dateISO: string, n: number, over: Partial<JournalCard> = {}): Jour
   place: null,
   author: author("Sam"),
   body: `Body ${dateISO} ${n}. ` + "long ".repeat(60),
-  photoUrl: null,
+  photoUrl: `/share/tok/journal-photo/${dateISO}-${n}`,
   tilt: 0,
   createdAt: `${dateISO}T10:00:00.000Z`,
   anchor: `j-${dateISO}-${n}`,

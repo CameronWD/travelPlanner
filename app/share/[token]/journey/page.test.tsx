@@ -41,7 +41,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   findShareLinkMock.mockResolvedValue(link());
   loadShareStopsMock.mockResolvedValue(STOPS);
-  loadShareJournalMock.mockResolvedValue({ entries: [], photos: [] });
+  loadShareJournalMock.mockResolvedValue([]);
 });
 
 describe("journey page", () => {

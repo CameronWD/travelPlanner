@@ -453,14 +453,14 @@ describe("DayByDay (SHARE.md §7)", () => {
   });
 
   describe("Journal polaroids (D10, D12)", () => {
-    const card = (key: string, name: string, photoUrl: string | null) => ({
+    const card = (key: string, name: string, photoUrl: string) => ({
       key, dateISO: "2026-12-11", place: "Paris", author: { firstName: name } as unknown as JournalCard["author"], body: `${name} was here`, photoUrl,
       tilt: 0, createdAt: "2026-12-11T10:00:00.000Z", anchor: `j-${key}`, href: `/share/t/journey#j-${key}`,
     });
-    const thumb = (c: ReturnType<typeof card>) => ({ key: c.key, photoUrl: c.photoUrl!, href: c.href, alt: `Photo from ${c.author.firstName}`, label: `Open ${c.author.firstName}’s photo from Fri 11 Dec` });
+    const thumb = (c: ReturnType<typeof card>) => ({ key: c.key, photoUrl: c.photoUrl, href: c.href, alt: `Photo from ${c.author.firstName}`, label: `Open ${c.author.firstName}’s photo from Fri 11 Dec` });
 
     it("shows a day's polaroids after its rows, each linking to its entry", () => {
-      const cards = [card("a", "Ann", "/a.jpg"), card("b", "Bo", null)];
+      const cards = [card("a", "Ann", "/a.jpg"), card("b", "Bo", "/b.jpg")];
       const withCards: DayByDayStop[] = [stops[0], { ...stops[1], days: [{ ...stops[1].days[0], polaroids: cards }, stops[1].days[1]] }];
       render(<DayByDay stage="during" stops={withCards} initialOpenId="par" />);
       const day = screen.getAllByTestId("share-day").find((d) => d.textContent?.includes("Louvre"))!;
@@ -472,7 +472,7 @@ describe("DayByDay (SHARE.md §7)", () => {
     });
 
     it("keeps Free day above polaroids on a day with no plan rows", () => {
-      const withCards: DayByDayStop[] = [stops[0], { ...stops[1], days: [{ ...stops[1].days[0], rows: [], polaroids: [card("a", "Ann", null)] }, stops[1].days[1]] }];
+      const withCards: DayByDayStop[] = [stops[0], { ...stops[1], days: [{ ...stops[1].days[0], rows: [], polaroids: [card("a", "Ann", "/a.jpg")] }, stops[1].days[1]] }];
       render(<DayByDay stage="during" stops={withCards} initialOpenId="par" />);
       const day = screen.getAllByTestId("share-day")[0];
       expect(day.textContent!.indexOf("Free day")).toBeLessThan(day.textContent!.indexOf("Ann was here"));
@@ -497,11 +497,10 @@ describe("DayByDay (SHARE.md §7)", () => {
       }
     });
 
-    it("picks at most three photo thumbnails, newest first, skipping cards without a photo", () => {
+    it("picks at most three photo thumbnails, newest first", () => {
       const at = (c: ReturnType<typeof card>, dateISO: string, createdAt: string) => ({ ...c, dateISO, createdAt });
       const cards = [
         at(card("old", "Ann", "/o.jpg"), "2026-12-10", "2026-12-10T09:00:00.000Z"),
-        at(card("none", "Bo", null), "2026-12-12", "2026-12-12T09:00:00.000Z"),
         at(card("early", "Cy", "/e.jpg"), "2026-12-12", "2026-12-12T08:00:00.000Z"),
         at(card("late", "Di", "/l.jpg"), "2026-12-12", "2026-12-12T11:00:00.000Z"),
         at(card("mid", "Ed", "/m.jpg"), "2026-12-11", "2026-12-11T09:00:00.000Z"),

@@ -40,12 +40,11 @@ export default async function JourneyPage({ params }: { params: Promise<{ token:
   const journalDates = journalWritableDates({ startDate: trip.startDate, endDate: trip.endDate, today: todayISO });
   const stage = shareStage(describePhase({ startDate: trip.startDate, endDate: trip.endDate, today: todayISO }).phase);
 
-  const journal = await loadShareJournal(trip.id, journalDates);
+  const entries = await loadShareJournal(trip.id, journalDates);
   const cards = buildJournalCards({
     token,
     dates: journalDates,
-    entries: journal.entries,
-    photos: journal.photos,
+    entries,
     stage,
     stopNameByDate: {},
     showTravellers: shareLink.showTravellers,

@@ -261,7 +261,7 @@ async function renderStage(stage: keyof typeof STAGE_TRIPS, over: Record<string,
   );
   journalEntryFindManyMock.mockImplementation((a: { where: { hiddenFromShares?: boolean } }) =>
     Promise.resolve(
-      a.where.hiddenFromShares ? [] : [{ date: t.stops[0].arriveDate, authorId: "u1", body: "Great day", createdAt: new Date("2020-12-07T10:00:00Z"), author: MEMBER.user }],
+      a.where.hiddenFromShares ? [] : [{ date: t.stops[0].arriveDate, authorId: "u1", body: "Great day", createdAt: new Date("2020-12-07T10:00:00Z"), author: MEMBER.user, photoId: "ph-1" }],
     ),
   );
   return renderPage();
@@ -572,7 +572,7 @@ describe("SharePage — Show who's going (ADR 0051 amendment 2026-09-30)", () =>
 });
 
 describe("SharePage — reads (ADR 0051 floor, one wave)", () => {
-  it("starts every dial-gated read together, and the Journal loader chains its photo read after the hidden pairs", async () => {
+  it("starts every dial-gated read together, the Journal in one entry read and no attachment read", async () => {
     shareFindFirstMock.mockResolvedValue({
       ...share({ startDate: STAGE_TRIPS.during.startDate, endDate: STAGE_TRIPS.during.endDate }),
       id: "link-1",
@@ -593,13 +593,11 @@ describe("SharePage — reads (ADR 0051 floor, one wave)", () => {
     expect(itemFindManyMock).toHaveBeenCalledTimes(1);
     expect(dayTitleFindManyMock).toHaveBeenCalledTimes(1);
     expect(tripMemberFindManyMock).toHaveBeenCalledTimes(1);
-    expect(journalEntryFindManyMock).toHaveBeenCalledTimes(2);
-    // …the Journal loader chains the photo read after the hidden pairs inside the same wave.
-    expect(attachmentFindManyMock).toHaveBeenCalledTimes(1);
+    expect(journalEntryFindManyMock).toHaveBeenCalledTimes(1);
 
     release([]);
     render(await page);
-    expect(attachmentFindManyMock).toHaveBeenCalledTimes(1);
+    expect(attachmentFindManyMock).not.toHaveBeenCalled();
   });
 });
 
@@ -652,105 +650,51 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
   it("shows 'How it went' with the author's first name and note text when includeJournal is on", async () => {
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
     journalEntryFindManyMock.mockResolvedValue([
-      { date: "2020-12-07", authorId: "u1", body: "Great day in Munich", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam },
+      { date: "2020-12-07", authorId: "u1", body: "Great day in Munich", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam, photoId: "photo-1" },
     ]);
     const { container } = await renderPage();
     expect(screen.getByRole("heading", { name: "How it went" })).toBeInTheDocument();
     expect(screen.getByText("Cam")).toBeInTheDocument();
     expect(screen.getByText("Great day in Munich")).toBeInTheDocument();
-    // No avatar/profile-photo <img> anywhere on the page (showTravellers off).
-    expect(container.querySelectorAll("img")).toHaveLength(0);
+    // No avatar/profile-photo <img> anywhere on the page (showTravellers off) — only the entry's photo.
+    const srcs = [...container.querySelectorAll("img")].map((i) => i.getAttribute("src"));
+    expect(srcs.length).toBeGreaterThan(0);
+    expect(srcs.every((src) => src === "/share/tok/journal-photo/photo-1")).toBe(true);
   });
 
   // Fix round 1 (Important): hiddenFromShares must be filtered in the
-  // `where`, not dropped in JS after being selected — a body an author
-  // marked "Keep off Share links" must never even reach this page's props.
-  it("queries visible entries with hiddenFromShares:false in the where, and never selects body in the separate hidden-pairs query", async () => {
+  // `where`, not dropped in JS after being selected — an entry an author
+  // marked "Keep off Share links" (photo and caption) must never even reach
+  // this page's props.
+  it("reads entries once, with hiddenFromShares:false and an image photo in the where", async () => {
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
     journalEntryFindManyMock.mockResolvedValue([]);
     await renderPage();
 
-    const calls = journalEntryFindManyMock.mock.calls.map((c) => c[0]);
-    const visibleCall = calls.find((c) => c.where.hiddenFromShares === false);
-    const hiddenPairsCall = calls.find((c) => c.where.hiddenFromShares === true);
-    expect(visibleCall).toBeDefined();
-    expect(hiddenPairsCall).toBeDefined();
-    // The hidden-pairs query is date+authorId only — it must never select a
-    // body, ever, even one that will end up excluded from the render.
-    expect(Object.keys(hiddenPairsCall!.select)).toEqual(
-      expect.arrayContaining(["date", "authorId"]),
-    );
-    expect(Object.keys(hiddenPairsCall!.select)).not.toContain("body");
+    expect(journalEntryFindManyMock).toHaveBeenCalledTimes(1);
+    expect(journalEntryFindManyMock.mock.calls[0][0].where).toMatchObject({
+      hiddenFromShares: false,
+      photo: { mime: { startsWith: "image/" } },
+    });
+    expect(attachmentFindManyMock).not.toHaveBeenCalled();
   });
 
-  it("never renders a hidden entry's body — the visible-entries query (modelling a real hiddenFromShares:false filter) simply doesn't return it", async () => {
+  it("never renders a hidden entry — the query (modelling a real hiddenFromShares:false filter) simply doesn't return it", async () => {
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
-    // Models what Postgres actually does: the hidden-pairs call sees the
-    // row (date+authorId only); the visible-entries call — filtered by
-    // `hiddenFromShares: false` in its own `where` — never returns it.
-    journalEntryFindManyMock.mockImplementation(
-      (args: { where: { hiddenFromShares?: boolean } }) =>
-        Promise.resolve(
-          args.where.hiddenFromShares === true ? [{ date: "2020-12-07", authorId: "u1" }] : [],
-        ),
+    const hidden = { date: "2020-12-07", authorId: "u1", body: "Secret diary text", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam, photoId: "secret-photo", hiddenFromShares: true };
+    journalEntryFindManyMock.mockImplementation((args: { where: { hiddenFromShares?: boolean } }) =>
+      Promise.resolve([hidden].filter((e) => e.hiddenFromShares === args.where.hiddenFromShares)),
     );
     const { container } = await renderPage();
     expect(screen.queryByText("Secret diary text")).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "How it went" })).not.toBeInTheDocument();
+    expect(container.innerHTML).not.toContain("secret-photo");
     expect(sectionOrder(container)).not.toContain("journal");
-  });
-
-  it("excludes a hidden author's photo from the photo query via the hidden-pairs (targetId, uploadedById) in the where", async () => {
-    shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
-    journalEntryFindManyMock.mockImplementation(
-      (args: { where: { hiddenFromShares?: boolean } }) =>
-        Promise.resolve(
-          args.where.hiddenFromShares === true ? [{ date: "2020-12-07", authorId: "u1" }] : [],
-        ),
-    );
-    attachmentFindManyMock.mockResolvedValue([]);
-    await renderPage();
-
-    expect(attachmentFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          NOT: { OR: [{ targetId: "2020-12-07", uploadedById: "u1" }] },
-        }),
-      }),
-    );
-  });
-
-  // Final review #11: only image Journal uploads ever reach a Share link
-  // (the photo route refuses non-images too; the query shouldn't list them).
-  it("scopes the Journal photo query to image mime types", async () => {
-    shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
-    journalEntryFindManyMock.mockResolvedValue([]);
-    attachmentFindManyMock.mockResolvedValue([]);
-    await renderPage();
-
-    expect(attachmentFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          targetType: "JOURNAL",
-          mime: { startsWith: "image/" },
-        }),
-      }),
-    );
   });
 
   it("shows a Journal photo through the link-scoped photo route, not /api/attachments", async () => {
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
-    // No hidden pairs — this author's entry/photo is fully visible.
-    journalEntryFindManyMock.mockImplementation(
-      (args: { where: { hiddenFromShares?: boolean } }) =>
-        Promise.resolve(
-          args.where.hiddenFromShares === true
-            ? []
-            : [{ date: "2020-12-07", authorId: "u1", body: "", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam }],
-        ),
-    );
-    attachmentFindManyMock.mockResolvedValue([
-      { id: "photo-1", targetId: "2020-12-07", uploadedById: "u1", createdAt: new Date("2020-12-07T10:00:00Z"), uploadedBy: cam },
+    journalEntryFindManyMock.mockResolvedValue([
+      { date: "2020-12-07", authorId: "u1", body: "", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam, photoId: "photo-1" },
     ]);
     const { container } = await renderPage();
     const images = container.querySelectorAll("img");
@@ -760,10 +704,9 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
 
   it("puts the newer day's photo first in a past Stop's thumbnails, and none with includeJournal off", async () => {
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
-    journalEntryFindManyMock.mockResolvedValue([]);
-    attachmentFindManyMock.mockResolvedValue([
-      { id: "old", targetId: "2020-12-06", uploadedById: "u1", createdAt: new Date("2020-12-06T10:00:00Z"), uploadedBy: cam },
-      { id: "new", targetId: "2020-12-07", uploadedById: "u1", createdAt: new Date("2020-12-07T10:00:00Z"), uploadedBy: cam },
+    journalEntryFindManyMock.mockResolvedValue([
+      { date: "2020-12-07", authorId: "u1", body: "", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam, photoId: "new" },
+      { date: "2020-12-06", authorId: "u1", body: "", createdAt: new Date("2020-12-06T10:00:00Z"), author: cam, photoId: "old" },
     ]);
     const on = await renderPage();
     const thumbs = [...on.container.querySelectorAll("[data-slot='stop-thumb'] img")];

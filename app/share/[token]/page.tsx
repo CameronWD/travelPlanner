@@ -181,9 +181,9 @@ export default async function SharePage({
   // Journal ("How it's going", spec L / ADR 0051 amendment) — arrived Trip
   // days only, gated at the query itself: an off dial means no Journal call
   // runs at all, never mind what it'd return. `loadShareJournal`
-  // (lib/share/journal.ts) filters hiddenFromShares in the `where`, so a body
-  // an author marked "Keep off Share links" is never selected into this
-  // page's props, and chains the photo read after the hidden pairs.
+  // (lib/share/journal.ts) filters hiddenFromShares in the `where`, so an
+  // entry (photo and caption) an author marked "Keep off Share links" is
+  // never selected into this page's props.
   //
   // One wave: every read that needs only the link, the Stops and `v`, at once.
   const [transports, accommodations, itemRows, dayTitles, members, journal] = await Promise.all([
@@ -280,7 +280,7 @@ export default async function SharePage({
       : [],
     shareLink.includeJournal
       ? loadShareJournal(tripId, journalDates)
-      : { entries: [], photos: [] },
+      : [],
   ]);
 
   // A hidden real-plan Item keeps its slot as "Surprise" (the shared merge,
@@ -534,8 +534,7 @@ export default async function SharePage({
   const journalProps: JournalPolaroidsProps = {
     token,
     dates: journalDates,
-    entries: journal.entries,
-    photos: journal.photos,
+    entries: journal,
     stage,
     stopNameByDate,
     showTravellers: shareLink.showTravellers,

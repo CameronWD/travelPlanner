@@ -25,9 +25,9 @@ import { serveAttachment } from "@/lib/attachment-serve";
  *   3. its date (`targetId`) is an arrived Trip day — `canWriteJournal` with
  *      the Trip's own reference-timezone "today" (the controller ruling:
  *      this check IS the "day has arrived" check here, not just for writes)
- *   4. the author's JournalEntry for that date is not `hiddenFromShares`
- *      (no entry row at all is NOT hidden — a photo with no note still
- *      shows, same as Today's Journal on Home)
+ *   4. it is the photo of a JournalEntry on that trip and date that is not
+ *      `hiddenFromShares` (ADR 0081: an entry is its photo, so a Journal
+ *      upload that is no entry's photo never shows)
  *
  * Every 404 is `Cache-Control: no-store` so a browser never heuristically
  * caches "not found" for a token that later gets a fresh photo, or a link
@@ -61,7 +61,6 @@ export async function GET(
       tripId: true,
       targetType: true,
       targetId: true,
-      uploadedById: true,
       filename: true,
       mime: true,
       storageKey: true,
@@ -83,19 +82,13 @@ export async function GET(
     return notFoundResponse();
   }
 
-  // 4. The author's entry for that date isn't marked "Keep off Share links".
-  // No entry row at all (a photo-only day) is NOT hidden.
-  const entry = await db.journalEntry.findUnique({
-    where: {
-      tripId_date_authorId: {
-        tripId,
-        date: attachment.targetId,
-        authorId: attachment.uploadedById,
-      },
-    },
-    select: { hiddenFromShares: true },
+  // 4. It is the photo of an entry on this trip and date not marked "Keep off
+  // Share links".
+  const entry = await db.journalEntry.findFirst({
+    where: { photoId: attachment.id, tripId, date: attachment.targetId, hiddenFromShares: false },
+    select: { id: true },
   });
-  if (entry?.hiddenFromShares) return notFoundResponse();
+  if (!entry) return notFoundResponse();
 
   // Shorter cache lifetime than the private route's default (3600s): a
   // revoked or rotated link should stop working in a viewer's browser
