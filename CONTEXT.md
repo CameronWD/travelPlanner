@@ -271,7 +271,7 @@ The one keyboard-first surface for getting anywhere and finding anything, opened
 _Avoid_: Command palette (the code name, as **Fork** is to "variant"), ⌘K, omnibox, spotlight, quick switcher; "search the Trip" for the whole surface (Find is the searching part)
 
 **Journal**:
-The Trip's running record of the journey as it happens, written by its **Traveller**s. Each Traveller may write, for each day of the Trip that has arrived, one short **Journal entry** — a note of a few lines and one photo — so that by the end the Journal is a succinct day-by-day account, one voice per Traveller per day. It opens on the Trip's first day (never for days still ahead) and stays writable after the Trip ends so a missed day can be caught up. Trip-wide, not part of any **Plan**. A **Share link** may include it (see **Share link**); a Traveller may keep any one of their entries **off Share links**.
+The Trip's running record of the journey as it happens, written by its **Traveller**s. Each Traveller may post, for each day of the Trip that has arrived, one **Journal entry** — a photo, with an optional caption of a few lines under it — so that by the end the Journal is a succinct day-by-day account in pictures, one photo per Traveller per day. The photo is the entry: there is no entry without one, and the caption only ever describes it. It opens on the Trip's first day (never for days still ahead) and stays writable after the Trip ends so a missed day can be caught up. Trip-wide, not part of any **Plan**. A **Share link** may include it (see **Share link**); a Traveller may keep any one of their entries **off Share links**.
 _Avoid_: Diary, log, blog, updates, posts
 
 **Try list**:
