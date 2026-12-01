@@ -76,7 +76,15 @@ describe("journey page", () => {
 
   it("metadata is the Trip's name, noindex", async () => {
     expect(await generateMetadata({ params: Promise.resolve({ token: "tok" }) })).toMatchObject({
-      title: "EU Christmas",
+      title: { absolute: "EU Christmas" },
+      robots: { index: false, follow: false },
+    });
+  });
+
+  it("metadata for an unknown token is the generic title, noindex", async () => {
+    findShareLinkMock.mockResolvedValue(null);
+    expect(await generateMetadata({ params: Promise.resolve({ token: "nope" }) })).toMatchObject({
+      title: { absolute: "Shared itinerary" },
       robots: { index: false, follow: false },
     });
   });

@@ -73,7 +73,7 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
   const { token } = await params;
   const shareLink = await findShareLink(token);
   return {
-    title: shareLink?.trip.name ?? "Shared itinerary",
+    title: { absolute: shareLink?.trip.name ?? "Shared itinerary" },
     robots: { index: false, follow: false },
   };
 }

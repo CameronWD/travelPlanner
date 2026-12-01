@@ -274,7 +274,7 @@ describe("SharePage — public guarantees", () => {
   it("titles the page with the trip's name and keeps robots noindex", async () => {
     shareFindFirstMock.mockResolvedValue(share());
     expect(await generateMetadata({ params: Promise.resolve({ token: "tok" }) })).toEqual({
-      title: "EU Christmas",
+      title: { absolute: "EU Christmas" },
       robots: { index: false, follow: false },
     });
   });
@@ -282,7 +282,7 @@ describe("SharePage — public guarantees", () => {
   it("falls back to a generic title for an unknown token, still noindex", async () => {
     shareFindFirstMock.mockResolvedValue(null);
     expect(await generateMetadata({ params: Promise.resolve({ token: "nope" }) })).toEqual({
-      title: "Shared itinerary",
+      title: { absolute: "Shared itinerary" },
       robots: { index: false, follow: false },
     });
   });
