@@ -221,6 +221,9 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
   const after = p.stage === "after";
   const cards = after ? allCards : latestJournalCards(allCards);
   const lastEntry = lastEntryLabel(allCards, p.now, p.timeZone);
+  const pile = [...cards]
+    .sort((a, b) => b.dateISO.localeCompare(a.dateISO) || b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 3);
 
   return (
     <section aria-labelledby="journal-heading" data-testid="share-journal">
@@ -233,12 +236,12 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
       {lastEntry && <p className="mt-1 text-sm font-semibold text-muted-foreground">{lastEntry}</p>}
       {!after && (
         <Link
-          href={cards[0].href as Route}
+          href={pile[0].href as Route}
           aria-label="Open the journey at the latest entry"
           data-slot="share-journal-pile"
           className="relative mx-auto mt-4 block w-[min(100%,240px)] lg:hidden"
         >
-          {cards.slice(0, 3).map((card, i) => (
+          {pile.map((card, i) => (
             <div
               key={card.key}
               className={cn(

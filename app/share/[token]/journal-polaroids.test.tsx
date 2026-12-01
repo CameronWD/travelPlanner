@@ -349,6 +349,26 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
       expect(container.querySelectorAll("ul [data-slot='share-polaroid']")).toHaveLength(5);
     });
 
+    it("puts the newest entry of the latest day on top, and links the pile to it", () => {
+      const p = props({
+        dates: ["2026-12-06", "2026-12-07"],
+        entries: [
+          { date: "2026-12-07", authorId: "u1", body: "Morning", createdAt: new Date("2026-12-07T08:00:00Z"), author: cam, photoId: "p1" },
+          { date: "2026-12-07", authorId: "u2", body: "Evening", createdAt: new Date("2026-12-07T19:00:00Z"), author: { ...cam, id: "u2" }, photoId: "p2" },
+          { date: "2026-12-06", authorId: "u1", body: "Yesterday", createdAt: new Date("2026-12-06T19:00:00Z"), author: cam, photoId: "p0" },
+        ],
+      });
+      render(show(p));
+      const pile = screen.getByRole("link", { name: "Open the journey at the latest entry" });
+      const inPile = pile.querySelectorAll("[data-slot='share-polaroid']");
+      expect([...inPile].map((c) => c.querySelector("img")!.getAttribute("src"))).toEqual([
+        "/share/tok/journal-photo/p2",
+        "/share/tok/journal-photo/p1",
+        "/share/tok/journal-photo/p0",
+      ]);
+      expect(pile).toHaveAttribute("href", buildJournalCards(p).find((c) => c.body === "Evening")!.href);
+    });
+
     it("after, leaves the grid as it was and adds no pile", () => {
       const { container } = render(show(pileOf(3, "after")));
       expect(screen.queryByRole("link", { name: "Open the journey at the latest entry" })).toBeNull();
