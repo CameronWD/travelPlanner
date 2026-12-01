@@ -43,7 +43,7 @@ import { FormSection, hasErrorIn } from "@/components/ui/form-section";
 import { useCostFields } from "@/components/money/cost-fields/use-cost-fields";
 import { seedCostFormState } from "@/lib/money/cost-form-state";
 import type { TransportMode } from "@/lib/enum-values";
-import type { ReadyLeg } from "@/lib/home-journey";
+import type { ReadyLegDraft } from "@/lib/home-journey";
 import { fail, type ActionResult } from "@/lib/action-result";
 import type { ProposedTransportInput } from "@/lib/booking-import/types";
 import { useDraftReporter } from "@/components/ui/use-draft-reporter";
@@ -178,7 +178,7 @@ export interface TransportFormDialogProps {
   defaultToStopId?: string;
   /** Pre-fill anchorStopId (the slot this leg will render under). */
   defaultAnchorStopId?: string;
-  defaultReady?: ReadyLeg;
+  defaultReady?: ReadyLegDraft;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved?: () => void;
@@ -364,7 +364,7 @@ interface TransportFormProps {
   defaultFromStopId?: string;
   defaultToStopId?: string;
   defaultAnchorStopId?: string;
-  defaultReady?: ReadyLeg;
+  defaultReady?: ReadyLegDraft;
   onClose: () => void;
   onSaved?: () => void;
   forkId?: string | null;
@@ -454,7 +454,7 @@ function TransportForm({
 
   const ready = transport ? undefined : defaultReady;
   const [mode, setMode] = React.useState<string>(transport?.mode ?? proposed?.mode ?? ready?.mode ?? "FLIGHT");
-  const readyPoint: LocationValue | null = ready
+  const readyPoint: LocationValue | null = ready?.point
     ? {
         kind: "place",
         name: ready.point.name,
@@ -483,7 +483,7 @@ function TransportForm({
       return { kind: "stop", stopId: proposed.fromStopId, name: stop?.name ?? proposed.fromStopId };
     }
     if (proposed?.depPlace) return { kind: "place", name: proposed.depPlace };
-    if (ready && readyPoint) return ready.direction === "out" ? { kind: "home" } : readyPoint;
+    if (ready) return ready.direction === "out" ? { kind: "home" } : (readyPoint ?? { kind: "none" });
     if (defaultFromStopId === HOME_ENDPOINT) return { kind: "home" };
     if (defaultFromStopId) {
       const stop = stops.find((s) => s.id === defaultFromStopId);
@@ -511,7 +511,7 @@ function TransportForm({
       return { kind: "stop", stopId: proposed.toStopId, name: stop?.name ?? proposed.toStopId };
     }
     if (proposed?.arrPlace) return { kind: "place", name: proposed.arrPlace };
-    if (ready && readyPoint) return ready.direction === "home" ? { kind: "home" } : readyPoint;
+    if (ready) return ready.direction === "home" ? { kind: "home" } : (readyPoint ?? { kind: "none" });
     if (defaultToStopId === HOME_ENDPOINT) return { kind: "home" };
     if (defaultToStopId) {
       const stop = stops.find((s) => s.id === defaultToStopId);
@@ -618,8 +618,8 @@ function TransportForm({
   });
   const readyZones = ready
     ? resolveEndpointZones(
-        ready.direction === "home" ? ready.point.timezone : null,
-        ready.direction === "out" ? ready.point.timezone : null,
+        ready.direction === "home" ? (ready.point?.timezone ?? null) : null,
+        ready.direction === "out" ? (ready.point?.timezone ?? null) : null,
         { depIsHome: ready.direction === "out", arrIsHome: ready.direction === "home", homeTimezone },
       )
     : null;

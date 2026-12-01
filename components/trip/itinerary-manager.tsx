@@ -31,7 +31,7 @@ import { canStepNights } from "@/lib/plan/can-step-nights";
 import { claimDragHint, daySectionId } from "@/components/plan/day-section";
 import { planCollisionDetection, POINTER_ACTIVATION, resolveItemDrop, scheduleInputFor, TOUCH_ACTIVATION, type ItemDrop } from "@/components/plan/plan-dnd";
 import { changeLabels, isConnection, journeyHome, journeyOut } from "@/lib/connections";
-import { readyGapLabel, type ReadyLeg, type ReadyLegs } from "@/lib/home-journey";
+import { journeyLegs, journeyShortfalls, readyGapLabel, type ReadyLeg, type ReadyLegDraft, type ReadyLegs } from "@/lib/home-journey";
 import { legLabel, missingLegLabel, legSlotKind } from "@/lib/plan/leg-label";
 import { daySlots, type DaySlot } from "@/lib/plan/day-density";
 import { planDateRange, stayStatus } from "@/lib/plan/plan-model";
@@ -569,7 +569,7 @@ export function ItineraryManager({
     toStopId?: string;
     anchorStopId?: string;
     defaultDate?: string;
-    ready?: ReadyLeg;
+    ready?: ReadyLegDraft;
   } | null>(null);
 
   // `/plan?add=stop` (the desktop Home's "+ Add a stop") opens the add-Stop
@@ -582,6 +582,10 @@ export function ItineraryManager({
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+  const shortfallDraft = (direction: "out" | "home"): ReadyLegDraft => {
+    const short = journeyShortfalls(journeyLegs(transports), stops[0]?.id ?? null, stops.at(-1)?.id ?? null, roundTrip ?? true)[direction];
+    return { direction, point: short?.point ?? null };
+  };
   const addParam = searchParams?.get("add") ?? null;
   const [seenAddParam, setSeenAddParam] = React.useState<string | null>(null);
   if (addParam !== seenAddParam) {
@@ -590,18 +594,10 @@ export function ItineraryManager({
     if (addParam === "transport") {
       const readyParam = searchParams?.get("ready");
       const direction = readyParam === "out" || readyParam === "home" ? readyParam : null;
-      const ready = direction ? readyLegs?.[direction] : null;
-      const [from, to] =
-        direction === "home" ? [stops.at(-1)?.id ?? null, "home"] : direction === "out" ? ["home", stops[0]?.id ?? null] : [null, null];
       setAddTransportDefaults(
-        ready
-          ? { ready }
-          : transportDefaultsFromParams(
-              searchParams?.get("from") ?? from,
-              searchParams?.get("to") ?? to,
-              stops.map((s) => s.id),
-              Boolean(homeBaseName),
-            ),
+        direction
+          ? { ready: readyLegs?.[direction] ?? shortfallDraft(direction) }
+          : transportDefaultsFromParams(searchParams?.get("from") ?? null, searchParams?.get("to") ?? null, stops.map((s) => s.id), Boolean(homeBaseName)),
       );
     }
   }

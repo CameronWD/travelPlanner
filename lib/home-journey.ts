@@ -113,6 +113,7 @@ export type ReadyLeg = {
   minutes: number; estimated: boolean;
 };
 export type ReadyLegs = { out: ReadyLeg | null; home: ReadyLeg | null };
+export type ReadyLegDraft = Pick<ReadyLeg, "direction"> & Partial<Pick<ReadyLeg, "mode" | "depAt" | "arrAt">> & { point: JourneyPoint | null };
 
 export function readyLegBufferMinutes(s: Shortfall): number {
   const leg = s.edgeLeg;

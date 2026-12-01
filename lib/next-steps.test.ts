@@ -167,6 +167,13 @@ describe("flagHref (spec 2026-10-06 §F)", () => {
     };
     expect(flagHref(flag, base)).toBe("/trips/t/plan?add=transport&ready=home");
   });
+  it("a stopped-short Flag with no ready leg still opens the form for that direction, never a Stop-to-Home form", () => {
+    const flag: Flag = {
+      id: "missing-home-return", severity: "info", message: "How are you getting home from BNE?", targetType: "TRANSPORT",
+      connection: { from: "s2", to: "home" }, shortfall: { direction: "home", pointName: "Brisbane Airport (BNE)" },
+    };
+    expect(flagHref(flag, base)).toBe("/trips/t/plan?add=transport&ready=home");
+  });
   it("TRIP Flags and Flags with no Stop stay on the plan", () => {
     expect(flagHref({ id: "x", severity: "info", message: "m", targetType: "TRIP" }, base)).toBe("/trips/t/plan");
     expect(flagHref({ id: "x", severity: "info", message: "m", targetType: "TRANSPORT" }, base)).toBe("/trips/t/plan");

@@ -1484,7 +1484,7 @@ describe("missing-home Flag where the journey stops short (spec 2026-12-02 J2)",
     const flags = flagMissingHomeConnection(homelessStops, [oolFlight], home, false, undefined, { out: readyOut, home: null });
     expect(flags).toEqual([{
       id: "missing-home-outbound", severity: "info", message: "How are you getting to OOL?", targetType: "TRANSPORT",
-      connection: { from: "home", to: "s1" }, readyLeg: readyOut,
+      connection: { from: "home", to: "s1" }, shortfall: { direction: "out", pointName: OOL }, readyLeg: readyOut,
     }]);
   });
 
@@ -1496,6 +1496,7 @@ describe("missing-home Flag where the journey stops short (spec 2026-12-02 J2)",
     const [flag] = flagMissingHomeConnection(homelessStops, [oolFlight], home, false);
     expect(flag.message).toBe("How are you getting to OOL?");
     expect(flag.readyLeg).toBeUndefined();
+    expect(flag.shortfall).toEqual({ direction: "out", pointName: OOL });
     expect(flag.connection).toEqual({ from: "home", to: "s1" });
   });
 
@@ -1503,14 +1504,14 @@ describe("missing-home Flag where the journey stops short (spec 2026-12-02 J2)",
     const flags = flagMissingHomeConnection(homelessStops, [driveToOol, oolFlight, toDoha, toBne], home, true, undefined, { out: null, home: readyHome });
     expect(flags).toEqual([{
       id: "missing-home-return", severity: "info", message: "How are you getting home from BNE?", targetType: "TRANSPORT",
-      connection: { from: "s2", to: "home" }, readyLeg: readyHome,
+      connection: { from: "s2", to: "home" }, shortfall: { direction: "home", pointName: BNE }, readyLeg: readyHome,
     }]);
   });
 
   it("keeps today's wording, and no ready leg, when there is no leg at all", () => {
     const flags = flagMissingHomeConnection(homelessStops, [], home, true, undefined, { out: readyOut, home: readyHome });
     expect(flags.map((f) => f.message)).toEqual(["No transport booked from Sydney to Paris.", "No transport booked from Rome back to Sydney."]);
-    expect(flags.every((f) => f.readyLeg === undefined)).toBe(true);
+    expect(flags.every((f) => f.readyLeg === undefined && f.shortfall === undefined)).toBe(true);
   });
 
   it("detectFlags passes the ready legs through", () => {

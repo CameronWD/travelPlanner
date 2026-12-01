@@ -78,10 +78,19 @@ export interface Flag {
   fingerprint?: string;
   /** A tight connection's two things, or a drive's two ends, named as its message names them. */
   between?: { from: string; to: string };
+  /** A journey out or home that stops short: which way, and the point it stops at, with or without a readyLeg (spec 2026-12-02 J2). */
+  shortfall?: { direction: "out" | "home"; pointName: string };
   /** A journey out or home that stops short: its missing leg, filled in (spec 2026-12-02 J3). */
   readyLeg?: ReadyLeg;
   /** A drive or walk shorter than its Travel time: set its arrival to departure plus that time (spec 2026-12-02 A1). */
   rearrive?: { transportId: string; arrAt: string; label: string };
+}
+
+/** A stopped-short journey's missing leg: which way the Plan's form opens, and the action that names it (spec 2026-12-02 J4.1). */
+export function flagMissingLeg(flag: Pick<Flag, "shortfall" | "readyLeg">): { direction: "out" | "home"; label: string } | null {
+  const s = flag.shortfall ?? (flag.readyLeg && { direction: flag.readyLeg.direction, pointName: flag.readyLeg.point.name });
+  if (!s) return null;
+  return { direction: s.direction, label: s.direction === "home" ? "Add the leg home" : `Add the leg to ${pointShortName(s.pointName)}` };
 }
 
 /** Writes every ISO day in a message as the app writes days; the stored message stays ISO for MCP and Reviews. */
@@ -1116,6 +1125,7 @@ export function flagMissingHomeConnection(
       message: `How are you getting to ${pointShortName(short.out.point.name)}?`,
       targetType: "TRANSPORT",
       connection: { from: "home", to: first.id },
+      shortfall: { direction: "out", pointName: short.out.point.name },
       ...withReady(ready?.out),
     });
   }
@@ -1134,6 +1144,7 @@ export function flagMissingHomeConnection(
       message: `How are you getting home from ${pointShortName(short.home.point.name)}?`,
       targetType: "TRANSPORT",
       connection: { from: last.id, to: "home" },
+      shortfall: { direction: "home", pointName: short.home.point.name },
       ...withReady(ready?.home),
     });
   }

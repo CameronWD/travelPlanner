@@ -3642,13 +3642,31 @@ describe("the ready leg home (J4)", () => {
     }));
   });
 
-  it("?ready=home with no ready leg opens the plain form from the last Stop to Home", async () => {
+  it("?ready=home with no ready leg opens the airport the journey home stops at to Home", async () => {
+    navState.search = "add=transport&ready=home";
+    const back = makeTransport({ id: "ret", fromStopId: "rom", depPlace: "Rome (FCO)", arrPlace: "Brisbane Airport (BNE)" });
+    renderPlan(<ItineraryManager {...homeProps} initialTransports={[back]} readyLegs={{ out: null, home: null }} />);
+    expect(await screen.findByRole("dialog", { name: "How are you getting there?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "From: Brisbane Airport (BNE)" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "To: 🏠 Gold Coast" })).toBeInTheDocument();
+  });
+
+  it("?ready=out with no ready leg opens Home to the airport the journey out leaves from", async () => {
+    navState.search = "add=transport&ready=out";
+    const out = makeTransport({ id: "out", toStopId: "par", depPlace: "Gold Coast Airport (OOL)", arrPlace: "Paris (CDG)" });
+    renderPlan(<ItineraryManager {...homeProps} initialTransports={[out]} readyLegs={{ out: null, home: null }} />);
+    expect(await screen.findByRole("dialog", { name: "How are you getting there?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "From: 🏠 Gold Coast" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "To: Gold Coast Airport (OOL)" })).toBeInTheDocument();
+  });
+
+  it("?ready=home with no journey to read opens Home on the To side and never a Stop as From", async () => {
     navState.search = "add=transport&ready=home";
     renderPlan(<ItineraryManager {...homeProps} readyLegs={{ out: null, home: null }} />);
     expect(await screen.findByRole("dialog", { name: "How are you getting there?" })).toBeInTheDocument();
-    await userEvent.click(screen.getByText("Change the stops"));
-    expect(screen.getByRole("button", { name: "From: Rome" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "To: 🏠 Gold Coast" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "From: Rome" })).toBeNull();
+    expect(screen.queryByText("Change the stops")).toBeNull();
   });
 
   it("the return bookend's gap row reads the leg and its Add opens the same form", async () => {

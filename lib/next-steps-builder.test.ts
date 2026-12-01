@@ -128,4 +128,13 @@ describe("buildTripNextSteps: a journey home or out in more than one leg", () =>
     expect(ids.filter((id) => homeIds.includes(id))).toEqual([]);
     expect(buildTripNextSteps({ ...input, transports: [] }).map((s) => s.id).filter((id) => homeIds.includes(id)).length).toBeGreaterThan(0);
   });
+
+  it("a journey home that stops short at an airport opens the leg-home form, not a Stop-to-Home one", () => {
+    const transports = [
+      { id: "o1", mode: "FLIGHT", depIsHome: true, toStopId: "nbg", depPlace: "Brisbane (BNE)", arrPlace: "Nuremberg (NUE)" },
+      { id: "r1", mode: "FLIGHT", fromStopId: "nbg", depPlace: "Nuremberg (NUE)", arrPlace: "Brisbane (BNE)" },
+    ];
+    const step = buildTripNextSteps({ ...input, transports }).find((s) => s.id === "missing-home-return");
+    expect(step).toMatchObject({ title: "How are you getting home from BNE?", href: "/trips/t/plan?add=transport&ready=home" });
+  });
 });
