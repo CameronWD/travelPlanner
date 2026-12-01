@@ -18,6 +18,7 @@ import { buildItinerary, orderDayEntries } from "@/lib/itinerary";
 import { buildBudget, applyFxRatesToCosts } from "@/lib/money/budget";
 import { cn } from "@/lib/cn";
 import { homeMapPoint } from "@/lib/route-map";
+import { homePointOf } from "@/lib/travel-times/hops";
 import { staticMapUrl } from "@/lib/map/static-map";
 import { mapsConfig, staticMapId } from "@/lib/map/google-config";
 import { PrintMapImage } from "./print-map-image";
@@ -110,7 +111,7 @@ export default async function PrintPage({
         stops: stops.map((s) => ({ id: s.id, lat: s.lat ?? null, lng: s.lng ?? null, sortOrder: s.sortOrder })),
         home: homeMapPoint(trip),
         showReturn: trip.roundTrip ?? false,
-        legPaths: await loadRouteLegPaths(stops, transports, homeMapPoint(trip)),
+        legPaths: await loadRouteLegPaths(stops, transports, homePointOf(trip)),
       })
     : null;
 
