@@ -8,11 +8,10 @@ import { ShareCta, ShareFooter, SHARE_FOOTER_COPY } from "./share-cta";
 const hrefs = { requestAccess: "/?panel=request&ref=share&t=abc" as Route, useRoute: "/?panel=sign-in&callbackUrl=x" as Route, fromScratch: "/?panel=sign-in&callbackUrl=y" as Route };
 
 describe("ShareTopBar (SHARE.md §2)", () => {
-  it("links both pills to Join the waiting list and says it's a shared trip on desktop", () => {
-    render(<ShareTopBar requestAccessHref={hrefs.requestAccess} />);
-    expect(screen.getByRole("link", { name: "Plan your own trip" })).toHaveAttribute("href", hrefs.requestAccess);
-    expect(screen.getByRole("link", { name: "Plan your own" })).toHaveAttribute("href", hrefs.requestAccess);
+  it("shows the logo and says it's a shared trip, with no sign-up link", () => {
+    render(<ShareTopBar />);
     expect(screen.getByText("You’re viewing a shared trip")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });
 

@@ -108,3 +108,7 @@ columns only when both dials are on. The floor gains the emergency contact,
 bank details and (restated) the sign-in email: a Share link is a public,
 forwardable URL, and none of those belongs on one whatever the audience.
 The floor stays structural — the share lookup never selects them.
+
+## Amendment (2026-12-01): when an entry was written, and where a visit is remembered
+
+A link with the Journal dial on now also carries the creation time of each shared Journal entry and photo, so the page can say "Last entry 2 hours ago" and mark what is new. Nothing else about an entry is added. "New since you last looked" is worked out in the viewer's browser from a time kept on their device; the server stores and receives nothing about a viewer, so a Share link still has no viewer identity.

@@ -3,7 +3,7 @@ import { scopeCaption, tonightsStay } from "./view";
 import {
   shareStage, dayIndex, currentLeg, stopStatuses, nextStopAfter, shareTally,
   travellersLabel, polaroidTilt, isDoneAt, groupDaysByStop, shareSections,
-  scheduledShareStops, shareStopNights, buildRouteListStops,
+  scheduledShareStops, shareStopNights, buildRouteListStops, staticMapProgress, shareMapFrame,
 } from "./view";
 
 const scope = (over: Partial<Parameters<typeof scopeCaption>[0]> = {}) => ({
@@ -234,5 +234,85 @@ describe("rough Stops on Share (ADR 0073)", () => {
   });
   it("shareTally counts rough Stops", () => {
     expect(shareTally([rough, dated], 5).stops).toBe(2);
+  });
+});
+
+describe("staticMapProgress", () => {
+  const stopIds = ["a", "b", "c", "d"];
+  const base = { stopIds, currentStopId: null, leg: null };
+  it("is undefined before the trip", () => {
+    expect(staticMapProgress({ ...base, stage: "before" })).toBeUndefined();
+  });
+  it("has every leg travelled after the trip", () => {
+    expect(staticMapProgress({ ...base, stage: "after" })).toEqual({ travelled: 3, hereId: null, moving: null });
+    expect(staticMapProgress({ ...base, stage: "after", stopIds: [] })).toEqual({ travelled: 0, hereId: null, moving: null });
+  });
+  it("marks the leg being travelled", () => {
+    expect(staticMapProgress({ ...base, stage: "during", leg: { fromStopId: "b", toStopId: "c" } })).toEqual({
+      travelled: 1, hereId: null, moving: { fromId: "b", toId: "c" },
+    });
+  });
+  it("starts from nothing on a leg from Home", () => {
+    expect(staticMapProgress({ ...base, stage: "during", leg: { fromStopId: null, toStopId: "a" } })).toEqual({
+      travelled: 0, hereId: null, moving: { fromId: null, toId: "a" },
+    });
+  });
+  it("has everything travelled on a leg home", () => {
+    expect(staticMapProgress({ ...base, stage: "during", leg: { fromStopId: "d", toStopId: null } })).toEqual({
+      travelled: 3, hereId: null, moving: { fromId: "d", toId: null },
+    });
+  });
+  it("marks the Stop the Travellers are in", () => {
+    expect(staticMapProgress({ ...base, stage: "during", currentStopId: "c" })).toEqual({
+      travelled: 2, hereId: "c", moving: null,
+    });
+  });
+  it("counts nothing travelled when the current Stop is not located", () => {
+    expect(staticMapProgress({ ...base, stage: "during", currentStopId: "zzz" })).toEqual({
+      travelled: 0, hereId: "zzz", moving: null,
+    });
+  });
+});
+
+describe("shareMapFrame", () => {
+  const stop = (id: string, lat: number, lng: number, sortOrder: number, nights = 2) => ({ id, name: id, lat, lng, nights, sortOrder });
+  const denpasar = stop("denpasar", -8.65, 115.2, 0, 3);
+  const munich = stop("munich", 48.14, 11.58, 1);
+  const paris = stop("paris", 48.86, 2.35, 2);
+  const london = stop("london", 51.51, -0.13, 3);
+  const rome = stop("rome", 41.9, 12.5, 4);
+  const all = [denpasar, munich, paris, london, rome];
+  const europe = [munich, paris, london, rome];
+  const ids = (xs: { id: string }[]) => xs.map((s) => s.id);
+
+  it("frames the cluster the focus Stop is in", () => {
+    const r = shareMapFrame(all, "london");
+    expect(ids(r.main)).toEqual(ids(europe));
+    expect(ids(r.offFrame)).toEqual(["denpasar"]);
+  });
+  it("a focus alone in its cluster keeps the whole route", () => {
+    const r = shareMapFrame(all, "denpasar");
+    expect(ids(r.main)).toEqual(ids(all));
+    expect(r.offFrame).toEqual([]);
+  });
+  it("a focus naming no located Stop gives the Main cluster", () => {
+    const r = shareMapFrame(all, "nowhere");
+    expect(ids(r.main)).toEqual(ids(europe));
+    expect(ids(r.offFrame)).toEqual(["denpasar"]);
+  });
+  it("no focus gives the Main cluster", () => {
+    const r = shareMapFrame(all, null);
+    expect(ids(r.main)).toEqual(ids(europe));
+    expect(ids(r.offFrame)).toEqual(["denpasar"]);
+  });
+  it("one cluster leaves nothing off the frame", () => {
+    const r = shareMapFrame(europe, null);
+    expect(ids(r.main)).toEqual(ids(europe));
+    expect(r.offFrame).toEqual([]);
+  });
+  it("a single Stop is the frame", () => {
+    const r = shareMapFrame([paris], null);
+    expect(ids(r.main)).toEqual(["paris"]);
+    expect(r.offFrame).toEqual([]);
   });
 });

@@ -9,6 +9,9 @@
 
 import type { TripPhase } from "@/lib/trip-phase";
 import { daysBetween, dayNumberInTrip, nightsBetween } from "@/lib/dates";
+import type { StaticMapProgress } from "@/lib/map/static-map";
+import { clusterStops } from "@/lib/geo-cluster";
+import { pickMainCluster } from "@/lib/trips/route-sketch";
 import type { ShareStop, ScheduledShareStop } from "@/lib/share/lookup";
 
 export interface ShareScope {
@@ -224,4 +227,39 @@ export function shareSections(
   return ORDER[stage].filter(
     (s) => (s !== "journal" || has.journal) && (s !== "days" || has.days) && (s !== "route" || !has.days) && (s !== "next" || has.next) && (s !== "map" || has.map),
   );
+}
+
+export function staticMapProgress(i: {
+  stage: ShareStage;
+  stopIds: string[];
+  currentStopId: string | null;
+  leg: { fromStopId: string | null; toStopId: string | null } | null;
+}): StaticMapProgress | undefined {
+  if (i.stage === "before") return undefined;
+  const last = Math.max(0, i.stopIds.length - 1);
+  if (i.stage === "after") return { travelled: last, hereId: null, moving: null };
+  if (i.leg) {
+    const { fromStopId, toStopId } = i.leg;
+    const travelled = fromStopId === null ? 0 : Math.max(0, i.stopIds.indexOf(fromStopId));
+    return { travelled, hereId: null, moving: { fromId: fromStopId, toId: toStopId } };
+  }
+  const here = i.currentStopId;
+  return { travelled: here === null ? 0 : Math.max(0, i.stopIds.indexOf(here)), hereId: here, moving: null };
+}
+
+export function shareMapFrame<T extends { id: string; name: string; lat: number; lng: number; nights: number; sortOrder: number }>(
+  stops: readonly T[],
+  focusId: string | null,
+): { main: T[]; offFrame: T[] } {
+  const split = (keep: Set<string>) => ({
+    main: stops.filter((s) => keep.has(s.id)),
+    offFrame: stops.filter((s) => !keep.has(s.id)),
+  });
+  if (focusId !== null) {
+    const cluster = clusterStops([...stops]).find((c) => c.some((s) => s.id === focusId));
+    if (cluster) return cluster.length >= 2 ? split(new Set(cluster.map((s) => s.id))) : { main: [...stops], offFrame: [] };
+  }
+  const picked = pickMainCluster([...stops]);
+  if (picked) return split(new Set(picked.main.map((s) => s.id)));
+  return { main: [...stops], offFrame: [] };
 }

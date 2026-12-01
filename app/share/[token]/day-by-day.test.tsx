@@ -1,28 +1,31 @@
 import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
-import { render, screen, within, waitFor } from "@testing-library/react";
+import { render, screen, within, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { setMatchMedia } from "@/test/setup";
 
 const { scrollToId } = vi.hoisted(() => ({ scrollToId: vi.fn() }));
-vi.mock("@/lib/scroll-to", () => ({ scrollToId }));
+vi.mock("@/lib/scroll-to", async (orig) => ({ ...(await orig<typeof import("@/lib/scroll-to")>()), scrollToId }));
 
 vi.mock("./viewer-time", () => ({ ViewerArrival: ({ instant }: { instant: string }) => <i data-testid="viewer-arrival">{instant}</i> }));
 
-import { DayByDay, type DayByDayStop } from "./day-by-day";
+import { DayByDay, stopThumbs, type DayByDayStop } from "./day-by-day";
 import type { ShareLeg } from "./share-leg";
+import type { JournalCard } from "./journal-polaroids";
 import { MotionProvider } from "@/components/ui/motion-provider";
 
 const stack = (leg: ShareLeg) => ({ legs: [leg], changeovers: [null] });
 const row = (title: string) => ({ key: title, time: "10:00", title, sub: null, kind: "item" as const, category: "SIGHTSEEING", mode: null, done: false });
 const stops: DayByDayStop[] = [
   { id: "lon", name: "London", summary: "Ritz +1 · 3 plans", number: 1, sortOrder: 0, arriveDate: "2026-12-05", departDate: "2026-12-10", nights: 5, status: "past",
-    days: [{ dateISO: "2026-12-05", isToday: false, title: null, rows: [row("Borough Market")] }],
+    days: [{ dateISO: "2026-12-05", isToday: false, title: null, rows: [row("Borough Market")], polaroids: [] }],
+    thumbs: [],
     legAfter: stack({ mode: "TRAIN", label: "Train to Paris", when: "Thu 10 Dec · St Pancras 09:31 → Gare du Nord 12:47", number: null, arrivesAt: "2026-12-10T11:47:00.000Z", arrivesLocal: "2026-12-10 12:47" }) },
   { id: "par", name: "Paris", summary: null, number: 2, sortOrder: 1, arriveDate: "2026-12-10", departDate: "2026-12-15", nights: 5, status: "current",
     days: [
-      { dateISO: "2026-12-11", isToday: false, title: null, rows: [row("Louvre")] },
-      { dateISO: "2026-12-12", isToday: true, title: "Versailles day", rows: [row("Palace + gardens")] },
+      { dateISO: "2026-12-11", isToday: false, title: null, rows: [row("Louvre")], polaroids: [] },
+      { dateISO: "2026-12-12", isToday: true, title: "Versailles day", rows: [row("Palace + gardens")], polaroids: [] },
     ],
+    thumbs: [],
     legAfter: null },
 ];
 
@@ -30,7 +33,7 @@ describe("DayByDay (SHARE.md §7)", () => {
   beforeEach(() => scrollToId.mockClear());
 
   it("draws a leg as the Plan's card on the connector line, with the sun marker, and adds nothing without Home legs", () => {
-    const { container } = render(<DayByDay stops={stops} initialOpenId="par" />);
+    const { container } = render(<DayByDay stage="during" stops={stops} initialOpenId="par" />);
     const rows = container.querySelectorAll("[data-share-leg]");
     expect(rows).toHaveLength(1);
     expect(rows[0].querySelector("[data-connector]")).not.toBeNull();
@@ -43,28 +46,28 @@ describe("DayByDay (SHARE.md §7)", () => {
 
   it("lets the last Stop touch a Home-back leg, and gap it otherwise", () => {
     const back = stack({ mode: "FLIGHT" as const, label: "Flight home", when: "x", number: null, arrivesAt: null, arrivesLocal: null });
-    const withBack = render(<DayByDay stops={stops} initialOpenId="par" homeBack={back} />);
+    const withBack = render(<DayByDay stage="during" stops={stops} initialOpenId="par" homeBack={back} />);
     expect(withBack.container.querySelector("[data-share-stop='par']")!.className).not.toMatch(/mb-3/);
     withBack.unmount();
-    const without = render(<DayByDay stops={stops} initialOpenId="par" />);
+    const without = render(<DayByDay stage="during" stops={stops} initialOpenId="par" />);
     expect(without.container.querySelector("[data-share-stop='par']")!.className).not.toMatch(/mb-3/);
   });
 
   it("gives a Stop its gap only when no leg follows it and it is not last", () => {
-    const { container } = render(<DayByDay stops={[{ ...stops[0], legAfter: null }, stops[1]]} initialOpenId="par" />);
+    const { container } = render(<DayByDay stage="during" stops={[{ ...stops[0], legAfter: null }, stops[1]]} initialOpenId="par" />);
     expect(container.querySelector("[data-share-stop='lon']")!.className).toMatch(/mb-3/);
   });
 
   it("adds the viewer's arrival only to a leg that has an arrival time", () => {
     const homeOut = stack({ mode: "FLIGHT" as const, label: "Flight to London", when: "Fri 4 Dec", number: null, arrivesAt: null, arrivesLocal: null });
-    render(<DayByDay stops={stops} initialOpenId="par" homeOut={homeOut} />);
+    render(<DayByDay stage="during" stops={stops} initialOpenId="par" homeOut={homeOut} />);
     expect(screen.getAllByTestId("viewer-arrival")).toHaveLength(1);
   });
 
   it("lists the Home legs above the first Stop and below the last", () => {
     const homeOut = stack({ mode: "FLIGHT" as const, label: "Flight to London", when: "Fri 4 Dec · QF 1", number: null, arrivesAt: null, arrivesLocal: null });
     const homeBack = stack({ mode: "FLIGHT" as const, label: "Flight home", when: "Tue 15 Dec · QF 2", number: null, arrivesAt: null, arrivesLocal: null });
-    const { container } = render(<DayByDay stops={stops} initialOpenId="par" homeOut={homeOut} homeBack={homeBack} />);
+    const { container } = render(<DayByDay stage="during" stops={stops} initialOpenId="par" homeOut={homeOut} homeBack={homeBack} />);
     const rows = Array.from(container.querySelectorAll("[data-share-leg]"));
     expect(rows).toHaveLength(3);
     const first = container.querySelector("[data-share-stop='lon']") as HTMLElement;
@@ -76,7 +79,7 @@ describe("DayByDay (SHARE.md §7)", () => {
   });
 
   it("opens the initial stop with its head band and day rows; others are folded", () => {
-    render(<DayByDay stops={stops} initialOpenId="par" />);
+    render(<DayByDay stage="during" stops={stops} initialOpenId="par" />);
     expect(screen.getByRole("heading", { name: "The route" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Day by day" })).not.toBeInTheDocument();
     expect(screen.getAllByTestId("share-day")).toHaveLength(2);
@@ -85,7 +88,7 @@ describe("DayByDay (SHARE.md §7)", () => {
   });
 
   it("a closed card shows its number in the Stop's colour, summary, dates and nights chip", () => {
-    const { container } = render(<DayByDay stops={[{ ...stops[0], status: "future" }, stops[1]]} initialOpenId="par" />);
+    const { container } = render(<DayByDay stage="during" stops={[{ ...stops[0], status: "future" }, stops[1]]} initialOpenId="par" />);
     const folded = container.querySelector("[data-stop-folded='lon']") as HTMLElement;
     const marker = within(folded).getByText("1");
     expect(marker.className).toMatch(/rounded-full/);
@@ -97,14 +100,14 @@ describe("DayByDay (SHARE.md §7)", () => {
   });
 
   it("a closed card with no summary draws no summary line", () => {
-    const { container } = render(<DayByDay stops={[stops[0], { ...stops[1], status: "future" }]} initialOpenId="lon" />);
+    const { container } = render(<DayByDay stage="during" stops={[stops[0], { ...stops[1], status: "future" }]} initialOpenId="lon" />);
     const folded = container.querySelector("[data-stop-folded='par']") as HTMLElement;
     expect(folded.querySelector("[data-stop-summary]")).toBeNull();
   });
 
   it("a folded Stop's name wraps at words only, never mid-word, and keeps its nights chip", () => {
     const long = "Santa Maria della Salute";
-    const { container } = render(<DayByDay stops={[{ ...stops[0], name: long, status: "future" }, stops[1]]} initialOpenId="par" />);
+    const { container } = render(<DayByDay stage="during" stops={[{ ...stops[0], name: long, status: "future" }, stops[1]]} initialOpenId="par" />);
     const folded = container.querySelector("[data-stop-folded='lon']") as HTMLElement;
     const name = within(folded).getByText(long);
     const tokens = name.className.split(/\s+/);
@@ -114,7 +117,7 @@ describe("DayByDay (SHARE.md §7)", () => {
   });
 
   it("a folded Stop stacks on a phone: the summary may wrap, and the dates and chip share one row", () => {
-    const { container } = render(<DayByDay stops={[{ ...stops[0], status: "future" }, stops[1]]} initialOpenId="par" />);
+    const { container } = render(<DayByDay stage="during" stops={[{ ...stops[0], status: "future" }, stops[1]]} initialOpenId="par" />);
     const folded = container.querySelector("[data-stop-folded='lon']") as HTMLElement;
     const summary = within(folded).getByText("Ritz +1 · 3 plans");
     expect(summary.className.split(/\s+/)).not.toContain("truncate");
@@ -126,7 +129,7 @@ describe("DayByDay (SHARE.md §7)", () => {
 
   it("an open Stop's name wraps on a phone with its dates on a muted line under it", () => {
     const long = "A".repeat(40);
-    const { container } = render(<DayByDay stops={[{ ...stops[0], name: long }, stops[1]]} initialOpenId="lon" />);
+    const { container } = render(<DayByDay stage="during" stops={[{ ...stops[0], name: long }, stops[1]]} initialOpenId="lon" />);
     const open = container.querySelector("[data-stop-open='lon']") as HTMLElement;
     const name = within(open).getByRole("heading", { name: long });
     expect(name.className).toMatch(/break-words/);
@@ -137,12 +140,12 @@ describe("DayByDay (SHARE.md §7)", () => {
   });
 
   it("an open card carries the Stop's country on its sub-line", () => {
-    const { container } = render(<DayByDay stops={[{ ...stops[0], country: "England" }, stops[1]]} initialOpenId="lon" />);
+    const { container } = render(<DayByDay stage="during" stops={[{ ...stops[0], country: "England" }, stops[1]]} initialOpenId="lon" />);
     expect(within(container.querySelector("[data-stop-open='lon']") as HTMLElement).getByText(/5 Dec.*10 Dec.*5 nights · England/)).toBeInTheDocument();
   });
 
   it("the Stop index lets a long name wrap and keeps its dates on one line", () => {
-    render(<DayByDay stops={[{ ...stops[0], name: "Rovaniemi (Lapland) and the Arctic Circle" }, stops[1]]} initialOpenId="par" />);
+    render(<DayByDay stage="during" stops={[{ ...stops[0], name: "Rovaniemi (Lapland) and the Arctic Circle" }, stops[1]]} initialOpenId="par" />);
     const button = within(screen.getByRole("navigation", { name: "Stops" })).getByRole("button", { name: /Rovaniemi/ });
     const name = within(button).getByText("Rovaniemi (Lapland) and the Arctic Circle");
     expect(name.className.split(/\s+/)).not.toContain("truncate");
@@ -153,21 +156,21 @@ describe("DayByDay (SHARE.md §7)", () => {
   });
 
   it("marks today with aria-current, a TODAY pill and a sun tint", () => {
-    render(<DayByDay stops={stops} initialOpenId="par" />);
+    render(<DayByDay stage="during" stops={stops} initialOpenId="par" />);
     const today = screen.getAllByTestId("share-day").find((d) => d.getAttribute("aria-current") === "date")!;
     expect(within(today).getByText("Today")).toBeInTheDocument();
     expect(today.className).toMatch(/bg-sun\/15/);
   });
 
   it("past folded stops are dashed and say Done", () => {
-    const { container } = render(<DayByDay stops={stops} initialOpenId="par" />);
+    const { container } = render(<DayByDay stage="during" stops={stops} initialOpenId="par" />);
     const folded = container.querySelector("[data-stop-folded='lon']")!;
     expect(folded.className).toMatch(/border-dashed/);
     expect(within(folded as HTMLElement).getByText("Done")).toBeInTheDocument();
   });
 
   it("Show opens a folded Stop and leaves the open one open; Hide closes only its own", async () => {
-    render(<DayByDay stops={stops} initialOpenId="par" />, { wrapper: MotionProvider });
+    render(<DayByDay stage="during" stops={stops} initialOpenId="par" />, { wrapper: MotionProvider });
     await userEvent.click(within(screen.getByText("Ritz +1 · 3 plans").closest("[data-stop-folded]") as HTMLElement).getByRole("button", { name: "Show London" }));
     expect(screen.getByText("Borough Market")).toBeInTheDocument();
     expect(screen.getByText("Louvre")).toBeInTheDocument();
@@ -182,8 +185,8 @@ describe("DayByDay (SHARE.md §7)", () => {
   });
 
   it("the picker and the index add their Stop to the open ones, leaving the rest as they were", async () => {
-    const three: DayByDayStop[] = [...stops, { ...stops[1], id: "rom", name: "Rome", number: 3, sortOrder: 2, summary: null, days: [{ dateISO: "2026-12-16", isToday: false, title: null, rows: [row("Colosseum")] }], legAfter: null }];
-    render(<DayByDay stops={three} initialOpenId="lon" />, { wrapper: MotionProvider });
+    const three: DayByDayStop[] = [...stops, { ...stops[1], id: "rom", name: "Rome", number: 3, sortOrder: 2, summary: null, days: [{ dateISO: "2026-12-16", isToday: false, title: null, rows: [row("Colosseum")], polaroids: [] }], thumbs: [], legAfter: null }];
+    render(<DayByDay stage="during" stops={three} initialOpenId="lon" />, { wrapper: MotionProvider });
     await userEvent.click(screen.getByRole("button", { name: "Show Paris" }));
     expect(screen.getByText("Borough Market")).toBeInTheDocument();
     expect(screen.getByText("Louvre")).toBeInTheDocument();
@@ -195,20 +198,72 @@ describe("DayByDay (SHARE.md §7)", () => {
     expect(screen.getByText("Louvre")).toBeInTheDocument();
     for (const n of ["London", "Paris", "Rome"]) expect(screen.getByRole("button", { name: `Hide ${n}` })).toHaveAttribute("aria-expanded", "true");
     await userEvent.click(within(screen.getByRole("navigation", { name: "Stops" })).getByRole("button", { name: /London/ }));
-    expect(scrollToId).toHaveBeenLastCalledWith("share-stop-lon", expect.anything());
+    await waitFor(() => expect(scrollToId).toHaveBeenLastCalledWith("share-stop-lon", expect.anything()));
     for (const n of ["London", "Paris", "Rome"]) expect(screen.getByRole("button", { name: `Hide ${n}` })).toHaveAttribute("aria-expanded", "true");
   });
 
   it("the stop index opens and scrolls to a stop", async () => {
-    render(<DayByDay stops={stops} initialOpenId="par" />);
+    render(<DayByDay stage="during" stops={stops} initialOpenId="par" />);
     const index = screen.getByRole("navigation", { name: "Stops" });
     await userEvent.click(within(index).getByRole("button", { name: /London/ }));
-    expect(scrollToId).toHaveBeenCalledWith("share-stop-lon", expect.objectContaining({ reduced: expect.any(Boolean) }));
+    await waitFor(() => expect(scrollToId).toHaveBeenCalledWith("share-stop-lon", expect.objectContaining({ reduced: expect.any(Boolean) })));
     expect(screen.getByText("Borough Market")).toBeInTheDocument();
   });
 
+  // Motion's keyframe measuring restores the pre-jump scroll and cancels a
+  // smooth one (browser re-check F1), so a jump re-lands once it settles.
+  describe("a jump the browser cuts short", () => {
+    async function jumpWithScrollTo(onScroll: () => void) {
+      const actual = await vi.importActual<typeof import("@/lib/scroll-to")>("@/lib/scroll-to");
+      scrollToId.mockImplementation(actual.scrollToId);
+      const scrollTo = vi.fn(onScroll);
+      const realScrollTo = window.scrollTo;
+      window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+      onTestFinished(() => {
+        window.scrollTo = realScrollTo;
+        scrollToId.mockReset();
+      });
+      render(<DayByDay stage="during" stops={stops} initialOpenId="par" />);
+      await userEvent.click(within(screen.getByRole("navigation", { name: "Stops" })).getByRole("button", { name: /London/ }));
+      await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1));
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 1851, behavior: "smooth" });
+      return scrollTo;
+    }
+
+    function targetTop(top: () => number) {
+      const real = Element.prototype.getBoundingClientRect;
+      const rect = vi.spyOn(Element.prototype, "getBoundingClientRect");
+      rect.mockImplementation(function (this: Element) {
+        return this.id === "share-stop-lon" ? ({ top: top(), bottom: top() + 200 } as DOMRect) : real.call(this);
+      });
+      onTestFinished(() => rect.mockRestore());
+    }
+
+    it("scrolls again, instantly and to the same place, when the target is still far off", async () => {
+      targetTop(() => 1875);
+      const scrollTo = await jumpWithScrollTo(() => {});
+      act(() => {
+        window.dispatchEvent(new Event("scrollend"));
+      });
+      expect(scrollTo).toHaveBeenCalledTimes(2);
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 1851, behavior: "auto" });
+    });
+
+    it("leaves a jump alone when it landed within 8px", async () => {
+      let landed = false;
+      targetTop(() => (landed ? 24 + 7 : 1875));
+      const scrollTo = await jumpWithScrollTo(() => {
+        landed = true;
+      });
+      act(() => {
+        window.dispatchEvent(new Event("scrollend"));
+      });
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("the mobile picker names the latest open Stop and adds the one picked", async () => {
-    render(<DayByDay stops={stops} initialOpenId="par" />);
+    render(<DayByDay stage="during" stops={stops} initialOpenId="par" />);
     await userEvent.click(screen.getByRole("button", { name: "Paris" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "London" }));
     await waitFor(() => expect(scrollToId).toHaveBeenCalledWith("share-stop-lon", expect.objectContaining({ reduced: expect.any(Boolean) })));
@@ -219,7 +274,7 @@ describe("DayByDay (SHARE.md §7)", () => {
   // The menu portals to <body>, outside the share page's light root, so it
   // must carry the light lock itself (final-review fix wave, item 3).
   it("the mobile picker's menu is locked light, like the page it portals out of", async () => {
-    render(<DayByDay stops={stops} initialOpenId="par" />);
+    render(<DayByDay stage="during" stops={stops} initialOpenId="par" />);
     await userEvent.click(screen.getByRole("button", { name: "Paris" }));
     const menu = await screen.findByRole("menu");
     expect(menu).toHaveAttribute("data-theme", "light");
@@ -232,7 +287,7 @@ describe("DayByDay (SHARE.md §7)", () => {
       window.matchMedia = desktop;
     });
     setMatchMedia((q) => q === "(min-width: 640px)");
-    render(<DayByDay stops={stops} initialOpenId="par" />);
+    render(<DayByDay stage="during" stops={stops} initialOpenId="par" />);
     await userEvent.click(screen.getByRole("button", { name: "Paris" }));
     const sheet = screen.getByRole("dialog", { name: "Jump to a day" });
     expect(screen.queryByRole("menuitem")).toBeNull();
@@ -249,7 +304,7 @@ describe("DayByDay (SHARE.md §7)", () => {
       window.matchMedia = desktop;
     });
     setMatchMedia((q) => q === "(min-width: 640px)");
-    render(<DayByDay stops={stops} initialOpenId="par" />);
+    render(<DayByDay stage="during" stops={stops} initialOpenId="par" />);
     const trigger = screen.getByRole("button", { name: "Paris" });
     const atScroll: { sheetOpen: boolean; focusOnTrigger: boolean }[] = [];
     scrollToId.mockImplementation(() => {
@@ -265,18 +320,18 @@ describe("DayByDay (SHARE.md §7)", () => {
   });
 
   it("draws the leg line with no booking reference", () => {
-    render(<DayByDay stops={stops} initialOpenId={null} />);
+    render(<DayByDay stage="during" stops={stops} initialOpenId={null} />);
     expect(screen.getByText("Train to Paris")).toBeInTheDocument();
     expect(screen.getByText("Thu 10 Dec · St Pancras 09:31 → Gare du Nord 12:47")).toBeInTheDocument();
   });
 
   it("with nothing open (After), every stop is folded", () => {
-    render(<DayByDay stops={stops} initialOpenId={null} />);
+    render(<DayByDay stage="during" stops={stops} initialOpenId={null} />);
     expect(screen.queryAllByTestId("share-day")).toHaveLength(0);
   });
 
   it("gives every small control a tap-target", () => {
-    render(<DayByDay stops={stops} initialOpenId="par" />);
+    render(<DayByDay stage="during" stops={stops} initialOpenId="par" />);
     expect(screen.getByRole("button", { name: /hide/i }).className).toMatch(/tap-target/);
     expect(screen.getByRole("button", { name: /show/i }).className).toMatch(/tap-target/);
     const index = screen.getByRole("navigation", { name: "Stops" });
@@ -284,13 +339,13 @@ describe("DayByDay (SHARE.md §7)", () => {
   });
 
   it("Hide folds the open stop", async () => {
-    render(<DayByDay stops={stops} initialOpenId="par" />);
+    render(<DayByDay stage="during" stops={stops} initialOpenId="par" />);
     await userEvent.click(screen.getByRole("button", { name: /hide/i }));
     await waitFor(() => expect(screen.queryAllByTestId("share-day")).toHaveLength(0));
   });
 
   it("the stop index has one highlight, on the active row, shared across rows (MOTION.md S8)", async () => {
-    const { container } = render(<DayByDay stops={stops} initialOpenId="par" />);
+    const { container } = render(<DayByDay stage="during" stops={stops} initialOpenId="par" />);
     const index = screen.getByRole("navigation", { name: "Stops" });
     const highlight = () => container.querySelectorAll("[data-slot='stop-index-active']");
     expect(highlight()).toHaveLength(1);
@@ -302,7 +357,7 @@ describe("DayByDay (SHARE.md §7)", () => {
   });
 
   it("Show and Hide carry a rotating chevron (MOTION.md S7)", () => {
-    render(<DayByDay stops={stops} initialOpenId="par" />);
+    render(<DayByDay stage="during" stops={stops} initialOpenId="par" />);
     expect(screen.getByRole("button", { name: /hide/i }).querySelector("[data-motion='chevron']")).not.toBeNull();
     const folded = screen.getByRole("button", { name: /show/i }).querySelector("[data-motion='chevron']") as HTMLElement;
     // Server-rendered at rest: nothing turns on page load.
@@ -324,11 +379,12 @@ describe("DayByDay (SHARE.md §7)", () => {
         departDate: "2026-12-06",
         nights: 1,
         status: "current",
-        days: [{ dateISO: "2026-12-05", isToday: false, title: longTitle, rows: [row("Something")] }],
+        days: [{ dateISO: "2026-12-05", isToday: false, title: longTitle, rows: [row("Something")], polaroids: [] }],
+        thumbs: [],
         legAfter: null,
       },
     ];
-    render(<DayByDay stops={longStops} initialOpenId="s1" />);
+    render(<DayByDay stage="during" stops={longStops} initialOpenId="s1" />);
     const li = screen.getByTestId("share-day");
     expect(li.className).toMatch(/grid-cols-\[minmax\(0,1fr\)\]/);
     for (const child of Array.from(li.children)) expect(child.className).toMatch(/\bmin-w-0\b/);
@@ -341,7 +397,7 @@ describe("DayByDay (SHARE.md §7)", () => {
     const homes = (c: HTMLElement) => Array.from(c.querySelectorAll<HTMLElement>("[data-share-home]"));
 
     it("puts a solid Home card above the outbound leg and another below the return leg", () => {
-      const { container } = render(<DayByDay stops={stops} initialOpenId="par" homeOut={homeOut} homeBack={homeBack} homeName="Gold Coast" />);
+      const { container } = render(<DayByDay stage="during" stops={stops} initialOpenId="par" homeOut={homeOut} homeBack={homeBack} homeName="Gold Coast" />);
       const [top, bottom] = homes(container);
       expect(homes(container)).toHaveLength(2);
       for (const card of [top, bottom]) {
@@ -360,13 +416,13 @@ describe("DayByDay (SHARE.md §7)", () => {
     });
 
     it("draws no card without its leg, and none without a Home name", () => {
-      const noLegs = render(<DayByDay stops={stops} initialOpenId="par" homeName="Gold Coast" />);
+      const noLegs = render(<DayByDay stage="during" stops={stops} initialOpenId="par" homeName="Gold Coast" />);
       expect(homes(noLegs.container)).toHaveLength(0);
       noLegs.unmount();
-      const onlyOut = render(<DayByDay stops={stops} initialOpenId="par" homeOut={homeOut} homeName="Gold Coast" />);
+      const onlyOut = render(<DayByDay stage="during" stops={stops} initialOpenId="par" homeOut={homeOut} homeName="Gold Coast" />);
       expect(homes(onlyOut.container)).toHaveLength(1);
       onlyOut.unmount();
-      const noName = render(<DayByDay stops={stops} initialOpenId="par" homeOut={homeOut} homeBack={homeBack} homeName={null} />);
+      const noName = render(<DayByDay stage="during" stops={stops} initialOpenId="par" homeOut={homeOut} homeBack={homeBack} homeName={null} />);
       expect(homes(noName.container)).toHaveLength(0);
       expect(noName.container.querySelectorAll("[data-share-leg]")).toHaveLength(3);
     });
@@ -377,7 +433,7 @@ describe("DayByDay (SHARE.md §7)", () => {
 
     it("come after the scheduled Stops, and after the Home card, as plain cards with no Show control", () => {
       const homeBack = stack({ mode: "FLIGHT" as const, label: "Flight home", when: "Tue 15 Dec", number: null, arrivesAt: null, arrivesLocal: null });
-      const { container } = render(<DayByDay stops={stops} initialOpenId="par" roughStops={rough} homeBack={homeBack} homeName="Gold Coast" />);
+      const { container } = render(<DayByDay stage="during" stops={stops} initialOpenId="par" roughStops={rough} homeBack={homeBack} homeName="Gold Coast" />);
       const bali = container.querySelector("[data-share-rough='bali']") as HTMLElement;
       expect(bali).toHaveTextContent("Bali");
       expect(bali).toHaveTextContent("Indonesia · 4 nights");
@@ -392,7 +448,74 @@ describe("DayByDay (SHARE.md §7)", () => {
   });
 
   it("uses no banned styles", () => {
-    const { container } = render(<DayByDay stops={stops} initialOpenId="par" />);
+    const { container } = render(<DayByDay stage="during" stops={stops} initialOpenId="par" />);
     expect(container.innerHTML).not.toMatch(/shadow-soft|bg-card\/40|border-border\/70/);
+  });
+
+  describe("Journal polaroids (D10, D12)", () => {
+    const card = (key: string, name: string, photoUrl: string | null) => ({
+      key, dateISO: "2026-12-11", place: "Paris", author: { firstName: name } as unknown as JournalCard["author"], body: `${name} was here`, photoUrl,
+      tilt: 0, createdAt: "2026-12-11T10:00:00.000Z", anchor: `j-${key}`, href: `/share/t/journey#j-${key}`,
+    });
+    const thumb = (c: ReturnType<typeof card>) => ({ key: c.key, photoUrl: c.photoUrl!, href: c.href, alt: `Photo from ${c.author.firstName}`, label: `Open ${c.author.firstName}’s photo from Fri 11 Dec` });
+
+    it("shows a day's polaroids after its rows, each linking to its entry", () => {
+      const cards = [card("a", "Ann", "/a.jpg"), card("b", "Bo", null)];
+      const withCards: DayByDayStop[] = [stops[0], { ...stops[1], days: [{ ...stops[1].days[0], polaroids: cards }, stops[1].days[1]] }];
+      render(<DayByDay stage="during" stops={withCards} initialOpenId="par" />);
+      const day = screen.getAllByTestId("share-day").find((d) => d.textContent?.includes("Louvre"))!;
+      const polaroids = day.querySelectorAll("[data-slot='share-polaroid']");
+      expect(polaroids).toHaveLength(2);
+      expect(day.textContent!.indexOf("Louvre")).toBeLessThan(day.textContent!.indexOf("Ann was here"));
+      expect(within(polaroids[0] as HTMLElement).getByRole("link")).toHaveAttribute("href", "/share/t/journey#j-a");
+      expect(within(polaroids[1] as HTMLElement).getByRole("link")).toHaveAttribute("href", "/share/t/journey#j-b");
+    });
+
+    it("keeps Free day above polaroids on a day with no plan rows", () => {
+      const withCards: DayByDayStop[] = [stops[0], { ...stops[1], days: [{ ...stops[1].days[0], rows: [], polaroids: [card("a", "Ann", null)] }, stops[1].days[1]] }];
+      render(<DayByDay stage="during" stops={withCards} initialOpenId="par" />);
+      const day = screen.getAllByTestId("share-day")[0];
+      expect(day.textContent!.indexOf("Free day")).toBeLessThan(day.textContent!.indexOf("Ann was here"));
+    });
+
+    it("gives a folded past Stop its thumbnails, and a future or current one none", () => {
+      const cs = ["a", "b", "c", "d"].map((k) => card(k, k.toUpperCase(), `/${k}.jpg`));
+      const thumbs = cs.map(thumb);
+      const { container, unmount } = render(<DayByDay stage="during" stops={[{ ...stops[0], thumbs }, stops[1]]} initialOpenId="par" />);
+      const links = container.querySelectorAll("[data-share-stop='lon'] [data-slot='stop-thumb']");
+      expect(links).toHaveLength(3);
+      expect(links[0]).toHaveAttribute("href", cs[0].href);
+      expect(links[0]).toHaveAttribute("aria-label", "Open A’s photo from Fri 11 Dec");
+      const img = links[0].querySelector("img")!;
+      expect(img).toHaveAttribute("loading", "lazy");
+      expect(img).toHaveAttribute("alt", "Photo from A");
+      unmount();
+      for (const status of ["future", "current"] as const) {
+        const r = render(<DayByDay stage="during" stops={[{ ...stops[0], status, thumbs }, stops[1]]} initialOpenId="par" />);
+        expect(r.container.querySelector("[data-slot='stop-thumb']")).toBeNull();
+        r.unmount();
+      }
+    });
+
+    it("picks at most three photo thumbnails, newest first, skipping cards without a photo", () => {
+      const at = (c: ReturnType<typeof card>, dateISO: string, createdAt: string) => ({ ...c, dateISO, createdAt });
+      const cards = [
+        at(card("old", "Ann", "/o.jpg"), "2026-12-10", "2026-12-10T09:00:00.000Z"),
+        at(card("none", "Bo", null), "2026-12-12", "2026-12-12T09:00:00.000Z"),
+        at(card("early", "Cy", "/e.jpg"), "2026-12-12", "2026-12-12T08:00:00.000Z"),
+        at(card("late", "Di", "/l.jpg"), "2026-12-12", "2026-12-12T11:00:00.000Z"),
+        at(card("mid", "Ed", "/m.jpg"), "2026-12-11", "2026-12-11T09:00:00.000Z"),
+      ];
+      const out = stopThumbs(cards);
+      expect(out.map((t) => t.key)).toEqual(["late", "early", "mid"]);
+      expect(out[0]).toMatchObject({ alt: "Photo from Di", label: "Open Di’s photo from Sat 12 Dec" });
+      expect(stopThumbs([])).toEqual([]);
+    });
+
+    it("leaves the markup alone with the dial off", () => {
+      const { container } = render(<DayByDay stage="during" stops={stops} initialOpenId="par" />);
+      expect(container.querySelector("[data-slot='stop-thumb']")).toBeNull();
+      expect(container.querySelector("[data-slot='share-polaroid']")).toBeNull();
+    });
   });
 });

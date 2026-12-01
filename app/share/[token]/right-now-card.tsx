@@ -1,8 +1,6 @@
 import { Moon } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { tzAbbrev, formatDayLabel, formatWeekday } from "@/lib/dates";
-import { LocalClock } from "./local-clock";
-import { ViewerNow } from "./viewer-time";
+import { PlaceTime } from "./viewer-time";
 import { MODE_LABELS, MODE_ICONS, ShareRows, type ShareRowModel } from "./share-rows";
 
 // ---------------------------------------------------------------------------
@@ -23,12 +21,14 @@ export type RightNowPlace =
       next: { name: string; weekday: string } | null;
     }
   | { kind: "leg"; toName: string; toHome?: boolean; mode: string; landsAt: string | null }
+  | { kind: "leaving"; next: { mode: string; toName: string | null; departs: string } | null }
+  | { kind: "layover"; toName: string | null; toHome: boolean; next: { mode: string; departs: string } | null }
+  | { kind: "home" }
   | { kind: "none" };
 
 export interface RightNowProps {
-  timeZone: string;
-  localDateISO: string;
-  nowHHMM: string;
+  // Always a Stop's zone, never Home's (ADR 0051): used to compute, never rendered.
+  clock: { timeZone: string; initial: string; localDateISO: string; placeName: string; lead: "plain" | "its"; sleepCue: boolean } | null;
   place: RightNowPlace;
   /** null when includeDailyPlans is off (the list is skipped entirely). */
   rows: ShareRowModel[] | null;
@@ -38,7 +38,7 @@ export interface RightNowProps {
 
 const ROW_LIMIT = 5;
 
-export function RightNowCard({ timeZone, localDateISO, nowHHMM, place, rows, dayTitle, tonight }: RightNowProps) {
+export function RightNowCard({ clock, place, rows, dayTitle, tonight }: RightNowProps) {
   const LegIcon = place.kind === "leg" ? MODE_ICONS[place.mode] ?? MODE_ICONS.OTHER : null;
 
   return (
@@ -47,20 +47,12 @@ export function RightNowCard({ timeZone, localDateISO, nowHHMM, place, rows, day
       aria-labelledby="right-now-heading"
       className="rounded-3xl border-2 border-border bg-card p-5 shadow-hard-5 lg:rounded-[28px] lg:p-6"
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-[11px] font-extrabold uppercase tracking-[0.08em]">Right now</p>
-        <p className="flex flex-wrap justify-end gap-x-1.5 text-[13px] font-bold tabular-nums">
-          <span className="whitespace-nowrap">
-          <span>{formatWeekday(localDateISO)}</span>
-          <span className="hidden lg:inline">{` ${formatDayLabel(localDateISO).split(" ").slice(1).join(" ")}`}</span>
-          {" · "}
-          <LocalClock timeZone={timeZone} initial={nowHHMM} />
-          {" "}
-          {tzAbbrev(timeZone, localDateISO)}
-          </span>
-          <ViewerNow timeZone={timeZone} />
+      <p className="text-[11px] font-extrabold uppercase tracking-[0.08em]">Right now</p>
+      {clock && (
+        <p className="mt-1.5 text-[15px] font-bold">
+          <PlaceTime key={clock.timeZone} {...clock} />
         </p>
-      </div>
+      )}
 
       <h2
         id="right-now-heading"
@@ -68,6 +60,10 @@ export function RightNowCard({ timeZone, localDateISO, nowHHMM, place, rows, day
       >
         {place.kind === "stop" && `In ${place.name}`}
         {place.kind === "leg" && (place.toHome ? "Travelling home" : `Travelling to ${place.toName}`)}
+        {place.kind === "leaving" && "Leaving today"}
+        {place.kind === "layover" &&
+          (place.toHome ? "On the way home" : place.toName ? `On the way to ${place.toName}` : "On the way")}
+        {place.kind === "home" && "Home again"}
         {place.kind === "none" && "On the move"}
       </h2>
 
@@ -95,6 +91,18 @@ export function RightNowCard({ timeZone, localDateISO, nowHHMM, place, rows, day
             {MODE_LABELS[place.mode] ?? place.mode}
             {place.landsAt ? ` · lands ${place.landsAt} local` : ""}
           </span>
+        </p>
+      )}
+
+      {place.kind === "leaving" && place.next && (
+        <p data-slot="right-now-sub" className="mt-1 text-sm font-semibold text-muted-foreground">
+          {`${MODE_LABELS[place.next.mode] ?? place.next.mode}${place.next.toName ? ` to ${place.next.toName}` : ""} · departs ${place.next.departs}`}
+        </p>
+      )}
+
+      {place.kind === "layover" && place.next && (
+        <p data-slot="right-now-sub" className="mt-1 text-sm font-semibold text-muted-foreground">
+          {`Next ${(MODE_LABELS[place.next.mode] ?? place.next.mode).toLowerCase()} departs ${place.next.departs}`}
         </p>
       )}
 

@@ -108,18 +108,25 @@ function legsBetween<T extends ShareTransportRow>(legs: readonly T[], fromStopId
   return direct ? [direct] : journeyBetween(legs, fromStopId, toStopId);
 }
 
-export function shareRouteLegs(rows: readonly ShareTransportRow[], ctx: ShareRouteContext): ShareRouteLegs {
+export function shareJourneys<T extends ShareTransportRow>(
+  rows: readonly T[],
+  stopIds: readonly string[],
+): { out: T[]; between: T[][]; back: T[] } {
   // One booking is not a public notion: no rule here reads a reference.
   const legs = rows.map((t) => ({ ...t, reference: null }));
+  const out = journeyOut(legs, stopIds[0] ?? null);
+  const back = journeyHome(legs, stopIds.at(-1) ?? null);
+  // Kept only when the far end is flagged Home, so an unflagged address is never printed as one.
+  return {
+    out: out[0]?.depIsHome ? out : [],
+    between: stopIds.slice(1).map((to, i) => legsBetween(legs, stopIds[i], to)),
+    back: back.at(-1)?.arrIsHome ? back : [],
+  };
+}
+
+export function shareRouteLegs(rows: readonly ShareTransportRow[], ctx: ShareRouteContext): ShareRouteLegs {
   const stack = (journey: readonly ShareTransportRow[]): ShareLegStack | null =>
     journey.length ? { legs: journey.map((t) => shareJourneyLeg(t, ctx)), changeovers: changeLabels(journey) } : null;
-  const ids = ctx.stops.map((s) => s.id);
-  const out = journeyOut(legs, ids[0] ?? null);
-  const back = journeyHome(legs, ids.at(-1) ?? null);
-  // Listed only when the far end is flagged Home, so an unflagged address is never printed as one.
-  return {
-    out: out[0]?.depIsHome ? stack(out) : null,
-    between: ids.slice(1).map((to, i) => stack(legsBetween(legs, ids[i], to))),
-    back: back.at(-1)?.arrIsHome ? stack(back) : null,
-  };
+  const { out, between, back } = shareJourneys(rows, ctx.stops.map((s) => s.id));
+  return { out: stack(out), between: between.map(stack), back: stack(back) };
 }

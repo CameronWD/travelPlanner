@@ -12,7 +12,7 @@ import {
   ResponsiveMenuItem,
   ResponsiveMenuTrigger,
 } from "@/components/ui/responsive-menu";
-import { scrollToId } from "@/lib/scroll-to";
+import { distanceFromAim, scrollToId, whenScrollSettles } from "@/lib/scroll-to";
 import { cn } from "@/lib/cn";
 
 /** How a stop last opened or closed: a Show/Hide toggle folds (P2); a jump cross-fades (S7). */
@@ -53,9 +53,27 @@ export function DayByDayProvider({ initialOpenId, children }: { initialOpenId: s
     reducedRef.current = reduced;
   }, [reduced]);
 
-  // Scroll after commit, so the target is measured with the page as it will stay.
+  // Scroll two frames after commit, so the target is measured with the page as
+  // it will stay. Motion's keyframe measuring restores the pre-jump scroll and
+  // cancels a smooth one, so once it settles, re-land instantly if it fell short.
   useEffect(() => {
-    if (scrollTarget) scrollToId(`share-stop-${scrollTarget.id}`, { reduced: !!reducedRef.current });
+    if (!scrollTarget) return;
+    const id = `share-stop-${scrollTarget.id}`;
+    const reduced = !!reducedRef.current;
+    let live = true;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        scrollToId(id, { reduced });
+        whenScrollSettles(reduced, () => {
+          const miss = distanceFromAim(id);
+          if (live && miss !== null && Math.abs(miss) > 8) scrollToId(id, { reduced: true });
+        });
+      });
+    });
+    return () => {
+      live = false;
+      cancelAnimationFrame(frame);
+    };
   }, [scrollTarget]);
 
   const toggle = (id: string) =>

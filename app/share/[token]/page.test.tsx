@@ -52,6 +52,7 @@ vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
+  useRouter: () => ({ refresh: vi.fn() }),
 }));
 // Renders its props so the privacy scan covers the one client prop set the page serializes.
 vi.mock("@/components/trip/route-map-loader", () => ({
@@ -111,14 +112,12 @@ const { clientProps, spyClient } = vi.hoisted(() => {
 vi.mock("./share-travel-row", async (orig) => spyClient(await orig()));
 vi.mock("./day-by-day-client", async (orig) => spyClient(await orig()));
 vi.mock("./viewer-time", async (orig) => spyClient(await orig()));
-vi.mock("./local-clock", async (orig) => spyClient(await orig()));
 vi.mock("./share-reveal", async (orig) => spyClient(await orig()));
 vi.mock("./share-countdown", async (orig) => spyClient(await orig()));
-vi.mock("./journal-expand", async (orig) => spyClient(await orig()));
 vi.mock("./pending-link", async (orig) => spyClient(await orig()));
 
 vi.mock("@/components/usage/usage-share-opened", () => ({ UsageShareOpened: () => <i data-testid="usage-share-opened" /> }));
-import SharePage, { dynamic, metadata } from "./page";
+import SharePage, { dynamic, generateMetadata } from "./page";
 import { SHARE_FOOTER_COPY } from "./share-cta";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
 import { addDays } from "@/lib/dates";
@@ -126,6 +125,8 @@ import { shareRefParam } from "@/lib/share/ref";
 import { NO_SURPRISES } from "@/lib/surprise-visibility";
 import { hiddenVisibility, placeholderItem, MARKER_WHERE } from "@/test/helpers/surprise-visibility";
 import { expectAccessCheckedBeforeWrite } from "@/test/helpers/access-order";
+import { staticMapUrl } from "@/lib/map/static-map";
+import { staticMapProgress } from "@/lib/share/view";
 import { driveKey } from "@/lib/travel-times/hops";
 
 /** Private values that must never reach the public page. */
@@ -260,7 +261,7 @@ async function renderStage(stage: keyof typeof STAGE_TRIPS, over: Record<string,
   );
   journalEntryFindManyMock.mockImplementation((a: { where: { hiddenFromShares?: boolean } }) =>
     Promise.resolve(
-      a.where.hiddenFromShares ? [] : [{ date: t.stops[0].arriveDate, authorId: "u1", body: "Great day", author: MEMBER.user }],
+      a.where.hiddenFromShares ? [] : [{ date: t.stops[0].arriveDate, authorId: "u1", body: "Great day", createdAt: new Date("2020-12-07T10:00:00Z"), author: MEMBER.user }],
     ),
   );
   return renderPage();
@@ -270,8 +271,20 @@ const sectionOrder = (c: HTMLElement) =>
   Array.from(c.querySelectorAll("[data-share-section]")).map((el) => el.getAttribute("data-share-section"));
 
 describe("SharePage — public guarantees", () => {
-  it("keeps robots noindex in metadata", () => {
-    expect(metadata.robots).toEqual({ index: false, follow: false });
+  it("titles the page with the trip's name and keeps robots noindex", async () => {
+    shareFindFirstMock.mockResolvedValue(share());
+    expect(await generateMetadata({ params: Promise.resolve({ token: "tok" }) })).toEqual({
+      title: { absolute: "EU Christmas" },
+      robots: { index: false, follow: false },
+    });
+  });
+
+  it("falls back to a generic title for an unknown token, still noindex", async () => {
+    shareFindFirstMock.mockResolvedValue(null);
+    expect(await generateMetadata({ params: Promise.resolve({ token: "nope" }) })).toEqual({
+      title: { absolute: "Shared itinerary" },
+      robots: { index: false, follow: false },
+    });
   });
 
   it("renders per request, so a revoked link stops working at once (ADR 0051)", () => {
@@ -502,9 +515,10 @@ describe("SharePage — stages (SHARE.md §1)", () => {
     expect(screen.getByText("Flight to London")).toBeInTheDocument();
   });
 
-  it("the top bar's Plan your own trip goes to Join the waiting list with a hashed ref, never the token", async () => {
-    await renderStage("before");
-    const href = screen.getByRole("link", { name: "Plan your own trip" }).getAttribute("href")!;
+  it("the top bar has no sign-up button; the waiting-list card links with a hashed ref, never the token", async () => {
+    const { container } = await renderStage("before");
+    expect(container.querySelector("[data-slot='share-top-bar'] a")).toBeNull();
+    const href = screen.getByRole("link", { name: "Join the waiting list" }).getAttribute("href")!;
     expect(href).toMatch(/^\/\?panel=request&ref=share&t=[0-9a-f]{10}$/);
     expect(href).not.toContain("tok");
   });
@@ -558,7 +572,7 @@ describe("SharePage — Show who's going (ADR 0051 amendment 2026-09-30)", () =>
 });
 
 describe("SharePage — reads (ADR 0051 floor, one wave)", () => {
-  it("starts every dial-gated read together, and the Journal photo read only after the hidden pairs", async () => {
+  it("starts every dial-gated read together, and the Journal loader chains its photo read after the hidden pairs", async () => {
     shareFindFirstMock.mockResolvedValue({
       ...share({ startDate: STAGE_TRIPS.during.startDate, endDate: STAGE_TRIPS.during.endDate }),
       id: "link-1",
@@ -580,8 +594,8 @@ describe("SharePage — reads (ADR 0051 floor, one wave)", () => {
     expect(dayTitleFindManyMock).toHaveBeenCalledTimes(1);
     expect(tripMemberFindManyMock).toHaveBeenCalledTimes(1);
     expect(journalEntryFindManyMock).toHaveBeenCalledTimes(2);
-    // …and the photo read, which needs the hidden pairs, waits for the wave.
-    expect(attachmentFindManyMock).not.toHaveBeenCalled();
+    // …the Journal loader chains the photo read after the hidden pairs inside the same wave.
+    expect(attachmentFindManyMock).toHaveBeenCalledTimes(1);
 
     release([]);
     render(await page);
@@ -632,12 +646,13 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
     expect(journalEntryFindManyMock).not.toHaveBeenCalled();
     expect(attachmentFindManyMock).not.toHaveBeenCalled();
     expect(screen.queryByRole("heading", { name: "How it went" })).not.toBeInTheDocument();
+    expect(document.querySelector('[data-testid="share-journal"]')).toBeNull();
   });
 
   it("shows 'How it went' with the author's first name and note text when includeJournal is on", async () => {
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
     journalEntryFindManyMock.mockResolvedValue([
-      { date: "2020-12-07", authorId: "u1", body: "Great day in Munich", author: cam },
+      { date: "2020-12-07", authorId: "u1", body: "Great day in Munich", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam },
     ]);
     const { container } = await renderPage();
     expect(screen.getByRole("heading", { name: "How it went" })).toBeInTheDocument();
@@ -731,16 +746,34 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
         Promise.resolve(
           args.where.hiddenFromShares === true
             ? []
-            : [{ date: "2020-12-07", authorId: "u1", body: "", author: cam }],
+            : [{ date: "2020-12-07", authorId: "u1", body: "", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam }],
         ),
     );
     attachmentFindManyMock.mockResolvedValue([
-      { id: "photo-1", targetId: "2020-12-07", uploadedById: "u1", uploadedBy: cam },
+      { id: "photo-1", targetId: "2020-12-07", uploadedById: "u1", createdAt: new Date("2020-12-07T10:00:00Z"), uploadedBy: cam },
     ]);
     const { container } = await renderPage();
     const images = container.querySelectorAll("img");
-    expect(images).toHaveLength(1);
-    expect(images[0]).toHaveAttribute("src", "/share/tok/journal-photo/photo-1");
+    expect(images).toHaveLength(2);
+    for (const img of images) expect(img).toHaveAttribute("src", "/share/tok/journal-photo/photo-1");
+  });
+
+  it("puts the newer day's photo first in a past Stop's thumbnails, and none with includeJournal off", async () => {
+    shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
+    journalEntryFindManyMock.mockResolvedValue([]);
+    attachmentFindManyMock.mockResolvedValue([
+      { id: "old", targetId: "2020-12-06", uploadedById: "u1", createdAt: new Date("2020-12-06T10:00:00Z"), uploadedBy: cam },
+      { id: "new", targetId: "2020-12-07", uploadedById: "u1", createdAt: new Date("2020-12-07T10:00:00Z"), uploadedBy: cam },
+    ]);
+    const on = await renderPage();
+    const thumbs = [...on.container.querySelectorAll("[data-slot='stop-thumb'] img")];
+    expect(thumbs.map((i) => i.getAttribute("src"))).toEqual(["/share/tok/journal-photo/new", "/share/tok/journal-photo/old"]);
+    on.unmount();
+
+    shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: false });
+    const off = await renderPage();
+    expect(off.container.querySelector("[data-slot='stop-thumb']")).toBeNull();
+    expect(off.container.querySelector("[data-slot='share-polaroid']")).toBeNull();
   });
 });
 
@@ -1204,7 +1237,7 @@ describe("SharePage — travel legs", () => {
       expect(container.textContent).not.toMatch(/AEDT|AEST|GMT\+11/);
     };
 
-    it("after the last Stop's departure, reads the last Stop's zone", async () => {
+    it("after the last Stop's departure, with no Transports, reads On the way with no clock", async () => {
       duringAt(
         [
           { ...STOPS[0], arriveDate: addDays(T, -8), departDate: addDays(T, -5) },
@@ -1215,11 +1248,13 @@ describe("SharePage — travel legs", () => {
       );
       const { container } = await renderPage();
       expect(rightNowSpy).toHaveBeenCalled();
-      expect(rightNowSpy.mock.calls.at(-1)![0].timeZone).toBe("Europe/London");
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
+      expect(screen.getByRole("heading", { name: "On the way" })).toBeInTheDocument();
+      expect(container.querySelector("[data-slot='right-now-sub']")).toBeNull();
       expectNoHomeZone(container);
     });
 
-    it("before the first Stop's arrival, reads the first Stop's zone", async () => {
+    it("before the first Stop's arrival, after the first day, shows no clock", async () => {
       duringAt(
         [
           { ...STOPS[0], arriveDate: addDays(T, 2), departDate: addDays(T, 5) },
@@ -1230,8 +1265,182 @@ describe("SharePage — travel legs", () => {
       );
       const { container } = await renderPage();
       expect(rightNowSpy).toHaveBeenCalled();
-      expect(rightNowSpy.mock.calls.at(-1)![0].timeZone).toBe("Europe/Berlin");
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
       expectNoHomeZone(container);
+    });
+  });
+
+  describe("Right now at the edges of the Trip (D3, D4)", () => {
+    const EDGE_STOPS = [
+      { ...STOPS[0], arriveDate: "2026-12-05", departDate: "2026-12-08" },
+      { ...STOPS[1], arriveDate: "2026-12-08", departDate: "2026-12-10" },
+    ];
+    const edgeAt = (nowISO: string, legs: Record<string, unknown>[]) => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(nowISO));
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10", homeTimezone: "Australia/Sydney" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+      stopFindManyMock.mockResolvedValue(EDGE_STOPS);
+      transportFindManyMock.mockResolvedValue(legs);
+    };
+    const card = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-slot='right-now']")!;
+    const expectNoZoneOrHome = (container: HTMLElement) => {
+      const props = JSON.stringify(rightNowSpy.mock.calls.at(-1)![0]);
+      for (const secret of ["Australia/Sydney", "Asia/Singapore", "Example St", "Home Rd"]) {
+        expect(props).not.toContain(secret);
+        expect(container.innerHTML).not.toContain(secret);
+      }
+      expect(container.innerHTML).not.toContain("Europe/");
+    };
+    afterEach(() => vi.useRealTimers());
+
+    const OUT_TO_SINGAPORE = { ...BASE, id: "sin", mode: "FLIGHT", fromStopId: null, toStopId: null, depIsHome: true, depPlace: "5 Example St", arrPlace: "Singapore (SIN)", arrTimezone: "Asia/Singapore", depAt: new Date("2026-12-04T08:00:00Z"), arrAt: new Date("2026-12-04T16:00:00Z") };
+    const ON_TO_MUNICH = { ...BASE, id: "muc", mode: "FLIGHT", fromStopId: null, toStopId: "s1", depPlace: "Singapore (SIN)", depTimezone: "Asia/Singapore", arrPlace: "Munich (MUC)", depAt: new Date("2026-12-04T18:30:00Z"), arrAt: new Date("2026-12-05T05:00:00Z"), sortOrder: 1 };
+
+    it("on the first morning, before the first leg leaves: Leaving today, its departure in Home's time, no clock", async () => {
+      edgeAt("2026-12-04T01:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "Leaving today" })).toBeInTheDocument();
+      expect(card(container)).toHaveTextContent("Flight to Singapore (SIN) · departs 19:00");
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
+      expect(card(container).querySelector("time")).toBeNull();
+      expectNoZoneOrHome(container);
+    });
+
+    it("between the legs of the journey out: On the way to the Stop, the next departure, and the time there", async () => {
+      edgeAt("2026-12-04T17:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "On the way to Munich" })).toBeInTheDocument();
+      expect(card(container)).toHaveTextContent("Next flight departs 02:30");
+      expect(card(container)).toHaveTextContent("It’s 18:00 in Munich");
+      expect(card(container)).not.toHaveTextContent("probably asleep");
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toMatchObject({ timeZone: "Europe/Berlin", lead: "its", sleepCue: false });
+      expectNoZoneOrHome(container);
+    });
+
+    it("once the last leg home has landed: Home again, with no clock, no Tonight and no Next", async () => {
+      edgeAt("2026-12-10T12:00:00Z", [
+        { ...BASE, id: "home", mode: "FLIGHT", fromStopId: "s2", toStopId: null, arrIsHome: true, depPlace: "London (LHR)", arrPlace: "12 Home Rd", depAt: new Date("2026-12-09T09:00:00Z"), arrAt: new Date("2026-12-10T08:00:00Z") },
+      ]);
+      accommodationFindManyMock.mockResolvedValue([
+        { id: "a2", stopId: "s2", name: "Hotel Strand", address: null, checkIn: "2026-12-08", checkOut: "2026-12-11", checkInTime: null, checkOutTime: null },
+      ]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
+      expect(card(container).querySelector("time")).toBeNull();
+      expect(card(container)).not.toHaveTextContent("Tonight");
+      expect(container.querySelector("[data-slot='share-next']")).toBeNull();
+      expectNoZoneOrHome(container);
+    });
+
+    it("on the Home again day, Right now strikes its rows by Home's clock, without naming Home's zone", async () => {
+      edgeAt("2026-12-10T10:00:00Z", [
+        { ...BASE, id: "home", mode: "FLIGHT", fromStopId: "s2", toStopId: null, arrIsHome: true, depPlace: "London (LHR)", arrPlace: "12 Home Rd", depAt: new Date("2026-12-09T09:00:00Z"), arrAt: new Date("2026-12-10T06:00:00Z") },
+      ]);
+      itemFindManyMock.mockResolvedValue([
+        { id: "car", title: "Car home", category: "OTHER", date: "2026-12-10", startTime: "18:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
+        { id: "tea", title: "Late tea", category: "FOOD", date: "2026-12-10", startTime: "21:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
+      ]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
+      expect(card(container)).toHaveTextContent("Late tea");
+      expect([...card(container).querySelectorAll("[data-done]")].map((el) => el.textContent)).toEqual(["Flight arrives", "Car home"]);
+      expectNoZoneOrHome(container);
+    });
+
+    const HOME_AGAIN_LEG = { ...BASE, id: "home", mode: "FLIGHT", fromStopId: "s2", toStopId: null, arrIsHome: true, depPlace: "London (LHR)", arrPlace: "12 Home Rd", depAt: new Date("2026-12-09T09:00:00Z"), arrAt: new Date("2026-12-10T06:00:00Z") };
+    const HOME_AGAIN_ITEMS = [
+      { id: "car", title: "Car home", category: "OTHER", date: "2026-12-10", startTime: "18:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
+      { id: "tea", title: "Late tea", category: "FOOD", date: "2026-12-10", startTime: "21:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
+    ];
+    const routeDone = (c: HTMLElement) =>
+      [...c.querySelectorAll<HTMLElement>("[data-done]")].filter((el) => !card(c).contains(el)).map((el) => el.textContent);
+
+    it("on the Home again day, the route strikes the day's rows by Home's clock too", async () => {
+      edgeAt("2026-12-10T10:00:00Z", [HOME_AGAIN_LEG]);
+      itemFindManyMock.mockResolvedValue(HOME_AGAIN_ITEMS);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
+      expect(routeDone(container).join("|")).toContain("Car home");
+      expect(routeDone(container).join("|")).not.toContain("Late tea");
+      expectNoZoneOrHome(container);
+    });
+
+    it("with no Home timezone, the Home again day's route rows keep the last Stop's clock", async () => {
+      edgeAt("2026-12-10T10:00:00Z", [HOME_AGAIN_LEG]);
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10", homeTimezone: null } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+      itemFindManyMock.mockResolvedValue(HOME_AGAIN_ITEMS);
+      const { container } = await renderPage();
+      expect(container.textContent).toContain("Car home");
+      expect(routeDone(container).join("|")).not.toContain("Car home");
+    });
+
+    it("with Home's date already a day ahead, the day is over at Home: the route and Right now strike every row", async () => {
+      edgeAt("2026-12-10T20:00:00Z", [HOME_AGAIN_LEG]);
+      itemFindManyMock.mockResolvedValue(HOME_AGAIN_ITEMS);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
+      expect(routeDone(container)).toEqual(expect.arrayContaining(["Flight arrives", "Car home", "Late tea"]));
+      expect([...card(container).querySelectorAll("[data-done]")].map((el) => el.textContent)).toEqual(["Flight arrives", "Car home", "Late tea"]);
+      expectNoZoneOrHome(container);
+    });
+
+    it("on the morning the flight home lands a day later at Home, Right now strikes only what is done by Home's clock", async () => {
+      edgeAt("2026-12-09T21:00:00Z", [
+        { ...HOME_AGAIN_LEG, depAt: new Date("2026-12-08T12:00:00Z"), arrAt: new Date("2026-12-09T20:00:00Z") },
+      ]);
+      stopFindManyMock.mockResolvedValue([
+        { ...EDGE_STOPS[0], arriveDate: "2026-12-05", departDate: "2026-12-07" },
+        { ...EDGE_STOPS[1], arriveDate: "2026-12-07", departDate: "2026-12-08" },
+      ]);
+      itemFindManyMock.mockResolvedValue([
+        { id: "car", title: "Car home", category: "OTHER", date: "2026-12-10", startTime: "07:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
+        { id: "lunch", title: "Family lunch", category: "FOOD", date: "2026-12-10", startTime: "12:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
+      ]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
+      expect(card(container)).toHaveTextContent("Family lunch");
+      expect([...card(container).querySelectorAll("[data-done]")].map((el) => el.textContent)).toEqual(["Flight arrives"]);
+      expectNoZoneOrHome(container);
+    });
+
+    it("with Home's date still behind the last Stop's, that Stop's day keeps the Stop's clock", async () => {
+      edgeAt("2026-12-10T05:00:00Z", [
+        { ...HOME_AGAIN_LEG, depAt: new Date("2026-12-09T18:00:00Z"), arrAt: new Date("2026-12-10T04:00:00Z") },
+      ]);
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10", homeTimezone: "America/Los_Angeles" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+      itemFindManyMock.mockResolvedValue([
+        { id: "early", title: "Early coffee", category: "FOOD", date: "2026-12-10", startTime: "03:00", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
+        { id: "dinner", title: "Late dinner", category: "FOOD", date: "2026-12-10", startTime: "20:00", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
+      ]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
+      expect(container.textContent).toContain("Late dinner");
+      expect(routeDone(container)).toContain("Early coffee");
+      expect(routeDone(container)).not.toContain("Late dinner");
+      expect(container.innerHTML).not.toContain("America/Los_Angeles");
+    });
+
+    it("with the Transport dial off, a day between Stops reads On the way, with no line and no clock", async () => {
+      edgeAt("2026-12-07T12:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10", homeTimezone: "Australia/Sydney" } as never), id: "link-1", includeTransport: false, includeJournal: false, showTravellers: false, includeContacts: false });
+      stopFindManyMock.mockResolvedValue([{ ...EDGE_STOPS[0], departDate: "2026-12-06" }, EDGE_STOPS[1]]);
+      const { container } = await renderPage();
+      expect(transportFindManyMock).not.toHaveBeenCalled();
+      expect(screen.getByRole("heading", { name: "On the way" })).toBeInTheDocument();
+      expect(card(container).querySelector("[data-slot='right-now-sub']")).toBeNull();
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
+      expect(card(container).querySelector("time")).toBeNull();
+      expectNoZoneOrHome(container);
+    });
+
+    it("in a Stop: the place's weekday and time lead, with the overnight cue allowed", async () => {
+      edgeAt("2026-12-06T12:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
+      expect(card(container)).toHaveTextContent("Sun 13:00 in Munich");
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toMatchObject({ lead: "plain", sleepCue: true, placeName: "Munich" });
+      expectNoZoneOrHome(container);
     });
   });
 
@@ -1314,5 +1523,116 @@ describe("SharePage — Usage", () => {
     shareFindFirstMock.mockResolvedValue(null);
     await expect(renderPage()).rejects.toThrow("NEXT_NOT_FOUND");
     expect(screen.queryByTestId("usage-share-opened")).toBeNull();
+  });
+});
+
+describe("Map picture progress (D5, D6)", () => {
+  const picture = async (nowISO: string) => {
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY", "browser-key");
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID", "map-id");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(nowISO));
+    shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+    stopFindManyMock.mockResolvedValue([
+      { ...STOPS[0], arriveDate: "2026-12-05", departDate: "2026-12-08" },
+      { ...STOPS[1], arriveDate: "2026-12-08", departDate: "2026-12-10" },
+    ]);
+    transportFindManyMock.mockResolvedValue([]);
+    await renderPage();
+    return decodeURIComponent(screen.getByRole("img", { name: /^Route map of / }).getAttribute("src")!);
+  };
+  afterEach(() => vi.useRealTimers());
+
+  it("during the Trip, in a Stop: the other pin is smaller and the leg ahead is faint", async () => {
+    const src = await picture("2026-12-06T12:00:00Z");
+    expect(src).toContain("size:mid");
+    expect(src).toContain("55|weight:3");
+  });
+  it("before the Trip: neither", async () => {
+    const src = await picture("2026-11-20T12:00:00Z");
+    expect(src).not.toContain("size:mid");
+    expect(src).not.toContain("55|weight:3");
+  });
+
+  describe("framing (D6a)", () => {
+    const DENPASAR = { id: "s0", name: "Denpasar", country: "Indonesia", lat: -8.65, lng: 115.2, timezone: "Asia/Makassar", arriveDate: "2026-12-01", departDate: "2026-12-04", sortOrder: 0 };
+    let legRow: unknown = null;
+    const frameWithLeg = async (ends: { fromStopId: string; toStopId: string | null }) => {
+      legRow = { id: "trx", mode: "FLIGHT", ...ends, depPlace: "A", arrPlace: "B", depAt: "2026-12-06T08:00:00.000Z", arrAt: "2026-12-06T16:00:00.000Z", sortOrder: 0, ...PRIVATE.transport };
+      try {
+        return await frame([DENPASAR, ...europe]);
+      } finally {
+        legRow = null;
+      }
+    };
+    const frame = async (stops: unknown[], nowISO = "2026-12-06T12:00:00Z") => {
+      vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY", "browser-key");
+      vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID", "map-id");
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(nowISO));
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-01", endDate: "2026-12-10" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+      stopFindManyMock.mockResolvedValue(stops);
+      transportFindManyMock.mockResolvedValue(legRow ? [legRow] : []);
+      const { container } = await renderPage();
+      const src = decodeURIComponent(screen.getByRole("img", { name: /^Route map of / }).getAttribute("src")!);
+      return { src, chip: container.querySelector("[data-slot='map-off-frame']") };
+    };
+    const europe = [
+      { ...STOPS[0], arriveDate: "2026-12-05", departDate: "2026-12-08" },
+      { ...STOPS[1], arriveDate: "2026-12-08", departDate: "2026-12-10" },
+    ];
+
+    it("leaves a far-away first Stop off the picture, keeps route numbers, and names it in a chip", async () => {
+      const { src, chip } = await frame([DENPASAR, ...europe]);
+      expect(src).not.toContain("-8.65");
+      expect(src).toContain("label:2");
+      expect(src).toContain("label:3");
+      expect(src).not.toContain("label:1");
+      expect(chip).toHaveTextContent("+ Denpasar");
+    });
+    it("one cluster: no chip, and the picture is what staticMapUrl gives with no framing", async () => {
+      const { src, chip } = await frame(europe);
+      expect(chip).toBeNull();
+      const expected = staticMapUrl({
+        key: "browser-key",
+        mapId: "map-id",
+        width: 640,
+        height: 320,
+        stops: europe.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, sortOrder: s.sortOrder })),
+        home: null,
+        showReturn: false,
+        legPaths: {},
+        progress: staticMapProgress({ stage: "during", stopIds: ["s1", "s2"], currentStopId: "s1", leg: null }),
+      });
+      expect(src).toBe(decodeURIComponent(expected!));
+    });
+    it("numbers a pin as its route card, counting a Stop with no coordinates", async () => {
+      const nowhere = { ...STOPS[0], id: "sx", name: "Somewhere", lat: null, lng: null, arriveDate: "2026-12-04", departDate: "2026-12-05", sortOrder: 1 };
+      const a = { ...STOPS[0], arriveDate: "2026-12-02", departDate: "2026-12-04", sortOrder: 0 };
+      const b = { ...STOPS[1], arriveDate: "2026-12-05", departDate: "2026-12-10", sortOrder: 2 };
+      const { src, chip } = await frame([a, nowhere, b]);
+      expect(src).toContain("label:1");
+      expect(src).toContain("label:3");
+      expect(src).not.toContain("label:2");
+      expect(chip).toBeNull();
+    });
+    it("in Denpasar, a cluster of one Stop, the picture keeps the whole route with Denpasar as here", async () => {
+      const { src, chip } = await frame([DENPASAR, ...europe], "2026-12-02T12:00:00Z");
+      expect(src).toContain("-8.65");
+      const denpasarMarker = src.split("&markers=").find((m) => m.includes("-8.65"))!;
+      expect(denpasarMarker).not.toContain("size:mid");
+      expect(src).toContain("size:mid");
+      expect(chip).toBeNull();
+    });
+    it("a Transport in progress from Denpasar to Munich frames Europe", async () => {
+      const { src, chip } = await frameWithLeg({ fromStopId: "s0", toStopId: "s1" });
+      expect(src).not.toContain("-8.65");
+      expect(chip).toHaveTextContent("+ Denpasar");
+    });
+    it("heading home from a European Stop frames that Stop's cluster", async () => {
+      const { src, chip } = await frameWithLeg({ fromStopId: "s2", toStopId: null });
+      expect(src).not.toContain("-8.65");
+      expect(chip).toHaveTextContent("+ Denpasar");
+    });
   });
 });
