@@ -30,7 +30,7 @@ export function keepVisit(refKey: string, now: Date = new Date()): void {
   const key = `tp-share-visit:${refKey}`;
   try {
     const prev = parseRecord(localStorage.getItem(key));
-    if (!prev) return;
+    if (!prev || now.getTime() - new Date(prev.seenAt).getTime() > VISIT_GAP_MS) return;
     localStorage.setItem(key, JSON.stringify({ baseline: prev.baseline, seenAt: now.toISOString() }));
   } catch {}
 }

@@ -26,7 +26,7 @@ function createVisitStore(refKey: string) {
       };
       const keep = () => keepVisit(refKey);
       const keeper = setInterval(() => {
-        if (document.visibilityState === "visible") keep();
+        if (document.visibilityState === "visible") touch();
       }, KEEP_EVERY_MS);
       document.addEventListener("visibilitychange", onVisible);
       window.addEventListener("pagehide", keep);

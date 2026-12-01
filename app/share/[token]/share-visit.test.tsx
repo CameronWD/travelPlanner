@@ -111,6 +111,33 @@ describe("ShareVisitProvider keeps the visit alive", () => {
     act(() => void window.dispatchEvent(new Event("pagehide")));
     expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ baseline: B, seenAt: new Date(T0.getTime() + 10 * 60_000).toISOString() });
   });
+
+  it("a tab hidden past the gap does not revive the visit on pagehide", () => {
+    render(<ShareVisitProvider refKey="abc">{null}</ShareVisitProvider>);
+    const atMount = localStorage.getItem(KEY);
+    setVisibility("hidden");
+    act(() => void vi.advanceTimersByTime(40 * 60_000));
+    act(() => void window.dispatchEvent(new Event("pagehide")));
+    expect(JSON.parse(localStorage.getItem(KEY)!).seenAt).toBe(JSON.parse(atMount!).seenAt);
+  });
+
+  it("a minute tick after a long sleep starts a new visit", () => {
+    const late = new Date(T0.getTime() + 60 * 60_000).toISOString();
+    const view = render(
+      <ShareVisitProvider refKey="abc">
+        <span data-testid="early"><NewTag createdAt={between} /></span>
+        <span data-testid="late"><NewTag createdAt={late} /></span>
+      </ShareVisitProvider>,
+    );
+    expect(within(view.getByTestId("early")).queryByText("New")).toBeTruthy();
+    vi.setSystemTime(new Date(T0.getTime() + 2 * 3_600_000));
+    act(() => void vi.advanceTimersByTime(60_000));
+    expect(JSON.parse(localStorage.getItem(KEY)!).baseline).toBe(T0.toISOString());
+    expect(within(view.getByTestId("early")).queryByText("New")).toBeNull();
+    expect(within(view.getByTestId("late")).queryByText("New")).toBeTruthy();
+    act(() => void vi.advanceTimersByTime(60_000));
+    expect(JSON.parse(localStorage.getItem(KEY)!).baseline).toBe(T0.toISOString());
+  });
 });
 
 describe("ShareRefresh", () => {

@@ -40,8 +40,20 @@ describe("touchVisit", () => {
 describe("keepVisit", () => {
   it("moves seenAt and keeps the baseline", () => {
     localStorage.setItem("tp-share-visit:abc", JSON.stringify({ baseline: "B", seenAt: iso(T0) }));
-    keepVisit("abc", plus(T0, 45));
-    expect(JSON.parse(localStorage.getItem("tp-share-visit:abc")!)).toEqual({ baseline: "B", seenAt: iso(plus(T0, 45)) });
+    keepVisit("abc", plus(T0, 25));
+    expect(JSON.parse(localStorage.getItem("tp-share-visit:abc")!)).toEqual({ baseline: "B", seenAt: iso(plus(T0, 25)) });
+  });
+  it("leaves a visit that has already ended alone", () => {
+    const record = JSON.stringify({ baseline: "B", seenAt: iso(T0) });
+    localStorage.setItem("tp-share-visit:abc", record);
+    keepVisit("abc", plus(T0, 31));
+    expect(localStorage.getItem("tp-share-visit:abc")).toBe(record);
+    expect(touchVisit("abc", plus(T0, 32))?.baseline).toBe(iso(T0));
+  });
+  it("still keeps a visit exactly 30 minutes old", () => {
+    localStorage.setItem("tp-share-visit:abc", JSON.stringify({ baseline: "B", seenAt: iso(T0) }));
+    keepVisit("abc", plus(T0, 30));
+    expect(JSON.parse(localStorage.getItem("tp-share-visit:abc")!)).toEqual({ baseline: "B", seenAt: iso(plus(T0, 30)) });
   });
   it("does nothing when there is no record", () => {
     keepVisit("abc", T0);
