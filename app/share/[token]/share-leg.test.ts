@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildShareLeg, type ShareLegInput } from "./share-leg";
+import { buildShareLeg, shareJourneys, type ShareLegInput, type ShareTransportRow } from "./share-leg";
 
 const lineOf = (l: { when: string; number: string | null }) => [l.when, l.number].filter(Boolean).join(" · ");
 const BERLIN = { dep: "Europe/Berlin", arr: "Europe/Berlin" };
@@ -113,5 +113,20 @@ describe("buildShareLeg", () => {
     expect(withArrival.arrivesLocal).toBe("2026-12-10 10:40");
     expect(withArrival).not.toHaveProperty("arrZone");
     expect(buildShareLeg(base, BERLIN, "x")).toMatchObject({ arrivesAt: null, arrivesLocal: null });
+  });
+});
+
+describe("shareJourneys", () => {
+  const row: Omit<ShareTransportRow, "id" | "mode"> = {
+    ...base, fromStopId: null, toStopId: null, depIsHome: false, arrIsHome: false,
+    depPlaceId: null, arrPlaceId: null, depTimezone: null, arrTimezone: null,
+  };
+
+  it("lists the drive to OOL before VA 83 on the way out (feedback cmx4fehl9000108jv7o8gqfmi)", () => {
+    const va83 = { ...row, id: "va83", mode: "FLIGHT" as const, toStopId: "dps", depPlace: "Gold Coast Airport (OOL)",
+      depAt: new Date("2026-12-04T07:50:00Z"), arrAt: new Date("2026-12-04T14:00:00Z") };
+    const drive = { ...row, id: "drive", mode: "CAR" as const, depIsHome: true, arrPlace: "Gold Coast Airport (OOL)",
+      depAt: new Date("2026-12-04T04:45:00Z"), arrAt: new Date("2026-12-04T05:05:00Z") };
+    expect(shareJourneys([va83, drive], ["dps"]).out.map((t) => t.id)).toEqual(["drive", "va83"]);
   });
 });

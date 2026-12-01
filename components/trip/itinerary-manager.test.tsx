@@ -1831,6 +1831,43 @@ describe("home base bookends", () => {
     expect(desktop().queryByRole("button", { name: /^Add transport/ })).toBeNull();
   });
 
+  it("lists the drive to OOL above VA 83 under the origin bookend: legs in time order (feedback cmx4fehl9000108jv7o8gqfmi)", () => {
+    renderPlan(
+      <ItineraryManager
+        {...baseProps}
+        initialStops={[makeStop({ id: "s1", name: "Denpasar", arriveDate: "2026-12-04", departDate: "2026-12-10" })]}
+        initialTransports={[
+          makeTransport({ id: "va83", depIsHome: true, toStopId: "s1", sortOrder: 0, depAt: new Date("2026-12-04T07:50:00Z"), arrAt: new Date("2026-12-04T14:00:00Z") }),
+          makeTransport({ id: "drive", mode: "CAR", depIsHome: true, arrPlace: "Gold Coast Airport (OOL)", sortOrder: 1, depAt: new Date("2026-12-04T04:45:00Z"), arrAt: new Date("2026-12-04T05:05:00Z") }),
+        ]}
+        homeBaseName="Gold Coast"
+        roundTrip={false}
+      />,
+    );
+    const drive = desktop().getByRole("button", { name: /^Drive from Gold Coast/ });
+    const flight = desktop().getByRole("button", { name: /^Flight from Gold Coast to Denpasar/ });
+    expect(drive.compareDocumentPosition(flight) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("lists the flight out of the last Stop above a later drive home in its slot, over the return bookend", () => {
+    renderPlan(
+      <ItineraryManager
+        {...baseProps}
+        initialStops={[makeStop({ id: "s1", name: "Rome", arriveDate: "2026-12-20", departDate: "2027-01-08" })]}
+        initialTransports={[
+          makeTransport({ id: "drive-home", mode: "CAR", anchorStopId: "s1", depPlace: "Brisbane", arrIsHome: true, sortOrder: 0, depAt: new Date("2027-01-09T18:00:00Z") }),
+          makeTransport({ id: "to-doha", fromStopId: "s1", arrPlace: "Doha", sortOrder: 1, depAt: new Date("2027-01-08T18:00:00Z"), arrAt: new Date("2027-01-09T00:00:00Z") }),
+        ]}
+        homeBaseName="Gold Coast"
+        roundTrip={true}
+      />,
+    );
+    const flight = desktop().getByRole("button", { name: /^Flight from Rome to Doha/ });
+    const drive = desktop().getByRole("button", { name: /^Drive from Brisbane/ });
+    expect(flight.compareDocumentPosition(drive) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(drive.compareDocumentPosition(document.getElementById("home-base-bottom")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("a free-text return flight is the return bookend leg: no return prompt", () => {
     renderPlan(
       <ItineraryManager
