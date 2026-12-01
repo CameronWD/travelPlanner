@@ -392,14 +392,34 @@ describe("drive line", () => {
     expect(line).toHaveTextContent("95 km · about 1h 12m driving · longer than your times");
     expect(line.className).toContain("text-sun-text");
   });
+  const SHORT = { ...DRIVE, accessibleName: "Drive from Brisbane to Tweed Heads. Edit.", drive: { text: "95 km · about 1h 12m driving · longer than your times", tooShort: true, rearrive: { transportId: "t1", arrAt: "2026-12-05T00:12:00.000Z", label: "Set arrival to 11:12" } } };
+
   it("a short drive with an arrival to offer gets a button with the same label that calls onSetArrival, beside (not inside) the pill", async () => {
     const onSetArrival = vi.fn();
-    const label = { ...DRIVE, drive: { text: "95 km · about 1h 12m driving · longer than your times", tooShort: true, rearrive: { transportId: "t1", arrAt: "2026-12-05T00:12:00.000Z", label: "Set arrival to 11:12" } } };
-    render(<LegPill label={label} onClick={vi.fn()} onSetArrival={onSetArrival} />);
+    render(<LegRow kind="legs"><LegPill label={SHORT} onClick={vi.fn()} onSetArrival={onSetArrival} /></LegRow>);
     const button = screen.getByRole("button", { name: "Set arrival to 11:12" });
     expect(button.closest("[data-travel-row]")).toBeNull();
     await userEvent.click(button);
     expect(onSetArrival).toHaveBeenCalled();
+  });
+
+  it("the pill keeps its own row: the dot centres on the pill alone, and Set arrival sits below that row, clear of the pill on touch", () => {
+    const { container } = render(
+      <LegRow kind="legs" changeovers={[null, "Change at Tweed Heads"]}>
+        <LegPill key="a" label={SHORT} onClick={vi.fn()} onSetArrival={vi.fn()} />
+        <LegPill key="b" label={FLIGHT} onClick={vi.fn()} />
+      </LegRow>,
+    );
+    const pill = screen.getByRole("button", { name: SHORT.accessibleName });
+    expect(pill).toHaveAttribute("data-travel-row");
+    const row = pill.parentElement as HTMLElement;
+    expect(row.querySelector(":scope > [data-station-dot]")).not.toBeNull();
+    expect(row.className).toContain("[&>[data-travel-row]]:w-full");
+    const button = screen.getByRole("button", { name: "Set arrival to 11:12" });
+    expect(row.contains(button)).toBe(false);
+    expect(button.closest("[data-leg-station]")).toBe(pill.closest("[data-leg-station]"));
+    expect(button.className.split(" ")).toContain("[@media(pointer:coarse)]:mt-4");
+    expect(container.querySelectorAll("[data-station-dot]")).toHaveLength(2);
   });
 
   it("without tooShort the drive line is plain text and there is no Set arrival button", () => {
