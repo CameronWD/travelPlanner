@@ -24,16 +24,10 @@ export function JournalCard({
   journal: DayViewData["journal"];
   className?: string;
 }) {
-  // Empty = the day is open, no co-Traveller has written, and the viewer's own
-  // entry has no words and no photo (spec 2026-09-29 D6).
+  // Empty = the day is open, no co-Traveller has an entry, and neither does
+  // the viewer (spec 2026-09-29 D6; an entry is its photo, ADR 0081).
   const mine = journal.mine;
-  const empty =
-    journal.open &&
-    journal.others.length === 0 &&
-    mine != null &&
-    mine.body.trim() === "" &&
-    mine.photo == null &&
-    (mine.extraPhotos?.length ?? 0) === 0;
+  const empty = journal.open && journal.others.length === 0 && mine != null && mine.photo == null;
   return (
     <section
       data-journal
@@ -60,7 +54,6 @@ export function JournalCard({
             initialBody={mine.body}
             updatedAt={mine.updatedAt}
             photo={mine.photo}
-            extraPhotos={mine.extraPhotos}
             hiddenFromShares={mine.hiddenFromShares}
             framed={false}
           />
@@ -71,7 +64,6 @@ export function JournalCard({
             initialBody={mine.body}
             updatedAt={mine.updatedAt}
             photo={mine.photo}
-            extraPhotos={mine.extraPhotos}
             hiddenFromShares={mine.hiddenFromShares}
             framed={false}
           />

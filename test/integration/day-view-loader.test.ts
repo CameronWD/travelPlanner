@@ -40,7 +40,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("getDays (real Postgres)", () =
   });
 
   afterAll(async () => {
-    await db.journalEntry.deleteMany({ where: { authorId: CO } });
+    await db.journalEntry.deleteMany({ where: { authorId: { in: [USER, CO] } } });
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
   });
 
@@ -66,6 +66,25 @@ describe.skipIf(process.env.INTEGRATION !== "1")("getDays (real Postgres)", () =
     expect(days.map((d) => (typeof d === "string" ? d : d.dayNumber))).toEqual([2, 1, 3]);
     const bodies = days.map((d) => (typeof d === "string" ? d : d.journal.others.map((o) => o.body)));
     expect(bodies).toEqual([["IT Custard tarts"], [], []]);
+  });
+
+  it("returns every Traveller's entry on a day, each with its own photo", async () => {
+    await db.user.upsert({ where: { id: CO }, update: {}, create: { id: CO, email: "day-co@example.test", name: "Day Co" } });
+    await db.tripMember.create({ data: { tripId: TRIP_ID, userId: CO, role: "member" } });
+    const entryWithPhoto = async (authorId: string, filename: string, body: string) => {
+      const photo = await db.attachment.create({ data: { tripId: TRIP_ID, targetType: "JOURNAL", targetId: "2027-05-02", filename, mime: "image/png", size: 1, url: "", uploadedById: authorId } });
+      await db.journalEntry.create({ data: { tripId: TRIP_ID, date: "2027-05-02", authorId, body, photoId: photo.id } });
+      return photo.id;
+    };
+    const coPhoto = await entryWithPhoto(CO, "tarts.png", "IT Custard tarts");
+    const myPhoto = await entryWithPhoto(USER, "tram.png", "");
+    const day = await one("2027-05-02");
+    if (typeof day === "string") throw new Error(`getDays returned ${day}`);
+    const byAuthor = Object.fromEntries(day.journal.others.map((o) => [o.authorId, { body: o.body, photos: o.photos.map((p) => p.id) }]));
+    expect(byAuthor).toEqual({
+      [CO]: { body: "IT Custard tarts", photos: [coPhoto] },
+      [USER]: { body: "", photos: [myPhoto] },
+    });
   });
 
   it("answers out-of-range far outside the Trip", async () => {

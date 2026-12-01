@@ -14,8 +14,8 @@ import { Card } from "@/components/ui/card";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { JournalEntryView } from "@/components/trip/journal-entry-view";
 import { JournalEditor } from "@/components/trip/journal-editor";
-import { TRAVELLER_SELECT, type TravellerLike } from "@/lib/traveller";
-import { groupJournalDayByAuthor, isMeaningfulJournalEntry } from "@/lib/journal-authors";
+import { TRAVELLER_SELECT } from "@/lib/traveller";
+import { groupJournalDayByAuthor, JOURNAL_PHOTO_SELECT } from "@/lib/journal-authors";
 import { PageHeader } from "@/components/ui/page-header";
 import { TripHeaderTrailing } from "@/components/trip/trip-header-trailing";
 
@@ -70,8 +70,7 @@ export default async function JournalPage({
 
   // Fetch all journal entries ordered by date (trip order — reversed below
   // for newest-arrived-day-first). Entries are per-Traveller (ARCH-DAT-6): a
-  // date may hold several, one per author, so this always returns every
-  // author's entry for every date.
+  // date may hold several, one per author, each with its photo (ADR 0081).
   const entries = await db.journalEntry.findMany({
     where: { tripId },
     orderBy: [{ date: "asc" }, { createdAt: "asc" }],
@@ -83,42 +82,10 @@ export default async function JournalPage({
       hiddenFromShares: true,
       authorId: true,
       author: { select: TRAVELLER_SELECT },
+      photo: { select: JOURNAL_PHOTO_SELECT },
     },
   });
 
-  // Fetch all journal photos for this trip in one query, keyed by
-  // targetId (date) and, within a date, by uploadedById (spec K: a photo
-  // sits with its own author's note, not in a separate shared strip).
-  // `uploadedBy` is selected so an author who has only ever added a photo —
-  // no note, no JournalEntry row — can still be attributed (uploadedById
-  // always exists on an Attachment; this is that photo's "home").
-  const photos = await db.attachment.findMany({
-    where: { tripId, targetType: "JOURNAL" },
-    orderBy: { createdAt: "asc" },
-    select: {
-      id: true,
-      targetId: true,
-      filename: true,
-      mime: true,
-      size: true,
-      url: true,
-      uploadedById: true,
-      createdAt: true,
-      uploadedBy: { select: TRAVELLER_SELECT },
-    },
-  });
-
-  // Build a map: date → photos
-  const photosByDate = new Map<string, typeof photos>();
-  for (const photo of photos) {
-    if (!photo.targetId) continue;
-    const existing = photosByDate.get(photo.targetId) ?? [];
-    existing.push(photo);
-    photosByDate.set(photo.targetId, existing);
-  }
-
-  // Build a map: date → entries (every Traveller's entry for that date, not
-  // just one — ARCH-DAT-6).
   const entriesByDate = new Map<string, typeof entries>();
   for (const entry of entries) {
     const existing = entriesByDate.get(entry.date) ?? [];
@@ -126,26 +93,12 @@ export default async function JournalPage({
     entriesByDate.set(entry.date, existing);
   }
 
-  // A blank row with no photo only carries its author's "Keep off Share
-  // links" switch (spec L) — it is not an entry: it isn't counted and
-  // doesn't make a date part of the timeline (final review #10).
-  const meaningfulEntries = entries.filter((entry) =>
-    isMeaningfulJournalEntry(
-      entry,
-      new Set((photosByDate.get(entry.date) ?? []).map((p) => p.uploadedById)),
-    ),
-  );
-
   // The full timeline: every arrived day (spec K ruling — lets you write
   // ANY arrived day, not only ones someone has already written on) union
-  // any date that happens to carry data outside that window (legacy rows
+  // any date that happens to carry an entry outside that window (legacy rows
   // from before the window was enforced). Newest-arrived-day first.
   const writableSet = new Set(writable);
-  const dataDates = new Set<string>([
-    ...meaningfulEntries.map((e) => e.date),
-    ...photosByDate.keys(),
-  ]);
-  const sortedDates = Array.from(new Set([...writable, ...dataDates])).sort().reverse();
+  const sortedDates = Array.from(new Set([...writable, ...entriesByDate.keys()])).sort().reverse();
 
   if (sortedDates.length === 0) {
     return (
@@ -161,10 +114,9 @@ export default async function JournalPage({
     );
   }
 
-  const entryCount =
-    meaningfulEntries.length === 1 ? "1 entry" : `${meaningfulEntries.length} entries`;
+  const entryCount = entries.length === 1 ? "1 entry" : `${entries.length} entries`;
   const photoCount =
-    photos.length === 0 ? null : photos.length === 1 ? "1 photo" : `${photos.length} photos`;
+    entries.length === 0 ? null : entries.length === 1 ? "1 photo" : `${entries.length} photos`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -179,31 +131,18 @@ export default async function JournalPage({
       <div className={JOURNAL_READING_WIDTH_CLASS}>
         {sortedDates.map((date, i) => {
           const dayEntries = entriesByDate.get(date) ?? [];
-          const dayPhotos = photosByDate.get(date) ?? [];
           const canWriteThisDate = writableSet.has(date);
 
-          // Every author who wrote a note or added a photo, each with all
-          // of their photos (spec K — shared with the Day view), plus the
-          // viewer's own slot whenever the day is still writable — even
-          // with nothing in it yet, so any arrived day can be written from
+          // Every author with an entry (spec K — shared with the Day view),
+          // plus the viewer's own slot whenever the day is still writable —
+          // even with no entry yet, so any arrived day can be written from
           // here. The viewer's slot comes first.
           const slots = groupJournalDayByAuthor({
             entries: dayEntries,
-            photos: dayPhotos,
             viewerId: user.id,
             includeViewerSlot: canWriteThisDate,
           });
-
-          const avatarTravellers = Array.from(
-            new Map(
-              slots.flatMap((slot) => {
-                // Only authors with something on the day (a blank editor
-                // slot or switch-only row has no avatar).
-                const a = slot.entry?.body ? slot.entry.author : slot.photos[0]?.uploadedBy;
-                return a ? [[a.id, a] as const] : [];
-              }),
-            ).values(),
-          );
+          const avatarTravellers = slots.flatMap(({ entry }) => (entry ? [entry.author] : []));
 
           return (
             <Card
@@ -231,13 +170,12 @@ export default async function JournalPage({
                 ) : null}
               </div>
 
-              {/* Every Traveller's note + photo(s) for this date, side by
-                  side (spec K) — the viewer's own is editable in place
-                  (reuses JournalEditor), even when blank. */}
+              {/* Every Traveller's entry for this date, side by side
+                  (spec K) — the viewer's own is editable in place (reuses
+                  JournalEditor), even with no entry yet. */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {slots.map(({ authorId, entry, photos: authorPhotos, isViewer }) => {
+                {slots.map(({ authorId, entry, isViewer }) => {
                   if (isViewer && canWriteThisDate) {
-                    const [first = null, ...extras] = authorPhotos;
                     return (
                       <JournalEditor
                         key={authorId}
@@ -245,27 +183,23 @@ export default async function JournalPage({
                         date={date}
                         initialBody={entry?.body ?? ""}
                         updatedAt={entry?.updatedAt ?? null}
-                        photo={first}
-                        extraPhotos={extras}
+                        photo={entry?.photo ?? null}
                         hiddenFromShares={entry?.hiddenFromShares ?? false}
                         framed={false}
                       />
                     );
                   }
 
-                  const traveller: TravellerLike | null =
-                    entry?.author ?? authorPhotos[0]?.uploadedBy ?? null;
-
-                  return (
+                  return entry ? (
                     <JournalEntryView
                       key={authorId}
-                      body={entry?.body ?? ""}
-                      updatedAt={entry?.updatedAt ?? authorPhotos[0]?.createdAt ?? new Date(0)}
-                      author={traveller}
-                      photos={authorPhotos}
+                      body={entry.body}
+                      updatedAt={entry.updatedAt}
+                      author={entry.author}
+                      photos={[entry.photo]}
                       framed={false}
                     />
-                  );
+                  ) : null;
                 })}
               </div>
             </Card>

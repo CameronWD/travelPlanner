@@ -20,7 +20,7 @@ describe("JournalCard", () => {
     expect(card.className).toContain("md:px-6");
   });
   it("on the day: the editor, and co-travellers' entries above it", () => {
-    render(<JournalCard tripId="t1" date="2026-12-12" dateLabel="Sat 12 Dec" journal={{ open: true, mine: { body: "", updatedAt: null, photo: null, extraPhotos: [], hiddenFromShares: false }, others: [{ authorId: "u2", body: "Snow!", updatedAt: new Date(), author: null, photos: [] }] }} />);
+    render(<JournalCard tripId="t1" date="2026-12-12" dateLabel="Sat 12 Dec" journal={{ open: true, mine: { body: "", updatedAt: null, photo: null, hiddenFromShares: false }, others: [{ authorId: "u2", body: "Snow!", updatedAt: new Date(), author: null, photos: [] }] }} />);
     expect(screen.getByTestId("editor")).toHaveTextContent("2026-12-12");
     expect(screen.getByText("Snow!")).toBeInTheDocument();
     expect(screen.queryByText("Opens on the day")).toBeNull();
@@ -28,14 +28,20 @@ describe("JournalCard", () => {
     expect(screen.getByText("Snow!").compareDocumentPosition(screen.getByTestId("editor")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
   it("on the day with nothing written by anyone: prompt + 'Write an entry', which opens the editor", () => {
-    render(<JournalCard tripId="t1" date="2026-12-12" dateLabel="Sat 12 Dec" journal={{ open: true, mine: { body: "  ", updatedAt: null, photo: null, extraPhotos: [], hiddenFromShares: false }, others: [] }} />);
+    render(<JournalCard tripId="t1" date="2026-12-12" dateLabel="Sat 12 Dec" journal={{ open: true, mine: { body: "  ", updatedAt: null, photo: null, hiddenFromShares: false }, others: [] }} />);
     expect(screen.getByText("How was today? Jot a memory…")).toBeInTheDocument();
     expect(screen.queryByTestId("editor")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Write an entry" }));
     expect(screen.getByTestId("editor")).toHaveTextContent("2026-12-12");
   });
+  it("the viewer's own entry (its photo) means the card is not empty: the editor shows directly", () => {
+    const photo = { id: "p1", filename: "a.jpg", mime: "image/jpeg", size: 1, url: "/a.jpg", uploadedById: "u1", createdAt: new Date() };
+    render(<JournalCard tripId="t1" date="2026-12-12" dateLabel="Sat 12 Dec" journal={{ open: true, mine: { body: "", updatedAt: new Date(), photo, hiddenFromShares: false }, others: [] }} />);
+    expect(screen.getByTestId("editor")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Write an entry" })).toBeNull();
+  });
   it("a co-Traveller's entry means the card is not empty: the editor shows directly", () => {
-    render(<JournalCard tripId="t1" date="2026-12-12" dateLabel="Sat 12 Dec" journal={{ open: true, mine: { body: "", updatedAt: null, photo: null, extraPhotos: [], hiddenFromShares: false }, others: [{ authorId: "u2", body: "Snow!", updatedAt: new Date(), author: null, photos: [] }] }} />);
+    render(<JournalCard tripId="t1" date="2026-12-12" dateLabel="Sat 12 Dec" journal={{ open: true, mine: { body: "", updatedAt: null, photo: null, hiddenFromShares: false }, others: [{ authorId: "u2", body: "Snow!", updatedAt: new Date(), author: null, photos: [] }] }} />);
     expect(screen.getByTestId("editor")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Write an entry" })).toBeNull();
   });

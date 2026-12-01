@@ -445,7 +445,7 @@ describe("Day page", () => {
   });
 
   it("on the day with nothing written: a compact prompt; the editor opens on 'Write an entry' (spec 2026-09-29 D6)", async () => {
-    getDayMock.mockImplementation(dayFor({ journal: { open: true, mine: { body: "", updatedAt: null, photo: null, extraPhotos: [], hiddenFromShares: false }, others: [] } }));
+    getDayMock.mockImplementation(dayFor({ journal: { open: true, mine: { body: "", updatedAt: null, photo: null, hiddenFromShares: false }, others: [] } }));
     const { container } = await renderPage();
     expect(screen.queryByText("Opens on the day")).toBeNull();
     expect(screen.queryByTestId("journal-editor")).toBeNull();
@@ -454,7 +454,7 @@ describe("Day page", () => {
   });
 
   it("on the day with an entry: the editor shows straight away", async () => {
-    getDayMock.mockImplementation(dayFor({ journal: { open: true, mine: { body: "Snow!", updatedAt: new Date(), photo: null, extraPhotos: [], hiddenFromShares: false }, others: [] } }));
+    getDayMock.mockImplementation(dayFor({ journal: { open: true, mine: { body: "Snow!", updatedAt: new Date(), photo: { id: "p1", filename: "snow.jpg", mime: "image/jpeg", size: 1, url: "/snow.jpg", uploadedById: "u1", createdAt: new Date() }, hiddenFromShares: false }, others: [] } }));
     const { container } = await renderPage();
     expect(within(shownPanel(container)).getByTestId("journal-editor")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Write an entry" })).toBeNull();
@@ -609,7 +609,7 @@ describe("Day page: a slot for every day", () => {
   });
 
   it("a day two away keeps its own state when a navigation lands on it and it becomes a near day", async () => {
-    getDayMock.mockImplementation(tenDays({ journal: { open: true, mine: { body: "", updatedAt: null, photo: null, extraPhotos: [], hiddenFromShares: false }, others: [] } }));
+    getDayMock.mockImplementation(tenDays({ journal: { open: true, mine: { body: "", updatedAt: null, photo: null, hiddenFromShares: false }, others: [] } }));
     const { container, rerender } = await renderPage("2026-12-05");
     const slot = () => container.querySelector('[data-day-panel="2026-12-07"]') as HTMLElement;
     fireEvent.click(within(slot()).getByRole("button", { name: "Write an entry", hidden: true }));

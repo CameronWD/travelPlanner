@@ -23,7 +23,7 @@ interface TodaysJournalMine {
 interface TodaysJournalOtherEntry {
   traveller: TravellerLike;
   body: string;
-  photo: AttachmentView | null;
+  photo: AttachmentView;
 }
 
 export interface TodaysJournalProps {
@@ -48,24 +48,22 @@ function OtherEntry({ entry }: { entry: TodaysJournalOtherEntry }) {
           {entry.body}
         </p>
       ) : null}
-      {entry.photo ? (
-        <AttachmentLink
-          href={entry.photo.url}
-          mime={entry.photo.mime}
-          label={`View photo ${entry.photo.filename}`}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={entry.photo.url}
-            alt={entry.photo.filename}
-            loading="lazy"
-            decoding="async"
-            width={96}
-            height={96}
-            className="h-24 w-24 rounded-md border-2 border-border object-cover transition-opacity hover:opacity-80"
-          />
-        </AttachmentLink>
-      ) : null}
+      <AttachmentLink
+        href={entry.photo.url}
+        mime={entry.photo.mime}
+        label={`View photo ${entry.photo.filename}`}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={entry.photo.url}
+          alt={entry.photo.filename}
+          loading="lazy"
+          decoding="async"
+          width={96}
+          height={96}
+          className="h-24 w-24 rounded-md border-2 border-border object-cover transition-opacity hover:opacity-80"
+        />
+      </AttachmentLink>
     </div>
   );
 }
