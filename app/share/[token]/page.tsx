@@ -421,10 +421,11 @@ export default async function SharePage({
   // later day than they first arrived. Into a Stop on its arrive date, it is the arrival itself.
   const sideTrip = moment.kind === "leg" && !groupedIds.has(moment.legId) ? transports.find((t) => t.id === moment.legId)! : null;
   const sideTripTo = scheduled.find((s) => s.id === sideTrip?.toStopId);
-  const baseStopId =
+  const baseStop =
     sideTrip && (!sideTripTo || sideTripTo.arriveDate < instantToZonedDateISO(sideTrip.depAt!, sideTripTo.timezone))
-      ? (whereYouAre(scheduled, clockLegs.filter((t) => t.id !== sideTrip.id), now)?.stopId ?? null)
-      : null;
+      ? scheduled.find((s) => s.id === whereYouAre(scheduled, clockLegs.filter((t) => t.id !== sideTrip.id), now)?.stopId)
+      : undefined;
+  const baseStopId = baseStop && instantToZonedDateISO(sideTrip!.depAt!, baseStop.timezone) < baseStop.departDate ? baseStop.id : null;
   const where = shareWhere({
     moment,
     clockStopId,
@@ -658,7 +659,7 @@ export default async function SharePage({
   const timedLegs = shareTransports.filter(legTime).sort((a, b) => new Date(legTime(a)!).getTime() - new Date(legTime(b)!).getTime());
   const cardView = tripCardView({
     stage,
-    moment,
+    moment: moment.kind === "leg" && where.currentStopId ? { kind: "stop" } : moment,
     todayISO: cardDayISO,
     startDate: trip.startDate,
     endDate: trip.endDate,
