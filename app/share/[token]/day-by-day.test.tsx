@@ -9,6 +9,7 @@ vi.mock("@/lib/scroll-to", async (orig) => ({ ...(await orig<typeof import("@/li
 vi.mock("./viewer-time", () => ({ ViewerArrival: ({ instant }: { instant: string }) => <i data-testid="viewer-arrival">{instant}</i> }));
 
 import { DayByDay, stopThumbs, type DayByDayStop } from "./day-by-day";
+import { foldVariants } from "./day-by-day-client";
 import type { ShareLeg } from "./share-leg";
 import type { JournalCard } from "./journal-polaroids";
 import { MotionProvider } from "@/components/ui/motion-provider";
@@ -557,5 +558,21 @@ describe("DayByDay (SHARE.md §7)", () => {
       expect(container.querySelector("[data-slot='stop-thumb']")).toBeNull();
       expect(container.querySelector("[data-slot='share-polaroid']")).toBeNull();
     });
+  });
+});
+
+describe("fold variants (MOTION.md S7)", () => {
+  const t = <T,>(x: T) => x;
+  const shown = (via: "toggle" | "jump") =>
+    (foldVariants(t as never).shown as (via: string) => Record<string, unknown>)(via);
+
+  it("a shown card holds height auto however it was last opened, so a jump never drops the height of cards already on the page", () => {
+    expect(shown("toggle").height).toBe("auto");
+    expect(shown("jump").height).toBe("auto");
+  });
+
+  it("a jump sets the height at once; a toggle folds over 320ms", () => {
+    expect((shown("jump").transition as { height: { duration: number } }).height.duration).toBe(0);
+    expect((shown("toggle").transition as { height: { duration: number } }).height.duration).toBe(0.32);
   });
 });
