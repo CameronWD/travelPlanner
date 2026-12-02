@@ -1443,6 +1443,17 @@ describe("SharePage — travel legs", () => {
       expect(container.querySelector("[data-slot='share-next']")).toHaveTextContent("London");
     });
 
+    it("mid-stay, Next shows the Transport to the next Stop, not a day trip out of this one", async () => {
+      edgeAt("2026-12-06T12:00:00Z", [
+        { ...BASE, id: "day", mode: "TRAIN", fromStopId: "s1", toStopId: null, depPlace: "Munich", arrPlace: "Salzburg", depAt: new Date("2026-12-04T08:10:00Z"), arrAt: new Date("2026-12-04T10:00:00Z"), sortOrder: 0 },
+        { ...BASE, id: "onward", mode: "TRAIN", fromStopId: "s1", toStopId: "s2", depPlace: "Munich", arrPlace: "London", depAt: new Date("2026-12-08T13:30:00Z"), arrAt: new Date("2026-12-08T18:00:00Z"), sortOrder: 1 },
+      ]);
+      const { container } = await renderPage();
+      const next = container.querySelector("[data-slot='share-next']")!;
+      expect(next).toHaveTextContent("14:30");
+      expect(next).not.toHaveTextContent("08:10");
+    });
+
     it("once the last leg home has landed: Home again, with no clock, no Tonight and no Next", async () => {
       edgeAt("2026-12-10T12:00:00Z", [HOME_LEG]);
       accommodationFindManyMock.mockResolvedValue([

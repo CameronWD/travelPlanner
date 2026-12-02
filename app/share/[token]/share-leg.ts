@@ -108,6 +108,10 @@ function legsBetween<T extends ShareTransportRow>(legs: readonly T[], fromStopId
   return direct ? [direct] : journeyBetween(legs, fromStopId, toStopId);
 }
 
+export function journeyDeparture<T extends { depAt: string | Date | null }>(journey: readonly T[] | undefined): T | undefined {
+  return journey?.find((t) => t.depAt) ?? journey?.[0];
+}
+
 export function shareJourneys<T extends ShareTransportRow>(
   rows: readonly T[],
   stopIds: readonly string[],

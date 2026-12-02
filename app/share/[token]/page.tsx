@@ -55,7 +55,7 @@ import { RightNowCard, NextRow, type RightNowPlace, type RightNowProps } from ".
 import { ShareTally } from "./share-tally";
 import { ShareRouteList } from "./share-route-list";
 import { DayByDay, stopThumbs, type DayByDayStop } from "./day-by-day";
-import { shareJourneys, shareRouteLegs } from "./share-leg";
+import { journeyDeparture, shareJourneys, shareRouteLegs } from "./share-leg";
 import { rightNowMoment, type Moment } from "@/lib/share/right-now";
 import { shareWhere } from "@/lib/share/where";
 import { stopSummary } from "./stop-summary";
@@ -563,7 +563,7 @@ export default async function SharePage({
       : null;
 
   // ── Next (During, mobile) ──
-  const outgoing = currentStopId ? transports.find((t) => t.fromStopId === currentStopId) : undefined;
+  const outgoing = currentStop ? journeyDeparture(grouped.between[scheduled.indexOf(currentStop)]) : undefined;
   const nextRow = next && place.kind !== "home"
     ? {
         name: next.name,
