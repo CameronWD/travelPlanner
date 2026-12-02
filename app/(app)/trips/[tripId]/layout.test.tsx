@@ -224,6 +224,14 @@ describe("TripLayout", () => {
     for (const avatar of avatars) expect(avatar.className.split(/\s+/)).toEqual(expect.arrayContaining(["size-7", "sm:size-8"]));
   });
 
+  it("on a phone, sits the trip header about 12px under the top bar, only where the header shows", async () => {
+    await renderLayout();
+    const content = document.querySelector("[data-trip-content]")!.className.split(/\s+/);
+    expect(content).toContain("pt-6");
+    expect(content).toContain("max-sm:has-[[data-trip-header]:not([data-trip-day]):not([data-trip-page-header])]:pt-3");
+    expect(content.filter((c) => /^(sm|md|lg|xl):pt-/.test(c))).toEqual([]);
+  });
+
   it("marks the trip header block with data-trip-header (hook for the print route's hide list)", async () => {
     await renderLayout();
     const header = document.querySelector("[data-trip-header]");

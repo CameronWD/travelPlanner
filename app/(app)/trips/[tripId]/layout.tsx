@@ -166,7 +166,7 @@ export default async function TripLayout({
             switcher={<TripSwitcherFromContext tripId={trip.id} fallbackName={trip.name} variant="card" />}
           />
 
-          <div data-trip-content className="flex min-w-0 flex-1 flex-col px-4 pt-6 sm:px-6 md:px-8">
+          <div data-trip-content className="flex min-w-0 flex-1 flex-col px-4 pt-6 max-sm:has-[[data-trip-header]:not([data-trip-day]):not([data-trip-page-header])]:pt-3 sm:px-6 md:px-8">
             <div className="mx-auto flex w-full max-w-page-wide flex-col">
               <TripRefresher />
               <SavedCopyLine
