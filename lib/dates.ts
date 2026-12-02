@@ -101,6 +101,15 @@ export function formatDateRange(start: string, end: string): string {
   return `${sd} ${MONTH_SHORT[sm]} ${sy} – ${ed} ${MONTH_SHORT[em]} ${ey}`;
 }
 
+export function formatDateRangeShort(start: string, end: string): string {
+  const sy = parseISODate(start).getUTCFullYear();
+  const ey = parseISODate(end).getUTCFullYear();
+  const long = formatDateRange(start, end);
+  if (sy === ey) return long.replace(/(\d)–(\d)/, "$1 – $2");
+  if (ey === sy + 1) return long.replace(` ${sy} –`, " –");
+  return long;
+}
+
 /**
  * `formatDateRange` with the year(s) dropped — e.g. "10–13 Dec" — for a
  * compact spot like the plan side panel's Stops list (spec §G), where the

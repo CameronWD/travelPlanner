@@ -151,4 +151,9 @@ describe("TripCostTile", () => {
     expect(screen.getByRole("progressbar", { name: "Paid" })).toHaveAttribute("aria-valuenow", "99");
     expect(screen.getByText(/paid · 99%/)).toBeInTheDocument();
   });
+  it.each([true, false])("hasCover=%s: the tile never shrinks below its content or hides what overflows (spec 2026-12-02 D1)", (hasCover) => {
+    const { container } = renderTile({ hasCover });
+    const tile = container.firstElementChild as HTMLElement;
+    expect(tile.className).not.toMatch(/(^|\s)(overflow-hidden|min-h-0)(\s|$)/);
+  });
 });

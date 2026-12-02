@@ -34,7 +34,7 @@ export function TripHeaderFrame({ children }: { children: React.ReactNode }) {
       data-trip-home={isHome ? "" : undefined}
       data-trip-day={isDay ? "" : undefined}
       data-trip-page-header={isPageHeader ? "" : undefined}
-      className={cn("pb-4 pt-2", hideAtLg && "lg:hidden", (isDay || isPageHeader) && "hidden")}
+      className={cn("pb-0 pt-0 sm:pb-4 sm:pt-2", hideAtLg && "lg:hidden", (isDay || isPageHeader) && "hidden")}
     >
       {children}
     </div>

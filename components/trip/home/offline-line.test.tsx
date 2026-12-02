@@ -81,4 +81,41 @@ describe("OfflineLine", () => {
     });
     expect(screen.getByRole("button", { name: "Save now" })).toBeEnabled();
   });
+
+  describe("compact (the phone Today view's day line)", () => {
+    it("says Saving… while a warm runs", () => {
+      beginWarm("t");
+      render(<OfflineLine tripId="t" settingsHref={HREF} variant="compact" />);
+      expect(screen.getByRole("status")).toHaveTextContent("Saving…");
+    });
+
+    it("links ✓ Saved to Settings when saved within the threshold", () => {
+      finishWarm("t", { total: 3, saved: 3, pagesFailed: 0 }, Date.now() - 2 * 60 * 60 * 1000);
+      render(<OfflineLine tripId="t" settingsHref={HREF} variant="compact" />);
+      const link = screen.getByRole("link", { name: "Saved for offline" });
+      expect(link).toHaveAttribute("href", HREF);
+      expect(link).toHaveTextContent("✓ Saved");
+      expect(screen.queryByRole("button")).toBeNull();
+    });
+
+    it("offers Save for offline when never saved", async () => {
+      render(<OfflineLine tripId="t" settingsHref={HREF} variant="compact" />);
+      expect(screen.queryByText(/Not saved for offline yet/)).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "Save for offline" }));
+      expect(getStatus("t").requestId).toBe(1);
+    });
+
+    it("offers Save for offline again when the save is older than the threshold", async () => {
+      finishWarm("t", { total: 3, saved: 3, pagesFailed: 0 }, Date.now() - OFFLINE_LINE_STALE_MS - 60_000);
+      render(<OfflineLine tripId="t" settingsHref={HREF} variant="compact" />);
+      await userEvent.click(screen.getByRole("button", { name: "Save for offline" }));
+      expect(getStatus("t").requestId).toBe(1);
+    });
+
+    it("disables Save for offline while the browser is offline", () => {
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+      render(<OfflineLine tripId="t" settingsHref={HREF} variant="compact" />);
+      expect(screen.getByRole("button", { name: "Save for offline" })).toBeDisabled();
+    });
+  });
 });

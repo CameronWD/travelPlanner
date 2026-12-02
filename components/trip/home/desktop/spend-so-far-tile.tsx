@@ -41,7 +41,7 @@ export function SpendSoFarTile({
   const paid = formatMoneyAuto(paidSoFarMinor, currency);
 
   return (
-    <Card tone="sun" radius="xl" shadow={3} className="relative flex min-h-0 overflow-hidden text-on-accent">
+    <Card tone="sun" radius="xl" shadow={3} className="relative flex text-on-accent">
       <Link
         href={href}
         aria-label={`Spend so far: ${paid} paid. Open Money`}

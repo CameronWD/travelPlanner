@@ -31,6 +31,7 @@ import { QuickActions } from "@/components/trip/home/quick-actions";
 import { NextTransportCard } from "@/components/trip/home/next-transport-card";
 import { TonightCompactCard } from "@/components/trip/home/tonight-compact-card";
 import { DayWeather } from "@/components/trip/day/day-weather";
+import { WeatherCardSkeleton } from "@/components/weather/WeatherCardSkeleton";
 import { cn } from "@/lib/cn";
 
 export async function PhaseTravelling({
@@ -116,26 +117,29 @@ export async function PhaseTravelling({
   return (
     <div className={HOME_STACK}>
       {/* ── Day line (kit Today: "Day 6 of 12 · Paris" over the date) ── */}
-      <div className="flex flex-col gap-1 pt-2" data-testid="day-line">
-        {isWithinTrip && (
-          <p className="flex flex-wrap items-center gap-1.5 text-label text-muted-foreground">
-            <span>
-              Day {dayNum} of {totalDays}
-            </span>
-            {effectiveStop && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{effectiveStop.name}</span>
-              </>
-            )}
-            {currentChapter && (
-              <>
-                <span aria-hidden="true">·</span>
-                <ChapterChip name={currentChapter.name} colour={currentChapter.colour} />
-              </>
-            )}
-          </p>
-        )}
+      <div className="flex flex-col gap-1 pt-0 sm:pt-2" data-testid="day-line">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          {isWithinTrip && (
+            <p className="flex flex-wrap items-center gap-1.5 text-label text-muted-foreground">
+              <span>
+                Day {dayNum} of {totalDays}
+              </span>
+              {effectiveStop && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{effectiveStop.name}</span>
+                </>
+              )}
+              {currentChapter && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <ChapterChip name={currentChapter.name} colour={currentChapter.colour} />
+                </>
+              )}
+            </p>
+          )}
+          <OfflineLine tripId={tripId} settingsHref={tripPath(slug, "/settings#offline")} variant="compact" className="ml-auto text-muted-foreground" />
+        </div>
         {todaysDayTitle && (
           <p className="text-sm font-bold text-muted-foreground">{todaysDayTitle}</p>
         )}
@@ -144,8 +148,8 @@ export async function PhaseTravelling({
           {formatLongDate(effectiveDate)}
         </h2>
         {dayWeatherInput && (
-          <Suspense fallback={<div role="status" aria-label="Loading weather" className="tp-pulse h-11 w-full rounded-2xl border-2 border-border bg-card" />}>
-            <DayWeather input={dayWeatherInput} dateISO={effectiveDate} today={today} placeName={dayWeatherInput.placeName} size="compact" collapsed />
+          <Suspense fallback={<WeatherCardSkeleton size="mini" />}>
+            <DayWeather input={dayWeatherInput} dateISO={effectiveDate} today={today} placeName={dayWeatherInput.placeName} size="compact" mini />
           </Suspense>
         )}
         {holidays.map((line) => (
@@ -166,7 +170,6 @@ export async function PhaseTravelling({
             Your trip has ended. Looking back at the last day.
           </p>
         )}
-        <OfflineLine tripId={tripId} settingsHref={tripPath(slug, "/settings#offline")} className="text-muted-foreground" />
       </div>
 
       <RevealNudges nudges={revealNudges} />
@@ -183,7 +186,7 @@ export async function PhaseTravelling({
       </div>
 
       {(nextTransportCard || tonightCard) && (
-        <div className={cn("grid items-start gap-3", nextTransportCard && tonightCard ? "grid-cols-2" : "grid-cols-1")}>
+        <div className={cn("grid items-stretch gap-3", nextTransportCard && tonightCard ? "grid-cols-2" : "grid-cols-1")}>
           {nextTransportCard && (
             <NextTransportCard card={nextTransportCard} editor={editor} attachments={attachmentsByTarget[nextTransportCard.id] ?? []} />
           )}

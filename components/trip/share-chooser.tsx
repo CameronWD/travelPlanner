@@ -14,6 +14,7 @@ import { Sheet, SheetTitle } from "@/components/ui/sheet";
 import { DragSheetContent } from "@/components/plan/drag-sheet-content";
 import { useMediaQuery } from "@/components/ui/use-media-query";
 import { focusMain } from "@/components/ui/focus-fallback";
+import { cn } from "@/lib/cn";
 
 /**
  * Hand a Share link's URL to the OS share sheet on phones (coarse pointer),
@@ -39,13 +40,13 @@ async function shareOrCopy(url: string, title: string): Promise<"shared" | "copi
 }
 
 /** The header's "Share" — opens the chooser mounted once by the trip layout. */
-export function ShareTripButton() {
+export function ShareTripButton({ className }: { className?: string }) {
   return (
     <button
       type="button"
       aria-label="Share"
       onClick={() => window.dispatchEvent(new Event(OPEN_SHARE_EVENT))}
-      className="pressable grid size-11 place-items-center rounded-md border-2 border-border bg-card text-foreground shadow-hard-1 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+      className={cn("pressable grid size-11 place-items-center rounded-md border-2 border-border bg-card text-foreground shadow-hard-1 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring", className)}
     >
       <Share2 className="size-5" strokeWidth={2.25} aria-hidden="true" />
     </button>

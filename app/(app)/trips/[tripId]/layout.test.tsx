@@ -100,8 +100,13 @@ vi.mock("@/lib/fork-reads", () => ({
 vi.mock("@/server/actions/forks", () => ({}));
 vi.mock("@/components/trip/trip-refresher", () => ({ TripRefresher: () => null }));
 vi.mock("@/components/trip/mobile-tab-bar", () => ({ MobileTabBar: () => null }));
-vi.mock("@/components/trip/notification-bell", () => ({ NotificationBell: () => null }));
-vi.mock("@/components/trip/share-chooser", () => ({ ShareChooserMount: () => null, ShareTripButton: () => null }));
+vi.mock("@/components/trip/notification-bell", () => ({
+  NotificationBell: ({ className }: { className?: string }) => <div data-testid="bell" className={className} />,
+}));
+vi.mock("@/components/trip/share-chooser", () => ({
+  ShareChooserMount: () => null,
+  ShareTripButton: ({ className }: { className?: string }) => <div data-testid="share" className={className} />,
+}));
 vi.mock("@/components/trip/fork-switcher", () => ({
   ForkSwitcher: () => <div data-testid="fork-switcher" />,
 }));
@@ -183,6 +188,49 @@ describe("TripLayout", () => {
     expect(classes).toContain("pb-[calc(var(--tp-tab-bar-h)+1rem+env(safe-area-inset-bottom))]");
     expect(classes).toContain("md:pb-6");
     expect(classes).toContain("print:pb-6");
+    expect(classes).toContain("pt-4");
+    expect(classes).toContain("sm:pt-6");
+    expect(classes).toContain("max-sm:[[data-trip-home]+&]:pt-3");
+    expect(classes.some((c) => /^(sm:)?py-/.test(c))).toBe(false);
+  });
+
+  it("puts the actions inside the dates line on a phone, with a short date range", async () => {
+    mockDb.trip.findUnique.mockResolvedValue({
+      ...BASE_TRIP,
+      members: [{ user: { id: "u1", name: "Alice", image: null } }],
+    });
+    await renderLayout();
+    const line = document.querySelector("[data-trip-header-line]")!;
+    expect(line.className.split(/\s+/)).toEqual(expect.arrayContaining(["flex", "flex-wrap", "justify-between", "gap-y-2", "sm:contents"]));
+    expect(within(line as HTMLElement).getByRole("button", { name: "Travellers (1)" })).toBeInTheDocument();
+  });
+
+  it("on a phone the dates line has no currency badge and smaller buttons; sm+ keeps the badge and full size", async () => {
+    mockDb.trip.findUnique.mockResolvedValue({
+      ...BASE_TRIP,
+      members: [
+        { user: { id: "u1", name: "Alice", image: null } },
+        { user: { id: "u2", name: "Bob", image: null } },
+      ],
+    });
+    await renderLayout();
+    const line = document.querySelector<HTMLElement>("[data-trip-header-line]")!;
+    expect(within(line).queryByText("GBP")).toBeNull();
+    expect(screen.getAllByText("GBP")).toHaveLength(1);
+    for (const id of ["share", "bell"]) {
+      expect(within(line).getByTestId(id).className.split(/\s+/)).toEqual(expect.arrayContaining(["size-9", "sm:size-11", "tap-target"]));
+    }
+    const avatars = within(line).getByRole("button", { name: "Travellers (2)" }).querySelectorAll("[title]");
+    expect(avatars).toHaveLength(2);
+    for (const avatar of avatars) expect(avatar.className.split(/\s+/)).toEqual(expect.arrayContaining(["size-7", "sm:size-8"]));
+  });
+
+  it("on a phone, sits the trip name about 14px under the top bar (10px padding + the h1's leading), only where the header shows", async () => {
+    await renderLayout();
+    const content = document.querySelector("[data-trip-content]")!.className.split(/\s+/);
+    expect(content).toContain("pt-6");
+    expect(content).toContain("max-sm:has-[[data-trip-header]:not([data-trip-day]):not([data-trip-page-header])]:pt-2.5");
+    expect(content.filter((c) => /^(sm|md|lg|xl):pt-/.test(c))).toEqual([]);
   });
 
   it("marks the trip header block with data-trip-header (hook for the print route's hide list)", async () => {
@@ -355,7 +403,7 @@ describe("TripLayout", () => {
     await renderLayout();
     const link = screen.getByRole("button", { name: "Travellers (2)" });
     expect(link.querySelector(".-space-x-1\\.5")).not.toBeNull();
-    const avatars = link.querySelectorAll(".size-8");
+    const avatars = link.querySelectorAll(".sm\\:size-8");
     expect(avatars).toHaveLength(2);
     for (const avatar of avatars) expect(avatar.className).toContain("ring-2");
   });

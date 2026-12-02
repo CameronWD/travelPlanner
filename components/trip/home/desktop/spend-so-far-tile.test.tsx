@@ -74,4 +74,9 @@ describe("SpendSoFarTile", () => {
     expect(container.textContent).not.toMatch(/shared pot/i);
     expect(container.textContent).not.toMatch(/per person|each/i);
   });
+  it("never shrinks below its content or hides what overflows (spec 2026-12-02 D1)", () => {
+    const { container } = renderTile();
+    const tile = container.firstElementChild as HTMLElement;
+    expect(tile.className).not.toMatch(/(^|\s)(overflow-hidden|min-h-0)(\s|$)/);
+  });
 });

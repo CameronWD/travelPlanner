@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata, Viewport } from "next";
 import { db } from "@/lib/db";
@@ -48,6 +49,8 @@ import { offFrameChip, type SketchStop } from "@/lib/trips/route-sketch";
 import { UsageShareOpened } from "@/components/usage/usage-share-opened";
 import { ShareTopBar } from "./share-top-bar";
 import { ShareHero } from "./share-hero";
+import { ShareWeather, type ShareWeatherInput } from "./share-weather";
+import { WeatherCardSkeleton } from "@/components/weather/WeatherCardSkeleton";
 import { RightNowCard, NextRow, type RightNowPlace, type RightNowProps } from "./right-now-card";
 import { ShareTally } from "./share-tally";
 import { ShareRouteList } from "./share-route-list";
@@ -491,6 +494,18 @@ export default async function SharePage({
     clock = clockAt(currentStop.id, "plain", true);
   }
 
+  const weatherInput: ShareWeatherInput | null =
+    stage === "during" && place.kind === "stop" && currentStop && currentStop.lat != null && currentStop.lng != null && clock
+      ? {
+          lat: currentStop.lat,
+          lng: currentStop.lng,
+          timezone: currentStop.timezone,
+          dateISO: clock.localDateISO,
+          today: clock.localDateISO,
+          placeName: currentStop.name,
+        }
+      : null;
+
   const transit =
     moment.kind === "leg" ? journeyOf(moment.legId) : moment.kind === "layover" ? journeyOf(moment.nextLegId) : undefined;
   const rightNowRows: ShareRowModel[] | null = transit
@@ -642,6 +657,13 @@ export default async function SharePage({
             rows={rightNowRows}
             dayTitle={transit ? null : todaysDayTitle}
             tonight={place.kind === "home" ? null : (stayTonight?.name ?? null)}
+            weather={
+              weatherInput && (
+                <Suspense fallback={<WeatherCardSkeleton size="mini" />}>
+                  <ShareWeather input={weatherInput} />
+                </Suspense>
+              )
+            }
           />
         );
       case "next":
@@ -737,7 +759,7 @@ export default async function SharePage({
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[7fr_5fr] lg:gap-6">
           {sections.map((key, i) => (
             <div key={key} data-share-section={key} className={cn("min-w-0", PLACEMENT[stage][key], routeIsDays && key === "map" && stage !== "before" && "lg:col-span-2")}>
-              <div className={cn(STICKY_SECTION[stage] === key ? STICK : undefined, key === "route" && "lg:h-full")}>
+              <div className={cn(STICKY_SECTION[stage] === key ? STICK : undefined, (key === "route" || (key === "hero" && STICKY_SECTION[stage] !== "hero")) && "lg:h-full")}>
                 {/* MOTION.md S1: the hero drops in on its own; every section below
                     rises in as it scrolls into view, the two columns of a desktop
                     row 60ms apart. */}

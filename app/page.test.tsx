@@ -15,6 +15,10 @@ vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 const signInMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/auth/client", () => ({ authClient: { signIn: { social: signInMock } } }));
 vi.mock("@/lib/db", () => ({ db: { user: { findUnique } } }));
+const loadLaunchTrip = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/launch-trip", () => ({ loadLaunchTrip }));
+const cookieGet = vi.hoisted(() => vi.fn());
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: cookieGet }) }));
 
 import RootPage, { metadata } from "./page";
 import { signOAuthQuery } from "@/test/helpers/signed-oauth-query";
@@ -24,6 +28,30 @@ describe("RootPage", () => {
     authMock.mockReset();
     redirectMock.mockClear();
     findUnique.mockReset();
+    loadLaunchTrip.mockReset();
+    loadLaunchTrip.mockResolvedValue(null);
+    cookieGet.mockReset();
+  });
+
+  it("sends a signed-in Traveller to the Home of the Trip they're on", async () => {
+    authMock.mockResolvedValue({ user: { id: "u1", email: "a@b.c" } });
+    findUnique.mockResolvedValue({ id: "u1" });
+    cookieGet.mockReturnValue({ value: "t2" });
+    loadLaunchTrip.mockResolvedValue({ id: "t2", slug: "japan" });
+    await expect(RootPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("NEXT_REDIRECT");
+    expect(loadLaunchTrip).toHaveBeenCalledWith("u1", "t2");
+    expect(redirectMock).toHaveBeenCalledWith("/trips/japan");
+  });
+
+  it("an explicit callbackUrl beats the travelling Trip", async () => {
+    authMock.mockResolvedValue({ user: { id: "u1", email: "a@b.c" } });
+    findUnique.mockResolvedValue({ id: "u1" });
+    loadLaunchTrip.mockResolvedValue({ id: "t2", slug: "japan" });
+    await expect(
+      RootPage({ searchParams: Promise.resolve({ callbackUrl: "/trips/new" }) }),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(redirectMock).toHaveBeenCalledWith("/trips/new");
+    expect(loadLaunchTrip).not.toHaveBeenCalled();
   });
 
   it("sends a signed-in Traveller to /trips", async () => {

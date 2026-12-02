@@ -1,7 +1,9 @@
+import type { ReactNode } from "react";
 import { Moon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { PlaceTime } from "./viewer-time";
-import { MODE_LABELS, MODE_ICONS, ShareRows, type ShareRowModel } from "./share-rows";
+import { MODE_LABELS, MODE_ICONS, type ShareRowModel } from "./share-rows";
+import { RightNowRows } from "./right-now-rows";
 
 // ---------------------------------------------------------------------------
 // SHARE.md §4 — the Right now card: where the trip is this instant (a Stop
@@ -34,11 +36,12 @@ export interface RightNowProps {
   rows: ShareRowModel[] | null;
   dayTitle: string | null;
   tonight: string | null;
+  weather?: ReactNode;
 }
 
 const ROW_LIMIT = 5;
 
-export function RightNowCard({ clock, place, rows, dayTitle, tonight }: RightNowProps) {
+export function RightNowCard({ clock, place, rows, dayTitle, tonight, weather }: RightNowProps) {
   const LegIcon = place.kind === "leg" ? MODE_ICONS[place.mode] ?? MODE_ICONS.OTHER : null;
 
   return (
@@ -84,6 +87,8 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight }: RightNow
         </p>
       )}
 
+      {weather && <div className="mt-3">{weather}</div>}
+
       {place.kind === "leg" && (
         <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
           {LegIcon && <LegIcon aria-hidden className="size-4 shrink-0" />}
@@ -113,10 +118,7 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight }: RightNow
           ) : (
             <>
               {dayTitle && <p className="font-display text-base font-extrabold">{dayTitle}</p>}
-              <ShareRows rows={rows.slice(0, ROW_LIMIT)} dense />
-              {rows.length > ROW_LIMIT && (
-                <p className="text-[13px] font-bold text-muted-foreground">+{rows.length - ROW_LIMIT} more</p>
-              )}
+              <RightNowRows rows={rows} limit={ROW_LIMIT} />
             </>
           )}
         </div>

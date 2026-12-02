@@ -45,7 +45,7 @@ export function ShareReveal({
         observer.disconnect();
         reveal();
       },
-      { threshold: 0.15 },
+      { threshold: 0 },
     );
     observer.observe(el);
     return () => observer.disconnect();

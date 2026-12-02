@@ -84,3 +84,24 @@ describe("weather scenes never reach the words", () => {
     }
   }
 });
+
+const GROUND = ["far-hills", "near-hill", "far-town", "near-town"];
+
+describe("the mini card's scene is the motif alone on the card's fill", () => {
+  it.each(SCENES)("%s: no sky, no ground, the motif still drawn", (key) => {
+    cleanup();
+    const { container } = render(<Scene scene={key} isDay gustsKph={60} size="mini" />);
+    const root = container.querySelector<HTMLElement>("[data-scene]")!;
+    expect(root.querySelector('[data-layer="sky"]')).toBeNull();
+    for (const name of GROUND) expect(root.querySelector(`[data-layer="${name}"]`)).toBeNull();
+    expect(root.querySelectorAll("[data-layer]").length).toBeGreaterThan(0);
+    expect(root.style.getPropertyValue("--wx-clip")).toBe(sceneClip(key, "compact"));
+    for (const el of root.querySelectorAll(ANIMATED)) {
+      expect(el.closest("[data-clip], [data-box]"), `${el.getAttribute("class")} is neither clipped nor placed`).not.toBeNull();
+    }
+  });
+
+  it.each(SIZES)("%s keeps its sky", (size) => {
+    for (const key of SCENES) expect(scene(key, size).querySelector('[data-layer="sky"]')).not.toBeNull();
+  });
+});

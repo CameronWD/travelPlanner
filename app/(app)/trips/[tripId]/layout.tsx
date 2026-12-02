@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { cn } from "@/lib/cn";
 import { requireTripAccess } from "@/lib/guards";
 import { tripPath } from "@/lib/trip-path";
-import { formatDateRange } from "@/lib/dates";
+import { formatDateRange, formatDateRangeShort } from "@/lib/dates";
 import { tripTitle } from "@/lib/page-title";
 import { orderPlanStops } from "@/lib/plan-order";
 import { currentTripTimezone, todayISOInZone } from "@/lib/tz";
@@ -38,6 +38,8 @@ import { showsPortraitCoverFrame } from "@/lib/cover";
 import { PortraitCoverFrame } from "@/components/trip/home/portrait-cover-frame";
 import { TripHomeOnly } from "@/components/trip/trip-home-only";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
+
+const PHONE_SMALL_BUTTON = "size-9 tap-target sm:size-11";
 
 export async function generateMetadata({
   params,
@@ -125,6 +127,10 @@ export default async function TripLayout({
     trip.startDate && trip.endDate
       ? formatDateRange(trip.startDate, trip.endDate)
       : "No dates yet";
+  const dateRangeShort =
+    trip.startDate && trip.endDate
+      ? formatDateRangeShort(trip.startDate, trip.endDate)
+      : "No dates yet";
 
   // Byte-identical to the <img src> Home and the Trips list render
   // (app/(app)/trips/[tripId]/page.tsx, lib/trips/trips-page-loader.ts): the
@@ -160,7 +166,7 @@ export default async function TripLayout({
             switcher={<TripSwitcherFromContext tripId={trip.id} fallbackName={trip.name} variant="card" />}
           />
 
-          <div data-trip-content className="flex min-w-0 flex-1 flex-col px-4 pt-6 sm:px-6 md:px-8">
+          <div data-trip-content className="flex min-w-0 flex-1 flex-col px-4 pt-6 max-sm:has-[[data-trip-header]:not([data-trip-day]):not([data-trip-page-header])]:pt-2.5 sm:px-6 md:px-8">
             <div className="mx-auto flex w-full max-w-page-wide flex-col">
               <TripRefresher />
               <SavedCopyLine
@@ -172,7 +178,7 @@ export default async function TripLayout({
               />
               {/* ── Trip header ── (lg:hidden on Home only — see TripHeaderFrame) */}
               <TripHeaderFrame>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                   {/* Name block + (Home, phones, portrait photo) the cover
                       frame on its right — spec 2026-10-05 §I. sm:hidden on
                       the frame itself, so at sm+ this row is the name block. */}
@@ -186,7 +192,7 @@ export default async function TripLayout({
                       >
                         {trip.name}
                       </h1>
-                      <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                      <div className="hidden flex-wrap items-center gap-2 text-sm text-muted-foreground sm:flex">
                         <span>{dateRange}</span>
                         <Badge variant="outline" className="font-mono text-xs">
                           {trip.homeCurrency}
@@ -206,46 +212,53 @@ export default async function TripLayout({
                     ) : null}
                   </div>
 
-                  {/* Traveller avatars + fork switcher + notification bell */}
-                  <div className="flex items-center gap-2">
-                    {trip.members.length > 0 && (
-                      <TravellersSheet
-                        members={trip.members.map((m) => m.user)}
-                        settingsHref={tripPath(slug, "/settings#travellers")}
-                        label={`Travellers (${trip.members.length})`}
-                        className="inline-flex min-h-11 items-center rounded-full px-1 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      >
-                        <div className="flex -space-x-1.5">
-                          {trip.members.slice(0, 6).map(({ user }) => (
-                            <TravellerAvatar key={user.id} traveller={user} size={32} ring />
-                          ))}
-                          {trip.members.length > 6 && (
-                            <div className="flex size-8 items-center justify-center rounded-full bg-muted ring-2 ring-background text-xs font-medium text-muted-foreground">
-                              +{trip.members.length - 6}
-                            </div>
-                          )}
-                        </div>
-                      </TravellersSheet>
-                    )}
-                    {canShowForkSwitcher && (
-                      <ForkSwitcher
+                  {/* Phones: dates and the actions share one wrapping line; sm+: contents, so the actions sit right of the name block. */}
+                  <div data-trip-header-line className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:contents">
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground sm:hidden">
+                      <span>{dateRangeShort}</span>
+                    </div>
+                    {/* Traveller avatars + fork switcher + notification bell */}
+                    <div className="ml-auto flex items-center gap-2 sm:ml-0">
+                      {trip.members.length > 0 && (
+                        <TravellersSheet
+                          members={trip.members.map((m) => m.user)}
+                          settingsHref={tripPath(slug, "/settings#travellers")}
+                          label={`Travellers (${trip.members.length})`}
+                          className="inline-flex min-h-11 items-center rounded-full px-1 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        >
+                          <div className="flex -space-x-1.5">
+                            {trip.members.slice(0, 6).map(({ user }) => (
+                              <TravellerAvatar key={user.id} traveller={user} size={32} ring className="size-7 sm:size-8" />
+                            ))}
+                            {trip.members.length > 6 && (
+                              <div className="flex size-7 items-center justify-center rounded-full bg-muted ring-2 ring-background text-xs font-medium text-muted-foreground sm:size-8">
+                                +{trip.members.length - 6}
+                              </div>
+                            )}
+                          </div>
+                        </TravellersSheet>
+                      )}
+                      {canShowForkSwitcher && (
+                        <ForkSwitcher
+                          tripId={tripId}
+                          forks={forks}
+                          phase={tripPhase}
+                        />
+                      )}
+                      <ShareTripButton className={PHONE_SMALL_BUTTON} />
+                      <NotificationBell
                         tripId={tripId}
-                        forks={forks}
-                        phase={tripPhase}
+                        unreadCount={unreadCount}
+                        recent={recent}
+                        className={PHONE_SMALL_BUTTON}
                       />
-                    )}
-                    <ShareTripButton />
-                    <NotificationBell
-                      tripId={tripId}
-                      unreadCount={unreadCount}
-                      recent={recent}
-                    />
+                    </div>
                   </div>
                 </div>
               </TripHeaderFrame>
 
               {/* ── Page content ── */}
-              <div className="py-6 [[data-trip-page-header]+&]:pt-0 pb-[calc(var(--tp-tab-bar-h)+1rem+env(safe-area-inset-bottom))] md:pb-6 print:pb-6">
+              <div className="pt-4 sm:pt-6 max-sm:[[data-trip-home]+&]:pt-3 [[data-trip-page-header]+&]:pt-0 pb-[calc(var(--tp-tab-bar-h)+1rem+env(safe-area-inset-bottom))] md:pb-6 print:pb-6">
                 <OfflineWarmer tripId={tripId} paths={offlinePaths} changeStamp={recent[0]?.id ?? null} />
                 <ShareChooserMount tripId={tripId} />
                 <FeedbackTripMarker tripId={tripId} tripName={trip.name} />

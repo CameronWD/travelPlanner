@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Bed, Map, Navigation } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
 import { UsageAnchor } from "@/components/usage/usage-anchor";
 import { TransportCountdown } from "@/components/trip/transport-countdown";
 import { formatDayLabel } from "@/lib/dates";
@@ -12,6 +13,9 @@ import { zoneLabel } from "@/lib/time-display";
 import { directionsFromHereUrl } from "@/lib/map/maps";
 import type { LocalMode } from "@/lib/travel-times/hops";
 import type { NowNext } from "@/lib/now-next";
+
+const ROW = "grid grid-flow-col auto-cols-fr gap-2";
+const TILE = "h-auto min-h-14 flex-col gap-1 whitespace-normal rounded-2xl px-1 py-2 text-center text-[13px] font-bold leading-tight";
 
 export function NowNextCard({
   nowNext,
@@ -26,7 +30,7 @@ export function NowNextCard({
   directionsBack?: string | null;
 }) {
   const dayMap = (
-    <Button asChild variant="secondary" size="md" className="min-h-11">
+    <Button asChild variant="secondary" size="md" className={TILE}>
       <Link href={dayMapHref}>
         <Map aria-hidden="true" />
         Day map
@@ -35,19 +39,19 @@ export function NowNextCard({
   );
 
   const back = directionsBack && (
-    <Button asChild variant="secondary" size="md" className="min-h-11">
+    <Button asChild variant="secondary" size="md" className={TILE}>
       <UsageAnchor action="directions-back-tapped" href={directionsBack} target="_blank" rel="noopener noreferrer">
         <Bed aria-hidden="true" />
-        Directions back
+        Back to stay
       </UsageAnchor>
     </Button>
   );
 
   if (nowNext.kind === "nothing") {
     return (
-      <Card className="flex flex-wrap items-center justify-between gap-3 p-3.5">
+      <Card className="flex flex-col gap-3 p-3.5">
         <p className="text-sm font-bold text-muted-foreground">Nothing left today</p>
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className={ROW}>
           {back}
           {dayMap}
         </div>
@@ -64,7 +68,7 @@ export function NowNextCard({
           depZone={zoneLabel(nowNext.departsZone, instantToZonedDateISO(nowNext.departsAt, nowNext.departsZone))}
           label={nowNext.routeLabel}
         />
-        <div className="flex flex-wrap gap-2">
+        <div className={ROW}>
           {back}
           {dayMap}
         </div>
@@ -104,9 +108,9 @@ export function NowNextCard({
         {headline}
       </p>
       {detail && <p className="mt-1 text-[13px] font-semibold">{detail}</p>}
-      <div className="mt-3.5 flex flex-wrap gap-2">
+      <div className={cn("mt-3.5", ROW)}>
         {directions && (
-          <Button asChild variant="primary" size="md" className="min-h-11">
+          <Button asChild variant="primary" size="md" className={TILE}>
             <UsageAnchor action="directions-tapped" href={directions} target="_blank" rel="noopener noreferrer">
               <Navigation aria-hidden="true" />
               Directions

@@ -64,9 +64,9 @@ export function ShareHero({
       data-slot="share-hero"
       data-stage={stage}
       aria-labelledby="share-title"
-      className="tp-share-hero-in relative flex items-start justify-between gap-4 rounded-3xl border-2 border-border bg-coral p-4 text-on-accent shadow-hard-5 sm:p-7 lg:min-h-80 lg:rounded-[28px] lg:p-8"
+      className="tp-share-hero-in relative flex items-start justify-between gap-4 rounded-3xl border-2 border-border bg-coral p-4 text-on-accent shadow-hard-5 sm:p-7 lg:h-full lg:min-h-80 lg:rounded-[28px] lg:p-8"
     >
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 lg:flex lg:flex-col lg:items-start lg:self-stretch">
         <span
           data-slot="share-pill"
           className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-border bg-card px-2.5 py-[3px] text-[11px] font-extrabold uppercase tracking-[0.08em] text-foreground"
@@ -103,7 +103,7 @@ export function ShareHero({
           {name}
         </h1>
 
-        <p className="mt-2 break-words text-sm font-bold lg:text-[17px]">
+        <p className="mt-2 break-words text-sm font-bold lg:mt-auto lg:pt-2 lg:text-[17px]">
           {stage === "after"
             ? formatMonthSpan(startDate, endDate)
             : `${formatDayRange(startDate, endDate)} · ${totalNights} night${s(totalNights)} · ${stopCount} stop${s(stopCount)}`}
@@ -200,7 +200,7 @@ export function ShareHero({
         play="tp-share-polaroid-in"
         data-share-polaroid=""
         className={cn(
-          "w-[96px] shrink-0 rotate-[4deg] rounded-[10px] border-2 border-border bg-card p-[6px] pb-[16px] shadow-hard-2 lg:w-[190px] lg:p-[9px] lg:pb-[28px]",
+          "w-[96px] shrink-0 rotate-[4deg] rounded-[10px] lg:self-center border-2 border-border bg-card p-[6px] pb-[16px] shadow-hard-2 lg:w-[190px] lg:p-[9px] lg:pb-[28px]",
           stage === "after" ? "block" : "hidden lg:block",
         )}
       >

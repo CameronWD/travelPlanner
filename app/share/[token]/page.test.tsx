@@ -92,6 +92,9 @@ vi.mock("./right-now-card", async (orig) => {
   return { ...actual, RightNowCard: (props: Parameters<typeof actual.RightNowCard>[0]) => { rightNowSpy(props); return actual.RightNowCard(props); } };
 });
 
+const { weatherSpy } = vi.hoisted(() => ({ weatherSpy: vi.fn() }));
+vi.mock("./share-weather", () => ({ ShareWeather: (p: { input: object }) => { weatherSpy(p.input); return <i data-testid="share-weather" />; } }));
+
 // Every client component under the share page records the props it is handed.
 const { clientProps, spyClient } = vi.hoisted(() => {
   const clientProps: unknown[] = [];
@@ -439,6 +442,8 @@ describe("SharePage — stages (SHARE.md §1)", () => {
     expect(sticky.map((s) => s.key)).toEqual(["hero"]);
     expect(sticky[0].classes).toEqual(expect.arrayContaining(["lg:sticky", "lg:top-6"]));
     expect(container.querySelector("[data-slot='share-hero']")!.getAttribute("data-stage")).toBe("before");
+    // Spec 2026-12-02 D2: the sticky hero keeps its own height, or the pin would have no room to travel.
+    expect(sticky[0].classes).not.toContain("lg:h-full");
     // Day by day opens at the first stop.
     expect(container.querySelector("[data-stop-open]")!.getAttribute("data-stop-open")).toBe("s1");
   });
@@ -461,6 +466,9 @@ describe("SharePage — stages (SHARE.md §1)", () => {
     expect(sticky.map((s) => s.key)).toEqual(["map"]);
     expect(sticky[0].classes).toEqual(expect.arrayContaining(["lg:sticky", "lg:top-6"]));
     expect(screen.getByText("Right now")).toBeInTheDocument();
+    // Spec 2026-12-02 D2: the hero fills the row it shares with Right now.
+    const heroBox = container.querySelector<HTMLElement>("[data-share-section='hero']")!.firstElementChild as HTMLElement;
+    expect(heroBox.className.split(/\s+/)).toContain("lg:h-full");
     expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
     // The route opens at the current stop.
     expect(container.querySelector("[data-stop-open]")!.getAttribute("data-stop-open")).toBe("s1");
@@ -1310,6 +1318,28 @@ describe("SharePage — travel legs", () => {
       expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
       expect(card(container).querySelector("time")).toBeNull();
       expectNoZoneOrHome(container);
+    });
+
+    it("in a Stop with coordinates: the Right now card carries that Stop's weather, and only its own", async () => {
+      edgeAt("2026-12-06T12:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
+      const { container } = await renderPage();
+      expect(rightNowSpy.mock.calls.at(-1)![0].weather).toBeTruthy();
+      expect(weatherSpy.mock.calls.at(-1)![0]).toEqual({ lat: 48.1, lng: 11.6, timezone: "Europe/Berlin", dateISO: "2026-12-06", today: "2026-12-06", placeName: "Munich" });
+      expect(card(container).contains(screen.getByTestId("share-weather"))).toBe(true);
+    });
+
+    it("in a Stop with no coordinates: no weather slot", async () => {
+      edgeAt("2026-12-06T12:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
+      stopFindManyMock.mockResolvedValue(STOPS.map((s) => ({ ...s, lat: null, lng: null })));
+      await renderPage();
+      expect(rightNowSpy.mock.calls.at(-1)![0].weather).toBeFalsy();
+      expect(screen.queryByTestId("share-weather")).toBeNull();
+    });
+
+    it("in the air: no weather slot", async () => {
+      edgeAt("2026-12-04T10:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
+      await renderPage();
+      expect(rightNowSpy.mock.calls.at(-1)![0].weather).toBeFalsy();
     });
 
     it("in a Stop: the place's weekday and time lead, with the overnight cue allowed", async () => {

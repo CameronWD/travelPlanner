@@ -60,7 +60,7 @@ describe("NowNextCard", () => {
     expect(screen.getByRole("link", { name: /Day map/ })).toHaveAttribute("href", props.dayMapHref);
   });
 
-  it("a next thing with a place offers Directions as a 44px Google link, plus Day map", () => {
+  it("a next thing with a place offers Directions as a 56px Google link, plus Day map", () => {
     const nowNext: NowNext = {
       kind: "next-thing",
       target: { type: "item", id: "i1" },
@@ -76,7 +76,7 @@ describe("NowNextCard", () => {
       "href",
       "https://www.google.com/maps/dir/?api=1&destination=48.86%2C2.34&travelmode=transit",
     );
-    expect(directions.className).toContain("min-h-11");
+    expect(directions.className).toContain("min-h-14");
     expect(screen.getByRole("link", { name: /Day map/ })).toHaveAttribute("href", props.dayMapHref);
   });
 
@@ -198,7 +198,7 @@ describe("NowNextCard Directions is recorded", () => {
   });
 });
 
-describe("NowNextCard Directions back", () => {
+describe("NowNextCard Back to stay", () => {
   const back = "https://www.google.com/maps/dir/?api=1&destination=Home&travelmode=transit";
   const departure = (withinDay: boolean): NowNext => ({
     kind: "next-departure",
@@ -229,9 +229,9 @@ describe("NowNextCard Directions back", () => {
     ["nothing left today", { kind: "nothing" }],
     ["the departure countdown", departure(true)],
     ["the main card", next],
-  ] as [string, NowNext][])("shows a Directions back link in %s", (_, nowNext) => {
+  ] as [string, NowNext][])("shows a Back to stay link in %s", (_, nowNext) => {
     render(<NowNextCard nowNext={nowNext} {...props} directionsBack={back} />);
-    const link = screen.getByRole("link", { name: "Directions back" });
+    const link = screen.getByRole("link", { name: "Back to stay" });
     expect(link).toHaveAttribute("href", back);
     expect(link).toHaveAttribute("target", "_blank");
   });
@@ -239,11 +239,36 @@ describe("NowNextCard Directions back", () => {
   it("sits after Directions and before Day map on the main card", () => {
     render(<NowNextCard nowNext={next} {...props} directionsBack={back} />);
     const names = screen.getAllByRole("link").map((l) => l.textContent?.trim());
-    expect(names).toEqual(["Directions", "Directions back", "Day map"]);
+    expect(names).toEqual(["Directions", "Back to stay", "Day map"]);
   });
 
   it("has no such link without it", () => {
     render(<NowNextCard nowNext={next} {...props} />);
-    expect(screen.queryByRole("link", { name: "Directions back" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Back to stay" })).toBeNull();
+  });
+
+  const row = (links: HTMLElement[]) => {
+    const parent = links[0].parentElement!;
+    for (const link of links) expect(link.parentElement).toBe(parent);
+    expect(parent.className.split(/\s+/)).toEqual(expect.arrayContaining(["grid", "grid-flow-col", "auto-cols-fr"]));
+    for (const link of links) expect(link.className.split(/\s+/)).toEqual(expect.arrayContaining(["flex-col", "min-h-14", "text-[13px]"]));
+  };
+
+  it("puts the three buttons in one row of equal tiles, icon above label", () => {
+    render(<NowNextCard nowNext={next} {...props} directionsBack={back} />);
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(3);
+    row(links);
+  });
+
+  it.each([
+    ["nothing left today", { kind: "nothing" }],
+    ["the departure countdown", departure(true)],
+    ["the main card", next],
+  ] as [string, NowNext][])("with no stay, %s shares the row among the rest", (_, nowNext) => {
+    render(<NowNextCard nowNext={nowNext} {...props} />);
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(nowNext.kind === "next-thing" ? 2 : 1);
+    row(links);
   });
 });

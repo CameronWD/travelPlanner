@@ -98,7 +98,7 @@ export function TripCostTile({
   );
 
   return (
-    <Card tone="sun" radius="xl" shadow={3} className="relative flex min-h-0 overflow-hidden text-on-accent">
+    <Card tone="sun" radius="xl" shadow={3} className="relative flex text-on-accent">
       {link}
       {hasCover ? (
         <div className="pointer-events-none relative z-10 flex min-h-0 min-w-0 flex-1 flex-col p-[22px]">

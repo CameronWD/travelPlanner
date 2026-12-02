@@ -59,7 +59,8 @@ export function DesktopHomeGrid({ hasCover, countdown, cost, map, nextSteps }: D
 
 // ---------------------------------------------------------------------------
 // Travelling (spec D): row 1 the "Day N of M" countdown + Spend so far (same
-// 300px/200px heights and 8·4 / 6·6 split as Planning), row 2 Today 7 · Day
+// 300px/200px minimums, growing with the tiles, and 8·4 / 6·6 split as
+// Planning), row 2 Today 7 · Day
 // map 5 (the row is at least 26rem and grows with the day's plan; the map
 // keeps its own height, so a long day never stretches it); with Next steps,
 // row 3 is Next steps under Today; then Today's journal full width — always
@@ -68,8 +69,8 @@ export function DesktopHomeGrid({ hasCover, countdown, cost, map, nextSteps }: D
 
 const TRAVELLING_BASE = `grid grid-cols-12 ${HOME_GRID_GAP_DESKTOP_ONLY}`;
 
-export const TRAVELLING_GRID_CLASS_COVER = `${TRAVELLING_BASE} grid-rows-[300px_minmax(26rem,auto)_auto]`;
-export const TRAVELLING_GRID_CLASS_NO_COVER = `${TRAVELLING_BASE} grid-rows-[200px_minmax(26rem,auto)_auto]`;
+export const TRAVELLING_GRID_CLASS_COVER = `${TRAVELLING_BASE} grid-rows-[minmax(300px,auto)_minmax(26rem,auto)_auto]`;
+export const TRAVELLING_GRID_CLASS_NO_COVER = `${TRAVELLING_BASE} grid-rows-[minmax(200px,auto)_minmax(26rem,auto)_auto]`;
 
 export function travellingDesktopGridClass(hasCover: boolean): string {
   return hasCover ? TRAVELLING_GRID_CLASS_COVER : TRAVELLING_GRID_CLASS_NO_COVER;
@@ -118,15 +119,16 @@ export function TravellingDesktopGrid({ hasCover, countdown, spend, today, map, 
 
 // ---------------------------------------------------------------------------
 // Past (spec D): the existing wrap-up content as tiles — row 1 the "Back
-// home" countdown + the "That's a wrap" tile (heading + CTAs), row 2 the three
+// home" countdown + the "That's a wrap" tile (heading + CTAs; at least
+// 300px/200px, growing with the tiles), row 2 the three
 // stat tiles 4 · 4 · 4, then Next steps full width when there are any, then
 // the route map full width.
 // ---------------------------------------------------------------------------
 
 const PAST_BASE = `grid grid-cols-12 ${HOME_GRID_GAP_DESKTOP_ONLY}`;
 
-const PAST_GRID_CLASS_COVER = `${PAST_BASE} grid-rows-[300px_auto_auto]`;
-const PAST_GRID_CLASS_NO_COVER = `${PAST_BASE} grid-rows-[200px_auto_auto]`;
+const PAST_GRID_CLASS_COVER = `${PAST_BASE} grid-rows-[minmax(300px,auto)_auto_auto]`;
+const PAST_GRID_CLASS_NO_COVER = `${PAST_BASE} grid-rows-[minmax(200px,auto)_auto_auto]`;
 
 export function pastDesktopGridClass(hasCover: boolean): string {
   return hasCover ? PAST_GRID_CLASS_COVER : PAST_GRID_CLASS_NO_COVER;

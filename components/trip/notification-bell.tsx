@@ -38,6 +38,7 @@ interface Props {
   tripId: string;
   unreadCount: number;
   recent: RecentActivity[];
+  className?: string;
 }
 
 /** True while a scroll box has content below its visible window. */
@@ -45,7 +46,7 @@ function hasMoreBelow(el: HTMLElement): boolean {
   return el.scrollHeight - el.scrollTop - el.clientHeight > 1;
 }
 
-export function NotificationBell({ tripId, unreadCount, recent }: Props) {
+export function NotificationBell({ tripId, unreadCount, recent, className }: Props) {
   const router = useRouter();
   const tripHref = useTripHref(tripId);
   const [isPending, startTransition] = useTransition();
@@ -74,7 +75,7 @@ export function NotificationBell({ tripId, unreadCount, recent }: Props) {
               ? `Notifications, ${unreadCount} unread`
               : "Notifications"
           }
-          className="pressable relative grid size-11 place-items-center rounded-md border-2 border-border bg-card text-foreground shadow-hard-1 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring data-[state=open]:translate-x-0.5 data-[state=open]:translate-y-0.5 data-[state=open]:shadow-pressed"
+          className={cn("pressable relative grid size-11 place-items-center rounded-md border-2 border-border bg-card text-foreground shadow-hard-1 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring data-[state=open]:translate-x-0.5 data-[state=open]:translate-y-0.5 data-[state=open]:shadow-pressed", className)}
         >
           <Bell className="size-5" strokeWidth={2.25} aria-hidden="true" />
           {displayCount !== null && (

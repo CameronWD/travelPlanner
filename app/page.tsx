@@ -1,6 +1,10 @@
 import type { Route } from "next";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { tripPath } from "@/lib/trip-path";
+import { LAST_TRIP_COOKIE } from "@/lib/last-trip";
+import { loadLaunchTrip } from "@/lib/launch-trip";
 import { auth, authServer } from "@/lib/auth/auth";
 import { db } from "@/lib/db";
 import { Landing } from "./landing/landing";
@@ -51,7 +55,9 @@ export default async function RootPage({ searchParams }: { searchParams: Promise
     session?.user?.id &&
     (await db.user.findUnique({ where: { id: session.user.id }, select: { id: true } }))
   ) {
-    redirect((next ?? "/trips") as Route);
+    if (next) redirect(next as Route);
+    const launch = await loadLaunchTrip(session.user.id, (await cookies()).get(LAST_TRIP_COOKIE)?.value ?? null);
+    redirect(launch ? tripPath(launch.slug ?? launch.id) : "/trips");
   }
   if (oauth && !oauth.verified) redirect(oauth.path as Route);
   return (
