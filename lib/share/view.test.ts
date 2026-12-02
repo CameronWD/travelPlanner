@@ -147,6 +147,9 @@ describe("stopStatuses", () => {
   it("no clock answer and nothing moving: by date", () => {
     expect([...stopStatuses(stops3, still(null), "2026-12-06").values()]).toEqual(["past", "past", "future"]);
   });
+  it("no clock answer and nothing moving: a Stop arriving today is still ahead", () => {
+    expect([...stopStatuses(stops3, still(null), "2026-12-01").values()]).toEqual(["future", "future", "future"]);
+  });
   it("before the trip everything is future; after it everything is past", () => {
     expect([...stopStatuses(stops, still(null), "2026-11-01").values()]).toEqual(["future", "future", "future"]);
     expect([...stopStatuses(stops, still(null), "2027-02-01").values()]).toEqual(["past", "past", "past"]);

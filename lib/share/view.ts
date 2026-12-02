@@ -102,7 +102,7 @@ export function stopStatuses(
     if (where.finished) out.set(s.id, "past");
     else if (where.moving) out.set(s.id, i < anchor ? "past" : "future");
     else if (anchor >= 0) out.set(s.id, i === anchor ? "current" : i < anchor ? "past" : "future");
-    else out.set(s.id, s.arriveDate > todayISO ? "future" : "past");
+    else out.set(s.id, s.arriveDate >= todayISO ? "future" : "past");
   });
   return out;
 }
