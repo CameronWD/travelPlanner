@@ -21,30 +21,19 @@ describe("DayWeather", () => {
     expect(screen.getByRole("region", { name: "Weather" })).toHaveAttribute("data-size", "compact");
     expect(screen.getByText("Strasbourg Sat 12 Dec")).toBeInTheDocument();
   });
-  it("mini: the small card is a button that opens the compact card in place and folds it back", async () => {
+  it("mini: a Weather details button opens the compact card in place and folds it back", async () => {
     viewMock.mockResolvedValue({ theme: { key: "rain", condition: "Showers" }, day: { highC: 13.4, lowC: 8 }, daylight: {}, nowLocal: null, forecastOpensOn: null, dateLabel: "Sat 12 Dec", placeName: "Strasbourg" });
     render((await DayWeather({ input, dateISO: "2026-12-12", today: "2026-12-12", placeName: "Strasbourg", size: "compact", mini: true }))!);
-    const button = screen.getByRole("button", { name: "Weather: 13° / 8°, Showers. Show details" });
+    const button = screen.getByRole("button", { name: "Weather details" });
     expect(button).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByText("Strasbourg Sat 12 Dec").closest("[data-size]")).toHaveAttribute("data-size", "mini");
+    expect(screen.getByRole("region", { name: "Weather" })).toHaveAttribute("data-size", "mini");
     await userEvent.click(button);
     expect(button).toHaveAttribute("aria-expanded", "true");
-    expect(button).toHaveAccessibleName("Weather: 13° / 8°, Showers. Hide details");
-    expect(screen.getByText("Strasbourg Sat 12 Dec").closest("[data-size]")).toHaveAttribute("data-size", "compact");
+    expect(screen.getByRole("region", { name: "Weather" })).toHaveAttribute("data-size", "compact");
+    expect(screen.getByRole("region", { name: "Weather" }).closest("button")).toBeNull();
     await userEvent.click(button);
     expect(button).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByText("Strasbourg Sat 12 Dec").closest("[data-size]")).toHaveAttribute("data-size", "mini");
-  });
-  it.each([
-    ["night", { key: "night", condition: "Clear" }, { highC: 4, lowC: -1, current: { tempC: 1.6, isDay: false } }, "Weather: 2° now, Clear. Show details"],
-    ["typical", { key: "rain", condition: "Showers", chip: "Typical for Dec" }, { highC: 13, lowC: 8 }, "Weather: 13° / 8°, Showers, Typical for Dec. Show details"],
-    ["offline", { key: "rain", condition: "Showers", offline: "Offline · updated 3h ago" }, { highC: 13, lowC: 8 }, "Weather: 13° / 8°, Showers, Offline · updated 3h ago. Show details"],
-    ["too far", { key: "too-far", condition: "Too far out" }, null, "Weather: Too far out for a forecast. Show details"],
-    ["no forecast", { key: "no-forecast", condition: "No forecast right now" }, null, "Weather: No forecast right now. Show details"],
-  ])("mini, %s: the button names what the card shows", async (_label, theme, day, name) => {
-    viewMock.mockResolvedValue({ theme, day, daylight: {}, nowLocal: null, forecastOpensOn: null, dateLabel: "Sat 12 Dec", placeName: "Strasbourg" });
-    render((await DayWeather({ input, dateISO: "2026-12-12", today: "2026-12-12", placeName: "Strasbourg", size: "compact", mini: true }))!);
-    expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Weather" })).toHaveAttribute("data-size", "mini");
   });
   it("not mini: no button", async () => {
     viewMock.mockResolvedValue({ theme: { key: "rain", condition: "Rain" }, day: { highC: 15, lowC: 9 }, daylight: {}, nowLocal: null, forecastOpensOn: null, dateLabel: "Sat 12 Dec", placeName: "Strasbourg" });
