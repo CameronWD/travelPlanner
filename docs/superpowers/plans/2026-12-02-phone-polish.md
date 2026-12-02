@@ -112,6 +112,24 @@
 - [ ] **Step 4: Task-done verification.**
 - [ ] **Step 5: Commit** `fix(today): Tomorrow and Tonight cards are the same height`.
 
+### Task 7: Opening the app goes to the trip you're on
+
+**Files:**
+- Modify: `app/page.tsx` (signed-in branch, ~line 49–55). Create: `lib/launch-trip.ts` (+ `lib/launch-trip.test.ts`).
+- Tests: `lib/launch-trip.test.ts`, `app/page.test.tsx`.
+
+**Interfaces:**
+- Produces: `pickLaunchTrip<T extends { id: string; phase: TripPhase; startDate: string | null }>(trips: T[], lastTripId: string | null | undefined): T | null` — among trips with `phase === "travelling"`: the one whose id is `lastTripId`, else the earliest `startDate` (ties by id); null when none is travelling.
+- Produces: an async loader in the same file, `loadLaunchTrip(userId: string, lastTripId: string | null): Promise<{ id: string; slug: string | null } | null>` — reads the user's live Trips (member, `deletedAt: null`) with what's needed to compute each Trip's phase **exactly as the trip layout does** (`app/(app)/trips/[tripId]/layout.tsx` ~108–119: Trip-local today via the same zone helper, then `computeTripPhase`), then `pickLaunchTrip`.
+
+Rules (spec L1–L3): only when signed in AND there is no explicit destination (`next` from `callbackUrl` / OAuth continuation) — those keep winning. Redirect target `tripPath(slug ?? id)` (the Trip's Home). The `/trips` page itself never redirects. The last-trip cookie is `LAST_TRIP_COOKIE` from `lib/last-trip.ts`.
+
+- [ ] **Step 1: Failing tests** — `pickLaunchTrip`: none travelling → null; one travelling → it; two travelling, lastTripId matches the later one → that one; two travelling, no/unknown lastTripId → earliest start. Page: signed-in with a travelling trip → `redirect` to its Home path; with `callbackUrl` → callback path; no travelling trip → `/trips`.
+- [ ] **Step 2: Run** — FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Task-done verification.**
+- [ ] **Step 5: Commit** `feat(launch): opening the app goes to the trip you're on`.
+
 ### Task 6 (orchestrator): gates and screenshots before merge
 
 - [ ] `npm test`, `npm run build`, integration — pass.
