@@ -92,9 +92,10 @@ export function DayByDay({
   homeName?: string | null;
   roughStops?: RoughStop[];
 }) {
+  const dayStops = Object.fromEntries(stops.flatMap((s) => s.days.map((d) => [d.dateISO, s.id])));
   return (
     <section data-share-section-inner="days" aria-labelledby="route-heading">
-      <DayByDayProvider initialOpenId={initialOpenId}>
+      <DayByDayProvider initialOpenId={initialOpenId} dayStops={dayStops}>
         <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-6">
           <div className="lg:sticky lg:top-6">
             <div className="flex items-center justify-between gap-3">
@@ -276,10 +277,11 @@ function OpenStop({ s, stage }: { s: DayByDayStop; stage: ShareStage }) {
         {s.days.map((d) => (
           <li
             key={d.dateISO}
+            id={`share-day-${d.dateISO}`}
             data-testid="share-day"
             aria-current={d.isToday ? "date" : undefined}
             className={cn(
-              "grid grid-cols-[minmax(0,1fr)] gap-1 border-b-2 border-muted px-4 py-3 last:border-b-0 lg:grid-cols-[110px_minmax(0,1fr)] lg:gap-4",
+              "scroll-mt-6 grid grid-cols-[minmax(0,1fr)] gap-1 border-b-2 border-muted px-4 py-3 last:border-b-0 lg:grid-cols-[110px_minmax(0,1fr)] lg:gap-4",
               d.isToday && "bg-sun/15",
             )}
           >

@@ -37,12 +37,13 @@ export interface RightNowProps {
   rows: ShareRowModel[] | null;
   dayTitle: string | null;
   tonight: string | null;
+  todayLink?: { href: string; label: string } | null;
   weather?: ReactNode;
 }
 
 const ROW_LIMIT = 5;
 
-export function RightNowCard({ clock, place, rows, dayTitle, tonight, weather }: RightNowProps) {
+export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink = null, weather }: RightNowProps) {
   const LegIcon = place.kind === "leg" ? MODE_ICONS[place.mode] ?? MODE_ICONS.OTHER : null;
 
   return (
@@ -118,8 +119,23 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, weather }:
             <p className="text-[13px] font-medium text-muted-foreground">Nothing planned today.</p>
           ) : (
             <>
-              {dayTitle && <p className="font-display text-base font-extrabold">{dayTitle}</p>}
+              {dayTitle && (
+                <p className="font-display text-base font-extrabold">
+                  {todayLink ? (
+                    <a href={todayLink.href} className="underline-offset-2 hover:underline">
+                      {dayTitle}
+                    </a>
+                  ) : (
+                    dayTitle
+                  )}
+                </p>
+              )}
               <RightNowRows rows={rows} limit={ROW_LIMIT} />
+              {todayLink && (
+                <a href={todayLink.href} className="mt-2 inline-block text-[13px] font-bold underline-offset-2 hover:underline">
+                  {`${todayLink.label} ↓`}
+                </a>
+              )}
             </>
           )}
         </div>

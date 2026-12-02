@@ -617,6 +617,11 @@ export default async function SharePage({
   const roughStops = stops
     .filter((s) => s.arriveDate === null || s.departDate === null)
     .map((s) => ({ id: s.id, name: s.name, country: s.country, nights: s.nights }));
+  const todayBlock = dayStops.find((s) => s.days.some((d) => d.dateISO === todayISO));
+  const todayLink =
+    scope.includeDailyPlans && !transit && todayBlock && todayBlock.days.length >= 2
+      ? { href: `#share-day-${todayISO}`, label: `All ${todayBlock.days.length} days in ${todayBlock.name}` }
+      : null;
   // Computed here so the client's first render matches (current stop during,
   // first stop before, everything folded after).
   const initialOpenId =
@@ -698,6 +703,7 @@ export default async function SharePage({
             rows={rightNowRows}
             dayTitle={transit ? null : todaysDayTitle}
             tonight={place.kind === "home" ? null : (stayTonight?.name ?? null)}
+            todayLink={todayLink}
             weather={
               weatherInput && (
                 <Suspense fallback={<WeatherCardSkeleton size="mini" />}>

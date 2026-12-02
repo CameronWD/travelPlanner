@@ -42,6 +42,15 @@ describe("RightNowCard (SHARE.md §4)", () => {
     expect(screen.getByText("Hôtel Grands Boulevards")).toBeInTheDocument();
     expect(container.querySelector("[data-slot='right-now']")!.className).toMatch(/\bshadow-hard-5\b/);
   });
+  it("links down to today's day, on the line under the rows and on the day title", () => {
+    render(<RightNowCard {...base} todayLink={{ href: "#share-day-2026-12-05", label: "All 4 days in Paris" }} />);
+    expect(screen.getByRole("link", { name: "All 4 days in Paris ↓" })).toHaveAttribute("href", "#share-day-2026-12-05");
+    expect(screen.getByRole("link", { name: "Versailles day" })).toHaveAttribute("href", "#share-day-2026-12-05");
+  });
+  it("has no link without a todayLink", () => {
+    render(<RightNowCard {...base} todayLink={null} />);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
   it("caps the list at 5 rows and says how many more", () => {
     const rows = Array.from({ length: 7 }, (_, i) => ({ ...base.rows![1], key: `r${i}`, title: `Thing ${i}` }));
     render(<RightNowCard {...base} rows={rows} />);

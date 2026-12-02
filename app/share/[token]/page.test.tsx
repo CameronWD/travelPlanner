@@ -1775,6 +1775,23 @@ describe("SharePage — a Changeover day follows the clock", () => {
     expect(dayByDaySpy.mock.calls.at(-1)![0].initialOpenId).toBe("s1");
   });
 
+  describe("the link down to today's day", () => {
+    const link = () => rightNowSpy.mock.calls.at(-1)![0].todayLink;
+
+    it("points at today's day, counting the days of the Stop that holds it", async () => {
+      await at("2026-12-08T09:00:00Z");
+      expect(link()).toEqual({ href: "#share-day-2026-12-08", label: expect.stringMatching(/^All \d+ days in Lisbon$/) });
+    });
+    it("is absent when daily plans are off", async () => {
+      await at("2026-12-08T09:00:00Z", { includeDailyPlans: false });
+      expect(link()).toBeNull();
+    });
+    it("is absent while a leg is running", async () => {
+      await at("2026-12-10T15:00:00Z");
+      expect(link()).toBeNull();
+    });
+  });
+
   it("is Travelling to Porto while the train runs", async () => {
     await at("2026-12-10T15:00:00Z");
     expect(screen.getByRole("heading", { name: "Travelling to Porto" })).toBeInTheDocument();
