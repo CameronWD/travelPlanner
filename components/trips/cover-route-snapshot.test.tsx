@@ -27,6 +27,12 @@ describe("CoverRouteSnapshot", () => {
     rerender(<CoverRouteSnapshot src="/map.png" chip="+ Bali" size="small" fallback={fallback} />);
     expect(screen.getByText("+ Bali")).toBeInTheDocument();
   });
+  it("sits the chip top left, clear of the Google logo at the bottom", () => {
+    render(<CoverRouteSnapshot src="/map.png" chip="+ Bali" size="hero" fallback={fallback} />);
+    const chip = screen.getByText("+ Bali");
+    expect(chip).toHaveClass("top-[5px]", "left-[5px]");
+    expect(chip).not.toHaveClass("bottom-[5px]");
+  });
   it("falls back when the image errors", () => {
     const { container } = render(<CoverRouteSnapshot src="/map.png" chip="+ Bali" size="hero" fallback={fallback} />);
     fireEvent.error(container.querySelector("img")!);
