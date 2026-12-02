@@ -16,12 +16,16 @@ function card(day: DayWeather | null, size: "regular" | "compact" | "mini" = "re
   return render(<WeatherCard size={size} dateLabel="Sat 12 Dec" placeName="Strasbourg" theme={theme} day={day} daylight={daylight} {...extra} />);
 }
 describe("WeatherCard heading", () => {
-  it("mini renders no heading, compact keeps the sr-only h2", () => {
-    card(wx({ code: 3 }), "mini");
-    expect(screen.queryByRole("heading")).toBeNull();
-    cleanup();
-    card(wx({ code: 3 }), "compact");
+  it("only the regular card carries the sr-only h2; compact and mini are a labelled region with no heading", () => {
+    card(wx({ code: 3 }), "regular");
     expect(screen.getByRole("heading", { level: 2, name: "Weather" })).toBeInTheDocument();
+    cleanup();
+    for (const size of ["compact", "mini"] as const) {
+      card(wx({ code: 3 }), size);
+      expect(screen.queryByRole("heading")).toBeNull();
+      expect(screen.getByRole("region", { name: "Weather" })).toBeInTheDocument();
+      cleanup();
+    }
   });
 });
 const article = () => screen.getByRole("region", { name: "Weather" });
