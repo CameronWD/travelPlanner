@@ -237,6 +237,11 @@ describe("tripCardView", () => {
     expect(view({ currentStopId: "rom", todayISO: "2026-12-17" }).next?.line).toBe("back tomorrow");
   });
 
+  it("a same-day return reads back today on the last Stop's depart day", () => {
+    const legs = LEGS.map((l) => (l.id === "home-2" ? { ...l, arrDateISO: "2026-12-17" } : l));
+    expect(view({ legs, currentStopId: "rom", todayISO: "2026-12-17" }).next?.line).toBe("back today");
+  });
+
   it("on the morning an overnight leg lands the before slot still reads left today", () => {
     const legs = LEGS.map((l) => (l.id === "lon-agh" ? { ...l, arrDateISO: "2026-12-02" } : l));
     const stops = STOPS.map((s) => (s.id === "agh" ? { ...s, arriveDate: "2026-12-02" } : s));

@@ -80,7 +80,8 @@ export function tripCardView(i: TripCardInput): TripCardView {
     slot(s, s === first ? "First stop" : s === last && homeward ? "Last stop" : "Were in", line);
   const leftHome = () => (i.startDate === today ? "left today" : `left ${formatDayLabel(i.startDate)}`);
   const from = (date: string) => (date === tomorrow ? "from tomorrow" : `from ${formatDayLabel(date)}`);
-  const back = (date: string) => (date === tomorrow ? "back tomorrow" : `back ${formatDayLabel(date)}`);
+  const back = (date: string) =>
+    date <= today ? "back today" : date === tomorrow ? "back tomorrow" : `back ${formatDayLabel(date)}`;
   const homeArrival = () => i.legs.findLast((l) => l.arrIsHome)?.arrDateISO ?? i.endDate;
 
   const startOf = (before: CardSlot | null, s: TripCardStop | null): LineEnd =>
