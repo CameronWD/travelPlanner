@@ -80,6 +80,7 @@ export function tripCardView(i: TripCardInput): TripCardView {
     slot(s, s === first ? "First stop" : s === last && homeward ? "Last stop" : "Were in", line);
   const leftHome = () => (i.startDate === today ? "left today" : `left ${formatDayLabel(i.startDate)}`);
   const from = (date: string) => (date === tomorrow ? "from tomorrow" : `from ${formatDayLabel(date)}`);
+  const back = (date: string) => (date === tomorrow ? "back tomorrow" : `back ${formatDayLabel(date)}`);
   const homeArrival = () => i.legs.findLast((l) => l.arrIsHome)?.arrDateISO ?? i.endDate;
 
   const startOf = (before: CardSlot | null, s: TripCardStop | null): LineEnd =>
@@ -145,7 +146,7 @@ export function tripCardView(i: TripCardInput): TripCardView {
     const next = following
       ? slot(following, "Next", nextLine(following.arriveDate))
       : i.roundTrip
-        ? home(nextLine(homeArrival()))
+        ? home(back(homeArrival()))
         : null;
     return {
       state: "stop",
@@ -176,8 +177,8 @@ export function tripCardView(i: TripCardInput): TripCardView {
 
   const prior = dest === "home" ? last : destStop ? (stops[at(destStop) - 1] ?? null) : last;
   const before = prior
-    ? beforeStop(prior, prior.departDate === today ? "left today" : formatNights(nightsBetween(prior.arriveDate, prior.departDate)), dest === "home")
-    : home(leavingHome ? "leaving today" : leftHome());
+    ? beforeStop(prior, m.kind === "leg" || prior.departDate === today ? "left today" : formatNights(nightsBetween(prior.arriveDate, prior.departDate)), dest === "home")
+    : home(leavingHome ? "leaving today" : m.kind === "leg" ? "left today" : leftHome());
 
   const arrival = into.at(-1)?.arrDateISO ?? null;
   const destDate = dest === "home" ? i.endDate : (destStop?.arriveDate ?? i.endDate);

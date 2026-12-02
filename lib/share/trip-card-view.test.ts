@@ -178,7 +178,7 @@ describe("tripCardView", () => {
     const v = view({ currentStopId: "rom", todayISO: "2026-12-17" });
     expect(v.state).toBe("stop");
     expect(v.here).toEqual({ kind: "pin", name: "Rome", line: "Leaving today", pips: ["slept", "slept", "slept", "slept", "slept"] });
-    expect(v.next).toEqual({ kind: "home", label: "Home", name: "Gold Coast", line: "from today", hue: null });
+    expect(v.next).toEqual({ kind: "home", label: "Home", name: "Gold Coast", line: "back tomorrow", hue: null });
     expect(v.lineEnd).toBe("slot");
   });
 
@@ -228,6 +228,21 @@ describe("tripCardView", () => {
     const v = view({ legs, moment: { kind: "layover", toHome: false, toStopId: "agh", nextLegId: "lon-agh-2" }, todayISO: "2026-12-01", currentStopId: "agh" });
     expect(v.state).toBe("transit");
     expect(v.here).toEqual({ kind: "badge", mode: "BUS", text: "On the way to Aghalee" });
+  });
+
+  it("Home as the next slot reads back tomorrow / back <date>", () => {
+    expect(view({ currentStopId: "rom", todayISO: "2026-12-14" }).next).toEqual({
+      kind: "home", label: "Home", name: "Gold Coast", line: "back Fri 18 Dec", hue: null,
+    });
+    expect(view({ currentStopId: "rom", todayISO: "2026-12-17" }).next?.line).toBe("back tomorrow");
+  });
+
+  it("on the morning an overnight leg lands the before slot still reads left today", () => {
+    const legs = LEGS.map((l) => (l.id === "lon-agh" ? { ...l, arrDateISO: "2026-12-02" } : l));
+    const stops = STOPS.map((s) => (s.id === "agh" ? { ...s, arriveDate: "2026-12-02" } : s));
+    const v = view({ stops, legs, moment: { kind: "leg", legId: "lon-agh" }, todayISO: "2026-12-02", currentStopId: "agh" });
+    expect(v.before).toEqual({ kind: "stop", label: "Were in", name: "London", line: "left today", hue: "leaf" });
+    expect(v.next?.line).toBe("arriving today");
   });
 
   it("overnight leg reads arriving tomorrow / back tomorrow", () => {
