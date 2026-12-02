@@ -15,7 +15,7 @@ import type { LocalMode } from "@/lib/travel-times/hops";
 import type { NowNext } from "@/lib/now-next";
 
 const ROW = "grid grid-flow-col auto-cols-fr gap-2";
-const TILE = "h-auto min-h-14 flex-col gap-1 whitespace-normal rounded-2xl px-2 py-2 text-center text-[13px] font-bold leading-tight";
+const TILE = "h-auto min-h-14 flex-col gap-1 whitespace-normal rounded-2xl px-1 py-2 text-center text-[13px] font-bold leading-tight";
 
 export function NowNextCard({
   nowNext,
