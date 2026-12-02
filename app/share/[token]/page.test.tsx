@@ -442,6 +442,8 @@ describe("SharePage — stages (SHARE.md §1)", () => {
     expect(sticky.map((s) => s.key)).toEqual(["hero"]);
     expect(sticky[0].classes).toEqual(expect.arrayContaining(["lg:sticky", "lg:top-6"]));
     expect(container.querySelector("[data-slot='share-hero']")!.getAttribute("data-stage")).toBe("before");
+    // Spec 2026-12-02 D2: the sticky hero keeps its own height, or the pin would have no room to travel.
+    expect(sticky[0].classes).not.toContain("lg:h-full");
     // Day by day opens at the first stop.
     expect(container.querySelector("[data-stop-open]")!.getAttribute("data-stop-open")).toBe("s1");
   });
@@ -464,6 +466,9 @@ describe("SharePage — stages (SHARE.md §1)", () => {
     expect(sticky.map((s) => s.key)).toEqual(["map"]);
     expect(sticky[0].classes).toEqual(expect.arrayContaining(["lg:sticky", "lg:top-6"]));
     expect(screen.getByText("Right now")).toBeInTheDocument();
+    // Spec 2026-12-02 D2: the hero fills the row it shares with Right now.
+    const heroBox = container.querySelector<HTMLElement>("[data-share-section='hero']")!.firstElementChild as HTMLElement;
+    expect(heroBox.className.split(/\s+/)).toContain("lg:h-full");
     expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
     // The route opens at the current stop.
     expect(container.querySelector("[data-stop-open]")!.getAttribute("data-stop-open")).toBe("s1");

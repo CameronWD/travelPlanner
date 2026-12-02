@@ -54,6 +54,15 @@ describe("ShareHero (SHARE.md §3)", () => {
     expect(h1.textContent).not.toMatch(/ /);
   });
 
+  it("on desktop fills its row: title at the top, the dates line and everything under it at the bottom (spec 2026-12-02 D2)", () => {
+    render(<ShareHero {...base} />);
+    expect(hero().className.split(/\s+/)).toContain("lg:h-full");
+    const column = screen.getByRole("heading", { level: 1 }).parentElement as HTMLElement;
+    expect(column.className.split(/\s+/)).toEqual(expect.arrayContaining(["lg:flex", "lg:flex-col", "lg:self-stretch"]));
+    const dates = screen.getByText(/Fri .* · \d+ nights · \d+ stops/);
+    expect(dates.className.split(/\s+/)).toContain("lg:mt-auto");
+  });
+
   it("before: SHARED TRIP / UP NEXT pill, day-range sub line, sleeps countdown", () => {
     render(<ShareHero {...base} />);
     expect(within(hero()).getByText("Shared trip")).toBeInTheDocument();
