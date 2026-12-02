@@ -29,7 +29,7 @@ export function CoverRouteSnapshot({ src, chip, fallback }: CoverRouteSnapshotPr
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img ref={markIfBroken} src={src} alt="" onError={() => setFailed(true)} className="absolute inset-0 size-full object-cover" />
       {chip ? (
-        <span className="absolute bottom-[5px] left-[5px] whitespace-nowrap shrink-0 rounded-full border-[1.5px] border-border bg-card px-[6px] py-px text-[9px] font-extrabold text-foreground">
+        <span className="absolute top-[5px] left-[5px] whitespace-nowrap shrink-0 rounded-full border-[1.5px] border-border bg-card px-[6px] py-px text-[9px] font-extrabold text-foreground">
           {chip}
         </span>
       ) : null}

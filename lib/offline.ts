@@ -303,6 +303,17 @@ export function fileCacheKey(url: string): string {
   return kept.length ? `${url.slice(0, queryAt)}?${kept.join('&')}` : url.slice(0, queryAt);
 }
 
+// The saved full copy a small-copy request falls back to offline. Mirrored in sw.js.
+export function fullSizeFileUrl(url: string): string | null {
+  if (!isAttachmentRoute(url)) return null;
+  const queryAt = url.indexOf('?');
+  if (queryAt === -1) return null;
+  const params = url.slice(queryAt + 1).split('&');
+  const kept = params.filter((p) => p !== 'size=sm');
+  if (kept.length === params.length) return null;
+  return kept.length ? `${url.slice(0, queryAt)}?${kept.join('&')}` : url.slice(0, queryAt);
+}
+
 // Where a request is cached: a file warmed with the offline flag lives under
 // its plain URL. Mirrored in sw.js.
 export function cacheKeyFor<R extends { url: string }>(request: R): R | string {

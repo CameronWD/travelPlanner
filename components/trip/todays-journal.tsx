@@ -4,6 +4,7 @@ import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { travellerName, type TravellerLike } from "@/lib/traveller";
 import { JournalEditor } from "@/components/trip/journal-editor";
 import { AttachmentLink } from "@/components/trip/attachment-link";
+import { smallPhotoUrl } from "@/lib/attachment-url";
 import type { AttachmentView } from "@/components/trip/attachment-list";
 
 // ---------------------------------------------------------------------------
@@ -55,7 +56,7 @@ function OtherEntry({ entry }: { entry: TodaysJournalOtherEntry }) {
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={entry.photo.url}
+          src={smallPhotoUrl(entry.photo.url)}
           alt={entry.photo.filename}
           loading="lazy"
           decoding="async"

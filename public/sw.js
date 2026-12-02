@@ -265,6 +265,17 @@ function fileCacheKey(url) {
   return kept.length ? url.slice(0, queryAt) + '?' + kept.join('&') : url.slice(0, queryAt);
 }
 
+/** Mirrors fullSizeFileUrl() in lib/offline.ts. */
+function fullSizeFileUrl(url) {
+  if (!isAttachmentRoute(url)) return null;
+  const queryAt = url.indexOf('?');
+  if (queryAt === -1) return null;
+  const params = url.slice(queryAt + 1).split('&');
+  const kept = params.filter((p) => p !== 'size=sm');
+  if (kept.length === params.length) return null;
+  return kept.length ? url.slice(0, queryAt) + '?' + kept.join('&') : url.slice(0, queryAt);
+}
+
 /** Mirrors cacheKeyFor() in lib/offline.ts: a file warmed with the offline flag lives under its plain URL. */
 function cacheKeyFor(request) {
   if (cacheStoreFor(request.url) !== 'files') return request;
@@ -523,6 +534,11 @@ async function cacheFirst(event) {
     return response;
   } catch (err) {
     console.warn('[SW] cache-first fetch failed:', err);
+    const full = fullSizeFileUrl(request.url);
+    if (full) {
+      const hit = await caches.match(fileCacheKey(full));
+      if (hit) return hit;
+    }
     // A file opened in its own tab gets the offline page, not the browser's error.
     if (request.mode === 'navigate') {
       const fallback = await caches.match('/offline.html').catch(() => null);

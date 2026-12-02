@@ -13,6 +13,7 @@ import type { StaticMapProgress } from "@/lib/map/static-map";
 import { clusterStops } from "@/lib/geo-cluster";
 import { pickMainCluster } from "@/lib/trips/route-sketch";
 import type { ShareStop, ScheduledShareStop } from "@/lib/share/lookup";
+import type { ShareWhere } from "./where";
 
 export interface ShareScope {
   includeAccommodation: boolean;
@@ -74,36 +75,22 @@ export function dayIndex({ startDate, endDate, today }: { startDate: string; end
   return { day, total, fraction: day / total, nightsLeft: nightsBetween(today, endDate) };
 }
 
-/** The transport in progress: departed, not yet arrived. Both instants must be known. */
-export function currentLeg<T extends { depAt: Date | string | null; arrAt: Date | string | null }>(
-  transports: T[],
-  now: Date,
-): T | null {
-  const t = now.getTime();
-  for (const leg of transports) {
-    if (!leg.depAt || !leg.arrAt) continue;
-    if (new Date(leg.depAt).getTime() <= t && t < new Date(leg.arrAt).getTime()) return leg;
-  }
-  return null;
-}
-
 export type StopStatus = "past" | "current" | "future";
 
-/**
- * `currentStopId` is the itinerary's stop for today (buildItinerary picks the
- * latest-arrived stop, so a changeover day belongs to the arriving stop).
- */
 export function stopStatuses(
   stops: { id: string; arriveDate: string }[],
-  currentStopId: string | null,
+  where: ShareWhere,
   todayISO: string,
 ): Map<string, StopStatus> {
   const out = new Map<string, StopStatus>();
-  for (const s of stops) {
-    if (s.id === currentStopId) out.set(s.id, "current");
-    else if (s.arriveDate > todayISO) out.set(s.id, "future");
-    else out.set(s.id, "past");
-  }
+  const ids = stops.map((s) => s.id);
+  const anchor = where.moving ? (where.moving.toId === null ? ids.length : Math.max(0, ids.indexOf(where.moving.toId))) : where.currentStopId !== null ? ids.indexOf(where.currentStopId) : -1;
+  stops.forEach((s, i) => {
+    if (where.finished) out.set(s.id, "past");
+    else if (where.moving) out.set(s.id, i < anchor ? "past" : "future");
+    else if (anchor >= 0) out.set(s.id, i === anchor ? "current" : i < anchor ? "past" : "future");
+    else out.set(s.id, s.arriveDate >= todayISO ? "future" : "past");
+  });
   return out;
 }
 
@@ -213,22 +200,17 @@ export function shareSections(
   );
 }
 
-export function staticMapProgress(i: {
-  stage: ShareStage;
-  stopIds: string[];
-  currentStopId: string | null;
-  leg: { fromStopId: string | null; toStopId: string | null } | null;
-}): StaticMapProgress | undefined {
+export function staticMapProgress(i: { stage: ShareStage; stopIds: string[]; where: ShareWhere; travelledToId?: string | null }): StaticMapProgress | undefined {
   if (i.stage === "before") return undefined;
   const last = Math.max(0, i.stopIds.length - 1);
-  if (i.stage === "after") return { travelled: last, hereId: null, moving: null };
-  if (i.leg) {
-    const { fromStopId, toStopId } = i.leg;
-    const travelled = fromStopId === null ? 0 : Math.max(0, i.stopIds.indexOf(fromStopId));
-    return { travelled, hereId: null, moving: { fromId: fromStopId, toId: toStopId } };
+  if (i.stage === "after" || i.where.finished) return { travelled: last, hereId: null, moving: null };
+  const { moving, currentStopId: here } = i.where;
+  if (moving) {
+    const travelled = moving.fromId === null ? 0 : Math.max(0, i.stopIds.indexOf(moving.fromId));
+    return { travelled, hereId: null, moving };
   }
-  const here = i.currentStopId;
-  return { travelled: here === null ? 0 : Math.max(0, i.stopIds.indexOf(here)), hereId: here, moving: null };
+  const travelledTo = here ?? i.travelledToId ?? null;
+  return { travelled: travelledTo === null ? 0 : Math.max(0, i.stopIds.indexOf(travelledTo)), hereId: here, moving: null };
 }
 
 export function shareMapFrame<T extends { id: string; name: string; lat: number; lng: number; nights: number; sortOrder: number }>(

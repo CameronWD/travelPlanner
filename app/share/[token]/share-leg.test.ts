@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildShareLeg, shareJourneys, type ShareLegInput, type ShareTransportRow } from "./share-leg";
+import { buildShareLeg, journeyDeparture, shareJourneys, type ShareLegInput, type ShareTransportRow } from "./share-leg";
 
 const lineOf = (l: { when: string; number: string | null }) => [l.when, l.number].filter(Boolean).join(" · ");
 const BERLIN = { dep: "Europe/Berlin", arr: "Europe/Berlin" };
@@ -129,4 +129,11 @@ describe("shareJourneys", () => {
       depAt: new Date("2026-12-04T04:45:00Z"), arrAt: new Date("2026-12-04T05:05:00Z") };
     expect(shareJourneys([va83, drive], ["dps"]).out.map((t) => t.id)).toEqual(["drive", "va83"]);
   });
+});
+
+describe("journeyDeparture", () => {
+  const leg = (id: string, depAt: string | null) => ({ id, depAt });
+  it("takes the first timed leg", () => expect(journeyDeparture([leg("a", null), leg("b", "2026-12-05T14:30:00Z")])?.id).toBe("b"));
+  it("falls back to the first leg when none is timed", () => expect(journeyDeparture([leg("a", null)])?.id).toBe("a"));
+  it("is undefined for no journey", () => { expect(journeyDeparture(undefined)).toBeUndefined(); expect(journeyDeparture([])).toBeUndefined(); });
 });

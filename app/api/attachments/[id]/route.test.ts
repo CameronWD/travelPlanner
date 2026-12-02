@@ -182,3 +182,76 @@ describe("GET /api/attachments/:id?offline=1 — saved for offline as bytes (spe
     expect(storageReadStreamMock).not.toHaveBeenCalled();
   });
 });
+
+describe("GET /api/attachments/:id?size=sm — the small copy of a Journal photo", () => {
+  const JOURNAL_PHOTO = {
+    ...FILE_IN_SECRET_STOP,
+    targetType: "JOURNAL",
+    targetId: "2026-06-01",
+    filename: "beach.jpg",
+    mime: "image/jpeg",
+    storageKey: "trips/t1/beach.jpg",
+    smallKey: "k-sm",
+  };
+
+  beforeEach(() => {
+    attachmentFindUniqueMock.mockResolvedValue(JOURNAL_PHOTO);
+    as("u-other");
+  });
+
+  it("selects smallKey", async () => {
+    await get("?size=sm");
+    expect(attachmentFindUniqueMock).toHaveBeenCalledWith({
+      where: { id: "a1" },
+      select: expect.objectContaining({ smallKey: true }),
+    });
+  });
+
+  it("serves the small copy as webp", async () => {
+    const res = await get("?size=sm");
+    expect(storageReadMock).toHaveBeenCalledWith("k-sm");
+    expect(res.headers.get("Content-Type")).toBe("image/webp");
+  });
+
+  it("saved for offline, the small copy's bytes carry no length taken from the full photo", async () => {
+    attachmentFindUniqueMock.mockResolvedValue({ ...JOURNAL_PHOTO, size: 5_000_000 });
+    storageReadStreamMock.mockResolvedValue(new Response("sm-bytes").body);
+    const res = await get("?size=sm&offline=1");
+    expect(storageReadStreamMock).toHaveBeenCalledWith("k-sm");
+    expect(res.headers.get("Content-Length")).toBeNull();
+    expect(await res.text()).toBe("sm-bytes");
+  });
+
+  it("serves the full photo when there is no small copy", async () => {
+    attachmentFindUniqueMock.mockResolvedValue({ ...JOURNAL_PHOTO, smallKey: null });
+    const res = await get("?size=sm");
+    expect(storageReadMock).toHaveBeenCalledWith("trips/t1/beach.jpg");
+    expect(res.headers.get("Content-Type")).toBe("image/jpeg");
+  });
+
+  it("serves the full photo without the param", async () => {
+    await get();
+    expect(storageReadMock).toHaveBeenCalledWith("trips/t1/beach.jpg");
+  });
+
+  it("serves a file that is not a Journal photo in full even when it has a small key", async () => {
+    attachmentFindUniqueMock.mockResolvedValue({ ...JOURNAL_PHOTO, targetType: "STOP", targetId: "s1" });
+    stopFindUniqueMock.mockResolvedValue({ ...SECRET_STOP, surprisePlannerId: null, surpriseForIds: null });
+    const res = await get("?size=sm");
+    expect(storageReadMock).toHaveBeenCalledWith("trips/t1/beach.jpg");
+    expect(res.headers.get("Content-Type")).toBe("image/jpeg");
+  });
+
+  it("still refuses a non-member", async () => {
+    requireTripAccessMock.mockRejectedValue(new Error("NEXT_NOT_FOUND"));
+    await expect(get("?size=sm")).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(storageReadMock).not.toHaveBeenCalled();
+  });
+
+  it("still refuses a surprised Traveller", async () => {
+    attachmentFindUniqueMock.mockResolvedValue({ ...JOURNAL_PHOTO, targetType: "STOP", targetId: "s-secret" });
+    as(SURPRISED);
+    await expect(get("?size=sm")).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(storageReadMock).not.toHaveBeenCalled();
+  });
+});

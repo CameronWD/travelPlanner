@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cacheStrategyFor, isNextStaticAsset, isApiRoute, isAttachmentRoute, isCoverRoute, tripOfflinePaths, MAX_WARM_DAYS, MAX_WARM_ATTACHMENT_BYTES, MAX_WARM_TRIP_BYTES, warmDayDates, isWarmFresh, isConstrainedConnection, WARM_FRESH_MS, isRouterRequest, cacheStoreFor, cacheNames, CACHE_ENTRY_LIMITS, evictionCount, staleCacheNames, isPinnedCacheEntry, nextBuildMeta, META_CACHE_NAME, storableResponse, isServableCacheHit, asksForBytes, OFFLINE_BYTES_PARAM, warmUrlFor, fileCacheKey, pickOfflineStart, isCachedTripHome, lastTripMessagePath, LAST_TRIP_PATH, NAVIGATION_TIMEOUT_MS, SAVED_COPY_HEADER, SAVED_COPY_MESSAGE, isServerFailure, savedCopyResponse, savedCopyMessage, assetUrlsIn, WAS_SAVED_COPY_MESSAGE, SAVED_COPY_RECORD_TTL_MS, SAVED_COPY_RECORD_LIMIT, withSavedCopyRecord, withoutSavedCopyRecord, wasSavedCopy, wasSavedCopyQueryPath, shouldStoreResponse, queryFallbackPath, cacheKeyFor, signOutCacheNames, isLaunchPage, PRECACHED_PATHS, LAUNCH_HANDOVER_PATH } from './offline';
+import { cacheStrategyFor, isNextStaticAsset, isApiRoute, isAttachmentRoute, isCoverRoute, tripOfflinePaths, MAX_WARM_DAYS, MAX_WARM_ATTACHMENT_BYTES, MAX_WARM_TRIP_BYTES, warmDayDates, isWarmFresh, isConstrainedConnection, WARM_FRESH_MS, isRouterRequest, cacheStoreFor, cacheNames, CACHE_ENTRY_LIMITS, evictionCount, staleCacheNames, isPinnedCacheEntry, nextBuildMeta, META_CACHE_NAME, storableResponse, isServableCacheHit, asksForBytes, OFFLINE_BYTES_PARAM, warmUrlFor, fileCacheKey, fullSizeFileUrl, pickOfflineStart, isCachedTripHome, lastTripMessagePath, LAST_TRIP_PATH, NAVIGATION_TIMEOUT_MS, SAVED_COPY_HEADER, SAVED_COPY_MESSAGE, isServerFailure, savedCopyResponse, savedCopyMessage, assetUrlsIn, WAS_SAVED_COPY_MESSAGE, SAVED_COPY_RECORD_TTL_MS, SAVED_COPY_RECORD_LIMIT, withSavedCopyRecord, withoutSavedCopyRecord, wasSavedCopy, wasSavedCopyQueryPath, shouldStoreResponse, queryFallbackPath, cacheKeyFor, signOutCacheNames, isLaunchPage, PRECACHED_PATHS, LAUNCH_HANDOVER_PATH } from './offline';
 import { RESERVED_TRIP_SLUGS } from './trip-slug';
 
 // ---------------------------------------------------------------------------
@@ -812,5 +812,23 @@ describe('the launch page (manifest start_url)', () => {
 
   it('is precached beside the offline page', () => {
     expect(PRECACHED_PATHS).toEqual(['/offline.html', '/launch.html']);
+  });
+});
+
+describe('fullSizeFileUrl', () => {
+  it('leaves a small-copy url an attachment route, so it stays cache-first', () => {
+    const url = 'https://x.test/api/attachments/p1?size=sm';
+    expect(isAttachmentRoute(url)).toBe(true);
+    expect(cacheStrategyFor({ method: 'GET', url, sameOrigin: true })).toBe('cache-first');
+  });
+  it('drops the small-copy param from an attachment url', () => {
+    expect(fullSizeFileUrl('https://x.test/api/attachments/p1?size=sm')).toBe('https://x.test/api/attachments/p1');
+  });
+  it('keeps the other params, including the offline flag', () => {
+    expect(fullSizeFileUrl('https://x.test/api/attachments/p1?size=sm&offline=1')).toBe('https://x.test/api/attachments/p1?offline=1');
+  });
+  it('is null for a url that is not a small copy, or not an attachment', () => {
+    expect(fullSizeFileUrl('https://x.test/api/attachments/p1')).toBeNull();
+    expect(fullSizeFileUrl('https://x.test/api/trips/t/cover?size=sm')).toBeNull();
   });
 });

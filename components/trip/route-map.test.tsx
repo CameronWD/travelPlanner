@@ -373,6 +373,23 @@ describe("RouteMap progress (SHARE.md §5)", () => {
     expect(pinHtmls().filter((h) => entrance.test(h))).toEqual([]);
   });
 
+  it("draws a journey under way with no here pin, the leg under way solid and heavier", () => {
+    render(<RouteMap stops={THREE} progress={{ stage: "during", currentStopId: null, moving: { fromId: "s1", toId: "s2" } }} />);
+    expect(pinHtmls().some((h) => h.includes("They're here"))).toBe(false);
+    const [underWay, next] = lines();
+    expect(underWay.strokeWeight).toBe(5);
+    expect(underWay.icons).toEqual([]);
+    expect(next.strokeWeight).toBe(3);
+    expect(next.icons).not.toEqual([]);
+  });
+
+  it("draws a road leg under way heavier too", () => {
+    render(<RouteMap stops={THREE} legPaths={{ "s1>s2": "_p~iF~ps|U_ulLnnqC_mqNvxq`@" }} progress={{ stage: "during", currentStopId: null, moving: { fromId: "s1", toId: "s2" } }} />);
+    const [road] = lines();
+    expect(road.strokeWeight).toBe(5);
+    expect(road.strokeOpacity).toBe(0.9);
+  });
+
   it("draws every leg solid after the trip, with no tag", () => {
     render(<RouteMap stops={THREE} progress={{ stage: "after" }} />);
     expect(lines().every((l) => (l.icons as unknown[]).length === 0)).toBe(true);
@@ -390,8 +407,17 @@ describe("travelledLegCount (SHARE.md §5)", () => {
     expect(travelledLegCount(ids, { stage: "during", currentStopId: "c" })).toBe(2);
     expect(travelledLegCount(ids, { stage: "during", currentStopId: null })).toBe(0);
   });
+  it("during, with no Stop current and nothing moving: the legs up to the last Stop done", () => {
+    expect(travelledLegCount(ids, { stage: "during", currentStopId: null, moving: null, travelledToId: "c" })).toBe(2);
+    expect(travelledLegCount(ids, { stage: "during", currentStopId: null, moving: null, travelledToId: null })).toBe(0);
+  });
   it("after: every leg", () => {
     expect(travelledLegCount(ids, { stage: "after" })).toBe(3);
+  });
+  it("counts the legs before a journey under way as travelled", () => {
+    expect(travelledLegCount(ids, { stage: "during", currentStopId: null, moving: { fromId: "b", toId: "c" } })).toBe(1);
+    expect(travelledLegCount(ids, { stage: "during", currentStopId: null, moving: { fromId: null, toId: "a" } })).toBe(0);
+    expect(travelledLegCount(ids, { stage: "during", currentStopId: null, moving: { fromId: "d", toId: null } })).toBe(3);
   });
 });
 

@@ -59,7 +59,7 @@ export interface RouteMapProps {
 
 export type RouteProgress =
   | { stage: "before" }
-  | { stage: "during"; currentStopId: string | null }
+  | { stage: "during"; currentStopId: string | null; moving?: { fromId: string | null; toId: string | null } | null; travelledToId?: string | null }
   | { stage: "after" };
 
 /**
@@ -69,7 +69,8 @@ export type RouteProgress =
 export function travelledLegCount(stopIds: string[], progress: RouteProgress | undefined): number {
   if (!progress || progress.stage === "before") return 0;
   if (progress.stage === "after") return Math.max(0, stopIds.length - 1);
-  const i = progress.currentStopId ? stopIds.indexOf(progress.currentStopId) : -1;
+  const anchorId = progress.moving ? progress.moving.fromId : (progress.currentStopId ?? progress.travelledToId ?? null);
+  const i = anchorId ? stopIds.indexOf(anchorId) : -1;
   return Math.max(0, i);
 }
 
@@ -187,6 +188,7 @@ export function RouteMap({ stops, height = 360, home = null, showReturn = false,
 
   const travelled = travelledLegCount(coordStops.map((s) => s.id), progress);
   const currentStopId = progress?.stage === "during" ? progress.currentStopId : null;
+  const moving = progress?.stage === "during" ? progress.moving : null;
 
   useEffect(() => {
     const done = entrances.current.done;
@@ -225,18 +227,20 @@ export function RouteMap({ stops, height = 360, home = null, showReturn = false,
         {/* eslint-disable-next-line react-hooks/refs */}
         {coordStops.slice(1).map((stop, i) => {
           const encoded = legPaths?.[`${coordStops[i].id}>${stop.id}`];
-          const opacity = i < travelled ? 0.9 : 0.7;
+          const underWay = !!moving && coordStops[i].id === moving.fromId && stop.id === moving.toId;
+          const opacity = i < travelled || underWay ? 0.9 : 0.7;
+          const weight = underWay ? 5 : 3;
           return encoded ? (
-            <MapPolyline key={`leg-${stop.id}`} encodedPath={encoded} color={legColour(stop.sortOrder, isDark)} weight={3} opacity={opacity} dashed={i >= travelled} />
+            <MapPolyline key={`leg-${stop.id}`} encodedPath={encoded} color={legColour(stop.sortOrder, isDark)} weight={weight} opacity={opacity} dashed={i >= travelled && !underWay} />
           ) : (
             <Leg
               key={`leg-${stop.id}`}
               from={coordStops[i]}
               to={stop}
               color={legColour(stop.sortOrder, isDark)}
-              weight={3}
+              weight={weight}
               opacity={opacity}
-              dashed={i >= travelled}
+              dashed={i >= travelled && !underWay}
               draw={progress?.stage === "during" && i < travelled && !seen.has(`leg:${stop.id}`)}
             />
           );

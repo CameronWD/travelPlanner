@@ -69,6 +69,7 @@ const MONTH_LONG = [
 ];
 
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAY_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 /**
  * Format a YYYY-MM-DD date range into a collapsed string.
@@ -206,6 +207,10 @@ export function formatMonthSpan(start: string, end: string): string {
 /** "Tue". */
 export function formatWeekday(s: string): string {
   return DAY_SHORT[parseISODate(s).getUTCDay()];
+}
+
+export function formatWeekdayLong(s: string): string {
+  return DAY_LONG[parseISODate(s).getUTCDay()];
 }
 
 // ---------------------------------------------------------------------------

@@ -6,7 +6,6 @@ import { REAL_PLAN } from "@/lib/plan-scope";
 import type { ShareScope, ShareSection, ShareStage } from "@/lib/share/view";
 import {
   buildRouteListStops,
-  currentLeg,
   groupDaysByStop,
   nextStopAfter,
   scheduledShareStops,
@@ -18,7 +17,7 @@ import {
   stopStatuses,
   tonightsStay,
 } from "@/lib/share/view";
-import { formatDayLabel, formatDayRange, formatMonthSpan, formatWeekday, nightsBetween } from "@/lib/dates";
+import { formatDayLabel, formatDayRange, formatMonthSpan, formatWeekday, formatWeekdayLong, nightsBetween } from "@/lib/dates";
 import { whereYouAre } from "@/lib/now-next";
 import { buildItinerary } from "@/lib/itinerary";
 import { loadDayTitles } from "@/lib/day-titles-loader";
@@ -56,8 +55,9 @@ import { RightNowCard, NextRow, type RightNowPlace, type RightNowProps } from ".
 import { ShareTally } from "./share-tally";
 import { ShareRouteList } from "./share-route-list";
 import { DayByDay, stopThumbs, type DayByDayStop } from "./day-by-day";
-import { shareJourneys, shareRouteLegs } from "./share-leg";
+import { journeyDeparture, shareJourneys, shareRouteLegs } from "./share-leg";
 import { rightNowMoment, type Moment } from "@/lib/share/right-now";
+import { shareWhere } from "@/lib/share/where";
 import { stopSummary } from "./stop-summary";
 import { JournalPolaroids, buildJournalCards, type JournalPolaroidsProps } from "./journal-polaroids";
 import { ShareCta, ShareFooter } from "./share-cta";
@@ -374,40 +374,17 @@ export default async function SharePage({
   const stage = shareStage(phaseDesc.phase);
   const now = new Date();
 
-  const todayPlan = stage === "during" ? (itinerary.find((d) => d.dateISO === todayISO) ?? null) : null;
-  const clockStopId =
-    todayPlan?.stop
-      ? whereYouAre(
-          scheduled,
-          transports.map((t) => ({ fromStopId: t.fromStopId, toStopId: t.toStopId, depAt: t.depAt ? new Date(t.depAt) : null, arrAt: t.arrAt ? new Date(t.arrAt) : null })),
-          now,
-        )?.stopId
-      : null;
-  const currentStopId = clockStopId ?? todayPlan?.stop?.id ?? null;
-  const statuses = stopStatuses(scheduled, currentStopId, todayISO);
-  // transports is [] when includeTransport is off, so no leg either.
-  const leg = stage === "during" ? currentLeg(transports, now) : null;
-  const currentStop = scheduled.find((s) => s.id === currentStopId) ?? null;
-  // The Home timezone is never sent to the browser or printed: on the days around the trip
-  // (before the first arrival, after the last departure) today's rows and Next read the
-  // adjacent Stop's zone. The Right now clock takes only a Stop's own zone (clockAt below).
-  const firstScheduled = scheduled[0];
-  const lastScheduled = scheduled[scheduled.length - 1];
-  const legDestinationZone = leg ? scheduled.find((s) => s.id === leg.toStopId)?.timezone : null;
-  const adjacentStopZone = (todayISO <= (firstScheduled?.arriveDate ?? "") ? firstScheduled : lastScheduled)?.timezone;
-  const zone =
-    currentStop?.timezone ??
-    (trip.homeTimezone && timeZone === trip.homeTimezone ? (legDestinationZone ?? adjacentStopZone ?? "UTC") : timeZone);
-  const next = nextStopAfter(scheduled, currentStopId ?? leg?.toStopId ?? null);
-  const hrefs = shareHrefs(shareLink.token);
-  const stayTonight = stage === "during" ? tonightsStay(accommodations, todayISO) : null;
+  const clockLegs = transports.map((t) => ({ id: t.id, fromStopId: t.fromStopId, toStopId: t.toStopId, depAt: t.depAt ? new Date(t.depAt) : null, arrAt: t.arrAt ? new Date(t.arrAt) : null }));
+  const clockStopId = stage === "during" ? (whereYouAre(scheduled, clockLegs, now)?.stopId ?? null) : null;
   // A Home end has no Stop of its own (CONTEXT.md "Home base"): its zone is
   // the Trip's `homeTimezone` — used only to compute times here, never
   // rendered as its own field (the Share link is public).
-  const zoneOfEnd = (stopId: string | null, isHome: boolean | null | undefined, placeZone?: string | null) =>
-    (isHome && trip.homeTimezone) || scheduled.find((s) => s.id === stopId)?.timezone || placeZone || zone;
+  const endZone = (fallback: string) => (stopId: string | null, isHome: boolean | null | undefined, placeZone?: string | null) =>
+    (isHome && trip.homeTimezone) || scheduled.find((s) => s.id === stopId)?.timezone || placeZone || fallback;
 
   // ── Right now (During) ──
+  // `zone` needs the current Stop, which needs the moment, so the moment's ends fall back to the first Stop's zone.
+  const momentZoneOfEnd = endZone(scheduled[0]?.timezone ?? timeZone);
   const shareTransports = transports.map((t) => ({ ...t, mode: t.mode as TransportMode }));
   const grouped = shareJourneys(shareTransports, scheduled.map((s) => s.id));
   const groupedIds = new Set([grouped.out, ...grouped.between, grouped.back].flat().map((t) => t.id));
@@ -425,20 +402,60 @@ export default async function SharePage({
           todayISO,
           startDate: trip.startDate,
           endDate: trip.endDate,
-          hasCurrentStop: currentStop !== null,
+          hasCurrentStop: clockStopId !== null,
+          nextStopId: scheduled.find((s) => s.arriveDate >= todayISO)?.id ?? null,
+          roundTrip: trip.roundTrip ?? false,
           journeys: journeys.map(({ rows, ...j }) => ({
             ...j,
             legs: rows.map((t) => ({
               id: t.id,
               depAt: t.depAt ? new Date(t.depAt) : null,
               arrAt: t.arrAt ? new Date(t.arrAt) : null,
-              depDateISO: t.depAt ? instantToZonedDateISO(t.depAt, zoneOfEnd(t.fromStopId, t.depIsHome, t.depTimezone)) : null,
+              depDateISO: t.depAt ? instantToZonedDateISO(t.depAt, momentZoneOfEnd(t.fromStopId, t.depIsHome, t.depTimezone)) : null,
             })),
           })),
         })
       : { kind: "none" };
-  const transportOf = (id: string) => shareTransports.find((t) => t.id === id)!;
   const journeyOf = (legId: string | null) => journeys.find((j) => j.rows.some((r) => r.id === legId));
+  // An unclaimed leg is a side trip while they are still based at a Stop: out of it, or back to it on a
+  // later day than they first arrived. Into a Stop on its arrive date, it is the arrival itself.
+  const sideTrip = moment.kind === "leg" && !groupedIds.has(moment.legId) ? transports.find((t) => t.id === moment.legId)! : null;
+  const sideTripTo = scheduled.find((s) => s.id === sideTrip?.toStopId);
+  const baseStopId =
+    sideTrip && (!sideTripTo || sideTripTo.arriveDate < instantToZonedDateISO(sideTrip.depAt!, sideTripTo.timezone))
+      ? (whereYouAre(scheduled, clockLegs.filter((t) => t.id !== sideTrip.id), now)?.stopId ?? null)
+      : null;
+  const where = shareWhere({
+    moment,
+    clockStopId,
+    stopIds: scheduled.map((s) => s.id),
+    journey: journeyOf(moment.kind === "leg" ? moment.legId : moment.kind === "layover" ? moment.nextLegId : null) ?? null,
+    baseStopId,
+  });
+  const currentStopId = where.currentStopId;
+  const statuses = stopStatuses(scheduled, where, todayISO);
+  const travelledToId = scheduled.findLast((s) => statuses.get(s.id) === "past")?.id ?? null;
+  const currentStop = scheduled.find((s) => s.id === currentStopId) ?? null;
+  // In a Stop, its own date: the Trip's zone can already be on the next Stop's day.
+  const cardDayISO = moment.kind === "stop" && currentStop ? instantToZonedDateISO(now, currentStop.timezone) : todayISO;
+  const todayPlan = stage === "during" ? (itinerary.find((d) => d.dateISO === cardDayISO) ?? null) : null;
+  // The Home timezone is never sent to the browser or printed: on the days around the trip
+  // (before the first arrival, after the last departure) today's rows and Next read the
+  // adjacent Stop's zone. The Right now clock takes only a Stop's own zone (clockAt below).
+  const firstScheduled = scheduled[0];
+  const lastScheduled = scheduled[scheduled.length - 1];
+  const legDestinationZone = scheduled.find((s) => s.id === where.moving?.toId)?.timezone;
+  const adjacentStopZone = (todayISO <= (firstScheduled?.arriveDate ?? "") ? firstScheduled : lastScheduled)?.timezone;
+  const zone =
+    currentStop?.timezone ??
+    (trip.homeTimezone && timeZone === trip.homeTimezone ? (legDestinationZone ?? adjacentStopZone ?? "UTC") : timeZone);
+  const zoneOfEnd = endZone(zone);
+  const ahead = where.finished || where.moving ? null : (scheduled.find((s) => statuses.get(s.id) === "future")?.id ?? null);
+  const anchorId = currentStopId ?? where.moving?.toId ?? ahead;
+  const next = nextStopAfter(scheduled, anchorId);
+  const hrefs = shareHrefs(shareLink.token);
+  const stayTonight = stage === "during" ? tonightsStay(accommodations, cardDayISO) : null;
+  const transportOf = (id: string) => shareTransports.find((t) => t.id === id)!;
   // A Home end's time is printed; its zone never is.
   const departs = (t: (typeof shareTransports)[number]) =>
     instantToZonedTime(t.depAt!, zoneOfEnd(t.fromStopId, t.depIsHome, t.depTimezone));
@@ -448,9 +465,10 @@ export default async function SharePage({
       ? { timeZone: s.timezone, initial: instantToZonedTime(now, s.timezone), localDateISO: instantToZonedDateISO(now, s.timezone), placeName: s.name, lead, sleepCue }
       : null;
   };
-  const todaysDayTitle = scope.includeDailyPlans ? (dayTitles.get(todayISO)?.title ?? null) : null;
+  const todaysDayTitle = scope.includeDailyPlans ? (dayTitles.get(cardDayISO)?.title ?? null) : null;
   let place: RightNowPlace = { kind: "none" };
   let clock: RightNowProps["clock"] = null;
+  let leavingLine: string | undefined;
   if (moment.kind === "leg") {
     const t = transportOf(moment.legId);
     const to = stops.find((s) => s.id === t.toStopId);
@@ -494,33 +512,36 @@ export default async function SharePage({
   } else if (moment.kind === "home") {
     place = { kind: "home" };
   } else if (moment.kind === "stop" && currentStop) {
-    const leavingToday = todayISO >= currentStop.departDate;
+    const leavingToday = cardDayISO >= currentStop.departDate;
     const out = leavingToday
       ? (transports
-          .filter((t) => t.fromStopId === currentStop.id && t.depAt && instantToZonedDateISO(t.depAt, currentStop.timezone) === todayISO)
+          .filter((t) => t.fromStopId === currentStop.id && t.depAt && instantToZonedDateISO(t.depAt, currentStop.timezone) === cardDayISO)
           .sort((a, b) => new Date(a.depAt!).getTime() - new Date(b.depAt!).getTime())[0] ?? null)
       : null;
     const outTo = out ? (out.arrIsHome ? null : (scheduled.find((s) => s.id === out.toStopId)?.name ?? next?.name)) : undefined;
+    const journeyOut = journeyDeparture(grouped.between[scheduled.indexOf(currentStop)] ?? grouped.back);
+    const departsOn = leavingToday && !out && journeyOut?.depAt ? instantToZonedDateISO(journeyOut.depAt, currentStop.timezone) : null;
+    leavingLine = departsOn && departsOn > cardDayISO ? `Leaving ${formatWeekdayLong(departsOn)}` : "Leaving today";
     place = {
       kind: "stop",
       name: currentStop.name,
       country: currentStop.country,
-      night: nightsBetween(currentStop.arriveDate, todayISO) + 1,
+      night: nightsBetween(currentStop.arriveDate, cardDayISO) + 1,
       nights: nightsBetween(currentStop.arriveDate, currentStop.departDate),
       dayTitle: todaysDayTitle,
       leaving:
         !leavingToday
           ? null
           : out?.depAt
-            ? `Leaving today · ${MODE_LABELS[out.mode] ?? "Transport"}${out.arrIsHome ? " home" : outTo ? ` to ${outTo}` : ""} · departs ${departs(transportOf(out.id))}`
-            : "Leaving today",
+            ? `${leavingLine} · ${MODE_LABELS[out.mode] ?? "Transport"}${out.arrIsHome ? " home" : outTo ? ` to ${outTo}` : ""} · departs ${departs(transportOf(out.id))}`
+            : leavingLine,
       next: next ? { name: next.name, weekday: formatWeekday(next.arriveDate) } : null,
     };
     clock = clockAt(currentStop.id, "plain", true);
   }
 
   const weatherInput: ShareWeatherInput | null =
-    stage === "during" && place.kind === "stop" && currentStop && currentStop.lat != null && currentStop.lng != null && clock
+    stage === "during" && place.kind === "stop" && todayPlan?.stop && currentStop && currentStop.lat != null && currentStop.lng != null && clock
       ? {
           lat: currentStop.lat,
           lng: currentStop.lng,
@@ -552,7 +573,7 @@ export default async function SharePage({
       : null;
 
   // ── Next (During, mobile) ──
-  const outgoing = currentStopId ? transports.find((t) => t.fromStopId === currentStopId) : undefined;
+  const outgoing = currentStop ? journeyDeparture(grouped.between[scheduled.indexOf(currentStop)]) : undefined;
   const nextRow = next && place.kind !== "home"
     ? {
         name: next.name,
@@ -630,7 +651,7 @@ export default async function SharePage({
   // Computed here so the client's first render matches (current stop during,
   // first stop before, everything folded after).
   const initialOpenId =
-    stage === "before" ? (scheduled[0]?.id ?? null) : stage === "during" ? (currentStopId ?? next?.id ?? null) : null;
+    stage === "before" ? (scheduled[0]?.id ?? null) : stage === "during" ? (where.finished ? null : anchorId) : null;
 
   // ── Hero ──
   const legTime = (t: (typeof shareTransports)[number]) => t.depAt ?? t.arrAt;
@@ -638,13 +659,14 @@ export default async function SharePage({
   const cardView = tripCardView({
     stage,
     moment,
-    todayISO,
+    todayISO: cardDayISO,
     startDate: trip.startDate,
     endDate: trip.endDate,
     stops: scheduled,
     currentStopId,
     homeName: homeMapPoint(trip)?.name ?? null,
     roundTrip: trip.roundTrip ?? false,
+    leavingLine,
     // In trip order (by departure, else arrival; a leg with neither keeps its
     // sortOrder slot): the card reads the last leg into a Stop as its arrival.
     legs: shareTransports
@@ -731,7 +753,7 @@ export default async function SharePage({
             ? [{ id: s.id, name: s.name, lat: s.lat, lng: s.lng, nights: nightsBetween(s.arriveDate, s.departDate), sortOrder: s.sortOrder, number: i + 1 }]
             : [],
         );
-        const focusId = leg ? (leg.toStopId ?? leg.fromStopId ?? currentStopId) : currentStopId;
+        const focusId = where.moving ? (where.moving.toId ?? where.moving.fromId) : currentStopId;
         const { main, offFrame } = shareMapFrame(located, stage === "during" ? focusId : null);
         const mapImageUrl =
           maps && located.length >= 2
@@ -747,8 +769,8 @@ export default async function SharePage({
               progress: staticMapProgress({
                 stage,
                 stopIds: main.map((s) => s.id),
-                currentStopId,
-                leg,
+                where,
+                travelledToId,
               }),
             })
           : null;
@@ -760,7 +782,7 @@ export default async function SharePage({
                 stops={mapStops}
                 home={homeMapPoint(trip)}
                 showReturn={trip.roundTrip ?? false}
-                progress={stage === "during" ? { stage, currentStopId } : { stage }}
+                progress={stage !== "during" ? { stage } : where.finished ? { stage: "after" } : { stage, currentStopId, moving: where.moving, travelledToId }}
                 frameClassName={frameClassName}
                 theme="light"
                 legPaths={legPaths}

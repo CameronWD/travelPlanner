@@ -84,7 +84,7 @@ describe("RouteMapPreview", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("contains the image rather than cropping it", () => {
+  it("contains the image rather than cropping it, at every width, so the Google logo stays in view", () => {
     render(
       <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps">
         {live}
@@ -92,7 +92,7 @@ describe("RouteMapPreview", () => {
     );
     const cls = screen.getByAltText("Route map of Alps").className;
     expect(cls).toContain("object-contain");
-    expect(cls).toContain("lg:object-cover");
+    expect(cls).not.toContain("object-cover");
     expect(cls).toContain("bg-background");
   });
 
@@ -108,7 +108,7 @@ describe("RouteMapPreview", () => {
     expect(container.querySelector("[data-slot='map-off-frame']")).toBeNull();
   });
 
-  it("sits the button top right, clear of the off-frame chip at bottom left", () => {
+  it("sits the chip top left and the button top right, both clear of the Google logo at the bottom", () => {
     const { container } = render(
       <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps" chip="+ Denpasar">
         {live}
@@ -118,7 +118,8 @@ describe("RouteMapPreview", () => {
     expect(button).toHaveClass("top-3", "right-3");
     expect(button).not.toHaveClass("bottom-3");
     const chip = container.querySelector("[data-slot='map-off-frame']");
-    expect(chip).toHaveClass("bottom-3", "left-3");
+    expect(chip).toHaveClass("top-3", "left-3");
+    expect(chip).not.toHaveClass("bottom-3");
   });
 
   it("draws no chip without one", () => {

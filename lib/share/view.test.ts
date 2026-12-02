@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { scopeCaption, tonightsStay } from "./view";
 import {
-  shareStage, dayIndex, currentLeg, stopStatuses, nextStopAfter, shareTally,
+  shareStage, dayIndex, stopStatuses, nextStopAfter, shareTally,
   travellersLabel, polaroidTilt, groupDaysByStop, shareSections,
   scheduledShareStops, shareStopNights, buildRouteListStops, staticMapProgress, shareMapFrame,
 } from "./view";
@@ -94,24 +94,8 @@ describe("dayIndex", () => {
   });
 });
 
-describe("currentLeg", () => {
-  const legs = [
-    { id: "a", depAt: "2026-12-15T09:05:00.000Z", arrAt: "2026-12-15T11:15:00.000Z" },
-    { id: "b", depAt: null, arrAt: "2026-12-16T11:15:00.000Z" },
-  ];
-  it("finds the leg whose dep <= now < arr", () => {
-    expect(currentLeg(legs, new Date("2026-12-15T10:00:00Z"))?.id).toBe("a");
-  });
-  it("is null at the arrival instant, before departure, and for a leg missing a time", () => {
-    expect(currentLeg(legs, new Date("2026-12-15T11:15:00Z"))).toBeNull();
-    expect(currentLeg(legs, new Date("2026-12-15T09:00:00Z"))).toBeNull();
-    expect(currentLeg(legs, new Date("2026-12-16T10:00:00Z"))).toBeNull();
-  });
-  it("accepts Date instants", () => {
-    const d = [{ depAt: new Date("2026-12-15T09:00:00Z"), arrAt: new Date("2026-12-15T12:00:00Z") }];
-    expect(currentLeg(d, new Date("2026-12-15T10:00:00Z"))).toBe(d[0]);
-  });
-});
+const still = (currentStopId: string | null) => ({ currentStopId, moving: null, finished: false });
+const moving = (fromId: string | null, toId: string | null) => ({ currentStopId: null, moving: { fromId, toId }, finished: false });
 
 describe("stopStatuses", () => {
   const stops = [
@@ -120,17 +104,36 @@ describe("stopStatuses", () => {
     { id: "rom", arriveDate: "2026-12-15" },
   ];
   it("marks the current stop, the ones before it past, the ones after future", () => {
-    const m = stopStatuses(stops, "par", "2026-12-12");
+    const m = stopStatuses(stops, still("par"), "2026-12-12");
     expect([...m.values()]).toEqual(["past", "current", "future"]);
   });
   it("on a changeover day the arriving stop is current and the departing one past", () => {
-    const m = stopStatuses(stops, "par", "2026-12-10");
+    const m = stopStatuses(stops, still("par"), "2026-12-10");
     expect(m.get("lon")).toBe("past");
     expect(m.get("par")).toBe("current");
   });
+  const stops3 = [{ id: "a", arriveDate: "2026-12-01" }, { id: "b", arriveDate: "2026-12-05" }, { id: "c", arriveDate: "2026-12-09" }];
+  it("finished: every Stop is past", () => {
+    expect([...stopStatuses(stops3, { currentStopId: null, moving: null, finished: true }, "2026-12-09").values()]).toEqual(["past", "past", "past"]);
+  });
+  it("on a Changeover day before leaving, the arriving Stop is still ahead", () => {
+    expect([...stopStatuses(stops3, still("a"), "2026-12-05").values()]).toEqual(["current", "future", "future"]);
+  });
+  it("moving a → b on b's arrive date: a is past, b and c are ahead", () => {
+    expect([...stopStatuses(stops3, moving("a", "b"), "2026-12-05").values()]).toEqual(["past", "future", "future"]);
+  });
+  it("moving home: every Stop is past", () => {
+    expect([...stopStatuses(stops3, moving("c", null), "2026-12-12").values()]).toEqual(["past", "past", "past"]);
+  });
+  it("no clock answer and nothing moving: by date", () => {
+    expect([...stopStatuses(stops3, still(null), "2026-12-06").values()]).toEqual(["past", "past", "future"]);
+  });
+  it("no clock answer and nothing moving: a Stop arriving today is still ahead", () => {
+    expect([...stopStatuses(stops3, still(null), "2026-12-01").values()]).toEqual(["future", "future", "future"]);
+  });
   it("before the trip everything is future; after it everything is past", () => {
-    expect([...stopStatuses(stops, null, "2026-11-01").values()]).toEqual(["future", "future", "future"]);
-    expect([...stopStatuses(stops, null, "2027-02-01").values()]).toEqual(["past", "past", "past"]);
+    expect([...stopStatuses(stops, still(null), "2026-11-01").values()]).toEqual(["future", "future", "future"]);
+    expect([...stopStatuses(stops, still(null), "2027-02-01").values()]).toEqual(["past", "past", "past"]);
   });
 });
 
@@ -228,7 +231,7 @@ describe("rough Stops on Share (ADR 0073)", () => {
 
 describe("staticMapProgress", () => {
   const stopIds = ["a", "b", "c", "d"];
-  const base = { stopIds, currentStopId: null, leg: null };
+  const base = { stopIds, where: still(null) };
   it("is undefined before the trip", () => {
     expect(staticMapProgress({ ...base, stage: "before" })).toBeUndefined();
   });
@@ -237,27 +240,37 @@ describe("staticMapProgress", () => {
     expect(staticMapProgress({ ...base, stage: "after", stopIds: [] })).toEqual({ travelled: 0, hereId: null, moving: null });
   });
   it("marks the leg being travelled", () => {
-    expect(staticMapProgress({ ...base, stage: "during", leg: { fromStopId: "b", toStopId: "c" } })).toEqual({
+    expect(staticMapProgress({ ...base, stage: "during", where: moving("b", "c") })).toEqual({
       travelled: 1, hereId: null, moving: { fromId: "b", toId: "c" },
     });
   });
   it("starts from nothing on a leg from Home", () => {
-    expect(staticMapProgress({ ...base, stage: "during", leg: { fromStopId: null, toStopId: "a" } })).toEqual({
+    expect(staticMapProgress({ ...base, stage: "during", where: moving(null, "a") })).toEqual({
       travelled: 0, hereId: null, moving: { fromId: null, toId: "a" },
     });
   });
   it("has everything travelled on a leg home", () => {
-    expect(staticMapProgress({ ...base, stage: "during", leg: { fromStopId: "d", toStopId: null } })).toEqual({
+    expect(staticMapProgress({ ...base, stage: "during", where: moving("d", null) })).toEqual({
       travelled: 3, hereId: null, moving: { fromId: "d", toId: null },
     });
   });
   it("marks the Stop the Travellers are in", () => {
-    expect(staticMapProgress({ ...base, stage: "during", currentStopId: "c" })).toEqual({
+    expect(staticMapProgress({ ...base, stage: "during", where: still("c") })).toEqual({
       travelled: 2, hereId: "c", moving: null,
     });
   });
+  it("finished during the trip reads as after", () => {
+    expect(staticMapProgress({ stage: "during", stopIds: ["a", "b", "c"], where: { currentStopId: null, moving: null, finished: true } })).toEqual({ travelled: 2, hereId: null, moving: null });
+  });
+  it("moving from a Stop the frame dropped: travelled never goes negative", () => {
+    expect(staticMapProgress({ stage: "during", stopIds: ["b", "c"], where: moving("a", "b") })!.travelled).toBe(0);
+  });
+  it("with no Stop current and nothing moving, the legs up to the last Stop done are travelled, with no here", () => {
+    expect(staticMapProgress({ ...base, stage: "during", travelledToId: "c" })).toEqual({ travelled: 2, hereId: null, moving: null });
+    expect(staticMapProgress({ ...base, stage: "during", travelledToId: null })).toEqual({ travelled: 0, hereId: null, moving: null });
+  });
   it("counts nothing travelled when the current Stop is not located", () => {
-    expect(staticMapProgress({ ...base, stage: "during", currentStopId: "zzz" })).toEqual({
+    expect(staticMapProgress({ ...base, stage: "during", where: still("zzz") })).toEqual({
       travelled: 0, hereId: "zzz", moving: null,
     });
   });

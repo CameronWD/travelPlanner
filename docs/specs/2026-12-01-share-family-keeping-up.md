@@ -156,7 +156,8 @@ fixed on the same branch.
   new visit.
 - **F-C. "Explore map" sits top right** of the map picture, so it cannot
   cover a southern pin (Bali on the whole-route picture on a phone). The
-  off-frame chip stays bottom left.
+  off-frame chip sits top left, clear of the Google logo; see spec
+  2026-12-03 F.
 - **F-D. The title is the trip's name alone (D16).** The share page and the
   story page drop the app's " · Teepee" suffix, so the tab and a link
   preview read just the trip's name ("Shared itinerary" for an unknown

@@ -62,6 +62,8 @@ class StubImage extends EventTarget {
   }
 }
 
+const liveIntervals = new Set<number>()
+
 // DOM-only stubs: the node project (pure .ts tests) has no window.
 if (typeof window !== 'undefined') {
   // jsdom does not implement matchMedia; stub it so theme/breakpoint code can
@@ -114,6 +116,22 @@ if (typeof window !== 'undefined') {
 
   // @ts-expect-error — a test-only stand-in, not a full Image implementation.
   window.Image = StubImage
+
+  // components/ui/focus-fallback.ts watches focus for a second after a menu
+  // closes, and that interval used to fire after the file's environment was
+  // torn down. Cleared per file, not per test: the DOM's animation-frame loop
+  // is itself one shared interval, and clearing it between tests stops it.
+  const setIntervalTracked = window.setInterval.bind(window)
+  const clearIntervalTracked = window.clearInterval.bind(window)
+  window.setInterval = ((...args: Parameters<typeof setIntervalTracked>) => {
+    const id = setIntervalTracked(...args)
+    liveIntervals.add(id)
+    return id
+  }) as typeof window.setInterval
+  window.clearInterval = ((id: number) => {
+    liveIntervals.delete(id)
+    clearIntervalTracked(id)
+  }) as typeof window.clearInterval
 }
 
 afterEach(() => {
@@ -134,6 +152,7 @@ afterAll(async () => {
   if (vi.isFakeTimers()) {
     vi.useRealTimers()
   }
+  for (const id of liveIntervals) clearInterval(id)
   await new Promise((resolve) => setTimeout(resolve, 0))
   await new Promise((resolve) => setTimeout(resolve, 0))
 })

@@ -30,6 +30,8 @@ export function rightNowMoment(i: {
   startDate: string;
   endDate: string;
   hasCurrentStop: boolean;
+  nextStopId: string | null;
+  roundTrip: boolean;
   journeys: MomentJourney[];
 }): Moment {
   const t = i.now.getTime();
@@ -64,9 +66,9 @@ export function rightNowMoment(i: {
     const earliest = allTimed.reduce<TimedLeg | null>((a, l) => (!a || l.depAt < a.depAt ? l : a), null);
     return { kind: "leaving", nextLegId: earliest?.depDateISO === i.todayISO ? earliest.id : null };
   }
-  // No current Stop, no journeys at all, a day strictly inside the trip: they are somewhere between.
-  if (i.startDate < i.todayISO && i.todayISO < i.endDate && i.journeys.length === 0) {
-    return { kind: "layover", toHome: false, toStopId: null, nextLegId: null };
+  // No current Stop, a day strictly inside the trip: they are somewhere between.
+  if (i.startDate < i.todayISO && i.todayISO < i.endDate) {
+    return { kind: "layover", toHome: i.nextStopId === null && i.roundTrip, toStopId: i.nextStopId, nextLegId: null };
   }
 
   return { kind: "none" };

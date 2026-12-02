@@ -4,6 +4,7 @@ import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { travellerName, type TravellerLike } from "@/lib/traveller";
 import { AttachmentLink } from "@/components/trip/attachment-link";
 import type { AttachmentView } from "@/components/trip/attachment-list";
+import { smallPhotoUrl } from "@/lib/attachment-url";
 
 // ---------------------------------------------------------------------------
 // Read-only rendering of one Traveller's journal entry — attribution, their
@@ -59,7 +60,7 @@ export function JournalEntryView({
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={photo.url}
+                src={smallPhotoUrl(photo.url)}
                 alt={photo.filename}
                 loading="lazy"
                 decoding="async"
