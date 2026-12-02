@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireRowAccess } from "@/lib/guards";
 import { validateUpload } from "@/lib/storage";
 import { scheduleBlobDeletion } from "@/lib/blob-retention";
+import { attachmentBlobKeys } from "@/lib/attachment-blob-keys";
 import { type ActionResult, ok, fail } from "@/lib/action-result";
 import { createAttachmentFromFile } from "@/lib/attachment-create";
 import { checkQuota } from "@/lib/storage-quota";
@@ -29,10 +30,10 @@ async function requireItemPhotoAccess(itemId: string) {
 async function discardOldPhoto(oldAttachmentId: string): Promise<void> {
   const old = await db.attachment.findUnique({
     where: { id: oldAttachmentId },
-    select: { storageKey: true },
+    select: { storageKey: true, smallKey: true },
   });
   if (old) {
-    await scheduleBlobDeletion([old.storageKey]).catch(() => {});
+    await scheduleBlobDeletion(attachmentBlobKeys(old)).catch(() => {});
   }
   await db.attachment.delete({ where: { id: oldAttachmentId } }).catch(() => {});
 }

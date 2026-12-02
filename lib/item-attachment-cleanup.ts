@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { scheduleBlobDeletion } from "@/lib/blob-retention";
+import { attachmentBlobKeys } from "@/lib/attachment-blob-keys";
 
 /**
  * Delete every ITEM Attachment on the given Items inside the caller's
@@ -27,12 +28,10 @@ export async function deleteItemAttachmentsTx(
 ): Promise<string[]> {
   if (itemIds.length === 0) return [];
   const where = { tripId, targetType: "ITEM" as const, targetId: { in: itemIds } };
-  const attachments = await tx.attachment.findMany({ where, select: { storageKey: true } });
+  const attachments = await tx.attachment.findMany({ where, select: { storageKey: true, smallKey: true } });
   if (attachments.length === 0) return [];
   await tx.attachment.deleteMany({ where });
-  const storageKeys = attachments
-    .map((a) => a.storageKey)
-    .filter((k): k is string => k != null);
+  const storageKeys = attachments.flatMap(attachmentBlobKeys);
   await scheduleBlobDeletion(storageKeys, tx);
   return storageKeys;
 }

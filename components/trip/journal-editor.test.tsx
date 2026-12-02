@@ -13,7 +13,7 @@ vi.mock("@/server/actions/attachments", () => ({
 }));
 vi.mock("@/lib/image-compress", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/lib/image-compress")>();
-  return { ...real, compressImage: vi.fn(async (f: File) => f) };
+  return { ...real, compressImage: vi.fn(async (f: File) => f), compressJournalSmall: vi.fn(async () => null) };
 });
 
 import {

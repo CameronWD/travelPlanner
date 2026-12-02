@@ -866,7 +866,7 @@ describe("deleteItem", () => {
     // scheduled the blob for retention/sweep (ARCH-DAT-3) inside the tx.
     expect(attachmentFindManyMock).toHaveBeenCalledWith({
       where: { tripId: "trip-1", targetType: "ITEM", targetId: "item-1" },
-      select: { storageKey: true },
+      select: { storageKey: true, smallKey: true },
     });
     expect(attachmentDeleteManyMock).toHaveBeenCalledWith({
       where: { tripId: "trip-1", targetType: "ITEM", targetId: "item-1" },

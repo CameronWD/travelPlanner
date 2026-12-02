@@ -833,7 +833,7 @@ describe("deleteAttachment", () => {
     expect(result).toEqual({ success: true });
   });
 
-  it("passes a null storageKey through to scheduleBlobDeletion (which no-ops on it) rather than calling storage.delete", async () => {
+  it("reaches scheduleBlobDeletion (with no keys) for a null storageKey rather than calling storage.delete", async () => {
     attachmentFindUniqueMock.mockResolvedValue(makeAttachmentRow({ storageKey: null }));
     const result = await deleteAttachment(ATTACHMENT_ID);
     expect(storageDeleteMock).not.toHaveBeenCalled();
@@ -842,7 +842,7 @@ describe("deleteAttachment", () => {
     // asserting only "not called" wouldn't catch a revert to the old
     // direct-storage.delete implementation. Assert scheduleBlobDeletion WAS
     // reached (its own null-filtering is lib/blob-retention.test.ts's job).
-    expect(scheduleBlobDeletionMock).toHaveBeenCalledWith([null]);
+    expect(scheduleBlobDeletionMock).toHaveBeenCalledWith([]);
     expect(result).toEqual({ success: true });
   });
 

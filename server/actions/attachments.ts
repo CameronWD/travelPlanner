@@ -6,6 +6,8 @@ import { requireTripAccess, requireRowAccess, type RowKind } from "@/lib/guards"
 import { requireGlobeAccess } from "@/lib/globe";
 import { getStorage, generateKey, validateUpload } from "@/lib/storage";
 import { scheduleBlobDeletion } from "@/lib/blob-retention";
+import { attachmentBlobKeys } from "@/lib/attachment-blob-keys";
+import { isWebpBytes } from "@/lib/cover-save";
 import { targetTypeSchema } from "@/lib/enums";
 import { recordActivity } from "@/lib/activity-record";
 import { requireOutsideSurprise, type SurpriseRoot } from "@/lib/surprise-guard";
@@ -85,6 +87,7 @@ function findAttachmentForAccess(id: string) {
       tripId: true,
       globeId: true,
       storageKey: true,
+      smallKey: true,
       filename: true,
       title: true,
       mime: true,
@@ -107,6 +110,15 @@ function findAttachmentForAccess(id: string) {
 // values legitimately. It now lives in lib/attachment-create.ts, a plain
 // non-"use server" module, unreachable from the client.
 
+const MAX_JOURNAL_SMALL_BYTES = 200_000;
+
+async function acceptJournalSmall(entry: unknown): Promise<Buffer | null> {
+  if (!(entry instanceof File)) return null;
+  if (entry.type !== "image/webp" || entry.size <= 0 || entry.size > MAX_JOURNAL_SMALL_BYTES) return null;
+  const bytes = Buffer.from(await entry.arrayBuffer());
+  return isWebpBytes(bytes) ? bytes : null;
+}
+
 // ---------------------------------------------------------------------------
 // Actions
 // ---------------------------------------------------------------------------
@@ -121,6 +133,7 @@ function findAttachmentForAccess(id: string) {
  *   - targetType  TargetType (required)
  *   - targetId    string (optional)
  *   - title       string (optional, trimmed; blank means none)
+ *   - small       File   (optional, JOURNAL only: the ~480px WebP copy, spec 2026-12-02 D5)
  *
  * Access-checked: the current user must be a member of the trip (trip path) or
  * own the globe (globe path).
@@ -280,7 +293,11 @@ export async function uploadAttachment(
   // row updated): deleting it up front would mean a failed `storage.save`
   // destroys the Traveller's photo while the replacement never persists
   // (fix round 1, Important finding).
-  let journal: { date: string; entry: { id: string; photo: { id: string; storageKey: string | null } } | null } | null = null;
+  let journal: {
+    date: string;
+    entry: { id: string; photo: { id: string; storageKey: string | null; smallKey: string | null } } | null;
+    small: Buffer | null;
+  } | null = null;
   if (targetType === "JOURNAL") {
     // A Journal photo is a photo (final review #11): refuse any other
     // otherwise-allowed upload type (PDF etc.) here, server-side.
@@ -299,12 +316,12 @@ export async function uploadAttachment(
 
     const entry = await db.journalEntry.findUnique({
       where: { tripId_date_authorId: { tripId, date, authorId: user.id } },
-      select: { id: true, photo: { select: { id: true, storageKey: true } } },
+      select: { id: true, photo: { select: { id: true, storageKey: true, smallKey: true } } },
     });
     if (entry && formData.get("replace") !== "1") {
       return formFail("You already have a photo for this day.", "JOURNAL_PHOTO_EXISTS");
     }
-    journal = { date, entry };
+    journal = { date, entry, small: await acceptJournalSmall(formData.get("small")) };
   }
 
   // Create-and-persist the row + blob (factored out so setItemPhoto can
@@ -328,7 +345,7 @@ export async function uploadAttachment(
     // the old one first would take the caption with it.
     await db.$transaction(async (tx) => {
       await tx.journalEntry.update({ where: { id: entry.id }, data: { photoId: created.id } });
-      await scheduleBlobDeletion([entry.photo.storageKey], tx);
+      await scheduleBlobDeletion(attachmentBlobKeys(entry.photo), tx);
       await tx.attachment.delete({ where: { id: entry.photo.id } });
     });
   } else if (journal) {
@@ -346,6 +363,20 @@ export async function uploadAttachment(
         await scheduleBlobDeletion([created.storageKey], tx);
       });
       return formFail("You already have a photo for this day.", "JOURNAL_PHOTO_EXISTS");
+    }
+  }
+
+  // After the photo has fully landed, so the cleanup above only ever has the
+  // main blob to cover. The small copy is best-effort: without it the share
+  // page serves the photo itself.
+  if (journal?.small) {
+    const smallKey = `${created.storageKey}-sm`;
+    try {
+      await getStorage().save(smallKey, journal.small, "image/webp");
+      await db.attachment.update({ where: { id: created.id }, data: { smallKey } });
+    } catch (err) {
+      await scheduleBlobDeletion([smallKey]);
+      await reportError(err, { route: "server/actions/attachments.ts#uploadAttachment", source: "server" });
     }
   }
 
@@ -382,7 +413,7 @@ export async function deleteAttachment(
     return formFail("You can only remove your own Journal photo.");
   }
 
-  await scheduleBlobDeletion([attachment.storageKey]).catch(() => {});
+  await scheduleBlobDeletion(attachmentBlobKeys(attachment)).catch(() => {});
 
   await db.attachment.delete({ where: { id } });
 

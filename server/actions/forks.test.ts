@@ -1175,7 +1175,7 @@ describe("discardFork", () => {
     expect(txMock).toHaveBeenCalled();
     expect(itemFindManyMock).toHaveBeenCalledWith({ where: { tripId: "trip-1", forkId: "fork-1" }, select: { id: true } });
     const where = { tripId: "trip-1", targetType: "ITEM", targetId: { in: ["fi-1", "fi-2"] } };
-    expect(attachmentFindManyMock).toHaveBeenCalledWith({ where, select: { storageKey: true } });
+    expect(attachmentFindManyMock).toHaveBeenCalledWith({ where, select: { storageKey: true, smallKey: true } });
     expect(attachmentDeleteManyMock).toHaveBeenCalledWith({ where });
     expect(scheduleBlobDeletionMock).toHaveBeenCalledWith(["k-1", "k-2"], expect.anything());
     // Tx-scoped (not the global db) so rows-gone and blobs-recorded commit together.

@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const imageCompressionMock = vi.fn();
 vi.mock("browser-image-compression", () => ({ default: imageCompressionMock }));
 
-import { compressImage, compressCoverSmall, oversizeUploadMessage } from "./image-compress";
+import { compressImage, compressCoverSmall, compressJournalSmall, oversizeUploadMessage, MAX_BROWSER_UPLOAD_BYTES } from "./image-compress";
 
 function makeFile(bytes: number, name: string, type: string): File {
   return new File([new Uint8Array(bytes)], name, { type });
@@ -94,6 +94,30 @@ describe("compressCoverSmall (spec 2026-10-06 §H)", () => {
   });
 });
 
+describe("compressJournalSmall (spec 2026-12-02 D5)", () => {
+  beforeEach(() => {
+    imageCompressionMock.mockReset();
+  });
+
+  it("makes the same ~480px WebP copy as a cover's", async () => {
+    const jpg = makeFile(5000, "day.jpg", "image/jpeg");
+    imageCompressionMock.mockResolvedValue(new File([new Uint8Array(300)], "x", { type: "image/webp" }));
+    const out = await compressJournalSmall(jpg);
+    expect(imageCompressionMock).toHaveBeenCalledWith(
+      jpg,
+      expect.objectContaining({ maxWidthOrHeight: 480, maxSizeMB: 0.08, fileType: "image/webp" }),
+    );
+    expect(out?.name).toBe("day-sm.webp");
+    expect(out?.type).toBe("image/webp");
+  });
+
+  it("returns null when there is no small copy to make", async () => {
+    expect(await compressJournalSmall(makeFile(10, "a.gif", "image/gif"))).toBeNull();
+    imageCompressionMock.mockRejectedValue(new Error("HEIC"));
+    expect(await compressJournalSmall(makeFile(10, "a.heic", "image/heic"))).toBeNull();
+  });
+});
+
 describe("oversizeUploadMessage", () => {
   it("returns null for a file at or under the cap", () => {
     const small = new File([new Uint8Array(1024)], "a.webp", { type: "image/webp" });
@@ -113,5 +137,13 @@ describe("oversizeUploadMessage", () => {
     expect(msg).toMatch(/6\.0 MB/);
     expect(msg).toMatch(/smaller copy/i);
     expect(msg).not.toMatch(/shrunk/i);
+  });
+
+  it("checks a second file against the cap together with the first", () => {
+    const main = new File([new Uint8Array(MAX_BROWSER_UPLOAD_BYTES - 100)], "a.webp", { type: "image/webp" });
+    const fits = new File([new Uint8Array(100)], "a-sm.webp", { type: "image/webp" });
+    const over = new File([new Uint8Array(101)], "a-sm.webp", { type: "image/webp" });
+    expect(oversizeUploadMessage(main, fits)).toBeNull();
+    expect(oversizeUploadMessage(main, over)).toMatch(/MB/);
   });
 });
