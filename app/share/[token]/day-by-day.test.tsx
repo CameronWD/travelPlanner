@@ -575,4 +575,12 @@ describe("fold variants (MOTION.md S7)", () => {
     expect((shown("jump").transition as { height: { duration: number } }).height.duration).toBe(0);
     expect((shown("toggle").transition as { height: { duration: number } }).height.duration).toBe(0.32);
   });
+
+  it("on a jump the folded card leaves at once, so it is out of the layout before the scroll measures; a toggle still folds its height over 200ms", () => {
+    const gone = (via: "toggle" | "jump") =>
+      (foldVariants(t as never).gone as (via: string) => { height?: number; transition: { duration: number } })(via);
+    expect(gone("jump").transition.duration).toBe(0);
+    expect(gone("toggle").height).toBe(0);
+    expect(gone("toggle").transition.duration).toBe(0.2);
+  });
 });

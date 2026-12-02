@@ -140,8 +140,10 @@ const EASE_EXIT: [number, number, number, number] = [0.4, 0, 1, 1];
  * MOTION.md S7. A Show/Hide toggle folds like Plan P2: height 0 ↔ auto
  * (320ms, pop), the content fading in 60ms after the height starts, the
  * rows below riding the animated height. A jump (stop index, mobile
- * picker) cross-fades instead (out 120ms, in 180ms): the leaving block pops
- * out of the flow at once so the scroll lands where the page will stay.
+ * picker) fades the opened block in over 180ms and drops the folded card at
+ * once: popLayout never lifts it out of the flow (Motion attaches its
+ * measuring ref only at mount, and the card mounted in sync mode), so a timed
+ * exit would leave it in place while the scroll measures, and overshoot.
  * Exits read `via` through AnimatePresence's `custom`, since a leaving child
  * keeps the props it last rendered with.
  */
@@ -158,7 +160,7 @@ export function foldVariants(t: ReturnType<typeof useMotionTiming>["t"]): Varian
           },
     gone: (via: OpenVia) =>
       via === "jump"
-        ? { opacity: 0, transition: t({ duration: 0.12, ease: EASE_EXIT }, "exit") }
+        ? { opacity: 0, transition: t({ duration: 0 }, "exit") }
         : { height: 0, opacity: 0, transition: t({ duration: 0.2, ease: EASE_EXIT }, "exit") },
   };
 }
