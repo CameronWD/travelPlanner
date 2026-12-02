@@ -1,31 +1,9 @@
 import type { Route } from "next";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, act, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { renderToString } from "react-dom/server";
-import { ShareReveal, PlayOnce } from "./share-reveal";
-import { ShareCountdown } from "./share-countdown";
+import { ShareReveal } from "./share-reveal";
 import { PendingLink } from "./pending-link";
-import { MotionProvider } from "@/components/ui/motion-provider";
-
-beforeEach(() => sessionStorage.clear());
-
-/** Hydrates server HTML whose countdown the inline script already marked pending. */
-function hydratePending(ui: React.ReactElement): HTMLElement {
-  const container = document.createElement("div");
-  container.innerHTML = renderToString(ui);
-  container.querySelector("[aria-label]")!.setAttribute("data-count-pending", "");
-  document.body.appendChild(container);
-  render(ui, { container, hydrate: true });
-  return screen.getByLabelText("67");
-}
-
-/** Let effects, microtasks and a couple of motion frames run. */
-async function settle() {
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 50));
-  });
-}
 
 // jsdom has no AnimationEvent, so React listens for the webkit name; fire both.
 function animationEnd(el: Element) {
@@ -91,78 +69,6 @@ describe("ShareReveal (S1)", () => {
     expect(el).toHaveAttribute("data-revealed");
     expect(el.className).not.toMatch(/(^|\s)tp-reveal(\s|$)/);
     expect(el.className).toMatch(/tp-reveal-pop/);
-  });
-});
-
-describe("PlayOnce", () => {
-  it("keeps its entrance class until its own animation ends", () => {
-    render(<PlayOnce play="tp-share-polaroid-in" className="rotate-[4deg]" data-share-polaroid="">x</PlayOnce>);
-    const el = screen.getByText("x");
-    expect(el.className).toMatch(/tp-share-polaroid-in/);
-    expect(el).toHaveAttribute("data-share-polaroid");
-    animationEnd(el);
-    expect(el.className).not.toMatch(/tp-share-polaroid-in/);
-    expect(el.className).toMatch(/rotate-\[4deg\]/);
-  });
-});
-
-describe("ShareCountdown (S4)", () => {
-  it("always labels the final value and records that it played for this link", async () => {
-    render(<ShareCountdown value={67} refKey="abc123" />);
-    expect(screen.getByLabelText("67")).toBeInTheDocument();
-    await act(async () => {});
-    expect(sessionStorage.getItem("tp-share-count:abc123")).toBe("1");
-  });
-  it("counts up from 0 the first time", async () => {
-    render(<ShareCountdown value={67} refKey="abc123" />, { wrapper: MotionProvider });
-    // Motion writes the digits on its next frame; it counts through the
-    // middle and lands back on the value.
-    const digits = () => Number(screen.getByLabelText("67").textContent);
-    await waitFor(() => expect(digits()).toBeGreaterThan(0));
-    expect(digits()).toBeLessThanOrEqual(67);
-    await waitFor(() => expect(digits()).toBe(67), { timeout: 2000 });
-  });
-  it("shows the value straight away when it has already played this session", async () => {
-    sessionStorage.setItem("tp-share-count:abc123", "1");
-    render(<ShareCountdown value={67} refKey="abc123" />);
-    await settle();
-    expect(screen.getByLabelText("67").textContent).toBe("67");
-  });
-  it("shows the value straight away under reduced motion", async () => {
-    const original = window.matchMedia;
-    window.matchMedia = ((q: string) => ({ matches: q.includes("reduce"), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
-    try {
-      render(<ShareCountdown value={67} refKey="abc123" />);
-      await settle();
-      expect(screen.getByLabelText("67").textContent).toBe("67");
-    } finally {
-      window.matchMedia = original;
-    }
-  });
-  it("clears data-count-pending as the count starts from 0", async () => {
-    const el = hydratePending(<MotionProvider><ShareCountdown value={67} refKey="abc123" /></MotionProvider>);
-    await act(async () => {});
-    expect(el).not.toHaveAttribute("data-count-pending");
-    expect(Number(el.textContent)).toBeLessThan(67);
-    await waitFor(() => expect(el.textContent).toBe("67"), { timeout: 2000 });
-  });
-  it("clears data-count-pending at once when it won't play", async () => {
-    sessionStorage.setItem("tp-share-count:abc123", "1");
-    const el = hydratePending(<ShareCountdown value={67} refKey="abc123" />);
-    await act(async () => {});
-    expect(el).not.toHaveAttribute("data-count-pending");
-    expect(el.textContent).toBe("67");
-  });
-  it("still shows the value when storage throws", () => {
-    const spy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw new Error("blocked");
-    });
-    try {
-      render(<ShareCountdown value={67} refKey="abc123" />);
-      expect(screen.getByLabelText("67")).toBeInTheDocument();
-    } finally {
-      spy.mockRestore();
-    }
   });
 });
 

@@ -46,12 +46,12 @@ const TOKEN = "tok-1";
 const TRIP_ID = "trip-1";
 const ATTACHMENT_ID = "att-1";
 
-function req() {
-  return new NextRequest(`http://test.local/share/${TOKEN}/journal-photo/${ATTACHMENT_ID}`);
+function req(query = "") {
+  return new NextRequest(`http://test.local/share/${TOKEN}/journal-photo/${ATTACHMENT_ID}${query}`);
 }
 
-function callGET() {
-  return GET(req(), { params: Promise.resolve({ token: TOKEN, attachmentId: ATTACHMENT_ID }) });
+function callGET(query = "") {
+  return GET(req(query), { params: Promise.resolve({ token: TOKEN, attachmentId: ATTACHMENT_ID }) });
 }
 
 // The row lib/share/lookup.ts's findShareLink selects (it reads db.shareLink
@@ -71,6 +71,7 @@ const attachment = (over: Partial<Record<string, unknown>> = {}) => ({
   filename: "photo.jpg",
   mime: "image/jpeg",
   storageKey: "trips/trip-1/photo.jpg",
+  smallKey: "trips/trip-1/photo.jpg-sm",
   ...over,
 });
 
@@ -194,6 +195,43 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
       // photos should drop out of a viewer's cache soon after.
       { cacheControl: "private, max-age=300" },
     );
+  });
+
+  it("serves the small copy as WebP on ?size=sm when there is one", async () => {
+    await callGET("?size=sm");
+    expect(serveAttachmentMock).toHaveBeenCalledWith(
+      expect.objectContaining({ storageKey: "trips/trip-1/photo.jpg-sm", mime: "image/webp" }),
+      { cacheControl: "private, max-age=300" },
+    );
+  });
+
+  it("serves the original on ?size=sm when there is no small copy", async () => {
+    attachmentFindUniqueMock.mockResolvedValue(attachment({ smallKey: null }));
+    await callGET("?size=sm");
+    expect(serveAttachmentMock).toHaveBeenCalledWith(
+      expect.objectContaining({ storageKey: "trips/trip-1/photo.jpg", mime: "image/jpeg" }),
+      { cacheControl: "private, max-age=300" },
+    );
+  });
+
+  it("serves the original without ?size=sm even when a small copy exists", async () => {
+    await callGET();
+    expect(serveAttachmentMock).toHaveBeenCalledWith(
+      expect.objectContaining({ storageKey: "trips/trip-1/photo.jpg" }),
+      expect.anything(),
+    );
+  });
+
+  it("still 404s on ?size=sm for a hidden entry, a revoked link and an un-arrived day", async () => {
+    journalEntries(entry({ hiddenFromShares: true }));
+    expect((await callGET("?size=sm")).status).toBe(404);
+    journalEntries(entry());
+    shareFindFirstMock.mockResolvedValue(null);
+    expect((await callGET("?size=sm")).status).toBe(404);
+    shareFindFirstMock.mockResolvedValue(shareLink());
+    attachmentFindUniqueMock.mockResolvedValue(attachment({ targetId: "2026-09-28" }));
+    expect((await callGET("?size=sm")).status).toBe(404);
+    expect(serveAttachmentMock).not.toHaveBeenCalled();
   });
 
   it("every 404 carries Cache-Control: no-store", async () => {

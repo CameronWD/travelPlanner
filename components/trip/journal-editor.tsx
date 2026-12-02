@@ -12,7 +12,7 @@ import { cn } from "@/lib/cn";
 import { formatLongDate } from "@/lib/dates";
 import { saveJournalEntry, deleteJournalEntry, setJournalShareHidden } from "@/server/actions/journal";
 import { uploadAttachment } from "@/server/actions/attachments";
-import { compressImage, oversizeUploadMessage } from "@/lib/image-compress";
+import { compressImage, compressJournalSmall, oversizeUploadMessage } from "@/lib/image-compress";
 import { JOURNAL_NOTE_MAX } from "@/lib/journal-window";
 import { journalBodyExceedsLimit } from "@/lib/journal-window";
 import type { AttachmentView } from "@/components/trip/attachment-list";
@@ -72,7 +72,7 @@ function PhotoSlot({
     setUploadError(null);
     startTransition(async () => {
       try {
-        const compressed = await compressImage(file);
+        const [compressed, small] = await Promise.all([compressImage(file), compressJournalSmall(file)]);
         const oversize = oversizeUploadMessage(compressed);
         if (oversize) {
           setUploadError(oversize);
@@ -94,6 +94,7 @@ function PhotoSlot({
         fd.set("targetType", "JOURNAL");
         fd.set("targetId", date);
         fd.set("file", compressed);
+        if (small && !oversizeUploadMessage(compressed, small)) fd.set("small", small);
         if (photo) fd.set("replace", "1");
         const result = await uploadAttachment(fd);
         if (!result.success) {

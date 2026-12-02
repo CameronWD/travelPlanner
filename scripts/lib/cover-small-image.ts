@@ -11,7 +11,7 @@ export function isGif(bytes: Buffer): boolean {
 
 /**
  * Make a ~480px-wide WebP copy of a cover image, server-side, for the
- * one-off operator backfill (`scripts/archive/backfill-cover-small-run.ts`). The
+ * one-off operator backfill (`scripts/archive/backfill-cover-small-run.ts`, `scripts/backfill-journal-small-run.ts`). The
  * browser-side equivalent is `lib/image-compress.ts`'s `compressCoverSmall`.
  *
  * Returns null for a GIF (`isGif` — animation would be lost) or bytes sharp

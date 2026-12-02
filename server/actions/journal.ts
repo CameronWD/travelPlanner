@@ -11,6 +11,7 @@ import {
 import { type ActionResult, validationResult, fail, formFail } from "@/lib/action-result";
 import { revalidateTrip } from "@/lib/revalidate";
 import { scheduleBlobDeletion } from "@/lib/blob-retention";
+import { attachmentBlobKeys } from "@/lib/attachment-blob-keys";
 import { recordActivity } from "@/lib/activity-record";
 
 // ---------------------------------------------------------------------------
@@ -120,12 +121,12 @@ export async function deleteJournalEntry(
 
   const entry = await db.journalEntry.findUnique({
     where: { tripId_date_authorId: { tripId, date, authorId: user.id } },
-    select: { photo: { select: { id: true, filename: true, storageKey: true } } },
+    select: { photo: { select: { id: true, filename: true, storageKey: true, smallKey: true } } },
   });
 
   if (entry) {
     const { photo } = entry;
-    await scheduleBlobDeletion([photo.storageKey]).catch(() => {});
+    await scheduleBlobDeletion(attachmentBlobKeys(photo)).catch(() => {});
     await db.attachment.delete({ where: { id: photo.id } });
     await recordActivity({
       tripId,

@@ -10,7 +10,7 @@ moves; fix them before running one again.
 |---|---|---|
 | `backfill-geocode.ts` | Geocoded Items, Accommodation and Transport saved before coordinates were stored | ADR 0011 |
 | `backfill-cover-aspect.ts` | Filled `Trip.coverAspect` for covers uploaded before it existed | spec F (cmuj4l1d9) |
-| `backfill-cover-small.ts` (+ `backfill-cover-small-run.ts`, `cover-small-image.ts`) | Made ~480w WebP copies of covers uploaded before small copies existed | spec 2026-10-06 §H, PX-01 |
+| `backfill-cover-small.ts` (+ `backfill-cover-small-run.ts`; its `cover-small-image.ts` now lives in `scripts/lib/`) | Made ~480w WebP copies of covers uploaded before small copies existed | spec 2026-10-06 §H, PX-01 |
 | `sweep-orphaned-costs.ts` | Cleared Cost rows orphaned before ADR 0039 | ADR 0039 |
 | `move-lib-modules.ts` (+ `lib-moves.ts`, `lib-moves.test.ts`) | Codemod that moved the auth, share, feedback, map and money modules into `lib/<area>/` folders and re-pointed every import; ran once per area, in the repo, not against production | spec 2026-10-14 Q9 (card 3.O) |
 

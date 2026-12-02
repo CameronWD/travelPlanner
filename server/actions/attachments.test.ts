@@ -586,6 +586,15 @@ describe("uploadAttachment", () => {
       });
     }
 
+    it("counts a valid small copy in the quota", async () => {
+      const bytes = Buffer.alloc(64);
+      bytes.write("RIFF", 0, "latin1");
+      bytes.write("WEBP", 8, "latin1");
+      const file = new File(["img"], "day.png", { type: "image/png" });
+      await uploadAttachment(makeJournalFormData({ file, small: new File([bytes], "s.webp", { type: "image/webp" }) }));
+      expect(checkQuotaMock).toHaveBeenCalledWith({ tripId: TRIP_ID, size: file.size + 64 });
+    });
+
     it("creates the entry with the new photo and an empty caption", async () => {
       const result = await uploadAttachment(makeJournalFormData());
       expect(result).toEqual({ success: true, id: ATTACHMENT_ID });
@@ -833,16 +842,14 @@ describe("deleteAttachment", () => {
     expect(result).toEqual({ success: true });
   });
 
-  it("passes a null storageKey through to scheduleBlobDeletion (which no-ops on it) rather than calling storage.delete", async () => {
+  it("reaches scheduleBlobDeletion (with no keys) for a null storageKey rather than calling storage.delete", async () => {
     attachmentFindUniqueMock.mockResolvedValue(makeAttachmentRow({ storageKey: null }));
     const result = await deleteAttachment(ATTACHMENT_ID);
     expect(storageDeleteMock).not.toHaveBeenCalled();
-    // Minor (fix round 1): this used to be vacuous — storage.delete is never
-    // called by deleteAttachment any more regardless of storageKey, so
-    // asserting only "not called" wouldn't catch a revert to the old
-    // direct-storage.delete implementation. Assert scheduleBlobDeletion WAS
-    // reached (its own null-filtering is lib/blob-retention.test.ts's job).
-    expect(scheduleBlobDeletionMock).toHaveBeenCalledWith([null]);
+    // Asserting only "not called" wouldn't catch a revert to the old
+    // direct-storage.delete implementation, so assert scheduleBlobDeletion WAS
+    // reached; attachmentBlobKeys has already dropped the null key.
+    expect(scheduleBlobDeletionMock).toHaveBeenCalledWith([]);
     expect(result).toEqual({ success: true });
   });
 

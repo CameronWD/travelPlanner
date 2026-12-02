@@ -45,6 +45,7 @@ interface JournalDayEntryView {
   author: ShareTraveller;
   body: string;
   photoUrl: string;
+  thumbUrl: string;
   createdAt: Date;
 }
 
@@ -60,6 +61,7 @@ export interface JournalCard {
   author: ShareTraveller;
   body: string;
   photoUrl: string;
+  thumbUrl: string;
   tilt: number;
   createdAt: string;
   anchor: string;
@@ -101,6 +103,7 @@ export function buildJournalDays(
         author,
         body: entry.body,
         photoUrl: `/share/${token}/journal-photo/${entry.photoId}`,
+        thumbUrl: `/share/${token}/journal-photo/${entry.photoId}?size=sm`,
         createdAt: entry.createdAt,
       });
     }
@@ -126,6 +129,7 @@ export function buildJournalCards(p: Omit<JournalPolaroidsProps, "now" | "timeZo
         author: entry.author,
         body: entry.body,
         photoUrl: entry.photoUrl,
+        thumbUrl: entry.thumbUrl,
         tilt: polaroidTilt(key),
         createdAt: entry.createdAt.toISOString(),
         anchor,
@@ -149,13 +153,13 @@ export function JournalPolaroidCard({
   compact?: boolean;
   asLink?: boolean;
 }) {
-  const { dateISO, place, author, body, photoUrl, tilt } = card;
+  const { dateISO, place, author, body, thumbUrl, tilt } = card;
   const dayLabel = formatDayLabel(dateISO);
   const content = (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={photoUrl}
+        src={thumbUrl}
         alt={`Photo from ${author.firstName}`}
         loading={eager ? "eager" : "lazy"}
         decoding="async"

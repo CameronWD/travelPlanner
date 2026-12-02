@@ -41,7 +41,7 @@ function notFoundResponse() {
 }
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ token: string; attachmentId: string }> },
 ) {
   const { token, attachmentId } = await params;
@@ -64,6 +64,7 @@ export async function GET(
       filename: true,
       mime: true,
       storageKey: true,
+      smallKey: true,
     },
   });
   if (
@@ -93,5 +94,7 @@ export async function GET(
   // Shorter cache lifetime than the private route's default (3600s): a
   // revoked or rotated link should stop working in a viewer's browser
   // reasonably soon, not linger for an hour behind a stale cache entry.
-  return serveAttachment(attachment, { cacheControl: "private, max-age=300" });
+  const small = req.nextUrl.searchParams.get("size") === "sm" && attachment.smallKey;
+  const served = small ? { ...attachment, storageKey: small, mime: "image/webp" } : attachment;
+  return serveAttachment(served, { cacheControl: "private, max-age=300" });
 }

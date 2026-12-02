@@ -73,14 +73,14 @@ beforeEach(() => {
 describe("cleanupTargetSideData", () => {
   it("schedules attachment blobs for retention (ARCH-DAT-3) and deletes notes for a target", async () => {
     attachmentFindManyMock.mockResolvedValue([
-      { id: "a1", storageKey: "k1" },
-      { id: "a2", storageKey: null },
+      { id: "a1", storageKey: "k1", smallKey: "k1-sm" },
+      { id: "a2", storageKey: null, smallKey: null },
     ]);
 
     await cleanupTargetSideData("t1", "TRANSPORT", "tr1");
 
     expect(storageDeleteMock).not.toHaveBeenCalled();
-    expect(scheduleBlobDeletionMock).toHaveBeenCalledWith(["k1", null]);
+    expect(scheduleBlobDeletionMock).toHaveBeenCalledWith(["k1", "k1-sm"]);
     expect(attachmentDeleteManyMock).toHaveBeenCalledWith({
       where: { tripId: "t1", targetType: "TRANSPORT", targetId: "tr1" },
     });
@@ -89,17 +89,17 @@ describe("cleanupTargetSideData", () => {
     });
   });
 
-  it("schedules retention for every attachment's storageKey (nulls included, filtered downstream)", async () => {
+  it("schedules retention for every attachment's storageKey, skipping the ones it lacks", async () => {
     attachmentFindManyMock.mockResolvedValue([
-      { id: "a1", storageKey: "key-a" },
-      { id: "a2", storageKey: "key-b" },
-      { id: "a3", storageKey: null },
+      { id: "a1", storageKey: "key-a", smallKey: null },
+      { id: "a2", storageKey: "key-b", smallKey: null },
+      { id: "a3", storageKey: null, smallKey: null },
     ]);
 
     await cleanupTargetSideData("t2", "STOP", "stop-1");
 
     expect(storageDeleteMock).not.toHaveBeenCalled();
-    expect(scheduleBlobDeletionMock).toHaveBeenCalledWith(["key-a", "key-b", null]);
+    expect(scheduleBlobDeletionMock).toHaveBeenCalledWith(["key-a", "key-b"]);
   });
 
   it("still schedules retention (with an empty list) when there are no attachments", async () => {
@@ -149,7 +149,7 @@ describe("cleanupTargetSideData", () => {
 
     expect(attachmentFindManyMock).toHaveBeenCalledWith({
       where: { tripId: "trip-5", targetType: "ACCOMMODATION", targetId: "acc-99" },
-      select: { id: true, storageKey: true },
+      select: { id: true, storageKey: true, smallKey: true },
     });
     expect(attachmentDeleteManyMock).toHaveBeenCalledWith({
       where: { tripId: "trip-5", targetType: "ACCOMMODATION", targetId: "acc-99" },
@@ -186,7 +186,7 @@ describe("cleanupTargetSideDataTx", () => {
     expect(keys).toEqual(["k1"]);
     expect(tx.attachment.findMany).toHaveBeenCalledWith({
       where: { tripId: "t1", targetType: "TRANSPORT", targetId: "tr1" },
-      select: { storageKey: true },
+      select: { storageKey: true, smallKey: true },
     });
     expect(tx.attachment.deleteMany).toHaveBeenCalledWith({
       where: { tripId: "t1", targetType: "TRANSPORT", targetId: "tr1" },

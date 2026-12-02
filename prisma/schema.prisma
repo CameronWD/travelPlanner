@@ -1040,6 +1040,7 @@ model Attachment {
   size         Int
   url          String // public serve path: /api/attachments/<id>
   storageKey   String? // opaque key used by the Storage abstraction
+  smallKey     String? // ~480px WebP copy of a Journal photo (spec 2026-12-02 D5), stored at `${storageKey}-sm`; null = none, serve storageKey
   uploadedById String
 
   trip       Trip?  @relation(fields: [tripId], references: [id], onDelete: Cascade)

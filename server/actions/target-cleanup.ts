@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { scheduleBlobDeletion } from "@/lib/blob-retention";
+import { attachmentBlobKeys } from "@/lib/attachment-blob-keys";
 import type { TargetType } from "@/lib/enums";
 
 /**
@@ -20,10 +21,10 @@ export async function cleanupTargetSideData(
 ): Promise<void> {
   const attachments = await db.attachment.findMany({
     where: { tripId, targetType, targetId },
-    select: { id: true, storageKey: true },
+    select: { id: true, storageKey: true, smallKey: true },
   });
 
-  await scheduleBlobDeletion(attachments.map((a) => a.storageKey)).catch(() => {});
+  await scheduleBlobDeletion(attachments.flatMap(attachmentBlobKeys)).catch(() => {});
 
   await db.attachment.deleteMany({ where: { tripId, targetType, targetId } });
   await db.note.deleteMany({ where: { tripId, targetType, targetId } });
@@ -42,10 +43,10 @@ export async function cleanupGlobeAttachments(
 ): Promise<void> {
   const attachments = await db.attachment.findMany({
     where: { globeId, targetType, targetId },
-    select: { id: true, storageKey: true },
+    select: { id: true, storageKey: true, smallKey: true },
   });
 
-  await scheduleBlobDeletion(attachments.map((a) => a.storageKey)).catch(() => {});
+  await scheduleBlobDeletion(attachments.flatMap(attachmentBlobKeys)).catch(() => {});
 
   await db.attachment.deleteMany({ where: { globeId, targetType, targetId } });
 }
@@ -80,11 +81,11 @@ export async function cleanupTargetSideDataTx(
 ): Promise<string[]> {
   const attachments = await tx.attachment.findMany({
     where: { tripId, targetType, targetId },
-    select: { storageKey: true },
+    select: { storageKey: true, smallKey: true },
   });
   await tx.attachment.deleteMany({ where: { tripId, targetType, targetId } });
   await tx.note.deleteMany({ where: { tripId, targetType, targetId } });
-  const storageKeys = attachments.map((a) => a.storageKey).filter((k): k is string => k != null);
+  const storageKeys = attachments.flatMap(attachmentBlobKeys);
   await scheduleBlobDeletion(storageKeys, tx);
   return storageKeys;
 }

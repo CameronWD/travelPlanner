@@ -59,6 +59,7 @@
 import "./load-env";
 import { db } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
+import { stillReferencedBlobKeys } from "@/lib/blob-liveness";
 import { sweepPreflight } from "./lib/script-guards";
 
 const DEFAULT_RETENTION_DAYS = 35;
@@ -132,20 +133,7 @@ async function main() {
     // upfront snapshot. A restore may have re-created a row pointing at one
     // of these keys since it was scheduled for deletion; never destroy a
     // blob a live row still references.
-    const [liveAttachments, liveCovers] = await Promise.all([
-      db.attachment.findMany({
-        where: { storageKey: { in: batchKeys } },
-        select: { storageKey: true },
-      }),
-      db.trip.findMany({
-        where: { OR: [{ coverImageKey: { in: batchKeys } }, { coverSmallKey: { in: batchKeys } }] },
-        select: { coverImageKey: true, coverSmallKey: true },
-      }),
-    ]);
-    const stillReferenced = new Set<string>([
-      ...liveAttachments.map((a) => a.storageKey).filter((k): k is string => k != null),
-      ...liveCovers.flatMap((t) => [t.coverImageKey, t.coverSmallKey]).filter((k): k is string => k != null),
-    ]);
+    const stillReferenced = await stillReferencedBlobKeys(batchKeys);
 
     for (const c of batch) {
       if (stillReferenced.has(c.storageKey)) {

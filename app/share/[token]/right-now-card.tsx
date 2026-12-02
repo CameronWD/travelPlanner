@@ -48,7 +48,7 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, weather }:
     <section
       data-slot="right-now"
       aria-labelledby="right-now-heading"
-      className="rounded-3xl border-2 border-border bg-card p-5 shadow-hard-5 lg:rounded-[28px] lg:p-6"
+      className="rounded-3xl border-2 border-border bg-card p-5 shadow-hard-5 lg:h-full lg:rounded-[28px] lg:p-6"
     >
       <p className="text-[11px] font-extrabold uppercase tracking-[0.08em]">Right now</p>
       {clock && (

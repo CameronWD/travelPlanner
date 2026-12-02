@@ -64,6 +64,11 @@ describe("buildJournalCards anchors", () => {
       "/share/tok/journal-photo/ph-b",
       "/share/tok/journal-photo/ph-c",
     ]);
+    expect(cards.map((c) => c.thumbUrl)).toEqual([
+      "/share/tok/journal-photo/ph-a?size=sm",
+      "/share/tok/journal-photo/ph-b?size=sm",
+      "/share/tok/journal-photo/ph-c?size=sm",
+    ]);
   });
 });
 
@@ -105,7 +110,7 @@ describe("buildJournalDays", () => {
       [{ date: "2026-09-25", authorId: "u1", body: "", createdAt: at, author: traveller({ name: "Robin Hood" }), photoId: "photo-1" }],
     );
     expect(days[0]!.entries).toMatchObject([
-      { authorId: "u1", authorFirstName: "Robin", body: "", photoUrl: "/share/tok/journal-photo/photo-1" },
+      { authorId: "u1", authorFirstName: "Robin", body: "", photoUrl: "/share/tok/journal-photo/photo-1", thumbUrl: "/share/tok/journal-photo/photo-1?size=sm" },
     ]);
   });
 
@@ -174,7 +179,13 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     const cards = container.querySelectorAll("ul [data-slot='share-polaroid']");
     expect(cards).toHaveLength(2);
     expect(cards[0].textContent).toContain("Mon 7 Dec · London");
-    expect(cards[0].querySelector("img")).toHaveAttribute("src", "/share/tok/journal-photo/p1");
+    expect(cards[0].querySelector("img")).toHaveAttribute("src", "/share/tok/journal-photo/p1?size=sm");
+  });
+
+  it("after, the grid also serves the small copy", () => {
+    const { container } = render(show(props({ stage: "after" })));
+    const srcs = [...container.querySelectorAll("ul img")].map((i) => i.getAttribute("src"));
+    expect(srcs.every((src) => src!.endsWith("?size=sm"))).toBe(true);
   });
 
   it("tilts each card by its id, stably, within ±2°", () => {
@@ -362,9 +373,9 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
       const pile = screen.getByRole("link", { name: "Open the journey at the latest entry" });
       const inPile = pile.querySelectorAll("[data-slot='share-polaroid']");
       expect([...inPile].map((c) => c.querySelector("img")!.getAttribute("src"))).toEqual([
-        "/share/tok/journal-photo/p2",
-        "/share/tok/journal-photo/p1",
-        "/share/tok/journal-photo/p0",
+        "/share/tok/journal-photo/p2?size=sm",
+        "/share/tok/journal-photo/p1?size=sm",
+        "/share/tok/journal-photo/p0?size=sm",
       ]);
       expect(pile).toHaveAttribute("href", buildJournalCards(p).find((c) => c.body === "Evening")!.href);
     });

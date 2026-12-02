@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { scheduleBlobDeletion } from "@/lib/blob-retention";
+import { attachmentBlobKeys } from "@/lib/attachment-blob-keys";
 
 /**
  * How long a Trip waits in Recently deleted before it is purged for good
@@ -54,7 +55,7 @@ export async function purgeExpiredDeletedTrips(opts?: {
       coverSmallKey: true,
       attachments: {
         where: { storageKey: { not: null } },
-        select: { storageKey: true },
+        select: { storageKey: true, smallKey: true },
       },
     },
   });
@@ -63,7 +64,7 @@ export async function purgeExpiredDeletedTrips(opts?: {
 
   for (const trip of trips) {
     try {
-      const keys = trip.attachments.map((a) => a.storageKey);
+      const keys = trip.attachments.flatMap(attachmentBlobKeys);
       await db.$transaction(async (tx) => {
         await scheduleBlobDeletion([trip.coverImageKey, trip.coverSmallKey, ...keys].filter(Boolean), tx);
         await tx.trip.delete({ where: { id: trip.id, deletedAt: { lt: cutoff } } });

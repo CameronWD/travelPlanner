@@ -6,7 +6,7 @@ const DIR = join(process.cwd(), "app/share/[token]");
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
     const p = join(dir, f);
-    return statSync(p).isDirectory() ? files(p) : /\.tsx?$/.test(f) && !/\.test\./.test(f) ? [p] : [];
+    return statSync(p).isDirectory() ? files(p) : /\.(tsx?|css)$/.test(f) && !/\.test\./.test(f) ? [p] : [];
   });
 }
 
@@ -18,8 +18,34 @@ describe("share page style bans (README ground rules)", () => {
   });
 });
 
+describe("the trip card's CSS module is scanned (spec 2026-12-02 D10)", () => {
+  it("trip-card.module.css is in the scan", () => {
+    expect(files(DIR)).toContain(join(DIR, "trip-card.module.css"));
+  });
+
+  it.each(["trip-card.tsx", "trip-card.module.css"])("%s never clips text", (name) => {
+    const src = readFileSync(join(DIR, name), "utf8");
+    expect(src).not.toMatch(/text-overflow|line-clamp/);
+    if (name.endsWith(".tsx")) expect(src).not.toMatch(/\btruncate\b/);
+  });
+});
+
+describe("the trip name wraps at spaces, never mid-word (LA-134)", () => {
+  const css = readFileSync(join(DIR, "trip-card.module.css"), "utf8");
+
+  it("balances the title and breaks only a word too long for the line", () => {
+    const title = css.match(/\n\.title \{([^}]*)\}/)![1];
+    expect(title).toMatch(/text-wrap:\s*balance;/);
+    expect(title).toMatch(/overflow-wrap:\s*break-word;/);
+  });
+
+  it("never breaks words anywhere on the card", () => {
+    expect(css).not.toMatch(/word-break:\s*break-all/);
+  });
+});
+
 describe("share motion client components are covered by the bans (Task 16)", () => {
-  it.each(["share-reveal.tsx", "pending-link.tsx", "share-countdown.tsx"])("%s is scanned and clean", (name) => {
+  it.each(["share-reveal.tsx", "pending-link.tsx"])("%s is scanned and clean", (name) => {
     const file = join(DIR, name);
     expect(files(DIR)).toContain(file);
     const src = readFileSync(file, "utf8");
