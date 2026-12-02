@@ -22,6 +22,12 @@ describe("the trip card's CSS module is scanned (spec 2026-12-02 D10)", () => {
   it("trip-card.module.css is in the scan", () => {
     expect(files(DIR)).toContain(join(DIR, "trip-card.module.css"));
   });
+
+  it.each(["trip-card.tsx", "trip-card.module.css"])("%s never clips text", (name) => {
+    const src = readFileSync(join(DIR, name), "utf8");
+    expect(src).not.toMatch(/text-overflow|line-clamp/);
+    if (name.endsWith(".tsx")) expect(src).not.toMatch(/\btruncate\b/);
+  });
 });
 
 describe("share motion client components are covered by the bans (Task 16)", () => {

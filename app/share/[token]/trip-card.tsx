@@ -129,7 +129,8 @@ export function TripCard({ view, name, dates, travellers, photos, journalHref }:
   return (
     <section
       data-slot="share-hero"
-      data-stage={view.state}
+      data-stage={view.state === "stop" || view.state === "transit" ? "during" : view.state}
+      data-state={view.state}
       aria-labelledby="share-title"
       className={cn(styles.card, "tp-share-hero-in")}
       style={{ "--tc-bg": hueVar(view.hue) } as CSSProperties}

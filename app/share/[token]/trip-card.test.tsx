@@ -88,12 +88,23 @@ describe("TripCard", () => {
   it("keeps the hooks the page and its tests find the card by", () => {
     render(<TripCard {...base} />);
     expect(card().tagName).toBe("SECTION");
-    expect(card().getAttribute("data-stage")).toBe("stop");
+    expect(card().getAttribute("data-stage")).toBe("during");
+    expect(card().getAttribute("data-state")).toBe("stop");
     expect(card().getAttribute("aria-labelledby")).toBe("share-title");
     expect(card().classList.contains("tp-share-hero-in")).toBe(true);
     const h1 = screen.getByRole("heading", { level: 1 });
     expect(h1.id).toBe("share-title");
     expect(h1.textContent).toBe("Christmas in Europe 2026");
+  });
+
+  it.each([
+    [transit, "during", "transit"],
+    [before, "before", "before"],
+    [after, "after", "after"],
+  ])("keeps the share stage in data-stage and the card state in data-state (%#)", (view, stage, state) => {
+    render(<TripCard {...base} view={view} />);
+    expect(card().getAttribute("data-stage")).toBe(stage);
+    expect(card().getAttribute("data-state")).toBe(state);
   });
 
   it("colours the card from the view's hue token", () => {
@@ -241,10 +252,5 @@ describe("TripCard", () => {
     expect(within(list).getByText("Mobile 0400 000 000")).toBeTruthy();
     expect(within(list).getByText("Travel number +44 7700 900000")).toBeTruthy();
     expect(card().contains(list)).toBe(true);
-  });
-
-  it("never clips text", () => {
-    render(<TripCard {...base} travellers={[traveller("c", "Cam", { mobile: "1" })]} />);
-    expect(card().querySelector("[class*='truncate'], [class*='line-clamp'], [class*='ellipsis']")).toBeNull();
   });
 });
