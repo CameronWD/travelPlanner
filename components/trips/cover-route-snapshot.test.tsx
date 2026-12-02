@@ -21,6 +21,38 @@ describe("CoverRouteSnapshot", () => {
     expect((container.firstElementChild as HTMLElement).className).toContain("bg-map-fill");
     expect(screen.queryByTestId("fallback")).toBeNull();
   });
+  it("without wideSrc or fit, covers with one source on the map-fill ground", () => {
+    const { container } = render(<CoverRouteSnapshot src="/map.png" chip={null} size="hero" fallback={fallback} />);
+    const img = container.querySelector("img")!;
+    expect(img).toHaveClass("object-cover");
+    expect(container.querySelector("picture")).toBeNull();
+    expect(container.querySelector("source")).toBeNull();
+    expect((container.firstElementChild as HTMLElement).className).not.toContain("bg-map-sea");
+  });
+  it("with wideSrc and fit contain, offers the wide source from sm and shows the picture whole on the sea", () => {
+    const { container } = render(
+      <CoverRouteSnapshot src="/phone.png" wideSrc="/wide.png" fit="contain" chip={null} size="hero" fallback={fallback} />,
+    );
+    const source = container.querySelector("picture > source")!;
+    const img = container.querySelector("picture > img")!;
+    expect(source.getAttribute("media")).toBe("(min-width: 640px)");
+    expect(source.getAttribute("srcset")).toBe("/wide.png");
+    expect(source.nextElementSibling).toBe(img);
+    expect(img.getAttribute("src")).toBe("/phone.png");
+    expect(img).toHaveClass("object-contain");
+    expect(img).not.toHaveClass("object-cover");
+    const wrapper = container.firstElementChild as HTMLElement;
+    expect(wrapper).toHaveClass("bg-map-sea");
+    expect(wrapper).not.toHaveClass("bg-map-fill");
+  });
+  it("falls back when the picture's image errors, whichever source it chose", () => {
+    const { container } = render(
+      <CoverRouteSnapshot src="/phone.png" wideSrc="/wide.png" fit="contain" chip={null} size="hero" fallback={fallback} />,
+    );
+    fireEvent.error(container.querySelector("img")!);
+    expect(container.querySelector("picture")).toBeNull();
+    expect(screen.getByTestId("fallback")).toBeInTheDocument();
+  });
   it("shows the chip on both sizes", () => {
     const { rerender } = render(<CoverRouteSnapshot src="/map.png" chip="+ Bali" size="hero" fallback={fallback} />);
     expect(screen.getByText("+ Bali")).toBeInTheDocument();

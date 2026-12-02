@@ -49,6 +49,7 @@ describe("GET /api/trips/:tripId/route-snapshot", () => {
 
   it.each([
     ["an unknown shape", `?shape=wide&p=${P}`],
+    ["the retired band shape", `?shape=band&p=${P}`],
     ["a missing shape", `?p=${P}`],
     ["pins the decoder rejects", "?shape=tall&p=nonsense"],
     ["no pins", "?shape=tall"],
@@ -75,7 +76,7 @@ describe("GET /api/trips/:tripId/route-snapshot", () => {
   });
 
   it("serves the PNG, drawing exactly the pins in the URL, never reading the database", async () => {
-    const res = await get(`?shape=band&p=${P}`);
+    const res = await get(`?shape=band-wide&p=${P}`);
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe("image/png");
     expect(res.headers.get("Cache-Control")).toBe("private, max-age=31536000, immutable");
@@ -83,7 +84,7 @@ describe("GET /api/trips/:tripId/route-snapshot", () => {
     expect(fetchBytesMock).toHaveBeenCalledWith({
       mapId: "MAP",
       width: 640,
-      height: 360,
+      height: 160,
       home: null,
       showReturn: false,
       stops: [

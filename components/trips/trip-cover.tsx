@@ -12,7 +12,7 @@ import type { TripCoverInput } from "@/lib/trips/trip-views";
 const SIZES_PX: Record<PolaroidSize, string> = { hero: "(min-width: 768px) 300px, 172px", small: "184px", "mobile-hero": "172px" };
 
 function shapeFor(box: "3:4" | "1:1" | "band"): SnapshotShape {
-  return box === "band" ? "band" : box === "1:1" ? "square" : "tall";
+  return box === "band" ? "band-phone" : box === "1:1" ? "square" : "tall";
 }
 
 // The public share page has no signed-in member, so it cannot use the member-gated route:
@@ -40,11 +40,22 @@ export function CoverArt({
   // A photo layers over the stamp, never over the map: a photo-covered Trip makes no map request.
   const model = photo ? null : routeSnapshotModel(stops);
   if (model) {
-    const shape = shapeFor(box);
-    const src = snapshot === "direct" ? directSnapshotUrl(model, shape) : routeSnapshotPath(tripId, model, shape);
+    const snapshotSrc = (shape: SnapshotShape) =>
+      snapshot === "direct" ? directSnapshotUrl(model, shape) : routeSnapshotPath(tripId, model, shape);
+    const src = snapshotSrc(shapeFor(box));
     if (src) {
       caption = model.caption;
-      generatedArt = <CoverRouteSnapshot src={src} chip={model.chip} size={size} fallback={stamp} />;
+      const band = box === "band";
+      generatedArt = (
+        <CoverRouteSnapshot
+          src={src}
+          wideSrc={band ? snapshotSrc("band-wide")! : undefined}
+          fit={band ? "contain" : "cover"}
+          chip={model.chip}
+          size={size}
+          fallback={stamp}
+        />
+      );
     }
   }
   // A Client Component: next/image's `loader` function cannot cross the
