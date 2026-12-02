@@ -169,7 +169,7 @@ An automatically-detected potential problem surfaced in the Summary — e.g. a S
 _Avoid_: Warning, alert, issue, error
 
 **Home**:
-The adaptive front door of a Trip — the screen you land on. It reads the Trip's **Phase** and leads with whatever matters now: the shape of the sketch, a countdown and **Next steps**, final-prep checklists, the live day while Travelling, or a wrap-up once Past. The live Travelling view (the **Today view**) is part of the Home, not a separate screen.
+The adaptive front door of a Trip — the screen you land on. It reads the Trip's **Phase** and leads with whatever matters now: the shape of the sketch, a countdown and **Next steps**, final-prep checklists, the live day while Travelling, or a wrap-up once Past. The live Travelling view (the **Today view**) is part of the Home, not a separate screen. While one of a Traveller's Trips is **Travelling**, opening the app lands on that Trip's Home rather than the trips list (the one opened most recently, if several are).
 _Avoid_: Dashboard, landing (and don't conflate with Summary, which is the full report; the **Home base** is the trip's physical origin, an unrelated thing)
 
 **Next steps**:

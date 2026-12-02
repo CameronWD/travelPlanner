@@ -53,6 +53,18 @@ Agreed with Cam, 2026-12-02, from his phone screenshots of the preview trip
 - **T1** The Tomorrow (next Transport) and Tonight cards side by side are the
   same height: both stretch to the taller one.
 
+## L — Opening the app goes to the trip you're on
+
+- **L1** When a signed-in Traveller opens the app at its front door (`/`, which
+  the home-screen icon opens) and one of their Trips is **Travelling**, they
+  land on that Trip's Home (the Today view) instead of the trips list.
+- **L2** If more than one of their Trips is Travelling, the one they opened most
+  recently (the last-trip cookie) wins; otherwise the one that started first.
+- **L3** No Trip Travelling: the trips list, as today. A sign-in that carries
+  its own destination (`callbackUrl`, an OAuth continuation) still goes there.
+  Going to Trips inside the app always shows the list; only `/` redirects. A
+  Trip in Recently deleted never counts.
+
 ## Ship
 
 - One branch, built with writing-plans and subagent-driven-development.
