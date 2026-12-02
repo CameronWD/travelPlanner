@@ -52,10 +52,9 @@ export function dayAdd(day: DayViewData, s: DaySlotShared) {
 
 // Weather needs a located Stop; a gap day (no Stop) has none.
 function weather(day: DayViewData, size: "regular" | "compact") {
-  const mini = size === "compact" && day.phase === "travelling";
   return day.weatherInput && day.stop ? (
-    <Suspense fallback={<WeatherCardSkeleton size={mini ? "mini" : size} />}>
-      <DayWeather input={day.weatherInput} dateISO={day.date} today={day.today} placeName={day.stop.name} size={size} mini={mini} />
+    <Suspense fallback={<WeatherCardSkeleton size={size} />}>
+      <DayWeather input={day.weatherInput} dateISO={day.date} today={day.today} placeName={day.stop.name} size={size} />
     </Suspense>
   ) : null;
 }

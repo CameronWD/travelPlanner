@@ -148,8 +148,8 @@ export async function PhaseTravelling({
           {formatLongDate(effectiveDate)}
         </h2>
         {dayWeatherInput && (
-          <Suspense fallback={<WeatherCardSkeleton size="mini" />}>
-            <DayWeather input={dayWeatherInput} dateISO={effectiveDate} today={today} placeName={dayWeatherInput.placeName} size="compact" mini />
+          <Suspense fallback={<WeatherCardSkeleton size="compact" />}>
+            <DayWeather input={dayWeatherInput} dateISO={effectiveDate} today={today} placeName={dayWeatherInput.placeName} size="compact" />
           </Suspense>
         )}
         {holidays.map((line) => (

@@ -1,5 +1,4 @@
 import { WeatherCard } from "@/components/weather/WeatherCard";
-import { WeatherOpener } from "@/components/weather/weather-opener";
 import { getDayWeatherView } from "@/lib/day-view-loader";
 
 /**
@@ -15,19 +14,17 @@ export async function DayWeather({
   today,
   placeName,
   size,
-  mini = false,
 }: {
   input: { lat: number; lng: number; timezone: string };
   dateISO: string;
   today: string;
   placeName: string;
   size: "regular" | "compact";
-  mini?: boolean;
 }) {
   const v = await getDayWeatherView({ ...input, dateISO, today, placeName });
-  const card = (cardSize: "regular" | "compact" | "mini") => (
+  return (
     <WeatherCard
-      size={cardSize}
+      size={size}
       dateLabel={v.dateLabel}
       placeName={v.placeName}
       theme={v.theme}
@@ -37,5 +34,4 @@ export async function DayWeather({
       forecastOpensOn={v.forecastOpensOn}
     />
   );
-  return mini ? <WeatherOpener mini={card("mini")} full={card("compact")} /> : card(size);
 }

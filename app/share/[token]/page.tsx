@@ -711,7 +711,7 @@ export default async function SharePage({
             todayLink={todayLink}
             weather={
               weatherInput && (
-                <Suspense fallback={<WeatherCardSkeleton size="mini" />}>
+                <Suspense fallback={<WeatherCardSkeleton size="compact" />}>
                   <ShareWeather input={weatherInput} />
                 </Suspense>
               )

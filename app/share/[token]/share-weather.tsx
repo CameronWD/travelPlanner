@@ -19,7 +19,7 @@ export async function ShareWeather({ input }: { input: ShareWeatherInput }) {
   }
   return (
     <WeatherCard
-      size="mini"
+      size="compact"
       dateLabel={v.dateLabel}
       placeName={v.placeName}
       theme={v.theme}
