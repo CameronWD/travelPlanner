@@ -1,0 +1,62 @@
+# Phone polish from the preview trip
+
+Agreed with Cam, 2026-12-02, from his phone screenshots of the preview trip
+("Christmas in Europe 2026 (preview)", day 6, Munich). Glossary: CONTEXT.md
+**Weather card** (its small phone version).
+
+## W — A small coloured weather card on the phone while Travelling
+
+- **W1** On a phone while the Trip is **Travelling**, the Today view and the Day
+  view show a small Weather card instead of today's white "4° / 0° · Snow" bar
+  that opens to the full card.
+- **W2** It is a smaller version of the full card: the same condition colour
+  and corner scene, the high and low, and the condition (with its chip, if
+  any). No daylight hours, no "most useful fact", no chevron, nothing to open.
+  About 90px tall.
+- **W3** Its other states follow the full card's in small: night ("now"),
+  "Too far out", "No forecast right now", and the typical-reading mark.
+- **W4** Everywhere else (desktop, and a phone while Planning) the full card is
+  unchanged. The loading placeholder matches the small card's size.
+
+## H — A tighter trip header on the phone
+
+- **H1** Below `sm`, the travellers' avatars, the Share button and the bell sit
+  on the dates line, right-aligned, instead of on a line of their own. The dates
+  and the currency badge stay on the left.
+- **H2** On phones the date range drops the first year when the two dates are in
+  the same or consecutive years ("27 Nov – 1 Jan 2027"). If the line still
+  doesn't fit, the buttons wrap below as today.
+- **H3** The gap between the header and the page below it drops from 40px to
+  about 16px on phones. Desktop is unchanged.
+
+## S — Share page
+
+- **S1 Bug: sections that never appear.** Each section below the top one fades
+  in once 15% of it is on screen. A section taller than about 6½ screens (a long
+  day-by-day list) can never have 15% on screen at once, so it stays invisible
+  and the page scrolls through empty space. A section now reveals as soon as any
+  part of it enters the viewport. Sections stay in their current order (on a
+  phone mid-trip: top card, Right now, Next, Journal, map, day-by-day list,
+  sign-off).
+- **S2** The Right now card's "+N more" becomes a button: tapping it shows the
+  rest of today's things in place and turns into "Show less".
+
+- **S3 Weather on the share page.** Mid-trip, while the Right now card names a
+  Stop the Travellers are at ("In Munich"), it shows the small Weather card (W2)
+  for that Stop and today, under the place. Nothing in the air, on a day no Stop
+  covers, or before or after the Trip. No new share-link dial: every link shows
+  it, as it shows the place. A Surprise Stop's outside already shows on share
+  links, so its weather shows too.
+
+## T — Today view
+
+- **T1** The Tomorrow (next Transport) and Tonight cards side by side are the
+  same height: both stretch to the taller one.
+
+## Ship
+
+- One branch, built with writing-plans and subagent-driven-development.
+- **Before merging to main:** phone-width screenshots of the small Weather card
+  (and the header and Tomorrow/Tonight row) sent to Cam for a look, from the
+  local gallery harness. Merge, push main, confirm live, push main:beta only
+  once Cam has seen them and said so.
