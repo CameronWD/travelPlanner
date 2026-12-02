@@ -84,16 +84,14 @@ describe("RouteMapPreview", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("contains the image rather than cropping it, at every width, so the Google logo stays in view", () => {
+  it("contains the image below desktop width, and covers from it, where the frame takes the picture's shape so cover crops only rounding", () => {
     render(
       <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps">
         {live}
       </RouteMapPreview>,
     );
     const cls = screen.getByAltText("Route map of Alps").className;
-    expect(cls).toContain("object-contain");
-    expect(cls).not.toContain("object-cover");
-    expect(cls).toContain("bg-background");
+    expect(cls.split(" ")).toEqual(expect.arrayContaining(["object-contain", "lg:object-cover", "bg-background"]));
   });
 
   it("draws the chip over the picture only, and not on the live map", () => {
