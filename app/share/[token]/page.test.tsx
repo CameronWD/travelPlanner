@@ -554,6 +554,7 @@ describe("SharePage — stages (SHARE.md §1)", () => {
       const { container } = await renderGapDay([], { includeTransport: false });
       expect(screen.getByRole("heading", { name: "On the way to London" })).toBeInTheDocument();
       expect(within(line(container)).getByText("On the way to London")).toBeInTheDocument();
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toMatchObject({ timeZone: "Europe/London", placeName: "London", lead: "its" });
     });
 
     it("has no photo fan when the link doesn't share the Journal", async () => {
@@ -1456,7 +1457,7 @@ describe("SharePage — travel legs", () => {
       stopFindManyMock.mockResolvedValue([{ ...EDGE_STOPS[0], arriveDate: "2026-12-04" }, EDGE_STOPS[1]]);
       const { container } = await renderPage();
       expect(screen.getByRole("heading", { name: "Leaving today" })).toBeInTheDocument();
-      expect(card(container)).toHaveTextContent("departs");
+      expect(card(container)).toHaveTextContent("Flight to Munich (MUC) · departs 16:00");
       expect(card(container)).not.toHaveTextContent("Singapore");
       expect(statuses()).toEqual([["s1", "future"], ["s2", "future"]]);
       expect(container.querySelector("[data-stop-open]")!.getAttribute("data-stop-open")).toBe("s1");
@@ -1703,6 +1704,18 @@ describe("SharePage — travel legs", () => {
       expect(picture()).not.toContain("size:mid");
       const statuses = (dayByDaySpy.mock.calls.at(-1)![0].stops as { status: string }[]).map((s) => s.status);
       expect(statuses.every((s) => s === "past" || s === "future")).toBe(true);
+      const expected = staticMapUrl({
+        key: "browser-key",
+        mapId: "map-id",
+        width: 640,
+        height: 320,
+        stops: BALI_MUNICH.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, sortOrder: s.sortOrder })),
+        home: null,
+        showReturn: false,
+        legPaths: {},
+        progress: { travelled: 0, hereId: null, moving: { fromId: "s1", toId: "s2" } },
+      });
+      expect(picture()).toBe(decodeURIComponent(expected!));
     });
 
     it("on the second leg of a connection, the journey under way runs from the Stop left, with every leg before it travelled (A2)", async () => {

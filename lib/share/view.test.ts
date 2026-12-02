@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { scopeCaption, tonightsStay } from "./view";
 import {
-  shareStage, dayIndex, currentLeg, stopStatuses, nextStopAfter, shareTally,
+  shareStage, dayIndex, stopStatuses, nextStopAfter, shareTally,
   travellersLabel, polaroidTilt, groupDaysByStop, shareSections,
   scheduledShareStops, shareStopNights, buildRouteListStops, staticMapProgress, shareMapFrame,
 } from "./view";
@@ -91,25 +91,6 @@ describe("dayIndex", () => {
   it("clamps to 1..total", () => {
     expect(dayIndex({ startDate: "2026-12-04", endDate: "2026-12-06", today: "2026-12-01" }).day).toBe(1);
     expect(dayIndex({ startDate: "2026-12-04", endDate: "2026-12-06", today: "2026-12-09" }).day).toBe(3);
-  });
-});
-
-describe("currentLeg", () => {
-  const legs = [
-    { id: "a", depAt: "2026-12-15T09:05:00.000Z", arrAt: "2026-12-15T11:15:00.000Z" },
-    { id: "b", depAt: null, arrAt: "2026-12-16T11:15:00.000Z" },
-  ];
-  it("finds the leg whose dep <= now < arr", () => {
-    expect(currentLeg(legs, new Date("2026-12-15T10:00:00Z"))?.id).toBe("a");
-  });
-  it("is null at the arrival instant, before departure, and for a leg missing a time", () => {
-    expect(currentLeg(legs, new Date("2026-12-15T11:15:00Z"))).toBeNull();
-    expect(currentLeg(legs, new Date("2026-12-15T09:00:00Z"))).toBeNull();
-    expect(currentLeg(legs, new Date("2026-12-16T10:00:00Z"))).toBeNull();
-  });
-  it("accepts Date instants", () => {
-    const d = [{ depAt: new Date("2026-12-15T09:00:00Z"), arrAt: new Date("2026-12-15T12:00:00Z") }];
-    expect(currentLeg(d, new Date("2026-12-15T10:00:00Z"))).toBe(d[0]);
   });
 });
 

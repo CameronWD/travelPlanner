@@ -651,7 +651,7 @@ export default async function SharePage({
   // Computed here so the client's first render matches (current stop during,
   // first stop before, everything folded after).
   const initialOpenId =
-    stage === "before" ? (scheduled[0]?.id ?? null) : stage === "during" ? (where.finished ? null : (anchorId ?? next?.id ?? null)) : null;
+    stage === "before" ? (scheduled[0]?.id ?? null) : stage === "during" ? (where.finished ? null : anchorId) : null;
 
   // ── Hero ──
   const legTime = (t: (typeof shareTransports)[number]) => t.depAt ?? t.arrAt;

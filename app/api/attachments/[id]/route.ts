@@ -93,6 +93,6 @@ export async function GET(
   // 3. Access is checked — hand off to the shared byte-serving helper.
   const small =
     req.nextUrl.searchParams.get("size") === "sm" && attachment.targetType === "JOURNAL" && attachment.smallKey;
-  const served = small ? { ...attachment, storageKey: small, mime: "image/webp" } : attachment;
+  const served = small ? { ...attachment, storageKey: small, mime: "image/webp", size: undefined } : attachment;
   return serveAttachment(served, { bytes: req.nextUrl.searchParams.get(OFFLINE_BYTES_PARAM) === "1" });
 }

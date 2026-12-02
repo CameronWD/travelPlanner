@@ -213,6 +213,15 @@ describe("GET /api/attachments/:id?size=sm — the small copy of a Journal photo
     expect(res.headers.get("Content-Type")).toBe("image/webp");
   });
 
+  it("saved for offline, the small copy's bytes carry no length taken from the full photo", async () => {
+    attachmentFindUniqueMock.mockResolvedValue({ ...JOURNAL_PHOTO, size: 5_000_000 });
+    storageReadStreamMock.mockResolvedValue(new Response("sm-bytes").body);
+    const res = await get("?size=sm&offline=1");
+    expect(storageReadStreamMock).toHaveBeenCalledWith("k-sm");
+    expect(res.headers.get("Content-Length")).toBeNull();
+    expect(await res.text()).toBe("sm-bytes");
+  });
+
   it("serves the full photo when there is no small copy", async () => {
     attachmentFindUniqueMock.mockResolvedValue({ ...JOURNAL_PHOTO, smallKey: null });
     const res = await get("?size=sm");

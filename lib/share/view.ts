@@ -75,19 +75,6 @@ export function dayIndex({ startDate, endDate, today }: { startDate: string; end
   return { day, total, fraction: day / total, nightsLeft: nightsBetween(today, endDate) };
 }
 
-/** The transport in progress: departed, not yet arrived. Both instants must be known. */
-export function currentLeg<T extends { depAt: Date | string | null; arrAt: Date | string | null }>(
-  transports: T[],
-  now: Date,
-): T | null {
-  const t = now.getTime();
-  for (const leg of transports) {
-    if (!leg.depAt || !leg.arrAt) continue;
-    if (new Date(leg.depAt).getTime() <= t && t < new Date(leg.arrAt).getTime()) return leg;
-  }
-  return null;
-}
-
 export type StopStatus = "past" | "current" | "future";
 
 export function stopStatuses(
