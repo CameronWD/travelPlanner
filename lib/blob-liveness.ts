@@ -1,7 +1,6 @@
 import { db } from "@/lib/db";
 import { attachmentBlobKeys } from "@/lib/attachment-blob-keys";
 
-/** The keys among `keys` that a live Attachment or Trip row still points at. */
 export async function stillReferencedBlobKeys(keys: string[]): Promise<Set<string>> {
   const [liveAttachments, liveCovers] = await Promise.all([
     db.attachment.findMany({

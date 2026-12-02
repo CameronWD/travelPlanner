@@ -22,7 +22,7 @@ import {
   setJournalShareHidden,
 } from "@/server/actions/journal";
 import { uploadAttachment } from "@/server/actions/attachments";
-import { compressImage } from "@/lib/image-compress";
+import { compressImage, compressJournalSmall, MAX_BROWSER_UPLOAD_BYTES } from "@/lib/image-compress";
 import { JournalEditor } from "./journal-editor";
 import { OFFLINE_MESSAGE } from "@/components/ui/failure-message";
 
@@ -115,6 +115,42 @@ describe("JournalEditor", () => {
     const sent = formData.get("file") as File;
     expect(sent.name).toBe("photo.webp");
     expect(sent.type).toBe("image/webp");
+  });
+
+  it("sends the small copy alongside the photo", async () => {
+    const user = userEvent.setup();
+    const small = new File([new Uint8Array(10)], "photo-sm.webp", { type: "image/webp" });
+    vi.mocked(compressJournalSmall).mockResolvedValueOnce(small);
+    const { container } = render(<JournalEditor {...BASE_PROPS} photo={null} />);
+
+    await user.upload(
+      container.querySelector('input[type="file"]') as HTMLInputElement,
+      new File([new Uint8Array(10)], "photo.jpg", { type: "image/jpeg" }),
+    );
+
+    await waitFor(() => expect(uploadAttachment).toHaveBeenCalledTimes(1));
+    const formData = vi.mocked(uploadAttachment).mock.calls[0][0] as FormData;
+    expect((formData.get("small") as File).name).toBe("photo-sm.webp");
+  });
+
+  it("drops the small copy, not the upload, when the two together are over the cap", async () => {
+    const user = userEvent.setup();
+    const compressed = new File([new Uint8Array(MAX_BROWSER_UPLOAD_BYTES - 5)], "photo.webp", { type: "image/webp" });
+    vi.mocked(compressImage).mockResolvedValueOnce(compressed);
+    vi.mocked(compressJournalSmall).mockResolvedValueOnce(
+      new File([new Uint8Array(10)], "photo-sm.webp", { type: "image/webp" }),
+    );
+    const { container } = render(<JournalEditor {...BASE_PROPS} photo={null} />);
+
+    await user.upload(
+      container.querySelector('input[type="file"]') as HTMLInputElement,
+      new File([new Uint8Array(10)], "photo.jpg", { type: "image/jpeg" }),
+    );
+
+    await waitFor(() => expect(uploadAttachment).toHaveBeenCalledTimes(1));
+    const formData = vi.mocked(uploadAttachment).mock.calls[0][0] as FormData;
+    expect(formData.get("small")).toBeNull();
+    expect((formData.get("file") as File).name).toBe("photo.webp");
   });
 
   it("shows the oversize message and skips upload when the photo can't be shrunk under the cap", async () => {

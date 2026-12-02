@@ -282,8 +282,10 @@ export async function uploadAttachment(
     return formFail(validation.error);
   }
 
+  const small = targetType === "JOURNAL" ? await acceptJournalSmall(formData.get("small")) : null;
+
   // Quota (spec 2026-10-02 §B): charged against this Trip, and the global cap.
-  const quota = await checkQuota({ tripId, size: file.size });
+  const quota = await checkQuota({ tripId, size: file.size + (small?.length ?? 0) });
   if (!quota.ok) return formFail(quota.error);
 
   // Journal photos (spec K / ADR 0058, ADR 0081): window-checked, one entry
@@ -321,7 +323,7 @@ export async function uploadAttachment(
     if (entry && formData.get("replace") !== "1") {
       return formFail("You already have a photo for this day.", "JOURNAL_PHOTO_EXISTS");
     }
-    journal = { date, entry, small: await acceptJournalSmall(formData.get("small")) };
+    journal = { date, entry, small };
   }
 
   // Create-and-persist the row + blob (factored out so setItemPhoto can
