@@ -2130,3 +2130,42 @@ describe("SharePage — in a Stop, today is the Stop's own day (F2)", () => {
     expect(JSON.stringify(props())).not.toContain("America/Los_Angeles");
   });
 });
+
+describe("SharePage — the next Stop on its own arrive date (F3)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("between a landed flight into B and the bus that finishes the journey: On the way to B, and the picture moves A → B", async () => {
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY", "browser-key");
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID", "map-id");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));
+    const stops = [
+      { ...STOPS[0], id: "s1", name: "Lisbon", country: "Portugal", lat: 38.7, lng: -9.1, timezone: "Europe/Lisbon", arriveDate: "2026-12-07", departDate: "2026-12-10", sortOrder: 0 },
+      { ...STOPS[0], id: "s2", name: "Porto", country: "Portugal", lat: 41.1, lng: -8.6, timezone: "Europe/Lisbon", arriveDate: "2026-12-10", departDate: "2026-12-12", sortOrder: 1 },
+      { ...STOPS[0], id: "s3", name: "Coimbra", country: "Portugal", lat: 40.2, lng: -8.4, timezone: "Europe/Lisbon", arriveDate: "2026-12-12", departDate: "2026-12-14", sortOrder: 2 },
+    ];
+    const leg = { sortOrder: 0, depIsHome: false, arrIsHome: false, serviceNumber: null };
+    shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-07", endDate: "2026-12-14" }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+    stopFindManyMock.mockResolvedValue(stops);
+    transportFindManyMock.mockResolvedValue([
+      { ...leg, id: "fl", mode: "FLIGHT", fromStopId: "s1", toStopId: "s2", depPlace: "Lisbon (LIS)", arrPlace: "Porto (OPO)", depAt: new Date("2026-12-10T09:00:00Z"), arrAt: new Date("2026-12-10T10:00:00Z") },
+      { ...leg, id: "bus", mode: "BUS", fromStopId: null, toStopId: "s2", depPlace: "Porto airport", arrPlace: "Porto", depAt: new Date("2026-12-10T14:00:00Z"), arrAt: new Date("2026-12-10T15:00:00Z"), sortOrder: 1 },
+    ]);
+    accommodationFindManyMock.mockResolvedValue([]);
+    itemFindManyMock.mockResolvedValue([]);
+    await renderPage();
+    expect(screen.getByRole("heading", { name: "On the way to Porto" })).toBeInTheDocument();
+    const expected = staticMapUrl({
+      key: "browser-key",
+      mapId: "map-id",
+      width: 640,
+      height: 320,
+      stops: stops.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, sortOrder: s.sortOrder })),
+      home: null,
+      showReturn: false,
+      legPaths: {},
+      progress: { travelled: 0, hereId: null, moving: { fromId: "s1", toId: "s2" } },
+    });
+    expect(decodeURIComponent(screen.getByRole("img", { name: /^Route map of / }).getAttribute("src")!)).toBe(decodeURIComponent(expected!));
+  });
+});

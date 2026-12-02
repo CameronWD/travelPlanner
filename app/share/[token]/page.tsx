@@ -403,7 +403,7 @@ export default async function SharePage({
           startDate: trip.startDate,
           endDate: trip.endDate,
           hasCurrentStop: clockStopId !== null,
-          nextStopId: scheduled.find((s) => s.arriveDate > todayISO)?.id ?? null,
+          nextStopId: scheduled.find((s) => s.arriveDate >= todayISO)?.id ?? null,
           roundTrip: trip.roundTrip ?? false,
           journeys: journeys.map(({ rows, ...j }) => ({
             ...j,
