@@ -11,6 +11,7 @@ import { cache } from "react";
 import { db } from "@/lib/db";
 import { REAL_PLAN } from "@/lib/plan-scope";
 import { orderPlanStops } from "@/lib/plan-order";
+import { shareTokenFromSegment } from "./address";
 
 const SHARE_TRIP_SELECT = {
   id: true,
@@ -32,11 +33,12 @@ const SHARE_TRIP_SELECT = {
  * column. Memoised per request (React cache), so every reader in one
  * render of the share page pays for one lookup (spec 2026-10-14 card A).
  */
-export const findShareLink = cache((token: string) =>
+export const findShareLink = cache((segment: string) =>
   db.shareLink.findFirst({
-    where: { token, trip: { deletedAt: null } },
+    where: { token: shareTokenFromSegment(segment), trip: { deletedAt: null } },
     select: {
       id: true,
+      token: true,
       includeAccommodation: true,
       includeTransport: true,
       includeDailyPlans: true,

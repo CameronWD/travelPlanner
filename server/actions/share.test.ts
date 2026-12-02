@@ -118,7 +118,7 @@ describe("createShareLink", () => {
           includeTransport: true,
           includeDailyPlans: true,
           includeJournal: false,
-          token: expect.any(String),
+          token: expect.stringMatching(/^[23456789abcdefghjkmnpqrstuvwxyz]{12}$/),
         }),
       }),
     );
@@ -262,7 +262,7 @@ describe("rotateShareLink", () => {
     expect(shareUpdateManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: LINK_ID, tripId: TRIP_ID },
-        data: { token: expect.any(String) },
+        data: { token: expect.stringMatching(/^[23456789abcdefghjkmnpqrstuvwxyz]{12}$/) },
       }),
     );
     expect(result.success).toBe(true);
