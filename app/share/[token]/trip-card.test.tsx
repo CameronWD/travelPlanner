@@ -14,7 +14,6 @@ import styles from "./trip-card.module.css";
 const atStop: TripCardView = {
   state: "stop",
   pill: "On the road · Day 17 of 36",
-  live: true,
   hue: "teal",
   before: { kind: "stop", label: "Were in", name: "Paris", line: "4 nights", hue: "pink" },
   here: { kind: "pin", name: "London", line: "Night 2 of 3", pips: ["slept", "tonight", "ahead"] },
@@ -37,7 +36,6 @@ const transit: TripCardView = {
 const before: TripCardView = {
   state: "before",
   pill: "12 days to go",
-  live: false,
   hue: "coral",
   before: null,
   here: { kind: "pin", name: "Gold Coast", line: "At home for now", pips: null },
@@ -50,7 +48,6 @@ const before: TripCardView = {
 const after: TripCardView = {
   state: "after",
   pill: "Home again · 36 days",
-  live: false,
   hue: "coral",
   before: { kind: "stop", label: "Last stop", name: "Rome", line: "5 nights", hue: "pink" },
   here: { kind: "pin", name: "Gold Coast", line: "Home again", pips: null },

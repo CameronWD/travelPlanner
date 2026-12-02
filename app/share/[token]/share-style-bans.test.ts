@@ -31,7 +31,7 @@ describe("the trip card's CSS module is scanned (spec 2026-12-02 D10)", () => {
 });
 
 describe("share motion client components are covered by the bans (Task 16)", () => {
-  it.each(["share-reveal.tsx", "pending-link.tsx", "share-countdown.tsx"])("%s is scanned and clean", (name) => {
+  it.each(["share-reveal.tsx", "pending-link.tsx"])("%s is scanned and clean", (name) => {
     const file = join(DIR, name);
     expect(files(DIR)).toContain(file);
     const src = readFileSync(file, "utf8");

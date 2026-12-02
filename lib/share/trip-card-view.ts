@@ -23,7 +23,6 @@ export type CardHere =
 export interface TripCardView {
   state: "before" | "stop" | "transit" | "after";
   pill: string;
-  live: boolean;
   hue: Hue | "coral";
   before: CardSlot | null;
   here: CardHere;
@@ -90,7 +89,7 @@ export function tripCardView(i: TripCardInput): TripCardView {
     !next ? "here" : next.kind === "home" || (s === last && !i.roundTrip) ? "slot" : "edge";
 
   const duringFooter = nightsLeft === 0 ? "Last day" : nightsLeft === 1 ? "1 night to go" : `${nightsLeft} nights to go`;
-  const onTheRoad = { pill: `On the road · Day ${day} of ${total}`, live: true, footerRight: duringFooter };
+  const onTheRoad = { pill: `On the road · Day ${day} of ${total}`, footerRight: duringFooter };
 
   if (i.stage === "before") {
     const days = daysBetween(today, i.startDate);
@@ -98,7 +97,6 @@ export function tripCardView(i: TripCardInput): TripCardView {
     return {
       state: "before",
       pill: days === 1 ? "1 day to go" : `${days} days to go`,
-      live: false,
       hue: "coral",
       before: null,
       here: { kind: "pin", name: i.homeName ?? "Home", line: "At home for now", pips: null },
@@ -116,7 +114,6 @@ export function tripCardView(i: TripCardInput): TripCardView {
     return {
       state: "after",
       pill: `${i.roundTrip ? "Home again" : "Trip over"} · ${total} days`,
-      live: false,
       hue: "coral",
       before,
       here: ended

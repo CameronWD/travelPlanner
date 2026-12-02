@@ -49,7 +49,6 @@ describe("tripCardView: the handover's States table", () => {
     expect(view({ stage: "before", moment: { kind: "none" }, todayISO: "2026-11-01" })).toEqual({
       state: "before",
       pill: "12 days to go",
-      live: false,
       hue: "coral",
       before: null,
       here: { kind: "pin", name: "Gold Coast", line: "At home for now", pips: null },
@@ -64,7 +63,6 @@ describe("tripCardView: the handover's States table", () => {
     expect(view({ moment: { kind: "leg", legId: "out" }, todayISO: "2026-11-13", currentStopId: "dps" })).toEqual({
       state: "transit",
       pill: "On the road · Day 1 of 36",
-      live: true,
       hue: "coral",
       before: { kind: "home", label: "Home", name: "Gold Coast", line: "left today", hue: null },
       here: { kind: "badge", mode: "FLIGHT", text: "On the way to Denpasar" },
@@ -79,7 +77,6 @@ describe("tripCardView: the handover's States table", () => {
     expect(view({ currentStopId: "lon" })).toEqual({
       state: "stop",
       pill: "On the road · Day 17 of 36",
-      live: true,
       hue: "leaf",
       before: { kind: "stop", label: "Were in", name: "Paris", line: "4 nights", hue: "sun" },
       here: { kind: "pin", name: "London", line: "Night 2 of 3", pips: ["slept", "tonight", "ahead"] },
@@ -94,7 +91,6 @@ describe("tripCardView: the handover's States table", () => {
     expect(view({ currentStopId: "par", todayISO: "2026-11-25" })).toEqual({
       state: "stop",
       pill: "On the road · Day 13 of 36",
-      live: true,
       hue: "sun",
       before: { kind: "stop", label: "First stop", name: "Denpasar", line: "1 night", hue: "sky" },
       here: { kind: "pin", name: "Paris", line: "Night 2 of 4", pips: ["slept", "tonight", "ahead", "ahead"] },
@@ -109,7 +105,6 @@ describe("tripCardView: the handover's States table", () => {
     expect(view({ moment: { kind: "leg", legId: "lon-agh" }, todayISO: "2026-12-01", currentStopId: "agh" })).toEqual({
       state: "transit",
       pill: "On the road · Day 19 of 36",
-      live: true,
       hue: "coral",
       before: { kind: "stop", label: "Were in", name: "London", line: "left today", hue: "leaf" },
       here: { kind: "badge", mode: "FERRY", text: "On the way to Aghalee" },
@@ -124,7 +119,6 @@ describe("tripCardView: the handover's States table", () => {
     expect(view({ moment: { kind: "leg", legId: "home-2" }, todayISO: "2026-12-17", currentStopId: "rom" })).toEqual({
       state: "transit",
       pill: "On the road · Day 35 of 36",
-      live: true,
       hue: "coral",
       before: { kind: "stop", label: "Last stop", name: "Rome", line: "left today", hue: "pink" },
       here: { kind: "badge", mode: "FLIGHT", text: "On the way home" },
@@ -139,7 +133,6 @@ describe("tripCardView: the handover's States table", () => {
     expect(view({ stage: "after", moment: { kind: "none" }, todayISO: "2026-12-20" })).toEqual({
       state: "after",
       pill: "Home again · 36 days",
-      live: false,
       hue: "coral",
       before: { kind: "stop", label: "Last stop", name: "Rome", line: "5 nights", hue: "pink" },
       here: { kind: "pin", name: "Gold Coast", line: "Home again", pips: null },
@@ -206,7 +199,6 @@ describe("tripCardView", () => {
     expect(view({ legs: [], moment: { kind: "none" }, todayISO: "2026-11-20" })).toEqual({
       state: "transit",
       pill: "On the road · Day 8 of 36",
-      live: true,
       hue: "coral",
       before: { kind: "stop", label: "First stop", name: "Denpasar", line: "1 night", hue: "sky" },
       here: { kind: "badge", mode: null, text: "On the way to Paris" },
@@ -273,7 +265,6 @@ describe("tripCardView", () => {
     expect(view({ ...oneWay, stage: "after", moment: { kind: "none" }, todayISO: "2026-12-20" })).toEqual({
       state: "after",
       pill: "Trip over · 36 days",
-      live: false,
       hue: "coral",
       before: { kind: "stop", label: "Were in", name: "Aghalee", line: "12 nights", hue: "lilac" },
       here: { kind: "pin", name: "Rome", line: "Where it ended", pips: null },
@@ -286,7 +277,6 @@ describe("tripCardView", () => {
     expect(view({ ...oneWay, currentStopId: "rom", todayISO: "2026-12-18" })).toEqual({
       state: "stop",
       pill: "On the road · Day 36 of 36",
-      live: true,
       hue: "pink",
       before: { kind: "stop", label: "Were in", name: "Aghalee", line: "12 nights", hue: "lilac" },
       here: { kind: "pin", name: "Rome", line: "Leaving today", pips: ["slept", "slept", "slept", "slept", "slept"] },
@@ -301,7 +291,7 @@ describe("tripCardView", () => {
 
   it("is after once the journey home has landed, even during the trip's last day", () => {
     const v = view({ moment: { kind: "home" }, todayISO: "2026-12-18" });
-    expect(v).toMatchObject({ state: "after", pill: "Home again · 36 days", live: false, footerRight: "All 35 nights done" });
+    expect(v).toMatchObject({ state: "after", pill: "Home again · 36 days", footerRight: "All 35 nights done" });
   });
 
   it("card hue follows the current Stop, coral otherwise", () => {

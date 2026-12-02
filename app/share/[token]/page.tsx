@@ -7,7 +7,6 @@ import type { ShareScope, ShareSection, ShareStage } from "@/lib/share/view";
 import {
   buildRouteListStops,
   currentLeg,
-  dayIndex,
   groupDaysByStop,
   nextStopAfter,
   scheduledShareStops,
@@ -19,7 +18,7 @@ import {
   stopStatuses,
   tonightsStay,
 } from "@/lib/share/view";
-import { formatDayLabel, formatWeekday, nightsBetween } from "@/lib/dates";
+import { formatDayLabel, formatDayRange, formatMonthSpan, formatWeekday, nightsBetween } from "@/lib/dates";
 import { buildItinerary } from "@/lib/itinerary";
 import { loadDayTitles } from "@/lib/day-titles-loader";
 import { RouteMapLoader as RouteMap } from "@/components/trip/route-map-loader";
@@ -33,7 +32,6 @@ import { RouteMapPreview } from "@/components/trip/route-map-preview";
 import { loadRouteLegPaths } from "@/lib/travel-times/read";
 import { MAP_INK } from "@/lib/map/palette";
 import { describePhase } from "@/lib/trip-phase";
-import { countdownFor } from "@/lib/countdown";
 import { todayISOInZone, currentTripTimezone, instantToZonedDateISO, instantToZonedTime } from "@/lib/tz";
 import { journalWritableDates } from "@/lib/journal-window";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
@@ -45,10 +43,11 @@ import { cardsByDate } from "@/lib/share/journal-view";
 import { shareTraveller } from "@/lib/share/share-traveller";
 import { shareHrefs, shareRefParam } from "@/lib/share/ref";
 import { stopDotClass } from "@/lib/stop-colours";
-import { offFrameChip, type SketchStop } from "@/lib/trips/route-sketch";
+import { offFrameChip } from "@/lib/trips/route-sketch";
 import { UsageShareOpened } from "@/components/usage/usage-share-opened";
 import { ShareTopBar } from "./share-top-bar";
-import { ShareHero } from "./share-hero";
+import { TripCard } from "./trip-card";
+import { tripCardView } from "@/lib/share/trip-card-view";
 import { ShareWeather, type ShareWeatherInput } from "./share-weather";
 import { WeatherCardSkeleton } from "@/components/weather/WeatherCardSkeleton";
 import { RightNowCard, NextRow, type RightNowPlace, type RightNowProps } from "./right-now-card";
@@ -160,7 +159,7 @@ export default async function SharePage({
   const [v, stops] = await Promise.all([loadSurpriseVisibility(tripId, null), loadShareStops(tripId)]);
   // Spec 2026-10-13 D4 (ADR 0073): counts (hero, tally, "Use this route") and
   // the route list take every Stop, rough ones too; everything dated — day by
-  // day, Right now, statuses, the clock, the map and the cover — takes only
+  // day, Right now, statuses, the clock, the map and the trip card — takes only
   // the scheduled ones.
   const scheduled = scheduledShareStops(stops);
 
@@ -603,12 +602,36 @@ export default async function SharePage({
     stage === "before" ? (scheduled[0]?.id ?? null) : stage === "during" ? (currentStopId ?? next?.id ?? null) : null;
 
   // ── Hero ──
-  const countdown = countdownFor({ startDate: trip.startDate, endDate: trip.endDate, today: todayISO });
-  const coverStops: SketchStop[] = scheduled.flatMap((s) =>
-    s.lat != null && s.lng != null
-      ? [{ id: s.id, name: s.name, lat: s.lat, lng: s.lng, nights: nightsBetween(s.arriveDate, s.departDate), sortOrder: s.sortOrder }]
-      : [],
-  );
+  const departure = (t: (typeof shareTransports)[number]) => (t.depAt ? new Date(t.depAt).getTime() : Infinity);
+  const cardView = tripCardView({
+    stage,
+    moment,
+    todayISO,
+    startDate: trip.startDate,
+    endDate: trip.endDate,
+    stops: scheduled,
+    currentStopId,
+    homeName: homeMapPoint(trip)?.name ?? null,
+    roundTrip: trip.roundTrip ?? false,
+    // In trip order: the card reads the last leg into a Stop as its arrival.
+    legs: [...shareTransports]
+      .sort((a, b) => departure(a) - departure(b))
+      .map((t) => ({
+        id: t.id,
+        mode: t.mode,
+        toStopId: t.toStopId,
+        arrIsHome: Boolean(t.arrIsHome),
+        arrDateISO: t.arrAt ? instantToZonedDateISO(t.arrAt, zoneOfEnd(t.toStopId, t.arrIsHome, t.arrTimezone)) : null,
+      })),
+  });
+  const plural = (n: number) => (n === 1 ? "" : "s");
+  const heroDates =
+    stage === "after"
+      ? formatMonthSpan(trip.startDate, trip.endDate)
+      : `${formatDayRange(trip.startDate, trip.endDate)} · ${totalNights} night${plural(totalNights)} · ${stops.length} stop${plural(stops.length)}`;
+  const heroPhotos = journalCards
+    .slice(0, 5)
+    .map((c) => ({ key: c.key, src: c.thumbUrl, alt: `Journal photo, ${c.place ?? formatDayLabel(c.dateISO)}` }));
 
   // Route map stops
   const mapStops: RouteMapStop[] = scheduled.map((s) => ({
@@ -635,18 +658,13 @@ export default async function SharePage({
     switch (key) {
       case "hero":
         return (
-          <ShareHero
-            stage={stage}
+          <TripCard
+            view={cardView}
             name={trip.name}
-            startDate={trip.startDate!}
-            endDate={trip.endDate!}
-            totalNights={totalNights}
-            stopCount={stops.length}
-            countdown={stage === "before" && countdown.kind === "sleeps" ? { n: countdown.n, unit: countdown.unit } : null}
-            progress={stage === "during" ? dayIndex({ startDate: trip.startDate!, endDate: trip.endDate!, today: todayISO }) : null}
+            dates={heroDates}
             travellers={travellers}
-            coverStops={coverStops}
-            refKey={shareRefParam(token)}
+            photos={heroPhotos}
+            journalHref="#journal-heading"
           />
         );
       case "right-now":

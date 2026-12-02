@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type AnimationEvent, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type AnimationEvent, type CSSProperties, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 /**
@@ -65,22 +65,5 @@ export function ShareReveal({
     >
       {children}
     </div>
-  );
-}
-
-/**
- * A div that plays a CSS entrance (`play`) once and then drops it, so an
- * element behind a responsive `hidden` doesn't replay it on every resize.
- */
-export function PlayOnce({ play, className, ...props }: HTMLAttributes<HTMLDivElement> & { play: string }) {
-  const [done, setDone] = useState(false);
-  return (
-    <div
-      {...props}
-      className={cn(className, !done && play)}
-      onAnimationEnd={(e) => {
-        if (e.target === e.currentTarget) setDone(true);
-      }}
-    />
   );
 }

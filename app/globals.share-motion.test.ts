@@ -2,33 +2,31 @@ import { describe, it, expect } from "vitest";
 import { allSelectors, declValues, decls, findRules, keyframes, mentions, reducedMotion, rule, selectorsOf, utility } from "@/test/helpers/css";
 
 describe("share motion (MOTION.md S1–S5, S7–S10)", () => {
-  it.each(["tp-share-hero-in", "tp-share-polaroid-in", "tp-live-ring", "tp-progress-fill", "tp-reveal", "tp-tag-drop"])(
+  it.each(["tp-share-hero-in", "tp-reveal", "tp-tag-drop"])(
     "defines %s",
     (name) => {
       expect(mentions(name)).toBe(true);
     },
   );
-  it("only the live ring loops (S2)", () => {
+  it("no share animation loops", () => {
     const infinite = declValues("animation").filter((a) => a.includes("infinite"));
-    const shareInfinite = infinite.filter((a) => /tp-(share|live|progress|reveal|tag)/.test(a));
-    expect(shareInfinite).toHaveLength(1);
-    expect(shareInfinite[0]).toContain("tp-live-ring");
+    expect(infinite.filter((a) => /tp-(share|live|progress|reveal|tag)/.test(a))).toEqual([]);
   });
-  it("hero drop-in is 420ms bounce; progress fill is 700ms pop after 200ms", () => {
+  it("the removed hero motion is gone", () => {
+    for (const name of ["tp-share-polaroid-in", "tp-live-ring", "tp-progress-fill", "data-count-pending"]) expect(mentions(name)).toBe(false);
+  });
+  it("hero drop-in is 420ms bounce", () => {
     expect(decls(utility("tp-share-hero-in")).animation).toContain("420ms var(--ease-bounce)");
-    expect(decls(utility("tp-progress-fill")).animation).toContain("700ms var(--ease-pop) 200ms");
   });
-  it("reduced motion stops the ring, shows unrevealed sections", () => {
-    const reduced = reducedMotion();
-    expect(decls(rule(".tp-live-ring", reduced)).animation).toBe("none !important");
-    expect(decls(rule(".tp-reveal", reduced)).opacity).toBe("1");
+  it("reduced motion shows unrevealed sections", () => {
+    expect(decls(rule(".tp-reveal", reducedMotion())).opacity).toBe("1");
   });
   it("reduced motion settles every delayed share entrance at once", () => {
     const settled: string[] = [];
     for (const block of reducedMotion()) {
       block.walkRules((r) => { if (decls(r)["animation-delay"] === "0s !important") settled.push(...selectorsOf(r)); });
     }
-    for (const cls of [".tp-share-polaroid-in", ".tp-progress-fill", ".tp-reveal[data-revealed]", ".tp-tag-drop"]) {
+    for (const cls of [".tp-reveal[data-revealed]", ".tp-tag-drop"]) {
       expect(settled).toContain(cls);
     }
   });
@@ -41,8 +39,5 @@ describe("share motion (MOTION.md S1–S5, S7–S10)", () => {
     expect(decls(rule("to", keyframes("tp-unhide")))).toEqual({ opacity: "1" });
     expect(decls(rule(".tp-reveal:not([data-revealed]):not([data-reveal-armed])"))).toEqual({ animation: "tp-unhide 0s 3s forwards" });
     expect(findRules(".tp-reveal:not([data-revealed])").filter((r) => decls(r).animation?.startsWith("tp-unhide"))).toEqual([]);
-  });
-  it("a pending countdown hides its digits until the count starts, with the same failsafe", () => {
-    expect(decls(rule("[data-count-pending] > [aria-hidden]"))).toEqual({ opacity: "0", animation: "tp-unhide 0s 3s forwards" });
   });
 });
