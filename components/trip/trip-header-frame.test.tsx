@@ -28,11 +28,12 @@ describe("TripHeaderFrame", () => {
     const classes = screen.getByText("header").className.split(/\s+/);
     expect(classes.filter((c) => c === "hidden" || c === "lg:hidden")).toEqual(hiddenClass ? [hiddenClass] : []);
   });
-  it("no top padding on a phone, sm+ unchanged", () => {
+  it("no top or bottom padding on a phone, sm+ unchanged", () => {
     render(<TripHeaderFrame>header</TripHeaderFrame>);
     const classes = screen.getByText("header").className.split(/\s+/);
-    expect(classes).toEqual(expect.arrayContaining(["pt-0", "sm:pt-2", "pb-2", "sm:pb-4"]));
+    expect(classes).toEqual(expect.arrayContaining(["pt-0", "sm:pt-2", "pb-0", "sm:pb-4"]));
     expect(classes).not.toContain("pt-2");
+    expect(classes).not.toContain("pb-2");
   });
   it("marks Home and Day routes with their data hooks", () => {
     pathname.current = "/trips/t1/day/2026-12-12";

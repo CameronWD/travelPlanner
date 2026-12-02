@@ -117,7 +117,7 @@ export async function PhaseTravelling({
   return (
     <div className={HOME_STACK}>
       {/* ── Day line (kit Today: "Day 6 of 12 · Paris" over the date) ── */}
-      <div className="flex flex-col gap-1 pt-2" data-testid="day-line">
+      <div className="flex flex-col gap-1 pt-0 sm:pt-2" data-testid="day-line">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           {isWithinTrip && (
             <p className="flex flex-wrap items-center gap-1.5 text-label text-muted-foreground">

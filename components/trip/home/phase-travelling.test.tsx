@@ -1470,6 +1470,12 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     expect(line.lastElementChild).not.toBe(offline);
   });
 
+  it("the day line has no top padding on a phone, sm+ unchanged", async () => {
+    const classes = section(await phone(), "day-line")!.className.split(/\s+/);
+    expect(classes).toEqual(expect.arrayContaining(["pt-0", "sm:pt-2"]));
+    expect(classes).not.toContain("pt-2");
+  });
+
   it("names no place on the day line while the Transport is under way", async () => {
     vi.setSystemTime(new Date("2026-01-08T10:00:00Z"));
     const line = section(await phone(), "day-line")!;

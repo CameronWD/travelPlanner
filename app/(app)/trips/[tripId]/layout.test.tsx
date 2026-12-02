@@ -190,6 +190,7 @@ describe("TripLayout", () => {
     expect(classes).toContain("print:pb-6");
     expect(classes).toContain("pt-4");
     expect(classes).toContain("sm:pt-6");
+    expect(classes).toContain("max-sm:[[data-trip-home]+&]:pt-3");
     expect(classes.some((c) => /^(sm:)?py-/.test(c))).toBe(false);
   });
 
@@ -224,11 +225,11 @@ describe("TripLayout", () => {
     for (const avatar of avatars) expect(avatar.className.split(/\s+/)).toEqual(expect.arrayContaining(["size-7", "sm:size-8"]));
   });
 
-  it("on a phone, sits the trip name about 12px under the top bar (4px padding + the h1's leading), only where the header shows", async () => {
+  it("on a phone, sits the trip name about 14px under the top bar (10px padding + the h1's leading), only where the header shows", async () => {
     await renderLayout();
     const content = document.querySelector("[data-trip-content]")!.className.split(/\s+/);
     expect(content).toContain("pt-6");
-    expect(content).toContain("max-sm:has-[[data-trip-header]:not([data-trip-day]):not([data-trip-page-header])]:pt-1");
+    expect(content).toContain("max-sm:has-[[data-trip-header]:not([data-trip-day]):not([data-trip-page-header])]:pt-2.5");
     expect(content.filter((c) => /^(sm|md|lg|xl):pt-/.test(c))).toEqual([]);
   });
 
