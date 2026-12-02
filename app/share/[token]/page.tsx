@@ -770,7 +770,7 @@ export default async function SharePage({
                 stops={mapStops}
                 home={homeMapPoint(trip)}
                 showReturn={trip.roundTrip ?? false}
-                progress={stage !== "during" ? { stage } : where.finished ? { stage: "after" } : { stage, currentStopId }}
+                progress={stage !== "during" ? { stage } : where.finished ? { stage: "after" } : { stage, currentStopId, moving: where.moving }}
                 frameClassName={frameClassName}
                 theme="light"
                 legPaths={legPaths}
