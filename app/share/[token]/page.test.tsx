@@ -1383,6 +1383,7 @@ describe("SharePage — travel legs", () => {
       transportFindManyMock.mockResolvedValue(legs);
     };
     const card = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-slot='right-now']")!;
+    const leavingLine = (c: HTMLElement) => card(c).querySelector<HTMLElement>("h2 + p")!;
     const expectNoZoneOrHome = (container: HTMLElement) => {
       const props = JSON.stringify(rightNowSpy.mock.calls.at(-1)![0]);
       for (const secret of ["Australia/Sydney", "Asia/Singapore", "Example St", "Home Rd"]) {
@@ -1457,11 +1458,18 @@ describe("SharePage — travel legs", () => {
       stopFindManyMock.mockResolvedValue([{ ...EDGE_STOPS[0], arriveDate: "2026-12-04" }, EDGE_STOPS[1]]);
       const { container } = await renderPage();
       expect(screen.getByRole("heading", { name: "Leaving today" })).toBeInTheDocument();
-      expect(card(container)).toHaveTextContent("Flight to Munich (MUC) · departs 16:00");
+      expect(leavingLine(container)).toHaveTextContent("Flight to Munich · departs 16:00");
+      expect(leavingLine(container)).not.toHaveTextContent("(MUC)");
       expect(card(container)).not.toHaveTextContent("Singapore");
       expect(statuses()).toEqual([["s1", "future"], ["s2", "future"]]);
       expect(container.querySelector("[data-stop-open]")!.getAttribute("data-stop-open")).toBe("s1");
       expect(container.querySelector("[data-slot='share-next']")).toHaveTextContent("London");
+    });
+
+    it("on Day 1, an outbound flight that lands somewhere that is not a Stop keeps its arrival place", async () => {
+      edgeAt("2026-12-04T01:00:00Z", [{ ...ON_TO_MUNICH, toStopId: null, arrPlace: "Frankfurt (FRA)", depAt: new Date("2026-12-04T08:00:00Z"), arrAt: new Date("2026-12-04T20:00:00Z") }]);
+      const { container } = await renderPage();
+      expect(leavingLine(container)).toHaveTextContent("Flight to Frankfurt (FRA) · departs 16:00");
     });
 
     it("on Day 1, with the first Stop's day not begun in its own zone and no Transports, no Stop is current (Review Focus 1)", async () => {
@@ -2196,6 +2204,52 @@ describe("SharePage — in a Stop, today is the Stop's own day (F2)", () => {
     expect(within(line).getByText("Leaving today")).toBeInTheDocument();
     expect(container.innerHTML).not.toContain("America/Los_Angeles");
     expect(JSON.stringify(props())).not.toContain("America/Los_Angeles");
+  });
+});
+
+describe("SharePage — one today on the page", () => {
+  const MUNICH = { ...STOPS[0], arriveDate: "2026-12-03", departDate: "2026-12-05" };
+  const BANGKOK = { ...STOPS[1], name: "Bangkok", country: "Thailand", lat: 13.75, lng: 100.5, timezone: "Asia/Bangkok", arriveDate: "2026-12-07", departDate: "2026-12-09" };
+  const TO_BANGKOK = { id: "bkk", mode: "FLIGHT", fromStopId: "s1", toStopId: "s2", depPlace: "Munich (MUC)", arrPlace: "Bangkok (BKK)", depAt: new Date("2026-12-06T21:00:00Z"), arrAt: new Date("2026-12-07T08:00:00Z"), sortOrder: 0, depIsHome: false, arrIsHome: false, serviceNumber: null };
+  const props = () => rightNowSpy.mock.calls.at(-1)![0];
+  const todayRows = () =>
+    (dayByDaySpy.mock.calls.at(-1)![0].stops as { id: string; days: { dateISO: string; isToday: boolean }[] }[]).flatMap((s) => s.days.filter((d) => d.isToday).map((d) => [s.id, d.dateISO]));
+  const setup = (nowISO: string, stops: unknown[], legs: unknown[], over: Record<string, unknown> = {}) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(nowISO));
+    shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-03", endDate: "2026-12-14", ...over } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+    stopFindManyMock.mockResolvedValue(stops);
+    transportFindManyMock.mockResolvedValue(legs);
+    accommodationFindManyMock.mockResolvedValue([]);
+    itemFindManyMock.mockResolvedValue([]);
+  };
+  afterEach(() => vi.useRealTimers());
+
+  it("at 19:00 in Munich with Bangkok's day begun: Day by day marks Munich's 6 Dec, and the link points at it", async () => {
+    setup("2026-12-06T18:00:00Z", [MUNICH, BANGKOK], [TO_BANGKOK]);
+    await renderPage();
+    expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
+    expect(todayRows()).toEqual([["s1", "2026-12-06"]]);
+    expect(props().todayLink).toEqual({ href: "#share-day-2026-12-06", label: expect.stringMatching(/^All \d+ days in Munich$/) });
+  });
+
+  it("a current Stop with a single day, in the same zone-edge setup: no today link", async () => {
+    const TOKYO = { ...STOPS[0], name: "Tokyo", country: "Japan", lat: 35.7, lng: 139.7, timezone: "Asia/Tokyo", arriveDate: "2026-12-10", departDate: "2026-12-10" };
+    setup("2026-12-10T15:30:00Z", [TOKYO], [], { startDate: "2026-12-10", endDate: "2026-12-10", homeTimezone: "America/Los_Angeles" });
+    await renderPage();
+    expect(dayByDaySpy.mock.calls.at(-1)![0].stops[0].days).toHaveLength(1);
+    expect(props().todayLink).toBeNull();
+  });
+
+  it("on a day trip out of a Stop whose day has begun while the Trip's zone is a day behind: the trip card's night and the today marker use the Stop's own date", async () => {
+    const TOKYO = { ...STOPS[0], name: "Tokyo", country: "Japan", lat: 35.7, lng: 139.7, timezone: "Asia/Tokyo", arriveDate: "2026-12-10", departDate: "2026-12-14" };
+    const DAY_TRIP = { ...TO_BANGKOK, id: "day", fromStopId: "s1", toStopId: null, depPlace: "Tokyo", arrPlace: "Kamakura", depAt: new Date("2026-12-10T15:00:00Z"), arrAt: new Date("2026-12-10T18:00:00Z") };
+    setup("2026-12-10T15:30:00Z", [TOKYO], [DAY_TRIP], { startDate: "2026-12-10", homeTimezone: "America/Los_Angeles" });
+    const { container } = await renderPage();
+    const line = within(container.querySelector<HTMLElement>("[data-slot='share-hero']")!).getByRole("group", { name: "Where we are on the trip" });
+    expect(screen.getByRole("heading", { name: "Travelling to Kamakura" })).toBeInTheDocument();
+    expect(within(line).getByText(/^Night 2 of 4$/)).toBeInTheDocument();
+    expect(todayRows()).toEqual([["s1", "2026-12-11"]]);
   });
 });
 

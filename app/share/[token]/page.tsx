@@ -438,7 +438,7 @@ export default async function SharePage({
   const travelledToId = scheduled.findLast((s) => statuses.get(s.id) === "past")?.id ?? null;
   const currentStop = scheduled.find((s) => s.id === currentStopId) ?? null;
   // In a Stop, its own date: the Trip's zone can already be on the next Stop's day.
-  const cardDayISO = moment.kind === "stop" && currentStop ? instantToZonedDateISO(now, currentStop.timezone) : todayISO;
+  const cardDayISO = currentStop ? instantToZonedDateISO(now, currentStop.timezone) : todayISO;
   const todayPlan = stage === "during" ? (itinerary.find((d) => d.dateISO === cardDayISO) ?? null) : null;
   // The Home timezone is never sent to the browser or printed: on the days around the trip
   // (before the first arrival, after the last departure) today's rows and Next read the
@@ -508,7 +508,7 @@ export default async function SharePage({
     const t = moment.nextLegId ? transportOf(moment.nextLegId) : null;
     place = {
       kind: "leaving",
-      next: t ? { mode: t.mode, toName: t.arrIsHome ? null : t.arrPlace, departs: departs(t) } : null,
+      next: t ? { mode: t.mode, toName: t.arrIsHome ? null : (scheduled.find((s) => s.id === t.toStopId)?.name ?? t.arrPlace), departs: departs(t) } : null,
     };
   } else if (moment.kind === "home") {
     place = { kind: "home" };
@@ -614,7 +614,7 @@ export default async function SharePage({
   const dayStops: DayByDayStop[] = scheduled.map((s, i) => {
     const days = (daysByStop.get(s.id) ?? []).map((day) => ({
         dateISO: day.dateISO,
-        isToday: stage === "during" && day.dateISO === todayISO,
+        isToday: stage === "during" && day.dateISO === cardDayISO,
         title: scope.includeDailyPlans ? (dayTitles.get(day.dateISO)?.title ?? null) : null,
         rows: buildShareRows(day, { withAddress: true }),
         polaroids: journalByDate.get(day.dateISO) ?? [],
@@ -644,10 +644,10 @@ export default async function SharePage({
   const roughStops = stops
     .filter((s) => s.arriveDate === null || s.departDate === null)
     .map((s) => ({ id: s.id, name: s.name, country: s.country, nights: s.nights }));
-  const todayBlock = dayStops.find((s) => s.days.some((d) => d.dateISO === todayISO));
+  const todayBlock = dayStops.find((s) => s.days.some((d) => d.dateISO === cardDayISO));
   const todayLink =
     scope.includeDailyPlans && !transit && todayBlock && todayBlock.days.length >= 2
-      ? { href: `#share-day-${todayISO}`, label: todayBlock.id === currentStopId ? `All ${todayBlock.days.length} days in ${todayBlock.name}` : "Today in Day by day" }
+      ? { href: `#share-day-${cardDayISO}`, label: todayBlock.id === currentStopId ? `All ${todayBlock.days.length} days in ${todayBlock.name}` : "Today in Day by day" }
       : null;
   // Computed here so the client's first render matches (current stop during,
   // first stop before, everything folded after).
