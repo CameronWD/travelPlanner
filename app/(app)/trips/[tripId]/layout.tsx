@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { cn } from "@/lib/cn";
 import { requireTripAccess } from "@/lib/guards";
 import { tripPath } from "@/lib/trip-path";
-import { formatDateRange } from "@/lib/dates";
+import { formatDateRange, formatDateRangeShort } from "@/lib/dates";
 import { tripTitle } from "@/lib/page-title";
 import { orderPlanStops } from "@/lib/plan-order";
 import { currentTripTimezone, todayISOInZone } from "@/lib/tz";
@@ -125,6 +125,10 @@ export default async function TripLayout({
     trip.startDate && trip.endDate
       ? formatDateRange(trip.startDate, trip.endDate)
       : "No dates yet";
+  const dateRangeShort =
+    trip.startDate && trip.endDate
+      ? formatDateRangeShort(trip.startDate, trip.endDate)
+      : "No dates yet";
 
   // Byte-identical to the <img src> Home and the Trips list render
   // (app/(app)/trips/[tripId]/page.tsx, lib/trips/trips-page-loader.ts): the
@@ -172,7 +176,7 @@ export default async function TripLayout({
               />
               {/* ── Trip header ── (lg:hidden on Home only — see TripHeaderFrame) */}
               <TripHeaderFrame>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                   {/* Name block + (Home, phones, portrait photo) the cover
                       frame on its right — spec 2026-10-05 §I. sm:hidden on
                       the frame itself, so at sm+ this row is the name block. */}
@@ -186,7 +190,7 @@ export default async function TripLayout({
                       >
                         {trip.name}
                       </h1>
-                      <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                      <div className="hidden flex-wrap items-center gap-2 text-sm text-muted-foreground sm:flex">
                         <span>{dateRange}</span>
                         <Badge variant="outline" className="font-mono text-xs">
                           {trip.homeCurrency}
@@ -206,8 +210,16 @@ export default async function TripLayout({
                     ) : null}
                   </div>
 
+                  {/* Phones: dates and the actions share one wrapping line; sm+: contents, so the actions sit right of the name block. */}
+                  <div data-trip-header-line className="flex flex-wrap items-center justify-between gap-x-2 sm:contents">
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground sm:hidden">
+                      <span>{dateRangeShort}</span>
+                      <Badge variant="outline" className="font-mono text-xs">
+                        {trip.homeCurrency}
+                      </Badge>
+                    </div>
                   {/* Traveller avatars + fork switcher + notification bell */}
-                  <div className="flex items-center gap-2">
+                  <div className="ml-auto flex items-center gap-2 sm:ml-0">
                     {trip.members.length > 0 && (
                       <TravellersSheet
                         members={trip.members.map((m) => m.user)}
@@ -241,11 +253,12 @@ export default async function TripLayout({
                       recent={recent}
                     />
                   </div>
+                  </div>
                 </div>
               </TripHeaderFrame>
 
               {/* ── Page content ── */}
-              <div className="py-6 [[data-trip-page-header]+&]:pt-0 pb-[calc(var(--tp-tab-bar-h)+1rem+env(safe-area-inset-bottom))] md:pb-6 print:pb-6">
+              <div className="py-4 sm:py-6 [[data-trip-page-header]+&]:pt-0 pb-[calc(var(--tp-tab-bar-h)+1rem+env(safe-area-inset-bottom))] md:pb-6 print:pb-6">
                 <OfflineWarmer tripId={tripId} paths={offlinePaths} changeStamp={recent[0]?.id ?? null} />
                 <ShareChooserMount tripId={tripId} />
                 <FeedbackTripMarker tripId={tripId} tripName={trip.name} />

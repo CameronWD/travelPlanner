@@ -4,6 +4,7 @@ import {
   formatISODate,
   formatDateRange,
   formatDateRangeCompact,
+  formatDateRangeShort,
   formatLongDate,
   formatDayLabel,
   formatDayMonth,
@@ -421,5 +422,17 @@ describe("isRealCalendarDate", () => {
     for (const s of ["2026-02-30", "2027-02-29", "2026-13-01", "2026-7-1", "", "abc"]) {
       expect(isRealCalendarDate(s)).toBe(false);
     }
+  });
+});
+
+describe("formatDateRangeShort", () => {
+  it("drops the first year when the end is the next year", () => {
+    expect(formatDateRangeShort("2026-11-27", "2027-01-01")).toBe("27 Nov – 1 Jan 2027");
+  });
+  it("spaces a same-month range", () => {
+    expect(formatDateRangeShort("2026-12-04", "2026-12-09")).toBe("4 – 9 Dec 2026");
+  });
+  it("keeps both years when they are more than a year apart", () => {
+    expect(formatDateRangeShort("2026-12-04", "2028-01-02")).toBe("4 Dec 2026 – 2 Jan 2028");
   });
 });

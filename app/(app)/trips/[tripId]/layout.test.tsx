@@ -185,6 +185,17 @@ describe("TripLayout", () => {
     expect(classes).toContain("print:pb-6");
   });
 
+  it("puts the actions inside the dates line on a phone, with a short date range", async () => {
+    mockDb.trip.findUnique.mockResolvedValue({
+      ...BASE_TRIP,
+      members: [{ user: { id: "u1", name: "Alice", image: null } }],
+    });
+    await renderLayout();
+    const line = document.querySelector("[data-trip-header-line]")!;
+    expect(line.className.split(/\s+/)).toEqual(expect.arrayContaining(["flex", "flex-wrap", "justify-between", "sm:contents"]));
+    expect(within(line as HTMLElement).getByRole("button", { name: "Travellers (1)" })).toBeInTheDocument();
+  });
+
   it("marks the trip header block with data-trip-header (hook for the print route's hide list)", async () => {
     await renderLayout();
     const header = document.querySelector("[data-trip-header]");
