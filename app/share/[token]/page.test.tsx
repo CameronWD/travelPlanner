@@ -1748,3 +1748,55 @@ describe("Map picture progress (D5, D6)", () => {
     });
   });
 });
+
+describe("SharePage — a Changeover day follows the clock", () => {
+  const LISBON = { ...STOPS[0], id: "s1", name: "Lisbon", country: "Portugal", timezone: "Europe/Lisbon", arriveDate: "2026-12-07", departDate: "2026-12-10", sortOrder: 0 };
+  const PORTO = { ...STOPS[1], id: "s2", name: "Porto", country: "Portugal", timezone: "Europe/Lisbon", arriveDate: "2026-12-10", departDate: "2026-12-13", sortOrder: 1 };
+  const TRAIN = { id: "tr1", mode: "TRAIN", fromStopId: "s1", toStopId: "s2", depPlace: "Lisbon", arrPlace: "Porto", depAt: new Date("2026-12-10T14:10:00Z"), arrAt: new Date("2026-12-10T17:30:00Z"), sortOrder: 0, depIsHome: false, arrIsHome: false, serviceNumber: null };
+  const at = async (nowISO: string, over: Record<string, unknown> = {}) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(nowISO));
+    shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-07", endDate: "2026-12-13" }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false, ...over });
+    stopFindManyMock.mockResolvedValue([LISBON, PORTO]);
+    transportFindManyMock.mockResolvedValue([TRAIN]);
+    itemFindManyMock.mockResolvedValue([]);
+    accommodationFindManyMock.mockResolvedValue([]);
+    return renderPage();
+  };
+  const card = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-slot='right-now']")!;
+  afterEach(() => vi.useRealTimers());
+
+  it("holds the Stop being left until the train departs: In Lisbon, Leaving today, the train, no night count", async () => {
+    const { container } = await at("2026-12-10T09:00:00Z");
+    expect(screen.getByRole("heading", { name: "In Lisbon" })).toBeInTheDocument();
+    expect(card(container)).toHaveTextContent("Leaving today · Train to Porto · departs 14:10");
+    expect(card(container).textContent).not.toMatch(/Night \d+ of \d+/);
+    expect(container.querySelector("[data-slot='share-hero']")).toHaveTextContent("Lisbon");
+    expect(dayByDaySpy.mock.calls.at(-1)![0].initialOpenId).toBe("s1");
+  });
+
+  it("is Travelling to Porto while the train runs", async () => {
+    await at("2026-12-10T15:00:00Z");
+    expect(screen.getByRole("heading", { name: "Travelling to Porto" })).toBeInTheDocument();
+  });
+
+  it("is In Porto, night 1, once the train has landed", async () => {
+    const { container } = await at("2026-12-10T18:00:00Z");
+    expect(screen.getByRole("heading", { name: "In Porto" })).toBeInTheDocument();
+    expect(card(container)).toHaveTextContent("Night 1 of 3");
+    expect(card(container).textContent).not.toContain("Leaving today");
+  });
+
+  it("without Transport shared, holds Lisbon until midday then hands over", async () => {
+    transportFindManyMock.mockClear();
+    const morning = await at("2026-12-10T09:00:00Z", { includeTransport: false });
+    expect(screen.getByRole("heading", { name: "In Lisbon" })).toBeInTheDocument();
+    expect(card(morning.container).querySelector("h2 + p > span.lg\\:hidden")).toHaveTextContent(/^Leaving today$/);
+    expect(card(morning.container)).not.toHaveTextContent(/Train|departs/);
+    morning.unmount();
+    vi.useRealTimers();
+    const { container } = await at("2026-12-10T13:00:00Z", { includeTransport: false });
+    expect(screen.getByRole("heading", { name: "In Porto" })).toBeInTheDocument();
+    expect(card(container)).toHaveTextContent("Night 1 of 3");
+  });
+});

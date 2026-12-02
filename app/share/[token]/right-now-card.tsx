@@ -20,6 +20,7 @@ export type RightNowPlace =
       night: number;
       nights: number;
       dayTitle: string | null;
+      leaving: string | null;
       next: { name: string; weekday: string } | null;
     }
   | { kind: "leg"; toName: string; toHome?: boolean; mode: string; landsAt: string | null }
@@ -75,14 +76,14 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, weather }:
           <span className="hidden lg:block">
             {[
               place.country,
-              `Night ${place.night} of ${place.nights}`,
+              place.leaving ?? `Night ${place.night} of ${place.nights}`,
               place.next ? `then ${place.next.name} on ${place.next.weekday}` : null,
             ]
               .filter(Boolean)
               .join(" · ")}
           </span>
           <span className="lg:hidden">
-            {[`Night ${place.night} of ${place.nights}`, place.dayTitle].filter(Boolean).join(" · ")}
+            {[place.leaving ?? `Night ${place.night} of ${place.nights}`, place.dayTitle].filter(Boolean).join(" · ")}
           </span>
         </p>
       )}

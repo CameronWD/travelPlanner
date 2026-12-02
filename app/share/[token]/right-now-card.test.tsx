@@ -4,7 +4,7 @@ import { RightNowCard, NextRow, type RightNowProps } from "./right-now-card";
 
 const base: RightNowProps = {
   clock: { timeZone: "Europe/Paris", initial: "14:20", localDateISO: "2026-12-12", placeName: "Paris", lead: "plain", sleepCue: true },
-  place: { kind: "stop", name: "Paris", country: "France", night: 3, nights: 5, dayTitle: "Versailles day", next: { name: "Rome", weekday: "Tue" } },
+  place: { kind: "stop", name: "Paris", country: "France", night: 3, nights: 5, dayTitle: "Versailles day", leaving: null, next: { name: "Rome", weekday: "Tue" } },
   rows: [
     { key: "a", time: "08:40", title: "RER to Versailles", sub: null, kind: "item", category: "GETTING_AROUND", mode: null },
     { key: "b", time: "09:30", title: "Palace + gardens", sub: null, kind: "item", category: "SIGHTSEEING", mode: null },
@@ -28,6 +28,11 @@ describe("RightNowCard (SHARE.md §4)", () => {
     expect(container.innerHTML).not.toContain("Europe/Paris");
     expect(screen.getByRole("heading", { name: "In Paris" })).toBeInTheDocument();
     expect(screen.getByText("France · Night 3 of 5 · then Rome on Tue")).toBeInTheDocument();
+  });
+  it("a Stop being left today reads that, in place of the night line", () => {
+    const { container } = render(<RightNowCard {...base} place={{ ...(base.place as Extract<RightNowProps["place"], { kind: "stop" }>), leaving: "Leaving today" }} />);
+    expect(container.textContent).toContain("Leaving today");
+    expect(container.textContent).not.toMatch(/Night \d+ of \d+/);
   });
   it("lists today plainly, and tonight's stay without an address", () => {
     const { container } = render(<RightNowCard {...base} />);

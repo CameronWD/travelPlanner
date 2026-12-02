@@ -19,6 +19,7 @@ import {
   tonightsStay,
 } from "@/lib/share/view";
 import { formatDayLabel, formatDayRange, formatMonthSpan, formatWeekday, nightsBetween } from "@/lib/dates";
+import { whereYouAre } from "@/lib/now-next";
 import { buildItinerary } from "@/lib/itinerary";
 import { loadDayTitles } from "@/lib/day-titles-loader";
 import { RouteMapLoader as RouteMap } from "@/components/trip/route-map-loader";
@@ -62,7 +63,7 @@ import { JournalPolaroids, buildJournalCards, type JournalPolaroidsProps } from 
 import { ShareCta, ShareFooter } from "./share-cta";
 import { ShareRefresh, ShareVisitProvider } from "./share-visit";
 import { ShareReveal } from "./share-reveal";
-import { buildShareRows, type ShareRowModel } from "./share-rows";
+import { buildShareRows, MODE_LABELS, type ShareRowModel } from "./share-rows";
 import { transitRows } from "./transit-rows";
 
 // ---------------------------------------------------------------------------
@@ -374,7 +375,15 @@ export default async function SharePage({
   const now = new Date();
 
   const todayPlan = stage === "during" ? (itinerary.find((d) => d.dateISO === todayISO) ?? null) : null;
-  const currentStopId = todayPlan?.stop?.id ?? null;
+  const clockStopId =
+    todayPlan?.stop
+      ? whereYouAre(
+          scheduled,
+          transports.map((t) => ({ fromStopId: t.fromStopId, toStopId: t.toStopId, depAt: t.depAt ? new Date(t.depAt) : null, arrAt: t.arrAt ? new Date(t.arrAt) : null })),
+          now,
+        )?.stopId
+      : null;
+  const currentStopId = clockStopId ?? todayPlan?.stop?.id ?? null;
   const statuses = stopStatuses(scheduled, currentStopId, todayISO);
   // transports is [] when includeTransport is off, so no leg either.
   const leg = stage === "during" ? currentLeg(transports, now) : null;
@@ -485,6 +494,8 @@ export default async function SharePage({
   } else if (moment.kind === "home") {
     place = { kind: "home" };
   } else if (moment.kind === "stop" && currentStop) {
+    const out = todayISO === currentStop.departDate ? (transports.find((t) => t.fromStopId === currentStop.id) ?? null) : null;
+    const outTo = out ? scheduled.find((s) => s.id === out.toStopId)?.name : undefined;
     place = {
       kind: "stop",
       name: currentStop.name,
@@ -492,6 +503,12 @@ export default async function SharePage({
       night: nightsBetween(currentStop.arriveDate, todayISO) + 1,
       nights: nightsBetween(currentStop.arriveDate, currentStop.departDate),
       dayTitle: todaysDayTitle,
+      leaving:
+        todayISO !== currentStop.departDate
+          ? null
+          : out?.depAt
+            ? `Leaving today · ${MODE_LABELS[out.mode]}${outTo ? ` to ${outTo}` : ""} · departs ${departs(transportOf(out.id))}`
+            : "Leaving today",
       next: next ? { name: next.name, weekday: formatWeekday(next.arriveDate) } : null,
     };
     clock = clockAt(currentStop.id, "plain", true);
