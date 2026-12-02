@@ -31,6 +31,7 @@ import { QuickActions } from "@/components/trip/home/quick-actions";
 import { NextTransportCard } from "@/components/trip/home/next-transport-card";
 import { TonightCompactCard } from "@/components/trip/home/tonight-compact-card";
 import { DayWeather } from "@/components/trip/day/day-weather";
+import { WeatherCardSkeleton } from "@/components/weather/WeatherCardSkeleton";
 import { cn } from "@/lib/cn";
 
 export async function PhaseTravelling({
@@ -144,8 +145,8 @@ export async function PhaseTravelling({
           {formatLongDate(effectiveDate)}
         </h2>
         {dayWeatherInput && (
-          <Suspense fallback={<div role="status" aria-label="Loading weather" className="tp-pulse h-11 w-full rounded-2xl border-2 border-border bg-card" />}>
-            <DayWeather input={dayWeatherInput} dateISO={effectiveDate} today={today} placeName={dayWeatherInput.placeName} size="compact" collapsed />
+          <Suspense fallback={<WeatherCardSkeleton size="mini" />}>
+            <DayWeather input={dayWeatherInput} dateISO={effectiveDate} today={today} placeName={dayWeatherInput.placeName} size="compact" mini />
           </Suspense>
         )}
         {holidays.map((line) => (

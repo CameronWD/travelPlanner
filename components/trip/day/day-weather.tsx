@@ -1,7 +1,5 @@
 import { WeatherCard } from "@/components/weather/WeatherCard";
 import { getDayWeatherView } from "@/lib/day-view-loader";
-import { WeatherStrip } from "@/components/weather/weather-strip";
-import { weatherStripSummary } from "@/lib/weather/strip-summary";
 
 /**
  * The Day view's weather island (DAY_VIEW §4): an async Server Component the
@@ -16,19 +14,19 @@ export async function DayWeather({
   today,
   placeName,
   size,
-  collapsed = false,
+  mini = false,
 }: {
   input: { lat: number; lng: number; timezone: string };
   dateISO: string;
   today: string;
   placeName: string;
   size: "regular" | "compact";
-  collapsed?: boolean;
+  mini?: boolean;
 }) {
   const v = await getDayWeatherView({ ...input, dateISO, today, placeName });
-  const card = (
+  return (
     <WeatherCard
-      size={size}
+      size={mini ? "mini" : size}
       dateLabel={v.dateLabel}
       placeName={v.placeName}
       theme={v.theme}
@@ -38,5 +36,4 @@ export async function DayWeather({
       forecastOpensOn={v.forecastOpensOn}
     />
   );
-  return collapsed ? <WeatherStrip summary={weatherStripSummary(v.theme, v.day)}>{card}</WeatherStrip> : card;
 }

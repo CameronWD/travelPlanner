@@ -11,7 +11,7 @@ function wx(over: Partial<DayWeather> = {}): DayWeather {
 }
 const daylight = { sunrise: "08:12", sunset: "16:33", dayLengthMin: 501, polarDay: false, polarNight: false };
 const base = { daysOut: 3, isToday: false, monthShort: "Dec", now: () => 2 * 3600 * 1000 };
-function card(day: DayWeather | null, size: "regular" | "compact" = "regular", extra: Partial<Parameters<typeof WeatherCard>[0]> = {}, themeIn: Partial<typeof base> = {}) {
+function card(day: DayWeather | null, size: "regular" | "compact" | "mini" = "regular", extra: Partial<Parameters<typeof WeatherCard>[0]> = {}, themeIn: Partial<typeof base> = {}) {
   const theme = getWeatherTheme({ ...base, ...themeIn, day })!;
   return render(<WeatherCard size={size} dateLabel="Sat 12 Dec" placeName="Strasbourg" theme={theme} day={day} daylight={daylight} {...extra} />);
 }
@@ -166,5 +166,51 @@ describe("WeatherCard — every theme at both sizes (WEATHER_CARD §7, behaviour
     expect(container.firstElementChild!.className).toContain("h-[236px]");
     expect(container.querySelector(".tp-pulse")).toBeTruthy();
     expect(screen.getByRole("status", { name: "Loading weather" })).toBeInTheDocument();
+  });
+});
+
+describe("WeatherCard — mini", () => {
+  it("is 92px tall with the theme fill, high/low and condition, and no arc or eyebrow", () => {
+    card(wx({ code: 61, highC: 15, lowC: 9 }), "mini");
+    const el = article();
+    expect(el.className).toContain("h-[92px]");
+    expect(el.className).toContain("bg-wx-rain");
+    expect(el.querySelector('[data-scene="rain"]')).toBeTruthy();
+    expect(screen.getByText("15°")).toBeInTheDocument();
+    expect(screen.getByText("/ 9°")).toBeInTheDocument();
+    expect(screen.getByText("Rain")).toBeInTheDocument();
+    expect(el.querySelector("[data-daylight-arc]")).toBeNull();
+    expect(screen.queryByText(/Sat 12 Dec/)).toBeNull();
+  });
+  it("night: the temperature now, no arc", () => {
+    card(wx({ code: 0, current: { tempC: -2, isDay: false } }), "mini", { nowLocal: "21:00" }, { isToday: true });
+    const el = article();
+    expect(el.className).toContain("bg-wx-night");
+    expect(screen.getByText("-2°")).toBeInTheDocument();
+    expect(screen.getByText("now")).toBeInTheDocument();
+    expect(el.querySelector("[data-daylight-arc]")).toBeNull();
+  });
+  it("too far out: says so without the sunrise chip", () => {
+    card(null, "mini", {}, { daysOut: 90 });
+    expect(screen.getByText("Too far out")).toBeInTheDocument();
+    expect(article().className).toContain("h-[92px]");
+    expect(screen.queryByTestId("wx-chip")).toBeNull();
+    expect(article().querySelector("[data-daylight-arc]")).toBeNull();
+  });
+  it("no forecast: says so without the arc", () => {
+    card(null, "mini", {}, { daysOut: 3 });
+    expect(screen.getByTestId("wx-no-forecast")).toBeInTheDocument();
+    expect(article().className).toContain("h-[92px]");
+    expect(article().querySelector("[data-daylight-arc]")).toBeNull();
+  });
+  it("keeps the condition truncating on one line and the offline chip", () => {
+    card(wx({ code: 61, stale: true }), "mini");
+    const condition = article().querySelector<HTMLElement>("p.items-center > span")!;
+    expect(condition).toHaveClass("truncate", "min-w-0");
+    expect(article().className).toContain("overflow-hidden");
+  });
+  it("skeleton has the mini footprint", () => {
+    const { container } = render(<WeatherCardSkeleton size="mini" />);
+    expect(container.firstElementChild!.className).toContain("h-[92px]");
   });
 });
