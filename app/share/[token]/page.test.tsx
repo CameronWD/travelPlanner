@@ -1426,6 +1426,8 @@ describe("SharePage — travel legs", () => {
       expect(card(container)).toHaveTextContent("departs");
       expect(card(container)).not.toHaveTextContent("Singapore");
       expect(statuses()).toEqual([["s1", "future"], ["s2", "future"]]);
+      expect(container.querySelector("[data-stop-open]")!.getAttribute("data-stop-open")).toBe("s1");
+      expect(container.querySelector("[data-slot='share-next']")).toHaveTextContent("London");
     });
 
     it("on Day 1, with the first Stop's day not begun in its own zone and no Transports, no Stop is current (Review Focus 1)", async () => {
@@ -1437,7 +1439,8 @@ describe("SharePage — travel legs", () => {
       const { container } = await renderPage();
       expect(screen.getByRole("heading", { name: /^(Leaving today|On the move)$/ })).toBeInTheDocument();
       expect(statuses()).toEqual([["s1", "future"], ["s2", "future"]]);
-      expect(container.querySelector("[data-stop-open]")).toBeNull();
+      expect(container.querySelector("[data-stop-open]")!.getAttribute("data-stop-open")).toBe("s1");
+      expect(container.querySelector("[data-slot='share-next']")).toHaveTextContent("London");
     });
 
     it("once the last leg home has landed: Home again, with no clock, no Tonight and no Next", async () => {

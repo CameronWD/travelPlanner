@@ -444,7 +444,9 @@ export default async function SharePage({
     currentStop?.timezone ??
     (trip.homeTimezone && timeZone === trip.homeTimezone ? (legDestinationZone ?? adjacentStopZone ?? "UTC") : timeZone);
   const zoneOfEnd = endZone(zone);
-  const next = nextStopAfter(scheduled, currentStopId ?? where.moving?.toId ?? null);
+  const ahead = where.finished || where.moving ? null : (scheduled.find((s) => statuses.get(s.id) === "future")?.id ?? null);
+  const anchorId = currentStopId ?? where.moving?.toId ?? ahead;
+  const next = nextStopAfter(scheduled, anchorId);
   const hrefs = shareHrefs(shareLink.token);
   const stayTonight = stage === "during" ? tonightsStay(accommodations, todayISO) : null;
   const transportOf = (id: string) => shareTransports.find((t) => t.id === id)!;
@@ -639,7 +641,7 @@ export default async function SharePage({
   // Computed here so the client's first render matches (current stop during,
   // first stop before, everything folded after).
   const initialOpenId =
-    stage === "before" ? (scheduled[0]?.id ?? null) : stage === "during" ? (where.finished ? null : (currentStopId ?? where.moving?.toId ?? next?.id ?? null)) : null;
+    stage === "before" ? (scheduled[0]?.id ?? null) : stage === "during" ? (where.finished ? null : (anchorId ?? next?.id ?? null)) : null;
 
   // ── Hero ──
   const legTime = (t: (typeof shareTransports)[number]) => t.depAt ?? t.arrAt;
