@@ -117,6 +117,20 @@ describe("TodaysJournal", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Today’s journal" })).toBeInTheDocument();
   });
 
+  it("a co-Traveller's photo loads the small copy but links to the full photo", () => {
+    render(
+      <TodaysJournal
+        tripId="t1"
+        date="2026-06-01"
+        mine={{ body: "", updatedAt: null, hiddenFromShares: false }}
+        minePhoto={null}
+        others={[{ traveller: { id: "them", name: "Alex", image: null }, body: "", photo: PHOTO }]}
+      />,
+    );
+    expect(screen.getByAltText("sunset.jpg")).toHaveAttribute("src", "/api/attachments/p1?size=sm");
+    expect(screen.getByRole("link", { name: "View photo sunset.jpg" })).toHaveAttribute("href", "/api/attachments/p1");
+  });
+
   it("a co-Traveller's photo is lazy, async-decoded and sized 96×96 (spec 2026-10-06 §S)", () => {
     render(
       <TodaysJournal

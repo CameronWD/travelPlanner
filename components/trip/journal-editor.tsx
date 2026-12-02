@@ -19,6 +19,7 @@ import type { AttachmentView } from "@/components/trip/attachment-list";
 import { AttachmentLink } from "@/components/trip/attachment-link";
 import { firstErrorMessage, toastRejected } from "@/components/ui/action-failure";
 import { failureMessage } from "@/components/ui/failure-message";
+import { smallPhotoUrl } from "@/lib/attachment-url";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -117,7 +118,7 @@ function PhotoSlot({
           <AttachmentLink href={photo.url} mime={photo.mime} label={`View photo ${photo.filename}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={photo.url}
+              src={smallPhotoUrl(photo.url)}
               alt={photo.filename}
               loading="lazy"
               decoding="async"

@@ -112,6 +112,19 @@ describe("JournalEntryView — Playground kit shape (Task 13)", () => {
       expect(screen.getByAltText("aurora.jpg")).toBeInTheDocument();
     });
 
+    it("loads the small copy but links to the full photo", () => {
+      render(
+        <JournalEntryView
+          body="x"
+          updatedAt={UPDATED}
+          author={{ id: "u1", name: "Cam", image: null }}
+          photos={[PHOTO]}
+        />,
+      );
+      expect(screen.getByAltText("aurora.jpg")).toHaveAttribute("src", "/api/attachments/p1?size=sm");
+      expect(screen.getByRole("link", { name: "View photo aurora.jpg" })).toHaveAttribute("href", "/api/attachments/p1");
+    });
+
     it("renders every legacy photo for an author who has more than one on the same day", () => {
       render(
         <JournalEntryView

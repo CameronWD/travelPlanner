@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { META_CACHE_NAME, BUILD_META_PATH, LAST_TRIP_PATH, NAVIGATION_TIMEOUT_MS, SAVED_COPY_HEADER, SAVED_COPY_MESSAGE, WAS_SAVED_COPY_MESSAGE, SAVED_COPY_RECORD_TTL_MS, SAVED_COPY_RECORD_LIMIT } from "../lib/offline";
+import { fullSizeFileUrl, META_CACHE_NAME, BUILD_META_PATH, LAST_TRIP_PATH, NAVIGATION_TIMEOUT_MS, SAVED_COPY_HEADER, SAVED_COPY_MESSAGE, WAS_SAVED_COPY_MESSAGE, SAVED_COPY_RECORD_TTL_MS, SAVED_COPY_RECORD_LIMIT } from "../lib/offline";
 import { RESERVED_TRIP_SLUGS } from "../lib/trip-slug";
 
 /**
@@ -420,6 +420,20 @@ describe("offline cache mirror of lib/offline.ts", () => {
     expect(SW_SOURCE).toContain("/^\\/api\\/trips\\/[^/]+\\/(cover|route-snapshot)$/");
     expect(SW_SOURCE).toContain("if (isAttachmentRoute(url)) return 'cache-first';");
     expect(SW_SOURCE).toContain("if (isCoverRoute(url)) return 'network-first';");
+  });
+
+  it("finds the full copy of a small-copy url exactly as fullSizeFileUrl() does", () => {
+    const source = /function fullSizeFileUrl\(url\) \{[\s\S]*?\n\}\n/.exec(SW_SOURCE)?.[0];
+    expect(source).toBeDefined();
+    const mirrored = vm.runInNewContext(`${/function isAttachmentRoute\(url\) \{[\s\S]*?\n\}\n/.exec(SW_SOURCE)![0]}${source}fullSizeFileUrl`, { URL }) as (url: string) => string | null;
+    for (const url of [
+      "https://x.test/api/attachments/p1?size=sm",
+      "https://x.test/api/attachments/p1?size=sm&offline=1",
+      "https://x.test/api/attachments/p1",
+      "https://x.test/api/trips/t/cover?size=sm",
+    ]) {
+      expect(mirrored(url)).toBe(fullSizeFileUrl(url));
+    }
   });
 
   it("names its stores exactly as cacheNames() / CACHE_ENTRY_LIMITS do (spec 2026-10-06 §T)", () => {
@@ -1624,6 +1638,23 @@ describe("public/sw.js — an uncached file opened offline", () => {
     const { dispatch } = loadServiceWorker({ caches: c.api });
 
     await expect(answer(dispatch, new Request(ATTACHMENT))).rejects.toThrow("offline");
+  });
+
+  it("a small copy that cannot be fetched is answered with the saved full copy", async () => {
+    const c = await offlineWithOfflinePage();
+    await (await c.api.open("teepee-files-v1")).put(new Request(ATTACHMENT), new Response("full-photo"));
+    const { dispatch } = loadServiceWorker({ caches: c.api });
+
+    const response = await answer(dispatch, new Request(`${ATTACHMENT}?size=sm`));
+
+    expect(await response.text()).toBe("full-photo");
+  });
+
+  it("a small copy with no saved full copy still fails", async () => {
+    const c = await offlineWithOfflinePage();
+    const { dispatch } = loadServiceWorker({ caches: c.api });
+
+    await expect(answer(dispatch, new Request(`${ATTACHMENT}?size=sm`))).rejects.toThrow("offline");
   });
 });
 

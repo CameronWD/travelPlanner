@@ -481,6 +481,12 @@ describe("JournalEditor", () => {
       await waitFor(() => expect(fileInput).not.toHaveAttribute("aria-busy"));
     });
 
+    it("the photo loads the small copy but links to the full photo", () => {
+      render(<JournalEditor {...BASE_PROPS} />);
+      expect(screen.getByAltText("beach.jpg")).toHaveAttribute("src", "/api/attachments/photo-1?size=sm");
+      expect(screen.getByRole("link", { name: "View photo beach.jpg" })).toHaveAttribute("href", "/api/attachments/photo-1");
+    });
+
     it("the photo is lazy, async-decoded and sized (spec 2026-10-06 §S)", () => {
       render(<JournalEditor {...BASE_PROPS} />);
       const own = screen.getByAltText("beach.jpg");
