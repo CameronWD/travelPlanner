@@ -399,7 +399,7 @@ export default async function SharePage({
     currentStop?.timezone ??
     (trip.homeTimezone && timeZone === trip.homeTimezone ? (legDestinationZone ?? adjacentStopZone ?? "UTC") : timeZone);
   const next = nextStopAfter(scheduled, currentStopId ?? leg?.toStopId ?? null);
-  const hrefs = shareHrefs(token);
+  const hrefs = shareHrefs(shareLink.token);
   const stayTonight = stage === "during" ? tonightsStay(accommodations, todayISO) : null;
   // A Home end has no Stop of its own (CONTEXT.md "Home base"): its zone is
   // the Trip's `homeTimezone` — used only to compute times here, never
@@ -494,8 +494,13 @@ export default async function SharePage({
   } else if (moment.kind === "home") {
     place = { kind: "home" };
   } else if (moment.kind === "stop" && currentStop) {
-    const out = todayISO === currentStop.departDate ? (transports.find((t) => t.fromStopId === currentStop.id) ?? null) : null;
-    const outTo = out ? scheduled.find((s) => s.id === out.toStopId)?.name : undefined;
+    const leavingToday = todayISO >= currentStop.departDate;
+    const out = leavingToday
+      ? (transports
+          .filter((t) => t.fromStopId === currentStop.id && t.depAt && instantToZonedDateISO(t.depAt, currentStop.timezone) === todayISO)
+          .sort((a, b) => new Date(a.depAt!).getTime() - new Date(b.depAt!).getTime())[0] ?? null)
+      : null;
+    const outTo = out ? (out.arrIsHome ? null : (scheduled.find((s) => s.id === out.toStopId)?.name ?? next?.name)) : undefined;
     place = {
       kind: "stop",
       name: currentStop.name,
@@ -504,10 +509,10 @@ export default async function SharePage({
       nights: nightsBetween(currentStop.arriveDate, currentStop.departDate),
       dayTitle: todaysDayTitle,
       leaving:
-        todayISO !== currentStop.departDate
+        !leavingToday
           ? null
           : out?.depAt
-            ? `Leaving today · ${MODE_LABELS[out.mode]}${outTo ? ` to ${outTo}` : ""} · departs ${departs(transportOf(out.id))}`
+            ? `Leaving today · ${MODE_LABELS[out.mode] ?? "Transport"}${out.arrIsHome ? " home" : outTo ? ` to ${outTo}` : ""} · departs ${departs(transportOf(out.id))}`
             : "Leaving today",
       next: next ? { name: next.name, weekday: formatWeekday(next.arriveDate) } : null,
     };
@@ -620,7 +625,7 @@ export default async function SharePage({
   const todayBlock = dayStops.find((s) => s.days.some((d) => d.dateISO === todayISO));
   const todayLink =
     scope.includeDailyPlans && !transit && todayBlock && todayBlock.days.length >= 2
-      ? { href: `#share-day-${todayISO}`, label: `All ${todayBlock.days.length} days in ${todayBlock.name}` }
+      ? { href: `#share-day-${todayISO}`, label: todayBlock.id === currentStopId ? `All ${todayBlock.days.length} days in ${todayBlock.name}` : "Today in Day by day" }
       : null;
   // Computed here so the client's first render matches (current stop during,
   // first stop before, everything folded after).
@@ -801,7 +806,7 @@ export default async function SharePage({
       <ShareTopBar />
       <UsageShareOpened />
       <ShareRefresh />
-      <ShareVisitProvider refKey={shareRefParam(token)}>
+      <ShareVisitProvider refKey={shareRefParam(shareLink.token)}>
       <main className="mx-auto w-full max-w-page-wide overflow-x-clip px-4 pb-5 pt-2 sm:px-6 lg:px-12 lg:pt-8">
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[7fr_5fr] lg:gap-6">
           {sections.map((key, i) => (

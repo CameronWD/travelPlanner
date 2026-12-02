@@ -122,6 +122,7 @@ vi.mock("./day-by-day-client", async (orig) => spyClient(await orig()));
 vi.mock("./viewer-time", async (orig) => spyClient(await orig()));
 vi.mock("./share-reveal", async (orig) => spyClient(await orig()));
 vi.mock("./pending-link", async (orig) => spyClient(await orig()));
+vi.mock("./share-visit", async (orig) => spyClient(await orig()));
 
 vi.mock("@/components/usage/usage-share-opened", () => ({ UsageShareOpened: () => <i data-testid="usage-share-opened" /> }));
 import SharePage, { dynamic, generateMetadata } from "./page";
@@ -133,6 +134,7 @@ import { hiddenVisibility, placeholderItem, MARKER_WHERE } from "@/test/helpers/
 import { expectAccessCheckedBeforeWrite } from "@/test/helpers/access-order";
 import { staticMapUrl } from "@/lib/map/static-map";
 import { staticMapProgress } from "@/lib/share/view";
+import { shareRefParam } from "@/lib/share/ref";
 import { driveKey } from "@/lib/travel-times/hops";
 
 /** Private values that must never reach the public page. */
@@ -547,10 +549,16 @@ describe("SharePage — stages (SHARE.md §1)", () => {
     expect(sticky.map((s) => s.key)).toEqual(["map"]);
     expect(sticky[0].classes).toEqual(expect.arrayContaining(["lg:sticky", "lg:top-6"]));
     expect(screen.getByRole("link", { name: "Use this route" }).getAttribute("href")).toContain(
-      encodeURIComponent("/trips/new?fromShare=eu-christmas-tok"),
+      encodeURIComponent("/trips/new?fromShare=tok"),
     );
     // All folded.
     expect(container.querySelector("[data-stop-open]")).toBeNull();
+  });
+
+  it("attributes the visit and hands off by the stored token, not the address segment", async () => {
+    await renderPage("eu-christmas-tok");
+    expect(clientProps).toContainEqual(expect.objectContaining({ refKey: shareRefParam("tok") }));
+    expect(screen.getByRole("link", { name: "Use this route" }).getAttribute("href")).toContain(`t=${shareRefParam("tok")}`);
   });
 
   it("with all three itinerary dials off, the old route list stands alone: no opening Stop cards", async () => {
@@ -1789,6 +1797,51 @@ describe("SharePage — a Changeover day follows the clock", () => {
     it("is absent while a leg is running", async () => {
       await at("2026-12-10T15:00:00Z");
       expect(link()).toBeNull();
+    });
+    it("on a Changeover morning, when the Stop holding today is not the one shown, reads Today in Day by day", async () => {
+      await at("2026-12-10T09:00:00Z");
+      expect(link()).toEqual({ href: "#share-day-2026-12-10", label: "Today in Day by day" });
+    });
+  });
+
+  describe("Leaving today", () => {
+    const leg = (over: Record<string, unknown>) => ({ ...TRAIN, ...over });
+    const leaving = async (nowISO: string, legs: Record<string, unknown>[], stops = [LISBON, PORTO]) => {
+      const r = await at(nowISO);
+      r.unmount();
+      stopFindManyMock.mockResolvedValue(stops);
+      transportFindManyMock.mockResolvedValue(legs);
+      return renderPage();
+    };
+
+    it("ignores an earlier day's leg from the same Stop that sorts first", async () => {
+      const dayTrip = leg({ id: "tr0", mode: "BUS", toStopId: "s1", arrPlace: "Sintra", depAt: new Date("2026-12-08T08:00:00Z"), arrAt: new Date("2026-12-08T09:00:00Z"), sortOrder: 0 });
+      const { container } = await leaving("2026-12-10T09:00:00Z", [dayTrip, leg({ sortOrder: 1 })]);
+      expect(card(container)).toHaveTextContent("Leaving today · Train to Porto · departs 14:10");
+      expect(card(container).textContent).not.toContain("Bus");
+    });
+    it("names the earliest leg on a two-leg day", async () => {
+      const later = leg({ id: "tr2", mode: "FLIGHT", toStopId: "s2", depAt: new Date("2026-12-10T16:00:00Z"), arrAt: new Date("2026-12-10T17:00:00Z"), sortOrder: 0 });
+      const earlier = leg({ id: "tr3", mode: "BUS", depAt: new Date("2026-12-10T11:00:00Z"), arrAt: new Date("2026-12-10T13:00:00Z"), sortOrder: 1 });
+      const { container } = await leaving("2026-12-10T09:00:00Z", [later, earlier]);
+      expect(card(container)).toHaveTextContent("Leaving today · Bus to Porto · departs 11:00");
+    });
+    it("a Connection day names the next Stop, not the hub", async () => {
+      const toHub = leg({ toStopId: null, arrPlace: "Madrid" });
+      const fromHub = leg({ id: "tr4", fromStopId: null, depPlace: "Madrid", depAt: new Date("2026-12-10T16:00:00Z"), arrAt: new Date("2026-12-10T18:00:00Z") });
+      const { container } = await leaving("2026-12-10T09:00:00Z", [toHub, fromHub]);
+      expect(card(container)).toHaveTextContent("Leaving today · Train to Porto · departs 14:10");
+    });
+    it("the last Stop's flight home reads home", async () => {
+      const home = leg({ id: "tr5", mode: "FLIGHT", fromStopId: "s2", toStopId: null, arrIsHome: true, arrPlace: "Home", depAt: new Date("2026-12-13T14:10:00Z"), arrAt: new Date("2026-12-13T20:00:00Z") });
+      const { container } = await leaving("2026-12-13T09:00:00Z", [home]);
+      expect(card(container)).toHaveTextContent("Leaving today · Flight home · departs 14:10");
+    });
+    it("a leg leaving just after midnight, with the clock past it still on the Stop: Leaving today, no night line", async () => {
+      const lateLeg = leg({ depAt: new Date("2026-12-11T00:30:00Z"), arrAt: new Date("2026-12-11T03:30:00Z") });
+      const { container } = await leaving("2026-12-11T00:10:00Z", [lateLeg], [LISBON, { ...PORTO, arriveDate: "2026-12-11" }]);
+      expect(card(container)).toHaveTextContent("Leaving today · Train to Porto");
+      expect(card(container).textContent).not.toMatch(/Night \d+ of \d+/);
     });
   });
 

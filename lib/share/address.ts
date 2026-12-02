@@ -37,7 +37,7 @@ export function isLegacyShareToken(segment: string): boolean {
 
 export function shareTokenFromSegment(segment: string): string {
   if (isLegacyShareToken(segment)) return segment;
-  return segment.slice(segment.lastIndexOf("-") + 1);
+  return segment.slice(segment.lastIndexOf("-") + 1).toLowerCase();
 }
 
 export function sharePath(tripName: string, token: string): string {

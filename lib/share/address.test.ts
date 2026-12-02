@@ -37,6 +37,7 @@ describe("shareTokenFromSegment", () => {
     expect(shareTokenFromSegment("christmas-in-europe-7hq2mx9kwp4d")).toBe("7hq2mx9kwp4d");
     expect(shareTokenFromSegment("rome-2027-7hq2mx9kwp4d")).toBe("7hq2mx9kwp4d");
     expect(shareTokenFromSegment("7hq2mx9kwp4d")).toBe("7hq2mx9kwp4d");
+    expect(shareTokenFromSegment("Rome-2027-7HQ2MX9KWP4D")).toBe("7hq2mx9kwp4d");
   });
 
   it("returns a legacy UUID whole", () => {
