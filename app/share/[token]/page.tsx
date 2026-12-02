@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata, Viewport } from "next";
 import { db } from "@/lib/db";
@@ -48,6 +49,8 @@ import { offFrameChip, type SketchStop } from "@/lib/trips/route-sketch";
 import { UsageShareOpened } from "@/components/usage/usage-share-opened";
 import { ShareTopBar } from "./share-top-bar";
 import { ShareHero } from "./share-hero";
+import { ShareWeather, type ShareWeatherInput } from "./share-weather";
+import { WeatherCardSkeleton } from "@/components/weather/WeatherCardSkeleton";
 import { RightNowCard, NextRow, type RightNowPlace, type RightNowProps } from "./right-now-card";
 import { ShareTally } from "./share-tally";
 import { ShareRouteList } from "./share-route-list";
@@ -491,6 +494,18 @@ export default async function SharePage({
     clock = clockAt(currentStop.id, "plain", true);
   }
 
+  const weatherInput: ShareWeatherInput | null =
+    stage === "during" && place.kind === "stop" && currentStop && currentStop.lat != null && currentStop.lng != null && clock
+      ? {
+          lat: currentStop.lat,
+          lng: currentStop.lng,
+          timezone: currentStop.timezone,
+          dateISO: clock.localDateISO,
+          today: clock.localDateISO,
+          placeName: currentStop.name,
+        }
+      : null;
+
   const transit =
     moment.kind === "leg" ? journeyOf(moment.legId) : moment.kind === "layover" ? journeyOf(moment.nextLegId) : undefined;
   const rightNowRows: ShareRowModel[] | null = transit
@@ -642,6 +657,13 @@ export default async function SharePage({
             rows={rightNowRows}
             dayTitle={transit ? null : todaysDayTitle}
             tonight={place.kind === "home" ? null : (stayTonight?.name ?? null)}
+            weather={
+              weatherInput && (
+                <Suspense fallback={<WeatherCardSkeleton size="mini" />}>
+                  <ShareWeather input={weatherInput} />
+                </Suspense>
+              )
+            }
           />
         );
       case "next":

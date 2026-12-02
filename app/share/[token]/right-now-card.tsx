@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Moon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { PlaceTime } from "./viewer-time";
@@ -35,11 +36,12 @@ export interface RightNowProps {
   rows: ShareRowModel[] | null;
   dayTitle: string | null;
   tonight: string | null;
+  weather?: ReactNode;
 }
 
 const ROW_LIMIT = 5;
 
-export function RightNowCard({ clock, place, rows, dayTitle, tonight }: RightNowProps) {
+export function RightNowCard({ clock, place, rows, dayTitle, tonight, weather }: RightNowProps) {
   const LegIcon = place.kind === "leg" ? MODE_ICONS[place.mode] ?? MODE_ICONS.OTHER : null;
 
   return (
@@ -84,6 +86,8 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight }: RightNow
           </span>
         </p>
       )}
+
+      {weather && <div className="mt-3">{weather}</div>}
 
       {place.kind === "leg" && (
         <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">

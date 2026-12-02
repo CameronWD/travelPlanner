@@ -14,7 +14,7 @@ export function RightNowRows({ rows, limit }: { rows: ShareRowModel[]; limit: nu
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="text-[13px] font-bold text-muted-foreground"
+          className="tap-target pressable rounded-md text-[13px] font-bold text-muted-foreground"
         >
           {open ? "Show less" : `+${extra} more`}
         </button>

@@ -92,6 +92,9 @@ vi.mock("./right-now-card", async (orig) => {
   return { ...actual, RightNowCard: (props: Parameters<typeof actual.RightNowCard>[0]) => { rightNowSpy(props); return actual.RightNowCard(props); } };
 });
 
+const { weatherSpy } = vi.hoisted(() => ({ weatherSpy: vi.fn() }));
+vi.mock("./share-weather", () => ({ ShareWeather: (p: { input: object }) => { weatherSpy(p.input); return <i data-testid="share-weather" />; } }));
+
 // Every client component under the share page records the props it is handed.
 const { clientProps, spyClient } = vi.hoisted(() => {
   const clientProps: unknown[] = [];
@@ -1310,6 +1313,28 @@ describe("SharePage — travel legs", () => {
       expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
       expect(card(container).querySelector("time")).toBeNull();
       expectNoZoneOrHome(container);
+    });
+
+    it("in a Stop with coordinates: the Right now card carries that Stop's weather, and only its own", async () => {
+      edgeAt("2026-12-06T12:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
+      const { container } = await renderPage();
+      expect(rightNowSpy.mock.calls.at(-1)![0].weather).toBeTruthy();
+      expect(weatherSpy.mock.calls.at(-1)![0]).toEqual({ lat: 48.1, lng: 11.6, timezone: "Europe/Berlin", dateISO: "2026-12-06", today: "2026-12-06", placeName: "Munich" });
+      expect(card(container).contains(screen.getByTestId("share-weather"))).toBe(true);
+    });
+
+    it("in a Stop with no coordinates: no weather slot", async () => {
+      edgeAt("2026-12-06T12:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
+      stopFindManyMock.mockResolvedValue(STOPS.map((s) => ({ ...s, lat: null, lng: null })));
+      await renderPage();
+      expect(rightNowSpy.mock.calls.at(-1)![0].weather).toBeFalsy();
+      expect(screen.queryByTestId("share-weather")).toBeNull();
+    });
+
+    it("in the air: no weather slot", async () => {
+      edgeAt("2026-12-04T10:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
+      await renderPage();
+      expect(rightNowSpy.mock.calls.at(-1)![0].weather).toBeFalsy();
     });
 
     it("in a Stop: the place's weekday and time lead, with the overnight cue allowed", async () => {

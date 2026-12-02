@@ -53,6 +53,23 @@ describe("RightNowCard (SHARE.md §4)", () => {
     expect(screen.queryByText("Thing 5")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "+2 more" })).toBeInTheDocument();
   });
+  it("renders the weather slot under the place lines, above today's list", () => {
+    render(<RightNowCard {...base} weather={<i data-testid="wx" />} />);
+    const wx = screen.getByTestId("wx");
+    const sub = screen.getByText("Night 3 of 5 · Versailles day", { exact: false });
+    const row = screen.getByText("RER to Versailles");
+    expect(sub.compareDocumentPosition(wx) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(wx.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it("renders no weather wrapper without a slot", () => {
+    const { container } = render(<RightNowCard {...base} />);
+    expect(container.querySelector("[data-testid='wx']")).toBeNull();
+  });
+  it("+N more is a tap target", () => {
+    const rows = Array.from({ length: 7 }, (_, i) => ({ ...base.rows![1], key: `r${i}`, title: `Thing ${i}` }));
+    render(<RightNowCard {...base} rows={rows} />);
+    expect(screen.getByRole("button", { name: "+2 more" }).className).toMatch(/\btap-target\b/);
+  });
   it("skips the list entirely when daily plans are off", () => {
     render(<RightNowCard {...base} rows={null} />);
     expect(screen.queryByText("RER to Versailles")).not.toBeInTheDocument();
