@@ -37,6 +37,8 @@ describe("DayWeather", () => {
   });
   it.each([
     ["night", { key: "night", condition: "Clear" }, { highC: 4, lowC: -1, current: { tempC: 1.6, isDay: false } }, "Weather: 2° now, Clear. Show details"],
+    ["typical", { key: "rain", condition: "Showers", chip: "Typical for Dec" }, { highC: 13, lowC: 8 }, "Weather: 13° / 8°, Showers, Typical for Dec. Show details"],
+    ["offline", { key: "rain", condition: "Showers", offline: "Offline · updated 3h ago" }, { highC: 13, lowC: 8 }, "Weather: 13° / 8°, Showers, Offline · updated 3h ago. Show details"],
     ["too far", { key: "too-far", condition: "Too far out" }, null, "Weather: Too far out for a forecast. Show details"],
     ["no forecast", { key: "no-forecast", condition: "No forecast right now" }, null, "Weather: No forecast right now. Show details"],
   ])("mini, %s: the button names what the card shows", async (_label, theme, day, name) => {
