@@ -2077,3 +2077,56 @@ describe("SharePage — a Changeover day follows the clock", () => {
     expect(card(container)).toHaveTextContent("Night 1 of 3");
   });
 });
+
+describe("SharePage — in a Stop, today is the Stop's own day (F2)", () => {
+  const MUNICH = { ...STOPS[0], arriveDate: "2026-12-03", departDate: "2026-12-05" };
+  const BANGKOK = { ...STOPS[1], name: "Bangkok", country: "Thailand", lat: 13.75, lng: 100.5, timezone: "Asia/Bangkok", arriveDate: "2026-12-07", departDate: "2026-12-09" };
+  const TO_BANGKOK = { id: "bkk", mode: "FLIGHT", fromStopId: "s1", toStopId: "s2", depPlace: "Munich (MUC)", arrPlace: "Bangkok (BKK)", depAt: new Date("2026-12-06T21:00:00Z"), arrAt: new Date("2026-12-07T08:00:00Z"), sortOrder: 0, depIsHome: false, arrIsHome: false, serviceNumber: null };
+  const card = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-slot='right-now']")!;
+  const props = () => rightNowSpy.mock.calls.at(-1)![0];
+  afterEach(() => vi.useRealTimers());
+
+  it("at 19:00 in Munich on the Gap day, with Bangkok's day already begun: Munich's leaving line, and nothing of Bangkok's day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-06T18:00:00Z"));
+    shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-03", endDate: "2026-12-09" }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+    stopFindManyMock.mockResolvedValue([MUNICH, BANGKOK]);
+    transportFindManyMock.mockResolvedValue([TO_BANGKOK]);
+    accommodationFindManyMock.mockResolvedValue([
+      { id: "a2", stopId: "s2", name: "Riverside Inn", address: null, checkIn: "2026-12-07", checkOut: "2026-12-09", checkInTime: null, checkOutTime: null },
+    ]);
+    itemFindManyMock.mockResolvedValue([
+      { id: "temple", title: "Temple visit", category: "ACTIVITY", date: "2026-12-07", startTime: "10:00", endTime: null, stopId: "s2", address: null },
+    ]);
+    const { container } = await renderPage();
+    expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
+    expect(card(container)).toHaveTextContent("Leaving today · Flight to Bangkok · departs 22:00");
+    expect(props().weather).toBeFalsy();
+    expect(screen.queryByTestId("share-weather")).toBeNull();
+    expect(props().tonight).toBeNull();
+    expect((props().rows ?? []).map((r: { title: string }) => r.title)).not.toContain("Temple visit");
+    expect(card(container)).not.toHaveTextContent("Temple visit");
+    expect(card(container)).not.toHaveTextContent("Riverside Inn");
+  });
+
+  it("just after midnight on the Stop's depart date, with the Trip's zone still on the day before: Leaving today on both cards, never a weekday", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-09T15:10:00Z"));
+    const TOKYO = { ...STOPS[0], name: "Tokyo", country: "Japan", lat: 35.7, lng: 139.7, timezone: "Asia/Tokyo", arriveDate: "2026-12-09", departDate: "2026-12-10" };
+    shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-09", endDate: "2026-12-12", homeTimezone: "America/Los_Angeles" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+    stopFindManyMock.mockResolvedValue([TOKYO, { ...STOPS[0], id: "s2", sortOrder: 1, arriveDate: "2026-12-10", departDate: "2026-12-12" }]);
+    transportFindManyMock.mockResolvedValue([
+      { ...TO_BANGKOK, id: "muc", toStopId: "s2", depPlace: "Tokyo (HND)", arrPlace: "Munich (MUC)", depAt: new Date("2026-12-10T01:00:00Z"), arrAt: new Date("2026-12-10T14:00:00Z") },
+    ]);
+    accommodationFindManyMock.mockResolvedValue([]);
+    itemFindManyMock.mockResolvedValue([]);
+    const { container } = await renderPage();
+    expect(screen.getByRole("heading", { name: "In Tokyo" })).toBeInTheDocument();
+    expect(card(container)).toHaveTextContent("Leaving today · Flight to Munich · departs 10:00");
+    expect(card(container)).not.toHaveTextContent(formatWeekdayLong("2026-12-10"));
+    const line = within(container.querySelector<HTMLElement>("[data-slot='share-hero']")!).getByRole("group", { name: "Where we are on the trip" });
+    expect(within(line).getByText("Leaving today")).toBeInTheDocument();
+    expect(container.innerHTML).not.toContain("America/Los_Angeles");
+    expect(JSON.stringify(props())).not.toContain("America/Los_Angeles");
+  });
+});

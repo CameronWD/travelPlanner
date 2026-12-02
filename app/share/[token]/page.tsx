@@ -374,7 +374,6 @@ export default async function SharePage({
   const stage = shareStage(phaseDesc.phase);
   const now = new Date();
 
-  const todayPlan = stage === "during" ? (itinerary.find((d) => d.dateISO === todayISO) ?? null) : null;
   const clockLegs = transports.map((t) => ({ id: t.id, fromStopId: t.fromStopId, toStopId: t.toStopId, depAt: t.depAt ? new Date(t.depAt) : null, arrAt: t.arrAt ? new Date(t.arrAt) : null }));
   const clockStopId = stage === "during" ? (whereYouAre(scheduled, clockLegs, now)?.stopId ?? null) : null;
   // A Home end has no Stop of its own (CONTEXT.md "Home base"): its zone is
@@ -437,6 +436,9 @@ export default async function SharePage({
   const statuses = stopStatuses(scheduled, where, todayISO);
   const travelledToId = scheduled.findLast((s) => statuses.get(s.id) === "past")?.id ?? null;
   const currentStop = scheduled.find((s) => s.id === currentStopId) ?? null;
+  // In a Stop, its own date: the Trip's zone can already be on the next Stop's day.
+  const cardDayISO = moment.kind === "stop" && currentStop ? instantToZonedDateISO(now, currentStop.timezone) : todayISO;
+  const todayPlan = stage === "during" ? (itinerary.find((d) => d.dateISO === cardDayISO) ?? null) : null;
   // The Home timezone is never sent to the browser or printed: on the days around the trip
   // (before the first arrival, after the last departure) today's rows and Next read the
   // adjacent Stop's zone. The Right now clock takes only a Stop's own zone (clockAt below).
@@ -452,7 +454,7 @@ export default async function SharePage({
   const anchorId = currentStopId ?? where.moving?.toId ?? ahead;
   const next = nextStopAfter(scheduled, anchorId);
   const hrefs = shareHrefs(shareLink.token);
-  const stayTonight = stage === "during" ? tonightsStay(accommodations, todayISO) : null;
+  const stayTonight = stage === "during" ? tonightsStay(accommodations, cardDayISO) : null;
   const transportOf = (id: string) => shareTransports.find((t) => t.id === id)!;
   // A Home end's time is printed; its zone never is.
   const departs = (t: (typeof shareTransports)[number]) =>
@@ -463,7 +465,7 @@ export default async function SharePage({
       ? { timeZone: s.timezone, initial: instantToZonedTime(now, s.timezone), localDateISO: instantToZonedDateISO(now, s.timezone), placeName: s.name, lead, sleepCue }
       : null;
   };
-  const todaysDayTitle = scope.includeDailyPlans ? (dayTitles.get(todayISO)?.title ?? null) : null;
+  const todaysDayTitle = scope.includeDailyPlans ? (dayTitles.get(cardDayISO)?.title ?? null) : null;
   let place: RightNowPlace = { kind: "none" };
   let clock: RightNowProps["clock"] = null;
   let leavingLine: string | undefined;
@@ -510,21 +512,21 @@ export default async function SharePage({
   } else if (moment.kind === "home") {
     place = { kind: "home" };
   } else if (moment.kind === "stop" && currentStop) {
-    const leavingToday = todayISO >= currentStop.departDate;
+    const leavingToday = cardDayISO >= currentStop.departDate;
     const out = leavingToday
       ? (transports
-          .filter((t) => t.fromStopId === currentStop.id && t.depAt && instantToZonedDateISO(t.depAt, currentStop.timezone) === todayISO)
+          .filter((t) => t.fromStopId === currentStop.id && t.depAt && instantToZonedDateISO(t.depAt, currentStop.timezone) === cardDayISO)
           .sort((a, b) => new Date(a.depAt!).getTime() - new Date(b.depAt!).getTime())[0] ?? null)
       : null;
     const outTo = out ? (out.arrIsHome ? null : (scheduled.find((s) => s.id === out.toStopId)?.name ?? next?.name)) : undefined;
     const journeyOut = journeyDeparture(grouped.between[scheduled.indexOf(currentStop)] ?? grouped.back);
     const departsOn = leavingToday && !out && journeyOut?.depAt ? instantToZonedDateISO(journeyOut.depAt, currentStop.timezone) : null;
-    leavingLine = departsOn && departsOn > todayISO ? `Leaving ${formatWeekdayLong(departsOn)}` : "Leaving today";
+    leavingLine = departsOn && departsOn > cardDayISO ? `Leaving ${formatWeekdayLong(departsOn)}` : "Leaving today";
     place = {
       kind: "stop",
       name: currentStop.name,
       country: currentStop.country,
-      night: nightsBetween(currentStop.arriveDate, todayISO) + 1,
+      night: nightsBetween(currentStop.arriveDate, cardDayISO) + 1,
       nights: nightsBetween(currentStop.arriveDate, currentStop.departDate),
       dayTitle: todaysDayTitle,
       leaving:
@@ -657,7 +659,7 @@ export default async function SharePage({
   const cardView = tripCardView({
     stage,
     moment,
-    todayISO,
+    todayISO: cardDayISO,
     startDate: trip.startDate,
     endDate: trip.endDate,
     stops: scheduled,
