@@ -462,6 +462,7 @@ export default async function SharePage({
   const todaysDayTitle = scope.includeDailyPlans ? (dayTitles.get(todayISO)?.title ?? null) : null;
   let place: RightNowPlace = { kind: "none" };
   let clock: RightNowProps["clock"] = null;
+  let leavingLine: string | undefined;
   if (moment.kind === "leg") {
     const t = transportOf(moment.legId);
     const to = stops.find((s) => s.id === t.toStopId);
@@ -512,6 +513,9 @@ export default async function SharePage({
           .sort((a, b) => new Date(a.depAt!).getTime() - new Date(b.depAt!).getTime())[0] ?? null)
       : null;
     const outTo = out ? (out.arrIsHome ? null : (scheduled.find((s) => s.id === out.toStopId)?.name ?? next?.name)) : undefined;
+    const journeyOut = journeyDeparture(grouped.between[scheduled.indexOf(currentStop)] ?? grouped.back);
+    const departsOn = leavingToday && !out && journeyOut?.depAt ? instantToZonedDateISO(journeyOut.depAt, currentStop.timezone) : null;
+    leavingLine = departsOn && departsOn > todayISO ? `Leaving ${formatWeekday(departsOn)}` : "Leaving today";
     place = {
       kind: "stop",
       name: currentStop.name,
@@ -523,15 +527,15 @@ export default async function SharePage({
         !leavingToday
           ? null
           : out?.depAt
-            ? `Leaving today · ${MODE_LABELS[out.mode] ?? "Transport"}${out.arrIsHome ? " home" : outTo ? ` to ${outTo}` : ""} · departs ${departs(transportOf(out.id))}`
-            : "Leaving today",
+            ? `${leavingLine} · ${MODE_LABELS[out.mode] ?? "Transport"}${out.arrIsHome ? " home" : outTo ? ` to ${outTo}` : ""} · departs ${departs(transportOf(out.id))}`
+            : leavingLine,
       next: next ? { name: next.name, weekday: formatWeekday(next.arriveDate) } : null,
     };
     clock = clockAt(currentStop.id, "plain", true);
   }
 
   const weatherInput: ShareWeatherInput | null =
-    stage === "during" && place.kind === "stop" && currentStop && currentStop.lat != null && currentStop.lng != null && clock
+    stage === "during" && place.kind === "stop" && todayPlan?.stop && currentStop && currentStop.lat != null && currentStop.lng != null && clock
       ? {
           lat: currentStop.lat,
           lng: currentStop.lng,
@@ -656,6 +660,7 @@ export default async function SharePage({
     currentStopId,
     homeName: homeMapPoint(trip)?.name ?? null,
     roundTrip: trip.roundTrip ?? false,
+    leavingLine,
     // In trip order (by departure, else arrival; a leg with neither keeps its
     // sortOrder slot): the card reads the last leg into a Stop as its arrival.
     legs: shareTransports

@@ -128,7 +128,7 @@ vi.mock("@/components/usage/usage-share-opened", () => ({ UsageShareOpened: () =
 import SharePage, { dynamic, generateMetadata } from "./page";
 import { SHARE_FOOTER_COPY } from "./share-cta";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
-import { addDays } from "@/lib/dates";
+import { addDays, formatWeekday } from "@/lib/dates";
 import { NO_SURPRISES } from "@/lib/surprise-visibility";
 import { hiddenVisibility, placeholderItem, MARKER_WHERE } from "@/test/helpers/surprise-visibility";
 import { expectAccessCheckedBeforeWrite } from "@/test/helpers/access-order";
@@ -506,6 +506,39 @@ describe("SharePage — stages (SHARE.md §1)", () => {
         expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
         expect(heroCard(container).getAttribute("data-state")).toBe("stop");
         expect(statusOf("s1")).toBe("current");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    const rightNow = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-slot='right-now']")!;
+
+    it("on a Gap day with the flight out today, the leaving line names today and no Weather card shows (A3)", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(at(0, "06:00")));
+      try {
+        const { container } = await renderGapDay([{ ...flight, depAt: at(0, "12:00"), arrAt: at(0, "13:30"), sortOrder: 0 }]);
+        expect(rightNow(container)).toHaveTextContent("Leaving today");
+        expect(rightNow(container)).toHaveTextContent("departs");
+        expect(rightNowSpy.mock.calls.at(-1)![0].weather).toBeFalsy();
+        expect(screen.queryByTestId("share-weather")).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("on the first of two Gap days with the flight out on the second, both cards name the day they leave (A3)", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(at(0, "06:00")));
+      try {
+        const { container } = await renderGapDay([{ ...flight, depAt: at(1, "12:00"), arrAt: at(1, "13:30"), sortOrder: 0 }]);
+        const leaving = `Leaving ${formatWeekday(addDays(T, 1))}`;
+        expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
+        expect(rightNow(container)).toHaveTextContent(leaving);
+        expect(rightNow(container)).not.toHaveTextContent("Leaving today");
+        expect(within(line(container)).getByText(leaving)).toBeInTheDocument();
+        expect(within(line(container)).queryByText("Leaving today")).toBeNull();
+        expect(rightNowSpy.mock.calls.at(-1)![0].weather).toBeFalsy();
       } finally {
         vi.useRealTimers();
       }

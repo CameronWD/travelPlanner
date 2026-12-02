@@ -59,6 +59,7 @@ export interface TripCardInput {
   homeName: string | null;
   roundTrip: boolean;
   legs: TripCardLeg[];
+  leavingLine?: string;
 }
 
 const MAX_PIPS = 14;
@@ -151,7 +152,7 @@ export function tripCardView(i: TripCardInput): TripCardView {
       ...onTheRoad,
       hue: stopHue(current.sortOrder),
       before,
-      here: { kind: "pin", name: current.name, line: leaving ? "Leaving today" : n === 1 ? "1 night only" : `Night ${k} of ${n}`, pips },
+      here: { kind: "pin", name: current.name, line: leaving ? (i.leavingLine ?? "Leaving today") : n === 1 ? "1 night only" : `Night ${k} of ${n}`, pips },
       next,
       lineStart: startOf(before, prior),
       lineEnd: endOf(next, following),

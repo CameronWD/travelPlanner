@@ -189,6 +189,10 @@ describe("tripCardView", () => {
     expect(v.lineEnd).toBe("slot");
   });
 
+  it("reads the leaving line it is given when the Transport leaves on a later day", () => {
+    expect(view({ currentStopId: "rom", todayISO: "2026-12-17", leavingLine: "Leaving Sunday" }).here).toMatchObject({ line: "Leaving Sunday" });
+  });
+
   const dayOneTransit: Partial<TripCardView> = {
     state: "transit",
     pill: "On the road · Day 1 of 36",
