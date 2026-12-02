@@ -183,6 +183,9 @@ describe("TripLayout", () => {
     expect(classes).toContain("pb-[calc(var(--tp-tab-bar-h)+1rem+env(safe-area-inset-bottom))]");
     expect(classes).toContain("md:pb-6");
     expect(classes).toContain("print:pb-6");
+    expect(classes).toContain("pt-4");
+    expect(classes).toContain("sm:pt-6");
+    expect(classes.some((c) => /^(sm:)?py-/.test(c))).toBe(false);
   });
 
   it("puts the actions inside the dates line on a phone, with a short date range", async () => {

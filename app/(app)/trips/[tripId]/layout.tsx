@@ -218,47 +218,47 @@ export default async function TripLayout({
                         {trip.homeCurrency}
                       </Badge>
                     </div>
-                  {/* Traveller avatars + fork switcher + notification bell */}
-                  <div className="ml-auto flex items-center gap-2 sm:ml-0">
-                    {trip.members.length > 0 && (
-                      <TravellersSheet
-                        members={trip.members.map((m) => m.user)}
-                        settingsHref={tripPath(slug, "/settings#travellers")}
-                        label={`Travellers (${trip.members.length})`}
-                        className="inline-flex min-h-11 items-center rounded-full px-1 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      >
-                        <div className="flex -space-x-1.5">
-                          {trip.members.slice(0, 6).map(({ user }) => (
-                            <TravellerAvatar key={user.id} traveller={user} size={32} ring />
-                          ))}
-                          {trip.members.length > 6 && (
-                            <div className="flex size-8 items-center justify-center rounded-full bg-muted ring-2 ring-background text-xs font-medium text-muted-foreground">
-                              +{trip.members.length - 6}
-                            </div>
-                          )}
-                        </div>
-                      </TravellersSheet>
-                    )}
-                    {canShowForkSwitcher && (
-                      <ForkSwitcher
+                    {/* Traveller avatars + fork switcher + notification bell */}
+                    <div className="ml-auto flex items-center gap-2 sm:ml-0">
+                      {trip.members.length > 0 && (
+                        <TravellersSheet
+                          members={trip.members.map((m) => m.user)}
+                          settingsHref={tripPath(slug, "/settings#travellers")}
+                          label={`Travellers (${trip.members.length})`}
+                          className="inline-flex min-h-11 items-center rounded-full px-1 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        >
+                          <div className="flex -space-x-1.5">
+                            {trip.members.slice(0, 6).map(({ user }) => (
+                              <TravellerAvatar key={user.id} traveller={user} size={32} ring />
+                            ))}
+                            {trip.members.length > 6 && (
+                              <div className="flex size-8 items-center justify-center rounded-full bg-muted ring-2 ring-background text-xs font-medium text-muted-foreground">
+                                +{trip.members.length - 6}
+                              </div>
+                            )}
+                          </div>
+                        </TravellersSheet>
+                      )}
+                      {canShowForkSwitcher && (
+                        <ForkSwitcher
+                          tripId={tripId}
+                          forks={forks}
+                          phase={tripPhase}
+                        />
+                      )}
+                      <ShareTripButton />
+                      <NotificationBell
                         tripId={tripId}
-                        forks={forks}
-                        phase={tripPhase}
+                        unreadCount={unreadCount}
+                        recent={recent}
                       />
-                    )}
-                    <ShareTripButton />
-                    <NotificationBell
-                      tripId={tripId}
-                      unreadCount={unreadCount}
-                      recent={recent}
-                    />
-                  </div>
+                    </div>
                   </div>
                 </div>
               </TripHeaderFrame>
 
               {/* ── Page content ── */}
-              <div className="py-4 sm:py-6 [[data-trip-page-header]+&]:pt-0 pb-[calc(var(--tp-tab-bar-h)+1rem+env(safe-area-inset-bottom))] md:pb-6 print:pb-6">
+              <div className="pt-4 sm:pt-6 [[data-trip-page-header]+&]:pt-0 pb-[calc(var(--tp-tab-bar-h)+1rem+env(safe-area-inset-bottom))] md:pb-6 print:pb-6">
                 <OfflineWarmer tripId={tripId} paths={offlinePaths} changeStamp={recent[0]?.id ?? null} />
                 <ShareChooserMount tripId={tripId} />
                 <FeedbackTripMarker tripId={tripId} tripName={trip.name} />
