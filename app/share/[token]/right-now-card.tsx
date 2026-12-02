@@ -1,7 +1,8 @@
 import { Moon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { PlaceTime } from "./viewer-time";
-import { MODE_LABELS, MODE_ICONS, ShareRows, type ShareRowModel } from "./share-rows";
+import { MODE_LABELS, MODE_ICONS, type ShareRowModel } from "./share-rows";
+import { RightNowRows } from "./right-now-rows";
 
 // ---------------------------------------------------------------------------
 // SHARE.md §4 — the Right now card: where the trip is this instant (a Stop
@@ -113,10 +114,7 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight }: RightNow
           ) : (
             <>
               {dayTitle && <p className="font-display text-base font-extrabold">{dayTitle}</p>}
-              <ShareRows rows={rows.slice(0, ROW_LIMIT)} dense />
-              {rows.length > ROW_LIMIT && (
-                <p className="text-[13px] font-bold text-muted-foreground">+{rows.length - ROW_LIMIT} more</p>
-              )}
+              <RightNowRows rows={rows} limit={ROW_LIMIT} />
             </>
           )}
         </div>

@@ -65,7 +65,7 @@ describe("ShareReveal (S1)", () => {
         "IntersectionObserver",
         vi.fn(function (this: unknown, cb: IntersectionObserverCallback, opts: IntersectionObserverInit) {
           callback = cb;
-          expect(opts.threshold).toBe(0.15);
+          expect(opts.threshold).toBe(0);
           return { observe, disconnect, unobserve: vi.fn(), takeRecords: vi.fn() };
         }),
       );
