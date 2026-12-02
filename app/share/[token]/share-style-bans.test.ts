@@ -30,6 +30,20 @@ describe("the trip card's CSS module is scanned (spec 2026-12-02 D10)", () => {
   });
 });
 
+describe("the trip name wraps at spaces, never mid-word (LA-134)", () => {
+  const css = readFileSync(join(DIR, "trip-card.module.css"), "utf8");
+
+  it("balances the title and breaks only a word too long for the line", () => {
+    const title = css.match(/\n\.title \{([^}]*)\}/)![1];
+    expect(title).toMatch(/text-wrap:\s*balance;/);
+    expect(title).toMatch(/overflow-wrap:\s*break-word;/);
+  });
+
+  it("never breaks words anywhere on the card", () => {
+    expect(css).not.toMatch(/word-break:\s*break-all/);
+  });
+});
+
 describe("share motion client components are covered by the bans (Task 16)", () => {
   it.each(["share-reveal.tsx", "pending-link.tsx"])("%s is scanned and clean", (name) => {
     const file = join(DIR, name);

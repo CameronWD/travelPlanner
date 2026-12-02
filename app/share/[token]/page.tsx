@@ -602,7 +602,8 @@ export default async function SharePage({
     stage === "before" ? (scheduled[0]?.id ?? null) : stage === "during" ? (currentStopId ?? next?.id ?? null) : null;
 
   // ── Hero ──
-  const departure = (t: (typeof shareTransports)[number]) => (t.depAt ? new Date(t.depAt).getTime() : Infinity);
+  const legTime = (t: (typeof shareTransports)[number]) => t.depAt ?? t.arrAt;
+  const timedLegs = shareTransports.filter(legTime).sort((a, b) => new Date(legTime(a)!).getTime() - new Date(legTime(b)!).getTime());
   const cardView = tripCardView({
     stage,
     moment,
@@ -613,9 +614,10 @@ export default async function SharePage({
     currentStopId,
     homeName: homeMapPoint(trip)?.name ?? null,
     roundTrip: trip.roundTrip ?? false,
-    // In trip order: the card reads the last leg into a Stop as its arrival.
-    legs: [...shareTransports]
-      .sort((a, b) => departure(a) - departure(b))
+    // In trip order (by departure, else arrival; a leg with neither keeps its
+    // sortOrder slot): the card reads the last leg into a Stop as its arrival.
+    legs: shareTransports
+      .map((t) => (legTime(t) ? timedLegs.shift()! : t))
       .map((t) => ({
         id: t.id,
         mode: t.mode,

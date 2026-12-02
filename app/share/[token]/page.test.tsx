@@ -455,6 +455,37 @@ describe("SharePage — stages (SHARE.md §1)", () => {
       expect(imgs[0].getAttribute("alt")).toBe("Journal photo, Munich");
     });
 
+    // A gap day with no current Stop, wide enough that the trip zone's today
+    // (up to a day ahead of UTC) still falls inside it.
+    async function renderGapDay(rows: Record<string, unknown>[]) {
+      shareFindFirstMock.mockResolvedValue({
+        ...share({ startDate: addDays(T, -4), endDate: addDays(T, 6) }),
+        id: "link-1",
+        includeJournal: false,
+        showTravellers: false,
+        includeContacts: false,
+      });
+      stopFindManyMock.mockResolvedValue([
+        { ...STOPS[0], arriveDate: addDays(T, -4), departDate: addDays(T, -2) },
+        { ...STOPS[1], arriveDate: addDays(T, 2), departDate: addDays(T, 6) },
+      ]);
+      transportFindManyMock.mockResolvedValue(rows);
+      return renderPage();
+    }
+    const at = (d: number, hhmm: string) => `${addDays(T, d)}T${hhmm}:00.000Z`;
+    const flight = { id: "late", mode: "FLIGHT", fromStopId: "s1", toStopId: "s2", depPlace: "Munich (MUC)", arrPlace: "London (LHR)", depAt: at(2, "09:00"), arrAt: at(2, "10:30") };
+    const bus = { id: "early", mode: "BUS", fromStopId: "s1", toStopId: "s2", depPlace: "Munich", arrPlace: "London", depAt: at(-3, "09:00"), arrAt: at(-3, "18:00") };
+
+    it.each([
+      ["sortOrder disagrees with the departures", [{ ...flight, sortOrder: 0 }, { ...bus, sortOrder: 1 }]],
+      ["an earlier leg has no departure time", [{ ...bus, depAt: null, sortOrder: 0 }, { ...flight, sortOrder: 1 }]],
+    ])("reads the legs in trip order when %s: the last leg into the next Stop sets the badge", async (_, rows) => {
+      const { container } = await renderGapDay(rows);
+      expect(heroCard(container).getAttribute("data-state")).toBe("transit");
+      expect(within(line(container)).getByText("On the way to London")).toBeInTheDocument();
+      expect(within(line(container)).getByRole("img", { name: "Flight" })).toBeInTheDocument();
+    });
+
     it("has no photo fan when the link doesn't share the Journal", async () => {
       const { container } = await renderStage("during", { includeJournal: false });
       expect(within(heroCard(container)).queryByRole("link", { name: /Latest Journal photos/ })).toBeNull();
