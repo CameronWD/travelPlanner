@@ -32,11 +32,30 @@ a Stop, the line prints the Stop's name, not the raw arrival place
 ("Munich (MUC)"). A Transport that arrives somewhere that is not a Stop keeps its
 arrival place.
 
-## Waiting on Cam
+## S5. The Share map picture fills its frame on desktop (Cam picked B)
 
-- **Trip Home cover band** crops the Google logo below `lg`: letterbox it, or
-  request pictures shaped for the band.
-- **Share map picture on desktop** has bands either side: request a wider picture.
+From `lg` up, the map frame takes the shape of the picture it shows, so the
+picture fills it with nothing cropped and no bands at any width:
+
+- where the map spans both columns, a wide picture (3:1) and a 3:1 frame;
+- where it sits in one column, the existing 2:1 picture and a 2:1 frame.
+
+Below `lg` nothing changes (the 2:1 picture in the fixed-height frame). The live
+map, which replaces the picture on "Explore map", uses the same frame. The wide
+picture leaves a margin around the route so no pin sits under "Explore map",
+the off-frame chip or the Google logo.
+
+## S6. The Trip Home cover band shows the whole route (Cam picked C)
+
+The cover band's route snapshot is requested in a shape made for the band: a
+phone shape below `sm` and a wide shape from `sm` up. It is shown whole, never
+cropped, so the Google logo and attribution stay visible. Because the band's
+width is fluid, a width between the two shapes leaves slim bands; those take the
+colour of the map picture's sea, so they read as more map. The polaroid covers
+(3:4 and square) are unchanged.
+
+Correction to what Cam was shown: the comparison page drew the bands in the
+app's pale `--map-fill`, not the map's sea colour. S6 uses the sea colour.
 
 ## Verification
 

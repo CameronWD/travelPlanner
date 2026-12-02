@@ -67,3 +67,61 @@ Rules:
 - [ ] **Step 3: Implement the two rules.**
 - [ ] **Step 4: Verify.** `TZ=UTC npx vitest related --run "app/share/[token]/page.tsx" && npx tsc --noEmit && npx eslint "app/share/[token]"`. List any existing assertion you changed.
 - [ ] **Step 5: Commit** `fix(share): the today link and Day by day's marker follow the Stop's own day, and Day 1's leaving line names the Stop`
+
+---
+
+### Task 3: The Share map picture fills its frame on desktop
+
+**Files:**
+- Modify: `lib/map/static-map.ts`, `lib/map/static-map.test.ts`
+- Modify: `components/trip/route-map-preview.tsx`, `components/trip/route-map-preview.test.tsx`
+- Modify: `app/share/[token]/page.tsx` (the `case "map"` block), `app/share/[token]/page.test.tsx`
+
+**Interfaces:**
+- Produces:
+  - `StaticMapInput` gains `margin?: number`: a fraction of the pins' bounding box. When set, `staticMapUrl` adds one `visible=` parameter holding the two corners of the bounding box grown by that fraction on every side (latitude clamped to ±85), so Google fits the grown box and the pins sit inside a margin. Omitted, the URL is byte-identical to today's.
+  - `RouteMapPreview` gains `wideImageUrl?: string | null`. When set, the picture is a `<picture>` whose `<source media="(min-width: 1024px)" srcSet={wideImageUrl}>` precedes the existing `<img>`.
+
+Rules in `page.tsx`:
+- `const spansColumns = routeIsDays && stage !== "before"` already decides the map's `lg:col-span-2`; reuse that one condition for both.
+- When `spansColumns`: build a second URL at `width: 640, height: 213, margin: 0.12` with the same stops, home, legPaths and progress, pass it as `wideImageUrl`, and the frame class from `lg` is `lg:aspect-[3/1] lg:h-auto`.
+- Otherwise: no wide URL, and the frame from `lg` is `lg:aspect-[2/1] lg:h-auto`.
+- The fixed `lg:h-[400px]` goes. Below `lg` the frame classes are unchanged (`h-[180px]` during, `h-[200px]` otherwise). The same `frameClassName` still goes to `RouteMap`.
+
+- [ ] **Step 1: Failing tests.**
+  - `static-map.test.ts`: with stops at (40, -9) and (42, 2) and `margin: 0.1`, the URL has exactly one `visible` parameter equal to `39.8,-10.1|42.2,3.1`; without `margin` the URL equals today's for the same input (compare against a call with `margin` undefined and assert no `visible`).
+  - `route-map-preview.test.tsx`: with `wideImageUrl`, a `source` with `media="(min-width: 1024px)"` and that `srcSet` is rendered before the `img`, and the `img` keeps `imageUrl`; without it no `picture`/`source` is rendered.
+  - `page.test.tsx`: in a During render where the route is Day by day, the map frame has `lg:aspect-[3/1]` and not `lg:h-[400px]`, and the `source`'s `srcSet` decodes to a URL with `size=640x213` and a `visible` parameter; in a Before render the frame has `lg:aspect-[2/1]` and there is no `source`.
+- [ ] **Step 2: Run to fail.** `TZ=UTC npx vitest run lib/map/static-map.test.ts components/trip/route-map-preview.test.tsx "app/share/[token]/page.test.tsx"`
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Browser check.** Start `next dev -p 3100` on the scratch database (`DATABASE_URL` and `DIRECT_URL` = `postgresql://trip:trip@localhost:5433/trip_travelling?schema=public`; `AUTH_RESEND_KEY`, `AUTH_RESEND_FROM`, `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY` empty). Share token `c5d5f383-3406-4831-a535-01a277c97cff`. Google refuses the browser key from localhost, so route `maps.googleapis.com/maps/api/staticmap` requests through a Node `fetch` in Playwright (`page.route`), as `scratchpad/measure-share.mjs` does. At 1024, 1280 and 1536 wide, and at 390: measure the frame's box, the picture's drawn box, and the cropped pixels per edge (expect 0 everywhere and the picture filling the frame from 1024 up); and for each pin report whether its marker falls under the "Explore map" button, the chip, or the bottom-left 70x26 / bottom-right 200x16 of the picture (compute from the pins' lat/lng and the picture's bounds, or sample pixels). Click "Explore map" and confirm the live map takes the same frame box. Never write the page's text or a screenshot of the real route into the report or any file: numbers and class names only. Stop the server.
+- [ ] **Step 5: If a pin still sits under the button, chip or logo at 1280,** raise `margin` in steps of 0.04 up to 0.24 and re-measure; report the value that clears it. If none does, report DONE_WITH_CONCERNS with the numbers.
+- [ ] **Step 6: Verify.** `TZ=UTC npx vitest related --run lib/map/static-map.ts components/trip/route-map-preview.tsx "app/share/[token]/page.tsx" && npx tsc --noEmit && npx eslint lib/map/static-map.ts components/trip/route-map-preview.tsx "app/share/[token]"`
+- [ ] **Step 7: Commit** `feat(share): from desktop width the map frame takes its picture's shape, with a wide picture where the map spans the page`
+
+---
+
+### Task 4: The Trip Home cover band shows the whole route
+
+**Files:**
+- Modify: `lib/trips/route-snapshot.ts` (`SnapshotShape`, `SNAPSHOT_SIZE`) and its test
+- Modify: `components/trips/trip-cover.tsx` (`shapeFor`, the band's snapshot sources), `components/trips/cover-route-snapshot.tsx` and their tests
+- Modify: `app/globals.css` (one colour token)
+- Check: `app/api/trips/[tripId]/route-snapshot/route.ts` accepts the new shapes through `SNAPSHOT_SIZE` (its `isShape` reads the record's keys)
+
+**Interfaces:**
+- `SnapshotShape` becomes `"tall" | "square" | "band-phone" | "band-wide"`; `SNAPSHOT_SIZE` gains `"band-phone": { width: 640, height: 400 }` and `"band-wide": { width: 640, height: 160 }` and loses `band`. Find every use of `"band"` as a snapshot shape with a grep and move it.
+- `CoverRouteSnapshot` gains `wideSrc?: string` and `fit?: "cover" | "contain"` (default `"cover"`). With `fit: "contain"` the picture is `object-contain` on a background of the new token; with `wideSrc` it is a `<picture>` whose `<source media="(min-width: 640px)" srcSet={wideSrc}>` precedes the `<img>`.
+- `CoverArt` with `box="band"` requests both band shapes and renders the snapshot with `fit="contain"`; the `3:4` and `1:1` boxes are unchanged (`cover`, one source).
+- `app/globals.css` gains `--map-sea` (light and dark blocks, same value) and `--color-map-sea`, set to the sea colour of the app's static map style. Sample it from a real picture: fetch one static map with the app's map id from Node and read a pixel that is open sea.
+
+- [ ] **Step 1: Failing tests.**
+  - `route-snapshot` test: `SNAPSHOT_SIZE["band-phone"]` is 640x400, `["band-wide"]` is 640x160, and `"band"` is not a key.
+  - `cover-route-snapshot.test.tsx`: with `wideSrc` and `fit="contain"`, a `source` with `media="(min-width: 640px)"` precedes the `img`, the `img` has `object-contain` and not `object-cover`, and the wrapper has `bg-map-sea`; with neither prop the markup is what it is today (`object-cover`, `bg-map-fill`, no `picture`).
+  - `trip-cover` test: `CoverArt` with `box="band"` and a route renders an `img` whose `src` asks for `shape=band-phone` and a `source` whose `srcSet` asks for `shape=band-wide`; with `box="3:4"` the `src` asks for `shape=tall` and there is no `source`.
+  - Route test (`app/api/trips/[tripId]/route-snapshot/route.test.ts`): `shape=band-wide` is accepted and `shape=band` is a 400.
+- [ ] **Step 2: Run to fail.**
+- [ ] **Step 3: Implement.** The `broken image` handling in `CoverRouteSnapshot` (`markIfBroken`, `onError`) must still fall back when either source fails.
+- [ ] **Step 4: Browser check.** Same dev server setup as Task 3, plus `ALLOW_DEV_LOGIN=true APP_URL=http://localhost:3100`; sign in by POSTing `{ email }` (the trip owner's, read from the scratch DB's `User` table) to `/api/auth/dev-login` with a matching `origin` header from the Playwright context. Open the Trip Home of trip `cmtw8sgpw0001osqh3i54rx1o` at 320, 390, 640, 820 and 1280 wide. If that Trip has a cover photo the snapshot will not render: say so, and instead measure with a Trip in that database that has none (list Trips without `coverImageKey`), or report the arithmetic from the frame sizes as computed, not observed. For the band: report the frame box, the picture's drawn box, cropped pixels per edge (expect 0), and the band widths left over. Numbers and class names only; no screenshots or page text in the report. Stop the server.
+- [ ] **Step 5: Verify.** `TZ=UTC npx vitest related --run lib/trips/route-snapshot.ts components/trips/trip-cover.tsx components/trips/cover-route-snapshot.tsx "app/api/trips/[tripId]/route-snapshot/route.ts" && npx tsc --noEmit && npx eslint lib/trips components/trips "app/api/trips/[tripId]/route-snapshot"`
+- [ ] **Step 6: Commit** `feat(cover): the Trip Home cover band shows the whole route in a picture shaped for it`
