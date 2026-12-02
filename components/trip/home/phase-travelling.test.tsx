@@ -85,6 +85,9 @@ vi.mock("@/lib/holidays/trip-days", () => ({ loadHolidayLines: async () => new M
 const { dayWeatherMock } = vi.hoisted(() => ({ dayWeatherMock: vi.fn<(props: unknown) => null>(() => null) }));
 vi.mock("@/components/trip/day/day-weather", () => ({ DayWeather: dayWeatherMock }));
 vi.mock("@/lib/trip-slug-read", () => ({ tripSlugFor: async (id: string) => id }));
+vi.mock("@/components/trip/home/offline-line", () => ({
+  OfflineLine: (p: { variant?: string }) => React.createElement("span", { "data-testid": "offline-line", "data-variant": p.variant ?? "full" }),
+}));
 // Keep the real `daysBetween` — lib/money/upcoming-payments.ts (exercised for real,
 // not mocked) depends on it to compute daysUntil for the upcoming-payments card.
 vi.mock("@/lib/dates", async (importOriginal) => {
@@ -1451,6 +1454,20 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     const line = section(await phone(), "day-line")!;
     expect(line.querySelector("p")!.textContent).toBe("Day 5 of 10·Munich");
     expect(line.querySelector("h2")!.textContent).toContain("Mon 5 Jan 2026");
+  });
+
+  it("the saved-for-offline line sits at the right end of the day line, above the weather", async () => {
+    dayWeatherMock.mockImplementationOnce(() => React.createElement("div", { "data-testid": "wx" }) as never);
+    const line = section(await phone(), "day-line")!;
+    const offline = line.querySelector('[data-testid="offline-line"]')!;
+    expect(offline.getAttribute("data-variant")).toBe("compact");
+    const row = offline.parentElement!;
+    expect(row.querySelector("p")!.textContent).toBe("Day 5 of 10·Munich");
+    expect(row.className).toContain("flex-wrap");
+    expect(row.className).toContain("justify-between");
+    const wx = line.querySelector('[data-testid="wx"]')!;
+    expect(offline.compareDocumentPosition(wx) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(line.lastElementChild).not.toBe(offline);
   });
 
   it("names no place on the day line while the Transport is under way", async () => {

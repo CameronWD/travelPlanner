@@ -118,25 +118,28 @@ export async function PhaseTravelling({
     <div className={HOME_STACK}>
       {/* ── Day line (kit Today: "Day 6 of 12 · Paris" over the date) ── */}
       <div className="flex flex-col gap-1 pt-2" data-testid="day-line">
-        {isWithinTrip && (
-          <p className="flex flex-wrap items-center gap-1.5 text-label text-muted-foreground">
-            <span>
-              Day {dayNum} of {totalDays}
-            </span>
-            {effectiveStop && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{effectiveStop.name}</span>
-              </>
-            )}
-            {currentChapter && (
-              <>
-                <span aria-hidden="true">·</span>
-                <ChapterChip name={currentChapter.name} colour={currentChapter.colour} />
-              </>
-            )}
-          </p>
-        )}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          {isWithinTrip && (
+            <p className="flex flex-wrap items-center gap-1.5 text-label text-muted-foreground">
+              <span>
+                Day {dayNum} of {totalDays}
+              </span>
+              {effectiveStop && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{effectiveStop.name}</span>
+                </>
+              )}
+              {currentChapter && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <ChapterChip name={currentChapter.name} colour={currentChapter.colour} />
+                </>
+              )}
+            </p>
+          )}
+          <OfflineLine tripId={tripId} settingsHref={tripPath(slug, "/settings#offline")} variant="compact" className="ml-auto text-muted-foreground" />
+        </div>
         {todaysDayTitle && (
           <p className="text-sm font-bold text-muted-foreground">{todaysDayTitle}</p>
         )}
@@ -167,7 +170,6 @@ export async function PhaseTravelling({
             Your trip has ended. Looking back at the last day.
           </p>
         )}
-        <OfflineLine tripId={tripId} settingsHref={tripPath(slug, "/settings#offline")} className="text-muted-foreground" />
       </div>
 
       <RevealNudges nudges={revealNudges} />

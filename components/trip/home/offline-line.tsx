@@ -21,7 +21,17 @@ function subscribeOnline(onChange: () => void) {
   };
 }
 
-export function OfflineLine({ tripId, settingsHref, className }: { tripId: string; settingsHref: Route; className?: string }) {
+export function OfflineLine({
+  tripId,
+  settingsHref,
+  variant = "full",
+  className,
+}: {
+  tripId: string;
+  settingsHref: Route;
+  variant?: "full" | "compact";
+  className?: string;
+}) {
   const hydrated = React.useSyncExternalStore(noopSubscribe, () => true, () => false);
   const status = React.useSyncExternalStore(subscribe, () => getStatus(tripId), getServerStatus);
   const online = React.useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
@@ -41,19 +51,30 @@ export function OfflineLine({ tripId, settingsHref, className }: { tripId: strin
 
   if (!hydrated) return null;
 
-  const saveNow = (
+  const saveButton = (label: string) => (
     <button
       type="button"
       disabled={!controlled || !online}
       onClick={() => requestWarm(tripId)}
       className="font-bold underline underline-offset-2 disabled:no-underline disabled:opacity-60"
     >
-      Save now
+      {label}
     </button>
   );
+  const saveNow = saveButton("Save now");
+  const stale = status.savedAt !== null && now - status.savedAt > OFFLINE_LINE_STALE_MS;
 
   let body: React.ReactNode;
-  if (status.state === "saving") {
+  if (variant === "compact") {
+    if (status.state === "saving") body = "Saving…";
+    else if (status.savedAt === null || stale) body = saveButton("Save for offline");
+    else
+      body = (
+        <Link href={settingsHref} className="underline-offset-2 hover:underline">
+          <span aria-hidden="true">✓ </span>Saved<span className="sr-only"> for offline</span>
+        </Link>
+      );
+  } else if (status.state === "saving") {
     body = "Saving for offline…";
   } else if (status.savedAt === null) {
     body = (
@@ -61,7 +82,7 @@ export function OfflineLine({ tripId, settingsHref, className }: { tripId: strin
         Not saved for offline yet · {saveNow}
       </>
     );
-  } else if (now - status.savedAt > OFFLINE_LINE_STALE_MS) {
+  } else if (stale) {
     body = (
       <>
         {SAVED_LABEL} {relativeTime(new Date(status.savedAt), new Date(now))} · {saveNow}
