@@ -948,6 +948,104 @@ describe("orderDayEntries", () => {
     const kinds = orderDayEntries(day).entries.map((e) => (e.kind === "item" ? e.item.id : e.kind));
     expect(kinds).toEqual(["transport-departure", "item-a"]);
   });
+
+  describe("check-in and check-out around the day's Transport", () => {
+    const acc = (kind: "in" | "out", stopId: string, time: string) =>
+      kind === "in"
+        ? { kind: "accommodation-checkin" as const, accommodation: makeAccom({ id: "acc-in", stopId, checkIn: "2026-07-05", checkOut: "2026-07-10", checkInTime: time }) }
+        : { kind: "accommodation-checkout" as const, accommodation: makeAccom({ id: "acc-out", stopId, checkIn: "2026-07-01", checkOut: "2026-07-05", checkOutTime: time }) };
+    const item = (id: string, startTime: string) => ({
+      kind: "item" as const,
+      item: { id, title: id, category: "OTHER", date: "2026-07-05", startTime },
+    });
+    const departure = (id: string, from: string, to: string, dep: string, arr?: string) => ({
+      kind: "transport-departure" as const,
+      transport: { id, mode: "TRAIN", fromStopId: from, toStopId: to },
+      arrivesSameDay: arr !== undefined,
+      depTimeLabel: dep,
+      arrTimeLabel: arr,
+    });
+    const arrival = (id: string, to: string, arr: string) => ({
+      kind: "transport-arrival" as const,
+      transport: { id, mode: "TRAIN", toStopId: to },
+      arrTimeLabel: arr,
+    });
+    const day = (p: Partial<DayPlan>): DayPlan => ({
+      dateISO: "2026-07-05",
+      stop: null,
+      timedItems: [],
+      untimedItems: [],
+      transportEntries: [],
+      accommodationEntries: [],
+      ...p,
+    });
+    const names = (d: DayPlan) =>
+      orderDayEntries(d).entries.map((e) => (e.kind === "item" ? e.item.id : e.kind));
+
+    it("timed check-in sits after a later same-day arrival into its Stop", () => {
+      const d = day({
+        transportEntries: [departure("t", "s1", "s2", "18:00", "22:00")],
+        accommodationEntries: [acc("in", "s2", "10:00")],
+      });
+      expect(names(d)).toEqual(["transport-departure", "accommodation-checkin"]);
+      const checkin = orderDayEntries(d).entries[1];
+      expect(checkin.kind === "accommodation-checkin" && checkin.accommodation.checkInTime).toBe("10:00");
+    });
+
+    it("timed check-in uses a separate arrival entry's time", () => {
+      const d = day({
+        timedItems: [item("item-1500", "15:00")],
+        transportEntries: [arrival("t", "s2", "22:00")],
+        accommodationEntries: [acc("in", "s2", "10:00")],
+      });
+      expect(names(d)).toEqual(["item-1500", "transport-arrival", "accommodation-checkin"]);
+    });
+
+    it("timed check-in later than the arrival keeps its time", () => {
+      const d = day({
+        timedItems: [item("item-1200", "12:00")],
+        transportEntries: [arrival("t", "s2", "09:00")],
+        accommodationEntries: [acc("in", "s2", "15:00")],
+      });
+      expect(names(d)).toEqual(["transport-arrival", "item-1200", "accommodation-checkin"]);
+    });
+
+    it("a day-trip arrival at another Stop does not move the check-in", () => {
+      const d = day({
+        transportEntries: [arrival("t", "s9", "22:00")],
+        accommodationEntries: [acc("in", "s2", "10:00")],
+      });
+      expect(names(d)).toEqual(["accommodation-checkin", "transport-arrival"]);
+    });
+
+    it("timed check-out sits before an earlier same-day departure from its Stop", () => {
+      const d = day({
+        transportEntries: [departure("t", "s1", "s2", "07:00")],
+        accommodationEntries: [acc("out", "s1", "11:00")],
+      });
+      expect(names(d)).toEqual(["accommodation-checkout", "transport-departure"]);
+      const checkout = orderDayEntries(d).entries[0];
+      expect(checkout.kind === "accommodation-checkout" && checkout.accommodation.checkOutTime).toBe("11:00");
+    });
+
+    it("with several legs, check-in follows the last arrival and check-out precedes the first departure", () => {
+      const d = day({
+        transportEntries: [
+          departure("t1", "s1", "s2", "07:00", "09:00"),
+          departure("t2", "s2", "s3", "10:00", "12:00"),
+          departure("t3", "s3", "s2", "13:00", "20:00"),
+        ],
+        accommodationEntries: [acc("out", "s1", "11:00"), acc("in", "s2", "08:00")],
+      });
+      expect(names(d)).toEqual([
+        "accommodation-checkout",
+        "transport-departure",
+        "transport-departure",
+        "transport-departure",
+        "accommodation-checkin",
+      ]);
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------

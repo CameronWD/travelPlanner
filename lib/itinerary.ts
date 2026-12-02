@@ -580,14 +580,38 @@ export function orderDayEntries(day: DayPlan): OrderedDay {
   const untimedTransports = day.transportEntries.filter((e) => timedKey(e) === null);
   const timedTransports = day.transportEntries.filter((e) => timedKey(e) !== null);
 
+  const arrivalTimes = (stopId: string) =>
+    day.transportEntries.flatMap((e) => {
+      if (e.transport.toStopId !== stopId) return [];
+      if (e.kind === "transport-arrival") return e.arrTimeLabel ? [e.arrTimeLabel] : [];
+      if (e.kind === "transport-departure" && e.arrivesSameDay) return e.arrTimeLabel ? [e.arrTimeLabel] : [];
+      return [];
+    });
+  const departureTimes = (stopId: string) =>
+    day.transportEntries.flatMap((e) =>
+      e.kind === "transport-departure" && e.transport.fromStopId === stopId && e.depTimeLabel
+        ? [e.depTimeLabel]
+        : [],
+    );
+  const placementKey = (e: DayEntry): string => {
+    const own = timedKey(e)!;
+    if (e.kind === "accommodation-checkin") {
+      return [own, ...arrivalTimes(e.accommodation.stopId)].reduce((a, b) => (a > b ? a : b));
+    }
+    if (e.kind === "accommodation-checkout") {
+      return [own, ...departureTimes(e.accommodation.stopId)].reduce((a, b) => (a < b ? a : b));
+    }
+    return own;
+  };
+
   const timed: DayEntry[] = [
     ...checkouts.filter((e) => e.accommodation.checkOutTime),
     ...timedTransports,
     ...day.timedItems,
     ...checkins.filter((e) => e.accommodation.checkInTime),
   ].sort((a, b) => {
-    const ta = timedKey(a)!;
-    const tb = timedKey(b)!;
+    const ta = placementKey(a);
+    const tb = placementKey(b);
     if (ta !== tb) return ta < tb ? -1 : 1;
     return (TIMED_RANK[a.kind] ?? 2) - (TIMED_RANK[b.kind] ?? 2);
   });
