@@ -14,6 +14,6 @@ Agreed with Cam 2026-12-02. Glossary changes are in CONTEXT.md (**Weather card**
 **Stays.**
 - The `mini` size of `WeatherCard` and `WeatherCardSkeleton`, the flat-fill scene, and their tests. It is kept alive and used nowhere.
 - The `weather-detail-opened` usage action stays defined (lists and labels) so old records still read; nothing records it any more.
-- Desktop is unchanged.
+- The app on desktop is unchanged. The Share page's Right now card shows the compact card at every width, desktop included.
 
 **Before it goes live.** Screenshots of the three places on a phone-width screen, for Cam to look at, before the branch is merged.
