@@ -6,7 +6,7 @@ const DIR = join(process.cwd(), "app/share/[token]");
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
     const p = join(dir, f);
-    return statSync(p).isDirectory() ? files(p) : /\.tsx?$/.test(f) && !/\.test\./.test(f) ? [p] : [];
+    return statSync(p).isDirectory() ? files(p) : /\.(tsx?|css)$/.test(f) && !/\.test\./.test(f) ? [p] : [];
   });
 }
 
@@ -15,6 +15,12 @@ describe("share page style bans (README ground rules)", () => {
     const src = readFileSync(file, "utf8");
     expect(src).not.toMatch(/shadow-soft|border-border\/70|bg-card\/40/);
     expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  });
+});
+
+describe("the trip card's CSS module is scanned (spec 2026-12-02 D10)", () => {
+  it("trip-card.module.css is in the scan", () => {
+    expect(files(DIR)).toContain(join(DIR, "trip-card.module.css"));
   });
 });
 

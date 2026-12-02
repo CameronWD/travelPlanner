@@ -1,0 +1,541 @@
+.card {
+  container-type: inline-size;
+  height: 100%;
+  box-sizing: border-box;
+  background: var(--tc-bg);
+  color: hsl(var(--foreground));
+  border: 2px solid hsl(var(--foreground));
+  border-radius: 26px;
+  box-shadow: 8px 8px 0 hsl(var(--foreground));
+  overflow: hidden;
+}
+
+.in {
+  --pad: clamp(16px, 6.25cqi, 48px);
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--pad) var(--pad) calc(var(--pad) * 0.85);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "pill pill" "title title" "fan fan" "dates dates" "line line" "who togo";
+  grid-template-rows: auto auto 1fr auto auto auto;
+  row-gap: 16px;
+  column-gap: 12px;
+  align-items: start;
+}
+
+.hasContacts {
+  grid-template-areas: "pill pill" "title title" "fan fan" "dates dates" "line line" "who togo" "contacts contacts";
+  grid-template-rows: auto auto 1fr auto auto auto auto;
+}
+
+.pill {
+  grid-area: pill;
+  justify-self: start;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: hsl(var(--card));
+  border: 2px solid hsl(var(--foreground));
+  border-radius: 18px;
+  padding: 5px 14px 5px 11px;
+  font-size: clamp(10px, 3.35cqi, 13px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: hsl(var(--coral));
+  flex-shrink: 0;
+}
+
+.togo {
+  grid-area: togo;
+  justify-self: end;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.title {
+  grid-area: title;
+  min-width: 0;
+  margin: 0;
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: clamp(30px, calc(15.5px + 6.83cqi), 68px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.meta {
+  display: contents;
+}
+
+/* overflow: hidden only hides the absolutely placed separator when the counts wrap to a new line. */
+.dates {
+  grid-area: dates;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.counts {
+  position: relative;
+}
+
+.sep {
+  position: absolute;
+  left: -11px;
+}
+
+.who {
+  grid-area: who;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: break-word;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.avatars {
+  display: none;
+  flex-shrink: 0;
+}
+
+.avatar {
+  width: 38px;
+  height: 38px;
+  box-sizing: border-box;
+}
+
+.avatar + .avatar {
+  margin-left: -10px;
+}
+
+.contacts {
+  grid-area: contacts;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  min-width: 0;
+  overflow-wrap: break-word;
+  font-weight: 500;
+}
+
+.contactName {
+  font-weight: 600;
+}
+
+.fan {
+  --n: min(var(--count), 4);
+  --pw: min(190px, calc((100cqi - 2 * var(--pad)) / (var(--n) - 0.19 * (var(--n) - 1))));
+  grid-area: fan;
+  align-self: center;
+  display: flex;
+  justify-content: center;
+  padding: 2px 0 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.polaroid {
+  width: var(--pw);
+  aspect-ratio: 92 / 110;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  background: hsl(var(--card));
+  border: 2px solid hsl(var(--foreground));
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 hsl(var(--foreground));
+  padding: calc(var(--pw) * 0.065) calc(var(--pw) * 0.065) 0;
+}
+
+.polaroid + .polaroid {
+  margin-left: calc(var(--pw) * -0.19);
+}
+
+.polaroid:nth-child(1) {
+  margin-top: 6px;
+  transform: rotate(-5deg);
+}
+
+.polaroid:nth-child(2) {
+  margin-top: 0;
+  transform: rotate(3deg);
+}
+
+.polaroid:nth-child(3) {
+  margin-top: 8px;
+  transform: rotate(-2deg);
+}
+
+.polaroid:nth-child(4) {
+  margin-top: 2px;
+  transform: rotate(4deg);
+}
+
+.polaroid:nth-child(5) {
+  display: none;
+  margin-top: 6px;
+  transform: rotate(-3deg);
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  object-fit: cover;
+  background: hsl(var(--muted));
+  border: 1.5px solid hsl(var(--foreground));
+  border-radius: 3px;
+}
+
+.line {
+  --node: clamp(16px, 5cqi, 24px);
+  --lw: clamp(3px, 0.8cqi, 4px);
+  grid-area: line;
+  margin: 0 calc(var(--pad) * -1);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 2.6cqi, 14px);
+}
+
+.lineAtPin {
+  --pin: clamp(28px, 8.4cqi, 38px);
+  --ly: calc(var(--pin) * 1.24);
+}
+
+.lineAtBadge {
+  --bd: clamp(34px, 10cqi, 44px);
+  --ly: calc(var(--bd) / 2);
+}
+
+.track {
+  position: relative;
+}
+
+.lineAtPin .track {
+  height: calc(var(--ly) + var(--node) / 2);
+}
+
+.lineAtBadge .track {
+  height: var(--bd);
+}
+
+.solid {
+  position: absolute;
+  left: 0;
+  right: 50%;
+  top: calc(var(--ly) - var(--lw) / 2);
+  height: var(--lw);
+  background: hsl(var(--foreground));
+}
+
+.solidFromSlot {
+  left: calc(var(--pad) + var(--node) / 2);
+}
+
+.dashed {
+  position: absolute;
+  left: 50%;
+  right: 0;
+  top: calc(var(--ly) - var(--lw) / 2);
+  height: 0;
+  border-top: var(--lw) dashed hsl(var(--foreground));
+}
+
+.dashedToSlot {
+  right: calc(var(--pad) + var(--node) / 2);
+}
+
+.node {
+  position: absolute;
+  top: calc(var(--ly) - var(--node) / 2);
+  width: var(--node);
+  height: var(--node);
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--node-bg);
+  border: 2px solid hsl(var(--foreground));
+}
+
+.nodeBefore {
+  left: var(--pad);
+}
+
+.nodeNext {
+  right: var(--pad);
+}
+
+.home {
+  top: calc(var(--ly) - var(--node) * 0.6);
+  width: calc(var(--node) * 1.2);
+  height: calc(var(--node) * 1.2);
+  background: hsl(var(--background));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.homeIcon {
+  display: block;
+  width: 58%;
+  height: auto;
+}
+
+.pin {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  display: block;
+  width: var(--pin);
+  height: auto;
+}
+
+.pinBody {
+  fill: hsl(var(--foreground));
+  stroke: hsl(var(--background));
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.pinDot {
+  fill: var(--tc-bg);
+}
+
+.badge {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  width: var(--bd);
+  height: var(--bd);
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: hsl(var(--card));
+  border: 2px solid hsl(var(--foreground));
+  box-shadow: 2px 2px 0 hsl(var(--foreground));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.badgeIcon {
+  display: block;
+  width: 50%;
+  height: auto;
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: 8px;
+  padding: 0 var(--pad);
+  align-items: start;
+}
+
+.side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.sideNext {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.label {
+  font-size: clamp(10px, 3.1cqi, 12px);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.slotName {
+  max-width: 100%;
+  font-size: clamp(13px, 4.2cqi, 18px);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.small {
+  max-width: 100%;
+  font-size: clamp(11px, 3.4cqi, 14px);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.here {
+  max-width: 40cqi;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  align-items: center;
+  text-align: center;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.hereName {
+  max-width: 100%;
+  font-size: clamp(17px, 5.6cqi, 28px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.transitText {
+  max-width: 38cqi;
+  text-align: center;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  font-size: clamp(16px, 4.75cqi, 24px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.pips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(4px, 1.1cqi, 5px);
+  margin-top: clamp(8px, 2.6cqi, 14px);
+}
+
+.pip {
+  width: clamp(14px, 4.5cqi, 22px);
+  height: clamp(7px, 2.2cqi, 10px);
+  box-sizing: border-box;
+  border-radius: 999px;
+}
+
+.pipSlept {
+  background: hsl(var(--foreground));
+}
+
+.pipTonight {
+  background: hsl(var(--card));
+  border: 2px solid hsl(var(--foreground));
+}
+
+.pipAhead {
+  border: 2px solid hsl(var(--foreground));
+}
+
+@container (max-width: 329px) {
+  .fan {
+    --n: min(var(--count), 3);
+  }
+
+  .polaroid:nth-child(4) {
+    display: none;
+  }
+}
+
+@container (min-width: 520px) {
+  .fan {
+    --n: min(var(--count), 5);
+  }
+
+  .polaroid:nth-child(5) {
+    display: block;
+  }
+}
+
+@container (min-width: 600px) {
+  .in {
+    grid-template-areas: "pill togo" "title meta" "fan fan" "line line";
+    grid-template-rows: auto auto 1fr auto;
+    row-gap: 20px;
+    column-gap: 24px;
+  }
+
+  .hasContacts {
+    grid-template-areas: "pill togo" "title meta" "fan fan" "line line" "contacts contacts";
+    grid-template-rows: auto auto 1fr auto auto;
+  }
+
+  .noFan .title {
+    font-size: clamp(30px, calc(15.5px + 8.9cqi), 84px);
+  }
+
+  .meta {
+    grid-area: meta;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    gap: 6px;
+    padding-top: 8px;
+    max-width: 44cqi;
+  }
+
+  .dates {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    overflow: visible;
+    font-size: 19px;
+    font-weight: 600;
+  }
+
+  .sep {
+    display: none;
+  }
+
+  .avatars {
+    display: flex;
+  }
+
+  .who {
+    font-size: 16px;
+    margin-top: 8px;
+  }
+
+  .togo {
+    align-self: center;
+    font-size: 16px;
+    font-weight: 700;
+  }
+}
