@@ -27,6 +27,13 @@ describe("ShareWeather", () => {
     expect(getByTestId("wx").dataset).toMatchObject({ size: "mini", place: "Munich" });
   });
 
+  it("does not open: no button around the card", async () => {
+    loader.impl = async () => ({ theme: {}, day: null, daylight: {}, nowLocal: null, forecastOpensOn: null, dateLabel: "Sat 12 Dec", placeName: "Munich" });
+    const { container } = render(await ShareWeather({ input }));
+    expect(container.querySelector("button")).toBeNull();
+    expect(container.querySelector("[aria-expanded]")).toBeNull();
+  });
+
   it("renders nothing when the weather load fails", async () => {
     loader.impl = async () => {
       throw new Error("boom");
