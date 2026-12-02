@@ -42,16 +42,16 @@ describe("RightNowCard (SHARE.md §4)", () => {
     render(<RightNowCard {...base} rows={rows} />);
     expect(screen.getByText("Thing 4")).toBeInTheDocument();
     expect(screen.queryByText("Thing 5")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Show 2 more for today" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "+2 more for today" })).toBeInTheDocument();
   });
   it("+N more expands the rest, Show less folds them back", () => {
     const rows = Array.from({ length: 7 }, (_, i) => ({ ...base.rows![1], key: `r${i}`, title: `Thing ${i}` }));
     render(<RightNowCard {...base} rows={rows} />);
-    fireEvent.click(screen.getByRole("button", { name: "Show 2 more for today" }));
+    fireEvent.click(screen.getByRole("button", { name: "+2 more for today" }));
     expect(screen.getByText("Thing 6")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Show fewer for today" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show less for today" }));
     expect(screen.queryByText("Thing 5")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Show 2 more for today" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "+2 more for today" })).toBeInTheDocument();
   });
   it("renders the weather slot under the place lines, above today's list", () => {
     render(<RightNowCard {...base} weather={<i data-testid="wx" />} />);
@@ -68,7 +68,7 @@ describe("RightNowCard (SHARE.md §4)", () => {
   it("+N more is a tap target", () => {
     const rows = Array.from({ length: 7 }, (_, i) => ({ ...base.rows![1], key: `r${i}`, title: `Thing ${i}` }));
     render(<RightNowCard {...base} rows={rows} />);
-    expect(screen.getByRole("button", { name: "Show 2 more for today" }).className).toMatch(/\btap-target\b/);
+    expect(screen.getByRole("button", { name: "+2 more for today" }).className).toMatch(/\btap-target\b/);
   });
   it("skips the list entirely when daily plans are off", () => {
     render(<RightNowCard {...base} rows={null} />);

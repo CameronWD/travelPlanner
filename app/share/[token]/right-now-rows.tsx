@@ -13,7 +13,7 @@ export function RightNowRows({ rows, limit }: { rows: ShareRowModel[]; limit: nu
         <button
           type="button"
           aria-expanded={open}
-          aria-label={open ? "Show fewer for today" : `Show ${extra} more for today`}
+          aria-label={open ? "Show less for today" : `+${extra} more for today`}
           onClick={() => setOpen((o) => !o)}
           className="tap-target pressable rounded-md text-[13px] font-bold text-muted-foreground"
         >
