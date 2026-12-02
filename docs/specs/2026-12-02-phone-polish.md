@@ -9,10 +9,12 @@ Agreed with Cam, 2026-12-02, from his phone screenshots of the preview trip
 - **W1** On a phone while the Trip is **Travelling**, the Today view and the Day
   view show a small Weather card instead of today's white "4° / 0° · Snow" bar
   that opens to the full card.
-- **W2** It is a smaller version of the full card: the same condition colour
-  and corner scene, the high and low, and the condition (with its chip, if
-  any). No daylight hours, no "most useful fact", no chevron, nothing to open.
-  About 90px tall.
+- **W2** It is a smaller version of the full card: one flat fill in the
+  condition's own colour (no sky/ground bands, no horizon), the scene's motif on
+  the right (cloud and rain, snowflakes, sun…), the high and low, and the
+  condition (with its chip, if any). No daylight hours, no "most useful fact",
+  no chevron, nothing to open. About 90px tall. (Revised after Cam saw the
+  first screenshots: the banded sky read as two random colours at this size.)
 - **W3** Its other states follow the full card's in small: night ("now"),
   "Too far out", "No forecast right now", and the typical-reading mark.
 - **W4** Everywhere else (desktop, and a phone while Planning) the full card is
@@ -21,8 +23,11 @@ Agreed with Cam, 2026-12-02, from his phone screenshots of the preview trip
 ## H — A tighter trip header on the phone
 
 - **H1** Below `sm`, the travellers' avatars, the Share button and the bell sit
-  on the dates line, right-aligned, instead of on a line of their own. The dates
-  and the currency badge stay on the left.
+  on the dates line, right-aligned, instead of on a line of their own. On
+  phones they are smaller — Share and bell 36px (still a 44px tap area),
+  avatars 28px — and the currency badge is not shown, so the line fits on a
+  375px phone. (Revised after the first screenshots: at full size they still
+  wrapped.)
 - **H2** On phones the date range drops the first year when the two dates are in
   the same or consecutive years ("27 Nov – 1 Jan 2027"). If the line still
   doesn't fit, the buttons wrap below as today.
@@ -64,6 +69,15 @@ Agreed with Cam, 2026-12-02, from his phone screenshots of the preview trip
   its own destination (`callbackUrl`, an OAuth continuation) still goes there.
   Going to Trips inside the app always shows the list; only `/` redirects. A
   Trip in Recently deleted never counts.
+
+## N — Now / next buttons
+
+- **N1** On the Today view's **Now / next** card, Directions, Directions back and
+  Day map sit in one row of three equal buttons, each a small icon above a short
+  label (about 56px tall), so they never wrap. Directions keeps the dark primary
+  look; the other two keep the light one.
+- **N2** "Directions back" is relabelled **Back to stay** (it goes to tonight's
+  stay).
 
 ## Ship
 
