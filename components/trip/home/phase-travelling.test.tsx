@@ -1447,7 +1447,8 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     const dom = await phone();
     expect(dom.textContent).toContain("Weather by Open-Meteo");
     expect(dayWeatherMock).toHaveBeenCalled();
-    expect(dayWeatherMock.mock.calls[0][0]).toMatchObject({ input: { lat: 48.1, lng: 11.6 }, placeName: "Munich", size: "compact", mini: true });
+    expect(dayWeatherMock.mock.calls[0][0]).toMatchObject({ input: { lat: 48.1, lng: 11.6 }, placeName: "Munich", size: "compact" });
+    expect(dayWeatherMock.mock.calls[0][0]).not.toHaveProperty("mini");
   });
 
   it("the day line reads 'Day 5 of 10 · Munich' with today's date", async () => {
