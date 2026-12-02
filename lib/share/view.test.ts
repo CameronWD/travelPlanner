@@ -284,6 +284,10 @@ describe("staticMapProgress", () => {
   it("moving from a Stop the frame dropped: travelled never goes negative", () => {
     expect(staticMapProgress({ stage: "during", stopIds: ["b", "c"], where: moving("a", "b") })!.travelled).toBe(0);
   });
+  it("with no Stop current and nothing moving, the legs up to the last Stop done are travelled, with no here", () => {
+    expect(staticMapProgress({ ...base, stage: "during", travelledToId: "c" })).toEqual({ travelled: 2, hereId: null, moving: null });
+    expect(staticMapProgress({ ...base, stage: "during", travelledToId: null })).toEqual({ travelled: 0, hereId: null, moving: null });
+  });
   it("counts nothing travelled when the current Stop is not located", () => {
     expect(staticMapProgress({ ...base, stage: "during", where: still("zzz") })).toEqual({
       travelled: 0, hereId: "zzz", moving: null,

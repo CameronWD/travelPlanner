@@ -1487,6 +1487,47 @@ describe("SharePage — travel legs", () => {
       expect(next).not.toHaveTextContent("08:10");
     });
 
+    const SALZBURG_OUT = { ...BASE, id: "day", mode: "TRAIN", fromStopId: "s1", toStopId: null, depPlace: "Munich", arrPlace: "Salzburg", depAt: new Date("2026-12-06T08:10:00Z"), arrAt: new Date("2026-12-06T10:00:00Z"), sortOrder: 0 };
+    const MUNICH_ONWARD = { ...BASE, id: "onward", mode: "TRAIN", fromStopId: "s1", toStopId: "s2", depPlace: "Munich", arrPlace: "London", depAt: new Date("2026-12-08T13:30:00Z"), arrAt: new Date("2026-12-08T18:00:00Z"), sortOrder: 2 };
+
+    it("on a day trip out of Munich, while the train runs, Munich stays current and its card open (F1)", async () => {
+      edgeAt("2026-12-06T09:00:00Z", [SALZBURG_OUT, MUNICH_ONWARD]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "Travelling to Salzburg" })).toBeInTheDocument();
+      expect(statuses()).toEqual([["s1", "current"], ["s2", "future"]]);
+      expect(container.querySelector("[data-stop-open]")!.getAttribute("data-stop-open")).toBe("s1");
+    });
+
+    it("on the way back into Munich two days after arriving there, Munich is current (F1)", async () => {
+      edgeAt("2026-12-07T16:00:00Z", [
+        { ...BASE, id: "back", mode: "TRAIN", fromStopId: null, toStopId: "s1", depPlace: "Salzburg", arrPlace: "Munich", depAt: new Date("2026-12-07T15:00:00Z"), arrAt: new Date("2026-12-07T17:00:00Z"), sortOrder: 1 },
+        MUNICH_ONWARD,
+      ]);
+      await renderPage();
+      expect(statuses()).toEqual([["s1", "current"], ["s2", "future"]]);
+    });
+
+    it("on a one-way Trip's last day, once the last leg out of the last Stop has landed somewhere not Home, every Stop is done and every leg travelled (F1)", async () => {
+      stubMaps();
+      edgeAt("2026-12-10T12:00:00Z", [
+        { ...BASE, id: "paris", mode: "TRAIN", fromStopId: "s2", toStopId: null, depPlace: "London", arrPlace: "Paris", depAt: new Date("2026-12-10T09:00:00Z"), arrAt: new Date("2026-12-10T10:30:00Z") },
+      ]);
+      await renderPage();
+      expect(statuses()).toEqual([["s1", "past"], ["s2", "past"]]);
+      const expected = staticMapUrl({
+        key: "browser-key",
+        mapId: "map-id",
+        width: 640,
+        height: 320,
+        stops: EDGE_STOPS.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, sortOrder: s.sortOrder })),
+        home: null,
+        showReturn: false,
+        legPaths: {},
+        progress: { travelled: 1, hereId: null, moving: null },
+      });
+      expect(picture()).toBe(decodeURIComponent(expected!));
+    });
+
     it("once the last leg home has landed: Home again, with no clock, no Tonight and no Next", async () => {
       edgeAt("2026-12-10T12:00:00Z", [HOME_LEG]);
       accommodationFindManyMock.mockResolvedValue([

@@ -407,6 +407,10 @@ describe("travelledLegCount (SHARE.md §5)", () => {
     expect(travelledLegCount(ids, { stage: "during", currentStopId: "c" })).toBe(2);
     expect(travelledLegCount(ids, { stage: "during", currentStopId: null })).toBe(0);
   });
+  it("during, with no Stop current and nothing moving: the legs up to the last Stop done", () => {
+    expect(travelledLegCount(ids, { stage: "during", currentStopId: null, moving: null, travelledToId: "c" })).toBe(2);
+    expect(travelledLegCount(ids, { stage: "during", currentStopId: null, moving: null, travelledToId: null })).toBe(0);
+  });
   it("after: every leg", () => {
     expect(travelledLegCount(ids, { stage: "after" })).toBe(3);
   });

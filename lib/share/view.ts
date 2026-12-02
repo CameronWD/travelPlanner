@@ -213,7 +213,7 @@ export function shareSections(
   );
 }
 
-export function staticMapProgress(i: { stage: ShareStage; stopIds: string[]; where: ShareWhere }): StaticMapProgress | undefined {
+export function staticMapProgress(i: { stage: ShareStage; stopIds: string[]; where: ShareWhere; travelledToId?: string | null }): StaticMapProgress | undefined {
   if (i.stage === "before") return undefined;
   const last = Math.max(0, i.stopIds.length - 1);
   if (i.stage === "after" || i.where.finished) return { travelled: last, hereId: null, moving: null };
@@ -222,7 +222,8 @@ export function staticMapProgress(i: { stage: ShareStage; stopIds: string[]; whe
     const travelled = moving.fromId === null ? 0 : Math.max(0, i.stopIds.indexOf(moving.fromId));
     return { travelled, hereId: null, moving };
   }
-  return { travelled: here === null ? 0 : Math.max(0, i.stopIds.indexOf(here)), hereId: here, moving: null };
+  const travelledTo = here ?? i.travelledToId ?? null;
+  return { travelled: travelledTo === null ? 0 : Math.max(0, i.stopIds.indexOf(travelledTo)), hereId: here, moving: null };
 }
 
 export function shareMapFrame<T extends { id: string; name: string; lat: number; lng: number; nights: number; sortOrder: number }>(

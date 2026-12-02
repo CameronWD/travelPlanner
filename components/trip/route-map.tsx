@@ -59,7 +59,7 @@ export interface RouteMapProps {
 
 export type RouteProgress =
   | { stage: "before" }
-  | { stage: "during"; currentStopId: string | null; moving?: { fromId: string | null; toId: string | null } | null }
+  | { stage: "during"; currentStopId: string | null; moving?: { fromId: string | null; toId: string | null } | null; travelledToId?: string | null }
   | { stage: "after" };
 
 /**
@@ -69,7 +69,7 @@ export type RouteProgress =
 export function travelledLegCount(stopIds: string[], progress: RouteProgress | undefined): number {
   if (!progress || progress.stage === "before") return 0;
   if (progress.stage === "after") return Math.max(0, stopIds.length - 1);
-  const anchorId = progress.moving ? progress.moving.fromId : progress.currentStopId;
+  const anchorId = progress.moving ? progress.moving.fromId : (progress.currentStopId ?? progress.travelledToId ?? null);
   const i = anchorId ? stopIds.indexOf(anchorId) : -1;
   return Math.max(0, i);
 }
