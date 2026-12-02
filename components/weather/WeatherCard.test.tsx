@@ -15,6 +15,15 @@ function card(day: DayWeather | null, size: "regular" | "compact" | "mini" = "re
   const theme = getWeatherTheme({ ...base, ...themeIn, day })!;
   return render(<WeatherCard size={size} dateLabel="Sat 12 Dec" placeName="Strasbourg" theme={theme} day={day} daylight={daylight} {...extra} />);
 }
+describe("WeatherCard heading", () => {
+  it("mini renders no heading, compact keeps the sr-only h2", () => {
+    card(wx({ code: 3 }), "mini");
+    expect(screen.queryByRole("heading")).toBeNull();
+    cleanup();
+    card(wx({ code: 3 }), "compact");
+    expect(screen.getByRole("heading", { level: 2, name: "Weather" })).toBeInTheDocument();
+  });
+});
 const article = () => screen.getByRole("region", { name: "Weather" });
 const scenes = ([
   ["sunny", wx({ code: 0 })], ["partly", wx({ code: 2 })], ["overcast", wx({ code: 3 })], ["fog", wx({ code: 45 })],

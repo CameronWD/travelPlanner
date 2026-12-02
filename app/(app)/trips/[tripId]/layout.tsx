@@ -213,7 +213,7 @@ export default async function TripLayout({
                   </div>
 
                   {/* Phones: dates and the actions share one wrapping line; sm+: contents, so the actions sit right of the name block. */}
-                  <div data-trip-header-line className="flex flex-wrap items-center justify-between gap-x-2 sm:contents">
+                  <div data-trip-header-line className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:contents">
                     <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground sm:hidden">
                       <span>{dateRangeShort}</span>
                     </div>

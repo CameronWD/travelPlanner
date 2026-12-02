@@ -56,7 +56,7 @@ export function WeatherCard({ size, dateLabel, placeName, theme, day, daylight, 
   if (tooFar) {
     return (
       <section aria-label="Weather" className={box}>
-        <h2 className="sr-only">Weather</h2>
+        {!mini ? <h2 className="sr-only">Weather</h2> : null}
         {eyebrow}
         <p className={cn("font-display font-extrabold tracking-[-0.03em]", mini ? "text-[22px]" : compact ? "mt-1 text-[26px]" : "mt-2 text-[40px]", "leading-none")}>Too far out</p>
         <p className={cn("font-semibold text-muted-foreground", mini ? "mt-1 line-clamp-2 text-[12px] leading-tight" : cn("mt-2", compact ? "text-[12px]" : "text-sm"))}>
@@ -74,7 +74,7 @@ export function WeatherCard({ size, dateLabel, placeName, theme, day, daylight, 
   if (noForecast) {
     return (
       <section aria-label="Weather" className={box}>
-        <h2 className="sr-only">Weather</h2>
+        {!mini ? <h2 className="sr-only">Weather</h2> : null}
         {eyebrow}
         <p data-testid="wx-no-forecast" className={cn("font-display font-extrabold leading-tight tracking-[-0.02em]", mini ? "text-[17px]" : compact ? "mt-1 text-[17px]" : "mt-2 text-[20px]")}>No forecast right now</p>
         {!mini ? (
@@ -89,7 +89,7 @@ export function WeatherCard({ size, dateLabel, placeName, theme, day, daylight, 
   const high = night && day?.current ? day.current.tempC : day?.highC ?? null;
   return (
     <section aria-label="Weather" className={box}>
-      <h2 className="sr-only">Weather</h2>
+      {!mini ? <h2 className="sr-only">Weather</h2> : null}
       {theme.scene ? <Scene scene={theme.scene} isDay={day?.current?.isDay ?? true} gustsKph={day?.gustsKph ?? null} size={size} /> : null}
       {theme.offline ? <Chip ink testId="wx-offline" className="absolute right-3 top-3">{theme.offline}</Chip> : null}
 

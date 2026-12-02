@@ -200,7 +200,7 @@ describe("TripLayout", () => {
     });
     await renderLayout();
     const line = document.querySelector("[data-trip-header-line]")!;
-    expect(line.className.split(/\s+/)).toEqual(expect.arrayContaining(["flex", "flex-wrap", "justify-between", "sm:contents"]));
+    expect(line.className.split(/\s+/)).toEqual(expect.arrayContaining(["flex", "flex-wrap", "justify-between", "gap-y-2", "sm:contents"]));
     expect(within(line as HTMLElement).getByRole("button", { name: "Travellers (1)" })).toBeInTheDocument();
   });
 
