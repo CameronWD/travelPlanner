@@ -94,6 +94,18 @@ Agreed with Cam, 2026-12-02, from his phone screenshots of the preview trip
 - **R3 Less space above the trip name.** On phones the gap between the top bar
   and the trip name drops from about 40px to about 12px. Desktop unchanged.
 
+## D — Desktop, from the third screenshot round
+
+- **D1 Text is never clipped by its container.** The desktop Home's Travelling
+  (countdown) tile clipped its big "6 of 36" because row 1 lets the tile shrink
+  to the row's minimum and hides the overflow. Row 1 grows to fit its tiles'
+  content; the tile next to it (Spend so far / Trip cost) stretches to match.
+  Check every phase's countdown tile (Planning, Final prep, Travelling, Past;
+  with and without a cover photo) at 1280 and 1440 wide.
+- **D2 The share page's first row lines up.** On desktop the trip card (hero)
+  stretches to the full height of the row it shares with the Right now card;
+  its dates and travellers stay at the bottom.
+
 ## Ship
 
 - One branch, built with writing-plans and subagent-driven-development.
