@@ -45,6 +45,7 @@ interface JournalDayEntryView {
   author: ShareTraveller;
   body: string;
   photoUrl: string;
+  thumbUrl: string;
   createdAt: Date;
 }
 
@@ -60,6 +61,7 @@ export interface JournalCard {
   author: ShareTraveller;
   body: string;
   photoUrl: string;
+  thumbUrl: string;
   tilt: number;
   createdAt: string;
   anchor: string;
@@ -101,6 +103,7 @@ export function buildJournalDays(
         author,
         body: entry.body,
         photoUrl: `/share/${token}/journal-photo/${entry.photoId}`,
+        thumbUrl: `/share/${token}/journal-photo/${entry.photoId}?size=sm`,
         createdAt: entry.createdAt,
       });
     }
@@ -126,6 +129,7 @@ export function buildJournalCards(p: Omit<JournalPolaroidsProps, "now" | "timeZo
         author: entry.author,
         body: entry.body,
         photoUrl: entry.photoUrl,
+        thumbUrl: entry.thumbUrl,
         tilt: polaroidTilt(key),
         createdAt: entry.createdAt.toISOString(),
         anchor,
@@ -142,12 +146,14 @@ export function JournalPolaroidCard({
   eager = false,
   compact = false,
   asLink = true,
+  thumb = false,
 }: {
   card: JournalCard;
   stage: ShareStage;
   eager?: boolean;
   compact?: boolean;
   asLink?: boolean;
+  thumb?: boolean;
 }) {
   const { dateISO, place, author, body, photoUrl, tilt } = card;
   const dayLabel = formatDayLabel(dateISO);
@@ -155,7 +161,7 @@ export function JournalPolaroidCard({
     <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={photoUrl}
+        src={thumb ? card.thumbUrl : photoUrl}
         alt={`Photo from ${author.firstName}`}
         loading={eager ? "eager" : "lazy"}
         decoding="async"
@@ -250,7 +256,7 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
                 i === 2 && "absolute inset-0 z-10 translate-x-2 translate-y-2 rotate-5",
               )}
             >
-              <JournalPolaroidCard card={card} stage={p.stage} eager={i === 0} asLink={false} />
+              <JournalPolaroidCard card={card} stage={p.stage} eager={i === 0} asLink={false} thumb />
             </div>
           ))}
         </Link>
@@ -272,7 +278,7 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
             )}
           >
             {/* The journal can sit above the fold on the "after" share page; its first photo is not lazy. */}
-            <JournalPolaroidCard card={card} stage={p.stage} eager={i === 0} />
+            <JournalPolaroidCard card={card} stage={p.stage} eager={i === 0} thumb={!after} />
           </li>
         ))}
       </ul>

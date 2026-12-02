@@ -454,7 +454,7 @@ describe("DayByDay (SHARE.md §7)", () => {
 
   describe("Journal polaroids (D10, D12)", () => {
     const card = (key: string, name: string, photoUrl: string) => ({
-      key, dateISO: "2026-12-11", place: "Paris", author: { firstName: name } as unknown as JournalCard["author"], body: `${name} was here`, photoUrl,
+      key, dateISO: "2026-12-11", place: "Paris", author: { firstName: name } as unknown as JournalCard["author"], body: `${name} was here`, photoUrl, thumbUrl: `${photoUrl}?size=sm`,
       tilt: 0, createdAt: "2026-12-11T10:00:00.000Z", anchor: `j-${key}`, href: `/share/t/journey#j-${key}`,
     });
     const thumb = (c: ReturnType<typeof card>) => ({ key: c.key, photoUrl: c.photoUrl, href: c.href, alt: `Photo from ${c.author.firstName}`, label: `Open ${c.author.firstName}’s photo from Fri 11 Dec` });

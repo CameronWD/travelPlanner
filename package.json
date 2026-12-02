@@ -17,6 +17,7 @@
     "backfill:places": "tsx --conditions=react-server scripts/backfill-google-places.ts",
     "regions:fill": "tsx --conditions=react-server scripts/fill-regions.ts",
     "travel-times:refresh": "tsx --conditions=react-server scripts/refresh-travel-times.ts",
+    "backfill:journal-small": "tsx --conditions=react-server scripts/backfill-journal-small.ts",
     "sweep:blobs": "tsx --conditions=react-server scripts/sweep-deleted-blobs.ts",
     "splash:generate": "tsx scripts/generate-startup-images.ts",
     "audit:contrast": "tsx scripts/contrast-audit.ts",
