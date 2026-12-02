@@ -122,6 +122,31 @@ describe("RouteMapPreview", () => {
     expect(chip).not.toHaveClass("bottom-3");
   });
 
+  it("offers the wide picture from desktop width ahead of the image, which keeps its own", () => {
+    const { container } = render(
+      <RouteMapPreview imageUrl="https://img.test/m.png" wideImageUrl="https://img.test/wide.png" alt="Route map of Alps">
+        {live}
+      </RouteMapPreview>,
+    );
+    const picture = container.querySelector("picture")!;
+    const [source, img] = Array.from(picture.children);
+    expect(source.tagName).toBe("SOURCE");
+    expect(source).toHaveAttribute("media", "(min-width: 1024px)");
+    expect(source).toHaveAttribute("srcset", "https://img.test/wide.png");
+    expect(img).toBe(screen.getByAltText("Route map of Alps"));
+    expect(img).toHaveAttribute("src", "https://img.test/m.png");
+  });
+
+  it("renders a plain image without a wide picture", () => {
+    const { container } = render(
+      <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps">
+        {live}
+      </RouteMapPreview>,
+    );
+    expect(container.querySelector("picture")).toBeNull();
+    expect(container.querySelector("source")).toBeNull();
+  });
+
   it("draws no chip without one", () => {
     const { container } = render(
       <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps">

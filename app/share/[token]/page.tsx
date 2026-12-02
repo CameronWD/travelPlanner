@@ -703,6 +703,7 @@ export default async function SharePage({
   const legPaths = await loadRouteLegPaths(scheduled, transports, homeMapPoint(trip));
 
   const routeIsDays = scheduled.length > 0 && (scope.includeAccommodation || scope.includeTransport || scope.includeDailyPlans);
+  const spansColumns = routeIsDays && stage !== "before";
   const sections = shareSections(stage, {
     journal: journalHasCards,
     days: routeIsDays,
@@ -756,13 +757,12 @@ export default async function SharePage({
         );
         const focusId = where.moving ? (where.moving.toId ?? where.moving.fromId) : currentStopId;
         const { main, offFrame } = shareMapFrame(located, stage === "during" ? focusId : null);
-        const mapImageUrl =
+        const picture = (size: { width: number; height: number; margin?: number }) =>
           maps && located.length >= 2
           ? staticMapUrl({
               key: maps.apiKey,
               mapId: staticMapId() ?? maps.mapId,
-              width: 640,
-              height: 320,
+              ...size,
               stops: main.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, sortOrder: s.sortOrder, number: s.number })),
               home: homeMapPoint(trip),
               showReturn: trip.roundTrip ?? false,
@@ -775,10 +775,16 @@ export default async function SharePage({
               }),
             })
           : null;
-        const frameClassName = cn("rounded-3xl shadow-hard-4 lg:h-[400px]", stage === "during" ? "h-[180px]" : "h-[200px]");
+        const mapImageUrl = picture({ width: 640, height: 320 });
+        const wideMapImageUrl = spansColumns ? picture({ width: 640, height: 213, margin: 0.12 }) : null;
+        const frameClassName = cn(
+          "rounded-3xl shadow-hard-4 lg:h-auto",
+          stage === "during" ? "h-[180px]" : "h-[200px]",
+          spansColumns ? "lg:aspect-[3/1]" : "lg:aspect-[2/1]",
+        );
         return (
           <section aria-label="Route map">
-            <RouteMapPreview imageUrl={mapImageUrl} alt={`Route map of ${trip.name}`} frameClassName={frameClassName} chip={offFrameChip(offFrame)}>
+            <RouteMapPreview imageUrl={mapImageUrl} wideImageUrl={wideMapImageUrl} alt={`Route map of ${trip.name}`} frameClassName={frameClassName} chip={offFrameChip(offFrame)}>
               <RouteMap
                 stops={mapStops}
                 home={homeMapPoint(trip)}
@@ -833,7 +839,7 @@ export default async function SharePage({
       <main className="mx-auto w-full max-w-page-wide overflow-x-clip px-4 pb-5 pt-2 sm:px-6 lg:px-12 lg:pt-8">
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[7fr_5fr] lg:gap-6">
           {sections.map((key, i) => (
-            <div key={key} data-share-section={key} className={cn("min-w-0", PLACEMENT[stage][key], routeIsDays && key === "map" && stage !== "before" && "lg:col-span-2")}>
+            <div key={key} data-share-section={key} className={cn("min-w-0", PLACEMENT[stage][key], spansColumns && key === "map" && "lg:col-span-2")}>
               <div className={cn(STICKY_SECTION[stage] === key ? STICK : undefined, (key === "route" || key === "right-now" || (key === "hero" && STICKY_SECTION[stage] !== "hero")) && "lg:h-full")}>
                 {/* MOTION.md S1: the hero drops in on its own; every section below
                     rises in as it scrolls into view, the two columns of a desktop

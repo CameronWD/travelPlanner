@@ -6,12 +6,14 @@ import { cn } from "@/lib/cn";
 
 export function RouteMapPreview({
   imageUrl,
+  wideImageUrl,
   alt,
   frameClassName,
   chip,
   children,
 }: {
   imageUrl: string | null;
+  wideImageUrl?: string | null;
   alt: string;
   frameClassName?: string;
   chip?: string | null;
@@ -31,10 +33,18 @@ export function RouteMapPreview({
       </div>
     );
   }
+  const image = (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={imageUrl} alt={alt} loading="lazy" className="size-full bg-background object-contain" onError={() => setFailed(true)} />
+  );
   return (
     <div className={cn("relative w-full overflow-hidden border-2 border-border", frameClassName)}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={imageUrl} alt={alt} loading="lazy" className="size-full bg-background object-contain" onError={() => setFailed(true)} />
+      {wideImageUrl ? (
+        <picture>
+          <source media="(min-width: 1024px)" srcSet={wideImageUrl} />
+          {image}
+        </picture>
+      ) : image}
       {chip ? (
         <span
           data-slot="map-off-frame"

@@ -2034,6 +2034,42 @@ describe("Map picture progress (D5, D6)", () => {
   });
 });
 
+describe("Map frame takes its picture's shape from desktop width (S5)", () => {
+  const render = async (nowISO: string) => {
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY", "browser-key");
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID", "map-id");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(nowISO));
+    shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+    stopFindManyMock.mockResolvedValue([
+      { ...STOPS[0], arriveDate: "2026-12-05", departDate: "2026-12-08" },
+      { ...STOPS[1], arriveDate: "2026-12-08", departDate: "2026-12-10" },
+    ]);
+    transportFindManyMock.mockResolvedValue([]);
+    const { container } = await renderPage();
+    const img = screen.getByRole("img", { name: /^Route map of / });
+    return { frame: img.closest("picture")?.parentElement ?? img.parentElement!, source: container.querySelector("source") };
+  };
+  afterEach(() => vi.useRealTimers());
+
+  it("during the Trip, with the route Day by day, the map spans the page: a 3:1 frame and a wide 3:1 picture with a margin", async () => {
+    const { frame, source } = await render("2026-12-06T12:00:00Z");
+    expect(frame).toHaveClass("lg:aspect-[3/1]", "lg:h-auto", "h-[180px]");
+    expect(frame).not.toHaveClass("lg:h-[400px]");
+    expect(source).toHaveAttribute("media", "(min-width: 1024px)");
+    const wide = new URL(source!.getAttribute("srcset")!);
+    expect(wide.searchParams.get("size")).toBe("640x213");
+    expect(wide.searchParams.getAll("visible")).toHaveLength(1);
+  });
+
+  it("before the Trip the map sits in one column: a 2:1 frame and no wide picture", async () => {
+    const { frame, source } = await render("2026-11-20T12:00:00Z");
+    expect(frame).toHaveClass("lg:aspect-[2/1]", "lg:h-auto", "h-[200px]");
+    expect(frame).not.toHaveClass("lg:h-[400px]");
+    expect(source).toBeNull();
+  });
+});
+
 describe("SharePage — a Changeover day follows the clock", () => {
   const LISBON = { ...STOPS[0], id: "s1", name: "Lisbon", country: "Portugal", timezone: "Europe/Lisbon", arriveDate: "2026-12-07", departDate: "2026-12-10", sortOrder: 0 };
   const PORTO = { ...STOPS[1], id: "s2", name: "Porto", country: "Portugal", timezone: "Europe/Lisbon", arriveDate: "2026-12-10", departDate: "2026-12-13", sortOrder: 1 };
