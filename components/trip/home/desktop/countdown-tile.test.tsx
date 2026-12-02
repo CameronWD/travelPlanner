@@ -205,4 +205,16 @@ describe("CountdownTile", () => {
     expect(list.previousElementSibling).toHaveTextContent("September");
     expect(list.nextElementSibling).toHaveAttribute("data-polaroid");
   });
+
+  it.each([
+    ["without a photo", null],
+    ["with a photo", COVER],
+  ])("%s never shrinks below its content or hides what overflows, so the number is never clipped (spec 2026-12-02 D1)", (_, cover) => {
+    renderTile({ cover, countdown: { kind: "day", n: 6, of: 36 }, stats: FOUR_STATS });
+    const tile = screen.getByRole("heading", { level: 2, name: "Countdown" }).parentElement as HTMLElement;
+    for (const el of [tile, ...tile.querySelectorAll<HTMLElement>("*")]) {
+      if (el.closest("[data-polaroid]")) continue;
+      expect(el.className).not.toMatch(/(^|\s)(overflow-hidden|min-h-0|h-full)(\s|$)/);
+    }
+  });
 });

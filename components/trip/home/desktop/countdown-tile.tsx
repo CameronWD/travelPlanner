@@ -141,7 +141,7 @@ export function CountdownTile({ href, status, countdown, firstLeg, cover, tripId
       tone="coral"
       radius="xl"
       shadow={3}
-      className="@container relative flex h-full min-h-0 overflow-hidden text-on-accent"
+      className="@container relative flex text-on-accent"
     >
       <h2 className="sr-only">Countdown</h2>
       <Link
@@ -150,7 +150,7 @@ export function CountdownTile({ href, status, countdown, firstLeg, cover, tripId
         className="absolute inset-0 z-0 rounded-[inherit] focus-visible:outline-[3px] focus-visible:-outline-offset-4 focus-visible:outline-ring"
       />
       {hasPhoto ? (
-        <div className="pointer-events-none relative z-10 flex min-h-0 flex-1 gap-6 p-6">
+        <div className="pointer-events-none relative z-10 flex flex-1 gap-6 p-6">
           <div className="flex min-w-0 flex-1 flex-col">
             {chip}
             <div className="mt-auto pt-4">
@@ -169,7 +169,7 @@ export function CountdownTile({ href, status, countdown, firstLeg, cover, tripId
           />
         </div>
       ) : (
-        <div className="pointer-events-none relative z-10 flex min-h-0 flex-1 flex-col px-6 py-[22px]">
+        <div className="pointer-events-none relative z-10 flex flex-1 flex-col px-6 py-[22px]">
           <div className="flex items-start justify-between gap-3">
             {chip}
             <AddCoverPhotoButton tripId={tripId} />
