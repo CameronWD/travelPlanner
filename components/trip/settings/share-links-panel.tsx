@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { toastRejected } from "@/components/ui/action-failure";
 import { shareUrl } from "@/lib/share/share-url";
+import { sharePath } from "@/lib/share/address";
 import { useOrigin } from "@/lib/use-origin";
 
 // ---------------------------------------------------------------------------
@@ -164,13 +165,13 @@ function TravellersDial({
   );
 }
 
-function CopyUrlBar({ token }: { token: string }) {
+function CopyUrlBar({ tripName, token }: { tripName: string; token: string }) {
   const [copied, setCopied] = React.useState(false);
   const origin = useOrigin();
   return (
     <div className="flex items-center gap-2">
       <span className="min-w-0 flex-1 truncate rounded-[10px] border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
-        {`${origin}/share/${token}`}
+        {`${origin}${sharePath(tripName, token)}`}
       </span>
       <Button
         type="button"
@@ -178,7 +179,7 @@ function CopyUrlBar({ token }: { token: string }) {
         size="sm"
         onClick={() => {
           navigator.clipboard
-            .writeText(shareUrl(token))
+            .writeText(shareUrl(tripName, token))
             .then(() => {
               setCopied(true);
               setTimeout(() => setCopied(false), 2000);
@@ -204,11 +205,13 @@ function CopyUrlBar({ token }: { token: string }) {
 
 function LinkRow({
   tripId,
+  tripName,
   link,
   onChanged,
   onRevoked,
 }: {
   tripId: string;
+  tripName: string;
   link: ShareLinkView;
   onChanged: (link: ShareLinkView) => void;
   onRevoked: (id: string) => void;
@@ -330,7 +333,7 @@ function LinkRow({
         </div>
       </div>
 
-      <CopyUrlBar token={link.token} />
+      <CopyUrlBar tripName={tripName} token={link.token} />
 
       {!editing && error && <p className="text-xs text-destructive">{error}</p>}
 
@@ -381,9 +384,11 @@ function LinkRow({
 
 export function ShareLinksPanel({
   tripId,
+  tripName,
   initialLinks,
 }: {
   tripId: string;
+  tripName: string;
   initialLinks: ShareLinkView[];
 }) {
   const [links, setLinks] = React.useState<ShareLinkView[]>(initialLinks);
@@ -486,6 +491,7 @@ export function ShareLinksPanel({
             <LinkRow
               key={link.id}
               tripId={tripId}
+              tripName={tripName}
               link={link}
               onChanged={(next) => setLinks((prev) => prev.map((l) => (l.id === next.id ? next : l)))}
               onRevoked={(id) => setLinks((prev) => prev.filter((l) => l.id !== id))}

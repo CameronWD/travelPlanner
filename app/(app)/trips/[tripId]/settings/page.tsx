@@ -223,7 +223,7 @@ export default async function SettingsPage({
           {/* ── Sharing ── */}
           <Card id="sharing" className="scroll-mt-20 md:scroll-mt-6">
             <CardContent className="p-5">
-              <ShareLinksPanel tripId={tripId} initialLinks={shareLinks} />
+              <ShareLinksPanel tripId={tripId} tripName={trip.name} initialLinks={shareLinks} />
             </CardContent>
           </Card>
 

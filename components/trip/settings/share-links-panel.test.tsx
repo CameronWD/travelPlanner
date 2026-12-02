@@ -53,16 +53,17 @@ beforeEach(() => {
 
 describe("ShareLinksPanel", () => {
   it("prints the same link text on the server and in the first client render, then the full address", () => {
-    const panel = <ShareLinksPanel tripId="t" initialLinks={[link()]} />;
-    expect(renderToString(panel)).toContain(">/share/tok-1<");
+    const panel = <ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[link()]} />;
+    expect(renderToString(panel)).toContain(">/share/euro-trip-tok-1<");
     render(panel);
-    expect(screen.getByText(`${window.location.origin}/share/tok-1`)).toBeInTheDocument();
+    expect(screen.getByText(`${window.location.origin}/share/euro-trip-tok-1`)).toBeInTheDocument();
   });
 
   it("renders each link with its label and scope caption", () => {
     render(
       <ShareLinksPanel
         tripId="t"
+        tripName="Euro Trip"
         initialLinks={[link(), link({ id: "l2", token: "tok-2", label: "Group chat", includeDailyPlans: false })]}
       />,
     );
@@ -74,7 +75,7 @@ describe("ShareLinksPanel", () => {
 
   it("creates a link with the typed label and dial choices, all dials defaulting on except Journal", async () => {
     createShareLink.mockResolvedValue({ success: true, link: link({ id: "new", label: "Nana", includeTransport: false }) });
-    render(<ShareLinksPanel tripId="t" initialLinks={[]} />);
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[]} />);
 
     await userEvent.click(screen.getByRole("button", { name: /new share link/i }));
     await userEvent.type(screen.getByLabelText(/label/i), "Nana");
@@ -95,7 +96,7 @@ describe("ShareLinksPanel", () => {
 
   it("turns the Journal switch on when creating and shows its helper text", async () => {
     createShareLink.mockResolvedValue({ success: true, link: link({ id: "new", label: "Nana", includeJournal: true }) });
-    render(<ShareLinksPanel tripId="t" initialLinks={[]} />);
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[]} />);
 
     await userEvent.click(screen.getByRole("button", { name: /new share link/i }));
     expect(screen.getByText("Each day’s photos and captions, by first name")).toBeInTheDocument();
@@ -116,7 +117,7 @@ describe("ShareLinksPanel", () => {
 
   it("offers a 'Show who's going' switch, off by default, with helper copy", async () => {
     createShareLink.mockResolvedValue({ success: true, link: link({ id: "new", label: "Nana", showTravellers: true }) });
-    render(<ShareLinksPanel tripId="t" initialLinks={[]} />);
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[]} />);
     await userEvent.click(screen.getByRole("button", { name: /new share link/i }));
     const sw = screen.getByRole("switch", { name: /show who’s going/i });
     expect(sw).toHaveAttribute("aria-checked", "false");
@@ -129,7 +130,7 @@ describe("ShareLinksPanel", () => {
 
   it("offers a Contact details switch, off by default, disabled until Show who's going is on", async () => {
     createShareLink.mockResolvedValue({ success: true, link: link({ id: "new", label: "Nana", showTravellers: true, includeContacts: true }) });
-    render(<ShareLinksPanel tripId="t" initialLinks={[]} />);
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[]} />);
     await userEvent.click(screen.getByRole("button", { name: /new share link/i }));
     const contacts = screen.getByRole("switch", { name: /contact details/i });
     expect(contacts).toHaveAttribute("aria-checked", "false");
@@ -145,7 +146,7 @@ describe("ShareLinksPanel", () => {
 
   it("saves an includeContacts edit through updateShareLink", async () => {
     updateShareLink.mockResolvedValue({ success: true, link: link({ showTravellers: true, includeContacts: true }) });
-    render(<ShareLinksPanel tripId="t" initialLinks={[link()]} />);
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[link()]} />);
     await userEvent.click(screen.getByRole("button", { name: /edit/i }));
     await userEvent.click(screen.getByRole("switch", { name: /show who’s going/i }));
     await userEvent.click(screen.getByRole("switch", { name: /contact details/i }));
@@ -155,7 +156,7 @@ describe("ShareLinksPanel", () => {
 
   it("saves a showTravellers edit through updateShareLink", async () => {
     updateShareLink.mockResolvedValue({ success: true, link: link({ showTravellers: true }) });
-    render(<ShareLinksPanel tripId="t" initialLinks={[link()]} />);
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[link()]} />);
     await userEvent.click(screen.getByRole("button", { name: /edit/i }));
     await userEvent.click(screen.getByRole("switch", { name: /show who’s going/i }));
     await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
@@ -164,7 +165,7 @@ describe("ShareLinksPanel", () => {
 
   it("shows a destructive toast and re-enables Save when updateShareLink rejects", async () => {
     updateShareLink.mockRejectedValueOnce(new Error("network"));
-    render(<ShareLinksPanel tripId="t" initialLinks={[link()]} />);
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[link()]} />);
     await userEvent.click(screen.getByRole("button", { name: /edit/i }));
     await userEvent.click(screen.getByRole("switch", { name: /show who’s going/i }));
     await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
@@ -183,7 +184,7 @@ describe("ShareLinksPanel", () => {
 
   it("shows a destructive toast and re-enables Create when createShareLink rejects", async () => {
     createShareLink.mockRejectedValueOnce(new Error("network"));
-    render(<ShareLinksPanel tripId="t" initialLinks={[]} />);
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[]} />);
     await userEvent.click(screen.getByRole("button", { name: /new share link/i }));
     await userEvent.type(screen.getByLabelText(/label/i), "Nana");
     await userEvent.click(screen.getByRole("button", { name: /^create$/i }));
@@ -202,7 +203,7 @@ describe("ShareLinksPanel", () => {
 
   it("shows the label error when create fails validation", async () => {
     createShareLink.mockResolvedValue({ success: false, errors: { label: ["Give this link a label (1–60 characters): who is it for?"] } });
-    render(<ShareLinksPanel tripId="t" initialLinks={[]} />);
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[]} />);
     await userEvent.click(screen.getByRole("button", { name: /new share link/i }));
     await userEvent.click(screen.getByRole("button", { name: /^create$/i }));
     expect(await screen.findByText(/give this link a label/i)).toBeInTheDocument();
@@ -210,7 +211,7 @@ describe("ShareLinksPanel", () => {
 
   it("revokes only the clicked link", async () => {
     revokeShareLink.mockResolvedValue({ success: true });
-    render(<ShareLinksPanel tripId="t" initialLinks={[link(), link({ id: "l2", token: "tok-2", label: "Group chat" })]} />);
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[link(), link({ id: "l2", token: "tok-2", label: "Group chat" })]} />);
     await userEvent.click(screen.getAllByRole("button", { name: /revoke/i })[1]);
     expect(revokeShareLink).toHaveBeenCalledWith("t", "l2");
     expect(screen.queryByText("Group chat")).not.toBeInTheDocument();
@@ -219,7 +220,7 @@ describe("ShareLinksPanel", () => {
 
   it("shows the error and keeps the row when revoke fails", async () => {
     revokeShareLink.mockResolvedValue({ success: false, errors: { form: ["Share link not found."] } });
-    render(<ShareLinksPanel tripId="t" initialLinks={[link()]} />);
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[link()]} />);
     await userEvent.click(screen.getByRole("button", { name: /revoke/i }));
     expect(await screen.findByText("Share link not found.")).toBeInTheDocument();
     expect(screen.getByText("Mum & Dad")).toBeInTheDocument();
@@ -227,7 +228,7 @@ describe("ShareLinksPanel", () => {
 
   it("rotates a link and swaps in the fresh token", async () => {
     rotateShareLink.mockResolvedValue({ success: true, link: link({ token: "tok-9" }) });
-    render(<ShareLinksPanel tripId="t" initialLinks={[link()]} />);
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[link()]} />);
     await userEvent.click(screen.getByRole("button", { name: /regenerate/i }));
     expect(rotateShareLink).toHaveBeenCalledWith("t", "l1");
     expect(await screen.findByText(/tok-9/)).toBeInTheDocument();
@@ -238,7 +239,7 @@ describe("ShareLinksPanel", () => {
     ["regenerate", /regenerate/i],
   ] as const)("shows a destructive toast, keeps the row and re-enables the buttons when %s rejects", async (which, name) => {
     (which === "revoke" ? revokeShareLink : rotateShareLink).mockRejectedValueOnce(new Error("network"));
-    render(<ShareLinksPanel tripId="t" initialLinks={[link()]} />);
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[link()]} />);
     await userEvent.click(screen.getByRole("button", { name }));
     await waitFor(() => {
       expect(vi.mocked(toast)).toHaveBeenCalledWith({
@@ -254,7 +255,7 @@ describe("ShareLinksPanel", () => {
   });
 
   it("LA-015 / LA-140: share link actions wrap as a group on phones and Revoke stays beside Regenerate", () => {
-    render(<ShareLinksPanel tripId="t" initialLinks={[link()]} />);
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[link()]} />);
     const revoke = screen.getByRole("button", { name: /revoke/i });
     const regenerate = screen.getByRole("button", { name: /regenerate/i });
     const pair = revoke.parentElement!;
@@ -268,7 +269,7 @@ describe("ShareLinksPanel", () => {
   });
 
   it("lays every row out as a column: the label block, then the actions", () => {
-    render(<ShareLinksPanel tripId="t" initialLinks={[link()]} />);
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[link()]} />);
     const header = screen.getByRole("button", { name: /^edit$/i }).closest("li")!.firstElementChild!;
     expect(header.className.split(/\s+/)).toEqual(expect.arrayContaining(["flex", "flex-col"]));
     expect(header.className).not.toContain("flex-wrap");
@@ -276,7 +277,7 @@ describe("ShareLinksPanel", () => {
 
   it("saves dial edits through updateShareLink", async () => {
     updateShareLink.mockResolvedValue({ success: true, link: link({ includeDailyPlans: false }) });
-    render(<ShareLinksPanel tripId="t" initialLinks={[link()]} />);
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[link()]} />);
     await userEvent.click(screen.getByRole("button", { name: /edit/i }));
     await userEvent.click(screen.getByLabelText("Daily plans"));
     await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
@@ -296,7 +297,7 @@ describe("ShareLinksPanel", () => {
   // reading-measure cap as the rest of Settings, or it runs the full width
   // of the (now two-column) card on a wide screen.
   it("caps its body copy to a reading measure (LA-051)", () => {
-    render(<ShareLinksPanel tripId="t" initialLinks={[]} />);
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[]} />);
     expect(screen.getByText(/One link per audience/).className).toContain("max-w-reading");
     expect(screen.getByText(/No share links yet/).className).toContain("max-w-reading");
     expect(screen.getByText(/No share links yet/).className).toContain("text-xs");
@@ -313,7 +314,7 @@ describe("ShareLinksPanel failures (spec 2026-10-06 §E)", () => {
   // whether writeText resolves or rejects.
   it("toasts when copying the link fails", async () => {
     vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error("denied"));
-    render(<ShareLinksPanel tripId="trip-1" initialLinks={[link()]} />);
+    render(<ShareLinksPanel tripId="trip-1" tripName="Euro Trip" initialLinks={[link()]} />);
     await userEvent.click(screen.getByRole("button", { name: /^copy$/i }));
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith({ variant: "destructive", title: "Couldn’t copy the link." }),
@@ -323,7 +324,7 @@ describe("ShareLinksPanel failures (spec 2026-10-06 §E)", () => {
   it("names the connection when a create rejects offline", async () => {
     Object.defineProperty(navigator, "onLine", { value: false, writable: true, configurable: true });
     createShareLink.mockRejectedValueOnce(new Error("offline"));
-    render(<ShareLinksPanel tripId="trip-1" initialLinks={[]} />);
+    render(<ShareLinksPanel tripId="trip-1" tripName="Euro Trip" initialLinks={[]} />);
     await userEvent.click(screen.getByRole("button", { name: /new share link/i }));
     await userEvent.type(screen.getByLabelText("Label"), "Mum & Dad");
     await userEvent.click(screen.getByRole("button", { name: "Create" }));
@@ -334,7 +335,7 @@ describe("ShareLinksPanel failures (spec 2026-10-06 §E)", () => {
   });
 
   it("leaves 6px between a Label field's label and its input so the focus ring clears it", async () => {
-    render(<ShareLinksPanel tripId="t" initialLinks={[link()]} />);
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[link()]} />);
     await userEvent.click(screen.getByRole("button", { name: /new share link/i }));
     await userEvent.click(screen.getByRole("button", { name: /^edit$/i }));
 

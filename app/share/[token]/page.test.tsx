@@ -20,6 +20,7 @@ const {
   tripMemberFindManyMock,
   travelTimeFindManyMock,
   loadSurpriseVisibilityMock,
+  redirectMock,
 } = vi.hoisted(() => ({
   shareFindFirstMock: vi.fn(),
   stopFindManyMock: vi.fn(),
@@ -32,6 +33,9 @@ const {
   tripMemberFindManyMock: vi.fn().mockResolvedValue([]),
   travelTimeFindManyMock: vi.fn().mockResolvedValue([]),
   loadSurpriseVisibilityMock: vi.fn(),
+  redirectMock: vi.fn((path: string) => {
+    throw new Error(`NEXT_REDIRECT ${path}`);
+  }),
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -52,6 +56,7 @@ vi.mock("next/navigation", () => ({
   notFound: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
+  redirect: redirectMock,
   useRouter: () => ({ refresh: vi.fn() }),
 }));
 // Renders its props so the privacy scan covers the one client prop set the page serializes.
@@ -158,6 +163,7 @@ const STOPS = [
 
 function share(overrides: Partial<typeof TRIP> = {}) {
   return {
+    token: "tok",
     includeAccommodation: true,
     includeTransport: true,
     includeDailyPlans: true,
@@ -165,8 +171,8 @@ function share(overrides: Partial<typeof TRIP> = {}) {
   };
 }
 
-async function renderPage() {
-  return render(await SharePage({ params: Promise.resolve({ token: "tok" }) }));
+async function renderPage(segment = "eu-christmas-tok") {
+  return render(await SharePage({ params: Promise.resolve({ token: segment }) }));
 }
 
 afterEach(() => {
@@ -373,7 +379,7 @@ describe("SharePage — public guarantees", () => {
   // LA-134: no NBSP tether gluing the year to the word before it.
   it("renders the trip name as plain text with spaces (W4, LA-134)", async () => {
     shareFindFirstMock.mockResolvedValue(share({ name: "EU Christmas 2026" }));
-    await renderPage();
+    await renderPage("eu-christmas-2026-tok");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("EU Christmas 2026");
   });
 
@@ -541,7 +547,7 @@ describe("SharePage — stages (SHARE.md §1)", () => {
     expect(sticky.map((s) => s.key)).toEqual(["map"]);
     expect(sticky[0].classes).toEqual(expect.arrayContaining(["lg:sticky", "lg:top-6"]));
     expect(screen.getByRole("link", { name: "Use this route" }).getAttribute("href")).toContain(
-      encodeURIComponent("/trips/new?fromShare=tok"),
+      encodeURIComponent("/trips/new?fromShare=eu-christmas-tok"),
     );
     // All folded.
     expect(container.querySelector("[data-stop-open]")).toBeNull();
@@ -625,7 +631,28 @@ describe("SharePage — Show who's going (ADR 0051 amendment 2026-09-30)", () =>
     const select = tripMemberFindManyMock.mock.calls[0][0].select.user.select;
     expect(Object.keys(select)).not.toContain("email");
     expect(document.querySelector("[data-slot='share-travellers']")).toHaveTextContent("Cameron");
-    expect(screen.getAllByTestId("avatar")[0]).toHaveAttribute("data-image", "/share/tok/traveller-photo/u1?v=7");
+    expect(screen.getAllByTestId("avatar")[0]).toHaveAttribute("data-image", "/share/eu-christmas-tok/traveller-photo/u1?v=7");
+  });
+});
+
+describe("SharePage — canonical address", () => {
+  it("sends a stale address to /share/<new-slug>-<code>", async () => {
+    shareFindFirstMock.mockResolvedValue({ ...share({ name: "New Name" }), token: "7hq2mx9kwp4d" });
+    await expect(renderPage("old-name-7hq2mx9kwp4d")).rejects.toThrow();
+    expect(redirectMock).toHaveBeenCalledWith("/share/new-name-7hq2mx9kwp4d");
+  });
+
+  it("does not redirect from the current address", async () => {
+    shareFindFirstMock.mockResolvedValue({ ...share({ name: "New Name" }), token: "7hq2mx9kwp4d" });
+    await renderPage("new-name-7hq2mx9kwp4d");
+    expect(redirectMock).not.toHaveBeenCalled();
+  });
+
+  it("never redirects a legacy UUID address", async () => {
+    const uuid = "123e4567-e89b-12d3-a456-426614174000";
+    shareFindFirstMock.mockResolvedValue({ ...share({ name: "New Name" }), token: uuid });
+    await renderPage(uuid);
+    expect(redirectMock).not.toHaveBeenCalled();
   });
 });
 
@@ -642,7 +669,7 @@ describe("SharePage — reads (ADR 0051 floor, one wave)", () => {
     let release!: (rows: unknown[]) => void;
     transportFindManyMock.mockReturnValue(new Promise((r) => (release = r)));
 
-    const page = SharePage({ params: Promise.resolve({ token: "tok" }) });
+    const page = SharePage({ params: Promise.resolve({ token: "eu-christmas-tok" }) });
     await new Promise((r) => setTimeout(r, 0));
 
     // The transport read has not answered, yet every other first-wave read is already out…
@@ -717,7 +744,7 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
     // No avatar/profile-photo <img> anywhere on the page (showTravellers off) — only the entry's photo.
     const srcs = [...container.querySelectorAll("img")].map((i) => i.getAttribute("src"));
     expect(srcs.length).toBeGreaterThan(0);
-    expect(srcs.every((src) => src === "/share/tok/journal-photo/photo-1?size=sm")).toBe(true);
+    expect(srcs.every((src) => src === "/share/eu-christmas-tok/journal-photo/photo-1?size=sm")).toBe(true);
   });
 
   // Fix round 1 (Important): hiddenFromShares must be filtered in the
@@ -758,7 +785,7 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
     const images = container.querySelectorAll("img");
     // The trip card's fan, the Stop thumbnail and the Journal polaroid.
     expect(images).toHaveLength(3);
-    for (const img of images) expect(img).toHaveAttribute("src", "/share/tok/journal-photo/photo-1?size=sm");
+    for (const img of images) expect(img).toHaveAttribute("src", "/share/eu-christmas-tok/journal-photo/photo-1?size=sm");
   });
 
   it("puts the newer day's photo first in a past Stop's thumbnails, and none with includeJournal off", async () => {
@@ -769,7 +796,7 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
     ]);
     const on = await renderPage();
     const thumbs = [...on.container.querySelectorAll("[data-slot='stop-thumb'] img")];
-    expect(thumbs.map((i) => i.getAttribute("src"))).toEqual(["/share/tok/journal-photo/new?size=sm", "/share/tok/journal-photo/old?size=sm"]);
+    expect(thumbs.map((i) => i.getAttribute("src"))).toEqual(["/share/eu-christmas-tok/journal-photo/new?size=sm", "/share/eu-christmas-tok/journal-photo/old?size=sm"]);
     on.unmount();
 
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: false });

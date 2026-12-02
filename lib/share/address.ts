@@ -19,7 +19,7 @@ export function newShareCode(): string {
 export function shareSlug(tripName: string): string {
   const slug = tripName
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");

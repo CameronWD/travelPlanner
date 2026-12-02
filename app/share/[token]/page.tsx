@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
-import type { Metadata, Viewport } from "next";
+import { notFound, redirect } from "next/navigation";
+import type { Metadata, Route, Viewport } from "next";
 import { db } from "@/lib/db";
 import { REAL_PLAN } from "@/lib/plan-scope";
 import type { ShareScope, ShareSection, ShareStage } from "@/lib/share/view";
@@ -36,6 +36,7 @@ import { todayISOInZone, currentTripTimezone, instantToZonedDateISO, instantToZo
 import { journalWritableDates } from "@/lib/journal-window";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
 import { findShareLink, loadShareStops } from "@/lib/share/lookup";
+import { sharePath } from "@/lib/share/address";
 import { loadShareJournal } from "@/lib/share/journal";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { mergePlanItems } from "@/lib/plan-reads";
@@ -126,6 +127,9 @@ export default async function SharePage({
   const shareLink = await findShareLink(token);
 
   if (!shareLink) notFound();
+
+  const canonical = sharePath(shareLink.trip.name, shareLink.token);
+  if (`/share/${token}` !== canonical) redirect(canonical as Route);
 
   const trip = shareLink.trip;
   const tripId = trip.id;
