@@ -779,12 +779,12 @@ export default async function SharePage({
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[7fr_5fr] lg:gap-6">
           {sections.map((key, i) => (
             <div key={key} data-share-section={key} className={cn("min-w-0", PLACEMENT[stage][key], routeIsDays && key === "map" && stage !== "before" && "lg:col-span-2")}>
-              <div className={cn(STICKY_SECTION[stage] === key ? STICK : undefined, (key === "route" || (key === "hero" && STICKY_SECTION[stage] !== "hero")) && "lg:h-full")}>
+              <div className={cn(STICKY_SECTION[stage] === key ? STICK : undefined, (key === "route" || key === "right-now" || (key === "hero" && STICKY_SECTION[stage] !== "hero")) && "lg:h-full")}>
                 {/* MOTION.md S1: the hero drops in on its own; every section below
                     rises in as it scrolls into view, the two columns of a desktop
                     row 60ms apart. */}
                 {key === "hero" ? section(key) : (
-                  <ShareReveal index={i % 2} className={key === "route" ? "lg:h-full" : undefined}>
+                  <ShareReveal index={i % 2} className={key === "route" || key === "right-now" ? "lg:h-full" : undefined}>
                     {section(key)}
                   </ShareReveal>
                 )}
