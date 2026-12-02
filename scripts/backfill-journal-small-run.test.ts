@@ -10,14 +10,18 @@ import {
 const jpeg = (w: number, h: number) =>
   sharp({ create: { width: w, height: h, channels: 3, background: "#c33" } }).jpeg().toBuffer();
 
-function setup(rows: { id: string; storageKey: string }[], blobs: Map<string, Buffer>, updateCount = 1) {
+function setup(rows: { id: string; storageKey: string }[], blobs: Map<string, Buffer>, updateCount = 1, updateError?: Error) {
   const findMany = vi.fn(async () => rows);
-  const updateMany = vi.fn(async () => ({ count: updateCount }));
+  const updateMany = vi.fn(async () => {
+    if (updateError) throw updateError;
+    return { count: updateCount };
+  });
+  const scheduleBlobDeletion = vi.fn(async () => undefined);
   const save = vi.fn(async () => undefined);
   const read = vi.fn(async (k: string) => blobs.get(k) ?? null);
   const log = vi.fn();
-  const deps = { db: { attachment: { findMany, updateMany } }, storage: { read, save }, dryRun: false, log };
-  return { findMany, updateMany, save, deps: deps as unknown as BackfillJournalSmallDeps };
+  const deps = { db: { attachment: { findMany, updateMany } }, storage: { read, save }, scheduleBlobDeletion, dryRun: false, log };
+  return { findMany, updateMany, save, scheduleBlobDeletion, deps: deps as unknown as BackfillJournalSmallDeps };
 }
 
 describe("journalSmallKeyFor", () => {
@@ -75,5 +79,18 @@ describe("backfillJournalSmall", () => {
 
     const raced = setup([{ id: "a1", storageKey: "k/a" }], new Map([["k/a", await jpeg(600, 400)]]), 0);
     expect(await backfillJournalSmall(raced.deps)).toMatchObject({ made: 0, skipped: 1 });
+    expect(raced.scheduleBlobDeletion).toHaveBeenCalledWith(["k/a-sm"]);
+  });
+
+  it("schedules the saved small copy for deletion when the update throws", async () => {
+    const failing = setup([{ id: "a1", storageKey: "k/a" }], new Map([["k/a", await jpeg(600, 400)]]), 1, new Error("db down"));
+    expect(await backfillJournalSmall(failing.deps)).toMatchObject({ made: 0, failed: 1 });
+    expect(failing.scheduleBlobDeletion).toHaveBeenCalledWith(["k/a-sm"]);
+  });
+
+  it("does not schedule any deletion when the update succeeds", async () => {
+    const ok = setup([{ id: "a1", storageKey: "k/a" }], new Map([["k/a", await jpeg(600, 400)]]));
+    await backfillJournalSmall(ok.deps);
+    expect(ok.scheduleBlobDeletion).not.toHaveBeenCalled();
   });
 });

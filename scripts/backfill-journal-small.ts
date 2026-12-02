@@ -19,6 +19,7 @@
 import "./load-env";
 
 import { db } from "../lib/db";
+import { scheduleBlobDeletion } from "../lib/blob-retention";
 import { getStorage } from "../lib/storage";
 import { backfillJournalSmall } from "./backfill-journal-small-run";
 import { assertStorageMatchesDatabase, describeTarget } from "./lib/storage-target";
@@ -35,7 +36,7 @@ async function run() {
     return;
   }
 
-  return backfillJournalSmall({ db, storage: getStorage(), dryRun, log: (s) => console.log(s) });
+  return backfillJournalSmall({ db, storage: getStorage(), scheduleBlobDeletion: (keys) => scheduleBlobDeletion(keys), dryRun, log: (s) => console.log(s) });
 }
 
 run()

@@ -113,7 +113,7 @@ export function tripCardView(i: TripCardInput): TripCardView {
     const before = prior ? beforeStop(prior, formatNights(nightsBetween(prior.arriveDate, prior.departDate)), true) : null;
     return {
       state: "after",
-      pill: `${i.roundTrip ? "Home again" : "Trip over"} · ${total} days`,
+      pill: `${i.roundTrip ? "Home again" : "Trip over"} · ${total} ${total === 1 ? "day" : "days"}`,
       hue: "coral",
       before,
       here: ended
@@ -122,7 +122,7 @@ export function tripCardView(i: TripCardInput): TripCardView {
       next: null,
       lineStart: startOf(before, prior),
       lineEnd: "here",
-      footerRight: `All ${nightsBetween(i.startDate, i.endDate)} nights done`,
+      footerRight: `All ${formatNights(nightsBetween(i.startDate, i.endDate))} done`,
     };
   }
 
@@ -135,7 +135,7 @@ export function tripCardView(i: TripCardInput): TripCardView {
     const n = nightsBetween(current.arriveDate, current.departDate);
     const k = nightsBetween(current.arriveDate, today) + 1;
     const pips: CardPip[] | null =
-      n > MAX_PIPS ? null : Array.from({ length: n }, (_, j) => (leaving || j < k - 1 ? "slept" : j === k - 1 ? "tonight" : "ahead"));
+      n === 0 || n > MAX_PIPS ? null : Array.from({ length: n }, (_, j) => (leaving || j < k - 1 ? "slept" : j === k - 1 ? "tonight" : "ahead"));
     const idx = at(current);
     const prior = stops[idx - 1] ?? null;
     const following = stops[idx + 1] ?? null;

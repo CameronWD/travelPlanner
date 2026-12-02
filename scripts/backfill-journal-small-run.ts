@@ -5,6 +5,7 @@ import { isGif, makeCoverSmall } from "./lib/cover-small-image";
 export interface BackfillJournalSmallDeps {
   db: { attachment: Pick<typeof realDb.attachment, "findMany" | "updateMany"> };
   storage: Pick<Storage, "read" | "save">;
+  scheduleBlobDeletion: (keys: string[]) => Promise<void>;
   dryRun: boolean;
   log: (s: string) => void;
 }
@@ -29,7 +30,7 @@ export const journalSmallCandidateWhere = {
 // first, then a guarded updateMany, so a row whose storageKey changed
 // mid-run is skipped rather than given a copy of stale bytes.
 export async function backfillJournalSmall(deps: BackfillJournalSmallDeps): Promise<BackfillJournalSmallResult> {
-  const { db, storage, dryRun, log } = deps;
+  const { db, storage, scheduleBlobDeletion, dryRun, log } = deps;
 
   const rows = await db.attachment.findMany({
     where: journalSmallCandidateWhere,
@@ -96,13 +97,15 @@ export async function backfillJournalSmall(deps: BackfillJournalSmallDeps): Prom
       });
       count = result.count;
     } catch (err) {
-      log(`  FAILED to update ${row.id} after saving ${smallKey} (${err instanceof Error ? err.message : String(err)})`);
+      log(`  FAILED to update ${row.id} after saving ${smallKey} (${err instanceof Error ? err.message : String(err)}); scheduled ${smallKey} for deletion`);
+      await scheduleBlobDeletion([smallKey]);
       failed++;
       continue;
     }
 
     if (count === 0) {
-      log(`  skipped ${row.id} (photo changed mid-run; orphaned ${smallKey} is harmless)`);
+      log(`  skipped ${row.id} (photo changed mid-run; scheduled orphaned ${smallKey} for deletion)`);
+      await scheduleBlobDeletion([smallKey]);
       skipped++;
       continue;
     }

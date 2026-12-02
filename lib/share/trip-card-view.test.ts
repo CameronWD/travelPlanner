@@ -153,6 +153,20 @@ describe("tripCardView", () => {
     expect(v.lineStart).toBe("slot");
   });
 
+  it("has no pips for a zero-night Stop", () => {
+    const stops = [stop("a", "Alpha", 0, "2026-11-29", "2026-11-29")];
+    const v = view({ stops, currentStopId: "a", todayISO: "2026-11-29", startDate: "2026-11-29", endDate: "2026-12-05" });
+    expect(v.state).toBe("stop");
+    expect(v.here).toMatchObject({ kind: "pin", name: "Alpha", pips: null });
+  });
+
+  it("singularises day and night in the after-trip copy", () => {
+    const one = view({ moment: { kind: "home" }, startDate: "2026-12-01", endDate: "2026-12-02", todayISO: "2026-12-02", stops: [], legs: [] });
+    expect(one).toMatchObject({ state: "after", pill: "Home again · 2 days", footerRight: "All 1 night done" });
+    const same = view({ moment: { kind: "home" }, startDate: "2026-12-02", endDate: "2026-12-02", todayISO: "2026-12-02", stops: [], legs: [], roundTrip: false });
+    expect(same).toMatchObject({ state: "after", pill: "Trip over · 1 day", footerRight: "All 0 nights done" });
+  });
+
   it("drops pips above 14 nights but keeps Night k of n", () => {
     const stops = STOPS.map((s) => (s.id === "agh" ? { ...s, departDate: "2026-12-16" } : s));
     expect(view({ stops, currentStopId: "agh", todayISO: "2026-12-03" }).here).toEqual({
