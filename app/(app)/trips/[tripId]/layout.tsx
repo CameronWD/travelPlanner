@@ -39,6 +39,8 @@ import { PortraitCoverFrame } from "@/components/trip/home/portrait-cover-frame"
 import { TripHomeOnly } from "@/components/trip/trip-home-only";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 
+const PHONE_SMALL_BUTTON = "size-9 tap-target sm:size-11";
+
 export async function generateMetadata({
   params,
 }: {
@@ -214,9 +216,6 @@ export default async function TripLayout({
                   <div data-trip-header-line className="flex flex-wrap items-center justify-between gap-x-2 sm:contents">
                     <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground sm:hidden">
                       <span>{dateRangeShort}</span>
-                      <Badge variant="outline" className="font-mono text-xs">
-                        {trip.homeCurrency}
-                      </Badge>
                     </div>
                     {/* Traveller avatars + fork switcher + notification bell */}
                     <div className="ml-auto flex items-center gap-2 sm:ml-0">
@@ -229,10 +228,10 @@ export default async function TripLayout({
                         >
                           <div className="flex -space-x-1.5">
                             {trip.members.slice(0, 6).map(({ user }) => (
-                              <TravellerAvatar key={user.id} traveller={user} size={32} ring />
+                              <TravellerAvatar key={user.id} traveller={user} size={32} ring className="size-7 sm:size-8" />
                             ))}
                             {trip.members.length > 6 && (
-                              <div className="flex size-8 items-center justify-center rounded-full bg-muted ring-2 ring-background text-xs font-medium text-muted-foreground">
+                              <div className="flex size-7 items-center justify-center rounded-full bg-muted ring-2 ring-background text-xs font-medium text-muted-foreground sm:size-8">
                                 +{trip.members.length - 6}
                               </div>
                             )}
@@ -246,11 +245,12 @@ export default async function TripLayout({
                           phase={tripPhase}
                         />
                       )}
-                      <ShareTripButton />
+                      <ShareTripButton className={PHONE_SMALL_BUTTON} />
                       <NotificationBell
                         tripId={tripId}
                         unreadCount={unreadCount}
                         recent={recent}
+                        className={PHONE_SMALL_BUTTON}
                       />
                     </div>
                   </div>
