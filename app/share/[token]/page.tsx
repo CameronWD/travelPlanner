@@ -17,7 +17,7 @@ import {
   stopStatuses,
   tonightsStay,
 } from "@/lib/share/view";
-import { formatDayLabel, formatDayRange, formatMonthSpan, formatWeekday, nightsBetween } from "@/lib/dates";
+import { formatDayLabel, formatDayRange, formatMonthSpan, formatWeekday, formatWeekdayLong, nightsBetween } from "@/lib/dates";
 import { whereYouAre } from "@/lib/now-next";
 import { buildItinerary } from "@/lib/itinerary";
 import { loadDayTitles } from "@/lib/day-titles-loader";
@@ -515,7 +515,7 @@ export default async function SharePage({
     const outTo = out ? (out.arrIsHome ? null : (scheduled.find((s) => s.id === out.toStopId)?.name ?? next?.name)) : undefined;
     const journeyOut = journeyDeparture(grouped.between[scheduled.indexOf(currentStop)] ?? grouped.back);
     const departsOn = leavingToday && !out && journeyOut?.depAt ? instantToZonedDateISO(journeyOut.depAt, currentStop.timezone) : null;
-    leavingLine = departsOn && departsOn > todayISO ? `Leaving ${formatWeekday(departsOn)}` : "Leaving today";
+    leavingLine = departsOn && departsOn > todayISO ? `Leaving ${formatWeekdayLong(departsOn)}` : "Leaving today";
     place = {
       kind: "stop",
       name: currentStop.name,

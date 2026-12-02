@@ -63,6 +63,7 @@ export interface TripCardInput {
 }
 
 const MAX_PIPS = 14;
+const LEAVING_TODAY = "Leaving today";
 
 export function tripCardView(i: TripCardInput): TripCardView {
   const { stops, todayISO: today, moment: m } = i;
@@ -141,7 +142,8 @@ export function tripCardView(i: TripCardInput): TripCardView {
     const prior = stops[idx - 1] ?? null;
     const following = stops[idx + 1] ?? null;
     const before = prior ? beforeStop(prior, formatNights(nightsBetween(prior.arriveDate, prior.departDate)), false) : home(leftHome());
-    const nextLine = (date: string) => (leaving ? "from today" : from(date));
+    const leavingLine = i.leavingLine ?? LEAVING_TODAY;
+    const nextLine = (date: string) => (leaving && leavingLine === LEAVING_TODAY ? "from today" : from(date));
     const next = following
       ? slot(following, "Next", nextLine(following.arriveDate))
       : i.roundTrip
@@ -152,7 +154,7 @@ export function tripCardView(i: TripCardInput): TripCardView {
       ...onTheRoad,
       hue: stopHue(current.sortOrder),
       before,
-      here: { kind: "pin", name: current.name, line: leaving ? (i.leavingLine ?? "Leaving today") : n === 1 ? "1 night only" : `Night ${k} of ${n}`, pips },
+      here: { kind: "pin", name: current.name, line: leaving ? leavingLine : n === 1 ? "1 night only" : `Night ${k} of ${n}`, pips },
       next,
       lineStart: startOf(before, prior),
       lineEnd: endOf(next, following),

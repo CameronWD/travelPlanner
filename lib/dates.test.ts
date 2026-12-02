@@ -28,6 +28,7 @@ import {
   formatDayRange,
   formatMonthSpan,
   formatWeekday,
+  formatWeekdayLong,
   isRealCalendarDate,
 } from "./dates";
 
@@ -397,6 +398,10 @@ describe("share date formatters", () => {
   });
   it("formatWeekday", () => {
     expect(formatWeekday("2026-12-15")).toBe("Tue");
+  });
+  it("formatWeekdayLong", () => {
+    expect(formatWeekdayLong("2026-12-15")).toBe("Tuesday");
+    expect(formatWeekdayLong("2026-12-06")).toBe("Sunday");
   });
 });
 

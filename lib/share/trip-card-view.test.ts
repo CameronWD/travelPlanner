@@ -193,6 +193,13 @@ describe("tripCardView", () => {
     expect(view({ currentStopId: "rom", todayISO: "2026-12-17", leavingLine: "Leaving Sunday" }).here).toMatchObject({ line: "Leaving Sunday" });
   });
 
+  it("keeps the Next slot on its arrival date when the Transport leaves on a later day", () => {
+    const stops = STOPS.map((s) => (s.id === "agh" ? { ...s, arriveDate: "2026-12-03" } : s));
+    const leaving = { stops, currentStopId: "lon", todayISO: "2026-12-01" };
+    expect(view({ ...leaving, leavingLine: "Leaving Thursday" }).next).toMatchObject({ name: "Aghalee", line: "from Thu 3 Dec" });
+    expect(view(leaving).next).toMatchObject({ name: "Aghalee", line: "from today" });
+  });
+
   const dayOneTransit: Partial<TripCardView> = {
     state: "transit",
     pill: "On the road · Day 1 of 36",
