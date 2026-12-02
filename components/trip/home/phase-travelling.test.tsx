@@ -1414,6 +1414,10 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     buildItineraryMock.mockReturnValue(DEPARTURE);
     const two = section(await phone(), "tonight-compact-card")!.parentElement!;
     expect(two.className).toContain("grid-cols-2");
+    expect(two.className).toContain("items-stretch");
+    expect(two.className).not.toContain("items-start");
+    expect(section(await phone(), "tonight-compact-card")!.className).toContain("h-full");
+    expect(section(await phone(), "next-transport-card")!.className).toContain("h-full");
   });
 
   it("Next steps stays out when there is nothing to do", async () => {

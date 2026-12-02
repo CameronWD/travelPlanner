@@ -37,7 +37,7 @@ export function NextTransportCard({
     </span>
   );
   return (
-    <Card className="min-w-0 p-3.5" data-testid="next-transport-card">
+    <Card className="h-full min-w-0 p-3.5" data-testid="next-transport-card">
       {transport ? (
         <DayEntryLink target={{ kind: "transport", transport }} editor={editor} attachments={attachments} className="block w-full min-w-0">
           {body}

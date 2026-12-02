@@ -184,7 +184,7 @@ export async function PhaseTravelling({
       </div>
 
       {(nextTransportCard || tonightCard) && (
-        <div className={cn("grid items-start gap-3", nextTransportCard && tonightCard ? "grid-cols-2" : "grid-cols-1")}>
+        <div className={cn("grid items-stretch gap-3", nextTransportCard && tonightCard ? "grid-cols-2" : "grid-cols-1")}>
           {nextTransportCard && (
             <NextTransportCard card={nextTransportCard} editor={editor} attachments={attachmentsByTarget[nextTransportCard.id] ?? []} />
           )}
