@@ -182,6 +182,13 @@ describe("WeatherCard — mini", () => {
     expect(el.querySelector("[data-daylight-arc]")).toBeNull();
     expect(screen.queryByText(/Sat 12 Dec/)).toBeNull();
   });
+  it.each(scenes)("%s: one flat fill, the scene drawing no sky bands over it", (key, day, isToday) => {
+    card(day, "mini", { nowLocal: "21:00" }, { isToday });
+    const el = article();
+    expect(el.className).toContain(`bg-wx-${key}`);
+    expect(el.querySelector(`[data-scene="${key}"]`)).toBeTruthy();
+    expect(el.querySelector('[data-layer="sky"]')).toBeNull();
+  });
   it("night: the temperature now, no arc", () => {
     card(wx({ code: 0, current: { tempC: -2, isDay: false } }), "mini", { nowLocal: "21:00" }, { isToday: true });
     const el = article();
