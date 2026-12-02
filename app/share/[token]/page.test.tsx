@@ -1291,7 +1291,7 @@ describe("SharePage — travel legs", () => {
       expectNoHomeZone(container);
     });
 
-    it("before the first Stop's arrival, after the first day, shows no clock", async () => {
+    it("before the first Stop's arrival, after the first day, is on the way to it by its clock", async () => {
       duringAt(
         [
           { ...STOPS[0], arriveDate: addDays(T, 2), departDate: addDays(T, 5) },
@@ -1302,7 +1302,7 @@ describe("SharePage — travel legs", () => {
       );
       const { container } = await renderPage();
       expect(rightNowSpy).toHaveBeenCalled();
-      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toMatchObject({ timeZone: "Europe/Berlin", placeName: "Munich", lead: "its" });
       expectNoHomeZone(container);
     });
   });
@@ -1393,16 +1393,14 @@ describe("SharePage — travel legs", () => {
       expectNoZoneOrHome(container);
     });
 
-    it("with the Transport dial off, a day between Stops reads On the way, with no line and no clock", async () => {
+    it("with the Transport dial off, a day between Stops reads On the way to the next Stop, with no line", async () => {
       edgeAt("2026-12-07T12:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
       shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10", homeTimezone: "Australia/Sydney" } as never), id: "link-1", includeTransport: false, includeJournal: false, showTravellers: false, includeContacts: false });
       stopFindManyMock.mockResolvedValue([{ ...EDGE_STOPS[0], departDate: "2026-12-06" }, EDGE_STOPS[1]]);
       const { container } = await renderPage();
       expect(transportFindManyMock).not.toHaveBeenCalled();
-      expect(screen.getByRole("heading", { name: "On the way" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "On the way to London" })).toBeInTheDocument();
       expect(card(container).querySelector("[data-slot='right-now-sub']")).toBeNull();
-      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
-      expect(card(container).querySelector("time")).toBeNull();
       expectNoZoneOrHome(container);
     });
 
@@ -1722,7 +1720,7 @@ describe("Map picture progress (D5, D6)", () => {
         home: null,
         showReturn: false,
         legPaths: {},
-        progress: staticMapProgress({ stage: "during", stopIds: ["s1", "s2"], currentStopId: "s1", leg: null }),
+        progress: staticMapProgress({ stage: "during", stopIds: ["s1", "s2"], where: { currentStopId: "s1", moving: null, finished: false } }),
       });
       expect(src).toBe(decodeURIComponent(expected!));
     });

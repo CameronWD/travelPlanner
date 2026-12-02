@@ -30,7 +30,7 @@ const BACK: MomentJourney = {
 const ALL = [OUT, BETWEEN, BACK];
 
 const moment = (now: string, over: Partial<Parameters<typeof rightNowMoment>[0]> = {}) =>
-  rightNowMoment({ now: at(now), todayISO: now.slice(0, 10), startDate: "2026-12-04", endDate: "2026-12-12", hasCurrentStop: false, journeys: ALL, ...over });
+  rightNowMoment({ now: at(now), todayISO: now.slice(0, 10), startDate: "2026-12-04", endDate: "2026-12-12", hasCurrentStop: false, nextStopId: null, roundTrip: false, journeys: ALL, ...over });
 
 describe("rightNowMoment", () => {
   it("is leaving on the morning of the first leg from Home, before it departs", () => {
@@ -100,5 +100,15 @@ describe("rightNowMoment", () => {
 
   it("is nothing on the last day with no Stop and no journeys: Home again cannot be known", () => {
     expect(moment("2026-12-12T03:00:00Z", { journeys: [] })).toEqual({ kind: "none" });
+  });
+
+  it("a day inside the trip with no current Stop is on the way to the next Stop, journeys or not", () => {
+    const l = { id: "l", depAt: new Date("2026-12-01T09:00:00Z"), arrAt: new Date("2026-12-01T11:00:00Z"), depDateISO: "2026-12-01" };
+    expect(rightNowMoment({ now: new Date("2026-12-05T12:00:00Z"), todayISO: "2026-12-05", startDate: "2026-12-01", endDate: "2026-12-10", hasCurrentStop: false, nextStopId: "s2", roundTrip: true, journeys: [{ fromHome: true, toHome: false, toStopId: "s1", legs: [l] }] }))
+      .toEqual({ kind: "layover", toHome: false, toStopId: "s2", nextLegId: null });
+  });
+  it("with no Stop left and a round trip, it is on the way home", () => {
+    expect(rightNowMoment({ now: new Date("2026-12-09T12:00:00Z"), todayISO: "2026-12-09", startDate: "2026-12-01", endDate: "2026-12-10", hasCurrentStop: false, nextStopId: null, roundTrip: true, journeys: [] }))
+      .toEqual({ kind: "layover", toHome: true, toStopId: null, nextLegId: null });
   });
 });

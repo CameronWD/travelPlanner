@@ -58,6 +58,7 @@ import { ShareRouteList } from "./share-route-list";
 import { DayByDay, stopThumbs, type DayByDayStop } from "./day-by-day";
 import { shareJourneys, shareRouteLegs } from "./share-leg";
 import { rightNowMoment, type Moment } from "@/lib/share/right-now";
+import type { ShareWhere } from "@/lib/share/where";
 import { stopSummary } from "./stop-summary";
 import { JournalPolaroids, buildJournalCards, type JournalPolaroidsProps } from "./journal-polaroids";
 import { ShareCta, ShareFooter } from "./share-cta";
@@ -384,9 +385,10 @@ export default async function SharePage({
         )?.stopId
       : null;
   const currentStopId = clockStopId ?? todayPlan?.stop?.id ?? null;
-  const statuses = stopStatuses(scheduled, currentStopId, todayISO);
   // transports is [] when includeTransport is off, so no leg either.
   const leg = stage === "during" ? currentLeg(transports, now) : null;
+  const where: ShareWhere = { currentStopId, moving: leg ? { fromId: leg.fromStopId, toId: leg.toStopId } : null, finished: false };
+  const statuses = stopStatuses(scheduled, where, todayISO);
   const currentStop = scheduled.find((s) => s.id === currentStopId) ?? null;
   // The Home timezone is never sent to the browser or printed: on the days around the trip
   // (before the first arrival, after the last departure) today's rows and Next read the
@@ -426,6 +428,8 @@ export default async function SharePage({
           startDate: trip.startDate,
           endDate: trip.endDate,
           hasCurrentStop: currentStop !== null,
+          nextStopId: scheduled.find((s) => s.arriveDate > todayISO)?.id ?? null,
+          roundTrip: trip.roundTrip ?? false,
           journeys: journeys.map(({ rows, ...j }) => ({
             ...j,
             legs: rows.map((t) => ({
@@ -747,8 +751,7 @@ export default async function SharePage({
               progress: staticMapProgress({
                 stage,
                 stopIds: main.map((s) => s.id),
-                currentStopId,
-                leg,
+                where,
               }),
             })
           : null;
