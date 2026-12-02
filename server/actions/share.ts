@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
 import { type ActionResult, ok, fail } from "@/lib/action-result";
 import { revalidateTrip } from "@/lib/revalidate";
+import { newShareCode } from "@/lib/share/address";
 
 // ---------------------------------------------------------------------------
 // Share link actions (ADR 0051)
@@ -119,7 +120,7 @@ export async function createShareLink(
   const row = await db.shareLink.create({
     data: {
       tripId,
-      token: crypto.randomUUID(),
+      token: newShareCode(),
       label,
       includeAccommodation: input.includeAccommodation ?? true,
       includeTransport: input.includeTransport ?? true,
@@ -187,7 +188,7 @@ export async function rotateShareLink(
 
   const { count } = await db.shareLink.updateMany({
     where: { id: linkId, tripId },
-    data: { token: crypto.randomUUID() },
+    data: { token: newShareCode() },
   });
   if (count === 0) return fail({ form: ["Share link not found."] });
 

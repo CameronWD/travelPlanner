@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
-import type { Metadata, Viewport } from "next";
+import { notFound, redirect } from "next/navigation";
+import type { Metadata, Route, Viewport } from "next";
 import { db } from "@/lib/db";
 import { REAL_PLAN } from "@/lib/plan-scope";
 import type { ShareScope, ShareSection, ShareStage } from "@/lib/share/view";
@@ -19,6 +19,7 @@ import {
   tonightsStay,
 } from "@/lib/share/view";
 import { formatDayLabel, formatDayRange, formatMonthSpan, formatWeekday, nightsBetween } from "@/lib/dates";
+import { whereYouAre } from "@/lib/now-next";
 import { buildItinerary } from "@/lib/itinerary";
 import { loadDayTitles } from "@/lib/day-titles-loader";
 import { RouteMapLoader as RouteMap } from "@/components/trip/route-map-loader";
@@ -36,6 +37,7 @@ import { todayISOInZone, currentTripTimezone, instantToZonedDateISO, instantToZo
 import { journalWritableDates } from "@/lib/journal-window";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
 import { findShareLink, loadShareStops } from "@/lib/share/lookup";
+import { sharePath } from "@/lib/share/address";
 import { loadShareJournal } from "@/lib/share/journal";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { mergePlanItems } from "@/lib/plan-reads";
@@ -61,7 +63,7 @@ import { JournalPolaroids, buildJournalCards, type JournalPolaroidsProps } from 
 import { ShareCta, ShareFooter } from "./share-cta";
 import { ShareRefresh, ShareVisitProvider } from "./share-visit";
 import { ShareReveal } from "./share-reveal";
-import { buildShareRows, type ShareRowModel } from "./share-rows";
+import { buildShareRows, MODE_LABELS, type ShareRowModel } from "./share-rows";
 import { transitRows } from "./transit-rows";
 
 // ---------------------------------------------------------------------------
@@ -126,6 +128,9 @@ export default async function SharePage({
   const shareLink = await findShareLink(token);
 
   if (!shareLink) notFound();
+
+  const canonical = sharePath(shareLink.trip.name, shareLink.token);
+  if (`/share/${token}` !== canonical) redirect(canonical as Route);
 
   const trip = shareLink.trip;
   const tripId = trip.id;
@@ -370,7 +375,15 @@ export default async function SharePage({
   const now = new Date();
 
   const todayPlan = stage === "during" ? (itinerary.find((d) => d.dateISO === todayISO) ?? null) : null;
-  const currentStopId = todayPlan?.stop?.id ?? null;
+  const clockStopId =
+    todayPlan?.stop
+      ? whereYouAre(
+          scheduled,
+          transports.map((t) => ({ fromStopId: t.fromStopId, toStopId: t.toStopId, depAt: t.depAt ? new Date(t.depAt) : null, arrAt: t.arrAt ? new Date(t.arrAt) : null })),
+          now,
+        )?.stopId
+      : null;
+  const currentStopId = clockStopId ?? todayPlan?.stop?.id ?? null;
   const statuses = stopStatuses(scheduled, currentStopId, todayISO);
   // transports is [] when includeTransport is off, so no leg either.
   const leg = stage === "during" ? currentLeg(transports, now) : null;
@@ -386,7 +399,7 @@ export default async function SharePage({
     currentStop?.timezone ??
     (trip.homeTimezone && timeZone === trip.homeTimezone ? (legDestinationZone ?? adjacentStopZone ?? "UTC") : timeZone);
   const next = nextStopAfter(scheduled, currentStopId ?? leg?.toStopId ?? null);
-  const hrefs = shareHrefs(token);
+  const hrefs = shareHrefs(shareLink.token);
   const stayTonight = stage === "during" ? tonightsStay(accommodations, todayISO) : null;
   // A Home end has no Stop of its own (CONTEXT.md "Home base"): its zone is
   // the Trip's `homeTimezone` — used only to compute times here, never
@@ -481,6 +494,13 @@ export default async function SharePage({
   } else if (moment.kind === "home") {
     place = { kind: "home" };
   } else if (moment.kind === "stop" && currentStop) {
+    const leavingToday = todayISO >= currentStop.departDate;
+    const out = leavingToday
+      ? (transports
+          .filter((t) => t.fromStopId === currentStop.id && t.depAt && instantToZonedDateISO(t.depAt, currentStop.timezone) === todayISO)
+          .sort((a, b) => new Date(a.depAt!).getTime() - new Date(b.depAt!).getTime())[0] ?? null)
+      : null;
+    const outTo = out ? (out.arrIsHome ? null : (scheduled.find((s) => s.id === out.toStopId)?.name ?? next?.name)) : undefined;
     place = {
       kind: "stop",
       name: currentStop.name,
@@ -488,6 +508,12 @@ export default async function SharePage({
       night: nightsBetween(currentStop.arriveDate, todayISO) + 1,
       nights: nightsBetween(currentStop.arriveDate, currentStop.departDate),
       dayTitle: todaysDayTitle,
+      leaving:
+        !leavingToday
+          ? null
+          : out?.depAt
+            ? `Leaving today · ${MODE_LABELS[out.mode] ?? "Transport"}${out.arrIsHome ? " home" : outTo ? ` to ${outTo}` : ""} · departs ${departs(transportOf(out.id))}`
+            : "Leaving today",
       next: next ? { name: next.name, weekday: formatWeekday(next.arriveDate) } : null,
     };
     clock = clockAt(currentStop.id, "plain", true);
@@ -596,6 +622,11 @@ export default async function SharePage({
   const roughStops = stops
     .filter((s) => s.arriveDate === null || s.departDate === null)
     .map((s) => ({ id: s.id, name: s.name, country: s.country, nights: s.nights }));
+  const todayBlock = dayStops.find((s) => s.days.some((d) => d.dateISO === todayISO));
+  const todayLink =
+    scope.includeDailyPlans && !transit && todayBlock && todayBlock.days.length >= 2
+      ? { href: `#share-day-${todayISO}`, label: todayBlock.id === currentStopId ? `All ${todayBlock.days.length} days in ${todayBlock.name}` : "Today in Day by day" }
+      : null;
   // Computed here so the client's first render matches (current stop during,
   // first stop before, everything folded after).
   const initialOpenId =
@@ -677,6 +708,7 @@ export default async function SharePage({
             rows={rightNowRows}
             dayTitle={transit ? null : todaysDayTitle}
             tonight={place.kind === "home" ? null : (stayTonight?.name ?? null)}
+            todayLink={todayLink}
             weather={
               weatherInput && (
                 <Suspense fallback={<WeatherCardSkeleton size="mini" />}>
@@ -774,7 +806,7 @@ export default async function SharePage({
       <ShareTopBar />
       <UsageShareOpened />
       <ShareRefresh />
-      <ShareVisitProvider refKey={shareRefParam(token)}>
+      <ShareVisitProvider refKey={shareRefParam(shareLink.token)}>
       <main className="mx-auto w-full max-w-page-wide overflow-x-clip px-4 pb-5 pt-2 sm:px-6 lg:px-12 lg:pt-8">
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[7fr_5fr] lg:gap-6">
           {sections.map((key, i) => (

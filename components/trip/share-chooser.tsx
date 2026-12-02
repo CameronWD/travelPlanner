@@ -58,7 +58,7 @@ export function ShareTripButton({ className }: { className?: string }) {
  * by label, plus "New Share link…" to Settings. Opened by OPEN_SHARE_EVENT
  * (header button, Search's Do group). Links load each time it opens.
  */
-export function ShareChooserMount({ tripId }: { tripId: string }) {
+export function ShareChooserMount({ tripId, tripName }: { tripId: string; tripName: string }) {
   const tripHref = useTripHref(tripId);
   const [open, setOpen] = React.useState(false);
   const [links, setLinks] = React.useState<ShareLinkView[] | null>(null);
@@ -82,7 +82,7 @@ export function ShareChooserMount({ tripId }: { tripId: string }) {
   }, [tripId]);
 
   async function pick(link: ShareLinkView) {
-    const outcome = await shareOrCopy(shareUrl(link.token), link.label);
+    const outcome = await shareOrCopy(shareUrl(tripName, link.token), link.label);
     if (outcome === "copied") toast({ title: "Link copied" });
     if (outcome === "failed") toastRejected("Couldn’t copy the link.");
     if (outcome !== "cancelled") setOpen(false);

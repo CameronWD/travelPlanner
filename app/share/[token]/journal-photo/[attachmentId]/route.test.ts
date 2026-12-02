@@ -42,7 +42,7 @@ vi.mock("@/lib/attachment-serve", () => ({
 
 import { GET } from "./route";
 
-const TOKEN = "tok-1";
+const TOKEN = "7hq2mx9kwp4d";
 const TRIP_ID = "trip-1";
 const ATTACHMENT_ID = "att-1";
 

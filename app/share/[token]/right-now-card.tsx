@@ -20,6 +20,7 @@ export type RightNowPlace =
       night: number;
       nights: number;
       dayTitle: string | null;
+      leaving: string | null;
       next: { name: string; weekday: string } | null;
     }
   | { kind: "leg"; toName: string; toHome?: boolean; mode: string; landsAt: string | null }
@@ -36,12 +37,13 @@ export interface RightNowProps {
   rows: ShareRowModel[] | null;
   dayTitle: string | null;
   tonight: string | null;
+  todayLink?: { href: string; label: string } | null;
   weather?: ReactNode;
 }
 
 const ROW_LIMIT = 5;
 
-export function RightNowCard({ clock, place, rows, dayTitle, tonight, weather }: RightNowProps) {
+export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink = null, weather }: RightNowProps) {
   const LegIcon = place.kind === "leg" ? MODE_ICONS[place.mode] ?? MODE_ICONS.OTHER : null;
 
   return (
@@ -75,14 +77,14 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, weather }:
           <span className="hidden lg:block">
             {[
               place.country,
-              `Night ${place.night} of ${place.nights}`,
+              place.leaving ?? `Night ${place.night} of ${place.nights}`,
               place.next ? `then ${place.next.name} on ${place.next.weekday}` : null,
             ]
               .filter(Boolean)
               .join(" · ")}
           </span>
           <span className="lg:hidden">
-            {[`Night ${place.night} of ${place.nights}`, place.dayTitle].filter(Boolean).join(" · ")}
+            {[place.leaving ?? `Night ${place.night} of ${place.nights}`, place.dayTitle].filter(Boolean).join(" · ")}
           </span>
         </p>
       )}
@@ -117,8 +119,23 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, weather }:
             <p className="text-[13px] font-medium text-muted-foreground">Nothing planned today.</p>
           ) : (
             <>
-              {dayTitle && <p className="font-display text-base font-extrabold">{dayTitle}</p>}
+              {dayTitle && (
+                <p className="font-display text-base font-extrabold">
+                  {todayLink ? (
+                    <a href={todayLink.href} className="underline-offset-2 hover:underline">
+                      {dayTitle}
+                    </a>
+                  ) : (
+                    dayTitle
+                  )}
+                </p>
+              )}
               <RightNowRows rows={rows} limit={ROW_LIMIT} />
+              {todayLink && (
+                <a href={todayLink.href} className="mt-2 inline-block text-[13px] font-bold underline-offset-2 hover:underline">
+                  {`${todayLink.label} ↓`}
+                </a>
+              )}
             </>
           )}
         </div>

@@ -26,11 +26,17 @@ vi.mock("@/lib/share/lookup", async (orig) => ({
   loadShareStops: loadShareStopsMock,
 }));
 vi.mock("@/lib/share/journal", () => ({ loadShareJournal: loadShareJournalMock }));
+const { visitProviderSpy } = vi.hoisted(() => ({ visitProviderSpy: vi.fn() }));
+vi.mock("../share-visit", async (orig) => {
+  const actual = await orig<typeof import("../share-visit")>();
+  return { ...actual, ShareVisitProvider: (props: Parameters<typeof actual.ShareVisitProvider>[0]) => { visitProviderSpy(props); return actual.ShareVisitProvider(props); } };
+});
 vi.mock("@/components/ui/traveller-avatar", () => ({
   TravellerAvatar: ({ traveller }: { traveller: { name: string } }) => <span>{traveller.name}</span>,
 }));
 
 import JourneyPage, { generateMetadata } from "./page";
+import { shareRefParam } from "@/lib/share/ref";
 import { NO_SURPRISES } from "@/lib/surprise-visibility";
 
 const STOPS = [
@@ -53,6 +59,7 @@ const entry = (date: string) => ({
   photoId: `p-${date}`,
 });
 const link = (over: Record<string, unknown> = {}, trip: Record<string, unknown> = {}) => ({
+  token: "stored-code",
   includeJournal: true,
   showTravellers: false,
   trip: { id: "t1", name: "EU Christmas", startDate: "2020-12-06", endDate: "2020-12-09", homeTimezone: null, ...trip },
@@ -72,6 +79,11 @@ beforeEach(() => {
 });
 
 describe("journey page", () => {
+  it("attributes the visit by the stored token, not the address segment", async () => {
+    await run();
+    expect(visitProviderSpy).toHaveBeenCalledWith(expect.objectContaining({ refKey: shareRefParam("stored-code") }));
+  });
+
   it("notFound for an unknown token, a dial that is off, and a dateless Trip", async () => {
     findShareLinkMock.mockResolvedValue(null);
     await expect(run()).rejects.toThrow("NEXT_NOT_FOUND");

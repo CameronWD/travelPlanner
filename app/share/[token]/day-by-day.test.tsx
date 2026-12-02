@@ -184,6 +184,26 @@ describe("DayByDay (SHARE.md §7)", () => {
     expect(screen.getByRole("button", { name: "Show London" })).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("gives each day an id, and a #share-day link opens the Stop holding it and scrolls there, every time", async () => {
+    onTestFinished(() => window.history.replaceState(null, "", "/"));
+    const { container } = render(
+      <>
+        <a href="#share-day-2026-12-12">to the 12th</a>
+        <DayByDay stage="during" stops={stops} initialOpenId="lon" />
+      </>,
+      { wrapper: MotionProvider },
+    );
+    expect(screen.queryByText("Palace + gardens")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("link", { name: "to the 12th" }));
+    await waitFor(() => expect(scrollToId).toHaveBeenLastCalledWith("share-day-2026-12-12", expect.anything()));
+    expect(screen.getByText("Palace + gardens")).toBeInTheDocument();
+    expect(container.querySelector("#share-day-2026-12-11")).toHaveAttribute("data-testid", "share-day");
+    expect(window.location.hash).toBe("#share-day-2026-12-12");
+    scrollToId.mockClear();
+    await userEvent.click(screen.getByRole("link", { name: "to the 12th" }));
+    await waitFor(() => expect(scrollToId).toHaveBeenLastCalledWith("share-day-2026-12-12", expect.anything()));
+  });
+
   it("the picker and the index add their Stop to the open ones, leaving the rest as they were", async () => {
     const three: DayByDayStop[] = [...stops, { ...stops[1], id: "rom", name: "Rome", number: 3, sortOrder: 2, summary: null, days: [{ dateISO: "2026-12-16", isToday: false, title: null, rows: [row("Colosseum")], polaroids: [] }], thumbs: [], legAfter: null }];
     render(<DayByDay stage="during" stops={three} initialOpenId="lon" />, { wrapper: MotionProvider });

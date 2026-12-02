@@ -27,7 +27,7 @@ function stubPointer(coarse: boolean) {
 }
 
 function setup() {
-  render(<><ShareChooserMount tripId="t1" /><ShareTripButton /></>);
+  render(<><ShareChooserMount tripId="t1" tripName="Euro Trip" /><ShareTripButton /></>);
 }
 
 beforeEach(() => {
@@ -67,7 +67,7 @@ describe("Share chooser (spec 2026-10-06 §O)", () => {
     setup();
     await userEvent.click(screen.getByRole("button", { name: "Share" }));
     await userEvent.click(await screen.findByRole("button", { name: "Mum & Dad" }));
-    await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith(`${window.location.origin}/share/tok-1`));
+    await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith(`${window.location.origin}/share/euro-trip-tok-1`));
     expect(toast).toHaveBeenCalledWith({ title: "Link copied" });
   });
 
@@ -79,7 +79,7 @@ describe("Share chooser (spec 2026-10-06 §O)", () => {
     setup();
     await userEvent.click(screen.getByRole("button", { name: "Share" }));
     await userEvent.click(await screen.findByRole("button", { name: "Mum & Dad" }));
-    await waitFor(() => expect(share).toHaveBeenCalledWith({ title: "Mum & Dad", url: `${window.location.origin}/share/tok-1` }));
+    await waitFor(() => expect(share).toHaveBeenCalledWith({ title: "Mum & Dad", url: `${window.location.origin}/share/euro-trip-tok-1` }));
     expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
   });
 
@@ -113,7 +113,7 @@ describe("Share chooser (spec 2026-10-06 §O)", () => {
       main.tabIndex = -1;
       const gone = document.body.appendChild(document.createElement("button"));
       gone.focus();
-      render(<ShareChooserMount tripId="t1" />);
+      render(<ShareChooserMount tripId="t1" tripName="Euro Trip" />);
       act(() => {
         window.dispatchEvent(new Event(OPEN_SHARE_EVENT));
       });
@@ -177,7 +177,7 @@ describe("Share chooser (spec 2026-10-06 §O)", () => {
       main.tabIndex = -1;
       const gone = document.body.appendChild(document.createElement("button"));
       gone.focus();
-      render(<ShareChooserMount tripId="t1" />);
+      render(<ShareChooserMount tripId="t1" tripName="Euro Trip" />);
       act(() => {
         window.dispatchEvent(new Event(OPEN_SHARE_EVENT));
       });

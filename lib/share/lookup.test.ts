@@ -19,6 +19,16 @@ describe("findShareLink", () => {
     expect(Object.keys(arg.select.trip.select)).not.toContain("homeCurrency");
   });
 
+  it("looks up by the code at the end of a readable address, and a UUID whole", async () => {
+    findFirst.mockResolvedValue(null);
+    await findShareLink("christmas-in-europe-7hq2mx9kwp4d");
+    expect(findFirst.mock.calls[0][0].where).toEqual({ token: "7hq2mx9kwp4d", trip: { deletedAt: null } });
+    expect(findFirst.mock.calls[0][0].select.token).toBe(true);
+    const uuid = "123e4567-e89b-42d3-a456-426614174000";
+    await findShareLink(uuid);
+    expect(findFirst.mock.calls[1][0].where.token).toBe(uuid);
+  });
+
   it("never selects the Home address, so it cannot reach a share page", async () => {
     findFirst.mockResolvedValue(null);
     await findShareLink("tok");

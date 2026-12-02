@@ -260,7 +260,7 @@ export default async function TripLayout({
               {/* ── Page content ── */}
               <div className="pt-4 sm:pt-6 max-sm:[[data-trip-home]+&]:pt-3 [[data-trip-page-header]+&]:pt-0 pb-[calc(var(--tp-tab-bar-h)+1rem+env(safe-area-inset-bottom))] md:pb-6 print:pb-6">
                 <OfflineWarmer tripId={tripId} paths={offlinePaths} changeStamp={recent[0]?.id ?? null} />
-                <ShareChooserMount tripId={tripId} />
+                <ShareChooserMount tripId={tripId} tripName={trip.name} />
                 <FeedbackTripMarker tripId={tripId} tripName={trip.name} />
                 <RememberLastTrip tripId={tripId} />
                 <UsageTrip tripId={tripId} startDate={trip.startDate} endDate={trip.endDate} zone={tripZone} />

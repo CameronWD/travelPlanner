@@ -26,7 +26,7 @@ interface DayByDayState {
   activeId: string | null;
   setActiveId: (id: string | null) => void;
   /** Open a stop (leaving the others as they are) and scroll to it once it has committed. */
-  jumpTo: (id: string) => void;
+  jumpTo: (id: string, targetId?: string) => void;
 }
 
 const DayByDayContext = createContext<DayByDayState | null>(null);
@@ -38,7 +38,15 @@ function useDayByDay(): DayByDayState {
 }
 
 /** Holds the set of open stops (every width) and the stop in view for the index. */
-export function DayByDayProvider({ initialOpenId, children }: { initialOpenId: string | null; children: ReactNode }) {
+export function DayByDayProvider({
+  initialOpenId,
+  dayStops,
+  children,
+}: {
+  initialOpenId: string | null;
+  dayStops: Record<string, string>;
+  children: ReactNode;
+}) {
   const [open, setOpen] = useState<{ ids: readonly string[]; via: OpenVia }>({
     ids: initialOpenId ? [initialOpenId] : [],
     via: "toggle",
@@ -58,7 +66,7 @@ export function DayByDayProvider({ initialOpenId, children }: { initialOpenId: s
   // cancels a smooth one, so once it settles, re-land instantly if it fell short.
   useEffect(() => {
     if (!scrollTarget) return;
-    const id = `share-stop-${scrollTarget.id}`;
+    const id = scrollTarget.id;
     const reduced = !!reducedRef.current;
     let live = true;
     let frame = requestAnimationFrame(() => {
@@ -79,10 +87,44 @@ export function DayByDayProvider({ initialOpenId, children }: { initialOpenId: s
   const toggle = (id: string) =>
     setOpen((prev) => ({ ids: prev.ids.includes(id) ? prev.ids.filter((x) => x !== id) : [...prev.ids, id], via: "toggle" }));
   // A jump swaps without animating heights, so the scroll below measures the page as it will stay.
-  const jumpTo = (id: string) => {
+  const jumpTo = (id: string, targetId?: string) => {
     setOpen((prev) => ({ ids: prev.ids.includes(id) ? prev.ids : [...prev.ids, id], via: "jump" }));
-    setScrollTarget({ id });
+    setScrollTarget({ id: targetId ?? `share-stop-${id}` });
   };
+
+  // Links down to a day (Right now's plan box) open the Stop that holds it, then scroll there.
+  useEffect(() => {
+    const land = (hash: string) => {
+      const stopId = dayStops[hash.slice("#share-day-".length)];
+      if (!stopId) return false;
+      setOpen((prev) => ({ ids: prev.ids.includes(stopId) ? prev.ids : [...prev.ids, stopId], via: "jump" }));
+      setScrollTarget({ id: hash.slice(1) });
+      return true;
+    };
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.('a[href^="#share-day-"]');
+      const href = a?.getAttribute("href");
+      if (!href || !land(href)) return;
+      e.preventDefault();
+      history.replaceState(null, "", href);
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [dayStops]);
+
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!hash.startsWith("#share-day-")) return;
+    const stopId = dayStops[hash.slice("#share-day-".length)];
+    if (!stopId) return;
+    // The hash only exists in the browser, so reading it in initial state would break hydration.
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setOpen((prev) => ({ ids: prev.ids.includes(stopId) ? prev.ids : [...prev.ids, stopId], via: "jump" }));
+    setScrollTarget({ id: hash.slice(1) });
+    /* eslint-enable react-hooks/set-state-in-effect */
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+  }, []);
 
   return (
     <DayByDayContext.Provider value={{ openIds: open.ids, via: open.via, toggle, activeId, setActiveId, jumpTo }}>
