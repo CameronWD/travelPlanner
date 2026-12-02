@@ -79,6 +79,21 @@ Agreed with Cam, 2026-12-02, from his phone screenshots of the preview trip
 - **N2** "Directions back" is relabelled **Back to stay** (it goes to tonight's
   stay).
 
+## R — Second screenshot round
+
+- **R1 Saved-for-offline moves into the day line.** On the phone Today view the
+  "Not saved for offline yet · Save now" / saved line under the weather moves to
+  the right end of the day line ("DAY 6 OF 36 · MUNICH"): small text, "✓ Saved"
+  when saved, a "Save for offline" link when not. The weather card then sits
+  directly above the Now / next card.
+- **R2 The small Weather card opens.** On the phone Today and Day views, tapping
+  the small card swaps it for the full compact card in place (daylight arc and
+  hours, the most-useful fact); tapping again folds it back. It reads as a
+  button (aria-expanded). The share page's small card does not open. (Revises
+  W2's "nothing to open".)
+- **R3 Less space above the trip name.** On phones the gap between the top bar
+  and the trip name drops from about 40px to about 12px. Desktop unchanged.
+
 ## Ship
 
 - One branch, built with writing-plans and subagent-driven-development.
