@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { RightNowCard, NextRow, type RightNowProps } from "./right-now-card";
 
 const base: RightNowProps = {
@@ -66,6 +66,33 @@ describe("RightNowCard (SHARE.md §4)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show less for today" }));
     expect(screen.queryByText("Thing 5")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "+2 more for today" })).toBeInTheDocument();
+  });
+  it("sets +N more and the today link in one footer row, apart, wrapping when they do not fit", () => {
+    const rows = Array.from({ length: 7 }, (_, i) => ({ ...base.rows![1], key: `r${i}`, title: `Thing ${i}` }));
+    render(<RightNowCard {...base} rows={rows} todayLink={{ href: "#share-day-2026-12-05", label: "All 4 days in Paris" }} />);
+    const foot = document.querySelector('[data-slot="right-now-foot"]')!;
+    const tokens = foot.className.split(/\s+/);
+    expect(tokens).toEqual(expect.arrayContaining(["flex", "flex-wrap", "justify-between", "gap-x-4", "mt-2"]));
+    expect(within(foot as HTMLElement).getByRole("button", { name: "+2 more for today" })).toBeInTheDocument();
+    expect(within(foot as HTMLElement).getByRole("link", { name: "All 4 days in Paris ↓" })).toBeInTheDocument();
+    expect(foot.firstElementChild?.tagName).toBe("BUTTON");
+  });
+  it("the footer holds the link alone when nothing is hidden, and the button alone without a link", () => {
+    const link = { href: "#share-day-2026-12-05", label: "All 4 days in Paris" };
+    const { unmount } = render(<RightNowCard {...base} todayLink={link} />);
+    let foot = document.querySelector('[data-slot="right-now-foot"]') as HTMLElement;
+    expect(within(foot).getByRole("link", { name: "All 4 days in Paris ↓" })).toBeInTheDocument();
+    expect(within(foot).queryByRole("button")).toBeNull();
+    unmount();
+    const rows = Array.from({ length: 7 }, (_, i) => ({ ...base.rows![1], key: `r${i}`, title: `Thing ${i}` }));
+    render(<RightNowCard {...base} rows={rows} todayLink={null} />);
+    foot = document.querySelector('[data-slot="right-now-foot"]') as HTMLElement;
+    expect(within(foot).getByRole("button", { name: "+2 more for today" })).toBeInTheDocument();
+    expect(within(foot).queryByRole("link")).toBeNull();
+  });
+  it("has no footer with five or fewer rows and no link", () => {
+    render(<RightNowCard {...base} todayLink={null} />);
+    expect(document.querySelector('[data-slot="right-now-foot"]')).toBeNull();
   });
   it("renders the weather slot under the place lines, above today's list", () => {
     render(<RightNowCard {...base} weather={<i data-testid="wx" />} />);

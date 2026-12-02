@@ -33,8 +33,10 @@ export function ringId(id: string, ms: number = HIGHLIGHT_MS): void {
 
 /**
  * Runs `fn` once a smooth window scroll has settled: on `scrollend`, after
- * 600ms where the browser never fires it (no scroll was needed, or an older
- * Safari), or at once under reduced motion (the scroll was instant).
+ * 600ms without a scroll event where the browser never fires it (no scroll
+ * was needed, or an older Safari), or at once under reduced motion (the
+ * scroll was instant). Chromium's smooth scroll over a long page outlasts
+ * 600ms, and an instant scroll issued mid-flight lands a frame past its aim.
  */
 export function whenScrollSettles(reduced: boolean, fn: () => void): void {
   if (reduced) {
@@ -46,9 +48,15 @@ export function whenScrollSettles(reduced: boolean, fn: () => void): void {
     if (done) return;
     done = true;
     window.removeEventListener("scrollend", finish);
+    window.removeEventListener("scroll", rearm);
     window.clearTimeout(timer);
     fn();
   };
+  const rearm = () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(finish, 600);
+  };
   window.addEventListener("scrollend", finish);
-  const timer = window.setTimeout(finish, 600);
+  window.addEventListener("scroll", rearm);
+  let timer = window.setTimeout(finish, 600);
 }

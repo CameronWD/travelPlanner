@@ -103,4 +103,22 @@ describe("whenScrollSettles", () => {
     vi.advanceTimersByTime(1);
     expect(fn).toHaveBeenCalledTimes(1);
   });
+
+  it("waits out a smooth scroll longer than 600ms, falling back 600ms after its last scroll event", () => {
+    vi.useFakeTimers();
+    const fn = vi.fn();
+    whenScrollSettles(false, fn);
+    for (let i = 0; i < 9; i++) {
+      vi.advanceTimersByTime(100);
+      window.dispatchEvent(new Event("scroll"));
+    }
+    expect(fn).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(599);
+    expect(fn).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(fn).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new Event("scroll"));
+    vi.advanceTimersByTime(600);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
 });

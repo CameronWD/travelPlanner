@@ -145,13 +145,12 @@ const EASE_EXIT: [number, number, number, number] = [0.4, 0, 1, 1];
  * Exits read `via` through AnimatePresence's `custom`, since a leaving child
  * keeps the props it last rendered with.
  */
-function useFoldVariants(): Variants {
-  const { t } = useMotionTiming();
+export function foldVariants(t: ReturnType<typeof useMotionTiming>["t"]): Variants {
   return {
     hidden: (via: OpenVia) => (via === "jump" ? { opacity: 0 } : { height: 0, opacity: 0 }),
     shown: (via: OpenVia) =>
       via === "jump"
-        ? { opacity: 1, transition: t({ duration: 0.18, ease: EASE_POP }) }
+        ? { height: "auto", opacity: 1, transition: t({ height: { duration: 0 }, opacity: { duration: 0.18, ease: EASE_POP } }) }
         : {
             height: "auto",
             opacity: 1,
@@ -162,6 +161,10 @@ function useFoldVariants(): Variants {
         ? { opacity: 0, transition: t({ duration: 0.12, ease: EASE_EXIT }, "exit") }
         : { height: 0, opacity: 0, transition: t({ duration: 0.2, ease: EASE_EXIT }, "exit") },
   };
+}
+
+function useFoldVariants(): Variants {
+  return foldVariants(useMotionTiming().t);
 }
 
 function Chevron({ open }: { open: boolean }) {

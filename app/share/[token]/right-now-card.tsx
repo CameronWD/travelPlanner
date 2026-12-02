@@ -130,12 +130,17 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink 
                   )}
                 </p>
               )}
-              <RightNowRows rows={rows} limit={ROW_LIMIT} />
-              {todayLink && (
-                <a href={todayLink.href} className="mt-2 inline-block text-[13px] font-bold underline-offset-2 hover:underline">
-                  {`${todayLink.label} ↓`}
-                </a>
-              )}
+              <RightNowRows
+                rows={rows}
+                limit={ROW_LIMIT}
+                trailing={
+                  todayLink && (
+                    <a href={todayLink.href} className="text-[13px] font-bold underline-offset-2 hover:underline">
+                      {`${todayLink.label} ↓`}
+                    </a>
+                  )
+                }
+              />
             </>
           )}
         </div>
