@@ -182,10 +182,10 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     expect(cards[0].querySelector("img")).toHaveAttribute("src", "/share/tok/journal-photo/p1?size=sm");
   });
 
-  it("after, the grid keeps the full photo", () => {
+  it("after, the grid also serves the small copy", () => {
     const { container } = render(show(props({ stage: "after" })));
     const srcs = [...container.querySelectorAll("ul img")].map((i) => i.getAttribute("src"));
-    expect(srcs.every((src) => !src!.includes("size=sm"))).toBe(true);
+    expect(srcs.every((src) => src!.endsWith("?size=sm"))).toBe(true);
   });
 
   it("tilts each card by its id, stably, within ±2°", () => {

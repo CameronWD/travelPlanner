@@ -667,7 +667,7 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
     // No avatar/profile-photo <img> anywhere on the page (showTravellers off) — only the entry's photo.
     const srcs = [...container.querySelectorAll("img")].map((i) => i.getAttribute("src"));
     expect(srcs.length).toBeGreaterThan(0);
-    expect(srcs.every((src) => src === "/share/tok/journal-photo/photo-1")).toBe(true);
+    expect(srcs.every((src) => src === "/share/tok/journal-photo/photo-1?size=sm")).toBe(true);
   });
 
   // Fix round 1 (Important): hiddenFromShares must be filtered in the
@@ -707,7 +707,7 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
     const { container } = await renderPage();
     const images = container.querySelectorAll("img");
     expect(images).toHaveLength(2);
-    for (const img of images) expect(img).toHaveAttribute("src", "/share/tok/journal-photo/photo-1");
+    for (const img of images) expect(img).toHaveAttribute("src", "/share/tok/journal-photo/photo-1?size=sm");
   });
 
   it("puts the newer day's photo first in a past Stop's thumbnails, and none with includeJournal off", async () => {
@@ -718,7 +718,7 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
     ]);
     const on = await renderPage();
     const thumbs = [...on.container.querySelectorAll("[data-slot='stop-thumb'] img")];
-    expect(thumbs.map((i) => i.getAttribute("src"))).toEqual(["/share/tok/journal-photo/new", "/share/tok/journal-photo/old"]);
+    expect(thumbs.map((i) => i.getAttribute("src"))).toEqual(["/share/tok/journal-photo/new?size=sm", "/share/tok/journal-photo/old?size=sm"]);
     on.unmount();
 
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: false });

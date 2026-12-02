@@ -26,7 +26,7 @@ export function stopThumbs(cards: readonly JournalCard[]): StopThumb[] {
     .slice(0, 3)
     .map((c) => ({
       key: c.key,
-      photoUrl: c.photoUrl,
+      photoUrl: c.thumbUrl,
       href: c.href,
       alt: `Photo from ${c.author.firstName}`,
       label: `Open ${c.author.firstName}’s photo from ${formatDayLabel(c.dateISO)}`,

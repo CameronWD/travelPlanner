@@ -466,6 +466,7 @@ describe("DayByDay (SHARE.md §7)", () => {
       const day = screen.getAllByTestId("share-day").find((d) => d.textContent?.includes("Louvre"))!;
       const polaroids = day.querySelectorAll("[data-slot='share-polaroid']");
       expect(polaroids).toHaveLength(2);
+      expect(polaroids[0].querySelector("img")).toHaveAttribute("src", "/a.jpg?size=sm");
       expect(day.textContent!.indexOf("Louvre")).toBeLessThan(day.textContent!.indexOf("Ann was here"));
       expect(within(polaroids[0] as HTMLElement).getByRole("link")).toHaveAttribute("href", "/share/t/journey#j-a");
       expect(within(polaroids[1] as HTMLElement).getByRole("link")).toHaveAttribute("href", "/share/t/journey#j-b");
