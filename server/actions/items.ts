@@ -11,7 +11,8 @@ import { locateVenue } from "@/lib/geocode";
 import { pickedPlace, placeForSave, pointOf } from "@/lib/place-save";
 import type { LatLng } from "@/lib/geo";
 import { auditedUpdate, recordPlanActivity, recordUpdate } from "@/lib/activity-guard";
-import { requireOutsideSurprise } from "@/lib/surprise-guard";
+import { insideSurpriseEntityIds, requireOutsideSurprise, type SurpriseRoot } from "@/lib/surprise-guard";
+import { stampSurpriseActivity } from "@/lib/surprise-stamp";
 import { entityLabel } from "@/lib/activity";
 import { planScope, REAL_PLAN, type PlanId } from "@/lib/plan-scope";
 import { resolveRateForTrip, persistRate } from "@/lib/money/fx";
@@ -79,6 +80,12 @@ async function applySurpriseFor(
 async function requireItemAccess(itemId: string) {
   const { row, user, surpriseOf } = await requireRowAccess("item", itemId);
   return { ...row, viewerId: user.id, surpriseOf };
+}
+
+// Lines written while it sat outside the Surprise (about it, its files, Notes, Costs, Reminders) would still name it.
+async function stampMovedIntoSurprise(item: { id: string; tripId: string; forkId: string | null }, root: SurpriseRoot | null) {
+  if (!root || item.forkId !== null) return;
+  await stampSurpriseActivity(item.tripId, await insideSurpriseEntityIds("ITEM", item.id), root);
 }
 
 /**
@@ -432,6 +439,7 @@ export async function updateItem(
 
   // Validate stopId belongs to this trip and to the item's own plan.
   let near: LatLng | undefined;
+  let stopSurprise: SurpriseRoot | null = null;
   if (data.stopId) {
     const stop = await db.stop.findUnique({
       where: { id: data.stopId },
@@ -443,7 +451,7 @@ export async function updateItem(
         errors: { stopId: ["Stop does not belong to this trip"] },
       };
     }
-    await requireOutsideSurprise(item.viewerId, { stopId: data.stopId });
+    stopSurprise = await requireOutsideSurprise(item.viewerId, { stopId: data.stopId });
     near = pointOf(stop);
   }
 
@@ -554,6 +562,7 @@ export async function updateItem(
   } else {
     await auditedUpdate("ITEM", db.item, itemId, itemData, item.forkId ?? null, { before });
   }
+  if (itemData.stopId !== before.stopId) await stampMovedIntoSurprise(item, stopSurprise);
 
   // Inline cost management (mirrors transport cost logic):
   // 0 existing costs + amount provided → create
@@ -1030,7 +1039,7 @@ export async function scheduleItem(
   // `stopForDate`'s later-Stop tiebreak on a Changeover day.
   const planStops = await loadPlanStopsForOwnership(accessItem.tripId, fullItem.forkId);
   const owningStopId = resolveOwningStop(fullItem.stopId ?? null, date, planStops);
-  await requireOutsideSurprise(accessItem.viewerId, { stopId: owningStopId });
+  const stopSurprise = await requireOutsideSurprise(accessItem.viewerId, { stopId: owningStopId });
 
   const updated = await db.item.update({
     where: { id: itemId },
@@ -1043,6 +1052,7 @@ export async function scheduleItem(
       ...(arriveByMinutes !== undefined && { arriveByMinutes }),
     },
   });
+  if (owningStopId !== (fullItem.stopId ?? null)) await stampMovedIntoSurprise(accessItem, stopSurprise);
 
   // fullItem, read above, is the before snapshot — no second read.
   await recordUpdate("ITEM", {
@@ -1220,9 +1230,10 @@ export async function rescheduleItem(
   // The guard's row already carries the current stopId, so the only read of
   // the full row is auditedUpdate's before-snapshot.
   const owningStopId = resolveOwningStop(item.stopId ?? null, targetDateISO, planStops);
-  await requireOutsideSurprise(item.viewerId, { stopId: owningStopId });
+  const stopSurprise = await requireOutsideSurprise(item.viewerId, { stopId: owningStopId });
 
   await auditedUpdate("ITEM", db.item, itemId, { date: targetDateISO, stopId: owningStopId }, item.forkId ?? null);
+  if (owningStopId !== (item.stopId ?? null)) await stampMovedIntoSurprise(item, stopSurprise);
 
   revalidateTrip(item.tripId, "plan");
   return { success: true };

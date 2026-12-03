@@ -11,6 +11,7 @@ import { isWebpBytes } from "@/lib/cover-save";
 import { targetTypeSchema } from "@/lib/enums";
 import { recordActivity } from "@/lib/activity-record";
 import { requireOutsideSurprise, type SurpriseRoot } from "@/lib/surprise-guard";
+import { stampSurpriseActivity } from "@/lib/surprise-stamp";
 import { reportError } from "@/lib/error-sink";
 import { canWriteJournal } from "@/lib/journal-window";
 import { loadJournalWindow } from "@/lib/journal-window-loader";
@@ -469,9 +470,11 @@ export async function moveAttachment(id: string, target: MoveTarget): Promise<Ac
   } else {
     const kind = Object.hasOwn(MOVE_KINDS, target.type) ? MOVE_KINDS[target.type] : null;
     if (!kind || typeof target.id !== "string") return formFail("That isn't on this trip.");
-    const { row } = await requireRowAccess(kind, target.id, { realPlanOnly: true });
+    const { row, surpriseOf } = await requireRowAccess(kind, target.id, { realPlanOnly: true });
     if (row.tripId !== attachment.tripId) return formFail("That isn't on this trip.");
     await db.attachment.update({ where: { id }, data: { targetType: target.type, targetId: target.id } });
+    // Its earlier lines (e.g. the Trip-level upload) were stamped with no Surprise; they would still name it.
+    if (surpriseOf) await stampSurpriseActivity(attachment.tripId, [id], surpriseOf);
   }
   revalidateTrip(attachment.tripId, "plan", "journal");
   return { success: true };
@@ -572,6 +575,7 @@ export async function fileAttachment(
       changes: { excerpt: label },
       surpriseOf,
     });
+    if (f.id === id && surpriseOf) await stampSurpriseActivity(tripId, [id], surpriseOf);
   }
 
   revalidateTrip(tripId, "plan", "journal");

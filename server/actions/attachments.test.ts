@@ -35,6 +35,7 @@ const {
   journalFindUniqueMock,
   journalCreateMock,
   journalUpdateMock,
+  activityUpdateManyMock,
 } = vi.hoisted(() => {
   const attachmentDeleteMock = vi.fn();
   const journalUpdateMock = vi.fn();
@@ -96,6 +97,7 @@ const {
     journalFindUniqueMock: vi.fn().mockResolvedValue(null),
     journalCreateMock: vi.fn(),
     journalUpdateMock,
+    activityUpdateManyMock: vi.fn().mockResolvedValue({ count: 0 }),
   };
 });
 
@@ -136,6 +138,7 @@ vi.mock("@/lib/db", () => ({
     },
     item: { findFirst: itemFindFirstMock },
     journalEntry: { findUnique: journalFindUniqueMock, create: journalCreateMock, update: journalUpdateMock },
+    activity: { updateMany: activityUpdateManyMock },
     $transaction: transactionMock,
   },
 }));
@@ -998,6 +1001,63 @@ describe("moveAttachment", () => {
     await expect(moveAttachment(ATTACHMENT_ID, { type: "ITEM", id: "i9" })).rejects.toThrow("NEXT_NOT_FOUND");
     expect(attachmentUpdateMock).not.toHaveBeenCalled();
   });
+
+  describe("into a live Surprise, its earlier Activity goes with it", () => {
+    function targetInside(id: string, surpriseOf: { type: "STOP" | "ITEM"; id: string } | null) {
+      requireRowAccessMock.mockResolvedValueOnce({ row: { id, tripId: TRIP_ID }, user: { id: "user-1" }, membership: { role: "member" }, surpriseOf } as never);
+    }
+
+    beforeEach(() => {
+      attachmentFindUniqueMock.mockResolvedValue(makeAttachmentRow());
+      itemFindFirstMock.mockResolvedValue(null);
+    });
+
+    it("a Trip file moved onto an Accommodation inside a Surprise Stop stamps its unstamped rows with that Stop", async () => {
+      targetInside("a1", { type: "STOP", id: "s1" });
+      await moveAttachment(ATTACHMENT_ID, { type: "ACCOMMODATION", id: "a1" });
+      expect(activityUpdateManyMock).toHaveBeenCalledWith({
+        where: { tripId: TRIP_ID, entityId: { in: [ATTACHMENT_ID] }, surpriseOfId: null },
+        data: { surpriseOfType: "STOP", surpriseOfId: "s1" },
+      });
+    });
+
+    it("onto a Surprise Item, stamps with that Item", async () => {
+      targetInside("i1", { type: "ITEM", id: "i1" });
+      await moveAttachment(ATTACHMENT_ID, { type: "ITEM", id: "i1" });
+      expect(activityUpdateManyMock).toHaveBeenCalledWith({
+        where: { tripId: TRIP_ID, entityId: { in: [ATTACHMENT_ID] }, surpriseOfId: null },
+        data: { surpriseOfType: "ITEM", surpriseOfId: "i1" },
+      });
+    });
+
+    it("onto the Surprise Stop itself, stamps with that Stop", async () => {
+      targetInside("s1", { type: "STOP", id: "s1" });
+      await moveAttachment(ATTACHMENT_ID, { type: "STOP", id: "s1" });
+      expect(activityUpdateManyMock).toHaveBeenCalledWith({
+        where: { tripId: TRIP_ID, entityId: { in: [ATTACHMENT_ID] }, surpriseOfId: null },
+        data: { surpriseOfType: "STOP", surpriseOfId: "s1" },
+      });
+    });
+
+    it("onto a target outside any Surprise (or inside a revealed one, which resolves to none), stamps nothing", async () => {
+      targetInside("s2", null);
+      await moveAttachment(ATTACHMENT_ID, { type: "STOP", id: "s2" });
+      expect(activityUpdateManyMock).not.toHaveBeenCalled();
+    });
+
+    it("to the Trip, stamps nothing and unstamps nothing", async () => {
+      attachmentFindUniqueMock.mockResolvedValue({ ...makeAttachmentRow(), targetType: "STOP", targetId: "s1" });
+      await moveAttachment(ATTACHMENT_ID, { type: "TRIP" });
+      expect(activityUpdateManyMock).not.toHaveBeenCalled();
+    });
+
+    it("fails, writing nothing, when the Surprise lookup throws", async () => {
+      requireRowAccessMock.mockRejectedValueOnce(new Error("db down"));
+      await expect(moveAttachment(ATTACHMENT_ID, { type: "STOP", id: "s1" })).rejects.toThrow("db down");
+      expect(attachmentUpdateMock).not.toHaveBeenCalled();
+      expect(activityUpdateManyMock).not.toHaveBeenCalled();
+    });
+  });
 });
 
 describe("fileAttachment", () => {
@@ -1293,6 +1353,27 @@ describe("fileAttachment", () => {
         [ATTACHMENT_ID, null],
         ["copy-1", root],
       ]);
+    });
+
+    it("filing the file into a live Surprise stamps its earlier unstamped rows with that Surprise", async () => {
+      const root = { type: "STOP", id: "s1" };
+      requireOutsideSurpriseMock.mockResolvedValueOnce(null).mockResolvedValueOnce(root);
+      await fileAttachment(ATTACHMENT_ID, [{ type: "ACCOMMODATION", id: "a1" }]);
+      expect(activityUpdateManyMock).toHaveBeenCalledTimes(1);
+      expect(activityUpdateManyMock).toHaveBeenCalledWith({
+        where: { tripId: TRIP_ID, entityId: { in: [ATTACHMENT_ID] }, surpriseOfId: null },
+        data: { surpriseOfType: "STOP", surpriseOfId: "s1" },
+      });
+    });
+
+    it("filing outside any Surprise stamps nothing; a copy into a Surprise has no earlier rows to stamp", async () => {
+      attachmentCreateMock.mockResolvedValueOnce({ id: "copy-1" });
+      requireOutsideSurpriseMock
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ type: "STOP", id: "s1" });
+      await fileAttachment(ATTACHMENT_ID, [{ type: "TRIP" }, { type: "STOP", id: "s1" }]);
+      expect(activityUpdateManyMock).not.toHaveBeenCalled();
     });
   });
 });
