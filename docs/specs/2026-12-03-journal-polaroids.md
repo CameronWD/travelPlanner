@@ -41,3 +41,12 @@ Where it applies: everywhere a Traveller sees a Journal photo inside the app. Th
 
 - Anything on Share links.
 - The Share page layout change (the map moving beside "Right now"): its own session.
+
+## 7. The weather credit moves inside the weather card (added 2026-12-03)
+
+Cam wanted the loose "Weather by Open-Meteo" line gone. It cannot go entirely: the weather data's licence asks for a credit. So:
+
+- The credit is no longer a separate line on the Day view or the Travelling Home.
+- It sits inside the weather card's opened (expanded) view, as small as the app's type allows, in the muted colour.
+- Where a weather card is always shown in full and has no opened state, the credit sits at the bottom edge inside that card, the same size.
+- The wording stays "Weather by Open-Meteo".
