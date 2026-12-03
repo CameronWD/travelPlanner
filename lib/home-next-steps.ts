@@ -84,7 +84,7 @@ interface Ranked {
 }
 
 function stepRow(step: NextStep, kind: "nudge-first" | "flag" | "nudge"): Unranked {
-  const base = { id: step.id, kind, title: step.title, subtitle: step.subtitle, href: step.href, ...(step.fine ? { fine: step.fine } : {}) };
+  const base = { id: step.id, kind, title: step.title, subtitle: step.subtitle, href: step.href, ...(step.fine && !isWarningToCheck(step) ? { fine: step.fine } : {}) };
   if (step.id === "nudge-set-dates") return { ...base, tone: "pink", icon: "calendar" };
   if (step.id.startsWith("nudge-reveal-surprise-")) return { ...base, tone: "lilac", icon: "circle-alert" };
   if (step.kind === "transport") return { ...base, tone: "sun", icon: "plane" };

@@ -167,6 +167,12 @@ describe("buildHomeNextSteps", () => {
     expect(out.all.find((x) => x.id === "backtrack-s2")?.fine).toBeUndefined();
   });
 
+  it("a warning to check offers no This is fine on Home, even one that can be Marked fine", () => {
+    const fine = { flagId: "drive-short-t1", fingerprint: "fp", message: "Drive from Brisbane to Tweed Heads." };
+    const out = buildHomeNextSteps({ ...empty, steps: [step("drive-short-t1", { severity: "warning", fine })] });
+    expect(out.all.find((x) => x.id === "drive-short-t1")?.fine).toBeUndefined();
+  });
+
   it("never gives two rows the same title: warnings, the rest to tidy up, and overdue bookings apart from the others", () => {
     const out = buildHomeNextSteps({
       ...empty,
