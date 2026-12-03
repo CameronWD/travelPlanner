@@ -2,13 +2,15 @@ import { relativeTime } from "@/lib/relative-time";
 import { Card } from "@/components/ui/card";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { travellerName, type TravellerLike } from "@/lib/traveller";
-import { AttachmentLink } from "@/components/trip/attachment-link";
+import type * as React from "react";
+import { JournalPolaroid } from "@/components/trip/journal-polaroid";
 import type { AttachmentView } from "@/components/trip/attachment-list";
 import { smallPhotoUrl } from "@/lib/attachment-url";
 
 // ---------------------------------------------------------------------------
 // Read-only rendering of one Traveller's journal entry — attribution, their
-// own photo(s) (spec K: note + photo side by side), and relative time.
+// own photo(s) (each a polaroid, shown whole, beside the note when there is
+// room), and relative time.
 // Shared between the day page (other Travellers' entries) and the
 // trip-wide Journal page (every entry, every date).
 // ---------------------------------------------------------------------------
@@ -19,13 +21,18 @@ export interface JournalEntryViewProps {
   author: TravellerLike | null;
   /** This author's own Journal photo(s) for the date — normally one (spec
    * K), but a legacy day may still carry several for one author; all are
-   * shown, unchanged. */
+   * shown, each in its own polaroid. */
   photos?: AttachmentView[];
   /**
    * Kit Card shell (default, day page). Pass `false` when the entry sits
    * inside the Journal page's day Card, so cards don't nest.
    */
   framed?: boolean;
+  tilt?: "left" | "right";
+  /** Tallest a photo may be, in px. */
+  cap?: number;
+  /** Tallest a photo may be when the entry has no note; defaults to `cap`. */
+  capWithoutNote?: number;
 }
 
 export function JournalEntryView({
@@ -34,6 +41,9 @@ export function JournalEntryView({
   author,
   photos = [],
   framed = true,
+  tilt = "left",
+  cap = 360,
+  capWithoutNote = cap,
 }: JournalEntryViewProps) {
   const time = (
     <time dateTime={updatedAt.toISOString()} title={updatedAt.toLocaleString()}>
@@ -41,51 +51,66 @@ export function JournalEntryView({
     </time>
   );
 
-  const inner = (
+  const byline = author ? (
     <>
-      {body ? (
-        <p className="whitespace-pre-wrap text-[15px] font-medium leading-relaxed text-foreground text-pretty">
-          {body}
-        </p>
-      ) : null}
-      {photos.length > 0 ? (
-        <div className={`mt-2 grid gap-2 ${photos.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
-          {photos.map((photo) => (
-            <AttachmentLink
-              key={photo.id}
-              href={photo.url}
-              mime={photo.mime}
-              label={`View photo ${photo.filename}`}
-              className="block rounded-md focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={smallPhotoUrl(photo.url)}
-                alt={photo.filename}
-                loading="lazy"
-                decoding="async"
-                width={photos.length === 1 ? 280 : 96}
-                height={photos.length === 1 ? 140 : 96}
-                className={`${photos.length === 1 ? "h-[140px]" : "h-24"} w-full rounded-md border-2 border-border object-cover transition-opacity hover:opacity-80`}
-              />
-            </AttachmentLink>
-          ))}
-        </div>
-      ) : null}
-      <div className="mt-2.5 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-        {author ? (
-          <>
-            <TravellerAvatar traveller={author} size={24} />
-            <span>
-              {travellerName(author)} · {time}
-            </span>
-          </>
-        ) : (
-          time
-        )}
-      </div>
+      <TravellerAvatar traveller={author} size={24} />
+      <span>
+        {travellerName(author)} · {time}
+      </span>
     </>
+  ) : (
+    time
   );
+
+  const hasNote = body.trim() !== "";
+  const note = (
+    <p className="whitespace-pre-wrap break-words text-[15px] font-medium leading-relaxed text-foreground text-pretty">
+      {body}
+    </p>
+  );
+
+  const polaroid = (photo: AttachmentView, strip: React.ReactNode, photoCap: number, className?: string) => (
+    <JournalPolaroid
+      key={photo.id}
+      src={smallPhotoUrl(photo.url)}
+      alt={photo.filename}
+      href={photo.url}
+      mime={photo.mime}
+      linkLabel={`View photo ${photo.filename}`}
+      cap={photoCap}
+      tilt={tilt}
+      strip={strip}
+      className={className}
+    />
+  );
+
+  let inner: React.ReactNode;
+  if (photos.length === 1) {
+    inner = (
+      <div className="@container min-w-0">
+        <div className="flex min-w-0 flex-col items-start gap-3 @[480px]:flex-row">
+          {polaroid(photos[0], byline, hasNote ? cap : capWithoutNote, "shrink-0 @[480px]:max-w-[55%]")}
+          {hasNote ? <div className="min-w-0 flex-1">{note}</div> : null}
+        </div>
+      </div>
+    );
+  } else if (photos.length > 1) {
+    inner = (
+      <>
+        {hasNote ? note : null}
+        <div className="flex flex-wrap items-start gap-3">
+          {photos.map((photo, i) => polaroid(photo, i === 0 ? byline : time, cap))}
+        </div>
+      </>
+    );
+  } else {
+    inner = (
+      <>
+        {body ? note : null}
+        <div className="mt-2.5 flex items-center gap-2 text-xs font-semibold text-muted-foreground">{byline}</div>
+      </>
+    );
+  }
 
   if (!framed) return <div>{inner}</div>;
 

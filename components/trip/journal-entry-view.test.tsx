@@ -138,13 +138,75 @@ describe("JournalEntryView — Playground kit shape (Task 13)", () => {
       expect(screen.getByAltText("igloo.jpg")).toBeInTheDocument();
     });
 
-    it("loads photos lazily, decodes off the main thread and reserves their box (spec 2026-10-06 §S)", () => {
+    it("loads photos lazily, decodes off the main thread and shows them whole (spec 2026-10-06 §S, 2026-12-03)", () => {
       render(<JournalEntryView body="x" updatedAt={UPDATED} author={{ id: "u1", name: "Cam", image: null }} photos={[PHOTO]} />);
       const img = screen.getByAltText("aurora.jpg");
       expect(img).toHaveAttribute("loading", "lazy");
       expect(img).toHaveAttribute("decoding", "async");
-      expect(img).toHaveAttribute("width", "280");
-      expect(img).toHaveAttribute("height", "140");
+      expect(img).not.toHaveAttribute("width");
+      expect(img).not.toHaveAttribute("height");
+      expect(img.className).not.toContain("object-cover");
+    });
+
+    it("puts the photo in a polaroid, the note after it, and the name and time in the strip", () => {
+      const { container } = render(
+        <JournalEntryView body="Arctic Circle!" updatedAt={UPDATED} author={{ id: "u1", name: "Cam", image: null }} photos={[PHOTO]} />,
+      );
+      const frame = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
+      const note = screen.getByText("Arctic Circle!");
+      expect(frame.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(frame).not.toContainElement(note);
+      expect(frame).toContainElement(screen.getByText(/Cam ·/));
+      expect(frame.querySelector("time")).toBeTruthy();
+      expect(container.querySelector(".\\@container")).toBeTruthy();
+      expect(screen.getByAltText("aurora.jpg")).toHaveStyle({ maxHeight: "360px" });
+    });
+
+    it("tilts and caps according to its props", () => {
+      const { container } = render(
+        <JournalEntryView body="x" updatedAt={UPDATED} author={null} photos={[PHOTO]} tilt="right" cap={200} />,
+      );
+      expect(container.querySelector<HTMLElement>('[data-slot="journal-polaroid"]')?.style.transform).toBe("rotate(1.5deg)");
+      expect(screen.getByAltText("aurora.jpg")).toHaveStyle({ maxHeight: "200px" });
+    });
+
+    it("gives a photo with no note (blank body) no note element and the capWithoutNote height", () => {
+      const { container } = render(
+        <JournalEntryView
+          body="   "
+          updatedAt={UPDATED}
+          author={{ id: "u1", name: "Cam", image: null }}
+          photos={[PHOTO]}
+          cap={200}
+          capWithoutNote={300}
+        />,
+      );
+      expect(container.querySelector("p")).toBeNull();
+      expect(screen.getByAltText("aurora.jpg")).toHaveStyle({ maxHeight: "300px" });
+    });
+
+    it("renders no polaroid when there is no photo", () => {
+      const { container } = render(
+        <JournalEntryView body="x" updatedAt={UPDATED} author={{ id: "u1", name: "Cam", image: null }} />,
+      );
+      expect(container.querySelector('[data-slot="journal-polaroid"]')).toBeNull();
+      expect(screen.getByText("x")).toBeInTheDocument();
+    });
+
+    it("gives each legacy photo its own polaroid, with the author only on the first", () => {
+      const { container } = render(
+        <JournalEntryView
+          body="x"
+          updatedAt={UPDATED}
+          author={{ id: "u1", name: "Cam", image: null }}
+          photos={[PHOTO, { ...PHOTO, id: "p2", filename: "igloo.jpg" }]}
+        />,
+      );
+      const frames = container.querySelectorAll('[data-slot="journal-polaroid"]');
+      expect(frames).toHaveLength(2);
+      expect(frames[0]).toHaveTextContent(/Cam ·/);
+      expect(frames[1]).not.toHaveTextContent(/Cam/);
+      expect(frames[1].querySelector("time")).toBeTruthy();
     });
 
     it("renders a photo with no note (empty body) without an empty paragraph", () => {
