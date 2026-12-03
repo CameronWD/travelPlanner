@@ -65,6 +65,8 @@ describe("fake-clock shim", () => {
     ["missing", null],
     ["empty", ""],
     ["banana", "banana"],
+    ["huge", "9999999999999999999"],
+    ["beyond the Date range", "8000000000000001"],
   ])("treats a %s clock file as offset 0", (name, content) => {
     const file =
       content === null ? join(dir, "does-not-exist") : clockWith(name, content);

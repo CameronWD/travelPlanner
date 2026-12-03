@@ -23,9 +23,16 @@ const TRIPS = [
   { key: "photos", name: "Audit · photos" },
 ] as const;
 const PEOPLE = [
-  { email: OWNER_EMAIL, mobile: "+61 400 000 001", travelNumber: "+44 7700 900001" },
-  { email: PARTNER_EMAIL, mobile: "+61 400 000 002", travelNumber: "+44 7700 900002" },
+  { email: OWNER_EMAIL, mobile: "+61 491 570 156", travelNumber: "+44 7700 900001" },
+  { email: PARTNER_EMAIL, mobile: "+61 491 570 157", travelNumber: "+44 7700 900002" },
 ];
+
+const IMAGE_EXT = new Set([".jpg", ".jpeg", ".png", ".webp"]);
+const isImage = (name: string) => IMAGE_EXT.has(path.extname(name).toLowerCase());
+
+export function audiencePlaceFor(place: string | null): string | null {
+  return place?.startsWith("On the way") ? null : place;
+}
 
 async function filesIn(dir: string, match: (name: string) => boolean): Promise<string[]> {
   const names = await readdir(dir);
@@ -71,7 +78,7 @@ async function main() {
       }
 
       if (t.key === "photos") {
-        const stock = await filesIn(path.join(dir, "photos", "stock"), () => true);
+        const stock = await filesIn(path.join(dir, "photos", "stock"), isImage);
         let cover: Buffer | null = null;
         let file = "";
         for (const f of stock) {
@@ -104,13 +111,13 @@ async function main() {
 
     const photoFiles = [
       ...(await filesIn(path.join(dir, "photos", "preview"), (n) => n.startsWith("journal-"))),
-      ...(await filesIn(path.join(dir, "photos", "stock"), () => true)),
+      ...(await filesIn(path.join(dir, "photos", "stock"), isImage)),
     ];
     const plan = planJournal({
       startDate: snapshot.trip.startDate!,
       endDate: snapshot.trip.endDate!,
       photoCount: photoFiles.length,
-      placeFor: (date) => placeFor(date, snapshot.stops),
+      placeFor: (date) => audiencePlaceFor(placeFor(date, snapshot.stops)),
     });
     const moments = pickMoments(snapshot).map((m) => ({ id: m.id, label: m.label, at: m.at.toISOString(), why: m.why }));
     const photosTrip = manifestTrips.find((t) => t.key === "photos")!;
@@ -129,7 +136,9 @@ async function main() {
   }
 }
 
-main().catch((e) => {
-  console.error(e instanceof Error ? e.message : e);
-  process.exit(1);
-});
+if (require.main === module) {
+  main().catch((e) => {
+    console.error(e instanceof Error ? e.message : e);
+    process.exit(1);
+  });
+}

@@ -60,4 +60,10 @@ describe("planJournal", () => {
     expect(plan).toHaveLength(5);
     expect(plan.filter((e) => e.date <= addDays(START, 2))).toHaveLength(3);
   });
+
+  it.each([43, 5])("gives the first three days photos 0, 1, 2 in date order (photoCount %i)", (photoCount) => {
+    const plan = planJournal({ ...base, photoCount });
+    const first = plan.filter((e) => e.date <= addDays(START, 2)).sort((a, b) => (a.date < b.date ? -1 : 1));
+    expect(first.map((e) => e.photo)).toEqual([0, 1, 2]);
+  });
 });

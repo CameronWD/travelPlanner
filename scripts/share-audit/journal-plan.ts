@@ -58,7 +58,7 @@ export function planJournal(o: {
     if (kinds[i] === 2) slots.push({ date, author: 0 }, { date, author: 1 });
     else if (kinds[i] === 1) slots.push({ date, author: r() < 0.5 ? 0 : 1 });
   });
-  const photos = shuffle(Array.from({ length: o.photoCount }, (_, i) => i), r);
+  const photos = [0, 1, 2, ...shuffle(Array.from({ length: o.photoCount - 3 }, (_, i) => i + 3), r)];
   return slots.map((s, i) => {
     const place = o.placeFor(s.date) ?? "On the way";
     const roll = r();

@@ -172,15 +172,39 @@ export function parseSnapshot(json: string): SourceSnapshot {
   return out as unknown as SourceSnapshot;
 }
 
-export function assertLocalDb(url: string | undefined): void {
-  let host = "";
+function hostnameOf(url: string | undefined): string {
   try {
-    host = new URL(url ?? "").hostname;
+    return new URL(url ?? "").hostname;
   } catch {
-    host = "";
+    return "";
   }
-  if (!["localhost", "127.0.0.1", "host.docker.internal"].includes(host)) {
+}
+
+const isLocalHostname = (host: string) => ["localhost", "127.0.0.1", "host.docker.internal"].includes(host);
+
+export function assertLocalDb(url: string | undefined): void {
+  const host = hostnameOf(url);
+  if (!isLocalHostname(host)) {
     throw new Error(`Refusing: DATABASE_URL host "${host || "(unset)"}" is not a local database`);
+  }
+}
+
+export function assertLocalStorage(env: Record<string, string | undefined> = process.env): void {
+  const driver = env.STORAGE_DRIVER ?? "local";
+  if (driver !== "local") throw new Error(`Refusing: STORAGE_DRIVER "${driver}" is not local storage`);
+}
+
+export function assertTargetGuards(a: { prod: boolean; write: boolean }, env: Record<string, string | undefined> = process.env): void {
+  if (!a.prod) {
+    assertLocalDb(env.DATABASE_URL);
+    assertLocalStorage(env);
+    return;
+  }
+  const host = hostnameOf(env.DATABASE_URL);
+  if (isLocalHostname(host)) throw new Error(`--prod refused: db host is ${host}`);
+  // A prod write with local-disk storage commits a Trip whose photos live on this laptop.
+  if (a.write && env.STORAGE_DRIVER !== "r2" && env.STORAGE_DRIVER !== "s3") {
+    throw new Error(`--prod --write refused: STORAGE_DRIVER is "${env.STORAGE_DRIVER ?? ""}", not r2/s3`);
   }
 }
 
@@ -722,6 +746,7 @@ async function main() {
     return;
   }
   if (args.prod) await import("./load-env");
+  assertTargetGuards({ prod: args.prod, write: args.write }, process.env);
 
   const { db } = await import("../lib/db");
   const { getStorage, generateKey } = await import("../lib/storage");
@@ -730,13 +755,6 @@ async function main() {
   const { tripPath } = await import("../lib/trip-path");
 
   try {
-    // A prod write with local-disk storage commits a Trip whose photos live on
-    // this laptop; a localhost DB means load-env fell back to the dev env.
-    if (args.prod && args.write) {
-      const driver = process.env.STORAGE_DRIVER;
-      if (driver !== "r2" && driver !== "s3") throw new Error(`--prod --write refused: STORAGE_DRIVER is "${driver ?? ""}", not r2/s3`);
-      if (/^(localhost|127\.0\.0\.1|host\.docker\.internal)(:|$)/.test(dbHost())) throw new Error(`--prod --write refused: db host is ${dbHost()}`);
-    }
     console.log(`Target: ${args.prod ? "PRODUCTION" : "local"} — db host ${dbHost()}, storage ${process.env.STORAGE_DRIVER || "local"}`);
     if (args.exportDir) {
       await exportSnapshot(db, args);

@@ -20,7 +20,8 @@ if (file) {
       readAt = t;
       try {
         const text = fs.readFileSync(file, "utf8").trim();
-        offset = /^-?\d+$/.test(text) ? Number(text) : 0;
+        const n = /^-?\d+$/.test(text) ? Number(text) : 0;
+        offset = Number.isSafeInteger(n) && Math.abs(n) <= 8e15 ? n : 0;
       } catch {
         offset = 0;
       }

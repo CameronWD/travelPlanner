@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertLocalDb, buildPreviewPlan, parseSnapshot, serializeSnapshot, type SourceSnapshot } from "./preview-trip";
+import { assertLocalDb, assertTargetGuards, buildPreviewPlan, parseSnapshot, serializeSnapshot, type SourceSnapshot } from "./preview-trip";
 
 const when = (iso: string) => new Date(iso);
 
@@ -65,5 +65,26 @@ describe("buildPreviewPlan unshifted", () => {
     const want = [...s.stops, ...s.surpriseStops].map((x) => x.arriveDate).sort();
     expect(plan.stops.map((x) => x.arriveDate).sort()).toEqual(want);
     expect(plan.trip.startDate).toBe(s.trip.startDate);
+  });
+});
+
+describe("assertTargetGuards", () => {
+  const local = "postgresql://u:p@localhost:5432/db";
+  const remote = "postgresql://u:p@db.example.com:5432/db";
+  it("refuses a remote db without --prod", () => {
+    expect(() => assertTargetGuards({ prod: false, write: false }, { DATABASE_URL: remote })).toThrow(/not a local database/);
+  });
+  it("refuses r2 storage without --prod", () => {
+    expect(() => assertTargetGuards({ prod: false, write: false }, { DATABASE_URL: local, STORAGE_DRIVER: "r2" })).toThrow(/not local storage/);
+  });
+  it("passes a local db with unset storage driver without --prod", () => {
+    expect(() => assertTargetGuards({ prod: false, write: true }, { DATABASE_URL: local })).not.toThrow();
+  });
+  it("refuses --prod against a local db", () => {
+    expect(() => assertTargetGuards({ prod: true, write: false }, { DATABASE_URL: local, STORAGE_DRIVER: "r2" })).toThrow(/db host is localhost/);
+  });
+  it("refuses --prod --write without r2/s3 but allows a prod read", () => {
+    expect(() => assertTargetGuards({ prod: true, write: true }, { DATABASE_URL: remote })).toThrow(/not r2\/s3/);
+    expect(() => assertTargetGuards({ prod: true, write: false }, { DATABASE_URL: remote })).not.toThrow();
   });
 });

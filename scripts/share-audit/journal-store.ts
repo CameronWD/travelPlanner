@@ -3,14 +3,17 @@ import path from "node:path";
 import type { PrismaClient } from "@prisma/client";
 import { attachmentBlobKeys } from "../../lib/attachment-blob-keys";
 import { makeCoverSmall } from "../lib/cover-small-image";
-import { assertLocalDb, newId } from "../preview-trip";
+import { assertLocalDb, assertLocalStorage, newId } from "../preview-trip";
 import type { PlannedEntry } from "./journal-plan";
 
 const MIME: Record<string, string> = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp" };
 
-export function assertLocalStorage(env: Record<string, string | undefined> = process.env): void {
-  const driver = env.STORAGE_DRIVER ?? "local";
-  if (driver !== "local") throw new Error(`Refusing: STORAGE_DRIVER "${driver}" is not local storage`);
+export { assertLocalStorage };
+
+export function mimeOf(file: string): string {
+  const mime = MIME[path.extname(file).toLowerCase()];
+  if (!mime) throw new Error(`Unsupported Journal photo type: ${path.basename(file)}`);
+  return mime;
 }
 
 export async function setJournalUpTo(o: {
@@ -44,7 +47,7 @@ export async function setJournalUpTo(o: {
     const authorId = o.authorIds[e.author];
     if (have.has(keyOf(e.date, authorId))) continue;
     const file = o.photoFiles[e.photo];
-    const ext = path.extname(file).toLowerCase();
+    const mime = mimeOf(file);
     const bytes = await readFile(file);
     const smallCopy = await makeCoverSmall(bytes);
     if (!smallCopy) throw new Error(`Couldn't make a small copy of ${file}`);
@@ -54,12 +57,12 @@ export async function setJournalUpTo(o: {
     const storageKey = generateKey({ trip: o.tripId }, id, filename);
     const smallKey = `${storageKey}-sm`;
     const createdAt = new Date(`${e.date}T20:00:00.000Z`);
-    await storage.save(storageKey, bytes, MIME[ext]);
+    await storage.save(storageKey, bytes, mime);
     await storage.save(smallKey, small, "image/webp");
     await o.db.attachment.create({
       data: {
         id, tripId: o.tripId, targetType: "JOURNAL", targetId: e.date, filename, title: null,
-        mime: MIME[ext], size: bytes.length, url: `/api/attachments/${id}`, storageKey, smallKey,
+        mime, size: bytes.length, url: `/api/attachments/${id}`, storageKey, smallKey,
         uploadedById: authorId, createdAt,
       },
     });
