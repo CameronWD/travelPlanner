@@ -151,6 +151,19 @@ describe("IdeasBox fills the height it is given", () => {
     expect((container.firstElementChild as HTMLElement).className).toContain("min-h-[42px]");
     expect(screen.queryByTestId("ideas-chips")).toBeNull();
   });
+
+  it("centers Add an idea in an empty box on desktop and keeps chips top-aligned", () => {
+    const { container, rerender } = render(<IdeasBox ideas={[]} onOpen={vi.fn()} onAdd={vi.fn()} />);
+    const empty = (container.firstElementChild as HTMLElement).className;
+    expect(empty).toContain("lg:justify-center");
+    expect(empty).toContain("lg:py-2.5");
+    expect(empty).toContain("py-1.5");
+    rerender(<IdeasBox ideas={IDEAS} onOpen={vi.fn()} onAdd={vi.fn()} />);
+    const filled = (container.firstElementChild as HTMLElement).className;
+    expect(filled).not.toContain("lg:justify-center");
+    expect(filled).toContain("lg:py-2.5");
+    expect(filled).toContain("py-1.5");
+  });
 });
 
 describe("IdeasBox fits chips by their measured widths", () => {
