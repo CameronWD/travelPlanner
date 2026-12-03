@@ -516,6 +516,23 @@ describe("DayByDay (SHARE.md §7)", () => {
       expect(three.items.slice(1).every((el) => el.className.includes("max-lg:-ml-8"))).toBe(true);
     });
 
+    it("lets a day's only polaroid grow to 240px, and holds two or more to 160px", () => {
+      const maxOf = (n: number) => {
+        const cards = ["a", "b", "c"].slice(0, n).map((k) => card(k, k.toUpperCase(), `/${k}.jpg`));
+        const withCards: DayByDayStop[] = [stops[0], { ...stops[1], days: [{ ...stops[1].days[0], polaroids: cards }, stops[1].days[1]] }];
+        const r = render(<DayByDay stops={withCards} initialOpenId="par" />);
+        const items = [...r.container.querySelector("[data-slot='share-day-polaroids']")!.children] as HTMLElement[];
+        r.unmount();
+        return items;
+      };
+      expect(maxOf(1)[0].className).toContain("max-w-[240px]");
+      expect(maxOf(1)[0].className).not.toContain("max-w-[160px]");
+      for (const el of [...maxOf(2), ...maxOf(3)]) {
+        expect(el.className).toContain("max-w-[160px]");
+        expect(el.className).not.toContain("max-w-[240px]");
+      }
+    });
+
     it("keeps Free day above polaroids on a day with no plan rows", () => {
       const withCards: DayByDayStop[] = [stops[0], { ...stops[1], days: [{ ...stops[1].days[0], rows: [], polaroids: [card("a", "Ann", "/a.jpg")] }, stops[1].days[1]] }];
       render(<DayByDay stops={withCards} initialOpenId="par" />);

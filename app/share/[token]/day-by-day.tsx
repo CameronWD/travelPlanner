@@ -304,7 +304,8 @@ function OpenStop({ s }: { s: DayByDayStop }) {
                     <div
                       key={c.key}
                       className={cn(
-                        "min-w-0 max-w-[160px] flex-1 basis-0 lg:max-w-none lg:flex-none lg:basis-auto",
+                        "min-w-0 flex-1 basis-0 lg:max-w-none lg:flex-none lg:basis-auto",
+                        d.polaroids.length === 1 ? "max-w-[240px]" : "max-w-[160px]",
                         i % 2 === 0 ? "max-lg:-rotate-2" : "max-lg:rotate-2",
                         i > 0 && (d.polaroids.length === 2 ? "max-lg:-ml-3" : "max-lg:-ml-8"),
                       )}

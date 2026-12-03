@@ -147,12 +147,14 @@ export function JournalPolaroidCard({
   compact = false,
   asLink = true,
   fill = false,
+  top = false,
 }: {
   card: JournalCard;
   eager?: boolean;
   compact?: boolean;
   asLink?: boolean;
   fill?: boolean;
+  top?: boolean;
 }) {
   const { dateISO, place, author, body, thumbUrl, tilt } = card;
   const dayLabel = formatDayLabel(dateISO);
@@ -177,12 +179,12 @@ export function JournalPolaroidCard({
           <p
             className={cn(
               "mt-1 whitespace-pre-wrap text-sm font-medium leading-[1.4]",
-              compact ? "line-clamp-2" : "line-clamp-3",
+              compact ? "line-clamp-2" : top ? "line-clamp-4" : "line-clamp-3",
             )}
           >
             {body}
           </p>
-        ) : (
+        ) : author.image ? null : (
           <p data-slot="polaroid-shared-by" className="mt-1 truncate text-sm font-medium leading-[1.4] text-muted-foreground">
             Shared by {author.firstName}
           </p>
@@ -253,7 +255,7 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
                 i === 2 && "absolute inset-0 z-10 translate-x-5 translate-y-2 rotate-6",
               )}
             >
-              <JournalPolaroidCard card={i === 0 ? card : { ...card, tilt: 0 }} eager={i === 0} asLink={false} fill={i > 0} />
+              <JournalPolaroidCard card={i === 0 ? card : { ...card, tilt: 0 }} eager={i === 0} asLink={false} fill={i > 0} top={i === 0} />
             </div>
           ))}
         </Link>
@@ -262,15 +264,14 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
         className={cn(
           "mt-3",
           after ? "grid grid-cols-2 gap-3" : "max-lg:hidden",
-          // pt-2: the scroller clips vertically too; leave room for the hover lift (S9).
-          "lg:flex lg:snap-x lg:gap-6 lg:overflow-x-auto lg:pb-3 lg:pt-2",
+          "lg:flex lg:gap-6 lg:pb-3 lg:pt-2",
         )}
       >
         {cards.map((card, i) => (
           <li
             key={card.key}
             className={cn(
-              "lg:w-[250px] lg:shrink-0 lg:snap-start",
+              "lg:min-w-0 lg:max-w-[250px] lg:flex-1",
               after && i >= 4 && "max-lg:hidden",
             )}
           >

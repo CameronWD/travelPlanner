@@ -288,7 +288,7 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     expect(screen.getByRole("link", { name: "Open Cam’s entry for Sat 5 Dec" })).toBeInTheDocument();
   });
 
-  it("clamps the teaser to three lines, two when compact, and the desktop list is a scroller of the latest cards", () => {
+  it("clamps the teaser to three lines, two when compact, and the desktop list is a row the cards share", () => {
     const cards = buildJournalCards(props());
     const { container, rerender } = render(show(props()));
     const ul = container.querySelector("ul")!;
@@ -296,7 +296,12 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     const items = [...container.querySelectorAll("li")];
     expect(items).toHaveLength(2);
     expect(items.every((li) => !li.className.includes("max-lg:hidden"))).toBe(true);
-    expect(ul.className).toContain("lg:overflow-x-auto");
+    expect(ul.className).not.toContain("overflow-x-auto");
+    for (const li of items) {
+      expect(li.className).toContain("lg:flex-1");
+      expect(li.className).toContain("lg:min-w-0");
+      expect(li.className).not.toContain("lg:w-[250px]");
+    }
     rerender(<JournalPolaroidCard card={cards[0]} compact />);
     expect(screen.getByText("Hamilton").className).toContain("line-clamp-2");
     expect(container.querySelector("article")!.className).toContain("w-[160px]");
@@ -392,6 +397,15 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
           photoId: `p${i}`,
         })),
       });
+
+    it("clamps the top card of the phone pile to four lines and leaves the strip at three", () => {
+      const { container } = render(show(pileOf(3)));
+      const pile = container.querySelector("[data-slot='share-journal-pile']")!;
+      const cardsInPile = pile.querySelectorAll("[data-slot='share-polaroid']");
+      expect(cardsInPile[0].querySelector("p.whitespace-pre-wrap")!.className).toContain("line-clamp-4");
+      expect(cardsInPile[1].querySelector("p.whitespace-pre-wrap")!.className).toContain("line-clamp-3");
+      expect(container.querySelector("ul p.whitespace-pre-wrap")!.className).toContain("line-clamp-3");
+    });
 
     it("during, wraps the newest three polaroids in one link to the latest entry, with no links inside", () => {
       const p = pileOf(3);
@@ -525,12 +539,20 @@ describe("JournalPolaroidCard caption", () => {
     return card;
   };
 
-  it.each(["", "   "])("with a caption of %j, says who shared it and shows no caption", (body) => {
+  it.each(["", "   "])("with a caption of %j and no avatar photo, says who shared it and shows no caption", (body) => {
     const { container } = render(<JournalPolaroidCard card={cardWith(body)} />);
     const sharedBy = container.querySelector("[data-slot='polaroid-shared-by']")!;
     expect(sharedBy).toHaveTextContent("Shared by Cam");
     expect(sharedBy.tagName).toBe("P");
     expect(container.querySelectorAll("article p")).toHaveLength(2);
+  });
+
+  it.each(["", "   "])("with a caption of %j and the author's photo shown, drops the Shared by filler", (body) => {
+    const card = cardWith(body);
+    const { container } = render(<JournalPolaroidCard card={{ ...card, author: { ...card.author, image: "/photo.jpg" } }} />);
+    expect(container.querySelector("[data-slot='polaroid-shared-by']")).toBeNull();
+    expect(screen.queryByText(/Shared by/)).toBeNull();
+    expect(container.querySelectorAll("article p")).toHaveLength(1);
   });
 
   it("with a caption, shows the caption and no Shared by", () => {
