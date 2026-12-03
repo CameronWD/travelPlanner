@@ -1443,9 +1443,9 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     expect(findElementByType(tree, EmptyState)).not.toBeNull();
   });
 
-  it("weather rides under the date with the Open-Meteo credit at the foot", async () => {
+  it("weather rides under the date, and the Open-Meteo credit is the card's, not a loose line", async () => {
     const dom = await phone();
-    expect(dom.textContent).toContain("Weather by Open-Meteo");
+    expect(dom.textContent).not.toContain("Weather by Open-Meteo");
     expect(dayWeatherMock).toHaveBeenCalled();
     expect(dayWeatherMock.mock.calls[0][0]).toMatchObject({ input: { lat: 48.1, lng: 11.6 }, placeName: "Munich", size: "compact" });
     expect(dayWeatherMock.mock.calls[0][0]).not.toHaveProperty("mini");

@@ -236,14 +236,6 @@ export async function PhaseTravelling({
         <NearbyWishlist tripId={tripId} date={effectiveDate} items={nearby} />
       )}
       {whatsAroundFor(tripId, model)}
-
-      {dayWeatherInput && (
-        <p className="text-[11px] font-semibold text-muted-foreground">
-          <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
-            Weather by Open-Meteo
-          </a>
-        </p>
-      )}
     </div>
   );
 }

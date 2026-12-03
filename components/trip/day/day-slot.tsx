@@ -138,11 +138,6 @@ function DayBody({ day, shared }: { day: DayViewData; shared: DaySlotShared }) {
         </div>
       </div>
       <JournalCard tripId={shared.tripId} date={day.date} dateLabel={formatDayLabel(day.date)} journal={day.journal} />
-      <p className="text-[11px] font-semibold text-muted-foreground">
-        <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
-          Weather by Open-Meteo
-        </a>
-      </p>
     </div>
   );
 }

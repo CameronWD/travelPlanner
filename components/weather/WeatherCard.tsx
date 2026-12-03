@@ -111,6 +111,11 @@ export function WeatherCard({ size, dateLabel, placeName, theme, day, daylight, 
           <DaylightArc {...daylight} now={nowLocal} size={size as "regular" | "compact"} />
         </div>
       ) : null}
+      {!mini ? (
+        <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="relative mt-1 self-start text-[10px] font-medium leading-none text-muted-foreground underline-offset-2 hover:underline">
+          Weather by Open-Meteo
+        </a>
+      ) : null}
     </section>
   );
 }

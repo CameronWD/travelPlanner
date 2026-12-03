@@ -234,3 +234,30 @@ describe("WeatherCard — mini", () => {
     expect(container.firstElementChild!.className).toContain("h-[92px]");
   });
 });
+
+describe("WeatherCard — the Open-Meteo credit (spec 2026-12-03 §7)", () => {
+  const credit = () => screen.queryAllByText("Weather by Open-Meteo");
+  it.each(["regular", "compact"] as const)("%s: a card with a forecast carries exactly one credit link, last inside the card, 10px muted", (size) => {
+    card(wx({ code: 3 }), size);
+    expect(credit()).toHaveLength(1);
+    const link = screen.getByRole("link", { name: "Weather by Open-Meteo" });
+    expect(link).toHaveAttribute("href", "https://open-meteo.com/");
+    expect(link).toHaveClass("text-[10px]", "font-medium", "leading-none", "text-muted-foreground");
+    expect(article().contains(link)).toBe(true);
+    expect(article().lastElementChild!.contains(link)).toBe(true);
+  });
+  it("the night card carries it too", () => {
+    card(wx({ code: 0, current: { tempC: -2, isDay: false } }), "compact");
+    expect(credit()).toHaveLength(1);
+  });
+  it("no data, no credit: too far out, no forecast, and the mini card show none", () => {
+    card(null, "compact", {}, { daysOut: 90 });
+    expect(credit()).toHaveLength(0);
+    cleanup();
+    card(null, "regular", {}, { daysOut: 3 });
+    expect(credit()).toHaveLength(0);
+    cleanup();
+    card(wx({ code: 3 }), "mini");
+    expect(credit()).toHaveLength(0);
+  });
+});

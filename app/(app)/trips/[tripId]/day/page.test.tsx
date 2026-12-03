@@ -293,7 +293,7 @@ describe("Day page", () => {
     expect(screen.getAllByText("Hôtel Cour du Corbeau").length).toBeGreaterThan(0);
     expect(within(shownPanel(container)).getByText("Opens on the day")).toBeInTheDocument();
     expect(within(shownPanel(container)).queryByTestId("journal-editor")).toBeNull();
-    expect(screen.getByRole("link", { name: "Weather by Open-Meteo" })).toHaveAttribute("href", "https://open-meteo.com/");
+    expect(screen.queryByText("Weather by Open-Meteo")).toBeNull();
     // Weather: compact on phone (above the plan), regular in the right column.
     expect(screen.getAllByRole("region", { name: "Weather" }).map((s) => s.dataset.size)).toEqual(["compact", "regular"]);
     expect(dayWeatherMock).toHaveBeenCalledWith(expect.objectContaining({ dateISO: "2026-12-12", today: "2026-11-01", placeName: "Strasbourg" }));
@@ -391,8 +391,7 @@ describe("Day page", () => {
     const { container } = await renderPage();
     const side = shownPanel(container).querySelector("[data-day-body] > .grid > [data-day-side]") as HTMLElement;
     for (const c of ["lg:sticky", "lg:top-6", "lg:self-start", "lg:data-tall:static"]) expect(side.className.split(" ")).toContain(c);
-    expect(within(side).queryByRole("link", { name: "Weather by Open-Meteo" })).toBeNull();
-    expect(within(shownPanel(container).querySelector("[data-day-body]") as HTMLElement).getByRole("link", { name: "Weather by Open-Meteo" })).toBeInTheDocument();
+    expect(within(shownPanel(container).querySelector("[data-day-body]") as HTMLElement).queryByText("Weather by Open-Meteo")).toBeNull();
   });
 
   it("both desktop columns are top-aligned and neither card stretches (spec 2026-09-29 D5/D6)", async () => {

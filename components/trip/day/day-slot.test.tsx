@@ -89,18 +89,16 @@ describe("DayBody Tonight placement", () => {
 });
 
 describe("DayBody Journal placement", () => {
-  it("the Journal card and the credit follow the grid, outside the side column", () => {
+  it("the Journal card follows the grid, outside the side column, with no loose weather credit after it", () => {
     renderDay(day({}));
     const body = document.querySelector("[data-day-body]")!;
     const grid = document.querySelector("[data-day-side]")!.parentElement!;
     const journal = body.querySelector("[data-journal]")!;
-    const credit = body.querySelector('a[href="https://open-meteo.com/"]')!.parentElement!;
     expect(journal.parentElement).toBe(body);
-    expect(credit.parentElement).toBe(body);
+    expect(body.lastElementChild).toBe(journal);
+    expect(body.querySelector('a[href="https://open-meteo.com/"]')).toBeNull();
     expect(grid.compareDocumentPosition(journal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(journal.compareDocumentPosition(credit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(journal.closest("[data-day-side]")).toBeNull();
-    expect(credit.closest("[data-day-side]")).toBeNull();
   });
 });
 
