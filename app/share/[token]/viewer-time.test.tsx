@@ -19,6 +19,22 @@ describe("ViewerArrival", () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it("clears the text at the moment the instant passes while the page is open", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-06T05:44:00Z"));
+    deviceTimeZone.mockReturnValue("Australia/Brisbane");
+    const { container } = render(<ViewerArrival {...props} />);
+    expect(screen.getByText("arrives Sun 15:45 your time")).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(59_000);
+    });
+    expect(container).not.toBeEmptyDOMElement();
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("renders nothing once its instant is in the past", () => {
     deviceTimeZone.mockReturnValue("Australia/Brisbane");
     vi.setSystemTime(new Date("2026-12-06T05:45:01Z"));

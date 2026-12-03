@@ -1,7 +1,7 @@
 import { Plane, TrainFront, Bus, Car, Ship, Footprints, ArrowRight, BedDouble, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { categoryDotClass } from "@/components/trip/category-dot";
-import { orderDayEntries, type DayPlan, type ItineraryTransport } from "@/lib/itinerary";
+import { checkInWasMoved, orderDayEntries, type DayPlan, type ItineraryTransport } from "@/lib/itinerary";
 import { shareArrivalName } from "@/lib/share/place-name";
 
 // ---------------------------------------------------------------------------
@@ -101,10 +101,11 @@ export function buildShareRows(
       }
       case "accommodation-checkin": {
         const { accommodation } = entry;
+        const moved = checkInWasMoved(day, entry);
         return {
           key: `accommodation-checkin-${accommodation.id}`,
-          time: accommodation.checkInTime ?? null,
-          title: `Check in, ${accommodation.name}`,
+          time: moved ? null : accommodation.checkInTime ?? null,
+          title: moved ? `Check in from ${accommodation.checkInTime}, ${accommodation.name}` : `Check in, ${accommodation.name}`,
           sub: withAddress ? accommodation.address ?? null : null,
           kind: "stay",
           category: null,
@@ -141,19 +142,13 @@ export function buildShareRows(
     : [];
   const ordered = [...rows, ...divider, ...anytimeRows];
 
-  let latest = "";
   let lastAddress: string | null = null;
   return ordered.map((row) => {
-    let next = row;
-    if (row.kind === "stay" && row.key.startsWith("accommodation-checkin-") && row.time && row.time < latest) {
-      next = { ...next, time: null, title: row.title.replace("Check in", `Check in from ${row.time}`) };
-    }
-    if (row.time && row.time > latest) latest = row.time;
-    if (row.sub) {
-      if (row.sub === lastAddress) next = { ...next, sub: null };
-      lastAddress = row.sub;
-    }
-    return next;
+    if (row.kind === "divider") lastAddress = null;
+    if (!row.sub) return row;
+    const repeat = row.sub === lastAddress;
+    lastAddress = row.sub;
+    return repeat ? { ...row, sub: null } : row;
   });
 }
 

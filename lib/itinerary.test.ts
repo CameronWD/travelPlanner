@@ -7,6 +7,7 @@ import {
   effectiveTodayISO,
   pickDayPlan,
   orderDayEntries,
+  checkInWasMoved,
   isFreeFormDay,
   transportEndZones,
   type ItineraryStop,
@@ -1202,5 +1203,33 @@ describe("buildItinerary: the wait", () => {
     const later = { ...second, id: "f3", depAt: new Date("2026-07-03T15:00:00Z"), arrAt: new Date("2026-07-03T22:00:00Z") };
     const arrival = entries([first, later, second]).find((e) => e.kind === "transport-arrival" && e.transport.id === "f1");
     expect(arrival?.connection).toBe("Layover in Bangkok · 2h 35m");
+  });
+});
+
+describe("checkInWasMoved", () => {
+  type Checkin = Parameters<typeof checkInWasMoved>[1];
+  const checkin = (checkInTime: string | null): Checkin =>
+    ({ kind: "accommodation-checkin", accommodation: { id: "a", stopId: "s", name: "H", checkInTime } }) as unknown as Checkin;
+  const dep = (arrTimeLabel: string, arrivesSameDay: boolean, toStopId = "s") =>
+    ({ kind: "transport-departure", transport: { id: "t", toStopId }, depTimeLabel: "09:00", arrTimeLabel, arrivesSameDay });
+  const arr = (arrTimeLabel: string) => ({ kind: "transport-arrival", transport: { id: "t2", toStopId: "s" }, arrTimeLabel, arrivesSameDay: true });
+  const day = (transportEntries: unknown[]) => ({ transportEntries }) as unknown as Parameters<typeof checkInWasMoved>[0];
+
+  it("is moved by a same-day arrival carried on a departure entry that lands after the check-in time", () => {
+    expect(checkInWasMoved(day([dep("16:30", true)]), checkin("14:00"))).toBe(true);
+  });
+  it("is moved by an arrival entry after the check-in time", () => {
+    expect(checkInWasMoved(day([arr("16:30")]), checkin("14:00"))).toBe(true);
+  });
+  it("is not moved when the check-in is later than every arrival", () => {
+    expect(checkInWasMoved(day([dep("12:00", true), arr("13:00")]), checkin("14:00"))).toBe(false);
+  });
+  it("is not moved by an arrival at exactly its own time", () => {
+    expect(checkInWasMoved(day([arr("14:00")]), checkin("14:00"))).toBe(false);
+  });
+  it("is not moved by a next-day arrival, another Stop's arrival, or without a time", () => {
+    expect(checkInWasMoved(day([dep("16:30", false)]), checkin("14:00"))).toBe(false);
+    expect(checkInWasMoved(day([dep("16:30", true, "other")]), checkin("14:00"))).toBe(false);
+    expect(checkInWasMoved(day([arr("16:30")]), checkin(null))).toBe(false);
   });
 });

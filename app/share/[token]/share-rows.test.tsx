@@ -143,3 +143,49 @@ describe("ShareRow divider", () => {
     expect(container.querySelector("svg")).toBeNull();
   });
 });
+
+describe("buildShareRows moved check-in (P18, from the placement rule)", () => {
+  const checkIn = (checkInTime: string | null, address: string | null = null) =>
+    ({ kind: "accommodation-checkin", accommodation: { id: "a1", stopId: "s", name: "Hotel", checkIn: "2026-12-12", checkOut: "2026-12-15", checkInTime, address } });
+  const plan = (over: Record<string, unknown>) =>
+    ({ ...day, timedItems: [], untimedItems: [], transportEntries: [], accommodationEntries: [], ...over }) as unknown as DayPlan;
+  const dep = (arrTimeLabel: string, arrivesSameDay = true) => ({ kind: "transport-departure", transport: { id: "t8", mode: "FLIGHT", toStopId: "s", arrPlace: "FCO", reference: null }, arrivesSameDay, depTimeLabel: "09:00", arrTimeLabel });
+  const arr = (arrTimeLabel: string) => ({ kind: "transport-arrival", transport: { id: "t9", mode: "FLIGHT", toStopId: "s", arrPlace: "FCO", reference: null }, arrivesSameDay: true, depTimeLabel: "09:00", arrTimeLabel });
+  const item = (id: string, startTime: string | null, address: string | null = null) =>
+    ({ kind: "item", item: { id, title: `Item ${id}`, category: "OTHER", startTime, endTime: null, address } });
+  const stay = (over: Record<string, unknown>) => buildShareRows(plan(over), { withAddress: true }).find((r) => r.key === "accommodation-checkin-a1")!;
+
+  it("a same-day departure arriving after the check-in time moves it", () => {
+    const row = stay({ transportEntries: [dep("16:30")], accommodationEntries: [checkIn("14:00")] });
+    expect(row.title).toBe("Check in from 14:00, Hotel");
+    expect(row.time).toBeNull();
+  });
+  it("an arrival row after the check-in time moves it", () => {
+    expect(stay({ transportEntries: [arr("16:30")], accommodationEntries: [checkIn("14:00")] }).title).toBe("Check in from 14:00, Hotel");
+  });
+  it("a check-in later than every arrival is not moved", () => {
+    const row = stay({ transportEntries: [dep("12:00")], accommodationEntries: [checkIn("14:00")] });
+    expect(row).toMatchObject({ time: "14:00", title: "Check in, Hotel" });
+  });
+  it("an arrival at exactly the check-in time does not move it", () => {
+    expect(stay({ transportEntries: [arr("14:00")], accommodationEntries: [checkIn("14:00")] }).time).toBe("14:00");
+  });
+  it("a preceding check-out printed later than the check-in does not move it", () => {
+    const checkOut = { kind: "accommodation-checkout", accommodation: { id: "a0", stopId: "s", name: "Old", checkIn: "2026-12-10", checkOut: "2026-12-12", checkOutTime: "11:00", address: null } };
+    expect(stay({ accommodationEntries: [checkOut, checkIn("10:30")] }).time).toBe("10:30");
+  });
+  it("a preceding untimed row does not move it", () => {
+    expect(stay({ untimedItems: [item("u", null)], accommodationEntries: [checkIn("14:00")] }).time).toBe("14:00");
+  });
+  it("an untimed check-in is never marked", () => {
+    expect(stay({ transportEntries: [dep("16:30")], accommodationEntries: [checkIn(null)] }).title).toBe("Check in, Hotel");
+  });
+  it("a check-in's address follows the same differs-from-the-one-above rule", () => {
+    const rows = buildShareRows(plan({ timedItems: [item("a", "09:00", "17 Rue Z")], accommodationEntries: [checkIn("15:00", "17 Rue Z")] }), { withAddress: true });
+    expect(rows.map((r) => r.sub)).toEqual(["17 Rue Z", null]);
+  });
+  it("the Any time divider resets the address comparison", () => {
+    const rows = buildShareRows(plan({ timedItems: [item("a", "09:00", "1 Rue X")], untimedItems: [item("b", null, "1 Rue X")] }), { withAddress: true, anytimeDivider: true });
+    expect(rows.map((r) => r.sub)).toEqual(["1 Rue X", null, "1 Rue X"]);
+  });
+});

@@ -70,12 +70,16 @@ export function ViewerArrival({ instant: iso, placeLocal }: { instant: string; p
   const [text, setText] = useState<string | null>(null);
 
   useEffect(() => {
+    const instant = new Date(iso);
+    const remaining = instant.getTime() - Date.now();
     const show = () => {
-      const instant = new Date(iso);
-      const zone = instant.getTime() > Date.now() ? viewerZoneFor(instant, placeLocal) : null;
+      const zone = remaining > 0 ? viewerZoneFor(instant, placeLocal) : null;
       setText(zone ? `arrives ${formatWeekday(instantToZonedDateISO(instant, zone))} ${instantToZonedTime(instant, zone)} your time` : null);
     };
     show();
+    if (remaining <= 0) return;
+    const timeout = setTimeout(() => setText(null), remaining);
+    return () => clearTimeout(timeout);
   }, [iso, placeLocal]);
 
   if (!text) return null;

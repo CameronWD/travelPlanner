@@ -565,6 +565,21 @@ function timedKey(entry: DayEntry): string | null {
 
 const isTransport = (e: DayEntry) => e.kind === "transport-departure" || e.kind === "transport-arrival";
 
+function arrivalTimesInto(day: DayPlan, stopId: string): string[] {
+  return day.transportEntries.flatMap((e) => {
+    if (e.transport.toStopId !== stopId) return [];
+    if (e.kind === "transport-arrival") return e.arrTimeLabel ? [e.arrTimeLabel] : [];
+    if (e.kind === "transport-departure" && e.arrivesSameDay) return e.arrTimeLabel ? [e.arrTimeLabel] : [];
+    return [];
+  });
+}
+
+/** Did orderDayEntries seat this timed check-in later than its own time, after that day's arrival into its Stop? */
+export function checkInWasMoved(day: DayPlan, entry: Extract<DayEntry, { kind: "accommodation-checkin" }>): boolean {
+  const own = entry.accommodation.checkInTime;
+  return Boolean(own) && arrivalTimesInto(day, entry.accommodation.stopId).some((t) => t > own!);
+}
+
 /**
  * Flatten a DayPlan into reading order (CONTEXT.md "Accommodation"):
  * untimed check-outs → transports with no time → the timed merge (timed
@@ -580,13 +595,7 @@ export function orderDayEntries(day: DayPlan): OrderedDay {
   const untimedTransports = day.transportEntries.filter((e) => timedKey(e) === null);
   const timedTransports = day.transportEntries.filter((e) => timedKey(e) !== null);
 
-  const arrivalTimes = (stopId: string) =>
-    day.transportEntries.flatMap((e) => {
-      if (e.transport.toStopId !== stopId) return [];
-      if (e.kind === "transport-arrival") return e.arrTimeLabel ? [e.arrTimeLabel] : [];
-      if (e.kind === "transport-departure" && e.arrivesSameDay) return e.arrTimeLabel ? [e.arrTimeLabel] : [];
-      return [];
-    });
+  const arrivalTimes = (stopId: string) => arrivalTimesInto(day, stopId);
   const departureTimes = (stopId: string) =>
     day.transportEntries.flatMap((e) =>
       e.kind === "transport-departure" && e.transport.fromStopId === stopId && e.depTimeLabel
