@@ -280,6 +280,64 @@ describe("JournalEditor", () => {
       await waitFor(() => expect(screen.queryByRole("dialog", { name: "Your photo" })).not.toBeInTheDocument());
     });
 
+    it("a new photo after a remove starts back on Share links, as the new entry does", async () => {
+      const user = userEvent.setup();
+      render(<JournalEditor {...BASE_PROPS} hiddenFromShares />);
+
+      await clickRemovePhoto(user);
+      await screen.findByRole("heading", { name: "Remove your entry for this day?" });
+      await user.click(screen.getByRole("button", { name: /^remove$/i }));
+
+      await waitFor(() => expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "false"));
+    });
+
+    it("waits for a caption save still in flight before removing the entry", async () => {
+      const callOrder: string[] = [];
+      let resolveSave: (() => void) | undefined;
+      vi.mocked(saveJournalEntry).mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveSave = () => {
+              callOrder.push("save-resolved");
+              resolve({ success: true });
+            };
+          }),
+      );
+      vi.mocked(deleteJournalEntry).mockImplementationOnce(async () => {
+        callOrder.push("delete-called");
+        return { success: true };
+      });
+
+      const user = userEvent.setup();
+      render(<JournalEditor {...BASE_PROPS} />);
+
+      const textarea = screen.getByRole("textbox", { name: "Caption" });
+      await user.type(textarea, " more");
+      await clickRemovePhoto(user);
+      await screen.findByRole("heading", { name: "Remove your entry for this day?" });
+      expect(saveJournalEntry).toHaveBeenCalledTimes(1);
+
+      await user.click(screen.getByRole("button", { name: /^remove$/i }));
+      expect(deleteJournalEntry).not.toHaveBeenCalled();
+
+      resolveSave?.();
+
+      await waitFor(() => expect(deleteJournalEntry).toHaveBeenCalledWith("trip-1", "2026-06-01"));
+      expect(deleteJournalEntry).toHaveBeenCalledTimes(1);
+      expect(callOrder).toEqual(["save-resolved", "delete-called"]);
+      await waitFor(() => expect(screen.queryByRole("dialog", { name: "Your photo" })).not.toBeInTheDocument());
+    });
+
+    it("never uses 'Member' language in visible or assistive-tech copy, with the photo dialog closed or open", async () => {
+      const user = userEvent.setup();
+      const { container } = render(<JournalEditor {...BASE_PROPS} />);
+      expect(container.textContent).not.toMatch(/\bmember\b/i);
+      expect(document.body.innerHTML).not.toMatch(/aria-label="[^"]*member[^"]*"/i);
+      await openPhotoDialog(user);
+      expect(document.body.textContent).not.toMatch(/\bmember\b/i);
+      expect(document.body.innerHTML).not.toMatch(/aria-label="[^"]*member[^"]*"/i);
+    });
+
     it("keeps the photo dialog open when the removal is refused", async () => {
       const user = userEvent.setup();
       vi.mocked(deleteJournalEntry).mockResolvedValueOnce({ success: false, errors: {} } as never);
