@@ -19,7 +19,7 @@ vi.mock("@/components/ui/traveller-avatar", () => ({
   ),
 }));
 
-import { stubPendingImages } from "./pending-images";
+import { stubPendingImages } from "@/test/helpers/pending-images";
 import { buildJournalDays, JournalPolaroids, JournalPolaroidCard, buildJournalCards, type JournalPolaroidsProps } from "./journal-polaroids";
 
 stubPendingImages();

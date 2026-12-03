@@ -10,7 +10,7 @@ vi.mock("@/components/ui/traveller-avatar", () => ({
 import { TripCard, type TripCardProps } from "./trip-card";
 import { MODE_LABELS } from "./share-rows";
 import styles from "./trip-card.module.css";
-import { stubPendingImages } from "./pending-images";
+import { stubPendingImages } from "@/test/helpers/pending-images";
 
 stubPendingImages();
 

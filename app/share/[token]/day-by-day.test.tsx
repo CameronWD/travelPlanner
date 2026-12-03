@@ -13,7 +13,7 @@ import { foldVariants } from "./day-by-day-client";
 import type { ShareLeg } from "./share-leg";
 import type { JournalCard } from "./journal-polaroids";
 import { MotionProvider } from "@/components/ui/motion-provider";
-import { stubPendingImages } from "./pending-images";
+import { stubPendingImages } from "@/test/helpers/pending-images";
 
 const stack = (leg: ShareLeg) => ({ legs: [leg], changeovers: [null] });
 const row = (title: string) => ({ key: title, time: "10:00", title, sub: null, kind: "item" as const, category: "SIGHTSEEING", mode: null });
