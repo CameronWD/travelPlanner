@@ -50,6 +50,28 @@ describe("buildShareRows walk", () => {
   });
 });
 
+describe("buildShareRows travel places (P19b, P20)", () => {
+  const stopNames = new Map([["s2", "Belfast"]]);
+  const travelDay = (transport: Record<string, unknown>, kind = "transport-departure") =>
+    ({ ...day, timedItems: [], untimedItems: [], accommodationEntries: [], transportEntries: [{ kind, transport: { id: "t", toStopId: "s2", ...transport }, arrivesSameDay: true, depTimeLabel: "10:05", arrTimeLabel: "11:40" }] }) as unknown as DayPlan;
+  const title = (transport: Record<string, unknown>, kind?: string) => buildShareRows(travelDay(transport, kind), { withAddress: false, stopNames })[0].title;
+
+  it("names a flight for where it lands, tidied, and falls back to its Stop", () => {
+    expect(title({ mode: "FLIGHT", arrPlace: "BELFAST CITY (BHD)" })).toBe("Flight to Belfast City");
+    expect(title({ mode: "FLIGHT", arrPlace: "" })).toBe("Flight to Belfast");
+    expect(title({ mode: "FLIGHT", arrPlace: "Belfast City (BHD)" }, "transport-arrival")).toBe("Flight arrives at Belfast City");
+  });
+  it("keeps the Stop's name for every other mode", () => {
+    expect(title({ mode: "TRAIN", arrPlace: "Belfast Lanyon Place" })).toBe("Train to Belfast");
+    expect(title({ mode: "TRAIN", arrPlace: "Belfast Lanyon Place" }, "transport-arrival")).toBe("Train arrives at Belfast");
+  });
+  it("never names Home, and prints the mode alone with nothing to name", () => {
+    expect(title({ mode: "FLIGHT", toStopId: null, arrIsHome: true, arrPlace: "12 Home Rd" })).toBe("Flight home");
+    expect(title({ mode: "FLIGHT", toStopId: null, arrIsHome: true, arrPlace: "12 Home Rd" }, "transport-arrival")).toBe("Flight arrives");
+    expect(title({ mode: "BUS", toStopId: null, arrPlace: null })).toBe("Bus");
+  });
+});
+
 describe("ShareRow", () => {
   it("reads a row plainly, and uses a mode icon for transport", () => {
     const rows = buildShareRows(day, { withAddress: false });

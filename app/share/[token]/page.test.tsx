@@ -1140,8 +1140,9 @@ describe("SharePage — travel legs", () => {
     const stack = container.querySelector("[data-share-stop='s1'] [data-share-leg]")!;
     const [first, second] = cardsIn(stack);
     expect(cardsIn(stack)).toHaveLength(2);
-    expect(first).toHaveTextContent("Flight to Bangkok (BKK)");
-    expect(first).toHaveTextContent("Denpasar (DPS) 20:00 → Bangkok (BKK) 22:40");
+    expect(first).toHaveTextContent("Flight to Bangkok");
+    expect(first).not.toHaveTextContent("(BKK)");
+    expect(first).toHaveTextContent("Denpasar · 20:00 → Bangkok · 22:40");
     expect(second).toHaveTextContent("Flight to Munich");
     const line = stack.querySelector("[data-changeover]")!;
     expect(line).toHaveTextContent(/^Layover in Bangkok · 2h 35m$/);
@@ -1176,7 +1177,8 @@ describe("SharePage — travel legs", () => {
     const stopItems = container.querySelectorAll("[data-share-stop]");
     expect(back.compareDocumentPosition(stopItems[stopItems.length - 1]) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     const [toDoha, home] = cardsIn(back);
-    expect(toDoha).toHaveTextContent("Flight to Doha (DOH)");
+    expect(toDoha).toHaveTextContent("Flight to Doha");
+    expect(toDoha).not.toHaveTextContent("(DOH)");
     expect(home).toHaveTextContent("Flight home");
     expect(back.querySelector("[data-changeover]")).toHaveTextContent(/^Layover in Doha · 4h 20m$/);
     expect(container.innerHTML).not.toContain("Home Rd");
@@ -1195,7 +1197,8 @@ describe("SharePage — travel legs", () => {
     expect(out.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const [toFrankfurt, toMunich] = cardsIn(out);
     expect(cardsIn(out)).toHaveLength(2);
-    expect(toFrankfurt).toHaveTextContent("Flight to Frankfurt (FRA)");
+    expect(toFrankfurt).toHaveTextContent("Flight to Frankfurt");
+    expect(toFrankfurt).not.toHaveTextContent("(FRA)");
     expect(toMunich).toHaveTextContent("Train to Munich");
     expect(out.querySelector("[data-changeover]")).toHaveTextContent(/^Change at Frankfurt · 2h$/);
     expect(container.innerHTML).not.toContain("Example St");
@@ -1251,10 +1254,10 @@ describe("SharePage — travel legs", () => {
     const rows = legs(container);
     expect(rows).toHaveLength(3);
     expect(rows[0]).toHaveTextContent("Flight to Munich");
-    expect(rows[0]).toHaveTextContent(`${outDep} → Munich (MUC) 07:00 +1`);
+    expect(rows[0]).toHaveTextContent(`${outDep} → Munich · 07:00 +1`);
     expect(rows[0]).toHaveTextContent("QF 1");
     expect(rows[2]).toHaveTextContent("Flight home");
-    expect(rows[2]).toHaveTextContent(`London (LHR) 09:00 → ${backArr}`);
+    expect(rows[2]).toHaveTextContent(`London · 09:00 → ${backArr}`);
     expect(rows[2]).toHaveTextContent("QF 2");
     expect(container.textContent).not.toContain("Example St");
     expect(container.textContent).not.toContain("Home Rd");
@@ -1404,7 +1407,7 @@ describe("SharePage — travel legs", () => {
       edgeAt("2026-12-04T01:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
       const { container } = await renderPage();
       expect(screen.getByRole("heading", { name: "Leaving today" })).toBeInTheDocument();
-      expect(card(container)).toHaveTextContent("Flight to Singapore (SIN) · departs 19:00");
+      expect(card(container)).toHaveTextContent("Flight to Singapore · departs 19:00");
       expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
       expect(card(container).querySelector("time")).toBeNull();
       expectNoZoneOrHome(container);
@@ -1469,10 +1472,36 @@ describe("SharePage — travel legs", () => {
       expect(container.querySelector("[data-slot='share-next']")).toHaveTextContent("London");
     });
 
-    it("on Day 1, an outbound flight that lands somewhere that is not a Stop keeps its arrival place", async () => {
+    it("on Day 1, an outbound flight that lands somewhere that is not a Stop keeps its arrival place, tidied (P20)", async () => {
       edgeAt("2026-12-04T01:00:00Z", [{ ...ON_TO_MUNICH, toStopId: null, arrPlace: "Frankfurt (FRA)", depAt: new Date("2026-12-04T08:00:00Z"), arrAt: new Date("2026-12-04T20:00:00Z") }]);
       const { container } = await renderPage();
-      expect(leavingLine(container)).toHaveTextContent("Flight to Frankfurt (FRA) · departs 16:00");
+      expect(leavingLine(container)).toHaveTextContent("Flight to Frankfurt · departs 16:00");
+    });
+
+    const MUNICH_LONDON = { ...BASE, id: "lhr", mode: "FLIGHT", fromStopId: "s1", toStopId: "s2", depPlace: "Munich (MUC)", arrPlace: "LONDON HEATHROW (LHR)", depAt: new Date("2026-12-08T15:00:00Z"), arrAt: new Date("2026-12-08T16:45:00Z") };
+
+    it("leaving a Stop by air names the flight for where it lands, tidied, then the next Stop today (P19b, P19c)", async () => {
+      edgeAt("2026-12-08T08:00:00Z", [MUNICH_LONDON]);
+      const { container } = await renderPage();
+      expect(card(container)).toHaveTextContent("Leaving today · Flight to London Heathrow · departs 16:00");
+      expect(rightNowSpy.mock.calls.at(-1)![0].place.next).toEqual({ name: "London", when: "today" });
+      expect(card(container)).toHaveTextContent("then London today");
+    });
+
+    it("leaving a Stop by train names the next Stop, not the station (P19b)", async () => {
+      edgeAt("2026-12-08T08:00:00Z", [{ ...MUNICH_LONDON, mode: "TRAIN", arrPlace: "St Pancras International" }]);
+      const { container } = await renderPage();
+      expect(card(container)).toHaveTextContent("Leaving today · Train to London · departs 16:00");
+    });
+
+    it.each([
+      ["2026-12-07T10:00:00Z", "tomorrow", "then London tomorrow"],
+      ["2026-12-06T10:00:00Z", "on Tue", "then London on Tue"],
+    ])("at %s the next Stop reads %s (P19c)", async (nowISO, when, line) => {
+      edgeAt(nowISO, []);
+      const { container } = await renderPage();
+      expect(rightNowSpy.mock.calls.at(-1)![0].place.next).toEqual({ name: "London", when });
+      expect(card(container)).toHaveTextContent(line);
     });
 
     it("on Day 1, with the first Stop's day not begun in its own zone and no Transports, no Stop is current (Review Focus 1)", async () => {
@@ -1716,7 +1745,7 @@ describe("SharePage — travel legs", () => {
       expect(card(container)).not.toHaveTextContent("probably asleep");
       expect(rowKeys()).toEqual(["transit-bkk", "transit-muc", "transit-lands"]);
       expect(props().rows.map((r: { time: string; title: string; sub: string | null }) => [r.time, r.title, r.sub])).toEqual([
-        ["19:00", "Flight to Bangkok (BKK)", "landed 21:30"],
+        ["19:00", "Flight to Bangkok", "landed 21:30"],
         ["00:50", "Flight to Munich", "departs in 1h 50m"],
         ["05:10", "Lands Munich", null],
       ]);
@@ -1819,8 +1848,11 @@ describe("SharePage — travel legs", () => {
       at("2026-12-02T20:00:00Z", [TO_BANGKOK, TO_MUNICH]);
       const { container } = await renderPage();
       expect(screen.getByRole("heading", { name: "Travelling to Munich" })).toBeInTheDocument();
-      expect(card(container)).toHaveTextContent("It’s 21:00 in Munich");
+      expect(card(container)).toHaveTextContent("Munich time 21:00");
+      expect(props().clock).toMatchObject({ timeZone: "Europe/Berlin", placeName: "Munich", lead: "time" });
       expect(props().rows.map((r: { sub: string | null }) => r.sub)).toEqual(["landed 21:30", "in the air", null]);
+      expect(props().rows.map((r: { day?: string }) => r.day)).toEqual([undefined, "Thu 3 Dec", undefined]);
+      expect(card(container)).toHaveTextContent("Thu 3 Dec · 00:50");
       expect(props().dayTitle).toBeNull();
     });
 
@@ -1839,18 +1871,90 @@ describe("SharePage — travel legs", () => {
       expect(rowKeys().some((k: string) => k.startsWith("transit-"))).toBe(false);
       expect(card(container)).not.toHaveTextContent("Lands");
       expect(card(container)).not.toHaveTextContent("Bangkok");
+      expect(card(container).textContent).not.toMatch(/(lands|arrives) \d\d:\d\d/i);
     });
 
     it("a journey into a Surprise Stop shows its shell name only, nothing from inside it", async () => {
       loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ hiddenStopIds: ["s2"] }));
       at("2026-12-02T16:00:00Z", [TO_BANGKOK, TO_MUNICH]);
       const { container } = await renderPage();
-      expect(props().rows.map((r: { title: string }) => r.title)).toEqual(["Flight to Bangkok (BKK)", "Flight to Munich", "Lands Munich"]);
+      expect(props().rows.map((r: { title: string }) => r.title)).toEqual(["Flight to Bangkok", "Flight to Munich", "Lands Munich"]);
       const sent = JSON.stringify(props());
       for (const text of [sent, card(container).innerHTML]) {
         expect(text).not.toContain("Champagne");
         expect(text).not.toContain("Weinstube");
       }
+    });
+
+    describe("the journey home (P17, P19e)", () => {
+      const TO_DOHA = { ...BASE, id: "doh", mode: "FLIGHT", fromStopId: "s2", toStopId: null, depPlace: "Munich (MUC)", arrPlace: "DOHA HAMAD INTERNATIONAL (DOH)", arrTimezone: "Asia/Qatar", depAt: new Date("2026-12-08T10:00:00Z"), arrAt: new Date("2026-12-08T16:00:00Z") };
+      const TO_BRISBANE = { ...BASE, id: "bne", mode: "FLIGHT", fromStopId: null, toStopId: null, depPlace: "DOHA HAMAD INTERNATIONAL (DOH)", depTimezone: "Asia/Qatar", arrPlace: "Brisbane (BNE)", arrTimezone: "Australia/Brisbane", depAt: new Date("2026-12-08T18:00:00Z"), arrAt: new Date("2026-12-09T08:00:00Z"), sortOrder: 1 };
+      const DRIVE_HOME = { ...BASE, id: "drive", mode: "CAR", fromStopId: null, toStopId: null, arrIsHome: true, depPlace: "Brisbane (BNE)", depTimezone: "Australia/Brisbane", arrPlace: "12 Home Rd", depAt: new Date("2026-12-09T09:00:00Z"), arrAt: new Date("2026-12-09T10:30:00Z"), sortOrder: 2 };
+      const homeAt = (nowISO: string, legs: Record<string, unknown>[], over: Record<string, unknown> = {}) => {
+        at(nowISO, legs, over);
+        shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-11-28", endDate: "2026-12-09", homeTimezone: "Australia/Brisbane" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false, ...over });
+      };
+      const expectNoHome = (container: HTMLElement) => {
+        for (const text of [JSON.stringify(props()), container.innerHTML]) {
+          expect(text).not.toContain("Australia/Brisbane");
+          expect(text).not.toContain("Home Rd");
+        }
+      };
+
+      it("on the first of three legs across two days: Travelling home, the landing place's time, each new day once, and Home last (Review Focus 2)", async () => {
+        homeAt("2026-12-08T12:00:00Z", [TO_DOHA, TO_BRISBANE, DRIVE_HOME]);
+        const { container } = await renderPage();
+        expect(screen.getByRole("heading", { name: "Travelling home" })).toBeInTheDocument();
+        expect(props().place).toMatchObject({ kind: "leg", toHome: true, mode: "FLIGHT", landsAt: "19:00" });
+        expect(card(container)).toHaveTextContent("Flight · lands 19:00 local");
+        expect(props().clock).toMatchObject({ timeZone: "Asia/Qatar", placeName: "Doha Hamad International", lead: "time", sleepCue: false });
+        expect(card(container)).toHaveTextContent("Doha Hamad International time 15:00");
+        expect(props().rows.map((r: { time: string; title: string; day?: string }) => [r.day ?? null, r.time, r.title])).toEqual([
+          [null, "11:00", "Flight to Doha Hamad International"],
+          [null, "21:00", "Flight to Brisbane"],
+          ["Wed 9 Dec", "19:00", "Car home"],
+          [null, "20:30", "Home"],
+        ]);
+        expect(card(container)).toHaveTextContent("Wed 9 Dec · 19:00");
+        expectNoHome(container);
+      });
+
+      it("on a leg that lands in the Home zone, there is no clock: the Home zone is never sent", async () => {
+        homeAt("2026-12-08T20:00:00Z", [TO_DOHA, TO_BRISBANE, DRIVE_HOME]);
+        const { container } = await renderPage();
+        expect(screen.getByRole("heading", { name: "Travelling home" })).toBeInTheDocument();
+        expect(props().clock).toBeNull();
+        expectNoHome(container);
+      });
+
+      it("on the leg that arrives at Home, there is no clock", async () => {
+        homeAt("2026-12-09T09:30:00Z", [TO_DOHA, TO_BRISBANE, DRIVE_HOME]);
+        const { container } = await renderPage();
+        expect(screen.getByRole("heading", { name: "Travelling home" })).toBeInTheDocument();
+        expect(card(container)).toHaveTextContent("Car · arrives 20:30 local");
+        expect(props().clock).toBeNull();
+        expectNoHome(container);
+      });
+
+      it("a journey home of one leg, a drive straight home: Car home, then Home (Review Focus 2)", async () => {
+        homeAt("2026-12-08T10:30:00Z", [{ ...DRIVE_HOME, fromStopId: "s2", depPlace: "Hotel Bayerischer Hof", depTimezone: null, depAt: new Date("2026-12-08T10:00:00Z"), arrAt: new Date("2026-12-08T14:30:00Z"), sortOrder: 0 }]);
+        const { container } = await renderPage();
+        expect(screen.getByRole("heading", { name: "Travelling home" })).toBeInTheDocument();
+        expect(props().rows.map((r: { title: string; day?: string }) => [r.day ?? null, r.title])).toEqual([[null, "Car home"], ["Wed 9 Dec", "Home"]]);
+        expect(props().clock).toBeNull();
+        expectNoHome(container);
+      });
+
+      it("with the Transport dial off, nothing of the journey home shows (Review Focus 3)", async () => {
+        homeAt("2026-12-08T12:00:00Z", [TO_DOHA, TO_BRISBANE, DRIVE_HOME], { includeTransport: false });
+        const { container } = await renderPage();
+        expect(transportFindManyMock).not.toHaveBeenCalled();
+        expect(rowKeys().some((k: string) => k.startsWith("transit-"))).toBe(false);
+        expect(card(container)).not.toHaveTextContent("Doha");
+        expect(card(container)).not.toHaveTextContent("Travelling home");
+        expect(card(container).textContent).not.toMatch(/(lands|arrives) \d\d:\d\d/i);
+        expectNoHome(container);
+      });
     });
   });
 

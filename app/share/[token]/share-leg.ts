@@ -5,6 +5,7 @@ import { wallClock } from "./wall-clock";
 import { durationMinutes, formatDuration } from "@/lib/transport";
 import { changeLabels, journeyBetween, journeyHome, journeyOut } from "@/lib/connections";
 import { MODE_LABELS } from "./share-rows";
+import { shareArrivalName, sharePlaceName } from "@/lib/share/place-name";
 
 export interface ShareLegInput {
   mode: TransportMode;
@@ -48,8 +49,8 @@ export function buildShareLeg(
     toTimezone: zones.arr,
   });
   const plus = dep && arr && dayDelta !== 0 ? ` ${dayDelta > 0 ? "+" : "−"}${Math.abs(dayDelta)}` : "";
-  const from = [hide.hideDepPlace ? null : t.depPlace, dep?.time].filter(Boolean).join(" ");
-  const to = [hide.hideArrPlace ? null : t.arrPlace, arr?.time].filter(Boolean).join(" ");
+  const from = [hide.hideDepPlace ? null : sharePlaceName(t.depPlace), dep?.time].filter(Boolean).join(" · ");
+  const to = [hide.hideArrPlace ? null : sharePlaceName(t.arrPlace), arr?.time].filter(Boolean).join(" · ");
   const route = from && to ? `${from} → ${to}${plus}` : from || to;
   const minutes = durationMinutes(t.depAt, t.arrAt);
   const number = NUMBERED.includes(t.mode) ? t.serviceNumber?.trim() : null;
@@ -95,10 +96,11 @@ function shareJourneyLeg(t: ShareTransportRow, ctx: ShareRouteContext): ShareLeg
   const dep = own(t.depIsHome, t.fromStopId, t.depTimezone);
   const arr = own(t.arrIsHome, t.toStopId, t.arrTimezone);
   const word = MODE_LABELS[t.mode] ?? "Transport";
+  const to = shareArrivalName(t, stop(t.toStopId)?.name);
   return buildShareLeg(
     t,
     { dep: dep ?? arr ?? ctx.zone, arr: arr ?? dep ?? ctx.zone },
-    t.arrIsHome ? `${word} home` : `${word} to ${stop(t.toStopId)?.name ?? t.arrPlace}`,
+    t.arrIsHome ? `${word} home` : to ? `${word} to ${to}` : word,
     { hideDepPlace: Boolean(t.depIsHome), hideArrPlace: Boolean(t.arrIsHome) },
   );
 }

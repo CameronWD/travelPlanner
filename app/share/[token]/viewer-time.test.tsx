@@ -66,6 +66,12 @@ describe("PlaceTime", () => {
     expect(screen.getByText("It’s 14:20 in Paris")).toBeInTheDocument();
   });
 
+  it("time: leads with the place's name, for a leg under way (P19e)", () => {
+    deviceTimeZone.mockReturnValue("Australia/Brisbane");
+    const { container } = render(<PlaceTime {...paris} lead="time" />);
+    expect(container.textContent).toBe("Paris time 14:20 · Sat 23:20 for you");
+  });
+
   it("adds the viewer's weekday and time after mount, and ticks both each minute", () => {
     deviceTimeZone.mockReturnValue("Australia/Brisbane");
     const { container } = render(<PlaceTime {...paris} />);

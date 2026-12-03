@@ -1,3 +1,4 @@
+import { formatDayLabel } from "@/lib/dates";
 import { MODE_LABELS, type ShareRowModel } from "./share-rows";
 
 export interface TransitLeg {
@@ -9,7 +10,11 @@ export interface TransitLeg {
   arrAt: Date | null;
   depHHMM: string | null;
   arrHHMM: string | null;
+  depDateISO: string | null;
+  arrDateISO: string | null;
 }
+
+export type TransitRow = ShareRowModel & { day?: string };
 
 const COUNTDOWN_MINUTES = 6 * 60;
 
@@ -26,10 +31,16 @@ function status(leg: TransitLeg, now: Date): string | null {
 
 const destination = (leg: TransitLeg) => (leg.toHome ? " home" : leg.toName ? ` to ${leg.toName}` : "");
 
-export function transitRows(legs: TransitLeg[], now: Date): ShareRowModel[] {
+function closing(last: TransitLeg): string {
+  if (last.toHome) return "Home";
+  const verb = last.mode === "FLIGHT" ? "Lands" : "Arrives";
+  return last.toName ? `${verb} ${last.toName}` : verb;
+}
+
+export function transitRows(legs: TransitLeg[], now: Date): TransitRow[] {
   const last = legs.at(-1);
   if (!last) return [];
-  return [
+  const rows: (ShareRowModel & { dateISO: string | null })[] = [
     ...legs.map((leg) => ({
       key: `transit-${leg.id}`,
       time: leg.depHHMM,
@@ -38,15 +49,23 @@ export function transitRows(legs: TransitLeg[], now: Date): ShareRowModel[] {
       kind: "transport" as const,
       category: null,
       mode: leg.mode,
+      dateISO: leg.depDateISO,
     })),
     {
       key: "transit-lands",
       time: last.arrHHMM,
-      title: last.toHome ? "Lands home" : last.toName ? `Lands ${last.toName}` : "Lands",
+      title: closing(last),
       sub: null,
       kind: "transport",
       category: null,
       mode: last.mode,
+      dateISO: last.arrDateISO,
     },
   ];
+  let previous: string | null = null;
+  return rows.map(({ dateISO, ...row }) => {
+    const day = dateISO && previous && dateISO !== previous ? formatDayLabel(dateISO) : undefined;
+    if (dateISO) previous = dateISO;
+    return day ? { ...row, day } : row;
+  });
 }

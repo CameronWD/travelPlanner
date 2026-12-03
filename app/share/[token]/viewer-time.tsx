@@ -48,7 +48,13 @@ export function PlaceTime({ timeZone, initial, localDateISO, placeName, lead, sl
 
   return (
     <span className="tabular-nums">
-      <time>{lead === "its" ? `It’s ${place.time} in ${placeName}` : `${formatWeekday(place.dateISO)} ${place.time} in ${placeName}`}</time>
+      <time>
+        {lead === "its"
+          ? `It’s ${place.time} in ${placeName}`
+          : lead === "time"
+            ? `${placeName} time ${place.time}`
+            : `${formatWeekday(place.dateISO)} ${place.time} in ${placeName}`}
+      </time>
       {viewer && <span>{` · ${viewer} for you`}</span>}
       {sleepCue && asleepAt(place.time) && (
         <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap text-muted-foreground">

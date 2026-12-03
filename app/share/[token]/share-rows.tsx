@@ -1,7 +1,8 @@
 import { Plane, TrainFront, Bus, Car, Ship, Footprints, ArrowRight, BedDouble, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { categoryDotClass } from "@/components/trip/category-dot";
-import { orderDayEntries, type DayPlan } from "@/lib/itinerary";
+import { orderDayEntries, type DayPlan, type ItineraryTransport } from "@/lib/itinerary";
+import { shareArrivalName } from "@/lib/share/place-name";
 
 // ---------------------------------------------------------------------------
 // Pure row builder + row renderer for the share page's "today" lists (the
@@ -50,9 +51,10 @@ export interface ShareRowModel {
  */
 export function buildShareRows(
   day: DayPlan,
-  opts: { withAddress: boolean },
+  opts: { withAddress: boolean; stopNames?: ReadonlyMap<string, string> },
 ): ShareRowModel[] {
-  const { withAddress } = opts;
+  const { withAddress, stopNames } = opts;
+  const arrivalName = (t: ItineraryTransport) => shareArrivalName(t, t.toStopId ? stopNames?.get(t.toStopId) : undefined);
   const { entries, anytime } = orderDayEntries(day);
 
   const rows: ShareRowModel[] = entries.map((entry): ShareRowModel => {
@@ -71,12 +73,13 @@ export function buildShareRows(
       }
       case "transport-departure": {
         const { transport, depTimeLabel } = entry;
+        const to = arrivalName(transport);
         return {
           key: `transport-departure-${transport.id}`,
           time: depTimeLabel ?? null,
           title: transport.arrIsHome
             ? `${MODE_LABELS[transport.mode] ?? "Transport"} home`
-            : `${MODE_LABELS[transport.mode] ?? "Transport"}${transport.arrPlace ? ` to ${transport.arrPlace}` : ""}`,
+            : `${MODE_LABELS[transport.mode] ?? "Transport"}${to ? ` to ${to}` : ""}`,
           sub: null,
           kind: "transport",
           category: null,
@@ -85,10 +88,11 @@ export function buildShareRows(
       }
       case "transport-arrival": {
         const { transport, arrTimeLabel } = entry;
+        const at = arrivalName(transport);
         return {
           key: `transport-arrival-${transport.id}`,
           time: arrTimeLabel ?? null,
-          title: `${MODE_LABELS[transport.mode] ?? "Transport"} arrives${transport.arrPlace && !transport.arrIsHome ? ` at ${transport.arrPlace}` : ""}`,
+          title: `${MODE_LABELS[transport.mode] ?? "Transport"} arrives${at ? ` at ${at}` : ""}`,
           sub: null,
           kind: "transport",
           category: null,

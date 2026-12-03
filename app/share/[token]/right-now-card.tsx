@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { Moon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { PlaceTime } from "./viewer-time";
-import { MODE_LABELS, MODE_ICONS, type ShareRowModel } from "./share-rows";
+import { MODE_LABELS, MODE_ICONS } from "./share-rows";
+import type { TransitRow } from "./transit-rows";
 import { RightNowRows } from "./right-now-rows";
 
 // ---------------------------------------------------------------------------
@@ -21,7 +22,7 @@ export type RightNowPlace =
       nights: number;
       dayTitle: string | null;
       leaving: string | null;
-      next: { name: string; weekday: string } | null;
+      next: { name: string; when: string } | null;
     }
   | { kind: "leg"; toName: string; toHome?: boolean; mode: string; landsAt: string | null }
   | { kind: "leaving"; next: { mode: string; toName: string | null; departs: string } | null }
@@ -31,10 +32,10 @@ export type RightNowPlace =
 
 export interface RightNowProps {
   // Always a Stop's zone, never Home's (ADR 0051): used to compute, never rendered.
-  clock: { timeZone: string; initial: string; localDateISO: string; placeName: string; lead: "plain" | "its"; sleepCue: boolean } | null;
+  clock: { timeZone: string; initial: string; localDateISO: string; placeName: string; lead: "plain" | "its" | "time"; sleepCue: boolean } | null;
   place: RightNowPlace;
   /** null when includeDailyPlans is off (the list is skipped entirely). */
-  rows: ShareRowModel[] | null;
+  rows: TransitRow[] | null;
   dayTitle: string | null;
   tonight: string | null;
   todayLink?: { href: string; label: string } | null;
@@ -78,7 +79,7 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink 
             {[
               place.country,
               place.leaving ?? `Night ${place.night} of ${place.nights}`,
-              place.next ? `then ${place.next.name} on ${place.next.weekday}` : null,
+              place.next ? `then ${place.next.name} ${place.next.when}` : null,
             ]
               .filter(Boolean)
               .join(" · ")}
@@ -96,7 +97,7 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink 
           {LegIcon && <LegIcon aria-hidden className="size-4 shrink-0" />}
           <span>
             {MODE_LABELS[place.mode] ?? place.mode}
-            {place.landsAt ? ` · lands ${place.landsAt} local` : ""}
+            {place.landsAt ? ` · ${place.mode === "FLIGHT" ? "lands" : "arrives"} ${place.landsAt} local` : ""}
           </span>
         </p>
       )}
@@ -131,7 +132,7 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink 
                 </p>
               )}
               <RightNowRows
-                rows={rows}
+                rows={rows.map(({ day, ...row }) => (day ? { ...row, time: `${day} · ${row.time}` } : row))}
                 limit={ROW_LIMIT}
                 trailing={
                   todayLink && (

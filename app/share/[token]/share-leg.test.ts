@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildShareLeg, journeyDeparture, shareJourneys, type ShareLegInput, type ShareTransportRow } from "./share-leg";
+import { buildShareLeg, journeyDeparture, shareJourneys, shareRouteLegs, type ShareLegInput, type ShareTransportRow } from "./share-leg";
 
 const lineOf = (l: { when: string; number: string | null }) => [l.when, l.number].filter(Boolean).join(" · ");
 const BERLIN = { dep: "Europe/Berlin", arr: "Europe/Berlin" };
@@ -29,7 +29,7 @@ describe("buildShareLeg", () => {
     expect(leg).toEqual({
       mode: "TRAIN",
       label: "Train to Strasbourg",
-      when: "Thu 10 Dec · Munich Hbf 06:51 → Strasbourg 10:40 · 3h 49m",
+      when: "Thu 10 Dec · Munich Hbf · 06:51 → Strasbourg · 10:40 · 3h 49m",
       number: "ICE 9572",
       arrivesAt: "2026-12-10T09:40:00.000Z",
       arrivesLocal: "2026-12-10 10:40",
@@ -50,7 +50,7 @@ describe("buildShareLeg", () => {
       { dep: "Asia/Makassar", arr: "Europe/Berlin" },
       "Flight to Munich",
     ));
-    expect(line).toContain("19:00 → Munich (MUC) 06:45 +1 · ");
+    expect(line).toContain("19:00 → Munich · 06:45 +1 · ");
     expect(line.endsWith("· TG 440 / TG 924")).toBe(true);
   });
 
@@ -69,7 +69,7 @@ describe("buildShareLeg", () => {
       BERLIN,
       "x",
     ));
-    expect(line).toBe("Thu 10 Dec · Munich Hbf 06:51");
+    expect(line).toBe("Thu 10 Dec · Munich Hbf · 06:51");
     expect(line).not.toContain("→");
   });
 
@@ -88,12 +88,12 @@ describe("buildShareLeg", () => {
       { dep: "Asia/Tokyo", arr: "Pacific/Honolulu" },
       "x",
     ));
-    expect(line).toContain("→ Honolulu (HNL) 13:00 \u22121");
+    expect(line).toContain("→ Honolulu · 13:00 \u22121");
   });
 
   it("shows an arrival-only leg with no arrow or duration", () => {
     const line = lineOf(buildShareLeg({ ...base, arrPlace: "Strasbourg", arrAt: new Date("2026-12-10T09:40:00Z") }, BERLIN, "x"));
-    expect(line).toBe("Strasbourg 10:40");
+    expect(line).toBe("Strasbourg · 10:40");
   });
 
   it("leaves a hidden end's place out and keeps its time", () => {
@@ -101,10 +101,10 @@ describe("buildShareLeg", () => {
     const zones = { dep: "Australia/Brisbane", arr: "Asia/Makassar" };
     const out = lineOf(buildShareLeg(t, zones, "x", { hideDepPlace: true }));
     expect(out).not.toContain("Example St");
-    expect(out).toContain("17:50 \u2192 Denpasar (DPS) 22:15");
+    expect(out).toContain("17:50 \u2192 Denpasar · 22:15");
     const back = lineOf(buildShareLeg({ ...t, depPlace: "Denpasar (DPS)", arrPlace: "1 Home Rd" }, zones, "x", { hideArrPlace: true }));
     expect(back).not.toContain("Home Rd");
-    expect(back).toContain("Denpasar (DPS) 17:50 \u2192 22:15");
+    expect(back).toContain("Denpasar · 17:50 \u2192 22:15");
   });
 
   it("carries the arrival instant and its zone for the viewer's own time", () => {
@@ -114,6 +114,33 @@ describe("buildShareLeg", () => {
     expect(withArrival).not.toHaveProperty("arrZone");
     expect(buildShareLeg(base, BERLIN, "x")).toMatchObject({ arrivesAt: null, arrivesLocal: null });
   });
+});
+
+describe("buildShareLeg places (P20)", () => {
+  it("tidies each end's place and joins it to its time with a dot", () => {
+    const line = lineOf(buildShareLeg(
+      { ...base, mode: "FLIGHT", depPlace: "ROME FIUMICINO Terminal: 3", arrPlace: "Belfast City (BHD)", depAt: new Date("2026-12-10T07:55:00Z"), arrAt: new Date("2026-12-10T10:40:00Z") },
+      BERLIN,
+      "x",
+    ));
+    expect(line).toContain("Rome Fiumicino · 08:55 → Belfast City · 11:40");
+  });
+});
+
+describe("shareRouteLegs labels (P19b)", () => {
+  const row: Omit<ShareTransportRow, "id" | "mode"> = {
+    ...base, fromStopId: "s1", toStopId: "s2", depIsHome: false, arrIsHome: false,
+    depPlaceId: null, arrPlaceId: null, depTimezone: null, arrTimezone: null,
+  };
+  const ctx = { stops: [{ id: "s1", name: "Munich", timezone: "Europe/Berlin" }, { id: "s2", name: "Belfast", timezone: "Europe/London" }], homeTimezone: null, zone: "UTC" };
+  const label = (t: Partial<ShareTransportRow>) => shareRouteLegs([{ ...row, id: "t", mode: "FLIGHT", ...t }], ctx).between[0]!.legs[0].label;
+
+  it("names a flight for where it lands, tidied", () => expect(label({ arrPlace: "Belfast City (BHD)" })).toBe("Flight to Belfast City"));
+  it("names a flight with no arrival place for its Stop (Review Focus 1)", () => {
+    expect(label({ arrPlace: "" })).toBe("Flight to Belfast");
+    expect(label({ arrPlace: null })).toBe("Flight to Belfast");
+  });
+  it("keeps the Stop's name for a train", () => expect(label({ mode: "TRAIN", arrPlace: "Belfast Lanyon Place" })).toBe("Train to Belfast"));
 });
 
 describe("shareJourneys", () => {
