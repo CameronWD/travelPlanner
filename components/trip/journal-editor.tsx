@@ -20,7 +20,6 @@ import { JournalPolaroid } from "@/components/trip/journal-polaroid";
 import { firstErrorMessage, toastRejected } from "@/components/ui/action-failure";
 import { failureMessage } from "@/components/ui/failure-message";
 import { smallPhotoUrl } from "@/lib/attachment-url";
-import { relativeTime } from "@/lib/relative-time";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -53,7 +52,6 @@ function PhotoSlot({
   tripId,
   date,
   photo,
-  savedAt,
   tilt,
   cap,
   onRemove,
@@ -62,7 +60,6 @@ function PhotoSlot({
   tripId: string;
   date: string;
   photo: AttachmentView | null;
-  savedAt: Date | null;
   tilt: "left" | "right";
   cap: number;
   onRemove: () => void;
@@ -133,19 +130,7 @@ function PhotoSlot({
           cap={cap}
           tilt={tilt}
           className="group"
-          strip={
-            <span>
-              You
-              {savedAt ? (
-                <>
-                  {" · saved "}
-                  <time dateTime={savedAt.toISOString()} title={savedAt.toLocaleString()}>
-                    {relativeTime(savedAt)}
-                  </time>
-                </>
-              ) : null}
-            </span>
-          }
+          strip={<span>You</span>}
           corner={
             <button
               type="button"
@@ -387,12 +372,11 @@ export function JournalEditor({
 
       <div className="@container min-w-0">
         <div className="flex min-w-0 flex-col items-start gap-3 @[480px]:flex-row">
-          <div className="min-w-0 max-w-full shrink-0 @[480px]:max-w-[55%]">
+          <div className={cn("min-w-0 max-w-full", photo && "shrink-0 @[480px]:max-w-[55%]")}>
             <PhotoSlot
               tripId={tripId}
               date={date}
               photo={photo}
-              savedAt={lastSaved}
               tilt={tilt}
               cap={cap}
               onRemove={handleDelete}
@@ -433,19 +417,19 @@ export function JournalEditor({
                     <Save className="size-4" />
                     Save
                   </Button>
-            </div>
-          ) : null}
+                </div>
+              ) : null}
 
-          {/* Keep off Share links (spec L / ADR 0051 amendment) */}
-          <div className="flex flex-col gap-1.5 pt-1">
-            <div className="flex items-center gap-2">
-              <label htmlFor={hiddenSwitchId} className="text-xs font-semibold text-muted-foreground">
-                Keep off share links
-              </label>
-              <Switch id={hiddenSwitchId} checked={hiddenFromShares} onCheckedChange={handleHiddenChange} />
-            </div>
-            <FormError>{hiddenError ?? undefined}</FormError>
-          </div>
+              {/* Keep off Share links (spec L / ADR 0051 amendment) */}
+              <div className="flex flex-col gap-1.5 pt-1">
+                <div className="flex items-center gap-2">
+                  <label htmlFor={hiddenSwitchId} className="text-xs font-semibold text-muted-foreground">
+                    Keep off share links
+                  </label>
+                  <Switch id={hiddenSwitchId} checked={hiddenFromShares} onCheckedChange={handleHiddenChange} />
+                </div>
+                <FormError>{hiddenError ?? undefined}</FormError>
+              </div>
             </div>
           ) : null}
         </div>

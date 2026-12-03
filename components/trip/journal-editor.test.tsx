@@ -171,7 +171,7 @@ describe("JournalEditor", () => {
   describe("date heading", () => {
     it("uses the deterministic formatter, not toLocaleDateString", () => {
       const spy = vi.spyOn(Date.prototype, "toLocaleDateString");
-      render(<JournalEditor {...BASE_PROPS} updatedAt={new Date()} />);
+      render(<JournalEditor {...BASE_PROPS} />);
       expect(screen.getByText("Mon 1 Jun 2026")).toBeInTheDocument();
       expect(spy).not.toHaveBeenCalled();
       spy.mockRestore();
@@ -507,17 +507,11 @@ describe("JournalEditor", () => {
       expect(img.className).not.toMatch(/\bh-24\b/);
     });
 
-    it("reads the viewer as 'You' with the saved time in the strip", () => {
+    it("reads the viewer as 'You' in the strip", () => {
       const { container } = render(<JournalEditor {...BASE_PROPS} />);
       const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
-      expect(polaroid.textContent).toMatch(/^.*You · saved /);
-    });
-
-    it("reads just 'You' when nothing has been saved yet", () => {
-      const { container } = render(<JournalEditor {...BASE_PROPS} initialBody="" updatedAt={null} />);
-      const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
-      expect(polaroid.textContent).toContain("You");
-      expect(polaroid.textContent).not.toMatch(/saved/);
+      expect(within(polaroid).getByText(/^You$/)).toBeInTheDocument();
+      expect(polaroid.textContent).not.toMatch(/saved|ago/);
     });
 
     it("keeps the replace control reachable right after the polaroid, before the caption", () => {
