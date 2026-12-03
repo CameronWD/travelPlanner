@@ -12,7 +12,7 @@ export function ShareTravelRow({ legs, changeovers }: ShareLegStack) {
   return (
     // 11px right of the Plan's own line (centre 21): at 32 it runs through the centre of the 28px number circle that opens and closes a Stop card (18..46).
     <div data-share-leg className="pl-[11px]">
-      <LegRow kind="legs" compact changeovers={changeovers}>
+      <LegRow kind="legs" compact fill changeovers={changeovers}>
         {legs.map(({ mode, label, when, number, arrivesAt, arrivesLocal }, i) => {
           const leg: LegLabel = {
             icon: TRANSPORT_MODE_META[mode].icon,

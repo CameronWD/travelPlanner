@@ -152,7 +152,7 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink 
           <Moon aria-hidden className="size-4 shrink-0" />
           <div className="min-w-0">
             <p className="text-xs font-semibold">Tonight</p>
-            <p className="truncate text-sm font-extrabold">{tonight}</p>
+            <p className="break-words text-sm font-extrabold">{tonight}</p>
           </div>
         </div>
       )}

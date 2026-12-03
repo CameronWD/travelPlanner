@@ -3,7 +3,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { AnimatePresence, m, useReducedMotion, type Variants } from "motion/react";
-import { LayoutMotion } from "@/components/ui/layout-motion";
 import { PresenceDiv } from "@/components/plan/presence";
 import { useMotionTiming } from "@/components/plan/use-motion-timing";
 import {
@@ -14,6 +13,7 @@ import {
 } from "@/components/ui/responsive-menu";
 import { distanceFromAim, scrollToId, whenScrollSettles } from "@/lib/scroll-to";
 import { cn } from "@/lib/cn";
+import { stopAtProbe } from "./stop-at-probe";
 
 /** How a stop last opened or closed: a Show/Hide toggle folds (P2); a jump cross-fades (S7). */
 type OpenVia = "toggle" | "jump";
@@ -40,10 +40,13 @@ function useDayByDay(): DayByDayState {
 /** Holds the set of open stops (every width) and the stop in view for the index. */
 export function DayByDayProvider({
   initialOpenId,
+  currentId,
   dayStops,
   children,
 }: {
   initialOpenId: string | null;
+  /** The Stop the index highlights until the scroll says otherwise. */
+  currentId: string | null;
   dayStops: Record<string, string>;
   children: ReactNode;
 }) {
@@ -51,7 +54,7 @@ export function DayByDayProvider({
     ids: initialOpenId ? [initialOpenId] : [],
     via: "toggle",
   });
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(currentId);
   // An object, not the id, so jumping to the same stop twice scrolls twice.
   const [scrollTarget, setScrollTarget] = useState<{ id: string } | null>(null);
   const reduced = useReducedMotion();
@@ -213,16 +216,6 @@ export function StopBlock({
           className="relative overflow-hidden rounded-[22px] border-2 border-border bg-card shadow-hard-4"
         >
           {open}
-          <button
-            type="button"
-            aria-expanded="true"
-            aria-label={`Hide ${name}`}
-            onClick={() => toggle(stopId)}
-            className="pressable absolute right-3 top-3 inline-flex h-9 items-center gap-1 rounded-full border-2 border-border bg-card px-3 text-[13px] font-bold tap-target"
-          >
-            Hide
-            <Chevron open />
-          </button>
         </PresenceDiv>
       ) : (
         <PresenceDiv
@@ -240,7 +233,7 @@ export function StopBlock({
             aria-expanded="false"
             aria-label={`Show ${name}`}
             onClick={() => toggle(stopId)}
-            className="pressable col-start-3 row-start-1 inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 text-[13px] font-bold tap-target sm:col-auto sm:row-auto"
+            className={cn(TOGGLE_PILL, "col-start-3 row-start-1 whitespace-nowrap sm:col-auto sm:row-auto")}
           >
             Show
             <Chevron open={false} />
@@ -251,6 +244,19 @@ export function StopBlock({
   );
 }
 
+const TOGGLE_PILL = "pressable inline-flex h-9 shrink-0 items-center gap-1 rounded-full border-2 border-border bg-card px-3 text-[13px] font-bold tap-target";
+
+/** The open Stop's Hide, placed in its header by the server-rendered open card. */
+export function HideStop({ stopId, name }: { stopId: string; name: string }) {
+  const { toggle } = useDayByDay();
+  return (
+    <button type="button" aria-expanded="true" aria-label={`Hide ${name}`} onClick={() => toggle(stopId)} className={TOGGLE_PILL}>
+      Hide
+      <Chevron open />
+    </button>
+  );
+}
+
 export function StopIndex({
   stops,
   className,
@@ -258,21 +264,27 @@ export function StopIndex({
   stops: { id: string; name: string; dotClass: string; dates: string }[];
   className?: string;
 }) {
-  const { openIds, activeId, setActiveId, jumpTo } = useDayByDay();
-  const active = activeId ?? openIds.at(-1) ?? null;
+  const { activeId: active, setActiveId, jumpTo } = useDayByDay();
   const { t } = useMotionTiming();
 
+  // The root is a zero-height line 30% down the screen, so a callback fires whenever a Stop's edge
+  // crosses it; the Stop under it is then read from every Stop, not just the entries that changed.
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
+    const els = [...document.querySelectorAll<HTMLElement>("[data-share-stop]")];
     const observer = new IntersectionObserver(
-      (entries) => {
-        const hit = entries.find((e) => e.isIntersecting);
-        const id = hit?.target.getAttribute("data-share-stop");
+      () => {
+        const boxes = els.map((el) => {
+          const { top, bottom } = el.getBoundingClientRect();
+          return { id: el.getAttribute("data-share-stop")!, top, bottom };
+        });
+        // Null while the route is still below the line: keep the server's current Stop.
+        const id = stopAtProbe(boxes, window.innerHeight * 0.3);
         if (id) setActiveId(id);
       },
-      { rootMargin: "-30% 0px -60% 0px" },
+      { rootMargin: "-30% 0px -70% 0px" },
     );
-    document.querySelectorAll("[data-share-stop]").forEach((el) => observer.observe(el));
+    els.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, [setActiveId]);
 
@@ -283,21 +295,25 @@ export function StopIndex({
           key={s.id}
           type="button"
           aria-current={active === s.id ? "true" : undefined}
-          onClick={() => jumpTo(s.id)}
+          onClick={() => {
+            setActiveId(s.id);
+            jumpTo(s.id);
+          }}
           className="pressable relative flex min-h-10 items-start gap-2.5 rounded-xl border-2 border-transparent px-3 py-2.5 text-left text-sm font-bold leading-5 tap-target"
         >
-          {/* MOTION.md S8: one highlight that moves between rows. */}
-          {active === s.id && (
-            <LayoutMotion>
+          {/* MOTION.md S8, as a fade in its own row: a shared layoutId measured on the page drifts off its row while the column is sticky. */}
+          <AnimatePresence initial={false}>
+            {active === s.id && (
               <m.span
                 aria-hidden
                 data-slot="stop-index-active"
-                layoutId="share-stop-index-active"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
                 transition={t({ duration: 0.18, ease: EASE_POP })}
                 className="absolute -inset-[2px] rounded-xl border-2 border-border bg-teal/15"
               />
-            </LayoutMotion>
-          )}
+            )}
+          </AnimatePresence>
           <span aria-hidden className={cn("relative mt-1 size-3 shrink-0 rounded-full border-2 border-border", s.dotClass)} />
           <span className="relative min-w-0 flex-1 overflow-hidden text-ellipsis">{s.name}</span>
           <span className="relative ml-auto shrink-0 whitespace-nowrap text-xs font-semibold leading-5 tabular-nums text-muted-foreground">

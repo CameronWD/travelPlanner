@@ -14,6 +14,8 @@ export interface LegRowProps {
   children?: React.ReactNode;
   /** Per child, the finished line (`changeLabels` in lib/connections). Non-null joins that card to the one above, with the line on the join. */
   changeovers?: readonly (string | null)[];
+  /** From md every card spans the row, and a layover label wraps rather than being cut short. */
+  fill?: boolean;
 }
 
 /**
@@ -23,7 +25,7 @@ export interface LegRowProps {
  * connector (spec 2026-10-05 §F). Rough-to-rough gaps pass no children —
  * dashed connector only, no pill. The missing prompt gets no dot.
  */
-export function LegRow({ kind, compact, children, changeovers }: LegRowProps) {
+export function LegRow({ kind, compact, children, changeovers, fill }: LegRowProps) {
   const stations = React.Children.toArray(children);
   const legs = kind === "legs";
   const runs: { node: React.ReactNode; key: React.Key; changeover: string | null }[][] = [];
@@ -50,13 +52,14 @@ export function LegRow({ kind, compact, children, changeovers }: LegRowProps) {
             // Room for the marker: the row starts 53px (compact) / 63px from the
             // left, so the stack margin is 53 - 22 = 31px / 63 - 28 = 35px.
             legs ? (compact ? "ml-[31px] py-4" : "ml-[35px] py-5") : cn("gap-1.5 py-2", compact ? "ml-3" : "ml-[18px]"),
+            fill && "md:flex-1 md:items-stretch",
           )}
         >
           {runs.map((run) => (
             <div
               key={run[0].key}
               data-leg-run
-              className={cn("flex min-w-0 max-w-full flex-col items-start max-md:w-full", run.length > 1 && "w-fit")}
+              className={cn("flex min-w-0 max-w-full flex-col items-start max-md:w-full", run.length > 1 && "w-fit", fill && "md:w-full")}
             >
               {run.map(({ node, key, changeover }) => {
                 const pillProps = React.isValidElement<LegPillProps>(node) ? node.props : null;
@@ -68,13 +71,14 @@ export function LegRow({ kind, compact, children, changeovers }: LegRowProps) {
                   <div
                     key={key}
                     data-leg-station
-                    className={cn("flex min-w-0 max-w-full flex-col items-start max-md:w-full", run.length > 1 && "w-full")}
+                    className={cn("flex min-w-0 max-w-full flex-col items-start max-md:w-full", run.length > 1 && "w-full", fill && "md:w-full")}
                   >
-                    {changeover ? <JourneyJoin label={changeover} compact={compact} /> : null}
+                    {changeover ? <JourneyJoin label={changeover} compact={compact} wrap={fill} /> : null}
                     <div
                       className={cn(
                         "relative flex min-w-0 max-w-full max-md:w-full",
                         run.length > 1 && "w-full [&>[data-travel-row]]:w-full",
+                        fill && "md:w-full md:[&>[data-travel-row]]:w-full",
                       )}
                     >
                       {legs && label && !label.missing ? (
@@ -123,12 +127,12 @@ export function LegRow({ kind, compact, children, changeovers }: LegRowProps) {
   );
 }
 
-function JourneyJoin({ label, compact }: { label: string; compact?: boolean }) {
+function JourneyJoin({ label, compact, wrap }: { label: string; compact?: boolean; wrap?: boolean }) {
   // pt clears the card above's offset shadow; the row then holds the pill with
   // 6px above and below it.
   return (
     <div className={cn("w-full min-w-0", compact ? "pt-[3px]" : "pt-1")}>
-      <div className="relative flex h-9 min-w-0 items-center">
+      <div className={cn("relative flex min-w-0 items-center", wrap ? "min-h-9" : "h-9")}>
         <span
           data-layover-stub
           aria-hidden
@@ -147,7 +151,10 @@ function JourneyJoin({ label, compact }: { label: string; compact?: boolean }) {
         <span
           data-changeover
           title={label}
-          className="relative min-w-0 max-w-full truncate cursor-default rounded-full border-2 border-border bg-background px-2.5 py-0.5 text-xs font-bold text-foreground"
+          className={cn(
+            "relative min-w-0 max-w-full cursor-default rounded-full border-2 border-border bg-background px-2.5 py-0.5 text-xs font-bold text-foreground",
+            wrap ? "break-words" : "truncate",
+          )}
         >
           {label}
         </span>

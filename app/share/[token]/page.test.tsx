@@ -1313,14 +1313,14 @@ describe("SharePage — travel legs", () => {
   it("a closed Stop card's summary names the stay and counts the plans when the link includes them", async () => {
     await renderStage("before");
     expect(summariesOf()).toContain("Platzl Hotel");
-    expect(summariesOf()).toMatch(/1 plan\b/);
+    expect(summariesOf()).toMatch(/1\u00a0plan\b/);
   });
 
   it("leaves the stay's name out of every closed-card summary when accommodation is off", async () => {
     const { container } = await renderStage("before", { includeAccommodation: false });
     expect(summariesOf()).not.toContain("Platzl Hotel");
     expect(container.innerHTML).not.toContain("Platzl Hotel");
-    expect(summariesOf()).toMatch(/1 plan\b/);
+    expect(summariesOf()).toMatch(/1\u00a0plan\b/);
   });
 
   it("leaves out the plans count when daily plans are off", async () => {
@@ -2020,7 +2020,7 @@ describe("SharePage — travel legs", () => {
 
     it("ends a closed card's summary with the Stop's country", async () => {
       await renderStage("before");
-      expect(summariesOf()).toContain("Platzl Hotel · 1 plan · Germany");
+      expect(summariesOf()).toContain("Platzl Hotel · 1\u00a0plan · Germany");
     });
   });
 

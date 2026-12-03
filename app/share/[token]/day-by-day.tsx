@@ -10,7 +10,7 @@ import { ShareRows, type ShareRowModel } from "./share-rows";
 import type { ShareLegStack } from "./share-leg";
 import { ShareTravelRow } from "./share-travel-row";
 import { JournalPolaroidCard, type JournalCard } from "./journal-polaroids";
-import { DayByDayProvider, StopBlock, StopIndex, StopPicker } from "./day-by-day-client";
+import { DayByDayProvider, HideStop, StopBlock, StopIndex, StopPicker } from "./day-by-day-client";
 
 export interface StopThumb {
   key: string;
@@ -91,9 +91,10 @@ export function DayByDay({
   roughStops?: RoughStop[];
 }) {
   const dayStops = Object.fromEntries(stops.flatMap((s) => s.days.map((d) => [d.dateISO, s.id])));
+  const currentId = stops.find((s) => s.status === "current")?.id ?? initialOpenId;
   return (
     <section data-share-section-inner="days" aria-labelledby="route-heading">
-      <DayByDayProvider initialOpenId={initialOpenId} dayStops={dayStops}>
+      <DayByDayProvider initialOpenId={initialOpenId} currentId={currentId} dayStops={dayStops}>
         <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-6">
           <div className="lg:sticky lg:top-6">
             <div className="flex items-center justify-between gap-3">
@@ -214,15 +215,15 @@ function FoldedStop({ s }: { s: DayByDayStop }) {
       <span className="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-col">
         <span className="min-w-0 overflow-hidden text-ellipsis font-display text-[17px] font-extrabold leading-tight">{s.name}</span>
         {s.summary && (
-          <span data-stop-summary className="col-span-2 col-start-2 line-clamp-2 min-w-0 text-[13px] font-semibold text-muted-foreground sm:col-auto sm:truncate">
+          <span data-stop-summary className="col-span-2 col-start-2 line-clamp-2 min-w-0 text-[13px] font-semibold text-muted-foreground sm:col-auto">
             {s.summary}
           </span>
         )}
       </span>
-      <span className="col-span-2 col-start-2 flex flex-wrap items-center gap-2 sm:col-auto sm:shrink-0">
+      <span className="col-span-2 col-start-2 flex flex-wrap items-center gap-3 sm:col-auto sm:shrink-0">
         {s.status === "past" &&
           s.thumbs.slice(0, 3).map((t) => (
-            <Link key={t.key} href={t.href as Route} aria-label={t.label} data-slot="stop-thumb" className="shrink-0">
+            <Link key={t.key} href={t.href as Route} aria-label={t.label} data-slot="stop-thumb" className="tap-target shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={t.photoUrl} alt={t.alt} loading="lazy" decoding="async" width={32} height={32} className="size-8 rounded-md border-2 border-border object-cover" />
             </Link>
@@ -253,10 +254,10 @@ function FoldedStop({ s }: { s: DayByDayStop }) {
 function OpenStop({ s }: { s: DayByDayStop }) {
   return (
     <>
-      {/* pr-28 keeps the range clear of StopBlock's absolutely placed Hide button. */}
       <div
+        data-stop-head
         className={cn(
-          "flex items-center gap-3 border-b-2 border-border px-4 py-3 pr-28",
+          "flex items-center gap-3 border-b-2 border-border px-4 py-3",
           HUE_CLASSES[stopHue(s.sortOrder)].fill,
         )}
       >
@@ -270,6 +271,7 @@ function OpenStop({ s }: { s: DayByDayStop }) {
             {s.country ? ` · ${s.country}` : ""}
           </span>
         </div>
+        <HideStop stopId={s.id} name={s.name} />
       </div>
       <ol>
         {s.days.map((d) => (

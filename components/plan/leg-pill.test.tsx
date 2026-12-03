@@ -438,3 +438,48 @@ describe("drive line", () => {
     expect(container.querySelector('[data-travel-line="drive"]')).toBeNull();
   });
 });
+
+describe("LegRow fill (the Share page's opt-in)", () => {
+  const LONG = "Layover in Frankfurt am Main Flughafen Fernbahnhof · 2h 35m";
+  const SHORT = { ...FLIGHT, label: "Bus" };
+  const filled = (fill?: boolean) =>
+    render(
+      <LegRow kind="legs" compact fill={fill} changeovers={[null, LONG, null]}>
+        <LegCard key="a" label={FLIGHT} compact />
+        <LegCard key="b" label={FLIGHT} compact />
+        <LegCard key="c" label={SHORT} compact />
+      </LegRow>,
+    );
+  const tokens = (el: Element) => el.className.split(/\s+/);
+
+  it("from md every card spans the row, so the cards of a stack are one width", () => {
+    const { container } = filled(true);
+    const stack = container.querySelector("[data-leg-stack]")!;
+    expect(tokens(stack)).toEqual(expect.arrayContaining(["md:flex-1", "md:items-stretch"]));
+    for (const run of container.querySelectorAll("[data-leg-run]")) expect(tokens(run)).toContain("md:w-full");
+    for (const station of container.querySelectorAll("[data-leg-station]")) {
+      expect(tokens(station)).toContain("md:w-full");
+      expect(tokens(station.querySelector("[data-travel-row]")!.parentElement!)).toEqual(
+        expect.arrayContaining(["md:w-full", "md:[&>[data-travel-row]]:w-full"]),
+      );
+    }
+  });
+
+  it("a layover pill wraps instead of cutting its duration", () => {
+    const { container } = filled(true);
+    const pill = container.querySelector("[data-changeover]")!;
+    expect(tokens(pill)).not.toContain("truncate");
+    expect(tokens(pill.parentElement!)).toContain("min-h-9");
+    expect(tokens(pill.parentElement!)).not.toContain("h-9");
+  });
+
+  it("without it, nothing changes: cards keep their own width and a layover is cut short", () => {
+    const { container } = filled();
+    const stack = container.querySelector("[data-leg-stack]")!;
+    expect(tokens(stack)).toContain("items-start");
+    expect(container.innerHTML).not.toMatch(/[\s"]md:(w-full|flex-1|items-stretch)/);
+    const pill = container.querySelector("[data-changeover]")!;
+    expect(tokens(pill)).toContain("truncate");
+    expect(tokens(pill.parentElement!)).toContain("h-9");
+  });
+});

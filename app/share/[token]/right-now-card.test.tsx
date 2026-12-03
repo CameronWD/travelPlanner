@@ -42,6 +42,12 @@ describe("RightNowCard (SHARE.md §4)", () => {
     expect(screen.getByText("Hôtel Grands Boulevards")).toBeInTheDocument();
     expect(container.querySelector("[data-slot='right-now']")!.className).toMatch(/\bshadow-hard-5\b/);
   });
+  it("lets a long Tonight name wrap instead of clipping it", () => {
+    render(<RightNowCard {...base} tonight="Hôtel des Grands Boulevards et du Faubourg Montmartre" />);
+    const name = screen.getByText("Hôtel des Grands Boulevards et du Faubourg Montmartre");
+    expect(name.className.split(/\s+/)).not.toContain("truncate");
+    expect(name.className.split(/\s+/)).toContain("break-words");
+  });
   it("links down to today's day, on the line under the rows and on the day title", () => {
     render(<RightNowCard {...base} todayLink={{ href: "#share-day-2026-12-05", label: "All 4 days in Paris" }} />);
     expect(screen.getByRole("link", { name: "All 4 days in Paris ↓" })).toHaveAttribute("href", "#share-day-2026-12-05");

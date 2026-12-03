@@ -13,7 +13,7 @@ export function stopSummary({ stays, plans, includeAccommodation, includeDailyPl
     const [first, ...rest] = [...stays].sort((a, b) => a.checkIn.localeCompare(b.checkIn));
     parts.push(rest.length > 0 ? `${first.name} +${rest.length}` : first.name);
   }
-  if (includeDailyPlans && plans > 0) parts.push(`${plans} ${plans === 1 ? "plan" : "plans"}`);
+  if (includeDailyPlans && plans > 0) parts.push(`${plans} ${plans === 1 ? "plan" : "plans"}`);
   if (country) parts.push(country);
   return parts.length > 0 ? parts.join(" · ") : null;
 }

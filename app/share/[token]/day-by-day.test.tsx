@@ -581,6 +581,149 @@ describe("DayByDay (SHARE.md §7)", () => {
   });
 });
 
+describe("Day by day chrome (P26, P28, P30)", () => {
+  const indexRow = (name: RegExp) => within(screen.getByRole("navigation", { name: "Stops" })).getByRole("button", { name });
+  const activeRow = (container: HTMLElement) => container.querySelector("[data-slot='stop-index-active']")?.closest("button");
+  const tokens = (el: Element) => el.className.split(/\s+/);
+
+  describe("P26: the route sidebar", () => {
+    it("highlights the current Stop before any scroll, not the last one opened", async () => {
+      const { container } = render(<DayByDay stops={stops} initialOpenId="par" />);
+      expect(activeRow(container)).toBe(indexRow(/Paris/));
+      await userEvent.click(screen.getByRole("button", { name: "Show London" }));
+      expect(container.querySelector("[data-stop-open='lon']")).not.toBeNull();
+      expect(activeRow(container)).toBe(indexRow(/Paris/));
+    });
+
+    it("before the trip, highlights the Stop the server opened", () => {
+      const future = stops.map((s) => ({ ...s, status: "future" as const }));
+      const { container } = render(<DayByDay stops={future} initialOpenId="lon" />);
+      expect(activeRow(container)).toBe(indexRow(/London/));
+    });
+
+    describe("following the scroll", () => {
+      let callback: IntersectionObserverCallback;
+      let options: IntersectionObserverInit;
+      beforeEach(() => {
+        vi.stubGlobal(
+          "IntersectionObserver",
+          vi.fn(function (this: unknown, cb: IntersectionObserverCallback, opts: IntersectionObserverInit) {
+            callback = cb;
+            options = opts;
+            return { observe: vi.fn(), disconnect: vi.fn(), unobserve: vi.fn(), takeRecords: vi.fn() };
+          }),
+        );
+        onTestFinished(() => {
+          vi.unstubAllGlobals();
+        });
+      });
+      const place = (container: HTMLElement, boxes: Record<string, [number, number]>) => {
+        for (const [id, [top, bottom]] of Object.entries(boxes)) {
+          const li = container.querySelector(`[data-share-stop='${id}']`) as HTMLElement;
+          li.getBoundingClientRect = () => ({ top, bottom }) as DOMRect;
+        }
+      };
+      // Only the entry that changed, as the browser reports it: the choice must come from every Stop.
+      const fire = () => act(() => callback([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver));
+
+      it("watches a line 30% down the screen", () => {
+        render(<DayByDay stops={stops} initialOpenId="par" />);
+        expect(options.rootMargin).toBe("-30% 0px -70% 0px");
+      });
+
+      it("picks the Stop under the line, from every Stop on each change", () => {
+        const probe = window.innerHeight * 0.3;
+        const { container } = render(<DayByDay stops={stops} initialOpenId="par" />);
+        place(container, { lon: [probe - 100, probe + 50], par: [probe + 50, probe + 900] });
+        fire();
+        expect(activeRow(container)).toBe(indexRow(/London/));
+        place(container, { lon: [probe - 400, probe - 10], par: [probe - 10, probe + 600] });
+        fire();
+        expect(activeRow(container)).toBe(indexRow(/Paris/));
+      });
+
+      it("keeps the server's Stop while the route is still below the line", () => {
+        const probe = window.innerHeight * 0.3;
+        const { container } = render(<DayByDay stops={stops} initialOpenId="par" />);
+        place(container, { lon: [probe + 200, probe + 300], par: [probe + 300, probe + 900] });
+        fire();
+        expect(activeRow(container)).toBe(indexRow(/Paris/));
+      });
+    });
+
+    it("the highlight sits in its own row, drawn at first paint rather than faded in", () => {
+      const { container } = render(<DayByDay stops={stops} initialOpenId="par" />);
+      const highlight = container.querySelector("[data-slot='stop-index-active']") as HTMLElement;
+      expect(highlight.parentElement).toBe(indexRow(/Paris/));
+      expect(tokens(highlight)).toContain("-inset-[2px]");
+      expect(highlight.style.opacity).not.toBe("0");
+    });
+  });
+
+  describe("P28: rows wrap instead of cutting", () => {
+    it("a folded Stop's summary clamps to two lines and is never truncated, at any width", () => {
+      const { container } = render(<DayByDay stops={[{ ...stops[0], status: "future" }, stops[1]]} initialOpenId="par" />);
+      const summary = container.querySelector("[data-stop-folded='lon'] [data-stop-summary]") as HTMLElement;
+      expect(tokens(summary)).toContain("line-clamp-2");
+      expect(summary.className).not.toMatch(/truncate/);
+    });
+
+    const journey = {
+      legs: [
+        { mode: "FLIGHT" as const, label: "Flight LHR → FRA", when: "Thu 10 Dec 09:00", number: null, arrivesAt: null, arrivesLocal: null },
+        { mode: "FLIGHT" as const, label: "Flight FRA → CDG", when: "Thu 10 Dec 14:00", number: null, arrivesAt: null, arrivesLocal: null },
+      ],
+      changeovers: [null, "Layover in Frankfurt am Main Flughafen · 2h 35m"],
+    };
+
+    it("a Transport card spans the row from md, so every card in the list is one width", () => {
+      const { container } = render(<DayByDay stops={[{ ...stops[0], legAfter: journey }, stops[1]]} initialOpenId="par" />);
+      const stack = container.querySelector("[data-share-leg] [data-leg-stack]")!;
+      expect(tokens(stack)).toEqual(expect.arrayContaining(["md:flex-1", "md:items-stretch"]));
+      for (const row of container.querySelectorAll("[data-share-leg] [data-travel-row]")) {
+        expect(tokens(row.parentElement!)).toContain("md:[&>[data-travel-row]]:w-full");
+      }
+    });
+
+    it("a layover pill wraps instead of cutting its duration", () => {
+      const { container } = render(<DayByDay stops={[{ ...stops[0], legAfter: journey }, stops[1]]} initialOpenId="par" />);
+      expect(tokens(container.querySelector("[data-share-leg] [data-changeover]")!)).not.toContain("truncate");
+    });
+  });
+
+  describe("P30: tap targets", () => {
+    const thumbs = ["a", "b"].map((k) => ({ key: k, photoUrl: `/${k}.jpg`, href: `/share/t/journey#j-${k}`, alt: `Photo from ${k}`, label: `Open ${k}` }));
+
+    it("each Journal thumbnail on a Stop row has a 44px tap area, 12px apart", () => {
+      const { container } = render(<DayByDay stops={[{ ...stops[0], thumbs }, stops[1]]} initialOpenId="par" />);
+      const links = container.querySelectorAll("[data-slot='stop-thumb']");
+      expect(links).toHaveLength(2);
+      for (const a of links) expect(tokens(a)).toContain("tap-target");
+      expect(tokens(links[0].parentElement!)).toContain("gap-3");
+      expect(tokens(links[0].parentElement!)).not.toContain("gap-2");
+    });
+
+    it("Show is the same bordered pill as Hide", () => {
+      render(<DayByDay stops={stops} initialOpenId="par" />);
+      const show = tokens(screen.getByRole("button", { name: "Show London" }));
+      const hide = tokens(screen.getByRole("button", { name: "Hide Paris" }));
+      for (const c of ["border-2", "border-border", "bg-card", "px-3", "rounded-full"]) {
+        expect(hide).toContain(c);
+        expect(show).toContain(c);
+      }
+    });
+
+    it("Hide sits in the open header's flow, not over it", () => {
+      const { container } = render(<DayByDay stops={stops} initialOpenId="par" />);
+      const hide = screen.getByRole("button", { name: "Hide Paris" });
+      expect(tokens(hide)).not.toContain("absolute");
+      const header = container.querySelector("[data-stop-open='par'] [data-stop-head]") as HTMLElement;
+      expect(header.contains(hide)).toBe(true);
+      expect(header.className).not.toMatch(/pr-28/);
+    });
+  });
+});
+
 describe("fold variants (MOTION.md S7)", () => {
   const t = <T,>(x: T) => x;
   const shown = (via: "toggle" | "jump") =>
