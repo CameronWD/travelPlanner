@@ -167,6 +167,13 @@ describe("CountdownHero", () => {
       expect(polaroid.className.split(/\s+/)).toEqual(expect.arrayContaining(["sm:hidden", "w-24", "rotate-[4deg]"]));
     });
 
+    it("has a solid white frame, not the island's translucent card", () => {
+      renderWith(phoneCover);
+      const classes = screen.getByTestId("countdown-cover").className.split(/\s+/);
+      expect(classes).toContain("bg-white");
+      expect(classes).not.toContain("bg-card");
+    });
+
     it("shows the photo cropped to fill at the focal point", () => {
       renderWith(phoneCover);
       const img = screen.getByRole("img", { name: "Christmas in Europe cover photo" });

@@ -95,9 +95,10 @@ export function CountdownHero({
             {count("flex flex-wrap items-baseline gap-x-2.5")}
             {pills}
           </div>
+          {/* bg-white, not bg-card: the island re-scopes --card to a translucent paper, which reads pink on coral. */}
           <div
             data-testid="countdown-cover"
-            className="sm:hidden w-24 shrink-0 self-center rotate-[4deg] rounded-[8px] border-2 border-border bg-card p-1.5 pb-4 shadow-hard-2"
+            className="sm:hidden w-24 shrink-0 self-center rotate-[4deg] rounded-[8px] border-2 border-border bg-white p-1.5 pb-4 shadow-hard-2"
           >
             <div className="relative aspect-[3/4] overflow-hidden rounded-[3px] border-2 border-border bg-muted">
               <CoverPhotoImage
