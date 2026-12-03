@@ -182,7 +182,7 @@ async function main(): Promise<void> {
       const moment = moments.get(momentId)!;
       const at = moment.at;
       const upTo = momentId === "before" ? addDays(photosTrip.startDate!, -1) : instantToZonedDateISO(at, photosTrip.homeTimezone ?? "UTC");
-      const record: RunFile["moments"][number] = { id: momentId, label: moment.label, at: at.toISOString(), upTo, journalEntries: null, pill: null };
+      const record: RunFile["moments"][number] = { id: momentId, label: moment.label, at: at.toISOString(), why: moment.why, upTo, journalEntries: null, pill: null };
       run.moments.push(record);
 
       await writeClock(clockFile, at);

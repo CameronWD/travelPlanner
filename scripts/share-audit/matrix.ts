@@ -27,7 +27,7 @@ export interface RunFile {
   shots: (Shot & ShotResult)[];
   gaps: { id: string; error: string }[];
   resize: ResizeRouteResult[];
-  moments: { id: MomentId; label: string; at: string; upTo: string; journalEntries: number | null; pill: string | null; note?: string }[];
+  moments: { id: MomentId; label: string; at: string; upTo: string; why?: string; journalEntries: number | null; pill: string | null; note?: string }[];
 }
 
 export const MOMENT_IDS: MomentId[] = ["before", "first-leg", "stop", "changeover", "transit", "last-leg", "after"];
