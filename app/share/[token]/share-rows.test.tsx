@@ -23,9 +23,9 @@ describe("buildShareRows", () => {
   it("interleaves items, transport and stays in orderDayEntries order, anytime last", () => {
     const rows = buildShareRows(day, { withAddress: true });
     expect(rows.map((r) => r.title)).toEqual([
-      "RER to Versailles", "Palace + gardens", "Flight to FCO", "Check in, Hôtel Grands Boulevards", "Free wander",
+      "RER to Versailles", "Palace + gardens", "Flight to FCO", "Check in, Hôtel Grands Boulevards", "Anytime", "Free wander",
     ]);
-    expect(rows.map((r) => r.kind)).toEqual(["item", "item", "transport", "stay", "item"]);
+    expect(rows.map((r) => r.kind)).toEqual(["item", "item", "transport", "stay", "divider", "item"]);
   });
   it("carries addresses only when asked, and never a reference or confirmation", () => {
     expect(buildShareRows(day, { withAddress: false }).every((r) => r.sub === null)).toBe(true);
@@ -95,5 +95,47 @@ describe("ShareRow width (spec 2026-10-02 §A)", () => {
     expect(title.className).toMatch(/\bmin-w-0\b/);
     // the grid must size its text column with minmax(0, …), never auto
     expect(container.firstElementChild!.className).toMatch(/minmax\(0,1fr\)/);
+  });
+});
+
+describe("buildShareRows day lists (P18)", () => {
+  const checkIn = (checkInTime: string | null, address: string | null = null) =>
+    ({ kind: "accommodation-checkin", accommodation: { id: "a1", stopId: "s", name: "Hotel", checkIn: "2026-12-12", checkOut: "2026-12-15", checkInTime, address } });
+  const plan = (over: Record<string, unknown>) =>
+    ({ ...day, timedItems: [], untimedItems: [], transportEntries: [], accommodationEntries: [], ...over }) as unknown as DayPlan;
+  const arrival = { kind: "transport-arrival", transport: { id: "t9", mode: "FLIGHT", toStopId: "s", arrPlace: "FCO", reference: null }, arrivesSameDay: true, depTimeLabel: "09:00", arrTimeLabel: "16:30" };
+  const item = (id: string, startTime: string | null, address: string | null = null) =>
+    ({ kind: "item", item: { id, title: `Item ${id}`, category: "OTHER", startTime, endTime: null, address } });
+
+  it("prints a check-in moved after that day's arriving Transport as from, and an unmoved one as before", () => {
+    const moved = buildShareRows(plan({ transportEntries: [arrival], accommodationEntries: [checkIn("14:00")] }), { withAddress: false });
+    expect(moved.find((r) => r.kind === "stay")!.time).toBe("from 14:00");
+    const kept = buildShareRows(plan({ accommodationEntries: [checkIn("14:00")] }), { withAddress: false });
+    expect(kept.find((r) => r.kind === "stay")!.time).toBe("14:00");
+  });
+
+  it("puts one Anytime divider before the untimed rows, first when nothing is timed, absent when nothing is untimed", () => {
+    const mixed = buildShareRows(plan({ timedItems: [item("a", "09:00")], untimedItems: [item("b", null), item("c", null)] }), { withAddress: false });
+    expect(mixed.map((r) => r.title)).toEqual(["Item a", "Anytime", "Item b", "Item c"]);
+    expect(mixed[1].kind).toBe("divider");
+    const only = buildShareRows(plan({ untimedItems: [item("b", null)] }), { withAddress: false });
+    expect(only.map((r) => r.title)).toEqual(["Anytime", "Item b"]);
+    expect(buildShareRows(plan({ timedItems: [item("a", "09:00")] }), { withAddress: false }).some((r) => r.kind === "divider")).toBe(false);
+  });
+
+  it("prints an address only when it differs from the last address printed; a row with no address does not reset the comparison", () => {
+    const rows = buildShareRows(
+      plan({ timedItems: [item("a", "09:00", "1 Rue X"), item("b", "10:00", "1 Rue X"), item("c", "11:00", null), item("d", "12:00", "1 Rue X"), item("e", "13:00", "2 Rue Y")] }),
+      { withAddress: true },
+    );
+    expect(rows.map((r) => r.sub)).toEqual(["1 Rue X", null, null, null, "2 Rue Y"]);
+  });
+});
+
+describe("ShareRow divider", () => {
+  it("reads as a small muted label, not a plan", () => {
+    const { container } = render(<ShareRow row={{ key: "d", time: null, title: "Anytime", sub: null, kind: "divider", category: null, mode: null }} />);
+    expect(container.textContent).toBe("Anytime");
+    expect(container.querySelector("svg")).toBeNull();
   });
 });

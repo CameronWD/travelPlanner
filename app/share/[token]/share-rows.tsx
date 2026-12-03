@@ -37,7 +37,7 @@ export interface ShareRowModel {
   title: string;
   /** An item's or a check-in's address (day by day only). */
   sub: string | null;
-  kind: "item" | "transport" | "stay";
+  kind: "item" | "transport" | "stay" | "divider";
   /** kind "item" only. */
   category: string | null;
   /** kind "transport" only. */
@@ -136,7 +136,24 @@ export function buildShareRows(
     mode: null,
   }));
 
-  return [...rows, ...anytimeRows];
+  const ordered: ShareRowModel[] = anytimeRows.length
+    ? [...rows, { key: "anytime-divider", time: null, title: "Anytime", sub: null, kind: "divider", category: null, mode: null }, ...anytimeRows]
+    : rows;
+
+  let latest = "";
+  let lastAddress: string | null = null;
+  return ordered.map((row) => {
+    let next = row;
+    if (row.kind === "stay" && row.key.startsWith("accommodation-checkin-") && row.time && row.time < latest) {
+      next = { ...next, time: `from ${row.time}` };
+    }
+    if (row.time && row.time > latest) latest = row.time;
+    if (row.sub) {
+      if (row.sub === lastAddress) next = { ...next, sub: null };
+      lastAddress = row.sub;
+    }
+    return next;
+  });
 }
 
 export function ShareRows({ rows, dense }: { rows: ShareRowModel[]; dense?: boolean }) {
@@ -144,6 +161,7 @@ export function ShareRows({ rows, dense }: { rows: ShareRowModel[]; dense?: bool
 }
 
 export function ShareRow({ row, dense }: { row: ShareRowModel; dense?: boolean }) {
+  if (row.kind === "divider") return <p className="pt-1 text-[12px] font-semibold text-muted-foreground">{row.title}</p>;
   const Icon = row.kind === "transport" ? MODE_ICONS[row.mode ?? "OTHER"] ?? ArrowRight : null;
   return (
     <div className={cn("grid grid-cols-[44px_12px_minmax(0,1fr)] items-baseline gap-2.5", dense ? "py-1.5" : "py-1")}>

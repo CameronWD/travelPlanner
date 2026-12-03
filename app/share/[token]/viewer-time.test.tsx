@@ -13,6 +13,19 @@ const BERLIN_LOCAL = wallClock(new Date(ARRIVES), "Europe/Berlin");
 const props = { instant: ARRIVES, placeLocal: BERLIN_LOCAL };
 
 describe("ViewerArrival", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-05T12:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("renders nothing once its instant is in the past", () => {
+    deviceTimeZone.mockReturnValue("Australia/Brisbane");
+    vi.setSystemTime(new Date("2026-12-06T05:45:01Z"));
+    const { container } = render(<ViewerArrival {...props} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("adds the arrival in the viewer's zone after mount", () => {
     deviceTimeZone.mockReturnValue("Australia/Brisbane");
     render(<ViewerArrival {...props} />);

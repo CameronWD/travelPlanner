@@ -72,7 +72,7 @@ export function ViewerArrival({ instant: iso, placeLocal }: { instant: string; p
   useEffect(() => {
     const show = () => {
       const instant = new Date(iso);
-      const zone = viewerZoneFor(instant, placeLocal);
+      const zone = instant.getTime() > Date.now() ? viewerZoneFor(instant, placeLocal) : null;
       setText(zone ? `arrives ${formatWeekday(instantToZonedDateISO(instant, zone))} ${instantToZonedTime(instant, zone)} your time` : null);
     };
     show();
