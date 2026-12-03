@@ -19,10 +19,11 @@ vi.mock("@/components/trips/cover-photo-image", () => ({
 import { PortraitCoverFrame } from "./portrait-cover-frame";
 
 describe("PortraitCoverFrame (spec 2026-10-05 §I)", () => {
-  it("is a small portrait frame, phones only, cropped to fill at the focal point", () => {
+  it("is a small portrait frame, below lg, cropped to fill at the focal point", () => {
     render(<PortraitCoverFrame url="/api/trips/t/cover?v=k" name="Christmas in Europe" focalX={0.2} focalY={0.8} />);
     const frame = screen.getByTestId("portrait-cover");
-    expect(frame.className.split(/\s+/)).toEqual(expect.arrayContaining(["shrink-0", "sm:hidden"]));
+    expect(frame.className.split(/\s+/)).toEqual(expect.arrayContaining(["shrink-0", "lg:hidden"]));
+    expect(frame.className.split(/\s+/)).not.toContain("sm:hidden");
     const card = frame.firstElementChild as HTMLElement;
     expect(card.className.split(/\s+/)).toEqual(expect.arrayContaining(["h-32", "w-24"]));
     const img = screen.getByRole("img", { name: "Christmas in Europe cover photo" });

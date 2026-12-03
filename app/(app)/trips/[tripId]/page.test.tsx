@@ -611,13 +611,13 @@ describe("Trip Home, composed with its layout", () => {
     });
   });
 
-  // Spec 2026-10-05 §I: below sm, a portrait photo shows whole in a small
+  // Spec 2026-10-05 §I: below lg, a portrait photo shows whole in a small
   // frame beside the trip name (the layout's h1) instead of the band.
   describe("portrait cover on a phone", () => {
     const FUTURE = { startDate: "2099-06-01", endDate: "2099-06-10" };
     const PORTRAIT = { coverImageKey: "k1", coverAspect: 0.75 };
 
-    it("puts a portrait frame beside the trip name and hides the band below sm (Past)", async () => {
+    it("puts a portrait frame beside the trip name and hides the band below lg (Past)", async () => {
       mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, ...PORTRAIT });
       await renderTripHome();
       const frame = screen.getByTestId("portrait-cover");
@@ -630,14 +630,14 @@ describe("Trip Home, composed with its layout", () => {
       // (smaller) card — both share the mocked "cover-card" testid, so scope
       // to the one outside the frame rather than getByTestId (ambiguous).
       const bandCard = screen.getAllByTestId("cover-card").find((el) => !frame.contains(el))!;
-      expect(bandCard.className.split(/\s+/)).toContain("max-sm:hidden");
+      expect(bandCard.className.split(/\s+/)).toContain("max-lg:hidden");
     });
 
-    it("hides the Planning grid's cover cell below sm and hands the countdown the photo instead of a header frame", async () => {
+    it("hides the Planning grid's cover cell below lg and hands the countdown the photo instead of a header frame", async () => {
       mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, ...FUTURE, ...PORTRAIT, coverFocalX: 0.25, coverFocalY: 0.75 });
       await renderTripHome();
       expect(screen.queryByTestId("portrait-cover")).toBeNull();
-      expect(screen.getByTestId("cover-slot")).toHaveAttribute("data-cover-class", "max-sm:hidden");
+      expect(screen.getByTestId("cover-slot")).toHaveAttribute("data-cover-class", "max-lg:hidden");
       expect(screen.getByTestId("phase-marker")).toHaveAttribute("data-phone-cover", "/api/trips/trip-1/cover?v=k1");
     });
 
@@ -650,7 +650,7 @@ describe("Trip Home, composed with its layout", () => {
       mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, ...cover });
       await renderTripHome();
       expect(screen.queryByTestId("portrait-cover")).toBeNull();
-      expect(screen.getByTestId("cover-card").className.split(/\s+/)).not.toContain("max-sm:hidden");
+      expect(screen.getByTestId("cover-card").className.split(/\s+/)).not.toContain("max-lg:hidden");
     });
 
     it("keeps the Planning cover cell visible for a landscape photo, with no phone cover photo", async () => {

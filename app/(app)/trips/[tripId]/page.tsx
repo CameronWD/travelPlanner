@@ -180,10 +180,10 @@ export default async function TripHomePage({
     canEdit: false, // the Home has its own "+ Add a photo" / "Change" (countdown tile)
   } as const;
 
-  // Spec 2026-10-05 §I: below sm a portrait photo shows in a small frame
+  // Spec 2026-10-05 §I: below lg a portrait photo shows in a small frame
   // beside the trip name (the layout's header — PortraitCoverFrame, Sketching
   // and Past) or as the countdown's polaroid (Planning and Final prep), so
-  // the band steps aside there. sm+ and landscape/square/unknown keep it.
+  // the band steps aside there. lg+ and landscape/square/unknown keep it.
   // Gated on the same compound condition as the layout's own frame check
   // (`coverUrl && showsPortraitCoverFrame(trip)`, which the layout also gates
   // on phase) so band and frame can never
@@ -197,7 +197,7 @@ export default async function TripHomePage({
   // No ad-hoc margin here (spec §E) — it is a stack child, spaced from the
   // Phase below it by the phone tree's own HOME_STACK gap.
   const cover = (
-    <TripCoverCard className={cn("h-56 w-full sm:h-48", phonePortrait && "max-sm:hidden")}>
+    <TripCoverCard className={cn("h-56 w-full sm:h-48", phonePortrait && "max-lg:hidden")}>
       <CoverArt {...coverArt} size="hero" box="band" sizesPx="100vw" />
       {phase === "past" ? (
         <p className="absolute bottom-3 left-3 z-10 line-clamp-2 max-w-[calc(100%-1.5rem)] break-words rounded-full border-2 border-border bg-card px-3 py-1 font-display text-lg font-extrabold leading-tight text-foreground">
@@ -286,7 +286,7 @@ export default async function TripHomePage({
             nextSteps={nextStepsEl}
             cover={coverTile}
             coverIsPhoto={!!coverUrl}
-            coverClassName={phonePortrait ? "max-sm:hidden" : undefined}
+            coverClassName={phonePortrait ? "max-lg:hidden" : undefined}
             phoneCoverPhoto={
               phonePortrait && coverUrl
                 ? { url: coverUrl, name: trip.name, focalX: trip.coverFocalX, focalY: trip.coverFocalY }

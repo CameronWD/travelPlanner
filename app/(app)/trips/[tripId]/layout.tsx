@@ -179,9 +179,9 @@ export default async function TripLayout({
               {/* ── Trip header ── (lg:hidden on Home only — see TripHeaderFrame) */}
               <TripHeaderFrame>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-                  {/* Name block + (Home, phones, portrait photo) the cover
-                      frame on its right — spec 2026-10-05 §I. sm:hidden on
-                      the frame itself, so at sm+ this row is the name block. */}
+                  {/* Name block + (Home, below lg, portrait photo) the cover
+                      frame on its right — spec 2026-10-05 §I. lg:hidden on
+                      the frame itself, so from lg this row is the name block. */}
                   <div className="flex min-w-0 items-start justify-between gap-3">
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <h1
