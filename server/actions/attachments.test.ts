@@ -38,6 +38,8 @@ const {
   activityUpdateManyMock,
 } = vi.hoisted(() => {
   const attachmentDeleteMock = vi.fn();
+  const attachmentUpdateMock = vi.fn();
+  const activityUpdateManyMock = vi.fn().mockResolvedValue({ count: 0 });
   const journalUpdateMock = vi.fn();
   // db.$transaction(cb) — invokes cb with a fake tx whose attachment.delete
   // is the SAME mock as the top-level one, so existing assertions on
@@ -45,7 +47,11 @@ const {
   // tx.* (I3, fix round 1: uploadAttachment's cleanup now runs inside a
   // transaction so the row-delete and the blob schedule commit atomically).
   const transactionMock = vi.fn(async (cb: (tx: unknown) => Promise<unknown>) => {
-    const tx = { attachment: { delete: attachmentDeleteMock }, journalEntry: { update: journalUpdateMock } };
+    const tx = {
+      attachment: { delete: attachmentDeleteMock, update: attachmentUpdateMock },
+      journalEntry: { update: journalUpdateMock },
+      activity: { updateMany: activityUpdateManyMock },
+    };
     return cb(tx);
   });
   return {
@@ -76,7 +82,7 @@ const {
     attachmentFindUniqueMock: vi.fn(),
     attachmentFindFirstMock: vi.fn().mockResolvedValue(null),
     attachmentCreateMock: vi.fn(),
-    attachmentUpdateMock: vi.fn(),
+    attachmentUpdateMock,
     attachmentDeleteMock,
     itemFindFirstMock: vi.fn(),
     storageSaveMock: vi.fn(),
@@ -97,7 +103,7 @@ const {
     journalFindUniqueMock: vi.fn().mockResolvedValue(null),
     journalCreateMock: vi.fn(),
     journalUpdateMock,
-    activityUpdateManyMock: vi.fn().mockResolvedValue({ count: 0 }),
+    activityUpdateManyMock,
   };
 });
 
@@ -1051,6 +1057,25 @@ describe("moveAttachment", () => {
       expect(activityUpdateManyMock).not.toHaveBeenCalled();
     });
 
+    it("the move and the stamp are one transaction: a stamp that fails leaves the file where it was", async () => {
+      targetInside("a1", { type: "STOP", id: "s1" });
+      const txUpdate = vi.fn().mockResolvedValue({});
+      transactionMock.mockImplementationOnce(async (cb: (tx: unknown) => Promise<unknown>) =>
+        cb({ attachment: { update: txUpdate }, activity: { updateMany: vi.fn().mockRejectedValue(new Error("stamp failed")) } }),
+      );
+      await expect(moveAttachment(ATTACHMENT_ID, { type: "ACCOMMODATION", id: "a1" })).rejects.toThrow("stamp failed");
+      expect(txUpdate).toHaveBeenCalledWith({ where: { id: ATTACHMENT_ID }, data: { targetType: "ACCOMMODATION", targetId: "a1" } });
+      expect(attachmentUpdateMock).not.toHaveBeenCalled();
+      expect(revalidateTripMock).not.toHaveBeenCalled();
+    });
+
+    it("onto a target outside any Surprise, opens no transaction", async () => {
+      targetInside("s2", null);
+      await moveAttachment(ATTACHMENT_ID, { type: "STOP", id: "s2" });
+      expect(transactionMock).not.toHaveBeenCalled();
+      expect(attachmentUpdateMock).toHaveBeenCalledWith({ where: { id: ATTACHMENT_ID }, data: { targetType: "STOP", targetId: "s2" } });
+    });
+
     it("fails, writing nothing, when the Surprise lookup throws", async () => {
       requireRowAccessMock.mockRejectedValueOnce(new Error("db down"));
       await expect(moveAttachment(ATTACHMENT_ID, { type: "STOP", id: "s1" })).rejects.toThrow("db down");
@@ -1355,10 +1380,11 @@ describe("fileAttachment", () => {
       ]);
     });
 
-    it("filing the file into a live Surprise stamps its earlier unstamped rows with that Surprise", async () => {
+    it("filing the file into a live Surprise stamps its earlier unstamped rows with that Surprise, in the move's transaction", async () => {
       const root = { type: "STOP", id: "s1" };
-      requireOutsideSurpriseMock.mockResolvedValueOnce(null).mockResolvedValueOnce(root);
+      requireRowAccessMock.mockResolvedValueOnce({ row: { id: "a1", tripId: TRIP_ID }, user: { id: "user-1" }, membership: { role: "member" }, surpriseOf: root } as never);
       await fileAttachment(ATTACHMENT_ID, [{ type: "ACCOMMODATION", id: "a1" }]);
+      expect(transactionMock).toHaveBeenCalledTimes(1);
       expect(activityUpdateManyMock).toHaveBeenCalledTimes(1);
       expect(activityUpdateManyMock).toHaveBeenCalledWith({
         where: { tripId: TRIP_ID, entityId: { in: [ATTACHMENT_ID] }, surpriseOfId: null },
@@ -1368,10 +1394,7 @@ describe("fileAttachment", () => {
 
     it("filing outside any Surprise stamps nothing; a copy into a Surprise has no earlier rows to stamp", async () => {
       attachmentCreateMock.mockResolvedValueOnce({ id: "copy-1" });
-      requireOutsideSurpriseMock
-        .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({ type: "STOP", id: "s1" });
+      requireRowAccessMock.mockResolvedValueOnce({ row: { id: "s1", tripId: TRIP_ID }, user: { id: "user-1" }, membership: { role: "member" }, surpriseOf: { type: "STOP", id: "s1" } } as never);
       await fileAttachment(ATTACHMENT_ID, [{ type: "TRIP" }, { type: "STOP", id: "s1" }]);
       expect(activityUpdateManyMock).not.toHaveBeenCalled();
     });

@@ -72,6 +72,7 @@ const {
       return (arg as (tx: unknown) => unknown)({
         item: { delete: itemDeleteMock, update: itemUpdateMock, updateMany: itemUpdateManyMock, findMany: itemFindManyMock },
         reminder: { deleteMany: reminderDeleteManyMock },
+        activity: { updateMany: activityUpdateManyMock },
         $queryRaw: itemQueryRawMock,
         cost: {
           findMany: costFindManyMock,
@@ -2534,6 +2535,18 @@ describe("an Item moved into a live Surprise Stop takes its Activity with it", (
     await updateItem("item-1", { ...VALID_INPUT, stopId: "stop-9" });
     expect(insideSurpriseEntityIdsMock).toHaveBeenCalledWith("ITEM", "item-1");
     expect(activityUpdateManyMock).toHaveBeenCalledWith(STAMP);
+  });
+
+  it("updateItem: the move and the stamp are one transaction, so a stamp that fails records no move", async () => {
+    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1" });
+    const txUpdate = vi.fn().mockResolvedValue({ id: "item-1" });
+    transactionMock.mockImplementationOnce(async (cb: unknown) =>
+      (cb as (tx: unknown) => Promise<unknown>)({ item: { update: txUpdate }, activity: { updateMany: vi.fn().mockRejectedValue(new Error("stamp failed")) } }),
+    );
+    await expect(updateItem("item-1", { ...VALID_INPUT, stopId: "stop-9" })).rejects.toThrow("stamp failed");
+    expect(txUpdate).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "item-1" }, data: expect.objectContaining({ stopId: "stop-9" }) }));
+    expect(itemUpdateMock).not.toHaveBeenCalled();
+    expect(recordActivity).not.toHaveBeenCalled();
   });
 
   it("updateItem: a new ordinary Stop stamps nothing", async () => {

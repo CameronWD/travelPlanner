@@ -20,6 +20,7 @@ const {
   itemFindFirstMock,
   transportFindFirstMock,
   recordActivityMock,
+  transactionMock,
 } = vi.hoisted(() => ({
   requireTripAccessMock: vi.fn().mockResolvedValue({
     user: { id: "user-1" },
@@ -41,6 +42,7 @@ const {
   itemFindFirstMock: vi.fn(),
   transportFindFirstMock: vi.fn(),
   recordActivityMock: vi.fn(),
+  transactionMock: vi.fn(),
 }));
 
 vi.mock("@/lib/revalidate", () => ({ revalidateTrip: revalidateTripMock, revalidateTripsList: revalidateTripsListMock }));
@@ -58,6 +60,7 @@ vi.mock("@/lib/db", () => ({
     },
     item: { findFirst: itemFindFirstMock },
     transport: { findFirst: transportFindFirstMock },
+    $transaction: transactionMock,
   },
 }));
 vi.mock("@/lib/activity-record", () => ({ recordActivity: recordActivityMock }));
@@ -573,6 +576,40 @@ describe("Activity", () => {
 
 describe("Surprise write guard", () => {
   const ROW = { id: REMINDER_ID, tripId: TRIP_ID, title: "Book hotel", date: "2026-07-01", stopId: "stop-1", stop: { name: "Rome" } };
+
+  describe("re-pointed at something inside a live Surprise, its earlier lines go with it", () => {
+    const SECRET = "cjld2cjxh0000qzrmn831i7rn";
+    const AFTER = { ...ROW, stopId: SECRET, stop: { name: "Secret" } };
+
+    it("stamps the Reminder's unstamped rows in the same transaction as the move", async () => {
+      reminderFindUniqueMock.mockResolvedValue(ROW);
+      stopFindFirstMock.mockResolvedValue({ id: SECRET });
+      requireOutsideSurpriseMock.mockImplementation(async (_v: string, ref: { stopId?: string }) => (ref.stopId === SECRET ? { type: "STOP", id: SECRET } : null));
+      const txUpdate = vi.fn().mockResolvedValue(AFTER);
+      const txStamp = vi.fn().mockResolvedValue({ count: 1 });
+      transactionMock.mockImplementationOnce(async (cb: (tx: unknown) => unknown) => cb({ reminder: { update: txUpdate }, activity: { updateMany: txStamp } }));
+
+      expect(await updateReminder(REMINDER_ID, { stopId: SECRET })).toEqual({ success: true });
+
+      expect(txUpdate).toHaveBeenCalledWith(expect.objectContaining({ where: { id: REMINDER_ID }, data: expect.objectContaining({ stopId: SECRET }) }));
+      expect(txStamp).toHaveBeenCalledWith({
+        where: { tripId: TRIP_ID, entityId: { in: [REMINDER_ID] }, surpriseOfId: null },
+        data: { surpriseOfType: "STOP", surpriseOfId: SECRET },
+      });
+      expect(reminderUpdateMock).not.toHaveBeenCalled();
+    });
+
+    it("about something outside any Surprise (or a revealed one), stamps nothing and opens no transaction", async () => {
+      reminderFindUniqueMock.mockResolvedValue({ ...ROW, stopId: null, stop: null });
+      stopFindFirstMock.mockResolvedValue({ id: SECRET });
+      reminderUpdateMock.mockResolvedValue(AFTER);
+
+      expect(await updateReminder(REMINDER_ID, { stopId: SECRET })).toEqual({ success: true });
+
+      expect(transactionMock).not.toHaveBeenCalled();
+      expect(reminderUpdateMock).toHaveBeenCalled();
+    });
+  });
 
   it("refuses a surprised viewer before the write", async () => {
     reminderFindUniqueMock.mockResolvedValue(ROW);

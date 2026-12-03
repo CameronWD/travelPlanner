@@ -76,7 +76,7 @@ export async function setSurprise(input: { kind: SurpriseKind; id: string; forId
   // nothing, so stamp it now. Rows already inside a Surprise keep theirs.
   // Forks write no Activity, so there is nothing to stamp.
   if (row.forkId === null) {
-    await stampSurpriseActivity(row.tripId, await insideSurpriseEntityIds(input.kind, row.id), { type: input.kind, id: row.id });
+    await stampSurpriseActivity({ tripId: row.tripId, entityIds: await insideSurpriseEntityIds(input.kind, row.id), root: { type: input.kind, id: row.id } });
   }
   const forNames = forIds.map((id) => travellerFirstName(byId.get(id)!));
   await recordPlanActivity(row.forkId, {

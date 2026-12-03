@@ -11,7 +11,8 @@ import {
 } from "@/lib/action-result";
 import { recordActivity } from "@/lib/activity-record";
 import { recordUpdate } from "@/lib/activity-guard";
-import { requireOutsideSurprise } from "@/lib/surprise-guard";
+import { requireOutsideSurprise, type SurpriseRoot } from "@/lib/surprise-guard";
+import { withSurpriseStamp } from "@/lib/surprise-stamp";
 import { entityLabel } from "@/lib/activity";
 import { revalidateTrip, revalidateTripsList } from "@/lib/revalidate";
 import { applyPatch } from "@/lib/patch";
@@ -208,15 +209,18 @@ export async function updateReminder(
 
   const { title, date, notes, stopId, itemId, transportId } = parsed.data;
 
+  let movedInto: SurpriseRoot | null = null;
   if (aboutSet) {
     const aboutError = await assertAboutOnTrip({ stopId, itemId, transportId }, reminder.tripId);
     if (aboutError) {
       return fail(aboutError);
     }
-    await requireOutsideSurprise(reminder.viewerId, surpriseRef({ stopId, itemId }));
+    movedInto = await requireOutsideSurprise(reminder.viewerId, surpriseRef({ stopId, itemId }));
   }
 
-  const after = await db.reminder.update({
+  // Its earlier lines (written while it was about something outside the Surprise) would still name it.
+  const stamp = movedInto && { tripId: reminder.tripId, entityIds: [id], root: movedInto };
+  const after = await withSurpriseStamp(stamp, (c) => c.reminder.update({
     where: { id },
     data: {
       title,
@@ -229,7 +233,7 @@ export async function updateReminder(
       ...(dismissed !== undefined ? { dismissedAt: dismissed ? new Date() : null } : {}),
     },
     select: ACTIVITY_SELECT,
-  });
+  }));
 
   // Checklists and Reminders sit outside any Plan (plan: null): always
   // recorded. A Reminder moved off a Surprise keeps the BEFORE state's root,
