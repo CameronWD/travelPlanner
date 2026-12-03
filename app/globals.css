@@ -155,7 +155,7 @@
   /* Neutral grey pill fill (TRIPS_PAGE.md tokens) and the travels map ground. */
   --status-neutral: 41 23% 86%; /* #E4DFD4 */
   --map-fill: 173 31% 94%; /* #EAF3F2 */
-  --map-sea: 190 72% 68%; /* #73D5E8 */
+  --map-sea: 190 71% 66%; /* #6BD1E6 */
 
   --on-accent: 60 4% 11%; /* #1D1D1B */
   --on-accent-muted: 34 8% 17%; /* #302D29 */
@@ -276,7 +276,7 @@
   --hue-stone-ink: 38 9% 71%; /* #BCB7AE */
   --status-neutral: 40 9% 20%; /* #37342E */
   --map-fill: 180 8% 15%; /* #232A2A */
-  --map-sea: 190 72% 68%; /* #73D5E8 */
+  --map-sea: 190 71% 66%; /* #6BD1E6 */
 
   --on-accent: 36 10% 10%; /* #1C1A17 */
   --on-accent-muted: 38 10% 21%; /* #3A362F */
