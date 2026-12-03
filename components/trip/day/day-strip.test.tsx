@@ -126,6 +126,13 @@ describe("DayStrip", () => {
     const classes = document.querySelector("[data-day-strip-scroller]")!.className.split(/\s+/);
     expect(classes).toEqual(expect.arrayContaining(["py-1.5", "-my-1.5"]));
   });
+  it("pads the non-phone scroller below lg so the lit chip is not clipped at the first and last day", () => {
+    const { unmount } = render(<DayStrip tripId="t1" dates={dates} line={segments} size="desktop" />);
+    expect(document.querySelector("[data-day-strip-scroller]")!.className.split(/\s+/)).toContain("max-lg:px-1.5");
+    unmount();
+    render(<DayStrip tripId="t1" dates={dates} line={segments} size="phone" />);
+    expect(document.querySelector("[data-day-strip-scroller]")!.className.split(/\s+/)).not.toContain("max-lg:px-1.5");
+  });
   it("is a horizontal scroller at every width — desktop no longer squeezes the days into equal columns (spec D1)", () => {
     const { unmount } = render(<DayStrip tripId="t1" dates={dates} line={segments} size="desktop" />);
     const desktopNav = screen.getByRole("navigation", { name: "Days" });

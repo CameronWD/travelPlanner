@@ -251,7 +251,8 @@ export function DayStrip({ tripId, dates, line, size }: { tripId: string; dates:
       // and last day centre too, where chips also snap (ADR 0065). From lg there
       // is none: near an end the strip rests against its edge rather than open
       // the row with half a strip of nothing (amended 2026-11-23).
-      className={cn("-my-1.5 flex flex-col gap-2 overflow-x-auto py-1.5 [scrollbar-width:none]", phone && "snap-x snap-mandatory px-[calc(50%-1.5rem)]")}
+      // py-1.5 -my-1.5 (and max-lg:px-1.5 at the ends) keep the lit chip's outline and shadow from being clipped.
+      className={cn("-my-1.5 flex flex-col gap-2 overflow-x-auto py-1.5 [scrollbar-width:none]", phone ? "snap-x snap-mandatory px-[calc(50%-1.5rem)]" : "max-lg:px-1.5")}
       onScroll={(e) => onStripScroll(e.currentTarget)}
     >
       <nav aria-label="Days" className={cn("relative flex w-max gap-2", !phone && "mx-auto")}>
