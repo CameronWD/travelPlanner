@@ -26,11 +26,19 @@ Agreed with Cam on 2026-12-03 from four phone screenshots. No Feedback note is t
 
 ## 4. Days strip
 
+Amended 2026-12-03 after Cam saw screenshots of the first version (today filled, selected outlined): he preferred the selected day to stay coral.
+
 - The coral underline under today is removed.
-- Today's chip is always filled coral, selected or not.
-- The selected day is a lifted chip with a heavier ink outline: white normally, coral when it is also today.
-- When no chip is today, nothing on the strip is coral.
+- The selected day is the filled coral chip, lifted, as it was before this batch.
+- Today, when it is not the selected day, is a light coral tint (coral at low opacity) with the ordinary ink text.
+- Today when selected looks like any selected day.
+- The selected chip's outline and hard shadow are never cut off by the strip's scroll area, on any side. (They were clipped before this batch too.)
 - One component, so phone and desktop both change.
+
+## Amendments from the screenshot review (2026-12-03)
+
+- The countdown polaroid's frame is solid white, not the translucent card colour it inherits inside the coral card.
+- In the Journal pile the two back cards carry no random tilt of their own, only the pile's fixed fan, so both show.
 
 ## Not in this round
 
