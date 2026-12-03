@@ -185,6 +185,17 @@ describe("JournalEntryView — Playground kit shape (Task 13)", () => {
       expect(screen.getByAltText("aurora.jpg")).toHaveStyle({ maxHeight: "300px" });
     });
 
+    it("limits the polaroid's width beside a note but not when there is no note", () => {
+      const wrapperOf = (body: string) => {
+        const { container } = render(
+          <JournalEntryView body={body} updatedAt={UPDATED} author={null} photos={[PHOTO]} />,
+        );
+        return container.querySelector('[data-slot="journal-polaroid"]')?.parentElement as HTMLElement;
+      };
+      expect(wrapperOf("x").classList.contains("@[480px]:max-w-[55%]")).toBe(true);
+      expect(wrapperOf("  ").classList.contains("@[480px]:max-w-[55%]")).toBe(false);
+    });
+
     it("renders no polaroid when there is no photo", () => {
       const { container } = render(
         <JournalEntryView body="x" updatedAt={UPDATED} author={{ id: "u1", name: "Cam", image: null }} />,

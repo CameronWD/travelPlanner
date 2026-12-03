@@ -89,7 +89,7 @@ export function JournalEntryView({
     inner = (
       <div className="@container min-w-0">
         <div className="flex min-w-0 flex-col items-start gap-3 @[480px]:flex-row">
-          {polaroid(photos[0], byline, hasNote ? cap : capWithoutNote, "shrink-0 @[480px]:max-w-[55%]")}
+          {polaroid(photos[0], byline, hasNote ? cap : capWithoutNote, hasNote ? "shrink-0 @[480px]:max-w-[55%]" : "shrink-0")}
           {hasNote ? <div className="min-w-0 flex-1">{note}</div> : null}
         </div>
       </div>
