@@ -46,44 +46,20 @@ describe("DayStrip", () => {
     expect(links[3]).toHaveAttribute("data-lit", "true");
     expect(links[2]).not.toHaveAttribute("data-lit");
     const highlight = links[3].querySelector("[data-strip-highlight]") as HTMLElement;
-    expect(highlight.className).not.toContain("bg-coral");
+    expect(highlight.className).toContain("bg-coral");
     // Only the md to lg band shows this one; from lg the centre frame holds still.
     expect(highlight.className.split(/\s+/)).toContain("lg:hidden");
   });
-  it("the chip's fill follows today, never the lit day; it never fades its colour", () => {
+  it("the lit chip carries the coral fill itself with the accent ink; its highlight layer only fades (W17 contrast)", () => {
     render(<DayStrip tripId="t1" dates={dates} line={segments} size="desktop" />);
     const links = within(screen.getByRole("navigation", { name: "Days" })).getAllByRole("link");
-    const selected = links[3].className.split(/\s+/);
-    expect(selected).toEqual(expect.arrayContaining(["bg-card", "transition-none", "motion-reduce:transition-none"]));
-    expect(selected).not.toContain("bg-coral");
-    expect(selected).not.toContain("transition-colors");
-    expect(selected).not.toContain("max-lg:transition-colors");
-    expect(links[2].className.split(/\s+/)).toContain("bg-coral");
-  });
-  it("the selected day that is not today is white", () => {
-    render(<DayStrip tripId="t1" dates={dates} line={segments} size="phone" />);
-    const sat = screen.getByRole("link", { name: /Sat 12 Dec/ });
-    const classes = sat.className.split(/\s+/);
-    expect(classes).toContain("bg-card");
-    expect(classes).not.toContain("bg-coral");
-    const layer = sat.querySelector("[data-strip-highlight]")!.className.split(/\s+/);
-    expect(layer).toEqual(expect.arrayContaining(["opacity-100", "shadow-hard-2"]));
-    expect(layer).not.toContain("bg-coral");
-  });
-  it("today selected is coral with the outline", () => {
-    const onFriday = dates.map((d) => ({ ...d, isCurrent: d.iso === "2026-12-11" }));
-    render(<DayStrip tripId="t1" dates={onFriday} line={segments} size="phone" />);
-    const fri = screen.getByRole("link", { name: /Fri 11 Dec/ });
-    expect(fri.className.split(/\s+/)).toContain("bg-coral");
-    expect(fri.querySelector("[data-strip-highlight]")!.className.split(/\s+/)).toContain("opacity-100");
-  });
-  it("nothing is coral when no day is today", () => {
-    const noToday = dates.map((d) => ({ ...d, isToday: false }));
-    render(<DayStrip tripId="t1" dates={noToday} line={segments} size="phone" />);
-    for (const link of within(screen.getByRole("navigation", { name: "Days" })).getAllByRole("link")) {
-      expect(link.className.split(/\s+/)).not.toContain("bg-coral");
-      expect(link.querySelector("[data-strip-highlight]")!.className.split(/\s+/)).not.toContain("bg-coral");
-    }
+    const lit = links[3].className.split(/\s+/);
+    expect(lit).toEqual(expect.arrayContaining(["island", "bg-coral", "max-lg:transition-colors", "motion-reduce:transition-none"]));
+    expect(lit).not.toContain("bg-transparent");
+    // From lg the fill lights at once: the strip's slide is the only motion (spec 2026-11-18 D2).
+    expect(lit).not.toContain("transition-colors");
+    expect(links[1].className.split(/\s+/)).toContain("bg-card");
+    expect(links[2].className.split(/\s+/)).toContain("bg-coral/25");
   });
   it("lights and marks the tapped chip pending while aria-current stays on the day shown (ADR 0063)", () => {
     render(<NavigationPendingProvider><DayStrip tripId="t1" dates={dates} line={segments} size="desktop" /></NavigationPendingProvider>);
@@ -114,12 +90,41 @@ describe("DayStrip", () => {
     const dotsRow = chip.querySelector("[data-dot]")!.parentElement!;
     expect(dotsRow.className).not.toMatch(/-z-/);
   });
-  it("fills the real today coral and has no underline", () => {
+  it("tints today light coral when it is not lit, with no underline", () => {
     render(<DayStrip tripId="t1" dates={dates} line={segments} size="desktop" />);
     const fri = screen.getByRole("link", { name: /Fri 11 Dec/ });
+    const classes = fri.className.split(/\s+/);
     expect(fri).toHaveAttribute("data-today", "true");
-    expect(fri.className.split(/\s+/)).toEqual(expect.arrayContaining(["island", "bg-coral"]));
+    expect(classes).toContain("bg-coral/25");
+    expect(classes).not.toContain("bg-card");
+    expect(classes).not.toContain("island");
     expect(document.querySelector("[data-today-underline]")).toBeNull();
+  });
+  it("the lit day that is not today is coral with its highlight layer shown", () => {
+    render(<DayStrip tripId="t1" dates={dates} line={segments} size="phone" />);
+    const sat = screen.getByRole("link", { name: /Sat 12 Dec/ });
+    expect(sat.className.split(/\s+/)).toEqual(expect.arrayContaining(["island", "bg-coral"]));
+    const layer = sat.querySelector("[data-strip-highlight]")!.className.split(/\s+/);
+    expect(layer).toEqual(expect.arrayContaining(["opacity-100", "bg-coral", "shadow-hard-1"]));
+  });
+  it("today when lit is a plain lit chip, not the tint", () => {
+    const onFriday = dates.map((d) => ({ ...d, isCurrent: d.iso === "2026-12-11" }));
+    render(<DayStrip tripId="t1" dates={onFriday} line={segments} size="phone" />);
+    const classes = screen.getByRole("link", { name: /Fri 11 Dec/ }).className.split(/\s+/);
+    expect(classes).toContain("bg-coral");
+    expect(classes).not.toContain("bg-coral/25");
+  });
+  it("no chip is tinted when no day is today", () => {
+    const noToday = dates.map((d) => ({ ...d, isToday: false }));
+    render(<DayStrip tripId="t1" dates={noToday} line={segments} size="phone" />);
+    for (const link of within(screen.getByRole("navigation", { name: "Days" })).getAllByRole("link")) {
+      expect(link.className.split(/\s+/)).not.toContain("bg-coral/25");
+    }
+  });
+  it("the scroller pads out the lit highlight and its hard shadow, cancelled by an equal negative margin", () => {
+    render(<DayStrip tripId="t1" dates={dates} line={segments} size="phone" />);
+    const classes = document.querySelector("[data-day-strip-scroller]")!.className.split(/\s+/);
+    expect(classes).toEqual(expect.arrayContaining(["py-1.5", "-my-1.5"]));
   });
   it("is a horizontal scroller at every width — desktop no longer squeezes the days into equal columns (spec D1)", () => {
     const { unmount } = render(<DayStrip tripId="t1" dates={dates} line={segments} size="desktop" />);
@@ -195,7 +200,7 @@ describe("DayStrip", () => {
     const links = within(nav).getAllByRole("link");
     links.forEach((link, i) => expect(lit(link)).toBe(i === 3));
   });
-  it("only the day becoming lit fades: the lit layer carries the transition, every other day has none, and no chip fades its colour (spec 2026-11-25 section 2)", () => {
+  it("only the day becoming lit fades: the lit layer and chip carry the transition, every other day has none (spec 2026-11-25 section 2)", () => {
     render(<DayStrip tripId="t1" dates={dates} line={segments} size="phone" />);
     const links = within(screen.getByRole("navigation", { name: "Days" })).getAllByRole("link");
     links.forEach((link, i) => {
@@ -204,12 +209,13 @@ describe("DayStrip", () => {
       if (i === 3) {
         expect(layer).toEqual(expect.arrayContaining(["opacity-100", "transition-opacity"]));
         expect(layer).not.toContain("transition-none");
+        expect(chip).toContain("transition-colors");
       } else {
         expect(layer).toEqual(expect.arrayContaining(["opacity-0", "transition-none"]));
         expect(layer).not.toContain("transition-opacity");
+        expect(chip).not.toContain("transition-colors");
+        expect(chip).toContain("transition-none");
       }
-      expect(chip).not.toContain("transition-colors");
-      expect(chip).toContain("transition-none");
     });
   });
   it("after two quick changes of the day in view exactly one day carries the lit classes", () => {
@@ -220,8 +226,10 @@ describe("DayStrip", () => {
     const links = within(screen.getByRole("navigation", { name: "Days" })).getAllByRole("link");
     for (const next of ["2026-12-13", "2026-12-11"]) act(() => { inView = next; tell(next); });
     const fading = links.filter((l) => l.querySelector("[data-strip-highlight]")!.className.split(/\s+/).includes("transition-opacity"));
+    const coloured = links.filter((l) => l.className.split(/\s+/).includes("bg-coral"));
     expect(fading).toEqual([links[2]]);
-    expect(links.filter((l) => l.className.split(/\s+/).includes("transition-colors"))).toEqual([]);
+    expect(coloured).toEqual([links[2]]);
+    expect(links.filter((l) => l.className.split(/\s+/).includes("transition-colors"))).toEqual([links[2]]);
     expect(links.filter((l) => lit(l))).toEqual([links[2]]);
   });
   it("tags chips before the current day as day-back and after it as day-forward", () => {
@@ -637,7 +645,7 @@ describe("DayStrip", () => {
     act(() => near("2026-12-20"));
     expect(twentieth).toHaveAttribute("aria-current", "date");
     expect(twentieth).toHaveAttribute("data-lit", "true");
-    expect(twentieth.className.split(/\s+/)).toContain("bg-card");
+    expect(twentieth.className.split(/\s+/)).toEqual(expect.arrayContaining(["island", "bg-coral"]));
     expect(nineteenth).not.toHaveAttribute("aria-current");
     expect(nineteenth).not.toHaveAttribute("data-lit");
     expect(nineteenth.className.split(/\s+/)).toContain("bg-card");

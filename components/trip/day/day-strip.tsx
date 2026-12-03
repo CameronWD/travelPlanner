@@ -251,7 +251,7 @@ export function DayStrip({ tripId, dates, line, size }: { tripId: string; dates:
       // and last day centre too, where chips also snap (ADR 0065). From lg there
       // is none: near an end the strip rests against its edge rather than open
       // the row with half a strip of nothing (amended 2026-11-23).
-      className={cn("flex flex-col gap-2 overflow-x-auto [scrollbar-width:none]", phone && "snap-x snap-mandatory px-[calc(50%-1.5rem)]")}
+      className={cn("-my-1.5 flex flex-col gap-2 overflow-x-auto py-1.5 [scrollbar-width:none]", phone && "snap-x snap-mandatory px-[calc(50%-1.5rem)]")}
       onScroll={(e) => onStripScroll(e.currentTarget)}
     >
       <nav aria-label="Days" className={cn("relative flex w-max gap-2", !phone && "mx-auto")}>
@@ -278,11 +278,23 @@ export function DayStrip({ tripId, dates, line, size }: { tripId: string; dates:
               }}
               className={cn(
                 "relative isolate flex shrink-0 flex-col items-center justify-center rounded-[14px] border-2 border-border text-foreground",
-                "transition-none motion-reduce:transition-none",
+                // Below lg the 200ms colour fade matches the highlight layer's fade,
+                // and only on the day becoming lit: a day losing the highlight
+                // switches off at once, so a run of swipes never leaves two days
+                // part-way through a fade (spec 2026-11-25 section 2). From lg the
+                // fill lights at once (ADR 0063) and the strip's glide is the only
+                // movement.
+                isLit(d.iso)
+                  ? phone ? "transition-colors duration-200 ease-out" : "max-lg:transition-colors max-lg:duration-200 max-lg:ease-out"
+                  : "transition-none",
+                "motion-reduce:transition-none",
                 phone ? "h-[58px] w-12 snap-center" : "h-[62px] w-14 snap-start",
-                // Today is the coral chip, the selected day the outlined one: the
-                // fill never follows the lit day, so it never needs to fade.
-                d.isToday ? "island bg-coral" : "bg-card",
+                // The lit chip paints its own coral under the island ink: the
+                // [data-strip-highlight] layer behind the label is a sibling of the
+                // label, invisible to anything reading its ancestor background (the
+                // contrast audit read dark-on-dark). Today, when not lit, is a light
+                // coral tint with the ordinary ink.
+                isLit(d.iso) ? "island bg-coral" : d.isToday ? "bg-coral/25" : "bg-card",
               )}
             >
               {/* Below lg each chip has its own highlight: the selection crossfades
@@ -294,7 +306,7 @@ export function DayStrip({ tripId, dates, line, size }: { tripId: string; dates:
                 data-strip-highlight
                 aria-hidden="true"
                 className={cn(
-                  "pointer-events-none absolute -inset-0.5 -z-10 rounded-[14px] border-2 border-border shadow-hard-2 motion-reduce:transition-none lg:hidden",
+                  "island pointer-events-none absolute -inset-0.5 -z-10 rounded-[14px] border-2 border-border bg-coral shadow-hard-1 motion-reduce:transition-none lg:hidden",
                   isLit(d.iso) ? "opacity-100 transition-opacity duration-200 ease-out" : "opacity-0 transition-none",
                 )}
               />
@@ -406,14 +418,14 @@ export function DayStrip({ tripId, dates, line, size }: { tripId: string; dates:
       <div className="relative min-w-0 flex-1">
         {strip}
         {/* The day shown holds the centre and the chips slide beneath this frame.
-            Ink, not coral: coral marks today and stays on its chip, so nothing
+            Ink, not coral: the lit chip is the one coral thing, so nothing
             coral moves except with the strip. Near the Trip's ends the day
             cannot reach the centre, and the frame fades while it is off it. */}
         <span
           ref={centreFrame}
           data-strip-centre
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-0 hidden h-[62px] w-14 -translate-x-1/2 rounded-[14px] border-2 border-border shadow-hard-2 transition-opacity duration-150 motion-reduce:transition-none data-away:opacity-0 data-off-centre:opacity-0 lg:block"
+          className="pointer-events-none absolute left-1/2 top-0 hidden h-[62px] w-14 -translate-x-1/2 rounded-[14px] border-2 border-border shadow-hard-1 transition-opacity duration-150 motion-reduce:transition-none data-away:opacity-0 data-off-centre:opacity-0 lg:block"
         />
       </div>
     </div>
