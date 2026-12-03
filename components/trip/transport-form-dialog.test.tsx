@@ -1147,68 +1147,14 @@ describe("TransportFormDialog: Delete leg (plan Task 13)", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// The transport's notes thread stays reachable from the sheet (edit mode) —
-// the leg pill dropped its own notes display when Task 13 flattened it to a
-// plain strip pill. Reuses NoteThread with the same props/data the old
-// TransportCard passed it (CONTROLLER RULING).
-// ---------------------------------------------------------------------------
-
-describe("TransportFormDialog: notes thread stays reachable (controller ruling)", () => {
+describe("TransportFormDialog: one Notes section", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("edit mode shows the transport's existing notes thread", () => {
-    render(
-      <TransportFormDialog
-        {...baseProps}
-        transport={existingTransport}
-        currentUserId="user-1"
-        notes={[
-          {
-            id: "note-1",
-            body: "Platform confirmed the night before.",
-            createdAt: new Date("2026-01-01T10:00:00Z"),
-            author: { id: "user-1", name: "Alice", image: null },
-          },
-        ]}
-      />,
-    );
-    expect(screen.getByText("Platform confirmed the night before.")).toBeInTheDocument();
-  });
-
-  it("posting a note neither submits the leg nor closes the sheet, and logs no nested-<form> warning", async () => {
-    const user = userEvent.setup();
-    const onOpenChange = vi.fn();
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    render(
-      <TransportFormDialog
-        {...baseProps}
-        transport={existingTransport}
-        onOpenChange={onOpenChange}
-        currentUserId="user-1"
-        notes={[]}
-      />,
-    );
-
-    await user.type(screen.getByLabelText("Note body"), "Seats confirmed for the whole carriage.");
-    await user.click(screen.getByRole("button", { name: "Add note" }));
-
-    // The leg's own form (Save/updateTransport) must not have fired, and the
-    // sheet must not have closed — NoteThread's own <form> used to be nested
-    // inside the leg's <form>, so React bubbled its submit into ours.
-    expect(updateTransport).not.toHaveBeenCalled();
-    expect(onOpenChange).not.toHaveBeenCalled();
-
-    const nestedFormWarning = errorSpy.mock.calls.some((args) =>
-      args.some((a) => typeof a === "string" && /<form>.*descendant of.*<form>/i.test(a)),
-    );
-    expect(nestedFormWarning).toBe(false);
-    errorSpy.mockRestore();
-  });
-
-  it("create mode never shows a notes thread (there's no transport to attach it to)", () => {
-    render(<TransportFormDialog {...baseProps} currentUserId="user-1" notes={[]} />);
-    expect(screen.queryByText(/no notes yet/i)).not.toBeInTheDocument();
+  it("edit mode shows the leg's Notes box once and no note thread", () => {
+    render(<TransportFormDialog {...baseProps} transport={existingTransport} />);
+    expect(screen.getAllByLabelText("Notes")).toHaveLength(1);
+    expect(screen.queryByPlaceholderText("Add a note…")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Note body")).not.toBeInTheDocument();
   });
 });
 
@@ -2983,13 +2929,12 @@ describe("TransportFormDialog: Journey and Travel details stay open; Cost and Mo
     await waitFor(() => expect(section("More").open).toBe(true));
   });
 
-  it("the sections sit inside the form and the note thread stays outside it", () => {
-    render(<TransportFormDialog {...baseProps} transport={existingTransport} currentUserId="user-1" notes={[]} />);
+  it("the sections sit inside the form", () => {
+    render(<TransportFormDialog {...baseProps} transport={existingTransport} />);
     const forms = [...document.querySelectorAll("form")];
     const legForm = forms.find((f) => f.contains(section("Journey")))!;
     expect(sections().every((s) => legForm.contains(s))).toBe(true);
     expect(legForm.querySelector("form")).toBeNull();
-    expect(forms.length).toBeGreaterThan(1);
     expect(screen.getByRole("button", { name: "Save" })).toHaveAttribute("form", legForm.id);
   });
 });

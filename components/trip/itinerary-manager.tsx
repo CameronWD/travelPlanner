@@ -493,7 +493,6 @@ export function ItineraryManager({
   tripEndDate,
   hardEndDate,
   notesByStopId,
-  notesByTransportId,
   notesByAccommodationId,
   attachmentsByStopId,
   attachmentsByTransportId,
@@ -2239,8 +2238,6 @@ export function ItineraryManager({
             setEditingTransport(null);
             void handleDeleteTransport(id);
           }}
-          notes={notesByTransportId?.get(editingTransport.id) ?? []}
-          currentUserId={currentUserId}
           reminders={forkId ? undefined : (remindersByTransportId?.get(editingTransport.id) ?? [])}
           onAddReminder={
             forkId
