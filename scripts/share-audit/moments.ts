@@ -17,7 +17,8 @@ export function pickMoments(s: SourceSnapshot): Moment[] {
   const all: AnyStop[] = [...s.stops, ...s.surpriseStops]
     .filter((x) => x.arriveDate && x.departDate)
     .sort((a, b) => a.sortOrder - b.sortOrder);
-  const isSurprise = (x: AnyStop) => x.surprisePlannerId !== null;
+  const surpriseIds = new Set(s.surpriseStops.map((x) => x.id));
+  const isSurprise = (x: AnyStop) => surpriseIds.has(x.id);
   const zoneOf = (x: AnyStop) => x.timezone ?? "UTC";
   const byId = new Map(all.map((x) => [x.id, x]));
   const tag = (x: AnyStop) => (isSurprise(x) ? `${x.name} (a Surprise)` : x.name);
@@ -25,7 +26,7 @@ export function pickMoments(s: SourceSnapshot): Moment[] {
 
   const legZone = (t: Leg) => (t.fromStopId ? zoneOf(byId.get(t.fromStopId)!) : homeZone);
   const end = (stopId: string | null, isHome: boolean, place: string | null) =>
-    stopId ? byId.get(stopId)?.name ?? "a Stop" : isHome ? s.trip.homeName ?? "Home" : place ?? "elsewhere";
+    stopId ? tag(byId.get(stopId)!) : isHome ? s.trip.homeName ?? "Home" : place ?? "elsewhere";
   const legName = (t: Leg) => `${end(t.fromStopId, t.depIsHome, t.depPlace)} to ${end(t.toStopId, t.arrIsHome, t.arrPlace)}`;
   const midpoint = (t: Leg) => new Date((t.depAt!.getTime() + t.arrAt!.getTime()) / 2);
   const legMoment = (id: MomentId, label: string, t: Leg): Moment => {
@@ -56,7 +57,13 @@ export function pickMoments(s: SourceSnapshot): Moment[] {
   const clean = pairs.filter((p) => !isSurprise(p.x) && !isSurprise(p.next));
   const changePick =
     clean.find((p) => p.i > stopIndex) ?? clean[0] ?? pairs.find((p) => p.i > stopIndex) ?? pairs[0];
-  const changeAt = zonedWallTimeToInstant(changePick.x.departDate!, "08:00", zoneOf(changePick.x));
+  const changeZone = zoneOf(changePick.x);
+  const changeDefault = zonedWallTimeToInstant(changePick.x.departDate!, "08:00", changeZone);
+  const changeLeave = timed.find((t) => t.fromStopId === changePick.x.id && t.toStopId === changePick.next.id);
+  const changeAt =
+    changeLeave && changeLeave.depAt!.getTime() <= changeDefault.getTime() + 30 * 60_000
+      ? new Date(changeLeave.depAt!.getTime() - 3_600_000)
+      : changeDefault;
   const changeSurprise = isSurprise(changePick.x) || isSurprise(changePick.next);
 
   const between = timed.filter((t) => t.fromStopId && t.toStopId && !t.depIsHome && !t.arrIsHome);
@@ -79,7 +86,7 @@ export function pickMoments(s: SourceSnapshot): Moment[] {
       id: "changeover",
       label: "On a changeover day",
       at: changeAt,
-      why: `${tag(changePick.x)} to ${tag(changePick.next)}, 08:00 ${zoneOf(changePick.x)} on ${changePick.x.departDate}${changeSurprise ? "; only a Surprise pair qualified" : ""}`,
+      why: `${tag(changePick.x)} to ${tag(changePick.next)}, ${local(changeAt, changeZone)} on ${changePick.x.departDate}${changeSurprise ? "; only a Surprise pair qualified" : ""}`,
     },
     legMoment("transit", "In transit", transitLeg),
     legMoment("last-leg", "On the last leg", lastLeg),

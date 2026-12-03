@@ -12,7 +12,8 @@ const at = (date: string, hhmm: string, zone: string) => zonedWallTimeToInstant(
 function stop(id: string, sortOrder: number, arriveDate: string, departDate: string, nights: number, timezone: string, surprise = false) {
   return {
     id, name: `Stop ${id}`, sortOrder, arriveDate, departDate, nights, timezone,
-    surprisePlannerId: surprise ? "planner" : null,
+    surprisePlannerId: (surprise ? "planner" : null) as string | null,
+    surpriseForIds: null as string | null,
   };
 }
 
@@ -24,7 +25,7 @@ function item(id: string, stopId: string, date: string | null) {
   return { id, stopId, date, title: `Secret ${id}` };
 }
 
-function build(opts: { cSurprise?: boolean; bNights?: number; dNights?: number } = {}): SourceSnapshot {
+function build(opts: { cSurprise?: boolean; cForIdsOnly?: boolean; abDep?: string; bNights?: number; dNights?: number } = {}): SourceSnapshot {
   const bNights = opts.bNights ?? 4;
   const dNights = opts.dNights ?? 3;
   const stops = [
@@ -33,13 +34,18 @@ function build(opts: { cSurprise?: boolean; bNights?: number; dNights?: number }
   ];
   const c = stop("C", 2, "2027-03-16", "2027-03-21", 5, TYO, opts.cSurprise ?? true);
   const d = stop("D", 3, "2027-03-21", `2027-03-${21 + dNights}`, dNights, TYO);
+  if (opts.cForIdsOnly) {
+    c.surprisePlannerId = null;
+    c.surpriseForIds = '["u1"]';
+  }
   const all = [...stops, c, d];
-  const real = all.filter((s) => !s.surprisePlannerId);
-  const surprise = all.filter((s) => s.surprisePlannerId);
+  const isS = (s: { surprisePlannerId: string | null; surpriseForIds: string | null }) => s.surprisePlannerId || s.surpriseForIds;
+  const real = all.filter((s) => !isS(s));
+  const surprise = all.filter(isS);
   const transports = [
     transport("drive", { arrIsHome: false, depIsHome: true, toStopId: null, depAt: at("2027-03-09", "06:00", BNE), arrAt: at("2027-03-09", "07:00", BNE) }),
     transport("flight", { depIsHome: true, toStopId: "A", depAt: at("2027-03-09", "10:00", BNE), arrAt: at("2027-03-10", "08:00", VIE) }),
-    transport("ab", { fromStopId: "A", toStopId: "B", depAt: at("2027-03-12", "09:00", VIE), arrAt: at("2027-03-12", "11:00", VIE) }),
+    transport("ab", { fromStopId: "A", toStopId: "B", depAt: at("2027-03-12", opts.abDep ?? "09:00", VIE), arrAt: at("2027-03-12", "11:00", VIE) }),
     transport("bc", { fromStopId: "B", toStopId: "C", depAt: at("2027-03-16", "08:00", VIE), arrAt: at("2027-03-17", "06:00", TYO) }),
     transport("cd", { fromStopId: "C", toStopId: "D", depAt: at("2027-03-21", "08:00", TYO), arrAt: at("2027-03-21", "10:00", TYO) }),
     transport("home", { fromStopId: "D", arrIsHome: true, depAt: at("2027-03-24", "09:00", TYO), arrAt: at("2027-03-24", "20:00", BNE) }),
@@ -98,6 +104,21 @@ describe("pickMoments", () => {
 
   it("never puts an Item title in why", () => {
     for (const m of ms) expect(m.why).not.toContain("Secret");
+  });
+
+  it("treats a Stop with only surpriseForIds as a Surprise", () => {
+    const s = pickMoments(build({ bNights: 2, dNights: 2, cForIdsOnly: true }));
+    expect(find(s, "stop").why).toContain("Surprise");
+  });
+
+  it("leaves an hour before an early changeover leg", () => {
+    const m = find(pickMoments(build({ abDep: "06:30" })), "changeover");
+    expect(m.at).toEqual(at("2027-03-12", "05:30", VIE));
+    expect(m.why).toContain("05:30");
+  });
+
+  it("tags a Surprise Stop in a leg name", () => {
+    expect(find(ms, "transit").why).toContain("(a Surprise)");
   });
 
   it("still returns seven when only the Surprise has 3 or more nights", () => {
