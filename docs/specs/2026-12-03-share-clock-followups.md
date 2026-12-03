@@ -48,7 +48,7 @@ the off-frame chip or the Google logo.
 ## S6. The Trip Home cover band shows the whole route (Cam picked C)
 
 The cover band's route snapshot is requested in a shape made for the band: a
-phone shape below `sm` and a wide shape from `sm` up. It is shown whole, never
+phone shape below 480px, a middle shape from 480px, and a wide shape from `sm` (640px) up. It is shown whole, never
 cropped, so the Google logo and attribution stay visible. Because the band's
 width is fluid, a width between the two shapes leaves slim bands; those take the
 colour of the map picture's sea, so they read as more map. The polaroid covers

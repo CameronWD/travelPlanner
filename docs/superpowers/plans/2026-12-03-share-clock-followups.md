@@ -125,3 +125,29 @@ Rules in `page.tsx`:
 - [ ] **Step 4: Browser check.** Same dev server setup as Task 3, plus `ALLOW_DEV_LOGIN=true APP_URL=http://localhost:3100`; sign in by POSTing `{ email }` (the trip owner's, read from the scratch DB's `User` table) to `/api/auth/dev-login` with a matching `origin` header from the Playwright context. Open the Trip Home of trip `cmtw8sgpw0001osqh3i54rx1o` at 320, 390, 640, 820 and 1280 wide. If that Trip has a cover photo the snapshot will not render: say so, and instead measure with a Trip in that database that has none (list Trips without `coverImageKey`), or report the arithmetic from the frame sizes as computed, not observed. For the band: report the frame box, the picture's drawn box, cropped pixels per edge (expect 0), and the band widths left over. Numbers and class names only; no screenshots or page text in the report. Stop the server.
 - [ ] **Step 5: Verify.** `TZ=UTC npx vitest related --run lib/trips/route-snapshot.ts components/trips/trip-cover.tsx components/trips/cover-route-snapshot.tsx "app/api/trips/[tripId]/route-snapshot/route.ts" && npx tsc --noEmit && npx eslint lib/trips components/trips "app/api/trips/[tripId]/route-snapshot"`
 - [ ] **Step 6: Commit** `feat(cover): the Trip Home cover band shows the whole route in a picture shaped for it`
+
+---
+
+### Task 5: A middle shape for the cover band
+
+**Files:**
+- Modify: `lib/trips/route-snapshot.ts` and its test
+- Modify: `components/trips/cover-route-snapshot.tsx`, `components/trips/trip-cover.tsx` and their tests
+- Test: `app/api/trips/[tripId]/route-snapshot/route.test.ts`
+
+Between 480 and 639px wide the band is 448 to 607px by 224px, and the phone picture (1.6:1) leaves up to 124px of sea each side.
+
+**Interfaces:**
+- `SnapshotShape` gains `"band-mid"`; `SNAPSHOT_SIZE["band-mid"]` is `{ width: 640, height: 280 }`.
+- `CoverRouteSnapshot` gains `midSrc?: string`. In the `<picture>`, the sources come in this order: the wide source (`media="(min-width: 640px)"`) when `wideSrc` is set, then the mid source (`media="(min-width: 480px)"`) when `midSrc` is set, then the `<img>`. A browser takes the first source whose media matches, so the order is the behaviour. The `failed` reset also keys on `midSrc`.
+- `CoverArt` with `box="band"` passes all three; other boxes are unchanged.
+
+- [ ] **Step 1: Failing tests.**
+  - `route-snapshot` test: `SNAPSHOT_SIZE["band-mid"]` is 640x280.
+  - `cover-route-snapshot.test.tsx`: with `wideSrc` and `midSrc`, exactly two `source` elements are rendered before the `img`, in the order `(min-width: 640px)` then `(min-width: 480px)`, each with its `srcSet`; with only `wideSrc`, one `source` as before; a change of `midSrc` alone clears a failed state (follow the file's existing test for `src` changing).
+  - `trip-cover` test: `CoverArt` with `box="band"` renders sources asking for `shape=band-wide` then `shape=band-mid`, and an `img` asking for `shape=band-phone`.
+  - Route test: `shape=band-mid` is accepted.
+- [ ] **Step 2: Run to fail.**
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Verify.** `TZ=UTC npx vitest related --run lib/trips/route-snapshot.ts components/trips/trip-cover.tsx components/trips/cover-route-snapshot.tsx "app/api/trips/[tripId]/route-snapshot/route.ts" && npx tsc --noEmit && npx eslint lib/trips components/trips "app/api/trips/[tripId]/route-snapshot"`
+- [ ] **Step 5: Commit** `feat(cover): the cover band gets a middle shape, so widths between a phone and a tablet keep slim bands`
