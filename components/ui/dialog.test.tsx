@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { SPRING_POP } from "@/lib/motion";
@@ -1127,6 +1127,79 @@ describe("the page behind a phone sheet stays still", () => {
     setMatchMedia((query) => query === "(min-width: 640px)");
     await openExample();
     expect(document.body.style.position).toBe("");
+  });
+});
+
+describe("no keyboard on open on a phone (spec 2026-12-03-phone-dialogs-and-portrait-cover §C)", () => {
+  beforeEach(() => {
+    setMatchMedia(false); // phone: below sm
+  });
+
+  async function openWith(content: React.ReactNode, props: Partial<React.ComponentProps<typeof DialogContent>> = {}) {
+    const user = userEvent.setup();
+    render(
+      <Dialog>
+        <DialogTrigger>Open dialog</DialogTrigger>
+        <DialogContent aria-describedby={undefined} {...props}>
+          <DialogTitle>Edit Item</DialogTitle>
+          {content}
+        </DialogContent>
+      </Dialog>,
+    );
+    await user.click(screen.getByRole("button", { name: "Open dialog" }));
+    const dialog = await screen.findByRole("dialog");
+    return { user, dialog };
+  }
+
+  it("phone: an autoFocus text field does not keep focus; the sheet itself has it", async () => {
+    const { dialog } = await openWith(<input aria-label="Title" autoFocus />);
+    expect(screen.getByLabelText("Title")).not.toHaveFocus();
+    expect(dialog).toHaveFocus();
+  });
+
+  it("phone: with no autoFocus, the first field is not focused either", async () => {
+    const { dialog } = await openWith(<input aria-label="Title" />);
+    expect(screen.getByLabelText("Title")).not.toHaveFocus();
+    expect(dialog).toHaveFocus();
+  });
+
+  it("phone: a textarea with autoFocus is refused too", async () => {
+    const { dialog } = await openWith(<textarea aria-label="Notes" autoFocus />);
+    expect(screen.getByLabelText("Notes")).not.toHaveFocus();
+    expect(dialog).toHaveFocus();
+  });
+
+  it("phone: an autoFocus button keeps focus (confirmations)", async () => {
+    await openWith(<button type="button" autoFocus>Keep</button>);
+    expect(screen.getByRole("button", { name: "Keep" })).toHaveFocus();
+  });
+
+  it("phone: keyboardOnOpen lets the autoFocus field keep focus", async () => {
+    await openWith(<input aria-label="Title" autoFocus />, { keyboardOnOpen: true });
+    expect(screen.getByLabelText("Title")).toHaveFocus();
+  });
+
+  it("phone: the caller's onOpenAutoFocus is not called; with keyboardOnOpen it is", async () => {
+    const onOpenAutoFocus = vi.fn();
+    const first = await openWith(<input aria-label="Title" />, { onOpenAutoFocus });
+    expect(onOpenAutoFocus).not.toHaveBeenCalled();
+    await first.user.keyboard("{Escape}");
+    cleanup();
+
+    await openWith(<input aria-label="Title" />, { onOpenAutoFocus, keyboardOnOpen: true });
+    expect(onOpenAutoFocus).toHaveBeenCalledTimes(1);
+  });
+
+  it("desktop: the autoFocus field keeps focus", async () => {
+    setMatchMedia((query) => query === "(min-width: 640px)");
+    await openWith(<input aria-label="Title" autoFocus />);
+    expect(screen.getByLabelText("Title")).toHaveFocus();
+  });
+
+  it("phone: tapping a field after open focuses it", async () => {
+    const { user } = await openWith(<input aria-label="Title" autoFocus />);
+    await user.click(screen.getByLabelText("Title"));
+    expect(screen.getByLabelText("Title")).toHaveFocus();
   });
 });
 

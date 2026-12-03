@@ -148,7 +148,17 @@ type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.
   cover?: boolean | "always";
   /** Unsaved input: a stray close (outside tap, Escape, the X) asks "Discard changes?" first. A form inside can report this itself with `useDialogDirty`. */
   isDirty?: boolean;
+  /** On a phone, let this dialog focus a text field as it opens. For a dialog whose only job is typing (search). */
+  keyboardOnOpen?: boolean;
 };
+
+const NO_KEYBOARD_INPUT_TYPES = new Set(["button", "submit", "reset", "checkbox", "radio", "file", "range", "color", "image", "hidden"]);
+
+function opensKeyboard(el: Element): boolean {
+  if (el instanceof HTMLTextAreaElement) return true;
+  if (el instanceof HTMLInputElement) return !NO_KEYBOARD_INPUT_TYPES.has(el.type);
+  return el instanceof HTMLElement && el.isContentEditable;
+}
 
 /*
  * The content frame itself. Rendered as a child of DialogPortal, whose
@@ -161,7 +171,7 @@ type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.
 const DialogSheet = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, children, hideClose, bare, size = "md", cover = true, isDirty = false, onEscapeKeyDown, onPointerDownOutside, onInteractOutside, style, ...props }, ref) => {
+>(({ className, children, hideClose, bare, size = "md", cover = true, isDirty = false, keyboardOnOpen = false, onOpenAutoFocus, onEscapeKeyDown, onPointerDownOutside, onInteractOutside, style, ...props }, ref) => {
   const reduce = useReducedMotion();
   const isDesktop = useIsDesktopDialog();
   // Only the desktop (sm+) pop gets the spring — the phone bottom sheet
@@ -227,6 +237,26 @@ const DialogSheet = React.forwardRef<
     },
     [ref],
   );
+
+  const holdKeyboard = !isDesktop && !keyboardOnOpen;
+  function focusFrameOnOpen(event: Event) {
+    if (!holdKeyboard) {
+      onOpenAutoFocus?.(event);
+      return;
+    }
+    event.preventDefault();
+    contentRef.current?.focus({ preventScroll: true });
+  }
+
+  // A React autoFocus field takes focus during commit, before Radix would ask,
+  // and Radix then never fires onOpenAutoFocus: hand focus back to the frame.
+  React.useLayoutEffect(() => {
+    if (!holdKeyboard) return;
+    const frame = contentRef.current;
+    const active = document.activeElement;
+    if (frame && active && frame.contains(active) && opensKeyboard(active)) frame.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it opens: a later breakpoint change must not pull focus out of a field
+  }, []);
 
   const dirtyIds = React.useRef(new Set<string>());
   const report = React.useCallback((id: string, dirty: boolean) => {
@@ -391,6 +421,7 @@ const DialogSheet = React.forwardRef<
           className,
         )}
         {...props}
+        onOpenAutoFocus={focusFrameOnOpen}
         onEscapeKeyDown={guardEscape}
         onPointerDownOutside={guardPointerOutside}
         onInteractOutside={guardInteractOutside}

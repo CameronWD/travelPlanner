@@ -104,7 +104,7 @@ function CommandPaletteInner({ onOpenChange, tripId }: CommandPaletteInnerProps)
 export function CommandPalette({ open, onOpenChange, tripId }: CommandPaletteProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent bare hideClose>
+      <DialogContent bare hideClose keyboardOnOpen>
         <DialogTitle className="sr-only">Search</DialogTitle>
         {open && (
           <CommandPaletteInner onOpenChange={onOpenChange} tripId={tripId} />
