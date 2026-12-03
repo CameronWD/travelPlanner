@@ -419,13 +419,14 @@ function projectDayView(
   };
 
   const { hops, feasibility, markedFine } = buildDayHopsView({ rows, date, travel: shared.travel, hopModes: shared.hopModes, markedFine: shared.markedFine });
-  const { itemFlags, dayFlags } = dayFlagLines(shared.flags, date, dayPlan);
 
   const stopTimezone = dayStop?.timezone ?? "UTC";
   const isFirst = date === startDate;
   const isLast = date === endDate;
 
   const surprise = daySurprise(rows.stops, date, dayStop?.id ?? null);
+  // A whole Surprise day carries no warnings: Flags about its Stop or legs are not all Surprise-masked.
+  const { itemFlags, dayFlags } = surprise?.whole ? { itemFlags: {}, dayFlags: [] } : dayFlagLines(shared.flags, date, dayPlan);
 
   return {
     tripId: shared.editorBase.tripId,

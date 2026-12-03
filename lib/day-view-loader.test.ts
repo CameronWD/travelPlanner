@@ -933,6 +933,43 @@ describe("getDays — the day's Flags (not only its travel-time ones)", () => {
     expect(shown).toEqual(["drive-short-tr1", "item-late-slot-i1", "item-overlap-2026-12-11"]);
   });
 
+  describe("a whole-day Surprise", () => {
+    const legFlag = { id: "transport-dep-mismatch-tr1", severity: "warning" as const, message: "The train leaves on 2026-12-11, outside its Stop's dates.", targetType: "TRANSPORT" as const, targetId: "tr1", date: "2026-12-11" };
+    const lateOnDay = { id: "item-late-slot-i1", severity: "warning" as const, message: "late", targetType: "ITEM" as const, targetId: "i1", date: "2026-12-11" };
+
+    it("the surprised Traveller gets no day warnings, neither the list nor the Item lines", async () => {
+      loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ viewerId: VIEWER, hiddenStopIds: [STRASBOURG.id] }));
+      detectFlagsSpy.mockReturnValueOnce([legFlag, lateOnDay]);
+      loadFlagRowsMock.mockResolvedValue(flagRows([]));
+      const d = await loadDay("2026-12-11");
+      expect(d.surprise).toMatchObject({ whole: true });
+      expect(d.dayFlags).toEqual([]);
+      expect(d.itemFlags).toEqual({});
+    });
+
+    it("the planner of that Surprise still sees them", async () => {
+      loadSurpriseVisibilityMock.mockResolvedValue({
+        ...NO_SURPRISES,
+        viewerId: VIEWER,
+        views: { stops: new Map([[STRASBOURG.id, { ...SURPRISED_VIEW, youAreSurprised: false }]]), items: new Map() },
+      });
+      detectFlagsSpy.mockReturnValueOnce([legFlag]);
+      loadFlagRowsMock.mockResolvedValue(flagRows([]));
+      const d = await loadDay("2026-12-11");
+      expect(d.surprise).toBeNull();
+      expect(d.dayFlags.map((f) => f.id)).toEqual([legFlag.id]);
+    });
+
+    it("a Changeover day the hidden Stop shares with a visible one is not whole and keeps its warnings", async () => {
+      loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ viewerId: VIEWER, hiddenStopIds: [STRASBOURG.id] }));
+      detectFlagsSpy.mockReturnValueOnce([{ ...legFlag, date: "2026-12-13" }]);
+      loadFlagRowsMock.mockResolvedValue(flagRows([]));
+      const d = await loadDay("2026-12-13");
+      expect(d.surprise).toMatchObject({ whole: false });
+      expect(d.dayFlags.map((f) => f.id)).toEqual([legFlag.id]);
+    });
+  });
+
   it("a day with no such Flags has empty lists", async () => {
     const d = await loadDay("2026-12-11");
     expect(d.dayFlags).toEqual([]);
