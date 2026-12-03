@@ -8,6 +8,7 @@ export function JournalPolaroid({
   mime,
   linkLabel,
   cap,
+  maxWidth = Math.round(cap * 1.25),
   tilt,
   strip,
   corner,
@@ -19,6 +20,7 @@ export function JournalPolaroid({
   mime: string;
   linkLabel: string;
   cap: number;
+  maxWidth?: number;
   tilt: "left" | "right";
   strip: React.ReactNode;
   corner?: React.ReactNode;
@@ -43,8 +45,8 @@ export function JournalPolaroid({
             alt={alt}
             loading="lazy"
             decoding="async"
-            style={{ maxHeight: cap }}
-            className="block h-auto w-auto max-w-full rounded-[3px] border-2 border-border"
+            style={{ maxHeight: cap, maxWidth: `min(100%, ${maxWidth}px)` }}
+            className="block h-auto w-auto max-w-full rounded-[3px] border-2 border-border transition-opacity hover:opacity-80"
           />
         </AttachmentLink>
         {corner ? <div className="absolute right-3 top-3">{corner}</div> : null}

@@ -78,6 +78,7 @@ export function JournalEntryView({
       mime={photo.mime}
       linkLabel={`View photo ${photo.filename}`}
       cap={photoCap}
+      maxWidth={Math.round(cap * 1.25)}
       tilt={tilt}
       strip={strip}
       className={className}

@@ -185,6 +185,22 @@ describe("JournalEntryView — Playground kit shape (Task 13)", () => {
       expect(screen.getByAltText("aurora.jpg")).toHaveStyle({ maxHeight: "300px" });
     });
 
+    it("keeps a no-note photo as narrow as a with-note one while letting it grow taller", () => {
+      render(
+        <JournalEntryView
+          body="   "
+          updatedAt={UPDATED}
+          author={null}
+          photos={[PHOTO]}
+          cap={300}
+          capWithoutNote={360}
+        />,
+      );
+      const img = screen.getByAltText("aurora.jpg");
+      expect(img.style.maxHeight).toBe("360px");
+      expect(img.style.maxWidth).toBe("min(100%, 375px)");
+    });
+
     it("limits the polaroid's width beside a note but not when there is no note", () => {
       const wrapperOf = (body: string) => {
         const { container } = render(

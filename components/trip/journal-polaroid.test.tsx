@@ -33,6 +33,20 @@ describe("JournalPolaroid", () => {
     expect(img).toHaveAttribute("decoding", "async");
   });
 
+  it("limits the photo's width as well as its height", () => {
+    renderPolaroid({ cap: 300 });
+    const img = screen.getByAltText("aurora.jpg");
+    expect(img.style.maxHeight).toBe("300px");
+    expect(img.style.maxWidth).toBe("min(100%, 375px)");
+    expect(img.className).toContain("max-w-full");
+    expect(img.className).toContain("hover:opacity-80");
+  });
+
+  it("takes an explicit maxWidth", () => {
+    renderPolaroid({ cap: 300, maxWidth: 200 });
+    expect(screen.getByAltText("aurora.jpg").style.maxWidth).toBe("min(100%, 200px)");
+  });
+
   it("is a white frame with a hard shadow", () => {
     const { container } = renderPolaroid();
     const frame = container.querySelector('[data-slot="journal-polaroid"]');
