@@ -311,12 +311,15 @@ function DayRow({
   large,
   gutter = true,
   alignTop,
+  itemId,
   children,
 }: {
   time?: string | null;
   tile: React.ReactNode;
   large?: boolean;
   gutter?: boolean;
+  /** An Item row names its Item, so a Flag's `?item=` link can land on it (components/trip/day/focus-day-item.tsx). */
+  itemId?: string;
   /** Large rows only: the time and tile sit beside the title instead of centring on a tall body. */
   alignTop?: boolean;
   children: React.ReactNode;
@@ -324,8 +327,10 @@ function DayRow({
   return (
     <div
       data-timeline-row=""
+      data-day-item={itemId}
       className={cn(
         "flex border-t-2 border-border-soft first:border-t-0 first:pt-0 last:pb-0",
+        "data-[focused]:rounded-xl data-[focused]:bg-sun/25 data-[focused]:ring-2 data-[focused]:ring-ring",
         // Large (Day view): the time, the 40px tile and the title block share
         // one centre line, as in the handoff's rows.
         large ? cn("gap-3 py-3 max-md:gap-2", alignTop ? "items-start" : "items-center") : "items-start gap-2.5 border-dotted py-2.5",
@@ -489,7 +494,7 @@ function TimedItemRow({
     : item.startTime;
 
   return (
-    <DayRow large={large} time={item.startTime} tile={<ItemTile large={large} category={item.category as Category} />}>
+    <DayRow large={large} itemId={item.id} time={item.startTime} tile={<ItemTile large={large} category={item.category as Category} />}>
       <DayItemBody
         item={item}
         timeLabel={item.endTime ? timeLabel : null}
@@ -526,7 +531,7 @@ function UntimedItemRow({
   const { item } = entry;
 
   return (
-    <DayRow large={large} time={null} tile={<ItemTile large={large} category={item.category as Category} />}>
+    <DayRow large={large} itemId={item.id} time={null} tile={<ItemTile large={large} category={item.category as Category} />}>
       <DayItemBody
         item={item}
         timeLabel={null}

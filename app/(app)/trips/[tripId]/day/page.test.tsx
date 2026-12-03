@@ -44,6 +44,7 @@ vi.mock("next/link", () => ({ useLinkStatus: () => ({ pending: false }), default
 
 vi.mock("@/components/trip/day/day-strip", () => ({ DayStrip: () => <nav aria-label="Days" /> }));
 vi.mock("@/components/trip/day/day-keyboard-nav", () => ({ DayKeyboardNav: () => null }));
+vi.mock("@/components/trip/day/focus-day-item", () => ({ FocusDayItem: () => null }));
 vi.mock("@/components/trip/day/day-carousel", async () => {
   const React = await import("react");
   const DayChromeRegistryContext = React.createContext<{ register: (iso: string, c: React.ReactNode) => void; chromeFor: (iso: string) => React.ReactNode }>({ register: () => {}, chromeFor: () => undefined });

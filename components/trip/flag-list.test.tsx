@@ -21,7 +21,7 @@ describe("FlagList: Item Flags (spec 2026-10-17 R7)", () => {
       { id: "item-closed-i1", severity: "warning", message: "Memorium Nuremberg Trials is closed on Tuesdays.", targetType: "ITEM", targetId: "i1", date: "2026-12-08", stopId: "s1" },
     ];
     render(<FlagList flags={flags} tripId="t1" tripBasePath={BASE} />);
-    expect(screen.getByRole("link", { name: /closed on Tuesdays/ })).toHaveAttribute("href", "/trips/t/day/2026-12-08");
+    expect(screen.getByRole("link", { name: /closed on Tuesdays/ })).toHaveAttribute("href", "/trips/t/day/2026-12-08?item=i1");
   });
 
   it("links an undated Item Flag to its Stop on the plan", () => {

@@ -21,6 +21,7 @@ import { DayStrip } from "@/components/trip/day/day-strip";
 import { TopBarBell } from "@/components/trip/day/top-bar-bell";
 import { TopBarAdd } from "@/components/trip/day/top-bar-add";
 import { DayKeyboardNav } from "@/components/trip/day/day-keyboard-nav";
+import { FocusDayItem } from "@/components/trip/day/focus-day-item";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -148,6 +149,9 @@ export default async function DayPage({ params, searchParams }: { params: Promis
           </>
         }
       />
+      <Suspense fallback={null}>
+        <FocusDayItem />
+      </Suspense>
     </div>
   );
 }

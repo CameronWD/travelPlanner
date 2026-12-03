@@ -190,6 +190,16 @@ describe("Timeline — overnight departure", () => {
   });
 });
 
+describe("Timeline — Day plan Item rows name their Item", () => {
+  it("each timed and untimed Item row carries data-day-item with the Item's id", () => {
+    render(<Timeline day={dayPlan} variant="day" size="large" />);
+    const timed = screen.getByText(ITEM_TITLE).closest("[data-timeline-row]");
+    const untimed = screen.getByText(UNTIMED_ITEM_TITLE).closest("[data-timeline-row]");
+    expect(timed).toHaveAttribute("data-day-item", ITEM_ID);
+    expect(untimed).toHaveAttribute("data-day-item", UNTIMED_ITEM_ID);
+  });
+});
+
 describe("Timeline — per-hop directions link", () => {
   it("renders a directions link for a timed item when itemDirections is provided", () => {
     render(
