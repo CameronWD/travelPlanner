@@ -845,7 +845,7 @@ describe("getDays — the day's Flags (not only its travel-time ones)", () => {
   it("a late-for-slot Flag on an Item of this day is under that Item; one dated another day is not in the model", async () => {
     loadFlagRowsMock.mockResolvedValue(flagRows([lateI1, flagItem({ id: "i9", date: "2026-12-12", startTime: "11:00", slotTime: "10:00" })]));
     const d = await loadDay("2026-12-11");
-    expect(d.itemFlags).toEqual({ i1: [{ id: "item-late-slot-i1", severity: "warning", message: lateMessage }] });
+    expect(d.itemFlags).toEqual({ i1: [{ id: "item-late-slot-i1", message: lateMessage }] });
     expect(d.dayFlags.filter((f) => f.id.includes("late-slot"))).toEqual([]);
     expect(JSON.stringify(d.itemFlags) + JSON.stringify(d.dayFlags)).not.toContain("i9");
   });
@@ -855,7 +855,7 @@ describe("getDays — the day's Flags (not only its travel-time ones)", () => {
       flagRows([flagItem({ id: "i1", date: "2026-12-11", startTime: "09:00", endTime: "11:00" }), flagItem({ id: "i2", date: "2026-12-11", startTime: "10:00", endTime: "12:00" })]),
     );
     const d = await loadDay("2026-12-11");
-    expect(d.dayFlags).toContainEqual({ id: "item-overlap-2026-12-11", severity: "warning", message: expect.stringContaining("Fri 11 Dec") });
+    expect(d.dayFlags).toContainEqual({ id: "item-overlap-2026-12-11", message: expect.stringContaining("Fri 11 Dec") });
   });
 
   it("a travel-time (Hop) Flag for this day is not in the new lists: the hops view still has it", async () => {
@@ -897,6 +897,40 @@ describe("getDays — the day's Flags (not only its travel-time ones)", () => {
     const d = await loadDay("2026-12-11");
     expect(d.itemFlags).toEqual({});
     expect(JSON.stringify(d.dayFlags)).not.toContain(lateMessage);
+  });
+
+  it("only the warnings Home counts: no info Flag (an empty day), no book-by Flag even when overdue", async () => {
+    loadFlagRowsMock.mockResolvedValue(
+      flagRows([{ ...flagItem({ id: "i1", date: "2026-12-11", startTime: "09:00" }), bookingState: "TO_BOOK", bookBy: "2026-09-01" }], { today: "2026-09-27" }),
+    );
+    const d = await loadDay("2026-12-12");
+    const detected = detectFlagsSpy.mock.results.at(-1)?.value as { id: string; severity: string; date?: string }[];
+    expect(detected).toContainEqual(expect.objectContaining({ id: "empty-day-2026-12-12", severity: "info", date: "2026-12-12" }));
+    expect(d.dayFlags.map((f) => f.id)).not.toContain("empty-day-2026-12-12");
+
+    const d11 = await loadDay("2026-12-11");
+    const detected11 = detectFlagsSpy.mock.results.at(-1)?.value as { id: string; severity: string }[];
+    expect(detected11).toContainEqual(expect.objectContaining({ id: "book-by-overdue-i1", severity: "warning" }));
+    expect(d11.itemFlags).toEqual({});
+    expect(d11.dayFlags.map((f) => f.id)).not.toContain("book-by-overdue-i1");
+  });
+
+  it("the Day view's filter is Home's \"warnings to check\" definition, less the Hop Flags", async () => {
+    const { isWarningToCheck } = await import("@/lib/home-next-steps");
+    const sample = [
+      { id: "item-late-slot-i1", severity: "warning" as const, message: "late", targetType: "ITEM" as const, targetId: "i1", date: "2026-12-11" },
+      { id: "item-overlap-2026-12-11", severity: "warning" as const, message: "overlap", targetType: "DAY" as const, date: "2026-12-11" },
+      { id: "drive-short-tr1", severity: "warning" as const, message: "drive", targetType: "DAY" as const, date: "2026-12-11" },
+      { id: "packed-day-2026-12-11", severity: "info" as const, message: "packed", targetType: "DAY" as const, date: "2026-12-11" },
+      { id: "book-by-overdue-i2", severity: "warning" as const, message: "book", targetType: "DAY" as const, date: "2026-12-11" },
+      { id: "book-by-soon-i3", severity: "info" as const, message: "soon", targetType: "DAY" as const, date: "2026-12-11" },
+    ];
+    detectFlagsSpy.mockReturnValueOnce(sample);
+    loadFlagRowsMock.mockResolvedValue(flagRows([]));
+    const d = await loadDay("2026-12-11");
+    const shown = [...d.dayFlags, ...Object.values(d.itemFlags).flat()].map((f) => f.id).sort();
+    expect(shown).toEqual(sample.filter(isWarningToCheck).map((f) => f.id).sort());
+    expect(shown).toEqual(["drive-short-tr1", "item-late-slot-i1", "item-overlap-2026-12-11"]);
   });
 
   it("a day with no such Flags has empty lists", async () => {

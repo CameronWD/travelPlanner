@@ -28,6 +28,7 @@ import { loadMarkedFineRows } from "@/lib/flag-dismissals-read";
 import { flagsForRows, loadFlagRows } from "@/lib/flags-loader";
 import { getTripProjection } from "@/lib/trip-projection-reads";
 import { flagDisplayMessage, isTightFlag, type Flag } from "@/lib/flags";
+import { isWarningToCheck } from "@/lib/home-next-steps";
 import type { MarkedFineRow } from "@/lib/flag-dismissals";
 import { homePointOf, type HopModeChoice, type TravelLookup } from "@/lib/travel-times/hops";
 import { loadTravelLookupFor } from "@/lib/travel-times/read";
@@ -71,10 +72,9 @@ const BUFFER_DAYS = 2;
 
 export type { DayHopEntry };
 
-/** One of the day's Flags as the Day plan shows it: the Flag's own message, written as the app writes days. */
+/** One of the day's warnings as the Day plan shows it: the Flag's own message, written as the app writes days. */
 export interface DayFlag {
   id: string;
-  severity: Flag["severity"];
   message: string;
 }
 
@@ -485,14 +485,15 @@ function projectDayView(
 
 /**
  * The Trip's Flags for this viewer, from the reads every Flags surface shares
- * (lib/flags-loader.ts: Surprise-masked, Marked fine applied), less the tight
- * connections the hops view already shows. Per-request memoised: the page's
+ * (lib/flags-loader.ts: Surprise-masked, Marked fine applied): only the ones
+ * Home counts as "warnings to check", less the tight connections the hops
+ * view already shows. Per-request memoised: the page's
  * two getDays calls share one read. A failure shows the day without them.
  */
 const loadTripFlags = cache(async (tripId: string, viewerId: string): Promise<Flag[]> => {
   try {
     const [rows, projection] = await Promise.all([loadFlagRows(tripId, viewerId), getTripProjection(tripId)]);
-    return rows ? flagsForRows(rows, projection).filter((f) => !isTightFlag(f)) : [];
+    return rows ? flagsForRows(rows, projection).filter((f) => isWarningToCheck(f) && !isTightFlag(f)) : [];
   } catch (error) {
     console.error("Day view: Flags failed, the day shown without them", error);
     return [];
@@ -505,7 +506,7 @@ function dayFlagLines(flags: Flag[], date: string, dayPlan: DayPlan): { itemFlag
   const dayFlags: DayFlag[] = [];
   for (const f of flags) {
     if (f.date !== date) continue;
-    const line = { id: f.id, severity: f.severity, message: flagDisplayMessage(f) };
+    const line = { id: f.id, message: flagDisplayMessage(f) };
     if (f.targetType === "ITEM" && f.targetId && planItemIds.has(f.targetId)) (itemFlags[f.targetId] ??= []).push(line);
     else dayFlags.push(line);
   }

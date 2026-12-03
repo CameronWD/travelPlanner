@@ -184,13 +184,13 @@ describe("DayPlanCard empty day", () => {
 });
 
 describe("DayPlanCard — the day's warnings", () => {
-  const overlap = { id: "item-overlap-2026-12-08", severity: "warning" as const, message: "Two or more items overlap in time on Tue 8 Dec." };
-  const late = { id: "item-late-slot-i1", severity: "warning" as const, message: "Castle starts 10:00, after its 09:30 slot." };
+  const overlap = { id: "item-overlap-2026-12-08", message: "Two or more items overlap in time on Tue 8 Dec." };
+  const late = { id: "item-late-slot-i1", message: "Castle starts 10:00, after its 09:30 slot." };
 
   it("a Flag about the day shows at the top of the Day plan, above the first row", () => {
     render(<DayPlanCard data={data({ dayFlags: [overlap] })} size="phone" />);
     const line = screen.getByText(overlap.message).closest("[data-slot=day-flag]") as HTMLElement;
-    expect(line).toHaveAttribute("data-severity", "warning");
+    expect(line).toHaveClass("bg-sun");
     expect(line.compareDocumentPosition(screen.getByTestId("timeline")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
