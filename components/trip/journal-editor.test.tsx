@@ -507,6 +507,13 @@ describe("JournalEditor", () => {
       expect(img.className).not.toMatch(/\bh-24\b/);
     });
 
+    it("centres the caption column against the polaroid when they sit side by side", () => {
+      const { container } = render(<JournalEditor {...BASE_PROPS} />);
+      const row = container.querySelector('[data-slot="journal-polaroid"]')?.closest(".\\@container")?.firstElementChild as HTMLElement;
+      expect(row.classList.contains("@[480px]:flex-row")).toBe(true);
+      expect(row.classList.contains("@[480px]:items-center")).toBe(true);
+    });
+
     it("reads the viewer as 'You' in the strip", () => {
       const { container } = render(<JournalEditor {...BASE_PROPS} />);
       const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;

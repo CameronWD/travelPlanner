@@ -212,6 +212,15 @@ describe("JournalEntryView — Playground kit shape (Task 13)", () => {
       expect(wrapperOf("  ").classList.contains("@[480px]:max-w-[55%]")).toBe(false);
     });
 
+    it("centres the note against the photo when they sit side by side", () => {
+      const { container } = render(
+        <JournalEntryView body="x" updatedAt={UPDATED} author={null} photos={[PHOTO]} />,
+      );
+      const row = container.querySelector('[data-slot="journal-polaroid"]')?.parentElement?.parentElement as HTMLElement;
+      expect(row.classList.contains("@[480px]:flex-row")).toBe(true);
+      expect(row.classList.contains("@[480px]:items-center")).toBe(true);
+    });
+
     it("renders no polaroid when there is no photo", () => {
       const { container } = render(
         <JournalEntryView body="x" updatedAt={UPDATED} author={{ id: "u1", name: "Cam", image: null }} />,
