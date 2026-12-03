@@ -5,7 +5,7 @@ import { fetchStaticMapBytes } from "@/lib/map/static-map-fetch";
 import { decodeSnapshotPins, SNAPSHOT_SIZE, type SnapshotShape } from "@/lib/trips/route-snapshot";
 
 /**
- * GET /api/trips/:tripId/route-snapshot?shape=<tall|square|band>&p=<pins>
+ * GET /api/trips/:tripId/route-snapshot?shape=<tall|square|band-phone|band-wide>&p=<pins>
  *
  * Draws the pins the URL carries as a Google static map. The page chooses the
  * pins and the route never reads Stops, so it can draw nothing the caller did

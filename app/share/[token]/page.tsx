@@ -421,9 +421,13 @@ export default async function SharePage({
   // later day than they first arrived. Into a Stop on its arrive date, it is the arrival itself.
   const sideTrip = moment.kind === "leg" && !groupedIds.has(moment.legId) ? transports.find((t) => t.id === moment.legId)! : null;
   const sideTripTo = scheduled.find((s) => s.id === sideTrip?.toStopId);
-  const baseStopId =
+  const baseStop =
     sideTrip && (!sideTripTo || sideTripTo.arriveDate < instantToZonedDateISO(sideTrip.depAt!, sideTripTo.timezone))
-      ? (whereYouAre(scheduled, clockLegs.filter((t) => t.id !== sideTrip.id), now)?.stopId ?? null)
+      ? scheduled.find((s) => s.id === whereYouAre(scheduled, clockLegs.filter((t) => t.id !== sideTrip.id), now)?.stopId)
+      : undefined;
+  const baseStopId =
+    baseStop && (sideTrip!.toStopId === baseStop.id || instantToZonedDateISO(sideTrip!.depAt!, baseStop.timezone) < baseStop.departDate)
+      ? baseStop.id
       : null;
   const where = shareWhere({
     moment,
@@ -437,7 +441,7 @@ export default async function SharePage({
   const travelledToId = scheduled.findLast((s) => statuses.get(s.id) === "past")?.id ?? null;
   const currentStop = scheduled.find((s) => s.id === currentStopId) ?? null;
   // In a Stop, its own date: the Trip's zone can already be on the next Stop's day.
-  const cardDayISO = moment.kind === "stop" && currentStop ? instantToZonedDateISO(now, currentStop.timezone) : todayISO;
+  const cardDayISO = currentStop ? instantToZonedDateISO(now, currentStop.timezone) : todayISO;
   const todayPlan = stage === "during" ? (itinerary.find((d) => d.dateISO === cardDayISO) ?? null) : null;
   // The Home timezone is never sent to the browser or printed: on the days around the trip
   // (before the first arrival, after the last departure) today's rows and Next read the
@@ -507,7 +511,7 @@ export default async function SharePage({
     const t = moment.nextLegId ? transportOf(moment.nextLegId) : null;
     place = {
       kind: "leaving",
-      next: t ? { mode: t.mode, toName: t.arrIsHome ? null : t.arrPlace, departs: departs(t) } : null,
+      next: t ? { mode: t.mode, toName: t.arrIsHome ? null : (scheduled.find((s) => s.id === t.toStopId)?.name ?? t.arrPlace), departs: departs(t) } : null,
     };
   } else if (moment.kind === "home") {
     place = { kind: "home" };
@@ -613,7 +617,7 @@ export default async function SharePage({
   const dayStops: DayByDayStop[] = scheduled.map((s, i) => {
     const days = (daysByStop.get(s.id) ?? []).map((day) => ({
         dateISO: day.dateISO,
-        isToday: stage === "during" && day.dateISO === todayISO,
+        isToday: stage === "during" && day.dateISO === cardDayISO,
         title: scope.includeDailyPlans ? (dayTitles.get(day.dateISO)?.title ?? null) : null,
         rows: buildShareRows(day, { withAddress: true }),
         polaroids: journalByDate.get(day.dateISO) ?? [],
@@ -643,10 +647,10 @@ export default async function SharePage({
   const roughStops = stops
     .filter((s) => s.arriveDate === null || s.departDate === null)
     .map((s) => ({ id: s.id, name: s.name, country: s.country, nights: s.nights }));
-  const todayBlock = dayStops.find((s) => s.days.some((d) => d.dateISO === todayISO));
+  const todayBlock = dayStops.find((s) => s.days.some((d) => d.dateISO === cardDayISO));
   const todayLink =
     scope.includeDailyPlans && !transit && todayBlock && todayBlock.days.length >= 2
-      ? { href: `#share-day-${todayISO}`, label: todayBlock.id === currentStopId ? `All ${todayBlock.days.length} days in ${todayBlock.name}` : "Today in Day by day" }
+      ? { href: `#share-day-${cardDayISO}`, label: todayBlock.id === currentStopId ? `All ${todayBlock.days.length} days in ${todayBlock.name}` : "Today in Day by day" }
       : null;
   // Computed here so the client's first render matches (current stop during,
   // first stop before, everything folded after).
@@ -658,7 +662,7 @@ export default async function SharePage({
   const timedLegs = shareTransports.filter(legTime).sort((a, b) => new Date(legTime(a)!).getTime() - new Date(legTime(b)!).getTime());
   const cardView = tripCardView({
     stage,
-    moment,
+    moment: moment.kind === "leg" && where.currentStopId ? { kind: "stop" } : moment,
     todayISO: cardDayISO,
     startDate: trip.startDate,
     endDate: trip.endDate,
@@ -702,6 +706,7 @@ export default async function SharePage({
   const legPaths = await loadRouteLegPaths(scheduled, transports, homeMapPoint(trip));
 
   const routeIsDays = scheduled.length > 0 && (scope.includeAccommodation || scope.includeTransport || scope.includeDailyPlans);
+  const spansColumns = routeIsDays && stage !== "before";
   const sections = shareSections(stage, {
     journal: journalHasCards,
     days: routeIsDays,
@@ -755,13 +760,12 @@ export default async function SharePage({
         );
         const focusId = where.moving ? (where.moving.toId ?? where.moving.fromId) : currentStopId;
         const { main, offFrame } = shareMapFrame(located, stage === "during" ? focusId : null);
-        const mapImageUrl =
+        const picture = (size: { width: number; height: number; margin?: number }) =>
           maps && located.length >= 2
           ? staticMapUrl({
               key: maps.apiKey,
               mapId: staticMapId() ?? maps.mapId,
-              width: 640,
-              height: 320,
+              ...size,
               stops: main.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, sortOrder: s.sortOrder, number: s.number })),
               home: homeMapPoint(trip),
               showReturn: trip.roundTrip ?? false,
@@ -774,10 +778,16 @@ export default async function SharePage({
               }),
             })
           : null;
-        const frameClassName = cn("rounded-3xl shadow-hard-4 lg:h-[400px]", stage === "during" ? "h-[180px]" : "h-[200px]");
+        const mapImageUrl = picture({ width: 640, height: 320 });
+        const wideMapImageUrl = spansColumns ? picture({ width: 640, height: 213, margin: 0.12 }) : null;
+        const frameClassName = cn(
+          "rounded-3xl shadow-hard-4 lg:h-auto",
+          stage === "during" ? "h-[180px]" : "h-[200px]",
+          spansColumns ? "lg:aspect-[3/1]" : "lg:aspect-[2/1]",
+        );
         return (
           <section aria-label="Route map">
-            <RouteMapPreview imageUrl={mapImageUrl} alt={`Route map of ${trip.name}`} frameClassName={frameClassName} chip={offFrameChip(offFrame)}>
+            <RouteMapPreview imageUrl={mapImageUrl} wideImageUrl={wideMapImageUrl} alt={`Route map of ${trip.name}`} frameClassName={frameClassName} chip={offFrameChip(offFrame)}>
               <RouteMap
                 stops={mapStops}
                 home={homeMapPoint(trip)}
@@ -832,7 +842,7 @@ export default async function SharePage({
       <main className="mx-auto w-full max-w-page-wide overflow-x-clip px-4 pb-5 pt-2 sm:px-6 lg:px-12 lg:pt-8">
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[7fr_5fr] lg:gap-6">
           {sections.map((key, i) => (
-            <div key={key} data-share-section={key} className={cn("min-w-0", PLACEMENT[stage][key], routeIsDays && key === "map" && stage !== "before" && "lg:col-span-2")}>
+            <div key={key} data-share-section={key} className={cn("min-w-0", PLACEMENT[stage][key], spansColumns && key === "map" && "lg:col-span-2")}>
               <div className={cn(STICKY_SECTION[stage] === key ? STICK : undefined, (key === "route" || key === "right-now" || (key === "hero" && STICKY_SECTION[stage] !== "hero")) && "lg:h-full")}>
                 {/* MOTION.md S1: the hero drops in on its own; every section below
                     rises in as it scrolls into view, the two columns of a desktop

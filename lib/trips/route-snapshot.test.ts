@@ -81,16 +81,19 @@ describe("snapshot pin encoding", () => {
 describe("routeSnapshotPath", () => {
   it("carries the shape and the encoded pins", () => {
     const model = routeSnapshotModel([denpasar, munich, strasbourg, frankfurt])!;
-    expect(routeSnapshotPath("t1", model, "band")).toBe(
-      `/api/trips/t1/route-snapshot?shape=band&p=${encodeURIComponent(encodeSnapshotPins(model.pins))}`,
+    expect(routeSnapshotPath("t1", model, "band-wide")).toBe(
+      `/api/trips/t1/route-snapshot?shape=band-wide&p=${encodeURIComponent(encodeSnapshotPins(model.pins))}`,
     );
   });
 
-  it("sizes the three shapes", () => {
+  it("sizes the five shapes, with a phone, a middle and a wide shape for the band", () => {
     expect(SNAPSHOT_SIZE).toEqual({
       tall: { width: 480, height: 640 },
       square: { width: 400, height: 400 },
-      band: { width: 640, height: 360 },
+      "band-phone": { width: 640, height: 400 },
+      "band-mid": { width: 640, height: 280 },
+      "band-wide": { width: 640, height: 160 },
     });
+    expect(Object.hasOwn(SNAPSHOT_SIZE, "band")).toBe(false);
   });
 });

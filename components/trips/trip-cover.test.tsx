@@ -90,11 +90,29 @@ describe("CoverArt", () => {
   it.each([
     ["3:4", "hero", "tall"],
     ["1:1", "small", "square"],
-    ["band", "hero", "band"],
-  ] as const)("box %s asks the route for the %s shape", (box, size, shape) => {
+  ] as const)("box %s asks the route for the %s shape, one source, cropped to fill", (box, size, shape) => {
     const { container } = render(<CoverArt {...base} stops={europe} size={size} box={box} />);
     const model = routeSnapshotModel(europe)!;
     expect(snapshotImg(container)!.getAttribute("src")).toBe(routeSnapshotPath("t1", model, shape));
+    expect(snapshotImg(container)).toHaveClass("object-cover");
+    expect(container.querySelector("source")).toBeNull();
+  });
+  it("box band asks for the phone shape, offers the wide shape from sm, and shows it whole", () => {
+    const { container } = render(<CoverArt {...base} stops={europe} size="hero" box="band" />);
+    const model = routeSnapshotModel(europe)!;
+    expect(snapshotImg(container)!.getAttribute("src")).toBe(routeSnapshotPath("t1", model, "band-phone"));
+    expect(container.querySelector("source")!.getAttribute("srcset")).toBe(routeSnapshotPath("t1", model, "band-wide"));
+    expect(snapshotImg(container)).toHaveClass("object-contain");
+  });
+  it("box band offers the wide shape then the middle shape, ahead of the phone image", () => {
+    const { container } = render(<CoverArt {...base} stops={europe} size="hero" box="band" />);
+    const model = routeSnapshotModel(europe)!;
+    const sources = [...container.querySelectorAll("picture > source")];
+    expect(sources.map((s) => s.getAttribute("srcset"))).toEqual([
+      routeSnapshotPath("t1", model, "band-wide"),
+      routeSnapshotPath("t1", model, "band-mid"),
+    ]);
+    expect(snapshotImg(container)!.getAttribute("src")).toBe(routeSnapshotPath("t1", model, "band-phone"));
   });
   it("band mode fills with the map, no letterboxed sketch", () => {
     const { container } = render(<CoverArt {...base} stops={europe} size="hero" box="band" />);

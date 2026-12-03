@@ -1,19 +1,24 @@
 "use client";
 
 import * as React from "react";
+import { cn } from "@/lib/cn";
 
 export interface CoverRouteSnapshotProps {
   src: string;
+  wideSrc?: string;
+  midSrc?: string;
+  fit?: "cover" | "contain";
   chip: string | null;
   size: "hero" | "small";
   fallback: React.ReactNode;
 }
 
-export function CoverRouteSnapshot({ src, chip, fallback }: CoverRouteSnapshotProps) {
+export function CoverRouteSnapshot({ src, wideSrc, midSrc, fit = "cover", chip, fallback }: CoverRouteSnapshotProps) {
   const [failed, setFailed] = React.useState(false);
-  const [prevSrc, setPrevSrc] = React.useState(src);
-  if (src !== prevSrc) {
-    setPrevSrc(src);
+  const sources = `${src} ${wideSrc ?? ""} ${midSrc ?? ""}`;
+  const [prevSources, setPrevSources] = React.useState(sources);
+  if (sources !== prevSources) {
+    setPrevSources(sources);
     setFailed(false);
   }
 
@@ -24,10 +29,28 @@ export function CoverRouteSnapshot({ src, chip, fallback }: CoverRouteSnapshotPr
 
   if (failed) return <>{fallback}</>;
 
+  const img = (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      ref={markIfBroken}
+      src={src}
+      alt=""
+      onError={() => setFailed(true)}
+      className={cn("absolute inset-0 size-full", fit === "contain" ? "object-contain" : "object-cover")}
+    />
+  );
+
   return (
-    <div className="relative size-full bg-map-fill">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img ref={markIfBroken} src={src} alt="" onError={() => setFailed(true)} className="absolute inset-0 size-full object-cover" />
+    <div className={cn("relative size-full", fit === "contain" ? "bg-map-sea" : "bg-map-fill")}>
+      {wideSrc || midSrc ? (
+        <picture>
+          {wideSrc ? <source media="(min-width: 640px)" srcSet={wideSrc} /> : null}
+          {midSrc ? <source media="(min-width: 480px)" srcSet={midSrc} /> : null}
+          {img}
+        </picture>
+      ) : (
+        img
+      )}
       {chip ? (
         <span className="absolute top-[5px] left-[5px] whitespace-nowrap shrink-0 rounded-full border-[1.5px] border-border bg-card px-[6px] py-px text-[9px] font-extrabold text-foreground">
           {chip}

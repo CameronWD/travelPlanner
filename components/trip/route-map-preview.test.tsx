@@ -84,16 +84,14 @@ describe("RouteMapPreview", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("contains the image rather than cropping it, at every width, so the Google logo stays in view", () => {
+  it("contains the image below desktop width, and covers from it, where the frame takes the picture's shape so cover crops only rounding", () => {
     render(
       <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps">
         {live}
       </RouteMapPreview>,
     );
     const cls = screen.getByAltText("Route map of Alps").className;
-    expect(cls).toContain("object-contain");
-    expect(cls).not.toContain("object-cover");
-    expect(cls).toContain("bg-background");
+    expect(cls.split(" ")).toEqual(expect.arrayContaining(["object-contain", "lg:object-cover", "bg-background"]));
   });
 
   it("draws the chip over the picture only, and not on the live map", () => {
@@ -120,6 +118,31 @@ describe("RouteMapPreview", () => {
     const chip = container.querySelector("[data-slot='map-off-frame']");
     expect(chip).toHaveClass("top-3", "left-3");
     expect(chip).not.toHaveClass("bottom-3");
+  });
+
+  it("offers the wide picture from desktop width ahead of the image, which keeps its own", () => {
+    const { container } = render(
+      <RouteMapPreview imageUrl="https://img.test/m.png" wideImageUrl="https://img.test/wide.png" alt="Route map of Alps">
+        {live}
+      </RouteMapPreview>,
+    );
+    const picture = container.querySelector("picture")!;
+    const [source, img] = Array.from(picture.children);
+    expect(source.tagName).toBe("SOURCE");
+    expect(source).toHaveAttribute("media", "(min-width: 1024px)");
+    expect(source).toHaveAttribute("srcset", "https://img.test/wide.png");
+    expect(img).toBe(screen.getByAltText("Route map of Alps"));
+    expect(img).toHaveAttribute("src", "https://img.test/m.png");
+  });
+
+  it("renders a plain image without a wide picture", () => {
+    const { container } = render(
+      <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps">
+        {live}
+      </RouteMapPreview>,
+    );
+    expect(container.querySelector("picture")).toBeNull();
+    expect(container.querySelector("source")).toBeNull();
   });
 
   it("draws no chip without one", () => {

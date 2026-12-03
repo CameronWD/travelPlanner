@@ -16,6 +16,7 @@ export type StaticMapInput = {
   showReturn: boolean;
   legPaths?: Record<string, string>;
   progress?: StaticMapProgress;
+  margin?: number;
 };
 
 const BASE = "https://maps.googleapis.com/maps/api/staticmap";
@@ -31,6 +32,23 @@ type Located = { id: string; lat: number; lng: number; sortOrder: number; number
 const round6 = (n: number) => String(Math.round(n * 1e6) / 1e6);
 const pt = (p: Point) => `${round6(p.lat)},${round6(p.lng)}`;
 const param = (name: string, value: string) => `${name}=${encodeURIComponent(value)}`;
+const clampLat = (lat: number) => Math.max(-85, Math.min(85, lat));
+const clampLng = (lng: number) => Math.max(-180, Math.min(180, lng));
+
+function visible(located: Located[], margin: number): string[] {
+  const lats = located.map((s) => s.lat);
+  const lngs = located.map((s) => s.lng);
+  const [south, north, west, east] = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
+  if (east - west > 180) return [];
+  const dLat = (north - south) * margin;
+  const dLng = (east - west) * margin;
+  return [
+    param(
+      "visible",
+      `${pt({ lat: clampLat(south - dLat), lng: clampLng(west - dLng) })}|${pt({ lat: clampLat(north + dLat), lng: clampLng(east + dLng) })}`,
+    ),
+  ];
+}
 
 function paths(
   located: Located[],
@@ -110,6 +128,7 @@ export function staticMapUrl(input: StaticMapInput): string | null {
       "scale=2",
       param("map_id", input.mapId),
       ...markers,
+      ...(input.margin === undefined ? [] : visible(located, input.margin)),
       ...(home ? [param("markers", `color:${INK}|label:H|${pt(home)}`)] : []),
       ...paths(located, home, input.showReturn, withEnc ? input.legPaths : undefined, progress).map((p) => param("path", p)),
       param("key", input.key),

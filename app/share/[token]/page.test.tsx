@@ -1383,6 +1383,7 @@ describe("SharePage — travel legs", () => {
       transportFindManyMock.mockResolvedValue(legs);
     };
     const card = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-slot='right-now']")!;
+    const leavingLine = (c: HTMLElement) => card(c).querySelector<HTMLElement>("h2 + p")!;
     const expectNoZoneOrHome = (container: HTMLElement) => {
       const props = JSON.stringify(rightNowSpy.mock.calls.at(-1)![0]);
       for (const secret of ["Australia/Sydney", "Asia/Singapore", "Example St", "Home Rd"]) {
@@ -1457,11 +1458,18 @@ describe("SharePage — travel legs", () => {
       stopFindManyMock.mockResolvedValue([{ ...EDGE_STOPS[0], arriveDate: "2026-12-04" }, EDGE_STOPS[1]]);
       const { container } = await renderPage();
       expect(screen.getByRole("heading", { name: "Leaving today" })).toBeInTheDocument();
-      expect(card(container)).toHaveTextContent("Flight to Munich (MUC) · departs 16:00");
+      expect(leavingLine(container)).toHaveTextContent("Flight to Munich · departs 16:00");
+      expect(leavingLine(container)).not.toHaveTextContent("(MUC)");
       expect(card(container)).not.toHaveTextContent("Singapore");
       expect(statuses()).toEqual([["s1", "future"], ["s2", "future"]]);
       expect(container.querySelector("[data-stop-open]")!.getAttribute("data-stop-open")).toBe("s1");
       expect(container.querySelector("[data-slot='share-next']")).toHaveTextContent("London");
+    });
+
+    it("on Day 1, an outbound flight that lands somewhere that is not a Stop keeps its arrival place", async () => {
+      edgeAt("2026-12-04T01:00:00Z", [{ ...ON_TO_MUNICH, toStopId: null, arrPlace: "Frankfurt (FRA)", depAt: new Date("2026-12-04T08:00:00Z"), arrAt: new Date("2026-12-04T20:00:00Z") }]);
+      const { container } = await renderPage();
+      expect(leavingLine(container)).toHaveTextContent("Flight to Frankfurt (FRA) · departs 16:00");
     });
 
     it("on Day 1, with the first Stop's day not begun in its own zone and no Transports, no Stop is current (Review Focus 1)", async () => {
@@ -1508,6 +1516,16 @@ describe("SharePage — travel legs", () => {
       expect(statuses()).toEqual([["s1", "current"], ["s2", "future"]]);
     });
 
+    it("on the way back into Munich on its depart date, before the onward leg, Munich is current and its card open", async () => {
+      edgeAt("2026-12-08T08:00:00Z", [
+        { ...BASE, id: "back", mode: "TRAIN", fromStopId: null, toStopId: "s1", depPlace: "Salzburg", arrPlace: "Munich", depAt: new Date("2026-12-08T07:00:00Z"), arrAt: new Date("2026-12-08T09:00:00Z"), sortOrder: 1 },
+        MUNICH_ONWARD,
+      ]);
+      const { container } = await renderPage();
+      expect(statuses()).toEqual([["s1", "current"], ["s2", "future"]]);
+      expect(container.querySelector("[data-stop-open]")!.getAttribute("data-stop-open")).toBe("s1");
+    });
+
     it("on a one-way Trip's last day, once the last leg out of the last Stop has landed somewhere not Home, every Stop is done and every leg travelled (F1)", async () => {
       stubMaps();
       edgeAt("2026-12-10T12:00:00Z", [
@@ -1527,6 +1545,61 @@ describe("SharePage — travel legs", () => {
         progress: { travelled: 1, hereId: null, moving: null },
       });
       expect(picture()).toBe(decodeURIComponent(expected!));
+    });
+
+    const hero = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-slot='share-hero']")!;
+    const heroLine = (c: HTMLElement) => within(hero(c)).getByRole("group", { name: "Where we are on the trip" });
+
+    it("on a day trip out of Munich, the trip card stays on Munich's night, not On the way to London", async () => {
+      edgeAt("2026-12-06T09:00:00Z", [SALZBURG_OUT, MUNICH_ONWARD]);
+      const { container } = await renderPage();
+      expect(hero(container).getAttribute("data-state")).toBe("stop");
+      expect(within(heroLine(container)).getByText(/^Night 2 of 3$/)).toBeInTheDocument();
+      expect(hero(container)).not.toHaveTextContent("On the way to");
+    });
+
+    it("on a one-way Trip's last day, while the last leg out of the last Stop is under way to somewhere not Home, no Stop is current and the route is travelled (S1)", async () => {
+      stubMaps();
+      edgeAt("2026-12-10T12:00:00Z", [
+        { ...BASE, id: "paris", mode: "TRAIN", fromStopId: "s2", toStopId: null, depPlace: "London", arrPlace: "Paris", depAt: new Date("2026-12-10T09:00:00Z"), arrAt: new Date("2026-12-10T18:00:00Z") },
+      ]);
+      const { container } = await renderPage();
+      expect(screen.getByRole("heading", { name: "Travelling to Paris" })).toBeInTheDocument();
+      expect(statuses()).toEqual([["s1", "past"], ["s2", "past"]]);
+      expect(container.querySelector("[data-stop-open]")).toBeNull();
+      const expected = staticMapUrl({
+        key: "browser-key",
+        mapId: "map-id",
+        width: 640,
+        height: 320,
+        stops: EDGE_STOPS.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, sortOrder: s.sortOrder })),
+        home: null,
+        showReturn: false,
+        legPaths: {},
+        progress: { travelled: 1, hereId: null, moving: null },
+      });
+      expect(picture()).toBe(decodeURIComponent(expected!));
+    });
+
+    it("a leg out of a mid-trip Stop to a place that is not a Stop, leaving on that Stop's depart date: Travelling to it, and no Stop is current (S1)", async () => {
+      edgeAt("2026-12-08T10:00:00Z", [
+        { ...BASE, id: "vienna", mode: "TRAIN", fromStopId: "s1", toStopId: null, depPlace: "Munich", arrPlace: "Vienna", depAt: new Date("2026-12-08T09:00:00Z"), arrAt: new Date("2026-12-08T14:00:00Z") },
+      ]);
+      await renderPage();
+      expect(screen.getByRole("heading", { name: "Travelling to Vienna" })).toBeInTheDocument();
+      expect(statuses().map(([, status]) => status)).not.toContain("current");
+    });
+
+    it("a day trip out of a round trip's last Stop, two days before it leaves: the trip card is on the Stop and its next slot is Home (S2)", async () => {
+      edgeAt("2026-12-08T10:00:00Z", [
+        { ...BASE, id: "day", mode: "TRAIN", fromStopId: "s2", toStopId: null, depPlace: "London", arrPlace: "Oxford", depAt: new Date("2026-12-08T09:00:00Z"), arrAt: new Date("2026-12-08T11:00:00Z") },
+      ]);
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10", homeTimezone: "Australia/Sydney", roundTrip: true, homeName: "Sydney", homeLat: -33.9, homeLng: 151.2 } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+      stopFindManyMock.mockResolvedValue([EDGE_STOPS[0], { ...EDGE_STOPS[1], arriveDate: "2026-12-07" }]);
+      const { container } = await renderPage();
+      expect(hero(container).getAttribute("data-state")).toBe("stop");
+      expect(within(heroLine(container)).getByText("Sydney")).toBeInTheDocument();
+      expect(hero(container)).not.toHaveTextContent("On the way to");
     });
 
     it("once the last leg home has landed: Home again, with no clock, no Tonight and no Next", async () => {
@@ -1971,6 +2044,42 @@ describe("Map picture progress (D5, D6)", () => {
   });
 });
 
+describe("Map frame takes its picture's shape from desktop width (S5)", () => {
+  const render = async (nowISO: string) => {
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY", "browser-key");
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID", "map-id");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(nowISO));
+    shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-04", endDate: "2026-12-10" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+    stopFindManyMock.mockResolvedValue([
+      { ...STOPS[0], arriveDate: "2026-12-05", departDate: "2026-12-08" },
+      { ...STOPS[1], arriveDate: "2026-12-08", departDate: "2026-12-10" },
+    ]);
+    transportFindManyMock.mockResolvedValue([]);
+    const { container } = await renderPage();
+    const img = screen.getByRole("img", { name: /^Route map of / });
+    return { frame: img.closest("picture")?.parentElement ?? img.parentElement!, source: container.querySelector("source") };
+  };
+  afterEach(() => vi.useRealTimers());
+
+  it("during the Trip, with the route Day by day, the map spans the page: a 3:1 frame and a wide 3:1 picture with a margin", async () => {
+    const { frame, source } = await render("2026-12-06T12:00:00Z");
+    expect(frame).toHaveClass("lg:aspect-[3/1]", "lg:h-auto", "h-[180px]");
+    expect(frame).not.toHaveClass("lg:h-[400px]");
+    expect(source).toHaveAttribute("media", "(min-width: 1024px)");
+    const wide = new URL(source!.getAttribute("srcset")!);
+    expect(wide.searchParams.get("size")).toBe("640x213");
+    expect(wide.searchParams.getAll("visible")).toHaveLength(1);
+  });
+
+  it("before the Trip the map sits in one column: a 2:1 frame and no wide picture", async () => {
+    const { frame, source } = await render("2026-11-20T12:00:00Z");
+    expect(frame).toHaveClass("lg:aspect-[2/1]", "lg:h-auto", "h-[200px]");
+    expect(frame).not.toHaveClass("lg:h-[400px]");
+    expect(source).toBeNull();
+  });
+});
+
 describe("SharePage — a Changeover day follows the clock", () => {
   const LISBON = { ...STOPS[0], id: "s1", name: "Lisbon", country: "Portugal", timezone: "Europe/Lisbon", arriveDate: "2026-12-07", departDate: "2026-12-10", sortOrder: 0 };
   const PORTO = { ...STOPS[1], id: "s2", name: "Porto", country: "Portugal", timezone: "Europe/Lisbon", arriveDate: "2026-12-10", departDate: "2026-12-13", sortOrder: 1 };
@@ -2141,6 +2250,52 @@ describe("SharePage — in a Stop, today is the Stop's own day (F2)", () => {
     expect(within(line).getByText("Leaving today")).toBeInTheDocument();
     expect(container.innerHTML).not.toContain("America/Los_Angeles");
     expect(JSON.stringify(props())).not.toContain("America/Los_Angeles");
+  });
+});
+
+describe("SharePage — one today on the page", () => {
+  const MUNICH = { ...STOPS[0], arriveDate: "2026-12-03", departDate: "2026-12-05" };
+  const BANGKOK = { ...STOPS[1], name: "Bangkok", country: "Thailand", lat: 13.75, lng: 100.5, timezone: "Asia/Bangkok", arriveDate: "2026-12-07", departDate: "2026-12-09" };
+  const TO_BANGKOK = { id: "bkk", mode: "FLIGHT", fromStopId: "s1", toStopId: "s2", depPlace: "Munich (MUC)", arrPlace: "Bangkok (BKK)", depAt: new Date("2026-12-06T21:00:00Z"), arrAt: new Date("2026-12-07T08:00:00Z"), sortOrder: 0, depIsHome: false, arrIsHome: false, serviceNumber: null };
+  const props = () => rightNowSpy.mock.calls.at(-1)![0];
+  const todayRows = () =>
+    (dayByDaySpy.mock.calls.at(-1)![0].stops as { id: string; days: { dateISO: string; isToday: boolean }[] }[]).flatMap((s) => s.days.filter((d) => d.isToday).map((d) => [s.id, d.dateISO]));
+  const setup = (nowISO: string, stops: unknown[], legs: unknown[], over: Record<string, unknown> = {}) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(nowISO));
+    shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-03", endDate: "2026-12-14", ...over } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+    stopFindManyMock.mockResolvedValue(stops);
+    transportFindManyMock.mockResolvedValue(legs);
+    accommodationFindManyMock.mockResolvedValue([]);
+    itemFindManyMock.mockResolvedValue([]);
+  };
+  afterEach(() => vi.useRealTimers());
+
+  it("at 19:00 in Munich with Bangkok's day begun: Day by day marks Munich's 6 Dec, and the link points at it", async () => {
+    setup("2026-12-06T18:00:00Z", [MUNICH, BANGKOK], [TO_BANGKOK]);
+    await renderPage();
+    expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
+    expect(todayRows()).toEqual([["s1", "2026-12-06"]]);
+    expect(props().todayLink).toEqual({ href: "#share-day-2026-12-06", label: "All 4 days in Munich" });
+  });
+
+  it("a current Stop with a single day, in the same zone-edge setup: no today link", async () => {
+    const TOKYO = { ...STOPS[0], name: "Tokyo", country: "Japan", lat: 35.7, lng: 139.7, timezone: "Asia/Tokyo", arriveDate: "2026-12-10", departDate: "2026-12-10" };
+    setup("2026-12-10T15:30:00Z", [TOKYO], [], { startDate: "2026-12-10", endDate: "2026-12-10", homeTimezone: "America/Los_Angeles" });
+    await renderPage();
+    expect(dayByDaySpy.mock.calls.at(-1)![0].stops[0].days).toHaveLength(1);
+    expect(props().todayLink).toBeNull();
+  });
+
+  it("on a day trip out of a Stop whose day has begun while the Trip's zone is a day behind: the trip card's night and the today marker use the Stop's own date", async () => {
+    const TOKYO = { ...STOPS[0], name: "Tokyo", country: "Japan", lat: 35.7, lng: 139.7, timezone: "Asia/Tokyo", arriveDate: "2026-12-10", departDate: "2026-12-14" };
+    const DAY_TRIP = { ...TO_BANGKOK, id: "day", fromStopId: "s1", toStopId: null, depPlace: "Tokyo", arrPlace: "Kamakura", depAt: new Date("2026-12-10T15:00:00Z"), arrAt: new Date("2026-12-10T18:00:00Z") };
+    setup("2026-12-10T15:30:00Z", [TOKYO], [DAY_TRIP], { startDate: "2026-12-10", homeTimezone: "America/Los_Angeles" });
+    const { container } = await renderPage();
+    const line = within(container.querySelector<HTMLElement>("[data-slot='share-hero']")!).getByRole("group", { name: "Where we are on the trip" });
+    expect(screen.getByRole("heading", { name: "Travelling to Kamakura" })).toBeInTheDocument();
+    expect(within(line).getByText(/^Night 2 of 4$/)).toBeInTheDocument();
+    expect(todayRows()).toEqual([["s1", "2026-12-11"]]);
   });
 });
 
