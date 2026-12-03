@@ -47,6 +47,9 @@ describe("NewTag and NewCount", () => {
   });
 
   it("reads 'since you last looked' when the baseline is today", () => {
+    // Midday, so two hours ago is still today whatever the hour the suite runs at.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-05T12:00:00Z"));
     const seen = new Date(Date.now() - 2 * 3_600_000).toISOString();
     localStorage.setItem(KEY, JSON.stringify({ baseline: null, seenAt: seen }));
     const future = new Date(Date.now() + 1000).toISOString();
