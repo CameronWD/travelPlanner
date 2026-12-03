@@ -67,13 +67,15 @@ export function JournalCard({
       {!journal.open ? (
         <p className="text-sm font-medium text-muted-foreground">Come back on {dateLabel} to add your photo of the day.</p>
       ) : null}
-      <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:gap-x-8">
-        {entries.map((entry, i) => (
-          <div key={entry.key} data-journal-entry className="min-w-0 lg:min-w-[360px] lg:flex-1">
-            {entry.render(i % 2 === 0 ? "right" : "left")}
-          </div>
-        ))}
-      </div>
+      {entries.length > 0 ? (
+        <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:gap-x-8">
+          {entries.map((entry, i) => (
+            <div key={entry.key} data-journal-entry className="min-w-0 lg:min-w-[360px] lg:flex-1">
+              {entry.render(i % 2 === 0 ? "right" : "left")}
+            </div>
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -501,7 +501,7 @@ export function DayCarousel({
   });
 
   // A sticky side column taller than the viewport would pin its foot (the
-  // Journal) out of reach until the plan ends; CSS cannot compare the two,
+  // Tonight card) out of reach until the plan ends; CSS cannot compare the two,
   // so mark it and let `lg:data-tall:static` give it back to the page scroll.
   // Static and sticky paint the same at the top of the page, so the mark never flashes.
   React.useLayoutEffect(() => {

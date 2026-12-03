@@ -22,6 +22,12 @@ describe("JournalCard", () => {
     expect(screen.getByText("Come back on Sat 12 Dec to add your photo of the day.")).toBeInTheDocument();
     expect(screen.queryByTestId("editor")).toBeNull();
   });
+  it("future date: no entries container, so no blank gap under the copy", () => {
+    render(<JournalCard tripId="t1" date="2026-12-12" dateLabel="Sat 12 Dec" journal={{ open: false, mine: null, others: [] }} />);
+    const card = screen.getByRole("heading", { name: "Journal" }).closest("section")!;
+    expect(card.querySelector("[data-journal-entry]")).toBeNull();
+    expect(card.children).toHaveLength(2);
+  });
   it("sizes like the Day plan card beside it", () => {
     render(<JournalCard tripId="t1" date="2026-12-12" dateLabel="Sat 12 Dec" journal={{ open: false, mine: null, others: [] }} />);
     const card = screen.getByRole("heading", { name: "Journal" }).closest("section")!;
