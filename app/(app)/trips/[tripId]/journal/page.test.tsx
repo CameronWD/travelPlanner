@@ -76,10 +76,11 @@ const { JOURNAL_READING_WIDTH_CLASS } = await import("./page");
 const JournalPage = (await import("./page")).default;
 
 describe("Journal reading-width cap", () => {
-  it("entries column carries max-w-3xl below md and packs days into two columns from md", () => {
+  it("entries column carries max-w-3xl below md and sits its two day columns side by side from md", () => {
     expect(JOURNAL_READING_WIDTH_CLASS).toContain("max-w-3xl");
     expect(JOURNAL_READING_WIDTH_CLASS).toContain("md:max-w-none");
-    expect(JOURNAL_READING_WIDTH_CLASS).toContain("md:columns-2");
+    expect(JOURNAL_READING_WIDTH_CLASS).toContain("md:flex-row");
+    expect(JOURNAL_READING_WIDTH_CLASS).not.toContain("md:columns-2");
   });
 });
 
@@ -527,9 +528,53 @@ describe("Journal page — Playground kit shape (Task 13)", () => {
     expect(card?.className).toMatch(/shadow-hard-\d/);
     // The entry inside the day card is not a second nested Card.
     expect(card?.querySelectorAll(".shadow-hard-2, .shadow-hard-3")).toHaveLength(0);
-    // One column below md; CSS columns from md, each day Card kept whole.
-    expect(container.querySelector(".md\\:columns-2")).toBeTruthy();
-    expect(card?.className).toMatch(/break-inside-avoid/);
+    expect(container.querySelector(".md\\:columns-2")).toBeNull();
+    expect(container.querySelector(".break-inside-avoid")).toBeNull();
+  });
+
+  describe("two columns split on the server", () => {
+    const entryFor = (date: string) => ({
+      id: `entry-${date}`,
+      date,
+      body: `Note ${date}`,
+      updatedAt: new Date(`${date}T20:00:00Z`),
+      authorId: "them",
+      author: { id: "them", name: "Alex", image: null },
+      photo: photoOf(`p-${date}`, "them"),
+    });
+    const dayHeadings = (column: Element) =>
+      Array.from(column.querySelectorAll("[data-slot='journal-day'] h3")).map((h) => h.textContent);
+
+    it("puts the newest ceil(n/2) days in the left column and the rest in the right, in order", async () => {
+      loadJournalWindowMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2030-01-01", today: "2026-01-05" });
+      journalEntryFindManyMock.mockResolvedValue(
+        ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04", "2026-01-05"].map(entryFor),
+      );
+
+      const { container } = render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
+
+      const columns = container.querySelectorAll("[data-slot='journal-column']");
+      expect(columns).toHaveLength(2);
+      expect(dayHeadings(columns[0])).toEqual(["2026-01-05", "2026-01-04", "2026-01-03"]);
+      expect(dayHeadings(columns[1])).toEqual(["2026-01-02", "2026-01-01"]);
+      for (const column of columns) {
+        expect(column.classList.contains("md:flex-1")).toBe(true);
+        expect(column.classList.contains("md:gap-[18px]")).toBe(true);
+        expect(column.classList.contains("min-w-0")).toBe(true);
+      }
+      expect(container.querySelectorAll("[data-slot='journal-day']")).toHaveLength(5);
+    });
+
+    it("leaves the right column empty for one day", async () => {
+      loadJournalWindowMock.mockResolvedValue({ startDate: "2026-01-05", endDate: "2030-01-01", today: "2026-01-05" });
+      journalEntryFindManyMock.mockResolvedValue([entryFor("2026-01-05")]);
+
+      const { container } = render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
+
+      const columns = container.querySelectorAll("[data-slot='journal-column']");
+      expect(dayHeadings(columns[0])).toEqual(["2026-01-05"]);
+      expect(columns[1]?.children.length ?? 0).toBe(0);
+    });
   });
 
   it("lets a day with one rendered entry span its card, and keeps two columns for two", async () => {
