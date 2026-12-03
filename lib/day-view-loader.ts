@@ -14,6 +14,7 @@
  * real plan and ignores `?plan=` — see docs/archive/architecture-sitrep-2026-09-22.md.
  */
 
+import { cache } from "react";
 import { db } from "@/lib/db";
 import { addDays, daysBetween, formatDayLabel } from "@/lib/dates";
 import { instantToZonedTime } from "@/lib/tz";
@@ -24,6 +25,9 @@ import type { NearbyResult } from "@/lib/nearby";
 import { buildDayHopsView, type DayHopEntry, type DayHopWarning, type DayMarkedFine } from "@/lib/day-hops-view";
 import { loadHopModes } from "@/lib/hop-modes";
 import { loadMarkedFineRows } from "@/lib/flag-dismissals-read";
+import { flagsForRows, loadFlagRows } from "@/lib/flags-loader";
+import { getTripProjection } from "@/lib/trip-projection-reads";
+import { flagDisplayMessage, isTightFlag, type Flag } from "@/lib/flags";
 import type { MarkedFineRow } from "@/lib/flag-dismissals";
 import { homePointOf, type HopModeChoice, type TravelLookup } from "@/lib/travel-times/hops";
 import { loadTravelLookupFor } from "@/lib/travel-times/read";
@@ -66,6 +70,13 @@ import { loadHolidayLines } from "@/lib/holidays/trip-days";
 const BUFFER_DAYS = 2;
 
 export type { DayHopEntry };
+
+/** One of the day's Flags as the Day plan shows it: the Flag's own message, written as the app writes days. */
+export interface DayFlag {
+  id: string;
+  severity: Flag["severity"];
+  message: string;
+}
 
 export interface DayViewData {
   tripId: string;
@@ -144,6 +155,10 @@ export interface DayViewData {
   feasibility: DayHopWarning[];
   /** The day's tight Flags a Traveller Marked fine (CONTEXT.md "Marked fine"), out of `feasibility`. */
   markedFine: DayMarkedFine[];
+  /** The day's other Flags about one of its Items, keyed by Item id; tight Flags stay in `feasibility`. */
+  itemFlags: Record<string, DayFlag[]>;
+  /** The day's other Flags about anything else (the day itself, a Stop, a leg). */
+  dayFlags: DayFlag[];
   /** Set only for a viewer a Surprise Stop on this day is for (ADR 0072): the planner's name, and whether it is the whole day. */
   surprise: { plannedByName: string; whole: boolean; dayStopHidden: boolean } | null;
   /** Every hop of the day the viewer can see, as the Day map and get_day resolve them. */
@@ -213,21 +228,23 @@ export async function getDays(tripId: string, dates: readonly string[], viewerId
   const wellFormed = (d: string) => ISO_DATE.test(d);
   if (!dates.some(wellFormed)) return dates.map(() => "invalid" as const);
 
+  const flagsRead = loadTripFlags(tripId, viewerId);
   const read = await readDayRows(tripId, viewerId, (ctx) => readWindowExtras(ctx, dates));
   if (read === "missing") return dates.map(() => "invalid" as const);
   if (read === "dateless" || read.alongside === null) return dates.map((d) => (wellFormed(d) ? ("dateless" as const) : ("invalid" as const)));
 
   const { rows, alongside } = read;
   const hopModesRead = loadHopModes(tripId);
-  const [hopModes, travel, holidayLines, markedFine] = await Promise.all([
+  const [hopModes, travel, holidayLines, markedFine, flags] = await Promise.all([
     hopModesRead,
     hopModesRead.then((modes) =>
       loadTravelLookupFor({ items: rows.items, stops: rows.stops, transports: rows.transports, home: homePointOf(rows.trip), hopModes: modes, accommodations: rows.accommodations }),
     ),
     loadHolidayLines(tripId, tripDays(rows.startDate, rows.endDate)),
     loadMarkedFineRows(tripId),
+    flagsRead,
   ]);
-  const shared = shareAcrossDays(tripId, rows, alongside.costs, travel, hopModes, markedFine);
+  const shared = shareAcrossDays(tripId, rows, alongside.costs, travel, hopModes, markedFine, flags);
   return dates.map((d): DayResult => {
     if (!wellFormed(d)) return "invalid";
     const date = clampDate(d, rows.startDate, rows.endDate);
@@ -252,6 +269,7 @@ function shareAcrossDays(
   travel: TravelLookup,
   hopModes: Map<string, HopModeChoice>,
   markedFine: MarkedFineRow[],
+  flags: Flag[],
 ) {
   const { trip, stops, items, transports } = rows;
   const stopById = new Map(stops.map((s) => [s.id, s]));
@@ -265,6 +283,7 @@ function shareAcrossDays(
     travel,
     hopModes,
     markedFine,
+    flags,
     stopById,
     itemsByDate,
     windowDates,
@@ -400,6 +419,7 @@ function projectDayView(
   };
 
   const { hops, feasibility, markedFine } = buildDayHopsView({ rows, date, travel: shared.travel, hopModes: shared.hopModes, markedFine: shared.markedFine });
+  const { itemFlags, dayFlags } = dayFlagLines(shared.flags, date, dayPlan);
 
   const stopTimezone = dayStop?.timezone ?? "UTC";
   const isFirst = date === startDate;
@@ -455,10 +475,41 @@ function projectDayView(
     journal,
     feasibility,
     markedFine,
+    itemFlags,
+    dayFlags,
     hops,
     surprise,
     weatherInput: dayStop?.lat != null && dayStop?.lng != null ? { lat: dayStop.lat, lng: dayStop.lng, timezone: stopTimezone } : null,
   };
+}
+
+/**
+ * The Trip's Flags for this viewer, from the reads every Flags surface shares
+ * (lib/flags-loader.ts: Surprise-masked, Marked fine applied), less the tight
+ * connections the hops view already shows. Per-request memoised: the page's
+ * two getDays calls share one read. A failure shows the day without them.
+ */
+const loadTripFlags = cache(async (tripId: string, viewerId: string): Promise<Flag[]> => {
+  try {
+    const [rows, projection] = await Promise.all([loadFlagRows(tripId, viewerId), getTripProjection(tripId)]);
+    return rows ? flagsForRows(rows, projection).filter((f) => !isTightFlag(f)) : [];
+  } catch (error) {
+    console.error("Day view: Flags failed, the day shown without them", error);
+    return [];
+  }
+});
+
+function dayFlagLines(flags: Flag[], date: string, dayPlan: DayPlan): { itemFlags: Record<string, DayFlag[]>; dayFlags: DayFlag[] } {
+  const planItemIds = new Set([...dayPlan.timedItems, ...dayPlan.untimedItems].map((e) => e.item.id));
+  const itemFlags: Record<string, DayFlag[]> = {};
+  const dayFlags: DayFlag[] = [];
+  for (const f of flags) {
+    if (f.date !== date) continue;
+    const line = { id: f.id, severity: f.severity, message: flagDisplayMessage(f) };
+    if (f.targetType === "ITEM" && f.targetId && planItemIds.has(f.targetId)) (itemFlags[f.targetId] ??= []).push(line);
+    else dayFlags.push(line);
+  }
+  return { itemFlags, dayFlags };
 }
 
 /** Separate, awaited inside a Suspense boundary (DAY_VIEW §4). */

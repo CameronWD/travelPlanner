@@ -198,6 +198,8 @@ function fixture(over: Partial<DayViewData> = {}): DayViewData {
     journal: { open: false, mine: null, others: [] },
     feasibility: [],
     markedFine: [],
+    itemFlags: {},
+    dayFlags: [],
     hops: [],
     surprise: null,
     weatherInput: { lat: 48.58, lng: 7.75, timezone: "Europe/Paris" },

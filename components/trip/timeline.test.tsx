@@ -200,6 +200,33 @@ describe("Timeline — Day plan Item rows name their Item", () => {
   });
 });
 
+describe("Timeline — an Item's warnings on the Day view", () => {
+  const late = { id: "item-late-slot-x", severity: "warning" as const, message: "Tokyo Tower starts 10:00, but the 10:30 slot needs you there by 10:15." };
+  const soon = { id: "book-by-soon-y", severity: "info" as const, message: "Book Senso-ji Temple by Fri 4 Jul." };
+
+  it("shows each Item's Flag message as a line inside that Item's row, warning and info told apart by tint", () => {
+    render(<Timeline day={dayPlan} variant="day" size="large" itemFlags={{ [ITEM_ID]: [late], [UNTIMED_ITEM_ID]: [soon] }} />);
+    const lateLine = screen.getByText(late.message).closest("[data-slot=day-flag]");
+    const soonLine = screen.getByText(soon.message).closest("[data-slot=day-flag]");
+    expect(lateLine?.closest("[data-day-item]")).toHaveAttribute("data-day-item", ITEM_ID);
+    expect(soonLine?.closest("[data-day-item]")).toHaveAttribute("data-day-item", UNTIMED_ITEM_ID);
+    expect(lateLine).toHaveAttribute("data-severity", "warning");
+    expect(lateLine).toHaveClass("bg-sun");
+    expect(soonLine).toHaveAttribute("data-severity", "info");
+    expect(soonLine).not.toHaveClass("bg-sun");
+    expect(soonLine).toHaveClass("text-muted-foreground");
+    expect(within(lateLine as HTMLElement).queryByRole("button")).toBeNull();
+  });
+
+  it("without Flags passed in (Home's Today plan, the Calendar) no warning line renders", () => {
+    const { container } = render(<Timeline day={dayPlan} variant="day" />);
+    expect(container.querySelector("[data-slot=day-flag]")).toBeNull();
+    cleanup();
+    const agenda = render(<Timeline day={dayPlan} />);
+    expect(agenda.container.querySelector("[data-slot=day-flag]")).toBeNull();
+  });
+});
+
 describe("Timeline — per-hop directions link", () => {
   it("renders a directions link for a timed item when itemDirections is provided", () => {
     render(

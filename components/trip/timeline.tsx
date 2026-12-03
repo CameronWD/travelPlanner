@@ -45,6 +45,8 @@ import type { ItemDirections } from "@/lib/day-map";
 import type { DayHopsView } from "@/lib/day-hops-view";
 import { placeHopConnectors } from "@/lib/hop-connectors";
 import { HopConnector } from "@/components/trip/hop-connector";
+import { DayFlagLines } from "@/components/trip/day/day-flags";
+import type { DayFlag } from "@/lib/day-view-loader";
 import { Tile, NEUTRAL_TILE, TRANSPORT_TILE_LARGE } from "@/components/trip/timeline-tile";
 
 export { Tile, NEUTRAL_TILE, TRANSPORT_TILE_LARGE };
@@ -102,6 +104,8 @@ export interface TimelineProps {
   todayISO?: string;
   /** The day's hops, drawn as connectors between the timed rows. Day variant only; the Agenda never passes it. */
   hops?: { tripId: string; view: DayHopsView };
+  /** The Day view's Flags about its Items, keyed by Item id, each a line inside that Item's row. Only the Day view passes it. */
+  itemFlags?: Record<string, DayFlag[]>;
 }
 
 // ---------------------------------------------------------------------------
@@ -121,6 +125,7 @@ export function Timeline({
   editor,
   todayISO,
   hops,
+  itemFlags,
 }: TimelineProps) {
   const isDay = variant === "day";
   const large = size === "large";
@@ -188,6 +193,7 @@ export function Timeline({
             editor={editor}
             today={today}
             tickable={isDay}
+            flags={itemFlags?.[entry.item.id]}
           />
         );
       default:
@@ -230,6 +236,7 @@ export function Timeline({
                   editor={editor}
                   today={today}
                   tickable={isDay}
+                  flags={itemFlags?.[it.id]}
                 />
               ))}
             </div>
@@ -478,6 +485,7 @@ function TimedItemRow({
   editor,
   today,
   tickable,
+  flags,
 }: {
   entry: ItemEntry;
   large?: boolean;
@@ -487,6 +495,7 @@ function TimedItemRow({
   editor?: DayEntryEditor;
   today?: boolean;
   tickable?: boolean;
+  flags?: DayFlag[];
 }) {
   const { item } = entry;
   const timeLabel = item.endTime
@@ -494,7 +503,7 @@ function TimedItemRow({
     : item.startTime;
 
   return (
-    <DayRow large={large} itemId={item.id} time={item.startTime} tile={<ItemTile large={large} category={item.category as Category} />}>
+    <DayRow large={large} alignTop={!!flags?.length} itemId={item.id} time={item.startTime} tile={<ItemTile large={large} category={item.category as Category} />}>
       <DayItemBody
         item={item}
         timeLabel={item.endTime ? timeLabel : null}
@@ -505,6 +514,7 @@ function TimedItemRow({
         today={today}
         tickable={tickable}
       />
+      <DayFlagLines flags={flags} className="mt-2" />
     </DayRow>
   );
 }
@@ -518,6 +528,7 @@ function UntimedItemRow({
   editor,
   today,
   tickable,
+  flags,
 }: {
   entry: ItemEntry;
   large?: boolean;
@@ -527,11 +538,12 @@ function UntimedItemRow({
   editor?: DayEntryEditor;
   today?: boolean;
   tickable?: boolean;
+  flags?: DayFlag[];
 }) {
   const { item } = entry;
 
   return (
-    <DayRow large={large} itemId={item.id} time={null} tile={<ItemTile large={large} category={item.category as Category} />}>
+    <DayRow large={large} alignTop={!!flags?.length} itemId={item.id} time={null} tile={<ItemTile large={large} category={item.category as Category} />}>
       <DayItemBody
         item={item}
         timeLabel={null}
@@ -542,6 +554,7 @@ function UntimedItemRow({
         today={today}
         tickable={tickable}
       />
+      <DayFlagLines flags={flags} className="mt-2" />
     </DayRow>
   );
 }

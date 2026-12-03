@@ -3,7 +3,7 @@ import * as React from "react";
 import { render, screen } from "@testing-library/react";
 import type { DayViewData } from "@/lib/day-view-loader";
 
-const { sheetMock, lifecycle } = vi.hoisted(() => ({ sheetMock: vi.fn(), lifecycle: { mount: vi.fn(), unmount: vi.fn() } }));
+const { sheetMock, timelineMock, lifecycle } = vi.hoisted(() => ({ sheetMock: vi.fn(), timelineMock: vi.fn(), lifecycle: { mount: vi.fn(), unmount: vi.fn() } }));
 vi.mock("@/components/trip/whats-around-sheet", () => ({
   WhatsAroundSheet: (p: Record<string, unknown>) => {
     sheetMock(p);
@@ -14,7 +14,12 @@ vi.mock("@/components/trip/whats-around-sheet", () => ({
     return <button>What&apos;s around</button>;
   },
 }));
-vi.mock("@/components/trip/timeline", () => ({ Timeline: () => <div data-testid="timeline" /> }));
+vi.mock("@/components/trip/timeline", () => ({
+  Timeline: (p: Record<string, unknown>) => {
+    timelineMock(p);
+    return <div data-testid="timeline" />;
+  },
+}));
 vi.mock("@/components/trip/day/day-ideas-rows", () => ({ DayIdeasRows: () => null }));
 vi.mock("@/components/trip/nearby-wishlist", () => ({ NearbyWishlist: () => null }));
 vi.mock("@/components/trip/day/day-map-dialog", () => ({
@@ -43,6 +48,8 @@ function data(over: Partial<DayViewData> & { enabled?: boolean } = {}) {
     ideas: { rows: [], all: [], eyebrow: "" },
     feasibility: [],
     hops: [],
+    dayFlags: [],
+    itemFlags: {},
     nearby: [],
     whatsAround: { enabled, starts },
     dayMap: { points: [], routePoints: [], perItemPrev: {} },
@@ -173,5 +180,35 @@ describe("DayPlanCard empty day", () => {
     const row = container.querySelector("section")!.firstElementChild as HTMLElement;
     expect(row.className).toContain("flex-wrap");
     expect(row.lastElementChild!.className).toContain("ml-auto");
+  });
+});
+
+describe("DayPlanCard — the day's warnings", () => {
+  const overlap = { id: "item-overlap-2026-12-08", severity: "warning" as const, message: "Two or more items overlap in time on Tue 8 Dec." };
+  const late = { id: "item-late-slot-i1", severity: "warning" as const, message: "Castle starts 10:00, after its 09:30 slot." };
+
+  it("a Flag about the day shows at the top of the Day plan, above the first row", () => {
+    render(<DayPlanCard data={data({ dayFlags: [overlap] })} size="phone" />);
+    const line = screen.getByText(overlap.message).closest("[data-slot=day-flag]") as HTMLElement;
+    expect(line).toHaveAttribute("data-severity", "warning");
+    expect(line.compareDocumentPosition(screen.getByTestId("timeline")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows on an empty day too, above Nothing planned", () => {
+    render(<DayPlanCard data={data({ hasEntries: false, planCount: 0, dayFlags: [overlap] })} size="desktop" />);
+    const line = screen.getByText(overlap.message);
+    expect(line.compareDocumentPosition(screen.getByText("Nothing planned")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("hands the Item Flags to the timeline", () => {
+    timelineMock.mockClear();
+    render(<DayPlanCard data={data({ itemFlags: { i1: [late] } })} size="desktop" />);
+    expect(timelineMock).toHaveBeenCalledWith(expect.objectContaining({ itemFlags: { i1: [late] } }));
+  });
+
+  it("with no Flags there is no extra element", () => {
+    const { container } = render(<DayPlanCard data={data()} size="desktop" />);
+    expect(container.querySelector("[data-slot=day-flags]")).toBeNull();
+    expect(container.querySelector("[data-slot=day-flag]")).toBeNull();
   });
 });
