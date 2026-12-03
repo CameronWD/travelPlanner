@@ -35,6 +35,25 @@ describe("ViewerArrival", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("keeps a far-future arrival on screen, then clears it when the full 30 days have passed", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-06T05:45:00Z"));
+    deviceTimeZone.mockReturnValue("Australia/Brisbane");
+    const { container } = render(<ViewerArrival {...props} />);
+    act(() => {
+      vi.advanceTimersByTime(0);
+    });
+    expect(screen.getByText("arrives Sun 15:45 your time")).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(25 * 86_400_000);
+    });
+    expect(container).not.toBeEmptyDOMElement();
+    act(() => {
+      vi.advanceTimersByTime(5 * 86_400_000);
+    });
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("renders nothing once its instant is in the past", () => {
     deviceTimeZone.mockReturnValue("Australia/Brisbane");
     vi.setSystemTime(new Date("2026-12-06T05:45:01Z"));

@@ -66,6 +66,8 @@ export function PlaceTime({ timeZone, initial, localDateISO, placeName, lead, sl
   );
 }
 
+const MAX_TIMEOUT = 2_147_483_647;
+
 export function ViewerArrival({ instant: iso, placeLocal }: { instant: string; placeLocal: string }) {
   const [text, setText] = useState<string | null>(null);
 
@@ -78,7 +80,13 @@ export function ViewerArrival({ instant: iso, placeLocal }: { instant: string; p
     };
     show();
     if (remaining <= 0) return;
-    const timeout = setTimeout(() => setText(null), remaining);
+    let timeout: ReturnType<typeof setTimeout>;
+    const arm = () => {
+      const left = instant.getTime() - Date.now();
+      if (left <= 0) setText(null);
+      else timeout = setTimeout(arm, Math.min(left, MAX_TIMEOUT));
+    };
+    timeout = setTimeout(arm, Math.min(remaining, MAX_TIMEOUT));
     return () => clearTimeout(timeout);
   }, [iso, placeLocal]);
 
