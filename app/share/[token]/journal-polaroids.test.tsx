@@ -403,6 +403,20 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
       expect(tokens(outside)).not.toContain("overflow-hidden");
     });
 
+    it("the back cards hide their date line and caption; the front card and cards outside the pile show theirs", () => {
+      const { container } = render(show(pileOf(3)));
+      const pile = container.querySelector("[data-slot='share-journal-pile']")!;
+      const [first, second, third] = pile.querySelectorAll("[data-slot='share-polaroid']");
+      for (const [card, i] of [[second, 1], [third, 2]] as const) {
+        const hidden = card.querySelector(".invisible")!;
+        expect(hidden).not.toBeNull();
+        expect(hidden.textContent).toContain(`Entry ${i}`);
+        expect(hidden.textContent).toContain("Dec");
+      }
+      expect(first.querySelector(".invisible")).toBeNull();
+      expect(container.querySelector("ul [data-slot='share-polaroid'] .invisible")).toBeNull();
+    });
+
     it("piles only the first three of more", () => {
       const p = pileOf(5);
       expect(buildJournalCards(p)).toHaveLength(5);

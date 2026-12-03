@@ -166,28 +166,30 @@ export function JournalPolaroidCard({
         eager={eager}
         className={stage === "after" && !compact ? "aspect-square lg:aspect-[4/3]" : "aspect-[4/3]"}
       />
-      <div className="mt-2 flex items-center gap-1.5">
-        <TravellerAvatar traveller={avatarInput(author)} size={24} className="size-[22px]" />
-        <span className="sr-only">{author.firstName}</span>
-        <p className="min-w-0 truncate text-xs font-extrabold">
-          {dayLabel}
-          {place ? ` · ${place}` : ""}
-        </p>
+      <div className={fill ? "invisible" : undefined}>
+        <div className="mt-2 flex items-center gap-1.5">
+          <TravellerAvatar traveller={avatarInput(author)} size={24} className="size-[22px]" />
+          <span className="sr-only">{author.firstName}</span>
+          <p className="min-w-0 truncate text-xs font-extrabold">
+            {dayLabel}
+            {place ? ` · ${place}` : ""}
+          </p>
+        </div>
+        {body.trim() ? (
+          <p
+            className={cn(
+              "mt-1 whitespace-pre-wrap text-sm font-medium leading-[1.4]",
+              compact ? "line-clamp-2" : "line-clamp-3",
+            )}
+          >
+            {body}
+          </p>
+        ) : (
+          <p data-slot="polaroid-shared-by" className="mt-1 truncate text-sm font-medium leading-[1.4] text-muted-foreground">
+            Shared by {author.firstName}
+          </p>
+        )}
       </div>
-      {body.trim() ? (
-        <p
-          className={cn(
-            "mt-1 whitespace-pre-wrap text-sm font-medium leading-[1.4]",
-            compact ? "line-clamp-2" : "line-clamp-3",
-          )}
-        >
-          {body}
-        </p>
-      ) : (
-        <p data-slot="polaroid-shared-by" className="mt-1 truncate text-sm font-medium leading-[1.4] text-muted-foreground">
-          Shared by {author.firstName}
-        </p>
-      )}
     </>
   );
   return (
