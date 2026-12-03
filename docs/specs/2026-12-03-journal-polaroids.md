@@ -50,3 +50,11 @@ Cam wanted the loose "Weather by Open-Meteo" line gone. It cannot go entirely: t
 - It sits inside the weather card's opened (expanded) view, as small as the app's type allows, in the muted colour.
 - Where a weather card is always shown in full and has no opened state, the credit sits at the bottom edge inside that card, the same size.
 - The wording stays "Weather by Open-Meteo".
+
+## 8. After Cam saw the real build (2026-12-03)
+
+- **Your own photo opens, and removing lives there.** The dashed "+" replace box under your own polaroid goes, and so does the "×" on the photo's corner. Tapping your own polaroid opens the photo in a dialog, whole, with a "Remove photo" button (the same confirmation as today) and a way to open it full size. Once removed, the "Add your photo of the day" prompt is back, which is how a photo is replaced. Other Travellers' photos open exactly as before.
+- **A day with one entry uses the width.** On the Journal page, a day that shows only one entry lets it span the day card, so the note sits beside the photo instead of under it in a tall half-width column.
+- **The note sits level with the photo.** Wherever the note is beside the polaroid, it is centred vertically against it, not pinned to the top.
+- **No giant polaroids.** A photo is limited in width as well as height: never wider than 1.25 times its height cap.
+- **The weather credit stays as built** ("Weather by Open-Meteo", last line inside the weather card), readable on the dark night card too.
