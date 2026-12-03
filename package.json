@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "next dev",
+    "dev:audit": "NODE_OPTIONS='--require ./scripts/share-audit/fake-clock.cjs' SHARE_AUDIT_CLOCK_FILE=audit/clock next dev -p 3100",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
