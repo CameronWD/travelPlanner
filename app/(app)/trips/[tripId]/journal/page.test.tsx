@@ -532,6 +532,38 @@ describe("Journal page — Playground kit shape (Task 13)", () => {
     expect(card?.className).toMatch(/break-inside-avoid/);
   });
 
+  it("lets a day with one rendered entry span its card, and keeps two columns for two", async () => {
+    loadJournalWindowMock.mockResolvedValue({ startDate: "2026-01-05", endDate: "2030-01-01", today: "2026-01-06" });
+    journalEntryFindManyMock.mockResolvedValue([
+      {
+        id: "entry-me",
+        date: "2026-01-05",
+        body: "Mine",
+        updatedAt: new Date("2026-01-05T20:00:00Z"),
+        authorId: "me",
+        author: { id: "me", name: "Cam", image: null },
+        photo: photoOf("p-me", "me"),
+      },
+      {
+        id: "entry-them",
+        date: "2026-01-05",
+        body: "Theirs",
+        updatedAt: new Date("2026-01-05T21:00:00Z"),
+        authorId: "them",
+        author: { id: "them", name: "Alex", image: null },
+        photo: photoOf("p-them", "them"),
+      },
+    ]);
+
+    render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
+
+    const gridOf = (date: string) =>
+      screen.getByRole("heading", { level: 3, name: date }).closest("[data-slot='journal-day']")?.querySelector(".grid") as HTMLElement;
+    expect(gridOf("2026-01-06").classList.contains("sm:grid-cols-2")).toBe(false);
+    expect(gridOf("2026-01-06").classList.contains("grid-cols-1")).toBe(true);
+    expect(gridOf("2026-01-05").classList.contains("sm:grid-cols-2")).toBe(true);
+  });
+
   it("gives every photo alt text and counts entries in the kit summary line", async () => {
     loadJournalWindowMock.mockResolvedValue({
       startDate: "2026-01-05",

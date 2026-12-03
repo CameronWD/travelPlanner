@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/card";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { JournalEntryView } from "@/components/trip/journal-entry-view";
 import { JournalEditor } from "@/components/trip/journal-editor";
+import { cn } from "@/lib/cn";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
 import { groupJournalDayByAuthor, JOURNAL_PHOTO_SELECT } from "@/lib/journal-authors";
 import { PageHeader } from "@/components/ui/page-header";
@@ -140,6 +141,7 @@ export default async function JournalPage({
             viewerId: user.id,
             includeViewerSlot: canWriteThisDate,
           });
+          const renderedSlots = slots.filter(({ entry, isViewer }) => entry || (isViewer && canWriteThisDate)).length;
           const avatarTravellers = slots.flatMap(({ entry }) => (entry ? [entry.author] : []));
 
           return (
@@ -171,7 +173,7 @@ export default async function JournalPage({
               {/* Every Traveller's entry for this date, side by side
                   (spec K) — the viewer's own is editable in place (reuses
                   JournalEditor), even with no entry yet. */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className={cn("grid grid-cols-1 gap-3", renderedSlots > 1 && "sm:grid-cols-2")}>
                 {slots.map(({ authorId, entry, isViewer }, slotIndex) => {
                   const tilt = slotIndex % 2 === 0 ? "right" : "left";
                   if (isViewer && canWriteThisDate) {
