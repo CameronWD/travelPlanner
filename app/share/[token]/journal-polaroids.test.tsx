@@ -356,10 +356,23 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
       const pile = container.querySelector("[data-slot='share-journal-pile']") as HTMLElement;
       expect(pile.className).toContain("w-[min(calc(100%-56px),300px)]");
       const [, second, third] = pile.children;
-      expect(second.className).toContain("-translate-x-5");
-      expect(second.className).toContain("-rotate-6");
-      expect(third.className).toContain("translate-x-5");
-      expect(third.className).toContain("rotate-6");
+      const secondTokens = second.className.split(/\s+/);
+      const thirdTokens = third.className.split(/\s+/);
+      expect(secondTokens).toEqual(expect.arrayContaining(["-translate-x-5", "-rotate-6"]));
+      expect(thirdTokens).toEqual(expect.arrayContaining(["translate-x-5", "rotate-6"]));
+      expect(secondTokens).not.toContain("translate-x-5");
+      expect(thirdTokens).not.toContain("-translate-x-5");
+    });
+
+    it("only the front card keeps its own tilt; the back cards carry just the pile's fan", () => {
+      const p = pileOf(3);
+      const { container } = render(show(p));
+      const pile = container.querySelector("[data-slot='share-journal-pile']")!;
+      const tilt = (el: Element) => (el as HTMLElement).style.getPropertyValue("--tp-tilt");
+      const [first, second, third] = pile.querySelectorAll("[data-slot='share-polaroid']");
+      expect(tilt(first)).toBe(`${buildJournalCards(p)[0].tilt}deg`);
+      expect(tilt(second)).toBe("0deg");
+      expect(tilt(third)).toBe("0deg");
     });
 
     it("piles only the first three of more", () => {

@@ -254,7 +254,7 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
                 i === 2 && "absolute inset-0 z-10 translate-x-5 translate-y-2 rotate-6",
               )}
             >
-              <JournalPolaroidCard card={card} stage={p.stage} eager={i === 0} asLink={false} />
+              <JournalPolaroidCard card={i === 0 ? card : { ...card, tilt: 0 }} stage={p.stage} eager={i === 0} asLink={false} />
             </div>
           ))}
         </Link>
