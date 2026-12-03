@@ -2142,6 +2142,20 @@ describe("Map picture progress (D5, D6)", () => {
       expect(src).toContain("label:2");
       expect(src).toContain("label:3");
       expect(chip).toHaveTextContent("+ Denpasar");
+      const pins = src.split("&markers=").slice(1);
+      expect(pins).toHaveLength(2);
+      expect(pins.every((m) => m.startsWith("size:small|"))).toBe(true);
+    });
+    it("a single-Stop Trip draws no map picture and does not throw", async () => {
+      vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY", "browser-key");
+      vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID", "map-id");
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-06T12:00:00Z"));
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-01", endDate: "2026-12-10" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+      stopFindManyMock.mockResolvedValue([europe[0]]);
+      transportFindManyMock.mockResolvedValue([]);
+      await renderPage();
+      expect(screen.queryByRole("img", { name: /^Route map of / })).toBeNull();
     });
     it("a Transport in progress from Denpasar to Munich frames Europe", async () => {
       const { src, chip } = await frameWithLeg({ fromStopId: "s0", toStopId: "s1" });
@@ -2170,12 +2184,15 @@ describe("Map frame takes its picture's shape from desktop width (S5)", () => {
     transportFindManyMock.mockResolvedValue([]);
     const { container } = await renderPage();
     const img = screen.getByRole("img", { name: /^Route map of / });
-    return { frame: img.closest("picture")?.parentElement ?? img.parentElement!, source: container.querySelector("source") };
+    return { frame: img.closest("picture")?.parentElement ?? img.parentElement!, source: container.querySelector("source[media='(min-width: 1024px)']"), mid: container.querySelector("source[media^='(min-width: 768px)']") };
   };
   afterEach(() => vi.useRealTimers());
 
   it("during the Trip, with the route Day by day, the map spans the page: a 3:1 frame and a wide 3:1 picture with a margin", async () => {
-    const { frame, source } = await render("2026-12-06T12:00:00Z");
+    const { frame, source, mid } = await render("2026-12-06T12:00:00Z");
+    const midPicture = new URL(mid!.getAttribute("srcset")!);
+    expect(midPicture.searchParams.get("size")).toBe("640x256");
+    expect(midPicture.searchParams.getAll("visible")).toHaveLength(1);
     expect(frame).toHaveClass("lg:aspect-[3/1]", "lg:h-auto", "h-[180px]", "md:aspect-[5/2]", "md:h-auto");
     expect(frame).not.toHaveClass("lg:h-[400px]");
     expect(source).toHaveAttribute("media", "(min-width: 1024px)");
@@ -2185,7 +2202,8 @@ describe("Map frame takes its picture's shape from desktop width (S5)", () => {
   });
 
   it("before the Trip the map sits in one column: a 2:1 frame and no wide picture", async () => {
-    const { frame, source } = await render("2026-11-20T12:00:00Z");
+    const { frame, source, mid } = await render("2026-11-20T12:00:00Z");
+    expect(mid).not.toBeNull();
     expect(frame).toHaveClass("lg:aspect-[2/1]", "lg:h-auto", "h-[200px]", "md:aspect-[5/2]", "md:h-auto");
     expect(frame).not.toHaveClass("lg:h-[400px]");
     expect(source).toBeNull();

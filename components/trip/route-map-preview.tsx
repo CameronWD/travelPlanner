@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 export function RouteMapPreview({
   imageUrl,
   wideImageUrl,
+  midImageUrl,
   alt,
   frameClassName,
   chip,
@@ -14,6 +15,7 @@ export function RouteMapPreview({
 }: {
   imageUrl: string | null;
   wideImageUrl?: string | null;
+  midImageUrl?: string | null;
   alt: string;
   frameClassName?: string;
   chip?: string | null;
@@ -39,9 +41,10 @@ export function RouteMapPreview({
   );
   return (
     <div className={cn("relative w-full overflow-hidden border-2 border-border", frameClassName)}>
-      {wideImageUrl ? (
+      {wideImageUrl || midImageUrl ? (
         <picture>
-          <source media="(min-width: 1024px)" srcSet={wideImageUrl} />
+          {wideImageUrl ? <source media="(min-width: 1024px)" srcSet={wideImageUrl} /> : null}
+          {midImageUrl ? <source media="(min-width: 768px) and (max-width: 1023px)" srcSet={midImageUrl} /> : null}
           {image}
         </picture>
       ) : image}

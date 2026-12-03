@@ -790,6 +790,7 @@ export default async function SharePage({
           : null;
         const mapImageUrl = picture({ width: 640, height: 320 });
         const wideMapImageUrl = spansColumns ? picture({ width: 640, height: 213, margin: 0.12 }) : null;
+        const midMapImageUrl = picture({ width: 640, height: 256, margin: 0.12 });
         const frameClassName = cn(
           "rounded-3xl shadow-hard-4 md:h-auto md:aspect-[5/2] lg:h-auto",
           stage === "during" ? "h-[180px]" : "h-[200px]",
@@ -797,7 +798,7 @@ export default async function SharePage({
         );
         return (
           <section aria-label="Route map">
-            <RouteMapPreview imageUrl={mapImageUrl} wideImageUrl={wideMapImageUrl} alt={`Route map of ${trip.name}`} frameClassName={frameClassName} chip={offFrameChip(offFrame)}>
+            <RouteMapPreview imageUrl={mapImageUrl} wideImageUrl={wideMapImageUrl} midImageUrl={midMapImageUrl} alt={`Route map of ${trip.name}`} frameClassName={frameClassName} chip={offFrameChip(offFrame)}>
               <RouteMap
                 stops={mapStops}
                 home={homeMapPoint(trip)}

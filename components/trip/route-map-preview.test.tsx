@@ -84,7 +84,7 @@ describe("RouteMapPreview", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("contains the image below desktop width, and covers from it, where the frame takes the picture's shape so cover crops only rounding", () => {
+  it("contains the image below the md breakpoint and covers its frame from md up", () => {
     render(
       <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps">
         {live}
@@ -92,6 +92,17 @@ describe("RouteMapPreview", () => {
     );
     const cls = screen.getByAltText("Route map of Alps").className;
     expect(cls.split(" ")).toEqual(expect.arrayContaining(["object-contain", "md:object-cover", "bg-background"]));
+  });
+
+  it("offers the mid picture only between md and lg, after the wide one", () => {
+    const { container } = render(
+      <RouteMapPreview imageUrl="https://img.test/m.png" wideImageUrl="https://img.test/wide.png" midImageUrl="https://img.test/mid.png" alt="Route map of Alps">
+        {live}
+      </RouteMapPreview>,
+    );
+    const sources = Array.from(container.querySelectorAll("source"));
+    expect(sources.map((s) => s.getAttribute("media"))).toEqual(["(min-width: 1024px)", "(min-width: 768px) and (max-width: 1023px)"]);
+    expect(sources[1]).toHaveAttribute("srcset", "https://img.test/mid.png");
   });
 
   it("draws the chip over the picture only, and not on the live map", () => {
