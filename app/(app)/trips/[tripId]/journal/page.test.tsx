@@ -39,8 +39,8 @@ vi.mock("@/lib/relative-time", () => ({ relativeTime: () => "just now" }));
 // so fix round 1's "viewer's photo renders exactly once" regression test
 // can find it exactly the way the real PhotoSlot would.
 vi.mock("@/components/trip/journal-editor", () => ({
-  JournalEditor: ({ initialBody, photo }: { initialBody: string; photo: { filename: string } | null }) => (
-    <div data-testid="journal-editor">
+  JournalEditor: ({ initialBody, photo, tilt }: { initialBody: string; photo: { filename: string } | null; tilt?: string }) => (
+    <div data-testid="journal-editor" data-tilt={tilt}>
       {initialBody}
       {/* eslint-disable-next-line @next/next/no-img-element -- test double for the editor's own <img> */}
       {photo ? <img alt={photo.filename} src="" /> : null}
@@ -76,8 +76,10 @@ const { JOURNAL_READING_WIDTH_CLASS } = await import("./page");
 const JournalPage = (await import("./page")).default;
 
 describe("Journal reading-width cap", () => {
-  it("entries column carries max-w-3xl to cap reading line length", () => {
+  it("entries column carries max-w-3xl below lg and packs days into two columns from lg", () => {
     expect(JOURNAL_READING_WIDTH_CLASS).toContain("max-w-3xl");
+    expect(JOURNAL_READING_WIDTH_CLASS).toContain("lg:max-w-none");
+    expect(JOURNAL_READING_WIDTH_CLASS).toContain("lg:columns-2");
   });
 });
 
@@ -170,6 +172,27 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
 
     // "2 entries" — the entry count reflects both, not a collapsed one.
     expect(screen.getByText("2 entries")).toBeInTheDocument();
+  });
+
+  it("gives the two slots of a day opposite tilts", async () => {
+    loadJournalWindowMock.mockResolvedValue({ startDate: "2026-01-05", endDate: "2030-01-01", today: "2026-01-05" });
+    journalEntryFindManyMock.mockResolvedValue([
+      {
+        id: "entry-them",
+        date: "2026-01-05",
+        body: "Their note",
+        updatedAt: new Date("2026-01-05T21:00:00Z"),
+        authorId: "them",
+        author: { id: "them", name: "Alex", image: null },
+        photo: photoOf("p-them", "them", "theirs.jpg"),
+      },
+    ]);
+
+    render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
+
+    expect(screen.getByTestId("journal-editor")).toHaveAttribute("data-tilt", "right");
+    const frame = screen.getByAltText("theirs.jpg").closest('[data-slot="journal-polaroid"]') as HTMLElement;
+    expect(frame.style.transform).toBe("rotate(-1.5deg)");
   });
 
   it("keeps entries for different dates on their own date headings", async () => {
@@ -504,8 +527,9 @@ describe("Journal page — Playground kit shape (Task 13)", () => {
     expect(card?.className).toMatch(/shadow-hard-\d/);
     // The entry inside the day card is not a second nested Card.
     expect(card?.querySelectorAll(".shadow-hard-2, .shadow-hard-3")).toHaveLength(0);
-    // Kit grid: one column on phones, two from md.
-    expect(container.querySelector(".md\\:grid-cols-2")).toBeTruthy();
+    // One column below lg; CSS columns from lg, each day Card kept whole.
+    expect(container.querySelector(".lg\\:columns-2")).toBeTruthy();
+    expect(card?.className).toMatch(/break-inside-avoid/);
   });
 
   it("gives every photo alt text and counts entries in the kit summary line", async () => {

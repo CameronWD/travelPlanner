@@ -1,10 +1,8 @@
 import { BookOpen } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { TravellerAvatar } from "@/components/ui/traveller-avatar";
-import { travellerName, type TravellerLike } from "@/lib/traveller";
+import type { TravellerLike } from "@/lib/traveller";
 import { JournalEditor } from "@/components/trip/journal-editor";
-import { AttachmentLink } from "@/components/trip/attachment-link";
-import { smallPhotoUrl } from "@/lib/attachment-url";
+import { JournalEntryView } from "@/components/trip/journal-entry-view";
 import type { AttachmentView } from "@/components/trip/attachment-list";
 
 // ---------------------------------------------------------------------------
@@ -24,6 +22,7 @@ interface TodaysJournalMine {
 interface TodaysJournalOtherEntry {
   traveller: TravellerLike;
   body: string;
+  updatedAt: Date;
   photo: AttachmentView;
 }
 
@@ -37,38 +36,6 @@ export interface TodaysJournalProps {
   headingLevel?: 2 | 3;
 }
 
-function OtherEntry({ entry }: { entry: TodaysJournalOtherEntry }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-        <TravellerAvatar traveller={entry.traveller} size={24} />
-        <span>{travellerName(entry.traveller)}</span>
-      </div>
-      {entry.body ? (
-        <p className="whitespace-pre-wrap text-[15px] font-medium leading-relaxed text-foreground text-pretty">
-          {entry.body}
-        </p>
-      ) : null}
-      <AttachmentLink
-        href={entry.photo.url}
-        mime={entry.photo.mime}
-        label={`View photo ${entry.photo.filename}`}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={smallPhotoUrl(entry.photo.url)}
-          alt={entry.photo.filename}
-          loading="lazy"
-          decoding="async"
-          width={96}
-          height={96}
-          className="h-24 w-24 rounded-md border-2 border-border object-cover transition-opacity hover:opacity-80"
-        />
-      </AttachmentLink>
-    </div>
-  );
-}
-
 export function TodaysJournal({ tripId, date, mine, minePhoto, others, headingLevel = 3 }: TodaysJournalProps) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
@@ -80,24 +47,35 @@ export function TodaysJournal({ tripId, date, mine, minePhoto, others, headingLe
         </Heading>
       </div>
 
-      <div className="mt-3 flex flex-col gap-3">
-        <JournalEditor
-          tripId={tripId}
-          date={date}
-          initialBody={mine?.body ?? ""}
-          updatedAt={mine?.updatedAt ?? null}
-          photo={minePhoto}
-          hiddenFromShares={mine?.hiddenFromShares ?? false}
-          framed={false}
-        />
+      <div className="mt-3 grid gap-3 md:flex md:flex-wrap md:gap-x-6 md:gap-y-4">
+        <div className="min-w-0 flex-1 md:min-w-[300px]">
+          <JournalEditor
+            tripId={tripId}
+            date={date}
+            initialBody={mine?.body ?? ""}
+            updatedAt={mine?.updatedAt ?? null}
+            photo={minePhoto}
+            hiddenFromShares={mine?.hiddenFromShares ?? false}
+            framed={false}
+            tilt="right"
+            cap={200}
+          />
+        </div>
 
-        {others.length > 0 ? (
-          <div className="flex flex-col gap-3 divide-y divide-border-soft [&>*:not(:first-child)]:pt-3">
-            {others.map((entry) => (
-              <OtherEntry key={entry.traveller.id} entry={entry} />
-            ))}
+        {others.map((entry, i) => (
+          <div key={entry.traveller.id} className="min-w-0 flex-1 md:min-w-[300px]">
+            <JournalEntryView
+              body={entry.body}
+              updatedAt={entry.updatedAt}
+              author={entry.traveller}
+              photos={[entry.photo]}
+              framed={false}
+              tilt={i % 2 === 0 ? "left" : "right"}
+              cap={200}
+              capWithoutNote={260}
+            />
           </div>
-        ) : null}
+        ))}
       </div>
     </Card>
   );

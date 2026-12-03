@@ -22,6 +22,7 @@ interface TodaysJournalMine {
 interface TodaysJournalOther {
   traveller: TravellerLike;
   body: string;
+  updatedAt: Date;
   photo: AttachmentView;
 }
 
@@ -58,7 +59,7 @@ export async function loadTodaysJournal(
   const myEntry = entries.find((e) => e.authorId === userId) ?? null;
   const others: TodaysJournalOther[] = entries
     .filter((e) => e.authorId !== userId)
-    .map((e) => ({ traveller: e.author, body: e.body, photo: e.photo }));
+    .map((e) => ({ traveller: e.author, body: e.body, updatedAt: e.updatedAt, photo: e.photo }));
 
   return {
     mine: myEntry
