@@ -1516,6 +1516,16 @@ describe("SharePage — travel legs", () => {
       expect(statuses()).toEqual([["s1", "current"], ["s2", "future"]]);
     });
 
+    it("on the way back into Munich on its depart date, before the onward leg, Munich is current and its card open", async () => {
+      edgeAt("2026-12-08T08:00:00Z", [
+        { ...BASE, id: "back", mode: "TRAIN", fromStopId: null, toStopId: "s1", depPlace: "Salzburg", arrPlace: "Munich", depAt: new Date("2026-12-08T07:00:00Z"), arrAt: new Date("2026-12-08T09:00:00Z"), sortOrder: 1 },
+        MUNICH_ONWARD,
+      ]);
+      const { container } = await renderPage();
+      expect(statuses()).toEqual([["s1", "current"], ["s2", "future"]]);
+      expect(container.querySelector("[data-stop-open]")!.getAttribute("data-stop-open")).toBe("s1");
+    });
+
     it("on a one-way Trip's last day, once the last leg out of the last Stop has landed somewhere not Home, every Stop is done and every leg travelled (F1)", async () => {
       stubMaps();
       edgeAt("2026-12-10T12:00:00Z", [

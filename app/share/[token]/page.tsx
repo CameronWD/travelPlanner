@@ -425,7 +425,10 @@ export default async function SharePage({
     sideTrip && (!sideTripTo || sideTripTo.arriveDate < instantToZonedDateISO(sideTrip.depAt!, sideTripTo.timezone))
       ? scheduled.find((s) => s.id === whereYouAre(scheduled, clockLegs.filter((t) => t.id !== sideTrip.id), now)?.stopId)
       : undefined;
-  const baseStopId = baseStop && instantToZonedDateISO(sideTrip!.depAt!, baseStop.timezone) < baseStop.departDate ? baseStop.id : null;
+  const baseStopId =
+    baseStop && (sideTrip!.toStopId === baseStop.id || instantToZonedDateISO(sideTrip!.depAt!, baseStop.timezone) < baseStop.departDate)
+      ? baseStop.id
+      : null;
   const where = shareWhere({
     moment,
     clockStopId,
