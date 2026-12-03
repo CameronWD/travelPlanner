@@ -23,9 +23,9 @@ describe("buildShareRows", () => {
   it("interleaves items, transport and stays in orderDayEntries order, anytime last", () => {
     const rows = buildShareRows(day, { withAddress: true });
     expect(rows.map((r) => r.title)).toEqual([
-      "RER to Versailles", "Palace + gardens", "Flight to FCO", "Check in, Hôtel Grands Boulevards", "Anytime", "Free wander",
+      "RER to Versailles", "Palace + gardens", "Flight to FCO", "Check in, Hôtel Grands Boulevards", "Free wander",
     ]);
-    expect(rows.map((r) => r.kind)).toEqual(["item", "item", "transport", "stay", "divider", "item"]);
+    expect(rows.map((r) => r.kind)).toEqual(["item", "item", "transport", "stay", "item"]);
   });
   it("carries addresses only when asked, and never a reference or confirmation", () => {
     expect(buildShareRows(day, { withAddress: false }).every((r) => r.sub === null)).toBe(true);
@@ -107,20 +107,24 @@ describe("buildShareRows day lists (P18)", () => {
   const item = (id: string, startTime: string | null, address: string | null = null) =>
     ({ kind: "item", item: { id, title: `Item ${id}`, category: "OTHER", startTime, endTime: null, address } });
 
-  it("prints a check-in moved after that day's arriving Transport as from, and an unmoved one as before", () => {
+  it("prints a check-in moved after that day's arriving Transport as from in its title with an empty time cell, and an unmoved one as before", () => {
     const moved = buildShareRows(plan({ transportEntries: [arrival], accommodationEntries: [checkIn("14:00")] }), { withAddress: false });
-    expect(moved.find((r) => r.kind === "stay")!.time).toBe("from 14:00");
+    const stay = moved.find((r) => r.kind === "stay")!;
+    expect(stay.time).toBeNull();
+    expect(stay.title).toBe("Check in from 14:00, Hotel");
     const kept = buildShareRows(plan({ accommodationEntries: [checkIn("14:00")] }), { withAddress: false });
     expect(kept.find((r) => r.kind === "stay")!.time).toBe("14:00");
   });
 
-  it("puts one Anytime divider before the untimed rows, first when nothing is timed, absent when nothing is untimed", () => {
-    const mixed = buildShareRows(plan({ timedItems: [item("a", "09:00")], untimedItems: [item("b", null), item("c", null)] }), { withAddress: false });
-    expect(mixed.map((r) => r.title)).toEqual(["Item a", "Anytime", "Item b", "Item c"]);
+  it("puts one Any time divider before the untimed rows, first when nothing is timed, absent when nothing is untimed", () => {
+    const mixed = buildShareRows(plan({ timedItems: [item("a", "09:00")], untimedItems: [item("b", null), item("c", null)] }), { withAddress: false, anytimeDivider: true });
+    expect(mixed.map((r) => r.title)).toEqual(["Item a", "Any time", "Item b", "Item c"]);
     expect(mixed[1].kind).toBe("divider");
-    const only = buildShareRows(plan({ untimedItems: [item("b", null)] }), { withAddress: false });
-    expect(only.map((r) => r.title)).toEqual(["Anytime", "Item b"]);
-    expect(buildShareRows(plan({ timedItems: [item("a", "09:00")] }), { withAddress: false }).some((r) => r.kind === "divider")).toBe(false);
+    const only = buildShareRows(plan({ untimedItems: [item("b", null)] }), { withAddress: false, anytimeDivider: true });
+    expect(only.map((r) => r.title)).toEqual(["Any time", "Item b"]);
+    expect(buildShareRows(plan({ timedItems: [item("a", "09:00")] }), { withAddress: false, anytimeDivider: true }).some((r) => r.kind === "divider")).toBe(false);
+    const rightNow = buildShareRows(plan({ untimedItems: [item("b", null)] }), { withAddress: false });
+    expect(rightNow.map((r) => r.title)).toEqual(["Item b"]);
   });
 
   it("prints an address only when it differs from the last address printed; a row with no address does not reset the comparison", () => {
@@ -134,8 +138,8 @@ describe("buildShareRows day lists (P18)", () => {
 
 describe("ShareRow divider", () => {
   it("reads as a small muted label, not a plan", () => {
-    const { container } = render(<ShareRow row={{ key: "d", time: null, title: "Anytime", sub: null, kind: "divider", category: null, mode: null }} />);
-    expect(container.textContent).toBe("Anytime");
+    const { container } = render(<ShareRow row={{ key: "d", time: null, title: "Any time", sub: null, kind: "divider", category: null, mode: null }} />);
+    expect(container.textContent).toBe("Any time");
     expect(container.querySelector("svg")).toBeNull();
   });
 });

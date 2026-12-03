@@ -51,9 +51,9 @@ export interface ShareRowModel {
  */
 export function buildShareRows(
   day: DayPlan,
-  opts: { withAddress: boolean; stopNames?: ReadonlyMap<string, string> },
+  opts: { withAddress: boolean; stopNames?: ReadonlyMap<string, string>; anytimeDivider?: boolean },
 ): ShareRowModel[] {
-  const { withAddress, stopNames } = opts;
+  const { withAddress, stopNames, anytimeDivider } = opts;
   const arrivalName = (t: ItineraryTransport) => shareArrivalName(t, t.toStopId ? stopNames?.get(t.toStopId) : undefined);
   const { entries, anytime } = orderDayEntries(day);
 
@@ -136,16 +136,17 @@ export function buildShareRows(
     mode: null,
   }));
 
-  const ordered: ShareRowModel[] = anytimeRows.length
-    ? [...rows, { key: "anytime-divider", time: null, title: "Anytime", sub: null, kind: "divider", category: null, mode: null }, ...anytimeRows]
-    : rows;
+  const divider: ShareRowModel[] = anytimeDivider && anytimeRows.length
+    ? [{ key: "anytime-divider", time: null, title: "Any time", sub: null, kind: "divider", category: null, mode: null }]
+    : [];
+  const ordered = [...rows, ...divider, ...anytimeRows];
 
   let latest = "";
   let lastAddress: string | null = null;
   return ordered.map((row) => {
     let next = row;
     if (row.kind === "stay" && row.key.startsWith("accommodation-checkin-") && row.time && row.time < latest) {
-      next = { ...next, time: `from ${row.time}` };
+      next = { ...next, time: null, title: row.title.replace("Check in", `Check in from ${row.time}`) };
     }
     if (row.time && row.time > latest) latest = row.time;
     if (row.sub) {
@@ -161,7 +162,7 @@ export function ShareRows({ rows, dense }: { rows: ShareRowModel[]; dense?: bool
 }
 
 export function ShareRow({ row, dense }: { row: ShareRowModel; dense?: boolean }) {
-  if (row.kind === "divider") return <p className="pt-1 text-[12px] font-semibold text-muted-foreground">{row.title}</p>;
+  if (row.kind === "divider") return <p className="pt-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">{row.title}</p>;
   const Icon = row.kind === "transport" ? MODE_ICONS[row.mode ?? "OTHER"] ?? ArrowRight : null;
   return (
     <div className={cn("grid grid-cols-[44px_12px_minmax(0,1fr)] items-baseline gap-2.5", dense ? "py-1.5" : "py-1")}>

@@ -628,7 +628,7 @@ export default async function SharePage({
         dateISO: day.dateISO,
         isToday: stage === "during" && day.dateISO === cardDayISO,
         title: scope.includeDailyPlans ? (dayTitles.get(day.dateISO)?.title ?? null) : null,
-        rows: buildShareRows(day, { withAddress: true, stopNames }),
+        rows: buildShareRows(day, { withAddress: true, stopNames, anytimeDivider: true }),
         polaroids: journalByDate.get(day.dateISO) ?? [],
       }));
     return {
