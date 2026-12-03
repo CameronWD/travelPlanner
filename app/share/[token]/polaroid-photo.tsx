@@ -38,7 +38,7 @@ export function PolaroidPhoto({
           loading={eager ? undefined : "lazy"}
           decoding="async"
           width={400}
-          height={300}
+          height={400}
           className={cn("block size-full object-cover", styles.img)}
           onLoad={() => settle("loaded")}
           onError={() => settle("failed")}

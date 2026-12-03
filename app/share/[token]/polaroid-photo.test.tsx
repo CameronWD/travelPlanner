@@ -27,7 +27,7 @@ describe("PolaroidPhoto", () => {
     expect(img()).toHaveAttribute("loading", "lazy");
     expect(img()).toHaveAttribute("decoding", "async");
     expect(img()).toHaveAttribute("width", "400");
-    expect(img()).toHaveAttribute("height", "300");
+    expect(img()).toHaveAttribute("height", "400");
   });
 
   it("an eager image carries no loading attribute", () => {

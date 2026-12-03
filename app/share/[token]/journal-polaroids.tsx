@@ -143,14 +143,12 @@ export function buildJournalCards(p: Omit<JournalPolaroidsProps, "now" | "timeZo
 
 export function JournalPolaroidCard({
   card,
-  stage,
   eager = false,
   compact = false,
   asLink = true,
   fill = false,
 }: {
   card: JournalCard;
-  stage: ShareStage;
   eager?: boolean;
   compact?: boolean;
   asLink?: boolean;
@@ -164,7 +162,7 @@ export function JournalPolaroidCard({
         src={thumbUrl}
         alt={`Photo from ${author.firstName}`}
         eager={eager}
-        className={stage === "after" && !compact ? "aspect-square lg:aspect-[4/3]" : "aspect-[4/3]"}
+        className="aspect-square"
       />
       <div className={fill ? "invisible" : undefined}>
         <div className="mt-2 flex items-center gap-1.5">
@@ -255,7 +253,7 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
                 i === 2 && "absolute inset-0 z-10 translate-x-5 translate-y-2 rotate-6",
               )}
             >
-              <JournalPolaroidCard card={i === 0 ? card : { ...card, tilt: 0 }} stage={p.stage} eager={i === 0} asLink={false} fill={i > 0} />
+              <JournalPolaroidCard card={i === 0 ? card : { ...card, tilt: 0 }} eager={i === 0} asLink={false} fill={i > 0} />
             </div>
           ))}
         </Link>
@@ -277,7 +275,7 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
             )}
           >
             {/* The journal can sit above the fold on the "after" share page; its first photo is not lazy. */}
-            <JournalPolaroidCard card={card} stage={p.stage} eager={i === 0} />
+            <JournalPolaroidCard card={card} eager={i === 0} />
           </li>
         ))}
       </ul>

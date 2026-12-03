@@ -311,7 +311,7 @@ function OpenStop({ s, stage }: { s: DayByDayStop; stage: ShareStage }) {
                         i > 0 && (d.polaroids.length === 2 ? "max-lg:-ml-3" : "max-lg:-ml-8"),
                       )}
                     >
-                      <JournalPolaroidCard card={c} stage={stage} compact />
+                      <JournalPolaroidCard card={c} compact />
                     </div>
                   ))}
                 </div>

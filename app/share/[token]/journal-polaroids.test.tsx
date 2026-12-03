@@ -297,7 +297,7 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     expect(items).toHaveLength(2);
     expect(items.every((li) => !li.className.includes("max-lg:hidden"))).toBe(true);
     expect(ul.className).toContain("lg:overflow-x-auto");
-    rerender(<JournalPolaroidCard card={cards[0]} stage="during" compact />);
+    rerender(<JournalPolaroidCard card={cards[0]} compact />);
     expect(screen.getByText("Hamilton").className).toContain("line-clamp-2");
     expect(container.querySelector("article")!.className).toContain("w-[160px]");
   });
@@ -336,14 +336,37 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("a card's photo sits in a polaroid-photo frame that carries the aspect classes", () => {
+  it("a card's photo sits in a polaroid-photo frame with a square window", () => {
     const { container } = render(show(props()));
     const frame = container.querySelector("ul [data-slot='share-polaroid'] [data-slot='polaroid-photo']")!;
-    expect(frame).toHaveClass("aspect-[4/3]", "rounded-[5px]", "border-2");
+    expect(frame).toHaveClass("aspect-square", "rounded-[5px]", "border-2");
     expect(frame.querySelector("img")).not.toBeNull();
   });
 
-  it("the first polaroid's photo loads eagerly; later ones lazily, all async-decoded and sized 4:3 (spec 2026-10-06 §S)", () => {
+  it.each([
+    ["during the trip", { stage: "during" as const }],
+    ["after the trip", { stage: "after" as const }],
+  ])("the photo window is square %s, never 4:3", (_name, over) => {
+    const { container } = render(show(props(over)));
+    const frames = [...container.querySelectorAll("ul [data-slot='polaroid-photo']")];
+    expect(frames.length).toBeGreaterThan(0);
+    for (const frame of frames) {
+      expect(frame).toHaveClass("aspect-square");
+      expect(frame).not.toHaveClass("aspect-[4/3]");
+      expect(frame).not.toHaveClass("lg:aspect-[4/3]");
+    }
+  });
+
+  it("a compact card's photo window is square too", () => {
+    const card = buildJournalCards(props())[0];
+    const { container } = render(<JournalPolaroidCard card={card} compact />);
+    const frame = container.querySelector("[data-slot='polaroid-photo']")!;
+    expect(frame).toHaveClass("aspect-square");
+    expect(frame).not.toHaveClass("aspect-[4/3]");
+    expect(frame).not.toHaveClass("lg:aspect-[4/3]");
+  });
+
+  it("the first polaroid's photo loads eagerly; later ones lazily, all async-decoded and sized square", () => {
     const { container } = render(show(props()));
     const imgs = [...container.querySelectorAll("ul [data-slot='share-polaroid'] img")];
     expect(imgs).toHaveLength(2);
@@ -352,7 +375,7 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     for (const img of imgs) {
       expect(img).toHaveAttribute("decoding", "async");
       expect(img).toHaveAttribute("width", "400");
-      expect(img).toHaveAttribute("height", "300");
+      expect(img).toHaveAttribute("height", "400");
     }
   });
   describe("the phone pile (spec S2)", () => {
@@ -481,7 +504,7 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
 
     it("a card with asLink off renders the same card with no link", () => {
       const [card] = buildJournalCards(props());
-      const { container } = render(<JournalPolaroidCard card={card} stage="during" asLink={false} />);
+      const { container } = render(<JournalPolaroidCard card={card} asLink={false} />);
       expect(container.querySelector("[data-slot='share-polaroid']")).not.toBeNull();
       expect(container.querySelector("a")).toBeNull();
       expect(screen.getByText("Hamilton")).toBeInTheDocument();
@@ -503,7 +526,7 @@ describe("JournalPolaroidCard caption", () => {
   };
 
   it.each(["", "   "])("with a caption of %j, says who shared it and shows no caption", (body) => {
-    const { container } = render(<JournalPolaroidCard card={cardWith(body)} stage="during" />);
+    const { container } = render(<JournalPolaroidCard card={cardWith(body)} />);
     const sharedBy = container.querySelector("[data-slot='polaroid-shared-by']")!;
     expect(sharedBy).toHaveTextContent("Shared by Cam");
     expect(sharedBy.tagName).toBe("P");
@@ -511,7 +534,7 @@ describe("JournalPolaroidCard caption", () => {
   });
 
   it("with a caption, shows the caption and no Shared by", () => {
-    const { container } = render(<JournalPolaroidCard card={cardWith("Chips by the sea")} stage="during" />);
+    const { container } = render(<JournalPolaroidCard card={cardWith("Chips by the sea")} />);
     expect(screen.getByText("Chips by the sea")).toBeInTheDocument();
     expect(container.querySelector("[data-slot='polaroid-shared-by']")).toBeNull();
     expect(screen.queryByText(/Shared by/)).toBeNull();
