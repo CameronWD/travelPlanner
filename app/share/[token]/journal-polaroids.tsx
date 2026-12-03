@@ -147,12 +147,14 @@ export function JournalPolaroidCard({
   eager = false,
   compact = false,
   asLink = true,
+  fill = false,
 }: {
   card: JournalCard;
   stage: ShareStage;
   eager?: boolean;
   compact?: boolean;
   asLink?: boolean;
+  fill?: boolean;
 }) {
   const { dateISO, place, author, body, thumbUrl, tilt } = card;
   const dayLabel = formatDayLabel(dateISO);
@@ -197,6 +199,7 @@ export function JournalPolaroidCard({
       className={cn(
         "relative rounded-xl border-2 border-border bg-card shadow-hard-4 [rotate:var(--tp-tilt)]",
         compact && "lg:w-[160px]",
+        fill && "h-full overflow-hidden",
       )}
     >
       {asLink ? (
@@ -208,7 +211,7 @@ export function JournalPolaroidCard({
           {content}
         </Link>
       ) : (
-        <div className="block rounded-xl p-[9px] pb-[14px]">{content}</div>
+        <div className={cn("block rounded-xl p-[9px] pb-[14px]", fill && "h-full")}>{content}</div>
       )}
       <span className="pointer-events-none absolute right-2 top-2">
         <NewTag createdAt={card.createdAt} />
@@ -252,7 +255,7 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
                 i === 2 && "absolute inset-0 z-10 translate-x-5 translate-y-2 rotate-6",
               )}
             >
-              <JournalPolaroidCard card={i === 0 ? card : { ...card, tilt: 0 }} stage={p.stage} eager={i === 0} asLink={false} />
+              <JournalPolaroidCard card={i === 0 ? card : { ...card, tilt: 0 }} stage={p.stage} eager={i === 0} asLink={false} fill={i > 0} />
             </div>
           ))}
         </Link>

@@ -391,6 +391,18 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
       expect(tilt(third)).toBe("0deg");
     });
 
+    it("the back cards are the pile's size and clip what does not fit; the front card and cards outside the pile do not", () => {
+      const { container } = render(show(pileOf(3)));
+      const pile = container.querySelector("[data-slot='share-journal-pile']")!;
+      const tokens = (el: Element) => el.className.split(/\s+/);
+      const [first, second, third] = pile.querySelectorAll("[data-slot='share-polaroid']");
+      expect(tokens(second)).toEqual(expect.arrayContaining(["h-full", "overflow-hidden"]));
+      expect(tokens(third)).toEqual(expect.arrayContaining(["h-full", "overflow-hidden"]));
+      expect(tokens(first)).not.toContain("overflow-hidden");
+      const outside = container.querySelector("ul [data-slot='share-polaroid']")!;
+      expect(tokens(outside)).not.toContain("overflow-hidden");
+    });
+
     it("piles only the first three of more", () => {
       const p = pileOf(5);
       expect(buildJournalCards(p)).toHaveLength(5);
