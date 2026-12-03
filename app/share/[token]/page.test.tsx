@@ -2276,7 +2276,7 @@ describe("SharePage — one today on the page", () => {
     await renderPage();
     expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
     expect(todayRows()).toEqual([["s1", "2026-12-06"]]);
-    expect(props().todayLink).toEqual({ href: "#share-day-2026-12-06", label: expect.stringMatching(/^All \d+ days in Munich$/) });
+    expect(props().todayLink).toEqual({ href: "#share-day-2026-12-06", label: "All 4 days in Munich" });
   });
 
   it("a current Stop with a single day, in the same zone-edge setup: no today link", async () => {
