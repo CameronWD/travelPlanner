@@ -1,0 +1,134 @@
+# Share page polish, batch 1 (2026-12-04)
+
+Cam picked these by number on 2026-12-04 from the Share page design audit
+(`docs/specs/2026-12-03-share-design-audit.md`; findings on the audit page).
+Fourteen small fixes, none of which moves a section. The bigger picked findings
+(1, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16) wait for Cam to pick from
+picture variants and are not in this batch.
+
+Where a fix changes a string or rule an earlier spec pinned, this spec wins and
+names what it supersedes. `designhandover/HANDOVER.md` is not edited.
+
+Nothing merges until Cam says "ship it", with before and after pictures on the
+audit page first.
+
+## P17. The way home reads in order and says "home"
+
+On any leg of the journey home (not only its last leg), the Right now heading
+is "Travelling home".
+
+In the Right now travel rows, a row whose local day differs from the row
+before it starts with that day ("Fri 8 Jan · 20:25"); the first row carries no
+day. The closing row of a journey home reads "Home 20:00" with its day when it
+differs.
+
+The Right now clock line shows on a leg home too, for the place that leg lands,
+unless that place is Home: the Home zone is still never sent to the browser
+(share-family-keeping-up D4 stands).
+
+## P18. Day lists
+
+A check-in that the list moved later than its own time (because that day's
+Transport arrives after it) prints "from 14:00", not "14:00". Supersedes
+four-followups lines 10-14 only in the printed text; the position rule stands.
+
+Untimed plans sit under a small "Anytime" divider, after the timed rows.
+
+## P19. Travel wording
+
+- a. Only a flight "lands". Every other mode "arrives": "Bus · arrives 12:45
+  local", "Arrives Frankfurt". Supersedes share-family-keeping-up D3 and
+  journal-photo-first S5 for non-flights.
+- b. A flight is named for where it lands, tidied by P20 ("Flight to Belfast
+  City"), not for the Stop. Every other mode keeps the Stop's name. Amends
+  share-clock-followups S4, everywhere S4 is applied, and makes the Day rows
+  (`share-rows.tsx`) follow the same rule.
+- c. "then Frankfurt today" and "then Frankfurt tomorrow" when the next Stop's
+  arrive date is the card's day or the day after; the weekday otherwise.
+- d. The trip card's next slot on a leaving day reads "arriving today", not
+  "from today". Supersedes share-trip-card table line 22.
+- e. While a leg is under way the clock line reads "Denpasar time 19:02 · Fri
+  21:02 for you", not "It's 19:02 in Denpasar". At a Stop it is unchanged.
+
+## P20. Place names
+
+One display helper for a Transport's departure or arrival place on the Share
+page: it drops a trailing "(XXX)" code and a "Terminal: x" tail, and puts a
+name that is all capitals into title case ("DOHA HAMAD INTERNATIONAL" →
+"Doha Hamad International"). Mixed-case names are left alone. Stored data is
+not changed. On a Transport card the place and its time are joined with " · ".
+
+## P21. No mid-word breaks in the trip card
+
+Names in the trip card's three slots wrap at spaces only; a single word too
+long for its column may still break, but is never hyphenated. Supersedes
+HANDOVER line 118's `hyphens: auto`.
+
+## P22. "WERE IN" becomes "BEFORE"
+
+Supersedes HANDOVER lines 59 and 61 and share-trip-card D6. The other slot
+labels are unchanged.
+
+## P23. Weather card
+
+In the compact card the sunset time is never under the cloud or rain drawing,
+at any width the Share page shows the card, and the drawing is not cut off at
+the card's edge on desktop. The "Weather by Open-Meteo" link gets a proper tap
+area without getting bigger type.
+
+## P25. Map
+
+The pin for where they are is clearly different from the rest: the others are
+small, the current one full size. When the place in focus is a cluster of one
+Stop (day 1 in Bali), the picture frames the Trip's main cluster with the
+off-frame chip, as it does at every other moment, instead of the whole world.
+Supersedes share-family-keeping-up D6a for a cluster of one.
+
+From `md` up the map picture fills its frame (no narrow picture in a wide
+card). Supersedes share-clock-followups S5's "Below `lg` nothing changes".
+
+## P26. Desktop route sidebar
+
+It highlights the Stop the Travellers are in when the page opens, follows the
+scroll (the Stop under a line 30% down the screen), and its highlight sits
+exactly on its row.
+
+## P27. Shorter Day by day
+
+A plan's address prints only when it differs from the address printed just
+above it that day. A Transport card drops "arrives … your time" once the leg
+has arrived.
+
+## P28. In-between widths
+
+- The trip title is not squeezed into wrapping by the dates block from 600px.
+- A folded Stop's summary wraps to two lines instead of cutting the country.
+- Transport cards are the same width as each other from `md`.
+- A layover pill wraps instead of cutting its duration.
+- "2 plans" never breaks between the number and the word.
+- The "Tonight" name wraps instead of being clipped.
+
+## P29. Journal cards
+
+- Desktop: the five cards share the row's width, so the fifth is not cut off.
+- A captionless card no longer says "Shared by …" when it shows the author's
+  avatar. Supersedes cover-fan-pile-strip, second round.
+- The top card of the phone pile shows up to four caption lines.
+- A day with one entry lets its card grow to 240px.
+
+## P30. Tap targets
+
+Journal thumbnails on Stop rows get a 44px tap area and 12px between them.
+"Show" looks like "Hide" (the same bordered pill), and "Hide" sits in the
+header's flow instead of over it.
+
+## P31. Who's going
+
+The avatars show at every card width (28px below 600px). On a coral card an
+avatar without a photo is paper-coloured with ink initials, so it does not
+disappear into the card.
+
+## Not in this batch
+
+Findings 2, 8 and 24 (not picked). Sorting Transport rows across time zones
+inside a day list (a second cause of P18) is left alone.
