@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("@/server/actions/journal", () => ({
@@ -171,7 +171,7 @@ describe("JournalEditor", () => {
   describe("date heading", () => {
     it("uses the deterministic formatter, not toLocaleDateString", () => {
       const spy = vi.spyOn(Date.prototype, "toLocaleDateString");
-      render(<JournalEditor {...BASE_PROPS} />);
+      render(<JournalEditor {...BASE_PROPS} updatedAt={new Date()} />);
       expect(screen.getByText("Mon 1 Jun 2026")).toBeInTheDocument();
       expect(spy).not.toHaveBeenCalled();
       spy.mockRestore();
@@ -321,7 +321,7 @@ describe("JournalEditor", () => {
   describe("Playground kit shell (Task 12a)", () => {
     it("sits in a kit Card (2px outline, hard shadow), not the old soft-shadow card", () => {
       const { container } = render(<JournalEditor {...BASE_PROPS} />);
-      const shell = container.querySelector(".shadow-hard-2") as HTMLElement;
+      const shell = container.querySelector('.shadow-hard-2:not([data-slot="journal-polaroid"])') as HTMLElement;
       expect(shell).not.toBeNull();
       expect(shell.className).toMatch(/\bborder-2\b/);
       expect(container.innerHTML).not.toMatch(/shadow-soft|rounded-2xl/);
@@ -492,7 +492,72 @@ describe("JournalEditor", () => {
       const own = screen.getByAltText("beach.jpg");
       expect(own).toHaveAttribute("loading", "lazy");
       expect(own).toHaveAttribute("decoding", "async");
-      expect(own).toHaveAttribute("width", "96");
+    });
+  });
+
+  describe("polaroid (Journal polaroids)", () => {
+    it("shows a saved photo whole in a polaroid with the remove control on it", () => {
+      const { container } = render(<JournalEditor {...BASE_PROPS} />);
+      const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
+      expect(polaroid).not.toBeNull();
+      expect(within(polaroid).getByRole("button", { name: "Remove entry" })).toBeInTheDocument();
+      const img = screen.getByAltText("beach.jpg");
+      expect(polaroid).toContainElement(img);
+      expect(img.className).not.toMatch(/object-cover/);
+      expect(img.className).not.toMatch(/\bh-24\b/);
+    });
+
+    it("reads the viewer as 'You' with the saved time in the strip", () => {
+      const { container } = render(<JournalEditor {...BASE_PROPS} />);
+      const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
+      expect(polaroid.textContent).toMatch(/^.*You · saved /);
+    });
+
+    it("reads just 'You' when nothing has been saved yet", () => {
+      const { container } = render(<JournalEditor {...BASE_PROPS} initialBody="" updatedAt={null} />);
+      const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
+      expect(polaroid.textContent).toContain("You");
+      expect(polaroid.textContent).not.toMatch(/saved/);
+    });
+
+    it("keeps the replace control reachable right after the polaroid, before the caption", () => {
+      const { container } = render(<JournalEditor {...BASE_PROPS} />);
+      const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
+      const replace = screen.getByLabelText("Replace photo");
+      const caption = screen.getByRole("textbox", { name: "Caption" });
+      expect(polaroid.compareDocumentPosition(replace) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(replace.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("puts the caption after the polaroid, at least 4 rows tall, in a container-query root", () => {
+      const { container } = render(<JournalEditor {...BASE_PROPS} />);
+      const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
+      const caption = screen.getByRole("textbox", { name: "Caption" });
+      expect(polaroid.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(Number(caption.getAttribute("rows"))).toBeGreaterThanOrEqual(4);
+      expect(container.querySelector(".\\@container")).not.toBeNull();
+    });
+
+    it("tilts right by default and left when asked", () => {
+      const { container, rerender } = render(<JournalEditor {...BASE_PROPS} />);
+      const tiltOf = () =>
+        (container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement).style.transform;
+      expect(tiltOf()).toBe("rotate(1.5deg)");
+      rerender(<JournalEditor {...BASE_PROPS} tilt="left" />);
+      expect(tiltOf()).toBe("rotate(-1.5deg)");
+    });
+
+    it("caps the photo height at 360 by default and at the given cap", () => {
+      const { rerender } = render(<JournalEditor {...BASE_PROPS} />);
+      expect(screen.getByAltText("beach.jpg")).toHaveStyle({ maxHeight: "360px" });
+      rerender(<JournalEditor {...BASE_PROPS} cap={200} />);
+      expect(screen.getByAltText("beach.jpg")).toHaveStyle({ maxHeight: "200px" });
+    });
+
+    it("with no photo yet, shows the add prompt and no polaroid", () => {
+      const { container } = render(<JournalEditor {...BASE_PROPS} initialBody="" updatedAt={null} photo={null} />);
+      expect(container.querySelector('[data-slot="journal-polaroid"]')).toBeNull();
+      expect(screen.getByText("Add your photo of the day")).toBeInTheDocument();
     });
   });
 
@@ -573,12 +638,12 @@ describe("JournalEditor", () => {
   describe("framed shell (Task 7)", () => {
     it("wraps in a kit Card by default", () => {
       const { container } = render(<JournalEditor {...BASE_PROPS} />);
-      expect(container.querySelector(".shadow-hard-2")).not.toBeNull();
+      expect(container.querySelector('.shadow-hard-2:not([data-slot="journal-polaroid"])')).not.toBeNull();
     });
 
     it("renders bare (no nested Card) when framed=false", () => {
       const { container } = render(<JournalEditor {...BASE_PROPS} framed={false} />);
-      expect(container.querySelector(".shadow-hard-2")).toBeNull();
+      expect(container.querySelector('.shadow-hard-2:not([data-slot="journal-polaroid"])')).toBeNull();
     });
   });
 });

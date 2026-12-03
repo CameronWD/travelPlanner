@@ -16,10 +16,11 @@ import { compressImage, compressJournalSmall, oversizeUploadMessage } from "@/li
 import { JOURNAL_NOTE_MAX } from "@/lib/journal-window";
 import { journalBodyExceedsLimit } from "@/lib/journal-window";
 import type { AttachmentView } from "@/components/trip/attachment-list";
-import { AttachmentLink } from "@/components/trip/attachment-link";
+import { JournalPolaroid } from "@/components/trip/journal-polaroid";
 import { firstErrorMessage, toastRejected } from "@/components/ui/action-failure";
 import { failureMessage } from "@/components/ui/failure-message";
 import { smallPhotoUrl } from "@/lib/attachment-url";
+import { relativeTime } from "@/lib/relative-time";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -39,6 +40,9 @@ export interface JournalEditorProps {
    * already sits inside another kit Card (the Journal page's day Card,
    * Today's journal), so cards don't nest. */
   framed?: boolean;
+  tilt?: "left" | "right";
+  /** Tallest the photo may be, in px. */
+  cap?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -49,12 +53,18 @@ function PhotoSlot({
   tripId,
   date,
   photo,
+  savedAt,
+  tilt,
+  cap,
   onRemove,
   isRemoving,
 }: {
   tripId: string;
   date: string;
   photo: AttachmentView | null;
+  savedAt: Date | null;
+  tilt: "left" | "right";
+  cap: number;
   onRemove: () => void;
   isRemoving: boolean;
 }) {
@@ -114,33 +124,44 @@ function PhotoSlot({
       {dialog}
 
       {photo ? (
-        <div className="group relative w-fit">
-          <AttachmentLink href={photo.url} mime={photo.mime} label={`View photo ${photo.filename}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={smallPhotoUrl(photo.url)}
-              alt={photo.filename}
-              loading="lazy"
-              decoding="async"
-              width={96}
-              height={96}
-              className="h-24 w-24 rounded-md border-2 border-border object-cover transition-opacity group-hover:opacity-80"
-            />
-          </AttachmentLink>
-          <button
-            type="button"
-            aria-label="Remove entry"
-            disabled={isRemoving}
-            aria-busy={isRemoving || undefined}
-            onClick={onRemove}
-            className={cn(
-              "absolute right-1 top-1 flex size-7 items-center justify-center rounded-full border-2 border-border bg-card text-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 pointer-coarse:after:absolute pointer-coarse:after:-inset-2 pointer-coarse:after:content-['']",
-              isRemoving && "opacity-100",
-            )}
-          >
-            {isRemoving ? <Loader2 className="size-3 animate-spin" /> : <span aria-hidden className="text-xs leading-none">×</span>}
-          </button>
-        </div>
+        <JournalPolaroid
+          src={smallPhotoUrl(photo.url)}
+          alt={photo.filename}
+          href={photo.url}
+          mime={photo.mime}
+          linkLabel={`View photo ${photo.filename}`}
+          cap={cap}
+          tilt={tilt}
+          className="group"
+          strip={
+            <span>
+              You
+              {savedAt ? (
+                <>
+                  {" · saved "}
+                  <time dateTime={savedAt.toISOString()} title={savedAt.toLocaleString()}>
+                    {relativeTime(savedAt)}
+                  </time>
+                </>
+              ) : null}
+            </span>
+          }
+          corner={
+            <button
+              type="button"
+              aria-label="Remove entry"
+              disabled={isRemoving}
+              aria-busy={isRemoving || undefined}
+              onClick={onRemove}
+              className={cn(
+                "relative flex size-7 items-center justify-center rounded-full border-2 border-border bg-card text-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 pointer-coarse:after:absolute pointer-coarse:after:-inset-2 pointer-coarse:after:content-['']",
+                isRemoving && "opacity-100",
+              )}
+            >
+              {isRemoving ? <Loader2 className="size-3 animate-spin" /> : <span aria-hidden className="text-xs leading-none">×</span>}
+            </button>
+          }
+        />
       ) : null}
 
       <FormError>{uploadError ?? undefined}</FormError>
@@ -184,6 +205,8 @@ export function JournalEditor({
   photo,
   hiddenFromShares: initialHiddenFromShares = false,
   framed = true,
+  tilt = "right",
+  cap = 360,
 }: JournalEditorProps) {
   const [body, setBody] = React.useState(initialBody);
   // The body last known to be persisted — diffed against `body` to decide
@@ -362,41 +385,54 @@ export function JournalEditor({
         ) : null}
       </div>
 
-      <PhotoSlot tripId={tripId} date={date} photo={photo} onRemove={handleDelete} isRemoving={isDeleting} />
+      <div className="@container min-w-0">
+        <div className="flex min-w-0 flex-col items-start gap-3 @[480px]:flex-row">
+          <div className="min-w-0 max-w-full shrink-0 @[480px]:max-w-[55%]">
+            <PhotoSlot
+              tripId={tripId}
+              date={date}
+              photo={photo}
+              savedAt={lastSaved}
+              tilt={tilt}
+              cap={cap}
+              onRemove={handleDelete}
+              isRemoving={isDeleting}
+            />
+          </div>
 
-      {photo ? (
-        <>
-          <Textarea
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            onBlur={handleBlur}
-            placeholder="Say something about it (optional)"
-            rows={6}
-            className="resize-none"
-            aria-label="Caption"
-            disabled={isSaving}
-          />
+          {photo ? (
+            <div className="w-full min-w-0 flex-1 space-y-3">
+              <Textarea
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                onBlur={handleBlur}
+                placeholder="Say something about it (optional)"
+                rows={6}
+                className="resize-none"
+                aria-label="Caption"
+                disabled={isSaving}
+              />
 
-          {overCap ? (
-            <p className="text-xs font-semibold text-destructive">
-              Shorten to under {JOURNAL_NOTE_MAX} to edit
-            </p>
-          ) : null}
+              {overCap ? (
+                <p className="text-xs font-semibold text-destructive">
+                  Shorten to under {JOURNAL_NOTE_MAX} to edit
+                </p>
+              ) : null}
 
-          <FormError>{saveError ?? undefined}</FormError>
+              <FormError>{saveError ?? undefined}</FormError>
 
-          {hasChanges ? (
-            <div className="flex justify-end">
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleSave}
-                loading={isSaving}
-                disabled={isSaving || isDeleting || overLimit}
-              >
-                <Save className="size-4" />
-                Save
-              </Button>
+              {hasChanges ? (
+                <div className="flex justify-end">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={handleSave}
+                    loading={isSaving}
+                    disabled={isSaving || isDeleting || overLimit}
+                  >
+                    <Save className="size-4" />
+                    Save
+                  </Button>
             </div>
           ) : null}
 
@@ -410,8 +446,10 @@ export function JournalEditor({
             </div>
             <FormError>{hiddenError ?? undefined}</FormError>
           </div>
-        </>
-      ) : null}
+            </div>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 
