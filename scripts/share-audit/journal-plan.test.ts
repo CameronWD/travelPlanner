@@ -36,11 +36,11 @@ describe("planJournal", () => {
   });
 
   it("says On the way where placeFor has no place", () => {
-    const first = planJournal(base).find((e) => e.date > addDays(START, 5))!;
+    const first = planJournal(base).find((e) => e.date > addDays(START, 5) && e.caption)!;
     const plan = planJournal({ ...base, placeFor: (d) => (d === first.date ? null : place(d)) });
-    const onThatDay = plan.filter((e) => e.date === first.date);
-    expect(onThatDay.length).toBeGreaterThan(0);
-    for (const e of onThatDay.filter((x) => x.caption)) expect(e.caption).toContain("On the way");
+    const same = plan.find((e) => e.date === first.date && e.author === first.author)!;
+    expect(same.caption).not.toBe("");
+    expect(same.caption).toContain("On the way");
   });
 
   it("varies captions: about a third empty, the rest one to three lines", () => {

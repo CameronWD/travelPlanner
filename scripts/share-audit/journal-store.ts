@@ -8,6 +8,11 @@ import type { PlannedEntry } from "./journal-plan";
 
 const MIME: Record<string, string> = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp" };
 
+export function assertLocalStorage(env: Record<string, string | undefined> = process.env): void {
+  const driver = env.STORAGE_DRIVER ?? "local";
+  if (driver !== "local") throw new Error(`Refusing: STORAGE_DRIVER "${driver}" is not local storage`);
+}
+
 export async function setJournalUpTo(o: {
   db: PrismaClient;
   tripId: string;
@@ -17,6 +22,7 @@ export async function setJournalUpTo(o: {
   upTo: string;
 }): Promise<number> {
   assertLocalDb(process.env.DATABASE_URL);
+  assertLocalStorage();
   const { getStorage, generateKey } = await import("../../lib/storage");
   const storage = getStorage();
   const wanted = o.plan.filter((e) => e.date <= o.upTo);
@@ -40,7 +46,9 @@ export async function setJournalUpTo(o: {
     const file = o.photoFiles[e.photo];
     const ext = path.extname(file).toLowerCase();
     const bytes = await readFile(file);
-    const small = (await makeCoverSmall(bytes))!.webp;
+    const smallCopy = await makeCoverSmall(bytes);
+    if (!smallCopy) throw new Error(`Couldn't make a small copy of ${file}`);
+    const small = smallCopy.webp;
     const id = newId();
     const filename = path.basename(file);
     const storageKey = generateKey({ trip: o.tripId }, id, filename);
