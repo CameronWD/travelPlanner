@@ -351,6 +351,17 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
       expect(screen.getByRole("link", { name: "See the journey so far" })).toBeInTheDocument();
     });
 
+    it("the pile is up to 300px wide and its back cards fan out", () => {
+      const { container } = render(show(pileOf(3)));
+      const pile = container.querySelector("[data-slot='share-journal-pile']") as HTMLElement;
+      expect(pile.className).toContain("w-[min(calc(100%-56px),300px)]");
+      const [, second, third] = pile.children;
+      expect(second.className).toContain("-translate-x-5");
+      expect(second.className).toContain("-rotate-6");
+      expect(third.className).toContain("translate-x-5");
+      expect(third.className).toContain("rotate-6");
+    });
+
     it("piles only the first three of more", () => {
       const p = pileOf(5);
       expect(buildJournalCards(p)).toHaveLength(5);
