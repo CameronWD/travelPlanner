@@ -191,6 +191,7 @@ describe("TripLayout", () => {
     expect(classes).toContain("pt-4");
     expect(classes).toContain("sm:pt-6");
     expect(classes).toContain("max-sm:[[data-trip-home]+&]:pt-3");
+    expect(classes).toContain("max-sm:[[data-trip-day]+&]:pt-1");
     expect(classes.some((c) => /^(sm:)?py-/.test(c))).toBe(false);
   });
 
