@@ -208,6 +208,56 @@ describe("IdeasBox fits chips by their measured widths", () => {
   });
 });
 
+describe("IdeasBox idea chips are larger on desktop", () => {
+  it("a chip grows from lg and keeps its phone size", () => {
+    render(<IdeasBox ideas={IDEAS} onOpen={vi.fn()} onAdd={vi.fn()} />);
+    const chip = screen.getByRole("button", { name: "Open Musée d'Orsay" });
+    for (const c of ["lg:h-9", "lg:px-3.5", "lg:text-sm", "lg:gap-2", "h-[26px]", "px-2.5", "text-xs"]) expect(chip.className).toContain(c);
+    expect(chip.querySelector("span.truncate")?.className).toContain("lg:max-w-[16rem]");
+    expect(chip.querySelector("span[aria-hidden='true']")?.className).toContain("lg:size-[11px]");
+  });
+
+  it("the chips row gains an 8px gap from lg and keeps 6px", () => {
+    render(<IdeasBox ideas={IDEAS} onOpen={vi.fn()} onAdd={vi.fn()} />);
+    const row = screen.getByTestId("ideas-chips").className;
+    expect(row).toContain("lg:gap-2");
+    expect(row).toContain("gap-1.5");
+  });
+
+  describe("the rows that fit follow the real chip height and gap", () => {
+    const RO = class { cb: (entries: unknown[]) => void; constructor(cb: (entries: unknown[]) => void) { this.cb = cb; } observe() { this.cb([]); } disconnect() {} };
+    const THREE = [idea("a", "Tate"), idea("b", "Eye"), idea("c", "Shard")];
+    const layout = (chipHeight: number, gap: number) => {
+      vi.stubGlobal("ResizeObserver", RO);
+      const real = window.getComputedStyle.bind(window);
+      vi.spyOn(window, "getComputedStyle").mockImplementation((el: Element, pseudo?: string | null) => {
+        const style = real(el, pseudo);
+        return (el as HTMLElement).dataset?.testid === "ideas-chips" ? new Proxy(style, { get: (t, k) => (k === "rowGap" || k === "columnGap" ? `${gap}px` : Reflect.get(t, k).bind?.(t) ?? Reflect.get(t, k)) }) : style;
+      });
+      return vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        if (this.dataset.testid === "ideas-chips") return { width: 260, height: 79 } as DOMRect;
+        const layer = this.parentElement;
+        if (layer?.dataset.testid === "ideas-measure") return { width: 100, height: chipHeight } as DOMRect;
+        return { width: 0, height: 0 } as DOMRect;
+      });
+    };
+
+    it("79px holds two rows of 26px chips with a 6px gap", () => {
+      layout(26, 6);
+      const { container } = render(<IdeasBox ideas={THREE} onOpen={vi.fn()} onAdd={vi.fn()} />);
+      expect(container.querySelectorAll("[data-idea]")).toHaveLength(3);
+      expect(screen.queryByRole("button", { name: /more ideas/ })).toBeNull();
+    });
+
+    it("79px holds only one row of 36px chips with an 8px gap", () => {
+      layout(36, 8);
+      const { container } = render(<IdeasBox ideas={THREE} onOpen={vi.fn()} onAdd={vi.fn()} />);
+      expect(container.querySelectorAll("[data-idea]").length).toBeLessThan(3);
+      expect(screen.getByRole("button", { name: /more ideas/ })).toBeInTheDocument();
+    });
+  });
+});
+
 describe("IdeasBox, Surprise ideas (CONTEXT.md Surprise)", () => {
   const VIEW = { plannerId: "cam", plannerName: "Cam", forIds: ["sam"], forNames: ["Sam"], youAreSurprised: false };
 

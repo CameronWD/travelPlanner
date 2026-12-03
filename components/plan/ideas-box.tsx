@@ -67,6 +67,22 @@ function useChildWidths(ref: React.RefObject<HTMLElement | null>, mounted: boole
   return snapshot ? snapshot.split(",").map(Number) : [];
 }
 
+function useChipMetrics(chipsRef: React.RefObject<HTMLElement | null>, measureRef: React.RefObject<HTMLElement | null>, mounted: boolean): { chipHeight: number; gap: number } {
+  const subscribe = useResizeSubscribe(measureRef, mounted);
+  const snapshot = React.useSyncExternalStore(
+    subscribe,
+    () => {
+      const chip = measureRef.current?.firstElementChild;
+      const chips = chipsRef.current;
+      const gap = chips ? parseFloat(getComputedStyle(chips).rowGap) : NaN;
+      return `${chip?.getBoundingClientRect().height ?? 0},${Number.isFinite(gap) ? gap : 0}`;
+    },
+    () => "0,0",
+  );
+  const [chipHeight, gap] = snapshot.split(",").map(Number);
+  return { chipHeight: chipHeight || 26, gap: gap || 6 };
+}
+
 export interface IdeasBoxProps {
   ideas: ThingToDo[];
   onOpen(idea: ThingToDo): void;
@@ -76,7 +92,7 @@ export interface IdeasBoxProps {
 }
 
 const FACE_CLASS =
-  "inline-flex h-[26px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-border bg-card px-2.5 text-xs font-bold";
+  "inline-flex h-[26px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-border bg-card px-2.5 text-xs font-bold lg:h-9 lg:gap-2 lg:px-3.5 lg:text-sm";
 const CHIP_CLASS = `tap-target pressable ${FACE_CLASS}`;
 
 /** PLAN.md §4.1 ideas box: chips per unscheduled thing-to-do, each opening the idea (spec 2026-10-02 §D); Pick a day lives inside the opened idea. */
@@ -86,11 +102,12 @@ export function IdeasBox({ ideas, onOpen, onAdd, disabled = false, className }: 
   const { t } = useMotionTiming();
   const { width, height } = useElementSize(chipsRef, ideas.length > 0);
   const measured = useChildWidths(measureRef, ideas.length > 0);
-  const rows = Math.max(1, Math.floor((height + 6) / (26 + 6)));
+  const { chipHeight, gap } = useChipMetrics(chipsRef, measureRef, ideas.length > 0);
+  const rows = Math.max(1, Math.floor((height + gap) / (chipHeight + gap)));
   const fitOpts =
     measured.length === ideas.length + 1 && measured.every((w) => w > 0)
-      ? { gapPx: 6, widthsPx: measured.slice(0, -1), overflowPx: measured[ideas.length] }
-      : { charPx: 6.5, gapPx: 6, overflowPx: 48, itemPx: 40, maxTextPx: 160 };
+      ? { gapPx: gap, widthsPx: measured.slice(0, -1), overflowPx: measured[ideas.length] }
+      : { charPx: 6.5, gapPx: gap, overflowPx: 48, itemPx: 40, maxTextPx: 160 };
   const shown = width
     ? fitRows(
         ideas.map((i) => i.title),
@@ -104,8 +121,8 @@ export function IdeasBox({ ideas, onOpen, onAdd, disabled = false, className }: 
 
   const chipFace = (idea: ThingToDo) => (
     <>
-      <span className={cn("size-[9px] rounded-full", categoryDotClass(idea.category))} aria-hidden="true" />
-      <span className="min-w-0 max-w-[10rem] truncate">{idea.title}</span>
+      <span className={cn("size-[9px] rounded-full lg:size-[11px]", categoryDotClass(idea.category))} aria-hidden="true" />
+      <span className="min-w-0 max-w-[10rem] truncate lg:max-w-[16rem]">{idea.title}</span>
       {idea.hiddenFromShares && !idea.surprise?.youAreSurprised && (
         <span role="img" aria-label="Hidden from shares">
           <EyeOff className="size-3" aria-hidden="true" />
@@ -162,7 +179,7 @@ export function IdeasBox({ ideas, onOpen, onAdd, disabled = false, className }: 
         <div
           ref={chipsRef}
           data-testid="ideas-chips"
-          className="flex min-h-0 flex-1 flex-wrap content-start items-start gap-1.5 overflow-hidden"
+          className="flex min-h-0 flex-1 flex-wrap content-start items-start gap-1.5 overflow-hidden lg:gap-2"
         >
           <AnimatePresence initial={false}>
             {visible.map((idea) => (
@@ -193,7 +210,7 @@ export function IdeasBox({ ideas, onOpen, onAdd, disabled = false, className }: 
           data-testid="ideas-measure"
           aria-hidden="true"
           inert
-          className="pointer-events-none invisible absolute left-0 top-0 flex w-max gap-1.5"
+          className="pointer-events-none invisible absolute left-0 top-0 flex w-max gap-1.5 lg:gap-2"
         >
           {ideas.map((idea) => (
             <span key={idea.id} className={FACE_CLASS}>
