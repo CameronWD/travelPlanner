@@ -61,6 +61,8 @@ Amended 2026-12-03 after Cam saw screenshots of the first version (today filled,
 
 - **Journal polaroids are square.** Every Journal polaroid on a Share link (the "How it's going" pile and row, the after-trip grid, the polaroids inside Day by day) has a square photo window, like the trip card's photo fan, in place of the 4:3 landscape one. Phones mostly take portrait photos, and a 4:3 window cut those in half. The photo is still cropped to fill, around its centre. The journey view keeps showing each photo whole, at its own shape.
 
+- **The in-app Journal shows each photo whole.** Where a Traveller reads a Journal entry in the app (the Journal page, and other Travellers' entries on a Day), the entry's photo is shown at its own shape with nothing cut off, in place of a 140px-tall cropped strip. It is capped at 480px tall so a portrait photo does not fill the screen on a wide display; tapping still opens the full photo. The small thumbnails where a Traveller writes or edits their own entry do not change.
+
 ## Not in this round
 
 - The cover following the latest Journal photo: parked.
