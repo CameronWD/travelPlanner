@@ -185,7 +185,8 @@ export default async function TripHomePage({
   // and Past) or as the countdown's polaroid (Planning and Final prep), so
   // the band steps aside there. sm+ and landscape/square/unknown keep it.
   // Gated on the same compound condition as the layout's own frame check
-  // (`coverUrl && showsPortraitCoverFrame(trip)`) so band and frame can never
+  // (`coverUrl && showsPortraitCoverFrame(trip)`, which the layout also gates
+  // on phase) so band and frame can never
   // disagree about whether there's a cover to show (final review #4).
   const phonePortrait = !!coverUrl && showsPortraitCoverFrame(trip);
 

@@ -167,6 +167,11 @@ describe("CountdownHero", () => {
       expect(polaroid.className.split(/\s+/)).toEqual(expect.arrayContaining(["sm:hidden", "w-24", "rotate-[4deg]"]));
     });
 
+    it("trims its layout height so the card does not grow taller than the count beside it", () => {
+      renderWith(phoneCover);
+      expect(screen.getByTestId("countdown-cover").className.split(/\s+/)).toContain("-my-2");
+    });
+
     it("has a solid white frame, not the island's translucent card", () => {
       renderWith(phoneCover);
       const classes = screen.getByTestId("countdown-cover").className.split(/\s+/);
