@@ -135,6 +135,18 @@ describe("staticMapUrl", () => {
     expect(params(url, "visible")).toEqual(["-85,-1|85,11"]);
   });
 
+  it("clamps the grown box's longitude to 180 either side", () => {
+    const url = staticMapUrl({ ...base, stops: [stop(1, 0, 151), stop(2, 10, 178.4)], margin: 0.12 })!;
+    expect(params(url, "visible")[0].endsWith(",180")).toBe(true);
+  });
+
+  it("adds no visible box when the pins straddle the antimeridian", () => {
+    const stops = [stop(1, 0, 178), stop(2, 10, -172)];
+    const url = staticMapUrl({ ...base, stops, margin: 0.12 })!;
+    expect(params(url, "visible")).toEqual([]);
+    expect(url).toBe(staticMapUrl({ ...base, stops })!);
+  });
+
   describe("progress", () => {
     const abc: StaticMapStop[] = [1, 2, 3].map((n) => ({ id: "abc"[n - 1], lat: 10 + n, lng: 20 + n * 1.5, sortOrder: n - 1 }));
     const withProgress = (progress: StaticMapProgress, extra = {}) =>
