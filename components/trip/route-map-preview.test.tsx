@@ -91,7 +91,7 @@ describe("RouteMapPreview", () => {
       </RouteMapPreview>,
     );
     const cls = screen.getByAltText("Route map of Alps").className;
-    expect(cls.split(" ")).toEqual(expect.arrayContaining(["object-contain", "lg:object-cover", "bg-background"]));
+    expect(cls.split(" ")).toEqual(expect.arrayContaining(["object-contain", "md:object-cover", "bg-background"]));
   });
 
   it("draws the chip over the picture only, and not on the live map", () => {

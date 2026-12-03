@@ -292,9 +292,15 @@ describe("shareMapFrame", () => {
     expect(ids(r.main)).toEqual(ids(europe));
     expect(ids(r.offFrame)).toEqual(["denpasar"]);
   });
-  it("a focus alone in its cluster keeps the whole route", () => {
+  it("a focus alone in its cluster gets the Main cluster and is named off the frame", () => {
     const r = shareMapFrame(all, "denpasar");
-    expect(ids(r.main)).toEqual(ids(all));
+    expect(ids(r.main)).toEqual(ids(europe));
+    expect(ids(r.offFrame)).toEqual(["denpasar"]);
+  });
+  it("a focus alone when every cluster is a single Stop keeps the whole route", () => {
+    const pair = [denpasar, munich];
+    const r = shareMapFrame(pair, "denpasar");
+    expect(ids(r.main)).toEqual(ids(pair));
     expect(r.offFrame).toEqual([]);
   });
   it("a focus naming no located Stop gives the Main cluster", () => {

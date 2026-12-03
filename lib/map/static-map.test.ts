@@ -173,6 +173,26 @@ describe("staticMapUrl", () => {
       expect(markers[2]).toContain("size:mid");
     });
 
+    it("smallPins makes every other pin small and leaves the current pin full size", () => {
+      const url = withProgress({ travelled: 1, hereId: "b", moving: null }, { smallPins: true });
+      const markers = params(url, "markers");
+      expect(markers[0]).toContain("size:small");
+      expect(markers[1]).not.toContain("size:");
+      expect(markers[2]).toContain("size:small");
+    });
+
+    it("smallPins changes nothing without a current pin", () => {
+      const progress = { travelled: 2, hereId: null, moving: null };
+      expect(withProgress(progress, { smallPins: true })).toBe(withProgress(progress));
+      expect(staticMapUrl({ ...base, stops: abc, smallPins: true })).toBe(staticMapUrl({ ...base, stops: abc }));
+    });
+
+    it("the existing call shape still gives size:mid", () => {
+      const url = withProgress({ travelled: 1, hereId: "b", moving: null });
+      expect(params(url, "markers")[0]).toContain("size:mid");
+      expect(url).not.toContain("size%3Asmall");
+    });
+
     it("on a leg: the moving leg is heavy and both its ends are full size", () => {
       const url = withProgress({ travelled: 1, hereId: null, moving: { fromId: "b", toId: "c" } });
       expect(params(url, "path")).toEqual([

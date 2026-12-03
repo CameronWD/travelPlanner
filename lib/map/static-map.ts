@@ -17,6 +17,7 @@ export type StaticMapInput = {
   legPaths?: Record<string, string>;
   progress?: StaticMapProgress;
   margin?: number;
+  smallPins?: boolean;
 };
 
 const BASE = "https://maps.googleapis.com/maps/api/staticmap";
@@ -117,7 +118,7 @@ export function staticMapUrl(input: StaticMapInput): string | null {
   const markers = located.map((s, i) => {
     const n = s.number ?? i + 1;
     const label = n <= 9 ? `|label:${n}` : "";
-    const size = emphasised && !emphasised.has(s.id) ? "size:mid|" : "";
+    const size = emphasised && !emphasised.has(s.id) ? (input.smallPins ? "size:small|" : "size:mid|") : "";
     return param("markers", `${size}color:0x${stopHex(s.sortOrder, false).replace("#", "")}${label}|${pt(s)}`);
   });
 

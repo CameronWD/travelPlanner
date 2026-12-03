@@ -779,6 +779,7 @@ export default async function SharePage({
               home: homeMapPoint(trip),
               showReturn: trip.roundTrip ?? false,
               legPaths,
+              smallPins: true,
               progress: staticMapProgress({
                 stage,
                 stopIds: main.map((s) => s.id),
@@ -790,7 +791,7 @@ export default async function SharePage({
         const mapImageUrl = picture({ width: 640, height: 320 });
         const wideMapImageUrl = spansColumns ? picture({ width: 640, height: 213, margin: 0.12 }) : null;
         const frameClassName = cn(
-          "rounded-3xl shadow-hard-4 lg:h-auto",
+          "rounded-3xl shadow-hard-4 md:h-auto md:aspect-[5/2] lg:h-auto",
           stage === "during" ? "h-[180px]" : "h-[200px]",
           spansColumns ? "lg:aspect-[3/1]" : "lg:aspect-[2/1]",
         );

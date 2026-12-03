@@ -1839,6 +1839,7 @@ describe("SharePage — travel legs", () => {
         home: null,
         showReturn: false,
         legPaths: {},
+        smallPins: true,
         progress: { travelled: 1, hereId: null, moving: { fromId: "s1", toId: "s2" } },
       });
       expect(picture()).toBe(decodeURIComponent(expected!));
@@ -2059,14 +2060,16 @@ describe("Map picture progress (D5, D6)", () => {
   };
   afterEach(() => vi.useRealTimers());
 
-  it("during the Trip, in a Stop: the other pin is smaller and the leg ahead is faint", async () => {
+  it("during the Trip, in a Stop: the other pin is small, the current pin full size and the leg ahead is faint", async () => {
     const src = await picture("2026-12-06T12:00:00Z");
-    expect(src).toContain("size:mid");
+    expect(src).toContain("size:small");
+    expect(src).not.toContain("size:mid");
+    expect(src.split("&markers=").filter((m) => m.includes("label:") && !m.includes("size:"))).toHaveLength(1);
     expect(src).toContain("55|weight:3");
   });
   it("before the Trip: neither", async () => {
     const src = await picture("2026-11-20T12:00:00Z");
-    expect(src).not.toContain("size:mid");
+    expect(src).not.toContain("size:");
     expect(src).not.toContain("55|weight:3");
   });
 
@@ -2118,6 +2121,7 @@ describe("Map picture progress (D5, D6)", () => {
         home: null,
         showReturn: false,
         legPaths: {},
+        smallPins: true,
         progress: staticMapProgress({ stage: "during", stopIds: ["s1", "s2"], where: { currentStopId: "s1", moving: null, finished: false } }),
       });
       expect(src).toBe(decodeURIComponent(expected!));
@@ -2132,13 +2136,12 @@ describe("Map picture progress (D5, D6)", () => {
       expect(src).not.toContain("label:2");
       expect(chip).toBeNull();
     });
-    it("in Denpasar, a cluster of one Stop, the picture keeps the whole route with Denpasar as here", async () => {
+    it("in Denpasar, a cluster of one Stop, the picture frames the main cluster and the chip names Denpasar", async () => {
       const { src, chip } = await frame([DENPASAR, ...europe], "2026-12-02T12:00:00Z");
-      expect(src).toContain("-8.65");
-      const denpasarMarker = src.split("&markers=").find((m) => m.includes("-8.65"))!;
-      expect(denpasarMarker).not.toContain("size:mid");
-      expect(src).toContain("size:mid");
-      expect(chip).toBeNull();
+      expect(src).not.toContain("-8.65");
+      expect(src).toContain("label:2");
+      expect(src).toContain("label:3");
+      expect(chip).toHaveTextContent("+ Denpasar");
     });
     it("a Transport in progress from Denpasar to Munich frames Europe", async () => {
       const { src, chip } = await frameWithLeg({ fromStopId: "s0", toStopId: "s1" });
@@ -2173,7 +2176,7 @@ describe("Map frame takes its picture's shape from desktop width (S5)", () => {
 
   it("during the Trip, with the route Day by day, the map spans the page: a 3:1 frame and a wide 3:1 picture with a margin", async () => {
     const { frame, source } = await render("2026-12-06T12:00:00Z");
-    expect(frame).toHaveClass("lg:aspect-[3/1]", "lg:h-auto", "h-[180px]");
+    expect(frame).toHaveClass("lg:aspect-[3/1]", "lg:h-auto", "h-[180px]", "md:aspect-[5/2]", "md:h-auto");
     expect(frame).not.toHaveClass("lg:h-[400px]");
     expect(source).toHaveAttribute("media", "(min-width: 1024px)");
     const wide = new URL(source!.getAttribute("srcset")!);
@@ -2183,7 +2186,7 @@ describe("Map frame takes its picture's shape from desktop width (S5)", () => {
 
   it("before the Trip the map sits in one column: a 2:1 frame and no wide picture", async () => {
     const { frame, source } = await render("2026-11-20T12:00:00Z");
-    expect(frame).toHaveClass("lg:aspect-[2/1]", "lg:h-auto", "h-[200px]");
+    expect(frame).toHaveClass("lg:aspect-[2/1]", "lg:h-auto", "h-[200px]", "md:aspect-[5/2]", "md:h-auto");
     expect(frame).not.toHaveClass("lg:h-[400px]");
     expect(source).toBeNull();
   });
@@ -2441,6 +2444,7 @@ describe("SharePage — the next Stop on its own arrive date (F3)", () => {
       home: null,
       showReturn: false,
       legPaths: {},
+      smallPins: true,
       progress: { travelled: 0, hereId: null, moving: { fromId: "s1", toId: "s2" } },
     });
     expect(decodeURIComponent(screen.getByRole("img", { name: /^Route map of / }).getAttribute("src")!)).toBe(decodeURIComponent(expected!));
