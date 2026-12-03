@@ -78,7 +78,7 @@ describe("tripCardView: the handover's States table", () => {
       state: "stop",
       pill: "On the road · Day 17 of 36",
       hue: "leaf",
-      before: { kind: "stop", label: "Were in", name: "Paris", line: "4 nights", hue: "sun" },
+      before: { kind: "stop", label: "Before", name: "Paris", line: "4 nights", hue: "sun" },
       here: { kind: "pin", name: "London", line: "Night 2 of 3", pips: ["slept", "tonight", "ahead"] },
       next: { kind: "stop", label: "Next", name: "Aghalee", line: "from Tue 1 Dec", hue: "lilac" },
       lineStart: "edge",
@@ -106,7 +106,7 @@ describe("tripCardView: the handover's States table", () => {
       state: "transit",
       pill: "On the road · Day 19 of 36",
       hue: "coral",
-      before: { kind: "stop", label: "Were in", name: "London", line: "left today", hue: "leaf" },
+      before: { kind: "stop", label: "Before", name: "London", line: "left today", hue: "leaf" },
       here: { kind: "badge", mode: "FERRY", text: "On the way to Aghalee" },
       next: { kind: "stop", label: "Next", name: "Aghalee", line: "arriving today", hue: "lilac" },
       lineStart: "edge",
@@ -178,7 +178,7 @@ describe("tripCardView", () => {
     const v = view({ moment: { kind: "leaving", nextLegId: "lon-agh" }, currentStopId: "lon", todayISO: "2026-12-01" });
     expect(v.state).toBe("stop");
     expect(v.here).toEqual({ kind: "pin", name: "London", line: "Leaving today", pips: ["slept", "slept", "slept"] });
-    expect(v.next).toEqual({ kind: "stop", label: "Next", name: "Aghalee", line: "from today", hue: "lilac" });
+    expect(v.next).toEqual({ kind: "stop", label: "Next", name: "Aghalee", line: "arriving today", hue: "lilac" });
   });
 
   it("reads Leaving today on a Stop's depart day with nothing arriving that day", () => {
@@ -197,7 +197,7 @@ describe("tripCardView", () => {
     const stops = STOPS.map((s) => (s.id === "agh" ? { ...s, arriveDate: "2026-12-03" } : s));
     const leaving = { stops, currentStopId: "lon", todayISO: "2026-12-01" };
     expect(view({ ...leaving, leavingLine: "Leaving Thursday" }).next).toMatchObject({ name: "Aghalee", line: "from Thu 3 Dec" });
-    expect(view(leaving).next).toMatchObject({ name: "Aghalee", line: "from today" });
+    expect(view(leaving).next).toMatchObject({ name: "Aghalee", line: "arriving today" });
   });
 
   const dayOneTransit: Partial<TripCardView> = {
@@ -263,7 +263,7 @@ describe("tripCardView", () => {
     const legs = LEGS.map((l) => (l.id === "lon-agh" ? { ...l, arrDateISO: "2026-12-02" } : l));
     const stops = STOPS.map((s) => (s.id === "agh" ? { ...s, arriveDate: "2026-12-02" } : s));
     const v = view({ stops, legs, moment: { kind: "leg", legId: "lon-agh" }, todayISO: "2026-12-02", currentStopId: "agh" });
-    expect(v.before).toEqual({ kind: "stop", label: "Were in", name: "London", line: "left today", hue: "leaf" });
+    expect(v.before).toEqual({ kind: "stop", label: "Before", name: "London", line: "left today", hue: "leaf" });
     expect(v.next?.line).toBe("arriving today");
   });
 
@@ -291,7 +291,7 @@ describe("tripCardView", () => {
       state: "after",
       pill: "Trip over · 36 days",
       hue: "coral",
-      before: { kind: "stop", label: "Were in", name: "Aghalee", line: "12 nights", hue: "lilac" },
+      before: { kind: "stop", label: "Before", name: "Aghalee", line: "12 nights", hue: "lilac" },
       here: { kind: "pin", name: "Rome", line: "Where it ended", pips: null },
       next: null,
       lineStart: "edge",
@@ -303,7 +303,7 @@ describe("tripCardView", () => {
       state: "stop",
       pill: "On the road · Day 36 of 36",
       hue: "pink",
-      before: { kind: "stop", label: "Were in", name: "Aghalee", line: "12 nights", hue: "lilac" },
+      before: { kind: "stop", label: "Before", name: "Aghalee", line: "12 nights", hue: "lilac" },
       here: { kind: "pin", name: "Rome", line: "Leaving today", pips: ["slept", "slept", "slept", "slept", "slept"] },
       next: null,
       lineStart: "edge",

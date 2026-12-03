@@ -18,7 +18,7 @@ const atStop: TripCardView = {
   state: "stop",
   pill: "On the road · Day 17 of 36",
   hue: "teal",
-  before: { kind: "stop", label: "Were in", name: "Paris", line: "4 nights", hue: "pink" },
+  before: { kind: "stop", label: "Before", name: "Paris", line: "4 nights", hue: "pink" },
   here: { kind: "pin", name: "London", line: "Night 2 of 3", pips: ["slept", "tonight", "ahead"] },
   next: { kind: "stop", label: "Next", name: "Aghalee", line: "from Tue 1 Dec", hue: "sky" },
   lineStart: "edge",
@@ -140,7 +140,7 @@ describe("TripCard", () => {
   it("renders the before, here and next slots from the view", () => {
     render(<TripCard {...base} />);
     const g = within(line());
-    for (const text of ["Were in", "Paris", "4 nights", "London", "Night 2 of 3", "Next", "Aghalee", "from Tue 1 Dec"]) {
+    for (const text of ["Before", "Paris", "4 nights", "London", "Night 2 of 3", "Next", "Aghalee", "from Tue 1 Dec"]) {
       expect(g.getByText(text)).toBeTruthy();
     }
     expect(g.getByRole("img", { name: "You are here" })).toBeTruthy();
@@ -148,7 +148,7 @@ describe("TripCard", () => {
 
   it("leaves the empty side of the line empty before and after the trip", () => {
     const { unmount } = render(<TripCard {...base} view={before} />);
-    expect(within(line()).queryByText("Were in")).toBeNull();
+    expect(within(line()).queryByText("Before")).toBeNull();
     expect(line().getAttribute("data-line-start")).toBe("here");
     unmount();
     render(<TripCard {...base} view={after} />);
@@ -230,6 +230,13 @@ describe("TripCard", () => {
     const who = card().querySelector("[data-slot='share-travellers']") as HTMLElement;
     expect(within(who).getByText("Cam & Xanthia")).toBeTruthy();
     expect(within(who).getAllByTestId("avatar")).toHaveLength(2);
+  });
+
+  it("marks the avatars with the card's hue so a coral card can restyle fallbacks", () => {
+    render(<TripCard {...base} view={{ ...atStop, hue: "coral" }} />);
+    const avatars = card().querySelector("[data-slot='share-travellers'] [data-hue]") as HTMLElement;
+    expect(avatars.getAttribute("data-hue")).toBe("coral");
+    expect(within(avatars).getAllByTestId("avatar")).toHaveLength(2);
   });
 
   it("has no travellers element when the link hides them", () => {

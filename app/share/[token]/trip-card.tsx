@@ -159,7 +159,7 @@ export function TripCard({ view, name, dates, travellers, photos, journalHref }:
           </div>
           {travellers.length > 0 ? (
             <div data-slot="share-travellers" className={styles.who}>
-              <span aria-hidden="true" className={styles.avatars}>
+              <span aria-hidden="true" data-hue={view.hue} className={styles.avatars}>
                 {travellers.slice(0, 4).map((t) => (
                   <TravellerAvatar key={t.id} traveller={avatarInput(t)} size={36} className={styles.avatar} />
                 ))}

@@ -78,7 +78,7 @@ export function tripCardView(i: TripCardInput): TripCardView {
   const home = (line: string): CardSlot => ({ kind: "home", label: "Home", name: i.homeName ?? "Home", line, hue: null });
   const slot = (s: TripCardStop, label: string, line: string): CardSlot => ({ kind: "stop", label, name: s.name, line, hue: stopHue(s.sortOrder) });
   const beforeStop = (s: TripCardStop, line: string, homeward: boolean) =>
-    slot(s, s === first ? "First stop" : s === last && homeward ? "Last stop" : "Were in", line);
+    slot(s, s === first ? "First stop" : s === last && homeward ? "Last stop" : "Before", line);
   const leftHome = () => (i.startDate === today ? "left today" : `left ${formatDayLabel(i.startDate)}`);
   const from = (date: string) => (date === tomorrow ? "from tomorrow" : `from ${formatDayLabel(date)}`);
   const back = (date: string) =>
@@ -143,7 +143,7 @@ export function tripCardView(i: TripCardInput): TripCardView {
     const following = stops[idx + 1] ?? null;
     const before = prior ? beforeStop(prior, formatNights(nightsBetween(prior.arriveDate, prior.departDate)), false) : home(leftHome());
     const leavingLine = i.leavingLine ?? LEAVING_TODAY;
-    const nextLine = (date: string) => (leaving && leavingLine === LEAVING_TODAY ? "from today" : from(date));
+    const nextLine = (date: string) => (leaving && leavingLine === LEAVING_TODAY ? "arriving today" : from(date));
     const next = following
       ? slot(following, "Next", nextLine(following.arriveDate))
       : i.roundTrip

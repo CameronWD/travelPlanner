@@ -44,6 +44,28 @@ describe("the trip name wraps at spaces, never mid-word (LA-134)", () => {
   });
 });
 
+describe("the trip card never hyphenates and shows who is going at every width (P19d, P21, P22)", () => {
+  const css = readFileSync(join(DIR, "trip-card.module.css"), "utf8");
+
+  it("has no automatic hyphenation", () => {
+    expect(css).not.toMatch(/hyphens:\s*auto/);
+    for (const sel of [".side", ".here", ".transitText"]) {
+      const body = css.match(new RegExp(`\\n\\${sel} \\{([^}]*)\\}`))![1];
+      expect(body).toMatch(/hyphens:\s*manual;/);
+      expect(body).toMatch(/overflow-wrap:\s*break-word;/);
+    }
+  });
+
+  it("does not hide the avatars by default", () => {
+    const avatars = css.match(/\n\.avatars \{([^}]*)\}/)![1];
+    expect(avatars).not.toMatch(/display:\s*none/);
+  });
+
+  it("scopes the coral fallback avatar rule to the card's hue", () => {
+    expect(css).toMatch(/\.avatars\[data-hue="coral"\][^{]*\{[^}]*var\(--card\)/);
+  });
+});
+
 describe("share motion client components are covered by the bans (Task 16)", () => {
   it.each(["share-reveal.tsx", "pending-link.tsx"])("%s is scanned and clean", (name) => {
     const file = join(DIR, name);

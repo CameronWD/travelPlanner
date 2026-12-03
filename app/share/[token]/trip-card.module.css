@@ -117,14 +117,23 @@
 }
 
 .avatars {
-  display: none;
+  display: flex;
   flex-shrink: 0;
 }
 
-.avatar {
-  width: 38px;
-  height: 38px;
+.avatars .avatar {
+  width: 28px;
+  height: 28px;
   box-sizing: border-box;
+}
+
+.avatars[data-hue="coral"] .avatar {
+  border-color: hsl(var(--foreground));
+}
+
+.avatars[data-hue="coral"] .avatar span {
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
 }
 
 .avatar + .avatar {
@@ -406,7 +415,7 @@
   flex-direction: column;
   gap: 1px;
   overflow-wrap: break-word;
-  hyphens: auto;
+  hyphens: manual;
 }
 
 .sideNext {
@@ -444,7 +453,7 @@
   align-items: center;
   text-align: center;
   overflow-wrap: break-word;
-  hyphens: auto;
+  hyphens: manual;
 }
 
 .hereName {
@@ -460,7 +469,7 @@
   max-width: 38cqi;
   text-align: center;
   overflow-wrap: break-word;
-  hyphens: auto;
+  hyphens: manual;
   font-size: clamp(16px, 4.75cqi, 24px);
   font-weight: 800;
   line-height: 1.2;
@@ -541,7 +550,7 @@
     text-align: right;
     gap: 6px;
     padding-top: 8px;
-    max-width: 44cqi;
+    max-width: 36cqi;
   }
 
   .dates {
@@ -557,8 +566,9 @@
     display: none;
   }
 
-  .avatars {
-    display: flex;
+  .avatars .avatar {
+    width: 36px;
+    height: 36px;
   }
 
   .who {
