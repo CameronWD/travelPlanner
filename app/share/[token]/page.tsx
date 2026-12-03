@@ -812,7 +812,6 @@ export default async function SharePage({
       case "days":
         return <DayByDay
             stops={dayStops}
-            stage={stage}
             initialOpenId={initialOpenId}
             homeOut={routeLegs.out}
             homeBack={routeLegs.back}

@@ -191,6 +191,7 @@ describe("TripLayout", () => {
     expect(classes).toContain("pt-4");
     expect(classes).toContain("sm:pt-6");
     expect(classes).toContain("max-sm:[[data-trip-home]+&]:pt-3");
+    expect(classes).toContain("max-sm:[[data-trip-day]+&]:pt-1");
     expect(classes.some((c) => /^(sm:)?py-/.test(c))).toBe(false);
   });
 
@@ -229,7 +230,7 @@ describe("TripLayout", () => {
     await renderLayout();
     const content = document.querySelector("[data-trip-content]")!.className.split(/\s+/);
     expect(content).toContain("pt-6");
-    expect(content).toContain("max-sm:has-[[data-trip-header]:not([data-trip-day]):not([data-trip-page-header])]:pt-2.5");
+    expect(content).toContain("max-sm:has-[[data-trip-header]:not([data-trip-page-header])]:pt-2.5");
     expect(content.filter((c) => /^(sm|md|lg|xl):pt-/.test(c))).toEqual([]);
   });
 
@@ -365,7 +366,9 @@ describe("TripLayout", () => {
     const today = todayISOInZone("UTC");
     const cover = { ...BASE_TRIP, coverImageKey: "k1", coverAspect: 0.75 };
     it.each([
-      ["planning", addDays(today, 10), addDays(today, 20), true],
+      ["sketching", null, null, true],
+      ["planning", addDays(today, 10), addDays(today, 20), false],
+      ["final-prep", addDays(today, 2), addDays(today, 8), false],
       ["travelling", addDays(today, -5), addDays(today, 5), false],
       ["past", addDays(today, -20), addDays(today, -10), true],
     ])("%s", async (_phase, startDate, endDate, shown) => {

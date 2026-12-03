@@ -69,7 +69,7 @@ describe("loadTodaysJournal", () => {
     expect(result.mine).toEqual({ body: "My day", updatedAt: mine.updatedAt, hiddenFromShares: false });
     expect(result.minePhoto?.id).toBe("photo-me");
     expect(result.others).toEqual([
-      { traveller: { id: "them", name: "Alex", image: null }, body: "Their day", photo: photo("photo-them", "them") },
+      { traveller: { id: "them", name: "Alex", image: null }, body: "Their day", updatedAt: new Date("2026-06-01T10:00:00Z"), photo: photo("photo-them", "them") },
     ]);
   });
 
@@ -81,7 +81,7 @@ describe("loadTodaysJournal", () => {
     expect(result.mine).toBeNull();
     expect(result.minePhoto).toBeNull();
     expect(result.others).toEqual([
-      { traveller: { id: "them", name: "Alex", image: null }, body: "", photo: expect.objectContaining({ id: "photo-them" }) },
+      { traveller: { id: "them", name: "Alex", image: null }, body: "", updatedAt: new Date("2026-06-01T10:00:00Z"), photo: expect.objectContaining({ id: "photo-them" }) },
     ]);
   });
 });

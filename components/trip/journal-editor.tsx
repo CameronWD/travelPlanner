@@ -8,6 +8,8 @@ import { FormError } from "@/components/ui/form-error";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AttachmentLink } from "@/components/trip/attachment-link";
 import { cn } from "@/lib/cn";
 import { formatLongDate } from "@/lib/dates";
 import { saveJournalEntry, deleteJournalEntry, setJournalShareHidden } from "@/server/actions/journal";
@@ -16,7 +18,7 @@ import { compressImage, compressJournalSmall, oversizeUploadMessage } from "@/li
 import { JOURNAL_NOTE_MAX } from "@/lib/journal-window";
 import { journalBodyExceedsLimit } from "@/lib/journal-window";
 import type { AttachmentView } from "@/components/trip/attachment-list";
-import { AttachmentLink } from "@/components/trip/attachment-link";
+import { JournalPolaroid } from "@/components/trip/journal-polaroid";
 import { firstErrorMessage, toastRejected } from "@/components/ui/action-failure";
 import { failureMessage } from "@/components/ui/failure-message";
 import { smallPhotoUrl } from "@/lib/attachment-url";
@@ -39,6 +41,9 @@ export interface JournalEditorProps {
    * already sits inside another kit Card (the Journal page's day Card,
    * Today's journal), so cards don't nest. */
   framed?: boolean;
+  tilt?: "left" | "right";
+  /** Tallest the photo may be, in px. */
+  cap?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -49,19 +54,27 @@ function PhotoSlot({
   tripId,
   date,
   photo,
+  tilt,
+  cap,
   onRemove,
   isRemoving,
 }: {
   tripId: string;
   date: string;
   photo: AttachmentView | null;
-  onRemove: () => void;
+  tilt: "left" | "right";
+  cap: number;
+  onRemove: () => Promise<boolean>;
   isRemoving: boolean;
 }) {
   const [isPending, startTransition] = React.useTransition();
   const [uploadError, setUploadError] = React.useState<string | null>(null);
+  const [photoOpen, setPhotoOpen] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const { confirm, dialog } = useConfirm();
+
+  async function handleRemove() {
+    if (await onRemove()) setPhotoOpen(false);
+  }
 
   function resetInput() {
     if (inputRef.current) inputRef.current.value = "";
@@ -80,23 +93,12 @@ function PhotoSlot({
           return;
         }
 
-        if (photo) {
-          const confirmed = await confirm({
-            title: "Replace your photo for this day?",
-            description: "This swaps out your existing photo for this day. It can’t be undone.",
-            confirmLabel: "Replace",
-            destructive: true,
-          });
-          if (!confirmed) return;
-        }
-
         const fd = new FormData();
         fd.set("tripId", tripId);
         fd.set("targetType", "JOURNAL");
         fd.set("targetId", date);
         fd.set("file", compressed);
         if (small && !oversizeUploadMessage(compressed, small)) fd.set("small", small);
-        if (photo) fd.set("replace", "1");
         const result = await uploadAttachment(fd);
         if (!result.success) {
           setUploadError(firstErrorMessage(result, "Couldn’t upload that photo."));
@@ -111,63 +113,75 @@ function PhotoSlot({
 
   return (
     <div className="space-y-3">
-      {dialog}
-
       {photo ? (
-        <div className="group relative w-fit">
-          <AttachmentLink href={photo.url} mime={photo.mime} label={`View photo ${photo.filename}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={smallPhotoUrl(photo.url)}
-              alt={photo.filename}
-              loading="lazy"
-              decoding="async"
-              width={96}
-              height={96}
-              className="h-24 w-24 rounded-md border-2 border-border object-cover transition-opacity group-hover:opacity-80"
-            />
-          </AttachmentLink>
-          <button
-            type="button"
-            aria-label="Remove entry"
-            disabled={isRemoving}
-            aria-busy={isRemoving || undefined}
-            onClick={onRemove}
-            className={cn(
-              "absolute right-1 top-1 flex size-7 items-center justify-center rounded-full border-2 border-border bg-card text-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 pointer-coarse:after:absolute pointer-coarse:after:-inset-2 pointer-coarse:after:content-['']",
-              isRemoving && "opacity-100",
-            )}
-          >
-            {isRemoving ? <Loader2 className="size-3 animate-spin" /> : <span aria-hidden className="text-xs leading-none">×</span>}
-          </button>
-        </div>
+        <>
+          <JournalPolaroid
+            src={smallPhotoUrl(photo.url)}
+            alt={photo.filename}
+            href={photo.url}
+            mime={photo.mime}
+            linkLabel={`View photo ${photo.filename}`}
+            cap={cap}
+            tilt={tilt}
+            strip={<span>You</span>}
+            onPhotoClick={() => setPhotoOpen(true)}
+          />
+          <Dialog open={photoOpen} onOpenChange={setPhotoOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Your photo</DialogTitle>
+              </DialogHeader>
+              <div className="flex flex-col items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photo.url} alt={photo.filename} className="max-h-[70vh] w-auto max-w-full rounded-[3px] border-2 border-border" />
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <Button
+                    variant="destructive"
+                    loading={isRemoving}
+                    onClick={handleRemove}
+                  >
+                    Remove photo
+                  </Button>
+                  <AttachmentLink
+                    href={photo.url}
+                    mime={photo.mime}
+                    className="rounded-sm text-sm font-semibold text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+                  >
+                    Open full size
+                  </AttachmentLink>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+        </>
       ) : null}
 
       <FormError>{uploadError ?? undefined}</FormError>
 
-      <div>
-        <input
-          ref={inputRef}
-          id={`journal-photo-${tripId}-${date}`}
-          type="file"
-          accept="image/png,image/jpeg,image/webp,image/gif"
-          className="sr-only"
-          onChange={handleFileChange}
-          disabled={isPending}
-          aria-busy={isPending || undefined}
-        />
-        <label
-          htmlFor={`journal-photo-${tripId}-${date}`}
-          className={cn(
-            "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-border-soft text-muted-foreground transition-colors hover:border-border hover:text-foreground",
-            photo ? "size-14" : "min-h-14 px-4 text-sm font-semibold",
-            isPending && "pointer-events-none opacity-50",
-          )}
-        >
-          {isPending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" aria-hidden="true" />}
-          {photo ? <span className="sr-only">Replace photo</span> : <span>Add your photo of the day</span>}
-        </label>
-      </div>
+      {photo ? null : (
+        <div>
+          <input
+            ref={inputRef}
+            id={`journal-photo-${tripId}-${date}`}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            className="sr-only"
+            onChange={handleFileChange}
+            disabled={isPending}
+            aria-busy={isPending || undefined}
+          />
+          <label
+            htmlFor={`journal-photo-${tripId}-${date}`}
+            className={cn(
+              "inline-flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-border-soft px-4 text-sm font-semibold text-muted-foreground transition-colors hover:border-border hover:text-foreground",
+              isPending && "pointer-events-none opacity-50",
+            )}
+          >
+            {isPending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" aria-hidden="true" />}
+            <span>Add your photo of the day</span>
+          </label>
+        </div>
+      )}
     </div>
   );
 }
@@ -184,6 +198,8 @@ export function JournalEditor({
   photo,
   hiddenFromShares: initialHiddenFromShares = false,
   framed = true,
+  tilt = "right",
+  cap = 360,
 }: JournalEditorProps) {
   const [body, setBody] = React.useState(initialBody);
   // The body last known to be persisted — diffed against `body` to decide
@@ -276,34 +292,40 @@ export function JournalEditor({
 
   // Removing an entry is a separate, explicit, confirmed action — blanking
   // the caption and letting it autosave must never delete (ARCH-DAT-6).
-  async function handleDelete() {
+  async function handleDelete(): Promise<boolean> {
     const confirmed = await confirm({
       title: "Remove your entry for this day?",
       description: "Your photo and caption go.",
       confirmLabel: "Remove",
       destructive: true,
     });
-    if (!confirmed) return;
+    if (!confirmed) return false;
 
     if (pendingSaveRef.current) {
       await pendingSaveRef.current;
     }
 
-    startDeleteTransition(async () => {
-      try {
-        const result = await deleteJournalEntry(tripId, date);
-        if (result.success) {
-          setBody("");
-          setBaseline("");
-          setLastSaved(null);
-          setSaveStatus(null);
-          setSaveError(null);
-          setHiddenFromShares(false);
-          setHiddenError(null);
+    return new Promise<boolean>((resolve) => {
+      startDeleteTransition(async () => {
+        let removed = false;
+        try {
+          const result = await deleteJournalEntry(tripId, date);
+          if (result.success) {
+            setBody("");
+            setBaseline("");
+            setLastSaved(null);
+            setSaveStatus(null);
+            setSaveError(null);
+            setHiddenFromShares(false);
+            setHiddenError(null);
+            removed = true;
+          }
+        } catch {
+          toastRejected("Couldn’t remove that entry.");
+        } finally {
+          resolve(removed);
         }
-      } catch {
-        toastRejected("Couldn’t remove that entry.");
-      }
+      });
     });
   }
 
@@ -362,56 +384,70 @@ export function JournalEditor({
         ) : null}
       </div>
 
-      <PhotoSlot tripId={tripId} date={date} photo={photo} onRemove={handleDelete} isRemoving={isDeleting} />
-
-      {photo ? (
-        <>
-          <Textarea
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            onBlur={handleBlur}
-            placeholder="Say something about it (optional)"
-            rows={6}
-            className="resize-none"
-            aria-label="Caption"
-            disabled={isSaving}
-          />
-
-          {overCap ? (
-            <p className="text-xs font-semibold text-destructive">
-              Shorten to under {JOURNAL_NOTE_MAX} to edit
-            </p>
-          ) : null}
-
-          <FormError>{saveError ?? undefined}</FormError>
-
-          {hasChanges ? (
-            <div className="flex justify-end">
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleSave}
-                loading={isSaving}
-                disabled={isSaving || isDeleting || overLimit}
-              >
-                <Save className="size-4" />
-                Save
-              </Button>
-            </div>
-          ) : null}
-
-          {/* Keep off Share links (spec L / ADR 0051 amendment) */}
-          <div className="flex flex-col gap-1.5 pt-1">
-            <div className="flex items-center gap-2">
-              <label htmlFor={hiddenSwitchId} className="text-xs font-semibold text-muted-foreground">
-                Keep off share links
-              </label>
-              <Switch id={hiddenSwitchId} checked={hiddenFromShares} onCheckedChange={handleHiddenChange} />
-            </div>
-            <FormError>{hiddenError ?? undefined}</FormError>
+      <div className="@container min-w-0">
+        <div className="flex min-w-0 flex-col items-start gap-3 @[480px]:flex-row @[480px]:items-center">
+          <div className={cn("min-w-0 max-w-full", photo && "shrink-0 @[480px]:max-w-[55%]")}>
+            <PhotoSlot
+              tripId={tripId}
+              date={date}
+              photo={photo}
+              tilt={tilt}
+              cap={cap}
+              onRemove={handleDelete}
+              isRemoving={isDeleting}
+            />
           </div>
-        </>
-      ) : null}
+
+          {photo ? (
+            <div className="w-full min-w-0 flex-1 space-y-3">
+              <Textarea
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                onBlur={handleBlur}
+                placeholder="Say something about it (optional)"
+                rows={6}
+                className="resize-none"
+                aria-label="Caption"
+                disabled={isSaving}
+              />
+
+              {overCap ? (
+                <p className="text-xs font-semibold text-destructive">
+                  Shorten to under {JOURNAL_NOTE_MAX} to edit
+                </p>
+              ) : null}
+
+              <FormError>{saveError ?? undefined}</FormError>
+
+              {hasChanges ? (
+                <div className="flex justify-end">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={handleSave}
+                    loading={isSaving}
+                    disabled={isSaving || isDeleting || overLimit}
+                  >
+                    <Save className="size-4" />
+                    Save
+                  </Button>
+                </div>
+              ) : null}
+
+              {/* Keep off Share links (spec L / ADR 0051 amendment) */}
+              <div className="flex flex-col gap-1.5 pt-1">
+                <div className="flex items-center gap-2">
+                  <label htmlFor={hiddenSwitchId} className="text-xs font-semibold text-muted-foreground">
+                    Keep off share links
+                  </label>
+                  <Switch id={hiddenSwitchId} checked={hiddenFromShares} onCheckedChange={handleHiddenChange} />
+                </div>
+                <FormError>{hiddenError ?? undefined}</FormError>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 

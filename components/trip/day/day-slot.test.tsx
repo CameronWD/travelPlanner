@@ -9,9 +9,9 @@ vi.mock("next/link", () => ({ useLinkStatus: () => ({ pending: false }), default
 vi.mock("@/components/trip/day/day-chrome-registry", () => ({ RegisterDayChrome: () => null }));
 vi.mock("@/components/trip/day/day-header", () => ({ DayHeader: () => null }));
 vi.mock("@/components/trip/day/day-title-inline", () => ({ DayTitleInline: () => null }));
-vi.mock("@/components/trip/day/journal-card", () => ({ JournalCard: () => null }));
+vi.mock("@/components/trip/day/journal-card", () => ({ JournalCard: () => <section data-journal /> }));
 vi.mock("@/components/trip/day/day-weather", () => ({ DayWeather: () => null }));
-vi.mock("@/components/day/day-add-menu", () => ({ DayAddMenu: ({ label, variant }: { label: string; variant: string }) => <button data-variant={variant}>{label}</button> }));
+vi.mock("@/components/day/day-add-menu", () => ({ DayAddMenu: ({ label, variant, placement }: { label: string; variant: string; placement?: string }) => <button data-variant={variant} data-placement={placement}>{label}</button> }));
 vi.mock("@/components/trip/day/day-plan-card", () => ({
   DayPlanCard: ({ size }: { size: string }) => <div data-testid="plan-card" data-size={size} />,
 }));
@@ -88,10 +88,28 @@ describe("DayBody Tonight placement", () => {
   });
 });
 
+describe("DayBody Journal placement", () => {
+  it("the Journal card follows the grid, outside the side column, with no loose weather credit after it", () => {
+    renderDay(day({}));
+    const body = document.querySelector("[data-day-body]")!;
+    const grid = document.querySelector("[data-day-side]")!.parentElement!;
+    const journal = body.querySelector("[data-journal]")!;
+    expect(journal.parentElement).toBe(body);
+    expect(body.lastElementChild).toBe(journal);
+    expect(body.querySelector('a[href="https://open-meteo.com/"]')).toBeNull();
+    expect(grid.compareDocumentPosition(journal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(journal.closest("[data-day-side]")).toBeNull();
+  });
+});
+
 describe("dayAdd", () => {
   it("is the round + for a day the viewer can add to", () => {
     render(<>{dayAdd(day({}), shared)}</>);
     expect(screen.getByRole("button", { name: "Add to this day" })).toHaveAttribute("data-variant", "round");
+  });
+  it("is drawn for the top bar, the only place it renders", () => {
+    render(<>{dayAdd(day({}), shared)}</>);
+    expect(screen.getByRole("button", { name: "Add to this day" })).toHaveAttribute("data-placement", "top-bar");
   });
   it("is null when the whole day is a Surprise", () => {
     expect(dayAdd(day({ surprise: { plannedByName: "X", whole: true, dayStopHidden: true } } as never), shared)).toBeNull();

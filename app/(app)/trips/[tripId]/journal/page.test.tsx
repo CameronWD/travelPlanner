@@ -39,8 +39,8 @@ vi.mock("@/lib/relative-time", () => ({ relativeTime: () => "just now" }));
 // so fix round 1's "viewer's photo renders exactly once" regression test
 // can find it exactly the way the real PhotoSlot would.
 vi.mock("@/components/trip/journal-editor", () => ({
-  JournalEditor: ({ initialBody, photo }: { initialBody: string; photo: { filename: string } | null }) => (
-    <div data-testid="journal-editor">
+  JournalEditor: ({ initialBody, photo, tilt }: { initialBody: string; photo: { filename: string } | null; tilt?: string }) => (
+    <div data-testid="journal-editor" data-tilt={tilt}>
       {initialBody}
       {/* eslint-disable-next-line @next/next/no-img-element -- test double for the editor's own <img> */}
       {photo ? <img alt={photo.filename} src="" /> : null}
@@ -76,8 +76,11 @@ const { JOURNAL_READING_WIDTH_CLASS } = await import("./page");
 const JournalPage = (await import("./page")).default;
 
 describe("Journal reading-width cap", () => {
-  it("entries column carries max-w-3xl to cap reading line length", () => {
+  it("entries column carries max-w-3xl below md and sits its two day columns side by side from md", () => {
     expect(JOURNAL_READING_WIDTH_CLASS).toContain("max-w-3xl");
+    expect(JOURNAL_READING_WIDTH_CLASS).toContain("md:max-w-none");
+    expect(JOURNAL_READING_WIDTH_CLASS).toContain("md:flex-row");
+    expect(JOURNAL_READING_WIDTH_CLASS).not.toContain("md:columns-2");
   });
 });
 
@@ -170,6 +173,27 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
 
     // "2 entries" — the entry count reflects both, not a collapsed one.
     expect(screen.getByText("2 entries")).toBeInTheDocument();
+  });
+
+  it("gives the two slots of a day opposite tilts", async () => {
+    loadJournalWindowMock.mockResolvedValue({ startDate: "2026-01-05", endDate: "2030-01-01", today: "2026-01-05" });
+    journalEntryFindManyMock.mockResolvedValue([
+      {
+        id: "entry-them",
+        date: "2026-01-05",
+        body: "Their note",
+        updatedAt: new Date("2026-01-05T21:00:00Z"),
+        authorId: "them",
+        author: { id: "them", name: "Alex", image: null },
+        photo: photoOf("p-them", "them", "theirs.jpg"),
+      },
+    ]);
+
+    render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
+
+    expect(screen.getByTestId("journal-editor")).toHaveAttribute("data-tilt", "right");
+    const frame = screen.getByAltText("theirs.jpg").closest('[data-slot="journal-polaroid"]') as HTMLElement;
+    expect(frame.style.transform).toBe("rotate(-1.5deg)");
   });
 
   it("keeps entries for different dates on their own date headings", async () => {
@@ -504,8 +528,85 @@ describe("Journal page — Playground kit shape (Task 13)", () => {
     expect(card?.className).toMatch(/shadow-hard-\d/);
     // The entry inside the day card is not a second nested Card.
     expect(card?.querySelectorAll(".shadow-hard-2, .shadow-hard-3")).toHaveLength(0);
-    // Kit grid: one column on phones, two from md.
-    expect(container.querySelector(".md\\:grid-cols-2")).toBeTruthy();
+    expect(container.querySelector(".md\\:columns-2")).toBeNull();
+    expect(container.querySelector(".break-inside-avoid")).toBeNull();
+  });
+
+  describe("two columns split on the server", () => {
+    const entryFor = (date: string) => ({
+      id: `entry-${date}`,
+      date,
+      body: `Note ${date}`,
+      updatedAt: new Date(`${date}T20:00:00Z`),
+      authorId: "them",
+      author: { id: "them", name: "Alex", image: null },
+      photo: photoOf(`p-${date}`, "them"),
+    });
+    const dayHeadings = (column: Element) =>
+      Array.from(column.querySelectorAll("[data-slot='journal-day'] h3")).map((h) => h.textContent);
+
+    it("puts the newest ceil(n/2) days in the left column and the rest in the right, in order", async () => {
+      loadJournalWindowMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2030-01-01", today: "2026-01-05" });
+      journalEntryFindManyMock.mockResolvedValue(
+        ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04", "2026-01-05"].map(entryFor),
+      );
+
+      const { container } = render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
+
+      const columns = container.querySelectorAll("[data-slot='journal-column']");
+      expect(columns).toHaveLength(2);
+      expect(dayHeadings(columns[0])).toEqual(["2026-01-05", "2026-01-04", "2026-01-03"]);
+      expect(dayHeadings(columns[1])).toEqual(["2026-01-02", "2026-01-01"]);
+      for (const column of columns) {
+        expect(column.classList.contains("md:flex-1")).toBe(true);
+        expect(column.classList.contains("md:gap-[18px]")).toBe(true);
+        expect(column.classList.contains("min-w-0")).toBe(true);
+      }
+      expect(container.querySelectorAll("[data-slot='journal-day']")).toHaveLength(5);
+    });
+
+    it("leaves the right column empty for one day", async () => {
+      loadJournalWindowMock.mockResolvedValue({ startDate: "2026-01-05", endDate: "2030-01-01", today: "2026-01-05" });
+      journalEntryFindManyMock.mockResolvedValue([entryFor("2026-01-05")]);
+
+      const { container } = render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
+
+      const columns = container.querySelectorAll("[data-slot='journal-column']");
+      expect(dayHeadings(columns[0])).toEqual(["2026-01-05"]);
+      expect(columns[1]?.children.length ?? 0).toBe(0);
+    });
+  });
+
+  it("lets a day with one rendered entry span its card, and keeps two columns for two", async () => {
+    loadJournalWindowMock.mockResolvedValue({ startDate: "2026-01-05", endDate: "2030-01-01", today: "2026-01-06" });
+    journalEntryFindManyMock.mockResolvedValue([
+      {
+        id: "entry-me",
+        date: "2026-01-05",
+        body: "Mine",
+        updatedAt: new Date("2026-01-05T20:00:00Z"),
+        authorId: "me",
+        author: { id: "me", name: "Cam", image: null },
+        photo: photoOf("p-me", "me"),
+      },
+      {
+        id: "entry-them",
+        date: "2026-01-05",
+        body: "Theirs",
+        updatedAt: new Date("2026-01-05T21:00:00Z"),
+        authorId: "them",
+        author: { id: "them", name: "Alex", image: null },
+        photo: photoOf("p-them", "them"),
+      },
+    ]);
+
+    render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
+
+    const gridOf = (date: string) =>
+      screen.getByRole("heading", { level: 3, name: date }).closest("[data-slot='journal-day']")?.querySelector(".grid") as HTMLElement;
+    expect(gridOf("2026-01-06").classList.contains("sm:grid-cols-2")).toBe(false);
+    expect(gridOf("2026-01-06").classList.contains("grid-cols-1")).toBe(true);
+    expect(gridOf("2026-01-05").classList.contains("sm:grid-cols-2")).toBe(true);
   });
 
   it("gives every photo alt text and counts entries in the kit summary line", async () => {

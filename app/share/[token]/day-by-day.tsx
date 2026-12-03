@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { HUE_CLASSES } from "@/lib/hues";
 import { stopDotClass, stopHue } from "@/lib/stop-colours";
 import { formatDateRangeCompact, formatDayLabel, formatNights } from "@/lib/dates";
-import type { ShareStage, StopStatus } from "@/lib/share/view";
+import type { StopStatus } from "@/lib/share/view";
 import { ShareRows, type ShareRowModel } from "./share-rows";
 import type { ShareLegStack } from "./share-leg";
 import { ShareTravelRow } from "./share-travel-row";
@@ -76,7 +76,6 @@ export interface RoughStop {
  */
 export function DayByDay({
   stops,
-  stage,
   initialOpenId,
   homeOut = null,
   homeBack = null,
@@ -84,7 +83,6 @@ export function DayByDay({
   roughStops = [],
 }: {
   stops: DayByDayStop[];
-  stage: ShareStage;
   initialOpenId: string | null;
   homeOut?: ShareLegStack | null;
   homeBack?: ShareLegStack | null;
@@ -143,7 +141,7 @@ export function DayByDay({
                   name={s.name}
                   dashed={s.status === "past"}
                   folded={<FoldedStop s={s} />}
-                  open={<OpenStop s={s} stage={stage} />}
+                  open={<OpenStop s={s} />}
                 />
                 {s.legAfter && <ShareTravelRow {...s.legAfter} />}
               </li>
@@ -252,7 +250,7 @@ function FoldedStop({ s }: { s: DayByDayStop }) {
   );
 }
 
-function OpenStop({ s, stage }: { s: DayByDayStop; stage: ShareStage }) {
+function OpenStop({ s }: { s: DayByDayStop }) {
   return (
     <>
       {/* pr-28 keeps the range clear of StopBlock's absolutely placed Hide button. */}
@@ -311,7 +309,7 @@ function OpenStop({ s, stage }: { s: DayByDayStop; stage: ShareStage }) {
                         i > 0 && (d.polaroids.length === 2 ? "max-lg:-ml-3" : "max-lg:-ml-8"),
                       )}
                     >
-                      <JournalPolaroidCard card={c} stage={stage} compact />
+                      <JournalPolaroidCard card={c} compact />
                     </div>
                   ))}
                 </div>

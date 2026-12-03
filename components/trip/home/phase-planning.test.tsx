@@ -598,6 +598,16 @@ describe("PhasePlanning Playground kit restyle (Task 10b)", () => {
     expect(findElementByType(await render(), OfflineLine)).toBeNull();
   });
 
+  it("hands the phone cover photo to the countdown hero", async () => {
+    const { CountdownHero } = await import("@/components/trip/home/countdown-hero");
+    const phoneCoverPhoto = { url: "/api/trips/trip-1/cover?v=k", name: "Test Trip", focalX: 0.4, focalY: 0.6 };
+    const withCover = await PhasePlanning({
+      tripId: "trip-1", userId: "u-viewer", trip: baseTrip, today: "2025-12-01", phase: "planning", phoneCoverPhoto,
+    });
+    expect(findElementByType(withCover, CountdownHero)?.props.phoneCover).toEqual(phoneCoverPhoto);
+    expect(findElementByType(await render(), CountdownHero)?.props.phoneCover).toBeUndefined();
+  });
+
   it("draws the home map as the route map tile for a phone", async () => {
     stopFindManyMock.mockImplementation((args: { select?: { lat?: boolean } }) =>
       Promise.resolve(args.select?.lat ? DRAWABLE : [{ id: "a", name: "Rome", sortOrder: 0 }]),

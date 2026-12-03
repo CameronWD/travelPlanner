@@ -166,7 +166,7 @@ export default async function TripLayout({
             switcher={<TripSwitcherFromContext tripId={trip.id} fallbackName={trip.name} variant="card" />}
           />
 
-          <div data-trip-content className="flex min-w-0 flex-1 flex-col px-4 pt-6 max-sm:has-[[data-trip-header]:not([data-trip-day]):not([data-trip-page-header])]:pt-2.5 sm:px-6 md:px-8">
+          <div data-trip-content className="flex min-w-0 flex-1 flex-col px-4 pt-6 max-sm:has-[[data-trip-header]:not([data-trip-page-header])]:pt-2.5 sm:px-6 md:px-8">
             <div className="mx-auto flex w-full max-w-page-wide flex-col">
               <TripRefresher />
               <SavedCopyLine
@@ -205,9 +205,9 @@ export default async function TripLayout({
                         <TripSwitcherFromContext tripId={trip.id} fallbackName={trip.name} variant="pill" />
                       </div>
                     </div>
-                    {coverUrl && showsPortraitCoverFrame(trip) && tripPhase !== "travelling" ? (
+                    {coverUrl && showsPortraitCoverFrame(trip) && (tripPhase === "sketching" || tripPhase === "past") ? (
                       <TripHomeOnly>
-                        <PortraitCoverFrame url={coverUrl} name={trip.name} />
+                        <PortraitCoverFrame url={coverUrl} name={trip.name} focalX={trip.coverFocalX} focalY={trip.coverFocalY} />
                       </TripHomeOnly>
                     ) : null}
                   </div>
@@ -258,7 +258,7 @@ export default async function TripLayout({
               </TripHeaderFrame>
 
               {/* ── Page content ── */}
-              <div className="pt-4 sm:pt-6 max-sm:[[data-trip-home]+&]:pt-3 [[data-trip-page-header]+&]:pt-0 pb-[calc(var(--tp-tab-bar-h)+1rem+env(safe-area-inset-bottom))] md:pb-6 print:pb-6">
+              <div className="pt-4 sm:pt-6 max-sm:[[data-trip-home]+&]:pt-3 max-sm:[[data-trip-day]+&]:pt-1 [[data-trip-page-header]+&]:pt-0 pb-[calc(var(--tp-tab-bar-h)+1rem+env(safe-area-inset-bottom))] md:pb-6 print:pb-6">
                 <OfflineWarmer tripId={tripId} paths={offlinePaths} changeStamp={recent[0]?.id ?? null} />
                 <ShareChooserMount tripId={tripId} tripName={trip.name} />
                 <FeedbackTripMarker tripId={tripId} tripName={trip.name} />

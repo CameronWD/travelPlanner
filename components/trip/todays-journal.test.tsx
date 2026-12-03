@@ -29,6 +29,8 @@ const PHOTO = {
   createdAt: new Date("2026-06-01T09:00:00Z"),
 };
 
+const UPDATED = new Date("2026-06-01T09:30:00Z");
+
 describe("TodaysJournal", () => {
   it("renders the viewer's own editor with their body, photo and hiddenFromShares", () => {
     render(
@@ -64,13 +66,13 @@ describe("TodaysJournal", () => {
         mine={null}
         minePhoto={null}
         others={[
-          { traveller: { id: "them", name: "Alex", image: null }, body: "Their day", photo: PHOTO },
+          { traveller: { id: "them", name: "Alex", image: null }, body: "Their day", updatedAt: UPDATED, photo: PHOTO },
         ]}
       />,
     );
 
     expect(screen.getByText("Their day")).toBeInTheDocument();
-    expect(screen.getByText("Alex")).toBeInTheDocument();
+    expect(screen.getByText(/Alex/)).toBeInTheDocument();
     expect(screen.getByAltText("sunset.jpg")).toBeInTheDocument();
   });
 
@@ -81,12 +83,12 @@ describe("TodaysJournal", () => {
         date="2026-06-01"
         mine={null}
         minePhoto={null}
-        others={[{ traveller: { id: "them", name: "Alex", image: null }, body: "", photo: PHOTO }]}
+        others={[{ traveller: { id: "them", name: "Alex", image: null }, body: "", updatedAt: UPDATED, photo: PHOTO }]}
       />,
     );
 
     expect(screen.getByAltText("sunset.jpg")).toBeInTheDocument();
-    expect(screen.getByText("Alex")).toBeInTheDocument();
+    expect(screen.getByText(/Alex/)).toBeInTheDocument();
   });
 
   it("renders nothing extra for co-Travellers when there are none", () => {
@@ -124,27 +126,52 @@ describe("TodaysJournal", () => {
         date="2026-06-01"
         mine={{ body: "", updatedAt: null, hiddenFromShares: false }}
         minePhoto={null}
-        others={[{ traveller: { id: "them", name: "Alex", image: null }, body: "", photo: PHOTO }]}
+        others={[{ traveller: { id: "them", name: "Alex", image: null }, body: "", updatedAt: UPDATED, photo: PHOTO }]}
       />,
     );
     expect(screen.getByAltText("sunset.jpg")).toHaveAttribute("src", "/api/attachments/p1?size=sm");
     expect(screen.getByRole("link", { name: "View photo sunset.jpg" })).toHaveAttribute("href", "/api/attachments/p1");
   });
 
-  it("a co-Traveller's photo is lazy, async-decoded and sized 96×96 (spec 2026-10-06 §S)", () => {
+  it("lays the editor and each co-Traveller's entry out as a wrapping row from md", () => {
     render(
       <TodaysJournal
         tripId="t1"
         date="2026-06-01"
-        mine={{ body: "", updatedAt: null, hiddenFromShares: false }}
+        mine={null}
         minePhoto={null}
-        others={[{ traveller: { id: "them", name: "Alex", image: null }, body: "", photo: PHOTO }]}
+        others={[{ traveller: { id: "them", name: "Alex", image: null }, body: "Hi", updatedAt: UPDATED, photo: PHOTO }]}
       />,
     );
-    const img = screen.getByAltText("sunset.jpg");
-    expect(img).toHaveAttribute("loading", "lazy");
-    expect(img).toHaveAttribute("decoding", "async");
-    expect(img).toHaveAttribute("width", "96");
-    expect(img).toHaveAttribute("height", "96");
+    const row = screen.getByTestId("journal-editor").parentElement!.parentElement as HTMLElement;
+    expect(row).toHaveClass("md:flex", "md:flex-wrap");
+    expect(row.children).toHaveLength(2);
+    for (const item of Array.from(row.children)) expect(item).toHaveClass("md:min-w-[300px]", "flex-1");
+  });
+
+  it("shows a co-Traveller's photo as a polaroid capped at 200px with a note and 260px without", () => {
+    const { unmount } = render(
+      <TodaysJournal
+        tripId="t1"
+        date="2026-06-01"
+        mine={null}
+        minePhoto={null}
+        others={[{ traveller: { id: "them", name: "Alex", image: null }, body: "A note", updatedAt: UPDATED, photo: PHOTO }]}
+      />,
+    );
+    const frame = () => screen.getByAltText("sunset.jpg").closest('[data-slot="journal-polaroid"]') as HTMLElement;
+    expect(frame().querySelector("img")?.style.maxHeight).toBe("200px");
+    unmount();
+    render(
+      <TodaysJournal
+        tripId="t1"
+        date="2026-06-01"
+        mine={null}
+        minePhoto={null}
+        others={[{ traveller: { id: "them", name: "Alex", image: null }, body: "", updatedAt: UPDATED, photo: PHOTO }]}
+      />,
+    );
+    expect(frame().querySelector("img")?.style.maxHeight).toBe("260px");
+    expect(document.querySelector(".h-24.w-24")).toBeNull();
   });
 });

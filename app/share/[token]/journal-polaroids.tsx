@@ -8,6 +8,7 @@ import { polaroidTilt, type ShareStage } from "@/lib/share/view";
 import { lastEntryLabel, latestJournalCards, type ShareJournalEntryRow } from "@/lib/share/journal-view";
 import { formatDayLabel } from "@/lib/dates";
 import { cn } from "@/lib/cn";
+import { PolaroidPhoto } from "./polaroid-photo";
 import { NewCount, NewTag } from "./share-visit";
 
 // ---------------------------------------------------------------------------
@@ -142,52 +143,51 @@ export function buildJournalCards(p: Omit<JournalPolaroidsProps, "now" | "timeZo
 
 export function JournalPolaroidCard({
   card,
-  stage,
   eager = false,
   compact = false,
   asLink = true,
+  fill = false,
 }: {
   card: JournalCard;
-  stage: ShareStage;
   eager?: boolean;
   compact?: boolean;
   asLink?: boolean;
+  fill?: boolean;
 }) {
   const { dateISO, place, author, body, thumbUrl, tilt } = card;
   const dayLabel = formatDayLabel(dateISO);
   const content = (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <PolaroidPhoto
         src={thumbUrl}
         alt={`Photo from ${author.firstName}`}
-        loading={eager ? "eager" : "lazy"}
-        decoding="async"
-        width={400}
-        height={300}
-        className={cn(
-          "w-full rounded-[5px] border-2 border-border object-cover",
-          stage === "after" && !compact ? "aspect-square lg:aspect-[4/3]" : "aspect-[4/3]",
-        )}
+        eager={eager}
+        className="aspect-square"
       />
-      <div className="mt-2 flex items-center gap-1.5">
-        <TravellerAvatar traveller={avatarInput(author)} size={24} className="size-[22px]" />
-        <span className="sr-only">{author.firstName}</span>
-        <p className="min-w-0 truncate text-xs font-extrabold">
-          {dayLabel}
-          {place ? ` · ${place}` : ""}
-        </p>
+      <div className={fill ? "invisible" : undefined}>
+        <div className="mt-2 flex items-center gap-1.5">
+          <TravellerAvatar traveller={avatarInput(author)} size={24} className="size-[22px]" />
+          <span className="sr-only">{author.firstName}</span>
+          <p className="min-w-0 truncate text-xs font-extrabold">
+            {dayLabel}
+            {place ? ` · ${place}` : ""}
+          </p>
+        </div>
+        {body.trim() ? (
+          <p
+            className={cn(
+              "mt-1 whitespace-pre-wrap text-sm font-medium leading-[1.4]",
+              compact ? "line-clamp-2" : "line-clamp-3",
+            )}
+          >
+            {body}
+          </p>
+        ) : (
+          <p data-slot="polaroid-shared-by" className="mt-1 truncate text-sm font-medium leading-[1.4] text-muted-foreground">
+            Shared by {author.firstName}
+          </p>
+        )}
       </div>
-      {body && (
-        <p
-          className={cn(
-            "mt-1 whitespace-pre-wrap text-sm font-medium leading-[1.4]",
-            compact ? "line-clamp-2" : "line-clamp-3",
-          )}
-        >
-          {body}
-        </p>
-      )}
     </>
   );
   return (
@@ -199,6 +199,7 @@ export function JournalPolaroidCard({
       className={cn(
         "relative rounded-xl border-2 border-border bg-card shadow-hard-4 [rotate:var(--tp-tilt)]",
         compact && "lg:w-[160px]",
+        fill && "h-full overflow-hidden",
       )}
     >
       {asLink ? (
@@ -210,7 +211,7 @@ export function JournalPolaroidCard({
           {content}
         </Link>
       ) : (
-        <div className="block rounded-xl p-[9px] pb-[14px]">{content}</div>
+        <div className={cn("block rounded-xl p-[9px] pb-[14px]", fill && "h-full")}>{content}</div>
       )}
       <span className="pointer-events-none absolute right-2 top-2">
         <NewTag createdAt={card.createdAt} />
@@ -225,9 +226,7 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
   const after = p.stage === "after";
   const cards = after ? allCards : latestJournalCards(allCards);
   const lastEntry = lastEntryLabel(allCards, p.now, p.timeZone);
-  const pile = [...cards]
-    .sort((a, b) => b.dateISO.localeCompare(a.dateISO) || b.createdAt.localeCompare(a.createdAt))
-    .slice(0, 3);
+  const pile = latestJournalCards(cards, 3);
 
   return (
     <section aria-labelledby="journal-heading" data-testid="share-journal">
@@ -243,18 +242,18 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
           href={pile[0].href as Route}
           aria-label="Open the journey at the latest entry"
           data-slot="share-journal-pile"
-          className="relative mx-auto mt-4 block w-[min(100%,240px)] lg:hidden"
+          className="relative mx-auto mb-6 mt-4 block w-[min(calc(100%-56px),300px)] lg:hidden"
         >
           {pile.map((card, i) => (
             <div
               key={card.key}
               className={cn(
                 i === 0 && "relative z-30",
-                i === 1 && "absolute inset-0 z-20 -translate-x-2 translate-y-1 -rotate-6",
-                i === 2 && "absolute inset-0 z-10 translate-x-2 translate-y-2 rotate-5",
+                i === 1 && "absolute inset-0 z-20 -translate-x-5 translate-y-1 -rotate-6",
+                i === 2 && "absolute inset-0 z-10 translate-x-5 translate-y-2 rotate-6",
               )}
             >
-              <JournalPolaroidCard card={card} stage={p.stage} eager={i === 0} asLink={false} />
+              <JournalPolaroidCard card={i === 0 ? card : { ...card, tilt: 0 }} eager={i === 0} asLink={false} fill={i > 0} />
             </div>
           ))}
         </Link>
@@ -276,7 +275,7 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
             )}
           >
             {/* The journal can sit above the fold on the "after" share page; its first photo is not lazy. */}
-            <JournalPolaroidCard card={card} stage={p.stage} eager={i === 0} />
+            <JournalPolaroidCard card={card} eager={i === 0} />
           </li>
         ))}
       </ul>

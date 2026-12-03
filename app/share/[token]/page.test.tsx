@@ -127,6 +127,7 @@ vi.mock("./share-visit", async (orig) => spyClient(await orig()));
 vi.mock("@/components/usage/usage-share-opened", () => ({ UsageShareOpened: () => <i data-testid="usage-share-opened" /> }));
 import SharePage, { dynamic, generateMetadata } from "./page";
 import { SHARE_FOOTER_COPY } from "./share-cta";
+import { stubPendingImages } from "@/test/helpers/pending-images";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
 import { addDays, formatWeekdayLong } from "@/lib/dates";
 import { NO_SURPRISES } from "@/lib/surprise-visibility";
@@ -176,6 +177,8 @@ function share(overrides: Partial<typeof TRIP> = {}) {
 async function renderPage(segment = "eu-christmas-tok") {
   return render(await SharePage({ params: Promise.resolve({ token: segment }) }));
 }
+
+stubPendingImages();
 
 afterEach(() => {
   vi.unstubAllEnvs();

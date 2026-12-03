@@ -58,7 +58,8 @@ describe("DayStrip", () => {
     expect(lit).not.toContain("bg-transparent");
     // From lg the fill lights at once: the strip's slide is the only motion (spec 2026-11-18 D2).
     expect(lit).not.toContain("transition-colors");
-    expect(links[2].className.split(/\s+/)).toContain("bg-card");
+    expect(links[1].className.split(/\s+/)).toContain("bg-card");
+    expect(links[2].className.split(/\s+/)).toContain("bg-coral/25");
   });
   it("lights and marks the tapped chip pending while aria-current stays on the day shown (ADR 0063)", () => {
     render(<NavigationPendingProvider><DayStrip tripId="t1" dates={dates} line={segments} size="desktop" /></NavigationPendingProvider>);
@@ -89,9 +90,48 @@ describe("DayStrip", () => {
     const dotsRow = chip.querySelector("[data-dot]")!.parentElement!;
     expect(dotsRow.className).not.toMatch(/-z-/);
   });
-  it("underlines the real today", () => {
+  it("tints today light coral when it is not lit, with no underline", () => {
     render(<DayStrip tripId="t1" dates={dates} line={segments} size="desktop" />);
-    expect(screen.getByRole("link", { name: /Fri 11 Dec/ }).querySelector("[data-today-underline]")).toBeTruthy();
+    const fri = screen.getByRole("link", { name: /Fri 11 Dec/ });
+    const classes = fri.className.split(/\s+/);
+    expect(fri).toHaveAttribute("data-today", "true");
+    expect(classes).toContain("bg-coral/25");
+    expect(classes).not.toContain("bg-card");
+    expect(classes).not.toContain("island");
+    expect(document.querySelector("[data-today-underline]")).toBeNull();
+  });
+  it("the lit day that is not today is coral with its highlight layer shown", () => {
+    render(<DayStrip tripId="t1" dates={dates} line={segments} size="phone" />);
+    const sat = screen.getByRole("link", { name: /Sat 12 Dec/ });
+    expect(sat.className.split(/\s+/)).toEqual(expect.arrayContaining(["island", "bg-coral"]));
+    const layer = sat.querySelector("[data-strip-highlight]")!.className.split(/\s+/);
+    expect(layer).toEqual(expect.arrayContaining(["opacity-100", "bg-coral", "shadow-hard-1"]));
+  });
+  it("today when lit is a plain lit chip, not the tint", () => {
+    const onFriday = dates.map((d) => ({ ...d, isCurrent: d.iso === "2026-12-11" }));
+    render(<DayStrip tripId="t1" dates={onFriday} line={segments} size="phone" />);
+    const classes = screen.getByRole("link", { name: /Fri 11 Dec/ }).className.split(/\s+/);
+    expect(classes).toContain("bg-coral");
+    expect(classes).not.toContain("bg-coral/25");
+  });
+  it("no chip is tinted when no day is today", () => {
+    const noToday = dates.map((d) => ({ ...d, isToday: false }));
+    render(<DayStrip tripId="t1" dates={noToday} line={segments} size="phone" />);
+    for (const link of within(screen.getByRole("navigation", { name: "Days" })).getAllByRole("link")) {
+      expect(link.className.split(/\s+/)).not.toContain("bg-coral/25");
+    }
+  });
+  it("the scroller pads out the lit highlight and its hard shadow, cancelled by an equal negative margin", () => {
+    render(<DayStrip tripId="t1" dates={dates} line={segments} size="phone" />);
+    const classes = document.querySelector("[data-day-strip-scroller]")!.className.split(/\s+/);
+    expect(classes).toEqual(expect.arrayContaining(["py-1.5", "-my-1.5"]));
+  });
+  it("pads the non-phone scroller below lg so the lit chip is not clipped at the first and last day", () => {
+    const { unmount } = render(<DayStrip tripId="t1" dates={dates} line={segments} size="desktop" />);
+    expect(document.querySelector("[data-day-strip-scroller]")!.className.split(/\s+/)).toContain("max-lg:px-1.5");
+    unmount();
+    render(<DayStrip tripId="t1" dates={dates} line={segments} size="phone" />);
+    expect(document.querySelector("[data-day-strip-scroller]")!.className.split(/\s+/)).not.toContain("max-lg:px-1.5");
   });
   it("is a horizontal scroller at every width — desktop no longer squeezes the days into equal columns (spec D1)", () => {
     const { unmount } = render(<DayStrip tripId="t1" dates={dates} line={segments} size="desktop" />);

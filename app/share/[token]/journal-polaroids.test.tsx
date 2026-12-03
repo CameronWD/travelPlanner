@@ -19,7 +19,10 @@ vi.mock("@/components/ui/traveller-avatar", () => ({
   ),
 }));
 
+import { stubPendingImages } from "@/test/helpers/pending-images";
 import { buildJournalDays, JournalPolaroids, JournalPolaroidCard, buildJournalCards, type JournalPolaroidsProps } from "./journal-polaroids";
+
+stubPendingImages();
 
 const at = new Date("2026-09-25T10:00:00Z");
 
@@ -166,6 +169,21 @@ const fourDays = (over: Partial<JournalPolaroidsProps> = {}) =>
     ...over,
   });
 
+const sevenDays = (over: Partial<JournalPolaroidsProps> = {}) =>
+  props({
+    dates: ["01", "02", "03", "04", "05", "06", "07"].map((d) => `2026-12-${d}`),
+    entries: ["03", "07", "01", "05", "02", "06", "04"].map((d) => ({
+      date: `2026-12-${d}`,
+      authorId: "u1",
+      body: `Day ${d}`,
+      createdAt: new Date(`2026-12-${d}T10:00:00Z`),
+      author: cam,
+      photoId: `p${d}`,
+    })),
+    stopNameByDate: {},
+    ...over,
+  });
+
 describe("JournalPolaroids (SHARE.md §8)", () => {
   it("heads How it's going during and How it went after", () => {
     const { rerender } = render(show(props()));
@@ -217,13 +235,23 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     expect(JSON.stringify(buildJournalCards(props({ showTravellers: true })))).not.toContain("cam@example.com");
   });
 
-  it("during, shows only the two most recent days and no entries toggle", () => {
-    const { container } = render(show(fourDays()));
-    const scroller = within(container.querySelector("ul")!);
-    expect(scroller.getByText("Day 04")).toBeInTheDocument();
-    expect(scroller.getByText("Day 03")).toBeInTheDocument();
-    expect(screen.queryByText("Day 02")).not.toBeInTheDocument();
+  it("during, shows the five most recent entries, newest first, and no entries toggle", () => {
+    const { container } = render(show(sevenDays()));
+    const shown = [...container.querySelectorAll("ul [data-slot='share-polaroid'] img")].map((i) => i.getAttribute("src"));
+    expect(shown).toEqual(["07", "06", "05", "04", "03"].map((d) => `/share/tok/journal-photo/p${d}?size=sm`));
     expect(screen.queryByRole("button", { name: /entries/ })).not.toBeInTheDocument();
+  });
+
+  it("during, the pile holds the newest three, newest first", () => {
+    render(show(sevenDays()));
+    const pile = screen.getByRole("link", { name: "Open the journey at the latest entry" });
+    const inPile = [...pile.querySelectorAll("[data-slot='share-polaroid'] img")].map((i) => i.getAttribute("src"));
+    expect(inPile).toEqual(["07", "06", "05"].map((d) => `/share/tok/journal-photo/p${d}?size=sm`));
+  });
+
+  it("after, all seven render", () => {
+    const { container } = render(show(sevenDays({ stage: "after" })));
+    expect(container.querySelectorAll("ul [data-slot='share-polaroid']")).toHaveLength(7);
   });
 
   it("says when the last entry was written", () => {
@@ -243,7 +271,6 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
       now: new Date("2026-12-07T12:00:00Z"),
     });
     render(show(catchUp));
-    expect(screen.queryByText("Caught up")).not.toBeInTheDocument();
     expect(screen.getByText("Last entry 1 hour ago")).toBeInTheDocument();
   });
 
@@ -261,7 +288,7 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     expect(screen.getByRole("link", { name: "Open Cam’s entry for Sat 5 Dec" })).toBeInTheDocument();
   });
 
-  it("clamps the teaser to three lines, two when compact, and the desktop list is a scroller of every latest card", () => {
+  it("clamps the teaser to three lines, two when compact, and the desktop list is a scroller of the latest cards", () => {
     const cards = buildJournalCards(props());
     const { container, rerender } = render(show(props()));
     const ul = container.querySelector("ul")!;
@@ -270,7 +297,7 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     expect(items).toHaveLength(2);
     expect(items.every((li) => !li.className.includes("max-lg:hidden"))).toBe(true);
     expect(ul.className).toContain("lg:overflow-x-auto");
-    rerender(<JournalPolaroidCard card={cards[0]} stage="during" compact />);
+    rerender(<JournalPolaroidCard card={cards[0]} compact />);
     expect(screen.getByText("Hamilton").className).toContain("line-clamp-2");
     expect(container.querySelector("article")!.className).toContain("w-[160px]");
   });
@@ -309,16 +336,46 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("the first polaroid's photo loads eagerly; later ones lazily, all async-decoded and sized 4:3 (spec 2026-10-06 §S)", () => {
+  it("a card's photo sits in a polaroid-photo frame with a square window", () => {
+    const { container } = render(show(props()));
+    const frame = container.querySelector("ul [data-slot='share-polaroid'] [data-slot='polaroid-photo']")!;
+    expect(frame).toHaveClass("aspect-square", "rounded-[5px]", "border-2");
+    expect(frame.querySelector("img")).not.toBeNull();
+  });
+
+  it.each([
+    ["during the trip", { stage: "during" as const }],
+    ["after the trip", { stage: "after" as const }],
+  ])("the photo window is square %s, never 4:3", (_name, over) => {
+    const { container } = render(show(props(over)));
+    const frames = [...container.querySelectorAll("ul [data-slot='polaroid-photo']")];
+    expect(frames.length).toBeGreaterThan(0);
+    for (const frame of frames) {
+      expect(frame).toHaveClass("aspect-square");
+      expect(frame).not.toHaveClass("aspect-[4/3]");
+      expect(frame).not.toHaveClass("lg:aspect-[4/3]");
+    }
+  });
+
+  it("a compact card's photo window is square too", () => {
+    const card = buildJournalCards(props())[0];
+    const { container } = render(<JournalPolaroidCard card={card} compact />);
+    const frame = container.querySelector("[data-slot='polaroid-photo']")!;
+    expect(frame).toHaveClass("aspect-square");
+    expect(frame).not.toHaveClass("aspect-[4/3]");
+    expect(frame).not.toHaveClass("lg:aspect-[4/3]");
+  });
+
+  it("the first polaroid's photo loads eagerly; later ones lazily, all async-decoded and sized square", () => {
     const { container } = render(show(props()));
     const imgs = [...container.querySelectorAll("ul [data-slot='share-polaroid'] img")];
     expect(imgs).toHaveLength(2);
-    expect(imgs[0]).toHaveAttribute("loading", "eager");
+    expect(imgs[0]).not.toHaveAttribute("loading");
     expect(imgs[1]).toHaveAttribute("loading", "lazy");
     for (const img of imgs) {
       expect(img).toHaveAttribute("decoding", "async");
       expect(img).toHaveAttribute("width", "400");
-      expect(img).toHaveAttribute("height", "300");
+      expect(img).toHaveAttribute("height", "400");
     }
   });
   describe("the phone pile (spec S2)", () => {
@@ -349,6 +406,62 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
       expect(container.querySelector("ul")!.className).toContain("max-lg:hidden");
       expect(container.querySelector("ul")!.className).not.toMatch(/(^|\s)overflow-x-auto/);
       expect(screen.getByRole("link", { name: "See the journey so far" })).toBeInTheDocument();
+    });
+
+    it("the pile is up to 300px wide and its back cards fan out", () => {
+      const { container } = render(show(pileOf(3)));
+      const pile = container.querySelector("[data-slot='share-journal-pile']") as HTMLElement;
+      expect(pile.className).toContain("w-[min(calc(100%-56px),300px)]");
+      const [, second, third] = pile.children;
+      const secondTokens = second.className.split(/\s+/);
+      const thirdTokens = third.className.split(/\s+/);
+      expect(secondTokens).toEqual(expect.arrayContaining(["-translate-x-5", "-rotate-6"]));
+      expect(thirdTokens).toEqual(expect.arrayContaining(["translate-x-5", "rotate-6"]));
+      expect(secondTokens).not.toContain("translate-x-5");
+      expect(thirdTokens).not.toContain("-translate-x-5");
+    });
+
+    it("the pile keeps clear of the button beneath it", () => {
+      const { container } = render(show(pileOf(3)));
+      const pile = container.querySelector("[data-slot='share-journal-pile']") as HTMLElement;
+      expect(pile.className.split(/\s+/)).toContain("mb-6");
+    });
+
+    it("only the front card keeps its own tilt; the back cards carry just the pile's fan", () => {
+      const p = pileOf(3);
+      const { container } = render(show(p));
+      const pile = container.querySelector("[data-slot='share-journal-pile']")!;
+      const tilt = (el: Element) => (el as HTMLElement).style.getPropertyValue("--tp-tilt");
+      const [first, second, third] = pile.querySelectorAll("[data-slot='share-polaroid']");
+      expect(tilt(first)).toBe(`${buildJournalCards(p)[0].tilt}deg`);
+      expect(tilt(second)).toBe("0deg");
+      expect(tilt(third)).toBe("0deg");
+    });
+
+    it("the back cards are the pile's size and clip what does not fit; the front card and cards outside the pile do not", () => {
+      const { container } = render(show(pileOf(3)));
+      const pile = container.querySelector("[data-slot='share-journal-pile']")!;
+      const tokens = (el: Element) => el.className.split(/\s+/);
+      const [first, second, third] = pile.querySelectorAll("[data-slot='share-polaroid']");
+      expect(tokens(second)).toEqual(expect.arrayContaining(["h-full", "overflow-hidden"]));
+      expect(tokens(third)).toEqual(expect.arrayContaining(["h-full", "overflow-hidden"]));
+      expect(tokens(first)).not.toContain("overflow-hidden");
+      const outside = container.querySelector("ul [data-slot='share-polaroid']")!;
+      expect(tokens(outside)).not.toContain("overflow-hidden");
+    });
+
+    it("the back cards hide their date line and caption; the front card and cards outside the pile show theirs", () => {
+      const { container } = render(show(pileOf(3)));
+      const pile = container.querySelector("[data-slot='share-journal-pile']")!;
+      const [first, second, third] = pile.querySelectorAll("[data-slot='share-polaroid']");
+      for (const [card, i] of [[second, 1], [third, 2]] as const) {
+        const hidden = card.querySelector(".invisible")!;
+        expect(hidden).not.toBeNull();
+        expect(hidden.textContent).toContain(`Entry ${i}`);
+        expect(hidden.textContent).toContain("Dec");
+      }
+      expect(first.querySelector(".invisible")).toBeNull();
+      expect(container.querySelector("ul [data-slot='share-polaroid'] .invisible")).toBeNull();
     });
 
     it("piles only the first three of more", () => {
@@ -391,10 +504,39 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
 
     it("a card with asLink off renders the same card with no link", () => {
       const [card] = buildJournalCards(props());
-      const { container } = render(<JournalPolaroidCard card={card} stage="during" asLink={false} />);
+      const { container } = render(<JournalPolaroidCard card={card} asLink={false} />);
       expect(container.querySelector("[data-slot='share-polaroid']")).not.toBeNull();
       expect(container.querySelector("a")).toBeNull();
       expect(screen.getByText("Hamilton")).toBeInTheDocument();
     });
+  });
+});
+
+describe("JournalPolaroidCard caption", () => {
+  const cardWith = (body: string) => {
+    const [card] = buildJournalCards({
+      token: "tok",
+      dates: ["2026-12-06"],
+      entries: [{ date: "2026-12-06", authorId: "u1", body, createdAt: at, author: traveller({ name: "Cam Williams" }), photoId: "p1" }],
+      stage: "during",
+      stopNameByDate: {},
+      showTravellers: false,
+    });
+    return card;
+  };
+
+  it.each(["", "   "])("with a caption of %j, says who shared it and shows no caption", (body) => {
+    const { container } = render(<JournalPolaroidCard card={cardWith(body)} />);
+    const sharedBy = container.querySelector("[data-slot='polaroid-shared-by']")!;
+    expect(sharedBy).toHaveTextContent("Shared by Cam");
+    expect(sharedBy.tagName).toBe("P");
+    expect(container.querySelectorAll("article p")).toHaveLength(2);
+  });
+
+  it("with a caption, shows the caption and no Shared by", () => {
+    const { container } = render(<JournalPolaroidCard card={cardWith("Chips by the sea")} />);
+    expect(screen.getByText("Chips by the sea")).toBeInTheDocument();
+    expect(container.querySelector("[data-slot='polaroid-shared-by']")).toBeNull();
+    expect(screen.queryByText(/Shared by/)).toBeNull();
   });
 });

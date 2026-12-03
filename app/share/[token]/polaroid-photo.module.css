@@ -1,0 +1,28 @@
+.frame[data-state="loading"] {
+  animation: polaroid-pulse 1.2s ease-in-out infinite;
+}
+
+.img {
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.frame[data-state="loaded"] .img {
+  opacity: 1;
+}
+
+@keyframes polaroid-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame[data-state="loading"] {
+    animation: none;
+  }
+
+  .img {
+    transition: none;
+  }
+}

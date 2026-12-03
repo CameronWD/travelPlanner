@@ -47,7 +47,7 @@ function addProps(day: DayViewData, s: DaySlotShared) {
 }
 
 export function dayAdd(day: DayViewData, s: DaySlotShared) {
-  return day.surprise?.whole ? null : <DayAddMenu key={day.date} {...addProps(day, s)} label="Add to this day" variant="round" size="md" />;
+  return day.surprise?.whole ? null : <DayAddMenu key={day.date} {...addProps(day, s)} label="Add to this day" variant="round" size="md" placement="top-bar" />;
 }
 
 // Weather needs a located Stop; a gap day (no Stop) has none.
@@ -135,14 +135,9 @@ function DayBody({ day, shared }: { day: DayViewData; shared: DaySlotShared }) {
           {desktopWeather ? <div className="hidden md:block">{desktopWeather}</div> : null}
           {!tonightOnTop && phoneTonight ? <div data-slot="tonight" className="md:hidden">{phoneTonight}</div> : null}
           {desktopTonight ? <div data-slot="tonight" className="hidden md:block">{desktopTonight}</div> : null}
-          <JournalCard tripId={shared.tripId} date={day.date} dateLabel={formatDayLabel(day.date)} journal={day.journal} />
-          <p className="text-[11px] font-semibold text-muted-foreground">
-            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
-              Weather by Open-Meteo
-            </a>
-          </p>
         </div>
       </div>
+      <JournalCard tripId={shared.tripId} date={day.date} dateLabel={formatDayLabel(day.date)} journal={day.journal} />
     </div>
   );
 }

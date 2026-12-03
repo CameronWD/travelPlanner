@@ -3,14 +3,13 @@ import { render, screen } from "@testing-library/react";
 import { JournalCard } from "@/components/trip/day/journal-card";
 
 vi.mock("@/components/trip/journal-editor", () => ({
-  JournalEditor: ({ date, photo }: { date: string; photo: unknown }) => (
-    <div data-testid="editor">
+  JournalEditor: ({ date, photo, cap, tilt }: { date: string; photo: unknown; cap?: number; tilt?: string }) => (
+    <div data-testid="editor" data-cap={cap} data-tilt={tilt}>
       {date}
       {photo ? null : <label>Add your photo of the day</label>}
     </div>
   ),
 }));
-vi.mock("@/components/trip/journal-entry-view", () => ({ JournalEntryView: ({ body }: { body: string }) => <p>{body}</p> }));
 
 const ALEX = { id: "u2", name: "Alex", image: null };
 const ALEX_PHOTO = { id: "p2", filename: "snow.jpg", mime: "image/jpeg", size: 1, url: "/snow.jpg", uploadedById: "u2", createdAt: new Date() };
@@ -23,19 +22,24 @@ describe("JournalCard", () => {
     expect(screen.getByText("Come back on Sat 12 Dec to add your photo of the day.")).toBeInTheDocument();
     expect(screen.queryByTestId("editor")).toBeNull();
   });
+  it("future date: no entries container, so no blank gap under the copy", () => {
+    render(<JournalCard tripId="t1" date="2026-12-12" dateLabel="Sat 12 Dec" journal={{ open: false, mine: null, others: [] }} />);
+    const card = screen.getByRole("heading", { name: "Journal" }).closest("section")!;
+    expect(card.querySelector("[data-journal-entry]")).toBeNull();
+    expect(card.children).toHaveLength(2);
+  });
   it("sizes like the Day plan card beside it", () => {
     render(<JournalCard tripId="t1" date="2026-12-12" dateLabel="Sat 12 Dec" journal={{ open: false, mine: null, others: [] }} />);
     const card = screen.getByRole("heading", { name: "Journal" }).closest("section")!;
     expect(card.className).toContain("p-4");
     expect(card.className).toContain("md:px-6");
   });
-  it("on the day: the editor, and co-travellers' entries above it", () => {
+  it("on the day: the editor, and co-travellers' entries after it", () => {
     render(<JournalCard tripId="t1" date="2026-12-12" dateLabel="Sat 12 Dec" journal={{ open: true, mine: { body: "", updatedAt: null, photo: null, hiddenFromShares: false }, others: [{ authorId: "u2", body: "Snow!", updatedAt: new Date(), author: ALEX, photos: [ALEX_PHOTO] }] }} />);
     expect(screen.getByTestId("editor")).toHaveTextContent("2026-12-12");
     expect(screen.getByText("Snow!")).toBeInTheDocument();
     expect(screen.queryByText("Opens on the day")).toBeNull();
-    // Co-travellers' entries sit above the editor.
-    expect(screen.getByText("Snow!").compareDocumentPosition(screen.getByTestId("editor")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId("editor").compareDocumentPosition(screen.getByText("Snow!")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
   it("on the day with nothing written by anyone: the editor straight away, offering only 'Add your photo of the day'", () => {
     render(<JournalCard tripId="t1" date="2026-12-12" dateLabel="Sat 12 Dec" journal={{ open: true, mine: { body: "", updatedAt: null, photo: null, hiddenFromShares: false }, others: [] }} />);
@@ -52,5 +56,50 @@ describe("JournalCard", () => {
   it("a co-Traveller's entry means the card is not empty: the editor shows directly", () => {
     render(<JournalCard tripId="t1" date="2026-12-12" dateLabel="Sat 12 Dec" journal={{ open: true, mine: { body: "", updatedAt: null, photo: null, hiddenFromShares: false }, others: [{ authorId: "u2", body: "Snow!", updatedAt: new Date(), author: ALEX, photos: [ALEX_PHOTO] }] }} />);
     expect(screen.getByTestId("editor")).toBeInTheDocument();
+  });
+
+  describe("one column per Traveller from lg", () => {
+    const mine = { body: "", updatedAt: null, photo: null, hiddenFromShares: false };
+    const other = (id: string, name: string, body: string) => ({ authorId: id, body, updatedAt: new Date(), author: { id, name, image: null }, photos: [{ ...ALEX_PHOTO, id: `p-${id}`, filename: `${id}.jpg` }] });
+    const renderOn = (others: ReturnType<typeof other>[]) =>
+      render(<JournalCard tripId="t1" date="2026-12-12" dateLabel="Sat 12 Dec" journal={{ open: true, mine, others }} />);
+
+    it("the entries sit in a row that wraps from lg", () => {
+      renderOn([other("u2", "Alex", "Snow!")]);
+      const row = screen.getByTestId("editor").closest("[data-journal-entry]")!.parentElement!;
+      expect(row.className).toContain("flex-col");
+      expect(row.className).toContain("lg:flex-row");
+      expect(row.className).toContain("lg:flex-wrap");
+      expect(row.contains(screen.getByAltText("u2.jpg"))).toBe(true);
+    });
+    it("the editor comes first, then the other Travellers", () => {
+      renderOn([other("u2", "Alex", "Snow!"), other("u3", "Bea", "Ice!")]);
+      const row = screen.getByTestId("editor").closest("[data-journal-entry]")!.parentElement!;
+      expect(row.firstElementChild).toContainElement(screen.getByTestId("editor"));
+      expect(screen.getByText("Snow!").compareDocumentPosition(screen.getByText("Ice!")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+    it("every entry keeps a 360px floor and can shrink", () => {
+      renderOn([other("u2", "Alex", "Snow!"), other("u3", "Bea", "Ice!"), other("u4", "Cy", "Wind!")]);
+      const entries = screen.getByTestId("editor").closest("[data-journal-entry]")!.parentElement!.children;
+      expect(entries).toHaveLength(4);
+      for (const e of Array.from(entries)) {
+        expect(e.className).toContain("min-w-0");
+        expect(e.className).toContain("lg:min-w-[360px]");
+        expect(e.className).toContain("lg:flex-1");
+      }
+    });
+    it("photos are capped at 300px with a note and 360px without", () => {
+      renderOn([other("u2", "Alex", "Snow!"), other("u3", "Bea", "")]);
+      expect(screen.getByAltText("u2.jpg")).toHaveStyle({ maxHeight: "300px" });
+      expect(screen.getByAltText("u3.jpg")).toHaveStyle({ maxHeight: "360px" });
+      expect(screen.getByTestId("editor")).toHaveAttribute("data-cap", "300");
+    });
+    it("tilt alternates by position", () => {
+      renderOn([other("u2", "Alex", "Snow!"), other("u3", "Bea", "Ice!")]);
+      const rot = (id: string) => screen.getByAltText(`${id}.jpg`).closest<HTMLElement>('[data-slot="journal-polaroid"]')!.style.transform;
+      expect(screen.getByTestId("editor")).toHaveAttribute("data-tilt", "right");
+      expect(rot("u2")).not.toBe(rot("u3"));
+      expect(rot("u2")).toMatch(/^rotate\(-/);
+    });
   });
 });

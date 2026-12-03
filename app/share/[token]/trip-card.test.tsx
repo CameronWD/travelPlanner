@@ -10,6 +10,9 @@ vi.mock("@/components/ui/traveller-avatar", () => ({
 import { TripCard, type TripCardProps } from "./trip-card";
 import { MODE_LABELS } from "./share-rows";
 import styles from "./trip-card.module.css";
+import { stubPendingImages } from "@/test/helpers/pending-images";
+
+stubPendingImages();
 
 const atStop: TripCardView = {
   state: "stop",

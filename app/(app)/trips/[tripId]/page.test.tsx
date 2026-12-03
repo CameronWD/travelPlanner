@@ -110,8 +110,8 @@ vi.mock("@/components/trip/home/phase-sketching", () => ({
   ),
 }));
 vi.mock("@/components/trip/home/phase-planning", () => ({
-  PhasePlanning: (props: { nextSteps?: React.ReactNode; cover?: React.ReactNode; coverIsPhoto?: boolean; coverClassName?: string; userId?: string }) => (
-    <div data-testid="phase-marker" data-user-id={props.userId} data-cover-is-photo={String(!!props.coverIsPhoto)}>
+  PhasePlanning: (props: { nextSteps?: React.ReactNode; cover?: React.ReactNode; coverIsPhoto?: boolean; coverClassName?: string; userId?: string; phoneCoverPhoto?: { url: string } | null }) => (
+    <div data-testid="phase-marker" data-user-id={props.userId} data-cover-is-photo={String(!!props.coverIsPhoto)} data-phone-cover={props.phoneCoverPhoto?.url ?? ""}>
       <div data-testid="cover-slot" data-cover-class={props.coverClassName ?? ""}>{props.cover}</div>
       {props.nextSteps}
     </div>
@@ -625,7 +625,7 @@ describe("Trip Home, composed with its layout", () => {
       expect(h1).toHaveTextContent("Test Trip");
       expect(frame.parentElement).toContainElement(h1 as HTMLElement);
       expect(frame.querySelector("img")).toHaveAttribute("src", "/api/trips/trip-1/cover?v=k1");
-      expect(frame.querySelector("img")).toHaveAttribute("data-fit", "contain");
+      expect(frame.querySelector("img")).toHaveAttribute("data-fit", "cover");
       // Two TripCoverCard mocks exist now: the band and the frame's own
       // (smaller) card — both share the mocked "cover-card" testid, so scope
       // to the one outside the frame rather than getByTestId (ambiguous).
@@ -633,11 +633,12 @@ describe("Trip Home, composed with its layout", () => {
       expect(bandCard.className.split(/\s+/)).toContain("max-sm:hidden");
     });
 
-    it("hides the Planning grid's cover cell below sm instead", async () => {
-      mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, ...FUTURE, ...PORTRAIT });
+    it("hides the Planning grid's cover cell below sm and hands the countdown the photo instead of a header frame", async () => {
+      mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, ...FUTURE, ...PORTRAIT, coverFocalX: 0.25, coverFocalY: 0.75 });
       await renderTripHome();
-      expect(screen.getByTestId("portrait-cover")).toBeInTheDocument();
+      expect(screen.queryByTestId("portrait-cover")).toBeNull();
       expect(screen.getByTestId("cover-slot")).toHaveAttribute("data-cover-class", "max-sm:hidden");
+      expect(screen.getByTestId("phase-marker")).toHaveAttribute("data-phone-cover", "/api/trips/trip-1/cover?v=k1");
     });
 
     it.each([
@@ -652,10 +653,11 @@ describe("Trip Home, composed with its layout", () => {
       expect(screen.getByTestId("cover-card").className.split(/\s+/)).not.toContain("max-sm:hidden");
     });
 
-    it("keeps the Planning cover cell visible for a landscape photo", async () => {
+    it("keeps the Planning cover cell visible for a landscape photo, with no phone cover photo", async () => {
       mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, ...FUTURE, coverImageKey: "k1", coverAspect: 1.5 });
       await renderTripHome();
       expect(screen.getByTestId("cover-slot")).toHaveAttribute("data-cover-class", "");
+      expect(screen.getByTestId("phase-marker")).toHaveAttribute("data-phone-cover", "");
     });
   });
 
