@@ -374,6 +374,12 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
       expect(thirdTokens).not.toContain("-translate-x-5");
     });
 
+    it("the pile keeps clear of the button beneath it", () => {
+      const { container } = render(show(pileOf(3)));
+      const pile = container.querySelector("[data-slot='share-journal-pile']") as HTMLElement;
+      expect(pile.className.split(/\s+/)).toContain("mb-6");
+    });
+
     it("only the front card keeps its own tilt; the back cards carry just the pile's fan", () => {
       const p = pileOf(3);
       const { container } = render(show(p));

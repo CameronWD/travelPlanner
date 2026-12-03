@@ -237,7 +237,7 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
           href={pile[0].href as Route}
           aria-label="Open the journey at the latest entry"
           data-slot="share-journal-pile"
-          className="relative mx-auto mt-4 block w-[min(calc(100%-56px),300px)] lg:hidden"
+          className="relative mx-auto mb-6 mt-4 block w-[min(calc(100%-56px),300px)] lg:hidden"
         >
           {pile.map((card, i) => (
             <div
