@@ -52,13 +52,13 @@ interface PhasePlanningProps {
   /** Whether `cover` is the Trip's photo. Without one, a Trip with a drawable
    * Stop shows no cover tile — the route map follows the countdown instead, never two maps. */
   coverIsPhoto?: boolean;
-  /** Extra classes on the cover's grid item — the page passes "max-sm:hidden"
-   * when the phone header shows a portrait cover frame instead (spec
-   * 2026-10-05 §I). On the grid item, not the tile: a hidden tile inside a
+  /** Extra classes on the cover's grid item — the page passes "max-lg:hidden"
+   * when a portrait cover shows as the frame or polaroid instead (spec
+   * 2026-10-05 §I, 2026-12-03 §A). On the grid item, not the tile: a hidden tile inside a
    * visible cell would still claim a grid gap. */
   coverClassName?: string;
   /** A portrait cover for the countdown's phone polaroid; the page passes it
-   * only when the band is hidden on phones. */
+   * only when the band is hidden below lg. */
   phoneCoverPhoto?: PhoneCoverPhoto | null;
 }
 
