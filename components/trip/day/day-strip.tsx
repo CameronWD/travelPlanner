@@ -268,6 +268,7 @@ export function DayStrip({ tripId, dates, line, size }: { tripId: string; dates:
               aria-current={d.iso === shown ? "date" : undefined}
               data-pending={isPendingChip(d.iso) ? "true" : undefined}
               data-lit={isLit(d.iso) ? "true" : undefined}
+              data-today={d.isToday ? "true" : undefined}
               aria-label={label}
               transitionTypes={[inView ? dayTransitionType(inView, d.iso) : DAY_FORWARD]}
               // The carousel brings any day into view: a glide below lg, a crossfade from lg.
@@ -277,22 +278,11 @@ export function DayStrip({ tripId, dates, line, size }: { tripId: string; dates:
               }}
               className={cn(
                 "relative isolate flex shrink-0 flex-col items-center justify-center rounded-[14px] border-2 border-border text-foreground",
-                // Below lg the 200ms colour fade matches the highlight layer's fade,
-                // and only on the day becoming lit: a day losing the highlight
-                // switches off at once, so a run of swipes never leaves two days
-                // part-way through a fade (spec 2026-11-25 section 2). From lg the
-                // fill lights at once (ADR 0063) and the strip's glide is the only
-                // movement.
-                isLit(d.iso)
-                  ? phone ? "transition-colors duration-200 ease-out" : "max-lg:transition-colors max-lg:duration-200 max-lg:ease-out"
-                  : "transition-none",
-                "motion-reduce:transition-none",
+                "transition-none motion-reduce:transition-none",
                 phone ? "h-[58px] w-12 snap-center" : "h-[62px] w-14 snap-start",
-                // The lit chip paints its own coral under the island ink: the
-                // [data-strip-highlight] layer behind the label is a sibling of the
-                // label, invisible to anything reading its ancestor background (the
-                // contrast audit read dark-on-dark).
-                isLit(d.iso) ? "island bg-coral" : "bg-card",
+                // Today is the coral chip, the selected day the outlined one: the
+                // fill never follows the lit day, so it never needs to fade.
+                d.isToday ? "island bg-coral" : "bg-card",
               )}
             >
               {/* Below lg each chip has its own highlight: the selection crossfades
@@ -304,7 +294,7 @@ export function DayStrip({ tripId, dates, line, size }: { tripId: string; dates:
                 data-strip-highlight
                 aria-hidden="true"
                 className={cn(
-                  "island pointer-events-none absolute -inset-0.5 -z-10 rounded-[14px] border-2 border-border bg-coral shadow-hard-1 motion-reduce:transition-none lg:hidden",
+                  "pointer-events-none absolute -inset-0.5 -z-10 rounded-[14px] border-2 border-border shadow-hard-2 motion-reduce:transition-none lg:hidden",
                   isLit(d.iso) ? "opacity-100 transition-opacity duration-200 ease-out" : "opacity-0 transition-none",
                 )}
               />
@@ -314,7 +304,6 @@ export function DayStrip({ tripId, dates, line, size }: { tripId: string; dates:
                 {Array.from({ length: dots }, (_, i) => <span key={i} data-dot className="size-1.5 rounded-full bg-current" />)}
               </span>
               {d.holiday ? <span data-holiday aria-hidden="true" className="absolute right-1.5 top-1.5 size-1.5 rotate-45 border border-current" /> : null}
-              {d.isToday ? <span data-today-underline aria-hidden="true" className="absolute inset-x-3 bottom-1 h-0.5 rounded-full bg-coral" /> : null}
             </AppLink>
           );
         })}
@@ -417,14 +406,14 @@ export function DayStrip({ tripId, dates, line, size }: { tripId: string; dates:
       <div className="relative min-w-0 flex-1">
         {strip}
         {/* The day shown holds the centre and the chips slide beneath this frame.
-            Ink, not coral: the lit chip is the one coral thing, so nothing
+            Ink, not coral: coral marks today and stays on its chip, so nothing
             coral moves except with the strip. Near the Trip's ends the day
             cannot reach the centre, and the frame fades while it is off it. */}
         <span
           ref={centreFrame}
           data-strip-centre
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-0 hidden h-[62px] w-14 -translate-x-1/2 rounded-[14px] border-2 border-border shadow-hard-1 transition-opacity duration-150 motion-reduce:transition-none data-away:opacity-0 data-off-centre:opacity-0 lg:block"
+          className="pointer-events-none absolute left-1/2 top-0 hidden h-[62px] w-14 -translate-x-1/2 rounded-[14px] border-2 border-border shadow-hard-2 transition-opacity duration-150 motion-reduce:transition-none data-away:opacity-0 data-off-centre:opacity-0 lg:block"
         />
       </div>
     </div>
