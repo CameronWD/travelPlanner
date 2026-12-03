@@ -956,7 +956,7 @@ function TransportForm({
 
         {/* Mode grid */}
         <div>
-          <div role="radiogroup" aria-label="Mode" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          <div role="radiogroup" aria-label="Mode" className="grid grid-cols-3 gap-2 sm:grid-cols-7">
             {TRANSPORT_MODE_TILES.map((m) => {
               const TileIcon = m.icon;
               const selected = mode === m.value;

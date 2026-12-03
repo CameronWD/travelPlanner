@@ -828,7 +828,9 @@ describe("TransportFormDialog", () => {
 
   it("wide layout: one row of mode tiles from sm; Booking ref in Travel details, Position in plan in More (Task 12)", () => {
     render(<TransportFormDialog {...baseProps} transport={{ ...existingTransport, anchorStopId: "stop-a" }} />);
-    expect(screen.getByRole("radiogroup", { name: "Mode" }).className).toContain("sm:grid-cols-6");
+    const modeGroup = screen.getByRole("radiogroup", { name: "Mode" });
+    expect(modeGroup.className).toContain("sm:grid-cols-7");
+    expect(within(modeGroup).getAllByRole("radio")).toHaveLength(7);
     expect(within(screen.getByRole("group", { name: "Travel details" })).getByLabelText(/^Booking ref/)).toBeInTheDocument();
     expect(within(screen.getByRole("group", { name: "More" })).getByRole("combobox", { name: /position in plan/i })).toBeInTheDocument();
   });
