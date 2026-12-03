@@ -112,7 +112,7 @@ export function WeatherCard({ size, dateLabel, placeName, theme, day, daylight, 
         </div>
       ) : null}
       {!mini ? (
-        <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="relative mt-1 self-start text-[10px] font-medium leading-none text-muted-foreground underline-offset-2 hover:underline">
+        <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className={cn("relative mt-1 self-start text-[10px] font-medium leading-none underline-offset-2 hover:underline", night ? "text-wx-night-text/80" : "text-muted-foreground")}>
           Weather by Open-Meteo
         </a>
       ) : null}

@@ -250,6 +250,17 @@ describe("WeatherCard — the Open-Meteo credit (spec 2026-12-03 §7)", () => {
     card(wx({ code: 0, current: { tempC: -2, isDay: false } }), "compact");
     expect(credit()).toHaveLength(1);
   });
+  it("the night card's credit is readable on its dark fill; a day card's stays muted", () => {
+    card(wx({ code: 0, current: { tempC: -2, isDay: false } }), "compact", {}, { isToday: true });
+    const night = screen.getByRole("link", { name: "Weather by Open-Meteo" });
+    expect(night).toHaveClass("text-wx-night-text/80");
+    expect(night).not.toHaveClass("text-muted-foreground");
+    cleanup();
+    card(wx({ code: 3 }), "compact");
+    const day = screen.getByRole("link", { name: "Weather by Open-Meteo" });
+    expect(day).toHaveClass("text-muted-foreground");
+    expect(day).not.toHaveClass("text-wx-night-text/80");
+  });
   it("no data, no credit: too far out, no forecast, and the mini card show none", () => {
     card(null, "compact", {}, { daysOut: 90 });
     expect(credit()).toHaveLength(0);
