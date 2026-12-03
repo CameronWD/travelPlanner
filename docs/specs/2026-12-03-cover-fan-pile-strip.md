@@ -40,6 +40,13 @@ Amended 2026-12-03 after Cam saw screenshots of the first version (today filled,
 - The countdown polaroid's frame is solid white, not the translucent card colour it inherits inside the coral card.
 - In the Journal pile the two back cards carry no random tilt of their own, only the pile's fixed fan, so both show.
 
+## Second round from the screenshot review (2026-12-03)
+
+- **Journal polaroids load like the fan.** Every Journal polaroid on the Share page has the fan's loading state. A photo that fails leaves its still block; the card stays, with its caption and link.
+- **Less space above the Day view on a phone.** The Day view gets the same tighter top padding the other trip pages got on 2026-12-02 (spec phone-polish R3), which had left it out.
+- **The pile clears the button.** The "How it's going" pile has enough room beneath it that no card overlaps "See the journey so far".
+- **A polaroid with no caption says who shared it.** Where a Journal polaroid has no caption, the caption's place reads "Shared by <first name>", in the muted text colour. The first name is already on the page as the photo's alt text, so nothing new is revealed.
+
 ## Not in this round
 
 - The cover following the latest Journal photo: parked.
