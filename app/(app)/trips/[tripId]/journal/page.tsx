@@ -22,13 +22,11 @@ import { TripHeaderTrailing } from "@/components/trip/trip-header-trailing";
 export const metadata: Metadata = { title: "Journal" };
 
 /**
- * Kit day-card list: one reading-width column below lg, CSS columns from lg
- * (each column stays well under 80ch). The right padding and matching
- * negative margin keep the day Cards' hard shadows from being clipped at the
- * columns' edge. Exported for tests.
+ * Kit day-card list: one reading-width column below md, CSS columns from md
+ * (each column stays well under 80ch). Exported for tests.
  */
 export const JOURNAL_READING_WIDTH_CLASS =
-  "mx-auto flex w-full max-w-3xl flex-col gap-3 lg:-mr-1.5 lg:block lg:max-w-none lg:columns-2 lg:gap-[18px] lg:pr-1.5";
+  "mx-auto flex w-full max-w-3xl flex-col gap-3 md:block md:max-w-none md:columns-2 md:gap-[18px]";
 
 export default async function JournalPage({
   params,
@@ -149,7 +147,7 @@ export default async function JournalPage({
               key={date}
               data-slot="journal-day"
               shadow={i === 0 ? 3 : 2}
-              className="flex flex-col gap-3 break-inside-avoid p-3.5 sm:p-[18px] lg:mb-[18px]"
+              className="flex flex-col gap-3 break-inside-avoid p-3.5 sm:p-[18px] md:mb-[18px]"
             >
               {/* Date heading — links to the day view; who wrote, right */}
               <div className="flex items-start justify-between gap-3">

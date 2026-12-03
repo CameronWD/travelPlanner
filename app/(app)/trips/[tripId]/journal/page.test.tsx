@@ -76,10 +76,10 @@ const { JOURNAL_READING_WIDTH_CLASS } = await import("./page");
 const JournalPage = (await import("./page")).default;
 
 describe("Journal reading-width cap", () => {
-  it("entries column carries max-w-3xl below lg and packs days into two columns from lg", () => {
+  it("entries column carries max-w-3xl below md and packs days into two columns from md", () => {
     expect(JOURNAL_READING_WIDTH_CLASS).toContain("max-w-3xl");
-    expect(JOURNAL_READING_WIDTH_CLASS).toContain("lg:max-w-none");
-    expect(JOURNAL_READING_WIDTH_CLASS).toContain("lg:columns-2");
+    expect(JOURNAL_READING_WIDTH_CLASS).toContain("md:max-w-none");
+    expect(JOURNAL_READING_WIDTH_CLASS).toContain("md:columns-2");
   });
 });
 
@@ -527,8 +527,8 @@ describe("Journal page — Playground kit shape (Task 13)", () => {
     expect(card?.className).toMatch(/shadow-hard-\d/);
     // The entry inside the day card is not a second nested Card.
     expect(card?.querySelectorAll(".shadow-hard-2, .shadow-hard-3")).toHaveLength(0);
-    // One column below lg; CSS columns from lg, each day Card kept whole.
-    expect(container.querySelector(".lg\\:columns-2")).toBeTruthy();
+    // One column below md; CSS columns from md, each day Card kept whole.
+    expect(container.querySelector(".md\\:columns-2")).toBeTruthy();
     expect(card?.className).toMatch(/break-inside-avoid/);
   });
 
