@@ -47,6 +47,28 @@ export const SCATTER_W = Math.ceil(Math.max(canvasUnits("regular", 863), canvasU
 // it. Today's sun marker rides above the compact arc to about 168.
 export const STRIP_TOP = 166;
 
+// The Share page's compact card also shows the Open-Meteo credit, a 14px row
+// (4px gap, 10px line) under the daylight row. That pushes the daylight row up
+// by up to 14px, so the drawing over it lifts that far, rounded up to units.
+const CREDIT_ROW_PX = 14;
+const UNITS_PER_COMPACT_PX = SCENE_H / CANVAS_PX.compact;
+export const CREDIT_LIFT = Math.ceil(CREDIT_ROW_PX * UNITS_PER_COMPACT_PX);
+
+// The sunset time's box in that card, from the compact card's CSS rather than a
+// browser: 16px from the right padding edge, about 48px wide at 11px bold, its
+// 11px line over the 2px gap and 11px day length above the 14px bottom padding,
+// from as high as the credit can lift it to where it sits unlifted.
+export function sunsetLabel(cardPx: number) {
+  const right = cardPx - 4 - 16;
+  const bottom = CANVAS_PX.compact - 14 - 11 - 2;
+  return {
+    left: (right - 48) * UNITS_PER_COMPACT_PX,
+    right: right * UNITS_PER_COMPACT_PX,
+    top: (bottom - 11 - CREDIT_ROW_PX) * UNITS_PER_COMPACT_PX,
+    bottom: bottom * UNITS_PER_COMPACT_PX,
+  };
+}
+
 // Where the card's words sit, in scene units from the canvas's top-left,
 // measured in Chromium and WebKit with the app's fonts and each scene's
 // widest words: a long place name, -28° / -30°, and the longest condition and
@@ -74,7 +96,7 @@ const TEXT_RIGHT: Record<CardSize, Rights> = {
 export interface Zone { top: number; bottom: number; right: number }
 const FULL = Number.POSITIVE_INFINITY;
 
-export function textZones(scene: SceneKey, size: CardSize): Zone[] {
+export function textZones(scene: SceneKey, size: CardSize, lift = 0): Zone[] {
   const rows = TEXT_ROWS[size];
   const [tempRight, condRight] = TEXT_RIGHT[size][scene];
   const m = TEXT_MARGIN;
@@ -82,7 +104,7 @@ export function textZones(scene: SceneKey, size: CardSize): Zone[] {
     ...(rows.labelBottom == null ? [] : [{ top: 0, bottom: rows.labelBottom + m, right: FULL }]),
     { top: rows.temp[0] - m, bottom: rows.temp[1] + m, right: tempRight + m },
     { top: rows.cond[0] - m, bottom: rows.cond[1] + m, right: condRight + m },
-    { top: STRIP_TOP, bottom: SCENE_H, right: FULL },
+    { top: STRIP_TOP - lift, bottom: SCENE_H, right: FULL },
   ];
 }
 

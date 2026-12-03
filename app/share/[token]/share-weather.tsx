@@ -27,6 +27,7 @@ export async function ShareWeather({ input }: { input: ShareWeatherInput }) {
       daylight={v.daylight}
       nowLocal={v.nowLocal}
       forecastOpensOn={v.forecastOpensOn}
+      clearOfCredit
     />
   );
 }

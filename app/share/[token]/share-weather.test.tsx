@@ -9,7 +9,7 @@ vi.mock("@/lib/day-view-loader", () => ({
   },
 }));
 vi.mock("@/components/weather/WeatherCard", () => ({
-  WeatherCard: (p: { size: string; placeName: string }) => <i data-testid="wx" data-size={p.size} data-place={p.placeName} />,
+  WeatherCard: (p: { size: string; placeName: string; clearOfCredit?: boolean }) => <i data-testid="wx" data-size={p.size} data-place={p.placeName} data-clear={String(p.clearOfCredit)} />,
 }));
 import { ShareWeather } from "./share-weather";
 
@@ -24,7 +24,7 @@ describe("ShareWeather", () => {
     loader.impl = async () => ({ theme: {}, day: null, daylight: {}, nowLocal: null, forecastOpensOn: null, dateLabel: "Sat 12 Dec", placeName: "Munich" });
     const { getByTestId } = render(await ShareWeather({ input }));
     expect(loader.calls).toEqual([input]);
-    expect(getByTestId("wx").dataset).toMatchObject({ size: "compact", place: "Munich" });
+    expect(getByTestId("wx").dataset).toMatchObject({ size: "compact", place: "Munich", clear: "true" });
   });
 
   it("does not open: no button around the card", async () => {

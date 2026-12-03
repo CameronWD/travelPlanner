@@ -272,3 +272,18 @@ describe("WeatherCard — the Open-Meteo credit (spec 2026-12-03 §7)", () => {
     expect(credit()).toHaveLength(0);
   });
 });
+
+describe("WeatherCard — clear of the credit (Share, spec 2026-12-04 P23)", () => {
+  it("lifts the compact scene clear of the credit line and gives the credit a 44px tap area at the same 10px size", () => {
+    card(wx({ code: 61 }), "compact", { clearOfCredit: true });
+    expect(article().querySelector('[data-scene="rain"] [data-lift]')).toBeTruthy();
+    const link = screen.getByRole("link", { name: "Weather by Open-Meteo" });
+    expect(link).toHaveClass("tap-target", "text-[10px]", "leading-none");
+  });
+
+  it("without it the compact card is as before: nothing lifted, no tap area", () => {
+    card(wx({ code: 61 }), "compact");
+    expect(article().querySelector("[data-lift]")).toBeNull();
+    expect(screen.getByRole("link", { name: "Weather by Open-Meteo" })).not.toHaveClass("tap-target");
+  });
+});

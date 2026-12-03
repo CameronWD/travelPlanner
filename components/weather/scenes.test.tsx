@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 import { Scene } from "@/components/weather/scenes";
 import type { SceneKey } from "@/lib/weather/theme";
-import { CARD_WIDTHS, canvasUnits, sceneClip, sceneFade, STRIP_TOP, TEXT_MARGIN, textZones, wordsReach, type CardSize } from "@/lib/weather/scene-math";
+import { CARD_WIDTHS, canvasUnits, CREDIT_LIFT, sceneClip, sceneFade, STRIP_TOP, sunsetLabel, TEXT_MARGIN, textZones, wordsReach, type CardSize } from "@/lib/weather/scene-math";
 
 const SCENES: SceneKey[] = ["sunny", "partly", "overcast", "fog", "rain", "snow", "storm", "wind", "heat", "night"];
 const SIZES: CardSize[] = ["regular", "compact"];
@@ -104,4 +104,68 @@ describe("the mini card's scene is the motif alone on the card's fill", () => {
   it.each(SIZES)("%s keeps its sky", (size) => {
     for (const key of SCENES) expect(scene(key, size).querySelector('[data-layer="sky"]')).not.toBeNull();
   });
+});
+
+// P23 (spec 2026-12-04): on the Share page the compact card's credit line lifts
+// the daylight row, so the drawing lifts with it.
+describe("the compact scene clear of the credit line", () => {
+  const WIDTHS = [288, 338, 402, 520, 719];
+
+  function lifted(key: SceneKey) {
+    cleanup();
+    const { container } = render(<Scene scene={key} isDay gustsKph={60} size="compact" clearOfCredit />);
+    return container.querySelector<HTMLElement>("[data-scene]")!;
+  }
+
+  it("lifts the whole drawing by CREDIT_LIFT units and keeps the clip of the unlifted drawing", () => {
+    for (const key of SCENES) {
+      const root = lifted(key);
+      const drawing = root.querySelector<HTMLElement>("[data-lift]")!;
+      expect(drawing.style.transform).toBe(`translateY(-${((CREDIT_LIFT / 236) * 100).toFixed(2)}%)`);
+      expect(drawing.querySelector('[data-layer="sky"]')).toBeNull();
+      const bands = [...root.querySelectorAll('[data-layer="sky"] rect')].map((r) => Number(r.getAttribute("y")));
+      expect(bands[1]).toBeCloseTo(62 - (CREDIT_LIFT / 236) * 100, 5);
+      if (bands.length === 3) expect(bands[2]).toBeCloseTo(((STRIP_TOP - CREDIT_LIFT) / 236) * 100, 5);
+      expect(root.style.getPropertyValue("--wx-clip")).toBe(sceneClip(key, "compact"));
+    }
+  });
+
+  it("snow: the far hills, which run under the words once lifted, are left out, and the near hill's tail fades at the words", () => {
+    const root = lifted("snow");
+    expect(root.querySelector('[data-layer="far-hills"]')).toBeNull();
+    expect(root.querySelector('[data-clip] [data-layer="near-hill"]')).not.toBeNull();
+    const plain = scene("snow", "compact");
+    expect(plain.querySelector('[data-layer="far-hills"]')).not.toBeNull();
+    expect(plain.querySelector('[data-clip] [data-layer="near-hill"]')).toBeNull();
+  });
+
+  it("without the prop nothing is lifted", () => {
+    for (const key of SCENES) expect(scene(key, "compact").querySelector("[data-lift]")).toBeNull();
+  });
+
+  for (const key of SCENES) {
+    it(`${key}: nothing drawn reaches the sunset time, the words or the card's edges at ${WIDTHS.join(", ")}px`, () => {
+      const root = lifted(key);
+      const zones = textZones(key, "compact", CREDIT_LIFT);
+      const placed = [...root.querySelectorAll<SVGGElement>("[data-box]")].filter((el) => !el.closest("[data-clip]"));
+      for (const cardPx of WIDTHS) {
+        const width = canvasUnits("compact", cardPx);
+        const label = sunsetLabel(cardPx);
+        expect(STRIP_TOP - CREDIT_LIFT, `moving layers' floor at ${cardPx}px`).toBeLessThanOrEqual(label.top);
+        for (const el of placed) {
+          const anchor = el.closest("svg[data-layer]")!.getAttribute("data-anchor");
+          for (const part of el.getAttribute("data-box")!.split(";")) {
+            const [x, y0, w, h] = part.split(" ").map(Number);
+            const y = y0 - CREDIT_LIFT;
+            const left = anchor === "right" ? width - 240 + x : x;
+            const where = `${el.closest("svg[data-layer]")!.getAttribute("data-layer")} box ${part} at ${cardPx}px`;
+            expect(y, where).toBeGreaterThanOrEqual(0);
+            expect(y + h <= label.top || left >= label.right || left + w <= label.left, `${where} meets the sunset time`).toBe(true);
+            expect(left, where).toBeGreaterThanOrEqual(wordsReach(zones, y, y + h));
+            if (anchor === "right" && !GROUND.some((g) => where.startsWith(g))) expect(left + w, `${where} runs off the card`).toBeLessThanOrEqual(width + 1);
+          }
+        }
+      }
+    });
+  }
 });

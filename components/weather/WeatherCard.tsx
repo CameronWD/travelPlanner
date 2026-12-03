@@ -15,6 +15,7 @@ export interface WeatherCardProps {
   daylight: DaylightView;
   nowLocal?: string | null;
   forecastOpensOn?: string | null;
+  clearOfCredit?: boolean;
   className?: string;
 }
 
@@ -33,7 +34,7 @@ function Chip({ children, ink = false, testId = "wx-chip", className }: { childr
  * fill and the scene. Server Component. Text on every fill is ink via the
  * island utility; the night card is ink with paper text.
  */
-export function WeatherCard({ size, dateLabel, placeName, theme, day, daylight, nowLocal, forecastOpensOn, className }: WeatherCardProps) {
+export function WeatherCard({ size, dateLabel, placeName, theme, day, daylight, nowLocal, forecastOpensOn, clearOfCredit = false, className }: WeatherCardProps) {
   const mini = size === "mini";
   const compact = size === "compact" || mini;
   const night = theme.key === "night";
@@ -90,7 +91,7 @@ export function WeatherCard({ size, dateLabel, placeName, theme, day, daylight, 
   return (
     <section aria-label="Weather" className={box}>
       {size === "regular" ? <h2 className="sr-only">Weather</h2> : null}
-      {theme.scene ? <Scene scene={theme.scene} isDay={day?.current?.isDay ?? true} gustsKph={day?.gustsKph ?? null} size={size} /> : null}
+      {theme.scene ? <Scene scene={theme.scene} isDay={day?.current?.isDay ?? true} gustsKph={day?.gustsKph ?? null} size={size} clearOfCredit={clearOfCredit && size === "compact"} /> : null}
       {theme.offline ? <Chip ink testId="wx-offline" className="absolute right-3 top-3">{theme.offline}</Chip> : null}
 
       <div className="relative flex flex-col">
@@ -112,7 +113,7 @@ export function WeatherCard({ size, dateLabel, placeName, theme, day, daylight, 
         </div>
       ) : null}
       {!mini ? (
-        <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className={cn("relative mt-1 self-start text-[10px] font-medium leading-none underline-offset-2 hover:underline", night ? "text-wx-night-text/80" : "text-muted-foreground")}>
+        <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className={cn("relative mt-1 self-start text-[10px] font-medium leading-none underline-offset-2 hover:underline", night ? "text-wx-night-text/80" : "text-muted-foreground", clearOfCredit && "tap-target")}>
           Weather by Open-Meteo
         </a>
       ) : null}

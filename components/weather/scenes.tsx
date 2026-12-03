@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { skyBands, type SceneKey } from "@/lib/weather/theme";
-import { rainAngleDeg, sceneClip, sceneFade, SCATTER_W, SCENE_H as H, STRIP_TOP, type CardSize } from "@/lib/weather/scene-math";
+import { CREDIT_LIFT, rainAngleDeg, sceneClip, sceneFade, SCATTER_W, SCENE_H as H, STRIP_TOP, type CardSize } from "@/lib/weather/scene-math";
 
 // Every scene is drawn on a 236-unit-tall canvas and scales with the card, so
 // the compact card shows the same picture. Two canvases: the subject, anchored
@@ -129,8 +129,9 @@ function Layer({ name, world = false, moving = false, children }: { name: string
 }
 
 // The last band starts at the daylight strip, so the strip is one flat colour.
-function Sky({ bands }: { bands: string[] }) {
-  const edges = bands.length === 3 ? [0, 62, (STRIP_TOP / H) * 100, 100] : [0, 62, 100];
+function Sky({ bands, lift = 0 }: { bands: string[]; lift?: number }) {
+  const up = (lift / H) * 100;
+  const edges = bands.length === 3 ? [0, 62 - up, ((STRIP_TOP - lift) / H) * 100, 100] : [0, 62 - up, 100];
   return (
     <svg data-layer="sky" viewBox="0 0 100 100" preserveAspectRatio="none" shapeRendering="crispEdges" className="absolute inset-0 size-full">
       {bands.map((band, i) => <rect key={band} x={0} y={edges[i]} width={100} height={edges[i + 1] - edges[i]} fill={tok(band)} />)}
@@ -354,7 +355,7 @@ function Burst({ cx, cy, outer, inner }: { cx: number; cy: number; outer: number
   );
 }
 
-function draw(scene: SceneKey, lean: number, ground: boolean): ReactNode {
+function draw(scene: SceneKey, lean: number, ground: boolean, lifted = false): ReactNode {
   switch (scene) {
     case "sunny":
       return (
@@ -456,7 +457,7 @@ function draw(scene: SceneKey, lean: number, ground: boolean): ReactNode {
               {scatter(Math.round((31 * SCATTER_W) / 680), SCATTER_W, H).map(([x, y], i) => <g key={i} transform={`translate(${x} ${y})`}><Flake r={2.2} /></g>)}
             </Drift>
           </Layer>
-          {ground ? (
+          {ground && !lifted ? (
             <Layer name="far-hills" world>
               <Still boxes={[[0, 157, WORLD_W, STRIP_TOP - 157]]}>
                 <path d={`${farHills(14, 160, 4)} V${STRIP_TOP} H0 Z`} fill={tok("wx-cloud-back")} />
@@ -470,7 +471,7 @@ function draw(scene: SceneKey, lean: number, ground: boolean): ReactNode {
             </Drift>
           </Layer>
           {ground ? (
-            <Layer name="near-hill">
+            <Layer name="near-hill" moving={lifted}>
               <Hill from={[60, STRIP_TOP - 1]} control={[180, 162]} to={[244, 124]} fill="wx-cloud" />
               <Tree x={200} base={146} s={1} />
               <Tree x={226} base={136} s={0.72} />
@@ -569,7 +570,7 @@ function draw(scene: SceneKey, lean: number, ground: boolean): ReactNode {
 // ground. Its words are smaller than the compact card's, so the compact clip
 // keeps moving pieces clear of them. Without the daylight strip the motif sits
 // high, so it moves down 15 of 236 units to the card's middle.
-export function Scene({ scene, isDay, gustsKph, size }: { scene: SceneKey; isDay: boolean; gustsKph: number | null; size: CardSize | "mini" }) {
+export function Scene({ scene, isDay, gustsKph, size, clearOfCredit = false }: { scene: SceneKey; isDay: boolean; gustsKph: number | null; size: CardSize | "mini"; clearOfCredit?: boolean }) {
   const lean = rainAngleDeg(gustsKph);
   const mini = size === "mini";
   const clipSize = mini ? "compact" : size;
@@ -584,8 +585,12 @@ export function Scene({ scene, isDay, gustsKph, size }: { scene: SceneKey; isDay
         <div data-mini-frame className="absolute inset-0 origin-right translate-y-[6.4%] scale-120">{draw(scene, lean, false)}</div>
       ) : (
         <>
-          <Sky bands={skyBands(scene, isDay)} />
-          {draw(scene, lean, true)}
+          <Sky bands={skyBands(scene, isDay)} lift={clearOfCredit ? CREDIT_LIFT : 0} />
+          {clearOfCredit ? (
+            <div data-lift className="absolute inset-0" style={{ transform: `translateY(-${((CREDIT_LIFT / H) * 100).toFixed(2)}%)` }}>{draw(scene, lean, true, true)}</div>
+          ) : (
+            draw(scene, lean, true)
+          )}
         </>
       )}
     </div>

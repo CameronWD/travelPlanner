@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { clockTime, rainAngleDeg, SCATTER_W, sceneClip, sceneFade, sunArcPosition, textZones } from "@/lib/weather/scene-math";
+import { clockTime, CREDIT_LIFT, rainAngleDeg, SCATTER_W, sceneClip, sceneFade, sunArcPosition, sunsetLabel, textZones } from "@/lib/weather/scene-math";
 
 describe("rainAngleDeg", () => {
   it("falls straight when calm or unknown", () => {
@@ -83,5 +83,33 @@ describe("sceneFade", () => {
       expect((solid - clear) / PX[size]).toBeGreaterThanOrEqual(16);
       expect((solid - clear) / PX[size]).toBeLessThanOrEqual(24);
     }
+  });
+});
+
+describe("the compact card with its credit line (P23)", () => {
+  const PX = 136 / 236;
+  it("the credit row lifts the daylight row by at most its own 14px, so the drawing lifts that far", () => {
+    expect(CREDIT_LIFT * PX).toBeGreaterThanOrEqual(14);
+    expect(CREDIT_LIFT * PX).toBeLessThan(15);
+  });
+
+  it("the sunset time sits right of the 16px padding, from the fully lifted row down to the unlifted one", () => {
+    for (const cardPx of [288, 338, 402, 520, 719]) {
+      const label = sunsetLabel(cardPx);
+      expect(label.right * PX).toBeCloseTo(cardPx - 4 - 16, 5);
+      expect(label.top * PX).toBeCloseTo(136 - 14 - 11 - 2 - 11 - 14, 5);
+      expect(label.bottom * PX).toBeCloseTo(136 - 14 - 11 - 2, 5);
+    }
+    // The 1440px Share screenshot (2026-12-04 audit) shows the time at about 158 to 172 units.
+    const label = sunsetLabel(498);
+    expect(label.top).toBeLessThanOrEqual(158);
+    expect(label.bottom).toBeGreaterThanOrEqual(172);
+  });
+
+  it("textZones' daylight strip rises by the lift; the words stay where they are", () => {
+    const plain = textZones("rain", "compact");
+    const lifted = textZones("rain", "compact", CREDIT_LIFT);
+    expect(lifted.slice(0, -1)).toEqual(plain.slice(0, -1));
+    expect(lifted.at(-1)).toEqual({ ...plain.at(-1)!, top: plain.at(-1)!.top - CREDIT_LIFT });
   });
 });
