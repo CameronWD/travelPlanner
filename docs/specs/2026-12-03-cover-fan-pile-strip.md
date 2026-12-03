@@ -52,6 +52,11 @@ Amended 2026-12-03 after Cam saw screenshots of the first version (today filled,
 - **The Day view sits closer to the top bar on a phone.** After the second round there were 26px between the top bar and the day's first line; it is now about 14px.
 - **The + and the bell in the phone top bar match the avatar.** On a phone Day view the top bar's + and notification bell are 36px circles, the avatar's size, with no hard shadow, and sit immediately left of the avatar: search, Globe, +, bell, avatar. The + is a solid ink circle; the bell is an outlined circle and keeps its unread badge. Each keeps a 44px tap area. The bell in the trip header on other pages, and the + anywhere else, do not change.
 
+## Fourth round (2026-12-03)
+
+- **The desktop countdown polaroid's frame is solid white**, like the phone one.
+- **"How it's going" shows the most recent five entries.** While a trip is on, the Journal section on a Share link shows the five most recent entries, newest first, however many days they span (it used to show every entry from the two most recent days that had any). The desktop row fills with up to five; the phone pile still stacks the newest three of them. Once the trip is over the section still shows every entry.
+
 ## Not in this round
 
 - The cover following the latest Journal photo: parked.
