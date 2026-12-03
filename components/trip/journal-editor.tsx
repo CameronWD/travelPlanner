@@ -8,6 +8,8 @@ import { FormError } from "@/components/ui/form-error";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AttachmentLink } from "@/components/trip/attachment-link";
 import { cn } from "@/lib/cn";
 import { formatLongDate } from "@/lib/dates";
 import { saveJournalEntry, deleteJournalEntry, setJournalShareHidden } from "@/server/actions/journal";
@@ -62,13 +64,17 @@ function PhotoSlot({
   photo: AttachmentView | null;
   tilt: "left" | "right";
   cap: number;
-  onRemove: () => void;
+  onRemove: () => Promise<boolean>;
   isRemoving: boolean;
 }) {
   const [isPending, startTransition] = React.useTransition();
   const [uploadError, setUploadError] = React.useState<string | null>(null);
+  const [photoOpen, setPhotoOpen] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const { confirm, dialog } = useConfirm();
+
+  async function handleRemove() {
+    if (await onRemove()) setPhotoOpen(false);
+  }
 
   function resetInput() {
     if (inputRef.current) inputRef.current.value = "";
@@ -87,23 +93,12 @@ function PhotoSlot({
           return;
         }
 
-        if (photo) {
-          const confirmed = await confirm({
-            title: "Replace your photo for this day?",
-            description: "This swaps out your existing photo for this day. It can’t be undone.",
-            confirmLabel: "Replace",
-            destructive: true,
-          });
-          if (!confirmed) return;
-        }
-
         const fd = new FormData();
         fd.set("tripId", tripId);
         fd.set("targetType", "JOURNAL");
         fd.set("targetId", date);
         fd.set("file", compressed);
         if (small && !oversizeUploadMessage(compressed, small)) fd.set("small", small);
-        if (photo) fd.set("replace", "1");
         const result = await uploadAttachment(fd);
         if (!result.success) {
           setUploadError(firstErrorMessage(result, "Couldn’t upload that photo."));
@@ -118,62 +113,75 @@ function PhotoSlot({
 
   return (
     <div className="space-y-3">
-      {dialog}
-
       {photo ? (
-        <JournalPolaroid
-          src={smallPhotoUrl(photo.url)}
-          alt={photo.filename}
-          href={photo.url}
-          mime={photo.mime}
-          linkLabel={`View photo ${photo.filename}`}
-          cap={cap}
-          tilt={tilt}
-          className="group"
-          strip={<span>You</span>}
-          corner={
-            <button
-              type="button"
-              aria-label="Remove entry"
-              disabled={isRemoving}
-              aria-busy={isRemoving || undefined}
-              onClick={onRemove}
-              className={cn(
-                "relative flex size-7 items-center justify-center rounded-full border-2 border-border bg-card text-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 pointer-coarse:after:absolute pointer-coarse:after:-inset-2 pointer-coarse:after:content-['']",
-                isRemoving && "opacity-100",
-              )}
-            >
-              {isRemoving ? <Loader2 className="size-3 animate-spin" /> : <span aria-hidden className="text-xs leading-none">×</span>}
-            </button>
-          }
-        />
+        <>
+          <JournalPolaroid
+            src={smallPhotoUrl(photo.url)}
+            alt={photo.filename}
+            href={photo.url}
+            mime={photo.mime}
+            linkLabel={`View photo ${photo.filename}`}
+            cap={cap}
+            tilt={tilt}
+            strip={<span>You</span>}
+            onPhotoClick={() => setPhotoOpen(true)}
+          />
+          <Dialog open={photoOpen} onOpenChange={setPhotoOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Your photo</DialogTitle>
+              </DialogHeader>
+              <div className="flex flex-col items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={photo.url} alt={photo.filename} className="max-h-[70vh] w-auto max-w-full rounded-[3px] border-2 border-border" />
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <Button
+                    variant="destructive"
+                    loading={isRemoving}
+                    onClick={handleRemove}
+                  >
+                    Remove photo
+                  </Button>
+                  <AttachmentLink
+                    href={photo.url}
+                    mime={photo.mime}
+                    className="rounded-sm text-sm font-semibold text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+                  >
+                    Open full size
+                  </AttachmentLink>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+        </>
       ) : null}
 
       <FormError>{uploadError ?? undefined}</FormError>
 
-      <div>
-        <input
-          ref={inputRef}
-          id={`journal-photo-${tripId}-${date}`}
-          type="file"
-          accept="image/png,image/jpeg,image/webp,image/gif"
-          className="sr-only"
-          onChange={handleFileChange}
-          disabled={isPending}
-          aria-busy={isPending || undefined}
-        />
-        <label
-          htmlFor={`journal-photo-${tripId}-${date}`}
-          className={cn(
-            "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-border-soft text-muted-foreground transition-colors hover:border-border hover:text-foreground",
-            photo ? "size-14" : "min-h-14 px-4 text-sm font-semibold",
-            isPending && "pointer-events-none opacity-50",
-          )}
-        >
-          {isPending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" aria-hidden="true" />}
-          {photo ? <span className="sr-only">Replace photo</span> : <span>Add your photo of the day</span>}
-        </label>
-      </div>
+      {photo ? null : (
+        <div>
+          <input
+            ref={inputRef}
+            id={`journal-photo-${tripId}-${date}`}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            className="sr-only"
+            onChange={handleFileChange}
+            disabled={isPending}
+            aria-busy={isPending || undefined}
+          />
+          <label
+            htmlFor={`journal-photo-${tripId}-${date}`}
+            className={cn(
+              "inline-flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-border-soft px-4 text-sm font-semibold text-muted-foreground transition-colors hover:border-border hover:text-foreground",
+              isPending && "pointer-events-none opacity-50",
+            )}
+          >
+            {isPending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" aria-hidden="true" />}
+            <span>Add your photo of the day</span>
+          </label>
+        </div>
+      )}
     </div>
   );
 }
@@ -284,34 +292,40 @@ export function JournalEditor({
 
   // Removing an entry is a separate, explicit, confirmed action — blanking
   // the caption and letting it autosave must never delete (ARCH-DAT-6).
-  async function handleDelete() {
+  async function handleDelete(): Promise<boolean> {
     const confirmed = await confirm({
       title: "Remove your entry for this day?",
       description: "Your photo and caption go.",
       confirmLabel: "Remove",
       destructive: true,
     });
-    if (!confirmed) return;
+    if (!confirmed) return false;
 
     if (pendingSaveRef.current) {
       await pendingSaveRef.current;
     }
 
-    startDeleteTransition(async () => {
-      try {
-        const result = await deleteJournalEntry(tripId, date);
-        if (result.success) {
-          setBody("");
-          setBaseline("");
-          setLastSaved(null);
-          setSaveStatus(null);
-          setSaveError(null);
-          setHiddenFromShares(false);
-          setHiddenError(null);
+    return new Promise<boolean>((resolve) => {
+      startDeleteTransition(async () => {
+        let removed = false;
+        try {
+          const result = await deleteJournalEntry(tripId, date);
+          if (result.success) {
+            setBody("");
+            setBaseline("");
+            setLastSaved(null);
+            setSaveStatus(null);
+            setSaveError(null);
+            setHiddenFromShares(false);
+            setHiddenError(null);
+            removed = true;
+          }
+        } catch {
+          toastRejected("Couldn’t remove that entry.");
+        } finally {
+          resolve(removed);
         }
-      } catch {
-        toastRejected("Couldn’t remove that entry.");
-      }
+      });
     });
   }
 

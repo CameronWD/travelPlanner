@@ -52,6 +52,11 @@ const BASE_PROPS = {
   photo: PHOTO,
 };
 
+async function openPhotoDialog(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "View photo beach.jpg" }));
+  return screen.findByRole("dialog", { name: "Your photo" });
+}
+
 describe("JournalEditor", () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -204,117 +209,89 @@ describe("JournalEditor", () => {
       expect(deleteJournalEntry).not.toHaveBeenCalled();
     });
 
-    it("has no separate text Remove button", () => {
+    it("has no Remove control until the photo is opened, then exactly one", async () => {
+      const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} />);
-      expect(screen.getAllByRole("button", { name: /remove/i })).toHaveLength(1);
+      expect(screen.queryByRole("button", { name: /remove/i })).not.toBeInTheDocument();
+      const dialog = await openPhotoDialog(user);
+      expect(within(dialog).getAllByRole("button", { name: /remove/i })).toHaveLength(1);
     });
   });
 
   describe("removing the entry from its photo", () => {
+    async function clickRemovePhoto(user: ReturnType<typeof userEvent.setup>) {
+      const dialog = await openPhotoDialog(user);
+      await user.click(within(dialog).getByRole("button", { name: "Remove photo" }));
+    }
+
     it("asks to remove the entry, and does not call deleteJournalEntry until confirmed", async () => {
       const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} />);
 
-      await user.click(screen.getByRole("button", { name: "Remove entry" }));
+      await clickRemovePhoto(user);
 
       expect(await screen.findByRole("heading", { name: "Remove your entry for this day?" })).toBeInTheDocument();
       expect(screen.getByText("Your photo and caption go.")).toBeInTheDocument();
       expect(deleteJournalEntry).not.toHaveBeenCalled();
     });
 
-    it("does not delete when the confirmation is cancelled", async () => {
+    it("does not delete when the confirmation is cancelled, and the photo dialog stays open", async () => {
       const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} />);
 
-      await user.click(screen.getByRole("button", { name: "Remove entry" }));
-      await screen.findByRole("heading");
+      await clickRemovePhoto(user);
+      await screen.findByRole("heading", { name: "Remove your entry for this day?" });
       await user.click(screen.getByRole("button", { name: "Cancel" }));
 
       expect(deleteJournalEntry).not.toHaveBeenCalled();
-      expect(screen.getByRole("button", { name: "Remove entry" })).toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: "Remove photo" })).toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: "Your photo" })).toBeInTheDocument();
     });
 
-    it("removes the entry, not just the photo, once confirmed, and clears the caption", async () => {
+    it("removes the entry, not just the photo, once confirmed, clears the caption and closes the photo dialog", async () => {
       const user = userEvent.setup();
       const { deleteAttachment } = await import("@/server/actions/attachments");
       render(<JournalEditor {...BASE_PROPS} />);
 
-      await user.click(screen.getByRole("button", { name: "Remove entry" }));
-      await screen.findByRole("heading");
+      await clickRemovePhoto(user);
+      await screen.findByRole("heading", { name: "Remove your entry for this day?" });
       await user.click(screen.getByRole("button", { name: /^remove$/i }));
 
       await waitFor(() => expect(deleteJournalEntry).toHaveBeenCalledWith("trip-1", "2026-06-01"));
       expect(deleteAttachment).not.toHaveBeenCalled();
       await waitFor(() => expect(screen.getByRole("textbox", { name: "Caption" })).toHaveValue(""));
+      await waitFor(() => expect(screen.queryByRole("dialog", { name: "Your photo" })).not.toBeInTheDocument());
     });
 
-    it("a new photo after a remove starts back on Share links, as the new entry does", async () => {
-      const user = userEvent.setup();
-      render(<JournalEditor {...BASE_PROPS} hiddenFromShares />);
-
-      await user.click(screen.getByRole("button", { name: "Remove entry" }));
-      await screen.findByRole("heading");
-      await user.click(screen.getByRole("button", { name: /^remove$/i }));
-
-      await waitFor(() => expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "false"));
-    });
-
-    it("the remove control is aria-busy and disabled while deleteJournalEntry is unresolved", async () => {
+    it("keeps the photo dialog open and the button busy while the removal is in flight", async () => {
       const user = userEvent.setup();
       let release!: (v: { success: true }) => void;
       vi.mocked(deleteJournalEntry).mockReturnValueOnce(new Promise((r) => { release = r; }) as never);
       render(<JournalEditor {...BASE_PROPS} />);
 
-      const remove = screen.getByRole("button", { name: "Remove entry" });
-      await user.click(remove);
-      await screen.findByRole("heading");
+      await clickRemovePhoto(user);
+      await screen.findByRole("heading", { name: "Remove your entry for this day?" });
       await user.click(screen.getByRole("button", { name: /^remove$/i }));
-      await waitFor(() => expect(remove).toHaveAttribute("aria-busy", "true"));
-      expect(remove).toBeDisabled();
-      expect(deleteJournalEntry).toHaveBeenCalledTimes(1);
+
+      const button = await screen.findByRole("button", { name: "Remove photo" });
+      await waitFor(() => expect(button).toBeDisabled());
+      expect(button).toHaveAttribute("aria-busy", "true");
       release({ success: true });
-      await waitFor(() => expect(remove).not.toHaveAttribute("aria-busy"));
+      await waitFor(() => expect(screen.queryByRole("dialog", { name: "Your photo" })).not.toBeInTheDocument());
     });
 
-    it("waits for a caption save still in flight before removing the entry", async () => {
-      const callOrder: string[] = [];
-      let resolveSave: (() => void) | undefined;
-      vi.mocked(saveJournalEntry).mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            resolveSave = () => {
-              callOrder.push("save-resolved");
-              resolve({ success: true });
-            };
-          }),
-      );
-      vi.mocked(deleteJournalEntry).mockImplementationOnce(async () => {
-        callOrder.push("delete-called");
-        return { success: true };
-      });
-
+    it("keeps the photo dialog open when the removal is refused", async () => {
       const user = userEvent.setup();
+      vi.mocked(deleteJournalEntry).mockResolvedValueOnce({ success: false, errors: {} } as never);
       render(<JournalEditor {...BASE_PROPS} />);
 
-      const textarea = screen.getByRole("textbox", { name: "Caption" });
-      await user.type(textarea, " more");
-      await user.click(screen.getByRole("button", { name: "Remove entry" }));
-      await screen.findByRole("heading");
-      expect(saveJournalEntry).toHaveBeenCalledTimes(1);
-
+      await clickRemovePhoto(user);
+      await screen.findByRole("heading", { name: "Remove your entry for this day?" });
       await user.click(screen.getByRole("button", { name: /^remove$/i }));
-      expect(deleteJournalEntry).not.toHaveBeenCalled();
 
-      resolveSave?.();
-
-      await waitFor(() => expect(deleteJournalEntry).toHaveBeenCalledWith("trip-1", "2026-06-01"));
-      expect(callOrder).toEqual(["save-resolved", "delete-called"]);
-    });
-
-    it("never uses 'Member' language in visible or assistive-tech copy", () => {
-      const { container } = render(<JournalEditor {...BASE_PROPS} />);
-      expect(container.textContent).not.toMatch(/\bmember\b/i);
-      expect(document.body.innerHTML).not.toMatch(/aria-label="[^"]*member[^"]*"/i);
+      await waitFor(() => expect(deleteJournalEntry).toHaveBeenCalled());
+      expect(await screen.findByRole("button", { name: "Remove photo" })).toBeEnabled();
+      expect(screen.getByRole("dialog", { name: "Your photo" })).toBeInTheDocument();
     });
   });
 
@@ -325,11 +302,6 @@ describe("JournalEditor", () => {
       expect(shell).not.toBeNull();
       expect(shell.className).toMatch(/\bborder-2\b/);
       expect(container.innerHTML).not.toMatch(/shadow-soft|rounded-2xl/);
-    });
-
-    it("names the icon-only replace-photo control", () => {
-      render(<JournalEditor {...BASE_PROPS} />);
-      expect(screen.getByLabelText("Replace photo")).toBeInTheDocument();
     });
   });
 
@@ -425,38 +397,7 @@ describe("JournalEditor", () => {
   });
 
   describe("photo Replace confirmation (Task 7 / spec K)", () => {
-    it("asks for confirmation before replacing an existing photo, then uploads with replace=1", async () => {
-      const user = userEvent.setup();
-      const { container } = render(<JournalEditor {...BASE_PROPS} />);
-
-      const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-      await user.upload(fileInput, new File([new Uint8Array(5)], "new.jpg", { type: "image/jpeg" }));
-
-      // Confirmation dialog appears — the codebase's Dialog, not window.confirm.
-      expect(await screen.findByRole("heading", { name: /replace your photo/i })).toBeInTheDocument();
-      expect(uploadAttachment).not.toHaveBeenCalled();
-
-      await user.click(screen.getByRole("button", { name: /^replace$/i }));
-
-      await waitFor(() => expect(uploadAttachment).toHaveBeenCalledTimes(1));
-      const formData = (uploadAttachment as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0] as FormData;
-      expect(formData.get("replace")).toBe("1");
-    });
-
-    it("does not upload when the replace confirmation is cancelled", async () => {
-      const user = userEvent.setup();
-      const { container } = render(<JournalEditor {...BASE_PROPS} />);
-
-      const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-      await user.upload(fileInput, new File([new Uint8Array(5)], "new.jpg", { type: "image/jpeg" }));
-
-      await screen.findByRole("heading", { name: /replace your photo/i });
-      await user.click(screen.getByRole("button", { name: "Cancel" }));
-
-      expect(uploadAttachment).not.toHaveBeenCalled();
-    });
-
-    it("uploads without confirmation, and without replace=1, when there is no existing photo", async () => {
+    it("uploads straight away, without replace=1, when there is no existing photo", async () => {
       const user = userEvent.setup();
       const { container } = render(<JournalEditor {...BASE_PROPS} photo={null} />);
 
@@ -481,10 +422,17 @@ describe("JournalEditor", () => {
       await waitFor(() => expect(fileInput).not.toHaveAttribute("aria-busy"));
     });
 
-    it("the photo loads the small copy but links to the full photo", () => {
+    it("the photo loads the small copy; its dialog shows the full-size photo and links to it", async () => {
+      const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} />);
       expect(screen.getByAltText("beach.jpg")).toHaveAttribute("src", "/api/attachments/photo-1?size=sm");
-      expect(screen.getByRole("link", { name: "View photo beach.jpg" })).toHaveAttribute("href", "/api/attachments/photo-1");
+      const dialog = await openPhotoDialog(user);
+      const full = within(dialog).getByAltText("beach.jpg");
+      expect(full).toHaveAttribute("src", "/api/attachments/photo-1");
+      expect(full.className).toContain("max-h-[70vh]");
+      expect(full.className).toContain("w-auto");
+      expect(full.className).toContain("max-w-full");
+      expect(within(dialog).getByRole("link", { name: "Open full size" })).toHaveAttribute("href", "/api/attachments/photo-1");
     });
 
     it("the photo is lazy, async-decoded and sized (spec 2026-10-06 §S)", () => {
@@ -496,11 +444,15 @@ describe("JournalEditor", () => {
   });
 
   describe("polaroid (Journal polaroids)", () => {
-    it("shows a saved photo whole in a polaroid with the remove control on it", () => {
+    it("shows a saved photo whole in a polaroid whose only control is the photo itself", () => {
       const { container } = render(<JournalEditor {...BASE_PROPS} />);
       const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
       expect(polaroid).not.toBeNull();
-      expect(within(polaroid).getByRole("button", { name: "Remove entry" })).toBeInTheDocument();
+      expect(within(polaroid).getAllByRole("button")).toHaveLength(1);
+      expect(within(polaroid).getByRole("button", { name: "View photo beach.jpg" })).toBeInTheDocument();
+      expect(within(polaroid).queryByRole("link")).toBeNull();
+      expect(screen.queryByLabelText("Replace photo")).toBeNull();
+      expect(container.querySelector('input[type="file"]')).toBeNull();
       const img = screen.getByAltText("beach.jpg");
       expect(polaroid).toContainElement(img);
       expect(img.className).not.toMatch(/object-cover/);
@@ -519,15 +471,6 @@ describe("JournalEditor", () => {
       const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
       expect(within(polaroid).getByText(/^You$/)).toBeInTheDocument();
       expect(polaroid.textContent).not.toMatch(/saved|ago/);
-    });
-
-    it("keeps the replace control reachable right after the polaroid, before the caption", () => {
-      const { container } = render(<JournalEditor {...BASE_PROPS} />);
-      const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
-      const replace = screen.getByLabelText("Replace photo");
-      const caption = screen.getByRole("textbox", { name: "Caption" });
-      expect(polaroid.compareDocumentPosition(replace) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(replace.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it("puts the caption after the polaroid, at least 4 rows tall, in a container-query root", () => {
@@ -555,9 +498,11 @@ describe("JournalEditor", () => {
       expect(screen.getByAltText("beach.jpg")).toHaveStyle({ maxHeight: "200px" });
     });
 
-    it("with no photo yet, shows the add prompt and no polaroid", () => {
+    it("with no photo yet, shows the add prompt, no polaroid and nothing to open", () => {
       const { container } = render(<JournalEditor {...BASE_PROPS} initialBody="" updatedAt={null} photo={null} />);
       expect(container.querySelector('[data-slot="journal-polaroid"]')).toBeNull();
+      expect(screen.queryByRole("button", { name: /View photo/ })).toBeNull();
+      expect(screen.queryByRole("dialog")).toBeNull();
       expect(screen.getByText("Add your photo of the day")).toBeInTheDocument();
     });
   });

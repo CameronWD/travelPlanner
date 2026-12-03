@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { vi } from "vitest";
 import { JournalPolaroid } from "./journal-polaroid";
 
 function renderPolaroid(props: Partial<React.ComponentProps<typeof JournalPolaroid>> = {}) {
@@ -73,5 +75,21 @@ describe("JournalPolaroid", () => {
   it("links to the full photo with the given label", () => {
     renderPolaroid();
     expect(screen.getByRole("link", { name: "View photo aurora.jpg" })).toHaveAttribute("href", "/api/attachments/p1");
+  });
+
+  it("with onPhotoClick, the photo is a button named by the link label and no link is rendered", async () => {
+    const onPhotoClick = vi.fn();
+    renderPolaroid({ onPhotoClick });
+    expect(screen.queryByRole("link")).toBeNull();
+    const button = screen.getByRole("button", { name: "View photo aurora.jpg" });
+    expect(button).toHaveAttribute("type", "button");
+    expect(button).toContainElement(screen.getByAltText("aurora.jpg"));
+    await userEvent.click(button);
+    expect(onPhotoClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("without onPhotoClick, the photo is not a button", () => {
+    renderPolaroid();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
