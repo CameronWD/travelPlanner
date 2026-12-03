@@ -205,9 +205,9 @@ export default async function TripLayout({
                         <TripSwitcherFromContext tripId={trip.id} fallbackName={trip.name} variant="pill" />
                       </div>
                     </div>
-                    {coverUrl && showsPortraitCoverFrame(trip) && tripPhase !== "travelling" ? (
+                    {coverUrl && showsPortraitCoverFrame(trip) && (tripPhase === "sketching" || tripPhase === "past") ? (
                       <TripHomeOnly>
-                        <PortraitCoverFrame url={coverUrl} name={trip.name} />
+                        <PortraitCoverFrame url={coverUrl} name={trip.name} focalX={trip.coverFocalX} focalY={trip.coverFocalY} />
                       </TripHomeOnly>
                     ) : null}
                   </div>

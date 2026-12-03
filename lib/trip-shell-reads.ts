@@ -49,6 +49,8 @@ export const TRIP_SHELL_SELECT = {
   drivingWindingFactor: true,
   drivingAvgSpeedKph: true,
   coverImageKey: true,
+  coverFocalX: true,
+  coverFocalY: true,
   coverAspect: true,
   deletedAt: true,
   members: {

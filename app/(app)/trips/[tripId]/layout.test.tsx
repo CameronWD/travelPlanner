@@ -365,7 +365,9 @@ describe("TripLayout", () => {
     const today = todayISOInZone("UTC");
     const cover = { ...BASE_TRIP, coverImageKey: "k1", coverAspect: 0.75 };
     it.each([
-      ["planning", addDays(today, 10), addDays(today, 20), true],
+      ["sketching", null, null, true],
+      ["planning", addDays(today, 10), addDays(today, 20), false],
+      ["final-prep", addDays(today, 2), addDays(today, 8), false],
       ["travelling", addDays(today, -5), addDays(today, 5), false],
       ["past", addDays(today, -20), addDays(today, -10), true],
     ])("%s", async (_phase, startDate, endDate, shown) => {

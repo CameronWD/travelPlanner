@@ -9,7 +9,7 @@ import { chapterForStop } from "@/lib/chapters";
 import { Route } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { OfflineLine } from "@/components/trip/home/offline-line";
-import { CountdownHero } from "@/components/trip/home/countdown-hero";
+import { CountdownHero, type PhoneCoverPhoto } from "@/components/trip/home/countdown-hero";
 import { BudgetGlance } from "@/components/trip/home/budget-glance";
 import { QuickActions } from "@/components/trip/home/quick-actions";
 import { RouteMapTile } from "@/components/trip/home/desktop/route-map-tile";
@@ -57,6 +57,9 @@ interface PhasePlanningProps {
    * 2026-10-05 §I). On the grid item, not the tile: a hidden tile inside a
    * visible cell would still claim a grid gap. */
   coverClassName?: string;
+  /** A portrait cover for the countdown's phone polaroid; the page passes it
+   * only when the band is hidden on phones. */
+  phoneCoverPhoto?: PhoneCoverPhoto | null;
 }
 
 /** Exported for className assertion in tests — must match the JSX below. */
@@ -76,6 +79,7 @@ export async function PhasePlanning({
   cover,
   coverIsPhoto = false,
   coverClassName,
+  phoneCoverPhoto,
 }: PhasePlanningProps) {
   // This phase only renders for dated trips; bail safely if called otherwise.
   if (!trip.startDate) return <>{nextSteps}</>;
@@ -129,6 +133,7 @@ export async function PhasePlanning({
       stopCount={planStops.length}
       homeCurrency={homeCurrency}
       urgent={phase === "final-prep"}
+      phoneCover={phoneCoverPhoto}
     />
   );
   const hero =

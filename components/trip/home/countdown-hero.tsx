@@ -3,6 +3,14 @@ import { Badge } from "@/components/ui/badge";
 import { formatDateRange } from "@/lib/dates";
 import { currencySymbol } from "@/lib/money/money";
 import type { PhaseDescription } from "@/lib/trip-phase";
+import { CoverPhotoImage } from "@/components/trips/cover-photo-image";
+
+export interface PhoneCoverPhoto {
+  url: string;
+  name: string;
+  focalX: number | null;
+  focalY: number | null;
+}
 
 interface CountdownHeroProps {
   description: PhaseDescription;
@@ -16,6 +24,8 @@ interface CountdownHeroProps {
   homeCurrency: string;
   /** Visually escalate (final-prep). */
   urgent?: boolean;
+  /** Phone only: a portrait cover shown as a small polaroid beside the count. */
+  phoneCover?: PhoneCoverPhoto | null;
 }
 
 /** Bold-Modular solid coral countdown block at the top of Home (planning / final-prep). */
@@ -27,6 +37,7 @@ export function CountdownHero({
   stopCount,
   homeCurrency,
   urgent,
+  phoneCover,
 }: CountdownHeroProps) {
   const range = startDate && endDate ? formatDateRange(startDate, endDate) : null;
   const symbol = currencySymbol(homeCurrency);
@@ -34,6 +45,31 @@ export function CountdownHero({
   const ariaCountdown = description.countdownUnit
     ? `${description.countdownValue} ${description.countdownUnit.toLowerCase()}`
     : description.countdownValue;
+
+  const count = (className: string) => (
+    <div role="img" aria-label={ariaCountdown} className={className}>
+      <span className="font-display text-[88px] font-extrabold leading-[0.9] tracking-[-0.06em] lg:text-[120px]">
+        {description.countdownValue}
+      </span>
+      {description.countdownUnit && (
+        <span className="whitespace-nowrap font-display text-[22px] font-extrabold leading-[1.05] tracking-[-0.03em] lg:text-[28px]">
+          {description.countdownUnit.toLowerCase()}
+        </span>
+      )}
+    </div>
+  );
+
+  const pills = (
+    <div className="mt-5 flex flex-wrap gap-1.5">
+      <Badge>
+        {nights} {nights === 1 ? "night" : "nights"}
+      </Badge>
+      <Badge>
+        {stopCount} {stopCount === 1 ? "stop" : "stops"}
+      </Badge>
+      <Badge>{currencyPill}</Badge>
+    </div>
+  );
 
   // Kit DHome.jsx / Home.jsx hero: coral island Card, white caps chip +
   // "dates · currency" label, the big display-xl count beside its unit.
@@ -53,26 +89,33 @@ export function CountdownHero({
         {range && <span className="text-label">{range}</span>}
       </div>
 
-      <div role="img" aria-label={ariaCountdown} className="mt-3.5 flex flex-wrap items-baseline gap-x-2.5 lg:mt-auto lg:pt-6">
-        <span className="font-display text-[88px] font-extrabold leading-[0.9] tracking-[-0.06em] lg:text-[120px]">
-          {description.countdownValue}
-        </span>
-        {description.countdownUnit && (
-          <span className="whitespace-nowrap font-display text-[22px] font-extrabold leading-[1.05] tracking-[-0.03em] lg:text-[28px]">
-            {description.countdownUnit.toLowerCase()}
-          </span>
-        )}
-      </div>
-
-      <div className="mt-5 flex flex-wrap gap-1.5">
-        <Badge>
-          {nights} {nights === 1 ? "night" : "nights"}
-        </Badge>
-        <Badge>
-          {stopCount} {stopCount === 1 ? "stop" : "stops"}
-        </Badge>
-        <Badge>{currencyPill}</Badge>
-      </div>
+      {phoneCover ? (
+        <div className="mt-3.5 flex gap-3 lg:mt-auto lg:pt-6">
+          <div className="flex min-w-0 flex-1 flex-col">
+            {count("flex flex-wrap items-baseline gap-x-2.5")}
+            {pills}
+          </div>
+          <div
+            data-testid="countdown-cover"
+            className="sm:hidden w-24 shrink-0 self-center rotate-[4deg] rounded-[8px] border-2 border-border bg-card p-1.5 pb-4 shadow-hard-2"
+          >
+            <div className="relative aspect-[3/4] overflow-hidden rounded-[3px] border-2 border-border bg-muted">
+              <CoverPhotoImage
+                url={phoneCover.url}
+                alt={`${phoneCover.name} cover photo`}
+                focalX={phoneCover.focalX}
+                focalY={phoneCover.focalY}
+                sizes="96px"
+              />
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
+          {count("mt-3.5 flex flex-wrap items-baseline gap-x-2.5 lg:mt-auto lg:pt-6")}
+          {pills}
+        </>
+      )}
     </Card>
   );
 }

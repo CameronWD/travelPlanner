@@ -180,9 +180,10 @@ export default async function TripHomePage({
     canEdit: false, // the Home has its own "+ Add a photo" / "Change" (countdown tile)
   } as const;
 
-  // Spec 2026-10-05 §I: below sm a portrait photo shows whole in a small
-  // frame beside the trip name (the layout's header — PortraitCoverFrame),
-  // so the band steps aside there. sm+ and landscape/square/unknown keep it.
+  // Spec 2026-10-05 §I: below sm a portrait photo shows in a small frame
+  // beside the trip name (the layout's header — PortraitCoverFrame, Sketching
+  // and Past) or as the countdown's polaroid (Planning and Final prep), so
+  // the band steps aside there. sm+ and landscape/square/unknown keep it.
   // Gated on the same compound condition as the layout's own frame check
   // (`coverUrl && showsPortraitCoverFrame(trip)`) so band and frame can never
   // disagree about whether there's a cover to show (final review #4).
@@ -285,6 +286,11 @@ export default async function TripHomePage({
             cover={coverTile}
             coverIsPhoto={!!coverUrl}
             coverClassName={phonePortrait ? "max-sm:hidden" : undefined}
+            phoneCoverPhoto={
+              phonePortrait && coverUrl
+                ? { url: coverUrl, name: trip.name, focalX: trip.coverFocalX, focalY: trip.coverFocalY }
+                : undefined
+            }
           />
         );
     }
