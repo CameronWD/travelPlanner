@@ -67,7 +67,7 @@ describe("buildMatrix", () => {
 describe("runShots", () => {
   const shots = buildMatrix().slice(0, 3);
 
-  it("turns a throwing shot into a gap, keeps the rest and exits 1", async () => {
+  it("turns a throwing shot into a gap and keeps the rest", async () => {
     const bad = shots[1].id;
     const out = await runShots(shots, async (s) => {
       if (s.id === bad) throw new Error("page never loaded");
@@ -76,13 +76,11 @@ describe("runShots", () => {
     expect(out.gaps).toEqual([{ id: bad, error: "page never loaded" }]);
     expect(out.shots.map((s) => s.id)).toEqual([shots[0].id, shots[2].id]);
     expect(out.shots[0]).toMatchObject({ ...shots[0], pill: "Before" });
-    expect(out.exitCode).toBe(1);
   });
 
-  it("exits 0 when nothing throws", async () => {
+  it("has no gaps when nothing throws", async () => {
     const out = await runShots(shots, async () => ({ pill: null }));
     expect(out.gaps).toEqual([]);
     expect(out.shots).toHaveLength(3);
-    expect(out.exitCode).toBe(0);
   });
 });

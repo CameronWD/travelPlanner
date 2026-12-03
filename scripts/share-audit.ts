@@ -10,12 +10,13 @@
  * RUN
  *   1. `npx tsx --conditions=react-server scripts/share-audit/setup.ts --dir audit`
  *      (Task 5) has written audit/manifest.json.
- *   2. `npm run dev:audit` (port 3100), with DATABASE_URL and DIRECT_URL
- *      pointed at localhost.
- *   3. The same two env vars, then `npm run audit:share`.
+ *   2. `npm run dev:audit` (port 3000, the port the Google Maps key allows),
+ *      with DATABASE_URL and DIRECT_URL pointed at localhost.
+ *   3. The same two env vars, then `npm run audit:share` (under
+ *      `caffeinate -i`: an idle Mac stretches the run to hours).
  *
  * ENV
- *   BASE_URL                default http://localhost:3100
+ *   BASE_URL                default http://localhost:3000
  *   SHARE_AUDIT_OUT         default /tmp/share-audit/<timestamp>
  *   SHARE_AUDIT_ONLY        substring filter on shot ids (commas separate
  *                           alternatives), e.g. "photos.family"
@@ -54,17 +55,17 @@ import { AUDIENCES } from "./share-audit/audiences";
 const NAV_TIMEOUT_MS = 30_000;
 const CLOCK_SETTLE_MS = 400;
 const PILL_RETRY_MS = 1_000;
-const IMAGES_TIMEOUT_MS = 5_000;
+const IMAGES_STEP_TIMEOUT_MS = 2_000;
 const SCROLL_SETTLE_MS = 120;
 const PHONE_DPR = 2;
 
 const HIDE_DEV_CHROME_JS = `(() => { const s = document.createElement("style"); s.textContent = "${NEXT_DEV_OVERLAY_SELECTOR} { display: none !important; }"; document.head.appendChild(s); })()`;
 const PILL_JS = `(() => { const el = document.querySelector('[data-slot="share-hero"] [class*="pill"]'); return el ? el.textContent.trim() : null; })()`;
 // Lazy images in a folded section or past the right end of the polaroid strip
-// never load, and never show, so only ones laid out across the viewport count.
+// never load, and never show, so only ones inside the viewport count.
 const IMAGES_PENDING_JS = `(() => Array.from(document.images).filter((i) => {
   const r = i.getBoundingClientRect();
-  return !i.complete && r.width > 0 && r.left < innerWidth && r.right > 0;
+  return !i.complete && r.width > 0 && r.left < innerWidth && r.right > 0 && r.top < innerHeight && r.bottom > 0;
 }).length)()`;
 const IMAGES_DONE_JS = `${IMAGES_PENDING_JS} === 0`;
 const scrollToJs = (y: number) => `(() => window.scrollTo({ top: ${Math.round(y)}, left: 0, behavior: "instant" }))()`;
@@ -95,19 +96,30 @@ async function load(page: Page, url: string): Promise<void> {
   await page.evaluate(HIDE_DEV_CHROME_JS);
 }
 
-async function scrollPass(page: Page, height: number): Promise<void> {
+async function scrollPass(page: Page, height: number): Promise<string | undefined> {
+  let pending = 0;
+  let steps = 0;
   for (let y = 0, guard = 0; guard < 200; guard++) {
     await page.evaluate(scrollToJs(y));
     await page.waitForTimeout(SCROLL_SETTLE_MS);
+    const loaded = await page.waitForFunction(IMAGES_DONE_JS, undefined, { timeout: IMAGES_STEP_TIMEOUT_MS, polling: 100 }).then(
+      () => true,
+      () => false,
+    );
+    if (!loaded) {
+      pending += await page.evaluate<number>(IMAGES_PENDING_JS);
+      steps++;
+    }
     y += height;
     if (y >= (await page.evaluate<number>("document.documentElement.scrollHeight"))) break;
   }
   await page.evaluate(scrollToJs(0));
   await page.waitForTimeout(SCROLL_SETTLE_MS);
+  return steps > 0 ? `${pending} image(s) still loading after ${IMAGES_STEP_TIMEOUT_MS}ms at ${steps} scroll step(s)` : undefined;
 }
 
 async function main(): Promise<void> {
-  const baseUrl = assertLocalBaseUrl(process.env.BASE_URL ?? "http://localhost:3100").origin;
+  const baseUrl = assertLocalBaseUrl(process.env.BASE_URL ?? "http://localhost:3000").origin;
   const outDir = path.resolve(process.env.SHARE_AUDIT_OUT ?? defaultOutDir(new Date()));
   assertOutsideRepo(outDir, process.cwd());
   assertLocalDb(process.env.DATABASE_URL);
@@ -164,8 +176,8 @@ async function main(): Promise<void> {
 
     let previousPill: string | null = null;
     for (const momentId of MOMENT_IDS) {
-      const mine = shots.filter((s) => s.moment === momentId);
-      const resizeHere = momentId === "stop" ? resizeAudiences : [];
+      let mine = shots.filter((s) => s.moment === momentId);
+      let resizeHere = momentId === "stop" ? resizeAudiences : [];
       if (mine.length === 0 && resizeHere.length === 0) continue;
       const moment = moments.get(momentId)!;
       const at = moment.at;
@@ -178,11 +190,14 @@ async function main(): Promise<void> {
       try {
         record.journalEntries = await setJournalUpTo({ db, ...manifest.journal, upTo });
       } catch (err) {
-        for (const s of mine) run.gaps.push({ id: s.id, error: `journal: ${err instanceof Error ? err.message : String(err)}` });
-        console.log(`[${momentId}] ERROR setting the Journal: ${err instanceof Error ? err.message : String(err)}`);
-        continue;
+        const error = `journal: ${err instanceof Error ? err.message : String(err)}`;
+        for (const s of mine.filter((s) => s.trip === "photos")) run.gaps.push({ id: s.id, error });
+        for (const a of resizeHere) run.gaps.push({ id: `resize/photos.${a.id}.stop`, error });
+        console.log(`[${momentId}] ERROR ${error}; capturing the real Trip only`);
+        mine = mine.filter((s) => s.trip === "real");
+        resizeHere = [];
       }
-      console.log(`[${momentId}] clock ${at.toISOString()}, Journal up to ${upTo}: ${record.journalEntries} entries`);
+      console.log(`[${momentId}] clock ${at.toISOString()}, Journal up to ${upTo}: ${record.journalEntries ?? "–"} entries`);
 
       let pillChecked = false;
       const shoot = async (shot: Shot): Promise<ShotResult> => {
@@ -204,16 +219,9 @@ async function main(): Promise<void> {
             }
             pillChecked = true;
             record.pill = pill;
-            previousPill = pill;
           }
 
-          await scrollPass(page, profile.height);
-          let note: string | undefined;
-          const imagesIn = await page.waitForFunction(IMAGES_DONE_JS, undefined, { timeout: IMAGES_TIMEOUT_MS, polling: 100 }).then(
-            () => true,
-            () => false,
-          );
-          if (!imagesIn) note = `${await page.evaluate<number>(IMAGES_PENDING_JS)} image(s) still loading after ${IMAGES_TIMEOUT_MS}ms`;
+          const note = await scrollPass(page, profile.height);
 
           const dir = path.join(outDir, "shots", shot.trip, shot.audience, shot.moment);
           const baseName = `${shot.device}-${shot.theme}${shot.page === "journey" ? "-journey" : ""}`;
@@ -239,6 +247,12 @@ async function main(): Promise<void> {
       run.shots.push(...done.shots);
       run.gaps.push(...done.gaps);
       for (const g of done.gaps) console.log(`  ${g.id} — ERROR ${g.error}`);
+      if (pillChecked) {
+        if (record.pill === null) record.note = "the trip card's pill could not be read";
+        else if (record.pill === previousPill) record.note = `the pill is unchanged from the previous moment ("${record.pill}"): the server may not have taken the clock`;
+        if (record.note) console.log(`  WARNING [${momentId}] ${record.note}`);
+        previousPill = record.pill;
+      }
 
       for (const a of resizeHere) {
         const link = linkOf("photos", a.id);
@@ -264,17 +278,27 @@ async function main(): Promise<void> {
       }
     }
   } finally {
-    await clearClock(clockFile);
+    const cleanups: [string, () => Promise<unknown>][] = [
+      ["clear the clock file", () => clearClock(clockFile)],
+      ["write run.json", async () => fs.writeFileSync(path.join(outDir, "run.json"), JSON.stringify(run, null, 2) + "\n")],
+      ["close the browsers", async () => {
+        for (const b of browsers.values()) await (await b.catch(() => undefined))?.close().catch(() => {});
+      }],
+      ["disconnect the database", () => db.$disconnect()],
+    ];
+    for (const [what, step] of cleanups) {
+      await step().catch((err) => {
+        console.error(`could not ${what}: ${err instanceof Error ? err.message : String(err)}`);
+        process.exitCode = 1;
+      });
+    }
     process.off("SIGINT", onSigint);
-    fs.writeFileSync(path.join(outDir, "run.json"), JSON.stringify(run, null, 2) + "\n");
-    for (const b of browsers.values()) await (await b.catch(() => undefined))?.close().catch(() => {});
-    await db.$disconnect();
   }
 
   const pills = run.moments.map((m) => `${m.id}: ${m.pill ?? "–"}`).join("; ");
   console.log(`\npills: ${pills}`);
   console.log(`${run.shots.length} shot(s), ${run.gaps.length} gap(s), ${run.resize.length} resize crawl(s) in ${Math.round((Date.now() - t0) / 1000)}s → ${path.join(outDir, "run.json")}`);
-  process.exitCode = run.gaps.length > 0 ? 1 : 0;
+  if (run.gaps.length > 0) process.exitCode = 1;
 }
 
 main().catch((err) => {

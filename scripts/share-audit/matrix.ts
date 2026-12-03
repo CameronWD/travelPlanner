@@ -27,7 +27,7 @@ export interface RunFile {
   shots: (Shot & ShotResult)[];
   gaps: { id: string; error: string }[];
   resize: ResizeRouteResult[];
-  moments: { id: MomentId; label: string; at: string; upTo: string; journalEntries: number | null; pill: string | null }[];
+  moments: { id: MomentId; label: string; at: string; upTo: string; journalEntries: number | null; pill: string | null; note?: string }[];
 }
 
 export const MOMENT_IDS: MomentId[] = ["before", "first-leg", "stop", "changeover", "transit", "last-leg", "after"];
@@ -80,7 +80,7 @@ const errorText = (err: unknown) =>
 export async function runShots<R extends object>(
   shots: Shot[],
   shoot: (shot: Shot) => Promise<R>,
-): Promise<{ shots: (Shot & R)[]; gaps: { id: string; error: string }[]; exitCode: 0 | 1 }> {
+): Promise<{ shots: (Shot & R)[]; gaps: { id: string; error: string }[] }> {
   const done: (Shot & R)[] = [];
   const gaps: { id: string; error: string }[] = [];
   for (const s of shots) {
@@ -90,5 +90,5 @@ export async function runShots<R extends object>(
       gaps.push({ id: s.id, error: errorText(err) });
     }
   }
-  return { shots: done, gaps, exitCode: gaps.length > 0 ? 1 : 0 };
+  return { shots: done, gaps };
 }
