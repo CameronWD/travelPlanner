@@ -75,6 +75,12 @@ describe("GET /api/trips/:tripId/route-snapshot", () => {
     expect(res.headers.get("Cache-Control")).toBe("no-store");
   });
 
+  it("accepts the middle band shape", async () => {
+    const res = await get(`?shape=band-mid&p=${P}`);
+    expect(res.status).toBe(200);
+    expect(fetchBytesMock).toHaveBeenCalledWith(expect.objectContaining({ width: 640, height: 280 }));
+  });
+
   it("serves the PNG, drawing exactly the pins in the URL, never reading the database", async () => {
     const res = await get(`?shape=band-wide&p=${P}`);
     expect(res.status).toBe(200);

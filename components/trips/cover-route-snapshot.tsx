@@ -6,15 +6,16 @@ import { cn } from "@/lib/cn";
 export interface CoverRouteSnapshotProps {
   src: string;
   wideSrc?: string;
+  midSrc?: string;
   fit?: "cover" | "contain";
   chip: string | null;
   size: "hero" | "small";
   fallback: React.ReactNode;
 }
 
-export function CoverRouteSnapshot({ src, wideSrc, fit = "cover", chip, fallback }: CoverRouteSnapshotProps) {
+export function CoverRouteSnapshot({ src, wideSrc, midSrc, fit = "cover", chip, fallback }: CoverRouteSnapshotProps) {
   const [failed, setFailed] = React.useState(false);
-  const sources = `${src} ${wideSrc ?? ""}`;
+  const sources = `${src} ${wideSrc ?? ""} ${midSrc ?? ""}`;
   const [prevSources, setPrevSources] = React.useState(sources);
   if (sources !== prevSources) {
     setPrevSources(sources);
@@ -41,9 +42,10 @@ export function CoverRouteSnapshot({ src, wideSrc, fit = "cover", chip, fallback
 
   return (
     <div className={cn("relative size-full", fit === "contain" ? "bg-map-sea" : "bg-map-fill")}>
-      {wideSrc ? (
+      {wideSrc || midSrc ? (
         <picture>
-          <source media="(min-width: 640px)" srcSet={wideSrc} />
+          {wideSrc ? <source media="(min-width: 640px)" srcSet={wideSrc} /> : null}
+          {midSrc ? <source media="(min-width: 480px)" srcSet={midSrc} /> : null}
           {img}
         </picture>
       ) : (

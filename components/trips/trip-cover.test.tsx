@@ -104,6 +104,16 @@ describe("CoverArt", () => {
     expect(container.querySelector("source")!.getAttribute("srcset")).toBe(routeSnapshotPath("t1", model, "band-wide"));
     expect(snapshotImg(container)).toHaveClass("object-contain");
   });
+  it("box band offers the wide shape then the middle shape, ahead of the phone image", () => {
+    const { container } = render(<CoverArt {...base} stops={europe} size="hero" box="band" />);
+    const model = routeSnapshotModel(europe)!;
+    const sources = [...container.querySelectorAll("picture > source")];
+    expect(sources.map((s) => s.getAttribute("srcset"))).toEqual([
+      routeSnapshotPath("t1", model, "band-wide"),
+      routeSnapshotPath("t1", model, "band-mid"),
+    ]);
+    expect(snapshotImg(container)!.getAttribute("src")).toBe(routeSnapshotPath("t1", model, "band-phone"));
+  });
   it("band mode fills with the map, no letterboxed sketch", () => {
     const { container } = render(<CoverArt {...base} stops={europe} size="hero" box="band" />);
     expect(container.querySelector("polyline")).toBeNull();

@@ -13,12 +13,13 @@ export interface RouteSnapshotModel {
   chip: string | null;
 }
 
-export type SnapshotShape = "tall" | "square" | "band-phone" | "band-wide";
+export type SnapshotShape = "tall" | "square" | "band-phone" | "band-mid" | "band-wide";
 
 export const SNAPSHOT_SIZE: Record<SnapshotShape, { width: number; height: number }> = {
   tall: { width: 480, height: 640 },
   square: { width: 400, height: 400 },
   "band-phone": { width: 640, height: 400 },
+  "band-mid": { width: 640, height: 280 },
   "band-wide": { width: 640, height: 160 },
 };
 

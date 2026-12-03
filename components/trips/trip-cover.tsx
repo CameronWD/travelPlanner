@@ -50,6 +50,7 @@ export function CoverArt({
         <CoverRouteSnapshot
           src={src}
           wideSrc={band ? snapshotSrc("band-wide")! : undefined}
+          midSrc={band ? snapshotSrc("band-mid")! : undefined}
           fit={band ? "contain" : "cover"}
           chip={model.chip}
           size={size}

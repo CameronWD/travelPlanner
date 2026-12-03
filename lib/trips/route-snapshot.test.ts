@@ -86,11 +86,12 @@ describe("routeSnapshotPath", () => {
     );
   });
 
-  it("sizes the four shapes, with a phone and a wide shape for the band", () => {
+  it("sizes the five shapes, with a phone, a middle and a wide shape for the band", () => {
     expect(SNAPSHOT_SIZE).toEqual({
       tall: { width: 480, height: 640 },
       square: { width: 400, height: 400 },
       "band-phone": { width: 640, height: 400 },
+      "band-mid": { width: 640, height: 280 },
       "band-wide": { width: 640, height: 160 },
     });
     expect(Object.hasOwn(SNAPSHOT_SIZE, "band")).toBe(false);

@@ -45,6 +45,25 @@ describe("CoverRouteSnapshot", () => {
     expect(wrapper).toHaveClass("bg-map-sea");
     expect(wrapper).not.toHaveClass("bg-map-fill");
   });
+  it("with wideSrc and midSrc, offers the wide source then the mid source ahead of the img", () => {
+    const { container } = render(
+      <CoverRouteSnapshot src="/phone.png" wideSrc="/wide.png" midSrc="/mid.png" fit="contain" chip={null} size="hero" fallback={fallback} />,
+    );
+    const sources = [...container.querySelectorAll("picture > source")];
+    expect(sources.map((s) => s.getAttribute("media"))).toEqual(["(min-width: 640px)", "(min-width: 480px)"]);
+    expect(sources.map((s) => s.getAttribute("srcset"))).toEqual(["/wide.png", "/mid.png"]);
+    expect(sources[1].nextElementSibling).toBe(container.querySelector("picture > img"));
+  });
+  it("a change of midSrc alone clears a failed state", () => {
+    const { container, rerender } = render(
+      <CoverRouteSnapshot src="/phone.png" wideSrc="/wide.png" midSrc="/mid.png" chip={null} size="hero" fallback={fallback} />,
+    );
+    fireEvent.error(container.querySelector("img")!);
+    expect(screen.getByTestId("fallback")).toBeInTheDocument();
+    rerender(<CoverRouteSnapshot src="/phone.png" wideSrc="/wide.png" midSrc="/mid2.png" chip={null} size="hero" fallback={fallback} />);
+    expect(screen.queryByTestId("fallback")).toBeNull();
+    expect(container.querySelector("img")).not.toBeNull();
+  });
   it("falls back when the picture's image errors, whichever source it chose", () => {
     const { container } = render(
       <CoverRouteSnapshot src="/phone.png" wideSrc="/wide.png" fit="contain" chip={null} size="hero" fallback={fallback} />,
