@@ -57,6 +57,10 @@ Amended 2026-12-03 after Cam saw screenshots of the first version (today filled,
 - **The desktop countdown polaroid's frame is solid white**, like the phone one.
 - **"How it's going" shows the most recent five entries.** While a trip is on, the Journal section on a Share link shows the five most recent entries, newest first, however many days they span (it used to show every entry from the two most recent days that had any). The desktop row fills with up to five; the phone pile still stacks the newest three of them. Once the trip is over the section still shows every entry.
 
+## Fifth round (2026-12-03)
+
+- **Journal polaroids are square.** Every Journal polaroid on a Share link (the "How it's going" pile and row, the after-trip grid, the polaroids inside Day by day) has a square photo window, like the trip card's photo fan, in place of the 4:3 landscape one. Phones mostly take portrait photos, and a 4:3 window cut those in half. The photo is still cropped to fill, around its centre. The journey view keeps showing each photo whole, at its own shape.
+
 ## Not in this round
 
 - The cover following the latest Journal photo: parked.
