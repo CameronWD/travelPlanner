@@ -264,14 +264,16 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
         className={cn(
           "mt-3",
           after ? "grid grid-cols-2 gap-3" : "max-lg:hidden",
+          // pt-2: the scroller clips vertically too; leave room for the hover lift (S9).
           "lg:flex lg:gap-6 lg:pb-3 lg:pt-2",
+          after && "lg:snap-x lg:overflow-x-auto",
         )}
       >
         {cards.map((card, i) => (
           <li
             key={card.key}
             className={cn(
-              "lg:min-w-0 lg:max-w-[250px] lg:flex-1",
+              after ? "lg:w-[250px] lg:shrink-0 lg:snap-start" : "lg:min-w-0 lg:max-w-[250px] lg:flex-1",
               after && i >= 4 && "max-lg:hidden",
             )}
           >

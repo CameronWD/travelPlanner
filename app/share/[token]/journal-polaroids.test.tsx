@@ -398,7 +398,47 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
         })),
       });
 
-    it("clamps the top card of the phone pile to four lines and leaves the strip at three", () => {
+    it("after, with twelve entries, keeps the desktop scroller with fixed 250px items", () => {
+    const days = Array.from({ length: 12 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
+    const { container } = render(
+      show(
+        fourDays({
+          stage: "after",
+          dates: days,
+          entries: days.map((date, i) => ({ date, authorId: "u1", body: `Day ${i}`, createdAt: new Date(`${date}T10:00:00Z`), author: cam, photoId: `p${i}` })),
+        }),
+      ),
+    );
+    const items = [...container.querySelectorAll("ul > li")];
+    expect(items).toHaveLength(12);
+    expect(container.querySelector("ul")!.className).toContain("lg:overflow-x-auto");
+    for (const li of items) {
+      expect(li.className).toContain("lg:w-[250px]");
+      expect(li.className).toContain("lg:shrink-0");
+      expect(li.className).not.toContain("lg:flex-1");
+    }
+  });
+
+  it("during, with five entries, shares the row with no sideways scroll", () => {
+    const days = ["01", "02", "03", "04", "05"].map((d) => `2026-12-${d}`);
+    const { container } = render(
+      show(
+        fourDays({
+          dates: days,
+          entries: days.map((date, i) => ({ date, authorId: "u1", body: `Day ${i}`, createdAt: new Date(`${date}T10:00:00Z`), author: cam, photoId: `p${i}` })),
+        }),
+      ),
+    );
+    const items = [...container.querySelectorAll("ul > li")];
+    expect(items).toHaveLength(5);
+    expect(container.querySelector("ul")!.className).not.toContain("overflow-x-auto");
+    for (const li of items) {
+      expect(li.className).toContain("lg:flex-1");
+      expect(li.className).toContain("lg:min-w-0");
+    }
+  });
+
+  it("clamps the top card of the phone pile to four lines and leaves the strip at three", () => {
       const { container } = render(show(pileOf(3)));
       const pile = container.querySelector("[data-slot='share-journal-pile']")!;
       const cardsInPile = pile.querySelectorAll("[data-slot='share-polaroid']");
