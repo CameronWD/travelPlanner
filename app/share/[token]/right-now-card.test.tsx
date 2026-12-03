@@ -139,9 +139,36 @@ describe("RightNowCard (SHARE.md §4)", () => {
       { key: "a", time: "21:00", title: "Flight to Brisbane", sub: null, kind: "transport" as const, category: null, mode: "FLIGHT" },
       { key: "b", time: "19:00", title: "Car home", sub: null, kind: "transport" as const, category: null, mode: "CAR", day: "Wed 9 Dec" },
     ];
-    const { container } = render(<RightNowCard {...base} rows={rows} />);
-    expect(container.textContent).toContain("Wed 9 Dec · 19:00");
-    expect(container.textContent).not.toContain("· 21:00");
+    render(<RightNowCard {...base} rows={rows} />);
+    const divider = screen.getByText("Wed 9 Dec");
+    expect(divider.tagName).toBe("P");
+    expect(divider.compareDocumentPosition(screen.getByText("Flight to Brisbane")) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(divider.compareDocumentPosition(screen.getByText("Car home")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("19:00")).toBeInTheDocument();
+    expect(screen.getByText("21:00")).toBeInTheDocument();
+    expect(screen.queryByText(/Wed 9 Dec · /)).toBeNull();
+  });
+
+  const travel = (i: number, day?: string) => ({ key: `t${i}`, time: `1${i}:00`, title: `Leg ${i}`, sub: null, kind: "transport" as const, category: null, mode: "FLIGHT", ...(day ? { day } : {}) });
+
+  it("a day divider does not count against the row limit or the +N more count (P17)", () => {
+    const rows = [travel(0), travel(1, "Wed 9 Dec"), travel(2), travel(3, "Thu 10 Dec"), travel(4), travel(5), travel(6)];
+    render(<RightNowCard {...base} rows={rows} />);
+    expect(screen.getByText("Leg 4")).toBeInTheDocument();
+    expect(screen.queryByText("Leg 5")).toBeNull();
+    expect(screen.getByText("Wed 9 Dec")).toBeInTheDocument();
+    expect(screen.getByText("Thu 10 Dec")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "+2 more for today" })).toBeInTheDocument();
+  });
+
+  it("a divider whose row is hidden is hidden too, so none trails before +N more (P17)", () => {
+    const rows = [travel(0), travel(1), travel(2), travel(3), travel(4), travel(5, "Thu 10 Dec"), travel(6)];
+    render(<RightNowCard {...base} rows={rows} />);
+    expect(screen.queryByText("Thu 10 Dec")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "+2 more for today" }));
+    const divider = screen.getByText("Thu 10 Dec");
+    expect(divider.compareDocumentPosition(screen.getByText("Leg 5")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(divider.compareDocumentPosition(screen.getByText("Leg 4")) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
   it.each([

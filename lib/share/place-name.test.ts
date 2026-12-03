@@ -10,6 +10,11 @@ describe("sharePlaceName (P20)", () => {
     ["St Pancras International", "St Pancras International"],
     ["Gold Coast Airport (OOL)", "Gold Coast Airport"],
     ["JFK", "JFK"],
+    ["LHR", "LHR"],
+    ["DOHA", "Doha"],
+    ["OSLO", "Oslo"],
+    ["DOHA (DOH) Terminal: 1", "Doha"],
+    ["Doha (DOH) ", "Doha"],
   ])("%s → %s", (raw, tidy) => {
     expect(sharePlaceName(raw)).toBe(tidy);
   });

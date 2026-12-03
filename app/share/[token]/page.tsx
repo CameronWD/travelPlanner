@@ -215,8 +215,9 @@ export default async function SharePage({
             sortOrder: true,
             depIsHome: true,
             arrIsHome: true,
-            // Server-only: read into times and the Connection line here. The one exception is a
-            // layover clock (S6), which passes the landed place's zone on purpose — never the Home zone.
+            // Server-only: read into times and the Connection line here. The one exception is the
+            // Right now clock on a layover (S6) or a leg with no destination Stop (P17), which passes
+            // the landing place's zone on purpose — never the Home zone.
             depTimezone: true,
             arrTimezone: true,
             depPlaceId: true,
@@ -446,7 +447,8 @@ export default async function SharePage({
   const todayPlan = stage === "during" ? (itinerary.find((d) => d.dateISO === cardDayISO) ?? null) : null;
   // The Home timezone is never sent to the browser or printed: on the days around the trip
   // (before the first arrival, after the last departure) today's rows and Next read the
-  // adjacent Stop's zone. The Right now clock takes only a Stop's own zone (clockAt below).
+  // adjacent Stop's zone. The Right now clock takes a Stop's or a landing place's own zone,
+  // never Home's (clockAt and arrivalClock below).
   const firstScheduled = scheduled[0];
   const lastScheduled = scheduled[scheduled.length - 1];
   const legDestinationZone = scheduled.find((s) => s.id === where.moving?.toId)?.timezone;
@@ -461,7 +463,7 @@ export default async function SharePage({
   const hrefs = shareHrefs(shareLink.token);
   const stayTonight = stage === "during" ? tonightsStay(accommodations, cardDayISO) : null;
   const transportOf = (id: string) => shareTransports.find((t) => t.id === id)!;
-  // A Home end's time is printed; its zone never is.
+  // A Home end's time is printed, and its day too; its zone (name or offset) never is.
   const departs = (t: (typeof shareTransports)[number]) =>
     instantToZonedTime(t.depAt!, zoneOfEnd(t.fromStopId, t.depIsHome, t.depTimezone));
   type ClockLead = NonNullable<RightNowProps["clock"]>["lead"];

@@ -1852,7 +1852,8 @@ describe("SharePage — travel legs", () => {
       expect(props().clock).toMatchObject({ timeZone: "Europe/Berlin", placeName: "Munich", lead: "time" });
       expect(props().rows.map((r: { sub: string | null }) => r.sub)).toEqual(["landed 21:30", "in the air", null]);
       expect(props().rows.map((r: { day?: string }) => r.day)).toEqual([undefined, "Thu 3 Dec", undefined]);
-      expect(card(container)).toHaveTextContent("Thu 3 Dec · 00:50");
+      expect(within(card(container)).getByText("Thu 3 Dec").tagName).toBe("P");
+      expect(card(container)).not.toHaveTextContent("Thu 3 Dec · ");
       expect(props().dayTitle).toBeNull();
     });
 
@@ -1915,7 +1916,8 @@ describe("SharePage — travel legs", () => {
           ["Wed 9 Dec", "19:00", "Car home"],
           [null, "20:30", "Home"],
         ]);
-        expect(card(container)).toHaveTextContent("Wed 9 Dec · 19:00");
+        expect(within(card(container)).getByText("Wed 9 Dec").tagName).toBe("P");
+        expect(card(container)).not.toHaveTextContent("Wed 9 Dec · ");
         expectNoHome(container);
       });
 

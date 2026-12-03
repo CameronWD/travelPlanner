@@ -31,7 +31,7 @@ export type RightNowPlace =
   | { kind: "none" };
 
 export interface RightNowProps {
-  // Always a Stop's zone, never Home's (ADR 0051): used to compute, never rendered.
+  // A Stop's or a landing place's own zone, never Home's (ADR 0051): used to compute, never rendered.
   clock: { timeZone: string; initial: string; localDateISO: string; placeName: string; lead: "plain" | "its" | "time"; sleepCue: boolean } | null;
   place: RightNowPlace;
   /** null when includeDailyPlans is off (the list is skipped entirely). */
@@ -132,7 +132,7 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink 
                 </p>
               )}
               <RightNowRows
-                rows={rows.map(({ day, ...row }) => (day ? { ...row, time: `${day} · ${row.time}` } : row))}
+                rows={rows}
                 limit={ROW_LIMIT}
                 trailing={
                   todayLink && (

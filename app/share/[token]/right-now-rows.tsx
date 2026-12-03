@@ -1,14 +1,20 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { ShareRows, type ShareRowModel } from "./share-rows";
+import { Fragment, useState, type ReactNode } from "react";
+import { ShareRow } from "./share-rows";
+import type { TransitRow } from "./transit-rows";
 
-export function RightNowRows({ rows, limit, trailing }: { rows: ShareRowModel[]; limit: number; trailing?: ReactNode }) {
+export function RightNowRows({ rows, limit, trailing }: { rows: TransitRow[]; limit: number; trailing?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const extra = rows.length - limit;
   return (
     <>
-      <ShareRows rows={open ? rows : rows.slice(0, limit)} dense />
+      {(open ? rows : rows.slice(0, limit)).map(({ day, ...row }) => (
+        <Fragment key={row.key}>
+          {day && <p className="pt-1 text-[12px] font-semibold text-muted-foreground">{day}</p>}
+          <ShareRow row={row} dense />
+        </Fragment>
+      ))}
       {(extra > 0 || trailing) && (
         <div data-slot="right-now-foot" className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           {extra > 0 && (
