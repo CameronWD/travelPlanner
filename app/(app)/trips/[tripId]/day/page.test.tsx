@@ -391,7 +391,8 @@ describe("Day page", () => {
     const { container } = await renderPage();
     const side = shownPanel(container).querySelector("[data-day-body] > .grid > [data-day-side]") as HTMLElement;
     for (const c of ["lg:sticky", "lg:top-6", "lg:self-start", "lg:data-tall:static"]) expect(side.className.split(" ")).toContain(c);
-    expect(within(side).getByRole("link", { name: "Weather by Open-Meteo" })).toBeInTheDocument();
+    expect(within(side).queryByRole("link", { name: "Weather by Open-Meteo" })).toBeNull();
+    expect(within(shownPanel(container).querySelector("[data-day-body]") as HTMLElement).getByRole("link", { name: "Weather by Open-Meteo" })).toBeInTheDocument();
   });
 
   it("both desktop columns are top-aligned and neither card stretches (spec 2026-09-29 D5/D6)", async () => {

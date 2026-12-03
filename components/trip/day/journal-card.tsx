@@ -24,6 +24,34 @@ export function JournalCard({
   className?: string;
 }) {
   const mine = journal.mine;
+  const entries: { key: string; render: (tilt: "left" | "right") => React.ReactNode }[] = [
+    ...(journal.open && mine
+      ? [
+          {
+            key: "mine",
+            render: (tilt: "left" | "right") => (
+              <JournalEditor
+                tripId={tripId}
+                date={date}
+                initialBody={mine.body}
+                updatedAt={mine.updatedAt}
+                photo={mine.photo}
+                hiddenFromShares={mine.hiddenFromShares}
+                framed={false}
+                tilt={tilt}
+                cap={300}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...journal.others.map((o) => ({
+      key: o.authorId,
+      render: (tilt: "left" | "right") => (
+        <JournalEntryView body={o.body} updatedAt={o.updatedAt} author={o.author} photos={o.photos} framed={false} tilt={tilt} cap={300} capWithoutNote={360} />
+      ),
+    })),
+  ];
   return (
     <section
       data-journal
@@ -39,20 +67,13 @@ export function JournalCard({
       {!journal.open ? (
         <p className="text-sm font-medium text-muted-foreground">Come back on {dateLabel} to add your photo of the day.</p>
       ) : null}
-      {journal.others.map((o) => (
-        <JournalEntryView key={o.authorId} body={o.body} updatedAt={o.updatedAt} author={o.author} photos={o.photos} framed={false} />
-      ))}
-      {journal.open && mine ? (
-        <JournalEditor
-          tripId={tripId}
-          date={date}
-          initialBody={mine.body}
-          updatedAt={mine.updatedAt}
-          photo={mine.photo}
-          hiddenFromShares={mine.hiddenFromShares}
-          framed={false}
-        />
-      ) : null}
+      <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:gap-x-8">
+        {entries.map((entry, i) => (
+          <div key={entry.key} data-journal-entry className="min-w-0 lg:min-w-[360px] lg:flex-1">
+            {entry.render(i % 2 === 0 ? "right" : "left")}
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

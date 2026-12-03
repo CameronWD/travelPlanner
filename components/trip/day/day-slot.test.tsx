@@ -9,7 +9,7 @@ vi.mock("next/link", () => ({ useLinkStatus: () => ({ pending: false }), default
 vi.mock("@/components/trip/day/day-chrome-registry", () => ({ RegisterDayChrome: () => null }));
 vi.mock("@/components/trip/day/day-header", () => ({ DayHeader: () => null }));
 vi.mock("@/components/trip/day/day-title-inline", () => ({ DayTitleInline: () => null }));
-vi.mock("@/components/trip/day/journal-card", () => ({ JournalCard: () => null }));
+vi.mock("@/components/trip/day/journal-card", () => ({ JournalCard: () => <section data-journal /> }));
 vi.mock("@/components/trip/day/day-weather", () => ({ DayWeather: () => null }));
 vi.mock("@/components/day/day-add-menu", () => ({ DayAddMenu: ({ label, variant, placement }: { label: string; variant: string; placement?: string }) => <button data-variant={variant} data-placement={placement}>{label}</button> }));
 vi.mock("@/components/trip/day/day-plan-card", () => ({
@@ -85,6 +85,22 @@ describe("DayBody Tonight placement", () => {
     expect(phone.closest("[data-day-side]")).not.toBeNull();
     const plan = document.querySelector('[data-testid="plan-card"][data-size="phone"]')!;
     expect(plan.compareDocumentPosition(phone) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("DayBody Journal placement", () => {
+  it("the Journal card and the credit follow the grid, outside the side column", () => {
+    renderDay(day({}));
+    const body = document.querySelector("[data-day-body]")!;
+    const grid = document.querySelector("[data-day-side]")!.parentElement!;
+    const journal = body.querySelector("[data-journal]")!;
+    const credit = body.querySelector('a[href="https://open-meteo.com/"]')!.parentElement!;
+    expect(journal.parentElement).toBe(body);
+    expect(credit.parentElement).toBe(body);
+    expect(grid.compareDocumentPosition(journal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(journal.compareDocumentPosition(credit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(journal.closest("[data-day-side]")).toBeNull();
+    expect(credit.closest("[data-day-side]")).toBeNull();
   });
 });
 
