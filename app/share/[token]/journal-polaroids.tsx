@@ -172,7 +172,7 @@ export function JournalPolaroidCard({
           {place ? ` · ${place}` : ""}
         </p>
       </div>
-      {body && (
+      {body.trim() ? (
         <p
           className={cn(
             "mt-1 whitespace-pre-wrap text-sm font-medium leading-[1.4]",
@@ -180,6 +180,10 @@ export function JournalPolaroidCard({
           )}
         >
           {body}
+        </p>
+      ) : (
+        <p data-slot="polaroid-shared-by" className="mt-1 truncate text-sm font-medium leading-[1.4] text-muted-foreground">
+          Shared by {author.firstName}
         </p>
       )}
     </>

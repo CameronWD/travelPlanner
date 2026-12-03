@@ -438,3 +438,32 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     });
   });
 });
+
+describe("JournalPolaroidCard caption", () => {
+  const cardWith = (body: string) => {
+    const [card] = buildJournalCards({
+      token: "tok",
+      dates: ["2026-12-06"],
+      entries: [{ date: "2026-12-06", authorId: "u1", body, createdAt: at, author: traveller({ name: "Cam Williams" }), photoId: "p1" }],
+      stage: "during",
+      stopNameByDate: {},
+      showTravellers: false,
+    });
+    return card;
+  };
+
+  it.each(["", "   "])("with a caption of %j, says who shared it and shows no caption", (body) => {
+    const { container } = render(<JournalPolaroidCard card={cardWith(body)} stage="during" />);
+    const sharedBy = container.querySelector("[data-slot='polaroid-shared-by']")!;
+    expect(sharedBy).toHaveTextContent("Shared by Cam");
+    expect(sharedBy.tagName).toBe("P");
+    expect(container.querySelectorAll("article p")).toHaveLength(2);
+  });
+
+  it("with a caption, shows the caption and no Shared by", () => {
+    const { container } = render(<JournalPolaroidCard card={cardWith("Chips by the sea")} stage="during" />);
+    expect(screen.getByText("Chips by the sea")).toBeInTheDocument();
+    expect(container.querySelector("[data-slot='polaroid-shared-by']")).toBeNull();
+    expect(screen.queryByText(/Shared by/)).toBeNull();
+  });
+});
