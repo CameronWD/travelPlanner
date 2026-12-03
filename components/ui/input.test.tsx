@@ -40,4 +40,27 @@ describe("Input", () => {
     render(<Input type="date" aria-label="u" defaultValue="2026-03-04" />);
     expect(screen.getByLabelText("u")).not.toHaveAttribute("data-empty");
   });
+
+  it.each(["date", "time", "datetime-local"])("a %s field gives up the native minimum width", (type) => {
+    render(<Input type={type} aria-label="f" value="" onChange={() => {}} />);
+    expect(screen.getByLabelText("f").className.split(/\s+/)).toEqual(expect.arrayContaining(["appearance-none", "min-w-0", "text-left"]));
+  });
+
+  it.each(["time", "datetime-local"])("marks an empty %s field, and not one with a value", (type) => {
+    const value = type === "time" ? "09:30" : "2026-12-04T09:30";
+    const { rerender } = render(<Input type={type} aria-label="f" value="" onChange={() => {}} />);
+    expect(screen.getByLabelText("f")).toHaveAttribute("data-empty");
+    rerender(<Input type={type} aria-label="f" value={value} onChange={() => {}} />);
+    expect(screen.getByLabelText("f")).not.toHaveAttribute("data-empty");
+  });
+
+  it("a datetime-local field with its own classes still gives up the native minimum width", () => {
+    render(<Input type="datetime-local" aria-label="f" className="h-auto border-0 p-0" value="" onChange={() => {}} />);
+    expect(screen.getByLabelText("f").className.split(/\s+/)).toEqual(expect.arrayContaining(["appearance-none", "min-w-0"]));
+  });
+
+  it("a text field keeps its native appearance", () => {
+    render(<Input aria-label="t" />);
+    expect(screen.getByLabelText("t").className.split(/\s+/)).not.toContain("appearance-none");
+  });
 });
