@@ -25,7 +25,7 @@ Where it applies: everywhere a Traveller sees a Journal photo inside the app. Th
 
 ## 4. Desktop Journal page
 
-- From `lg` the day cards pack together in two columns like a pinboard, so a short day leaves no hole beside a tall one. Days read newest first down the left column, then down the right.
+- From `md` (tablet and up, where the page already had two columns) the day cards pack together in two columns like a pinboard, so a short day leaves no hole beside a tall one. Days read newest first down the left column, then down the right.
 - Inside a day, two Travellers' entries stay side by side.
 
 ## 5. Desktop Day view
