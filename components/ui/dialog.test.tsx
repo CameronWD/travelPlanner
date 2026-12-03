@@ -327,7 +327,7 @@ describe("Dialog scroll containment (spec 2026-10-04 §G)", () => {
 
 describe("Scroll-aware edges (spec 2026-10-04 §G)", () => {
   const FOOTER_EDGE =
-    "group-data-[more-below]/dialog-body:shadow-[0_-2px_0_var(--color-border),0_-10px_16px_-10px_hsl(var(--shadow-ink)/0.3)]";
+    "sm:group-data-[more-below]/dialog-body:shadow-[0_-2px_0_var(--color-border),0_-10px_16px_-10px_hsl(var(--shadow-ink)/0.3)]";
   const HEADER_EDGE =
     "group-data-[scrolled]/dialog-body:shadow-[0_2px_0_var(--color-border),0_10px_16px_-10px_hsl(var(--shadow-ink)/0.3)]";
 
@@ -383,6 +383,7 @@ describe("Scroll-aware edges (spec 2026-10-04 §G)", () => {
   it("gives the footer a 2px rule and a soft upward shadow while content hides beneath it", () => {
     const { footer } = renderTall();
     expect(footer.className).toContain(FOOTER_EDGE);
+    expect(footer.className.split(/\s+/)).not.toContain(FOOTER_EDGE.slice("sm:".length));
   });
 
   it("mirrors it on the header once the body is scrolled", () => {
@@ -482,7 +483,7 @@ describe("DialogFooter", () => {
     expect(buttons[1]).toHaveTextContent("Save");
   });
 
-  it("pins to the bottom of the scroll body so actions stay reachable on tall forms", () => {
+  it("docks from sm only: on a phone it is the last thing in the scroll body", () => {
     render(
       <Dialog open>
         <DialogContent>
@@ -496,10 +497,10 @@ describe("DialogFooter", () => {
     );
 
     const footer = screen.getByRole("button", { name: "Cancel" }).closest("div")!;
-    expect(footer.className).toContain("sticky");
-    expect(footer.className).toContain("bottom-0");
-    // Opaque, separated surface — content scrolling underneath must not show through.
-    expect(footer.className).toContain("bg-background");
+    const classes = footer.className.split(/\s+/);
+    expect(classes).toEqual(expect.arrayContaining(["sm:sticky", "sm:bottom-0", "bg-background"]));
+    expect(classes).not.toContain("sticky");
+    expect(classes).not.toContain("bottom-0");
   });
 
   it("is the only space beneath its controls: its own max(0.75rem, safe-area) padding", () => {
@@ -575,7 +576,7 @@ describe("DialogFooter", () => {
     expect(body.className.split(/\s+/)).toEqual(expect.arrayContaining(["overflow-y-auto", "overflow-x-hidden", "overscroll-x-none"]));
   });
 
-  it("scroll body carries scroll-pb-24 beside its sticky footer (the focus-reveal tests hold the real no-cover guarantee)", () => {
+  it("scroll body carries sm:scroll-pb-24 beside its docked footer (the focus-reveal tests hold the real no-cover guarantee)", () => {
     render(
       <Dialog open>
         <DialogContent>
@@ -589,9 +590,11 @@ describe("DialogFooter", () => {
     );
 
     const footer = screen.getByRole("button", { name: "Save" }).closest("div")!;
-    expect(footer.className).toContain("sticky");
+    expect(footer.className).toContain("sm:sticky");
     const body = footer.parentElement as HTMLElement;
-    expect(body.className).toContain("scroll-pb-24");
+    const bodyClasses = body.className.split(/\s+/);
+    expect(bodyClasses).toContain("sm:scroll-pb-24");
+    expect(bodyClasses).not.toContain("scroll-pb-24");
   });
 
   it("footer buttons wrap instead of overflowing a 360px sheet", () => {
@@ -663,6 +666,17 @@ describe("DialogFooter", () => {
 
     // 801 - 744 = 57px under the footer, plus a 16px breathing gap.
     expect(scrollBy).toHaveBeenCalledWith({ top: 73 });
+  });
+
+  it("an in-flow footer below the visible body is not an edge: the body's bottom is", () => {
+    const { footer, scrollBy } = renderForm();
+    footer.getBoundingClientRect = () => rect(1200, 1278);
+    const notes = screen.getByRole("textbox", { name: "Notes" });
+    notes.getBoundingClientRect = () => rect(800, 896);
+
+    fireEvent.focus(notes);
+
+    expect(scrollBy).toHaveBeenCalledWith({ top: 896 - 844 + 16 });
   });
 
   it("scrolls a focused field out from under the stuck header", () => {
