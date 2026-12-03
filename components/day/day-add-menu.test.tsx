@@ -98,9 +98,19 @@ describe("DayAddMenu (spec 2026-10-13 D5)", () => {
       expect(plus.className).toContain("size-11");
       expect(plus.className).toContain("rounded-full");
       expect(plus.className).toContain("bg-foreground");
+      expect(plus.className).toContain("shadow-cta");
+      expect(plus.className).toContain("pressable");
+      expect(plus.className).not.toContain("size-9");
       expect(plus).toHaveTextContent("");
       await userEvent.click(plus);
       expect(within(screen.getByRole("dialog", { name: "Add to this day" })).getByRole("button", { name: "Something to do" })).toBeInTheDocument();
+    });
+    it("the round variant in the top bar is a 36px solid ink circle with no border, shadow or press travel, and a 44px tap area", () => {
+      render(<DayAddMenu {...base} variant="round" placement="top-bar" />);
+      const tokens = screen.getByRole("button", { name: "Add to this day" }).className.split(/\s+/);
+      expect(tokens).toEqual(expect.arrayContaining(["size-9", "rounded-full", "bg-foreground", "text-background", "relative", "after:absolute", "after:-inset-1", "after:content-['']"]));
+      for (const gone of ["size-11", "border-2", "shadow-cta", "pressable"]) expect(tokens).not.toContain(gone);
+      expect(screen.getByRole("button", { name: "Add to this day" }).querySelector("svg")).toHaveClass("size-5");
     });
     it("opens a sheet titled with the label, holding both rows, instead of a menu", async () => {
       render(<DayAddMenu {...base} />);

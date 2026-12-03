@@ -28,6 +28,7 @@ export type DayAddMenuProps = {
   variant: "primary" | "dashed" | "round";
   size: "md";
   className?: string;
+  placement?: "top-bar";
 };
 
 /**
@@ -36,7 +37,7 @@ export type DayAddMenuProps = {
  * train or drive opens the Transport form with the day-derived endpoints and
  * the departure date set.
  */
-export function DayAddMenu({ tripId, slug, date, stop, stopOptions, homeCurrency, homeBaseName, homeTimezone, label, variant, size, className }: DayAddMenuProps) {
+export function DayAddMenu({ tripId, slug, date, stop, stopOptions, homeCurrency, homeBaseName, homeTimezone, label, variant, size, className, placement }: DayAddMenuProps) {
   const [which, setWhich] = React.useState<"item" | "transport" | null>(null);
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const picked = React.useRef(false);
@@ -53,7 +54,13 @@ export function DayAddMenu({ tripId, slug, date, stop, stopOptions, homeCurrency
         ref={triggerRef}
         type="button"
         aria-label={label}
-        className={cn("pressable grid size-11 place-items-center rounded-full border-2 border-border bg-foreground text-background shadow-cta", className)}
+        className={cn(
+          "grid place-items-center rounded-full bg-foreground text-background",
+          placement === "top-bar"
+            ? "relative size-9 after:absolute after:-inset-1 after:content-['']"
+            : "pressable size-11 border-2 border-border shadow-cta",
+          className,
+        )}
       >
         <Plus className="size-5" aria-hidden="true" />
       </button>

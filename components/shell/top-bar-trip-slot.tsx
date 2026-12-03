@@ -10,7 +10,7 @@ export function TopBarTripSlot() {
     <div
       id="top-bar-trip-slot"
       data-top-bar-slot={reserved ? "day" : undefined}
-      className={cn("flex items-center gap-2", reserved ? "min-w-11 max-md:min-w-24 max-md:justify-end" : "empty:hidden")}
+      className={cn("flex items-center gap-2", reserved ? "max-md:min-w-20 max-md:justify-end" : "empty:hidden")}
     />
   );
 }

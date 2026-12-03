@@ -39,6 +39,7 @@ interface Props {
   unreadCount: number;
   recent: RecentActivity[];
   className?: string;
+  placement?: "top-bar";
 }
 
 /** True while a scroll box has content below its visible window. */
@@ -46,7 +47,8 @@ function hasMoreBelow(el: HTMLElement): boolean {
   return el.scrollHeight - el.scrollTop - el.clientHeight > 1;
 }
 
-export function NotificationBell({ tripId, unreadCount, recent, className }: Props) {
+export function NotificationBell({ tripId, unreadCount, recent, className, placement }: Props) {
+  const inTopBar = placement === "top-bar";
   const router = useRouter();
   const tripHref = useTripHref(tripId);
   const [isPending, startTransition] = useTransition();
@@ -75,13 +77,19 @@ export function NotificationBell({ tripId, unreadCount, recent, className }: Pro
               ? `Notifications, ${unreadCount} unread`
               : "Notifications"
           }
-          className={cn("pressable relative grid size-11 place-items-center rounded-md border-2 border-border bg-card text-foreground shadow-hard-1 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring data-[state=open]:translate-x-0.5 data-[state=open]:translate-y-0.5 data-[state=open]:shadow-pressed", className)}
+          className={cn(
+            "relative grid place-items-center border-2 border-border bg-card text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring",
+            inTopBar
+              ? "size-9 rounded-full after:absolute after:-inset-1 after:content-['']"
+              : "pressable size-11 rounded-md shadow-hard-1 data-[state=open]:translate-x-0.5 data-[state=open]:translate-y-0.5 data-[state=open]:shadow-pressed",
+            className,
+          )}
         >
-          <Bell className="size-5" strokeWidth={2.25} aria-hidden="true" />
+          <Bell className={inTopBar ? "size-[18px]" : "size-5"} strokeWidth={2.25} aria-hidden="true" />
           {displayCount !== null && (
             <span
               aria-hidden="true"
-              className="absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full border-2 border-border bg-coral px-1 text-[11px] font-extrabold leading-none text-on-accent motion-safe:tp-pop"
+              className={cn("absolute grid h-5 min-w-5 place-items-center rounded-full border-2 border-border bg-coral px-1 text-[11px] font-extrabold leading-none text-on-accent motion-safe:tp-pop", inTopBar ? "-right-1.5 -top-1.5" : "-right-2 -top-2")}
             >
               {displayCount}
             </span>

@@ -47,7 +47,7 @@ function addProps(day: DayViewData, s: DaySlotShared) {
 }
 
 export function dayAdd(day: DayViewData, s: DaySlotShared) {
-  return day.surprise?.whole ? null : <DayAddMenu key={day.date} {...addProps(day, s)} label="Add to this day" variant="round" size="md" />;
+  return day.surprise?.whole ? null : <DayAddMenu key={day.date} {...addProps(day, s)} label="Add to this day" variant="round" size="md" placement="top-bar" />;
 }
 
 // Weather needs a located Stop; a gap day (no Stop) has none.

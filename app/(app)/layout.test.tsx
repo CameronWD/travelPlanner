@@ -285,6 +285,17 @@ describe("AppLayout", () => {
     expect(avatar.className).not.toContain("tap-target");
   });
 
+  it("puts the trip slot after the Globe link and straight before the avatar menu", async () => {
+    mockUsePathname.mockReturnValue("/trips/t1");
+    const ui = await AppLayout({ children: <div /> });
+    render(ui as React.ReactElement);
+    const avatar = within(header()).getByRole("button", { name: "Open traveller menu" });
+    const slot = header().querySelector("#top-bar-trip-slot") as HTMLElement;
+    const globe = within(header()).getByRole("link", { name: "Globe" });
+    expect(avatar.previousElementSibling).toBe(slot);
+    expect(globe.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("fits the header's right-hand controls inside a 360px phone", async () => {
     // Logo (~131px) + search, Globe and avatar must fit 360 - 2 x 16px:
     // phones get the tighter gap.

@@ -12,16 +12,16 @@ const slot = (container: HTMLElement) => container.querySelector("#top-bar-trip-
 const hiddenWhenEmpty = (el: HTMLElement) => el.className.split(/\s+/).includes("empty:hidden");
 
 describe("TopBarTripSlot", () => {
-  it.each(["/trips/t1/day", "/trips/t1/day/", "/trips/my-trip/day"])("reserves the bell's 44px on %s", (p) => {
+  it.each(["/trips/t1/day", "/trips/t1/day/", "/trips/my-trip/day"])("reserves room on %s and does not hide when empty", (p) => {
     pathname = p;
     const el = slot(render(<TopBarTripSlot />).container);
-    expect(el.className).toContain("min-w-11");
+    expect(el.className.split(/\s+/)).toContain("max-md:min-w-20");
     expect(hiddenWhenEmpty(el)).toBe(false);
   });
-  it("on a phone Day reserves the + and the bell with an 8px gap, and says so for the wordmark to step aside", () => {
+  it("on a phone Day reserves two 36px circles with an 8px gap, and says so for the wordmark to step aside", () => {
     pathname = "/trips/t1/day/2026-12-01";
     const el = slot(render(<TopBarTripSlot />).container);
-    expect(el.className.split(/\s+/)).toEqual(expect.arrayContaining(["max-md:min-w-24", "gap-2"]));
+    expect(el.className.split(/\s+/)).toEqual(expect.arrayContaining(["max-md:min-w-20", "gap-2"]));
     expect(el).toHaveAttribute("data-top-bar-slot", "day");
   });
   it("is not marked as a Day slot elsewhere", () => {
