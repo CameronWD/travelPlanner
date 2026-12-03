@@ -32,3 +32,4 @@ backfill-places-plan.json
 
 # Claude Code per-user local settings (permission allowlist)
 .claude/settings.local.json
+audit/
