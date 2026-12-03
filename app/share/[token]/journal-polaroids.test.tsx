@@ -19,7 +19,10 @@ vi.mock("@/components/ui/traveller-avatar", () => ({
   ),
 }));
 
+import { stubPendingImages } from "./pending-images";
 import { buildJournalDays, JournalPolaroids, JournalPolaroidCard, buildJournalCards, type JournalPolaroidsProps } from "./journal-polaroids";
+
+stubPendingImages();
 
 const at = new Date("2026-09-25T10:00:00Z");
 
@@ -309,11 +312,18 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("a card's photo sits in a polaroid-photo frame that carries the aspect classes", () => {
+    const { container } = render(show(props()));
+    const frame = container.querySelector("ul [data-slot='share-polaroid'] [data-slot='polaroid-photo']")!;
+    expect(frame).toHaveClass("aspect-[4/3]", "rounded-[5px]", "border-2");
+    expect(frame.querySelector("img")).not.toBeNull();
+  });
+
   it("the first polaroid's photo loads eagerly; later ones lazily, all async-decoded and sized 4:3 (spec 2026-10-06 §S)", () => {
     const { container } = render(show(props()));
     const imgs = [...container.querySelectorAll("ul [data-slot='share-polaroid'] img")];
     expect(imgs).toHaveLength(2);
-    expect(imgs[0]).toHaveAttribute("loading", "eager");
+    expect(imgs[0]).not.toHaveAttribute("loading");
     expect(imgs[1]).toHaveAttribute("loading", "lazy");
     for (const img of imgs) {
       expect(img).toHaveAttribute("decoding", "async");

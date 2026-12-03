@@ -8,6 +8,7 @@ import { polaroidTilt, type ShareStage } from "@/lib/share/view";
 import { lastEntryLabel, latestJournalCards, type ShareJournalEntryRow } from "@/lib/share/journal-view";
 import { formatDayLabel } from "@/lib/dates";
 import { cn } from "@/lib/cn";
+import { PolaroidPhoto } from "./polaroid-photo";
 import { NewCount, NewTag } from "./share-visit";
 
 // ---------------------------------------------------------------------------
@@ -157,18 +158,11 @@ export function JournalPolaroidCard({
   const dayLabel = formatDayLabel(dateISO);
   const content = (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <PolaroidPhoto
         src={thumbUrl}
         alt={`Photo from ${author.firstName}`}
-        loading={eager ? "eager" : "lazy"}
-        decoding="async"
-        width={400}
-        height={300}
-        className={cn(
-          "w-full rounded-[5px] border-2 border-border object-cover",
-          stage === "after" && !compact ? "aspect-square lg:aspect-[4/3]" : "aspect-[4/3]",
-        )}
+        eager={eager}
+        className={stage === "after" && !compact ? "aspect-square lg:aspect-[4/3]" : "aspect-[4/3]"}
       />
       <div className="mt-2 flex items-center gap-1.5">
         <TravellerAvatar traveller={avatarInput(author)} size={24} className="size-[22px]" />
