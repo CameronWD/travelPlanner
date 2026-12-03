@@ -169,6 +169,21 @@ const fourDays = (over: Partial<JournalPolaroidsProps> = {}) =>
     ...over,
   });
 
+const sevenDays = (over: Partial<JournalPolaroidsProps> = {}) =>
+  props({
+    dates: ["01", "02", "03", "04", "05", "06", "07"].map((d) => `2026-12-${d}`),
+    entries: ["03", "07", "01", "05", "02", "06", "04"].map((d) => ({
+      date: `2026-12-${d}`,
+      authorId: "u1",
+      body: `Day ${d}`,
+      createdAt: new Date(`2026-12-${d}T10:00:00Z`),
+      author: cam,
+      photoId: `p${d}`,
+    })),
+    stopNameByDate: {},
+    ...over,
+  });
+
 describe("JournalPolaroids (SHARE.md §8)", () => {
   it("heads How it's going during and How it went after", () => {
     const { rerender } = render(show(props()));
@@ -220,13 +235,23 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     expect(JSON.stringify(buildJournalCards(props({ showTravellers: true })))).not.toContain("cam@example.com");
   });
 
-  it("during, shows only the two most recent days and no entries toggle", () => {
-    const { container } = render(show(fourDays()));
-    const scroller = within(container.querySelector("ul")!);
-    expect(scroller.getByText("Day 04")).toBeInTheDocument();
-    expect(scroller.getByText("Day 03")).toBeInTheDocument();
-    expect(screen.queryByText("Day 02")).not.toBeInTheDocument();
+  it("during, shows the five most recent entries, newest first, and no entries toggle", () => {
+    const { container } = render(show(sevenDays()));
+    const shown = [...container.querySelectorAll("ul [data-slot='share-polaroid'] img")].map((i) => i.getAttribute("src"));
+    expect(shown).toEqual(["07", "06", "05", "04", "03"].map((d) => `/share/tok/journal-photo/p${d}?size=sm`));
     expect(screen.queryByRole("button", { name: /entries/ })).not.toBeInTheDocument();
+  });
+
+  it("during, the pile holds the newest three, newest first", () => {
+    render(show(sevenDays()));
+    const pile = screen.getByRole("link", { name: "Open the journey at the latest entry" });
+    const inPile = [...pile.querySelectorAll("[data-slot='share-polaroid'] img")].map((i) => i.getAttribute("src"));
+    expect(inPile).toEqual(["07", "06", "05"].map((d) => `/share/tok/journal-photo/p${d}?size=sm`));
+  });
+
+  it("after, all seven render", () => {
+    const { container } = render(show(sevenDays({ stage: "after" })));
+    expect(container.querySelectorAll("ul [data-slot='share-polaroid']")).toHaveLength(7);
   });
 
   it("says when the last entry was written", () => {
@@ -246,7 +271,6 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
       now: new Date("2026-12-07T12:00:00Z"),
     });
     render(show(catchUp));
-    expect(screen.queryByText("Caught up")).not.toBeInTheDocument();
     expect(screen.getByText("Last entry 1 hour ago")).toBeInTheDocument();
   });
 
@@ -264,7 +288,7 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     expect(screen.getByRole("link", { name: "Open Cam’s entry for Sat 5 Dec" })).toBeInTheDocument();
   });
 
-  it("clamps the teaser to three lines, two when compact, and the desktop list is a scroller of every latest card", () => {
+  it("clamps the teaser to three lines, two when compact, and the desktop list is a scroller of the latest cards", () => {
     const cards = buildJournalCards(props());
     const { container, rerender } = render(show(props()));
     const ul = container.querySelector("ul")!;

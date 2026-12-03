@@ -12,9 +12,10 @@ export interface ShareJournalEntryRow {
   photoId: string;
 }
 
-export function latestJournalCards<C extends { dateISO: string }>(cards: readonly C[], days = 2): C[] {
-  const keep = new Set([...new Set(cards.map((c) => c.dateISO))].sort().reverse().slice(0, days));
-  return cards.filter((c) => keep.has(c.dateISO));
+export function latestJournalCards<C extends { dateISO: string; createdAt: string }>(cards: readonly C[], count = 5): C[] {
+  return [...cards]
+    .sort((a, b) => b.dateISO.localeCompare(a.dateISO) || b.createdAt.localeCompare(a.createdAt))
+    .slice(0, count);
 }
 
 export function lastEntryLabel(

@@ -4,9 +4,30 @@ import { cardsByDate, groupJourney, journalStopId, lastEntryLabel, latestJournal
 const c = (dateISO: string, createdAt = `${dateISO}T10:00:00.000Z`) => ({ dateISO, createdAt });
 
 describe("latestJournalCards", () => {
-  it("the two most recent days that have any", () => {
-    const cards = [c("2026-12-09"), c("2026-12-09"), c("2026-12-07"), c("2026-12-05")];
-    expect(latestJournalCards(cards).map((x) => x.dateISO)).toEqual(["2026-12-09", "2026-12-09", "2026-12-07"]);
+  it("seven cards on seven days: the five newest, newest first", () => {
+    const days = ["2026-12-03", "2026-12-07", "2026-12-01", "2026-12-05", "2026-12-02", "2026-12-06", "2026-12-04"];
+    expect(latestJournalCards(days.map((d) => c(d))).map((x) => x.dateISO)).toEqual([
+      "2026-12-07",
+      "2026-12-06",
+      "2026-12-05",
+      "2026-12-04",
+      "2026-12-03",
+    ]);
+  });
+
+  it("two cards on one day: the later createdAt first", () => {
+    const early = c("2026-12-07", "2026-12-07T08:00:00.000Z");
+    const late = c("2026-12-07", "2026-12-07T19:00:00.000Z");
+    expect(latestJournalCards([early, late])).toEqual([late, early]);
+  });
+
+  it("fewer than five: all of them", () => {
+    expect(latestJournalCards([c("2026-12-01"), c("2026-12-02"), c("2026-12-03")])).toHaveLength(3);
+  });
+
+  it("an explicit count caps the result", () => {
+    const cards = ["2026-12-01", "2026-12-02", "2026-12-03"].map((d) => c(d));
+    expect(latestJournalCards(cards, 2).map((x) => x.dateISO)).toEqual(["2026-12-03", "2026-12-02"]);
   });
 });
 

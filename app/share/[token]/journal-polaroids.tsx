@@ -228,9 +228,7 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
   const after = p.stage === "after";
   const cards = after ? allCards : latestJournalCards(allCards);
   const lastEntry = lastEntryLabel(allCards, p.now, p.timeZone);
-  const pile = [...cards]
-    .sort((a, b) => b.dateISO.localeCompare(a.dateISO) || b.createdAt.localeCompare(a.createdAt))
-    .slice(0, 3);
+  const pile = latestJournalCards(cards, 3);
 
   return (
     <section aria-labelledby="journal-heading" data-testid="share-journal">
