@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("@/server/actions/checklists", () => ({
@@ -647,6 +647,22 @@ describe("Checklist row on a coarse-pointer phone", () => {
     await user.click(await screen.findByRole("button", { name: "Delete" }));
     await user.click(await screen.findByRole("button", { name: "Delete" }));
     await waitFor(() => expect(deleteChecklistItem).toHaveBeenCalledWith("item-1"));
+  });
+});
+
+describe("Checklist edit dialog on a phone", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setMatchMedia(false);
+  });
+  afterEach(() => setMatchMedia((q) => q === "(min-width: 640px)"));
+
+  it("opening Edit leaves focus in the row's text box", async () => {
+    const user = userEvent.setup();
+    render(<Checklist tripId="trip-1" kind="PRETRIP" items={[seedItems[0]]} showDueDate={false} showAssignee={false} />);
+    await user.click(screen.getByRole("button", { name: "Edit Item" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit Item" });
+    await waitFor(() => expect(within(dialog).getByRole("textbox", { name: /text/i })).toHaveFocus());
   });
 });
 

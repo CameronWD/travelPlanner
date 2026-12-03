@@ -34,7 +34,7 @@ in the shared dialog, so a new form inherits it.
 
 These keep opening with the keyboard, because typing is the only thing to do in
 them: Search (the command palette), place search, Add a stop on the Plan, the
-New trip flow, and inline renames (the Day title, a checklist row).
+New trip flow, and inline renames (the Day title) and editing a checklist row.
 
 From `sm` up nothing changes: the first field is focused as today.
 

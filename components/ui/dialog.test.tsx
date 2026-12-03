@@ -657,7 +657,7 @@ describe("DialogFooter", () => {
     return { body, footer, header, scrollBy };
   }
 
-  it("scrolls a focused field out from under the sticky footer", () => {
+  it("scrolls a focused field out from under the docked footer", () => {
     const { scrollBy } = renderForm();
     const notes = screen.getByRole("textbox", { name: "Notes" });
     notes.getBoundingClientRect = () => rect(705, 801);
