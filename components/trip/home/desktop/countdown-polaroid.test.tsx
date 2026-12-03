@@ -38,4 +38,11 @@ describe("CountdownPolaroid", () => {
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("[data-polaroid]")).not.toBeNull();
   });
+
+  it("the frame is solid white, not the island's translucent card paper", () => {
+    const { container } = render(<CountdownPolaroid tripId="t1" url="/api/trips/t1/cover?v=1" aspect={0.75} />);
+    const tokens = (container.querySelector("[data-polaroid]") as HTMLElement).className.split(/\s+/);
+    expect(tokens).toContain("bg-white");
+    expect(tokens).not.toContain("bg-card");
+  });
 });

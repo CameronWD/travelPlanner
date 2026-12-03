@@ -26,7 +26,8 @@ export function CountdownPolaroid({ tripId, url, aspect, version, focalX, focalY
   return (
     <div
       data-polaroid
-      className="pointer-events-auto relative mr-[18px] w-[176px] shrink-0 rotate-[4deg] self-center rounded-[10px] border-2 border-border bg-card p-2 pb-[30px] shadow-hard-2"
+      // bg-white, not bg-card: the island re-scopes --card to a translucent paper, which reads pink on coral.
+      className="pointer-events-auto relative mr-[18px] w-[176px] shrink-0 rotate-[4deg] self-center rounded-[10px] border-2 border-border bg-white p-2 pb-[30px] shadow-hard-2"
     >
       <div
         className={cn(
