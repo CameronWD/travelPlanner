@@ -251,7 +251,7 @@ The way one particular hop is travelled — Walk, Public transport or Drive — 
 _Avoid_: Leg mode, travel mode, gap mode
 
 **Ends at**:
-An optional second place on an **Item** that finishes somewhere other than where it starts — a walk, a wander, a river cruise. The Item's own location is where it starts; the hop *to* it is measured to the start and the hop *from* it is measured from where it Ends at. The **Day map** draws the Item as a route between the two.
+An optional second place on an **Item** that finishes somewhere other than where it starts — a walk, a wander, a bus ride, a river cruise. The Item's own location is where it starts; the hop *to* it is measured to the start and the hop *from* it is measured from where it Ends at. The **Day map** draws the Item as a route between the two.
 _Avoid_: End point, destination, route (that is the **Travel time**'s), finish
 
 **Marked fine**:
