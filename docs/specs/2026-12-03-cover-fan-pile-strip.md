@@ -47,6 +47,11 @@ Amended 2026-12-03 after Cam saw screenshots of the first version (today filled,
 - **The pile clears the button.** The "How it's going" pile has enough room beneath it that no card overlaps "See the journey so far".
 - **A polaroid with no caption says who shared it.** Where a Journal polaroid has no caption, the caption's place reads "Shared by <first name>", in the muted text colour. The first name is already on the page as the photo's alt text, so nothing new is revealed.
 
+## Third round from the screenshot review (2026-12-03)
+
+- **The Day view sits closer to the top bar on a phone.** After the second round there were 26px between the top bar and the day's first line; it is now about 14px.
+- **The + and the bell in the phone top bar match the avatar.** On a phone Day view the top bar's + and notification bell are 36px circles, the avatar's size, with no hard shadow, and sit immediately left of the avatar: search, Globe, +, bell, avatar. The + is a solid ink circle; the bell is an outlined circle and keeps its unread badge. Each keeps a 44px tap area. The bell in the trip header on other pages, and the + anywhere else, do not change.
+
 ## Not in this round
 
 - The cover following the latest Journal photo: parked.
