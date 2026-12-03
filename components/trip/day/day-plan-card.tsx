@@ -8,6 +8,7 @@ import { NearbyWishlist } from "@/components/trip/nearby-wishlist";
 import { DayMapButton } from "@/components/trip/day/day-map-dialog";
 import { WhatsAroundSheet } from "@/components/trip/whats-around-sheet";
 import { SurpriseShell } from "@/components/plan/surprise-badge";
+import { DayFlagLines } from "@/components/trip/day/day-flags";
 
 /**
  * The Day plan card (DAY_VIEW §2 "Left", §3.6): "Day plan" h2 with the count;
@@ -58,6 +59,7 @@ export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; s
         </div>
       </div>
       {whole && surprise ? <SurpriseShell view={{ plannerName: surprise.plannedByName, forNames: [], youAreSurprised: true }} /> : null}
+      <DayFlagLines flags={data.dayFlags} />
       {whole && !data.hasEntries ? null : empty ? (
         // An empty day is a small block, not a tall empty card (spec 2026-09-29 D5):
         // the line and the add action centred, sized by their own content.
@@ -79,6 +81,7 @@ export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; s
                 editor={data.editor}
                 todayISO={data.today}
                 hops={{ tripId: data.tripId, view: { hops: data.hops, feasibility: data.feasibility, markedFine: data.markedFine } }}
+                itemFlags={data.itemFlags}
               />
               <NearbyWishlist tripId={data.tripId} date={data.date} items={data.nearby} />
             </>

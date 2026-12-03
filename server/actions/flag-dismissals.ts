@@ -4,10 +4,10 @@ import { db } from "@/lib/db";
 import { requireRowAccess } from "@/lib/guards";
 import { revalidateTrip } from "@/lib/revalidate";
 import { formFail, type ActionResult } from "@/lib/action-result";
-import { driveShortFlagTransport, tightFlagItems } from "@/lib/flags";
+import { driveShortFlagTransport, shortStayFlagStop, tightFlagItems } from "@/lib/flags";
 import { loadFlags } from "@/lib/flags-loader";
 
-const ONLY_TIGHT = "Only a travel-time warning can be marked fine.";
+const NOT_MARKABLE = "Only a travel-time warning or a very short stay can be marked fine.";
 
 async function requireMarkableFlag(tripId: string, flagId: string): Promise<{ userId: string } | string> {
   const transportId = driveShortFlagTransport(flagId);
@@ -16,8 +16,14 @@ async function requireMarkableFlag(tripId: string, flagId: string): Promise<{ us
     if (row.tripId !== tripId) return "That drive is not on this trip.";
     return { userId: user.id };
   }
+  const stopId = shortStayFlagStop(flagId);
+  if (stopId) {
+    const { row, user } = await requireRowAccess("stop", stopId, { realPlanOnly: true });
+    if (row.tripId !== tripId) return "That Stop is not on this trip.";
+    return { userId: user.id };
+  }
   const pair = tightFlagItems(flagId);
-  if (!pair) return ONLY_TIGHT;
+  if (!pair) return NOT_MARKABLE;
   const [from, to] = [
     await requireRowAccess("item", pair.fromItemId, { realPlanOnly: true }),
     await requireRowAccess("item", pair.toItemId, { realPlanOnly: true }),

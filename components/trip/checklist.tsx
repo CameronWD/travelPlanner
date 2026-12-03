@@ -469,7 +469,7 @@ function EditItemDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent keyboardOnOpen>
         <DialogHeader>
           <DialogTitle>Edit Item</DialogTitle>
         </DialogHeader>

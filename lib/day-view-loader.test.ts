@@ -86,6 +86,16 @@ import { routeKey } from "@/lib/travel-times/hops";
 const { loadHopModesMock, flagDismissalFindManyMock } = vi.hoisted(() => ({ loadHopModesMock: vi.fn(), flagDismissalFindManyMock: vi.fn() }));
 vi.mock("@/lib/hop-modes", () => ({ loadHopModes: loadHopModesMock }));
 
+const { loadFlagRowsMock, getTripProjectionMock, detectFlagsSpy } = vi.hoisted(() => ({ loadFlagRowsMock: vi.fn(), getTripProjectionMock: vi.fn(), detectFlagsSpy: vi.fn() }));
+vi.mock("@/lib/flags-loader", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/flags-loader")>()), loadFlagRows: loadFlagRowsMock }));
+vi.mock("@/lib/trip-projection-reads", () => ({ getTripProjection: getTripProjectionMock }));
+vi.mock("@/lib/guards", () => ({ requireTripAccess: vi.fn() }));
+vi.mock("@/lib/flags", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/flags")>();
+  detectFlagsSpy.mockImplementation(actual.detectFlags);
+  return { ...actual, detectFlags: detectFlagsSpy };
+});
+
 const TRIP_ID = "trip-xmas";
 const VIEWER = "u-cam";
 const CO = "u-sam";
@@ -217,6 +227,8 @@ beforeEach(() => {
   loadHolidayLinesMock.mockResolvedValue(new Map());
   flagDismissalFindManyMock.mockResolvedValue([]);
   travelTimeFindManyMock.mockResolvedValue([]);
+  loadFlagRowsMock.mockResolvedValue(null);
+  getTripProjectionMock.mockResolvedValue({ projectedEnd: null, hardEndDate: null, deadline: null });
   setup();
 });
 
@@ -772,5 +784,204 @@ describe("getDayWeatherView", () => {
     getDayWeatherMock.mockResolvedValue(null);
     expect((await getDayWeatherView({ ...base, dateISO: "2026-12-26", today: "2026-12-10" }))?.theme.key).toBe("too-far");
     expect((await getDayWeatherView({ ...base, dateISO: "2026-12-25", today: "2026-12-10" }))?.theme.key).toBe("no-forecast");
+  });
+});
+
+describe("getDays — the day's Flags (not only its travel-time ones)", () => {
+  const flagItem = (o: { id: string; date: string; startTime: string; endTime?: string | null; slotTime?: string | null; lat?: number | null }) => ({
+    stopId: STRASBOURG.id,
+    category: "SIGHTSEEING",
+    sortOrder: 0,
+    lat: o.lat ?? null,
+    lng: o.lat != null ? 7.75 : null,
+    endLat: null,
+    endLng: null,
+    title: `Item ${o.id}`,
+    openingHours: null,
+    slotTime: o.slotTime ?? null,
+    arriveByMinutes: null,
+    bookingState: "NONE",
+    bookBy: null,
+    businessStatus: null,
+    statusCheckedAt: null,
+    endTime: o.endTime ?? null,
+    ...o,
+  });
+  const flagRows = (items: unknown[], extra: Record<string, unknown> = {}) => ({
+    trip: {
+      ...TRIP,
+      drivingWindingFactor: 1.5,
+      drivingAvgSpeedKph: 80,
+      homeLat: null,
+      homeLng: null,
+      homeAddressLat: null,
+      homeAddressLng: null,
+      homeCountryCode: null,
+      homeTimezone: null,
+      roundTrip: false,
+    },
+    allStops: [PARIS, STRASBOURG, COLMAR].map((s) => ({ ...s, nights: null, pinned: false, localTravelMode: null })),
+    transports: [],
+    accommodations: [{ id: HOTEL.id, stopId: STRASBOURG.id, checkIn: HOTEL.checkIn, checkOut: HOTEL.checkOut, name: HOTEL.name, bookingState: "NONE", bookBy: null }],
+    items,
+    hiddenStopIds: [],
+    hiddenItemIds: [],
+    today: "2026-09-27",
+    travel: new Map(),
+    hopModes: new Map(),
+    markedFine: [],
+    ...extra,
+  });
+  const lateI1 = flagItem({ id: "i1", date: "2026-12-11", startTime: "09:00", slotTime: "08:30" });
+  const lateMessage = "Item i1 starts 09:00, after its 08:30 slot.";
+
+  it("reads the Flags for this viewer, from the same source as Home and the Summary", async () => {
+    loadFlagRowsMock.mockResolvedValue(flagRows([lateI1]));
+    await loadDay("2026-12-11");
+    expect(loadFlagRowsMock).toHaveBeenCalledWith(TRIP_ID, VIEWER);
+    expect(getTripProjectionMock).toHaveBeenCalledWith(TRIP_ID);
+  });
+
+  it("a late-for-slot Flag on an Item of this day is under that Item; one dated another day is not in the model", async () => {
+    loadFlagRowsMock.mockResolvedValue(flagRows([lateI1, flagItem({ id: "i9", date: "2026-12-12", startTime: "11:00", slotTime: "10:00" })]));
+    const d = await loadDay("2026-12-11");
+    expect(d.itemFlags).toEqual({ i1: [{ id: "item-late-slot-i1", message: lateMessage }] });
+    expect(d.dayFlags.filter((f) => f.id.includes("late-slot"))).toEqual([]);
+    expect(JSON.stringify(d.itemFlags) + JSON.stringify(d.dayFlags)).not.toContain("i9");
+  });
+
+  it("a Flag about the day itself (two Items overlapping) is in the day's list, its ISO day written as the app writes days", async () => {
+    loadFlagRowsMock.mockResolvedValue(
+      flagRows([flagItem({ id: "i1", date: "2026-12-11", startTime: "09:00", endTime: "11:00" }), flagItem({ id: "i2", date: "2026-12-11", startTime: "10:00", endTime: "12:00" })]),
+    );
+    const d = await loadDay("2026-12-11");
+    expect(d.dayFlags).toContainEqual({ id: "item-overlap-2026-12-11", message: expect.stringContaining("Fri 11 Dec") });
+  });
+
+  it("a travel-time (Hop) Flag for this day is not in the new lists: the hops view still has it", async () => {
+    const tight = [
+      { ...datedItem("h1", "2026-12-11", "09:00"), endTime: "10:00", lat: 48.57, lng: 7.75 },
+      { ...datedItem("h2", "2026-12-11", "10:05"), endTime: "11:00", lat: 48.58, lng: 7.75 },
+    ];
+    itemFindManyMock.mockImplementation(async ({ where }: { where: Where }) => {
+      if (where.date === null && where.stopId === null) return WISHLIST;
+      if (where.date === null && typeof where.stopId === "object" && where.stopId !== null) return THINGS_TO_DO;
+      return tight;
+    });
+    loadFlagRowsMock.mockResolvedValue(
+      flagRows([
+        flagItem({ id: "h1", date: "2026-12-11", startTime: "09:00", endTime: "10:00", lat: 48.57 }),
+        flagItem({ id: "h2", date: "2026-12-11", startTime: "10:05", endTime: "11:00", lat: 48.58 }),
+      ]),
+    );
+    const d = await loadDay("2026-12-11");
+    expect(detectFlagsSpy.mock.results.at(-1)?.value.map((f: { id: string }) => f.id)).toContain("tight-h1-h2");
+    expect(d.feasibility.map((f) => f.fine.flagId)).toEqual(["tight-h1-h2"]);
+    expect([...d.dayFlags, ...Object.values(d.itemFlags).flat()].map((f) => f.id)).not.toContain("tight-h1-h2");
+  });
+
+  it("a Flag Marked fine is absent; a stale Marked fine row leaves it shown", async () => {
+    const drive = { id: "drive-short-tr1", severity: "warning" as const, message: "Drive from Strasbourg to Colmar on 2026-12-11: too short.", targetType: "DAY" as const, date: "2026-12-11", fingerprint: "fp-1", between: { from: "Strasbourg", to: "Colmar" } };
+    const marked = (fingerprint: string) => [{ flagId: drive.id, fingerprint, markedByName: "Xanthia", createdAt: new Date("2026-12-01T09:00:00Z") }];
+    detectFlagsSpy.mockReturnValueOnce([drive]);
+    loadFlagRowsMock.mockResolvedValue(flagRows([], { markedFine: marked("fp-1") }));
+    expect((await loadDay("2026-12-11")).dayFlags).toEqual([]);
+
+    detectFlagsSpy.mockReturnValueOnce([drive]);
+    loadFlagRowsMock.mockResolvedValue(flagRows([], { markedFine: marked("an older fingerprint") }));
+    expect((await loadDay("2026-12-11")).dayFlags.map((f) => f.id)).toEqual([drive.id]);
+  });
+
+  it("a Flag about an Item hidden from the viewer by a Surprise is absent", async () => {
+    loadFlagRowsMock.mockResolvedValue(flagRows([lateI1], { hiddenItemIds: ["i1"] }));
+    const d = await loadDay("2026-12-11");
+    expect(d.itemFlags).toEqual({});
+    expect(JSON.stringify(d.dayFlags)).not.toContain(lateMessage);
+  });
+
+  it("only the warnings Home counts: no info Flag (an empty day), no book-by Flag even when overdue", async () => {
+    loadFlagRowsMock.mockResolvedValue(
+      flagRows([{ ...flagItem({ id: "i1", date: "2026-12-11", startTime: "09:00" }), bookingState: "TO_BOOK", bookBy: "2026-09-01" }], { today: "2026-09-27" }),
+    );
+    const d = await loadDay("2026-12-12");
+    const detected = detectFlagsSpy.mock.results.at(-1)?.value as { id: string; severity: string; date?: string }[];
+    expect(detected).toContainEqual(expect.objectContaining({ id: "empty-day-2026-12-12", severity: "info", date: "2026-12-12" }));
+    expect(d.dayFlags.map((f) => f.id)).not.toContain("empty-day-2026-12-12");
+
+    const d11 = await loadDay("2026-12-11");
+    const detected11 = detectFlagsSpy.mock.results.at(-1)?.value as { id: string; severity: string }[];
+    expect(detected11).toContainEqual(expect.objectContaining({ id: "book-by-overdue-i1", severity: "warning" }));
+    expect(d11.itemFlags).toEqual({});
+    expect(d11.dayFlags.map((f) => f.id)).not.toContain("book-by-overdue-i1");
+  });
+
+  it("the Day view's filter is Home's \"warnings to check\" definition, less the Hop Flags", async () => {
+    const { isWarningToCheck } = await import("@/lib/home-next-steps");
+    const sample = [
+      { id: "item-late-slot-i1", severity: "warning" as const, message: "late", targetType: "ITEM" as const, targetId: "i1", date: "2026-12-11" },
+      { id: "item-overlap-2026-12-11", severity: "warning" as const, message: "overlap", targetType: "DAY" as const, date: "2026-12-11" },
+      { id: "drive-short-tr1", severity: "warning" as const, message: "drive", targetType: "DAY" as const, date: "2026-12-11" },
+      { id: "packed-day-2026-12-11", severity: "info" as const, message: "packed", targetType: "DAY" as const, date: "2026-12-11" },
+      { id: "book-by-overdue-i2", severity: "warning" as const, message: "book", targetType: "DAY" as const, date: "2026-12-11" },
+      { id: "book-by-soon-i3", severity: "info" as const, message: "soon", targetType: "DAY" as const, date: "2026-12-11" },
+    ];
+    detectFlagsSpy.mockReturnValueOnce(sample);
+    loadFlagRowsMock.mockResolvedValue(flagRows([]));
+    const d = await loadDay("2026-12-11");
+    const shown = [...d.dayFlags, ...Object.values(d.itemFlags).flat()].map((f) => f.id).sort();
+    expect(shown).toEqual(sample.filter(isWarningToCheck).map((f) => f.id).sort());
+    expect(shown).toEqual(["drive-short-tr1", "item-late-slot-i1", "item-overlap-2026-12-11"]);
+  });
+
+  describe("a whole-day Surprise", () => {
+    const legFlag = { id: "transport-dep-mismatch-tr1", severity: "warning" as const, message: "The train leaves on 2026-12-11, outside its Stop's dates.", targetType: "TRANSPORT" as const, targetId: "tr1", date: "2026-12-11" };
+    const lateOnDay = { id: "item-late-slot-i1", severity: "warning" as const, message: "late", targetType: "ITEM" as const, targetId: "i1", date: "2026-12-11" };
+
+    it("the surprised Traveller gets no day warnings, neither the list nor the Item lines", async () => {
+      loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ viewerId: VIEWER, hiddenStopIds: [STRASBOURG.id] }));
+      detectFlagsSpy.mockReturnValueOnce([legFlag, lateOnDay]);
+      loadFlagRowsMock.mockResolvedValue(flagRows([]));
+      const d = await loadDay("2026-12-11");
+      expect(d.surprise).toMatchObject({ whole: true });
+      expect(d.dayFlags).toEqual([]);
+      expect(d.itemFlags).toEqual({});
+    });
+
+    it("the planner of that Surprise still sees them", async () => {
+      loadSurpriseVisibilityMock.mockResolvedValue({
+        ...NO_SURPRISES,
+        viewerId: VIEWER,
+        views: { stops: new Map([[STRASBOURG.id, { ...SURPRISED_VIEW, youAreSurprised: false }]]), items: new Map() },
+      });
+      detectFlagsSpy.mockReturnValueOnce([legFlag]);
+      loadFlagRowsMock.mockResolvedValue(flagRows([]));
+      const d = await loadDay("2026-12-11");
+      expect(d.surprise).toBeNull();
+      expect(d.dayFlags.map((f) => f.id)).toEqual([legFlag.id]);
+    });
+
+    it("a Changeover day the hidden Stop shares with a visible one is not whole and keeps its warnings", async () => {
+      loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ viewerId: VIEWER, hiddenStopIds: [STRASBOURG.id] }));
+      detectFlagsSpy.mockReturnValueOnce([{ ...legFlag, date: "2026-12-13" }]);
+      loadFlagRowsMock.mockResolvedValue(flagRows([]));
+      const d = await loadDay("2026-12-13");
+      expect(d.surprise).toMatchObject({ whole: false });
+      expect(d.dayFlags.map((f) => f.id)).toEqual([legFlag.id]);
+    });
+  });
+
+  it("a day with no such Flags has empty lists", async () => {
+    const d = await loadDay("2026-12-11");
+    expect(d.dayFlags).toEqual([]);
+    expect(d.itemFlags).toEqual({});
+  });
+
+  it("a failed Flag read leaves the day without them instead of failing the page", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    loadFlagRowsMock.mockRejectedValue(new Error("db down"));
+    const d = await loadDay("2026-12-11");
+    expect(d.dayFlags).toEqual([]);
+    expect(d.itemFlags).toEqual({});
+    err.mockRestore();
   });
 });

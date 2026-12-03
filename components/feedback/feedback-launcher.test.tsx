@@ -51,6 +51,7 @@ vi.mock("@/components/ui/use-toast", () => ({
 }));
 
 import { FeedbackLauncher as RealFeedbackLauncher, DOCKED_FROM } from "@/components/feedback/feedback-launcher";
+import { DESKTOP_QUERY } from "@/lib/viewport";
 import { openFeedback } from "@/components/feedback/feedback-events";
 import { ShellUserProvider } from "@/components/shell/shell-user";
 import { EMPTY_ADMIN_QUEUE } from "@/lib/admin-queue";
@@ -135,8 +136,10 @@ function makeMql(matches: boolean, media: string) {
   };
 }
 
-function stubViewport(dockedFromMd: boolean) {
+function stubViewport(dockedFromMd: boolean, { phone = false }: { phone?: boolean } = {}) {
   const mql = makeMql(dockedFromMd, DOCKED_FROM);
+  // The sm line lib/viewport.ts reads to tell a phone from anything wider.
+  const desktop = makeMql(!phone, DESKTOP_QUERY);
   const nonMatching = makeMql(false, "");
   vi.stubGlobal(
     "matchMedia",
@@ -145,6 +148,7 @@ function stubViewport(dockedFromMd: boolean) {
       // FP-11: honour the query. Stubbing `() => mql` regardless of what was
       // asked meant a typo in DOCKED_FROM — or drift from sheet.tsx's `md:`
       // classes — still passed every test.
+      if (query === DESKTOP_QUERY) return desktop;
       return query === DOCKED_FROM ? mql : nonMatching;
     }),
   );
@@ -677,6 +681,33 @@ describe("FeedbackLauncher", () => {
       await screen.findByRole("button", { name: /delete/i });
 
       await waitFor(() => expect(document.activeElement).toBe(box));
+    });
+
+    it("opens without focusing the write box or Delete on a phone, so no keyboard appears", async () => {
+      stubViewport(false, { phone: true });
+      const user = userEvent.setup();
+      render(<FeedbackLauncher />);
+
+      await user.click(screen.getByRole("button", { name: /leave feedback/i }));
+      const box = await screen.findByPlaceholderText(/what's on your mind/i);
+      const del = await screen.findByRole("button", { name: /delete/i });
+      const dialog = screen.getByRole("dialog");
+
+      await waitFor(() => expect(document.activeElement).toBe(dialog));
+      expect(document.activeElement).not.toBe(box);
+      expect(document.activeElement).not.toBe(del);
+    });
+
+    it("focuses the write box when it is tapped on a phone", async () => {
+      stubViewport(false, { phone: true });
+      const user = userEvent.setup();
+      render(<FeedbackLauncher />);
+
+      await user.click(screen.getByRole("button", { name: /leave feedback/i }));
+      const box = await screen.findByPlaceholderText(/what's on your mind/i);
+      await user.click(box);
+
+      expect(document.activeElement).toBe(box);
     });
 
     it("still closes on Escape", async () => {

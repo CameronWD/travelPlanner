@@ -24,7 +24,7 @@ interface CountdownHeroProps {
   homeCurrency: string;
   /** Visually escalate (final-prep). */
   urgent?: boolean;
-  /** Phone only: a portrait cover shown as a small polaroid beside the count. */
+  /** Below lg: a portrait cover shown as a small polaroid beside the count. */
   phoneCover?: PhoneCoverPhoto | null;
 }
 
@@ -98,7 +98,7 @@ export function CountdownHero({
           {/* bg-white, not bg-card: the island re-scopes --card to a translucent paper, which reads pink on coral. */}
           <div
             data-testid="countdown-cover"
-            className="sm:hidden -my-2 w-24 shrink-0 self-center rotate-[4deg] rounded-[8px] border-2 border-border bg-white p-1.5 pb-4 shadow-hard-2"
+            className="lg:hidden -my-2 w-24 sm:w-32 shrink-0 self-center rotate-[4deg] rounded-[8px] border-2 border-border bg-white p-1.5 pb-4 shadow-hard-2"
           >
             <div className="relative aspect-[3/4] overflow-hidden rounded-[3px] border-2 border-border bg-muted">
               <CoverPhotoImage
@@ -106,7 +106,7 @@ export function CountdownHero({
                 alt={`${phoneCover.name} cover photo`}
                 focalX={phoneCover.focalX}
                 focalY={phoneCover.focalY}
-                sizes="96px"
+                sizes="(min-width: 640px) 128px, 96px"
               />
             </div>
           </div>

@@ -93,6 +93,7 @@ const {
 });
 
 const requireOutsideSurpriseMock = vi.hoisted(() => vi.fn().mockResolvedValue(null));
+const insideSurpriseEntityIdsMock = vi.hoisted(() => vi.fn().mockResolvedValue([]));
 // requireAccommodationAccess is now a thin adapter over requireRowAccess
 // (Task 4) — forward to the same accFindUniqueMock/requireTripAccessMock/
 // requireOutsideSurpriseMock every test already seeds, so existing
@@ -134,6 +135,7 @@ vi.mock("@/lib/surprise-guard", () => ({
   requireOutsideSurprise: requireOutsideSurpriseMock,
   surpriseRootFor: vi.fn().mockResolvedValue(null),
   surpriseRootForEntity: vi.fn().mockResolvedValue(null),
+  insideSurpriseEntityIds: insideSurpriseEntityIdsMock,
 }));
 vi.mock("@/lib/money/fx", () => ({
   resolveRateForTrip: resolveRateForTripMock,
@@ -1048,6 +1050,71 @@ describe("Surprise write guard", () => {
     expect(recordActivity).toHaveBeenCalledWith(
       expect.objectContaining({ verb: "DELETED", entityType: "ACCOMMODATION", surpriseOf: { type: "STOP", id: "stop-1" } }),
     );
+  });
+});
+
+describe("a Stay moved into a live Surprise Stop takes its Activity with it", () => {
+  const STAMP = {
+    where: { tripId: "trip-1", entityId: { in: ["acc-1", "attach-1", "note-1"] }, surpriseOfId: null },
+    data: { surpriseOfType: "STOP", surpriseOfId: "stop-9" },
+  };
+  let txUpdate: ReturnType<typeof vi.fn>;
+  let txStamp: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null, stopId: "stop-1", name: "Grand Hotel" });
+    stopFindUniqueMock.mockImplementation(async ({ where }: { where: { id: string } }) => ({ id: where.id, tripId: "trip-1", forkId: null }));
+    accUpdateMock.mockResolvedValue({ id: "acc-1", name: "Grand Hotel" });
+    insideSurpriseEntityIdsMock.mockResolvedValue(["acc-1", "attach-1", "note-1"]);
+    requireOutsideSurpriseMock.mockImplementation(async (_v: string, ref: { stopId?: string }) =>
+      ref.stopId === "stop-9" ? { type: "STOP", id: "stop-9" } : null,
+    );
+    txUpdate = vi.fn().mockResolvedValue({ id: "acc-1", name: "Grand Hotel" });
+    txStamp = vi.fn().mockResolvedValue({ count: 2 });
+  });
+
+  function nextTransaction() {
+    transactionMock.mockImplementationOnce(async (cb: unknown) =>
+      (cb as (tx: unknown) => unknown)({ accommodation: { update: txUpdate }, activity: { updateMany: txStamp } }),
+    );
+  }
+
+  it("into a live Surprise Stop, stamps the Stay's, its files', Notes' and Costs' unstamped rows in the move's transaction", async () => {
+    nextTransaction();
+    const result = await updateAccommodation("acc-1", { ...VALID_INPUT, stopId: "stop-9" });
+    expect(result.success).toBe(true);
+    expect(insideSurpriseEntityIdsMock).toHaveBeenCalledWith("ACCOMMODATION", "acc-1");
+    expect(txUpdate).toHaveBeenCalledWith({ where: { id: "acc-1" }, data: expect.objectContaining({ stopId: "stop-9" }) });
+    expect(txStamp).toHaveBeenCalledWith(STAMP);
+  });
+
+  it("a stamp that fails leaves the Stay where it was and records nothing", async () => {
+    nextTransaction();
+    txStamp.mockRejectedValueOnce(new Error("stamp failed"));
+    await expect(updateAccommodation("acc-1", { ...VALID_INPUT, stopId: "stop-9" })).rejects.toThrow("stamp failed");
+    expect(accUpdateMock).not.toHaveBeenCalled();
+    expect(recordActivity).not.toHaveBeenCalled();
+  });
+
+  it("into an ordinary Stop (or a revealed Surprise, which resolves to none), stamps nothing and opens no transaction", async () => {
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null, stopId: "stop-9", name: "Grand Hotel" });
+    await updateAccommodation("acc-1", { ...VALID_INPUT, stopId: "stop-1" });
+    expect(transactionMock).not.toHaveBeenCalled();
+    expect(txStamp).not.toHaveBeenCalled();
+    expect(accUpdateMock).toHaveBeenCalledWith({ where: { id: "acc-1" }, data: expect.objectContaining({ stopId: "stop-1" }) });
+  });
+
+  it("staying in the same Surprise Stop stamps nothing", async () => {
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null, stopId: "stop-9", name: "Grand Hotel" });
+    await updateAccommodation("acc-1", { ...VALID_INPUT, stopId: "stop-9", name: "Renamed" });
+    expect(txStamp).not.toHaveBeenCalled();
+  });
+
+  it("a Fork's Stay has no Activity to stamp", async () => {
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: "fork-1", stopId: "stop-1", name: "Grand Hotel" });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-9", tripId: "trip-1", forkId: "fork-1" });
+    await updateAccommodation("acc-1", { ...VALID_INPUT, stopId: "stop-9" });
+    expect(txStamp).not.toHaveBeenCalled();
   });
 });
 

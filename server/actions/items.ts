@@ -10,8 +10,9 @@ import { resolveOwningStop, type ItineraryStop } from "@/lib/itinerary";
 import { locateVenue } from "@/lib/geocode";
 import { pickedPlace, placeForSave, pointOf } from "@/lib/place-save";
 import type { LatLng } from "@/lib/geo";
-import { auditedUpdate, recordPlanActivity, recordUpdate } from "@/lib/activity-guard";
-import { requireOutsideSurprise } from "@/lib/surprise-guard";
+import { recordPlanActivity, recordUpdate } from "@/lib/activity-guard";
+import { requireOutsideSurprise, type SurpriseRoot } from "@/lib/surprise-guard";
+import { stampForMoveInto, stampSurpriseActivity, withSurpriseStamp } from "@/lib/surprise-stamp";
 import { entityLabel } from "@/lib/activity";
 import { planScope, REAL_PLAN, type PlanId } from "@/lib/plan-scope";
 import { resolveRateForTrip, persistRate } from "@/lib/money/fx";
@@ -432,6 +433,7 @@ export async function updateItem(
 
   // Validate stopId belongs to this trip and to the item's own plan.
   let near: LatLng | undefined;
+  let stopSurprise: SurpriseRoot | null = null;
   if (data.stopId) {
     const stop = await db.stop.findUnique({
       where: { id: data.stopId },
@@ -443,7 +445,7 @@ export async function updateItem(
         errors: { stopId: ["Stop does not belong to this trip"] },
       };
     }
-    await requireOutsideSurprise(item.viewerId, { stopId: data.stopId });
+    stopSurprise = await requireOutsideSurprise(item.viewerId, { stopId: data.stopId });
     near = pointOf(stop);
   }
 
@@ -481,6 +483,8 @@ export async function updateItem(
   const familyData: ItemFamilyData = {};
   if (patch.openingHours !== undefined) familyData.openingHours = serializeOpeningHours(data.openingHours);
   const sharesWithFamily = Object.keys(familyData).length > 0 || patch.tryList !== undefined;
+  // Lines written while it sat outside the Surprise (about it, its files, Notes, Costs, Reminders) would still name it.
+  const moveStamp = (data.stopId ?? null) !== before.stopId ? await stampForMoveInto("ITEM", item, stopSurprise) : null;
 
   const itemData = {
     stopId: data.stopId ?? null,
@@ -523,9 +527,10 @@ export async function updateItem(
   // transaction (for its own row write plus the family's, atomically, per
   // fix round 1), and records the Activity itself, with `recordUpdate`,
   // only once that transaction has committed — exactly as `setOpeningHours`
-  // already does. The plain path (patch names no family column) needs
-  // no transaction and keeps using `auditedUpdate` as before: Fork silence
-  // and the before/after comparison are `recordUpdate`'s, shared by both.
+  // already does. The plain path (patch names no family column) opens one
+  // only to stamp a move into a Surprise (withSurpriseStamp) and records the
+  // same way after it: Fork silence and the before/after comparison are
+  // `recordUpdate`'s, shared by both.
   //
   // The family path reads the family on `tx` and locks every row of it in id
   // order first (lockItemFamily), so it never interleaves with a tick or
@@ -547,12 +552,14 @@ export async function updateItem(
       }
       const updated = await tx.item.update({ where: { id: itemId }, data: { ...itemData, ...shared } });
       await writeItemFamily(tx, recipients, shared);
+      if (moveStamp) await stampSurpriseActivity(moveStamp, tx);
       return { after: updated, lockedTryList: locked };
     });
     const beforeForActivity = patch.tryList !== undefined ? { ...before, tryList: lockedTryList } : before;
     await recordUpdate("ITEM", { tripId: item.tripId, plan: item.forkId ?? null, entityId: itemId, before: beforeForActivity, after });
   } else {
-    await auditedUpdate("ITEM", db.item, itemId, itemData, item.forkId ?? null, { before });
+    const after = await withSurpriseStamp(moveStamp, (c) => c.item.update({ where: { id: itemId }, data: itemData }));
+    await recordUpdate("ITEM", { tripId: item.tripId, plan: item.forkId ?? null, entityId: itemId, before, after });
   }
 
   // Inline cost management (mirrors transport cost logic):
@@ -1030,9 +1037,10 @@ export async function scheduleItem(
   // `stopForDate`'s later-Stop tiebreak on a Changeover day.
   const planStops = await loadPlanStopsForOwnership(accessItem.tripId, fullItem.forkId);
   const owningStopId = resolveOwningStop(fullItem.stopId ?? null, date, planStops);
-  await requireOutsideSurprise(accessItem.viewerId, { stopId: owningStopId });
+  const stopSurprise = await requireOutsideSurprise(accessItem.viewerId, { stopId: owningStopId });
+  const moveStamp = owningStopId !== (fullItem.stopId ?? null) ? await stampForMoveInto("ITEM", accessItem, stopSurprise) : null;
 
-  const updated = await db.item.update({
+  const updated = await withSurpriseStamp(moveStamp, (c) => c.item.update({
     where: { id: itemId },
     data: {
       date,
@@ -1042,7 +1050,7 @@ export async function scheduleItem(
       ...(slotTime !== undefined && { slotTime }),
       ...(arriveByMinutes !== undefined && { arriveByMinutes }),
     },
-  });
+  }));
 
   // fullItem, read above, is the before snapshot — no second read.
   await recordUpdate("ITEM", {
@@ -1218,11 +1226,14 @@ export async function rescheduleItem(
   // Ownership follows ADR 0049 rule 4: keep the owning Stop while it still
   // covers the date, re-filing only when the move leaves that Stop's stay.
   // The guard's row already carries the current stopId, so the only read of
-  // the full row is auditedUpdate's before-snapshot.
+  // the full row is the before-snapshot for recordUpdate.
   const owningStopId = resolveOwningStop(item.stopId ?? null, targetDateISO, planStops);
-  await requireOutsideSurprise(item.viewerId, { stopId: owningStopId });
+  const stopSurprise = await requireOutsideSurprise(item.viewerId, { stopId: owningStopId });
+  const moveStamp = owningStopId !== (item.stopId ?? null) ? await stampForMoveInto("ITEM", item, stopSurprise) : null;
 
-  await auditedUpdate("ITEM", db.item, itemId, { date: targetDateISO, stopId: owningStopId }, item.forkId ?? null);
+  const before = await db.item.findUnique({ where: { id: itemId } });
+  const after = await withSurpriseStamp(moveStamp, (c) => c.item.update({ where: { id: itemId }, data: { date: targetDateISO, stopId: owningStopId } }));
+  await recordUpdate("ITEM", { tripId: item.tripId, plan: item.forkId ?? null, entityId: itemId, before, after });
 
   revalidateTrip(item.tripId, "plan");
   return { success: true };

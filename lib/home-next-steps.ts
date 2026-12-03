@@ -38,6 +38,7 @@ export interface HomeStepRow {
   reminderId?: string;
   notes?: string;
   members?: HomeStepRow[];
+  fine?: NextStep["fine"];
   /** The rank it was ordered by; rows of one rank group together. */
   rank: number;
 }
@@ -57,6 +58,11 @@ const BOOK_FLAG = /^(book-by-overdue|book-by-soon|still-to-book)-(.+)$/;
 
 export function isBookFlagId(id: string): boolean {
   return BOOK_FLAG.test(id);
+}
+
+/** A Flag Home counts in its "warnings to check" row: warning severity, and not a book-by Flag (those are Home's "Book N things" rows). */
+export function isWarningToCheck(flag: { id: string; severity: string }): boolean {
+  return flag.severity === "warning" && !isBookFlagId(flag.id);
 }
 const EMPTY_DAY = /^empty-day-(\d{4}-\d{2}-\d{2})$/;
 
@@ -78,7 +84,7 @@ interface Ranked {
 }
 
 function stepRow(step: NextStep, kind: "nudge-first" | "flag" | "nudge"): Unranked {
-  const base = { id: step.id, kind, title: step.title, subtitle: step.subtitle, href: step.href };
+  const base = { id: step.id, kind, title: step.title, subtitle: step.subtitle, href: step.href, ...(step.fine && !isWarningToCheck(step) ? { fine: step.fine } : {}) };
   if (step.id === "nudge-set-dates") return { ...base, tone: "pink", icon: "calendar" };
   if (step.id.startsWith("nudge-reveal-surprise-")) return { ...base, tone: "lilac", icon: "circle-alert" };
   if (step.kind === "transport") return { ...base, tone: "sun", icon: "plane" };
@@ -185,7 +191,7 @@ export function buildHomeNextSteps(input: BuildHomeNextStepsInput): HomeNextStep
     } else if (step.source === "nudge") {
       ranked.push({ rank: TIDY_RANK, row: stepRow(step, "nudge") });
     } else {
-      ranked.push({ rank: step.severity === "warning" ? 5 : 5.9, row: stepRow(step, "flag") });
+      ranked.push({ rank: isWarningToCheck(step) ? 5 : 5.9, row: stepRow(step, "flag") });
     }
   }
 

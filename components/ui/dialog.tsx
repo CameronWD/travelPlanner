@@ -80,19 +80,23 @@ const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
-/** Breathing room kept between a focused field and the sticky header/footer. */
+/** Breathing room kept between a focused field and the docked header/footer. */
 const FOCUS_GAP = 16;
 
 /*
- * LA-011 (Stage 2). The sticky header and footer sit *inside* the scroll body,
- * so a field partly hidden under either still intersects the scrollport, and
+ * LA-011 (Stage 2). The sticky header and, from sm, the docked footer sit
+ * *inside* the scroll body, so a field partly hidden under either still
+ * intersects the scrollport, and
  * the browser's focus scrolling ("only if not visible") treats it as visible:
  * tapping or tabbing to the Notes box peeking above Cancel/Save scrolls
  * nothing and leaves it under the footer (measured in-browser at 390×844:
  * bottom 799 vs footer top 744 after focus). Scrolled to the end, content
  * already clears the footer — only focus needed fixing. On focus, nudge the
  * scroll body by exactly the overlap measured against the real header/footer
- * boxes, so it holds for any footer height (wrapped buttons included).
+ * boxes, so it holds for any footer height (wrapped buttons included). On a
+ * phone the footer is in the flow below the fields, not docked: when it sits
+ * beyond the body's bottom it is no edge, so the body's bottom is
+ * (spec 2026-12-03-phone-dialogs-and-portrait-cover §B).
  * Called on focus, and once more when the phone keyboard opens and the sheet
  * shrinks around the already-focused field (spec 2026-10-11-phone-keyboard-sheets).
  */
@@ -108,7 +112,7 @@ function revealFocusedField(body: HTMLElement, field: HTMLElement) {
   const box = (wrapper && body.contains(wrapper) ? wrapper : field).getBoundingClientRect();
   const bodyBox = body.getBoundingClientRect();
   const headerEdge = header ? header.getBoundingClientRect().bottom : bodyBox.top;
-  const footerEdge = footer ? footer.getBoundingClientRect().top : bodyBox.bottom;
+  const footerEdge = footer ? Math.min(footer.getBoundingClientRect().top, bodyBox.bottom) : bodyBox.bottom;
 
   if (box.bottom > footerEdge) {
     // Under the footer: scroll up by the overlap plus a gap, but never so far
@@ -144,7 +148,17 @@ type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.
   cover?: boolean | "always";
   /** Unsaved input: a stray close (outside tap, Escape, the X) asks "Discard changes?" first. A form inside can report this itself with `useDialogDirty`. */
   isDirty?: boolean;
+  /** On a phone, let this dialog focus a text field as it opens. For a dialog whose only job is typing (search). */
+  keyboardOnOpen?: boolean;
 };
+
+const NO_KEYBOARD_INPUT_TYPES = new Set(["button", "submit", "reset", "checkbox", "radio", "file", "range", "color", "image", "hidden"]);
+
+function opensKeyboard(el: Element): boolean {
+  if (el instanceof HTMLTextAreaElement) return true;
+  if (el instanceof HTMLInputElement) return !NO_KEYBOARD_INPUT_TYPES.has(el.type);
+  return el instanceof HTMLElement && el.isContentEditable;
+}
 
 /*
  * The content frame itself. Rendered as a child of DialogPortal, whose
@@ -157,7 +171,7 @@ type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.
 const DialogSheet = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, children, hideClose, bare, size = "md", cover = true, isDirty = false, onEscapeKeyDown, onPointerDownOutside, onInteractOutside, style, ...props }, ref) => {
+>(({ className, children, hideClose, bare, size = "md", cover = true, isDirty = false, keyboardOnOpen = false, onOpenAutoFocus, onEscapeKeyDown, onPointerDownOutside, onInteractOutside, style, ...props }, ref) => {
   const reduce = useReducedMotion();
   const isDesktop = useIsDesktopDialog();
   // Only the desktop (sm+) pop gets the spring — the phone bottom sheet
@@ -169,7 +183,7 @@ const DialogSheet = React.forwardRef<
    * the keyboard over the page without shrinking the layout viewport or dvh,
    * so the 90dvh sheet (100dvh for `full`) kept its height, its lower part
    * sat behind the keyboard, and only a strip of form showed between the
-   * sticky header and footer. While the keyboard is open the phone sheet
+   * sticky header and the footer. While the keyboard is open the phone sheet
    * sits on it instead — inline `bottom` = the keyboard's inset, max-height
    * (and `full`'s height) = the visible area — and `data-keyboard="open"`
    * drives the compact header/footer classes below through `group/dialog`.
@@ -223,6 +237,26 @@ const DialogSheet = React.forwardRef<
     },
     [ref],
   );
+
+  const holdKeyboard = !isDesktop && !keyboardOnOpen;
+  function focusFrameOnOpen(event: Event) {
+    if (!holdKeyboard) {
+      onOpenAutoFocus?.(event);
+      return;
+    }
+    event.preventDefault();
+    contentRef.current?.focus({ preventScroll: true });
+  }
+
+  // A React autoFocus field takes focus during commit, before Radix would ask,
+  // and Radix then never fires onOpenAutoFocus: hand focus back to the frame.
+  React.useLayoutEffect(() => {
+    if (!holdKeyboard) return;
+    const frame = contentRef.current;
+    const active = document.activeElement;
+    if (frame && active && frame.contains(active) && opensKeyboard(active)) frame.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it opens: a later breakpoint change must not pull focus out of a field
+  }, []);
 
   const dirtyIds = React.useRef(new Set<string>());
   const report = React.useCallback((id: string, dirty: boolean) => {
@@ -326,7 +360,7 @@ const DialogSheet = React.forwardRef<
           and the footer was left mid-dialog over blank background (spec
           2026-10-04 §G, reproduced in-browser at 1920×911 and 390×844).
           trackScrollEdges keeps data-scrolled / data-more-below on it for
-          the sticky header and footer edges (group/dialog-body). With the
+          the sticky header and the sm+ docked footer edges (group/dialog-body). With the
           phone keyboard open the keyboard covers the home indicator, so the
           bottom padding drops its safe-area part. A DialogFooter inside
           removes the bottom padding altogether: see DialogFooter. */}
@@ -335,7 +369,7 @@ const DialogSheet = React.forwardRef<
         data-slot="dialog-body"
         onFocus={(event) => revealFocusedField(event.currentTarget, event.target as HTMLElement)}
         className={cn(
-          "group/dialog-body relative flex flex-col gap-3.5 overflow-y-auto overflow-x-hidden overscroll-x-none scroll-pb-24 px-[18px] pb-[calc(1.375rem+env(safe-area-inset-bottom))] pt-3.5 sm:px-6 sm:pt-6",
+          "group/dialog-body relative flex flex-col gap-3.5 overflow-y-auto overflow-x-hidden overscroll-x-none sm:scroll-pb-24 px-[18px] pb-[calc(1.375rem+env(safe-area-inset-bottom))] pt-3.5 sm:px-6 sm:pt-6",
           "group-data-[keyboard=open]/dialog:pb-[1.375rem]",
           "has-[[data-slot=dialog-footer]]:pb-0",
           size === "full" && "min-h-0 flex-1",
@@ -387,6 +421,7 @@ const DialogSheet = React.forwardRef<
           className,
         )}
         {...props}
+        onOpenAutoFocus={focusFrameOnOpen}
         onEscapeKeyDown={guardEscape}
         onPointerDownOutside={guardPointerOutside}
         onInteractOutside={guardInteractOutside}
@@ -493,6 +528,8 @@ DialogHeader.displayName = "DialogHeader";
 export const DIALOG_DESTRUCTIVE_CLASS = "border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive sm:mr-auto";
 
 function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  // From sm the footer docks; on a phone it is the last thing in the scroll
+  // body, in the flow (spec 2026-12-03-phone-dialogs-and-portrait-cover §B).
   // WebKit and Blink dock a sticky footer at the scroll body's padding edge,
   // not its true bottom, so body padding under a footer added to the
   // footer's own beneath the docked row and, scrolled to the end, lifted the
@@ -504,14 +541,14 @@ function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
   //
   // Phone keyboard open (spec 2026-10-11-phone-keyboard-sheets): the keyboard
   // covers the home indicator, so the padding tightens to pb-3 (matching
-  // pt-3) to keep the docked row compact.
+  // pt-3) to keep the row compact.
   return (
     <div
       data-slot="dialog-footer"
       className={cn(
-        "sticky bottom-0 z-10 -mx-[18px] mt-2 bg-background px-[18px] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6",
+        "sm:sticky sm:bottom-0 sm:z-10 -mx-[18px] mt-2 bg-background px-[18px] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6",
         "transition-shadow duration-[var(--dur-base)] motion-reduce:transition-none",
-        "group-data-[more-below]/dialog-body:shadow-[0_-2px_0_var(--color-border),0_-10px_16px_-10px_hsl(var(--shadow-ink)/0.3)]",
+        "sm:group-data-[more-below]/dialog-body:shadow-[0_-2px_0_var(--color-border),0_-10px_16px_-10px_hsl(var(--shadow-ink)/0.3)]",
         "group-data-[keyboard=open]/dialog:pb-3",
         "flex flex-row flex-wrap gap-2 [&>*]:flex-1 [&>*]:min-w-[8rem] [&>*]:whitespace-normal sm:justify-end sm:[&>*]:flex-initial",
         className,

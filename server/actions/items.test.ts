@@ -72,6 +72,7 @@ const {
       return (arg as (tx: unknown) => unknown)({
         item: { delete: itemDeleteMock, update: itemUpdateMock, updateMany: itemUpdateManyMock, findMany: itemFindManyMock },
         reminder: { deleteMany: reminderDeleteManyMock },
+        activity: { updateMany: activityUpdateManyMock },
         $queryRaw: itemQueryRawMock,
         cost: {
           findMany: costFindManyMock,
@@ -141,6 +142,8 @@ const requireOutsideSurpriseMock = vi.hoisted(() => vi.fn().mockResolvedValue(nu
 // never crosses a Surprise. Defaults to "not a Surprise" (null); tests that
 // exercise the boundary resolve it per item id.
 const surpriseRootForMock = vi.hoisted(() => vi.fn().mockResolvedValue(null));
+const insideSurpriseEntityIdsMock = vi.hoisted(() => vi.fn().mockResolvedValue([]));
+const activityUpdateManyMock = vi.hoisted(() => vi.fn().mockResolvedValue({ count: 0 }));
 // requireItemAccess is now a thin adapter over requireRowAccess (Task 4) —
 // forward to the same itemFindUniqueMock/requireTripAccessMock/
 // requireOutsideSurpriseMock every test already seeds, so existing
@@ -175,6 +178,7 @@ vi.mock("@/lib/surprise-guard", () => ({
   requireOutsideSurprise: requireOutsideSurpriseMock,
   surpriseRootFor: surpriseRootForMock,
   surpriseRootForEntity: vi.fn().mockResolvedValue(null),
+  insideSurpriseEntityIds: insideSurpriseEntityIdsMock,
 }));
 vi.mock("@/lib/money/fx", () => ({
   resolveRateForTrip: resolveRateForTripMock,
@@ -209,6 +213,7 @@ vi.mock("@/lib/db", () => ({
       findUnique: markerFindUniqueMock,
     },
     tripMember: { findMany: (...a: unknown[]) => tripMemberFindManyMock(...a) },
+    activity: { updateMany: activityUpdateManyMock },
     $transaction: transactionMock,
   },
 }));
@@ -2506,6 +2511,86 @@ describe("Surprise write guard", () => {
 // ---------------------------------------------------------------------------
 // Surprise for… on the Item form (CONTEXT.md Surprise)
 // ---------------------------------------------------------------------------
+
+describe("an Item moved into a live Surprise Stop takes its Activity with it", () => {
+  const ROOT = { type: "STOP", id: "stop-9" };
+  const STAMP = {
+    where: { tripId: "trip-1", entityId: { in: ["item-1", "attach-1", "note-1"] }, surpriseOfId: null },
+    data: { surpriseOfType: "STOP", surpriseOfId: "stop-9" },
+  };
+  const STOPS = [
+    { id: "stop-1", arriveDate: "2026-07-01", departDate: "2026-07-05", sortOrder: 0 },
+    { id: "stop-9", arriveDate: "2026-07-06", departDate: "2026-07-10", sortOrder: 1 },
+  ];
+
+  beforeEach(() => {
+    insideSurpriseEntityIdsMock.mockResolvedValue(["item-1", "attach-1", "note-1"]);
+    requireOutsideSurpriseMock.mockImplementation(async (_v: string, ref: { stopId?: string }) => (ref.stopId === "stop-9" ? ROOT : null));
+    stopFindUniqueMock.mockImplementation(async ({ where }: { where: { id: string } }) => ({ id: where.id, tripId: "trip-1", forkId: null }));
+    itemUpdateMock.mockResolvedValue({ id: "item-1" });
+  });
+
+  it("updateItem: a new stopId inside a live Surprise stamps the Item's and its attachments' unstamped rows", async () => {
+    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1" });
+    await updateItem("item-1", { ...VALID_INPUT, stopId: "stop-9" });
+    expect(insideSurpriseEntityIdsMock).toHaveBeenCalledWith("ITEM", "item-1");
+    expect(activityUpdateManyMock).toHaveBeenCalledWith(STAMP);
+  });
+
+  it("updateItem: the move and the stamp are one transaction, so a stamp that fails records no move", async () => {
+    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1" });
+    const txUpdate = vi.fn().mockResolvedValue({ id: "item-1" });
+    transactionMock.mockImplementationOnce(async (cb: unknown) =>
+      (cb as (tx: unknown) => Promise<unknown>)({ item: { update: txUpdate }, activity: { updateMany: vi.fn().mockRejectedValue(new Error("stamp failed")) } }),
+    );
+    await expect(updateItem("item-1", { ...VALID_INPUT, stopId: "stop-9" })).rejects.toThrow("stamp failed");
+    expect(txUpdate).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "item-1" }, data: expect.objectContaining({ stopId: "stop-9" }) }));
+    expect(itemUpdateMock).not.toHaveBeenCalled();
+    expect(recordActivity).not.toHaveBeenCalled();
+  });
+
+  it("updateItem: a new ordinary Stop stamps nothing", async () => {
+    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-9" });
+    await updateItem("item-1", { ...VALID_INPUT, stopId: "stop-1" });
+    expect(activityUpdateManyMock).not.toHaveBeenCalled();
+  });
+
+  it("updateItem: a Fork's Item has no Activity to stamp", async () => {
+    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", forkId: "fork-1", stopId: "stop-1" });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-9", tripId: "trip-1", forkId: "fork-1" });
+    await updateItem("item-1", { ...VALID_INPUT, stopId: "stop-9" });
+    expect(activityUpdateManyMock).not.toHaveBeenCalled();
+  });
+
+  it("scheduleItem: re-dating a placed Item into a live Surprise Stop stamps the same rows", async () => {
+    itemFindUniqueMock
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1" })
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1", date: "2026-07-02", title: "Louvre", startTime: null, endTime: null });
+    stopFindManyMock.mockResolvedValue(STOPS);
+    await scheduleItem("item-1", { date: "2026-07-07" }, null);
+    expect(itemUpdateMock).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ stopId: "stop-9" }) }));
+    expect(activityUpdateManyMock).toHaveBeenCalledWith(STAMP);
+  });
+
+  it("scheduleItem: re-dating within an ordinary Stop stamps nothing", async () => {
+    itemFindUniqueMock
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1" })
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1", date: "2026-07-02", title: "Louvre", startTime: null, endTime: null });
+    stopFindManyMock.mockResolvedValue(STOPS);
+    await scheduleItem("item-1", { date: "2026-07-03" }, null);
+    expect(activityUpdateManyMock).not.toHaveBeenCalled();
+  });
+
+  it("rescheduleItem: dragging an Item into a live Surprise Stop stamps the same rows", async () => {
+    itemFindUniqueMock
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1" })
+      .mockResolvedValueOnce({ id: "item-1", title: "Louvre", date: "2026-07-02", stopId: "stop-1", startTime: null, endTime: null });
+    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: "2026-07-10" });
+    stopFindManyMock.mockResolvedValue(STOPS);
+    await rescheduleItem("item-1", "2026-07-08");
+    expect(activityUpdateManyMock).toHaveBeenCalledWith(STAMP);
+  });
+});
 
 describe("createItem / updateItem with surpriseForIds", () => {
   beforeEach(() => {

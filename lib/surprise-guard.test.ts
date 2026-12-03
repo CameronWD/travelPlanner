@@ -275,4 +275,17 @@ describe("insideSurpriseEntityIds", () => {
     expect(findManyMocks.item).not.toHaveBeenCalled();
     expect(findManyMocks.reminder).toHaveBeenCalledWith({ where: { itemId: "item-1" }, select: { id: true } });
   });
+
+  it("an Accommodation: itself, the Notes and Attachments on it and the Costs it owns (a Reminder is never about one)", async () => {
+    findManyMocks.note.mockResolvedValue([{ id: "note-1" }]);
+    findManyMocks.attachment.mockResolvedValue([{ id: "att-1" }]);
+    findManyMocks.cost.mockResolvedValue([{ id: "cost-1" }]);
+
+    const ids = await insideSurpriseEntityIds("ACCOMMODATION", "acc-1");
+
+    expect(ids.sort()).toEqual(["acc-1", "att-1", "cost-1", "note-1"]);
+    expect(findManyMocks.attachment).toHaveBeenCalledWith({ where: { targetId: { in: ["acc-1"] } }, select: { id: true } });
+    expect(findManyMocks.cost).toHaveBeenCalledWith({ where: { ownerId: { in: ["acc-1"] } }, select: { id: true } });
+    expect(findManyMocks.reminder).not.toHaveBeenCalled();
+  });
 });

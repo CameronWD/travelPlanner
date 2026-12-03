@@ -26,7 +26,7 @@ export function isPortrait(aspect: number | null | undefined): boolean {
 }
 
 /**
- * Spec 2026-10-05 §I: on a phone (below sm) the Trip Home shows an uploaded
+ * Spec 2026-10-05 §I, widened by 2026-12-03 §A: below lg the Trip Home shows an uploaded
  * portrait photo whole, in a small frame beside the trip name, instead of the
  * full-width band. Needs a photo AND a known portrait aspect — no photo
  * (generated art) or an unknown/landscape/square aspect keeps the band.

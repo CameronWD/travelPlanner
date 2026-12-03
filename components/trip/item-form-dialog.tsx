@@ -960,7 +960,7 @@ function ItemForm({
         />
       </Field>
 
-      <Field label="Ends at (optional)" description="For a walk or wander that finishes somewhere else." error={errors.endAddress?.[0]} className="sm:col-span-2">
+      <Field label={category === "GETTING_AROUND" ? "Ends at" : "Ends at (optional)"} description="Where it finishes, if that's somewhere else: a walk, a bus, a boat." error={errors.endAddress?.[0]} className="sm:col-span-2">
         <PlaceCombobox
           kind="venue"
           value={endAddress}

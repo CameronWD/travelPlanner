@@ -180,11 +180,18 @@ describe("flagHref (spec 2026-10-06 §F)", () => {
   });
   it("an ITEM Flag opens the Item's day; an undated thing to do opens its Stop (spec 2026-10-17 R7)", () => {
     expect(flagHref({ id: "x", severity: "warning", message: "m", targetType: "ITEM", targetId: "i1", date: "2026-07-02", stopId: "s1" }, base))
-      .toBe("/trips/t/day/2026-07-02");
+      .toBe("/trips/t/day/2026-07-02?item=i1");
     expect(flagHref({ id: "x", severity: "info", message: "m", targetType: "ITEM", targetId: "i1", stopId: "s1" }, base))
       .toBe("/trips/t/plan?stop=s1");
     expect(flagHref({ id: "x", severity: "info", message: "m", targetType: "ITEM", targetId: "i1" }, base))
       .toBe("/trips/t/plan");
+  });
+  it("an ITEM Flag with a date names the Item, so the Day view can land on it; a DAY Flag is unchanged", () => {
+    expect(flagHref({ id: "x", severity: "warning", message: "m", targetType: "ITEM", targetId: "item-1", date: "2026-07-02" }, base))
+      .toMatch(/\/day\/2026-07-02\?item=item-1$/);
+    expect(flagHref({ id: "x", severity: "warning", message: "m", targetType: "ITEM", targetId: "a b&c", date: "2026-07-02" }, base))
+      .toBe("/trips/t/day/2026-07-02?item=a%20b%26c");
+    expect(flagHref({ id: "x", severity: "info", message: "m", targetType: "DAY", date: "2026-07-01" }, base)).toBe("/trips/t/day/2026-07-01");
   });
   it("outbound/return nudges open the Add-transport form when the Stop ids are known", () => {
     const steps = buildNextSteps({

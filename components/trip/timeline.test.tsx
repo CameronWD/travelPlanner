@@ -190,6 +190,40 @@ describe("Timeline — overnight departure", () => {
   });
 });
 
+describe("Timeline — Day plan Item rows name their Item", () => {
+  it("each timed and untimed Item row carries data-day-item with the Item's id", () => {
+    render(<Timeline day={dayPlan} variant="day" size="large" />);
+    const timed = screen.getByText(ITEM_TITLE).closest("[data-timeline-row]");
+    const untimed = screen.getByText(UNTIMED_ITEM_TITLE).closest("[data-timeline-row]");
+    expect(timed).toHaveAttribute("data-day-item", ITEM_ID);
+    expect(untimed).toHaveAttribute("data-day-item", UNTIMED_ITEM_ID);
+  });
+});
+
+describe("Timeline — an Item's warnings on the Day view", () => {
+  const late = { id: "item-late-slot-x", message: "Tokyo Tower starts 10:00, but the 10:30 slot needs you there by 10:15." };
+  const closed = { id: "item-closed-day-y", message: "Senso-ji Temple is closed that day." };
+
+  it("shows each Item's warning as a line inside that Item's row, in the warning tint, not interactive", () => {
+    render(<Timeline day={dayPlan} variant="day" size="large" itemFlags={{ [ITEM_ID]: [late], [UNTIMED_ITEM_ID]: [closed] }} />);
+    const lateLine = screen.getByText(late.message).closest("[data-slot=day-flag]");
+    const closedLine = screen.getByText(closed.message).closest("[data-slot=day-flag]");
+    expect(lateLine?.closest("[data-day-item]")).toHaveAttribute("data-day-item", ITEM_ID);
+    expect(closedLine?.closest("[data-day-item]")).toHaveAttribute("data-day-item", UNTIMED_ITEM_ID);
+    expect(lateLine).toHaveClass("bg-sun");
+    expect(within(lateLine as HTMLElement).getByLabelText("Warning")).toBeInTheDocument();
+    expect(within(lateLine as HTMLElement).queryByRole("button")).toBeNull();
+  });
+
+  it("without Flags passed in (Home's Today plan, the Calendar) no warning line renders", () => {
+    const { container } = render(<Timeline day={dayPlan} variant="day" />);
+    expect(container.querySelector("[data-slot=day-flag]")).toBeNull();
+    cleanup();
+    const agenda = render(<Timeline day={dayPlan} />);
+    expect(agenda.container.querySelector("[data-slot=day-flag]")).toBeNull();
+  });
+});
+
 describe("Timeline — per-hop directions link", () => {
   it("renders a directions link for a timed item when itemDirections is provided", () => {
     render(

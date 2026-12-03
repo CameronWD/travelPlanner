@@ -1820,6 +1820,50 @@ describe("ItemFormDialog address search", () => {
     for (const k of ["address", "placeId", "lat", "lng"] as const) expect(input[k]).toBeUndefined();
   });
 
+  describe("Ends at placement and wording", () => {
+    const HINT = "Where it finishes, if that's somewhere else: a walk, a bus, a boat.";
+    const fieldAfterAddress = () => {
+      const fields = Array.from(document.querySelectorAll<HTMLElement>("input, select, textarea, button[role='combobox']"));
+      return fields[fields.indexOf(address()) + 1];
+    };
+    const pickCategory = (name: string) => userEvent.click(screen.getByRole("button", { name }));
+
+    it("shows the new hint and not the old one", () => {
+      render(<ItemFormDialog {...baseProps} />);
+      expect(screen.getByText(HINT)).toBeInTheDocument();
+      expect(screen.queryByText("For a walk or wander that finishes somewhere else.")).toBeNull();
+    });
+
+    it("on Getting around, Ends at is the next field after Address and reads Ends at", async () => {
+      render(<ItemFormDialog {...baseProps} />);
+      await pickCategory("Getting around");
+      expect(screen.getAllByRole("combobox", { name: /^Ends at/ })).toHaveLength(1);
+      const ends = screen.getByRole("combobox", { name: "Ends at" });
+      expect(fieldAfterAddress()).toBe(ends);
+      expect(screen.getByText("Ends at")).toBeInTheDocument();
+      expect(screen.queryByText("Ends at (optional)")).toBeNull();
+    });
+
+    it("on Sightseeing, Ends at keeps its place after Address and reads Ends at (optional)", async () => {
+      render(<ItemFormDialog {...baseProps} />);
+      await pickCategory("Sightseeing");
+      expect(screen.getAllByRole("combobox", { name: /^Ends at/ })).toHaveLength(1);
+      expect(fieldAfterAddress()).toBe(screen.getByRole("combobox", { name: "Ends at" }));
+      expect(screen.getByText("Ends at (optional)")).toBeInTheDocument();
+    });
+
+    it("keeps typed Ends at text across switching to Getting around and back", async () => {
+      render(<ItemFormDialog {...baseProps} />);
+      await pickCategory("Sightseeing");
+      await userEvent.type(screen.getByRole("combobox", { name: "Ends at" }), "Warwick Castle");
+      await pickCategory("Getting around");
+      expect(screen.getByRole("combobox", { name: "Ends at" })).toHaveValue("Warwick Castle");
+      await pickCategory("Sightseeing");
+      expect(screen.getByRole("combobox", { name: "Ends at" })).toHaveValue("Warwick Castle");
+      expect(screen.getAllByRole("combobox", { name: /^Ends at/ })).toHaveLength(1);
+    });
+  });
+
   it("emptying Ends at on an edit sends endAddress as null, clearing it", async () => {
     render(<ItemFormDialog {...baseProps} item={{ ...existingItem, endAddress: "Westminster Bridge" }} />);
     await userEvent.clear(screen.getByRole("combobox", { name: "Ends at" }));

@@ -11,6 +11,7 @@ import { isWebpBytes } from "@/lib/cover-save";
 import { targetTypeSchema } from "@/lib/enums";
 import { recordActivity } from "@/lib/activity-record";
 import { requireOutsideSurprise, type SurpriseRoot } from "@/lib/surprise-guard";
+import { withSurpriseStamp } from "@/lib/surprise-stamp";
 import { reportError } from "@/lib/error-sink";
 import { canWriteJournal } from "@/lib/journal-window";
 import { loadJournalWindow } from "@/lib/journal-window-loader";
@@ -469,9 +470,11 @@ export async function moveAttachment(id: string, target: MoveTarget): Promise<Ac
   } else {
     const kind = Object.hasOwn(MOVE_KINDS, target.type) ? MOVE_KINDS[target.type] : null;
     if (!kind || typeof target.id !== "string") return formFail("That isn't on this trip.");
-    const { row } = await requireRowAccess(kind, target.id, { realPlanOnly: true });
+    const { row, surpriseOf } = await requireRowAccess(kind, target.id, { realPlanOnly: true });
     if (row.tripId !== attachment.tripId) return formFail("That isn't on this trip.");
-    await db.attachment.update({ where: { id }, data: { targetType: target.type, targetId: target.id } });
+    // Its earlier lines (e.g. the Trip-level upload) were stamped with no Surprise; they would still name it.
+    const stamp = surpriseOf && { tripId: attachment.tripId, entityIds: [id], root: surpriseOf };
+    await withSurpriseStamp(stamp, (c) => c.attachment.update({ where: { id }, data: { targetType: target.type, targetId: target.id } }));
   }
   revalidateTrip(attachment.tripId, "plan", "journal");
   return { success: true };
@@ -518,12 +521,14 @@ export async function fileAttachment(
   }
 
   // Every target is checked before the first write, so a bad one leaves the file where it was.
+  let firstSurprise: SurpriseRoot | null = null;
   for (const place of places) {
     if (place.targetType === "TRIP") continue;
     const kind = Object.hasOwn(MOVE_KINDS, place.targetType) ? MOVE_KINDS[place.targetType] : null;
     if (!kind || typeof place.targetId !== "string") return fail("That isn't on this trip.");
-    const { row } = await requireRowAccess(kind, place.targetId, { realPlanOnly: true });
+    const { row, surpriseOf } = await requireRowAccess(kind, place.targetId, { realPlanOnly: true });
     if (row.tripId !== tripId) return fail("That isn't on this trip.");
+    if (place === places[0]) firstSurprise = surpriseOf;
   }
 
   const copies = places.length - 1;
@@ -533,10 +538,13 @@ export async function fileAttachment(
   }
 
   const [first, ...rest] = places;
-  await db.attachment.update({
-    where: { id },
-    data: { ...first, ...(title !== undefined ? { title: finalTitle } : {}) },
-  });
+  const stamp = firstSurprise && { tripId, entityIds: [id], root: firstSurprise };
+  await withSurpriseStamp(stamp, (c) =>
+    c.attachment.update({
+      where: { id },
+      data: { ...first, ...(title !== undefined ? { title: finalTitle } : {}) },
+    }),
+  );
   const filed: Array<{ id: string; verb: "UPDATED" | "CREATED"; place: (typeof places)[number] }> = [
     { id, verb: "UPDATED", place: first },
   ];

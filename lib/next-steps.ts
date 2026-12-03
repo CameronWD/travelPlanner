@@ -6,7 +6,7 @@
  * ("Next steps") and ADR 0010. PURE — no Prisma/React.
  */
 import type { Route } from "next";
-import { flagDisplayMessage, flagMissingLeg, type Flag } from "@/lib/flags";
+import { canMarkFine, flagDisplayMessage, flagMissingLeg, type Flag } from "@/lib/flags";
 import { tripSubPath } from "@/lib/trip-path";
 import type { TripPhase } from "@/lib/trip-phase";
 
@@ -23,6 +23,8 @@ export interface NextStep {
    * "transport" → coral (bg-primary); absent/other → fall through to severity.
    */
   kind?: "transport";
+  /** A Flag that can be Marked fine: what its This is fine control sends. */
+  fine?: { flagId: string; fingerprint: string; message: string };
 }
 
 /** Forward-looking gaps that detectFlags does not already cover. */
@@ -77,10 +79,12 @@ const INFO_PRIORITY = 30;
 const addTransportHref = (base: string, from: string, to: string) =>
   tripSubPath(base, `/plan?add=transport&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
 
-/** Where a Flag is fixed (spec 2026-10-06 §F): its day, its missing leg's form, or its Stop on the plan. An Item Flag opens the Item's day (spec 2026-10-17 R7); an undated thing to do, its Stop. */
+/** Where a Flag is fixed (spec 2026-10-06 §F): its day, its missing leg's form, or its Stop on the plan. An Item Flag opens the Item's day at the Item (spec 2026-10-17 R7; `?item=`, components/trip/day/focus-day-item.tsx); an undated thing to do, its Stop. */
 export function flagHref(flag: Flag, base: string): Route {
   if (flag.targetType === "DAY") return flag.date ? tripSubPath(base, `/day/${flag.date}`) : tripSubPath(base, "/calendar");
-  if (flag.targetType === "ITEM" && flag.date) return tripSubPath(base, `/day/${flag.date}`);
+  if (flag.targetType === "ITEM" && flag.date) {
+    return tripSubPath(base, `/day/${flag.date}${flag.targetId ? `?item=${encodeURIComponent(flag.targetId)}` : ""}`);
+  }
   const missingLeg = flagMissingLeg(flag);
   if (missingLeg) return tripSubPath(base, `/plan?add=transport&ready=${missingLeg.direction}`);
   if (flag.connection) return addTransportHref(base, flag.connection.from, flag.connection.to);
@@ -121,13 +125,15 @@ export function buildNextSteps({
 
   // 1. Flags become steps.
   for (const flag of flags) {
+    const title = flagDisplayMessage(flag);
     candidates.push({
       id: flag.id,
-      title: flagDisplayMessage(flag),
+      title,
       href: flagHref(flag, tripBasePath),
       severity: flag.severity,
       source: "flag",
       priority: flag.severity === "warning" ? WARNING_PRIORITY : INFO_PRIORITY,
+      ...(canMarkFine(flag) ? { fine: { flagId: flag.id, fingerprint: flag.fingerprint, message: title } } : {}),
     });
   }
 
@@ -214,6 +220,7 @@ export function buildNextSteps({
     };
     if (c.subtitle !== undefined) step.subtitle = c.subtitle;
     if (c.kind !== undefined) step.kind = c.kind;
+    if (c.fine !== undefined) step.fine = c.fine;
     return step;
   });
 }

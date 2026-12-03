@@ -160,6 +160,19 @@ describe("buildHomeNextSteps", () => {
     expect(out.total).toBe(3);
   });
 
+  it("a Flag step that can be Marked fine keeps what This is fine needs", () => {
+    const fine = { flagId: "short-stay-s1", fingerprint: "nights:1", message: "Only 1 night in Lisbon." };
+    const out = buildHomeNextSteps({ ...empty, steps: [step("short-stay-s1", { fine }), step("backtrack-s2")] });
+    expect(out.all.find((x) => x.id === "short-stay-s1")?.fine).toEqual(fine);
+    expect(out.all.find((x) => x.id === "backtrack-s2")?.fine).toBeUndefined();
+  });
+
+  it("a warning to check offers no This is fine on Home, even one that can be Marked fine", () => {
+    const fine = { flagId: "drive-short-t1", fingerprint: "fp", message: "Drive from Brisbane to Tweed Heads." };
+    const out = buildHomeNextSteps({ ...empty, steps: [step("drive-short-t1", { severity: "warning", fine })] });
+    expect(out.all.find((x) => x.id === "drive-short-t1")?.fine).toBeUndefined();
+  });
+
   it("never gives two rows the same title: warnings, the rest to tidy up, and overdue bookings apart from the others", () => {
     const out = buildHomeNextSteps({
       ...empty,

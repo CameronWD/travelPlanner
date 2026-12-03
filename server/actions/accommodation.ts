@@ -9,8 +9,9 @@ import {
 } from "@/lib/validations/accommodation";
 import { geocodePlaceDetailed } from "@/lib/geocode";
 import { pickedPlace, placeForSave } from "@/lib/place-save";
-import { auditedUpdate, recordPlanActivity } from "@/lib/activity-guard";
+import { recordPlanActivity, recordUpdate } from "@/lib/activity-guard";
 import { requireOutsideSurprise } from "@/lib/surprise-guard";
+import { stampForMoveInto, withSurpriseStamp } from "@/lib/surprise-stamp";
 import { entityLabel } from "@/lib/activity";
 import { type PlanId } from "@/lib/plan-scope";
 import { resolveRateForTrip, persistRate } from "@/lib/money/fx";
@@ -223,7 +224,9 @@ export async function updateAccommodation(
       errors: { stopId: ["Stop does not belong to this trip"] },
     };
   }
-  await requireOutsideSurprise(acc.viewerId, { stopId: stop.id });
+  const stopSurprise = await requireOutsideSurprise(acc.viewerId, { stopId: stop.id });
+  // Lines written while it sat outside the Surprise (about it, its files, Notes, Costs) would still name it.
+  const moveStamp = data.stopId !== before.stopId ? await stampForMoveInto("ACCOMMODATION", acc, stopSurprise) : null;
 
   const { place } = await placeForSave({
     text: data.address ?? null,
@@ -232,7 +235,7 @@ export async function updateAccommodation(
     lookUp: geocodePlaceDetailed,
   });
 
-  await auditedUpdate("ACCOMMODATION", db.accommodation, accommodationId, {
+  const accData = {
     stopId: data.stopId,
     name: data.name,
     address: data.address ?? null,
@@ -246,7 +249,9 @@ export async function updateAccommodation(
     lng: place.lng,
     placeId: place.placeId,
     ...booking,
-  }, acc.forkId ?? null, { before });
+  };
+  const after = await withSurpriseStamp(moveStamp, (c) => c.accommodation.update({ where: { id: accommodationId }, data: accData }));
+  await recordUpdate("ACCOMMODATION", { tripId: acc.tripId, plan: acc.forkId ?? null, entityId: accommodationId, before, after });
 
   // Inline cost management:
   // 0 existing costs + amount provided → create

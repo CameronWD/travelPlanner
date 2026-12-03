@@ -21,7 +21,7 @@ describe("FlagList: Item Flags (spec 2026-10-17 R7)", () => {
       { id: "item-closed-i1", severity: "warning", message: "Memorium Nuremberg Trials is closed on Tuesdays.", targetType: "ITEM", targetId: "i1", date: "2026-12-08", stopId: "s1" },
     ];
     render(<FlagList flags={flags} tripId="t1" tripBasePath={BASE} />);
-    expect(screen.getByRole("link", { name: /closed on Tuesdays/ })).toHaveAttribute("href", "/trips/t/day/2026-12-08");
+    expect(screen.getByRole("link", { name: /closed on Tuesdays/ })).toHaveAttribute("href", "/trips/t/day/2026-12-08?item=i1");
   });
 
   it("links an undated Item Flag to its Stop on the plan", () => {
@@ -112,6 +112,19 @@ describe("FlagList: drive Flags", () => {
   it("a long driving day Flag offers no This is fine", () => {
     render(<FlagList flags={[longDay]} tripId="t1" tripBasePath={BASE} />);
     expect(screen.queryByRole("button", { name: /^This is fine/ })).toBeNull();
+  });
+});
+
+describe("FlagList: a very short stay", () => {
+  const shortStay: Flag = { id: "short-stay-s1", severity: "info", targetType: "STOP", targetId: "s1", message: "Only 1 night in Lisbon.", fingerprint: "nights:1" };
+  const backtrack: Flag = { id: "backtrack-s2", severity: "info", targetType: "STOP", targetId: "s2", message: "Porto looks like a detour back." };
+
+  it("offers This is fine, named by its message, and not on another info Flag", async () => {
+    markFlagFine.mockResolvedValue({ success: true });
+    render(<FlagList flags={[shortStay, backtrack]} tripId="t1" tripBasePath={BASE} />);
+    expect(screen.getAllByRole("button", { name: /^This is fine/ })).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "This is fine: Only 1 night in Lisbon." }));
+    expect(markFlagFine).toHaveBeenCalledWith("t1", "short-stay-s1", "nights:1");
   });
 });
 

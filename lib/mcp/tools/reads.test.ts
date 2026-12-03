@@ -230,6 +230,18 @@ describe("read tools", () => {
     ]);
   });
 
+  it("get_flags gives a very short stay Flag its flagId and fingerprint", async () => {
+    loadFlags.mockResolvedValue({
+      shown: [{ id: "short-stay-s1", severity: "info", targetType: "STOP", targetId: "s1", message: "Only 1 night in Lisbon.", fingerprint: "nights:1" }],
+      markedFine: [],
+    });
+    const c = await connectTestClient();
+    const r = await c.callTool({ name: "get_flags", arguments: { tripId: TRIP_ID } });
+    expect(JSON.parse((r.content as { text: string }[])[0].text).flags).toEqual([
+      { severity: "info", title: "stop", detail: "Only 1 night in Lisbon.", stopId: null, itemId: null, flagId: "short-stay-s1", fingerprint: "nights:1", shortfall: null, readyLeg: null, suggestedArrAt: null },
+    ]);
+  });
+
   it("get_flags carries a missing-home Flag's ready leg for add_transport, times as ISO (spec 2026-12-02 J4)", async () => {
     const readyLeg = {
       direction: "home", mode: "CAR", minutes: 40, estimated: false,

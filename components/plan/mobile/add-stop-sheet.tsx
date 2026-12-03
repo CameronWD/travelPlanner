@@ -57,7 +57,7 @@ const LABEL = "text-[11px] font-extrabold tracking-[0.08em] text-muted-foregroun
 export function AddStopSheet({ open, onOpenChange, ...rest }: AddStopSheetProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent aria-describedby={undefined} className="sm:max-w-[560px] max-sm:h-[calc(100dvh-118px)]">
+      <DialogContent keyboardOnOpen aria-describedby={undefined} className="sm:max-w-[560px] max-sm:h-[calc(100dvh-118px)]">
         <DialogHeader>
           <DialogTitle className="font-display text-[26px]">Add a Stop</DialogTitle>
         </DialogHeader>

@@ -10,6 +10,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
 import { insideSurpriseEntityIds, requireOutsideSurprise, surpriseRootFor } from "@/lib/surprise-guard";
+import { stampSurpriseActivity } from "@/lib/surprise-stamp";
 import { SURPRISE_SELECT, serializeSurpriseFor, surpriseState, validateSurpriseFor } from "@/lib/surprise";
 import { surpriseSummary } from "@/lib/activity";
 import { TRAVELLER_SELECT, travellerFirstName } from "@/lib/traveller";
@@ -75,11 +76,7 @@ export async function setSurprise(input: { kind: SurpriseKind; id: string; forId
   // nothing, so stamp it now. Rows already inside a Surprise keep theirs.
   // Forks write no Activity, so there is nothing to stamp.
   if (row.forkId === null) {
-    const ids = await insideSurpriseEntityIds(input.kind, row.id);
-    await db.activity.updateMany({
-      where: { tripId: row.tripId, entityId: { in: ids }, surpriseOfId: null },
-      data: { surpriseOfType: input.kind, surpriseOfId: row.id },
-    });
+    await stampSurpriseActivity({ tripId: row.tripId, entityIds: await insideSurpriseEntityIds(input.kind, row.id), root: { type: input.kind, id: row.id } });
   }
   const forNames = forIds.map((id) => travellerFirstName(byId.get(id)!));
   await recordPlanActivity(row.forkId, {

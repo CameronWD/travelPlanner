@@ -8,9 +8,9 @@ import { canMarkFine } from "@/lib/flags";
  * "stop", "transport", "accommodation", "item", "day", or "trip"); `detail` is
  * its message; `itemId` names the Item an "item" Flag is about (spec
  * 2026-10-17 R7), so Claude can read it with get_item or fix it with
- * set_opening_hours; `flagId` and `fingerprint` are set on a travel-time
- * or drive Flag, the kinds mark_flag_fine takes (with both, so a Flag that changed
- * since it was read is refused). `markedFine` lists the travel-time Flags a Traveller
+ * set_opening_hours; `flagId` and `fingerprint` are set on a travel-time,
+ * drive or very short stay Flag, the kinds mark_flag_fine takes (with both, so a Flag that changed
+ * since it was read is refused). `markedFine` lists the Flags a Traveller
  * Marked fine (spec 2026-11-18 T5), from the same Flags, so nothing about a
  * Surprise hidden from the caller is in it. `shortfall` names where a
  * journey out or home stops short of Home (spec 2026-12-02 J2). `readyLeg` is a missing-home

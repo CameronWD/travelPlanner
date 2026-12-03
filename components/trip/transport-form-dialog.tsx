@@ -50,7 +50,6 @@ import { useDraftReporter } from "@/components/ui/use-draft-reporter";
 import { AttachmentList, type AttachmentView } from "@/components/trip/attachment-list";
 import { AttachmentLinks } from "@/components/trip/attachment-links";
 import { LocationCombobox, type LocationValue } from "@/components/trip/location-combobox";
-import { NoteThread, type NoteView } from "@/components/trip/note-thread";
 import { ReminderList } from "@/components/trip/reminder-list";
 import type { ReminderItem } from "@/lib/reminder-about";
 import { stopHue } from "@/lib/stop-colours";
@@ -215,14 +214,6 @@ export interface TransportFormDialogProps {
    */
   bookend?: boolean;
   /**
-   * The transport's existing notes thread (edit mode only). The leg pill
-   * dropped its own notes display when it became a plain strip pill — this
-   * keeps the thread reachable from the sheet instead.
-   */
-  notes?: NoteView[];
-  /** Current authenticated user's ID — required by the notes thread. */
-  currentUserId?: string;
-  /**
    * Create mode only: the day ("YYYY-MM-DD") the leg is added from. Seeds the
    * departure at 09:00 that day; ignored when editing (spec 2026-10-13 D5).
    */
@@ -285,8 +276,6 @@ export function TransportFormDialog({
   onAddReminder,
   onDelete,
   bookend,
-  notes,
-  currentUserId,
   defaultDate,
   settingsHref,
   initialValues,
@@ -339,8 +328,6 @@ export function TransportFormDialog({
         onAddReminder={onAddReminder}
         onDelete={onDelete}
         bookend={bookend}
-        notes={notes}
-        currentUserId={currentUserId}
         defaultDate={defaultDate}
         settingsHref={settingsHref}
         initialValues={initialValues}
@@ -380,8 +367,6 @@ interface TransportFormProps {
   onAddReminder?: () => void;
   onDelete?: () => void;
   bookend?: boolean;
-  notes?: NoteView[];
-  currentUserId?: string;
   defaultDate?: string;
   settingsHref?: Route;
   initialValues?: Partial<ProposedTransportInput>;
@@ -431,8 +416,6 @@ function TransportForm({
   onAddReminder,
   onDelete,
   bookend,
-  notes,
-  currentUserId,
   defaultDate,
   settingsHref,
   initialValues,
@@ -813,10 +796,8 @@ function TransportForm({
   const shownDetails = withLayover
     ? detailFields.filter((f) => f.key !== "seat").flatMap((f) => (f.key === "serviceNumber" ? [f, ...detailFields.filter((g) => g.key === "seat")] : [f]))
     : detailFields;
-  // The submit button lives in DialogFooter, outside this <form> (see below —
-  // NoteThread needs to sit between them without nesting inside the <form>
-  // itself), so it's wired back in via the `form` attribute instead of DOM
-  // containment.
+  // The submit button lives in DialogFooter, outside this <form>, so it's
+  // wired back in via the `form` attribute instead of DOM containment.
   const formId = React.useId();
   const landErrorId = React.useId();
   const leaveErrorId = React.useId();
@@ -956,7 +937,7 @@ function TransportForm({
 
         {/* Mode grid */}
         <div>
-          <div role="radiogroup" aria-label="Mode" className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          <div role="radiogroup" aria-label="Mode" className="grid grid-cols-3 gap-2 sm:grid-cols-7">
             {TRANSPORT_MODE_TILES.map((m) => {
               const TileIcon = m.icon;
               const selected = mode === m.value;
@@ -1304,23 +1285,6 @@ function TransportForm({
 
         <FormError>{formError(errors)}</FormError>
       </form>
-
-      {/* The transport's collaborative notes thread (edit mode only) — kept
-          reachable here since the leg pill no longer shows it (Task 13).
-          Rendered OUTSIDE the <form> above: NoteThread has its own <form> for
-          adding a note, and a nested <form> bubbles its submit into the
-          outer one — posting a note would also save the leg and close the
-          sheet (and React logs a DOM-nesting warning for it). */}
-      {isEdit && transport && currentUserId && (
-        <NoteThread
-          inline
-          tripId={tripId}
-          targetType="TRANSPORT"
-          targetId={transport.id}
-          notes={notes ?? []}
-          currentUserId={currentUserId}
-        />
-      )}
 
       <DialogFooter>
         {isEdit && onDelete && (

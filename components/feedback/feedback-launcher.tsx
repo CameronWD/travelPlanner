@@ -18,6 +18,7 @@ import { ToastAction } from "@/components/ui/toast";
 import { toast } from "@/components/ui/use-toast";
 import { useOnlineStatus } from "@/components/ui/use-online-status";
 import { cn } from "@/lib/cn";
+import { isPhoneViewport } from "@/lib/viewport";
 import { relativeTime } from "@/lib/relative-time";
 import { pageLabelForRoute, tripIdFromRoute } from "@/lib/feedback/context";
 import { useTripIdFromRef } from "@/components/trip/use-trip-href";
@@ -647,9 +648,18 @@ export function FeedbackLauncher() {
           and land it on Delete. Fires on every fresh mount of this content —
           including the swap's remount, not just the first open — so
           preventing the default and focusing the box here covers both.
+          On a phone the box is not focused (that would open the keyboard
+          before anyone asked to type); the sheet itself takes focus instead,
+          so Delete is still never first (spec 2026-12-03 §C).
         */
         onOpenAutoFocus={(event) => {
           event.preventDefault();
+          if (isPhoneViewport()) {
+            if (event.currentTarget instanceof HTMLElement) {
+              event.currentTarget.focus({ preventScroll: true });
+            }
+            return;
+          }
           bodyRef.current?.focus();
         }}
         /*

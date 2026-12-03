@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flagTightConnections, type Flag, type FlagItem } from "@/lib/flags";
+import { flagTightConnections, flagVeryShortStays, type Flag, type FlagItem, type FlagStop } from "@/lib/flags";
 import { pointKey, type TravelLookup } from "@/lib/travel-times/hops";
 import { applyMarkedFine, type MarkedFineRow } from "./flag-dismissals";
 
@@ -135,5 +135,24 @@ describe("applyMarkedFine", () => {
     const packed: Flag = { id: "packed-2026-07-02", severity: "info", message: "Packed.", targetType: "DAY" };
     const { shown } = applyMarkedFine([packed], [{ flagId: packed.id, fingerprint: "", markedByName: "Xanthia", createdAt: new Date() }]);
     expect(shown).toEqual([packed]);
+  });
+
+  describe("a very short stay", () => {
+    const stop = (over: Partial<FlagStop>): FlagStop => ({ id: "s1", name: "Lisbon", arriveDate: "2026-07-01", departDate: "2026-07-02", timezone: "Europe/Lisbon", sortOrder: 0, ...over });
+    const shortStay = (over: Partial<FlagStop> = {}): Flag => flagVeryShortStays([stop(over)])[0];
+
+    it("a matching row hides it, even after the Stop is renamed and moved a day", () => {
+      const row = markedBy(shortStay());
+      const moved = shortStay({ name: "Lisboa", arriveDate: "2026-07-03", departDate: "2026-07-04" });
+      const { shown, markedFine } = applyMarkedFine([moved], [row]);
+      expect(shown).toEqual([]);
+      expect(markedFine).toEqual([{ ...moved, markedByName: "Xanthia", markedAt: new Date("2026-06-01T10:00:00Z") }]);
+    });
+
+    it("shows again when its number of nights changes", () => {
+      const row = markedBy(shortStay());
+      const sameDay = shortStay({ departDate: "2026-07-01" });
+      expect(applyMarkedFine([sameDay], [row])).toEqual({ shown: [sameDay], markedFine: [] });
+    });
   });
 });

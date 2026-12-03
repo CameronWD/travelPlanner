@@ -16,7 +16,8 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, invalid, inputSize = "m", type = "text", ...props }, ref) => {
   const fieldProps = useFieldControl();
   const [uncontrolledEmpty, setUncontrolledEmpty] = React.useState(props.defaultValue === undefined || props.defaultValue === "");
-  const empty = type === "date" && (props.value !== undefined ? props.value === "" : uncontrolledEmpty);
+  const native = type === "date" || type === "time" || type === "datetime-local";
+  const empty = native && (props.value !== undefined ? props.value === "" : uncontrolledEmpty);
   const ariaInvalid = invalid || props["aria-invalid"] || fieldProps["aria-invalid"];
   return (
     <input
@@ -45,8 +46,9 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, inval
         "disabled:cursor-not-allowed disabled:opacity-45",
         "aria-[invalid=true]:border-destructive aria-[invalid=true]:focus-visible:outline-destructive motion-safe:aria-[invalid=true]:tp-wiggle",
         "file:border-0 file:bg-transparent file:text-sm file:font-bold",
-        type === "date" &&
-          "appearance-none text-left [&::-webkit-date-and-time-value]:min-h-[1.5em] [&::-webkit-date-and-time-value]:text-left data-[empty]:font-medium data-[empty]:text-muted-foreground",
+        // iOS Safari gives these inputs a minimum width of their own unless appearance is none.
+        native &&
+          "min-w-0 appearance-none text-left [&::-webkit-date-and-time-value]:min-h-[1.5em] [&::-webkit-date-and-time-value]:text-left data-[empty]:font-medium data-[empty]:text-muted-foreground",
         className,
       )}
     />

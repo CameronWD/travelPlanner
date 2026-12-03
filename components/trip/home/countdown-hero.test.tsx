@@ -161,10 +161,12 @@ describe("CountdownHero", () => {
         />,
       );
 
-    it("is a small tilted polaroid, phones only", () => {
+    it("is a small tilted polaroid below lg", () => {
       renderWith(phoneCover);
       const polaroid = screen.getByTestId("countdown-cover");
-      expect(polaroid.className.split(/\s+/)).toEqual(expect.arrayContaining(["sm:hidden", "w-24", "rotate-[4deg]"]));
+      const classes = polaroid.className.split(/\s+/);
+      expect(classes).toEqual(expect.arrayContaining(["lg:hidden", "w-24", "sm:w-32", "rotate-[4deg]"]));
+      expect(classes).not.toContain("sm:hidden");
     });
 
     it("trims its layout height so the card does not grow taller than the count beside it", () => {
@@ -185,7 +187,7 @@ describe("CountdownHero", () => {
       expect(screen.getByTestId("countdown-cover")).toContainElement(img);
       expect(img).toHaveAttribute("src", "/api/trips/t/cover?v=k");
       expect(img).toHaveAttribute("data-fit", "cover");
-      expect(img).toHaveAttribute("data-sizes", "96px");
+      expect(img).toHaveAttribute("data-sizes", "(min-width: 640px) 128px, 96px");
       expect(img).toHaveAttribute("data-focal-x", "0.3");
       expect(img).toHaveAttribute("data-focal-y", "0.7");
     });

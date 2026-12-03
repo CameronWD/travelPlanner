@@ -130,10 +130,11 @@ export async function surpriseRootForEntity(entityType: string, entityId: string
  * for a Stop, the Stop, its Items, Accommodations, Day titles and Reminders
  * about it or its Items, the Notes and Attachments on any of those, and the
  * Costs of its Items and Accommodations; for an Item, the Item, its Notes,
- * Attachments, Reminders and the Costs it owns. setSurprise stamps the
- * Activity already written about them.
+ * Attachments, Reminders and the Costs it owns; for an Accommodation, it, its
+ * Notes, Attachments and Costs. setSurprise, and a move into a Surprise, stamp
+ * the Activity already written about them.
  */
-export async function insideSurpriseEntityIds(kind: SurpriseRoot["type"], id: string): Promise<string[]> {
+export async function insideSurpriseEntityIds(kind: SurpriseRoot["type"] | "ACCOMMODATION", id: string): Promise<string[]> {
   const ids = (rows: { id: string }[]) => rows.map((r) => r.id);
   let owners = [id];
   let targets = [id];
@@ -149,7 +150,7 @@ export async function insideSurpriseEntityIds(kind: SurpriseRoot["type"], id: st
     owners = [...ids(items), ...ids(accs)];
     targets = [id, ...owners];
     rest = [...ids(dayTitles), ...ids(reminders)];
-  } else {
+  } else if (kind === "ITEM") {
     rest = ids(await db.reminder.findMany({ where: { itemId: id }, select: { id: true } }));
   }
   const [notes, attachments, costs] = await Promise.all([
