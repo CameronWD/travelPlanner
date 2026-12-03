@@ -22,11 +22,7 @@ function useFlagAction(action: () => ReturnType<typeof markFlagFine>, failure: s
   return [isPending, run] as const;
 }
 
-export interface MarkFineTarget {
-  flagId: string;
-  fingerprint: string;
-  between: { from: string; to: string };
-}
+export type MarkFineTarget = { flagId: string; fingerprint: string } & ({ between: { from: string; to: string } } | { message: string });
 
 export function MarkFineButton({ tripId, target }: { tripId: string; target: MarkFineTarget }) {
   const [isPending, run] = useFlagAction(() => markFlagFine(tripId, target.flagId, target.fingerprint), "Couldn’t mark that as fine.");
@@ -36,7 +32,7 @@ export function MarkFineButton({ tripId, target }: { tripId: string; target: Mar
       disabled={isPending}
       aria-busy={isPending || undefined}
       onClick={run}
-      aria-label={`This is fine: ${target.between.from} to ${target.between.to}`}
+      aria-label={`This is fine: ${"between" in target ? `${target.between.from} to ${target.between.to}` : target.message}`}
       className={CHIP}
     >
       This is fine

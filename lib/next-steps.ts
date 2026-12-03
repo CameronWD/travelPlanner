@@ -6,7 +6,7 @@
  * ("Next steps") and ADR 0010. PURE — no Prisma/React.
  */
 import type { Route } from "next";
-import { flagDisplayMessage, flagMissingLeg, type Flag } from "@/lib/flags";
+import { canMarkFine, flagDisplayMessage, flagMissingLeg, type Flag } from "@/lib/flags";
 import { tripSubPath } from "@/lib/trip-path";
 import type { TripPhase } from "@/lib/trip-phase";
 
@@ -23,6 +23,8 @@ export interface NextStep {
    * "transport" → coral (bg-primary); absent/other → fall through to severity.
    */
   kind?: "transport";
+  /** A Flag that can be Marked fine: what its This is fine control sends. */
+  fine?: { flagId: string; fingerprint: string; message: string };
 }
 
 /** Forward-looking gaps that detectFlags does not already cover. */
@@ -123,13 +125,15 @@ export function buildNextSteps({
 
   // 1. Flags become steps.
   for (const flag of flags) {
+    const title = flagDisplayMessage(flag);
     candidates.push({
       id: flag.id,
-      title: flagDisplayMessage(flag),
+      title,
       href: flagHref(flag, tripBasePath),
       severity: flag.severity,
       source: "flag",
       priority: flag.severity === "warning" ? WARNING_PRIORITY : INFO_PRIORITY,
+      ...(canMarkFine(flag) ? { fine: { flagId: flag.id, fingerprint: flag.fingerprint, message: title } } : {}),
     });
   }
 
@@ -216,6 +220,7 @@ export function buildNextSteps({
     };
     if (c.subtitle !== undefined) step.subtitle = c.subtitle;
     if (c.kind !== undefined) step.kind = c.kind;
+    if (c.fine !== undefined) step.fine = c.fine;
     return step;
   });
 }

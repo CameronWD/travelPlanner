@@ -38,6 +38,7 @@ export interface HomeStepRow {
   reminderId?: string;
   notes?: string;
   members?: HomeStepRow[];
+  fine?: NextStep["fine"];
   /** The rank it was ordered by; rows of one rank group together. */
   rank: number;
 }
@@ -83,7 +84,7 @@ interface Ranked {
 }
 
 function stepRow(step: NextStep, kind: "nudge-first" | "flag" | "nudge"): Unranked {
-  const base = { id: step.id, kind, title: step.title, subtitle: step.subtitle, href: step.href };
+  const base = { id: step.id, kind, title: step.title, subtitle: step.subtitle, href: step.href, ...(step.fine ? { fine: step.fine } : {}) };
   if (step.id === "nudge-set-dates") return { ...base, tone: "pink", icon: "calendar" };
   if (step.id.startsWith("nudge-reveal-surprise-")) return { ...base, tone: "lilac", icon: "circle-alert" };
   if (step.kind === "transport") return { ...base, tone: "sun", icon: "plane" };

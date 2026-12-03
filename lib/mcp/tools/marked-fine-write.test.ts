@@ -40,11 +40,11 @@ describe("mark_flag_fine / unmark_flag_fine", () => {
   });
 
   it("reports the action's refusal and reads nothing back", async () => {
-    m.markFlagFine.mockResolvedValue({ success: false, errors: { _: ["Only a travel-time warning can be marked fine."] } });
+    m.markFlagFine.mockResolvedValue({ success: false, errors: { _: ["Only a travel-time warning or a very short stay can be marked fine."] } });
     const c = await connectTestClient();
     const r = await c.callTool({ name: "mark_flag_fine", arguments: { tripId: "trip-1", flagId: "packed-2026-07-02", fingerprint: "fp-1" } });
     expect(r.isError).toBe(true);
-    expect(text(r)).toContain("Only a travel-time warning can be marked fine.");
+    expect(text(r)).toContain("Only a travel-time warning or a very short stay can be marked fine.");
     expect(m.loadFlagsForMcp).not.toHaveBeenCalled();
   });
 

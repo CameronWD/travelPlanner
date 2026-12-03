@@ -23,6 +23,7 @@ import {
   canMarkFine,
   isTightFlag,
   driveShortFlagTransport,
+  shortStayFlagStop,
   SPREAD_DAY_THRESHOLD_KM,
   LONG_DRIVE_DAY_THRESHOLD_MIN,
   TIGHT_CONNECTION_BUFFER_MIN,
@@ -436,6 +437,27 @@ describe("flagVeryShortStays", () => {
     const stop = makeStop({ id: "s1", name: "Lisbon", arriveDate: "2026-07-01", departDate: "2026-07-02" });
     const flags = flagVeryShortStays([stop]);
     expect(flags[0].message).toContain("Lisbon");
+  });
+
+  it("can be Marked fine, fingerprinted by its number of nights only", () => {
+    const one = flagVeryShortStays([makeStop({ id: "s1", name: "Lisbon", arriveDate: "2026-07-01", departDate: "2026-07-02" })])[0];
+    const none = flagVeryShortStays([makeStop({ id: "s1", name: "Lisbon", arriveDate: "2026-07-01", departDate: "2026-07-01" })])[0];
+    expect(one.fingerprint).toBe("nights:1");
+    expect(none.fingerprint).toBe("nights:0");
+    expect(canMarkFine(one)).toBe(true);
+    expect(canMarkFine(none)).toBe(true);
+    expect(shortStayFlagStop(one.id)).toBe("s1");
+    expect(shortStayFlagStop("drive-short-t1")).toBeNull();
+  });
+
+  it("keeps its fingerprint when the Stop is renamed or both its dates shift by a day", () => {
+    const before = flagVeryShortStays([makeStop({ id: "s1", name: "Lisbon", arriveDate: "2026-07-01", departDate: "2026-07-02" })])[0];
+    const renamed = flagVeryShortStays([makeStop({ id: "s1", name: "Porto", arriveDate: "2026-07-01", departDate: "2026-07-02" })])[0];
+    const shifted = flagVeryShortStays([makeStop({ id: "s1", name: "Lisbon", arriveDate: "2026-07-02", departDate: "2026-07-03" })])[0];
+    expect(renamed.id).toBe(before.id);
+    expect(renamed.fingerprint).toBe(before.fingerprint);
+    expect(shifted.id).toBe(before.id);
+    expect(shifted.fingerprint).toBe(before.fingerprint);
   });
 });
 

@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 
 const { updateReminder } = vi.hoisted(() => ({ updateReminder: vi.fn().mockResolvedValue({ success: true }) }));
 vi.mock("@/server/actions/reminders", () => ({ updateReminder }));
+const { markFlagFine } = vi.hoisted(() => ({ markFlagFine: vi.fn().mockResolvedValue({ success: true }) }));
+vi.mock("@/server/actions/flag-dismissals", () => ({ markFlagFine, unmarkFlagFine: vi.fn() }));
 vi.mock("@/components/ui/use-toast", () => ({ toast: vi.fn() }));
 import { toast } from "@/components/ui/use-toast";
 vi.mock("@/lib/usage/client", () => ({ recordUsageAction: vi.fn() }));
@@ -55,6 +57,21 @@ describe("NextStepsList", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: /Book 3 overdue things/ }));
     const dialog = screen.getByRole("dialog", { name: "Book 3 overdue things" });
     expect(within(dialog).getAllByRole("link").map((l) => l.textContent)).toEqual(["Book x", "Book y", "Book z"]);
+  });
+
+  it("a things to tidy up row's Dialog offers This is fine on a row that can be Marked fine, and on no other", async () => {
+    const fine = { flagId: "short-stay-s1", fingerprint: "nights:1", message: "Only 1 night in Lisbon." };
+    const members = [
+      row("short-stay-s1", { title: "Only 1 night in Lisbon.", tone: "stone", rank: 5.9, fine }),
+      row("backtrack-s2", { title: "Porto looks like a detour back.", tone: "stone", rank: 5.9 }),
+      row("nudge-packing", { kind: "nudge", title: "Start a packing list", rank: 5.5 }),
+    ];
+    render(<NextStepsList tripId="t-tidy" steps={steps(members)} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: /3 things to tidy up/ }));
+    const dialog = screen.getByRole("dialog", { name: "3 things to tidy up" });
+    expect(within(dialog).getAllByRole("button", { name: /^This is fine/ })).toHaveLength(1);
+    await userEvent.setup().click(within(dialog).getByRole("button", { name: "This is fine: Only 1 night in Lisbon." }));
+    expect(markFlagFine).toHaveBeenCalledWith("t-tidy", "short-stay-s1", "nights:1");
   });
 
   it("See all opens a Dialog titled Next steps listing everything", async () => {

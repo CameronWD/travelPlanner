@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { surprisesToReveal, buildTripNextSteps } from "./next-steps-builder";
 import type { SurpriseView } from "@/lib/surprise";
 import { detectFlags } from "@/lib/flags";
+import { buildHomeNextSteps } from "@/lib/home-next-steps";
 
 const view = (plannerId: string): SurpriseView => ({
   plannerId, plannerName: "P", forIds: ["other"], forNames: ["O"], youAreSurprised: false,
@@ -103,6 +104,46 @@ describe("buildTripNextSteps: Marked fine (spec 2026-11-18 T5)", () => {
       .find((f) => f.id === "tight-a-b")!.fingerprint!;
     const marked = buildTripNextSteps({ ...input, markedFine: [{ flagId: "tight-a-b", fingerprint, markedByName: "Xanthia", createdAt: new Date() }] });
     expect(marked.map((s) => s.id)).not.toContain("tight-a-b");
+  });
+});
+
+describe("buildTripNextSteps: a very short stay Marked fine", () => {
+  const stops = [
+    { id: "lis", name: "Lisbon", arriveDate: "2026-12-06", departDate: "2026-12-07", timezone: "Europe/Lisbon", sortOrder: 0, lat: null, lng: null },
+    { id: "opo", name: "Porto", arriveDate: "2026-12-07", departDate: "2026-12-08", timezone: "Europe/Lisbon", sortOrder: 1, lat: null, lng: null },
+    { id: "fao", name: "Faro", arriveDate: "2026-12-08", departDate: "2026-12-09", timezone: "Europe/Lisbon", sortOrder: 2, lat: null, lng: null },
+  ];
+  const input = {
+    tripBasePath: "/trips/t", phase: "planning" as const, tripStart: "2026-12-06", tripEnd: "2026-12-09", roundTrip: false, home: null,
+    datedStops: stops, roughStopCount: 0, allStops: stops.map((s) => ({ id: s.id, name: s.name })), transports: [], accommodations: [], items: [],
+    projectedEnd: null, hardEndDate: null, undatedChapterCount: 0, hasPackingList: true, hasPretripList: true, limit: Number.POSITIVE_INFINITY,
+    travel: new Map(), today: "2026-12-01", markedFine: [], drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80,
+  };
+  const home = (steps: ReturnType<typeof buildTripNextSteps>) =>
+    buildHomeNextSteps({ steps, stillToBook: [], reminders: [], payments: [], confirmations: [], today: input.today, basePath: input.tripBasePath });
+  const tidyCount = (steps: ReturnType<typeof buildTripNextSteps>) => {
+    const group = home(steps).rows.find((r) => r.title.endsWith("things to tidy up"));
+    return group?.members?.length ?? 0;
+  };
+
+  it("the step carries what This is fine needs", () => {
+    const step = buildTripNextSteps(input).find((s) => s.id === "short-stay-lis");
+    expect(step?.fine).toEqual({ flagId: "short-stay-lis", fingerprint: "nights:1", message: "Only 1 night in Lisbon." });
+  });
+
+  it("is no Next step and leaves the things to tidy up", () => {
+    const before = buildTripNextSteps(input);
+    const marked = buildTripNextSteps({ ...input, markedFine: [{ flagId: "short-stay-lis", fingerprint: "nights:1", markedByName: "Xanthia", createdAt: new Date() }] });
+    expect(before.map((s) => s.id)).toContain("short-stay-lis");
+    expect(marked.map((s) => s.id)).not.toContain("short-stay-lis");
+    expect(home(marked).all.map((r) => r.id)).not.toContain("short-stay-lis");
+    expect(tidyCount(marked)).toBe(tidyCount(before) - 1);
+  });
+
+  it("comes back when the Stop's nights change", () => {
+    const sameDay = stops.map((s) => (s.id === "lis" ? { ...s, departDate: "2026-12-06" } : s));
+    const marked = buildTripNextSteps({ ...input, datedStops: sameDay, markedFine: [{ flagId: "short-stay-lis", fingerprint: "nights:1", markedByName: "Xanthia", createdAt: new Date() }] });
+    expect(marked.map((s) => s.id)).toContain("short-stay-lis");
   });
 });
 

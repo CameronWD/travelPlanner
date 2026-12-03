@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { ROW_NAME_CLASS } from "@/components/ui/row-text";
 import { useUndoableAction } from "@/components/ui/use-undoable-action";
 import { ReminderNotes } from "@/components/trip/reminder-notes";
+import { MarkFineButton } from "@/components/trip/marked-fine";
 import { ICONS, TONES } from "@/components/trip/home/desktop/sort-row-style";
 import { updateReminder } from "@/server/actions/reminders";
 import { recordUsageAction } from "@/lib/usage/client";
@@ -72,10 +73,12 @@ function RowBody({ row }: { row: HomeStepRow }) {
 const ROW_CLASS = "flex min-h-11 min-w-0 flex-1 items-center gap-3.5 rounded-md py-2.5 hover:bg-muted/40";
 
 function StepRow({
+  tripId,
   row,
   onGotIt,
   onOpenGroup,
 }: {
+  tripId: string;
   row: HomeStepRow;
   onGotIt: (row: HomeStepRow) => void;
   onOpenGroup: (row: HomeStepRow) => void;
@@ -98,6 +101,7 @@ function StepRow({
             <span className="sr-only">: {row.title}</span>
           </Button>
         ) : null}
+        {row.fine ? <MarkFineButton tripId={tripId} target={row.fine} /> : null}
       </div>
       {row.notes ? <div className="pb-2 pl-[54px]"><ReminderNotes notes={row.notes} /></div> : null}
     </li>
@@ -152,7 +156,7 @@ export function NextStepsList({ tripId, steps, reviewLine }: { tripId: string; s
       {rows.length > 0 ? (
         <ul className="mt-1.5 flex min-h-0 flex-col overflow-y-auto">
           {rows.map((row) => (
-            <StepRow key={row.id} row={row} onGotIt={onGotIt} onOpenGroup={onOpenGroup} />
+            <StepRow key={row.id} tripId={tripId} row={row} onGotIt={onGotIt} onOpenGroup={onOpenGroup} />
           ))}
         </ul>
       ) : (
@@ -176,7 +180,7 @@ export function NextStepsList({ tripId, steps, reviewLine }: { tripId: string; s
           </DialogHeader>
           <ul className="flex flex-col">
             {all.map((row) => (
-              <StepRow key={row.id} row={row} onGotIt={onGotIt} onOpenGroup={onOpenGroup} />
+              <StepRow key={row.id} tripId={tripId} row={row} onGotIt={onGotIt} onOpenGroup={onOpenGroup} />
             ))}
           </ul>
         </DialogContent>
@@ -188,7 +192,7 @@ export function NextStepsList({ tripId, steps, reviewLine }: { tripId: string; s
           </DialogHeader>
           <ul className="flex flex-col">
             {group?.members?.map((row) => (
-              <StepRow key={row.id} row={row} onGotIt={onGotIt} onOpenGroup={onOpenGroup} />
+              <StepRow key={row.id} tripId={tripId} row={row} onGotIt={onGotIt} onOpenGroup={onOpenGroup} />
             ))}
           </ul>
         </DialogContent>

@@ -115,6 +115,19 @@ describe("FlagList: drive Flags", () => {
   });
 });
 
+describe("FlagList: a very short stay", () => {
+  const shortStay: Flag = { id: "short-stay-s1", severity: "info", targetType: "STOP", targetId: "s1", message: "Only 1 night in Lisbon.", fingerprint: "nights:1" };
+  const backtrack: Flag = { id: "backtrack-s2", severity: "info", targetType: "STOP", targetId: "s2", message: "Porto looks like a detour back." };
+
+  it("offers This is fine, named by its message, and not on another info Flag", async () => {
+    markFlagFine.mockResolvedValue({ success: true });
+    render(<FlagList flags={[shortStay, backtrack]} tripId="t1" tripBasePath={BASE} />);
+    expect(screen.getAllByRole("button", { name: /^This is fine/ })).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "This is fine: Only 1 night in Lisbon." }));
+    expect(markFlagFine).toHaveBeenCalledWith("t1", "short-stay-s1", "nights:1");
+  });
+});
+
 describe("FlagList: tight rows and empty days", () => {
   const tight: Flag = {
     id: "tight-a-b", severity: "warning", message: "Tight between Louvre and Lunch.", targetType: "DAY", date: "2026-07-02",

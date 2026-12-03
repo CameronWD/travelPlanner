@@ -74,7 +74,7 @@ export interface Flag {
   retime?: { itemId: string; startTime: string; endTime: string };
   /** A tight connection's hop: the Items it joins and how it is travelled (spec 2026-11-18 T3). */
   hop?: { fromItemId: string; toItemId: string; mode: HopModeChoice; modeSetByHand: boolean };
-  /** Set only on a Flag that can be Marked fine (a tight connection, a drive that does not fit its times): what a Marked fine row must still match (spec 2026-11-18 T5, lib/flag-dismissals.ts). */
+  /** Set only on a Flag that can be Marked fine (a tight connection, a drive that does not fit its times, a very short stay): what a Marked fine row must still match (spec 2026-11-18 T5, lib/flag-dismissals.ts). */
   fingerprint?: string;
   /** A tight connection's two things, or a drive's two ends, named as its message names them. */
   between?: { from: string; to: string };
@@ -437,6 +437,13 @@ export function flagTransportDateMismatches(
 // A Stop with 0 nights (same-day) or 1 night.
 // ---------------------------------------------------------------------------
 
+const SHORT_STAY_PREFIX = "short-stay-";
+
+export function shortStayFlagStop(flagId: string): string | null {
+  if (!flagId.startsWith(SHORT_STAY_PREFIX)) return null;
+  return flagId.slice(SHORT_STAY_PREFIX.length) || null;
+}
+
 export function flagVeryShortStays(stops: FlagStop[]): Flag[] {
   return stops
     .filter((stop) => nightsBetween(stop.arriveDate, stop.departDate) <= 1)
@@ -447,11 +454,12 @@ export function flagVeryShortStays(stops: FlagStop[]): Flag[] {
           ? `Same-day stop in ${stop.name}: no overnight stay.`
           : `Only 1 night in ${stop.name}.`;
       return {
-        id: `short-stay-${stop.id}`,
+        id: `${SHORT_STAY_PREFIX}${stop.id}`,
         severity: "info" as const,
         message,
         targetType: "STOP" as const,
         targetId: stop.id,
+        fingerprint: `nights:${nights}`,
       };
     });
 }
@@ -841,10 +849,10 @@ export function isTightFlag(flag: Flag): flag is TightFlag {
   return flag.fingerprint !== undefined && flag.hop !== undefined;
 }
 
-export type MarkableFlag = Flag & Required<Pick<Flag, "fingerprint" | "between">>;
+export type MarkableFlag = Flag & Required<Pick<Flag, "fingerprint">>;
 
 export function canMarkFine(flag: Flag): flag is MarkableFlag {
-  return flag.fingerprint !== undefined && flag.between !== undefined;
+  return flag.fingerprint !== undefined;
 }
 
 export { tightFlagItems };

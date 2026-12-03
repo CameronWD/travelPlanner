@@ -119,7 +119,12 @@ function FlagRow({ flag, tripId, tripBasePath }: { flag: Flag; tripId: string; t
               </Link>
             ) : null}
             {flag.rearrive ? <SetArrivalButton tripId={tripId} rearrive={flag.rearrive} /> : null}
-            {markFine ? <MarkFineButton tripId={tripId} target={{ flagId: flag.id, fingerprint: flag.fingerprint, between: flag.between }} /> : null}
+            {markFine ? (
+              <MarkFineButton
+                tripId={tripId}
+                target={flag.between ? { flagId: flag.id, fingerprint: flag.fingerprint, between: flag.between } : { flagId: flag.id, fingerprint: flag.fingerprint, message }}
+              />
+            ) : null}
           </div>
         </div>
       </div>
