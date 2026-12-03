@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type { TripCardView } from "@/lib/share/trip-card-view";
 import type { ShareTraveller } from "@/lib/share/share-traveller";
@@ -10,6 +10,16 @@ vi.mock("@/components/ui/traveller-avatar", () => ({
 import { TripCard, type TripCardProps } from "./trip-card";
 import { MODE_LABELS } from "./share-rows";
 import styles from "./trip-card.module.css";
+
+const completeDescriptor = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "complete")!;
+
+beforeEach(() => {
+  Object.defineProperty(HTMLImageElement.prototype, "complete", { configurable: true, get: () => false });
+});
+
+afterEach(() => {
+  Object.defineProperty(HTMLImageElement.prototype, "complete", completeDescriptor);
+});
 
 const atStop: TripCardView = {
   state: "stop",

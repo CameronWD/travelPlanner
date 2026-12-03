@@ -5,6 +5,7 @@ import { avatarInput, type ShareTraveller } from "@/lib/share/share-traveller";
 import { travellersLabel } from "@/lib/share/view";
 import type { CardHere, CardPip, CardSlot, TripCardView } from "@/lib/share/trip-card-view";
 import { cn } from "@/lib/cn";
+import { PhotoFan } from "./photo-fan";
 import { MODE_ICONS, MODE_LABELS } from "./share-rows";
 import styles from "./trip-card.module.css";
 
@@ -167,26 +168,7 @@ export function TripCard({ view, name, dates, travellers, photos, journalHref }:
             </div>
           ) : null}
         </div>
-        {photos.length > 0 ? (
-          <a
-            href={journalHref}
-            aria-label="Latest Journal photos. Open the Journal"
-            className={styles.fan}
-            style={{ "--count": Math.min(photos.length, 5) } as CSSProperties}
-          >
-            {photos.slice(0, 5).map((p, i) => (
-              <div key={p.key} className={styles.polaroid}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- the same ?size=sm URL as the Journal section, fetched once (D4) */}
-                <img
-                  src={p.src}
-                  alt={p.alt}
-                  className={styles.photo}
-                  {...(i === 0 ? {} : { loading: "lazy" as const, decoding: "async" as const })}
-                />
-              </div>
-            ))}
-          </a>
-        ) : null}
+        {photos.length > 0 ? <PhotoFan photos={photos} href={journalHref} /> : null}
         <JourneyLine view={view} />
         {contacts.length > 0 ? (
           <ul aria-label="Contact details" data-slot="share-contacts" className={styles.contacts}>

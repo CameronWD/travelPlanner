@@ -177,11 +177,15 @@ async function renderPage(segment = "eu-christmas-tok") {
   return render(await SharePage({ params: Promise.resolve({ token: segment }) }));
 }
 
+const completeDescriptor = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "complete")!;
+
 afterEach(() => {
   vi.unstubAllEnvs();
+  Object.defineProperty(HTMLImageElement.prototype, "complete", completeDescriptor);
 });
 
 beforeEach(() => {
+  Object.defineProperty(HTMLImageElement.prototype, "complete", { configurable: true, get: () => false });
   vi.clearAllMocks();
   clientProps.length = 0;
   loadSurpriseVisibilityMock.mockResolvedValue(NO_SURPRISES);
