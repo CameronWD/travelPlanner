@@ -229,7 +229,7 @@ describe("TripLayout", () => {
     await renderLayout();
     const content = document.querySelector("[data-trip-content]")!.className.split(/\s+/);
     expect(content).toContain("pt-6");
-    expect(content).toContain("max-sm:has-[[data-trip-header]:not([data-trip-day]):not([data-trip-page-header])]:pt-2.5");
+    expect(content).toContain("max-sm:has-[[data-trip-header]:not([data-trip-page-header])]:pt-2.5");
     expect(content.filter((c) => /^(sm|md|lg|xl):pt-/.test(c))).toEqual([]);
   });
 
