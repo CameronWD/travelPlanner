@@ -49,9 +49,15 @@ export function numberShots(shots: Shot[]): Map<string, number> {
   return new Map(ordered.map((s, i) => [s.id, i + 1]));
 }
 
-const foldImage = (id: string) => `img/${id}-fold.webp`;
-const fullImage = (id: string, part: number) => `img/${id}-full${part > 1 ? `-${part}` : ""}.webp`;
-const resizeImage = (label: string, shot: string) => `img/resize-${label}-${path.basename(shot, path.extname(shot))}.webp`;
+const partNumber = (f: string) => Number(/-part(\d+)\.png$/.exec(f)?.[1] ?? 0);
+
+export function sliceFiles(files: string[]): string[] {
+  return files.filter((f) => !/-(?:fold|end)\.png$/.test(f)).sort((a, b) => partNumber(a) - partNumber(b));
+}
+
+const foldName = (id: string) => `${id}-fold.webp`;
+const fullName = (id: string, part: number) => `${id}-full${part > 1 ? `-${part}` : ""}.webp`;
+const resizeName = (label: string, shot: string) => `resize-${label}-${path.basename(shot, path.extname(shot))}.webp`;
 
 const CSS = `
 :root{color-scheme:light dark;--bg:#faf8f5;--fg:#1d1b19;--muted:#6b665f;--card:#fff;--line:#ddd7ce;--accent:#0b5cad;--warn:#8a4b00}
@@ -79,7 +85,7 @@ ul.ranked li{background:var(--card);border:1px solid var(--line);border-radius:8
 .dials span.on{color:var(--fg);background:var(--card);border-color:var(--fg)}
 .pill{display:inline-block;margin-top:2px;padding:1px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:.9rem}
 .cells{list-style:none;padding:0;margin:8px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-@media (min-width:900px){.cells{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.cells.few{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:900px){.cells{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}}
 .cell{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;scroll-margin-top:72px}
 .num{font-size:2rem;font-weight:800;line-height:1}
 .cell .head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -108,7 +114,7 @@ function renderCell(s: Shot, n: number, label: string, run: RunShot | undefined,
   const alt = `Shot ${n}: ${s.trip} ${s.audience} ${s.moment} ${s.device}`;
   const links = Array.from({ length: parts }, (_, i) => {
     const text = parts === 1 ? "Full page" : `Full page, part ${i + 1}`;
-    return `<a class="full" href="${esc(fullImage(s.id, i + 1))}">${text}</a>`;
+    return `<a class="full" href="${esc(`img/${fullName(s.id, i + 1)}`)}">${text}</a>`;
   }).join("");
   const found = run.findings.length
     ? `<details><summary>${run.findings.length} automatic finding${run.findings.length === 1 ? "" : "s"}</summary><ul>${run.findings
@@ -117,7 +123,9 @@ function renderCell(s: Shot, n: number, label: string, run: RunShot | undefined,
     : "";
   return (
     `<li class="cell" id="shot-${n}">${head}` +
-    `<a class="imglink" href="${esc(fullImage(s.id, 1))}"><img loading="lazy" src="${esc(foldImage(s.id))}" alt="${esc(alt)}"></a>` +
+    (parts
+      ? `<a class="imglink" href="${esc(`img/${fullName(s.id, 1)}`)}"><img loading="lazy" src="${esc(`img/${foldName(s.id)}`)}" alt="${esc(alt)}"></a>`
+      : `<img loading="lazy" src="${esc(`img/${foldName(s.id)}`)}" alt="${esc(alt)}">`) +
     `<div>${links}</div>${notesHtml(notes)}${found}</li>`
   );
 }
@@ -140,8 +148,8 @@ export function renderSheet(run: RunFile, findings: FindingsFile | null, fullPar
         .sort((a, b) => a.rank - b.rank)
         .map(
           (r) =>
-            `<li><b>${r.rank}. ${esc(r.title)}</b><span class="kind">${esc(r.kind)}</span><div>${esc(r.detail)}</div><div class="chips">${r.shots
-              .map((n) => `<a href="#shot-${n}">${n}</a>`)
+            `<li><b>${esc(String(r.rank))}. ${esc(r.title)}</b><span class="kind">${esc(r.kind)}</span><div>${esc(r.detail)}</div><div class="chips">${r.shots
+              .map((n) => `<a href="#shot-${esc(String(n))}">${esc(String(n))}</a>`)
               .join("")}</div></li>`,
         )
         .join("")}</ul>`
@@ -153,7 +161,7 @@ export function renderSheet(run: RunFile, findings: FindingsFile | null, fullPar
       .join("");
     const moments = MOMENT_IDS.map((mid) => {
       const m = momentOf(mid);
-      const why = (m as { why?: string } | undefined)?.why;
+      const why = m?.why;
       const cells = CELLS.map((c) => {
         const shot = matrix.find(
           (s) => s.set === "main" && s.audience === a.id && s.moment === mid && s.trip === c.trip && s.device === c.device,
@@ -188,11 +196,11 @@ export function renderSheet(run: RunFile, findings: FindingsFile | null, fullPar
       ].map(
         ({ kind, f }) =>
           `<tr><td>${esc(r.label)}</td><td>${esc(kind)}</td><td>${esc(f.check)}</td><td>${esc(f.range)}</td><td>${esc(f.text ?? f.selector)}</td><td>${esc(f.detail)}</td><td>${
-            f.shot ? `<a href="${esc(resizeImage(r.label, f.shot))}">picture</a>` : ""
+            f.shot ? `<a href="${esc(`img/${resizeName(r.label, f.shot)}`)}">picture</a>` : ""
           }</td></tr>`,
       );
       if (r.error) rows.push(`<tr><td>${esc(r.label)}</td><td colspan="6">failed: ${esc(r.error)}</td></tr>`);
-      if (!rows.length) rows.push(`<tr><td>${esc(r.label)}</td><td colspan="6">nothing broke between ${r.steps[0]} and ${r.steps[r.steps.length - 1]}px</td></tr>`);
+      if (!rows.length) rows.push(`<tr><td>${esc(r.label)}</td><td colspan="6">nothing broke between ${esc(String(r.steps[0]))} and ${esc(String(r.steps[r.steps.length - 1]))}px</td></tr>`);
       return rows;
     })
     .join("");
@@ -253,21 +261,21 @@ async function buildImages(runDir: string, imgDir: string, run: RunFile, quality
   for (const s of run.shots) {
     const width = DESKTOP_DEVICES.includes(s.device) ? 1200 : 600;
     const scale = (file: string) => sharp(path.join(runDir, file)).resize({ width, withoutEnlargement: true });
-    total += await writeWebp(scale(s.fold), path.join(imgDir, `${s.id}-fold.webp`), quality);
+    total += await writeWebp(scale(s.fold), path.join(imgDir, foldName(s.id)), quality);
 
-    const parts = s.files.filter((f) => /-part\d+\.png$/.test(f)).sort((a, b) => Number(/part(\d+)/.exec(a)![1]) - Number(/part(\d+)/.exec(b)![1]));
+    const parts = sliceFiles(s.files);
     const chunks: { buf: Buffer; width: number; height: number }[][] = [[]];
     let height = 0;
     for (const f of parts) {
       const { data, info } = await scale(f).toBuffer({ resolveWithObject: true });
-      if (height + info.height > MAX_SLICE_HEIGHT) {
+      if (height > 0 && height + info.height > MAX_SLICE_HEIGHT) {
         chunks.push([]);
         height = 0;
       }
       chunks[chunks.length - 1].push({ buf: data, width: info.width, height: info.height });
       height += info.height;
     }
-    for (const [i, chunk] of chunks.entries()) {
+    for (const [i, chunk] of chunks.filter((c) => c.length).entries()) {
       let top = 0;
       const layers = chunk.map((p) => {
         const layer = { input: p.buf, top, left: 0 };
@@ -275,15 +283,15 @@ async function buildImages(runDir: string, imgDir: string, run: RunFile, quality
         return layer;
       });
       const canvas = sharp({ create: { width: chunk[0].width, height: top, channels: 3, background: "#ffffff" } }).composite(layers);
-      total += await writeWebp(canvas, path.join(imgDir, fullImage(s.id, i + 1).slice(4)), quality);
+      total += await writeWebp(canvas, path.join(imgDir, fullName(s.id, i + 1)), quality);
     }
-    fullParts.set(s.id, chunks.length);
+    fullParts.set(s.id, parts.length ? chunks.length : 0);
   }
   for (const r of run.resize) {
     for (const f of [...r.findings, ...r.notRecovered]) {
       if (!f.shot) continue;
       const input = sharp(path.join(runDir, f.shot)).resize({ width: 800, withoutEnlargement: true });
-      total += await writeWebp(input, path.join(imgDir, resizeImage(r.label, f.shot).slice(4)), quality);
+      total += await writeWebp(input, path.join(imgDir, resizeName(r.label, f.shot)), quality);
     }
   }
   return { fullParts, total };
@@ -314,6 +322,7 @@ async function main() {
     console.log(`images total ${(built.total / 1e6).toFixed(1)} MB, over ${TOTAL_LIMIT / 1e6} MB: redoing at WebP quality ${quality}`);
     built = await buildImages(runDir, imgDir, run, quality);
   }
+  if (built.total > TOTAL_LIMIT) console.log(`still over the limit at the quality floor: images total ${(built.total / 1e6).toFixed(1)} MB, limit ${TOTAL_LIMIT / 1e6} MB`);
   await writeFile(path.join(sheetDir, "index.html"), renderSheet(run, findings, built.fullParts));
 
   const files = await readdir(imgDir);

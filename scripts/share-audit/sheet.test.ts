@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildMatrix, type RunFile, type Shot } from "./matrix";
-import { numberShots, renderSheet, type FindingsFile } from "./sheet";
+import { numberShots, renderSheet, sliceFiles, type FindingsFile } from "./sheet";
 
 const matrix = buildMatrix();
 const mainOf = (audience: string, moment: string) =>
@@ -117,5 +117,53 @@ describe("renderSheet", () => {
     const out = renderSheet(run, null, new Map([[id, 3]]));
     expect(out).toContain(`img/${id}-full-2.webp`);
     expect(out).toContain(`img/${id}-full-3.webp`);
+  });
+});
+
+describe("sliceFiles", () => {
+  it("orders parts numerically, leaving out fold and end", () => {
+    expect(sliceFiles(["a-part10.png", "a-fold.png", "a-part2.png", "a-end.png", "a-part1.png"])).toEqual([
+      "a-part1.png",
+      "a-part2.png",
+      "a-part10.png",
+    ]);
+  });
+
+  it("takes a lone unsuffixed file as the whole page", () => {
+    expect(sliceFiles(["a.png", "a-fold.png", "a-end.png"])).toEqual(["a.png"]);
+  });
+
+  it("returns nothing when only fold and end exist", () => {
+    expect(sliceFiles(["a-fold.png", "a-end.png"])).toEqual([]);
+  });
+});
+
+describe("renderSheet without slices or with why", () => {
+  it("shows the fold with no full link when a shot has no slices", () => {
+    const id = twoByTwo[0].id;
+    const out = renderSheet(runOf(twoByTwo), null, new Map([[id, 0]]));
+    expect(out).not.toContain(`img/${id}-full.webp`);
+    expect(out).toContain(`img/${id}-fold.webp`);
+  });
+
+  it("shows a moment's why line", () => {
+    const run = runOf(twoByTwo);
+    run.moments[0].why = "5 days before the start";
+    expect(renderSheet(run, null)).toContain("5 days before the start");
+  });
+});
+
+describe("renderSheet escaping", () => {
+  it("escapes ranked shot entries, rank and why", () => {
+    const run = runOf(twoByTwo);
+    run.moments[0].why = "Stop <b>A</b> to B";
+    const findings = {
+      ranked: [{ rank: '1"><img src=x>', title: "t", kind: "polish", shots: ['1"><script>x</script>'], detail: "d" }],
+      byShot: {},
+    } as unknown as FindingsFile;
+    const out = renderSheet(run, findings);
+    expect(out).not.toContain("<script>");
+    expect(out).not.toContain("<img src=x>");
+    expect(out).toContain("Stop &lt;b&gt;A&lt;/b&gt; to B");
   });
 });
