@@ -848,15 +848,17 @@ describe("SharePage — stages (SHARE.md §1)", () => {
           }
         });
 
-        it("a flight home after midnight: the Stop line and the Home box name the same day", async () => {
+        it.each([
+          ["a flight home the next day: the Stop line names the weekday, the box says tomorrow", 1, "Leaving tomorrow", `Leaving ${formatWeekdayLong(addDays(T, 1))}`],
+          ["a flight home the same day: both say today", 0, "Leaving today", "Leaving today"],
+          ["a flight home two days on: the box names the same day, in its own form", 2, `Leaving ${formatDayLabel(addDays(T, 2))}`, `Leaving ${formatWeekdayLong(addDays(T, 2))}`],
+        ])("%s", async (_name, ahead, box, line) => {
           vi.useFakeTimers({ toFake: ["Date"] });
           vi.setSystemTime(new Date(at(0, "06:00")));
           try {
-            const { container } = await renderLastStop([{ ...HOME_BACK[1], fromStopId: "s2", depAt: at(1, "12:00"), arrAt: at(2, "23:00") }], {}, 0);
-            const day = formatWeekdayLong(addDays(T, 1));
-            expect(cell(container, "right-now")).toHaveTextContent(`Leaving ${day}`);
-            expect(within(nextBlock(container)!).getByText(`Leaving ${day}`)).toBeInTheDocument();
-            expect(within(nextBlock(container)!).queryByText("Leaving today")).toBeNull();
+            const { container } = await renderLastStop([{ ...HOME_BACK[1], fromStopId: "s2", depAt: at(ahead, "12:00"), arrAt: at(ahead + 1, "23:00") }], {}, 0);
+            expect(cell(container, "right-now")).toHaveTextContent(line);
+            expect(within(nextBlock(container)!).getByText(box)).toBeInTheDocument();
           } finally {
             vi.useRealTimers();
           }

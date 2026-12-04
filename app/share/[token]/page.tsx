@@ -496,6 +496,7 @@ export default async function SharePage({
   let place: RightNowPlace = { kind: "none" };
   let clock: RightNowProps["clock"] = null;
   let leavingLine: string | undefined;
+  let leavingOn: string | undefined;
   if (moment.kind === "leg") {
     const t = transportOf(moment.legId);
     const to = stops.find((s) => s.id === t.toStopId);
@@ -537,7 +538,9 @@ export default async function SharePage({
     const outTo = out ? shareArrivalName(out, stopName(out.toStopId) ?? next?.name) : undefined;
     const journeyOut = journeyDeparture(grouped.between[scheduled.indexOf(currentStop)] ?? grouped.back);
     const departsOn = leavingToday && !out && journeyOut?.depAt ? instantToZonedDateISO(journeyOut.depAt, currentStop.timezone) : null;
-    leavingLine = departsOn && departsOn > cardDayISO ? `Leaving ${formatWeekdayLong(departsOn)}` : "Leaving today";
+    const lineOn = departsOn && departsOn > cardDayISO ? departsOn : cardDayISO;
+    if (leavingToday) leavingOn = lineOn;
+    leavingLine = lineOn > cardDayISO ? `Leaving ${formatWeekdayLong(lineOn)}` : "Leaving today";
     place = {
       kind: "stop",
       name: currentStop.name,
@@ -792,14 +795,10 @@ export default async function SharePage({
               lead: "Next",
               name: "Home",
               dotClass: "bg-background",
-              when:
-                leavingDay && leavingLine
-                  ? leavingLine
-                  : currentStop.departDate === cardDayISO
-                    ? "Leaving today"
-                    : currentStop.departDate === addDays(cardDayISO, 1)
-                      ? "Leaving tomorrow"
-                      : `Leaving ${formatDayLabel(currentStop.departDate)}`,
+              when: (() => {
+                const on = leavingOn ?? currentStop.departDate;
+                return on === cardDayISO ? "Leaving today" : on === addDays(cardDayISO, 1) ? "Leaving tomorrow" : `Leaving ${formatDayLabel(on)}`;
+              })(),
               leg: leavingDay ? null : legLine(realDeparture(grouped.back)),
             }
           : null;
