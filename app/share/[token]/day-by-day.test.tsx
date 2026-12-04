@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
-import { render, screen, within, waitFor, act } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
+import { render, screen, within, waitFor, act, cleanup } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { setMatchMedia } from "@/test/setup";
 
@@ -782,5 +782,265 @@ describe("the route without today (before, after, daily plans off)", () => {
   it("keeps a Transport's rows in an open Stop's day list", () => {
     render(<DayByDay stops={withTransportRow} initialOpenId="lon" />);
     expect(within(screen.getByTestId("share-day")).getByText("Train to Paris")).toBeInTheDocument();
+  });
+});
+
+describe("the route starts at today (R3)", () => {
+  beforeEach(() => scrollToId.mockClear());
+  const legTo = (label: string) => stack({ mode: "TRAIN", label, when: "x", number: null, arrivesAt: null, arrivesLocal: null });
+  const span = (from: string, n: number) => Array.from({ length: n }, (_, i) => `2026-12-${String(Number(from.slice(8)) + i).padStart(2, "0")}`);
+  const base = [
+    { id: "mun", name: "Munich", from: "2026-12-01", nights: 2, leg: "Train to London" },
+    { id: "lon", name: "London", from: "2026-12-03", nights: 3, leg: "Train to Paris" },
+    { id: "par", name: "Paris", from: "2026-12-06", nights: 4, leg: "Train to Rome" },
+    { id: "rom", name: "Rome", from: "2026-12-10", nights: 2, leg: null },
+  ];
+  /** The trip on `today`, with the Stop they are in (or travelling from) as `here`; `transport: false` drops every leg. */
+  const trip = (today: string, here: string, { transport = true } = {}): DayByDayStop[] => {
+    const hereIdx = base.findIndex((b) => b.id === here);
+    return base.map((b, i) => {
+      const dates = span(b.from, b.nights);
+      return {
+        id: b.id, name: b.name, summary: null, number: i + 1, sortOrder: i, arriveDate: b.from, departDate: span(b.from, b.nights + 1).at(-1)!, nights: b.nights,
+        status: i < hereIdx ? "past" : i === hereIdx ? "current" : "future",
+        days: dates.map((d) => ({ dateISO: d, isToday: d === today, title: null, rows: [row(`Plan on ${d}`)], polaroids: [] })),
+        thumbs: [],
+        legAfter: transport && b.leg ? legTo(b.leg) : null,
+      };
+    });
+  };
+  const at = (today: string, here: string, opts: { transport?: boolean } = {}) =>
+    render(<DayByDay stops={trip(today, here, opts)} initialOpenId={here} startAtToday={{ hereId: here }} />, { wrapper: MotionProvider });
+  const dayIds = (c: HTMLElement) => Array.from(c.querySelectorAll("[data-testid='share-day']")).map((d) => d.id.slice("share-day-".length));
+  const earlier = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-route-earlier]");
+  const openIds = (c: HTMLElement) => Array.from(c.querySelectorAll("[data-stop-open]")).map((el) => el.getAttribute("data-stop-open"));
+
+  describe("Earlier", () => {
+    it("folds the finished Stops into one row that names them, above the current Stop", () => {
+      const { container } = at("2026-12-08", "par");
+      const row = earlier(container)!;
+      expect(row).toHaveTextContent("Earlier: Munich, London");
+      expect(row.className).toMatch(/border-dashed/);
+      expect(container.querySelector("[data-share-stop='mun'] [data-stop-folded]")).toBeNull();
+      expect(screen.queryByText("Train to London")).toBeNull();
+      expect(row.compareDocumentPosition(container.querySelector("[data-stop-open='par']")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("opens to show the finished Stops and the Transport between them as the route always has", async () => {
+      const { container } = at("2026-12-08", "par");
+      await userEvent.click(screen.getByRole("button", { name: "Show Earlier" }));
+      expect(screen.getByRole("button", { name: "Hide Earlier" })).toHaveAttribute("aria-expanded", "true");
+      for (const id of ["mun", "lon"]) expect(container.querySelector(`[data-stop-folded='${id}']`)).toHaveTextContent("Done");
+      expect(screen.getByText("Train to London")).toBeInTheDocument();
+      expect(screen.getByText("Train to Paris")).toBeInTheDocument();
+    });
+
+    it("is absent when nothing is finished, and the Home leg out stays where it was", () => {
+      const homeOut = stack({ mode: "FLIGHT", label: "Flight to Munich", when: "x", number: null, arrivesAt: null, arrivesLocal: null });
+      const { container } = render(<DayByDay stops={trip("2026-12-02", "mun")} initialOpenId="mun" startAtToday={{ hereId: "mun" }} homeOut={homeOut} homeName="Gold Coast" />);
+      expect(earlier(container)).toBeNull();
+      expect(screen.getByText("Flight to Munich")).toBeInTheDocument();
+      expect(container.querySelector("[data-share-home]")).not.toBeNull();
+    });
+
+    it("takes the Home leg out with it once a Stop is finished", async () => {
+      const homeOut = stack({ mode: "FLIGHT", label: "Flight to Munich", when: "x", number: null, arrivesAt: null, arrivesLocal: null });
+      const { container } = render(<DayByDay stops={trip("2026-12-08", "par")} initialOpenId="par" startAtToday={{ hereId: "par" }} homeOut={homeOut} homeName="Gold Coast" />, { wrapper: MotionProvider });
+      expect(screen.queryByText("Flight to Munich")).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "Show Earlier" }));
+      expect(within(earlier(container)!.parentElement!).getByText("Flight to Munich")).toBeInTheDocument();
+    });
+  });
+
+  describe("the current Stop", () => {
+    it("opens at today, its earlier days folded behind one row that counts them", async () => {
+      const { container } = at("2026-12-08", "par");
+      expect(openIds(container)).toEqual(["par"]);
+      const fold = container.querySelector<HTMLElement>("[data-route-earlier-days]")!;
+      expect(fold).toHaveTextContent("2 earlier days in Paris");
+      expect(dayIds(container)).toEqual(["2026-12-08", "2026-12-09"]);
+      expect(container.querySelector("[aria-current='date']")!.id).toBe("share-day-2026-12-08");
+      expect(fold.compareDocumentPosition(container.querySelector("#share-day-2026-12-08")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      await userEvent.click(screen.getByRole("button", { name: "Show 2 earlier days in Paris" }));
+      expect(dayIds(container)).toEqual(["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"]);
+    });
+
+    it("says one earlier day in the singular", () => {
+      at("2026-12-07", "par");
+      expect(screen.getByRole("button", { name: "Show 1 earlier day in Paris" })).toBeInTheDocument();
+    });
+
+    it("has no earlier-days row on its first day", () => {
+      const { container } = at("2026-12-06", "par");
+      const paris = container.querySelector("[data-stop-open='par']")!;
+      expect(paris.querySelector("[data-route-earlier-days]")).toBeNull();
+      expect(within(paris as HTMLElement).getAllByTestId("share-day")[0].id).toBe("share-day-2026-12-06");
+      cleanup();
+      const first = at("2026-12-01", "mun");
+      expect(first.container.querySelector("[data-route-earlier-days]")).toBeNull();
+      expect(first.container.querySelector("[data-route-today-label]")).toBeNull();
+    });
+
+    it("lists a Stop opened by hand from its first day", async () => {
+      const { container } = at("2026-12-08", "par");
+      await userEvent.click(screen.getByRole("button", { name: "Show Rome" }));
+      expect(dayIds(container)).toEqual(["2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"]);
+    });
+  });
+
+  describe("a travel day", () => {
+    it.each([
+      ["with Transport", true],
+      ["without Transport", false],
+    ])("%s, opens the Stop being left and the Stop being reached, with today's row under a Today label between them", (_, transport) => {
+      const { container } = at("2026-12-06", "lon", { transport });
+      expect(openIds(container)).toEqual(["lon", "par"]);
+      const label = container.querySelector<HTMLElement>("[data-route-today-label]")!;
+      expect(label).toHaveTextContent("Today");
+      expect(label).toHaveTextContent("Leaving London");
+      const left = container.querySelector("[data-stop-open='lon']")!;
+      const reached = container.querySelector("[data-stop-open='par']")!;
+      expect(left.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(label.compareDocumentPosition(reached) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(within(left as HTMLElement).getByRole("button", { name: "Show 3 days in London" })).toBeInTheDocument();
+      expect(within(reached as HTMLElement).getAllByTestId("share-day")[0]).toHaveAttribute("aria-current", "date");
+      expect(earlier(container)).toHaveTextContent("Earlier: Munich");
+      if (transport) {
+        const leg = screen.getByText("Train to Paris").closest("[data-share-leg]")!;
+        expect(label.compareDocumentPosition(leg) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(leg.compareDocumentPosition(reached) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      } else {
+        expect(container.querySelector("[data-share-leg]")).toBeNull();
+      }
+    });
+
+    it("keeps both open once they have arrived, while it is still the day they left", () => {
+      const { container } = at("2026-12-06", "par");
+      expect(openIds(container)).toEqual(["lon", "par"]);
+      expect(container.querySelector("[data-route-today-label]")).not.toBeNull();
+    });
+  });
+
+  describe("picking a Stop folded inside Earlier", () => {
+    it("from the Stop menu opens Earlier and that Stop, and scrolls to it", async () => {
+      const { container } = at("2026-12-08", "par");
+      await userEvent.click(screen.getByRole("button", { name: "Paris" }));
+      await userEvent.click(await screen.findByRole("menuitem", { name: "Munich" }));
+      await waitFor(() => expect(scrollToId).toHaveBeenLastCalledWith("share-stop-mun", expect.anything()));
+      expect(container.querySelector("[data-stop-open='mun']")).not.toBeNull();
+      expect(screen.getByRole("button", { name: "Hide Earlier" })).toBeInTheDocument();
+      expect(container.querySelector("[data-stop-open='par']")).not.toBeNull();
+    });
+
+    it("from the sidebar opens Earlier and that Stop, and scrolls to it", async () => {
+      const { container } = at("2026-12-08", "par");
+      await userEvent.click(within(screen.getByRole("navigation", { name: "Stops" })).getByRole("button", { name: /London/ }));
+      await waitFor(() => expect(scrollToId).toHaveBeenLastCalledWith("share-stop-lon", expect.anything()));
+      expect(container.querySelector("[data-stop-open='lon']")).not.toBeNull();
+      expect(screen.getByRole("button", { name: "Hide Earlier" })).toBeInTheDocument();
+    });
+  });
+
+  describe("links down to a day", () => {
+    const withLink = (href: string) =>
+      render(
+        <>
+          <a href={href}>go</a>
+          <DayByDay stops={trip("2026-12-08", "par")} initialOpenId="par" startAtToday={{ hereId: "par" }} />
+        </>,
+        { wrapper: MotionProvider },
+      );
+    afterEach(() => window.history.replaceState(null, "", "/"));
+
+    it("today's link lands on today's row, which is already open", async () => {
+      const { container } = withLink("#share-day-2026-12-08");
+      expect(container.querySelector("#share-day-2026-12-08")).toHaveAttribute("aria-current", "date");
+      await userEvent.click(screen.getByRole("link", { name: "go" }));
+      await waitFor(() => expect(scrollToId).toHaveBeenLastCalledWith("share-day-2026-12-08", expect.anything()));
+      expect(container.querySelector("[data-route-earlier-days] [aria-expanded='false']")).not.toBeNull();
+    });
+
+    it("a link to an earlier day of the current Stop opens its earlier days", async () => {
+      const { container } = withLink("#share-day-2026-12-06");
+      await userEvent.click(screen.getByRole("link", { name: "go" }));
+      await waitFor(() => expect(scrollToId).toHaveBeenLastCalledWith("share-day-2026-12-06", expect.anything()));
+      expect(container.querySelector("#share-day-2026-12-06")).not.toBeNull();
+    });
+
+    it("a link to a day of a finished Stop opens Earlier and that Stop", async () => {
+      const { container } = withLink("#share-day-2026-12-04");
+      await userEvent.click(screen.getByRole("link", { name: "go" }));
+      await waitFor(() => expect(scrollToId).toHaveBeenLastCalledWith("share-day-2026-12-04", expect.anything()));
+      expect(container.querySelector("#share-day-2026-12-04")).not.toBeNull();
+    });
+  });
+
+  describe("the page's refresh", () => {
+    it("opens the newly current Stop and moves today, closing nothing the viewer opened by hand", async () => {
+      const { container, rerender } = at("2026-12-09", "par");
+      await userEvent.click(screen.getByRole("button", { name: "Show Earlier" }));
+      await userEvent.click(screen.getByRole("button", { name: "Show Munich" }));
+      rerender(<DayByDay stops={trip("2026-12-10", "rom")} initialOpenId="rom" startAtToday={{ hereId: "rom" }} />);
+      await waitFor(() => expect(container.querySelector("[data-stop-open='rom']")).not.toBeNull());
+      expect(container.querySelector("[aria-current='date']")!.id).toBe("share-day-2026-12-10");
+      expect(earlier(container)).toHaveTextContent("Earlier: Munich, London");
+      expect(screen.getByRole("button", { name: "Hide Earlier" })).toBeInTheDocument();
+      expect(container.querySelector("[data-stop-open='mun']")).not.toBeNull();
+    });
+
+    it("leaves a current Stop the viewer hid hidden", async () => {
+      const { container, rerender } = at("2026-12-08", "par");
+      await userEvent.click(screen.getByRole("button", { name: "Hide Paris" }));
+      await waitFor(() => expect(container.querySelector("[data-stop-open='par']")).toBeNull());
+      rerender(<DayByDay stops={trip("2026-12-09", "par")} initialOpenId="par" startAtToday={{ hereId: "par" }} />);
+      expect(container.querySelector("[data-stop-open='par']")).toBeNull();
+    });
+  });
+
+  describe("the sidebar follows the scroll", () => {
+    let callback: IntersectionObserverCallback;
+    beforeEach(() => {
+      vi.stubGlobal(
+        "IntersectionObserver",
+        vi.fn(function (this: unknown, cb: IntersectionObserverCallback) {
+          callback = cb;
+          return { observe: vi.fn(), disconnect: vi.fn(), unobserve: vi.fn(), takeRecords: vi.fn() };
+        }),
+      );
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+      });
+    });
+    const fire = () => act(() => callback([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver));
+    const active = (c: HTMLElement) => c.querySelector("[data-slot='stop-index-active']")?.closest("button")?.textContent ?? "";
+    const box = (el: Element, top: number, bottom: number) => {
+      (el as HTMLElement).getBoundingClientRect = () => ({ top, bottom }) as DOMRect;
+    };
+
+    it("treats folded Earlier as one target, for the last finished Stop", () => {
+      const probe = window.innerHeight * 0.3;
+      const { container } = at("2026-12-08", "par");
+      const targets = Array.from(container.querySelectorAll("[data-share-stop]"));
+      expect(targets.map((t) => t.getAttribute("data-share-stop"))).toEqual(["lon", "par", "rom"]);
+      box(targets[0], probe - 50, probe + 20);
+      box(targets[1], probe + 20, probe + 900);
+      box(targets[2], probe + 900, probe + 1000);
+      fire();
+      expect(active(container)).toContain("London");
+    });
+
+    it("once Earlier is open, reads the Stops inside it instead", async () => {
+      const probe = window.innerHeight * 0.3;
+      const { container } = at("2026-12-08", "par");
+      await userEvent.click(screen.getByRole("button", { name: "Show Earlier" }));
+      const targets = Array.from(container.querySelectorAll("[data-share-stop]"));
+      expect(targets.map((t) => t.getAttribute("data-share-stop"))).toEqual(["mun", "lon", "par", "rom"]);
+      box(targets[0], probe - 100, probe + 10);
+      box(targets[1], probe + 10, probe + 200);
+      box(targets[2], probe + 200, probe + 900);
+      box(targets[3], probe + 900, probe + 1000);
+      fire();
+      expect(active(container)).toContain("Munich");
+    });
   });
 });

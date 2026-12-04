@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Route } from "next";
+import type { ReactNode } from "react";
 import { Check, House } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { HUE_CLASSES } from "@/lib/hues";
@@ -10,7 +11,8 @@ import { ShareRows, type ShareRowModel } from "./share-rows";
 import type { ShareLegStack } from "./share-leg";
 import { ShareTravelRow } from "./share-travel-row";
 import { JournalPolaroidCard, type JournalCard } from "./journal-polaroids";
-import { DayByDayProvider, HideStop, StopBlock, StopIndex, StopPicker } from "./day-by-day-client";
+import { DayByDayProvider, HideStop, RouteFold, StopBlock, StopIndex, StopPicker } from "./day-by-day-client";
+import { EARLIER_FOLD, earlierDaysFold, routeFolds, routeFromToday, type RouteFromToday } from "./route-from-today";
 
 export interface StopThumb {
   key: string;
@@ -81,6 +83,7 @@ export function DayByDay({
   homeBack = null,
   homeName = null,
   roughStops = [],
+  startAtToday = null,
 }: {
   stops: DayByDayStop[];
   initialOpenId: string | null;
@@ -89,12 +92,15 @@ export function DayByDay({
   /** The Home base's name, only when the page already shows it on the map; no name, no Home card. */
   homeName?: string | null;
   roughStops?: RoughStop[];
+  /** During the trip with daily plans shared (R3): where they are, or are travelling from. */
+  startAtToday?: { hereId: string | null } | null;
 }) {
-  const dayStops = Object.fromEntries(stops.flatMap((s) => s.days.map((d) => [d.dateISO, s.id])));
+  const route = startAtToday ? routeFromToday(stops, startAtToday.hereId) : null;
+  const { initialOpenIds, stopFolds, dayFolds } = routeFolds(stops, route, initialOpenId);
   const currentId = stops.find((s) => s.status === "current")?.id ?? initialOpenId;
   return (
     <section data-share-section-inner="days" aria-labelledby="route-heading">
-      <DayByDayProvider initialOpenId={initialOpenId} currentId={currentId} dayStops={dayStops}>
+      <DayByDayProvider initialOpenIds={initialOpenIds} currentId={currentId} stopFolds={stopFolds} dayFolds={dayFolds}>
         <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-6">
           <div className="lg:sticky lg:top-6">
             <div className="flex items-center justify-between gap-3">
@@ -116,6 +122,9 @@ export function DayByDay({
               }))}
             />
           </div>
+          {route ? (
+            <RouteFromTodayList stops={stops} route={route} homeOut={homeOut} homeBack={homeBack} homeName={homeName} roughStops={roughStops} />
+          ) : (
           <ol className="mt-3 flex flex-col lg:mt-0">
             {homeOut && (
               <>
@@ -165,9 +174,128 @@ export function DayByDay({
               </li>
             ))}
           </ol>
+          )}
         </div>
       </DayByDayProvider>
     </section>
+  );
+}
+
+function HomeOut({ name, leg }: { name: string | null; leg: ShareLegStack }) {
+  return (
+    <>
+      {name && (
+        <li>
+          <HomeCard name={name} />
+        </li>
+      )}
+      <li>
+        <ShareTravelRow {...leg} />
+      </li>
+    </>
+  );
+}
+
+function StopItem({ s, open, leg = true, gap }: { s: DayByDayStop; open?: ReactNode; leg?: boolean; gap: boolean }) {
+  return (
+    <li id={`share-stop-${s.id}`} data-share-stop={s.id} className={cn("relative scroll-mt-6", gap && "mb-3")}>
+      <StopBlock
+        stopId={s.id}
+        name={s.name}
+        dashed={s.status === "past"}
+        folded={<FoldedStop s={s} />}
+        open={open ?? <OpenStop s={s} />}
+      />
+      {leg && s.legAfter && <ShareTravelRow {...s.legAfter} />}
+    </li>
+  );
+}
+
+// R3: finished Stops fold into Earlier, the Stop holding today opens at today, and on a travel day
+// the Stop being left opens too, with a Today label between them. Each Transport is its card only.
+function RouteFromTodayList({
+  stops,
+  route,
+  homeOut,
+  homeBack,
+  homeName,
+  roughStops,
+}: {
+  stops: DayByDayStop[];
+  route: RouteFromToday;
+  homeOut: ShareLegStack | null;
+  homeBack: ShareLegStack | null;
+  homeName: string | null;
+  roughStops: RoughStop[];
+}) {
+  const earlier = stops.filter((s) => route.earlierIds.includes(s.id));
+  const left = stops.find((s) => s.id === route.leftId) ?? null;
+  const at = stops.findIndex((s) => s.id === route.todayId);
+  const reached = stops[at];
+  const later = stops.slice(at + 1);
+  return (
+    <ol className="mt-3 flex flex-col lg:mt-0">
+      {earlier.length > 0 ? (
+        <li className="mb-3">
+          <RouteFold
+            foldKey={EARLIER_FOLD}
+            kind="earlier"
+            name="Earlier"
+            probeId={earlier.at(-1)!.id}
+            label={
+              <>
+                <span className="text-muted-foreground">Earlier: </span>
+                {earlier.map((s) => s.name).join(", ")}
+              </>
+            }
+          >
+            <ol className="flex flex-col pt-3">
+              {homeOut && <HomeOut name={homeName} leg={homeOut} />}
+              {earlier.map((s, i) => (
+                <StopItem key={s.id} s={s} gap={!s.legAfter && i < earlier.length - 1} />
+              ))}
+            </ol>
+          </RouteFold>
+        </li>
+      ) : (
+        homeOut && <HomeOut name={homeName} leg={homeOut} />
+      )}
+      {left && (
+        <>
+          <StopItem s={left} open={<OpenStop s={left} todayISO={route.todayISO} />} leg={false} gap={false} />
+          <li data-route-today-label className={cn("flex items-center gap-2 pl-[18px] pt-3", !left.legAfter && "pb-3")}>
+            <TodayChip className="" />
+            <span className="text-[13px] font-bold text-muted-foreground">{`Leaving ${left.name}`}</span>
+          </li>
+          {left.legAfter && (
+            <li>
+              <ShareTravelRow {...left.legAfter} />
+            </li>
+          )}
+        </>
+      )}
+      <StopItem s={reached} open={<OpenStop s={reached} todayISO={route.todayISO} />} gap={!reached.legAfter && later.length > 0} />
+      {later.map((s, i) => (
+        <StopItem key={s.id} s={s} gap={!s.legAfter && i < later.length - 1} />
+      ))}
+      {homeBack && (
+        <>
+          <li>
+            <ShareTravelRow {...homeBack} />
+          </li>
+          {homeName && (
+            <li>
+              <HomeCard name={homeName} />
+            </li>
+          )}
+        </>
+      )}
+      {roughStops.map((r) => (
+        <li key={r.id} data-share-rough={r.id} className="mt-3">
+          <RoughCard stop={r} />
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -251,7 +379,11 @@ function FoldedStop({ s }: { s: DayByDayStop }) {
   );
 }
 
-function OpenStop({ s }: { s: DayByDayStop }) {
+function OpenStop({ s, todayISO = null }: { s: DayByDayStop; todayISO?: string | null }) {
+  const before = todayISO ? s.days.filter((d) => d.dateISO < todayISO) : [];
+  const rest = todayISO ? s.days.filter((d) => d.dateISO >= todayISO) : s.days;
+  const dayWord = before.length === 1 ? "day" : "days";
+  const beforeLabel = `${before.length} ${rest.length ? "earlier " : ""}${dayWord} in ${s.name}`;
   return (
     <>
       <div
@@ -273,54 +405,74 @@ function OpenStop({ s }: { s: DayByDayStop }) {
         </div>
         <HideStop stopId={s.id} name={s.name} />
       </div>
-      <ol>
-        {s.days.map((d) => (
-          <li
-            key={d.dateISO}
-            id={`share-day-${d.dateISO}`}
-            data-testid="share-day"
-            aria-current={d.isToday ? "date" : undefined}
-            className={cn(
-              "scroll-mt-6 grid grid-cols-[minmax(0,1fr)] gap-1 border-b-2 border-muted px-4 py-3 last:border-b-0 lg:grid-cols-[110px_minmax(0,1fr)] lg:gap-4",
-              d.isToday && "bg-sun/15",
-            )}
-          >
-            <div className="min-w-0">
-              <p className="break-words text-base font-extrabold">{formatDayLabel(d.dateISO)}</p>
-              {d.isToday && (
-                <span className="mt-1 inline-flex shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-coral px-2 py-px text-[10px] font-extrabold uppercase tracking-[0.08em] text-on-accent">
-                  Today
-                </span>
-              )}
-            </div>
-            <div className="min-w-0">
-              {d.title && <p className="break-words font-display text-[17px] font-extrabold">{d.title}</p>}
-              {d.rows.length ? (
-                <ShareRows rows={d.rows} />
-              ) : (
-                <p className="text-sm font-medium text-muted-foreground">Free day</p>
-              )}
-              {d.polaroids.length > 0 && (
-                <div data-slot="share-day-polaroids" className="mt-2 flex flex-nowrap lg:gap-3">
-                  {d.polaroids.map((c, i) => (
-                    <div
-                      key={c.key}
-                      className={cn(
-                        "min-w-0 flex-1 basis-0 lg:max-w-none lg:flex-none lg:basis-auto",
-                        d.polaroids.length === 1 ? "max-w-[240px]" : "max-w-[160px]",
-                        i % 2 === 0 ? "max-lg:-rotate-2" : "max-lg:rotate-2",
-                        i > 0 && (d.polaroids.length === 2 ? "max-lg:-ml-3" : "max-lg:-ml-8"),
-                      )}
-                    >
-                      <JournalPolaroidCard card={c} compact />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
+      {before.length > 0 && (
+        <RouteFold foldKey={earlierDaysFold(s.id)} kind="days" name={beforeLabel} label={beforeLabel}>
+          <ol>
+            {before.map((d) => (
+              <DayItem key={d.dateISO} d={d} />
+            ))}
+          </ol>
+        </RouteFold>
+      )}
+      {rest.length > 0 && (
+        <ol>
+          {rest.map((d) => (
+            <DayItem key={d.dateISO} d={d} />
+          ))}
+        </ol>
+      )}
     </>
+  );
+}
+
+function TodayChip({ className = "mt-1" }: { className?: string }) {
+  return (
+    <span className={cn(className, "inline-flex shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-coral px-2 py-px text-[10px] font-extrabold uppercase tracking-[0.08em] text-on-accent")}>
+      Today
+    </span>
+  );
+}
+
+function DayItem({ d }: { d: DayByDayDay }) {
+  return (
+    <li
+      id={`share-day-${d.dateISO}`}
+      data-testid="share-day"
+      aria-current={d.isToday ? "date" : undefined}
+      className={cn(
+        "scroll-mt-6 grid grid-cols-[minmax(0,1fr)] gap-1 border-b-2 border-muted px-4 py-3 last:border-b-0 lg:grid-cols-[110px_minmax(0,1fr)] lg:gap-4",
+        d.isToday && "bg-sun/15",
+      )}
+    >
+      <div className="min-w-0">
+        <p className="break-words text-base font-extrabold">{formatDayLabel(d.dateISO)}</p>
+        {d.isToday && <TodayChip />}
+      </div>
+      <div className="min-w-0">
+        {d.title && <p className="break-words font-display text-[17px] font-extrabold">{d.title}</p>}
+        {d.rows.length ? (
+          <ShareRows rows={d.rows} />
+        ) : (
+          <p className="text-sm font-medium text-muted-foreground">Free day</p>
+        )}
+        {d.polaroids.length > 0 && (
+          <div data-slot="share-day-polaroids" className="mt-2 flex flex-nowrap lg:gap-3">
+            {d.polaroids.map((c, i) => (
+              <div
+                key={c.key}
+                className={cn(
+                  "min-w-0 flex-1 basis-0 lg:max-w-none lg:flex-none lg:basis-auto",
+                  d.polaroids.length === 1 ? "max-w-[240px]" : "max-w-[160px]",
+                  i % 2 === 0 ? "max-lg:-rotate-2" : "max-lg:rotate-2",
+                  i > 0 && (d.polaroids.length === 2 ? "max-lg:-ml-3" : "max-lg:-ml-8"),
+                )}
+              >
+                <JournalPolaroidCard card={c} compact />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </li>
   );
 }
