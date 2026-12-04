@@ -3159,13 +3159,9 @@ describe("SharePage — the recent slot (spec R2)", () => {
     loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ hiddenStopIds: ["par"] }));
     dayTitleFindManyMock.mockImplementation(async (a: { where: { stopId: { in: string[] } } }) => (a.where.stopId.in.includes("par") ? [{ stopId: "par", dayIndex: 0, title: "Secret title" }] : []));
     itemFindManyMock.mockImplementation(async (a: { where: { AND?: unknown; hiddenFromShares?: boolean } }) =>
-      [
-        { ...plan("s1", "Secret plan"), hidden: false },
-        { ...plan("h1", "Unshared plan"), stopId: null, hidden: true },
-      ]
+      [plan("s1", "Secret plan"), { ...plan("h1", "Unshared plan"), stopId: null }]
         .filter((it) => !(a.where.AND === MARKER_WHERE.item.AND && it.stopId === "par"))
-        .filter((it) => !(a.where.hiddenFromShares === false && it.hidden))
-        .map(({ hidden: _hidden, ...it }) => it),
+        .filter((it) => !(a.where.hiddenFromShares === false && it.id === "h1")),
     );
     journalEntryFindManyMock.mockResolvedValue([]);
     const { container } = await renderPage();
