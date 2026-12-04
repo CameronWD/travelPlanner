@@ -703,7 +703,6 @@
    and only animate under [data-revealed]. */
 @keyframes tp-unhide { to { opacity: 1; } }
 .tp-reveal:not([data-revealed]):not([data-reveal-armed]) { animation: tp-unhide 0s 3s forwards; }
-.tp-reveal-pop[data-revealed] [data-cta-button] { animation: tp-pop var(--dur-slow) var(--ease-bounce); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   [data-slot="share-polaroid"] { transition: transform var(--dur-base) var(--ease-bounce), rotate var(--dur-base) var(--ease-bounce), box-shadow var(--dur-base) var(--ease-bounce); }
   [data-slot="share-polaroid"]:hover { transform: translateY(-4px); rotate: 0deg; box-shadow: var(--shadow-hard-5); }

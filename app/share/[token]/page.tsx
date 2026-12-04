@@ -115,7 +115,7 @@ export const viewport: Viewport = { themeColor: MAP_INK.light.paper };
 // ---------------------------------------------------------------------------
 
 const STICK = "lg:sticky lg:top-6";
-const STICKY_SECTION: Record<ShareStage, ShareSection> = { before: "hero", during: "map", after: "map" };
+const STICKY_SECTION: Partial<Record<ShareStage, ShareSection>> = { before: "hero", during: "map" };
 const PLACEMENT: Record<ShareStage, Partial<Record<ShareSection, string>>> = {
   before: { hero: "lg:order-1", route: "lg:order-2 lg:row-span-2", map: "lg:order-3", days: "lg:order-4 lg:col-span-2", cta: "lg:order-5 lg:col-span-2" },
   during: { hero: "lg:order-1", "right-now": "max-lg:hidden lg:order-2", recent: "lg:order-3 lg:col-span-2", map: "lg:order-4", route: "lg:order-5", days: "lg:order-6 lg:col-span-2", cta: "lg:order-7 lg:col-span-2" },
