@@ -1922,8 +1922,10 @@ describe("SharePage — travel legs", () => {
         expect(screen.getByRole("heading", { name: "Travelling home" })).toBeInTheDocument();
         expect(props().place).toMatchObject({ kind: "leg", toHome: true, mode: "FLIGHT", landsAt: "19:00" });
         expect(card(container)).toHaveTextContent("Flight · lands 19:00 local");
-        expect(props().clock).toMatchObject({ timeZone: "Asia/Qatar", placeName: "Doha Hamad International", lead: "time", sleepCue: false });
-        expect(card(container)).toHaveTextContent("Doha Hamad International time 15:00");
+        expect(props().clock).toMatchObject({ timeZone: "Asia/Qatar", placeName: "Doha Hamad International", lead: "land", sleepCue: false });
+        expect(card(container)).toHaveTextContent("15:00 where they land");
+        expect(card(container)).not.toHaveTextContent("Doha Hamad International time");
+        expect(card(container).querySelector("time")).not.toHaveTextContent("Doha");
         expect(props().rows.map((r: { time: string; title: string; day?: string }) => [r.day ?? null, r.time, r.title])).toEqual([
           [null, "11:00", "Flight to Doha Hamad International"],
           [null, "21:00", "Flight to Brisbane"],
@@ -2089,10 +2091,10 @@ describe("Map picture progress (D5, D6)", () => {
   describe("framing (D6a)", () => {
     const DENPASAR = { id: "s0", name: "Denpasar", country: "Indonesia", lat: -8.65, lng: 115.2, timezone: "Asia/Makassar", arriveDate: "2026-12-01", departDate: "2026-12-04", sortOrder: 0 };
     let legRow: unknown = null;
-    const frameWithLeg = async (ends: { fromStopId: string; toStopId: string | null }) => {
-      legRow = { id: "trx", mode: "FLIGHT", ...ends, depPlace: "A", arrPlace: "B", depAt: "2026-12-06T08:00:00.000Z", arrAt: "2026-12-06T16:00:00.000Z", sortOrder: 0, ...PRIVATE.transport };
+    const frameWithLeg = async (ends: { fromStopId: string | null; toStopId: string | null; depIsHome?: boolean }, over: Record<string, unknown> = {}, nowISO?: string) => {
+      legRow = { id: "trx", mode: "FLIGHT", ...ends, depPlace: "A", arrPlace: "B", depAt: "2026-12-06T08:00:00.000Z", arrAt: "2026-12-06T16:00:00.000Z", sortOrder: 0, ...PRIVATE.transport, ...over };
       try {
-        return await frame([DENPASAR, ...europe]);
+        return await frame([DENPASAR, ...europe], nowISO);
       } finally {
         legRow = null;
       }
@@ -2107,7 +2109,7 @@ describe("Map picture progress (D5, D6)", () => {
       transportFindManyMock.mockResolvedValue(legRow ? [legRow] : []);
       const { container } = await renderPage();
       const src = decodeURIComponent(screen.getByRole("img", { name: /^Route map of / }).getAttribute("src")!);
-      return { src, chip: container.querySelector("[data-slot='map-off-frame']") };
+      return { src, chip: container.querySelector("[data-slot='map-off-frame']"), focus: container.querySelector("[data-slot='map-focus']") };
     };
     const europe = [
       { ...STOPS[0], arriveDate: "2026-12-05", departDate: "2026-12-08" },
@@ -2150,11 +2152,13 @@ describe("Map picture progress (D5, D6)", () => {
       expect(chip).toBeNull();
     });
     it("in Denpasar, a cluster of one Stop, the picture frames the main cluster and the chip names Denpasar", async () => {
-      const { src, chip } = await frame([DENPASAR, ...europe], "2026-12-02T12:00:00Z");
+      const { src, chip, focus } = await frame([DENPASAR, ...europe], "2026-12-02T12:00:00Z");
       expect(src).not.toContain("-8.65");
       expect(src).toContain("label:2");
       expect(src).toContain("label:3");
-      expect(chip).toHaveTextContent("+ Denpasar");
+      expect(focus).toHaveTextContent(/^Now in Denpasar$/);
+      expect(focus).toHaveClass("bg-foreground", "text-background");
+      expect(chip).toBeNull();
       const pins = src.split("&markers=").slice(1);
       expect(pins).toHaveLength(2);
       expect(pins.every((m) => m.startsWith("size:small|"))).toBe(true);
@@ -2170,15 +2174,23 @@ describe("Map picture progress (D5, D6)", () => {
       await renderPage();
       expect(screen.queryByRole("img", { name: /^Route map of / })).toBeNull();
     });
+    it("a Transport in progress to Denpasar says Heading to Denpasar, highlighted", async () => {
+      const { focus, chip } = await frameWithLeg({ fromStopId: null, toStopId: "s0", depIsHome: true }, { depAt: "2026-12-01T08:00:00.000Z", arrAt: "2026-12-01T16:00:00.000Z" }, "2026-12-01T12:00:00Z");
+      expect(focus).toHaveTextContent(/^Heading to Denpasar$/);
+      expect(focus).toHaveClass("bg-foreground", "text-background");
+      expect(chip).toBeNull();
+    });
     it("a Transport in progress from Denpasar to Munich frames Europe", async () => {
-      const { src, chip } = await frameWithLeg({ fromStopId: "s0", toStopId: "s1" });
+      const { src, chip, focus } = await frameWithLeg({ fromStopId: "s0", toStopId: "s1" });
       expect(src).not.toContain("-8.65");
       expect(chip).toHaveTextContent("+ Denpasar");
+      expect(focus).toBeNull();
     });
     it("heading home from a European Stop frames that Stop's cluster", async () => {
-      const { src, chip } = await frameWithLeg({ fromStopId: "s2", toStopId: null });
+      const { src, chip, focus } = await frameWithLeg({ fromStopId: "s2", toStopId: null });
       expect(src).not.toContain("-8.65");
       expect(chip).toHaveTextContent("+ Denpasar");
+      expect(focus).toBeNull();
     });
   });
 });

@@ -120,6 +120,12 @@ describe("PlaceTime", () => {
     expect(container.textContent).toBe("Paris time 14:20 · Sat 23:20 for you");
   });
 
+  it("land: leads with the time and does not name the place, for a landing place that is not a Stop", () => {
+    const { container } = render(<PlaceTime {...paris} placeName="Doha Hamad International" lead="land" />);
+    expect(container.textContent).toBe("14:20 where they land · Sat 23:20 for you");
+    expect(container.textContent).not.toContain("Doha");
+  });
+
   it("adds the viewer's weekday and time after mount, and ticks both each minute", () => {
     deviceTimeZone.mockReturnValue("Australia/Brisbane");
     const { container } = render(<PlaceTime {...paris} />);

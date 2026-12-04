@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { pickMainCluster, projectToBox, sampleDotIndices, sketchModel } from "./route-sketch";
+import { offFrameChip, pickMainCluster, projectToBox, sampleDotIndices, shareMapChips, sketchModel } from "./route-sketch";
 
 const s = (id: string, lat: number, lng: number, nights: number) => ({ id, name: id, lat, lng, nights, sortOrder: 0 });
 
@@ -95,5 +95,23 @@ describe("sketchModel", () => {
   });
   it("same-city returns null", () => {
     expect(sketchModel([s("A", 48.85, 2.35, 2), s("B", 48.86, 2.36, 2)], { w: 100, h: 100, pad: 0.12 })).toBeNull();
+  });
+});
+
+describe("shareMapChips", () => {
+  const off = [{ id: "a", name: "Denpasar" }, { id: "b", name: "Ubud" }, { id: "c", name: "Sydney" }];
+  it("names the Stop they are in, highlighted apart, and leaves the others in the ordinary chip", () => {
+    expect(shareMapChips(off, { id: "a", heading: false })).toEqual({ focus: "Now in Denpasar", rest: "+ Ubud +1" });
+  });
+  it("says Heading to when a leg to it is under way", () => {
+    expect(shareMapChips(off.slice(0, 2), { id: "b", heading: true })).toEqual({ focus: "Heading to Ubud", rest: "+ Denpasar" });
+  });
+  it("has no ordinary chip when the focus Stop is the only one off the picture", () => {
+    expect(shareMapChips([off[0]], { id: "a", heading: false })).toEqual({ focus: "Now in Denpasar", rest: null });
+  });
+  it("is the ordinary chip, unchanged, when the focus Stop is in frame or there is no focus", () => {
+    expect(shareMapChips(off, { id: "z", heading: false })).toEqual({ focus: null, rest: offFrameChip(off) });
+    expect(shareMapChips(off, null)).toEqual({ focus: null, rest: "+ Denpasar +2" });
+    expect(shareMapChips([], null)).toEqual({ focus: null, rest: null });
   });
 });

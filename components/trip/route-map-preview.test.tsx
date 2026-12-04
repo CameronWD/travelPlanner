@@ -117,6 +117,33 @@ describe("RouteMapPreview", () => {
     expect(container.querySelector("[data-slot='map-off-frame']")).toBeNull();
   });
 
+  it("with a focus chip, draws it in ink on paper beside the ordinary chip, both top left", () => {
+    const { container } = render(
+      <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps" chip="+ Ubud" focusChip="Now in Denpasar">
+        {live}
+      </RouteMapPreview>,
+    );
+    const focus = container.querySelector("[data-slot='map-focus']");
+    expect(focus).toHaveTextContent("Now in Denpasar");
+    expect(focus).toHaveClass("bg-foreground", "text-background");
+    expect(container.querySelector("[data-slot='map-off-frame']")).toHaveTextContent("+ Ubud");
+    expect(focus!.parentElement).toHaveClass("top-3", "left-3");
+    expect(container.querySelector("[data-slot='map-off-frame']")!.parentElement).toBe(focus!.parentElement);
+    fireEvent.click(screen.getByRole("button", { name: "Explore map" }));
+    expect(container.querySelector("[data-slot='map-focus']")).toBeNull();
+  });
+
+  it("without a focus chip, draws exactly the ordinary chip and no focus chip", () => {
+    const { container } = render(
+      <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps" chip="+ Denpasar">
+        {live}
+      </RouteMapPreview>,
+    );
+    const chip = container.querySelector("[data-slot='map-off-frame']");
+    expect(chip).toHaveClass("absolute", "top-3", "left-3", "bg-card");
+    expect(container.querySelector("[data-slot='map-focus']")).toBeNull();
+  });
+
   it("sits the chip top left and the button top right, both clear of the Google logo at the bottom", () => {
     const { container } = render(
       <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps" chip="+ Denpasar">
