@@ -1420,6 +1420,20 @@ describe("SharePage — travel legs", () => {
     }
   });
 
+  it("before the trip, First up prints a flight from Home at Home's clock time, never the zone or the Home place (R1)", async () => {
+    shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2099-12-06", endDate: "2099-12-09", homeTimezone: "Australia/Sydney" } as never) });
+    stopFindManyMock.mockResolvedValue(STAGE_TRIPS.before.stops);
+    transportFindManyMock.mockResolvedValue(HOME_LEGS);
+    const { container } = await renderPage();
+    const block = container.querySelector<HTMLElement>("[data-slot='share-first-up']")!;
+    expect(within(block).getByText("Flight to Munich")).toBeInTheDocument();
+    expect(within(block).getByText(/^\w{3} 5 Dec · 19:00$/)).toBeInTheDocument();
+    for (const text of [JSON.stringify(dayByDaySpy.mock.calls[0][0]), container.innerHTML]) {
+      expect(text).not.toContain("Australia/Sydney");
+      expect(text).not.toContain("Example St");
+    }
+  });
+
   it("titles a day row for a flight into Home without naming Home", async () => {
     shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2099-12-06", endDate: "2099-12-09" }) });
     stopFindManyMock.mockResolvedValue(STAGE_TRIPS.before.stops);

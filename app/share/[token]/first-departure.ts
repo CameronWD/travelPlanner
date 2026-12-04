@@ -8,12 +8,12 @@ const REAL: readonly TransportMode[] = ["FLIGHT", "TRAIN", "BUS", "FERRY"];
 
 const departure = (t: { depAt: Date | string | null }) => new Date(t.depAt!).getTime();
 
-// The journey into the first Stop when there is one, else the trip's first timed Transport:
-// within it the first flight, train, bus or ferry, else (a drive on its own) its first leg.
+// Within the journey into the first Stop when there is one, else the whole trip: the first flight,
+// train, bus or ferry by departure, else (only drives) the first drive.
 export function firstDeparture<T extends ShareTransportRow>(rows: readonly T[], firstStopId: string | null): T | null {
   const timed = rows.filter((t) => t.depAt).sort((a, b) => departure(a) - departure(b));
   const out = new Set(journeyOut(rows.map((t) => ({ ...t, reference: null })), firstStopId).map((t) => t.id));
-  const pool = out.size > 0 ? timed.filter((t) => out.has(t.id)) : timed.slice(0, 1);
+  const pool = out.size > 0 ? timed.filter((t) => out.has(t.id)) : timed;
   return pool.find((t) => REAL.includes(t.mode)) ?? pool[0] ?? null;
 }
 

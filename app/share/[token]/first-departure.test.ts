@@ -59,6 +59,12 @@ describe("firstDeparture", () => {
     expect(firstDeparture([later], "bali")?.id).toBe("later");
   });
 
+  it("without a journey into the first Stop, skips an earlier drive for a later train", () => {
+    const roadFirst = leg("road", { mode: "CAR", fromStopId: "bali", toStopId: "munich", depAt: new Date("2026-12-05T07:00:00Z") });
+    expect(firstDeparture([later, roadFirst], "nowhere")?.id).toBe("later");
+    expect(firstDeparture([roadFirst], "nowhere")?.id).toBe("road");
+  });
+
   it("is null without Transport, or without a departure time", () => {
     expect(firstDeparture([], "bali")).toBeNull();
     expect(firstDeparture([{ ...flight, depAt: null }], "bali")).toBeNull();
