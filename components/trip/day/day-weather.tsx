@@ -32,6 +32,7 @@ export async function DayWeather({
       daylight={v.daylight}
       nowLocal={v.nowLocal}
       forecastOpensOn={v.forecastOpensOn}
+      clearOfCredit={size === "compact"}
     />
   );
 }

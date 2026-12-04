@@ -84,12 +84,12 @@ labels are unchanged.
 
 ## P23. Weather card
 
-In the Share page's compact card the sunset time is never under the cloud or
-rain drawing, at any width the Share page shows the card, and the drawing is
-not cut off at the card's edge on desktop. On a snowy day the Share card drops
-the far hills. The "Weather by Open-Meteo" link gets a proper tap area without
-getting bigger type. The change applies to the Share page's card only; the
-signed-in compact cards were left alone.
+In every compact card that shows the credit (the Share page, the Today view and
+the Day view on a phone) the sunset time is never under the cloud or rain
+drawing, and the drawing is not cut off at the card's edge on desktop. On a
+snowy day the card drops the far hills. The "Weather by Open-Meteo" link gets a
+proper tap area without getting bigger type. Mini and full-size cards are
+unchanged.
 
 ## P25. Map
 
