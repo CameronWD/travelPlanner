@@ -45,6 +45,7 @@ export function DayByDayProvider({
   currentId,
   stopFolds,
   dayFolds,
+  followProposals,
   children,
 }: {
   initialOpenIds: readonly string[];
@@ -54,6 +55,8 @@ export function DayByDayProvider({
   stopFolds: Record<string, readonly string[]>;
   /** What must open for a day to be seen, its Stop included. */
   dayFolds: Record<string, readonly string[]>;
+  /** Only while the route starts at today does a refresh open what it newly proposes; otherwise the proposal only seeds. */
+  followProposals: boolean;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState<{ ids: readonly string[]; via: OpenVia }>({ ids: initialOpenIds, via: "toggle" });
@@ -66,7 +69,7 @@ export function DayByDayProvider({
   // A refresh that moves today opens only what the server newly proposes: nothing closes, and a
   // Stop the viewer hid stays hidden while it is still proposed.
   const [seenOpenIds, setSeenOpenIds] = useState(initialOpenIds);
-  if (seenOpenIds.join(" ") !== initialOpenIds.join(" ")) {
+  if (followProposals && seenOpenIds.join(" ") !== initialOpenIds.join(" ")) {
     const added = initialOpenIds.filter((id) => !seenOpenIds.includes(id));
     setSeenOpenIds(initialOpenIds);
     if (added.length) setOpen((prev) => ({ ids: opening(prev.ids, added), via: "toggle" }));

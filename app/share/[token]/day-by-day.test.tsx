@@ -779,6 +779,16 @@ describe("the route without today (before, after, daily plans off)", () => {
     expect(container.innerHTML).toMatchSnapshot();
   });
 
+  it("a refresh that proposes another Stop opens and closes nothing by itself", () => {
+    const { container, rerender } = render(<DayByDay stops={stops} initialOpenId="par" />, { wrapper: MotionProvider });
+    const openIds = () => Array.from(container.querySelectorAll("[data-stop-open]")).map((el) => el.getAttribute("data-stop-open"));
+    expect(openIds()).toEqual(["par"]);
+    rerender(<DayByDay stops={stops} initialOpenId="lon" />);
+    expect(openIds()).toEqual(["par"]);
+    rerender(<DayByDay stops={stops} initialOpenId={null} />);
+    expect(openIds()).toEqual(["par"]);
+  });
+
   it("keeps a Transport's rows in an open Stop's day list", () => {
     render(<DayByDay stops={withTransportRow} initialOpenId="lon" />);
     expect(within(screen.getByTestId("share-day")).getByText("Train to Paris")).toBeInTheDocument();

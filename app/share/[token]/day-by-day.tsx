@@ -100,7 +100,7 @@ export function DayByDay({
   const currentId = stops.find((s) => s.status === "current")?.id ?? initialOpenId;
   return (
     <section data-share-section-inner="days" aria-labelledby="route-heading">
-      <DayByDayProvider initialOpenIds={initialOpenIds} currentId={currentId} stopFolds={stopFolds} dayFolds={dayFolds}>
+      <DayByDayProvider initialOpenIds={initialOpenIds} currentId={currentId} stopFolds={stopFolds} dayFolds={dayFolds} followProposals={route !== null}>
         <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-6">
           <div className="lg:sticky lg:top-6">
             <div className="flex items-center justify-between gap-3">
