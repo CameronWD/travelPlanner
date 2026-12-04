@@ -197,7 +197,20 @@ describe("tripCardView", () => {
     const stops = STOPS.map((s) => (s.id === "agh" ? { ...s, arriveDate: "2026-12-03" } : s));
     const leaving = { stops, currentStopId: "lon", todayISO: "2026-12-01" };
     expect(view({ ...leaving, leavingLine: "Leaving Thursday" }).next).toMatchObject({ name: "Aghalee", line: "from Thu 3 Dec" });
-    expect(view(leaving).next).toMatchObject({ name: "Aghalee", line: "arriving today" });
+    expect(view(leaving).next).toMatchObject({ name: "Aghalee", line: "from Thu 3 Dec" });
+  });
+
+  it("says arriving today, arriving tomorrow or from {date} by the next Stop's arrival day when leaving today", () => {
+    const at = (arriveDate: string) => ({
+      stops: STOPS.map((s) => (s.id === "agh" ? { ...s, arriveDate } : s)),
+      moment: { kind: "leaving", nextLegId: "lon-agh" } as const,
+      currentStopId: "lon",
+      todayISO: "2026-12-01",
+    });
+    expect(view(at("2026-12-01")).next).toMatchObject({ line: "arriving today" });
+    expect(view(at("2026-12-02")).next).toMatchObject({ line: "arriving tomorrow" });
+    expect(view(at("2026-12-04")).next).toMatchObject({ line: "from Fri 4 Dec" });
+    expect(view({ ...at("2026-12-02"), legs: [] }).next).toMatchObject({ line: "arriving tomorrow" });
   });
 
   const dayOneTransit: Partial<TripCardView> = {

@@ -130,9 +130,11 @@ export function shareJourneys<T extends ShareTransportRow>(
   };
 }
 
+const tidyPlaces = <T extends ShareTransportRow>(t: T): T => ({ ...t, depPlace: sharePlaceName(t.depPlace), arrPlace: sharePlaceName(t.arrPlace) });
+
 export function shareRouteLegs(rows: readonly ShareTransportRow[], ctx: ShareRouteContext): ShareRouteLegs {
   const stack = (journey: readonly ShareTransportRow[]): ShareLegStack | null =>
-    journey.length ? { legs: journey.map((t) => shareJourneyLeg(t, ctx)), changeovers: changeLabels(journey) } : null;
+    journey.length ? { legs: journey.map((t) => shareJourneyLeg(t, ctx)), changeovers: changeLabels(journey.map(tidyPlaces)) } : null;
   const { out, between, back } = shareJourneys(rows, ctx.stops.map((s) => s.id));
   return { out: stack(out), between: between.map(stack), back: stack(back) };
 }

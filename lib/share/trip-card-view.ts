@@ -143,7 +143,11 @@ export function tripCardView(i: TripCardInput): TripCardView {
     const following = stops[idx + 1] ?? null;
     const before = prior ? beforeStop(prior, formatNights(nightsBetween(prior.arriveDate, prior.departDate)), false) : home(leftHome());
     const leavingLine = i.leavingLine ?? LEAVING_TODAY;
-    const nextLine = (date: string) => (leaving && leavingLine === LEAVING_TODAY ? "arriving today" : from(date));
+    const nextLine = (date: string) => {
+      if (!(leaving && leavingLine === LEAVING_TODAY)) return from(date);
+      if (date <= today) return "arriving today";
+      return date === tomorrow ? "arriving tomorrow" : from(date);
+    };
     const next = following
       ? slot(following, "Next", nextLine(following.arriveDate))
       : i.roundTrip

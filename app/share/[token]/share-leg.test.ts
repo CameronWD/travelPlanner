@@ -143,6 +143,26 @@ describe("shareRouteLegs labels (P19b)", () => {
   it("keeps the Stop's name for a train", () => expect(label({ mode: "TRAIN", arrPlace: "Belfast Lanyon Place" })).toBe("Train to Belfast"));
 });
 
+describe("shareRouteLegs change pills", () => {
+  const row: Omit<ShareTransportRow, "id" | "mode"> = {
+    ...base, fromStopId: null, toStopId: null, depIsHome: false, arrIsHome: false,
+    depPlaceId: null, arrPlaceId: null, depTimezone: null, arrTimezone: null,
+  };
+  const ctx = { stops: [{ id: "s1", name: "Munich", timezone: "Europe/Berlin" }, { id: "s2", name: "Belfast", timezone: "Europe/London" }], homeTimezone: null, zone: "UTC" };
+  const pills = (arrPlace: string, depPlace: string, placeId: string | null = null) =>
+    shareRouteLegs([
+      { ...row, id: "a", mode: "FLIGHT", fromStopId: "s1", arrPlace, arrPlaceId: placeId, depAt: new Date("2026-12-04T06:00:00Z"), arrAt: new Date("2026-12-04T10:00:00Z") },
+      { ...row, id: "b", mode: "FLIGHT", toStopId: "s2", depPlace, depPlaceId: placeId, depAt: new Date("2026-12-04T14:20:00Z"), arrAt: new Date("2026-12-04T18:00:00Z") },
+    ], ctx).between[0]!.changeovers;
+
+  it("pairs two ends of one place id whose text differs, and tidies the name", () => {
+    expect(pills("DOHA HAMAD INTERNATIONAL (DOH) Terminal: 1", "DOHA HAMAD INTERNATIONAL (DOH)", "place-doh")).toEqual([null, "Layover in Doha Hamad International · 4h 20m"]);
+  });
+  it("drops a Terminal tail and the capitals from the pill when the text matches", () => {
+    expect(pills("DOHA HAMAD INTERNATIONAL (DOH) Terminal: 3", "DOHA HAMAD INTERNATIONAL (DOH) Terminal: 3")[1]).toBe("Layover in Doha Hamad International · 4h 20m");
+  });
+});
+
 describe("shareJourneys", () => {
   const row: Omit<ShareTransportRow, "id" | "mode"> = {
     ...base, fromStopId: null, toStopId: null, depIsHome: false, arrIsHome: false,
