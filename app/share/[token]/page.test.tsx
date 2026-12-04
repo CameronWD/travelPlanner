@@ -3129,6 +3129,53 @@ describe("SharePage — the recent slot (spec R2)", () => {
     expect(recent(noTransport.container)).toHaveTextContent("Montmartre");
   });
 
+  it("beside the plain route list, Lately has no links", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-16T09:00:00Z"));
+    shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-13", endDate: "2026-12-22" }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+    stopFindManyMock.mockResolvedValue(STOPS_R2.map((st) => ({ ...st, arriveDate: null, departDate: null, nights: 3 })));
+    transportFindManyMock.mockResolvedValue([TRAIN]);
+    accommodationFindManyMock.mockResolvedValue([]);
+    dayTitleFindManyMock.mockResolvedValue([]);
+    itemFindManyMock.mockResolvedValue([plan("p1", "Sacré-Cœur")]);
+    journalEntryFindManyMock.mockResolvedValue([]);
+    const { container } = await renderPage();
+    expect(sectionOrder(container)).toContain("route");
+    expect(sectionOrder(container)).not.toContain("days");
+    const slot = recent(container)!;
+    expect(within(slot).getByRole("heading", { name: "Lately" })).toBeInTheDocument();
+    expect(slot.querySelector("[data-slot='lately-leg']")).toHaveTextContent(/^Last legTrain .+ to Paris/);
+    expect(slot.querySelectorAll("a")).toHaveLength(0);
+    expect(container.querySelector("[id^='share-day-']")).toBeNull();
+  });
+
+  it("a hidden Surprise Stop's day title and plans, and a plan hidden from shares, stay out of Lately", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-16T09:00:00Z"));
+    shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-13", endDate: "2026-12-22" }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+    stopFindManyMock.mockResolvedValue(STOPS_R2);
+    transportFindManyMock.mockResolvedValue([IN, TRAIN, EUROSTAR]);
+    accommodationFindManyMock.mockResolvedValue([]);
+    loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ hiddenStopIds: ["par"] }));
+    dayTitleFindManyMock.mockImplementation(async (a: { where: { stopId: { in: string[] } } }) => (a.where.stopId.in.includes("par") ? [{ stopId: "par", dayIndex: 0, title: "Secret title" }] : []));
+    itemFindManyMock.mockImplementation(async (a: { where: { AND?: unknown; hiddenFromShares?: boolean } }) =>
+      [
+        { ...plan("s1", "Secret plan"), hidden: false },
+        { ...plan("h1", "Unshared plan"), stopId: null, hidden: true },
+      ]
+        .filter((it) => !(a.where.AND === MARKER_WHERE.item.AND && it.stopId === "par"))
+        .filter((it) => !(a.where.hiddenFromShares === false && it.hidden))
+        .map(({ hidden: _hidden, ...it }) => it),
+    );
+    journalEntryFindManyMock.mockResolvedValue([]);
+    const { container } = await renderPage();
+    const slot = recent(container)!;
+    expect(within(slot).getByRole("heading", { name: "Lately" })).toBeInTheDocument();
+    expect(slot.querySelector("[data-slot='lately-leg']")).toHaveTextContent("Train Frankfurt to Paris");
+    expect(slot).not.toHaveTextContent(/Secret|Unshared/);
+    expect(container.innerHTML).not.toMatch(/Secret|Unshared/);
+  });
+
   it("with neither daily plans nor Transport, and no Journal, the slot is absent", async () => {
     const { container } = await at("2026-12-16T09:00:00Z", { includeDailyPlans: false, includeTransport: false });
     expect(sectionOrder(container)).not.toContain("recent");
