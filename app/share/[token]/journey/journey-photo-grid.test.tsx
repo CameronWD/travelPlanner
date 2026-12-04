@@ -55,7 +55,10 @@ const renderGrid = (groups = GROUPS, dayTitles: Record<string, string> = {}) =>
 const thumb = (name: RegExp) => screen.getByRole("button", { name });
 const panel = () => screen.getByRole("region", { name: /^Photo \d+ of \d+$/ });
 
-afterEach(() => localStorage.clear());
+afterEach(() => {
+  localStorage.clear();
+  window.location.hash = "";
+});
 
 describe("JourneyPhotoGrid", () => {
   it("one section per group, headed by the Stop's name, dates and photo count in its colour", () => {
@@ -245,5 +248,18 @@ describe("JourneyPhotoGrid", () => {
     expect(panel().querySelector("[data-slot='share-new']")).not.toBeNull();
     fireEvent.keyDown(panel(), { key: "ArrowRight" });
     expect(panel().querySelector("[data-slot='share-new']")).toBeNull();
+  });
+
+  it("a link's #anchor opens that photo large on arrival", () => {
+    window.location.hash = "#j-2026-12-06-1";
+    renderGrid();
+    expect(panel()).toHaveTextContent("Caption 2026-12-06 1");
+    expect(panel()).toHaveAccessibleName("Photo 3 of 3");
+  });
+
+  it("a hash that matches no photo opens nothing", () => {
+    window.location.hash = "#j-2030-01-01-1";
+    renderGrid();
+    expect(screen.queryByRole("region", { name: /^Photo \d+ of \d+$/ })).toBeNull();
   });
 });

@@ -48,6 +48,14 @@ export function JourneyPhotoGrid({ groups, dayTitles = {} }: JourneyPhotoGridPro
   const open = openIndex >= 0 ? order[openIndex] : null;
 
   useEffect(() => {
+    const hit = order.find((c) => c.anchor === window.location.hash.slice(1));
+    // The hash is only readable after hydration; reading it in initial state would mismatch the server render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (hit) setOpenKey(hit.key);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     const panel = panelRef.current;
     if (!openKey || !panel) return;
     const active = document.activeElement;
