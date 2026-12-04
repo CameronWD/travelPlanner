@@ -145,6 +145,7 @@ describe("journey page", () => {
       const salzburg = openPhoto("2020-12-09");
       expect(salzburg).toHaveTextContent("Wed 9 Dec");
       expect(salzburg).not.toHaveTextContent("Wed 9 Dec ·");
+      expect(screen.getAllByRole("heading", { level: 2 })[1]).toHaveTextContent(/^Salzburg/);
       expect(container.textContent).not.toContain("Secret spa");
     });
 
