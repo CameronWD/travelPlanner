@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { ChevronRight } from "lucide-react";
+import { Camera, ChevronRight } from "lucide-react";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { avatarInput, shareTraveller, type ShareTraveller } from "@/lib/share/share-traveller";
 import { polaroidTilt, type ShareStage } from "@/lib/share/view";
@@ -219,6 +219,22 @@ export function JournalPolaroidCard({
         <NewTag createdAt={card.createdAt} />
       </span>
     </article>
+  );
+}
+
+export function JournalEmpty() {
+  return (
+    <section aria-labelledby="journal-heading" data-testid="share-journal-empty">
+      <h2 id="journal-heading" className="font-display text-2xl font-extrabold tracking-[-0.03em] lg:text-[28px]">
+        How it’s going
+      </h2>
+      <div className="mt-3 flex items-center gap-3 rounded-2xl border-2 border-dashed border-border bg-card px-4 py-3.5">
+        <div aria-hidden className="grid size-11 shrink-0 rotate-[-4deg] place-items-center rounded-md border-2 border-border bg-sun">
+          <Camera className="size-5" />
+        </div>
+        <p className="text-[15px] font-bold">No photos yet. They’ll show up here.</p>
+      </div>
+    </section>
   );
 }
 

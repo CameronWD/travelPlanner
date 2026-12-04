@@ -60,7 +60,9 @@ import { journeyDeparture, shareJourneys, shareRouteLegs } from "./share-leg";
 import { rightNowMoment, type Moment } from "@/lib/share/right-now";
 import { shareWhere } from "@/lib/share/where";
 import { stopSummary } from "./stop-summary";
-import { JournalPolaroids, buildJournalCards, type JournalPolaroidsProps } from "./journal-polaroids";
+import { JournalEmpty, JournalPolaroids, buildJournalCards, type JournalPolaroidsProps } from "./journal-polaroids";
+import { Lately } from "./lately";
+import { buildLately } from "@/lib/share/lately";
 import { ShareCta, ShareFooter } from "./share-cta";
 import { ShareRefresh, ShareVisitProvider } from "./share-visit";
 import { ShareReveal } from "./share-reveal";
@@ -112,7 +114,7 @@ const STICK = "lg:sticky lg:top-6";
 const STICKY_SECTION: Record<ShareStage, ShareSection> = { before: "hero", during: "map", after: "map" };
 const PLACEMENT: Record<ShareStage, Partial<Record<ShareSection, string>>> = {
   before: { hero: "lg:order-1", route: "lg:order-2 lg:row-span-2", map: "lg:order-3", days: "lg:order-4 lg:col-span-2", cta: "lg:order-5 lg:col-span-2" },
-  during: { hero: "lg:order-1", "right-now": "max-lg:hidden lg:order-2", map: "lg:order-3", route: "lg:order-4", days: "lg:order-5 lg:col-span-2", journal: "lg:order-6 lg:col-span-2", cta: "lg:order-7 lg:col-span-2" },
+  during: { hero: "lg:order-1", "right-now": "max-lg:hidden lg:order-2", recent: "lg:order-3 lg:col-span-2", map: "lg:order-4", route: "lg:order-5", days: "lg:order-6 lg:col-span-2", cta: "lg:order-7 lg:col-span-2" },
   after: { hero: "lg:order-1", tally: "lg:order-2 lg:self-start", journal: "lg:order-3 lg:col-span-2", map: "hidden lg:order-4 lg:block", route: "lg:order-5", days: "lg:order-6 lg:col-span-2", cta: "lg:order-7 lg:col-span-2" },
 };
 
@@ -639,6 +641,28 @@ export default async function SharePage({
       legAfter: routeLegs.between[i] ?? null,
     };
   });
+  const lately =
+    stage === "during" && !shareLink.includeJournal
+      ? buildLately({
+          cardDayISO,
+          startDate: trip.startDate,
+          dailyPlans: scope.includeDailyPlans,
+          transport: scope.includeTransport,
+          days: dayStops.flatMap((s) => s.days.map((d) => ({ dateISO: d.dateISO, stopName: s.name, title: d.title, rows: d.rows }))),
+          legs: shareTransports.map((t) => {
+            const arrZone = zoneOfEnd(t.toStopId, t.arrIsHome, t.arrTimezone);
+            return {
+              ...t,
+              fromStopName: stopName(t.fromStopId),
+              toStopName: stopName(t.toStopId),
+              arrDateISO: t.arrAt ? instantToZonedDateISO(t.arrAt, arrZone) : null,
+              arrHHMM: t.arrAt ? instantToZonedTime(t.arrAt, arrZone) : null,
+            };
+          }),
+          now,
+          modeLabels: MODE_LABELS,
+        })
+      : null;
   const roughStops = stops
     .filter((s) => s.arriveDate === null || s.departDate === null)
     .map((s) => ({ id: s.id, name: s.name, country: s.country, nights: s.nights }));
@@ -711,6 +735,7 @@ export default async function SharePage({
   const spansColumns = routeIsDays && stage !== "before";
   const sections = shareSections(stage, {
     journal: journalHasCards,
+    recent: shareLink.includeJournal || lately !== null,
     days: routeIsDays,
     // R1: the journey line's next slot says what the NEXT strip did.
     next: false,
@@ -771,6 +796,8 @@ export default async function SharePage({
         return <ShareTally {...shareTally(stops, totalNights)} />;
       case "journal":
         return <JournalPolaroids {...journalProps} cards={journalCards} />;
+      case "recent":
+        return lately ? <Lately lately={lately} dayLinks={routeIsDays} /> : journalHasCards ? <JournalPolaroids {...journalProps} cards={journalCards} /> : <JournalEmpty />;
       case "map": {
         const maps = mapsConfig();
         const located = scheduled.flatMap((s, i) =>

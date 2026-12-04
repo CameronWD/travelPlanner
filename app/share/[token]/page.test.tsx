@@ -765,7 +765,7 @@ describe("SharePage — stages (SHARE.md §1)", () => {
 
       it("during, beside the plain route list: the tally sits under the map, desktop only, and the map column fills the row", async () => {
         const { container } = await renderStage("during", PLAIN);
-        expect(sectionOrder(container)).toEqual(["hero", "right-now", "journal", "map", "route", "cta"]);
+        expect(sectionOrder(container)).toEqual(["hero", "right-now", "recent", "map", "route", "cta"]);
         const map = cell(container, "map")!;
         const tally = map.querySelector<HTMLElement>("[data-slot='share-tally']")!;
         expect(tally.textContent).toMatch(/^\d+nights2stops2countries$/);
@@ -832,9 +832,16 @@ describe("SharePage — stages (SHARE.md §1)", () => {
     expect(cell("route").querySelector("[data-slot='share-route']")!.className).toContain("lg:h-full");
   });
 
-  it("during: hero → right-now → journal → map → days → cta, with no NEXT strip (R1)", async () => {
+  it("during: hero → right-now → recent → map → days → cta, the recent slot a full-width row under the top row, with no NEXT strip (R1, R2)", async () => {
     const { container } = await renderStage("during");
-    expect(sectionOrder(container)).toEqual(["hero", "right-now", "journal", "map", "days", "cta"]);
+    expect(sectionOrder(container)).toEqual(["hero", "right-now", "recent", "map", "days", "cta"]);
+    const cell = (key: string) => container.querySelector<HTMLElement>(`[data-share-section='${key}']`)!.className.split(/\s+/);
+    expect(cell("hero")).toContain("lg:order-1");
+    expect(cell("right-now")).toContain("lg:order-2");
+    expect(cell("recent")).toEqual(expect.arrayContaining(["lg:order-3", "lg:col-span-2"]));
+    expect(cell("map")).toContain("lg:order-4");
+    expect(cell("days")).toContain("lg:order-6");
+    expect(within(container.querySelector<HTMLElement>("[data-share-section='recent']")!).getByRole("heading", { name: "How it’s going" })).toBeInTheDocument();
     // Spec 2026-10-02 §F: the left item beside the route list sticks on desktop.
     const sticky = stickySections(container);
     expect(sticky.map((s) => s.key)).toEqual(["map"]);
@@ -894,9 +901,13 @@ describe("SharePage — stages (SHARE.md §1)", () => {
     expect(container.querySelector("[data-share-section='route']")).toBeNull();
   });
 
-  it("hides the journal section when includeJournal is off", async () => {
+  it("hides the journal section when includeJournal is off, and the recent slot says Lately instead (R2)", async () => {
     const { container } = await renderStage("during", { includeJournal: false });
     expect(sectionOrder(container)).not.toContain("journal");
+    expect(screen.queryByRole("heading", { name: "How it’s going" })).toBeNull();
+    const recent = container.querySelector<HTMLElement>("[data-share-section='recent']")!;
+    expect(within(recent).getByRole("heading", { name: "Lately" })).toBeInTheDocument();
+    expect(recent).toHaveTextContent(/Christmas market/);
   });
 
   it("shows the leg to the next stop in Day by day only when includeTransport is on", async () => {
@@ -2765,5 +2776,130 @@ describe("SharePage — the next Stop on its own arrive date (F3)", () => {
       progress: { travelled: 0, hereId: null, moving: { fromId: "s1", toId: "s2" } },
     });
     expect(decodeURIComponent(screen.getByRole("img", { name: /^Route map of / }).getAttribute("src")!)).toBe(decodeURIComponent(expected!));
+  });
+});
+
+describe("SharePage — the recent slot (spec R2)", () => {
+  const STOPS_R2 = [
+    { ...STOPS[0], id: "fra", name: "Frankfurt", timezone: "Europe/Berlin", arriveDate: "2026-12-13", departDate: "2026-12-15", sortOrder: 0 },
+    { ...STOPS[0], id: "par", name: "Paris", country: "France", lat: 48.9, lng: 2.35, timezone: "Europe/Paris", arriveDate: "2026-12-15", departDate: "2026-12-19", sortOrder: 1 },
+    { ...STOPS[1], id: "lon", arriveDate: "2026-12-19", departDate: "2026-12-22", sortOrder: 2 },
+  ];
+  const LEG = { sortOrder: 0, depIsHome: false, arrIsHome: false, serviceNumber: null, depTimezone: null, arrTimezone: null };
+  const IN = { ...LEG, id: "in", mode: "FLIGHT", fromStopId: null, toStopId: "fra", depPlace: "Sydney (SYD)", arrPlace: "FRANKFURT (FRA)", depAt: new Date("2026-12-12T12:00:00Z"), arrAt: new Date("2026-12-13T06:00:00Z") };
+  const TRAIN = { ...LEG, id: "tgv", mode: "TRAIN", fromStopId: "fra", toStopId: "par", depPlace: "Frankfurt (Main) Hbf", arrPlace: "Paris Est", depAt: new Date("2026-12-15T05:40:00Z"), arrAt: new Date("2026-12-15T09:37:00Z"), sortOrder: 1 };
+  const EUROSTAR = { ...LEG, id: "es", mode: "TRAIN", fromStopId: "par", toStopId: "lon", depPlace: "Paris Nord", arrPlace: "London St Pancras", depAt: new Date("2026-12-19T07:00:00Z"), arrAt: new Date("2026-12-19T09:30:00Z"), sortOrder: 2 };
+  const plan = (id: string, title: string, date = "2026-12-15") => ({ id, title, category: "ACTIVITY", date, startTime: "10:00", endTime: null, stopId: "par", address: "1 Rue Secrète" });
+  const ENTRY = { date: "2026-12-15", authorId: "u1", body: "Bonjour", createdAt: new Date("2026-12-15T18:00:00Z"), author: MEMBER.user, photoId: "ph-1", photo: { createdAt: new Date("2026-12-15T18:00:00Z") } };
+  const BARE = { includeAccommodation: false, includeTransport: false, includeDailyPlans: false, includeJournal: false, showTravellers: false, includeContacts: false };
+
+  const at = async (nowISO: string, over: Record<string, unknown> = {}, entries: unknown[] = []) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(nowISO));
+    shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-13", endDate: "2026-12-22" }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false, ...over });
+    stopFindManyMock.mockResolvedValue(STOPS_R2);
+    transportFindManyMock.mockResolvedValue([IN, TRAIN, EUROSTAR]);
+    accommodationFindManyMock.mockResolvedValue([]);
+    dayTitleFindManyMock.mockResolvedValue([{ stopId: "par", dayIndex: 0, title: "Montmartre" }]);
+    itemFindManyMock.mockResolvedValue([plan("p1", "Sacré-Cœur"), plan("p2", "Moulin Rouge"), plan("p3", "Bouillon Pigalle"), plan("p4", "Fourth plan"), plan("t1", "Louvre", "2026-12-16")]);
+    journalEntryFindManyMock.mockResolvedValue(entries);
+    return renderPage();
+  };
+  const recent = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-share-section='recent']");
+  afterEach(() => vi.useRealTimers());
+
+  it("with the Journal and its photos, holds How it's going and the link to the journey page", async () => {
+    const { container } = await at("2026-12-16T09:00:00Z", { includeJournal: true }, [ENTRY]);
+    expect(sectionOrder(container).slice(0, 3)).toEqual(["hero", "right-now", "recent"]);
+    expect(within(recent(container)!).getByTestId("share-journal")).toBeInTheDocument();
+    expect(within(recent(container)!).getByRole("link", { name: "See the journey so far" })).toHaveAttribute("href", "/share/eu-christmas-tok/journey");
+    expect(screen.queryByRole("heading", { name: "Lately" })).toBeNull();
+  });
+
+  it("with the Journal on and nothing posted, says so under the heading, and nothing links to the journey page", async () => {
+    const { container } = await at("2026-12-16T09:00:00Z", { includeJournal: true });
+    expect(within(recent(container)!).getByRole("heading", { name: "How it’s going" })).toBeInTheDocument();
+    expect(recent(container)).toHaveTextContent("No photos yet. They’ll show up here.");
+    expect(container.innerHTML).not.toContain("/journey");
+    expect(screen.queryByRole("heading", { name: "Lately" })).toBeNull();
+  });
+
+  it("without the Journal: Lately has yesterday's title, three of its plans, and the last finished leg", async () => {
+    const { container } = await at("2026-12-16T09:00:00Z");
+    const slot = recent(container)!;
+    expect(within(slot).getByRole("heading", { name: "Lately" })).toBeInTheDocument();
+    expect(slot).toHaveTextContent("Yesterday · Tue 15 Dec · Paris");
+    expect(slot).toHaveTextContent("Montmartre");
+    for (const t of ["Sacré-Cœur", "Moulin Rouge", "Bouillon Pigalle"]) expect(slot).toHaveTextContent(t);
+    expect(slot).not.toHaveTextContent("Fourth plan");
+    expect(slot).not.toHaveTextContent("Louvre");
+    expect(slot).not.toHaveTextContent("1 Rue Secrète");
+    expect(within(slot).getByRole("link", { name: "All of yesterday" })).toHaveAttribute("href", "#share-day-2026-12-15");
+    const leg = slot.querySelector<HTMLElement>("[data-slot='lately-leg']")!;
+    expect(leg).toHaveTextContent("Train Frankfurt to Paris");
+    expect(leg).toHaveTextContent("arrived Tue 15 Dec 10:37");
+    expect(slot).not.toHaveTextContent("London");
+  });
+
+  it("without daily plans, Lately has only the leg; without Transport, only yesterday", async () => {
+    const noPlans = await at("2026-12-16T09:00:00Z", { includeDailyPlans: false });
+    expect(recent(noPlans.container)!.querySelector("[data-slot='lately-yesterday']")).toBeNull();
+    expect(recent(noPlans.container)!.querySelector("[data-slot='lately-leg']")).not.toBeNull();
+    expect(recent(noPlans.container)).not.toHaveTextContent("Montmartre");
+    noPlans.unmount();
+
+    const noTransport = await at("2026-12-16T09:00:00Z", { includeTransport: false });
+    expect(recent(noTransport.container)!.querySelector("[data-slot='lately-leg']")).toBeNull();
+    expect(recent(noTransport.container)).toHaveTextContent("Montmartre");
+  });
+
+  it("with neither daily plans nor Transport, and no Journal, the slot is absent", async () => {
+    const { container } = await at("2026-12-16T09:00:00Z", { includeDailyPlans: false, includeTransport: false });
+    expect(sectionOrder(container)).not.toContain("recent");
+    expect(screen.queryByRole("heading", { name: "Lately" })).toBeNull();
+  });
+
+  it("on day 1 there is no Lately, even though the flight in has landed (Review Focus 2)", async () => {
+    const { container } = await at("2026-12-13T10:00:00Z");
+    expect(sectionOrder(container)).not.toContain("recent");
+    expect(screen.queryByRole("heading", { name: "Lately" })).toBeNull();
+  });
+
+  it("before the trip the slot is absent, whatever the Journal", async () => {
+    for (const includeJournal of [true, false]) {
+      const { container, unmount } = await at("2026-12-10T10:00:00Z", { includeJournal });
+      expect(sectionOrder(container)).not.toContain("recent");
+      expect(screen.queryByRole("heading", { name: "How it’s going" })).toBeNull();
+      unmount();
+    }
+  });
+
+  it("beside the plain route list, the slot still sits between the top row and the map and route on desktop", async () => {
+    const { container } = await at("2026-12-16T09:00:00Z", { includeJournal: true, includeAccommodation: false, includeTransport: false, includeDailyPlans: false });
+    expect(sectionOrder(container)).toEqual(["hero", "right-now", "recent", "map", "route", "cta"]);
+    const cell = (key: string) => container.querySelector<HTMLElement>(`[data-share-section='${key}']`)!.className.split(/\s+/);
+    expect(cell("recent")).toEqual(expect.arrayContaining(["lg:order-3", "lg:col-span-2"]));
+    expect(cell("map")).toContain("lg:order-4");
+    expect(cell("map")).not.toContain("lg:col-span-2");
+    expect(cell("route")).toContain("lg:order-5");
+  });
+
+  it.each([
+    ["before", "2026-12-10T10:00:00Z"],
+    ["during, at a Stop", "2026-12-16T09:00:00Z"],
+    ["during, a travel day", "2026-12-15T07:00:00Z"],
+    ["after", "2026-12-28T10:00:00Z"],
+  ])("a bare link %s has no recent slot and renders (Review Focus 1)", async (_n, nowISO) => {
+    const { container } = await at(nowISO, BARE);
+    expect(sectionOrder(container)).not.toContain("recent");
+    expect(screen.queryByRole("heading", { name: "Lately" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "How it’s going" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+  });
+
+  it("after the trip the Journal keeps its own place, and there is no Lately", async () => {
+    const { container } = await at("2026-12-28T10:00:00Z", { includeJournal: true }, [ENTRY]);
+    expect(sectionOrder(container)).toEqual(["hero", "tally", "journal", "map", "days", "cta"]);
+    expect(screen.queryByRole("heading", { name: "Lately" })).toBeNull();
   });
 });
