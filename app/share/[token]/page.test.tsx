@@ -784,7 +784,7 @@ describe("SharePage — stages (SHARE.md §1)", () => {
         expect(tally.className.split(/\s+/)).toContain("lg:grid-cols-1");
         expect(tally.querySelector("p")!.className).toContain("text-[30px]");
         expect(tally.querySelector("p")!.className).not.toContain("text-[52px]");
-        expect(tally.firstElementChild!.className.split(/\s+/)).not.toContain("items-center");
+        expect(tally.firstElementChild!.className).toBe("px-3 py-3 flex flex-col justify-center lg:px-5");
       });
 
       it("a bare link during the trip gets the tally under the map too (Review Focus 1)", async () => {
