@@ -200,8 +200,9 @@ describe("shareSections (SHARE.md §1 order)", () => {
   it("during", () => {
     expect(shareSections("during", all)).toEqual(["hero", "right-now", "recent", "next", "map", "days", "cta"]);
   });
-  it("after", () => {
-    expect(shareSections("after", all)).toEqual(["hero", "tally", "journal", "map", "days", "cta"]);
+  it("after: the trip card, every photo, the tally (with the map inside it), the route (spec 2026-12-04 R5)", () => {
+    expect(shareSections("after", all)).toEqual(["hero", "journal", "tally", "days", "cta"]);
+    expect(shareSections("after", { journal: false, recent: false, days: false, next: false, map: false })).toEqual(["hero", "tally", "route", "cta"]);
   });
   it("the recent slot (R2) is during only, and the Journal key stays after only", () => {
     expect(shareSections("before", all)).not.toContain("recent");

@@ -183,7 +183,7 @@ export type ShareSection = "hero" | "right-now" | "next" | "tally" | "recent" | 
 const ORDER: Record<ShareStage, ShareSection[]> = {
   before: ["hero", "map", "route", "days", "cta"],
   during: ["hero", "right-now", "recent", "next", "map", "route", "days", "cta"],
-  after: ["hero", "tally", "journal", "route", "map", "days", "cta"],
+  after: ["hero", "journal", "tally", "route", "days", "cta"],
 };
 
 /**

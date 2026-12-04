@@ -78,6 +78,19 @@ describe("ShareTally (SHARE.md §6)", () => {
     expect(container.textContent).not.toMatch(/[$€£]|km|spent/);
   });
 
+  it("is one row of three at every width by default", () => {
+    const { container } = render(<ShareTally nights={35} stops={6} countries={4} />);
+    const tally = container.querySelector("[data-slot='share-tally']")!;
+    expect(tally.className).toContain("grid-cols-3");
+    expect(tally.className).not.toMatch(/lg:grid-cols-1|lg:h-full/);
+  });
+
+  it("stacked: a row of three on a phone, one column filling its row on desktop (spec 2026-12-04 R5)", () => {
+    const { container } = render(<ShareTally nights={35} stops={6} countries={4} stacked />);
+    const tally = container.querySelector("[data-slot='share-tally']")!;
+    expect(tally.className.split(/\s+/)).toEqual(expect.arrayContaining(["grid-cols-3", "lg:grid-cols-1", "lg:h-full"]));
+  });
+
   it("applies a passed className to its section", () => {
     const { container } = render(<ShareRouteList stage="before" stops={stops} className="lg:h-full" />);
     expect(container.querySelector("[data-slot='share-route']")!.className).toContain("lg:h-full");
