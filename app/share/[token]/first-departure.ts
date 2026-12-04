@@ -8,12 +8,20 @@ const REAL: readonly TransportMode[] = ["FLIGHT", "TRAIN", "BUS", "FERRY"];
 
 const departure = (t: { depAt: Date | string | null }) => new Date(t.depAt!).getTime();
 
-// Within the journey into the first Stop when there is one, else the whole trip: the first flight,
-// train, bus or ferry by departure, else (only drives) the first drive.
-export function firstDeparture<T extends ShareTransportRow>(rows: readonly T[], firstStopId: string | null): T | null {
-  const timed = rows.filter((t) => t.depAt).sort((a, b) => departure(a) - departure(b));
-  const out = new Set(journeyOut(rows.map((t) => ({ ...t, reference: null })), firstStopId).map((t) => t.id));
-  const pool = out.size > 0 ? timed.filter((t) => out.has(t.id)) : timed;
+// Within the journey into the first Stop when there is one, else the legs that can come before it:
+// the first flight, train, bus or ferry by departure, else (only drives) the first drive.
+export function firstDeparture<T extends ShareTransportRow>(
+  rows: readonly T[],
+  firstStop: { id: string; arriveDate: string } | null,
+  depDateISO: (t: T) => string,
+): T | null {
+  const out = journeyOut(rows.map((t) => ({ ...t, reference: null })), firstStop?.id ?? null).map((t) => t.id);
+  const journey = rows.filter((t) => out.includes(t.id));
+  if (journey.some((t) => !t.depAt && REAL.includes(t.mode))) return null;
+  const beforeFirstStop = (t: T) => !t.fromStopId && !t.arrIsHome && firstStop !== null && depDateISO(t) <= firstStop.arriveDate;
+  const pool = (journey.length > 0 ? journey : rows)
+    .filter((t) => t.depAt && (journey.length > 0 || beforeFirstStop(t)))
+    .sort((a, b) => departure(a) - departure(b));
   return pool.find((t) => REAL.includes(t.mode)) ?? pool[0] ?? null;
 }
 

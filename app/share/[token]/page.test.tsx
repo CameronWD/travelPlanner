@@ -665,6 +665,15 @@ describe("SharePage — stages (SHARE.md §1)", () => {
         expect(firstUp(container)).not.toHaveTextContent("Long Rd");
       });
 
+      it("before: with only the flight home recorded, no first departure; the card says Leaving", async () => {
+        transportFindManyMock.mockResolvedValueOnce([
+          { id: "home", mode: "FLIGHT", fromStopId: "s2", toStopId: null, arrIsHome: true, depPlace: "Porto (OPO)", arrPlace: "Brisbane Airport (BNE)", depAt: "2099-12-20T08:00:00.000Z", arrAt: "2099-12-21T20:00:00.000Z", sortOrder: 0 },
+        ]);
+        const { container } = await renderStage("before");
+        expect(firstUp(container)).toBeNull();
+        expect(within(heroCard(container)).getByText("Leaving Sun 6 Dec")).toBeInTheDocument();
+      });
+
       it("before: without Transport, no first departure; the card says Leaving as today", async () => {
         const { container } = await renderStage("before", { includeTransport: false });
         expect(firstUp(container)).toBeNull();

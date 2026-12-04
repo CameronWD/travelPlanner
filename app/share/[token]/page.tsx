@@ -714,7 +714,9 @@ export default async function SharePage({
     stage === "after"
       ? `${formatDayRange(trip.startDate, trip.endDate)} · ${totalNights} night${plural(totalNights)}`
       : `${formatDayRange(trip.startDate, trip.endDate)} · ${totalNights} night${plural(totalNights)} · ${stops.length} stop${plural(stops.length)}`;
-  const firstLeg = stage === "before" ? firstDeparture(shareTransports, scheduled[0]?.id ?? null) : null;
+  const firstLeg = stage === "before" ? firstDeparture(shareTransports, scheduled[0] ?? null, (t) =>
+          instantToZonedDateISO(t.depAt!, zoneOfEnd(t.fromStopId, t.depIsHome, t.depTimezone)),
+        ) : null;
   const departure = firstLeg
     ? {
         title: departureTitle(firstLeg, stopName(firstLeg.toStopId)),
