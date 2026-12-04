@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
-import { RightNowCard, NextRow, type RightNowProps } from "./right-now-card";
+import { RightNowCard, RightNowPanel, type RightNowProps } from "./right-now-card";
 
 const base: RightNowProps = {
   clock: { timeZone: "Europe/Paris", initial: "14:20", localDateISO: "2026-12-12", placeName: "Paris", lead: "plain", sleepCue: true },
@@ -103,7 +103,7 @@ describe("RightNowCard (SHARE.md §4)", () => {
   it("renders the weather slot under the place lines, above today's list", () => {
     render(<RightNowCard {...base} weather={<i data-testid="wx" />} />);
     const wx = screen.getByTestId("wx");
-    const sub = screen.getByText("Night 3 of 5 · Versailles day", { exact: false });
+    const sub = screen.getByText("France · Night 3 of 5 · then Rome on Tue");
     const row = screen.getByText("RER to Versailles");
     expect(sub.compareDocumentPosition(wx) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(wx.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -218,11 +218,83 @@ describe("RightNowCard (SHARE.md §4)", () => {
   });
 });
 
-describe("NextRow", () => {
-  it("shows NEXT, the stop and the outgoing leg", () => {
-    render(<NextRow next={{ name: "Rome", dotClass: "bg-hue-coral", right: { mode: "FLIGHT", label: "Tue 15 Dec · 10:05" } }} />);
-    expect(screen.getByText("Next")).toBeInTheDocument();
-    expect(screen.getByText("Rome")).toBeInTheDocument();
-    expect(screen.getByText("Tue 15 Dec · 10:05")).toBeInTheDocument();
+describe("RightNowPanel (R1)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-12T13:20:10Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const href = "#share-day-2026-12-12";
+  const panel = () => document.querySelector<HTMLElement>("[data-slot='right-now-panel']")!;
+  const plans = Array.from({ length: 4 }, (_, i) => ({ ...base.rows![1], key: `p${i}`, title: `Plan ${i}` }));
+  const at = (text: string) => Array.from(panel().querySelectorAll("*")).findIndex((el) => el.textContent === text);
+
+  it("in a Stop: the time line, weather, the day title with three plans and a link for the rest, then tonight; no headline or night line", () => {
+    render(<RightNowPanel {...base} rows={plans} todayHref={href} weather={<i data-testid="wx">weather</i>} />);
+    expect(within(panel()).getByText("Right now")).toBeInTheDocument();
+    expect(within(panel()).queryByRole("heading")).toBeNull();
+    expect(panel().textContent).not.toMatch(/In Paris|Night 3 of 5|then Rome/);
+    expect(within(panel()).getByText("Plan 2")).toBeInTheDocument();
+    expect(within(panel()).queryByText("Plan 3")).toBeNull();
+    expect(within(panel()).getByRole("link", { name: "+1 more today ↓" })).toHaveAttribute("href", href);
+    expect(within(panel()).queryByRole("button")).toBeNull();
+    const order = ["Sat 14:20 in Paris", "weather", "Versailles day", "Plan 0", "Hôtel Grands Boulevards"].map(at);
+    expect(order.every((n) => n >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(panel().textContent).toContain("Tonight · Hôtel Grands Boulevards");
+  });
+
+  it("three plans or fewer: no more link, the today link as the card has it", () => {
+    render(<RightNowPanel {...base} todayHref={href} todayLink={{ href, label: "All 4 days in Paris" }} />);
+    expect(within(panel()).queryByText(/more today/)).toBeNull();
+    expect(within(panel()).getByRole("link", { name: "All 4 days in Paris ↓" })).toHaveAttribute("href", href);
+  });
+
+  it("a Stop being left keeps the leaving line with its departure", () => {
+    const stop = { ...(base.place as Extract<RightNowProps["place"], { kind: "stop" }>), leaving: "Leaving today · Train to Rome · departs 10:05" };
+    render(<RightNowPanel {...base} place={stop} todayHref={href} />);
+    expect(within(panel()).getByText("Leaving today · Train to Rome · departs 10:05")).toBeInTheDocument();
+  });
+
+  it("each piece is absent when its dial is off: no plans or day title without daily plans, no tonight without accommodation", () => {
+    render(<RightNowPanel {...base} rows={null} dayTitle={null} tonight={null} todayHref={href} />);
+    expect(panel().textContent).not.toMatch(/RER to Versailles|Versailles day|Nothing planned|Tonight/);
+    expect(within(panel()).getByText("Sat 14:20 in Paris")).toBeInTheDocument();
+  });
+
+  it("says nothing is planned on an empty day", () => {
+    render(<RightNowPanel {...base} rows={[]} todayHref={href} />);
+    expect(within(panel()).getByText("Nothing planned today.")).toBeInTheDocument();
+  });
+
+  it("a travel day keeps its heading and its travel rows, with their day divider and fold", () => {
+    const legs = [
+      { key: "a", time: "21:00", title: "Flight to Brisbane", sub: null, kind: "transport" as const, category: null, mode: "FLIGHT" },
+      { key: "b", time: "19:00", title: "Car home", sub: null, kind: "transport" as const, category: null, mode: "CAR", day: "Wed 9 Dec" },
+    ];
+    render(<RightNowPanel {...base} place={{ kind: "leg", toName: "Brisbane", toHome: true, mode: "FLIGHT", landsAt: "19:00" }} rows={legs} dayTitle={null} tonight={null} todayHref={href} />);
+    expect(within(panel()).getByRole("heading", { name: "Travelling home" })).toBeInTheDocument();
+    expect(within(panel()).getByText("Flight · lands 19:00 local")).toBeInTheDocument();
+    expect(within(panel()).getByText("Wed 9 Dec").tagName).toBe("P");
+    expect(within(panel()).getByText("Car home")).toBeInTheDocument();
+  });
+
+  it("a bus arrives, only a flight lands", () => {
+    render(<RightNowPanel {...base} place={{ kind: "leg", toName: "Frankfurt", mode: "BUS", landsAt: "12:45" }} rows={null} todayHref={href} />);
+    expect(within(panel()).getByRole("heading", { name: "Travelling to Frankfurt" })).toBeInTheDocument();
+    expect(panel().textContent).toContain("Bus · arrives 12:45 local");
+    expect(panel().textContent).not.toContain("lands");
+  });
+
+  it("back home with the stage still on, it says Home again rather than leave an empty panel", () => {
+    render(<RightNowPanel {...base} clock={null} place={{ kind: "home" }} rows={null} tonight={null} todayHref={href} />);
+    expect(within(panel()).getByRole("heading", { name: "Home again" })).toBeInTheDocument();
+  });
+
+  it("is not the card: no right-now slot or heading id to collide with the desktop card", () => {
+    render(<RightNowPanel {...base} todayHref={href} />);
+    expect(document.querySelector("[data-slot='right-now']")).toBeNull();
+    expect(document.getElementById("right-now-heading")).toBeNull();
   });
 });

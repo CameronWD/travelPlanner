@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { TripCardView } from "@/lib/share/trip-card-view";
 import type { ShareTraveller } from "@/lib/share/share-traveller";
 
@@ -260,20 +260,74 @@ describe("TripCard", () => {
     expect(card().querySelector("[data-slot='share-travellers']")).toBeNull();
   });
 
-  it("lists contact details only when a traveller has a mobile or travel number", () => {
+  it("folds contact details into one closed row, only when a traveller has a mobile or travel number", () => {
     const { unmount } = render(<TripCard {...base} />);
-    expect(screen.queryByRole("list", { name: "Contact details" })).toBeNull();
+    expect(card().querySelector("[data-slot='share-contacts-row']")).toBeNull();
     unmount();
     render(
       <TripCard
         {...base}
-        travellers={[traveller("c", "Cam", { mobile: "0400 000 000" }), traveller("x", "Xanthia", { travelNumber: "+44 7700 900000" })]}
+        travellers={[traveller("c", "Cam", { mobile: "0400 000 000" }), traveller("x", "Xanthia", { travelNumber: "+44 7700 900000" }), traveller("z", "Zed")]}
       />,
     );
-    const list = screen.getByRole("list", { name: "Contact details" });
-    expect(list.getAttribute("data-slot")).toBe("share-contacts");
+    const row = card().querySelector<HTMLDetailsElement>("[data-slot='share-contacts-row']")!;
+    expect(row.tagName).toBe("DETAILS");
+    expect(row.open).toBe(false);
+    expect(row.querySelector("summary")!.textContent).toBe("Contact Cam & Xanthia");
+    const list = row.querySelector("[data-slot='share-contacts']") as HTMLElement;
+    expect(list.getAttribute("aria-label")).toBe("Contact details");
     expect(within(list).getByText("Mobile 0400 000 000")).toBeTruthy();
     expect(within(list).getByText("Travel number +44 7700 900000")).toBeTruthy();
-    expect(card().contains(list)).toBe(true);
+  });
+
+  it("opens the contacts row to the numbers", () => {
+    render(<TripCard {...base} travellers={[traveller("c", "Cam", { mobile: "0400 000 000" })]} />);
+    const row = card().querySelector<HTMLDetailsElement>("[data-slot='share-contacts-row']")!;
+    fireEvent.click(within(row).getByText("Contact Cam"));
+    expect(row.open).toBe(true);
+  });
+
+  it("keeps the contacts row at every stage", () => {
+    for (const view of [before, atStop, transit, after]) {
+      const { unmount } = render(<TripCard {...base} view={view} travellers={[traveller("c", "Cam", { mobile: "0400 000 000" })]} />);
+      expect(card().querySelector("[data-slot='share-contacts-row']")).not.toBeNull();
+      unmount();
+    }
+  });
+
+  describe("the Right now panel (R1)", () => {
+    const panel = <div data-testid="panel">Wed 10:00 in Paris</div>;
+
+    it("sits inside the card after the journey line, shown below lg only", () => {
+      render(<TripCard {...base} panel={panel} />);
+      const slot = card().querySelector("[data-slot='share-hero-panel']") as HTMLElement;
+      expect(slot.contains(screen.getByTestId("panel"))).toBe(true);
+      expect(slot.className.split(/\s+/)).toContain("lg:hidden");
+      const order = (el: Element) => Array.from(card().querySelectorAll("*")).indexOf(el);
+      expect(order(slot)).toBeGreaterThan(order(line()));
+      expect(card().querySelector(`.${styles.in}`)!.classList.contains(styles.hasPanel)).toBe(true);
+    });
+
+    it("is absent without a panel", () => {
+      render(<TripCard {...base} />);
+      expect(card().querySelector("[data-slot='share-hero-panel']")).toBeNull();
+      expect(card().querySelector(`.${styles.in}`)!.classList.contains(styles.hasPanel)).toBe(false);
+    });
+  });
+
+  describe("the first departure before the trip (R1)", () => {
+    it("says First up, the leg and its day and time, under the journey line", () => {
+      render(<TripCard {...base} view={before} departure={{ title: "Flight to Denpasar", when: "Fri 4 Dec · 17:50" }} />);
+      const block = card().querySelector("[data-slot='share-first-up']") as HTMLElement;
+      expect(block.textContent).toBe("First upFlight to DenpasarFri 4 Dec · 17:50");
+      const order = (el: Element) => Array.from(card().querySelectorAll("*")).indexOf(el);
+      expect(order(block)).toBeGreaterThan(order(line()));
+      expect(within(card()).getByText("Leaving Fri 13 Nov")).toBeTruthy();
+    });
+
+    it("is absent without a departure", () => {
+      render(<TripCard {...base} view={before} />);
+      expect(card().querySelector("[data-slot='share-first-up']")).toBeNull();
+    });
   });
 });

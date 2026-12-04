@@ -44,7 +44,6 @@ import { mergePlanItems } from "@/lib/plan-reads";
 import { cardsByDate } from "@/lib/share/journal-view";
 import { shareTraveller } from "@/lib/share/share-traveller";
 import { shareHrefs, shareRefParam } from "@/lib/share/ref";
-import { stopDotClass } from "@/lib/stop-colours";
 import { offFrameChip } from "@/lib/trips/route-sketch";
 import { UsageShareOpened } from "@/components/usage/usage-share-opened";
 import { ShareTopBar } from "./share-top-bar";
@@ -52,7 +51,7 @@ import { TripCard } from "./trip-card";
 import { tripCardView } from "@/lib/share/trip-card-view";
 import { ShareWeather, type ShareWeatherInput } from "./share-weather";
 import { WeatherCardSkeleton } from "@/components/weather/WeatherCardSkeleton";
-import { RightNowCard, NextRow, type RightNowPlace, type RightNowProps } from "./right-now-card";
+import { RightNowCard, RightNowPanel, type RightNowPlace, type RightNowProps } from "./right-now-card";
 import { ShareTally } from "./share-tally";
 import { ShareRouteList } from "./share-route-list";
 import { DayByDay, stopThumbs, type DayByDayStop } from "./day-by-day";
@@ -66,6 +65,7 @@ import { ShareRefresh, ShareVisitProvider } from "./share-visit";
 import { ShareReveal } from "./share-reveal";
 import { buildShareRows, MODE_LABELS, type ShareRowModel } from "./share-rows";
 import { transitRows } from "./transit-rows";
+import { departureTitle, firstDeparture } from "./first-departure";
 
 // ---------------------------------------------------------------------------
 // Metadata — noindex so search engines don't index private trips
@@ -96,6 +96,8 @@ export const viewport: Viewport = { themeColor: MAP_INK.light.paper };
 // ---------------------------------------------------------------------------
 // Desktop placement per stage. The DOM order is the mobile order
 // (shareSections, SHARE.md §1); lg:order-* rebuilds the two-column rows.
+// Below lg the Right now card is hidden: the same content rides inside the
+// trip card as its panel (R1), rendered whenever this section is.
 // The left item that shares a row with the plain route list sticks (spec 2026-10-02
 // §F); that list now shows only where the merged route does not (all three
 // switches off, or no scheduled Stops). The sticky box is an INNER wrapper of the grid cell, not the cell: a
@@ -109,7 +111,7 @@ const STICK = "lg:sticky lg:top-6";
 const STICKY_SECTION: Record<ShareStage, ShareSection> = { before: "hero", during: "map", after: "map" };
 const PLACEMENT: Record<ShareStage, Partial<Record<ShareSection, string>>> = {
   before: { hero: "lg:order-1", route: "lg:order-2 lg:row-span-2", map: "lg:order-3", days: "lg:order-4 lg:col-span-2", cta: "lg:order-5 lg:col-span-2" },
-  during: { hero: "lg:order-1", "right-now": "lg:order-2", next: "lg:hidden", map: "lg:order-3", route: "lg:order-4", days: "lg:order-5 lg:col-span-2", journal: "lg:order-6 lg:col-span-2", cta: "lg:order-7 lg:col-span-2" },
+  during: { hero: "lg:order-1", "right-now": "max-lg:hidden lg:order-2", map: "lg:order-3", route: "lg:order-4", days: "lg:order-5 lg:col-span-2", journal: "lg:order-6 lg:col-span-2", cta: "lg:order-7 lg:col-span-2" },
   after: { hero: "lg:order-1", tally: "lg:order-2 lg:self-start", journal: "lg:order-3 lg:col-span-2", map: "hidden lg:order-4 lg:block", route: "lg:order-5", days: "lg:order-6 lg:col-span-2", cta: "lg:order-7 lg:col-span-2" },
 };
 
@@ -585,23 +587,6 @@ export default async function SharePage({
       ? buildShareRows(todayPlan, { withAddress: false, stopNames })
       : null;
 
-  // ── Next (During, mobile) ──
-  const outgoing = currentStop ? journeyDeparture(grouped.between[scheduled.indexOf(currentStop)]) : undefined;
-  const nextRow = next && place.kind !== "home"
-    ? {
-        name: next.name,
-        dotClass: stopDotClass(next.sortOrder),
-        right: outgoing
-          ? {
-              mode: outgoing.mode,
-              label: outgoing.depAt
-                ? `${formatDayLabel(instantToZonedDateISO(outgoing.depAt, zone))} · ${instantToZonedTime(outgoing.depAt, zone)}`
-                : formatDayLabel(next.arriveDate),
-            }
-          : { mode: null, label: formatDayLabel(next.arriveDate) },
-      }
-    : null;
-
   // ── Journal ──
   const stopNameByDate = Object.fromEntries(
     itinerary.filter((d) => d.stop).map((d) => [d.dateISO, d.stop!.name]),
@@ -697,6 +682,13 @@ export default async function SharePage({
     stage === "after"
       ? formatMonthSpan(trip.startDate, trip.endDate)
       : `${formatDayRange(trip.startDate, trip.endDate)} · ${totalNights} night${plural(totalNights)} · ${stops.length} stop${plural(stops.length)}`;
+  const firstLeg = stage === "before" ? firstDeparture(shareTransports, scheduled[0]?.id ?? null) : null;
+  const departure = firstLeg
+    ? {
+        title: departureTitle(firstLeg, stopName(firstLeg.toStopId)),
+        when: `${formatDayLabel(instantToZonedDateISO(firstLeg.depAt!, zoneOfEnd(firstLeg.fromStopId, firstLeg.depIsHome, firstLeg.depTimezone)))} · ${departs(firstLeg)}`,
+      }
+    : null;
   const heroPhotos = journalCards
     .slice(0, 5)
     .map((c) => ({ key: c.key, src: c.thumbUrl, alt: `Journal photo, ${c.place ?? formatDayLabel(c.dateISO)}` }));
@@ -719,9 +711,24 @@ export default async function SharePage({
   const sections = shareSections(stage, {
     journal: journalHasCards,
     days: routeIsDays,
-    next: stage === "during" && nextRow != null,
+    // R1: the journey line's next slot says what the NEXT strip did.
+    next: false,
     map: mapStops.length > 0,
   });
+
+  const rightNow: RightNowProps = {
+    clock,
+    place,
+    rows: rightNowRows,
+    dayTitle: transit ? null : todaysDayTitle,
+    tonight: place.kind === "home" ? null : (stayTonight?.name ?? null),
+    todayLink,
+    weather: weatherInput && (
+      <Suspense fallback={<WeatherCardSkeleton size="compact" />}>
+        <ShareWeather input={weatherInput} />
+      </Suspense>
+    ),
+  };
 
   function section(key: ShareSection) {
     switch (key) {
@@ -734,28 +741,12 @@ export default async function SharePage({
             travellers={travellers}
             photos={heroPhotos}
             journalHref="#journal-heading"
+            panel={sections.includes("right-now") ? <RightNowPanel {...rightNow} todayHref={`#share-day-${cardDayISO}`} /> : undefined}
+            departure={departure}
           />
         );
       case "right-now":
-        return (
-          <RightNowCard
-            clock={clock}
-            place={place}
-            rows={rightNowRows}
-            dayTitle={transit ? null : todaysDayTitle}
-            tonight={place.kind === "home" ? null : (stayTonight?.name ?? null)}
-            todayLink={todayLink}
-            weather={
-              weatherInput && (
-                <Suspense fallback={<WeatherCardSkeleton size="compact" />}>
-                  <ShareWeather input={weatherInput} />
-                </Suspense>
-              )
-            }
-          />
-        );
-      case "next":
-        return nextRow ? <NextRow next={nextRow} /> : null;
+        return <RightNowCard {...rightNow} />;
       case "tally":
         return <ShareTally {...shareTally(stops, totalNights)} />;
       case "journal":

@@ -4,7 +4,8 @@ import { Fragment, useState, type ReactNode } from "react";
 import { ShareRow } from "./share-rows";
 import type { TransitRow } from "./transit-rows";
 
-export function RightNowRows({ rows, limit, trailing }: { rows: TransitRow[]; limit: number; trailing?: ReactNode }) {
+// With moreHref the rows past the limit are a link down to today in the route, not a fold.
+export function RightNowRows({ rows, limit, trailing, moreHref }: { rows: TransitRow[]; limit: number; trailing?: ReactNode; moreHref?: string }) {
   const [open, setOpen] = useState(false);
   const extra = rows.length - limit;
   return (
@@ -17,7 +18,12 @@ export function RightNowRows({ rows, limit, trailing }: { rows: TransitRow[]; li
       ))}
       {(extra > 0 || trailing) && (
         <div data-slot="right-now-foot" className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          {extra > 0 && (
+          {extra > 0 && moreHref && (
+            <a href={moreHref} className="text-[13px] font-bold underline-offset-2 hover:underline">
+              {`+${extra} more today ↓`}
+            </a>
+          )}
+          {extra > 0 && !moreHref && (
             <button
               type="button"
               aria-expanded={open}

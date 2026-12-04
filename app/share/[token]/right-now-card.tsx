@@ -43,10 +43,74 @@ export interface RightNowProps {
 }
 
 const ROW_LIMIT = 5;
+const PANEL_PLANS = 3;
+
+function headline(place: RightNowPlace): string {
+  switch (place.kind) {
+    case "stop":
+      return `In ${place.name}`;
+    case "leg":
+      return place.toHome ? "Travelling home" : `Travelling to ${place.toName}`;
+    case "leaving":
+      return "Leaving today";
+    case "layover":
+      return place.toHome ? "On the way home" : place.toName ? `On the way to ${place.toName}` : "On the way";
+    case "home":
+      return "Home again";
+    case "none":
+      return "On the move";
+  }
+}
+
+function ClockLine({ clock, className }: { clock: NonNullable<RightNowProps["clock"]>; className: string }) {
+  return (
+    <p className={className}>
+      <PlaceTime key={clock.timeZone} {...clock} />
+    </p>
+  );
+}
+
+function TravelLine({ place, className }: { place: RightNowPlace; className: string }) {
+  if (place.kind === "leg") {
+    const LegIcon = MODE_ICONS[place.mode] ?? MODE_ICONS.OTHER;
+    return (
+      <p className={cn("flex items-center gap-1.5", className)}>
+        <LegIcon aria-hidden className="size-4 shrink-0" />
+        <span>
+          {MODE_LABELS[place.mode] ?? place.mode}
+          {place.landsAt ? ` · ${place.mode === "FLIGHT" ? "lands" : "arrives"} ${place.landsAt} local` : ""}
+        </span>
+      </p>
+    );
+  }
+  if (place.kind === "leaving" && place.next) {
+    return (
+      <p data-slot="right-now-sub" className={className}>
+        {`${MODE_LABELS[place.next.mode] ?? place.next.mode}${place.next.toName ? ` to ${place.next.toName}` : ""} · departs ${place.next.departs}`}
+      </p>
+    );
+  }
+  if (place.kind === "layover" && place.next) {
+    return (
+      <p data-slot="right-now-sub" className={className}>
+        {`Next ${(MODE_LABELS[place.next.mode] ?? place.next.mode).toLowerCase()} departs ${place.next.departs}`}
+      </p>
+    );
+  }
+  return null;
+}
+
+function TodayLink({ link }: { link: { href: string; label: string } }) {
+  return (
+    <a href={link.href} className="text-[13px] font-bold underline-offset-2 hover:underline">
+      {`${link.label} ↓`}
+    </a>
+  );
+}
+
+const NOTHING_PLANNED = <p className="text-[13px] font-medium text-muted-foreground">Nothing planned today.</p>;
 
 export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink = null, weather }: RightNowProps) {
-  const LegIcon = place.kind === "leg" ? MODE_ICONS[place.mode] ?? MODE_ICONS.OTHER : null;
-
   return (
     <section
       data-slot="right-now"
@@ -54,70 +118,35 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink 
       className="rounded-3xl border-2 border-border bg-card p-5 shadow-hard-5 lg:h-full lg:rounded-[28px] lg:p-6"
     >
       <p className="text-[11px] font-extrabold uppercase tracking-[0.08em]">Right now</p>
-      {clock && (
-        <p className="mt-1.5 text-[15px] font-bold">
-          <PlaceTime key={clock.timeZone} {...clock} />
-        </p>
-      )}
+      {clock && <ClockLine clock={clock} className="mt-1.5 text-[15px] font-bold" />}
 
       <h2
         id="right-now-heading"
         className="mt-2 font-display text-[34px] font-extrabold leading-none tracking-[-0.04em] lg:text-[40px]"
       >
-        {place.kind === "stop" && `In ${place.name}`}
-        {place.kind === "leg" && (place.toHome ? "Travelling home" : `Travelling to ${place.toName}`)}
-        {place.kind === "leaving" && "Leaving today"}
-        {place.kind === "layover" &&
-          (place.toHome ? "On the way home" : place.toName ? `On the way to ${place.toName}` : "On the way")}
-        {place.kind === "home" && "Home again"}
-        {place.kind === "none" && "On the move"}
+        {headline(place)}
       </h2>
 
       {place.kind === "stop" && (
         <p className="mt-1 text-sm font-semibold text-muted-foreground">
-          <span className="hidden lg:block">
-            {[
-              place.country,
-              place.leaving ?? `Night ${place.night} of ${place.nights}`,
-              place.next ? `then ${place.next.name} ${place.next.when}` : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-          <span className="lg:hidden">
-            {[place.leaving ?? `Night ${place.night} of ${place.nights}`, place.dayTitle].filter(Boolean).join(" · ")}
-          </span>
+          {[
+            place.country,
+            place.leaving ?? `Night ${place.night} of ${place.nights}`,
+            place.next ? `then ${place.next.name} ${place.next.when}` : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
       )}
 
       {weather && <div className="mt-3">{weather}</div>}
 
-      {place.kind === "leg" && (
-        <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
-          {LegIcon && <LegIcon aria-hidden className="size-4 shrink-0" />}
-          <span>
-            {MODE_LABELS[place.mode] ?? place.mode}
-            {place.landsAt ? ` · ${place.mode === "FLIGHT" ? "lands" : "arrives"} ${place.landsAt} local` : ""}
-          </span>
-        </p>
-      )}
-
-      {place.kind === "leaving" && place.next && (
-        <p data-slot="right-now-sub" className="mt-1 text-sm font-semibold text-muted-foreground">
-          {`${MODE_LABELS[place.next.mode] ?? place.next.mode}${place.next.toName ? ` to ${place.next.toName}` : ""} · departs ${place.next.departs}`}
-        </p>
-      )}
-
-      {place.kind === "layover" && place.next && (
-        <p data-slot="right-now-sub" className="mt-1 text-sm font-semibold text-muted-foreground">
-          {`Next ${(MODE_LABELS[place.next.mode] ?? place.next.mode).toLowerCase()} departs ${place.next.departs}`}
-        </p>
-      )}
+      <TravelLine place={place} className="mt-1 text-sm font-semibold text-muted-foreground" />
 
       {rows !== null && (
         <div className="mt-4 rounded-2xl border-2 border-border bg-background p-3">
           {rows.length === 0 ? (
-            <p className="text-[13px] font-medium text-muted-foreground">Nothing planned today.</p>
+            NOTHING_PLANNED
           ) : (
             <>
               {dayTitle && (
@@ -131,17 +160,7 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink 
                   )}
                 </p>
               )}
-              <RightNowRows
-                rows={rows}
-                limit={ROW_LIMIT}
-                trailing={
-                  todayLink && (
-                    <a href={todayLink.href} className="text-[13px] font-bold underline-offset-2 hover:underline">
-                      {`${todayLink.label} ↓`}
-                    </a>
-                  )
-                }
-              />
+              <RightNowRows rows={rows} limit={ROW_LIMIT} trailing={todayLink && <TodayLink link={todayLink} />} />
             </>
           )}
         </div>
@@ -160,26 +179,47 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink 
   );
 }
 
-export function NextRow({
-  next,
-}: {
-  next: { name: string; dotClass: string; right: { mode: string | null; label: string } };
-}) {
-  const Icon = next.right.mode ? MODE_ICONS[next.right.mode] ?? null : null;
+// R1: below lg, Right now rides inside the trip card as a paper panel. The journey line already
+// says where they are and for how many nights, so a Stop has no headline here; a travel day keeps
+// its heading and its travel rows. Today's plans stop at three, linking down to today in the route.
+export function RightNowPanel({ clock, place, rows, dayTitle, tonight, todayLink = null, weather, todayHref }: RightNowProps & { todayHref: string }) {
+  const travel = place.kind === "leg" || place.kind === "layover";
+  const heading = place.kind === "stop" ? null : headline(place);
   return (
-    <div
-      data-slot="share-next"
-      className="flex items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-border bg-card px-4 py-3"
-    >
-      <div className="flex min-w-0 items-center gap-2">
-        <span className="shrink-0 whitespace-nowrap text-[11px] font-extrabold uppercase tracking-[0.08em]">Next</span>
-        <span aria-hidden className={cn("size-3 rounded-full border-2 border-border", next.dotClass)} />
-        <span className="truncate font-display text-base font-extrabold">{next.name}</span>
-      </div>
-      <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[13px] font-bold tabular-nums">
-        {Icon && <Icon aria-hidden className="size-3.5" />}
-        {next.right.label}
-      </span>
-    </div>
+    <section data-slot="right-now-panel" aria-label="Right now" className="flex flex-col gap-2.5 rounded-2xl border-2 border-border bg-card p-3.5">
+      <p className="text-[11px] font-extrabold uppercase tracking-[0.08em]">Right now</p>
+      {clock && <ClockLine clock={clock} className="-mt-1 text-[15px] font-bold" />}
+      {heading && <h2 className="font-display text-[22px] font-extrabold leading-tight tracking-[-0.03em]">{heading}</h2>}
+      {place.kind === "stop" && place.leaving && (
+        <p data-slot="right-now-sub" className="-mt-1.5 text-sm font-semibold text-muted-foreground">
+          {place.leaving}
+        </p>
+      )}
+      <TravelLine place={place} className="-mt-1.5 text-sm font-semibold text-muted-foreground" />
+      {weather && <div>{weather}</div>}
+      {rows !== null &&
+        (rows.length === 0 ? (
+          NOTHING_PLANNED
+        ) : (
+          <div>
+            {dayTitle && <p className="font-display text-base font-extrabold">{dayTitle}</p>}
+            {travel ? (
+              <RightNowRows rows={rows} limit={ROW_LIMIT} />
+            ) : (
+              <RightNowRows
+                rows={rows}
+                limit={PANEL_PLANS}
+                moreHref={todayHref}
+                trailing={rows.length <= PANEL_PLANS && todayLink ? <TodayLink link={todayLink} /> : undefined}
+              />
+            )}
+          </div>
+        ))}
+      {tonight && (
+        <p className="break-words text-sm font-semibold">
+          Tonight · <span className="font-extrabold">{tonight}</span>
+        </p>
+      )}
+    </section>
   );
 }

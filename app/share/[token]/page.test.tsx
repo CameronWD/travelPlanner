@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 // share/[token]/page.tsx is an async Server Component with DB calls; invoke it
 // with mocked db per-model methods (same pattern as calendar/page.test.tsx).
@@ -281,6 +281,9 @@ async function renderStage(stage: keyof typeof STAGE_TRIPS, over: Record<string,
 
 const sectionOrder = (c: HTMLElement) =>
   Array.from(c.querySelectorAll("[data-share-section]")).map((el) => el.getAttribute("data-share-section"));
+// Right now renders twice (R1): the desktop card, and the panel inside the trip card below lg.
+const rightNowCard = () => within(document.querySelector<HTMLElement>("[data-slot='right-now']")!);
+const rightNowPanel = () => within(document.querySelector<HTMLElement>("[data-slot='right-now-panel']")!);
 
 describe("SharePage — public guarantees", () => {
   it("titles the page with the trip's name and keeps robots noindex", async () => {
@@ -506,7 +509,7 @@ describe("SharePage — stages (SHARE.md §1)", () => {
       vi.setSystemTime(new Date(at(0, "06:00")));
       try {
         const { container } = await renderGapDay([{ ...flight, depAt: at(0, "12:00"), arrAt: at(0, "13:30"), sortOrder: 0 }]);
-        expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
+        expect(rightNowCard().getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
         expect(heroCard(container).getAttribute("data-state")).toBe("stop");
         expect(statusOf("s1")).toBe("current");
       } finally {
@@ -536,7 +539,7 @@ describe("SharePage — stages (SHARE.md §1)", () => {
       try {
         const { container } = await renderGapDay([{ ...flight, depAt: at(1, "12:00"), arrAt: at(1, "13:30"), sortOrder: 0 }]);
         const leaving = `Leaving ${formatWeekdayLong(addDays(T, 1))}`;
-        expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
+        expect(rightNowCard().getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
         expect(rightNow(container)).toHaveTextContent(leaving);
         expect(rightNow(container)).not.toHaveTextContent("Leaving today");
         expect(within(line(container)).getByText(leaving)).toBeInTheDocument();
@@ -549,15 +552,147 @@ describe("SharePage — stages (SHARE.md §1)", () => {
 
     it("on a Gap day with no timed Transport, both cards are on the way to the next Stop (A4)", async () => {
       const { container } = await renderGapDay([{ ...flight, depAt: null, arrAt: null, sortOrder: 0 }]);
-      expect(screen.getByRole("heading", { name: "On the way to London" })).toBeInTheDocument();
+      expect(rightNowCard().getByRole("heading", { name: "On the way to London" })).toBeInTheDocument();
       expect(within(line(container)).getByText("On the way to London")).toBeInTheDocument();
     });
 
     it("on a Gap day with the Transport dial off, both cards are on the way to the next Stop (Review Focus 3)", async () => {
       const { container } = await renderGapDay([], { includeTransport: false });
-      expect(screen.getByRole("heading", { name: "On the way to London" })).toBeInTheDocument();
+      expect(rightNowCard().getByRole("heading", { name: "On the way to London" })).toBeInTheDocument();
+      expect(rightNowPanel().getByRole("heading", { name: "On the way to London" })).toBeInTheDocument();
+      expect(container.querySelector("[data-slot='right-now-panel']")).not.toHaveTextContent(/Flight|Train|departs|lands/);
       expect(within(line(container)).getByText("On the way to London")).toBeInTheDocument();
       expect(rightNowSpy.mock.calls.at(-1)![0].clock).toMatchObject({ timeZone: "Europe/London", placeName: "London", lead: "its" });
+    });
+
+    describe("first phone screen, one card (R1)", () => {
+      const BARE = { includeAccommodation: false, includeTransport: false, includeDailyPlans: false, includeJournal: false, showTravellers: false, includeContacts: false };
+      const panelOf = (c: HTMLElement) => heroCard(c).querySelector<HTMLElement>("[data-slot='right-now-panel']");
+      const firstUp = (c: HTMLElement) => heroCard(c).querySelector<HTMLElement>("[data-slot='share-first-up']");
+      const contactsRow = (c: HTMLElement) => heroCard(c).querySelector<HTMLDetailsElement>("[data-slot='share-contacts-row']");
+      const pos = (c: HTMLElement, el: Element) => Array.from(c.querySelectorAll("*")).indexOf(el);
+      const withContacts = () =>
+        tripMemberFindManyMock.mockResolvedValue([
+          { ...MEMBER, travelNumber: "+39 333 1", user: { ...MEMBER.user, travellerDetails: { mobile: "0400 000 000" } } },
+        ]);
+
+      it("during, below lg: Right now rides inside the trip card after the journey line, in the spec's order, with no headline, night line or NEXT strip", async () => {
+        const today = (i: number) => ({ id: `t${i}`, title: `Plan ${i}`, category: "FOOD", date: T, startTime: `1${i}:00`, endTime: null, stopId: "s1", address: null });
+        itemFindManyMock.mockResolvedValueOnce([0, 1, 2, 3, 4].map(today));
+        const { container } = await renderStage("during");
+        const panel = panelOf(container)!;
+        expect(panel.parentElement!.getAttribute("data-slot")).toBe("share-hero-panel");
+        expect(panel.parentElement!.className.split(/\s+/)).toContain("lg:hidden");
+        expect(pos(container, panel)).toBeGreaterThan(pos(container, line(container)));
+        expect(within(panel).queryByRole("heading")).toBeNull();
+        expect(panel).not.toHaveTextContent(/In Munich|Night \d of \d/);
+        const time = panel.querySelector("time")!;
+        const wx = within(panel).getByTestId("share-weather");
+        const plan = within(panel).getByText("Plan 0");
+        const tonight = within(panel).getByText("Platzl Hotel");
+        expect([time, wx, plan, tonight].map((el) => pos(container, el))).toEqual([time, wx, plan, tonight].map((el) => pos(container, el)).sort((a, b) => a - b));
+        expect(within(panel).getByText("Plan 2")).toBeInTheDocument();
+        expect(within(panel).queryByText("Plan 3")).toBeNull();
+        expect(within(panel).getByRole("link", { name: "+2 more today ↓" })).toHaveAttribute("href", `#share-day-${T}`);
+        expect(container.querySelector("[data-slot='share-next']")).toBeNull();
+      });
+
+      it("during, on desktop: the Right now card stands beside the trip card as before, hidden below lg, and the card keeps its photo fan", async () => {
+        const { container } = await renderStage("during");
+        const cell = container.querySelector("[data-share-section='right-now']")!;
+        expect(cell.className.split(/\s+/)).toEqual(expect.arrayContaining(["max-lg:hidden", "lg:order-2"]));
+        expect(within(cell as HTMLElement).getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
+        expect(within(heroCard(container)).getByRole("link", { name: "Latest Journal photos. Open the Journal" })).toBeInTheDocument();
+        expect(container.querySelectorAll("#right-now-heading")).toHaveLength(1);
+        expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+      });
+
+      it("a travel day keeps its heading and travel rows inside the panel", async () => {
+        const { container } = await renderGapDay([{ ...flight, depAt: at(0, "00:00"), arrAt: at(0, "23:59"), sortOrder: 0 }]);
+        const panel = panelOf(container)!;
+        expect(within(panel).getByRole("heading", { name: "Travelling to London" })).toBeInTheDocument();
+        expect(within(panel).getByText("Flight to London")).toBeInTheDocument();
+      });
+
+      it("each panel piece is absent when its dial is off; the time line and weather stay", async () => {
+        const { container } = await renderStage("during", { includeDailyPlans: false, includeAccommodation: false });
+        const panel = panelOf(container)!;
+        expect(panel).not.toHaveTextContent(/Christmas market|Nothing planned|Tonight|Platzl/);
+        expect(panel.querySelector("time")).not.toBeNull();
+        expect(within(panel).getByTestId("share-weather")).toBeInTheDocument();
+      });
+
+      it.each(["before", "during", "after"] as const)("%s: contacts fold into one closed row that opens to the numbers", async (stage) => {
+        withContacts();
+        const { container } = await renderStage(stage, { showTravellers: true, includeContacts: true });
+        const row = contactsRow(container)!;
+        expect(row.open).toBe(false);
+        expect(row.querySelector("summary")).toHaveTextContent("Contact Cameron");
+        fireEvent.click(row.querySelector("summary")!);
+        expect(row.open).toBe(true);
+        expect(within(row).getByText("Mobile 0400 000 000")).toBeInTheDocument();
+        expect(within(row).getByText("Travel number +39 333 1")).toBeInTheDocument();
+      });
+
+      it.each(["before", "during", "after"] as const)("%s: no contacts row without the contacts dial", async (stage) => {
+        withContacts();
+        const { container } = await renderStage(stage, { showTravellers: true, includeContacts: false });
+        expect(contactsRow(container)).toBeNull();
+        expect(container).not.toHaveTextContent("0400 000 000");
+      });
+
+      it("before: a flight after a drive to the airport is the first departure, in plain words", async () => {
+        transportFindManyMock.mockResolvedValueOnce([
+          { id: "drive", mode: "CAR", fromStopId: null, toStopId: null, depIsHome: true, depPlace: "12 Long Rd", arrPlace: "Brisbane Airport (BNE)", depAt: new Date("2099-12-06T00:00:00.000Z"), arrAt: new Date("2099-12-06T00:40:00.000Z"), depTimezone: "Australia/Brisbane", arrTimezone: "Australia/Brisbane", sortOrder: 0 },
+          { id: "fly", mode: "FLIGHT", fromStopId: null, toStopId: "s1", depPlace: "Brisbane Airport (BNE)", arrPlace: "Munich (MUC)", depAt: new Date("2099-12-06T02:00:00.000Z"), arrAt: new Date("2099-12-06T20:00:00.000Z"), depTimezone: "Australia/Brisbane", arrTimezone: "Europe/Berlin", sortOrder: 1 },
+        ]);
+        const { container } = await renderStage("before");
+        const block = firstUp(container)!;
+        expect(pos(container, block)).toBeGreaterThan(pos(container, line(container)));
+        expect(within(block).getByText("First up")).toBeInTheDocument();
+        expect(within(block).getByText("Flight to Munich")).toBeInTheDocument();
+        expect(within(block).getByText(/^\w{3} 6 Dec · 12:00$/)).toBeInTheDocument();
+        expect(container.innerHTML).not.toContain("Australia/Brisbane");
+      });
+
+      it("before: a drive that is the only leg out is named", async () => {
+        transportFindManyMock.mockResolvedValueOnce([
+          { id: "drive", mode: "CAR", fromStopId: null, toStopId: "s1", depIsHome: true, depPlace: "12 Long Rd", arrPlace: "Munich Hbf", depAt: "2099-12-06T08:00:00.000Z", arrAt: "2099-12-06T10:00:00.000Z", sortOrder: 0 },
+        ]);
+        const { container } = await renderStage("before");
+        expect(within(firstUp(container)!).getByText("Car to Munich")).toBeInTheDocument();
+        expect(firstUp(container)).not.toHaveTextContent("Long Rd");
+      });
+
+      it("before: without Transport, no first departure; the card says Leaving as today", async () => {
+        const { container } = await renderStage("before", { includeTransport: false });
+        expect(firstUp(container)).toBeNull();
+        expect(within(heroCard(container)).getByText("Leaving Sun 6 Dec")).toBeInTheDocument();
+      });
+
+      it("after: the card has no panel and no first departure", async () => {
+        const { container } = await renderStage("after");
+        expect(panelOf(container)).toBeNull();
+        expect(firstUp(container)).toBeNull();
+      });
+
+      it.each(["before", "during", "after"] as const)("a bare link (every dial off) %s: nothing new beyond the time line and weather (Review Focus 1)", async (stage) => {
+        const { container } = await renderStage(stage, BARE);
+        expect(firstUp(container)).toBeNull();
+        expect(contactsRow(container)).toBeNull();
+        const panel = panelOf(container);
+        if (stage !== "during") return expect(panel).toBeNull();
+        expect(panel!.querySelector("time")).not.toBeNull();
+        expect(panel).not.toHaveTextContent(/Christmas market|Nothing planned|Tonight|Platzl|Flight/);
+      });
+
+      it("a bare link on a travel day: the panel and the card both say they are on the way, and nothing more (Review Focus 1, 3)", async () => {
+        const { container } = await renderGapDay([], BARE);
+        const panel = panelOf(container)!;
+        expect(within(panel).getByRole("heading", { name: "On the way to London" })).toBeInTheDocument();
+        expect(within(line(container)).getByText("On the way to London")).toBeInTheDocument();
+        expect(panel).not.toHaveTextContent(/Flight|Tonight|Nothing planned/);
+      });
     });
 
     it("has no photo fan when the link doesn't share the Journal", async () => {
@@ -590,21 +725,22 @@ describe("SharePage — stages (SHARE.md §1)", () => {
     expect(cell("route").querySelector("[data-slot='share-route']")!.className).toContain("lg:h-full");
   });
 
-  it("during: hero → right-now → next → journal → map → days → cta", async () => {
+  it("during: hero → right-now → journal → map → days → cta, with no NEXT strip (R1)", async () => {
     const { container } = await renderStage("during");
-    expect(sectionOrder(container)).toEqual(["hero", "right-now", "next", "journal", "map", "days", "cta"]);
+    expect(sectionOrder(container)).toEqual(["hero", "right-now", "journal", "map", "days", "cta"]);
     // Spec 2026-10-02 §F: the left item beside the route list sticks on desktop.
     const sticky = stickySections(container);
     expect(sticky.map((s) => s.key)).toEqual(["map"]);
     expect(sticky[0].classes).toEqual(expect.arrayContaining(["lg:sticky", "lg:top-6"]));
-    expect(screen.getByText("Right now")).toBeInTheDocument();
+    expect(rightNowCard().getByText("Right now")).toBeInTheDocument();
+    expect(rightNowPanel().getByText("Right now")).toBeInTheDocument();
     // Spec 2026-12-02 D2: the hero fills the row it shares with Right now.
     const heroBox = container.querySelector<HTMLElement>("[data-share-section='hero']")!.firstElementChild as HTMLElement;
     expect(heroBox.className.split(/\s+/)).toContain("lg:h-full");
-    expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
+    expect(rightNowCard().getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
     // The route opens at the current stop.
     expect(container.querySelector("[data-stop-open]")!.getAttribute("data-stop-open")).toBe("s1");
-    expect(container.querySelector("[data-slot='share-next']")).toHaveTextContent("London");
+    expect(container.querySelector("[data-slot='share-next']")).toBeNull();
   });
 
   it("after: hero → tally → journal → map → days → cta, with Use this route", async () => {
@@ -657,8 +793,8 @@ describe("SharePage — stages (SHARE.md §1)", () => {
   });
 
   it("shows the leg to the next stop in Day by day only when includeTransport is on", async () => {
-    await renderStage("before");
-    expect(screen.getByText("Flight to London")).toBeInTheDocument();
+    const { container } = await renderStage("before");
+    expect(within(container.querySelector<HTMLElement>("[data-share-section='days']")!).getByText("Flight to London")).toBeInTheDocument();
   });
 
   it("the top bar has no sign-up button; the waiting-list card links with a hashed ref, never the token", async () => {
@@ -1355,7 +1491,7 @@ describe("SharePage — travel legs", () => {
       const { container } = await renderPage();
       expect(rightNowSpy).toHaveBeenCalled();
       expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
-      expect(screen.getByRole("heading", { name: "On the way" })).toBeInTheDocument();
+      expect(rightNowCard().getByRole("heading", { name: "On the way" })).toBeInTheDocument();
       expect(container.querySelector("[data-slot='right-now-sub']")).toBeNull();
       expectNoHomeZone(container);
     });
@@ -1406,7 +1542,7 @@ describe("SharePage — travel legs", () => {
     it("on the first morning, before the first leg leaves: Leaving today, its departure in Home's time, no clock", async () => {
       edgeAt("2026-12-04T01:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
       const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "Leaving today" })).toBeInTheDocument();
+      expect(rightNowCard().getByRole("heading", { name: "Leaving today" })).toBeInTheDocument();
       expect(card(container)).toHaveTextContent("Flight to Singapore · departs 19:00");
       expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
       expect(card(container).querySelector("time")).toBeNull();
@@ -1416,7 +1552,7 @@ describe("SharePage — travel legs", () => {
     it("between the legs of the journey out: On the way to the Stop, the next departure, and the time where they are (S6)", async () => {
       edgeAt("2026-12-04T17:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
       const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "On the way to Munich" })).toBeInTheDocument();
+      expect(rightNowCard().getByRole("heading", { name: "On the way to Munich" })).toBeInTheDocument();
       expect(card(container)).toHaveTextContent("Next flight departs 02:30");
       expect(card(container)).toHaveTextContent("It’s 01:00 in Singapore");
       expect(card(container)).not.toHaveTextContent("probably asleep");
@@ -1463,13 +1599,13 @@ describe("SharePage — travel legs", () => {
       edgeAt("2026-12-04T01:00:00Z", [{ ...ON_TO_MUNICH, depAt: new Date("2026-12-04T08:00:00Z"), arrAt: new Date("2026-12-04T20:00:00Z") }]);
       stopFindManyMock.mockResolvedValue([{ ...EDGE_STOPS[0], arriveDate: "2026-12-04" }, EDGE_STOPS[1]]);
       const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "Leaving today" })).toBeInTheDocument();
+      expect(rightNowCard().getByRole("heading", { name: "Leaving today" })).toBeInTheDocument();
       expect(leavingLine(container)).toHaveTextContent("Flight to Munich · departs 16:00");
       expect(leavingLine(container)).not.toHaveTextContent("(MUC)");
       expect(card(container)).not.toHaveTextContent("Singapore");
       expect(statuses()).toEqual([["s1", "future"], ["s2", "future"]]);
       expect(container.querySelector("[data-stop-open]")!.getAttribute("data-stop-open")).toBe("s1");
-      expect(container.querySelector("[data-slot='share-next']")).toHaveTextContent("London");
+      expect(container.querySelector("[data-slot='share-next']")).toBeNull();
     });
 
     it("on Day 1, an outbound flight that lands somewhere that is not a Stop keeps its arrival place, tidied (P20)", async () => {
@@ -1511,21 +1647,22 @@ describe("SharePage — travel legs", () => {
         { ...EDGE_STOPS[1], arriveDate: "2026-12-07" },
       ]);
       const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: /^(Leaving today|On the move)$/ })).toBeInTheDocument();
+      expect(rightNowCard().getByRole("heading", { name: /^(Leaving today|On the move)$/ })).toBeInTheDocument();
       expect(statuses()).toEqual([["s1", "future"], ["s2", "future"]]);
       expect(container.querySelector("[data-stop-open]")!.getAttribute("data-stop-open")).toBe("s1");
-      expect(container.querySelector("[data-slot='share-next']")).toHaveTextContent("London");
+      expect(container.querySelector("[data-slot='share-next']")).toBeNull();
     });
 
-    it("mid-stay, Next shows the Transport to the next Stop, not a day trip out of this one", async () => {
+    it("mid-stay, the journey line's next slot is the next Stop, not a day trip out of this one, and there is no NEXT strip (R1)", async () => {
       edgeAt("2026-12-06T12:00:00Z", [
         { ...BASE, id: "day", mode: "TRAIN", fromStopId: "s1", toStopId: null, depPlace: "Munich", arrPlace: "Salzburg", depAt: new Date("2026-12-04T08:10:00Z"), arrAt: new Date("2026-12-04T10:00:00Z"), sortOrder: 0 },
         { ...BASE, id: "onward", mode: "TRAIN", fromStopId: "s1", toStopId: "s2", depPlace: "Munich", arrPlace: "London", depAt: new Date("2026-12-08T13:30:00Z"), arrAt: new Date("2026-12-08T18:00:00Z"), sortOrder: 1 },
       ]);
       const { container } = await renderPage();
-      const next = container.querySelector("[data-slot='share-next']")!;
-      expect(next).toHaveTextContent("14:30");
-      expect(next).not.toHaveTextContent("08:10");
+      expect(container.querySelector("[data-slot='share-next']")).toBeNull();
+      const hero = container.querySelector<HTMLElement>("[data-slot='share-hero']")!;
+      expect(within(within(hero).getByRole("group", { name: "Where we are on the trip" })).getByText("London")).toBeInTheDocument();
+      expect(hero).not.toHaveTextContent("Salzburg");
     });
 
     const SALZBURG_OUT = { ...BASE, id: "day", mode: "TRAIN", fromStopId: "s1", toStopId: null, depPlace: "Munich", arrPlace: "Salzburg", depAt: new Date("2026-12-06T08:10:00Z"), arrAt: new Date("2026-12-06T10:00:00Z"), sortOrder: 0 };
@@ -1534,7 +1671,7 @@ describe("SharePage — travel legs", () => {
     it("on a day trip out of Munich, while the train runs, Munich stays current and its card open (F1)", async () => {
       edgeAt("2026-12-06T09:00:00Z", [SALZBURG_OUT, MUNICH_ONWARD]);
       const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "Travelling to Salzburg" })).toBeInTheDocument();
+      expect(rightNowCard().getByRole("heading", { name: "Travelling to Salzburg" })).toBeInTheDocument();
       expect(statuses()).toEqual([["s1", "current"], ["s2", "future"]]);
       expect(container.querySelector("[data-stop-open]")!.getAttribute("data-stop-open")).toBe("s1");
     });
@@ -1596,7 +1733,7 @@ describe("SharePage — travel legs", () => {
         { ...BASE, id: "paris", mode: "TRAIN", fromStopId: "s2", toStopId: null, depPlace: "London", arrPlace: "Paris", depAt: new Date("2026-12-10T09:00:00Z"), arrAt: new Date("2026-12-10T18:00:00Z") },
       ]);
       const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "Travelling to Paris" })).toBeInTheDocument();
+      expect(rightNowCard().getByRole("heading", { name: "Travelling to Paris" })).toBeInTheDocument();
       expect(statuses()).toEqual([["s1", "past"], ["s2", "past"]]);
       expect(container.querySelector("[data-stop-open]")).toBeNull();
       const expected = staticMapUrl({
@@ -1618,7 +1755,7 @@ describe("SharePage — travel legs", () => {
         { ...BASE, id: "vienna", mode: "TRAIN", fromStopId: "s1", toStopId: null, depPlace: "Munich", arrPlace: "Vienna", depAt: new Date("2026-12-08T09:00:00Z"), arrAt: new Date("2026-12-08T14:00:00Z") },
       ]);
       await renderPage();
-      expect(screen.getByRole("heading", { name: "Travelling to Vienna" })).toBeInTheDocument();
+      expect(rightNowCard().getByRole("heading", { name: "Travelling to Vienna" })).toBeInTheDocument();
       expect(statuses().map(([, status]) => status)).not.toContain("current");
     });
 
@@ -1640,7 +1777,7 @@ describe("SharePage — travel legs", () => {
         { id: "a2", stopId: "s2", name: "Hotel Strand", address: null, checkIn: "2026-12-08", checkOut: "2026-12-11", checkInTime: null, checkOutTime: null },
       ]);
       const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
+      expect(rightNowCard().getByRole("heading", { name: "Home again" })).toBeInTheDocument();
       expect(rightNowSpy.mock.calls.at(-1)![0].clock).toBeNull();
       expect(card(container).querySelector("time")).toBeNull();
       expect(card(container)).not.toHaveTextContent("Tonight");
@@ -1657,7 +1794,7 @@ describe("SharePage — travel legs", () => {
         { id: "tea", title: "Late tea", category: "FOOD", date: "2026-12-10", startTime: "21:30", endTime: null, stopId: "s2", address: null, ...PRIVATE.item },
       ]);
       const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "Home again" })).toBeInTheDocument();
+      expect(rightNowCard().getByRole("heading", { name: "Home again" })).toBeInTheDocument();
       expect(card(container)).toHaveTextContent("Car home");
       expect(card(container)).toHaveTextContent("Late tea");
       expect(container.querySelector("[data-done]")).toBeNull();
@@ -1671,7 +1808,7 @@ describe("SharePage — travel legs", () => {
       stopFindManyMock.mockResolvedValue([{ ...EDGE_STOPS[0], departDate: "2026-12-06" }, EDGE_STOPS[1]]);
       const { container } = await renderPage();
       expect(transportFindManyMock).not.toHaveBeenCalled();
-      expect(screen.getByRole("heading", { name: "On the way to London" })).toBeInTheDocument();
+      expect(rightNowCard().getByRole("heading", { name: "On the way to London" })).toBeInTheDocument();
       expect(card(container).querySelector("[data-slot='right-now-sub']")).toBeNull();
       expect(rightNowSpy.mock.calls.at(-1)![0].clock).toMatchObject({ timeZone: "Europe/London", placeName: "London", lead: "its" });
       expectNoZoneOrHome(container);
@@ -1682,7 +1819,9 @@ describe("SharePage — travel legs", () => {
       const { container } = await renderPage();
       expect(rightNowSpy.mock.calls.at(-1)![0].weather).toBeTruthy();
       expect(weatherSpy.mock.calls.at(-1)![0]).toEqual({ lat: 48.1, lng: 11.6, timezone: "Europe/Berlin", dateISO: "2026-12-06", today: "2026-12-06", placeName: "Munich" });
-      expect(card(container).contains(screen.getByTestId("share-weather"))).toBe(true);
+      expect(card(container).querySelectorAll("[data-testid='share-weather']")).toHaveLength(1);
+      expect(container.querySelector("[data-slot='right-now-panel'] [data-testid='share-weather']")).not.toBeNull();
+      expect(weatherSpy.mock.calls.every(([input]) => input === weatherSpy.mock.calls[0][0])).toBe(true);
     });
 
     it("in a Stop with no coordinates: no weather slot", async () => {
@@ -1702,7 +1841,7 @@ describe("SharePage — travel legs", () => {
     it("in a Stop: the place's weekday and time lead, with the overnight cue allowed", async () => {
       edgeAt("2026-12-06T12:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
       const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
+      expect(rightNowCard().getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
       expect(card(container)).toHaveTextContent("Sun 13:00 in Munich");
       expect(rightNowSpy.mock.calls.at(-1)![0].clock).toMatchObject({ lead: "plain", sleepCue: true, placeName: "Munich" });
       expectNoZoneOrHome(container);
@@ -1739,7 +1878,7 @@ describe("SharePage — travel legs", () => {
     it("on the Bangkok layover: the time in Bangkok and the journey's rows, not the Bali day they left", async () => {
       at("2026-12-02T16:00:00Z", [TO_BANGKOK, TO_MUNICH]);
       const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "On the way to Munich" })).toBeInTheDocument();
+      expect(rightNowCard().getByRole("heading", { name: "On the way to Munich" })).toBeInTheDocument();
       expect(card(container)).toHaveTextContent("It’s 23:00 in Bangkok");
       expect(props().clock).toMatchObject({ timeZone: "Asia/Bangkok", placeName: "Bangkok", lead: "its", sleepCue: false });
       expect(card(container)).not.toHaveTextContent("probably asleep");
@@ -1848,7 +1987,7 @@ describe("SharePage — travel legs", () => {
     it("in the air, the rows follow the journey and the clock is the destination's", async () => {
       at("2026-12-02T20:00:00Z", [TO_BANGKOK, TO_MUNICH]);
       const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "Travelling to Munich" })).toBeInTheDocument();
+      expect(rightNowCard().getByRole("heading", { name: "Travelling to Munich" })).toBeInTheDocument();
       expect(card(container)).toHaveTextContent("Munich time 21:00");
       expect(props().clock).toMatchObject({ timeZone: "Europe/Berlin", placeName: "Munich", lead: "time" });
       expect(props().rows.map((r: { sub: string | null }) => r.sub)).toEqual(["landed 21:30", "in the air", null]);
@@ -1861,7 +2000,7 @@ describe("SharePage — travel legs", () => {
     it("once arrived, the Stop's day rows are back", async () => {
       at("2026-12-03T12:00:00Z", [TO_BANGKOK, TO_MUNICH]);
       const { container } = await renderPage();
-      expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
+      expect(rightNowCard().getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
       expect(card(container)).toHaveTextContent("Christmas market");
       expect(rowKeys().some((k: string) => k.startsWith("transit-"))).toBe(false);
     });
@@ -1919,7 +2058,7 @@ describe("SharePage — travel legs", () => {
       it("on the first of three legs across two days: Travelling home, the landing place's time, each new day once, and Home last (Review Focus 2)", async () => {
         homeAt("2026-12-08T12:00:00Z", [TO_DOHA, TO_BRISBANE, DRIVE_HOME]);
         const { container } = await renderPage();
-        expect(screen.getByRole("heading", { name: "Travelling home" })).toBeInTheDocument();
+        expect(rightNowCard().getByRole("heading", { name: "Travelling home" })).toBeInTheDocument();
         expect(props().place).toMatchObject({ kind: "leg", toHome: true, mode: "FLIGHT", landsAt: "19:00" });
         expect(card(container)).toHaveTextContent("Flight · lands 19:00 local");
         expect(props().clock).toMatchObject({ timeZone: "Asia/Qatar", placeName: "Doha Hamad International", lead: "time", sleepCue: false });
@@ -1938,7 +2077,7 @@ describe("SharePage — travel legs", () => {
       it("on a leg that lands in the Home zone, there is no clock: the Home zone is never sent", async () => {
         homeAt("2026-12-08T20:00:00Z", [TO_DOHA, TO_BRISBANE, DRIVE_HOME]);
         const { container } = await renderPage();
-        expect(screen.getByRole("heading", { name: "Travelling home" })).toBeInTheDocument();
+        expect(rightNowCard().getByRole("heading", { name: "Travelling home" })).toBeInTheDocument();
         expect(props().clock).toBeNull();
         expectNoHome(container);
       });
@@ -1946,7 +2085,7 @@ describe("SharePage — travel legs", () => {
       it("on the leg that arrives at Home, there is no clock", async () => {
         homeAt("2026-12-09T09:30:00Z", [TO_DOHA, TO_BRISBANE, DRIVE_HOME]);
         const { container } = await renderPage();
-        expect(screen.getByRole("heading", { name: "Travelling home" })).toBeInTheDocument();
+        expect(rightNowCard().getByRole("heading", { name: "Travelling home" })).toBeInTheDocument();
         expect(card(container)).toHaveTextContent("Car · arrives 20:30 local");
         expect(props().clock).toBeNull();
         expectNoHome(container);
@@ -1955,7 +2094,7 @@ describe("SharePage — travel legs", () => {
       it("a journey home of one leg, a drive straight home: Car home, then Home (Review Focus 2)", async () => {
         homeAt("2026-12-08T10:30:00Z", [{ ...DRIVE_HOME, fromStopId: "s2", depPlace: "Hotel Bayerischer Hof", depTimezone: null, depAt: new Date("2026-12-08T10:00:00Z"), arrAt: new Date("2026-12-08T14:30:00Z"), sortOrder: 0 }]);
         const { container } = await renderPage();
-        expect(screen.getByRole("heading", { name: "Travelling home" })).toBeInTheDocument();
+        expect(rightNowCard().getByRole("heading", { name: "Travelling home" })).toBeInTheDocument();
         expect(props().rows.map((r: { title: string; day?: string }) => [r.day ?? null, r.title])).toEqual([[null, "Car home"], ["Wed 9 Dec", "Home"]]);
         expect(props().clock).toBeNull();
         expectNoHome(container);
@@ -2242,7 +2381,7 @@ describe("SharePage — a Changeover day follows the clock", () => {
 
   it("holds the Stop being left until the train departs: In Lisbon, Leaving today, the train, no night count", async () => {
     const { container } = await at("2026-12-10T09:00:00Z");
-    expect(screen.getByRole("heading", { name: "In Lisbon" })).toBeInTheDocument();
+    expect(rightNowCard().getByRole("heading", { name: "In Lisbon" })).toBeInTheDocument();
     expect(card(container)).toHaveTextContent("Leaving today · Train to Porto · departs 14:10");
     expect(card(container).textContent).not.toMatch(/Night \d+ of \d+/);
     expect(container.querySelector("[data-slot='share-hero']")).toHaveTextContent("Lisbon");
@@ -2313,7 +2452,7 @@ describe("SharePage — a Changeover day follows the clock", () => {
 
   it("is Travelling to Porto while the train runs", async () => {
     await at("2026-12-10T15:00:00Z");
-    expect(screen.getByRole("heading", { name: "Travelling to Porto" })).toBeInTheDocument();
+    expect(rightNowCard().getByRole("heading", { name: "Travelling to Porto" })).toBeInTheDocument();
   });
 
   it("while the train runs, Porto is still ahead, not Done (A2)", async () => {
@@ -2324,7 +2463,7 @@ describe("SharePage — a Changeover day follows the clock", () => {
 
   it("is In Porto, night 1, once the train has landed", async () => {
     const { container } = await at("2026-12-10T18:00:00Z");
-    expect(screen.getByRole("heading", { name: "In Porto" })).toBeInTheDocument();
+    expect(rightNowCard().getByRole("heading", { name: "In Porto" })).toBeInTheDocument();
     expect(card(container)).toHaveTextContent("Night 1 of 3");
     expect(card(container).textContent).not.toContain("Leaving today");
   });
@@ -2332,13 +2471,16 @@ describe("SharePage — a Changeover day follows the clock", () => {
   it("without Transport shared, holds Lisbon until midday then hands over", async () => {
     transportFindManyMock.mockClear();
     const morning = await at("2026-12-10T09:00:00Z", { includeTransport: false });
-    expect(screen.getByRole("heading", { name: "In Lisbon" })).toBeInTheDocument();
-    expect(card(morning.container).querySelector("h2 + p > span.lg\\:hidden")).toHaveTextContent(/^Leaving today$/);
+    expect(rightNowCard().getByRole("heading", { name: "In Lisbon" })).toBeInTheDocument();
+    expect(card(morning.container)).toHaveTextContent("Leaving today");
     expect(card(morning.container)).not.toHaveTextContent(/Train|departs/);
+    const panel = morning.container.querySelector<HTMLElement>("[data-slot='right-now-panel']")!;
+    expect(within(panel).getByText("Leaving today")).toBeInTheDocument();
+    expect(panel).not.toHaveTextContent(/Train|departs/);
     morning.unmount();
     vi.useRealTimers();
     const { container } = await at("2026-12-10T13:00:00Z", { includeTransport: false });
-    expect(screen.getByRole("heading", { name: "In Porto" })).toBeInTheDocument();
+    expect(rightNowCard().getByRole("heading", { name: "In Porto" })).toBeInTheDocument();
     expect(card(container)).toHaveTextContent("Night 1 of 3");
   });
 });
@@ -2364,7 +2506,7 @@ describe("SharePage — in a Stop, today is the Stop's own day (F2)", () => {
       { id: "temple", title: "Temple visit", category: "ACTIVITY", date: "2026-12-07", startTime: "10:00", endTime: null, stopId: "s2", address: null },
     ]);
     const { container } = await renderPage();
-    expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
+    expect(rightNowCard().getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
     expect(card(container)).toHaveTextContent("Leaving today · Flight to Bangkok · departs 22:00");
     expect(props().weather).toBeFalsy();
     expect(screen.queryByTestId("share-weather")).toBeNull();
@@ -2386,7 +2528,7 @@ describe("SharePage — in a Stop, today is the Stop's own day (F2)", () => {
     accommodationFindManyMock.mockResolvedValue([]);
     itemFindManyMock.mockResolvedValue([]);
     const { container } = await renderPage();
-    expect(screen.getByRole("heading", { name: "In Tokyo" })).toBeInTheDocument();
+    expect(rightNowCard().getByRole("heading", { name: "In Tokyo" })).toBeInTheDocument();
     expect(card(container)).toHaveTextContent("Leaving today · Flight to Munich · departs 10:00");
     expect(card(container)).not.toHaveTextContent(formatWeekdayLong("2026-12-10"));
     const line = within(container.querySelector<HTMLElement>("[data-slot='share-hero']")!).getByRole("group", { name: "Where we are on the trip" });
@@ -2417,7 +2559,7 @@ describe("SharePage — one today on the page", () => {
   it("at 19:00 in Munich with Bangkok's day begun: Day by day marks Munich's 6 Dec, and the link points at it", async () => {
     setup("2026-12-06T18:00:00Z", [MUNICH, BANGKOK], [TO_BANGKOK]);
     await renderPage();
-    expect(screen.getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
+    expect(rightNowCard().getByRole("heading", { name: "In Munich" })).toBeInTheDocument();
     expect(todayRows()).toEqual([["s1", "2026-12-06"]]);
     expect(props().todayLink).toEqual({ href: "#share-day-2026-12-06", label: "All 4 days in Munich" });
   });
@@ -2436,7 +2578,7 @@ describe("SharePage — one today on the page", () => {
     setup("2026-12-10T15:30:00Z", [TOKYO], [DAY_TRIP], { startDate: "2026-12-10", homeTimezone: "America/Los_Angeles" });
     const { container } = await renderPage();
     const line = within(container.querySelector<HTMLElement>("[data-slot='share-hero']")!).getByRole("group", { name: "Where we are on the trip" });
-    expect(screen.getByRole("heading", { name: "Travelling to Kamakura" })).toBeInTheDocument();
+    expect(rightNowCard().getByRole("heading", { name: "Travelling to Kamakura" })).toBeInTheDocument();
     expect(within(line).getByText(/^Night 2 of 4$/)).toBeInTheDocument();
     expect(todayRows()).toEqual([["s1", "2026-12-11"]]);
   });
@@ -2465,7 +2607,7 @@ describe("SharePage — the next Stop on its own arrive date (F3)", () => {
     accommodationFindManyMock.mockResolvedValue([]);
     itemFindManyMock.mockResolvedValue([]);
     await renderPage();
-    expect(screen.getByRole("heading", { name: "On the way to Porto" })).toBeInTheDocument();
+    expect(rightNowCard().getByRole("heading", { name: "On the way to Porto" })).toBeInTheDocument();
     const expected = staticMapUrl({
       key: "browser-key",
       mapId: "map-id",

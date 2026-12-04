@@ -1,10 +1,11 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { ArrowRight, House } from "lucide-react";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { avatarInput, type ShareTraveller } from "@/lib/share/share-traveller";
 import { travellersLabel } from "@/lib/share/view";
 import { longWordStep, type CardHere, type CardPip, type CardSlot, type TripCardView } from "@/lib/share/trip-card-view";
 import { cn } from "@/lib/cn";
+import { ContactsRow } from "./contacts-row";
 import { PhotoFan } from "./photo-fan";
 import { MODE_ICONS, MODE_LABELS } from "./share-rows";
 import styles from "./trip-card.module.css";
@@ -16,6 +17,8 @@ export interface TripCardProps {
   travellers: ShareTraveller[];
   photos: { key: string; src: string; alt: string }[];
   journalHref: string;
+  panel?: ReactNode;
+  departure?: { title: string; when: string } | null;
 }
 
 const hueVar = (hue: string) => `hsl(var(--hue-${hue}))`;
@@ -123,7 +126,7 @@ function JourneyLine({ view }: { view: TripCardView }) {
   );
 }
 
-export function TripCard({ view, name, dates, travellers, photos, journalHref }: TripCardProps) {
+export function TripCard({ view, name, dates, travellers, photos, journalHref, panel, departure }: TripCardProps) {
   const [range, ...counts] = dates.split(" · ");
   const contacts = travellers.filter((t) => t.mobile || t.travelNumber);
 
@@ -136,7 +139,15 @@ export function TripCard({ view, name, dates, travellers, photos, journalHref }:
       className={cn(styles.card, "tp-share-hero-in")}
       style={{ "--tc-bg": hueVar(view.hue) } as CSSProperties}
     >
-      <div className={cn(styles.in, photos.length === 0 && styles.noFan, contacts.length > 0 && styles.hasContacts)}>
+      <div
+        className={cn(
+          styles.in,
+          photos.length === 0 && styles.noFan,
+          contacts.length > 0 && styles.hasContacts,
+          panel && styles.hasPanel,
+          departure && styles.hasFirstUp,
+        )}
+      >
         <div className={styles.pill}>
           <span aria-hidden="true" className={styles.dot} />
           <span>{view.pill}</span>
@@ -170,17 +181,19 @@ export function TripCard({ view, name, dates, travellers, photos, journalHref }:
         </div>
         {photos.length > 0 ? <PhotoFan photos={photos} href={journalHref} /> : null}
         <JourneyLine view={view} />
-        {contacts.length > 0 ? (
-          <ul aria-label="Contact details" data-slot="share-contacts" className={styles.contacts}>
-            {contacts.map((t) => (
-              <li key={t.id} className={styles.contact}>
-                <span className={styles.contactName}>{t.firstName}</span>
-                {t.mobile ? <span>Mobile {t.mobile}</span> : null}
-                {t.travelNumber ? <span>Travel number {t.travelNumber}</span> : null}
-              </li>
-            ))}
-          </ul>
+        {panel ? (
+          <div data-slot="share-hero-panel" className={cn(styles.panel, "lg:hidden")}>
+            {panel}
+          </div>
         ) : null}
+        {departure ? (
+          <div data-slot="share-first-up" className={cn(styles.firstUp, "rounded-2xl border-2 border-border bg-card p-3.5")}>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.08em]">First up</p>
+            <p className="mt-1.5 font-display text-[22px] font-extrabold leading-none tracking-[-0.03em]">{departure.title}</p>
+            <p className="mt-1.5 text-[15px] font-bold tabular-nums">{departure.when}</p>
+          </div>
+        ) : null}
+        <ContactsRow travellers={travellers} className={styles.contactsRow} />
       </div>
     </section>
   );

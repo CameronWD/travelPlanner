@@ -1,5 +1,9 @@
 import { WeatherCard } from "@/components/weather/WeatherCard";
+import { cache } from "react";
 import { getDayWeatherView } from "@/lib/day-view-loader";
+
+// The phone panel and the desktop card both show this; they pass the same input object, so one request.
+const dayWeatherView = cache(getDayWeatherView);
 
 export interface ShareWeatherInput {
   lat: number;
@@ -13,7 +17,7 @@ export interface ShareWeatherInput {
 export async function ShareWeather({ input }: { input: ShareWeatherInput }) {
   let v;
   try {
-    v = await getDayWeatherView(input);
+    v = await dayWeatherView(input);
   } catch {
     return null;
   }

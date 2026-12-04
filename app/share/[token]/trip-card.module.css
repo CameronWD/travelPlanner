@@ -29,6 +29,31 @@
   grid-template-rows: auto auto 1fr auto auto auto auto;
 }
 
+.hasFirstUp {
+  grid-template-areas: "pill pill" "title title" "fan fan" "dates dates" "line line" "firstup firstup" "who togo";
+  grid-template-rows: auto auto 1fr auto auto auto auto;
+}
+
+.hasFirstUp.hasContacts {
+  grid-template-areas: "pill pill" "title title" "fan fan" "dates dates" "line line" "firstup firstup" "who togo" "contacts contacts";
+  grid-template-rows: auto auto 1fr auto auto auto auto auto;
+}
+
+.panel {
+  grid-area: panel;
+  min-width: 0;
+}
+
+.firstUp {
+  grid-area: firstup;
+  min-width: 0;
+}
+
+.contactsRow {
+  grid-area: contacts;
+  min-width: 0;
+}
+
 .pill {
   grid-area: pill;
   justify-self: start;
@@ -141,7 +166,6 @@
 }
 
 .contacts {
-  grid-area: contacts;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -550,6 +574,16 @@
     grid-template-rows: auto auto 1fr auto auto;
   }
 
+  .hasFirstUp {
+    grid-template-areas: "pill togo" "title meta" "fan fan" "line line" "firstup firstup";
+    grid-template-rows: auto auto 1fr auto auto;
+  }
+
+  .hasFirstUp.hasContacts {
+    grid-template-areas: "pill togo" "title meta" "fan fan" "line line" "firstup firstup" "contacts contacts";
+    grid-template-rows: auto auto 1fr auto auto auto;
+  }
+
   .noFan .title {
     font-size: clamp(30px, calc(15.5px + 8.9cqi), 84px);
   }
@@ -592,5 +626,55 @@
     align-self: center;
     font-size: 16px;
     font-weight: 700;
+  }
+}
+
+/* Below lg (the page's phone layout, whatever the card's own width) Right now rides inside
+   the card: no fan, a smaller title, and the dates and Travellers under the panel. */
+@media (width < 64rem) {
+  .in.hasPanel {
+    grid-template-areas: "pill pill" "title title" "line line" "panel panel" "dates dates" "who togo";
+    grid-template-rows: none;
+    row-gap: 14px;
+  }
+
+  .in.hasPanel.hasContacts {
+    grid-template-areas: "pill pill" "title title" "line line" "panel panel" "dates dates" "who togo" "contacts contacts";
+  }
+
+  .hasPanel .fan {
+    display: none;
+  }
+
+  .hasPanel .title {
+    font-size: clamp(24px, 7.5cqi, 30px);
+  }
+
+  .hasPanel .meta {
+    display: contents;
+  }
+
+  .hasPanel .dates {
+    flex-direction: row;
+    align-items: normal;
+    gap: 0 16px;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .hasPanel .sep {
+    display: inline;
+  }
+
+  .hasPanel .who {
+    margin-top: 0;
+    font-size: 14px;
+  }
+
+  .hasPanel .togo {
+    align-self: auto;
+    font-size: 14px;
+    font-weight: 600;
   }
 }
