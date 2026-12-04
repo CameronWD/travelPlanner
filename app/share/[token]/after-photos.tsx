@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { HUE_CLASSES } from "@/lib/hues";
 import { formatDateRangeCompact, formatDayLabel } from "@/lib/dates";
 import { cn } from "@/lib/cn";
+import { longWordStep } from "@/lib/share/trip-card-view";
 import { NewCount } from "./share-visit";
 import type { PhotoGroup } from "./journey/journey-groups";
 
@@ -14,6 +15,13 @@ const EAGER = 3;
 // groups under headings and opens photos in place, so it can't lead a row with
 // a tile; this reuses its grouping (journeyPhotoGroups) and links each photo to
 // it instead.
+// A long word steps the name down so it fits a three-across tile whole, as the trip card does.
+const NAME_STEP = {
+  none: "text-[17px] lg:text-xl",
+  "1": "text-[13px] lg:text-lg",
+  "2": "text-[11px] lg:text-base",
+};
+
 export function AfterPhotos({ token, groups }: { token: string; groups: PhotoGroup[] }) {
   const photos = groups.flatMap((g) => g.photos);
   if (photos.length === 0) return null;
@@ -33,7 +41,9 @@ export function AfterPhotos({ token, groups }: { token: string; groups: PhotoGro
               data-slot="after-stop-tile"
               className={cn("flex aspect-square flex-col justify-end rounded-xl border-2 border-border p-2.5 text-on-accent lg:p-3", HUE_CLASSES[g.hue].fill)}
             >
-              <p className="break-words font-display text-[17px] font-extrabold leading-tight lg:text-xl">{g.stopName}</p>
+              <p data-long={longWordStep(g.stopName)} className={cn("break-words font-display font-extrabold leading-tight", NAME_STEP[longWordStep(g.stopName) ?? "none"])}>
+                {g.stopName}
+              </p>
               {g.arriveDate && g.departDate && (
                 <p className="text-xs font-bold">{formatDateRangeCompact(g.arriveDate, g.departDate)}</p>
               )}

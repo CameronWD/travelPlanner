@@ -50,6 +50,24 @@ describe("AfterPhotos: every shared photo, grouped by Stop (spec 2026-12-04 R5)"
     expect(cells.map((li) => (li.querySelector("[data-slot='after-stop-tile']") ? "tile" : "photo"))).toEqual(["tile", "photo", "photo", "tile", "photo", "photo"]);
   });
 
+  it("steps a long Stop name down so the word fits its tile whole, and leaves a short one alone (PIC-1)", () => {
+    const stops = [{ ...STOPS[0], name: "Strasbourg" }, { ...STOPS[1], name: "Rome" }, { ...STOPS[2], name: "Aschaffenburgerland" }];
+    const { container } = render(<AfterPhotos token="tok" groups={journeyPhotoGroups([card("2027-01-03", 1), card("2027-01-08", 1), card("2027-01-10", 1)], stops, "after")} />);
+    const names = tiles(container).map((t) => t.querySelector("p")!);
+    expect(names.map((n) => n.textContent)).toEqual(["Strasbourg", "Rome", "Aschaffenburgerland"]);
+    expect(names[0]).toHaveAttribute("data-long", "1");
+    expect(names[0].className.split(/\s+/)).toEqual(expect.arrayContaining(["text-[13px]", "lg:text-lg"]));
+    expect(names[0].className).not.toContain("text-[17px]");
+    expect(names[1]).not.toHaveAttribute("data-long");
+    expect(names[1].className.split(/\s+/)).toEqual(expect.arrayContaining(["text-[17px]", "lg:text-xl"]));
+    expect(names[2]).toHaveAttribute("data-long", "2");
+    expect(names[2].className.split(/\s+/)).toEqual(expect.arrayContaining(["text-[11px]", "lg:text-base"]));
+    for (const n of names) {
+      expect(n.className).toContain("break-words");
+      expect(n.className).not.toMatch(/hyphens-auto|break-all/);
+    }
+  });
+
   it("names each photo by its author and day, and shows the small picture", () => {
     render(<AfterPhotos token="tok" groups={groupsOf(cards)} />);
     const link = screen.getByRole("link", { name: "Open Alex’s photo from Sat 2 Jan" });
