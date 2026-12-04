@@ -56,12 +56,12 @@ describe("AfterPhotos: every shared photo, grouped by Stop (spec 2026-12-04 R5)"
     const names = tiles(container).map((t) => t.querySelector("p")!);
     expect(names.map((n) => n.textContent)).toEqual(["Strasbourg", "Rome", "Aschaffenburgerland"]);
     expect(names[0]).toHaveAttribute("data-long", "1");
-    expect(names[0].className.split(/\s+/)).toEqual(expect.arrayContaining(["text-[13px]", "lg:text-lg"]));
+    expect(names[0].className.split(/\s+/)).toEqual(expect.arrayContaining(["text-[13px]", "lg:text-xl"]));
     expect(names[0].className).not.toContain("text-[17px]");
     expect(names[1]).not.toHaveAttribute("data-long");
     expect(names[1].className.split(/\s+/)).toEqual(expect.arrayContaining(["text-[17px]", "lg:text-xl"]));
     expect(names[2]).toHaveAttribute("data-long", "2");
-    expect(names[2].className.split(/\s+/)).toEqual(expect.arrayContaining(["text-[11px]", "lg:text-base"]));
+    expect(names[2].className.split(/\s+/)).toEqual(expect.arrayContaining(["text-[11px]", "lg:text-xl"]));
     for (const n of names) {
       expect(n.className).toContain("break-words");
       expect(n.className).not.toMatch(/hyphens-auto|break-all/);

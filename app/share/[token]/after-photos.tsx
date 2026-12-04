@@ -15,11 +15,11 @@ const EAGER = 3;
 // groups under headings and opens photos in place, so it can't lead a row with
 // a tile; this reuses its grouping (journeyPhotoGroups) and links each photo to
 // it instead.
-// A long word steps the name down so it fits a three-across tile whole, as the trip card does.
+// A long word steps the name down so it fits a three-across tile whole, as the trip card does; from lg the tile is wide enough for every name at one size.
 const NAME_STEP = {
   none: "text-[17px] lg:text-xl",
-  "1": "text-[13px] lg:text-lg",
-  "2": "text-[11px] lg:text-base",
+  "1": "text-[13px] lg:text-xl",
+  "2": "text-[11px] lg:text-xl",
 };
 
 export function AfterPhotos({ token, groups }: { token: string; groups: PhotoGroup[] }) {
