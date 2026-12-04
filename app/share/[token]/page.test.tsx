@@ -3467,7 +3467,6 @@ describe("SharePage — the compact route after the trip (R5)", () => {
     const { container } = await renderPage();
     const munich = container.querySelector<HTMLElement>("[data-after-stop='s1']")!;
     expect(munich).toHaveTextContent("Munich");
-    munich.querySelector("details")?.setAttribute("open", "");
     expect(container.innerHTML).not.toMatch(/Secret|Geheimweg|Weinstube/);
     const london = container.querySelector<HTMLElement>("[data-after-stop='s2'] details")!;
     expect(within(london).getByText("Tower Bridge")).toBeInTheDocument();
