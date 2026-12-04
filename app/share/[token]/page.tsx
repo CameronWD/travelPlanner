@@ -619,13 +619,17 @@ export default async function SharePage({
   // R3: during the trip with daily plans, the route starts at today and each carded Transport is its card only.
   const routeFromToday = stage === "during" && !where.finished && scope.includeDailyPlans;
   const dayStops: DayByDayStop[] = scheduled.map((s, i) => {
-    const days = (daysByStop.get(s.id) ?? []).map((day) => ({
+    const days = (daysByStop.get(s.id) ?? []).map((day) => {
+      const rows = buildShareRows(day, { withAddress: true, stopNames, anytimeDivider: true, carded: routeFromToday ? groupedIds : undefined });
+      return {
         dateISO: day.dateISO,
         isToday: stage === "during" && day.dateISO === cardDayISO,
         title: scope.includeDailyPlans ? (dayTitles.get(day.dateISO)?.title ?? null) : null,
-        rows: buildShareRows(day, { withAddress: true, stopNames, anytimeDivider: true, carded: routeFromToday ? groupedIds : undefined }),
+        rows,
+        travelOnly: rows.length === 0 && day.transportEntries.length > 0,
         polaroids: journalByDate.get(day.dateISO) ?? [],
-      }));
+      };
+    });
     return {
       id: s.id,
       name: s.name,

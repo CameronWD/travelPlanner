@@ -41,6 +41,8 @@ interface DayByDayDay {
   /** null when includeDailyPlans is off or the day has no title. */
   title: string | null;
   rows: ShareRowModel[];
+  /** Its only rows were Transport shown as cards between Stops, so it is not a free day. */
+  travelOnly?: boolean;
   polaroids: JournalCard[];
 }
 
@@ -453,7 +455,7 @@ function DayItem({ d }: { d: DayByDayDay }) {
         {d.rows.length ? (
           <ShareRows rows={d.rows} />
         ) : (
-          <p className="text-sm font-medium text-muted-foreground">Free day</p>
+          !d.travelOnly && <p className="text-sm font-medium text-muted-foreground">Free day</p>
         )}
         {d.polaroids.length > 0 && (
           <div data-slot="share-day-polaroids" className="mt-2 flex flex-nowrap lg:gap-3">

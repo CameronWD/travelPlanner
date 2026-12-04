@@ -6,7 +6,7 @@ interface RouteStop {
 
 export interface RouteFromToday {
   todayISO: string;
-  /** The Stop whose day list holds today. */
+  /** The Stop being reached, or else the Stop whose day list holds today. */
   todayId: string;
   /** On a travel day, the Stop being left (or left earlier today). */
   leftId: string | null;
@@ -19,9 +19,11 @@ export const earlierDaysFold = (stopId: string) => `days:${stopId}`;
 
 /** R3: the route starts at today. Null when no Stop's days hold today. */
 export function routeFromToday(stops: readonly RouteStop[], hereId: string | null): RouteFromToday | null {
-  const at = stops.findIndex((s) => s.days.some((d) => d.isToday));
-  if (at < 0) return null;
-  const todayISO = stops[at].days.find((d) => d.isToday)!.dateISO;
+  const holds = stops.findIndex((s) => s.days.some((d) => d.isToday));
+  if (holds < 0) return null;
+  const todayISO = stops[holds].days.find((d) => d.isToday)!.dateISO;
+  // An overnight leg: the Stop left today is still the one whose days hold today; the next is being reached.
+  const at = stops[holds].departDate === todayISO && holds + 1 < stops.length ? holds + 1 : holds;
   const prev = stops[at - 1];
   const leftId = prev && (prev.id === hereId || prev.departDate === todayISO) ? prev.id : null;
   return { todayISO, todayId: stops[at].id, leftId, earlierIds: stops.slice(0, leftId ? at - 1 : at).map((s) => s.id) };

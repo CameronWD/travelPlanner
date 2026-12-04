@@ -3298,5 +3298,43 @@ describe("SharePage — the route starts at today (R3)", () => {
       expect(container.querySelector("[data-route-earlier]")).toBeNull();
       if (link) expect(container.querySelector(link)).toBe(today);
     });
+
+    it("on a changeover day whose only event is the carded train, today's row says nothing rather than Free day", async () => {
+      itemFindManyMock.mockResolvedValue([]);
+      const { container } = await (async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-12-10T09:00:00Z"));
+        shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-07", endDate: "2026-12-14" }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false, includeAccommodation: false });
+        stopFindManyMock.mockResolvedValue([LISBON, PORTO, COIMBRA]);
+        transportFindManyMock.mockResolvedValue([TRAIN, BUS]);
+        return renderPage();
+      })();
+      const today = container.querySelector<HTMLElement>("#share-day-2026-12-10")!;
+      expect(today).toHaveAttribute("aria-current", "date");
+      expect(today).not.toHaveTextContent(/Free day|Train/);
+      expect(within(days$(container)).getAllByText("Train to Porto")).toHaveLength(1);
+      expect(container.querySelector("#share-day-2026-12-11")).toHaveTextContent("Free day");
+    });
+
+    it("on the evening an overnight train leaves, both Stops are open with today under the Stop being left (T6-M4)", async () => {
+      const NIGHT = { ...TRAIN, depAt: new Date("2026-12-09T22:30:00Z"), arrAt: new Date("2026-12-10T07:30:00Z") };
+      const LEAVING = { ...LISBON, departDate: "2026-12-09" };
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-09T23:00:00Z"));
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-07", endDate: "2026-12-14" }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+      stopFindManyMock.mockResolvedValue([LEAVING, PORTO, COIMBRA]);
+      transportFindManyMock.mockResolvedValue([NIGHT, BUS]);
+      const { container } = await renderPage();
+      expect(openIds(container)).toEqual(["s1", "s2"]);
+      const label = container.querySelector<HTMLElement>("[data-route-today-label]")!;
+      expect(label).toHaveTextContent("Leaving Lisbon");
+      const today = container.querySelector("#share-day-2026-12-09")!;
+      expect(today).toHaveAttribute("aria-current", "date");
+      expect(today.closest("[data-stop-open]")).toHaveAttribute("data-stop-open", "s1");
+      const leg = within(days$(container)).getByText("Train to Porto").closest("[data-share-leg]")!;
+      const porto = container.querySelector("[data-stop-open='s2']")!;
+      expect(label.compareDocumentPosition(leg) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(leg.compareDocumentPosition(porto) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
   });
 });
