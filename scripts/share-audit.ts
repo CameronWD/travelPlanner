@@ -15,12 +15,21 @@
  *   3. The same two env vars, then `npm run audit:share` (under
  *      `caffeinate -i`: an idle Mac stretches the run to hours).
  *
+ * MAPS
+ *   Every browser context (the shots and the resize crawl) answers each
+ *   Google Static Maps picture request with a flat stand-in picture of the
+ *   size in the URL, so a run never spends the production key's daily
+ *   allowance. The run prints how many such requests were stubbed and how
+ *   many reached the network (it must be 0). SHARE_AUDIT_REAL_MAPS=1 turns
+ *   the stand-in off and lets Google answer.
+ *
  * ENV
  *   BASE_URL                default http://localhost:3000
  *   SHARE_AUDIT_OUT         default /tmp/share-audit/<timestamp>
  *   SHARE_AUDIT_ONLY        substring filter on shot ids (commas separate
  *                           alternatives), e.g. "photos.family"
  *   SHARE_AUDIT_CLOCK_FILE  default audit/clock — the file dev:audit reads
+ *   SHARE_AUDIT_REAL_MAPS   1 = let Google serve the map pictures (default: stand-in)
  *
  * REFUSES a non-local BASE_URL, an out dir inside the repo, a non-local
  * DATABASE_URL, a non-local STORAGE_DRIVER, and a server that is not
@@ -34,7 +43,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import type { Browser, BrowserContextOptions, Page } from "playwright";
+import type { Browser, BrowserContext, BrowserContextOptions, Page, Request } from "playwright";
 
 import { addDays } from "../lib/dates";
 import { instantToZonedDateISO } from "../lib/tz";
@@ -47,6 +56,7 @@ import { crawlRoute } from "./layout-audit/resize";
 import { assertNextDev, matchesOnly, NEXT_DEV_OVERLAY_SELECTOR } from "./layout-audit/run";
 import { assertLocalDb } from "./preview-trip";
 import { clearClock, writeClock } from "./share-audit/clock-file";
+import { isMapPictureRequest, mapPictureSize, mapStubPng } from "./share-audit/map-stub";
 import { assertLocalStorage, setJournalUpTo } from "./share-audit/journal-store";
 import { buildMatrix, deviceFor, MOMENT_IDS, runShots, type RunFile, type Shot, type ShotResult } from "./share-audit/matrix";
 import type { AuditManifest } from "./share-audit/setup";
@@ -69,6 +79,29 @@ const IMAGES_PENDING_JS = `(() => Array.from(document.images).filter((i) => {
 }).length)()`;
 const IMAGES_DONE_JS = `${IMAGES_PENDING_JS} === 0`;
 const scrollToJs = (y: number) => `(() => window.scrollTo({ top: ${Math.round(y)}, left: 0, behavior: "instant" }))()`;
+
+const mapPictures = { stubbed: 0, leaked: 0 };
+
+async function newAuditContext(browser: Browser, options: BrowserContextOptions, realMaps: boolean): Promise<BrowserContext> {
+  const context = await browser.newContext(options);
+  if (realMaps) return context;
+  const stubbed = new WeakSet<Request>();
+  await context.route(
+    (url) => isMapPictureRequest(url.href),
+    async (route) => {
+      stubbed.add(route.request());
+      mapPictures.stubbed++;
+      const { width, height } = mapPictureSize(route.request().url());
+      await route.fulfill({ contentType: "image/png", body: await mapStubPng(width, height) });
+    },
+  );
+  const leak = (request: Request) => {
+    if (isMapPictureRequest(request.url()) && !stubbed.has(request)) mapPictures.leaked++;
+  };
+  context.on("requestfinished", leak);
+  context.on("requestfailed", leak);
+  return context;
+}
 
 function defaultOutDir(now: Date): string {
   return `/tmp/share-audit/${now.toISOString().replace(/:/g, "-")}`;
@@ -126,6 +159,7 @@ async function main(): Promise<void> {
   assertLocalStorage();
   const clockFile = process.env.SHARE_AUDIT_CLOCK_FILE ?? "audit/clock";
   const only = process.env.SHARE_AUDIT_ONLY?.trim() || undefined;
+  const realMaps = process.env.SHARE_AUDIT_REAL_MAPS === "1";
 
   const manifest = JSON.parse(fs.readFileSync(path.resolve("audit", "manifest.json"), "utf8")) as AuditManifest;
   const moments = new Map(manifest.moments.map((m) => [m.id, { ...m, at: new Date(m.at) }]));
@@ -138,6 +172,7 @@ async function main(): Promise<void> {
 
   fs.mkdirSync(outDir, { recursive: true });
   fs.mkdirSync(path.dirname(path.resolve(clockFile)), { recursive: true });
+  console.log(realMaps ? "maps: REAL Google Static Maps pictures (SHARE_AUDIT_REAL_MAPS=1)" : "maps: stand-in picture; no Static Maps request goes to Google");
   console.log(`share audit: ${baseUrl} → ${outDir}; ${shots.length} shot(s)${only ? ` matching "${only}"` : ""}`);
 
   const onSigint = () => {
@@ -157,7 +192,8 @@ async function main(): Promise<void> {
   const t0 = Date.now();
   const run: RunFile = { shots: [], gaps: [], resize: [], moments: [] };
   try {
-    const first = await (await launch("chromium")).newPage();
+    const firstContext = await newAuditContext(await launch("chromium"), {}, realMaps);
+    const first = await firstContext.newPage();
     await first.goto(`${baseUrl}${(shots[0] ? linkOf(shots[0].trip, shots[0].audience) : linkOf("photos", resizeAudiences[0].id)).path}`, {
       waitUntil: "load",
       timeout: NAV_TIMEOUT_MS,
@@ -166,7 +202,7 @@ async function main(): Promise<void> {
       () => true,
       () => false,
     );
-    await first.close();
+    await firstContext.close();
     assertNextDev(baseUrl, isDev);
 
     const photosTrip = await db.trip.findUniqueOrThrow({
@@ -203,7 +239,7 @@ async function main(): Promise<void> {
       const shoot = async (shot: Shot): Promise<ShotResult> => {
         const started = Date.now();
         const profile = deviceFor(shot.device);
-        const context = await (await launch(profile.engine)).newContext(contextOptions(profile, shot.theme));
+        const context = await newAuditContext(await launch(profile.engine), contextOptions(profile, shot.theme), realMaps);
         try {
           const page = await context.newPage();
           await page.clock.install({ time: at });
@@ -256,7 +292,7 @@ async function main(): Promise<void> {
 
       for (const a of resizeHere) {
         const link = linkOf("photos", a.id);
-        const context = await (await launch("chromium")).newContext({ viewport: { width: 2560, height: 900 } });
+        const context = await newAuditContext(await launch("chromium"), { viewport: { width: 2560, height: 900 } }, realMaps);
         try {
           const page = await context.newPage();
           await page.clock.install({ time: at });
@@ -295,6 +331,7 @@ async function main(): Promise<void> {
     process.off("SIGINT", onSigint);
   }
 
+  if (!realMaps) console.log(`map pictures: ${mapPictures.stubbed} stubbed, ${mapPictures.leaked} reached Google`);
   const pills = run.moments.map((m) => `${m.id}: ${m.pill ?? "–"}`).join("; ");
   console.log(`\npills: ${pills}`);
   console.log(`${run.shots.length} shot(s), ${run.gaps.length} gap(s), ${run.resize.length} resize crawl(s) in ${Math.round((Date.now() - t0) / 1000)}s → ${path.join(outDir, "run.json")}`);
