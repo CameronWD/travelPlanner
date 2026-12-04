@@ -18,11 +18,13 @@ export function firstDeparture<T extends ShareTransportRow>(
   const out = journeyOut(rows.map((t) => ({ ...t, reference: null })), firstStop?.id ?? null).map((t) => t.id);
   const journey = rows.filter((t) => out.includes(t.id));
   if (journey.some((t) => !t.depAt && REAL.includes(t.mode))) return null;
-  const beforeFirstStop = (t: T) => !t.fromStopId && !t.arrIsHome && firstStop !== null && depDateISO(t) <= firstStop.arriveDate;
-  const pool = (journey.length > 0 ? journey : rows)
-    .filter((t) => t.depAt && (journey.length > 0 || beforeFirstStop(t)))
-    .sort((a, b) => departure(a) - departure(b));
-  return pool.find((t) => REAL.includes(t.mode)) ?? pool[0] ?? null;
+  const beforeFirstStop = (t: T) => !t.fromStopId && !t.arrIsHome && t.depAt !== null && firstStop !== null && depDateISO(t) <= firstStop.arriveDate;
+  return realDeparture(journey.length > 0 ? journey : rows.filter(beforeFirstStop));
+}
+
+export function realDeparture<T extends ShareTransportRow>(legs: readonly T[]): T | null {
+  const timed = legs.filter((t) => t.depAt).sort((a, b) => departure(a) - departure(b));
+  return timed.find((t) => REAL.includes(t.mode)) ?? timed[0] ?? null;
 }
 
 export function departureTitle(t: { mode: string; arrPlace: string | null; arrIsHome: boolean | null }, stopName: string | null | undefined): string {

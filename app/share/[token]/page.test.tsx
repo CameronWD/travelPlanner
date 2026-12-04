@@ -782,6 +782,88 @@ describe("SharePage — stages (SHARE.md §1)", () => {
         expect(within(block).getByText(`Train to Paris · ${formatDayLabel(addDays(T, 6))} · ${instantToZonedTime(at(6, "08:01"), "Europe/London")}`)).toBeInTheDocument();
       });
 
+      describe("on the last Stop, Next is Home (T5-I1)", () => {
+        const HOME_BACK = [
+          { id: "cab", mode: "CAR", fromStopId: "s2", toStopId: null, depPlace: "Hotel", arrPlace: "Heathrow (LHR)", depAt: new Date(at(3, "05:00")), arrAt: new Date(at(3, "06:00")), depTimezone: "Europe/London", arrTimezone: "Europe/London", sortOrder: 0 },
+          { id: "home", mode: "FLIGHT", fromStopId: null, toStopId: null, arrIsHome: true, depPlace: "Heathrow (LHR)", arrPlace: "12 Home Rd", depAt: new Date(at(3, "09:00")), arrAt: new Date(at(4, "21:00")), depTimezone: "Europe/London", arrTimezone: "Australia/Sydney", sortOrder: 1 },
+        ];
+        async function renderLastStop(legs: Record<string, unknown>[], over: Record<string, unknown> = {}, departDay = 3) {
+          shareFindFirstMock.mockResolvedValue({
+            ...share({ startDate: addDays(T, -4), endDate: addDays(T, 4), homeTimezone: "Australia/Sydney", roundTrip: true } as never),
+            id: "link-1",
+            includeJournal: false,
+            showTravellers: false,
+            includeContacts: false,
+            ...over,
+          });
+          stopFindManyMock.mockResolvedValue([
+            { ...STOPS[0], arriveDate: addDays(T, -4), departDate: addDays(T, -1) },
+            { ...STOPS[1], arriveDate: addDays(T, -1), departDate: addDays(T, departDay) },
+          ]);
+          transportFindManyMock.mockResolvedValue(legs);
+          return renderPage();
+        }
+
+        it("with Transport: Home, when they leave, and the journey home's first flight at its departure time", async () => {
+          const { container } = await renderLastStop(HOME_BACK);
+          const block = nextBlock(container)!;
+          expect(cell(container, "right-now")!.contains(block)).toBe(true);
+          expect(within(block).getByText("Next")).toBeInTheDocument();
+          expect(within(block).getByText("Home")).toBeInTheDocument();
+          expect(within(block).getByText(`Leaving ${formatDayLabel(addDays(T, 3))}`)).toBeInTheDocument();
+          expect(within(block).getByText(`Flight home · ${formatDayLabel(addDays(T, 3))} · 09:00`)).toBeInTheDocument();
+          for (const text of [container.innerHTML, JSON.stringify(rightNowSpy.mock.calls)]) {
+            expect(text).not.toContain("Home Rd");
+            expect(text).not.toContain("Australia/Sydney");
+          }
+        });
+
+        it("without Transport: Home and when, with no leg", async () => {
+          const { container } = await renderLastStop([], { includeTransport: false });
+          const block = nextBlock(container)!;
+          expect(within(block).getByText("Home")).toBeInTheDocument();
+          expect(within(block).getByText(`Leaving ${formatDayLabel(addDays(T, 3))}`)).toBeInTheDocument();
+          expect(block.querySelector("svg")).toBeNull();
+        });
+
+        it("a bare link: Home and when only", async () => {
+          const { container } = await renderLastStop(HOME_BACK, BARE);
+          const block = nextBlock(container)!;
+          expect(within(block).getByText("Home")).toBeInTheDocument();
+          expect(block).not.toHaveTextContent(/Flight|09:00|Heathrow/);
+          expect(container.innerHTML).not.toContain("Home Rd");
+        });
+
+        it("on the day they leave: Leaving today, without the leg the Stop line already gives", async () => {
+          const { container } = await renderLastStop([{ ...HOME_BACK[1], fromStopId: "s2", depAt: at(0, "23:58"), arrAt: at(1, "23:00") }], {}, 0);
+          const block = nextBlock(container)!;
+          expect(within(block).getByText("Leaving today")).toBeInTheDocument();
+          expect(block).not.toHaveTextContent(/Flight|23:58/);
+        });
+
+        it("on the last leg home there is no block", async () => {
+          const { container } = await renderLastStop([{ ...HOME_BACK[1], fromStopId: "s2", depAt: at(0, "00:00"), arrAt: at(0, "23:59") }], {}, 0);
+          expect(within(cell(container, "right-now")!).getByRole("heading", { name: "Travelling home" })).toBeInTheDocument();
+          expect(nextBlock(container)).toBeNull();
+        });
+      });
+
+      it("on a leaving day the block names the next Stop and when, without the leg the Stop line already gives (T5-M1)", async () => {
+        shareFindFirstMock.mockResolvedValue({ ...share({ startDate: addDays(T, -3), endDate: addDays(T, 4) }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+        stopFindManyMock.mockResolvedValue([
+          { ...STOPS[0], arriveDate: addDays(T, -3), departDate: T },
+          { ...STOPS[1], arriveDate: T, departDate: addDays(T, 4) },
+        ]);
+        transportFindManyMock.mockResolvedValue([{ ...flight, depAt: at(1, "09:00"), arrAt: at(1, "10:30"), sortOrder: 0 }]);
+        const { container } = await renderPage();
+        expect(cell(container, "right-now")).toHaveTextContent(/In Munich.*Leaving \w+day/);
+        const block = nextBlock(container)!;
+        expect(within(block).getByText("London")).toBeInTheDocument();
+        expect(within(block).getByText("Arriving today")).toBeInTheDocument();
+        expect(block).not.toHaveTextContent(/Flight/);
+        expect(block.querySelector("svg")).toBeNull();
+      });
+
       it.each(["before", "after"] as const)("%s: no next block", async (stage) => {
         const { container } = await renderStage(stage);
         expect(nextBlock(container)).toBeNull();

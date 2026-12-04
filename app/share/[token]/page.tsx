@@ -68,7 +68,7 @@ import { ShareRefresh, ShareVisitProvider } from "./share-visit";
 import { ShareReveal } from "./share-reveal";
 import { buildShareRows, MODE_LABELS, type ShareRowModel } from "./share-rows";
 import { transitRows } from "./transit-rows";
-import { departureTitle, firstDeparture } from "./first-departure";
+import { departureTitle, firstDeparture, realDeparture } from "./first-departure";
 import { AfterPhotos } from "./after-photos";
 import { AfterRoute } from "./after-route";
 import { AfterTallyMap } from "./after-tally-map";
@@ -764,23 +764,41 @@ export default async function SharePage({
       </Suspense>
     ),
   };
-  const nextLeg = journeyDeparture(grouped.between[scheduled.findIndex((s) => s.id === anchorId)]);
-  const rightNowNext: RightNowNext | null =
-    stage === "during" && next && place.kind !== "home"
+  const legLine = (t: (typeof shareTransports)[number] | null | undefined) =>
+    t
       ? {
-          lead: currentStop ? "Next" : "After that",
-          name: next.name,
-          dotClass: stopDotClass(next.sortOrder),
-          when: next.arriveDate === cardDayISO ? "Arriving today" : next.arriveDate === addDays(cardDayISO, 1) ? "Arriving tomorrow" : `From ${formatDayLabel(next.arriveDate)}`,
-          leg: nextLeg
-            ? {
-                mode: nextLeg.mode,
-                title: departureTitle(nextLeg, stopName(nextLeg.toStopId)),
-                when: nextLeg.depAt ? `${formatDayLabel(instantToZonedDateISO(nextLeg.depAt, zoneOfEnd(nextLeg.fromStopId, nextLeg.depIsHome, nextLeg.depTimezone)))} · ${departs(nextLeg)}` : null,
-              }
-            : null,
+          mode: t.mode,
+          title: departureTitle(t, stopName(t.toStopId)),
+          when: t.depAt ? `${formatDayLabel(instantToZonedDateISO(t.depAt, zoneOfEnd(t.fromStopId, t.depIsHome, t.depTimezone)))} · ${departs(t)}` : null,
         }
       : null;
+  const leavingDay = place.kind === "stop" && place.leaving !== null;
+  const atLastStop = place.kind === "stop" && currentStop !== null && currentStop === lastScheduled && (trip.roundTrip || grouped.back.length > 0);
+  const rightNowNext: RightNowNext | null =
+    stage !== "during" || place.kind === "home"
+      ? null
+      : next
+        ? {
+            lead: currentStop ? "Next" : "After that",
+            name: next.name,
+            dotClass: stopDotClass(next.sortOrder),
+            when: next.arriveDate === cardDayISO ? "Arriving today" : next.arriveDate === addDays(cardDayISO, 1) ? "Arriving tomorrow" : `From ${formatDayLabel(next.arriveDate)}`,
+            leg: leavingDay ? null : legLine(journeyDeparture(grouped.between[scheduled.findIndex((s) => s.id === anchorId)])),
+          }
+        : atLastStop
+          ? {
+              lead: "Next",
+              name: "Home",
+              dotClass: "bg-background",
+              when:
+                currentStop.departDate === cardDayISO
+                  ? "Leaving today"
+                  : currentStop.departDate === addDays(cardDayISO, 1)
+                    ? "Leaving tomorrow"
+                    : `Leaving ${formatDayLabel(currentStop.departDate)}`,
+              leg: leavingDay ? null : legLine(realDeparture(grouped.back)),
+            }
+          : null;
   // R6: beside the plain route list the map ends well before the list does; the tally fills under it.
   const mapTally = stage === "during" && sections.includes("route");
 
