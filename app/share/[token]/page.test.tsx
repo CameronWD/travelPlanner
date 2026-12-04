@@ -566,6 +566,21 @@ describe("SharePage — stages (SHARE.md §1)", () => {
       expect(rightNowSpy.mock.calls.at(-1)![0].clock).toMatchObject({ timeZone: "Europe/London", placeName: "London", lead: "its" });
     });
 
+    it("on a day outside every Stop's days with more than three plans, the panel's rows fold in place: no link to a row the route lacks", async () => {
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: T, endDate: addDays(T, 6) }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+      stopFindManyMock.mockResolvedValue([{ ...STOPS[0], arriveDate: null, departDate: null, nights: 3 }]);
+      transportFindManyMock.mockResolvedValue([]);
+      itemFindManyMock.mockResolvedValue(
+        [0, 1, 2, 3, 4].map((i) => ({ id: `g${i}`, title: `Plan ${i}`, category: "FOOD", date: T, startTime: `1${i}:00`, endTime: null, stopId: null, address: null })),
+      );
+      const { container } = await renderPage();
+      const panel = heroCard(container).querySelector<HTMLElement>("[data-slot='right-now-panel']")!;
+      expect(within(panel).getByText("Plan 0")).toBeInTheDocument();
+      expect(container.querySelector(`#share-day-${T}`)).toBeNull();
+      expect(within(panel).queryByRole("link", { name: /more today/ })).toBeNull();
+      expect(within(panel).getByRole("button", { name: "+2 more for today" })).toBeInTheDocument();
+    });
+
     describe("first phone screen, one card (R1)", () => {
       const BARE = { includeAccommodation: false, includeTransport: false, includeDailyPlans: false, includeJournal: false, showTravellers: false, includeContacts: false };
       const panelOf = (c: HTMLElement) => heroCard(c).querySelector<HTMLElement>("[data-slot='right-now-panel']");

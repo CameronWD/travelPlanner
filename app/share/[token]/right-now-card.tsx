@@ -218,7 +218,7 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink 
 // R1: below lg, Right now rides inside the trip card as a paper panel. The journey line already
 // says where they are and for how many nights, so a Stop has no headline here; a travel day keeps
 // its heading and its travel rows. Today's plans stop at three, linking down to today in the route.
-export function RightNowPanel({ clock, place, rows, dayTitle, tonight, todayLink = null, weather, todayHref }: RightNowProps & { todayHref: string }) {
+export function RightNowPanel({ clock, place, rows, dayTitle, tonight, todayLink = null, weather, todayHref }: RightNowProps & { todayHref?: string }) {
   const travel = place.kind === "leg" || place.kind === "layover";
   const heading = place.kind === "stop" ? null : headline(place);
   return (

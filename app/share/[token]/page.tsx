@@ -795,7 +795,7 @@ export default async function SharePage({
             travellers={travellers}
             photos={heroPhotos}
             journalHref="#journal-heading"
-            panel={sections.includes("right-now") ? <RightNowPanel {...rightNow} todayHref={`#share-day-${cardDayISO}`} /> : undefined}
+            panel={sections.includes("right-now") ? <RightNowPanel {...rightNow} todayHref={todayBlock ? `#share-day-${cardDayISO}` : undefined} /> : undefined}
             departure={departure}
           />
         );
