@@ -835,10 +835,17 @@ describe("SharePage — stages (SHARE.md §1)", () => {
         });
 
         it("on the day they leave: Leaving today, without the leg the Stop line already gives", async () => {
-          const { container } = await renderLastStop([{ ...HOME_BACK[1], fromStopId: "s2", depAt: at(0, "23:58"), arrAt: at(1, "23:00") }], {}, 0);
-          const block = nextBlock(container)!;
-          expect(within(block).getByText("Leaving today")).toBeInTheDocument();
-          expect(block).not.toHaveTextContent(/Flight|23:58/);
+          vi.useFakeTimers({ toFake: ["Date"] });
+          vi.setSystemTime(new Date(at(0, "06:00")));
+          try {
+            const { container } = await renderLastStop([{ ...HOME_BACK[1], fromStopId: "s2", depAt: at(0, "18:00"), arrAt: at(1, "23:00") }], {}, 0);
+            expect(cell(container, "right-now")).toHaveTextContent("Leaving today · Flight home · departs 18:00");
+            const block = nextBlock(container)!;
+            expect(within(block).getByText("Leaving today")).toBeInTheDocument();
+            expect(block).not.toHaveTextContent(/Flight|18:00/);
+          } finally {
+            vi.useRealTimers();
+          }
         });
 
         it("on the last leg home there is no block", async () => {
