@@ -331,7 +331,10 @@ async function main(): Promise<void> {
     process.off("SIGINT", onSigint);
   }
 
-  if (!realMaps) console.log(`map pictures: ${mapPictures.stubbed} stubbed, ${mapPictures.leaked} reached Google`);
+  if (!realMaps) {
+    console.log(`map pictures: ${mapPictures.stubbed} stubbed, ${mapPictures.leaked} reached Google`);
+    if (mapPictures.leaked > 0) process.exitCode = 1;
+  }
   const pills = run.moments.map((m) => `${m.id}: ${m.pill ?? "–"}`).join("; ");
   console.log(`\npills: ${pills}`);
   console.log(`${run.shots.length} shot(s), ${run.gaps.length} gap(s), ${run.resize.length} resize crawl(s) in ${Math.round((Date.now() - t0) / 1000)}s → ${path.join(outDir, "run.json")}`);
