@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, within, fireEvent } from "@testing-library/react";
 
 const { findShareLinkMock, loadShareStopsMock, loadShareJournalMock, dayTitleFindManyMock, loadSurpriseVisibilityMock } = vi.hoisted(() => ({
   findShareLinkMock: vi.fn(),
@@ -32,7 +32,11 @@ vi.mock("../share-visit", async (orig) => {
   return { ...actual, ShareVisitProvider: (props: Parameters<typeof actual.ShareVisitProvider>[0]) => { visitProviderSpy(props); return actual.ShareVisitProvider(props); } };
 });
 vi.mock("@/components/ui/traveller-avatar", () => ({
-  TravellerAvatar: ({ traveller }: { traveller: { name: string } }) => <span>{traveller.name}</span>,
+  TravellerAvatar: ({ traveller }: { traveller: { name: string; image: string | null } }) => (
+    <span data-testid="avatar" data-image={traveller.image ?? ""}>
+      {traveller.name}
+    </span>
+  ),
 }));
 
 import JourneyPage, { generateMetadata } from "./page";
@@ -66,6 +70,10 @@ const link = (over: Record<string, unknown> = {}, trip: Record<string, unknown> 
   ...over,
 });
 const run = async () => render(await JourneyPage({ params: Promise.resolve({ token: "tok" }) }));
+const openPhoto = (date: string) => {
+  fireEvent.click(document.getElementById(`j-${date}-1`)!);
+  return screen.getByRole("region", { name: /^Photo \d+ of \d+$/ });
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -101,16 +109,17 @@ describe("journey page", () => {
 
   it("dial on, no entries: the empty state and the back link", async () => {
     await run();
-    expect(screen.getByText("Nothing here yet.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to the trip" })).toHaveAttribute("href", "/share/tok");
+    expect(screen.getByText("No photos yet.")).toBeInTheDocument();
+    for (const back of screen.getAllByRole("link", { name: "Back to the trip" })) expect(back).toHaveAttribute("href", "/share/tok");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("The whole journey");
+    expect(screen.queryByText("Home again")).toBeNull();
   });
 
   it("a Trip that has not started has no days to read", async () => {
     findShareLinkMock.mockResolvedValue(link({}, { startDate: "2099-01-01", endDate: "2099-01-05" }));
     await run();
     expect(loadShareJournalMock).toHaveBeenCalledWith("t1", []);
-    expect(screen.getByText("Nothing here yet.")).toBeInTheDocument();
+    expect(screen.getByText("No photos yet.")).toBeInTheDocument();
   });
 
   describe("Day titles", () => {
@@ -119,13 +128,12 @@ describe("journey page", () => {
       loadShareJournalMock.mockResolvedValue([entry("2020-12-06"), entry("2020-12-09")]);
     });
 
-    it("with daily plans shared, a day heading carries its Day title", async () => {
+    it("with daily plans shared, an opened photo's day carries its Day title", async () => {
       findShareLinkMock.mockResolvedValue(link({ includeDailyPlans: true }));
       await run();
       expect(loadSurpriseVisibilityMock).toHaveBeenCalledWith("t1", null);
-      const h3s = screen.getAllByRole("heading", { level: 3 });
-      expect(h3s[0]).toHaveTextContent("Old town walk");
-      expect(h3s[1]).toHaveTextContent("Secret spa");
+      expect(openPhoto("2020-12-06")).toHaveTextContent("Sun 6 Dec · Old town walk");
+      expect(openPhoto("2020-12-09")).toHaveTextContent("Wed 9 Dec · Secret spa");
     });
 
     it("never reads or shows a hidden Surprise Stop's Day titles", async () => {
@@ -133,10 +141,10 @@ describe("journey page", () => {
       loadSurpriseVisibilityMock.mockResolvedValue({ ...NO_SURPRISES, isEmpty: false, hiddenStopIds: ["s2"] });
       const { container } = await run();
       expect(dayTitleFindManyMock).toHaveBeenCalledWith(expect.objectContaining({ where: { stopId: { in: ["s1"] } } }));
-      const h3s = screen.getAllByRole("heading", { level: 3 });
-      expect(h3s).toHaveLength(2);
-      expect(h3s[0]).toHaveTextContent("Old town walk");
-      expect(h3s[1]).toHaveTextContent("9 Dec");
+      expect(openPhoto("2020-12-06")).toHaveTextContent("Sun 6 Dec · Old town walk");
+      const salzburg = openPhoto("2020-12-09");
+      expect(salzburg).toHaveTextContent("Wed 9 Dec");
+      expect(salzburg).not.toHaveTextContent("Wed 9 Dec ·");
       expect(container.textContent).not.toContain("Secret spa");
     });
 
@@ -145,8 +153,67 @@ describe("journey page", () => {
       const { container } = await run();
       expect(dayTitleFindManyMock).not.toHaveBeenCalled();
       expect(loadSurpriseVisibilityMock).not.toHaveBeenCalled();
-      expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(2);
+      openPhoto("2020-12-06");
       expect(container.textContent).not.toContain("Old town walk");
+    });
+  });
+
+  describe("contact sheet", () => {
+    afterEach(() => vi.useRealTimers());
+
+    it("during the trip: newest Stop first, and the bar names the Stop they are in", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2020-12-08T15:00:00Z"));
+      loadShareStopsMock.mockResolvedValue(TWO_STOPS);
+      loadShareJournalMock.mockResolvedValue([entry("2020-12-06"), entry("2020-12-07"), entry("2020-12-08")]);
+      const { container } = await run();
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("The journey so far");
+      const h2s = screen.getAllByRole("heading", { level: 2 });
+      expect(h2s[0]).toHaveTextContent(/^Salzburg/);
+      expect(h2s[1]).toHaveTextContent(/^Munich.*2 photos$/);
+      const munich = within(h2s[1].closest("section")!).getAllByRole("button");
+      expect(munich.map((b) => b.id)).toEqual(["j-2020-12-07-1", "j-2020-12-06-1"]);
+      const bar = container.querySelector("[data-sticky-top-bar]")!;
+      expect(bar).toHaveTextContent("Now in Salzburg");
+      expect(bar.querySelector("span[aria-hidden].rounded-full")).toHaveClass("bg-hue-sun");
+      expect(screen.queryByText("Home again")).toBeNull();
+    });
+
+    it("after the trip: from the start, no Stop in the bar, and Home again counts every Stop", async () => {
+      const ROUGH = { ...TWO_STOPS[1], id: "s3", name: "Graz", country: "Austria", arriveDate: null, departDate: null, nights: 2, sortOrder: 2 };
+      loadShareStopsMock.mockResolvedValue([{ ...TWO_STOPS[0], country: "Germany" }, TWO_STOPS[1], ROUGH]);
+      loadShareJournalMock.mockResolvedValue([entry("2020-12-06"), entry("2020-12-08")]);
+      const { container } = await run();
+      expect(screen.getAllByRole("heading", { level: 2 }).slice(0, 2).map((h) => h.textContent?.match(/^[A-Za-z]+/)?.[0])).toEqual(["Munich", "Salzburg"]);
+      expect(container.querySelector("[data-sticky-top-bar]")).not.toHaveTextContent("Now in");
+      const closing = screen.getByRole("heading", { name: "Home again" }).closest("section")!;
+      expect(closing).toHaveTextContent("3 nights · 3 stops · 2 countries");
+      expect(within(closing).getByRole("link", { name: "Back to the trip" })).toHaveAttribute("href", "/share/tok");
+    });
+
+    it("one thumbnail per entry the loader returns, small for the grid and full size opened", async () => {
+      loadShareJournalMock.mockResolvedValue([entry("2020-12-06"), entry("2020-12-07")]);
+      const { container } = await run();
+      expect(container.querySelectorAll("[id^='j-']")).toHaveLength(2);
+      const t = document.getElementById("j-2020-12-06-1")!;
+      expect(t.querySelector("img")).toHaveAttribute("src", "/share/tok/journal-photo/p-2020-12-06?size=sm");
+      expect(within(openPhoto("2020-12-06")).getByRole("img", { name: "Photo from Sam" })).toHaveAttribute("src", "/share/tok/journal-photo/p-2020-12-06");
+      expect(container.querySelector("a[target='_blank']")).toBeNull();
+    });
+
+    it("author photos follow the Travellers dial: off shows initials only", async () => {
+      loadShareJournalMock.mockResolvedValue([{ ...entry("2020-12-06"), author: { id: "u1", name: "Sam", image: "https://img/sam.png" } }]);
+      await run();
+      const p = openPhoto("2020-12-06");
+      expect(p).toHaveTextContent("Sam");
+      expect(within(p).getByTestId("avatar")).toHaveAttribute("data-image", "");
+    });
+
+    it("author photos follow the Travellers dial: on shows the photo", async () => {
+      findShareLinkMock.mockResolvedValue(link({ showTravellers: true }));
+      loadShareJournalMock.mockResolvedValue([{ ...entry("2020-12-06"), author: { id: "u1", name: "Sam", image: "https://img/sam.png" } }]);
+      await run();
+      expect(within(openPhoto("2020-12-06")).getByTestId("avatar")).toHaveAttribute("data-image", "https://img/sam.png");
     });
   });
 

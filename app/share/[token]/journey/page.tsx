@@ -2,11 +2,14 @@ import { notFound } from "next/navigation";
 import type { Metadata, Viewport } from "next";
 import { findShareLink, loadShareStops } from "@/lib/share/lookup";
 import { loadShareJournal } from "@/lib/share/journal";
-import { scheduledShareStops, shareStage } from "@/lib/share/view";
+import { scheduledShareStops, shareStage, shareTally } from "@/lib/share/view";
 import { shareRefParam } from "@/lib/share/ref";
 import { describePhase } from "@/lib/trip-phase";
 import { currentTripTimezone, todayISOInZone } from "@/lib/tz";
 import { journalWritableDates } from "@/lib/journal-window";
+import { nightsBetween } from "@/lib/dates";
+import { whereYouAre } from "@/lib/now-next";
+import { stopHue } from "@/lib/stop-colours";
 import { MAP_INK } from "@/lib/map/palette";
 import { loadDayTitles } from "@/lib/day-titles-loader";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
@@ -15,6 +18,7 @@ import { ShareFooter } from "../share-cta";
 import { ShareRefresh, ShareVisitProvider } from "../share-visit";
 import { buildJournalCards } from "../journal-polaroids";
 import { JourneyStory } from "./journey-story";
+import { journeyPhotoGroups } from "./journey-groups";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +40,8 @@ export default async function JourneyPage({ params }: { params: Promise<{ token:
   const trip = shareLink.trip;
   if (!trip.startDate || !trip.endDate) notFound();
 
-  const scheduled = scheduledShareStops(await loadShareStops(trip.id));
+  const stops = await loadShareStops(trip.id);
+  const scheduled = scheduledShareStops(stops);
   const timeZone = currentTripTimezone(scheduled, trip.homeTimezone);
   const todayISO = todayISOInZone(timeZone);
   const journalDates = journalWritableDates({ startDate: trip.startDate, endDate: trip.endDate, today: todayISO });
@@ -54,6 +59,9 @@ export default async function JourneyPage({ params }: { params: Promise<{ token:
     stopNameByDate: {},
     showTravellers: shareLink.showTravellers,
   });
+  // The page reads no Transport, so the hand-over between Stops is the calendar's (noon on a shared day), not a timed leg's.
+  const currentId = stage === "during" ? (whereYouAre(scheduled, [], new Date())?.stopId ?? null) : null;
+  const current = scheduled.find((s) => s.id === currentId);
 
   return (
     <div data-theme="light" className="light min-h-screen bg-background text-foreground">
@@ -61,7 +69,14 @@ export default async function JourneyPage({ params }: { params: Promise<{ token:
       <ShareVisitProvider refKey={shareRefParam(shareLink.token)}>
         <ShareRefresh />
         <main className="mx-auto w-full max-w-page-wide overflow-x-clip px-4 pb-5 pt-4 sm:px-6 lg:px-12 lg:pt-8">
-          <JourneyStory token={token} stage={stage} cards={cards} stops={scheduled.map(({ id, name, arriveDate, departDate }) => ({ id, name, arriveDate, departDate }))} dayTitles={dayTitles} />
+          <JourneyStory
+            token={token}
+            stage={stage}
+            groups={journeyPhotoGroups(cards, scheduled, stage)}
+            dayTitles={dayTitles}
+            currentStop={current ? { name: current.name, hue: stopHue(current.sortOrder) } : null}
+            tally={shareTally(stops, nightsBetween(trip.startDate, trip.endDate))}
+          />
           <ShareFooter />
         </main>
       </ShareVisitProvider>

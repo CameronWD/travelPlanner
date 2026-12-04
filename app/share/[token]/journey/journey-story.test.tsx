@@ -6,138 +6,104 @@ vi.mock("@/components/ui/traveller-avatar", () => ({
   TravellerAvatar: ({ traveller }: { traveller: { name: string } }) => <span data-testid="avatar">{traveller.name}</span>,
 }));
 
-import { JourneyStory } from "./journey-story";
+import { JourneyStory, type JourneyStoryProps } from "./journey-story";
+import type { PhotoGroup } from "./journey-groups";
 import { ShareVisitProvider } from "../share-visit";
 import type { JournalCard } from "../journal-polaroids";
 
-const author = (firstName: string) => ({ id: firstName, name: firstName, firstName, image: null }) as unknown as JournalCard["author"];
-const card = (dateISO: string, n: number, over: Partial<JournalCard> = {}): JournalCard => ({
+const card = (dateISO: string, n: number): JournalCard => ({
   key: `${dateISO}:${n}`,
   dateISO,
   place: null,
-  author: author("Sam"),
-  body: `Body ${dateISO} ${n}. ` + "long ".repeat(60),
+  author: { id: "sam", name: "Sam", firstName: "Sam", image: null, focalX: null, focalY: null },
+  body: "",
   photoUrl: `/share/tok/journal-photo/${dateISO}-${n}`,
   thumbUrl: `/share/tok/journal-photo/${dateISO}-${n}?size=sm`,
   tilt: 0,
   createdAt: `${dateISO}T10:00:00.000Z`,
   anchor: `j-${dateISO}-${n}`,
   href: `/share/tok/journey#j-${dateISO}-${n}`,
-  ...over,
 });
-const stops = [
-  { id: "a", name: "Munich", arriveDate: "2026-12-05", departDate: "2026-12-08" },
-  { id: "b", name: "Vienna", arriveDate: "2026-12-09", departDate: "2026-12-12" },
-];
-const cards = [
-  card("2026-12-10", 1, { photoUrl: "/share/tok/journal-photo/p1", author: author("Alex") }),
-  card("2026-12-06", 1, { photoUrl: "/share/tok/journal-photo/p2" }),
+const GROUPS: PhotoGroup[] = [
+  { key: "b:0", stopName: "Vienna", hue: "sun", arriveDate: "2026-12-09", departDate: "2026-12-12", photos: [card("2026-12-10", 1), card("2026-12-09", 1)] },
+  { key: "a:1", stopName: "Munich", hue: "sky", arriveDate: "2026-12-05", departDate: "2026-12-08", photos: [card("2026-12-06", 1)] },
 ];
 
-const renderStory = (stage: "during" | "after" = "during", c = cards, dayTitles: Record<string, string> = {}) =>
+const renderStory = (over: Partial<JourneyStoryProps> = {}) =>
   render(
     <ShareVisitProvider refKey="x">
-      <JourneyStory token="tok" stage={stage} cards={c} stops={stops} dayTitles={dayTitles} />
+      <JourneyStory
+        token="tok"
+        stage="during"
+        groups={GROUPS}
+        dayTitles={{}}
+        currentStop={{ name: "Vienna", hue: "sun" }}
+        tally={{ nights: 35, stops: 11, countries: 6 }}
+        {...over}
+      />
     </ShareVisitProvider>,
   );
 
+const bar = (container: HTMLElement) => container.querySelector("[data-sticky-top-bar]") as HTMLElement;
+
 describe("JourneyStory", () => {
-  it("headings by stage", () => {
-    renderStory("during");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("The journey so far");
-  });
-  it("after stage", () => {
-    renderStory("after");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("The whole journey");
-  });
-  it("one h2 per group, oldest first, with the Stop's dates", () => {
-    renderStory();
-    const h2s = screen.getAllByRole("heading", { level: 2 });
-    expect(h2s).toHaveLength(2);
-    expect(h2s[0]).toHaveTextContent("Munich");
-    expect(h2s[0]).toHaveTextContent("5");
-    expect(h2s[1]).toHaveTextContent("Vienna");
-  });
-  it("articles carry the anchor id, the full body and the name, but no date", () => {
+  it("a bar that stays put holds Back to the trip and, during the trip, the current Stop in its colour", () => {
     const { container } = renderStory();
-    const art = container.querySelector("#j-2026-12-10-1") as HTMLElement;
-    expect(art.tagName).toBe("ARTICLE");
-    expect(art.className).toContain("scroll-mt-6");
-    expect(art.querySelector(".line-clamp-3, [class*='line-clamp']")).toBeNull();
-    expect(within(art).getAllByText("Alex").length).toBeGreaterThan(0);
-    expect(art).toHaveTextContent(/Body 2026-12-10 1/);
-    expect(art).not.toHaveTextContent(/10 Dec/);
-    expect(art).not.toHaveTextContent("·");
+    const b = bar(container);
+    expect(b).toHaveClass("sticky", "top-0");
+    expect(within(b).getByRole("link", { name: "Back to the trip" })).toHaveAttribute("href", "/share/tok");
+    expect(b).toHaveTextContent("Now in Vienna");
+    expect(b.querySelector("[aria-hidden].rounded-full")).toHaveClass("bg-hue-sun");
   });
-  it("two days in one Stop: an h3 per day in date order, each followed by its own cards", () => {
-    const { container } = renderStory("during", [card("2026-12-07", 1), card("2026-12-06", 1)]);
-    const h3s = screen.getAllByRole("heading", { level: 3 });
-    expect(h3s).toHaveLength(2);
-    expect(h3s[0]).toHaveTextContent("6 Dec");
-    expect(h3s[0]).toHaveAttribute("id", "day-2026-12-06");
-    expect(h3s[1]).toHaveTextContent("7 Dec");
-    expect(h3s[1]).toHaveAttribute("id", "day-2026-12-07");
-    const first = container.querySelector("#j-2026-12-06-1")!;
-    const second = container.querySelector("#j-2026-12-07-1")!;
-    const follows = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(follows(h3s[0], first)).toBe(true);
-    expect(follows(first, h3s[1])).toBe(true);
-    expect(follows(h3s[1], second)).toBe(true);
-    expect(first.parentElement).toHaveClass("lg:grid-cols-2");
+
+  it("the bar shows no Stop when there is no current one", () => {
+    const { container } = renderStory({ currentStop: null });
+    expect(bar(container)).not.toHaveTextContent("Now in");
   });
-  it("the photo opens full size in a new tab", () => {
+
+  it("during the trip: the journey so far, newest first", () => {
     renderStory();
-    const link = screen.getByRole("link", { name: "Open Alex's photo full size" });
-    expect(link).toHaveAttribute("href", "/share/tok/journal-photo/p1");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noopener");
-    expect(within(link).getByRole("img")).toHaveAttribute("src", "/share/tok/journal-photo/p1");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("The journey so far");
+    expect(screen.getByText("3 photos · newest first · tap one to see it large")).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent?.split(/\d/)[0])).toEqual(["Vienna", "Munich"]);
   });
-  it("a day heading shows the Day title when there is one", () => {
-    renderStory("during", [card("2026-12-07", 1), card("2026-12-06", 1)], { "2026-12-06": "Old town walk" });
-    const h3s = screen.getAllByRole("heading", { level: 3 });
-    expect(h3s[0]).toHaveTextContent("Old town walk");
-    expect(h3s[1]).not.toHaveTextContent("Old town walk");
-  });
-  it("no Day title without one", () => {
-    renderStory("during", [card("2026-12-06", 1)]);
-    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent(/^Sun 6 Dec$/);
-  });
-  it("photo is full width with alt, only the first eager", () => {
+
+  it("during the trip the page ends with a way back, and no Home again", () => {
     renderStory();
-    const imgs = screen.getAllByRole("img");
-    expect(imgs.map((i) => i.getAttribute("alt"))).toEqual(["Photo from Sam", "Photo from Alex"]);
-    expect(imgs[0]).toHaveClass("w-full");
-    expect(imgs[0]).toHaveAttribute("loading", "eager");
-    expect(imgs[1]).toHaveAttribute("loading", "lazy");
+    expect(screen.getByText("That’s all 3 photos, right back to day one.")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Back to the trip" })).toHaveLength(2);
+    expect(screen.queryByText("Home again")).toBeNull();
   });
-  it("jump to latest targets the newest card, back link goes to the trip", () => {
+
+  it("after the trip: the whole journey from the start, closed by Home again with the tally and the way back", () => {
+    const { container } = renderStory({ stage: "after", currentStop: null });
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("The whole journey");
+    expect(screen.getByText("3 photos · from the start · tap one to see it large")).toBeInTheDocument();
+    const closing = screen.getByRole("heading", { name: "Home again" }).closest("section")!;
+    expect(closing).toHaveTextContent("35 nights · 11 stops · 6 countries");
+    expect(within(closing).getByRole("link", { name: "Back to the trip" })).toHaveAttribute("href", "/share/tok");
+    expect(bar(container)).not.toHaveTextContent("Now in");
+  });
+
+  it("singular tally words", () => {
+    renderStory({ stage: "after", tally: { nights: 1, stops: 1, countries: 1 } });
+    expect(screen.getByText("1 night · 1 stop · 1 country")).toBeInTheDocument();
+  });
+
+  it("no photos: No photos yet. with the button back, no grid, no closing card", () => {
+    for (const stage of ["during", "after"] as const) {
+      const { unmount } = renderStory({ stage, groups: [] });
+      expect(screen.getByText("No photos yet.")).toBeInTheDocument();
+      expect(screen.getAllByRole("link", { name: "Back to the trip" })).toHaveLength(2);
+      expect(screen.queryByRole("list")).toBeNull();
+      expect(screen.queryByText("Home again")).toBeNull();
+      expect(screen.queryByText(/tap one to see it large/)).toBeNull();
+      unmount();
+    }
+  });
+
+  it("no Jump to latest: the newest is already first", () => {
     renderStory();
-    expect(screen.getByRole("link", { name: "Jump to latest" })).toHaveAttribute("href", "#j-2026-12-10-1");
-    expect(screen.getByRole("link", { name: "Back to the trip" })).toHaveAttribute("href", "/share/tok");
-  });
-  it("jump to latest targets the last article in reading order", () => {
-    renderStory("during", [card("2026-12-10", 1), card("2026-12-10", 2), card("2026-12-06", 1)]);
-    expect(screen.getByRole("link", { name: "Jump to latest" })).toHaveAttribute("href", "#j-2026-12-10-2");
-  });
-  it("no jump link with a single entry; empty state with none", () => {
-    const { unmount } = renderStory("during", [cards[0]]);
     expect(screen.queryByRole("link", { name: "Jump to latest" })).toBeNull();
-    unmount();
-    renderStory("during", []);
-    expect(screen.getByText("Nothing here yet.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to the trip" })).toBeInTheDocument();
-  });
-  it("each article holds a New tag when newer than the last visit", () => {
-    localStorage.setItem(
-      "tp-share-visit:x",
-      JSON.stringify({ baseline: null, seenAt: new Date(Date.now() - 5 * 86_400_000).toISOString() }),
-    );
-    const { container } = renderStory("during", [card("2026-12-10", 1, { createdAt: new Date().toISOString() }),
-      card("2026-12-06", 1, { createdAt: "2020-01-01T00:00:00.000Z" }),
-    ]);
-    expect(container.querySelectorAll("article")).toHaveLength(2);
-    expect(container.querySelectorAll("article [data-slot='share-new']")).toHaveLength(1);
-    localStorage.clear();
   });
 });

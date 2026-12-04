@@ -1,112 +1,89 @@
 import type { Route } from "next";
 import Link from "next/link";
-import { TravellerAvatar } from "@/components/ui/traveller-avatar";
-import { avatarInput } from "@/lib/share/share-traveller";
-import { groupJourney } from "@/lib/share/journal-view";
-import { formatDateRangeCompact, formatDayLabel } from "@/lib/dates";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { HUE_CLASSES, type Hue } from "@/lib/hues";
+import { cn } from "@/lib/cn";
 import type { ShareStage } from "@/lib/share/view";
-import type { JournalCard } from "../journal-polaroids";
-import { NewTag } from "../share-visit";
+import type { ShareTallyProps } from "../share-tally";
+import type { PhotoGroup } from "./journey-groups";
+import { JourneyPhotoGrid } from "./journey-photo-grid";
 
 export interface JourneyStoryProps {
   token: string;
   stage: ShareStage;
-  cards: JournalCard[];
-  stops: { id: string; name: string; arriveDate: string; departDate: string }[];
+  groups: PhotoGroup[];
   dayTitles: Record<string, string>;
+  currentStop: { name: string; hue: Hue } | null;
+  tally: ShareTallyProps;
 }
 
-export function JourneyStory({ token, stage, cards, stops, dayTitles }: JourneyStoryProps) {
-  const groups = groupJourney(cards, stops);
-  const ordered = groups.flatMap((g) => g.days.flatMap((d) => d.cards));
-  const newest = ordered[ordered.length - 1];
-  const firstPhotoKey = ordered[0]?.key;
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+function BackButton({ href, primary = false }: { href: string; primary?: boolean }) {
   return (
-    <div className="mx-auto w-full max-w-[640px]">
-      <Link
-        href={`/share/${token}` as Route}
-        className="inline-block text-sm font-extrabold underline underline-offset-4"
-      >
+    <Button asChild variant={primary ? "primary" : "secondary"} size="md">
+      <Link href={href as Route}>
+        <ArrowLeft aria-hidden />
         Back to the trip
       </Link>
-      <div className="mt-3 flex items-baseline justify-between gap-3">
-        <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em]">
-          {stage === "after" ? "The whole journey" : "The journey so far"}
-        </h1>
-        {cards.length > 1 && (
-          <a href={`#${newest.anchor}`} className="shrink-0 text-sm font-extrabold underline underline-offset-4">
-            Jump to latest
-          </a>
+    </Button>
+  );
+}
+
+export function JourneyStory({ token, stage, groups, dayTitles, currentStop, tally }: JourneyStoryProps) {
+  const backHref = `/share/${token}`;
+  const count = groups.reduce((n, g) => n + g.photos.length, 0);
+
+  return (
+    <div className="mx-auto w-full max-w-[1100px]">
+      <div
+        data-sticky-top-bar
+        className="sticky top-0 z-20 -mx-4 flex h-16 items-center justify-between gap-3 border-b-2 border-border bg-background px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0"
+      >
+        <BackButton href={backHref} />
+        {currentStop && (
+          <p className="flex min-w-0 items-center gap-2 text-sm font-extrabold">
+            <span aria-hidden className={cn("inline-block size-3.5 shrink-0 rounded-full", HUE_CLASSES[currentStop.hue].dot)} />
+            <span className="truncate">
+              <span className="sr-only">Now in </span>
+              {currentStop.name}
+            </span>
+          </p>
         )}
       </div>
 
-      {cards.length === 0 ? (
-        <p className="mt-6 text-base font-semibold text-muted-foreground">Nothing here yet.</p>
+      <h1 className="mt-5 font-display text-3xl font-extrabold tracking-[-0.03em] lg:text-4xl">
+        {stage === "after" ? "The whole journey" : "The journey so far"}
+      </h1>
+
+      {count === 0 ? (
+        <div className="mt-4">
+          <p className="text-base font-semibold text-muted-foreground">No photos yet.</p>
+          <div className="mt-4">
+            <BackButton href={backHref} primary />
+          </div>
+        </div>
       ) : (
-        groups.map((group, gi) => (
-          <section key={`${group.stopId}:${gi}`} className="mt-8">
-            {group.name && (
-              <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">
-                {group.name}
-                {group.arriveDate && group.departDate && (
-                  <span className="ml-2 text-sm font-semibold text-muted-foreground">
-                    {formatDateRangeCompact(group.arriveDate, group.departDate)}
-                  </span>
-                )}
-              </h2>
-            )}
-            {group.days.map((day) => (
-              <div key={day.dateISO}>
-                <h3
-                  id={`day-${day.dateISO}`}
-                  className="mt-5 scroll-mt-6 font-display text-base font-extrabold tracking-[-0.01em]"
-                >
-                  {formatDayLabel(day.dateISO)}
-                  {dayTitles[day.dateISO] && (
-                    <span className="ml-2 font-semibold text-muted-foreground">{dayTitles[day.dateISO]}</span>
-                  )}
-                </h3>
-                <div className="mt-3 grid grid-cols-1 gap-6 lg:grid-cols-2">
-                  {day.cards.map((card) => (
-                    <article
-                      key={card.key}
-                      id={card.anchor}
-                      className="scroll-mt-6 rounded-xl border-2 border-border bg-card p-3 shadow-hard-4"
-                    >
-                      <a
-                        href={card.photoUrl}
-                        target="_blank"
-                        rel="noopener"
-                        aria-label={`Open ${card.author.firstName}'s photo full size`}
-                        className="mb-3 block"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={card.photoUrl}
-                          alt={`Photo from ${card.author.firstName}`}
-                          loading={card.key === firstPhotoKey ? "eager" : "lazy"}
-                          decoding="async"
-                          width={400}
-                          height={300}
-                          className="w-full rounded-xl border-2 border-border object-cover"
-                        />
-                      </a>
-                      <div className="flex items-center gap-2">
-                        <TravellerAvatar traveller={avatarInput(card.author)} size={24} />
-                        <p className="min-w-0 text-xs font-extrabold">{card.author.firstName}</p>
-                        <NewTag createdAt={card.createdAt} />
-                      </div>
-                      {card.body && (
-                        <p className="mt-2 whitespace-pre-wrap text-base font-medium leading-[1.5]">{card.body}</p>
-                      )}
-                    </article>
-                  ))}
-                </div>
+        <>
+          <p className="mt-1 text-sm font-semibold text-muted-foreground">
+            {plural(count, "photo")} · {stage === "during" ? "newest first" : "from the start"} · tap one to see it large
+          </p>
+          <JourneyPhotoGrid groups={groups} dayTitles={dayTitles} />
+          <section className="mt-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-border bg-card p-4 shadow-hard-4 lg:max-w-[640px]">
+            {stage === "after" ? (
+              <div className="text-sm font-bold">
+                <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">Home again</h2>
+                <p>
+                  {plural(tally.nights, "night")} · {plural(tally.stops, "stop")} · {plural(tally.countries, "country", "countries")}
+                </p>
               </div>
-            ))}
+            ) : (
+              <p className="text-sm font-bold">That’s all {plural(count, "photo")}, right back to day one.</p>
+            )}
+            <BackButton href={backHref} />
           </section>
-        ))
+        </>
       )}
     </div>
   );
