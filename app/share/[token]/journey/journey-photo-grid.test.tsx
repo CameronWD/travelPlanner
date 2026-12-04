@@ -215,6 +215,26 @@ describe("JourneyPhotoGrid", () => {
     spy.mockRestore();
   });
 
+  it("a photo newer than the last visit carries a New chip on its thumbnail, an older one does not", () => {
+    localStorage.setItem(
+      "tp-share-visit:x",
+      JSON.stringify({ baseline: null, seenAt: new Date(Date.now() - 5 * 86_400_000).toISOString() }),
+    );
+    renderGrid([{ ...GROUPS[0], photos: [card("2026-12-10", 1, { createdAt: new Date().toISOString() }), card("2026-12-09", 1, { createdAt: "2020-01-01T00:00:00.000Z" })] }]);
+    const fresh = screen.getByRole("button", { name: "Open Sam’s photo from Thu 10 Dec New" });
+    const chip = fresh.querySelector("[data-slot='share-new']")!;
+    expect(chip).toHaveTextContent("New");
+    expect(chip.parentElement).toHaveClass("absolute", "right-1", "top-1");
+    const old = screen.getByRole("button", { name: "Open Sam’s photo from Wed 9 Dec" });
+    expect(old.querySelector("[data-slot='share-new']")).toBeNull();
+  });
+
+  it("a first visit has no baseline, so no thumbnail is New", () => {
+    renderGrid([{ ...GROUPS[0], photos: [card("2026-12-10", 1, { createdAt: new Date().toISOString() })] }]);
+    expect(screen.getByRole("button", { name: "Open Sam’s photo from Thu 10 Dec" })).toBeInTheDocument();
+    expect(document.querySelector("[data-slot='share-new']")).toBeNull();
+  });
+
   it("a New tag shows in the opened photo when it is newer than the last visit", () => {
     localStorage.setItem(
       "tp-share-visit:x",

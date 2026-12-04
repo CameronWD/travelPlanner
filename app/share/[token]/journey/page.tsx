@@ -8,7 +8,6 @@ import { describePhase } from "@/lib/trip-phase";
 import { currentTripTimezone, todayISOInZone } from "@/lib/tz";
 import { journalWritableDates } from "@/lib/journal-window";
 import { nightsBetween } from "@/lib/dates";
-import { whereYouAre } from "@/lib/now-next";
 import { stopHue } from "@/lib/stop-colours";
 import { MAP_INK } from "@/lib/map/palette";
 import { loadDayTitles } from "@/lib/day-titles-loader";
@@ -59,9 +58,8 @@ export default async function JourneyPage({ params }: { params: Promise<{ token:
     stopNameByDate: {},
     showTravellers: shareLink.showTravellers,
   });
-  // The page reads no Transport, so the hand-over between Stops is the calendar's (noon on a shared day), not a timed leg's.
-  const currentId = stage === "during" ? (whereYouAre(scheduled, [], new Date())?.stopId ?? null) : null;
-  const current = scheduled.find((s) => s.id === currentId);
+  // The page reads no Transport, so on an arrive or depart day it cannot tell which side of the journey they are on: it names no Stop.
+  const current = stage === "during" ? scheduled.find((s) => s.arriveDate < todayISO && todayISO < s.departDate) : undefined;
 
   return (
     <div data-theme="light" className="light min-h-screen bg-background text-foreground">

@@ -162,7 +162,7 @@ describe("journey page", () => {
   describe("contact sheet", () => {
     afterEach(() => vi.useRealTimers());
 
-    it("during the trip: newest Stop first, and the bar names the Stop they are in", async () => {
+    it("during the trip: newest Stop first; on a hand-over day the bar names no Stop", async () => {
       vi.useFakeTimers({ toFake: ["Date"] });
       vi.setSystemTime(new Date("2020-12-08T15:00:00Z"));
       loadShareStopsMock.mockResolvedValue(TWO_STOPS);
@@ -175,9 +175,38 @@ describe("journey page", () => {
       const munich = within(h2s[1].closest("section")!).getAllByRole("button");
       expect(munich.map((b) => b.id)).toEqual(["j-2020-12-07-1", "j-2020-12-06-1"]);
       const bar = container.querySelector("[data-sticky-top-bar]")!;
-      expect(bar).toHaveTextContent("Now in Salzburg");
-      expect(bar.querySelector("span[aria-hidden].rounded-full")).toHaveClass("bg-hue-sun");
+      expect(bar).not.toHaveTextContent("Now in");
+      expect(within(bar as HTMLElement).getByRole("link", { name: "Back to the trip" })).toBeInTheDocument();
       expect(screen.queryByText("Home again")).toBeNull();
+    });
+
+    it("on a day strictly inside a Stop's stay the bar names it in its colour", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2020-12-07T12:00:00Z"));
+      loadShareStopsMock.mockResolvedValue(TWO_STOPS);
+      const { container } = await run();
+      const bar = container.querySelector("[data-sticky-top-bar]")!;
+      expect(bar).toHaveTextContent("Now in Munich");
+      expect(bar.querySelector("span[aria-hidden].rounded-full")).toHaveClass("bg-hue-sky");
+    });
+
+    it("on a Stop's arrive date the bar names no Stop", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2020-12-06T12:00:00Z"));
+      loadShareStopsMock.mockResolvedValue(TWO_STOPS);
+      const { container } = await run();
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("The journey so far");
+      expect(container.querySelector("[data-sticky-top-bar]")).not.toHaveTextContent("Now in");
+    });
+
+    it("on a Stop's depart date the bar names no Stop", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2020-12-08T09:00:00Z"));
+      loadShareStopsMock.mockResolvedValue(STOPS);
+      findShareLinkMock.mockResolvedValue(link({}, { endDate: "2020-12-10" }));
+      const { container } = await run();
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("The journey so far");
+      expect(container.querySelector("[data-sticky-top-bar]")).not.toHaveTextContent("Now in");
     });
 
     it("after the trip: from the start, no Stop in the bar, and Home again counts every Stop", async () => {
@@ -202,9 +231,10 @@ describe("journey page", () => {
       expect(container.querySelector("a[target='_blank']")).toBeNull();
     });
 
-    it("author photos follow the Travellers dial: off shows initials only", async () => {
+    it("Who's going off: the author is still named (Journal entries are attributed by display name), the profile photo is not shown", async () => {
       loadShareJournalMock.mockResolvedValue([{ ...entry("2020-12-06"), author: { id: "u1", name: "Sam", image: "https://img/sam.png" } }]);
       await run();
+      expect(screen.getByRole("button", { name: /^Open Sam’s photo from Sun 6 Dec/ })).toBeInTheDocument();
       const p = openPhoto("2020-12-06");
       expect(p).toHaveTextContent("Sam");
       expect(within(p).getByTestId("avatar")).toHaveAttribute("data-image", "");

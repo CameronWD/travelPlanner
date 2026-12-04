@@ -99,7 +99,6 @@ export function JourneyPhotoGrid({ groups, dayTitles = {} }: JourneyPhotoGridPro
                       id={card.anchor}
                       type="button"
                       onClick={() => setOpenKey(openKey === card.key ? null : card.key)}
-                      aria-label={`Open ${card.author.firstName}’s photo from ${formatDayLabel(card.dateISO)}`}
                       aria-expanded={openKey === card.key}
                       aria-controls={openKey === card.key ? panelId : undefined}
                       className={cn(
@@ -117,6 +116,10 @@ export function JourneyPhotoGrid({ groups, dayTitles = {} }: JourneyPhotoGridPro
                         height={200}
                         className="block size-full object-cover"
                       />
+                      <span className="sr-only">{`Open ${card.author.firstName}’s photo from ${formatDayLabel(card.dateISO)} `}</span>
+                      <span className="absolute right-1 top-1 flex">
+                        <NewTag createdAt={card.createdAt} />
+                      </span>
                       <span aria-hidden className="absolute bottom-1 left-1 rounded-sm bg-background/90 px-1 text-[10px] font-extrabold leading-tight">
                         {formatDayMonth(card.dateISO)}
                       </span>
