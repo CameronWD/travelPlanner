@@ -18,26 +18,35 @@ On any leg of the journey home (not only its last leg), the Right now heading
 is "Travelling home".
 
 In the Right now travel rows, a row whose local day differs from the row
-before it starts with that day ("Fri 8 Jan · 20:25"); the first row carries no
-day. The closing row of a journey home reads "Home 20:00" with its day when it
-differs.
+before it is preceded by that day as its own small divider line ("Fri 8 Jan"),
+above the row's time; it is not a prefix on the time. The first row carries no
+day. The closing row of a journey home reads "Home 20:00"; its day, when it
+differs, is printed the same way as any other row's.
 
-The Right now clock line shows on a leg home too, for the place that leg lands,
-unless that place is Home: the Home zone is still never sent to the browser
-(share-family-keeping-up D4 stands).
+The Right now clock line shows on any leg whose journey has no destination
+Stop (the journey home and side trips included), for the place that leg lands.
+There is no clock on any leg that lands in the Home timezone: the Home zone is
+still never sent to the browser (share-family-keeping-up D4 stands).
+
+The heading stays "Travelling to {Stop}" while the row reads "Flight to
+{airport}".
 
 ## P18. Day lists
 
-A check-in that the list moved later than its own time (because that day's
-Transport arrives after it) prints "from 14:00", not "14:00". Supersedes
-four-followups lines 10-14 only in the printed text; the position rule stands.
+A check-in that the list moved later than its own time has an empty time cell
+and the title "Check in from 14:00, {name}". "Moved" is decided by the same
+rule that orders the list: its own time is earlier than the latest arrival into
+its Stop that day. Supersedes four-followups lines 10-14 only in the printed
+text; the position rule stands.
 
-Untimed plans sit under a small "Anytime" divider, after the timed rows.
+Untimed plans sit under a small "Any time" divider (the word the signed-in
+Timeline uses), after the timed rows. The divider is in Day by day only.
 
 ## P19. Travel wording
 
 - a. Only a flight "lands". Every other mode "arrives": "Bus · arrives 12:45
-  local", "Arrives Frankfurt". Supersedes share-family-keeping-up D3 and
+  local", "Arrives Frankfurt". A flight's arrival row in Day by day reads
+  "Flight lands at {place}"; other modes keep "arrives at". Supersedes share-family-keeping-up D3 and
   journal-photo-first S5 for non-flights.
 - b. A flight is named for where it lands, tidied by P20 ("Flight to Belfast
   City"), not for the Stop. Every other mode keeps the Stop's name. Amends
@@ -45,8 +54,10 @@ Untimed plans sit under a small "Anytime" divider, after the timed rows.
   (`share-rows.tsx`) follow the same rule.
 - c. "then Frankfurt today" and "then Frankfurt tomorrow" when the next Stop's
   arrive date is the card's day or the day after; the weekday otherwise.
-- d. The trip card's next slot on a leaving day reads "arriving today", not
-  "from today". Supersedes share-trip-card table line 22.
+- d. The trip card's next slot on a leaving day reads "arriving today" only
+  when the next Stop arrives today, "arriving tomorrow" when it arrives the
+  next day, and "from {date}" otherwise. Supersedes share-trip-card table
+  line 22.
 - e. While a leg is under way the clock line reads "Denpasar time 19:02 · Fri
   21:02 for you", not "It's 19:02 in Denpasar". At a Stop it is unchanged.
 
@@ -55,7 +66,9 @@ Untimed plans sit under a small "Anytime" divider, after the timed rows.
 One display helper for a Transport's departure or arrival place on the Share
 page: it drops a trailing "(XXX)" code and a "Terminal: x" tail, and puts a
 name that is all capitals into title case ("DOHA HAMAD INTERNATIONAL" →
-"Doha Hamad International"). Mixed-case names are left alone. Stored data is
+"Doha Hamad International"). Mixed-case names are left alone, and only a lone
+three-letter code ("DOH") stays in capitals. The layover and change pills use
+the same helper. Stored data is
 not changed. On a Transport card the place and its time are joined with " · ".
 
 ## P21. No mid-word breaks in the trip card
@@ -71,10 +84,12 @@ labels are unchanged.
 
 ## P23. Weather card
 
-In the compact card the sunset time is never under the cloud or rain drawing,
-at any width the Share page shows the card, and the drawing is not cut off at
-the card's edge on desktop. The "Weather by Open-Meteo" link gets a proper tap
-area without getting bigger type.
+In the Share page's compact card the sunset time is never under the cloud or
+rain drawing, at any width the Share page shows the card, and the drawing is
+not cut off at the card's edge on desktop. On a snowy day the Share card drops
+the far hills. The "Weather by Open-Meteo" link gets a proper tap area without
+getting bigger type. The change applies to the Share page's card only; the
+signed-in compact cards were left alone.
 
 ## P25. Map
 
@@ -84,20 +99,24 @@ Stop (day 1 in Bali), the picture frames the Trip's main cluster with the
 off-frame chip, as it does at every other moment, instead of the whole world.
 Supersedes share-family-keeping-up D6a for a cluster of one.
 
-From `md` up the map picture fills its frame (no narrow picture in a wide
-card). Supersedes share-clock-followups S5's "Below `lg` nothing changes".
+From `md` to below `lg` the frame has its own picture in its shape (5:2), so
+nothing is cropped. When the place they are is off the picture, the chip names
+it and no pin is emphasised. Supersedes share-clock-followups S5's "Below `lg`
+nothing changes".
 
 ## P26. Desktop route sidebar
 
 It highlights the Stop the Travellers are in when the page opens, follows the
-scroll (the Stop under a line 30% down the screen), and its highlight sits
-exactly on its row.
+scroll (the Stop under a line 30% down the screen), and its highlight fades in
+on its row instead of sliding.
 
 ## P27. Shorter Day by day
 
 A plan's address prints only when it differs from the address printed just
-above it that day. A Transport card drops "arrives … your time" once the leg
-has arrived.
+above it that day. A row with no address does not reset the comparison; the
+"Any time" divider does. A Transport card drops "arrives … your time" once the
+leg has arrived, and clears itself when the leg arrives while the page is
+open.
 
 ## P28. In-between widths
 
@@ -110,9 +129,9 @@ has arrived.
 
 ## P29. Journal cards
 
-- Desktop: the five cards share the row's width, so the fifth is not cut off.
-- A captionless card no longer says "Shared by …" when it shows the author's
-  avatar. Supersedes cover-fan-pile-strip, second round.
+- During the trip the five cards share the row's width, so the fifth is not
+  cut off; after the trip the sideways scroller stays.
+- A captionless card drops "Shared by …" only when the author's photo shows. Supersedes cover-fan-pile-strip, second round.
 - The top card of the phone pile shows up to four caption lines.
 - A day with one entry lets its card grow to 240px.
 
@@ -124,7 +143,7 @@ header's flow instead of over it.
 
 ## P31. Who's going
 
-The avatars show at every card width (28px below 600px). On a coral card an
+The avatars show at every card width: 28px below 600px and 36px from 600px. On a coral card an
 avatar without a photo is paper-coloured with ink initials, so it does not
 disappear into the card.
 

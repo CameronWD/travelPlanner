@@ -49,7 +49,7 @@ Every bordered button, pill, chip, slot and row link uses `pressable`: hover mov
 | S5 | Map "They're here" | Mount (during) | The current pin scales 0.6 → 1.1 → 1 (360ms, bounce). The tag pill drops from −8px (240ms) 200ms later. The travelled legs draw in: the solid polyline's `stroke-dashoffset` goes from its length to 0 over 700ms. |
 | S6 | Right now items | Mount | The done items' strike-through draws left to right (`background-size` 0 → 100%, 180ms each, 60ms stagger). |
 | S7 | Fold stop (Day by day) | Show ⌄ | The same as Plan P2. On mobile, switching stops with the picker cross-fades the open block (120/180ms). |
-| S8 | Stop index | Scroll | The active row's background moves between rows with a shared `layoutId` (180ms). |
+| S8 | Stop index | Scroll | The active row's highlight fades in on its own row (no sliding between rows). |
 | S9 | Polaroids | Hover (desktop) | Lift −4px and rotate toward 0°, `shadow-5` (180ms, bounce). The scroller snaps (`snap-x`). |
 | S10 | CTA | Viewport enter | A one-time `tp-pop` on the button when the CTA card enters view. No looping or bouncing after that. |
 | S11 | Use this route | Click | Button loading state, then on to sign-in or New trip, where New trip's N1 plays. The rough stops appear on the new trip's Plan with P1's stagger. |
