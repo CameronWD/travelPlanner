@@ -42,6 +42,14 @@ export interface RightNowProps {
   weather?: ReactNode;
 }
 
+export interface RightNowNext {
+  lead: "Next" | "After that";
+  name: string;
+  dotClass: string;
+  when: string;
+  leg: { mode: string; title: string; when: string | null } | null;
+}
+
 const ROW_LIMIT = 5;
 const PANEL_PLANS = 3;
 
@@ -110,12 +118,34 @@ function TodayLink({ link }: { link: { href: string; label: string } }) {
 
 const NOTHING_PLANNED = <p className="text-[13px] font-medium text-muted-foreground">Nothing planned today.</p>;
 
-export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink = null, weather }: RightNowProps) {
+function NextBlock({ lead, name, dotClass, when, leg }: RightNowNext) {
+  const LegIcon = leg ? (MODE_ICONS[leg.mode] ?? MODE_ICONS.OTHER) : null;
+  return (
+    <div data-slot="right-now-next" className="rounded-2xl border-2 border-dashed border-border bg-background p-4">
+      <p className="text-[11px] font-extrabold uppercase tracking-[0.08em]">{lead}</p>
+      <p className="mt-1 flex items-center gap-2 font-display text-[22px] font-extrabold leading-tight">
+        <span aria-hidden className={cn("size-3.5 shrink-0 rounded-full border-2 border-border", dotClass)} />
+        <span>{name}</span>
+      </p>
+      <p className="mt-0.5 text-sm font-semibold text-muted-foreground">{when}</p>
+      {leg && LegIcon && (
+        <p className="mt-2 flex items-center gap-1.5 text-sm font-bold">
+          <LegIcon aria-hidden className="size-4 shrink-0" />
+          <span>{leg.when ? `${leg.title} · ${leg.when}` : leg.title}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+// R6: on desktop the card stretches to the trip card's height; what is next sits at its foot, taking
+// whatever room the card's own content leaves.
+export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink = null, weather, next = null }: RightNowProps & { next?: RightNowNext | null }) {
   return (
     <section
       data-slot="right-now"
       aria-labelledby="right-now-heading"
-      className="rounded-3xl border-2 border-border bg-card p-5 shadow-hard-5 lg:h-full lg:rounded-[28px] lg:p-6"
+      className={cn("rounded-3xl border-2 border-border bg-card p-5 shadow-hard-5 lg:h-full lg:rounded-[28px] lg:p-6", next && "lg:flex lg:flex-col")}
     >
       <p className="text-[11px] font-extrabold uppercase tracking-[0.08em]">Right now</p>
       {clock && <ClockLine clock={clock} className="mt-1.5 text-[15px] font-bold" />}
@@ -173,6 +203,12 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink 
             <p className="text-xs font-semibold">Tonight</p>
             <p className="break-words text-sm font-extrabold">{tonight}</p>
           </div>
+        </div>
+      )}
+
+      {next && (
+        <div className="pt-4 lg:mt-auto">
+          <NextBlock {...next} />
         </div>
       )}
     </section>

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
-import { RightNowCard, RightNowPanel, type RightNowProps } from "./right-now-card";
+import { RightNowCard, RightNowPanel, type RightNowNext, type RightNowProps } from "./right-now-card";
 
 const base: RightNowProps = {
   clock: { timeZone: "Europe/Paris", initial: "14:20", localDateISO: "2026-12-12", placeName: "Paris", lead: "plain", sleepCue: true },
@@ -215,6 +215,52 @@ describe("RightNowCard (SHARE.md §4)", () => {
     expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
     if (line) expect(sub(container)).toHaveTextContent(new RegExp(`^${line.replace(/[()]/g, "\\$&")}$`));
     else expect(sub(container)).toBeNull();
+  });
+});
+
+describe("RightNowCard, what is next on desktop (R6)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-12T13:20:10Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const next: RightNowNext & { leg: NonNullable<RightNowNext["leg"]> } = { lead: "Next", name: "Rome", dotClass: "bg-stop-2", when: "From Tue 15 Dec", leg: { mode: "TRAIN", title: "Train to Rome", when: "Tue 15 Dec · 06:55" } };
+  const block = () => document.querySelector<HTMLElement>("[data-slot='right-now-next']");
+
+  it("closes the card with the next Stop, when, and the Transport there with its mode icon", () => {
+    render(<RightNowCard {...base} next={next} />);
+    expect(within(block()!).getByText("Next")).toBeInTheDocument();
+    expect(within(block()!).getByText("Rome")).toBeInTheDocument();
+    expect(within(block()!).getByText("From Tue 15 Dec")).toBeInTheDocument();
+    expect(within(block()!).getByText("Train to Rome · Tue 15 Dec · 06:55")).toBeInTheDocument();
+    expect(block()!.querySelector("svg")).not.toBeNull();
+    expect(within(block()!).queryByRole("heading")).toBeNull();
+  });
+
+  it("sits at the foot of the card, filling the space the card's content leaves, by layout alone", () => {
+    render(<RightNowCard {...base} next={next} />);
+    const card = document.querySelector<HTMLElement>("[data-slot='right-now']")!;
+    expect(card.className.split(/\s+/)).toEqual(expect.arrayContaining(["lg:flex", "lg:flex-col", "lg:h-full"]));
+    expect(card.lastElementChild!.className.split(/\s+/)).toContain("lg:mt-auto");
+    expect(card.lastElementChild!.contains(block())).toBe(true);
+  });
+
+  it("names a Transport with no departure time by its title alone", () => {
+    render(<RightNowCard {...base} next={{ ...next, leg: { ...next.leg, when: null } }} />);
+    expect(within(block()!).getByText("Train to Rome")).toBeInTheDocument();
+  });
+
+  it("names no Transport when there is none to name", () => {
+    render(<RightNowCard {...base} next={{ ...next, leg: null }} />);
+    expect(within(block()!).getByText("Rome")).toBeInTheDocument();
+    expect(block()!.textContent).not.toMatch(/Train|06:55/);
+  });
+
+  it("without a next Stop the card is as before", () => {
+    render(<RightNowCard {...base} />);
+    expect(block()).toBeNull();
+    expect(document.querySelector("[data-slot='right-now']")!.className).not.toContain("lg:flex");
   });
 });
 

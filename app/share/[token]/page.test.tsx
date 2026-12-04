@@ -129,7 +129,8 @@ import SharePage, { dynamic, generateMetadata } from "./page";
 import { SHARE_FOOTER_COPY } from "./share-cta";
 import { stubPendingImages } from "@/test/helpers/pending-images";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
-import { addDays, formatWeekdayLong } from "@/lib/dates";
+import { addDays, formatDayLabel, formatWeekdayLong } from "@/lib/dates";
+import { instantToZonedTime } from "@/lib/tz";
 import { NO_SURPRISES } from "@/lib/surprise-visibility";
 import { hiddenVisibility, placeholderItem, MARKER_WHERE } from "@/test/helpers/surprise-visibility";
 import { expectAccessCheckedBeforeWrite } from "@/test/helpers/access-order";
@@ -692,6 +693,112 @@ describe("SharePage — stages (SHARE.md §1)", () => {
         expect(within(panel).getByRole("heading", { name: "On the way to London" })).toBeInTheDocument();
         expect(within(line(container)).getByText("On the way to London")).toBeInTheDocument();
         expect(panel).not.toHaveTextContent(/Flight|Tonight|Nothing planned/);
+      });
+    });
+
+    describe("desktop fills its gaps (R6)", () => {
+      const BARE = { includeAccommodation: false, includeTransport: false, includeDailyPlans: false, includeJournal: false, showTravellers: false, includeContacts: false };
+      const PLAIN = { includeAccommodation: false, includeTransport: false, includeDailyPlans: false };
+      const nextBlock = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-slot='right-now-next']");
+      const cell = (c: HTMLElement, key: string) => c.querySelector<HTMLElement>(`[data-share-section='${key}']`);
+      const panelOf = (c: HTMLElement) => heroCard(c).querySelector<HTMLElement>("[data-slot='right-now-panel']");
+
+      it("during: the desktop Right now card ends with the next Stop, when, and the flight there; the phone panel has none of it", async () => {
+        const { container } = await renderStage("during");
+        const block = nextBlock(container)!;
+        expect(cell(container, "right-now")!.contains(block)).toBe(true);
+        expect(panelOf(container)!.querySelector("[data-slot='right-now-next']")).toBeNull();
+        expect(container.querySelectorAll("[data-slot='right-now-next']")).toHaveLength(1);
+        expect(within(block).getByText("Next")).toBeInTheDocument();
+        expect(within(block).getByText("London")).toBeInTheDocument();
+        expect(within(block).getByText(/^(Arriving tomorrow|From \w{3} \d{1,2} \w{3})$/)).toBeInTheDocument();
+        expect(within(block).getByText(/^Flight to London · \w{3} \d{1,2} \w{3} · 10:00$/)).toBeInTheDocument();
+      });
+
+      it("is there whether today's list is long, short or not shared", async () => {
+        const today = (i: number) => ({ id: `t${i}`, title: `Plan ${i}`, category: "FOOD", date: T, startTime: `1${i}:00`, endTime: null, stopId: "s1", address: null });
+        itemFindManyMock.mockResolvedValueOnce([0, 1, 2, 3, 4, 5].map(today));
+        const long = await renderStage("during");
+        expect(nextBlock(long.container)).not.toBeNull();
+        long.unmount();
+        const none = await renderStage("during", { includeDailyPlans: false });
+        expect(nextBlock(none.container)).not.toBeNull();
+      });
+
+      it("without Transport it names the next Stop and when, and no Transport", async () => {
+        const { container } = await renderStage("during", { includeTransport: false });
+        const block = nextBlock(container)!;
+        expect(within(block).getByText("London")).toBeInTheDocument();
+        expect(block).not.toHaveTextContent(/Flight|10:00/);
+        expect(block.querySelector("svg")).toBeNull();
+      });
+
+      it("a bare link during the trip: the next Stop and when only (Review Focus 1)", async () => {
+        const { container } = await renderStage("during", BARE);
+        const block = nextBlock(container)!;
+        expect(within(block).getByText("London")).toBeInTheDocument();
+        expect(block).not.toHaveTextContent(/Flight|Platzl|Christmas market/);
+      });
+
+      it("on a travel day it names the Stop after the one they are heading for", async () => {
+        shareFindFirstMock.mockResolvedValue({ ...share({ startDate: addDays(T, -4), endDate: addDays(T, 9) }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+        stopFindManyMock.mockResolvedValue([
+          { ...STOPS[0], arriveDate: addDays(T, -4), departDate: addDays(T, -2) },
+          { ...STOPS[1], arriveDate: addDays(T, 2), departDate: addDays(T, 6) },
+          { id: "s3", name: "Paris", country: "France", lat: 48.9, lng: 2.3, timezone: "Europe/Paris", arriveDate: addDays(T, 6), departDate: addDays(T, 9), sortOrder: 2 },
+        ]);
+        transportFindManyMock.mockResolvedValue([
+          { ...flight, depAt: at(0, "00:00"), arrAt: at(0, "23:59"), sortOrder: 0 },
+          { id: "eurostar", mode: "TRAIN", fromStopId: "s2", toStopId: "s3", depPlace: "St Pancras", arrPlace: "PARIS NORD", depAt: at(6, "08:01"), arrAt: at(6, "11:20"), sortOrder: 1 },
+        ]);
+        const { container } = await renderPage();
+        const block = nextBlock(container)!;
+        expect(within(block).getByText("After that")).toBeInTheDocument();
+        expect(within(block).getByText("Paris")).toBeInTheDocument();
+        expect(within(block).getByText(`Train to Paris · ${formatDayLabel(addDays(T, 6))} · ${instantToZonedTime(at(6, "08:01"), "Europe/London")}`)).toBeInTheDocument();
+      });
+
+      it.each(["before", "after"] as const)("%s: no next block", async (stage) => {
+        const { container } = await renderStage(stage);
+        expect(nextBlock(container)).toBeNull();
+      });
+
+      it("during, beside the plain route list: the tally sits under the map, desktop only, and the map column fills the row", async () => {
+        const { container } = await renderStage("during", PLAIN);
+        expect(sectionOrder(container)).toEqual(["hero", "right-now", "journal", "map", "route", "cta"]);
+        const map = cell(container, "map")!;
+        const tally = map.querySelector<HTMLElement>("[data-slot='share-tally']")!;
+        expect(tally.textContent).toMatch(/^\d+nights2stops2countries$/);
+        const slot = tally.closest<HTMLElement>("[data-slot='share-map-tally']")!;
+        expect(slot.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "lg:block"]));
+        const mapSection = map.querySelector("section[aria-label='Route map']")!;
+        expect(mapSection.compareDocumentPosition(tally) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect((map.firstElementChild as HTMLElement).className.split(/\s+/)).toEqual(expect.arrayContaining(["lg:flex", "lg:flex-col", "lg:h-full"]));
+        expect(container.querySelectorAll("[data-slot='share-tally']")).toHaveLength(1);
+      });
+
+      it("the after page's own tally keeps its size: the fill is opt-in", async () => {
+        const { container } = await renderStage("after");
+        const tally = cell(container, "tally")!.querySelector<HTMLElement>("[data-slot='share-tally']")!;
+        expect(tally.className).not.toContain("h-full");
+        expect(tally.querySelector("p")!.className).toContain("text-[30px]");
+        expect(tally.firstElementChild!.className).toBe("px-3 py-3");
+      });
+
+      it("a bare link during the trip gets the tally under the map too (Review Focus 1)", async () => {
+        const { container } = await renderStage("during", BARE);
+        expect(cell(container, "map")!.querySelector("[data-slot='share-tally']")).not.toBeNull();
+      });
+
+      it.each([
+        ["during, Day by day shown (daily plans off, Transport on)", "during", { includeDailyPlans: false }],
+        ["during, every dial on", "during", {}],
+        ["before, beside the plain route list", "before", PLAIN],
+        ["after, beside the plain route list", "after", PLAIN],
+      ] as const)("%s: no tally under the map", async (_, stage, over) => {
+        const { container } = await renderStage(stage, over);
+        expect(cell(container, "map")!.querySelector("[data-slot='share-tally']")).toBeNull();
+        expect(cell(container, "map")!.querySelector("[data-slot='share-map-tally']")).toBeNull();
       });
     });
 

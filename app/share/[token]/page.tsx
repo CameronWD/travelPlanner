@@ -24,6 +24,7 @@ import { buildItinerary } from "@/lib/itinerary";
 import { loadDayTitles } from "@/lib/day-titles-loader";
 import { RouteMapLoader as RouteMap } from "@/components/trip/route-map-loader";
 import { cn } from "@/lib/cn";
+import { stopDotClass } from "@/lib/stop-colours";
 import type { RouteMapStop } from "@/components/trip/route-map";
 import type { TransportMode } from "@/lib/enum-values";
 import { homeMapPoint } from "@/lib/route-map";
@@ -51,7 +52,7 @@ import { TripCard } from "./trip-card";
 import { tripCardView } from "@/lib/share/trip-card-view";
 import { ShareWeather, type ShareWeatherInput } from "./share-weather";
 import { WeatherCardSkeleton } from "@/components/weather/WeatherCardSkeleton";
-import { RightNowCard, RightNowPanel, type RightNowPlace, type RightNowProps } from "./right-now-card";
+import { RightNowCard, RightNowPanel, type RightNowNext, type RightNowPlace, type RightNowProps } from "./right-now-card";
 import { ShareTally } from "./share-tally";
 import { ShareRouteList } from "./share-route-list";
 import { DayByDay, stopThumbs, type DayByDayStop } from "./day-by-day";
@@ -729,6 +730,25 @@ export default async function SharePage({
       </Suspense>
     ),
   };
+  const nextLeg = journeyDeparture(grouped.between[scheduled.findIndex((s) => s.id === anchorId)]);
+  const rightNowNext: RightNowNext | null =
+    stage === "during" && next && place.kind !== "home"
+      ? {
+          lead: currentStop ? "Next" : "After that",
+          name: next.name,
+          dotClass: stopDotClass(next.sortOrder),
+          when: next.arriveDate === cardDayISO ? "Arriving today" : next.arriveDate === addDays(cardDayISO, 1) ? "Arriving tomorrow" : `From ${formatDayLabel(next.arriveDate)}`,
+          leg: nextLeg
+            ? {
+                mode: nextLeg.mode,
+                title: departureTitle(nextLeg, stopName(nextLeg.toStopId)),
+                when: nextLeg.depAt ? `${formatDayLabel(instantToZonedDateISO(nextLeg.depAt, zoneOfEnd(nextLeg.fromStopId, nextLeg.depIsHome, nextLeg.depTimezone)))} · ${departs(nextLeg)}` : null,
+              }
+            : null,
+        }
+      : null;
+  // R6: beside the plain route list the map ends well before the list does; the tally fills under it.
+  const mapTally = stage === "during" && sections.includes("route");
 
   function section(key: ShareSection) {
     switch (key) {
@@ -746,7 +766,7 @@ export default async function SharePage({
           />
         );
       case "right-now":
-        return <RightNowCard {...rightNow} />;
+        return <RightNowCard {...rightNow} next={rightNowNext} />;
       case "tally":
         return <ShareTally {...shareTally(stops, totalNights)} />;
       case "journal":
@@ -847,7 +867,7 @@ export default async function SharePage({
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[7fr_5fr] lg:gap-6">
           {sections.map((key, i) => (
             <div key={key} data-share-section={key} className={cn("min-w-0", PLACEMENT[stage][key], spansColumns && key === "map" && "lg:col-span-2")}>
-              <div className={cn(STICKY_SECTION[stage] === key ? STICK : undefined, (key === "route" || key === "right-now" || (key === "hero" && STICKY_SECTION[stage] !== "hero")) && "lg:h-full")}>
+              <div className={cn(STICKY_SECTION[stage] === key && !mapTally ? STICK : undefined, (key === "route" || key === "right-now" || (key === "hero" && STICKY_SECTION[stage] !== "hero")) && "lg:h-full", mapTally && key === "map" && "lg:flex lg:h-full lg:flex-col lg:gap-6")}>
                 {/* MOTION.md S1: the hero drops in on its own; every section below
                     rises in as it scrolls into view, the two columns of a desktop
                     row 60ms apart. */}
@@ -855,6 +875,11 @@ export default async function SharePage({
                   <ShareReveal index={i % 2} className={key === "route" || key === "right-now" ? "lg:h-full" : undefined}>
                     {section(key)}
                   </ShareReveal>
+                )}
+                {mapTally && key === "map" && (
+                  <div data-slot="share-map-tally" className="hidden lg:block lg:flex-1">
+                    <ShareTally {...shareTally(stops, totalNights)} fill />
+                  </div>
                 )}
               </div>
             </div>
