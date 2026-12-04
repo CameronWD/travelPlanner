@@ -3440,3 +3440,43 @@ describe("SharePage — the route starts at today (R3)", () => {
     });
   });
 });
+
+describe("SharePage — the compact route after the trip (R5)", () => {
+  it("a hidden Surprise Stop opens to nothing from inside it", async () => {
+    loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ hiddenStopIds: ["s1"] }));
+    shareFindFirstMock.mockResolvedValue({ ...share(), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+    stopFindManyMock.mockResolvedValue(STOPS);
+    accommodationFindManyMock.mockImplementation(async (a: { where: { AND?: unknown } }) =>
+      a.where.AND === MARKER_WHERE.accommodation.AND ? [] : [{ id: "a1", stopId: "s1", name: "Secret Hotel", address: "Geheimweg 1", checkIn: "2020-12-06", checkOut: "2020-12-08", checkInTime: "15:00", checkOutTime: "11:00" }],
+    );
+    itemFindManyMock.mockImplementation(async (a: { where: { AND?: unknown } }) => [
+      { id: "i2", title: "Tower Bridge", category: "SIGHTSEEING", date: "2020-12-08", startTime: "15:00", endTime: null, stopId: "s2", address: null },
+      ...(a.where.AND === MARKER_WHERE.item.AND ? [] : [{ id: "i1", title: "Secret tasting", category: "FOOD", date: "2020-12-07", startTime: "18:00", endTime: null, stopId: "s1", address: "Weinstube 1" }]),
+    ]);
+    dayTitleFindManyMock.mockImplementation(async (a: { where: { stopId: { in: string[] } } }) => (a.where.stopId.in.includes("s1") ? [{ stopId: "s1", dayIndex: 1, title: "Secret day" }] : []));
+    const { container } = await renderPage();
+    const munich = container.querySelector<HTMLElement>("[data-after-stop='s1']")!;
+    expect(munich).toHaveTextContent("Munich");
+    munich.querySelector("details")?.setAttribute("open", "");
+    expect(container.innerHTML).not.toMatch(/Secret|Geheimweg|Weinstube/);
+    const london = container.querySelector<HTMLElement>("[data-after-stop='s2'] details")!;
+    expect(within(london).getByText("Tower Bridge")).toBeInTheDocument();
+  });
+
+  it("a flight from and to Home shows its leg, never the Home address or zone", async () => {
+    shareFindFirstMock.mockResolvedValue({ ...share({ homeTimezone: "Australia/Sydney", roundTrip: true } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+    stopFindManyMock.mockResolvedValue(STOPS);
+    const BASE = { sortOrder: 0, depIsHome: false, arrIsHome: false, serviceNumber: null, depTimezone: null, arrTimezone: null };
+    transportFindManyMock.mockResolvedValue([
+      { ...BASE, id: "out", mode: "FLIGHT", fromStopId: null, toStopId: "s1", depIsHome: true, depPlace: "5 Example St", arrPlace: "Munich (MUC)", depAt: new Date("2020-12-05T08:00:00Z"), arrAt: new Date("2020-12-06T06:00:00Z") },
+      { ...BASE, id: "back", mode: "FLIGHT", fromStopId: "s2", toStopId: null, arrIsHome: true, depPlace: "London (LHR)", arrPlace: "12 Home Rd", depAt: new Date("2020-12-09T09:00:00Z"), arrAt: new Date("2020-12-10T21:00:00Z"), sortOrder: 1 },
+    ]);
+    const { container } = await renderPage();
+    const first = container.querySelector<HTMLElement>("[data-after-stop='s1'] details")!;
+    const last = container.querySelector<HTMLElement>("[data-after-stop='s2'] details")!;
+    expect(first.querySelector("[data-share-leg]")).not.toBeNull();
+    expect(last.querySelector("[data-share-leg]")).not.toBeNull();
+    expect(last).toHaveTextContent(/Flight home/);
+    expect(container.innerHTML).not.toMatch(/Example St|Home Rd|Australia\/Sydney/);
+  });
+});
