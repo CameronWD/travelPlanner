@@ -3299,6 +3299,61 @@ describe("SharePage — the route starts at today (R3)", () => {
       if (link) expect(container.querySelector(link)).toBe(today);
     });
 
+    describe("a hidden Surprise Stop (T6-M3)", () => {
+      const withSurprise = (hiddenId: string) => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-12-11T10:00:00Z"));
+        shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-07", endDate: "2026-12-14" }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+        stopFindManyMock.mockResolvedValue([LISBON, PORTO, COIMBRA]);
+        transportFindManyMock.mockResolvedValue([TRAIN, BUS]);
+        loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ hiddenStopIds: [hiddenId] }));
+        accommodationFindManyMock.mockImplementation(async (a: { where: { AND?: unknown } }) =>
+          [
+            { id: "a1", stopId: "s1", name: "Lisbon Inn", address: "Rua 2", checkIn: "2026-12-07", checkOut: "2026-12-10", checkInTime: "14:00", checkOutTime: "11:00" },
+            { id: "a2", stopId: "s2", name: "Porto Inn", address: "Rua 1", checkIn: "2026-12-10", checkOut: "2026-12-12", checkInTime: "14:00", checkOutTime: "11:00" },
+          ]
+            .map((x) => (x.stopId === hiddenId ? { ...x, name: "Secret stay" } : x))
+            .filter((x) => !(a.where.AND === MARKER_WHERE.accommodation.AND && x.stopId === hiddenId)),
+        );
+        const stopOf = (date: string) => (date < "2026-12-10" ? "s1" : date < "2026-12-12" ? "s2" : "s3");
+        itemFindManyMock.mockImplementation(async (a: { where: { AND?: unknown } }) =>
+          days
+            .map((date, i) => ({ id: `i${i}`, title: stopOf(date) === hiddenId ? `Secret plan ${date}` : `Plan on ${date}`, category: "FOOD", date, startTime: "19:00", endTime: null, stopId: stopOf(date), address: null }))
+            .filter((it) => !(a.where.AND === MARKER_WHERE.item.AND && it.stopId === hiddenId)),
+        );
+        dayTitleFindManyMock.mockImplementation(async (a: { where: { stopId: { in: string[] } } }) =>
+          ["s1", "s2", "s3"].filter((id) => a.where.stopId.in.includes(id)).map((stopId) => ({ stopId, dayIndex: 1, title: stopId === hiddenId ? "Secret title" : `Title in ${stopId}` })),
+        );
+        return renderPage();
+      };
+      const unseen = (c: HTMLElement) => {
+        expect(c.innerHTML).not.toMatch(/Secret/);
+        expect(JSON.stringify(dayByDaySpy.mock.calls.at(-1)![0])).not.toMatch(/Secret/);
+        expect(JSON.stringify(rightNowSpy.mock.calls.at(-1)![0])).not.toMatch(/Secret/);
+      };
+
+      it("is the current Stop: today's row, its earlier days and the panel show nothing from inside it", async () => {
+        const { container } = await withSurprise("s2");
+        expect(openIds(container)).toEqual(["s2"]);
+        expect(container.querySelector("#share-day-2026-12-11")).toHaveAttribute("aria-current", "date");
+        unseen(container);
+        fireEvent.click(screen.getByRole("button", { name: "Show 1 earlier day in Porto" }));
+        expect(container.querySelector("#share-day-2026-12-10")).not.toBeNull();
+        unseen(container);
+      });
+
+      it("is inside Earlier: opened, it shows nothing from inside it", async () => {
+        const { container } = await withSurprise("s1");
+        expect(container.querySelector("[data-route-earlier]")).toHaveTextContent("Earlier: Lisbon");
+        fireEvent.click(screen.getByRole("button", { name: "Show earlier Stops" }));
+        fireEvent.click(screen.getByRole("button", { name: "Show Lisbon" }));
+        expect(container.querySelector("#share-day-2026-12-08")).not.toBeNull();
+        expect(container.innerHTML).toContain("Plan on 2026-12-11");
+        expect(container.innerHTML).not.toMatch(/Secret/);
+        expect(JSON.stringify(dayByDaySpy.mock.calls.at(-1)![0])).not.toMatch(/Secret/);
+      });
+    });
+
     it("on a changeover day whose only event is the carded train, today's row says nothing rather than Free day", async () => {
       itemFindManyMock.mockResolvedValue([]);
       const { container } = await (async () => {
