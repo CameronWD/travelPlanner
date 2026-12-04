@@ -776,7 +776,7 @@ describe("the route without today (before, after, daily plans off)", () => {
     const { container } = render(
       <DayByDay stops={[...list]} initialOpenId={open} homeOut={homeOut} homeBack={homeBack} homeName="Gold Coast" roughStops={rough} />,
     );
-    expect(container.innerHTML).toMatchSnapshot();
+    expect(container.innerHTML.replace(/radix-_r_\w+_/g, "radix-id")).toMatchSnapshot();
   });
 
   it("a refresh that proposes another Stop opens and closes nothing by itself", () => {
