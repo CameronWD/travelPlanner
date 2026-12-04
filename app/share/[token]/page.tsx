@@ -795,11 +795,13 @@ export default async function SharePage({
               name: "Home",
               dotClass: "bg-background",
               when:
-                currentStop.departDate === cardDayISO
-                  ? "Leaving today"
-                  : currentStop.departDate === addDays(cardDayISO, 1)
-                    ? "Leaving tomorrow"
-                    : `Leaving ${formatDayLabel(currentStop.departDate)}`,
+                leavingDay && leavingLine
+                  ? leavingLine
+                  : currentStop.departDate === cardDayISO
+                    ? "Leaving today"
+                    : currentStop.departDate === addDays(cardDayISO, 1)
+                      ? "Leaving tomorrow"
+                      : `Leaving ${formatDayLabel(currentStop.departDate)}`,
               leg: leavingDay ? null : legLine(realDeparture(grouped.back)),
             }
           : null;

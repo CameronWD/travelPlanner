@@ -848,6 +848,20 @@ describe("SharePage — stages (SHARE.md §1)", () => {
           }
         });
 
+        it("a flight home after midnight: the Stop line and the Home box name the same day", async () => {
+          vi.useFakeTimers({ toFake: ["Date"] });
+          vi.setSystemTime(new Date(at(0, "06:00")));
+          try {
+            const { container } = await renderLastStop([{ ...HOME_BACK[1], fromStopId: "s2", depAt: at(1, "12:00"), arrAt: at(2, "23:00") }], {}, 0);
+            const day = formatWeekdayLong(addDays(T, 1));
+            expect(cell(container, "right-now")).toHaveTextContent(`Leaving ${day}`);
+            expect(within(nextBlock(container)!).getByText(`Leaving ${day}`)).toBeInTheDocument();
+            expect(within(nextBlock(container)!).queryByText("Leaving today")).toBeNull();
+          } finally {
+            vi.useRealTimers();
+          }
+        });
+
         it("on the last leg home there is no block", async () => {
           const { container } = await renderLastStop([{ ...HOME_BACK[1], fromStopId: "s2", depAt: at(0, "00:00"), arrAt: at(0, "23:59") }], {}, 0);
           expect(within(cell(container, "right-now")!).getByRole("heading", { name: "Travelling home" })).toBeInTheDocument();
