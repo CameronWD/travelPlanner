@@ -1,3 +1,5 @@
+import { cn } from "@/lib/cn";
+
 export interface ShareTallyProps {
   nights: number;
   stops: number;
@@ -7,7 +9,7 @@ export interface ShareTallyProps {
 const pluralize = (n: number, singular: string, plural: string) => (n === 1 ? singular : plural);
 
 /** SHARE.md §6 — nights, stops, countries. Never distance or spend. */
-export function ShareTally({ nights, stops, countries }: ShareTallyProps) {
+export function ShareTally({ nights, stops, countries, stacked = false }: ShareTallyProps & { stacked?: boolean }) {
   const cells: Array<{ n: number; label: string }> = [
     { n: nights, label: pluralize(nights, "night", "nights") },
     { n: stops, label: pluralize(stops, "stop", "stops") },
@@ -18,12 +20,15 @@ export function ShareTally({ nights, stops, countries }: ShareTallyProps) {
     <section
       data-slot="share-tally"
       aria-label="Trip tally"
-      className="grid grid-cols-3 divide-x-2 divide-border overflow-hidden rounded-2xl border-2 border-border bg-card shadow-hard-4"
+      className={cn(
+        "grid grid-cols-3 divide-x-2 divide-border overflow-hidden rounded-2xl border-2 border-border bg-card shadow-hard-4",
+        stacked && "lg:h-full lg:grid-cols-1 lg:divide-x-0 lg:divide-y-2",
+      )}
     >
       {cells.map((cell) => (
-        <div key={cell.label} className="px-3 py-3">
-          <p className="font-display text-[30px] font-extrabold leading-none tabular-nums">{cell.n}</p>
-          <p className="mt-1 text-xs font-bold">{cell.label}</p>
+        <div key={cell.label} className={cn("px-3 py-3", stacked && "flex flex-col justify-center lg:px-5")}>
+          <p className={cn("font-display text-[30px] font-extrabold leading-none tabular-nums", stacked && "lg:text-[48px]")}>{cell.n}</p>
+          <p className={cn("mt-1 text-xs font-bold", stacked && "lg:text-sm")}>{cell.label}</p>
         </div>
       ))}
     </section>

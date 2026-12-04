@@ -17,7 +17,7 @@ import {
   stopStatuses,
   tonightsStay,
 } from "@/lib/share/view";
-import { addDays, formatDayLabel, formatDayRange, formatMonthSpan, formatWeekday, formatWeekdayLong, nightsBetween } from "@/lib/dates";
+import { addDays, formatDayLabel, formatDayRange, formatWeekday, formatWeekdayLong, nightsBetween } from "@/lib/dates";
 import { shareArrivalName, sharePlaceName } from "@/lib/share/place-name";
 import { whereYouAre } from "@/lib/now-next";
 import { buildItinerary } from "@/lib/itinerary";
@@ -66,6 +66,10 @@ import { ShareRefresh, ShareVisitProvider } from "./share-visit";
 import { ShareReveal } from "./share-reveal";
 import { buildShareRows, MODE_LABELS, type ShareRowModel } from "./share-rows";
 import { transitRows } from "./transit-rows";
+import { AfterPhotos } from "./after-photos";
+import { AfterRoute } from "./after-route";
+import { AfterTallyMap } from "./after-tally-map";
+import { journeyPhotoGroups } from "./journey/journey-groups";
 
 // ---------------------------------------------------------------------------
 // Metadata — noindex so search engines don't index private trips
@@ -110,7 +114,8 @@ const STICKY_SECTION: Record<ShareStage, ShareSection> = { before: "hero", durin
 const PLACEMENT: Record<ShareStage, Partial<Record<ShareSection, string>>> = {
   before: { hero: "lg:order-1", route: "lg:order-2 lg:row-span-2", map: "lg:order-3", days: "lg:order-4 lg:col-span-2", cta: "lg:order-5 lg:col-span-2" },
   during: { hero: "lg:order-1", "right-now": "lg:order-2", next: "lg:hidden", map: "lg:order-3", route: "lg:order-4", days: "lg:order-5 lg:col-span-2", journal: "lg:order-6 lg:col-span-2", cta: "lg:order-7 lg:col-span-2" },
-  after: { hero: "lg:order-1", tally: "lg:order-2 lg:self-start", journal: "lg:order-3 lg:col-span-2", map: "hidden lg:order-4 lg:block", route: "lg:order-5", days: "lg:order-6 lg:col-span-2", cta: "lg:order-7 lg:col-span-2" },
+  // Spec 2026-12-04 R5: one full-width row each, in DOM order; the map sits inside the tally's row.
+  after: { hero: "lg:col-span-2 lg:mx-auto lg:w-full lg:max-w-[880px]", journal: "lg:col-span-2", tally: "lg:col-span-2", route: "lg:col-span-2", days: "lg:col-span-2", cta: "lg:col-span-2" },
 };
 
 // ---------------------------------------------------------------------------
@@ -695,7 +700,7 @@ export default async function SharePage({
   const plural = (n: number) => (n === 1 ? "" : "s");
   const heroDates =
     stage === "after"
-      ? formatMonthSpan(trip.startDate, trip.endDate)
+      ? `${formatDayRange(trip.startDate, trip.endDate)} · ${totalNights} night${plural(totalNights)}`
       : `${formatDayRange(trip.startDate, trip.endDate)} · ${totalNights} night${plural(totalNights)} · ${stops.length} stop${plural(stops.length)}`;
   const heroPhotos = journalCards
     .slice(0, 5)
@@ -715,7 +720,7 @@ export default async function SharePage({
   const legPaths = await loadRouteLegPaths(scheduled, transports, homeMapPoint(trip));
 
   const routeIsDays = scheduled.length > 0 && (scope.includeAccommodation || scope.includeTransport || scope.includeDailyPlans);
-  const spansColumns = routeIsDays && stage !== "before";
+  const spansColumns = stage === "after" || (routeIsDays && stage === "during");
   const sections = shareSections(stage, {
     journal: journalHasCards,
     days: routeIsDays,
@@ -757,9 +762,17 @@ export default async function SharePage({
       case "next":
         return nextRow ? <NextRow next={nextRow} /> : null;
       case "tally":
-        return <ShareTally {...shareTally(stops, totalNights)} />;
+        return stage === "after" ? (
+          <AfterTallyMap tally={shareTally(stops, totalNights)} map={mapStops.length > 0 && section("map")} />
+        ) : (
+          <ShareTally {...shareTally(stops, totalNights)} />
+        );
       case "journal":
-        return <JournalPolaroids {...journalProps} cards={journalCards} />;
+        return stage === "after" ? (
+          <AfterPhotos token={token} groups={journeyPhotoGroups(journalCards, scheduled, stage)} />
+        ) : (
+          <JournalPolaroids {...journalProps} cards={journalCards} />
+        );
       case "map": {
         const maps = mapsConfig();
         const located = scheduled.flatMap((s, i) =>
@@ -813,7 +826,9 @@ export default async function SharePage({
         );
       }
       case "route":
-        return (
+        return stage === "after" && stops.length > 0 ? (
+          <AfterRoute stops={buildRouteListStops(stops, statuses)} />
+        ) : (
           <ShareRouteList
             stage={stage}
             stops={buildRouteListStops(stops, statuses)}
@@ -821,7 +836,9 @@ export default async function SharePage({
           />
         );
       case "days":
-        return <DayByDay
+        return stage === "after" ? (
+          <AfterRoute stops={dayStops} rough={roughStops} homeOut={routeLegs.out} homeBack={routeLegs.back} />
+        ) : <DayByDay
             stops={dayStops}
             initialOpenId={initialOpenId}
             homeOut={routeLegs.out}

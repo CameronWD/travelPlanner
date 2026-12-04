@@ -607,24 +607,22 @@ describe("SharePage — stages (SHARE.md §1)", () => {
     expect(container.querySelector("[data-slot='share-next']")).toHaveTextContent("London");
   });
 
-  it("after: hero → tally → journal → map → days → cta, with Use this route", async () => {
+  it("after: hero → journal → tally → days → cta, nothing sticky, the promo starts a trip from this route (spec 2026-12-04 R5)", async () => {
     const { container } = await renderStage("after");
-    expect(sectionOrder(container)).toEqual(["hero", "tally", "journal", "map", "days", "cta"]);
-    // Spec 2026-10-02 §F: the left item beside the route list sticks on desktop.
-    const sticky = stickySections(container);
-    expect(sticky.map((s) => s.key)).toEqual(["map"]);
-    expect(sticky[0].classes).toEqual(expect.arrayContaining(["lg:sticky", "lg:top-6"]));
-    expect(screen.getByRole("link", { name: "Use this route" }).getAttribute("href")).toContain(
+    expect(sectionOrder(container)).toEqual(["hero", "journal", "tally", "days", "cta"]);
+    expect(stickySections(container)).toEqual([]);
+    expect(screen.getByRole("link", { name: "Plan your own trip" }).getAttribute("href")).toContain(
       encodeURIComponent("/trips/new?fromShare=tok"),
     );
     // All folded.
     expect(container.querySelector("[data-stop-open]")).toBeNull();
+    expect([...container.querySelectorAll("details")].some((d) => d.open)).toBe(false);
   });
 
   it("attributes the visit and hands off by the stored token, not the address segment", async () => {
     await renderPage("eu-christmas-tok");
     expect(clientProps).toContainEqual(expect.objectContaining({ refKey: shareRefParam("tok") }));
-    expect(screen.getByRole("link", { name: "Use this route" }).getAttribute("href")).toContain(`t=${shareRefParam("tok")}`);
+    expect(screen.getByRole("link", { name: "Plan your own trip" }).getAttribute("href")).toContain(`t=${shareRefParam("tok")}`);
   });
 
   it("with all three itinerary dials off, the old route list stands alone: no opening Stop cards", async () => {
@@ -661,12 +659,144 @@ describe("SharePage — stages (SHARE.md §1)", () => {
     expect(screen.getByText("Flight to London")).toBeInTheDocument();
   });
 
-  it("the top bar has no sign-up button; the waiting-list card links with a hashed ref, never the token", async () => {
+  it("the top bar has no sign-up button; the promo links to the waiting list with a hashed ref, never the token", async () => {
     const { container } = await renderStage("before");
     expect(container.querySelector("[data-slot='share-top-bar'] a")).toBeNull();
-    const href = screen.getByRole("link", { name: "Join the waiting list" }).getAttribute("href")!;
+    const href = screen.getByRole("link", { name: "Plan your own trip" }).getAttribute("href")!;
     expect(href).toMatch(/^\/\?panel=request&ref=share&t=[0-9a-f]{10}$/);
     expect(href).not.toContain("tok");
+  });
+});
+
+describe("SharePage — after the trip (spec 2026-12-04 R5)", () => {
+  const BARE = { includeAccommodation: false, includeTransport: false, includeDailyPlans: false, includeJournal: false, showTravellers: false, includeContacts: false };
+  const cell = (c: HTMLElement, key: string) => c.querySelector<HTMLElement>(`[data-share-section='${key}']`);
+  const stopRows = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>("[data-after-stop]")];
+
+  it("phone and desktop: trip card, every photo, the tally with the map, the compact route, the promo; each a full-width row", async () => {
+    const { container } = await renderStage("after");
+    expect(sectionOrder(container)).toEqual(["hero", "journal", "tally", "days", "cta"]);
+    for (const key of ["hero", "journal", "tally", "days", "cta"]) {
+      expect(cell(container, key)!.className.split(/\s+/)).toContain("lg:col-span-2");
+    }
+    expect(stickySections(container)).toEqual([]);
+  });
+
+  it("the tally sits beside the map on desktop and above it on a phone, and the map shows at every width", async () => {
+    const { container } = await renderStage("after");
+    const tallyCell = cell(container, "tally")!;
+    const pair = tallyCell.querySelector<HTMLElement>("[data-slot='after-tally-map']")!;
+    expect(pair.className.split(/\s+/)).toEqual(expect.arrayContaining(["grid-cols-1", "lg:grid-cols-[280px_minmax(0,1fr)]"]));
+    const [tally, map] = [...pair.children];
+    expect(tally.getAttribute("data-slot")).toBe("share-tally");
+    expect(tally.className).toContain("lg:grid-cols-1");
+    expect(within(map as HTMLElement).getByTestId("route-map")).toBeInTheDocument();
+    expect(tally).toHaveTextContent("3nights2stops2countries");
+    for (let el: HTMLElement | null = screen.getByTestId("route-map"); el; el = el.parentElement) {
+      expect(el.className.split(/\s+/)).not.toContain("hidden");
+    }
+    expect(cell(container, "map")).toBeNull();
+  });
+
+  it("leads with every shared photo grouped by Stop, linking to the whole journey", async () => {
+    const { container } = await renderStage("after");
+    const journal = cell(container, "journal")!;
+    expect(within(journal).getByRole("heading", { name: "How it went" })).toBeInTheDocument();
+    expect(journal.querySelector("[data-slot='after-stop-tile']")).toHaveTextContent("Munich6–8 Dec");
+    expect(within(journal).getByRole("link", { name: "Open Cameron’s photo from Sun 6 Dec" })).toHaveAttribute("href", "/share/eu-christmas-tok/journey#j-2020-12-06-1");
+    expect(within(journal).getByRole("link", { name: "See the whole journey · 1 photo" })).toHaveAttribute("href", "/share/eu-christmas-tok/journey");
+  });
+
+  it("skips the photo grid with no Journal, or an empty one", async () => {
+    const off = await renderStage("after", { includeJournal: false });
+    expect(sectionOrder(off.container)).toEqual(["hero", "tally", "days", "cta"]);
+    expect(screen.queryByRole("heading", { name: "How it went" })).toBeNull();
+    off.unmount();
+    const t = STAGE_TRIPS.after;
+    shareFindFirstMock.mockResolvedValue({ ...share({ startDate: t.startDate, endDate: t.endDate }), includeJournal: true });
+    journalEntryFindManyMock.mockResolvedValue([]);
+    const empty = await renderPage();
+    expect(sectionOrder(empty.container)).toEqual(["hero", "tally", "days", "cta"]);
+    expect(screen.queryByRole("link", { name: /See the whole journey/ })).toBeNull();
+  });
+
+  it("the trip card's dates line gives the days and the nights", async () => {
+    const { container } = await renderStage("after");
+    const hero = container.querySelector<HTMLElement>("[data-slot='share-hero']")!;
+    expect(hero).toHaveTextContent("Sun 6 Dec – Wed 9 Dec");
+    expect(hero).toHaveTextContent("3 nights");
+    expect(hero).not.toHaveTextContent("Dec 2020");
+  });
+
+  it("the route is one compact row per Stop, dates and nights once, no Done, every Stop closed and opening to its days", async () => {
+    const { container } = await renderStage("after");
+    const rows = stopRows(container);
+    expect(rows.map((r) => r.querySelector("summary")!.textContent)).toEqual(["1Munich · 6–8 Dec · 2 nights", "2London · 8–9 Dec · 1 night"]);
+    expect(cell(container, "days")!.textContent).not.toMatch(/Done/);
+    expect(rows.every((r) => !r.querySelector("details")!.open)).toBe(true);
+    const munich = within(rows[0].querySelector("details")!);
+    expect(munich.getByText("Check in, Platzl Hotel")).toBeInTheDocument();
+    expect(munich.getByText("Christmas market 0")).toBeInTheDocument();
+    expect(rows[0].querySelector("[data-share-leg]")).toHaveTextContent("Flight to London");
+    expect(container.querySelector("[data-stop-open]")).toBeNull();
+    expect(screen.getAllByRole("heading", { name: "The route" })).toHaveLength(1);
+  });
+
+  it.each([
+    ["daily plans", { includeDailyPlans: false }, (c: HTMLElement) => expect(c.textContent).not.toContain("Christmas market")],
+    ["accommodation", { includeAccommodation: false }, (c: HTMLElement) => expect(c.textContent).not.toContain("Platzl")],
+    ["Transport", { includeTransport: false }, (c: HTMLElement) => expect(c.querySelector("[data-share-leg]")).toBeNull()],
+  ] as const)("with the %s dial off, an opened Stop shows none of it", async (_, dials, check) => {
+    const { container } = await renderStage("after", dials);
+    expect(stopRows(container)).toHaveLength(2);
+    expect(stopRows(container).every((r) => r.querySelector("details"))).toBe(true);
+    check(cell(container, "days")!);
+  });
+
+  it("bare link: trip card, tally with the map, the plain compact route and the promo", async () => {
+    const { container } = await renderStage("after", BARE);
+    expect(sectionOrder(container)).toEqual(["hero", "tally", "route", "cta"]);
+    expect(container.querySelector("details")).toBeNull();
+    expect(stopRows(container).map((r) => r.textContent)).toEqual(["1Munich · 6–8 Dec · 2 nights", "2London · 8–9 Dec · 1 night"]);
+    expect(screen.getByTestId("route-map")).toBeInTheDocument();
+    expect(cell(container, "cta")).toHaveTextContent("Planned with Teepee. Plan your own trip");
+  });
+});
+
+describe("SharePage — the promo (spec 2026-12-04 R5)", () => {
+  it("is the same one line, last on the page, before, during and after the trip", async () => {
+    const texts: string[] = [];
+    for (const stage of ["before", "during", "after"] as const) {
+      const { container, unmount } = await renderStage(stage);
+      expect(sectionOrder(container).at(-1)).toBe("cta");
+      const promo = container.querySelector<HTMLElement>("[data-slot='share-cta']")!;
+      expect(promo.querySelectorAll("a")).toHaveLength(1);
+      texts.push(promo.textContent!);
+      unmount();
+    }
+    expect(texts).toEqual(Array(3).fill("Planned with Teepee. Plan your own trip"));
+  });
+});
+
+describe("SharePage — Review Focus 1: a bare link at every moment", () => {
+  const BARE = { includeAccommodation: false, includeTransport: false, includeDailyPlans: false, includeJournal: false, showTravellers: false, includeContacts: false };
+
+  it.each(["before", "during", "after"] as const)("%s: renders, with no photo grid and the one-line promo", async (stage) => {
+    const { container } = await renderStage(stage, BARE);
+    expect(container.querySelector("[data-slot='after-stop-tile']")).toBeNull();
+    expect(container.querySelector("[data-testid='share-journal']")).toBeNull();
+    expect(container.querySelector("[data-slot='share-cta']")).toHaveTextContent("Planned with Teepee. Plan your own trip");
+  });
+
+  it("during a travel day: renders, with the one-line promo", async () => {
+    shareFindFirstMock.mockResolvedValue({ ...share({ startDate: addDays(T, -3), endDate: addDays(T, 4) }), ...BARE });
+    stopFindManyMock.mockResolvedValue([
+      { ...STOPS[0], arriveDate: addDays(T, -3), departDate: T },
+      { ...STOPS[1], arriveDate: T, departDate: addDays(T, 4) },
+    ]);
+    const { container } = await renderPage();
+    expect(container.querySelector("[data-slot='after-stop-tile']")).toBeNull();
+    expect(container.querySelector("[data-slot='share-cta']")).toHaveTextContent("Planned with Teepee. Plan your own trip");
   });
 });
 
@@ -691,7 +821,7 @@ describe("SharePage — motion (MOTION.md S1, S4)", () => {
 
 describe("SharePage — Show who's going (ADR 0051 amendment 2026-09-30)", () => {
   it("off: never queries members, no hero avatars, journal avatars without photos", async () => {
-    await renderStage("after");
+    await renderStage("during");
     expect(tripMemberFindManyMock).not.toHaveBeenCalled();
     expect(document.querySelector("[data-slot='share-travellers']")).toBeNull();
     expect(screen.getAllByTestId("avatar").every((a) => a.getAttribute("data-image") === "")).toBe(true);
@@ -806,15 +936,15 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
     expect(document.querySelector('[data-testid="share-journal"]')).toBeNull();
   });
 
-  it("shows 'How it went' with the author's first name and note text when includeJournal is on", async () => {
+  it("shows 'How it went' with each photo named by its author's first name when includeJournal is on", async () => {
     shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
     journalEntryFindManyMock.mockResolvedValue([
       { date: "2020-12-07", authorId: "u1", body: "Great day in Munich", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam, photoId: "photo-1", photo: { createdAt: new Date("2020-12-07T10:00:00Z") } },
     ]);
     const { container } = await renderPage();
     expect(screen.getByRole("heading", { name: "How it went" })).toBeInTheDocument();
-    expect(screen.getByText("Cam")).toBeInTheDocument();
-    expect(screen.getByText("Great day in Munich")).toBeInTheDocument();
+    // After the trip the grid shows the photo; its caption is a tap away, on the Journey page.
+    expect(screen.getByRole("link", { name: "Open Cam’s photo from Mon 7 Dec" })).toHaveAttribute("href", "/share/eu-christmas-tok/journey#j-2020-12-07-1");
     // No avatar/profile-photo <img> anywhere on the page (showTravellers off) — only the entry's photo.
     const srcs = [...container.querySelectorAll("img")].map((i) => i.getAttribute("src"));
     expect(srcs.length).toBeGreaterThan(0);
@@ -857,23 +987,29 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
     ]);
     const { container } = await renderPage();
     const images = container.querySelectorAll("img");
-    // The trip card's fan, the Stop thumbnail and the Journal polaroid.
-    expect(images).toHaveLength(3);
+    // The trip card's fan and the photo grid.
+    expect(images).toHaveLength(2);
     for (const img of images) expect(img).toHaveAttribute("src", "/share/eu-christmas-tok/journal-photo/photo-1?size=sm");
   });
 
   it("puts the newer day's photo first in a past Stop's thumbnails, and none with includeJournal off", async () => {
-    shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: true });
+    // During the trip, with Munich already behind them: after it the route has no thumbnails (R5).
+    const during = { startDate: addDays(T, -5), endDate: addDays(T, 4) };
+    stopFindManyMock.mockResolvedValue([
+      { ...STOPS[0], arriveDate: addDays(T, -5), departDate: addDays(T, -2) },
+      { ...STOPS[1], arriveDate: addDays(T, -2), departDate: addDays(T, 4) },
+    ]);
+    shareFindFirstMock.mockResolvedValue({ ...share(during), includeJournal: true });
     journalEntryFindManyMock.mockResolvedValue([
-      { date: "2020-12-07", authorId: "u1", body: "", createdAt: new Date("2020-12-07T10:00:00Z"), author: cam, photoId: "new", photo: { createdAt: new Date("2020-12-07T10:00:00Z") } },
-      { date: "2020-12-06", authorId: "u1", body: "", createdAt: new Date("2020-12-06T10:00:00Z"), author: cam, photoId: "old", photo: { createdAt: new Date("2020-12-06T10:00:00Z") } },
+      { date: addDays(T, -4), authorId: "u1", body: "", createdAt: new Date(`${addDays(T, -4)}T10:00:00Z`), author: cam, photoId: "new", photo: { createdAt: new Date(`${addDays(T, -4)}T10:00:00Z`) } },
+      { date: addDays(T, -5), authorId: "u1", body: "", createdAt: new Date(`${addDays(T, -5)}T10:00:00Z`), author: cam, photoId: "old", photo: { createdAt: new Date(`${addDays(T, -5)}T10:00:00Z`) } },
     ]);
     const on = await renderPage();
     const thumbs = [...on.container.querySelectorAll("[data-slot='stop-thumb'] img")];
     expect(thumbs.map((i) => i.getAttribute("src"))).toEqual(["/share/eu-christmas-tok/journal-photo/new?size=sm", "/share/eu-christmas-tok/journal-photo/old?size=sm"]);
     on.unmount();
 
-    shareFindFirstMock.mockResolvedValue({ ...share(), includeJournal: false });
+    shareFindFirstMock.mockResolvedValue({ ...share(during), includeJournal: false });
     const off = await renderPage();
     expect(off.container.querySelector("[data-slot='stop-thumb']")).toBeNull();
     expect(off.container.querySelector("[data-slot='share-polaroid']")).toBeNull();
@@ -1113,8 +1249,10 @@ describe("SharePage — travel legs", () => {
 
   it("hands the client only mode, label, when, number, arrivesAt and arrivesLocal for a leg", async () => {
     transportFindManyMock.mockResolvedValue([
-      { ...BASE, ...withSeatAndGate, id: "tr1", mode: "TRAIN", fromStopId: "s1", toStopId: "s2", depAt: new Date("2020-12-08T05:51:00Z"), arrAt: new Date("2020-12-08T12:40:00Z"), serviceNumber: "ICE 1" },
+      { ...BASE, ...withSeatAndGate, id: "tr1", mode: "TRAIN", fromStopId: "s1", toStopId: "s2", depAt: new Date("2099-12-08T05:51:00Z"), arrAt: new Date("2099-12-08T12:40:00Z"), serviceNumber: "ICE 1" },
     ]);
+    shareFindFirstMock.mockResolvedValue(share({ startDate: "2099-12-06", endDate: "2099-12-09" }));
+    stopFindManyMock.mockResolvedValue(STAGE_TRIPS.before.stops);
     await renderPage();
     const { stops } = dayByDaySpy.mock.calls[0][0];
     expect(Object.keys(stops[0].legAfter)).toEqual(["legs", "changeovers"]);
@@ -1244,11 +1382,12 @@ describe("SharePage — travel legs", () => {
     ["a Home timezone", "Australia/Sydney", "19:00", "08:00 +2"],
     ["no Home timezone, reading each Home end in the Stop's zone", null, "09:00", "21:00 +1"],
   ])("lists the flights from and back Home, with %s", async (_n, homeTimezone, outDep, backArr) => {
-    shareFindFirstMock.mockResolvedValue(share({ homeTimezone } as never));
+    shareFindFirstMock.mockResolvedValue(share({ homeTimezone, startDate: "2099-12-06", endDate: "2099-12-09" } as never));
+    stopFindManyMock.mockResolvedValue(STAGE_TRIPS.before.stops);
     transportFindManyMock.mockResolvedValue([
-      { ...BASE, id: "out", mode: "FLIGHT", fromStopId: null, toStopId: "s1", depIsHome: true, depPlace: "12 Example St, Gold Coast", arrPlace: "Munich (MUC)", depAt: new Date("2020-12-05T08:00:00Z"), arrAt: new Date("2020-12-06T06:00:00Z"), serviceNumber: "QF 1" },
+      { ...BASE, id: "out", mode: "FLIGHT", fromStopId: null, toStopId: "s1", depIsHome: true, depPlace: "12 Example St, Gold Coast", arrPlace: "Munich (MUC)", depAt: new Date("2099-12-05T08:00:00Z"), arrAt: new Date("2099-12-06T06:00:00Z"), serviceNumber: "QF 1" },
       { ...BASE, id: "mid", mode: "FLIGHT", fromStopId: "s1", toStopId: "s2", depPlace: "Munich (MUC)", arrPlace: "London (LHR)" },
-      { ...BASE, id: "back", mode: "FLIGHT", fromStopId: "s2", toStopId: null, arrIsHome: true, depPlace: "London (LHR)", arrPlace: "1 Home Rd, Gold Coast", depAt: new Date("2020-12-09T09:00:00Z"), arrAt: new Date("2020-12-10T21:00:00Z"), serviceNumber: "QF 2" },
+      { ...BASE, id: "back", mode: "FLIGHT", fromStopId: "s2", toStopId: null, arrIsHome: true, depPlace: "London (LHR)", arrPlace: "1 Home Rd, Gold Coast", depAt: new Date("2099-12-09T09:00:00Z"), arrAt: new Date("2099-12-10T21:00:00Z"), serviceNumber: "QF 2" },
     ]);
     const { container } = await renderPage();
     const rows = legs(container);
