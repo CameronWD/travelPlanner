@@ -2588,19 +2588,19 @@ describe("SharePage — the route starts at today (R3)", () => {
     });
 
     it.each([
-      ["before the train, with Transport", "2026-12-10T09:00:00Z", {}],
-      ["on the train", "2026-12-10T15:00:00Z", {}],
-      ["without Transport", "2026-12-10T09:00:00Z", { includeTransport: false }],
-    ])("on a travel day %s: both Stops open with a Today label between them, and today's row is there", async (_, now, over) => {
+      ["before the train, with Transport", "2026-12-10T09:00:00Z", {}, "#share-day-2026-12-10"],
+      ["on the train", "2026-12-10T15:00:00Z", {}, undefined],
+      ["without Transport", "2026-12-10T09:00:00Z", { includeTransport: false }, "#share-day-2026-12-10"],
+    ])("on a travel day %s: both Stops open with a Today label between them, and today's row is there", async (_, now, over, link) => {
       const { container } = await at(now, over);
+      expect(todayHref()).toBe(link);
       expect(openIds(container)).toEqual(["s1", "s2"]);
       expect(container.querySelector("[data-route-today-label]")).toHaveTextContent("Leaving Lisbon");
       const today = container.querySelector("#share-day-2026-12-10")!;
       expect(today).toHaveAttribute("aria-current", "date");
       expect(today.closest("[data-stop-open]")).toHaveAttribute("data-stop-open", "s2");
       expect(container.querySelector("[data-route-earlier]")).toBeNull();
-      const href = todayHref();
-      if (href) expect(container.querySelector(href)).toBe(today);
+      if (link) expect(container.querySelector(link)).toBe(today);
     });
   });
 });

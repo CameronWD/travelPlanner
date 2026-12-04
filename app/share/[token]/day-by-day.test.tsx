@@ -881,6 +881,15 @@ describe("the route starts at today (R3)", () => {
       expect(first.container.querySelector("[data-route-today-label]")).toBeNull();
     });
 
+    it("on a one-Stop trip has no Earlier and no Today label, only its own earlier days", () => {
+      const one = trip("2026-12-02", "mun").slice(0, 1).map((s) => ({ ...s, legAfter: null }));
+      const { container } = render(<DayByDay stops={one} initialOpenId="mun" startAtToday={{ hereId: "mun" }} />);
+      expect(earlier(container)).toBeNull();
+      expect(container.querySelector("[data-route-today-label]")).toBeNull();
+      expect(container.querySelector("[data-route-earlier-days]")).toHaveTextContent("1 earlier day in Munich");
+      expect(dayIds(container)).toEqual(["2026-12-02"]);
+    });
+
     it("lists a Stop opened by hand from its first day", async () => {
       const { container } = at("2026-12-08", "par");
       await userEvent.click(screen.getByRole("button", { name: "Show Rome" }));
