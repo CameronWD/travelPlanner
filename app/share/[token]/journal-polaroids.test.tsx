@@ -20,7 +20,7 @@ vi.mock("@/components/ui/traveller-avatar", () => ({
 }));
 
 import { stubPendingImages } from "@/test/helpers/pending-images";
-import { buildJournalDays, JournalPolaroids, JournalPolaroidCard, buildJournalCards, type JournalPolaroidsProps } from "./journal-polaroids";
+import { buildJournalDays, JournalEmpty, JournalPolaroids, JournalPolaroidCard, buildJournalCards, type JournalPolaroidsProps } from "./journal-polaroids";
 
 stubPendingImages();
 
@@ -339,6 +339,14 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
   it("renders nothing with no entries, so no line and no button", () => {
     const { container } = render(show(props({ entries: [] })));
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("an empty Journal during the trip keeps its heading and says photos will come, with no link to the journey page (R2, R4)", () => {
+    const { container } = render(<JournalEmpty />);
+    expect(screen.getByRole("heading", { name: "How it’s going" })).toHaveAttribute("id", "journal-heading");
+    expect(screen.getByText("No photos yet. They’ll show up here.")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(container.innerHTML).not.toContain("/journey");
   });
 
   it("a card's photo sits in a polaroid-photo frame with a square window", () => {

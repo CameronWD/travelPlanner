@@ -193,18 +193,23 @@ describe("groupDaysByStop", () => {
 });
 
 describe("shareSections (SHARE.md §1 order)", () => {
-  const all = { journal: true, days: true, next: true, map: true };
+  const all = { journal: true, recent: true, days: true, next: true, map: true };
   it("before", () => {
     expect(shareSections("before", all)).toEqual(["hero", "map", "days", "cta"]);
   });
   it("during", () => {
-    expect(shareSections("during", all)).toEqual(["hero", "right-now", "next", "journal", "map", "days", "cta"]);
+    expect(shareSections("during", all)).toEqual(["hero", "right-now", "recent", "next", "map", "days", "cta"]);
   });
   it("after", () => {
     expect(shareSections("after", all)).toEqual(["hero", "tally", "journal", "map", "days", "cta"]);
   });
+  it("the recent slot (R2) is during only, and the Journal key stays after only", () => {
+    expect(shareSections("before", all)).not.toContain("recent");
+    expect(shareSections("after", all)).not.toContain("recent");
+    expect(shareSections("during", all)).not.toContain("journal");
+  });
   it("skips what the link or the data hides", () => {
-    expect(shareSections("during", { journal: false, days: false, next: false, map: false }))
+    expect(shareSections("during", { journal: false, recent: false, days: false, next: false, map: false }))
       .toEqual(["hero", "right-now", "route", "cta"]);
   });
 });
