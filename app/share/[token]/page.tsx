@@ -44,7 +44,7 @@ import { mergePlanItems } from "@/lib/plan-reads";
 import { cardsByDate } from "@/lib/share/journal-view";
 import { shareTraveller } from "@/lib/share/share-traveller";
 import { shareHrefs, shareRefParam } from "@/lib/share/ref";
-import { offFrameChip } from "@/lib/trips/route-sketch";
+import { shareMapChips } from "@/lib/trips/route-sketch";
 import { UsageShareOpened } from "@/components/usage/usage-share-opened";
 import { ShareTopBar } from "./share-top-bar";
 import { TripCard } from "./trip-card";
@@ -499,7 +499,7 @@ export default async function SharePage({
       mode: t.mode,
       landsAt: t.arrAt ? instantToZonedTime(t.arrAt, zoneOfEnd(t.toStopId, t.arrIsHome, t.arrTimezone)) : null,
     };
-    clock = journey?.toStopId ? clockAt(journey.toStopId, "time", false) : arrivalClock(t, "time");
+    clock = journey?.toStopId ? clockAt(journey.toStopId, "time", false) : arrivalClock(t, "land");
   } else if (moment.kind === "layover") {
     const t = moment.nextLegId ? transportOf(moment.nextLegId) : null;
     place = {
@@ -510,7 +510,7 @@ export default async function SharePage({
     };
     const rows = journeyOf(moment.nextLegId)?.rows ?? [];
     const landed = rows[rows.findIndex((r) => r.id === moment.nextLegId) - 1];
-    clock = (landed ? arrivalClock(landed, "its") : null) ?? (moment.toHome ? null : clockAt(moment.toStopId, "its", false));
+    clock = (landed ? arrivalClock(landed, "here") : null) ?? (moment.toHome ? null : clockAt(moment.toStopId, "its", false));
   } else if (moment.kind === "leaving") {
     const t = moment.nextLegId ? transportOf(moment.nextLegId) : null;
     place = {
@@ -760,6 +760,9 @@ export default async function SharePage({
         );
         const focusId = where.moving ? (where.moving.toId ?? where.moving.fromId) : currentStopId;
         const { main, offFrame } = shareMapFrame(located, stage === "during" ? focusId : null);
+        const mapFocus =
+          stage !== "during" ? null : where.moving ? (where.moving.toId ? { id: where.moving.toId, heading: true } : null) : currentStopId ? { id: currentStopId, heading: false } : null;
+        const chips = shareMapChips(offFrame, mapFocus);
         const picture = (size: { width: number; height: number; margin?: number }) =>
           maps && located.length >= 2
           ? staticMapUrl({
@@ -789,7 +792,7 @@ export default async function SharePage({
         );
         return (
           <section aria-label="Route map">
-            <RouteMapPreview imageUrl={mapImageUrl} wideImageUrl={wideMapImageUrl} midImageUrl={midMapImageUrl} alt={`Route map of ${trip.name}`} frameClassName={frameClassName} chip={offFrameChip(offFrame)}>
+            <RouteMapPreview imageUrl={mapImageUrl} wideImageUrl={wideMapImageUrl} midImageUrl={midMapImageUrl} alt={`Route map of ${trip.name}`} frameClassName={frameClassName} chip={chips.rest} chipShort={chips.restShort} focusChip={chips.focus}>
               <RouteMap
                 stops={mapStops}
                 home={homeMapPoint(trip)}

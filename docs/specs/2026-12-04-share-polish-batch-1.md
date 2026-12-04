@@ -60,6 +60,15 @@ Timeline uses), after the timed rows. The divider is in Day by day only.
   line 22.
 - e. While a leg is under way the clock line reads "Denpasar time 19:02 · Fri
   21:02 for you", not "It's 19:02 in Denpasar". At a Stop it is unchanged.
+  When the place they are heading for is not one of the Trip's Stops (a layover
+  airport), the line does not name it: "13:30 where they land · Thu 20:30 for
+  you". On a layover (a Connection, whose place is never a Stop) it reads
+  "13:30 where they are · Thu 20:30 for you". The server says which with an
+  explicit lead ("time", "land", "here"), never by guessing from the name. So
+  the three forms are: at or heading to a Stop ("Frankfurt time 10:47" /
+  "Wed 10:00 in Paris"), landing somewhere that is not a Stop ("13:30 where
+  they land"), and on a layover ("13:30 where they are"). A layover whose next
+  place is a Stop keeps "It's 13:30 in {Stop}".
 
 ## P20. Place names
 
@@ -100,8 +109,15 @@ off-frame chip, as it does at every other moment, instead of the whole world.
 Supersedes share-family-keeping-up D6a for a cluster of one.
 
 From `md` to below `lg` the frame has its own picture in its shape (5:2), so
-nothing is cropped. When the place they are is off the picture, the chip names
-it and no pin is emphasised. Supersedes share-clock-followups S5's "Below `lg`
+nothing is cropped. When the Stop they are in, or heading to, is off the
+picture, a highlighted chip (ink background, paper text) in the map's top-left
+corner reads "Now in Denpasar" or "Heading to Denpasar", with any other
+off-frame Stops following beside it as a short "+N" chip (never truncated; the
+names stay in its screen-reader text) while the highlighted chip truncates, and
+clear of the Explore map button; with no highlighted chip the ordinary "+ Ubud"
+chip is as before; no pin is
+emphasised. When that Stop is in the picture nothing changes. Only the Share
+page opts in. Supersedes share-clock-followups S5's "Below `lg`
 nothing changes".
 
 ## P26. Desktop route sidebar

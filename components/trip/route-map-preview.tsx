@@ -11,6 +11,8 @@ export function RouteMapPreview({
   alt,
   frameClassName,
   chip,
+  chipShort,
+  focusChip,
   children,
 }: {
   imageUrl: string | null;
@@ -19,6 +21,8 @@ export function RouteMapPreview({
   alt: string;
   frameClassName?: string;
   chip?: string | null;
+  chipShort?: string | null;
+  focusChip?: string | null;
   children: ReactNode;
 }) {
   const [live, setLive] = useState(false);
@@ -35,6 +39,18 @@ export function RouteMapPreview({
       </div>
     );
   }
+  const offFrameChipEl = chip ? (
+    <span
+      data-slot="map-off-frame"
+      className={cn(
+        "rounded-full border-2 border-border bg-card px-2.5 py-0.5 text-xs font-extrabold",
+        focusChip ? "shrink-0" : "absolute top-3 left-3 max-w-[45%] truncate",
+      )}
+    >
+      <span aria-hidden="true">{focusChip && chipShort ? chipShort : chip}</span>
+      <span className="sr-only">Also on the route, not on this map: {chip.replace(/^\+ /, "")}</span>
+    </span>
+  ) : null;
   const image = (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={imageUrl} alt={alt} loading="lazy" className="size-full bg-background object-contain md:object-cover" onError={() => setFailed(true)} />
@@ -48,15 +64,19 @@ export function RouteMapPreview({
           {image}
         </picture>
       ) : image}
-      {chip ? (
-        <span
-          data-slot="map-off-frame"
-          className="absolute top-3 left-3 max-w-[45%] truncate rounded-full border-2 border-border bg-card px-2.5 py-0.5 text-xs font-extrabold"
-        >
-          <span aria-hidden="true">{chip}</span>
-          <span className="sr-only">Also on the route, not on this map: {chip.replace(/^\+ /, "")}</span>
-        </span>
-      ) : null}
+      {focusChip ? (
+        <div className="absolute top-3 right-32 left-3 flex items-center gap-1.5">
+          <span
+            data-slot="map-focus"
+            className="min-w-0 truncate rounded-full border-2 border-border bg-foreground px-2.5 py-0.5 text-xs font-extrabold text-background"
+          >
+            {focusChip}
+          </span>
+          {offFrameChipEl}
+        </div>
+      ) : (
+        offFrameChipEl
+      )}
       <Button
         type="button"
         variant="secondary"

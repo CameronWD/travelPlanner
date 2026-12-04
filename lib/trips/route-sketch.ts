@@ -111,6 +111,20 @@ export function offFrameChip(offFrame: { name: string }[]): string | null {
   return offFrame.length === 1 ? `+ ${offFrame[0].name}` : `+ ${offFrame[0].name} +${offFrame.length - 1}`;
 }
 
+export function shareMapChips(
+  offFrame: { id: string; name: string }[],
+  focus: { id: string; heading: boolean } | null,
+): { focus: string | null; rest: string | null; restShort: string | null } {
+  const hit = focus ? offFrame.find((s) => s.id === focus.id) : undefined;
+  if (!focus || !hit) return { focus: null, rest: offFrameChip(offFrame), restShort: null };
+  const others = offFrame.filter((s) => s !== hit);
+  return {
+    focus: `${focus.heading ? "Heading to" : "Now in"} ${hit.name}`,
+    rest: offFrameChip(others),
+    restShort: others.length > 0 ? `+${others.length}` : null,
+  };
+}
+
 export function sketchModel(stops: SketchStop[], box: Box): SketchModel | null {
   const picked = pickMainCluster(stops);
   if (!picked) return null;
