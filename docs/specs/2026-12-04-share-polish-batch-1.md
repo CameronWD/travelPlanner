@@ -112,7 +112,10 @@ From `md` to below `lg` the frame has its own picture in its shape (5:2), so
 nothing is cropped. When the Stop they are in, or heading to, is off the
 picture, a highlighted chip (ink background, paper text) in the map's top-left
 corner reads "Now in Denpasar" or "Heading to Denpasar", with any other
-off-frame Stops following in the ordinary "+ Ubud" chip beside it; no pin is
+off-frame Stops following beside it as a short "+N" chip (never truncated; the
+names stay in its screen-reader text) while the highlighted chip truncates, and
+clear of the Explore map button; with no highlighted chip the ordinary "+ Ubud"
+chip is as before; no pin is
 emphasised. When that Stop is in the picture nothing changes. Only the Share
 page opts in. Supersedes share-clock-followups S5's "Below `lg`
 nothing changes".

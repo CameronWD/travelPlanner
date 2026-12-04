@@ -101,17 +101,17 @@ describe("sketchModel", () => {
 describe("shareMapChips", () => {
   const off = [{ id: "a", name: "Denpasar" }, { id: "b", name: "Ubud" }, { id: "c", name: "Sydney" }];
   it("names the Stop they are in, highlighted apart, and leaves the others in the ordinary chip", () => {
-    expect(shareMapChips(off, { id: "a", heading: false })).toEqual({ focus: "Now in Denpasar", rest: "+ Ubud +1" });
+    expect(shareMapChips(off, { id: "a", heading: false })).toEqual({ focus: "Now in Denpasar", rest: "+ Ubud +1", restShort: "+2" });
   });
   it("says Heading to when a leg to it is under way", () => {
-    expect(shareMapChips(off.slice(0, 2), { id: "b", heading: true })).toEqual({ focus: "Heading to Ubud", rest: "+ Denpasar" });
+    expect(shareMapChips(off.slice(0, 2), { id: "b", heading: true })).toEqual({ focus: "Heading to Ubud", rest: "+ Denpasar", restShort: "+1" });
   });
   it("has no ordinary chip when the focus Stop is the only one off the picture", () => {
-    expect(shareMapChips([off[0]], { id: "a", heading: false })).toEqual({ focus: "Now in Denpasar", rest: null });
+    expect(shareMapChips([off[0]], { id: "a", heading: false })).toEqual({ focus: "Now in Denpasar", rest: null, restShort: null });
   });
   it("is the ordinary chip, unchanged, when the focus Stop is in frame or there is no focus", () => {
-    expect(shareMapChips(off, { id: "z", heading: false })).toEqual({ focus: null, rest: offFrameChip(off) });
-    expect(shareMapChips(off, null)).toEqual({ focus: null, rest: "+ Denpasar +2" });
-    expect(shareMapChips([], null)).toEqual({ focus: null, rest: null });
+    expect(shareMapChips(off, { id: "z", heading: false })).toEqual({ focus: null, rest: offFrameChip(off), restShort: null });
+    expect(shareMapChips(off, null)).toEqual({ focus: null, rest: "+ Denpasar +2", restShort: null });
+    expect(shareMapChips([], null)).toEqual({ focus: null, rest: null, restShort: null });
   });
 });

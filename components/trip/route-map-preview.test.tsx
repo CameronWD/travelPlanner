@@ -119,14 +119,15 @@ describe("RouteMapPreview", () => {
 
   it("with a focus chip, draws it in ink on paper beside the ordinary chip, both top left", () => {
     const { container } = render(
-      <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps" chip="+ Ubud" focusChip="Now in Denpasar">
+      <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps" chip="+ Ubud +1" chipShort="+2" focusChip="Now in Denpasar">
         {live}
       </RouteMapPreview>,
     );
     const focus = container.querySelector("[data-slot='map-focus']");
     expect(focus).toHaveTextContent("Now in Denpasar");
     expect(focus).toHaveClass("bg-foreground", "text-background");
-    expect(container.querySelector("[data-slot='map-off-frame']")).toHaveTextContent("+ Ubud");
+    expect(container.querySelector("[data-slot='map-off-frame']")).toHaveTextContent("+2");
+    expect(container.querySelector("[data-slot='map-off-frame'] .sr-only")).toHaveTextContent("Also on the route, not on this map: Ubud +1");
     expect(focus!.parentElement).toHaveClass("top-3", "left-3");
     expect(container.querySelector("[data-slot='map-off-frame']")!.parentElement).toBe(focus!.parentElement);
     fireEvent.click(screen.getByRole("button", { name: "Explore map" }));
@@ -135,15 +136,19 @@ describe("RouteMapPreview", () => {
 
   it("keeps a long focus chip clear of the Explore map button: it truncates instead of spilling", () => {
     const { container } = render(
-      <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps" chip="+ Ubud" focusChip="Heading to Gold Coast, Queensland">
+      <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps" chip="+ Ubud +1" chipShort="+2" focusChip="Heading to Gold Coast, Queensland">
         {live}
       </RouteMapPreview>,
     );
     const focus = container.querySelector("[data-slot='map-focus']");
     expect(focus).toHaveClass("truncate", "min-w-0");
     expect(focus).not.toHaveClass("shrink-0");
-    expect(focus!.parentElement).toHaveClass("right-[7.5rem]");
-    expect(container.querySelector("[data-slot='map-off-frame']")).toHaveClass("truncate", "min-w-0");
+    expect(focus!.parentElement).toHaveClass("right-32");
+    const ordinary = container.querySelector("[data-slot='map-off-frame']");
+    expect(ordinary).toHaveClass("shrink-0");
+    expect(ordinary).not.toHaveClass("truncate");
+    expect(ordinary!.querySelector("[aria-hidden='true']")).toHaveTextContent("+2");
+    expect(ordinary!.querySelector(".sr-only")).toHaveTextContent("Also on the route, not on this map: Ubud +1");
   });
 
   it("without a focus chip, draws exactly the ordinary chip and no focus chip", () => {

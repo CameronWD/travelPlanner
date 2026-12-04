@@ -801,7 +801,7 @@ export default async function SharePage({
         );
         return (
           <section aria-label="Route map">
-            <RouteMapPreview imageUrl={mapImageUrl} wideImageUrl={wideMapImageUrl} midImageUrl={midMapImageUrl} alt={`Route map of ${trip.name}`} frameClassName={frameClassName} chip={chips.rest} focusChip={chips.focus}>
+            <RouteMapPreview imageUrl={mapImageUrl} wideImageUrl={wideMapImageUrl} midImageUrl={midMapImageUrl} alt={`Route map of ${trip.name}`} frameClassName={frameClassName} chip={chips.rest} chipShort={chips.restShort} focusChip={chips.focus}>
               <RouteMap
                 stops={mapStops}
                 home={homeMapPoint(trip)}

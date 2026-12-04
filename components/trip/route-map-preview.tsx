@@ -11,6 +11,7 @@ export function RouteMapPreview({
   alt,
   frameClassName,
   chip,
+  chipShort,
   focusChip,
   children,
 }: {
@@ -20,6 +21,7 @@ export function RouteMapPreview({
   alt: string;
   frameClassName?: string;
   chip?: string | null;
+  chipShort?: string | null;
   focusChip?: string | null;
   children: ReactNode;
 }) {
@@ -41,11 +43,11 @@ export function RouteMapPreview({
     <span
       data-slot="map-off-frame"
       className={cn(
-        "max-w-[45%] truncate rounded-full border-2 border-border bg-card px-2.5 py-0.5 text-xs font-extrabold",
-        focusChip ? "min-w-0 shrink-[4]" : "absolute top-3 left-3",
+        "rounded-full border-2 border-border bg-card px-2.5 py-0.5 text-xs font-extrabold",
+        focusChip ? "shrink-0" : "absolute top-3 left-3 max-w-[45%] truncate",
       )}
     >
-      <span aria-hidden="true">{chip}</span>
+      <span aria-hidden="true">{focusChip && chipShort ? chipShort : chip}</span>
       <span className="sr-only">Also on the route, not on this map: {chip.replace(/^\+ /, "")}</span>
     </span>
   ) : null;
@@ -63,7 +65,7 @@ export function RouteMapPreview({
         </picture>
       ) : image}
       {focusChip ? (
-        <div className="absolute top-3 right-[7.5rem] left-3 flex items-center gap-1.5">
+        <div className="absolute top-3 right-32 left-3 flex items-center gap-1.5">
           <span
             data-slot="map-focus"
             className="min-w-0 truncate rounded-full border-2 border-border bg-foreground px-2.5 py-0.5 text-xs font-extrabold text-background"
