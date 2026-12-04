@@ -133,6 +133,19 @@ describe("RouteMapPreview", () => {
     expect(container.querySelector("[data-slot='map-focus']")).toBeNull();
   });
 
+  it("keeps a long focus chip clear of the Explore map button: it truncates instead of spilling", () => {
+    const { container } = render(
+      <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps" chip="+ Ubud" focusChip="Heading to Gold Coast, Queensland">
+        {live}
+      </RouteMapPreview>,
+    );
+    const focus = container.querySelector("[data-slot='map-focus']");
+    expect(focus).toHaveClass("truncate", "min-w-0");
+    expect(focus).not.toHaveClass("shrink-0");
+    expect(focus!.parentElement).toHaveClass("right-[7.5rem]");
+    expect(container.querySelector("[data-slot='map-off-frame']")).toHaveClass("truncate", "min-w-0");
+  });
+
   it("without a focus chip, draws exactly the ordinary chip and no focus chip", () => {
     const { container } = render(
       <RouteMapPreview imageUrl="https://img.test/m.png" alt="Route map of Alps" chip="+ Denpasar">

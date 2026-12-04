@@ -2093,20 +2093,20 @@ describe("Map picture progress (D5, D6)", () => {
   describe("framing (D6a)", () => {
     const DENPASAR = { id: "s0", name: "Denpasar", country: "Indonesia", lat: -8.65, lng: 115.2, timezone: "Asia/Makassar", arriveDate: "2026-12-01", departDate: "2026-12-04", sortOrder: 0 };
     let legRow: unknown = null;
-    const frameWithLeg = async (ends: { fromStopId: string | null; toStopId: string | null; depIsHome?: boolean }, over: Record<string, unknown> = {}, nowISO?: string) => {
+    const frameWithLeg = async (ends: { fromStopId: string | null; toStopId: string | null; depIsHome?: boolean }, over: Record<string, unknown> = {}, nowISO?: string, shareOver: Record<string, unknown> = {}) => {
       legRow = { id: "trx", mode: "FLIGHT", ...ends, depPlace: "A", arrPlace: "B", depAt: "2026-12-06T08:00:00.000Z", arrAt: "2026-12-06T16:00:00.000Z", sortOrder: 0, ...PRIVATE.transport, ...over };
       try {
-        return await frame([DENPASAR, ...europe], nowISO);
+        return await frame([DENPASAR, ...europe], nowISO, shareOver);
       } finally {
         legRow = null;
       }
     };
-    const frame = async (stops: unknown[], nowISO = "2026-12-06T12:00:00Z") => {
+    const frame = async (stops: unknown[], nowISO = "2026-12-06T12:00:00Z", shareOver: Record<string, unknown> = {}) => {
       vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY", "browser-key");
       vi.stubEnv("NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID", "map-id");
       vi.useFakeTimers({ toFake: ["Date"] });
       vi.setSystemTime(new Date(nowISO));
-      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-01", endDate: "2026-12-10" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+      shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-01", endDate: "2026-12-10" } as never), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false, ...shareOver });
       stopFindManyMock.mockResolvedValue(stops);
       transportFindManyMock.mockResolvedValue(legRow ? [legRow] : []);
       const { container } = await renderPage();
@@ -2181,6 +2181,15 @@ describe("Map picture progress (D5, D6)", () => {
       expect(focus).toHaveTextContent(/^Heading to Denpasar$/);
       expect(focus).toHaveClass("bg-foreground", "text-background");
       expect(chip).toBeNull();
+    });
+    it("with Transport hidden, a leg under way toward Denpasar draws no Heading to chip: the Stop by date reads Now in", async () => {
+      const { focus, chip } = await frameWithLeg({ fromStopId: null, toStopId: "s0", depIsHome: true }, { depAt: "2026-12-01T08:00:00.000Z", arrAt: "2026-12-01T16:00:00.000Z" }, "2026-12-01T12:00:00Z", { includeTransport: false });
+      expect(focus).toHaveTextContent(/^Now in Denpasar$/);
+      expect(chip).toBeNull();
+    });
+    it("a side trip out of an off-frame base Stop still says Now in the base while the leg runs", async () => {
+      const { focus } = await frameWithLeg({ fromStopId: "s0", toStopId: null }, { depPlace: "Denpasar", arrPlace: "Ubud", depAt: "2026-12-02T08:00:00.000Z", arrAt: "2026-12-02T10:00:00.000Z" }, "2026-12-02T09:00:00Z");
+      expect(focus).toHaveTextContent(/^Now in Denpasar$/);
     });
     it("a Transport in progress from Denpasar to Munich frames Europe", async () => {
       const { src, chip, focus } = await frameWithLeg({ fromStopId: "s0", toStopId: "s1" });
