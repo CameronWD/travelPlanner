@@ -757,6 +757,24 @@ describe("SharePage — stages (SHARE.md §1)", () => {
         expect(block.querySelector("svg")).toBeNull();
       });
 
+      it("shows the onward leg to the next Stop, not an unclaimed day trip out of this one", async () => {
+        shareFindFirstMock.mockResolvedValue({ ...share({ startDate: addDays(T, -4), endDate: addDays(T, 6) }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+        stopFindManyMock.mockResolvedValue([
+          { ...STOPS[0], arriveDate: addDays(T, -4), departDate: addDays(T, 2) },
+          { ...STOPS[1], arriveDate: addDays(T, 2), departDate: addDays(T, 6) },
+        ]);
+        transportFindManyMock.mockResolvedValue([
+          { id: "day", mode: "TRAIN", fromStopId: "s1", toStopId: null, depPlace: "Munich", arrPlace: "Salzburg", depAt: at(1, "08:10"), arrAt: at(1, "10:00"), sortOrder: 0 },
+          { id: "onward", mode: "TRAIN", fromStopId: "s1", toStopId: "s2", depPlace: "Munich", arrPlace: "London", depAt: at(2, "14:30"), arrAt: at(2, "20:00"), sortOrder: 1 },
+        ]);
+        const { container } = await renderPage();
+        const block = nextBlock(container)!;
+        expect(within(block).getByText("London")).toBeInTheDocument();
+        expect(block).toHaveTextContent(`Train to London · ${formatDayLabel(addDays(T, 2))} · ${instantToZonedTime(at(2, "14:30"), "Europe/Berlin")}`);
+        expect(block).not.toHaveTextContent("08:10");
+        expect(block).not.toHaveTextContent("Salzburg");
+      });
+
       it("a bare link during the trip: the next Stop and when only (Review Focus 1)", async () => {
         const { container } = await renderStage("during", BARE);
         const block = nextBlock(container)!;
