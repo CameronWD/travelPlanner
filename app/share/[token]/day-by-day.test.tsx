@@ -756,3 +756,31 @@ describe("fold variants (MOTION.md S7)", () => {
     expect(gone("toggle").transition.duration).toBe(0.2);
   });
 });
+
+// Before the trip, after it, and with daily plans off, the route is drawn exactly as it was before R3.
+describe("the route without today (before, after, daily plans off)", () => {
+  const homeOut = stack({ mode: "FLIGHT" as const, label: "Flight to London", when: "Fri 4 Dec", number: null, arrivesAt: null, arrivesLocal: null });
+  const homeBack = stack({ mode: "FLIGHT" as const, label: "Flight home", when: "Tue 15 Dec", number: null, arrivesAt: null, arrivesLocal: null });
+  const transportRow = { key: "transport-departure-t1", time: "09:31", title: "Train to Paris", sub: null, kind: "transport" as const, category: null, mode: "TRAIN" };
+  const withTransportRow: DayByDayStop[] = [
+    { ...stops[0], status: "future", days: [{ ...stops[0].days[0], rows: [row("Borough Market"), transportRow] }] },
+    { ...stops[1], status: "future", days: stops[1].days.map((d) => ({ ...d, isToday: false })) },
+  ];
+  const rough = [{ id: "bali", name: "Bali", country: "Indonesia", nights: 4 }];
+
+  it.each([
+    ["before: the first Stop open", withTransportRow, "lon"],
+    ["after: everything folded", stops.map((s) => ({ ...s, status: "past" as const })), null],
+    ["during with daily plans off: the current Stop open", stops, "par"],
+  ] as const)("%s", (_, list, open) => {
+    const { container } = render(
+      <DayByDay stops={[...list]} initialOpenId={open} homeOut={homeOut} homeBack={homeBack} homeName="Gold Coast" roughStops={rough} />,
+    );
+    expect(container.innerHTML).toMatchSnapshot();
+  });
+
+  it("keeps a Transport's rows in an open Stop's day list", () => {
+    render(<DayByDay stops={withTransportRow} initialOpenId="lon" />);
+    expect(within(screen.getByTestId("share-day")).getByText("Train to Paris")).toBeInTheDocument();
+  });
+});
