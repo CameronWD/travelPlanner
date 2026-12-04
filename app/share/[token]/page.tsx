@@ -750,8 +750,6 @@ export default async function SharePage({
     journal: journalHasCards,
     recent: shareLink.includeJournal || lately !== null,
     days: routeIsDays,
-    // R1: the journey line's next slot says what the NEXT strip did.
-    next: false,
     map: mapStops.length > 0,
   });
 
