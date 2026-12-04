@@ -508,7 +508,7 @@ export default async function SharePage({
     };
     const rows = journeyOf(moment.nextLegId)?.rows ?? [];
     const landed = rows[rows.findIndex((r) => r.id === moment.nextLegId) - 1];
-    clock = (landed ? arrivalClock(landed, "its") : null) ?? (moment.toHome ? null : clockAt(moment.toStopId, "its", false));
+    clock = (landed ? arrivalClock(landed, "here") : null) ?? (moment.toHome ? null : clockAt(moment.toStopId, "its", false));
   } else if (moment.kind === "leaving") {
     const t = moment.nextLegId ? transportOf(moment.nextLegId) : null;
     place = {

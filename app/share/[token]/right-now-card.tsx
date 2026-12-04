@@ -32,7 +32,7 @@ export type RightNowPlace =
 
 export interface RightNowProps {
   // A Stop's or a landing place's own zone, never Home's (ADR 0051): used to compute, never rendered.
-  clock: { timeZone: string; initial: string; localDateISO: string; placeName: string; lead: "plain" | "its" | "time" | "land"; sleepCue: boolean } | null;
+  clock: { timeZone: string; initial: string; localDateISO: string; placeName: string; lead: "plain" | "its" | "time" | "land" | "here"; sleepCue: boolean } | null;
   place: RightNowPlace;
   /** null when includeDailyPlans is off (the list is skipped entirely). */
   rows: TransitRow[] | null;

@@ -1418,9 +1418,10 @@ describe("SharePage — travel legs", () => {
       const { container } = await renderPage();
       expect(screen.getByRole("heading", { name: "On the way to Munich" })).toBeInTheDocument();
       expect(card(container)).toHaveTextContent("Next flight departs 02:30");
-      expect(card(container)).toHaveTextContent("It’s 01:00 in Singapore");
+      expect(card(container)).toHaveTextContent("01:00 where they are");
+      expect(card(container).querySelector("time")).not.toHaveTextContent("Singapore");
       expect(card(container)).not.toHaveTextContent("probably asleep");
-      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toMatchObject({ timeZone: "Asia/Singapore", placeName: "Singapore", lead: "its", sleepCue: false });
+      expect(rightNowSpy.mock.calls.at(-1)![0].clock).toMatchObject({ timeZone: "Asia/Singapore", placeName: "Singapore", lead: "here", sleepCue: false });
       // The landed place's zone may reach the clock (S6); Home's zone and places never do.
       const props = JSON.stringify(rightNowSpy.mock.calls.at(-1)![0]);
       for (const secret of ["Australia/Sydney", "Example St", "Home Rd"]) {
@@ -1740,8 +1741,9 @@ describe("SharePage — travel legs", () => {
       at("2026-12-02T16:00:00Z", [TO_BANGKOK, TO_MUNICH]);
       const { container } = await renderPage();
       expect(screen.getByRole("heading", { name: "On the way to Munich" })).toBeInTheDocument();
-      expect(card(container)).toHaveTextContent("It’s 23:00 in Bangkok");
-      expect(props().clock).toMatchObject({ timeZone: "Asia/Bangkok", placeName: "Bangkok", lead: "its", sleepCue: false });
+      expect(card(container)).toHaveTextContent("23:00 where they are");
+      expect(card(container).querySelector("time")).not.toHaveTextContent("Bangkok");
+      expect(props().clock).toMatchObject({ timeZone: "Asia/Bangkok", placeName: "Bangkok", lead: "here", sleepCue: false });
       expect(card(container)).not.toHaveTextContent("probably asleep");
       expect(rowKeys()).toEqual(["transit-bkk", "transit-muc", "transit-lands"]);
       expect(props().rows.map((r: { time: string; title: string; sub: string | null }) => [r.time, r.title, r.sub])).toEqual([

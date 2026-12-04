@@ -62,8 +62,13 @@ Timeline uses), after the timed rows. The divider is in Day by day only.
   21:02 for you", not "It's 19:02 in Denpasar". At a Stop it is unchanged.
   When the place they are heading for is not one of the Trip's Stops (a layover
   airport), the line does not name it: "13:30 where they land · Thu 20:30 for
-  you". The server says which with an explicit lead, never by guessing from the
-  name. A layover's own line ("It's 13:30 in …") is unchanged.
+  you". On a layover (a Connection, whose place is never a Stop) it reads
+  "13:30 where they are · Thu 20:30 for you". The server says which with an
+  explicit lead ("time", "land", "here"), never by guessing from the name. So
+  the three forms are: at or heading to a Stop ("Frankfurt time 10:47" /
+  "Wed 10:00 in Paris"), landing somewhere that is not a Stop ("13:30 where
+  they land"), and on a layover ("13:30 where they are"). A layover whose next
+  place is a Stop keeps "It's 13:30 in {Stop}".
 
 ## P20. Place names
 

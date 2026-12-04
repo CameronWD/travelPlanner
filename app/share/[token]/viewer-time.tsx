@@ -55,7 +55,9 @@ export function PlaceTime({ timeZone, initial, localDateISO, placeName, lead, sl
             ? `${placeName} time ${place.time}`
             : lead === "land"
               ? `${place.time} where they land`
-              : `${formatWeekday(place.dateISO)} ${place.time} in ${placeName}`}
+              : lead === "here"
+                ? `${place.time} where they are`
+                : `${formatWeekday(place.dateISO)} ${place.time} in ${placeName}`}
       </time>
       {viewer && <span>{` · ${viewer} for you`}</span>}
       {sleepCue && asleepAt(place.time) && (
