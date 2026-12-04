@@ -87,6 +87,13 @@ describe("buildLately (spec R2)", () => {
     expect(buildLately({ ...base, legs: [side] })!.lastLeg!.label).toBe("Train Frankfurt to Versailles Chateau");
   });
 
+  it("between two places that are not Stops, both ends are tidied", () => {
+    const flight = { ...TRAIN, mode: "FLIGHT", fromStopName: undefined, toStopName: undefined, depPlace: "FRANKFURT AM MAIN (FRA)", arrPlace: "PARIS CHARLES DE GAULLE (CDG) Terminal: 2E" };
+    expect(buildLately({ ...base, legs: [flight] })!.lastLeg!.label).toBe("Flight Frankfurt Am Main to Paris Charles De Gaulle");
+    const train = { ...TRAIN, fromStopName: undefined, toStopName: undefined, depPlace: "Frankfurt (Main) Hbf", arrPlace: "GARE DE L'EST (PAR)" };
+    expect(buildLately({ ...base, legs: [train] })!.lastLeg!.label).toBe("Train Frankfurt (Main) Hbf to Gare De L'Est");
+  });
+
   it("without daily plans there is no yesterday, only the leg", () => {
     const l = buildLately({ ...base, dailyPlans: false })!;
     expect(l.yesterday).toBeNull();
