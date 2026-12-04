@@ -65,8 +65,13 @@ card:
 states the first real departure in plain words under the journey line, "First
 up" / "Flight to Denpasar" / "Fri 4 Dec · 17:50". "The first real departure" is
 the first flight, train, bus or ferry of the trip, not a drive to the airport;
-a trip whose only first leg is a drive names the drive. Without Transport the
-card says "Leaving Fri 4 Dec" as today.
+a trip whose only first leg is a drive names the drive. "First up" names only a
+departure that can come before the first Stop: a leg of the journey into it, or
+a leg from no Stop, not to Home, leaving on or before the first Stop's first
+day. A later Stop-to-Stop leg or the flight home is never named, and neither is
+the drive to the airport when the flight after it has no time. When no such
+departure is recorded, and without Transport, the card says "Leaving Fri 4 Dec"
+as today.
 
 **Desktop** keeps the trip card and Right now as two cards side by side, as
 today (R6 changes what fills them).
@@ -89,8 +94,8 @@ The recent slot holds:
   "No photos yet. They'll show up here."
 - **Journal not shared:** a small "Lately" strip built only from what the link
   shares: yesterday's day title and up to three of its plans (daily plans on),
-  and the last finished Transport leg, "Train Frankfurt to Paris · arrived Tue
-  15 Dec 10:37" (Transport on). With neither dial on, or nothing to say (day
+  and the latest finished Transport leg, however long ago it was, "Train
+  Frankfurt to Paris · arrived Tue 15 Dec 10:37" (Transport on). With neither dial on, or nothing to say (day
   1), the slot is absent.
 
 Before the trip the recent slot is absent. After the trip see R5.
@@ -108,15 +113,20 @@ During the trip, with daily plans shared:
   row ("2 earlier days in Paris") above today.
 - On a travel day both the Stop being left and the Stop being reached are open,
   with today's row under a "Today" label between them, so today is never
-  missing from the route.
+  missing from the route. On the departure evening of an overnight leg (the
+  next Stop's first day is tomorrow) both Stops are open the same way, with
+  today's row under the Stop being left.
 - A Transport appears **once**: as its card between Stops. An open Stop's day
-  list does not repeat it.
+  list does not repeat it. A day whose only event is such a Transport shows no
+  "Free day".
 - Picking a Stop from the Stop menu (phone) or the sidebar (desktop) opens
   whatever is folded around it, including "Earlier", and scrolls to it.
 - "Today in the route" links from the first-screen card land on today's row.
 
 Before and after the trip the route is unfolded as today (R5 restyles it after).
-With daily plans off the plain route list is unchanged.
+With daily plans off the plain route list is unchanged. With daily plans off,
+and before and after the trip, a refresh of the page never opens or closes
+anything by itself.
 
 ## R4. Journey page: contact sheet (findings 5, 14)
 
@@ -130,8 +140,11 @@ Reference: `prototype/share-journey`, option b.
 - Tapping a photo opens it large in place, with its caption, who posted it and
   when, and Previous / Next (buttons, and left / right arrow keys). Closing
   returns to the same place in the grid.
-- A bar at the top stays put while scrolling: "Back to the trip", and the Stop
-  the Travellers are in during the trip.
+- A bar at the top stays put while scrolling: "Back to the trip", and, during
+  the trip, the current Stop, named only on days strictly inside a stay.
+- Photo thumbnails carry "New" for photos the viewer has not seen.
+- Authors are shown by first name whatever the "Who's going" dial says, as the
+  glossary defines Journal attribution.
 - After the trip the page ends with a closing card: "Home again", nights, Stops,
   countries, and a button back to the trip.
 - No photos: the page says "No photos yet." with the button back, and the Share
@@ -151,7 +164,10 @@ a compact list.
 - The trip card's dates line reads "Fri 4 Dec – Fri 8 Jan · 35 nights".
 - The map shows at every width (today a phone loses it after the trip).
 - The compact route: one row per Stop, "Rome · 2–7 Jan · 5 nights", dates and
-  nights said once, no "Done" badges, each Stop still opening to its days.
+  nights said once, no "Done" badges, each Stop still opening to its days, as
+  fold-out rows. It has no Stop menu and no sidebar.
+- The photo grid links each photo to the Journey page. A Stop tile's name never
+  breaks mid-word: a long word steps the name down a size, as the trip card does.
 - A link with no Journal, or an empty one, skips the photo grid.
 - **The promo** (finding 16) is one line with a link at the foot of the page, at
   every moment, with one message that does not change between during and after
@@ -165,9 +181,16 @@ During the trip, desktop only:
 
 - The Right now card keeps the trip card's height. When its own content ends
   early, the space below shows what is next: the next Stop and when, and the
-  next Transport when the link shares it.
+  next Transport when the link shares it. On a leaving day it gives the next
+  Stop and when without the leg, which the Stop line already says.
+- On the last Stop the block reads "Next: Home" with when ("Leaving Sat 19
+  Dec", "Leaving tomorrow", "Leaving today") and, with Transport shared, the
+  journey home's first real departure. Never the Home address. On the last leg
+  home there is no block.
 - Where the map sits beside the plain route list and ends earlier than it, the
-  tally (nights, Stops, countries) sits under the map.
+  tally (nights, Stops, countries) sits under the map. On a link with every
+  itinerary dial off the map there no longer sticks while scrolling: it fills
+  its column with the tally instead.
 - No card is left with a large empty block at 1440px for any of the five audit
   audiences at any of the seven audit moments.
 
