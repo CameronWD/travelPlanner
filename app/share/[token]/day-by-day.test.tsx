@@ -166,6 +166,15 @@ describe("DayByDay (SHARE.md §7)", () => {
     expect(today.className).toMatch(/bg-sun\/15/);
   });
 
+  it("moves the index highlight when the current Stop changes on a refresh", () => {
+    const { rerender } = render(<DayByDay stops={stops} initialOpenId="par" />);
+    const current = () => document.querySelector("[aria-current='true']")?.textContent ?? "";
+    expect(current()).toContain("Paris");
+    const next = stops.map((s) => ({ ...s, status: s.id === "lon" ? ("current" as const) : ("past" as const) }));
+    rerender(<DayByDay stops={next} initialOpenId="par" />);
+    expect(current()).toContain("London");
+  });
+
   it("past folded stops are dashed and say Done", () => {
     const { container } = render(<DayByDay stops={stops} initialOpenId="par" />);
     const folded = container.querySelector("[data-stop-folded='lon']")!;

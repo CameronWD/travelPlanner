@@ -3,7 +3,7 @@ import { formatDayLabel } from "@/lib/dates";
 import { transportTimeDisplay } from "@/lib/time-display";
 import { wallClock } from "./wall-clock";
 import { durationMinutes, formatDuration } from "@/lib/transport";
-import { changeLabels, journeyBetween, journeyHome, journeyOut } from "@/lib/connections";
+import { changeLabels, journeyBetween, journeyHome, journeyOut, meetingPlace } from "@/lib/connections";
 import { MODE_LABELS } from "./share-rows";
 import { shareArrivalName, sharePlaceName } from "@/lib/share/place-name";
 
@@ -130,11 +130,17 @@ export function shareJourneys<T extends ShareTransportRow>(
   };
 }
 
-const tidyPlaces = <T extends ShareTransportRow>(t: T): T => ({ ...t, depPlace: sharePlaceName(t.depPlace), arrPlace: sharePlaceName(t.arrPlace) });
+// A layover's two ends are paired on raw text, so the departing end takes the arriving end's tidied name.
+const tidyJourney = (journey: readonly ShareTransportRow[]): ShareTransportRow[] =>
+  journey.map((t, i) => ({
+    ...t,
+    depPlace: i > 0 && meetingPlace(journey[i - 1], t) ? sharePlaceName(journey[i - 1].arrPlace) : sharePlaceName(t.depPlace),
+    arrPlace: sharePlaceName(t.arrPlace),
+  }));
 
 export function shareRouteLegs(rows: readonly ShareTransportRow[], ctx: ShareRouteContext): ShareRouteLegs {
   const stack = (journey: readonly ShareTransportRow[]): ShareLegStack | null =>
-    journey.length ? { legs: journey.map((t) => shareJourneyLeg(t, ctx)), changeovers: changeLabels(journey.map(tidyPlaces)) } : null;
+    journey.length ? { legs: journey.map((t) => shareJourneyLeg(t, ctx)), changeovers: changeLabels(tidyJourney(journey)) } : null;
   const { out, between, back } = shareJourneys(rows, ctx.stops.map((s) => s.id));
   return { out: stack(out), between: between.map(stack), back: stack(back) };
 }

@@ -55,6 +55,11 @@ export function DayByDayProvider({
     via: "toggle",
   });
   const [activeId, setActiveId] = useState<string | null>(currentId);
+  const [seenCurrentId, setSeenCurrentId] = useState(currentId);
+  if (seenCurrentId !== currentId) {
+    setSeenCurrentId(currentId);
+    setActiveId(currentId);
+  }
   // An object, not the id, so jumping to the same stop twice scrolls twice.
   const [scrollTarget, setScrollTarget] = useState<{ id: string } | null>(null);
   const reduced = useReducedMotion();

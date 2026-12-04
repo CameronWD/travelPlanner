@@ -59,7 +59,7 @@ describe("buildShareRows travel places (P19b, P20)", () => {
   it("names a flight for where it lands, tidied, and falls back to its Stop", () => {
     expect(title({ mode: "FLIGHT", arrPlace: "BELFAST CITY (BHD)" })).toBe("Flight to Belfast City");
     expect(title({ mode: "FLIGHT", arrPlace: "" })).toBe("Flight to Belfast");
-    expect(title({ mode: "FLIGHT", arrPlace: "Belfast City (BHD)" }, "transport-arrival")).toBe("Flight arrives at Belfast City");
+    expect(title({ mode: "FLIGHT", arrPlace: "Belfast City (BHD)" }, "transport-arrival")).toBe("Flight lands at Belfast City");
   });
   it("keeps the Stop's name for every other mode", () => {
     expect(title({ mode: "TRAIN", arrPlace: "Belfast Lanyon Place" })).toBe("Train to Belfast");
@@ -67,7 +67,7 @@ describe("buildShareRows travel places (P19b, P20)", () => {
   });
   it("never names Home, and prints the mode alone with nothing to name", () => {
     expect(title({ mode: "FLIGHT", toStopId: null, arrIsHome: true, arrPlace: "12 Home Rd" })).toBe("Flight home");
-    expect(title({ mode: "FLIGHT", toStopId: null, arrIsHome: true, arrPlace: "12 Home Rd" }, "transport-arrival")).toBe("Flight arrives");
+    expect(title({ mode: "FLIGHT", toStopId: null, arrIsHome: true, arrPlace: "12 Home Rd" }, "transport-arrival")).toBe("Flight lands");
     expect(title({ mode: "BUS", toStopId: null, arrPlace: null })).toBe("Bus");
   });
 });

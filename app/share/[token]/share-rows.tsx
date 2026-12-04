@@ -92,7 +92,7 @@ export function buildShareRows(
         return {
           key: `transport-arrival-${transport.id}`,
           time: arrTimeLabel ?? null,
-          title: `${MODE_LABELS[transport.mode] ?? "Transport"} arrives${at ? ` at ${at}` : ""}`,
+          title: `${MODE_LABELS[transport.mode] ?? "Transport"} ${transport.mode === "FLIGHT" ? "lands" : "arrives"}${at ? ` at ${at}` : ""}`,
           sub: null,
           kind: "transport",
           category: null,

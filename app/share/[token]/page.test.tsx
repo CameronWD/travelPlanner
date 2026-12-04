@@ -1888,6 +1888,19 @@ describe("SharePage — travel legs", () => {
       }
     });
 
+    it("a flight into a Surprise Stop names its own airport, not the hidden Stop, and nothing from inside", async () => {
+      loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ hiddenStopIds: ["s2"] }));
+      at("2026-12-02T16:00:00Z", [TO_BANGKOK, { ...TO_MUNICH, arrPlace: "FRANZ JOSEF STRAUSS (MUC) Terminal: 2" }]);
+      const { container } = await renderPage();
+      expect(props().rows.map((r: { title: string }) => r.title)).toEqual(["Flight to Bangkok", "Flight to Franz Josef Strauss", "Lands Franz Josef Strauss"]);
+      const sent = JSON.stringify(props());
+      for (const text of [sent, card(container).innerHTML]) {
+        expect(text).not.toContain("Champagne");
+        expect(text).not.toContain("Weinstube");
+        expect(text).not.toContain("Terminal");
+      }
+    });
+
     describe("the journey home (P17, P19e)", () => {
       const TO_DOHA = { ...BASE, id: "doh", mode: "FLIGHT", fromStopId: "s2", toStopId: null, depPlace: "Munich (MUC)", arrPlace: "DOHA HAMAD INTERNATIONAL (DOH)", arrTimezone: "Asia/Qatar", depAt: new Date("2026-12-08T10:00:00Z"), arrAt: new Date("2026-12-08T16:00:00Z") };
       const TO_BRISBANE = { ...BASE, id: "bne", mode: "FLIGHT", fromStopId: null, toStopId: null, depPlace: "DOHA HAMAD INTERNATIONAL (DOH)", depTimezone: "Asia/Qatar", arrPlace: "Brisbane (BNE)", arrTimezone: "Australia/Brisbane", depAt: new Date("2026-12-08T18:00:00Z"), arrAt: new Date("2026-12-09T08:00:00Z"), sortOrder: 1 };
