@@ -56,6 +56,11 @@ describe("the trip card never hyphenates and shows who is going at every width (
     }
   });
 
+  it("sets long slot names in two smaller steps", () => {
+    expect(css).toMatch(/\.slotName\[data-long="1"\] \{\s*font-size:\s*clamp\(11px, 3\.5cqi, 15px\);/);
+    expect(css).toMatch(/\.slotName\[data-long="2"\] \{\s*font-size:\s*clamp\(10px, 3cqi, 13px\);/);
+  });
+
   it("does not hide the avatars by default", () => {
     const avatars = css.match(/\n\.avatars \{([^}]*)\}/)![1];
     expect(avatars).not.toMatch(/display:\s*none/);

@@ -438,6 +438,18 @@
   line-height: 1.25;
 }
 
+.slotName[data-long="1"] {
+  font-size: clamp(11px, 3.5cqi, 15px);
+}
+
+.slotName[data-long="2"] {
+  font-size: clamp(10px, 3cqi, 13px);
+}
+
+.hereName[data-long="1"] {
+  font-size: clamp(14px, 4.4cqi, 22px);
+}
+
 .small {
   max-width: 100%;
   font-size: clamp(11px, 3.4cqi, 14px);

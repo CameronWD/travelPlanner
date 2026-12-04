@@ -5,6 +5,11 @@ import type { Hue } from "@/lib/hues";
 import { addDays, daysBetween, formatDayLabel, formatNights, nightsBetween } from "@/lib/dates";
 import type { TransportMode } from "@/lib/enum-values";
 
+export function longWordStep(name: string): "1" | "2" | undefined {
+  const longest = Math.max(...name.split(/\s+/).map((w) => w.length));
+  return longest >= 12 ? "2" : longest >= 9 ? "1" : undefined;
+}
+
 export type CardPip = "slept" | "tonight" | "ahead";
 export type LineEnd = "edge" | "slot" | "here";
 

@@ -3,7 +3,7 @@ import { ArrowRight, House } from "lucide-react";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { avatarInput, type ShareTraveller } from "@/lib/share/share-traveller";
 import { travellersLabel } from "@/lib/share/view";
-import type { CardHere, CardPip, CardSlot, TripCardView } from "@/lib/share/trip-card-view";
+import { longWordStep, type CardHere, type CardPip, type CardSlot, type TripCardView } from "@/lib/share/trip-card-view";
 import { cn } from "@/lib/cn";
 import { PhotoFan } from "./photo-fan";
 import { MODE_ICONS, MODE_LABELS } from "./share-rows";
@@ -54,7 +54,7 @@ function SlotText({ slot, side }: { slot: CardSlot | null; side: "before" | "nex
   return (
     <div className={cn(styles.side, side === "next" && styles.sideNext)}>
       <span className={styles.label}>{slot.label}</span>
-      <span className={styles.slotName}>{slot.name}</span>
+      <span data-long={longWordStep(slot.name)} className={styles.slotName}>{slot.name}</span>
       <span className={styles.small}>{slot.line}</span>
     </div>
   );
@@ -81,7 +81,7 @@ function HereText({ here }: { here: CardHere }) {
   if (here.kind === "badge") return <div className={styles.transitText}>{here.text}</div>;
   return (
     <div className={styles.here}>
-      <span className={styles.hereName}>{here.name}</span>
+      <span data-long={longWordStep(here.name) === "2" ? "1" : undefined} className={styles.hereName}>{here.name}</span>
       <span className={styles.small}>{here.line}</span>
       {here.pips ? (
         <div role="img" aria-label={pipsLabel(here.pips)} className={styles.pips}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tripCardView, type TripCardLeg, type TripCardStop, type TripCardView } from "./trip-card-view";
+import { longWordStep, tripCardView, type TripCardLeg, type TripCardStop, type TripCardView } from "./trip-card-view";
 
 const stop = (id: string, name: string, sortOrder: number, arriveDate: string, departDate: string): TripCardStop => ({
   id, name, sortOrder, arriveDate, departDate,
@@ -342,5 +342,19 @@ describe("tripCardView", () => {
 
   it("counts a single day to go in the singular", () => {
     expect(view({ stage: "before", moment: { kind: "none" }, todayISO: "2026-11-12" }).pill).toBe("1 day to go");
+  });
+});
+
+describe("longWordStep", () => {
+  it.each([
+    ["Aghalee", undefined],
+    ["Denpasar", undefined],
+    ["Frankfurt", "1"],
+    ["Strasbourg", "1"],
+    ["Gold Coast", undefined],
+    ["Kirchberg in Tirol", "1"],
+    ["Berchtesgaden", "2"],
+  ])("%s", (name, step) => {
+    expect(longWordStep(name)).toBe(step);
   });
 });

@@ -225,6 +225,22 @@ describe("TripCard", () => {
     expect(card().querySelector(`.${styles.noFan}`)).not.toBeNull();
   });
 
+  it("marks a long place name so it can take smaller type", () => {
+    const view: TripCardView = {
+      ...atStop,
+      before: { kind: "stop", label: "Before", name: "Strasbourg", line: "4 nights", hue: "pink" },
+      next: { kind: "stop", label: "Next", name: "Berchtesgaden", line: "from Tue 1 Dec", hue: "lilac" },
+    };
+    render(<TripCard {...base} view={view} />);
+    expect(screen.getByText("Strasbourg").getAttribute("data-long")).toBe("1");
+    expect(screen.getByText("Berchtesgaden").getAttribute("data-long")).toBe("2");
+  });
+
+  it("leaves a short place name unmarked", () => {
+    render(<TripCard {...base} />);
+    expect(screen.getByText("Aghalee").hasAttribute("data-long")).toBe(false);
+  });
+
   it("names the travellers", () => {
     render(<TripCard {...base} />);
     const who = card().querySelector("[data-slot='share-travellers']") as HTMLElement;
