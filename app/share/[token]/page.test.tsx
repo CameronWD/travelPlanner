@@ -864,6 +864,23 @@ describe("SharePage — stages (SHARE.md §1)", () => {
           }
         });
 
+        it.each([
+          ["viewed the afternoon before", `${addDays(T, 0)}T15:00:00.000Z`, "Leaving tomorrow", `Leaving ${formatWeekdayLong(addDays(T, 1))}`],
+          ["viewed after midnight, still at the Stop", `${addDays(T, 1)}T00:30:00.000Z`, "Leaving today", "Leaving today"],
+        ])("a flight home at 01:00 the day after the Stop's depart date, %s: the Stop line and the box name the same day", async (_name, now, box, line) => {
+          vi.useFakeTimers({ toFake: ["Date"] });
+          vi.setSystemTime(new Date(now));
+          try {
+            const { container } = await renderLastStop([{ ...HOME_BACK[1], fromStopId: "s2", depAt: at(1, "01:00"), arrAt: at(2, "23:00") }], {}, 0);
+            expect(cell(container, "right-now")).toHaveTextContent(line);
+            const block = nextBlock(container)!;
+            expect(within(block).getByText(box)).toBeInTheDocument();
+            expect(block).not.toHaveTextContent(formatDayLabel(addDays(T, 0)));
+          } finally {
+            vi.useRealTimers();
+          }
+        });
+
         it("on the last leg home there is no block", async () => {
           const { container } = await renderLastStop([{ ...HOME_BACK[1], fromStopId: "s2", depAt: at(0, "00:00"), arrAt: at(0, "23:59") }], {}, 0);
           expect(within(cell(container, "right-now")!).getByRole("heading", { name: "Travelling home" })).toBeInTheDocument();
