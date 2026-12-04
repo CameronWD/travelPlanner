@@ -19,7 +19,7 @@ import { stopAtProbe } from "./stop-at-probe";
 type OpenVia = "toggle" | "jump";
 
 interface DayByDayState {
-  /** In the order they were opened, so the last is the most recent. */
+  /** Stops and route folds ("earlier", "days:<stopId>"), in the order they were opened, so the last is the most recent. */
   openIds: readonly string[];
   via: OpenVia;
   toggle: (id: string) => void;
@@ -37,28 +37,39 @@ function useDayByDay(): DayByDayState {
   return ctx;
 }
 
-/** Holds the set of open stops (every width) and the stop in view for the index. */
+const opening = (ids: readonly string[], add: readonly string[]) => [...ids, ...add.filter((id) => !ids.includes(id))];
+
+/** Holds the set of open stops and folds (every width) and the stop in view for the index. */
 export function DayByDayProvider({
-  initialOpenId,
+  initialOpenIds,
   currentId,
-  dayStops,
+  stopFolds,
+  dayFolds,
   children,
 }: {
-  initialOpenId: string | null;
+  initialOpenIds: readonly string[];
   /** The Stop the index highlights until the scroll says otherwise. */
   currentId: string | null;
-  dayStops: Record<string, string>;
+  /** What must open, besides the Stop itself, for a Stop to be seen. */
+  stopFolds: Record<string, readonly string[]>;
+  /** What must open for a day to be seen, its Stop included. */
+  dayFolds: Record<string, readonly string[]>;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState<{ ids: readonly string[]; via: OpenVia }>({
-    ids: initialOpenId ? [initialOpenId] : [],
-    via: "toggle",
-  });
+  const [open, setOpen] = useState<{ ids: readonly string[]; via: OpenVia }>({ ids: initialOpenIds, via: "toggle" });
   const [activeId, setActiveId] = useState<string | null>(currentId);
   const [seenCurrentId, setSeenCurrentId] = useState(currentId);
   if (seenCurrentId !== currentId) {
     setSeenCurrentId(currentId);
     setActiveId(currentId);
+  }
+  // A refresh that moves today opens only what the server newly proposes: nothing closes, and a
+  // Stop the viewer hid stays hidden while it is still proposed.
+  const [seenOpenIds, setSeenOpenIds] = useState(initialOpenIds);
+  if (seenOpenIds.join(" ") !== initialOpenIds.join(" ")) {
+    const added = initialOpenIds.filter((id) => !seenOpenIds.includes(id));
+    setSeenOpenIds(initialOpenIds);
+    if (added.length) setOpen((prev) => ({ ids: opening(prev.ids, added), via: "toggle" }));
   }
   // An object, not the id, so jumping to the same stop twice scrolls twice.
   const [scrollTarget, setScrollTarget] = useState<{ id: string } | null>(null);
@@ -96,16 +107,16 @@ export function DayByDayProvider({
     setOpen((prev) => ({ ids: prev.ids.includes(id) ? prev.ids.filter((x) => x !== id) : [...prev.ids, id], via: "toggle" }));
   // A jump swaps without animating heights, so the scroll below measures the page as it will stay.
   const jumpTo = (id: string, targetId?: string) => {
-    setOpen((prev) => ({ ids: prev.ids.includes(id) ? prev.ids : [...prev.ids, id], via: "jump" }));
+    setOpen((prev) => ({ ids: opening(prev.ids, [...(stopFolds[id] ?? []), id]), via: "jump" }));
     setScrollTarget({ id: targetId ?? `share-stop-${id}` });
   };
 
-  // Links down to a day (Right now's plan box) open the Stop that holds it, then scroll there.
+  // Links down to a day (Right now's plan box) open whatever holds it, then scroll there.
   useEffect(() => {
     const land = (hash: string) => {
-      const stopId = dayStops[hash.slice("#share-day-".length)];
-      if (!stopId) return false;
-      setOpen((prev) => ({ ids: prev.ids.includes(stopId) ? prev.ids : [...prev.ids, stopId], via: "jump" }));
+      const folds = dayFolds[hash.slice("#share-day-".length)];
+      if (!folds) return false;
+      setOpen((prev) => ({ ids: opening(prev.ids, folds), via: "jump" }));
       setScrollTarget({ id: hash.slice(1) });
       return true;
     };
@@ -119,16 +130,16 @@ export function DayByDayProvider({
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
-  }, [dayStops]);
+  }, [dayFolds]);
 
   useEffect(() => {
     const hash = window.location.hash;
     if (!hash.startsWith("#share-day-")) return;
-    const stopId = dayStops[hash.slice("#share-day-".length)];
-    if (!stopId) return;
+    const folds = dayFolds[hash.slice("#share-day-".length)];
+    if (!folds) return;
     // The hash only exists in the browser, so reading it in initial state would break hydration.
     /* eslint-disable react-hooks/set-state-in-effect */
-    setOpen((prev) => ({ ids: prev.ids.includes(stopId) ? prev.ids : [...prev.ids, stopId], via: "jump" }));
+    setOpen((prev) => ({ ids: opening(prev.ids, folds), via: "jump" }));
     setScrollTarget({ id: hash.slice(1) });
     /* eslint-enable react-hooks/set-state-in-effect */
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
@@ -251,6 +262,76 @@ export function StopBlock({
 
 const TOGGLE_PILL = "pressable inline-flex h-9 shrink-0 items-center gap-1 rounded-full border-2 border-border bg-card px-3 text-[13px] font-bold tap-target";
 
+/**
+ * A run of the route folded behind one row: "Earlier" (the finished Stops, a dashed card in the
+ * list) or a Stop's earlier days (a row inside its open card). It opens and closes like a Stop
+ * (MOTION.md S7). Folded, "Earlier" stands in for its Stops as one target of the index's scroll.
+ */
+export function RouteFold({
+  foldKey,
+  kind,
+  label,
+  name,
+  probeId = null,
+  children,
+}: {
+  foldKey: string;
+  kind: "earlier" | "days";
+  label: ReactNode;
+  /** Completes the toggle's name: "Show {name}". */
+  name: string;
+  probeId?: string | null;
+  children: ReactNode;
+}) {
+  const { openIds, via, toggle } = useDayByDay();
+  const variants = useFoldVariants();
+  const isOpen = openIds.includes(foldKey);
+  const earlier = kind === "earlier";
+  return (
+    <div>
+      <div
+        data-route-earlier={earlier ? "" : undefined}
+        data-route-earlier-days={earlier ? undefined : ""}
+        data-share-stop={!isOpen && probeId ? probeId : undefined}
+        className={cn(
+          "flex items-center gap-3",
+          earlier
+            ? "rounded-[18px] border-2 border-dashed border-border bg-card px-4 py-3 text-sm font-bold"
+            : "border-b-2 border-muted px-4 py-2.5 text-[13px] font-bold text-muted-foreground",
+        )}
+      >
+        <span className="min-w-0 flex-1 break-words">{label}</span>
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-label={`${isOpen ? "Hide" : "Show"} ${name}`}
+          onClick={() => toggle(foldKey)}
+          className={cn(TOGGLE_PILL, "text-foreground")}
+        >
+          {isOpen ? "Hide" : "Show"}
+          <Chevron open={isOpen} />
+        </button>
+      </div>
+      <AnimatePresence initial={false} custom={via}>
+        {isOpen && (
+          <PresenceDiv
+            key="body"
+            variants={variants}
+            custom={via}
+            initial="hidden"
+            animate="shown"
+            exit="gone"
+            // The negative margins give the Stop cards' hard shadows room inside the clip.
+            className={cn("overflow-hidden", earlier ? "-mb-1 -mr-1 pb-1 pr-1" : "border-b-2 border-muted")}
+          >
+            {children}
+          </PresenceDiv>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 /** The open Stop's Hide, placed in its header by the server-rendered open card. */
 export function HideStop({ stopId, name }: { stopId: string; name: string }) {
   const { toggle } = useDayByDay();
@@ -269,17 +350,18 @@ export function StopIndex({
   stops: { id: string; name: string; dotClass: string; dates: string }[];
   className?: string;
 }) {
-  const { activeId: active, setActiveId, jumpTo } = useDayByDay();
+  const { activeId: active, setActiveId, jumpTo, openIds } = useDayByDay();
   const { t } = useMotionTiming();
 
   // The root is a zero-height line 30% down the screen, so a callback fires whenever a Stop's edge
   // crosses it; the Stop under it is then read from every Stop, not just the entries that changed.
+  // Opening or closing a fold adds or removes Stops (folded Earlier is one target), so it re-observes.
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
-    const els = [...document.querySelectorAll<HTMLElement>("[data-share-stop]")];
+    const targets = () => [...document.querySelectorAll<HTMLElement>("[data-share-stop]")];
     const observer = new IntersectionObserver(
       () => {
-        const boxes = els.map((el) => {
+        const boxes = targets().map((el) => {
           const { top, bottom } = el.getBoundingClientRect();
           return { id: el.getAttribute("data-share-stop")!, top, bottom };
         });
@@ -289,9 +371,9 @@ export function StopIndex({
       },
       { rootMargin: "-30% 0px -70% 0px" },
     );
-    els.forEach((el) => observer.observe(el));
+    targets().forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [setActiveId]);
+  }, [setActiveId, openIds]);
 
   return (
     <nav aria-label="Stops" className={cn("flex-col gap-1", className)}>
@@ -332,7 +414,7 @@ export function StopIndex({
 
 export function StopPicker({ stops, className }: { stops: { id: string; name: string }[]; className?: string }) {
   const { openIds, jumpTo } = useDayByDay();
-  const openName = stops.find((s) => s.id === openIds.at(-1))?.name;
+  const openName = stops.find((s) => s.id === openIds.findLast((id) => stops.some((x) => x.id === id)))?.name;
   const picked = useRef<string | null>(null);
 
   return (

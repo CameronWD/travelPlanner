@@ -616,12 +616,14 @@ export default async function SharePage({
   // ── The route ──
   const daysByStop = groupDaysByStop(itinerary, scheduled.map((s) => s.id));
   const routeLegs = shareRouteLegs(shareTransports, { stops: scheduled, homeTimezone: trip.homeTimezone, zone });
+  // R3: during the trip with daily plans, the route starts at today and each carded Transport is its card only.
+  const routeFromToday = stage === "during" && !where.finished && scope.includeDailyPlans;
   const dayStops: DayByDayStop[] = scheduled.map((s, i) => {
     const days = (daysByStop.get(s.id) ?? []).map((day) => ({
         dateISO: day.dateISO,
         isToday: stage === "during" && day.dateISO === cardDayISO,
         title: scope.includeDailyPlans ? (dayTitles.get(day.dateISO)?.title ?? null) : null,
-        rows: buildShareRows(day, { withAddress: true, stopNames, anytimeDivider: true }),
+        rows: buildShareRows(day, { withAddress: true, stopNames, anytimeDivider: true, carded: routeFromToday ? groupedIds : undefined }),
         polaroids: journalByDate.get(day.dateISO) ?? [],
       }));
     return {
@@ -886,6 +888,7 @@ export default async function SharePage({
             homeBack={routeLegs.back}
             homeName={homeMapPoint(trip)?.name ?? null}
             roughStops={roughStops}
+            startAtToday={routeFromToday ? { hereId: currentStopId ?? where.moving?.fromId ?? null } : null}
           />;
       case "cta":
         return <ShareCta stage={stage} stopCount={stops.length} hrefs={hrefs} />;

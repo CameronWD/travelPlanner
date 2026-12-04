@@ -188,4 +188,23 @@ describe("buildShareRows moved check-in (P18, from the placement rule)", () => {
     const rows = buildShareRows(plan({ timedItems: [item("a", "09:00", "1 Rue X")], untimedItems: [item("b", null, "1 Rue X")] }), { withAddress: true, anytimeDivider: true });
     expect(rows.map((r) => r.sub)).toEqual(["1 Rue X", null, "1 Rue X"]);
   });
+
+  describe("leaving out the Transport that has its own card (R3)", () => {
+    const side = { kind: "transport-departure", transport: { id: "side", mode: "TRAIN", toStopId: null, arrPlace: "Braga", reference: null }, arrivesSameDay: true, depTimeLabel: "17:00", arrTimeLabel: "18:00" };
+
+    it("drops the carded Transport's rows and still moves the check-in after its arrival", () => {
+      const rows = buildShareRows(plan({ transportEntries: [arr("16:30")], accommodationEntries: [checkIn("14:00")] }), { withAddress: true, carded: new Set(["t9"]) });
+      expect(rows.map((r) => r.kind)).toEqual(["stay"]);
+      expect(rows[0]).toMatchObject({ time: null, title: "Check in from 14:00, Hotel" });
+    });
+
+    it("keeps a Transport with no card, such as a side trip", () => {
+      const rows = buildShareRows(plan({ transportEntries: [dep("16:30"), side] }), { withAddress: false, carded: new Set(["t8"]) });
+      expect(rows.map((r) => r.title)).toEqual(["Train to Braga"]);
+    });
+
+    it("keeps every row without the option", () => {
+      expect(buildShareRows(plan({ transportEntries: [dep("16:30"), side] }), { withAddress: false }).map((r) => r.kind)).toEqual(["transport", "transport"]);
+    });
+  });
 });

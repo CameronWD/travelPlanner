@@ -1160,7 +1160,9 @@ describe("SharePage — privacy regression (spec verification)", () => {
         tripMemberFindManyMock.mockResolvedValue([MEMBER]);
         const { container } = await renderStage(stage, { showTravellers });
         // The private-bearing rows really reach the render (the open stop in
-        // Before/During, Right now's today list in During)…
+        // Before/During, Right now's today list in During)… During, the
+        // check-in day sits behind the current Stop's earlier days (R3).
+        if (stage === "during") fireEvent.click(screen.getByRole("button", { name: /^Show \d+ earlier days? in Munich$/ }));
         if (stage !== "after") {
           expect(container.textContent).toContain("Check in, Platzl Hotel");
           expect(container.textContent).toContain("Christmas market");
@@ -1267,12 +1269,15 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
       { date: addDays(T, -5), authorId: "u1", body: "", createdAt: new Date(`${addDays(T, -5)}T10:00:00Z`), author: cam, photoId: "old", photo: { createdAt: new Date(`${addDays(T, -5)}T10:00:00Z`) } },
     ]);
     const on = await renderPage();
+    // R3: during the trip a finished Stop sits under "Earlier".
+    fireEvent.click(screen.getByRole("button", { name: "Show Earlier" }));
     const thumbs = [...on.container.querySelectorAll("[data-slot='stop-thumb'] img")];
     expect(thumbs.map((i) => i.getAttribute("src"))).toEqual(["/share/eu-christmas-tok/journal-photo/new?size=sm", "/share/eu-christmas-tok/journal-photo/old?size=sm"]);
     on.unmount();
 
     shareFindFirstMock.mockResolvedValue({ ...share(during), includeJournal: false });
     const off = await renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Show Earlier" }));
     expect(off.container.querySelector("[data-slot='stop-thumb']")).toBeNull();
     expect(off.container.querySelector("[data-slot='share-polaroid']")).toBeNull();
   });
@@ -2015,7 +2020,10 @@ describe("SharePage — travel legs", () => {
       const { container } = await renderPage();
       expect(rightNowCard().getByRole("heading", { name: "Travelling to Paris" })).toBeInTheDocument();
       expect(statuses()).toEqual([["s1", "past"], ["s2", "past"]]);
-      expect(container.querySelector("[data-stop-open]")).toBeNull();
+      // The route starts at today (R3): the last Stop's day list holds it, the Stop before it is Earlier.
+      expect(Array.from(container.querySelectorAll("[data-stop-open]")).map((el) => el.getAttribute("data-stop-open"))).toEqual(["s2"]);
+      expect(container.querySelector("#share-day-2026-12-10")).toHaveAttribute("aria-current", "date");
+      expect(container.querySelector("[data-route-earlier]")).toHaveTextContent("Earlier: Munich");
       const expected = staticMapUrl({
         key: "browser-key",
         mapId: "map-id",
@@ -2988,6 +2996,14 @@ describe("SharePage — the recent slot (spec R2)", () => {
     expect(slot).not.toHaveTextContent("London");
   });
 
+  it("Lately's link to yesterday opens the earlier days the route folds away (R2 with R3)", async () => {
+    const { container } = await at("2026-12-16T09:00:00Z");
+    expect(container.querySelector("[data-route-earlier-days]")).toHaveTextContent("1 earlier day in Paris");
+    expect(container.querySelector("#share-day-2026-12-15")).toBeNull();
+    fireEvent.click(within(recent(container)!).getByRole("link", { name: "All of yesterday" }));
+    expect(container.querySelector("#share-day-2026-12-15")).not.toBeNull();
+  });
+
   it("without daily plans, Lately has only the leg; without Transport, only yesterday", async () => {
     const noPlans = await at("2026-12-16T09:00:00Z", { includeDailyPlans: false });
     expect(recent(noPlans.container)!.querySelector("[data-slot='lately-yesterday']")).toBeNull();
@@ -3048,5 +3064,126 @@ describe("SharePage — the recent slot (spec R2)", () => {
     const { container } = await at("2026-12-28T10:00:00Z", { includeJournal: true }, [ENTRY]);
     expect(sectionOrder(container)).toEqual(["hero", "journal", "tally", "days", "cta"]);
     expect(screen.queryByRole("heading", { name: "Lately" })).toBeNull();
+  });
+});
+
+describe("SharePage — the route starts at today (R3)", () => {
+  const LISBON = { ...STOPS[0], id: "s1", name: "Lisbon", country: "Portugal", lat: 38.7, lng: -9.1, timezone: "Europe/Lisbon", arriveDate: "2026-12-07", departDate: "2026-12-10", sortOrder: 0 };
+  const PORTO = { ...STOPS[0], id: "s2", name: "Porto", country: "Portugal", lat: 41.1, lng: -8.6, timezone: "Europe/Lisbon", arriveDate: "2026-12-10", departDate: "2026-12-12", sortOrder: 1 };
+  const COIMBRA = { ...STOPS[0], id: "s3", name: "Coimbra", country: "Portugal", lat: 40.2, lng: -8.4, timezone: "Europe/Lisbon", arriveDate: "2026-12-12", departDate: "2026-12-14", sortOrder: 2 };
+  const leg = { sortOrder: 0, depIsHome: false, arrIsHome: false, serviceNumber: null };
+  const TRAIN = { ...leg, id: "tr1", mode: "TRAIN", fromStopId: "s1", toStopId: "s2", depPlace: "Lisbon", arrPlace: "Porto", depAt: new Date("2026-12-10T14:10:00Z"), arrAt: new Date("2026-12-10T17:30:00Z") };
+  const BUS = { ...leg, id: "bus", mode: "BUS", fromStopId: "s2", toStopId: "s3", depPlace: "Porto", arrPlace: "Coimbra", depAt: new Date("2026-12-12T10:00:00Z"), arrAt: new Date("2026-12-12T11:30:00Z"), sortOrder: 1 };
+  const days = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"];
+  const at = async (nowISO: string, over: Record<string, unknown> = {}, legs: unknown[] = [TRAIN, BUS]) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(nowISO));
+    shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-07", endDate: "2026-12-14" }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false, ...over });
+    stopFindManyMock.mockResolvedValue([LISBON, PORTO, COIMBRA]);
+    transportFindManyMock.mockResolvedValue(legs);
+    accommodationFindManyMock.mockResolvedValue([
+      { id: "a2", stopId: "s2", name: "Porto Inn", address: "Rua 1", checkIn: "2026-12-10", checkOut: "2026-12-12", checkInTime: "14:00", checkOutTime: "11:00" },
+    ]);
+    itemFindManyMock.mockResolvedValue(
+      days.map((date, i) => ({ id: `i${i}`, title: `Plan on ${date}`, category: "FOOD", date, startTime: "19:00", endTime: null, stopId: date < "2026-12-10" ? "s1" : date < "2026-12-12" ? "s2" : "s3", address: null })),
+    );
+    return renderPage();
+  };
+  afterEach(() => vi.useRealTimers());
+  const days$ = (c: HTMLElement) => c.querySelector<HTMLElement>("[data-share-section-inner='days']")!;
+  const openIds = (c: HTMLElement) => Array.from(c.querySelectorAll("[data-stop-open]")).map((el) => el.getAttribute("data-stop-open"));
+  type Rows = { kind: string; title: string; time: string | null }[];
+  const dayRows = (stopId: string, dateISO: string): Rows =>
+    (dayByDaySpy.mock.calls.at(-1)![0].stops as { id: string; days: { dateISO: string; rows: Rows }[] }[])
+      .find((s) => s.id === stopId)!
+      .days.find((d) => d.dateISO === dateISO)!.rows;
+  const allRows = (stopId: string): Rows =>
+    (dayByDaySpy.mock.calls.at(-1)![0].stops as { id: string; days: { rows: Rows }[] }[]).find((s) => s.id === stopId)!.days.flatMap((d) => d.rows);
+  const newPieces = (c: HTMLElement) => c.querySelectorAll("[data-route-earlier], [data-route-earlier-days], [data-route-today-label]");
+
+  describe("unchanged before the trip, after it, and with daily plans off", () => {
+    it("before: the first Stop open, nothing folded away, a Transport still listed in its day", async () => {
+      const { container } = await renderStage("before");
+      expect(openIds(container)).toEqual(["s1"]);
+      expect(newPieces(container)).toHaveLength(0);
+      expect(allRows("s2").some((r) => r.kind === "transport")).toBe(true);
+    });
+
+    it("after: every Stop folded, nothing folded away, a Transport still listed in its day", async () => {
+      // R5: after the trip the route is the compact AfterRoute, not Day by day.
+      const { container } = await renderStage("after");
+      expect(container.querySelectorAll("[data-after-stop] details")).toHaveLength(2);
+      expect(container.querySelectorAll("[data-after-stop] details[open]")).toHaveLength(0);
+      expect(newPieces(container)).toHaveLength(0);
+      const porto = container.querySelector<HTMLElement>("[data-after-stop='s2'] details")!;
+      expect(within(porto).getAllByTestId("share-day")[0].textContent).toMatch(/Flight/);
+    });
+
+    it("during with daily plans off, in a Stop: only that Stop open, its days from the first", async () => {
+      const { container } = await at("2026-12-11T10:00:00Z", { includeDailyPlans: false });
+      expect(openIds(container)).toEqual(["s2"]);
+      expect(newPieces(container)).toHaveLength(0);
+      expect(within(days$(container)).getAllByTestId("share-day").map((d) => d.id)).toEqual(["share-day-2026-12-10", "share-day-2026-12-11"]);
+      expect(dayRows("s2", "2026-12-10").some((r) => r.kind === "transport")).toBe(true);
+    });
+
+    it("during with daily plans off, on a travel day: only the Stop being left open", async () => {
+      const { container } = await at("2026-12-10T09:00:00Z", { includeDailyPlans: false });
+      expect(openIds(container)).toEqual(["s1"]);
+      expect(newPieces(container)).toHaveLength(0);
+    });
+
+    it("the bare link has no Day by day at all", async () => {
+      const { container } = await at("2026-12-11T10:00:00Z", { includeAccommodation: false, includeTransport: false, includeDailyPlans: false });
+      expect(container.querySelector("[data-share-section-inner='days']")).toBeNull();
+      expect(newPieces(container)).toHaveLength(0);
+    });
+  });
+
+  describe("during, with daily plans", () => {
+    const todayHref = () => rightNowSpy.mock.calls.at(-1)![0].todayLink?.href as string;
+
+    it("in a Stop: Earlier names the finished Stops, the Stop opens at today, and the card's link lands on today's row", async () => {
+      const { container } = await at("2026-12-11T10:00:00Z");
+      expect(container.querySelector("[data-route-earlier]")).toHaveTextContent("Earlier: Lisbon");
+      expect(openIds(container)).toEqual(["s2"]);
+      expect(container.querySelector("[data-route-earlier-days]")).toHaveTextContent("1 earlier day in Porto");
+      expect(within(days$(container)).getAllByTestId("share-day")[0]).toHaveAttribute("aria-current", "date");
+      expect(todayHref()).toBe("#share-day-2026-12-11");
+      expect(container.querySelector(todayHref())).toHaveAttribute("aria-current", "date");
+    });
+
+    it("shows each Transport once, as its card: the arrival day lists no train, and its check-in still reads as moved", async () => {
+      const { container } = await at("2026-12-11T10:00:00Z");
+      expect(dayRows("s2", "2026-12-10").map((r) => r.kind)).not.toContain("transport");
+      expect(dayRows("s2", "2026-12-10").find((r) => r.kind === "stay")).toMatchObject({ time: null, title: "Check in from 14:00, Porto Inn" });
+      fireEvent.click(screen.getByRole("button", { name: "Show Earlier" }));
+      fireEvent.click(screen.getByRole("button", { name: "Show 1 earlier day in Porto" }));
+      expect(container.querySelector("#share-day-2026-12-10")).not.toBeNull();
+      expect(within(days$(container)).getAllByText("Train to Porto")).toHaveLength(1);
+      expect(dayRows("s1", "2026-12-07").length).toBeGreaterThan(0);
+    });
+
+    it("keeps a side trip, which has no card, in its day", async () => {
+      const SIDE = { ...leg, id: "side", mode: "TRAIN", fromStopId: "s2", toStopId: null, depPlace: "Porto", arrPlace: "Braga", depAt: new Date("2026-12-11T16:00:00Z"), arrAt: new Date("2026-12-11T17:00:00Z"), sortOrder: 2 };
+      await at("2026-12-11T10:00:00Z", {}, [TRAIN, BUS, SIDE]);
+      expect(dayRows("s2", "2026-12-11").filter((r) => r.kind === "transport").map((r) => r.title)).toEqual(["Train to Braga"]);
+    });
+
+    it.each([
+      ["before the train, with Transport", "2026-12-10T09:00:00Z", {}, "#share-day-2026-12-10"],
+      ["on the train", "2026-12-10T15:00:00Z", {}, undefined],
+      ["without Transport", "2026-12-10T09:00:00Z", { includeTransport: false }, "#share-day-2026-12-10"],
+    ])("on a travel day %s: both Stops open with a Today label between them, and today's row is there", async (_, now, over, link) => {
+      const { container } = await at(now, over);
+      expect(todayHref()).toBe(link);
+      expect(openIds(container)).toEqual(["s1", "s2"]);
+      expect(container.querySelector("[data-route-today-label]")).toHaveTextContent("Leaving Lisbon");
+      const today = container.querySelector("#share-day-2026-12-10")!;
+      expect(today).toHaveAttribute("aria-current", "date");
+      expect(today.closest("[data-stop-open]")).toHaveAttribute("data-stop-open", "s2");
+      expect(container.querySelector("[data-route-earlier]")).toBeNull();
+      if (link) expect(container.querySelector(link)).toBe(today);
+    });
   });
 });

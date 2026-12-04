@@ -51,13 +51,14 @@ export interface ShareRowModel {
  */
 export function buildShareRows(
   day: DayPlan,
-  opts: { withAddress: boolean; stopNames?: ReadonlyMap<string, string>; anytimeDivider?: boolean },
+  opts: { withAddress: boolean; stopNames?: ReadonlyMap<string, string>; anytimeDivider?: boolean; carded?: ReadonlySet<string> },
 ): ShareRowModel[] {
-  const { withAddress, stopNames, anytimeDivider } = opts;
+  const { withAddress, stopNames, anytimeDivider, carded } = opts;
   const arrivalName = (t: ItineraryTransport) => shareArrivalName(t, t.toStopId ? stopNames?.get(t.toStopId) : undefined);
   const { entries, anytime } = orderDayEntries(day);
+  const listed = entries.filter((e) => !((e.kind === "transport-departure" || e.kind === "transport-arrival") && carded?.has(e.transport.id)));
 
-  const rows: ShareRowModel[] = entries.map((entry): ShareRowModel => {
+  const rows: ShareRowModel[] = listed.map((entry): ShareRowModel => {
     switch (entry.kind) {
       case "item": {
         const { item } = entry;
