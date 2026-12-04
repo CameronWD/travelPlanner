@@ -14,6 +14,7 @@ import {
 import { distanceFromAim, scrollToId, whenScrollSettles } from "@/lib/scroll-to";
 import { cn } from "@/lib/cn";
 import { stopAtProbe } from "./stop-at-probe";
+import { EARLIER_FOLD } from "./route-from-today";
 
 /** How a stop last opened or closed: a Show/Hide toggle folds (P2); a jump cross-fades (S7). */
 type OpenVia = "toggle" | "jump";
@@ -354,11 +355,12 @@ export function StopIndex({
   className?: string;
 }) {
   const { activeId: active, setActiveId, jumpTo, openIds } = useDayByDay();
+  const earlierOpen = openIds.includes(EARLIER_FOLD);
   const { t } = useMotionTiming();
 
   // The root is a zero-height line 30% down the screen, so a callback fires whenever a Stop's edge
   // crosses it; the Stop under it is then read from every Stop, not just the entries that changed.
-  // Opening or closing a fold adds or removes Stops (folded Earlier is one target), so it re-observes.
+  // Opening or closing Earlier adds or removes Stops (folded, it is one target), so it re-observes.
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
     const targets = () => [...document.querySelectorAll<HTMLElement>("[data-share-stop]")];
@@ -376,7 +378,7 @@ export function StopIndex({
     );
     targets().forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [setActiveId, openIds]);
+  }, [setActiveId, earlierOpen]);
 
   return (
     <nav aria-label="Stops" className={cn("flex-col gap-1", className)}>

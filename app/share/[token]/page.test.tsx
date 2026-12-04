@@ -1383,14 +1383,14 @@ describe("SharePage — Journal (Task 20, spec L / ADR 0051 amendment)", () => {
     ]);
     const on = await renderPage();
     // R3: during the trip a finished Stop sits under "Earlier".
-    fireEvent.click(screen.getByRole("button", { name: "Show Earlier" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show earlier Stops" }));
     const thumbs = [...on.container.querySelectorAll("[data-slot='stop-thumb'] img")];
     expect(thumbs.map((i) => i.getAttribute("src"))).toEqual(["/share/eu-christmas-tok/journal-photo/new?size=sm", "/share/eu-christmas-tok/journal-photo/old?size=sm"]);
     on.unmount();
 
     shareFindFirstMock.mockResolvedValue({ ...share(during), includeJournal: false });
     const off = await renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Show Earlier" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show earlier Stops" }));
     expect(off.container.querySelector("[data-slot='stop-thumb']")).toBeNull();
     expect(off.container.querySelector("[data-slot='share-polaroid']")).toBeNull();
   });
@@ -3270,7 +3270,7 @@ describe("SharePage — the route starts at today (R3)", () => {
       const { container } = await at("2026-12-11T10:00:00Z");
       expect(dayRows("s2", "2026-12-10").map((r) => r.kind)).not.toContain("transport");
       expect(dayRows("s2", "2026-12-10").find((r) => r.kind === "stay")).toMatchObject({ time: null, title: "Check in from 14:00, Porto Inn" });
-      fireEvent.click(screen.getByRole("button", { name: "Show Earlier" }));
+      fireEvent.click(screen.getByRole("button", { name: "Show earlier Stops" }));
       fireEvent.click(screen.getByRole("button", { name: "Show 1 earlier day in Porto" }));
       expect(container.querySelector("#share-day-2026-12-10")).not.toBeNull();
       expect(within(days$(container)).getAllByText("Train to Porto")).toHaveLength(1);

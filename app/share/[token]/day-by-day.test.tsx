@@ -838,8 +838,8 @@ describe("the route starts at today (R3)", () => {
 
     it("opens to show the finished Stops and the Transport between them as the route always has", async () => {
       const { container } = at("2026-12-08", "par");
-      await userEvent.click(screen.getByRole("button", { name: "Show Earlier" }));
-      expect(screen.getByRole("button", { name: "Hide Earlier" })).toHaveAttribute("aria-expanded", "true");
+      await userEvent.click(screen.getByRole("button", { name: "Show earlier Stops" }));
+      expect(screen.getByRole("button", { name: "Hide earlier Stops" })).toHaveAttribute("aria-expanded", "true");
       for (const id of ["mun", "lon"]) expect(container.querySelector(`[data-stop-folded='${id}']`)).toHaveTextContent("Done");
       expect(screen.getByText("Train to London")).toBeInTheDocument();
       expect(screen.getByText("Train to Paris")).toBeInTheDocument();
@@ -857,7 +857,7 @@ describe("the route starts at today (R3)", () => {
       const homeOut = stack({ mode: "FLIGHT", label: "Flight to Munich", when: "x", number: null, arrivesAt: null, arrivesLocal: null });
       const { container } = render(<DayByDay stops={trip("2026-12-08", "par")} initialOpenId="par" startAtToday={{ hereId: "par" }} homeOut={homeOut} homeName="Gold Coast" />, { wrapper: MotionProvider });
       expect(screen.queryByText("Flight to Munich")).toBeNull();
-      await userEvent.click(screen.getByRole("button", { name: "Show Earlier" }));
+      await userEvent.click(screen.getByRole("button", { name: "Show earlier Stops" }));
       expect(within(earlier(container)!.parentElement!).getByText("Flight to Munich")).toBeInTheDocument();
     });
   });
@@ -947,7 +947,7 @@ describe("the route starts at today (R3)", () => {
       await userEvent.click(await screen.findByRole("menuitem", { name: "Munich" }));
       await waitFor(() => expect(scrollToId).toHaveBeenLastCalledWith("share-stop-mun", expect.anything()));
       expect(container.querySelector("[data-stop-open='mun']")).not.toBeNull();
-      expect(screen.getByRole("button", { name: "Hide Earlier" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Hide earlier Stops" })).toBeInTheDocument();
       expect(container.querySelector("[data-stop-open='par']")).not.toBeNull();
     });
 
@@ -956,7 +956,7 @@ describe("the route starts at today (R3)", () => {
       await userEvent.click(within(screen.getByRole("navigation", { name: "Stops" })).getByRole("button", { name: /London/ }));
       await waitFor(() => expect(scrollToId).toHaveBeenLastCalledWith("share-stop-lon", expect.anything()));
       expect(container.querySelector("[data-stop-open='lon']")).not.toBeNull();
-      expect(screen.getByRole("button", { name: "Hide Earlier" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Hide earlier Stops" })).toBeInTheDocument();
     });
   });
 
@@ -997,21 +997,23 @@ describe("the route starts at today (R3)", () => {
   describe("the page's refresh", () => {
     it("opens the newly current Stop and moves today, closing nothing the viewer opened by hand", async () => {
       const { container, rerender } = at("2026-12-09", "par");
-      await userEvent.click(screen.getByRole("button", { name: "Show Earlier" }));
+      await userEvent.click(screen.getByRole("button", { name: "Show earlier Stops" }));
       await userEvent.click(screen.getByRole("button", { name: "Show Munich" }));
       rerender(<DayByDay stops={trip("2026-12-10", "rom")} initialOpenId="rom" startAtToday={{ hereId: "rom" }} />);
       await waitFor(() => expect(container.querySelector("[data-stop-open='rom']")).not.toBeNull());
       expect(container.querySelector("[aria-current='date']")!.id).toBe("share-day-2026-12-10");
       expect(earlier(container)).toHaveTextContent("Earlier: Munich, London");
-      expect(screen.getByRole("button", { name: "Hide Earlier" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Hide earlier Stops" })).toBeInTheDocument();
       expect(container.querySelector("[data-stop-open='mun']")).not.toBeNull();
     });
 
-    it("leaves a current Stop the viewer hid hidden", async () => {
-      const { container, rerender } = at("2026-12-08", "par");
+    it("leaves a Stop the viewer hid hidden while it is still proposed, and opens what is new", async () => {
+      const { container, rerender } = at("2026-12-09", "par");
       await userEvent.click(screen.getByRole("button", { name: "Hide Paris" }));
       await waitFor(() => expect(container.querySelector("[data-stop-open='par']")).toBeNull());
-      rerender(<DayByDay stops={trip("2026-12-09", "par")} initialOpenId="par" startAtToday={{ hereId: "par" }} />);
+      rerender(<DayByDay stops={trip("2026-12-10", "par")} initialOpenId="par" startAtToday={{ hereId: "par" }} />);
+      await waitFor(() => expect(container.querySelector("[data-stop-open='rom']")).not.toBeNull());
+      expect(container.querySelector("[data-route-today-label]")).toHaveTextContent("Leaving Paris");
       expect(container.querySelector("[data-stop-open='par']")).toBeNull();
     });
   });
@@ -1048,10 +1050,21 @@ describe("the route starts at today (R3)", () => {
       expect(active(container)).toContain("London");
     });
 
+    it("re-observes when Earlier opens or closes, and not when a Stop does", async () => {
+      at("2026-12-08", "par");
+      const built = () => vi.mocked(IntersectionObserver).mock.calls.length;
+      const before = built();
+      await userEvent.click(screen.getByRole("button", { name: "Show Rome" }));
+      await userEvent.click(screen.getByRole("button", { name: "Hide Paris" }));
+      expect(built()).toBe(before);
+      await userEvent.click(screen.getByRole("button", { name: "Show earlier Stops" }));
+      expect(built()).toBe(before + 1);
+    });
+
     it("once Earlier is open, reads the Stops inside it instead", async () => {
       const probe = window.innerHeight * 0.3;
       const { container } = at("2026-12-08", "par");
-      await userEvent.click(screen.getByRole("button", { name: "Show Earlier" }));
+      await userEvent.click(screen.getByRole("button", { name: "Show earlier Stops" }));
       const targets = Array.from(container.querySelectorAll("[data-share-stop]"));
       expect(targets.map((t) => t.getAttribute("data-share-stop"))).toEqual(["mun", "lon", "par", "rom"]);
       box(targets[0], probe - 100, probe + 10);

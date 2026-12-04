@@ -242,7 +242,7 @@ function RouteFromTodayList({
           <RouteFold
             foldKey={EARLIER_FOLD}
             kind="earlier"
-            name="Earlier"
+            name="earlier Stops"
             probeId={earlier.at(-1)!.id}
             label={
               <>
