@@ -274,6 +274,14 @@ _Avoid_: Command palette (the code name, as **Fork** is to "variant"), ⌘K, omn
 The Trip's running record of the journey as it happens, written by its **Traveller**s. Each Traveller may post, for each day of the Trip that has arrived, one **Journal entry** — a photo, with an optional caption of a few lines under it — so that by the end the Journal is a succinct day-by-day account in pictures, one photo per Traveller per day. The photo is the entry: there is no entry without one, and the caption only ever describes it. It opens on the Trip's first day (never for days still ahead) and stays writable after the Trip ends so a missed day can be caught up. Trip-wide, not part of any **Plan**. A **Share link** may include it (see **Share link**); a Traveller may keep any one of their entries **off Share links**.
 _Avoid_: Diary, log, blog, updates, posts
 
+**Snack**:
+Something the **Traveller**s ate or drank on the Trip and want to remember — a bakery pastry, a glühwein, a restaurant dish. One Traveller adds it on a day that has arrived, with a name, an optional photo and an optional line saying where it was had; each Traveller may then give it their own **Verdict**, straight away or later. It takes its **Stop** from its day (on a **Changeover day** either of the two may be chosen; on a **Gap day** it has none). The same thing had twice is two Snacks, each with its own Verdicts. Trip-wide, not part of any **Plan**, and not an **Item**: it is a record of what was tried, never something planned.
+_Avoid_: Food, meal, tasting, dish; Item (that is a planned thing on the Timeline)
+
+**Verdict**:
+One **Traveller**'s take on a **Snack**: a score out of 10 and an optional short comment. Each Traveller gives a Snack at most one Verdict, and a Snack may have none yet. A Traveller sees that another has given a Verdict, but not its score or comment, until they have given their own.
+_Avoid_: Review (that is the AI-assisted check of a Trip), rating, Vote (that is interest in a Wishlist idea)
+
 **Try list**:
 A small tickable list inside one **Item** — the things to try, see or buy while you are there ("Drei im Weggla, Feuerzangenbowle, Lebkuchen"). Shared by everyone on the Trip, so a tick shows for both, and ticked off on the day as you go. A thing to do and the copies placed from it share one Try list. Not a **Checklist**: it has no due dates or assignees and lives with its Item, not on the Checklists page.
 _Avoid_: Checklist (that is trip-wide preparation), to-do, sub-items
