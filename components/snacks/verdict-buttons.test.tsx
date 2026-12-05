@@ -1,0 +1,25 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, it, expect, vi } from "vitest";
+import { VerdictButtons } from "./verdict-buttons";
+
+describe("VerdictButtons", () => {
+  it("offers ten scores as a radiogroup and reports the one tapped", async () => {
+    const onChange = vi.fn();
+    render(<VerdictButtons value={null} onChange={onChange} />);
+    const group = screen.getByRole("radiogroup", { name: "Score out of 10" });
+    expect(group).toBeInTheDocument();
+    const radios = screen.getAllByRole("radio");
+    expect(radios).toHaveLength(10);
+    expect(radios.map((r) => r.textContent)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
+    await userEvent.click(screen.getByRole("radio", { name: "7" }));
+    expect(onChange).toHaveBeenCalledWith(7);
+  });
+
+  it("marks the chosen score checked", () => {
+    render(<VerdictButtons value={4} onChange={() => {}} />);
+    expect(screen.getByRole("radio", { name: "4" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: "5" })).toHaveAttribute("aria-checked", "false");
+    expect(screen.getAllByRole("radio").filter((r) => r.getAttribute("aria-checked") === "true")).toHaveLength(1);
+  });
+});

@@ -1,0 +1,130 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { viewVerdicts, type RawVerdict, type SnackView } from "@/lib/snacks";
+
+vi.mock("@/server/actions/snacks", () => ({
+  createSnack: vi.fn(),
+  updateSnack: vi.fn(),
+  deleteSnack: vi.fn(),
+  saveVerdict: vi.fn().mockResolvedValue({ success: true }),
+  deleteVerdict: vi.fn().mockResolvedValue({ success: true }),
+}));
+vi.mock("@/server/actions/attachments", () => ({
+  uploadAttachment: vi.fn(),
+  deleteAttachment: vi.fn(),
+}));
+
+import { saveVerdict, deleteVerdict } from "@/server/actions/snacks";
+import { SnackCard } from "./snack-card";
+
+const ME = { id: "u1", name: "Cam", image: null };
+const XANNI = { id: "u2", name: "Xanni", image: null };
+
+function makeSnack(raw: RawVerdict[], overrides: Partial<SnackView> = {}): SnackView {
+  return {
+    id: "s1",
+    date: "2026-12-05",
+    name: "Glühwein",
+    where: "",
+    stop: null,
+    stopOptions: [],
+    photo: null,
+    addedBy: ME,
+    createdAt: "2026-12-05T10:00:00.000Z",
+    ...viewVerdicts(raw, ME.id),
+    ...overrides,
+  };
+}
+
+function renderCard(snack: SnackView) {
+  return render(<SnackCard tripId="t1" snack={snack} dates={[snack.date]} stopOptionsByDate={{ [snack.date]: [] }} />);
+}
+
+describe("SnackCard", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("says the other Traveller has scored without showing their score", () => {
+    renderCard(makeSnack([{ author: XANNI, score: 9, comment: "Best of the trip" }]));
+    expect(screen.getByText("Xanni has scored this")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Score 9")).not.toBeInTheDocument();
+    expect(screen.queryByText("Best of the trip")).not.toBeInTheDocument();
+    expect(screen.getByRole("radiogroup", { name: "Score out of 10" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Give verdict" })).toBeDisabled();
+  });
+
+  it("shows both Verdicts and the combined score once the viewer has scored", () => {
+    renderCard(
+      makeSnack([
+        { author: ME, score: 8, comment: "good" },
+        { author: XANNI, score: 9, comment: "Best of the trip" },
+      ]),
+    );
+    expect(screen.getByLabelText("Score 8")).toBeInTheDocument();
+    expect(screen.getByLabelText("Score 9")).toBeInTheDocument();
+    expect(screen.getByLabelText("Score 8.5")).toBeInTheDocument();
+    expect(screen.getByText("good")).toBeInTheDocument();
+    expect(screen.getByText("Best of the trip")).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Change" })).toHaveLength(1);
+  });
+
+  it("sends the tapped score and comment as the viewer's Verdict", async () => {
+    const user = userEvent.setup();
+    renderCard(makeSnack([]));
+    await user.click(screen.getByRole("radio", { name: "8" }));
+    await user.type(screen.getByRole("textbox", { name: "Comment (optional)" }), "good");
+    await user.click(screen.getByRole("button", { name: "Give verdict" }));
+    await waitFor(() => expect(saveVerdict).toHaveBeenCalledWith("t1", "s1", { score: 8, comment: "good" }));
+  });
+
+  it("removes the viewer's Verdict", async () => {
+    const user = userEvent.setup();
+    renderCard(makeSnack([{ author: ME, score: 6, comment: "fine" }]));
+    await user.click(screen.getByRole("button", { name: "Change" }));
+    expect(screen.getByRole("radio", { name: "6" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("textbox", { name: "Comment (optional)" })).toHaveValue("fine");
+    await user.click(screen.getByRole("button", { name: "Remove my verdict" }));
+    await waitFor(() => expect(deleteVerdict).toHaveBeenCalledWith("t1", "s1"));
+  });
+
+  it("shows where and Stop together, and neither when both are missing", () => {
+    const first = renderCard(makeSnack([], { where: "Naschmarkt", stop: { id: "st1", name: "Vienna" } }));
+    expect(screen.getByText("Naschmarkt · Vienna")).toBeInTheDocument();
+    first.unmount();
+
+    const second = renderCard(makeSnack([], { where: "", stop: { id: "st1", name: "Vienna" } }));
+    expect(screen.getByText("Vienna")).toBeInTheDocument();
+    expect(screen.queryByText(/·/)).not.toBeInTheDocument();
+    second.unmount();
+
+    const { container } = renderCard(makeSnack([], { where: "", stop: null }));
+    expect(container.querySelector("[data-snack-meta]")).toBeNull();
+  });
+
+  it("renders a 60-character unbroken name without a horizontal scrollbar class", () => {
+    const name = "G".repeat(60);
+    const { container } = renderCard(makeSnack([], { name }));
+    const heading = screen.getByRole("heading", { name });
+    expect(heading).toHaveClass("break-words");
+    expect(heading).toHaveClass("min-w-0");
+    let el: HTMLElement | null = heading;
+    while (el && el.parentElement && el.parentElement !== container) {
+      const parent: HTMLElement = el.parentElement;
+      expect(parent.className).not.toMatch(/overflow-x-(auto|scroll)/);
+      const rowFlex = /(^|\s)flex(\s|$)/.test(parent.className) && !/(^|\s)flex-col(\s|$)/.test(parent.className);
+      if (rowFlex) expect(el).toHaveClass("min-w-0");
+      el = parent;
+    }
+  });
+
+  it("opens the full-size photo from the thumbnail", async () => {
+    const user = userEvent.setup();
+    renderCard(makeSnack([], { photo: { id: "a1", url: "/api/attachments/a1", smallUrl: "/api/attachments/a1?size=sm" } }));
+    const thumb = screen.getByRole("button", { name: "View Glühwein photo" });
+    expect(thumb.querySelector("img")).toHaveAttribute("src", "/api/attachments/a1?size=sm");
+    await user.click(thumb);
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.querySelector("img")).toHaveAttribute("src", "/api/attachments/a1");
+  });
+});

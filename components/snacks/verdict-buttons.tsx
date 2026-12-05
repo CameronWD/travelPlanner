@@ -1,0 +1,99 @@
+"use client";
+
+import * as React from "react";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/cn";
+import { scoreBand } from "@/lib/snacks";
+import { VERDICT_COMMENT_MAX } from "@/lib/validations/snacks";
+import { BAND_CLASS } from "@/components/snacks/score-chip";
+
+const SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+
+export function VerdictButtons({
+  value,
+  onChange,
+  disabled = false,
+}: {
+  value: number | null;
+  onChange: (score: number) => void;
+  disabled?: boolean;
+}) {
+  const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
+  const focusable = value ?? 1;
+
+  function onKeyDown(e: React.KeyboardEvent<HTMLButtonElement>, score: number) {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    const target = e.key === "Home" ? 1 : e.key === "End" ? 10 : step ? Math.min(10, Math.max(1, score + step)) : null;
+    if (target === null) return;
+    e.preventDefault();
+    onChange(target);
+    refs.current[target - 1]?.focus();
+  }
+
+  return (
+    <div className="@container">
+      <div role="radiogroup" aria-label="Score out of 10" aria-disabled={disabled || undefined} className="grid grid-cols-5 gap-2 @[30rem]:grid-cols-10">
+        {SCORES.map((score) => {
+          const checked = value === score;
+          return (
+            <button
+              key={score}
+              ref={(el) => {
+                refs.current[score - 1] = el;
+              }}
+              type="button"
+              role="radio"
+              aria-checked={checked}
+              tabIndex={score === focusable ? 0 : -1}
+              disabled={disabled}
+              onClick={() => onChange(score)}
+              onKeyDown={(e) => onKeyDown(e, score)}
+              className={cn(
+                "h-11 min-w-10 rounded-md border-2 font-display text-base font-extrabold tabular-nums transition-[transform,box-shadow,background-color] duration-[var(--dur-fast)] ease-pop",
+                "focus-visible:outline-[3px] focus-visible:outline-offset-1 focus-visible:outline-ring disabled:opacity-45",
+                checked
+                  ? cn("-translate-x-px -translate-y-px border-border shadow-hard-1", BAND_CLASS[scoreBand(score)])
+                  : "border-border-soft bg-card text-foreground hover:border-border active:translate-x-px active:translate-y-px",
+              )}
+            >
+              {score}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function VerdictComment({
+  value,
+  onChange,
+  disabled = false,
+}: {
+  value: string;
+  onChange: (comment: string) => void;
+  disabled?: boolean;
+}) {
+  const id = React.useId();
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <Label htmlFor={id}>Comment (optional)</Label>
+        <span id={`${id}-count`} className="text-[11px] font-semibold tabular-nums text-muted-foreground">
+          {value.length}/{VERDICT_COMMENT_MAX}
+        </span>
+      </div>
+      <Textarea
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        maxLength={VERDICT_COMMENT_MAX}
+        aria-describedby={`${id}-count`}
+        rows={2}
+        disabled={disabled}
+        className="min-h-16 resize-none"
+      />
+    </div>
+  );
+}
