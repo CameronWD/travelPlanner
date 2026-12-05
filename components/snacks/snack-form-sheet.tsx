@@ -316,7 +316,7 @@ function PhotoPicker({
       <input
         id={id}
         type="file"
-        accept="image/*"
+        accept="image/png,image/jpeg,image/webp,image/gif"
         capture={capture ? "environment" : undefined}
         className="peer sr-only"
         onChange={onChange}

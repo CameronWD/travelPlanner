@@ -4,7 +4,7 @@ import * as React from "react";
 import { Cookie, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ResponsiveMenu, ResponsiveMenuContent, ResponsiveMenuItem, ResponsiveMenuTrigger } from "@/components/ui/responsive-menu";
 import { FormError } from "@/components/ui/form-error";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { NOTHING_CHANGED, firstErrorMessage, toastRejected } from "@/components/ui/action-failure";
@@ -39,8 +39,8 @@ export function SnackCard({ tripId, snack, dates, stopOptionsByDate, layout = "r
               {snack.name}
             </h3>
             {snack.combined !== null ? <ScoreChip score={snack.combined} /> : null}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+            <ResponsiveMenu>
+              <ResponsiveMenuTrigger asChild>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -49,11 +49,11 @@ export function SnackCard({ tripId, snack, dates, stopOptionsByDate, layout = "r
                 >
                   <MoreHorizontal aria-hidden="true" />
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setEditOpen(true)}>Edit</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+              </ResponsiveMenuTrigger>
+              <ResponsiveMenuContent align="end" title={snack.name}>
+                <ResponsiveMenuItem onSelect={() => setEditOpen(true)}>Edit</ResponsiveMenuItem>
+              </ResponsiveMenuContent>
+            </ResponsiveMenu>
           </div>
           {meta ? (
             <p data-snack-meta className="min-w-0 break-words text-[13px] font-semibold text-muted-foreground">
@@ -151,8 +151,8 @@ function VerdictArea({ tripId, snack }: { tripId: string; snack: SnackView }) {
 
   if (mine && !editing) {
     return (
-      <div className="@container min-w-0 border-t-2 border-muted pt-3">
-        <ul aria-label="Verdicts" className="grid gap-2 @[22rem]:grid-cols-2">
+      <div className="min-w-0 border-t-2 border-muted pt-3">
+        <ul aria-label="Verdicts" className="grid grid-cols-2 gap-2">
           {snack.verdicts.map((v) => (v.hidden ? null : <VerdictTile key={v.author.id} verdict={v} onChange={startChange} />))}
         </ul>
       </div>

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { viewVerdicts, type RawVerdict, type SnackView } from "@/lib/snacks";
@@ -116,6 +116,15 @@ describe("SnackCard", () => {
       if (rowFlex) expect(el).toHaveClass("min-w-0");
       el = parent;
     }
+  });
+
+  it("opens the edit sheet from the card's menu", async () => {
+    const user = userEvent.setup();
+    renderCard(makeSnack([]));
+    await user.click(screen.getByRole("button", { name: "More for Glühwein" }));
+    await user.click(await screen.findByText("Edit"));
+    const sheet = await screen.findByRole("dialog", { name: "Edit snack" });
+    expect(within(sheet).getByRole("textbox", { name: "Name" })).toHaveValue("Glühwein");
   });
 
   it("opens the full-size photo from the thumbnail", async () => {
