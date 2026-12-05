@@ -61,7 +61,11 @@ describe("viewVerdicts", () => {
       [{ author: xanni, score: 9, comment: "life-changing" }],
       "cam",
     );
-    expect(v.verdicts).toEqual([{ author: xanni, mine: false, hidden: true }]);
+    expect(v.verdicts).toStrictEqual([
+      { author: xanni, mine: false, hidden: true },
+    ]);
+    expect(v.verdicts[0]).not.toHaveProperty("score");
+    expect(v.verdicts[0]).not.toHaveProperty("comment");
     expect(JSON.stringify(v)).not.toContain("life-changing");
     expect(JSON.stringify(v)).not.toContain("9");
     expect(v).toMatchObject({
@@ -116,10 +120,14 @@ describe("viewVerdicts", () => {
       ],
       "cam",
     );
-    expect(v.verdicts).toEqual([
+    expect(v.verdicts).toStrictEqual([
       { author: bea, mine: false, hidden: true },
       { author: xanni, mine: false, hidden: true },
     ]);
+    for (const entry of v.verdicts) {
+      expect(entry).not.toHaveProperty("score");
+      expect(entry).not.toHaveProperty("comment");
+    }
     expect(JSON.stringify(v)).not.toContain("tasty");
     expect(JSON.stringify(v)).not.toContain("grim");
   });
@@ -265,13 +273,10 @@ describe("snackHighlights", () => {
   });
 
   it("never uses a Snack the viewer has not scored", () => {
-    const hiddenNine = snack({
-      combined: null,
-      spread: null,
-      qualifies: false,
-      waitingOnMe: true,
-      verdicts: [{ author: xanni, mine: false, hidden: true }],
-    });
+    const hiddenNine = snack(
+      viewVerdicts([{ author: xanni, score: 9, comment: "" }], "cam"),
+    );
+    expect(hiddenNine.verdicts[0]).not.toHaveProperty("score");
     const a = scored(7, 1);
     const b = scored(5, 1);
     const c = scored(3, 1);
@@ -299,6 +304,24 @@ describe("snackHighlights", () => {
     expect(h?.favourites).toEqual([
       { person: cam, snack: newer, score: 7 },
       { person: xanni, snack: newer, score: 9 },
+    ]);
+  });
+
+  it("puts the viewer's favourite first even when the viewer is last alphabetically and last in the input", () => {
+    const make = (n: number) =>
+      scored(7, 1, {
+        createdAt: `2026-12-0${n}T10:00:00.000Z`,
+        verdicts: [
+          visible(cam, 6, false),
+          visible(bea, 8, false),
+          visible(xanni, 5, true),
+        ],
+      });
+    const h = snackHighlights([make(1), make(2), make(3)]);
+    expect(h?.favourites.map((f) => f.person.id)).toEqual([
+      "xanni",
+      "bea",
+      "cam",
     ]);
   });
 
