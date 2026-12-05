@@ -234,6 +234,23 @@ describe("GET /api/attachments/:id?size=sm — the small copy of a Journal photo
     expect(storageReadMock).toHaveBeenCalledWith("trips/t1/beach.jpg");
   });
 
+  it("serves the small copy of a Snack photo as webp", async () => {
+    attachmentFindUniqueMock.mockResolvedValue({ ...JOURNAL_PHOTO, targetType: "SNACK", targetId: "snack-1" });
+    const res = await get("?size=sm");
+    expect(storageReadMock).toHaveBeenCalledWith("k-sm");
+    expect(res.headers.get("Content-Type")).toBe("image/webp");
+  });
+
+  it("serves a Snack photo in full without the param, and when it has no small copy", async () => {
+    attachmentFindUniqueMock.mockResolvedValue({ ...JOURNAL_PHOTO, targetType: "SNACK", targetId: "snack-1" });
+    await get();
+    expect(storageReadMock).toHaveBeenLastCalledWith("trips/t1/beach.jpg");
+    attachmentFindUniqueMock.mockResolvedValue({ ...JOURNAL_PHOTO, targetType: "SNACK", targetId: "snack-1", smallKey: null });
+    const res = await get("?size=sm");
+    expect(storageReadMock).toHaveBeenLastCalledWith("trips/t1/beach.jpg");
+    expect(res.headers.get("Content-Type")).toBe("image/jpeg");
+  });
+
   it("serves a file that is not a Journal photo in full even when it has a small key", async () => {
     attachmentFindUniqueMock.mockResolvedValue({ ...JOURNAL_PHOTO, targetType: "STOP", targetId: "s1" });
     stopFindUniqueMock.mockResolvedValue({ ...SECRET_STOP, surprisePlannerId: null, surpriseForIds: null });

@@ -39,7 +39,7 @@ export async function loadFileOwners(
   const idsOf = (type: TargetType) =>
     refs.filter((r) => r.targetType === type && r.targetId).map((r) => r.targetId as string);
 
-  const [stops, items, transports, accommodations] = await Promise.all([
+  const [stops, items, transports, accommodations, snacks] = await Promise.all([
     db.stop.findMany({ where: { tripId, id: { in: idsOf("STOP") } }, select: { id: true, name: true } }),
     db.item.findMany({ where: { tripId, id: { in: idsOf("ITEM") } }, select: { id: true, title: true, date: true, stopId: true } }),
     db.transport.findMany({
@@ -50,6 +50,7 @@ export async function loadFileOwners(
       },
     }),
     db.accommodation.findMany({ where: { tripId, id: { in: idsOf("ACCOMMODATION") } }, select: { id: true, name: true, stopId: true, checkIn: true, checkOut: true } }),
+    db.snack.findMany({ where: { tripId, id: { in: idsOf("SNACK") } }, select: { id: true, name: true } }),
   ]);
   const trip = transports.some((t) => t.depIsHome || t.arrIsHome)
     ? await db.trip.findUnique({ where: { id: tripId }, select: { homeName: true, homeTimezone: true } })
@@ -105,6 +106,9 @@ export async function loadFileOwners(
       href: planWith(a.stopId),
       place: { targetType: "ACCOMMODATION", stopId: shown(a.stopId), date: placed ? a.checkIn : null, until: placed ? lastNight : null },
     });
+  }
+  for (const sn of snacks) {
+    owners.set(ownerKey("SNACK", sn.id), { label: `Snack · ${sn.name}`, href: tripPath(ref, "/snacks") });
   }
   for (const r of refs) {
     if (r.targetType === "JOURNAL" && r.targetId) {

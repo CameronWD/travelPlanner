@@ -4,6 +4,7 @@ const stopFindManyMock = vi.hoisted(() => vi.fn());
 const itemFindManyMock = vi.hoisted(() => vi.fn());
 const transportFindManyMock = vi.hoisted(() => vi.fn());
 const accommodationFindManyMock = vi.hoisted(() => vi.fn());
+const snackFindManyMock = vi.hoisted(() => vi.fn());
 const tripFindUniqueMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/db", () => ({
   db: {
@@ -12,13 +13,14 @@ vi.mock("@/lib/db", () => ({
     item: { findMany: itemFindManyMock },
     transport: { findMany: transportFindManyMock },
     accommodation: { findMany: accommodationFindManyMock },
+    snack: { findMany: snackFindManyMock },
   },
 }));
 
 import { loadFileOwners, ownerKey, REMOVED_OWNER } from "./files-index-loader";
 
 beforeEach(() => {
-  for (const m of [stopFindManyMock, itemFindManyMock, transportFindManyMock, accommodationFindManyMock]) {
+  for (const m of [stopFindManyMock, itemFindManyMock, transportFindManyMock, accommodationFindManyMock, snackFindManyMock]) {
     m.mockReset().mockResolvedValue([]);
   }
   tripFindUniqueMock.mockReset().mockResolvedValue({ homeName: "Brisbane", homeTimezone: "Australia/Brisbane" });
@@ -54,6 +56,18 @@ describe("loadFileOwners", () => {
     expect(owners.get(ownerKey("TRANSPORT", "t1"))).toMatchObject({ label: "Rome → Florence", href: "/trips/europe/plan#open=s-rome" });
     expect(owners.get(ownerKey("ACCOMMODATION", "a1"))).toMatchObject({ label: "Hotel Roma", href: "/trips/europe/plan#open=s-rome" });
     expect(owners.get(ownerKey("JOURNAL", "2026-12-06"))).toEqual({ label: "Journal · 2026-12-06", href: "/trips/europe/journal" });
+  });
+
+  it("labels a Snack photo with its Snack's name", async () => {
+    snackFindManyMock.mockResolvedValue([{ id: "sn1", name: "Glühwein" }]);
+    const owners = await loadFileOwners("trip-1", "europe", [{ targetType: "SNACK", targetId: "sn1" }]);
+    expect(snackFindManyMock).toHaveBeenCalledWith(expect.objectContaining({ where: { tripId: "trip-1", id: { in: ["sn1"] } } }));
+    expect(owners.get(ownerKey("SNACK", "sn1"))).toEqual({ label: "Snack · Glühwein", href: "/trips/europe/snacks" });
+  });
+
+  it("leaves a deleted Snack's photo without an owner", async () => {
+    const owners = await loadFileOwners("trip-1", "europe", [{ targetType: "SNACK", targetId: "gone" }]);
+    expect(owners.get(ownerKey("SNACK", "gone"))).toBeUndefined();
   });
 
   it("scopes every lookup to the trip and only to the ids asked for", async () => {

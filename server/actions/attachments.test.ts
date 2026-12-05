@@ -22,6 +22,9 @@ const {
   attachmentCreateMock,
   attachmentUpdateMock,
   attachmentDeleteMock,
+  attachmentFindManyMock,
+  attachmentDeleteManyMock,
+  snackFindFirstMock,
   itemFindFirstMock,
   storageSaveMock,
   storageDeleteMock,
@@ -38,6 +41,7 @@ const {
   activityUpdateManyMock,
 } = vi.hoisted(() => {
   const attachmentDeleteMock = vi.fn();
+  const attachmentDeleteManyMock = vi.fn();
   const attachmentUpdateMock = vi.fn();
   const activityUpdateManyMock = vi.fn().mockResolvedValue({ count: 0 });
   const journalUpdateMock = vi.fn();
@@ -48,7 +52,7 @@ const {
   // transaction so the row-delete and the blob schedule commit atomically).
   const transactionMock = vi.fn(async (cb: (tx: unknown) => Promise<unknown>) => {
     const tx = {
-      attachment: { delete: attachmentDeleteMock, update: attachmentUpdateMock },
+      attachment: { delete: attachmentDeleteMock, deleteMany: attachmentDeleteManyMock, update: attachmentUpdateMock },
       journalEntry: { update: journalUpdateMock },
       activity: { updateMany: activityUpdateManyMock },
     };
@@ -84,6 +88,9 @@ const {
     attachmentCreateMock: vi.fn(),
     attachmentUpdateMock,
     attachmentDeleteMock,
+    attachmentDeleteManyMock,
+    attachmentFindManyMock: vi.fn().mockResolvedValue([]),
+    snackFindFirstMock: vi.fn(),
     itemFindFirstMock: vi.fn(),
     storageSaveMock: vi.fn(),
     storageDeleteMock: vi.fn(),
@@ -141,7 +148,10 @@ vi.mock("@/lib/db", () => ({
       create: attachmentCreateMock,
       update: attachmentUpdateMock,
       delete: attachmentDeleteMock,
+      deleteMany: attachmentDeleteManyMock,
+      findMany: attachmentFindManyMock,
     },
+    snack: { findFirst: snackFindFirstMock },
     item: { findFirst: itemFindFirstMock },
     journalEntry: { findUnique: journalFindUniqueMock, create: journalCreateMock, update: journalUpdateMock },
     activity: { updateMany: activityUpdateManyMock },
@@ -224,6 +234,9 @@ beforeEach(() => {
   attachmentCreateMock.mockResolvedValue({ id: ATTACHMENT_ID });
   attachmentUpdateMock.mockResolvedValue({});
   attachmentDeleteMock.mockResolvedValue({});
+  attachmentDeleteManyMock.mockResolvedValue({ count: 0 });
+  attachmentFindManyMock.mockResolvedValue([]);
+  snackFindFirstMock.mockResolvedValue({ id: "snack-1" });
   attachmentFindFirstMock.mockResolvedValue(null);
   journalFindUniqueMock.mockResolvedValue(null);
   journalCreateMock.mockResolvedValue({});
@@ -759,6 +772,103 @@ describe("uploadAttachment", () => {
       expect(journalCreateMock).not.toHaveBeenCalled();
     });
   });
+
+  describe("SNACK uploads", () => {
+    function makeSnackFormData(overrides: Record<string, string | File> = {}): FormData {
+      return makeFormData({
+        targetType: "SNACK",
+        targetId: "snack-1",
+        file: new File(["img"], "gluhwein.jpg", { type: "image/jpeg" }),
+        ...overrides,
+      });
+    }
+
+    function webpCopy(): File {
+      const bytes = Buffer.alloc(64);
+      bytes.write("RIFF", 0, "latin1");
+      bytes.write("WEBP", 8, "latin1");
+      return new File([bytes], "s.webp", { type: "image/webp" });
+    }
+
+    it("stores a Snack photo against its Snack", async () => {
+      const result = await uploadAttachment(makeSnackFormData());
+      expect(result).toEqual({ success: true, id: ATTACHMENT_ID });
+      expect(snackFindFirstMock).toHaveBeenCalledWith({ where: { id: "snack-1", tripId: TRIP_ID }, select: { id: true } });
+      expect(attachmentCreateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ tripId: TRIP_ID, targetType: "SNACK", targetId: "snack-1", uploadedById: "user-1" }),
+        }),
+      );
+      expect(revalidateTripMock).toHaveBeenCalledWith(TRIP_ID, "journal", "snacks");
+      expect(journalFindUniqueMock).not.toHaveBeenCalled();
+    });
+
+    it("refuses a Snack photo that is not an image", async () => {
+      const result = await uploadAttachment(
+        makeSnackFormData({ file: new File(["%PDF"], "menu.pdf", { type: "application/pdf" }) }),
+      );
+      expect(result).toEqual({ success: false, errors: { _: ["A Snack photo must be an image."] } });
+      expect(attachmentCreateMock).not.toHaveBeenCalled();
+      expect(storageSaveMock).not.toHaveBeenCalled();
+    });
+
+    it("refuses a photo for a Snack on another Trip", async () => {
+      snackFindFirstMock.mockResolvedValue(null);
+      const result = await uploadAttachment(makeSnackFormData());
+      expect(result).toEqual({ success: false, errors: { _: ["That snack is gone."] } });
+      expect(attachmentCreateMock).not.toHaveBeenCalled();
+      expect(storageSaveMock).not.toHaveBeenCalled();
+    });
+
+    it("replaces a Snack's earlier photo and schedules its blobs", async () => {
+      attachmentFindManyMock.mockResolvedValue([
+        { id: "old-1", storageKey: "trips/trip-1/old-1-a.jpg", smallKey: "trips/trip-1/old-1-a.jpg-sm" },
+        { id: "old-2", storageKey: "trips/trip-1/old-2-b.jpg", smallKey: null },
+      ]);
+      const result = await uploadAttachment(makeSnackFormData());
+      expect(result).toEqual({ success: true, id: ATTACHMENT_ID });
+      expect(attachmentFindManyMock).toHaveBeenCalledWith({
+        where: { tripId: TRIP_ID, targetType: "SNACK", targetId: "snack-1" },
+        select: { id: true, storageKey: true, smallKey: true },
+      });
+      expect(scheduleBlobDeletionMock).toHaveBeenCalledWith(
+        ["trips/trip-1/old-1-a.jpg", "trips/trip-1/old-1-a.jpg-sm", "trips/trip-1/old-2-b.jpg"],
+        expect.anything(),
+      );
+      expect(attachmentDeleteManyMock).toHaveBeenCalledWith({ where: { id: { in: ["old-1", "old-2"] } } });
+      expect(storageSaveMock.mock.invocationCallOrder[0]).toBeLessThan(
+        attachmentDeleteManyMock.mock.invocationCallOrder[0],
+      );
+    });
+
+    it("keeps the earlier photo when the new one fails to store", async () => {
+      attachmentFindManyMock.mockResolvedValue([{ id: "old-1", storageKey: "k", smallKey: null }]);
+      storageSaveMock.mockRejectedValueOnce(new Error("disk full"));
+      const result = await uploadAttachment(makeSnackFormData());
+      expect(result.success).toBe(false);
+      expect(attachmentDeleteManyMock).not.toHaveBeenCalled();
+    });
+
+    it("leaves a first photo with nothing to replace", async () => {
+      await uploadAttachment(makeSnackFormData());
+      expect(attachmentDeleteManyMock).not.toHaveBeenCalled();
+    });
+
+    it("keeps the small copy for a Snack photo", async () => {
+      const file = new File(["img"], "gluhwein.jpg", { type: "image/jpeg" });
+      const result = await uploadAttachment(makeSnackFormData({ file, small: webpCopy() }));
+      expect(result.success).toBe(true);
+      expect(checkQuotaMock).toHaveBeenCalledWith({ tripId: TRIP_ID, size: file.size + 64 });
+      const smallSave = storageSaveMock.mock.calls.find(([, , mime]) => mime === "image/webp") as [string, Buffer, string];
+      expect(smallSave[0]).toMatch(/-sm$/);
+      expect(attachmentUpdateMock).toHaveBeenCalledWith({ where: { id: ATTACHMENT_ID }, data: { smallKey: smallSave[0] } });
+    });
+
+    it("records no Activity for a Snack photo", async () => {
+      await uploadAttachment(makeSnackFormData());
+      expect(recordActivityMock).not.toHaveBeenCalled();
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -843,6 +953,18 @@ describe("deleteAttachment", () => {
     const result = await deleteAttachment(ATTACHMENT_ID);
     expect(result).toEqual({ success: true });
     expect(attachmentDeleteMock).toHaveBeenCalledWith({ where: { id: ATTACHMENT_ID } });
+  });
+
+  it("lets the other Traveller remove a Snack photo", async () => {
+    attachmentFindUniqueMock.mockResolvedValue(
+      makeAttachmentRow({ targetType: "SNACK", targetId: "snack-1", uploadedById: "someone-else" }),
+    );
+    const result = await deleteAttachment(ATTACHMENT_ID);
+    expect(result).toEqual({ success: true });
+    expect(attachmentDeleteMock).toHaveBeenCalledWith({ where: { id: ATTACHMENT_ID } });
+    expect(scheduleBlobDeletionMock).toHaveBeenCalled();
+    expect(revalidateTripMock).toHaveBeenCalledWith(TRIP_ID, "journal", "snacks");
+    expect(recordActivityMock).not.toHaveBeenCalled();
   });
 
   it("still lets any member delete a non-Journal attachment someone else uploaded", async () => {
@@ -965,6 +1087,13 @@ describe("moveAttachment", () => {
     attachmentFindUniqueMock.mockResolvedValue({ ...makeAttachmentRow(), targetType: "JOURNAL", targetId: "2026-07-10" });
     const result = await moveAttachment(ATTACHMENT_ID, { type: "TRIP" });
     expect(result).toEqual({ success: false, errors: { _: ["Journal photos stay with their day."] } });
+    expect(attachmentUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses to move a Snack photo", async () => {
+    attachmentFindUniqueMock.mockResolvedValue({ ...makeAttachmentRow(), targetType: "SNACK", targetId: "snack-1" });
+    const result = await moveAttachment(ATTACHMENT_ID, { type: "TRIP" });
+    expect(result).toEqual({ success: false, errors: { _: ["Snack photos stay with their snack."] } });
     expect(attachmentUpdateMock).not.toHaveBeenCalled();
   });
 
@@ -1125,6 +1254,13 @@ describe("fileAttachment", () => {
       attachmentFindUniqueMock.mockResolvedValue({ ...makeAttachmentRow({ targetType: "JOURNAL", targetId: "2026-07-10" }), title: null, globeId: null });
       const result = await fileAttachment(ATTACHMENT_ID, [{ type: "TRIP" }]);
       expect(result).toEqual({ success: false, errors: { _: ["Journal photos stay with their day."] } });
+      expect(attachmentUpdateMock).not.toHaveBeenCalled();
+    });
+
+    it("refuses to file a Snack photo", async () => {
+      attachmentFindUniqueMock.mockResolvedValue({ ...makeAttachmentRow({ targetType: "SNACK", targetId: "snack-1" }), title: null, globeId: null });
+      const result = await fileAttachment(ATTACHMENT_ID, [{ type: "TRIP" }]);
+      expect(result).toEqual({ success: false, errors: { _: ["Snack photos stay with their snack."] } });
       expect(attachmentUpdateMock).not.toHaveBeenCalled();
     });
 

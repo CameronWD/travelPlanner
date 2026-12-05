@@ -56,6 +56,7 @@ export const OWNER_KIND_BY_TARGET_TYPE: Partial<Record<TargetType, OwnerKind>> =
 /** Every other targetType (not TRIP, not one of the four above): a sensible label, shown as a Trip-level file. */
 const OTHER_TARGET_LABELS: Partial<Record<TargetType, string>> = {
   JOURNAL: "Journal",
+  SNACK: "Snack",
   MARKER: "Marker",
 };
 

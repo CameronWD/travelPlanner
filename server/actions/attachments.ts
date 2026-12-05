@@ -134,7 +134,7 @@ async function acceptJournalSmall(entry: unknown): Promise<Buffer | null> {
  *   - targetType  TargetType (required)
  *   - targetId    string (optional)
  *   - title       string (optional, trimmed; blank means none)
- *   - small       File   (optional, JOURNAL only: the ~480px WebP copy, spec 2026-12-02 D5)
+ *   - small       File   (optional, JOURNAL and SNACK only: the ~480px WebP copy, spec 2026-12-02 D5)
  *
  * Access-checked: the current user must be a member of the trip (trip path) or
  * own the globe (globe path).
@@ -283,7 +283,7 @@ export async function uploadAttachment(
     return formFail(validation.error);
   }
 
-  const small = targetType === "JOURNAL" ? await acceptJournalSmall(formData.get("small")) : null;
+  const small = targetType === "JOURNAL" || targetType === "SNACK" ? await acceptJournalSmall(formData.get("small")) : null;
 
   // Quota (spec 2026-10-02 §B): charged against this Trip, and the global cap.
   const quota = await checkQuota({ tripId, size: file.size + (small?.length ?? 0) });
@@ -325,6 +325,21 @@ export async function uploadAttachment(
       return formFail("You already have a photo for this day.", "JOURNAL_PHOTO_EXISTS");
     }
     journal = { date, entry, small };
+  }
+
+  // A Snack has one photo, any Traveller's to replace. The earlier photo is
+  // deleted only after the new one has landed, as for a Journal photo.
+  let snackPhotos: Array<{ id: string; storageKey: string | null; smallKey: string | null }> = [];
+  if (targetType === "SNACK") {
+    if (!file.type.startsWith("image/")) {
+      return formFail("A Snack photo must be an image.");
+    }
+    const snack = await db.snack.findFirst({ where: { id: uploadTargetId ?? "", tripId }, select: { id: true } });
+    if (!snack) return formFail("That snack is gone.");
+    snackPhotos = await db.attachment.findMany({
+      where: { tripId, targetType: "SNACK", targetId: snack.id },
+      select: { id: true, storageKey: true, smallKey: true },
+    });
   }
 
   // Create-and-persist the row + blob (factored out so setItemPhoto can
@@ -369,18 +384,30 @@ export async function uploadAttachment(
     }
   }
 
+  if (snackPhotos.length > 0) {
+    await db.$transaction(async (tx) => {
+      await scheduleBlobDeletion(snackPhotos.flatMap(attachmentBlobKeys), tx);
+      await tx.attachment.deleteMany({ where: { id: { in: snackPhotos.map((p) => p.id) } } });
+    });
+  }
+
   // After the photo has fully landed, so the cleanup above only ever has the
   // main blob to cover. The small copy is best-effort: without it the share
   // page serves the photo itself.
-  if (journal?.small) {
+  if (small) {
     const smallKey = `${created.storageKey}-sm`;
     try {
-      await getStorage().save(smallKey, journal.small, "image/webp");
+      await getStorage().save(smallKey, small, "image/webp");
       await db.attachment.update({ where: { id: created.id }, data: { smallKey } });
     } catch (err) {
       await scheduleBlobDeletion([smallKey]);
       await reportError(err, { route: "server/actions/attachments.ts#uploadAttachment", source: "server" });
     }
+  }
+
+  if (targetType === "SNACK") {
+    revalidateTrip(tripId, "journal", "snacks");
+    return { success: true, id: created.id };
   }
 
   await recordActivity({
@@ -420,6 +447,11 @@ export async function deleteAttachment(
 
   await db.attachment.delete({ where: { id } });
 
+  if (attachment.targetType === "SNACK" && attachment.tripId) {
+    revalidateTrip(attachment.tripId, "journal", "snacks");
+    return { success: true };
+  }
+
   if (attachment.globeId) {
     // Globe-scoped: no trip activity log; revalidate the globe page.
     revalidateGlobe();
@@ -457,12 +489,15 @@ export async function setAttachmentTitle(
   return { success: true };
 }
 
+const SNACK_PHOTO_STAYS = "Snack photos stay with their snack.";
+
 const MOVE_KINDS = { STOP: "stop", TRANSPORT: "transport", ACCOMMODATION: "accommodation", ITEM: "item" } as const;
 
 export async function moveAttachment(id: string, target: MoveTarget): Promise<ActionResult> {
   const { attachment } = await requireAttachmentAccess(id);
   if (!attachment.tripId) return formFail("Only a trip's files can be moved.");
   if (attachment.targetType === "JOURNAL") return formFail("Journal photos stay with their day.");
+  if (attachment.targetType === "SNACK") return formFail(SNACK_PHOTO_STAYS);
   const photoOf = await db.item.findFirst({ where: { photoAttachmentId: id } });
   if (photoOf) return formFail("Remove it as the photo first.");
   if (target.type === "TRIP") {
@@ -494,6 +529,7 @@ export async function fileAttachment(
   if (!attachment.tripId) return fail("Only a trip's files can be moved.");
   const tripId = attachment.tripId;
   if (attachment.targetType === "JOURNAL") return fail("Journal photos stay with their day.");
+  if (attachment.targetType === "SNACK") return fail(SNACK_PHOTO_STAYS);
   const photoOf = await db.item.findFirst({ where: { photoAttachmentId: id } });
   if (photoOf) return fail("Remove it as the photo first.");
 

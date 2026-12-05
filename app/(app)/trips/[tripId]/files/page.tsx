@@ -40,7 +40,7 @@ const TARGET_TYPE_LABELS: Record<TargetType, string> = {
   TRANSPORT: "Transport",
   ACCOMMODATION: "Accommodation",
   JOURNAL: "Journal",
-  SNACK: "Snack",
+  SNACK: "Snacks",
   MARKER: "Markers",
 };
 
@@ -100,7 +100,7 @@ export default async function FilesPage({
     const owner = r.targetType === "TRIP" ? null : r.targetId ? (owners.get(ownerKey(r.targetType as TargetType, r.targetId)) ?? REMOVED_OWNER) : REMOVED_OWNER;
     return {
       ...r,
-      movable: r.targetType !== "JOURNAL" && !photoIds.has(r.id),
+      movable: r.targetType !== "JOURNAL" && r.targetType !== "SNACK" && !photoIds.has(r.id),
       owner,
       place: owner?.place ?? { targetType: r.targetType as TargetType, stopId: null, date: null },
     };

@@ -84,7 +84,7 @@ function tileLabel(mime: string): string {
 /**
  * Kit tile tone by what the file belongs to (together.jsx Files: coral
  * transport, lilac stay, teal trip, sun thing-to-do). Stops share the route
- * accent (teal); Journal the Journal hub tile (lilac); Markers stay white.
+ * accent (teal); Journal the Journal hub tile (lilac); Snacks sun, the one tone not shared with the Journal photo they sit beside; Markers stay white.
  */
 const TILE_TONE: Record<TargetType, string> = {
   TRIP: "island bg-teal text-on-accent",
