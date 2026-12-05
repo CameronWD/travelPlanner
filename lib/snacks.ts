@@ -1,0 +1,221 @@
+export type ScoreBand = "low" | "mid" | "high";
+
+export function scoreBand(score: number): ScoreBand {
+  const floored = Math.floor(score);
+  if (floored <= 4) return "low";
+  if (floored <= 7) return "mid";
+  return "high";
+}
+
+export interface SnackPerson {
+  id: string;
+  name: string;
+  image: string | null;
+}
+
+export type VerdictView =
+  | { author: SnackPerson; mine: boolean; hidden: true }
+  | {
+      author: SnackPerson;
+      mine: boolean;
+      hidden: false;
+      score: number;
+      comment: string;
+    };
+
+export interface SnackStopRef {
+  id: string;
+  name: string;
+}
+
+export interface SnackView {
+  id: string;
+  date: string;
+  name: string;
+  where: string;
+  stop: SnackStopRef | null;
+  stopOptions: SnackStopRef[];
+  photo: { id: string; url: string; smallUrl: string } | null;
+  addedBy: SnackPerson | null;
+  createdAt: string;
+  verdicts: VerdictView[];
+  myVerdict: { score: number; comment: string } | null;
+  waitingOnMe: boolean;
+  qualifies: boolean;
+  combined: number | null;
+  spread: number | null;
+}
+
+export interface RawVerdict {
+  author: SnackPerson;
+  score: number;
+  comment: string;
+}
+
+/** The only place a Verdict is masked. Hidden entries carry no score or comment key at all. */
+export function viewVerdicts(
+  raw: readonly RawVerdict[],
+  viewerId: string,
+): Pick<
+  SnackView,
+  "verdicts" | "myVerdict" | "waitingOnMe" | "qualifies" | "combined" | "spread"
+> {
+  const mineRaw = raw.find((v) => v.author.id === viewerId) ?? null;
+  const verdicts: VerdictView[] = raw.map((v) => {
+    const mine = v.author.id === viewerId;
+    if (!mine && !mineRaw) return { author: v.author, mine, hidden: true };
+    return {
+      author: v.author,
+      mine,
+      hidden: false,
+      score: v.score,
+      comment: v.comment,
+    };
+  });
+  const qualifies = mineRaw !== null && raw.length >= 2;
+  const scores = raw.map((v) => v.score);
+  return {
+    verdicts,
+    myVerdict: mineRaw
+      ? { score: mineRaw.score, comment: mineRaw.comment }
+      : null,
+    waitingOnMe: mineRaw === null,
+    qualifies,
+    combined: qualifies
+      ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) /
+        10
+      : null,
+    spread: qualifies ? Math.max(...scores) - Math.min(...scores) : null,
+  };
+}
+
+export interface StopSpan {
+  id: string;
+  name: string;
+  arriveDate: string | null;
+  departDate: string | null;
+  sortOrder: number;
+}
+
+/** Stops covering `date` (arriveDate <= date <= departDate), in sortOrder. */
+export function stopsCovering(
+  date: string,
+  stops: readonly StopSpan[],
+): StopSpan[] {
+  return stops
+    .filter(
+      (s) =>
+        s.arriveDate !== null &&
+        s.departDate !== null &&
+        s.arriveDate <= date &&
+        date <= s.departDate,
+    )
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+const ref = (s: StopSpan): SnackStopRef => ({ id: s.id, name: s.name });
+
+/** `overrideStopId` when it still covers the date; else the arriving Stop when several cover it; else the only one; else null. */
+export function snackStop(
+  date: string,
+  overrideStopId: string | null,
+  stops: readonly StopSpan[],
+): SnackStopRef | null {
+  const covering = stopsCovering(date, stops);
+  const chosen = overrideStopId
+    ? covering.find((s) => s.id === overrideStopId)
+    : undefined;
+  if (chosen) return ref(chosen);
+  if (covering.length === 0) return null;
+  if (covering.length === 1) return ref(covering[0]);
+  const arriving =
+    covering.find((s) => s.arriveDate === date) ??
+    covering[covering.length - 1];
+  return ref(arriving);
+}
+
+/** Every Stop covering the date when more than one covers it, else []. */
+export function snackStopOptions(
+  date: string,
+  stops: readonly StopSpan[],
+): SnackStopRef[] {
+  const covering = stopsCovering(date, stops);
+  return covering.length > 1 ? covering.map(ref) : [];
+}
+
+export type SnackSort = "newest" | "best" | "worst" | "divisive";
+
+const byNewest = (a: SnackView, b: SnackView) =>
+  b.createdAt.localeCompare(a.createdAt);
+
+/** newest: createdAt desc. Others: qualifying Snacks first by the measure, ties to the more recent; non-qualifying after, newest first. */
+export function sortSnacks(
+  snacks: readonly SnackView[],
+  sort: SnackSort,
+): SnackView[] {
+  if (sort === "newest") return [...snacks].sort(byNewest);
+  const measure = (s: SnackView) =>
+    sort === "divisive" ? (s.spread ?? 0) : (s.combined ?? 0);
+  const direction = sort === "worst" ? 1 : -1;
+  const qualifying = snacks
+    .filter((s) => s.qualifies)
+    .sort((a, b) => direction * (measure(a) - measure(b)) || byNewest(a, b));
+  const rest = snacks.filter((s) => !s.qualifies).sort(byNewest);
+  return [...qualifying, ...rest];
+}
+
+export interface SnackHighlights {
+  best: SnackView;
+  worst: SnackView;
+  divisive: SnackView;
+  favourites: { person: SnackPerson; snack: SnackView; score: number }[];
+}
+
+export const HIGHLIGHTS_MIN = 3;
+
+/** null until HIGHLIGHTS_MIN Snacks qualify. Ties go to the more recent Snack. One favourite per person with a visible Verdict on a qualifying Snack, viewer first. */
+export function snackHighlights(
+  snacks: readonly SnackView[],
+): SnackHighlights | null {
+  const qualifying = snacks.filter((s) => s.qualifies);
+  if (qualifying.length < HIGHLIGHTS_MIN) return null;
+  const pick = (sort: Exclude<SnackSort, "newest">) =>
+    sortSnacks(qualifying, sort)[0];
+
+  const favourites = new Map<
+    string,
+    { person: SnackPerson; snack: SnackView; score: number; mine: boolean }
+  >();
+  for (const snack of qualifying) {
+    for (const v of snack.verdicts) {
+      if (v.hidden) continue;
+      const current = favourites.get(v.author.id);
+      const better =
+        !current ||
+        v.score > current.score ||
+        (v.score === current.score &&
+          snack.createdAt > current.snack.createdAt);
+      if (better) {
+        favourites.set(v.author.id, {
+          person: v.author,
+          snack,
+          score: v.score,
+          mine: v.mine,
+        });
+      }
+    }
+  }
+
+  return {
+    best: pick("best"),
+    worst: pick("worst"),
+    divisive: pick("divisive"),
+    favourites: [...favourites.values()]
+      .sort(
+        (a, b) =>
+          Number(b.mine) - Number(a.mine) ||
+          a.person.name.localeCompare(b.person.name),
+      )
+      .map(({ person, snack, score }) => ({ person, snack, score })),
+  };
+}
