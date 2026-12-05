@@ -216,6 +216,16 @@ export async function PhaseTravelling({
         </div>
       </Card>
 
+      {model.todaysSnacks ? (
+        <TodaysSnacks
+          tripId={tripId}
+          slug={slug}
+          date={effectiveDate}
+          stopOptions={model.todaysSnacks.stopOptions}
+          waiting={model.todaysSnacks.waiting}
+        />
+      ) : null}
+
       {nextSteps}
 
       <div data-testid="quick-actions">
@@ -355,13 +365,15 @@ function TravellingDesktop({
               headingLevel={2}
             />
             {todaysSnacks ? (
-              <TodaysSnacks
-                tripId={tripId}
-                slug={tripSlug}
-                date={effectiveDate}
-                stopOptions={todaysSnacks.stopOptions}
-                waiting={todaysSnacks.waiting}
-              />
+              <div className="mt-3">
+                <TodaysSnacks
+                  tripId={tripId}
+                  slug={tripSlug}
+                  date={effectiveDate}
+                  stopOptions={todaysSnacks.stopOptions}
+                  waiting={todaysSnacks.waiting}
+                />
+              </div>
             ) : null}
           </>
         ) : null

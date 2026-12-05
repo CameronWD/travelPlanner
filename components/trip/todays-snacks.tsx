@@ -18,7 +18,7 @@ export interface TodaysSnacksProps {
 export function TodaysSnacks({ tripId, slug, date, stopOptions, waiting }: TodaysSnacksProps) {
   const [open, setOpen] = React.useState(false);
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="todays-snacks">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="todays-snacks">
       <button
         type="button"
         onClick={() => setOpen(true)}

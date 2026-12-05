@@ -1453,6 +1453,20 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     expect(dom.querySelector('[data-testid="tonights-stay"]')).toBeNull();
   });
 
+  it("puts Add a snack after today's plan and before Next steps, with the count waiting", async () => {
+    countSnacksWaitingMock.mockResolvedValue(2);
+    const dom = toDom(
+      await PhaseTravelling({ tripId: "trip-1", userId: "me", nextSteps: React.createElement("div", { "data-testid": "next-steps" }) }),
+    );
+    const ids = [...dom.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid")!);
+    expect(ids.filter((id) => ["todays-plan", "todays-snacks", "next-steps"].includes(id))).toEqual(["todays-plan", "todays-snacks", "next-steps"]);
+    expect(section(dom, "todays-snacks")!.getAttribute("data-waiting")).toBe("2");
+  });
+
+  it("shows no Add a snack on the phone without a userId", async () => {
+    expect(section(await phone(), "todays-snacks")).toBeNull();
+  });
+
   it("a card alone takes the full width", async () => {
     const both = section(await phone(), "tonight-compact-card")!.parentElement!;
     expect(both.className).toContain("grid-cols-1");
