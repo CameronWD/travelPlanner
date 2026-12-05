@@ -147,6 +147,17 @@ vi.mock("@/components/trip/todays-journal", () => ({
     <div data-testid="todays-journal" data-heading-level={headingLevel ?? 3} />
   ),
 }));
+const { countSnacksWaitingMock, todaysSnacksMock } = vi.hoisted(() => ({ countSnacksWaitingMock: vi.fn(), todaysSnacksMock: vi.fn() }));
+vi.mock("@/lib/snack-loader", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/snack-loader")>()),
+  countSnacksWaiting: countSnacksWaitingMock,
+}));
+vi.mock("@/components/trip/todays-snacks", () => ({
+  TodaysSnacks: (props: { waiting: number; stopOptions: unknown[] }) => {
+    todaysSnacksMock(props);
+    return <div data-testid="todays-snacks" data-waiting={props.waiting} />;
+  },
+}));
 // React import needed for JSX in mocks above
 import React from "react";
 
@@ -723,6 +734,7 @@ describe("PhaseTravelling Today's journal placement (Task 7 / spec K)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     loadTodaysJournalMock.mockResolvedValue({ mine: null, minePhoto: null, others: [] });
+    countSnacksWaitingMock.mockResolvedValue(3);
     tripFindUniqueMock.mockResolvedValue({
       // Comfortably spans "today" regardless of the real clock.
       startDate: "2020-01-01",
@@ -746,6 +758,36 @@ describe("PhaseTravelling Today's journal placement (Task 7 / spec K)", () => {
     expect(phoneDom.querySelector('[data-testid="todays-journal"]')).toBeNull();
     const desktopDom = toDom(await PhaseTravelling({ tripId: "trip-1", userId: "me", layout: "desktop", cover: null }));
     expect(desktopDom.querySelector('[data-testid="todays-journal"]')).not.toBeNull();
+  });
+
+  it("puts Add a snack under Today's journal with the count waiting on the viewer", async () => {
+    const dom = toDom(await PhaseTravelling({ tripId: "trip-1", userId: "me", layout: "desktop", cover: null }));
+    const journal = dom.querySelector('[data-testid="todays-journal"]')!;
+    const snacks = dom.querySelector('[data-testid="todays-snacks"]')!;
+    expect(journal.compareDocumentPosition(snacks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(snacks.getAttribute("data-waiting")).toBe("3");
+    expect(countSnacksWaitingMock).toHaveBeenCalledWith("trip-1", "me");
+  });
+
+  it("offers the Stops sharing today to Snacks, but none when one of them is a Surprise hidden from the viewer", async () => {
+    const actual = await vi.importActual<typeof import("@/lib/surprise-visibility")>("@/lib/surprise-visibility");
+    loadSurpriseVisibilityMock.mockResolvedValue(actual.NO_SURPRISES);
+    stopFindManyMock.mockResolvedValue([
+      { id: "a", name: "Porto", country: "Portugal", countryCode: "pt", lat: 0, lng: 0, timezone: "UTC", arriveDate: "2020-01-01", departDate: "2030-01-01", sortOrder: 0 },
+      { id: "b", name: "Lisbon", country: "Portugal", countryCode: "pt", lat: 0, lng: 0, timezone: "UTC", arriveDate: "2026-01-05", departDate: "2030-01-01", sortOrder: 1 },
+    ]);
+    toDom(await PhaseTravelling({ tripId: "trip-1", userId: "me", layout: "desktop", cover: null }));
+    expect(todaysSnacksMock).toHaveBeenLastCalledWith(expect.objectContaining({ stopOptions: [{ id: "a", name: "Porto" }, { id: "b", name: "Lisbon" }] }));
+
+    loadSurpriseVisibilityMock.mockResolvedValue({ ...actual.NO_SURPRISES, hiddenStopIds: ["a"] });
+    todaysSnacksMock.mockClear();
+    toDom(await PhaseTravelling({ tripId: "trip-2", userId: "me", layout: "desktop", cover: null }));
+    expect(todaysSnacksMock).toHaveBeenLastCalledWith(expect.objectContaining({ stopOptions: [] }));
+  });
+
+  it("does not offer Snacks before day 1 or without a userId", async () => {
+    await PhaseTravelling({ tripId: "trip-1", layout: "desktop", cover: null });
+    expect(countSnacksWaitingMock).not.toHaveBeenCalled();
   });
 
   it("loads Today's journal for the caller", async () => {

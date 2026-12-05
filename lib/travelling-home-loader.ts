@@ -41,6 +41,7 @@ import type { TransportMode } from "@/lib/enum-values";
 import { REAL_PLAN } from "@/lib/plan-scope";
 import { withPaidRates } from "@/lib/money/budget";
 import { loadTodaysJournal } from "@/lib/journal-loader";
+import { countSnacksWaiting, visibleSnackStopOptions } from "@/lib/snack-loader";
 import { surprisesToReveal } from "@/lib/next-steps-builder";
 import { revealSurpriseStep } from "@/lib/next-steps";
 import { tripSlugFor } from "@/lib/trip-slug-read";
@@ -53,7 +54,7 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
   // Reminders are NOT read here: the trip Home page reads them once for Next
   // steps in every Phase.
   const read = await readDayRows(tripId, userId, async (ctx) => {
-    const [costs, exchangeRates, todaysJournal, slug] = await Promise.all([
+    const [costs, exchangeRates, todaysJournal, todaysSnacks, slug] = await Promise.all([
       db.cost.findMany({
         where: { tripId, ...REAL_PLAN },
         select: {
@@ -72,17 +73,25 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
           ? loadTodaysJournal(tripId, effectiveTodayISO(tripToday, ctx.startDate, ctx.endDate), userId)
           : null;
       }),
+      // Snacks open the same day the Journal does, so they share its gate.
+      ctx.stopRows.then(async (rows) => {
+        const tripToday = tripTodayISO(rows, ctx.trip.homeTimezone);
+        if (!userId || tripToday < ctx.startDate) return null;
+        const date = effectiveTodayISO(tripToday, ctx.startDate, ctx.endDate);
+        const waiting = await countSnacksWaiting(tripId, userId);
+        return { waiting, stopOptions: visibleSnackStopOptions(date, { stops: rows, hiddenStopIds: ctx.visibility.hiddenStopIds }) };
+      }),
       // For the reveal nudges' links; cache()d, so the Phase's own read is free.
       tripSlugFor(tripId),
     ]);
-    return { costs, exchangeRates, todaysJournal, slug };
+    return { costs, exchangeRates, todaysJournal, todaysSnacks, slug };
   });
   if (read === "missing") notFound();
   // A date-less trip has no calendar to anchor "today" against — the Phase
   // renders its empty treatment.
   if (read === "dateless") return { kind: "no-dates" as const };
 
-  const { rows, visibility: v, alongside: { costs, exchangeRates, todaysJournal, slug } } = read;
+  const { rows, visibility: v, alongside: { costs, exchangeRates, todaysJournal, todaysSnacks, slug } } = read;
   const { trip, startDate, endDate, stops, items, transports, accommodations, chapters } = rows;
   const base = tripPath(slug);
 
@@ -251,6 +260,7 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
     nearby: day.nearby,
     nearbyStarts: day.nearbyStarts,
     todaysJournal,
+    todaysSnacks,
     revealNudges,
   };
 }

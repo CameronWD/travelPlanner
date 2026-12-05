@@ -20,6 +20,7 @@ import { SpendSoFarCard } from "@/components/trip/spend-so-far-card";
 import { AttachmentLinks } from "@/components/trip/attachment-links";
 import { ChapterChip } from "@/components/trip/chapter-chip";
 import { TodaysJournal } from "@/components/trip/todays-journal";
+import { TodaysSnacks } from "@/components/trip/todays-snacks";
 import { TravellingDesktopGrid } from "@/components/trip/home/desktop/desktop-home-grid";
 import { OfflineLine } from "@/components/trip/home/offline-line";
 import { CountdownTile, type CountdownTileProps } from "@/components/trip/home/desktop/countdown-tile";
@@ -278,7 +279,7 @@ function TravellingDesktop({
   cover: CountdownTileProps["cover"];
   nextSteps?: ReactNode;
 }) {
-  const { effectiveDate, effectiveStop, spend, todaysJournal } = model;
+  const { effectiveDate, effectiveStop, spend, todaysJournal, todaysSnacks } = model;
   const whatsAround = whatsAroundFor(tripId, model);
   const stopLine = effectiveStop
     ? effectiveStop.country
@@ -344,14 +345,25 @@ function TravellingDesktop({
       map={<DayMapPanel tripId={tripId} model={model.dayMapModel} mountWhen="desktop" openHref={tripPath(tripSlug, `/day/${effectiveDate}?map=1`)} />}
       journal={
         todaysJournal ? (
-          <TodaysJournal
-            tripId={tripId}
-            date={effectiveDate}
-            mine={todaysJournal.mine}
-            minePhoto={todaysJournal.minePhoto}
-            others={todaysJournal.others}
-            headingLevel={2}
-          />
+          <>
+            <TodaysJournal
+              tripId={tripId}
+              date={effectiveDate}
+              mine={todaysJournal.mine}
+              minePhoto={todaysJournal.minePhoto}
+              others={todaysJournal.others}
+              headingLevel={2}
+            />
+            {todaysSnacks ? (
+              <TodaysSnacks
+                tripId={tripId}
+                slug={tripSlug}
+                date={effectiveDate}
+                stopOptions={todaysSnacks.stopOptions}
+                waiting={todaysSnacks.waiting}
+              />
+            ) : null}
+          </>
         ) : null
       }
     />
