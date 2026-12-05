@@ -21,6 +21,7 @@ describe("usage labels", () => {
   it("reads each action the way the plan words it", () => {
     expect(actionLabel("day-changed", "swipe")).toBe("Changed day by swipe");
     expect(actionLabel("more-row-chosen", "wishlist")).toBe("Chose Wishlist from More");
+    expect(actionLabel("more-row-chosen", "snacks")).toBe("Chose Snacks from More");
     expect(actionLabel("review-started", "deep")).toBe("Started a Deep Review");
     expect(actionLabel("directions-tapped", null)).toBe("Tapped Directions");
     expect(actionLabel("directions-back-tapped", null)).toBe("Tapped Directions back");

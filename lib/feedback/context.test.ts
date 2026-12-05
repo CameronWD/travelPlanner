@@ -19,6 +19,7 @@ describe("pageLabelForRoute", () => {
     ["/trips/abc123/wishlist", "Wishlist"],
     ["/trips/abc123/checklists", "Checklists"],
     ["/trips/abc123/journal", "Journal"],
+    ["/trips/abc123/snacks", "Snacks"],
     ["/trips/abc123/files", "Files"],
     ["/trips/abc123/activity", "Activity"],
     ["/trips/abc123/compare", "Compare"],

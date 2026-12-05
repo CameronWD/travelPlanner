@@ -22,6 +22,7 @@ const TRIP_SUBPAGE_LABELS: Record<string, string> = {
   wishlist: "Wishlist",
   checklists: "Checklists",
   journal: "Journal",
+  snacks: "Snacks",
   files: "Files",
   activity: "Activity",
   compare: "Compare",

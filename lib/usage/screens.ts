@@ -23,6 +23,7 @@ const TRIP_SEGMENTS: Record<string, UsageScreen> = {
   reviews: "reviews",
   wishlist: "wishlist",
   journal: "journal",
+  snacks: "snacks",
   settings: "settings",
   help: "trip-help",
   more: "more",

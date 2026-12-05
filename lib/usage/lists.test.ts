@@ -76,6 +76,11 @@ describe("the Usage lists", () => {
     for (const row of Object.values(MORE_ROW_BY_LABEL)) expect(MORE_ROWS).toContain(row);
   });
 
+  it("Snacks has a More row, after Journal", () => {
+    expect(MORE_ROW_BY_LABEL.Snacks).toBe("snacks");
+    expect(MORE_ROWS.indexOf("snacks")).toBe(MORE_ROWS.indexOf("journal") + 1);
+  });
+
   it("the Day view and the More page are trip screens, What’s new is an app screen", () => {
     expect(USAGE_SCREENS).toEqual(expect.arrayContaining(["day", "more", "whats-new"]));
   });
