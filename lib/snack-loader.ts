@@ -8,13 +8,43 @@ import { REAL_PLAN } from "@/lib/plan-scope";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { smallPhotoUrl } from "@/lib/attachment-url";
 import { TRAVELLER_SELECT, travellerImageUrl, travellerName, type TravellerLike } from "@/lib/traveller";
-import { snackStop, snackStopOptions, viewVerdicts, type SnackPerson, type SnackView } from "@/lib/snacks";
+import { snackStop, snackStopOptions, viewVerdicts, type SnackPerson, type SnackStopRef, type SnackView, type StopSpan } from "@/lib/snacks";
 
 const person = (u: TravellerLike): SnackPerson => ({ id: u.id, name: travellerName(u), image: travellerImageUrl(u) });
 
-/** Every Snack of the Trip (or only those on `dates`), oldest first, as the viewer may see them. */
-export async function loadSnacks(tripId: string, viewerId: string, opts?: { dates?: readonly string[] }): Promise<SnackView[]> {
-  const [rows, stops, visibility] = await Promise.all([
+async function readStopContext(tripId: string, viewerId: string): Promise<SnackStopContext> {
+  const [stops, visibility] = await Promise.all([
+    db.stop.findMany({
+      where: { tripId, ...REAL_PLAN, arriveDate: { not: null } },
+      orderBy: { sortOrder: "asc" },
+      select: { id: true, name: true, arriveDate: true, departDate: true, sortOrder: true },
+    }),
+    loadSurpriseVisibility(tripId, viewerId),
+  ]);
+  return { stops, hiddenStopIds: visibility.hiddenStopIds };
+}
+
+export interface SnackStopContext {
+  stops: readonly StopSpan[];
+  hiddenStopIds: readonly string[];
+}
+
+/** The Stops a Snack on `date` may be moved between, none when any of them is a Surprise the viewer must not see into. */
+export function visibleSnackStopOptions(date: string, { stops, hiddenStopIds }: SnackStopContext): SnackStopRef[] {
+  const options = snackStopOptions(date, stops);
+  return options.some((o) => hiddenStopIds.includes(o.id)) ? [] : options;
+}
+
+/**
+ * Every Snack of the Trip (or only those on `dates`), oldest first, as the viewer may see them.
+ * A caller that has already read the Trip's dated Stops and the viewer's Surprise visibility passes them as `stopContext`.
+ */
+export async function loadSnacks(
+  tripId: string,
+  viewerId: string,
+  opts?: { dates?: readonly string[]; stopContext?: SnackStopContext },
+): Promise<SnackView[]> {
+  const [rows, context] = await Promise.all([
     db.snack.findMany({
       where: { tripId, ...(opts?.dates ? { date: { in: [...opts.dates] } } : {}) },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -33,12 +63,7 @@ export async function loadSnacks(tripId: string, viewerId: string, opts?: { date
         },
       },
     }),
-    db.stop.findMany({
-      where: { tripId, ...REAL_PLAN, arriveDate: { not: null } },
-      orderBy: { sortOrder: "asc" },
-      select: { id: true, name: true, arriveDate: true, departDate: true, sortOrder: true },
-    }),
-    loadSurpriseVisibility(tripId, viewerId),
+    opts?.stopContext ?? readStopContext(tripId, viewerId),
   ]);
 
   const attachments = rows.length
@@ -55,18 +80,17 @@ export async function loadSnacks(tripId: string, viewerId: string, opts?: { date
     }
   }
 
-  const hidden = new Set(visibility.hiddenStopIds);
+  const hidden = new Set(context.hiddenStopIds);
 
   return rows.map((r) => {
-    const chosen = snackStop(r.date, r.stopId, stops);
-    const options = snackStopOptions(r.date, stops);
+    const chosen = snackStop(r.date, r.stopId, context.stops);
     return {
       id: r.id,
       date: r.date,
       name: r.name,
       where: r.where,
       stop: chosen && !hidden.has(chosen.id) ? chosen : null,
-      stopOptions: options.some((o) => hidden.has(o.id)) ? [] : options,
+      stopOptions: visibleSnackStopOptions(r.date, context),
       photo: photoBySnack.get(r.id) ?? null,
       addedBy: r.addedBy ? person(r.addedBy) : null,
       createdAt: r.createdAt.toISOString(),

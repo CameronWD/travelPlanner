@@ -14,6 +14,7 @@ const {
   transportFindManyMock,
   accommodationFindManyMock,
   journalEntryFindManyMock,
+  snackFindManyMock,
   attachmentFindManyMock,
   costFindManyMock,
   dayTitleFindManyMock,
@@ -32,6 +33,7 @@ const {
   transportFindManyMock: vi.fn(),
   accommodationFindManyMock: vi.fn(),
   journalEntryFindManyMock: vi.fn(),
+  snackFindManyMock: vi.fn(),
   attachmentFindManyMock: vi.fn(),
   costFindManyMock: vi.fn(),
   dayTitleFindManyMock: vi.fn(),
@@ -52,6 +54,7 @@ vi.mock("@/lib/db", () => ({
     transport: { findMany: transportFindManyMock },
     accommodation: { findMany: accommodationFindManyMock },
     journalEntry: { findMany: journalEntryFindManyMock },
+    snack: { findMany: snackFindManyMock },
     attachment: { findMany: attachmentFindManyMock },
     cost: { findMany: costFindManyMock },
     dayTitle: { findMany: dayTitleFindManyMock },
@@ -188,7 +191,7 @@ const traveller = (id: string, name: string) => ({ id, name, image: null, displa
 
 type Where = Record<string, unknown>;
 
-function setup(opts: { today?: string; transports?: unknown[]; thingsToDo?: unknown[]; journal?: unknown[]; stayFiles?: unknown[] } = {}) {
+function setup(opts: { today?: string; transports?: unknown[]; thingsToDo?: unknown[]; journal?: unknown[]; snacks?: unknown[]; stayFiles?: unknown[] } = {}) {
   tripTodayISOMock.mockReturnValue(opts.today ?? "2026-09-27");
   todayISOInZoneMock.mockReturnValue(opts.today ?? "2026-09-27");
   tripFindUniqueMock.mockResolvedValue(TRIP);
@@ -201,6 +204,7 @@ function setup(opts: { today?: string; transports?: unknown[]; thingsToDo?: unkn
   transportFindManyMock.mockResolvedValue(opts.transports ?? []);
   accommodationFindManyMock.mockResolvedValue([HOTEL]);
   journalEntryFindManyMock.mockResolvedValue(opts.journal ?? []);
+  snackFindManyMock.mockResolvedValue(opts.snacks ?? []);
   attachmentFindManyMock.mockImplementation(async ({ where }: { where: Where }) =>
     where.targetType === "ACCOMMODATION" ? (opts.stayFiles ?? []) : [],
   );
@@ -731,6 +735,54 @@ describe("getDays — the carousel window in one read (NAV-05)", () => {
     for (const d of days) if (typeof d !== "string") expect(d.strip.dates.find((s) => s.iso === "2026-12-14")?.count).toBe(2); // placeholder + check-out
     // A day outside the window still counts the dated Items (three on 12-11).
     for (const d of days) if (typeof d !== "string") expect(d.strip.dates.find((s) => s.iso === "2026-12-11")?.count).toBe(3);
+  });
+});
+
+describe("getDays — Snacks on the day", () => {
+  const snackRow = (id: string, date: string, name: string, over: Record<string, unknown> = {}) => ({
+    id, date, name, where: "", stopId: null, createdAt: new Date(`${date}T10:00:00Z`), addedBy: traveller(CO, "Sam"),
+    verdicts: [{ score: 9, comment: "Perfect.", author: traveller(CO, "Sam") }],
+    ...over,
+  });
+
+  it("puts each day's Snacks on its own day, masked for the viewer", async () => {
+    setup({ today: "2026-12-12", snacks: [snackRow("k-11", "2026-12-11", "Bretzel"), snackRow("k-12", "2026-12-12", "Tarte flambée")] });
+    const [d11, d12, d13] = await getDays(TRIP_ID, ["2026-12-11", "2026-12-12", "2026-12-13"], VIEWER);
+    if (typeof d11 === "string" || typeof d12 === "string" || typeof d13 === "string") throw new Error("expected three days");
+    expect(d11.snacks.items.map((k) => k.name)).toEqual(["Bretzel"]);
+    expect(d12.snacks.items.map((k) => k.name)).toEqual(["Tarte flambée"]);
+    expect(d13.snacks.items).toEqual([]);
+    expect(snackFindManyMock.mock.calls[0][0].where).toEqual({ tripId: TRIP_ID, date: { in: ["2026-12-11", "2026-12-12", "2026-12-13"] } });
+    expect(d12.snacks.items[0].verdicts).toEqual([{ author: expect.objectContaining({ id: CO }), mine: false, hidden: true }]);
+    expect(JSON.stringify(d12.snacks)).not.toContain("Perfect.");
+    expect(d12.snacks.items[0].waitingOnMe).toBe(true);
+  });
+
+  it("marks Snacks open exactly when the Journal is", async () => {
+    setup({ today: "2026-09-27" });
+    const future = await loadDay("2026-12-12");
+    expect(future.snacks.open).toBe(false);
+    expect(future.snacks.open).toBe(future.journal.open);
+    setup({ today: "2026-12-12" });
+    const onTheDay = await loadDay("2026-12-12");
+    expect(onTheDay.snacks.open).toBe(true);
+    expect(onTheDay.snacks.open).toBe(onTheDay.journal.open);
+  });
+
+  it("offers the Stops of a changeover day when it has no Snacks yet, and none when one is a Surprise", async () => {
+    setup({ today: "2026-12-10" });
+    const open = await loadDay("2026-12-10");
+    expect(open.snacks.stopOptions).toEqual([{ id: PARIS.id, name: "Paris" }, { id: STRASBOURG.id, name: "Strasbourg" }]);
+    loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ viewerId: VIEWER, hiddenStopIds: [STRASBOURG.id], placeholders: [] }));
+    const hidden = await loadDay("2026-12-10");
+    expect(hidden.snacks.stopOptions).toEqual([]);
+  });
+
+  it("reads Snacks in the window's one wave, adding no second Stop or visibility read", async () => {
+    await getDays(TRIP_ID, ["2026-12-12", "2026-12-11"], VIEWER);
+    expect(snackFindManyMock).toHaveBeenCalledTimes(1);
+    expect(stopFindManyMock).toHaveBeenCalledTimes(1);
+    expect(loadSurpriseVisibilityMock).toHaveBeenCalledTimes(1);
   });
 });
 

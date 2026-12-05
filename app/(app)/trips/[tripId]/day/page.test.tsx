@@ -196,6 +196,7 @@ function fixture(over: Partial<DayViewData> = {}): DayViewData {
     holidays: [],
     strip: { dates: [], line: { homeStart: null, homeEnd: null, segments: [] } },
     journal: { open: false, mine: null, others: [] },
+    snacks: { open: false, items: [], stopOptions: [] },
     feasibility: [],
     markedFine: [],
     itemFlags: {},

@@ -13,6 +13,7 @@ import { DayTitleInline } from "@/components/trip/day/day-title-inline";
 import { DayPlanCard } from "@/components/trip/day/day-plan-card";
 import { TonightCard } from "@/components/trip/day/tonight-card";
 import { JournalCard } from "@/components/trip/day/journal-card";
+import { SnacksCard } from "@/components/trip/day/snacks-card";
 import { DayWeather } from "@/components/trip/day/day-weather";
 
 type DayReads = Awaited<ReturnType<typeof getDays>>;
@@ -43,6 +44,7 @@ function addProps(day: DayViewData, s: DaySlotShared) {
     homeCurrency: day.trip.homeCurrency,
     homeBaseName: day.trip.homeName,
     homeTimezone: day.trip.homeTimezone,
+    snack: { open: day.snacks.open, stopOptions: day.snacks.stopOptions },
   };
 }
 
@@ -138,6 +140,7 @@ function DayBody({ day, shared }: { day: DayViewData; shared: DaySlotShared }) {
         </div>
       </div>
       <JournalCard tripId={shared.tripId} date={day.date} dateLabel={formatDayLabel(day.date)} journal={day.journal} />
+      <SnacksCard tripId={shared.tripId} date={day.date} snacks={day.snacks} />
     </div>
   );
 }

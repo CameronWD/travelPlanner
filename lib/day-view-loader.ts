@@ -39,6 +39,8 @@ import { zoneLabel } from "@/lib/time-display";
 import { computeTripPhase, type TripPhase } from "@/lib/trip-phase";
 import { canWriteJournal } from "@/lib/journal-window";
 import { groupJournalDayByAuthor, JOURNAL_PHOTO_SELECT } from "@/lib/journal-authors";
+import { loadSnacks, visibleSnackStopOptions, type SnackStopContext } from "@/lib/snack-loader";
+import type { SnackStopRef, SnackView } from "@/lib/snacks";
 import { readDayRows, type DayReadContext } from "@/lib/day-reads";
 import {
   buildDayModel,
@@ -152,6 +154,8 @@ export interface DayViewData {
     mine: { body: string; updatedAt: Date | null; photo: AttachmentView | null; hiddenFromShares: boolean } | null;
     others: Array<{ authorId: string; body: string; updatedAt: Date; author: TravellerLike | null; photos: AttachmentView[] }>;
   };
+  /** `open` is the Journal's `open`; `stopOptions` are the Stops a Snack may be moved between, Surprise-masked like each Snack's own. */
+  snacks: { open: boolean; items: SnackView[]; stopOptions: SnackStopRef[] };
   feasibility: DayHopWarning[];
   /** The day's tight Flags a Traveller Marked fine (CONTEXT.md "Marked fine"), out of `feasibility`. */
   markedFine: DayMarkedFine[];
@@ -182,7 +186,7 @@ function clampDate(date: string, startDate: string, endDate: string): string | "
  * Traveller's Journal entry and photos for the window's dates (ARCH-DAT-6),
  * one `in` list each. Null when the Trip has no end: the Day view needs both.
  */
-async function readWindowExtras(ctx: DayReadContext, dates: readonly string[]) {
+async function readWindowExtras(ctx: DayReadContext, dates: readonly string[], viewerId: string) {
   if (ctx.trip.endDate === null) return null;
   const shown = [
     ...new Set(
@@ -192,7 +196,7 @@ async function readWindowExtras(ctx: DayReadContext, dates: readonly string[]) {
         .filter((d) => d !== "out-of-range"),
     ),
   ];
-  const [costs, journalEntries, stayFiles] = await Promise.all([
+  const [costs, journalEntries, stayFiles, snackReads] = await Promise.all([
     db.cost.findMany({
       where: { tripId: ctx.tripId, ...REAL_PLAN, ownerType: { in: ["ITEM", "TRANSPORT", "ACCOMMODATION"] }, ownerId: { not: null }, ...ctx.visibility.where.cost },
       orderBy: { createdAt: "asc" },
@@ -213,8 +217,13 @@ async function readWindowExtras(ctx: DayReadContext, dates: readonly string[]) {
       where: { tripId: ctx.tripId, targetType: "ACCOMMODATION", targetId: { not: null }, ...ctx.visibility.where.attachment },
       select: { targetId: true },
     }),
+    // Reuses the Stops and Surprise visibility readDayRows already read, so Snacks add no second read of either.
+    ctx.stopRows.then(async (stops): Promise<{ snacks: SnackView[]; stopContext: SnackStopContext }> => {
+      const stopContext = { stops, hiddenStopIds: ctx.visibility.hiddenStopIds };
+      return { snacks: await loadSnacks(ctx.tripId, viewerId, { dates: shown, stopContext }), stopContext };
+    }),
   ]);
-  return { costs, journalEntries, stayFilesTargets: new Set(stayFiles.map((a) => a.targetId)) };
+  return { costs, journalEntries, ...snackReads, stayFilesTargets: new Set(stayFiles.map((a) => a.targetId)) };
 }
 type WindowExtras = NonNullable<Awaited<ReturnType<typeof readWindowExtras>>>;
 
@@ -229,7 +238,7 @@ export async function getDays(tripId: string, dates: readonly string[], viewerId
   if (!dates.some(wellFormed)) return dates.map(() => "invalid" as const);
 
   const flagsRead = loadTripFlags(tripId, viewerId);
-  const read = await readDayRows(tripId, viewerId, (ctx) => readWindowExtras(ctx, dates));
+  const read = await readDayRows(tripId, viewerId, (ctx) => readWindowExtras(ctx, dates, viewerId));
   if (read === "missing") return dates.map(() => "invalid" as const);
   if (read === "dateless" || read.alongside === null) return dates.map((d) => (wellFormed(d) ? ("dateless" as const) : ("invalid" as const)));
 
@@ -255,6 +264,8 @@ export async function getDays(tripId: string, dates: readonly string[], viewerId
     return projectDayView(rows, { ...model, dayPlan: model.dayPlan }, shared, {
       viewerId,
       journalEntries: alongside.journalEntries.filter((e) => e.date === date),
+      snacks: alongside.snacks.filter((k) => k.date === date),
+      snackStops: alongside.stopContext,
       holidayLines,
       stayFilesTargets: alongside.stayFilesTargets,
     });
@@ -308,7 +319,7 @@ function projectDayView(
   rows: DayRows,
   model: DayModel & { dayPlan: DayPlan },
   shared: SharedDays,
-  day: { viewerId: string; journalEntries: WindowExtras["journalEntries"]; holidayLines: Map<string, string[]>; stayFilesTargets: ReadonlySet<string | null> },
+  day: { viewerId: string; journalEntries: WindowExtras["journalEntries"]; snacks: SnackView[]; snackStops: SnackStopContext; holidayLines: Map<string, string[]>; stayFilesTargets: ReadonlySet<string | null> },
 ): DayViewData {
   const { trip, startDate, endDate } = rows;
   const { date, dayPlan, dayStop, freeForm, hasEntries, tonight: bed } = model;
@@ -474,6 +485,7 @@ function projectDayView(
     strip,
     holidays: holidayLines.get(date) ?? [],
     journal,
+    snacks: { open: journalOpen, items: day.snacks, stopOptions: visibleSnackStopOptions(date, day.snackStops) },
     feasibility,
     markedFine,
     itemFlags,

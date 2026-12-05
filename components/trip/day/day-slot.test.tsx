@@ -10,6 +10,7 @@ vi.mock("@/components/trip/day/day-chrome-registry", () => ({ RegisterDayChrome:
 vi.mock("@/components/trip/day/day-header", () => ({ DayHeader: () => null }));
 vi.mock("@/components/trip/day/day-title-inline", () => ({ DayTitleInline: () => null }));
 vi.mock("@/components/trip/day/journal-card", () => ({ JournalCard: () => <section data-journal /> }));
+vi.mock("@/components/trip/day/snacks-card", () => ({ SnacksCard: () => <section data-snacks /> }));
 vi.mock("@/components/trip/day/day-weather", () => ({ DayWeather: () => null }));
 vi.mock("@/components/day/day-add-menu", () => ({ DayAddMenu: ({ label, variant, placement }: { label: string; variant: string; placement?: string }) => <button data-variant={variant} data-placement={placement}>{label}</button> }));
 vi.mock("@/components/trip/day/day-plan-card", () => ({
@@ -44,6 +45,7 @@ function day(over: Partial<DayViewData> & { date?: string }): DayViewData {
       attached: false,
     },
     journal: null,
+    snacks: { open: false, items: [], stopOptions: [] },
     ...over,
   } as unknown as DayViewData;
 }
@@ -95,7 +97,8 @@ describe("DayBody Journal placement", () => {
     const grid = document.querySelector("[data-day-side]")!.parentElement!;
     const journal = body.querySelector("[data-journal]")!;
     expect(journal.parentElement).toBe(body);
-    expect(body.lastElementChild).toBe(journal);
+    expect(journal.nextElementSibling).toBe(body.querySelector("[data-snacks]"));
+    expect(body.lastElementChild).toBe(journal.nextElementSibling);
     expect(body.querySelector('a[href="https://open-meteo.com/"]')).toBeNull();
     expect(grid.compareDocumentPosition(journal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(journal.closest("[data-day-side]")).toBeNull();
@@ -118,5 +121,13 @@ describe("dayAdd", () => {
     renderDay(day({}));
     expect(screen.queryByRole("button", { name: "Add something else" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add to this day" })).toBeNull();
+  });
+});
+
+describe("DayBody Snacks placement", () => {
+  it("the Snacks card comes directly after the Journal card", () => {
+    renderDay(day({}));
+    const journal = document.querySelector("[data-journal]") as HTMLElement;
+    expect(journal.nextElementSibling).toBe(document.querySelector("[data-snacks]"));
   });
 });

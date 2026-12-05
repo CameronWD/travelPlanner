@@ -13,6 +13,16 @@ vi.mock("@/components/trip/transport-form-dialog", () => ({
     p.open ? <div data-testid="transport-dialog">{p.defaultFromStopId}|{p.defaultToStopId}|{p.defaultDate}|{p.settingsHref}</div> : null,
 }));
 
+vi.mock("@/components/snacks/snack-form-sheet", () => ({
+  SnackFormSheet: (p: { open: boolean; onOpenChange: (o: boolean) => void; date: string; dates: string[]; stopOptionsByDate: Record<string, { id: string }[]> }) =>
+    p.open ? (
+      <div data-testid="snack-sheet">
+        {p.date}|{p.dates.join(",")}|{(p.stopOptionsByDate[p.date] ?? []).map((s) => s.id).join(",")}
+        <button type="button" aria-label="Close snack sheet" onClick={() => p.onOpenChange(false)} />
+      </div>
+    ) : null,
+}));
+
 const usage = vi.hoisted(() => ({ recordUsageAction: vi.fn() }));
 vi.mock("@/lib/usage/client", () => usage);
 
@@ -21,6 +31,7 @@ const base = {
   stop: { id: "s1", arriveDate: "2026-11-04", departDate: "2026-11-05" },
   stopOptions: [{ id: "s1", name: "Cairns", arriveDate: "2026-11-04", departDate: "2026-11-05", timezone: "Australia/Brisbane", sortOrder: 0 }],
   homeCurrency: "AUD", homeBaseName: null, label: "Add to this day", variant: "primary" as const, size: "md" as const,
+  snack: { open: true, stopOptions: [{ id: "s1", name: "Cairns" }, { id: "s2", name: "Port Douglas" }] },
 };
 
 describe("DayAddMenu (spec 2026-10-13 D5)", () => {
@@ -68,6 +79,20 @@ describe("DayAddMenu (spec 2026-10-13 D5)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "A flight, train or drive" }));
     expect(screen.getByTestId("transport-dialog")).toHaveTextContent("s0|s1|2026-11-04|/trips/cairns-work/settings");
+  });
+  it("offers A snack on a day that has arrived and opens the add sheet for that day", async () => {
+    render(<DayAddMenu {...base} />);
+    await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
+    const items = screen.getAllByRole("menuitem").map((i) => i.textContent);
+    expect(items).toEqual(["Something to do", "A flight, train or drive", "A snack"]);
+    await userEvent.click(screen.getByRole("menuitem", { name: "A snack" }));
+    expect(screen.getByTestId("snack-sheet")).toHaveTextContent("2026-11-04|2026-11-04|s1,s2");
+  });
+  it("does not offer A snack on a day still ahead", async () => {
+    render(<DayAddMenu {...base} snack={{ open: false, stopOptions: [] }} />);
+    await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
+    expect(screen.queryByRole("menuitem", { name: "A snack" })).toBeNull();
+    expect(screen.getAllByRole("menuitem")).toHaveLength(2);
   });
   describe("a gap day with no Stop (final review F7)", () => {
     it("Something to do opens the Item dialog with no Stop", async () => {
@@ -134,6 +159,17 @@ describe("DayAddMenu (spec 2026-10-13 D5)", () => {
       await userEvent.click(screen.getByRole("button", { name: "Something to do" }));
       await userEvent.click(screen.getByRole("button", { name: "Close form" }));
       await waitFor(() => expect(trigger).toHaveFocus());
+    });
+    it("A snack closes the sheet and opens the add sheet, and only while the day has arrived", async () => {
+      const { unmount } = render(<DayAddMenu {...base} />);
+      await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
+      await userEvent.click(screen.getByRole("button", { name: "A snack" }));
+      expect(screen.getByTestId("snack-sheet")).toHaveTextContent("2026-11-04|2026-11-04|s1,s2");
+      await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add to this day" })).toBeNull());
+      unmount();
+      render(<DayAddMenu {...base} snack={{ open: false, stopOptions: [] }} />);
+      await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
+      expect(screen.queryByRole("button", { name: "A snack" })).toBeNull();
     });
     it("A flight, train or drive closes the sheet and opens the Transport form", async () => {
       render(<DayAddMenu {...base} />);
