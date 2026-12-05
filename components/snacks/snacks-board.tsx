@@ -37,7 +37,7 @@ const NOT_OPEN = "Snacks open on the first day of the trip.";
 const SECTION_CLASS =
   "flex flex-col gap-3 rounded-[20px] border-2 border-border bg-card p-4 shadow-hard-2 md:rounded-3xl md:px-6 md:py-[22px] md:shadow-hard-3";
 const SECTION_HEADING_CLASS = "font-display text-[22px] font-extrabold tracking-[-0.02em] text-foreground";
-const LIST_CLASS = "grid gap-2.5 md:grid-cols-2 md:items-start";
+const LIST_CLASS = "grid gap-2.5 lg:grid-cols-2 lg:items-start";
 
 function countLine(snacks: readonly SnackView[]): string {
   const total = snacks.length === 1 ? "1 snack" : `${snacks.length} snacks`;
