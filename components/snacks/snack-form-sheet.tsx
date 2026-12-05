@@ -269,9 +269,7 @@ function SnackForm({
         <fieldset className="flex min-w-0 flex-col gap-3 rounded-[14px] border-2 border-border bg-card p-3.5">
           <legend className="px-1 font-display text-base font-extrabold tracking-[-0.02em]">Your verdict (optional)</legend>
           <VerdictButtons value={score} onChange={setScore} disabled={busy} />
-          <FormError>{fieldError("score")}</FormError>
           <VerdictComment value={comment} onChange={setComment} disabled={busy} />
-          <FormError>{fieldError("comment")}</FormError>
         </fieldset>
       )}
 

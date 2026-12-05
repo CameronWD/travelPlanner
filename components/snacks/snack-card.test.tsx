@@ -78,6 +78,28 @@ describe("SnackCard", () => {
     await waitFor(() => expect(saveVerdict).toHaveBeenCalledWith("t1", "s1", { score: 8, comment: "good" }));
   });
 
+  it("shows a refused score beside the buttons and a refused comment beside the comment", async () => {
+    vi.mocked(saveVerdict).mockResolvedValueOnce({ success: false, errors: { score: ["Pick a score from 1 to 10."] } });
+    const user = userEvent.setup();
+    renderCard(makeSnack([]));
+    await user.click(screen.getByRole("radio", { name: "8" }));
+    await user.click(screen.getByRole("button", { name: "Give verdict" }));
+    const scoreError = await screen.findByText("Pick a score from 1 to 10.");
+    expect(screen.getByRole("radiogroup", { name: "Score out of 10" }).compareDocumentPosition(scoreError) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(scoreError.compareDocumentPosition(screen.getByRole("textbox", { name: "Comment (optional)" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    vi.mocked(saveVerdict).mockResolvedValueOnce({ success: false, errors: { comment: ["Too long."] } });
+    await user.click(screen.getByRole("button", { name: "Give verdict" }));
+    const commentError = await screen.findByText("Too long.");
+    expect(screen.queryByText("Pick a score from 1 to 10.")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Comment (optional)" }).compareDocumentPosition(commentError) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    vi.mocked(saveVerdict).mockResolvedValueOnce({ success: false, errors: { _: ["That snack is gone."] } });
+    await user.click(screen.getByRole("button", { name: "Give verdict" }));
+    expect(await screen.findByText("That snack is gone.")).toBeInTheDocument();
+    expect(screen.queryByText("Too long.")).not.toBeInTheDocument();
+  });
+
   it("removes the viewer's Verdict", async () => {
     const user = userEvent.setup();
     renderCard(makeSnack([{ author: ME, score: 6, comment: "fine" }]));

@@ -7,12 +7,13 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/
 import { ResponsiveMenu, ResponsiveMenuContent, ResponsiveMenuItem, ResponsiveMenuTrigger } from "@/components/ui/responsive-menu";
 import { FormError } from "@/components/ui/form-error";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
-import { NOTHING_CHANGED, firstErrorMessage, toastRejected } from "@/components/ui/action-failure";
+import { NOTHING_CHANGED, formError, toastRejected } from "@/components/ui/action-failure";
 import { ScoreChip } from "@/components/snacks/score-chip";
 import { SnackFormSheet } from "@/components/snacks/snack-form-sheet";
 import { VerdictButtons, VerdictComment } from "@/components/snacks/verdict-buttons";
 import { SM_HIT } from "@/components/ui/touch-target";
 import { cn } from "@/lib/cn";
+import type { FieldErrors } from "@/lib/action-result";
 import type { SnackStopRef, SnackView, VerdictView } from "@/lib/snacks";
 import { deleteVerdict, saveVerdict } from "@/server/actions/snacks";
 
@@ -107,26 +108,28 @@ function VerdictArea({ tripId, snack }: { tripId: string; snack: SnackView }) {
   const [editing, setEditing] = React.useState(false);
   const [score, setScore] = React.useState<number | null>(mine?.score ?? null);
   const [comment, setComment] = React.useState(mine?.comment ?? "");
-  const [error, setError] = React.useState<string | null>(null);
+  const [errors, setErrors] = React.useState<FieldErrors>({});
   const [saving, startSaving] = React.useTransition();
   const [removing, startRemoving] = React.useTransition();
   const busy = saving || removing;
+  const fieldKeyed = Boolean(errors.score?.length || errors.comment?.length);
+  const formLevel = formError(errors) ?? (Object.keys(errors).length > 0 && !fieldKeyed ? NOTHING_CHANGED : undefined);
 
   function startChange() {
     setScore(mine?.score ?? null);
     setComment(mine?.comment ?? "");
-    setError(null);
+    setErrors({});
     setEditing(true);
   }
 
   function give() {
     if (score === null) return;
-    setError(null);
+    setErrors({});
     startSaving(async () => {
       try {
         const result = await saveVerdict(tripId, snack.id, { score, comment });
         if (result.success) setEditing(false);
-        else setError(firstErrorMessage(result, NOTHING_CHANGED));
+        else setErrors(result.errors);
       } catch {
         toastRejected();
       }
@@ -134,7 +137,7 @@ function VerdictArea({ tripId, snack }: { tripId: string; snack: SnackView }) {
   }
 
   function remove() {
-    setError(null);
+    setErrors({});
     startRemoving(async () => {
       try {
         const result = await deleteVerdict(tripId, snack.id);
@@ -142,7 +145,7 @@ function VerdictArea({ tripId, snack }: { tripId: string; snack: SnackView }) {
           setEditing(false);
           setScore(null);
           setComment("");
-        } else setError(firstErrorMessage(result, NOTHING_CHANGED));
+        } else setErrors(result.errors);
       } catch {
         toastRejected();
       }
@@ -173,8 +176,10 @@ function VerdictArea({ tripId, snack }: { tripId: string; snack: SnackView }) {
         </ul>
       ) : null}
       <VerdictButtons value={score} onChange={setScore} disabled={busy} />
+      <FormError>{errors.score?.[0]}</FormError>
       <VerdictComment value={comment} onChange={setComment} disabled={busy} />
-      <FormError>{error ?? undefined}</FormError>
+      <FormError>{errors.comment?.[0]}</FormError>
+      <FormError>{formLevel}</FormError>
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="secondary" onClick={give} loading={saving} disabled={busy || score === null}>
           Give verdict
