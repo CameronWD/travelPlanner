@@ -1,0 +1,141 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, it, expect, vi } from "vitest";
+import { viewVerdicts, type RawVerdict, type SnackView } from "@/lib/snacks";
+import { formatLongDate } from "@/lib/dates";
+
+vi.mock("@/components/snacks/snack-card", () => ({
+  SnackCard: ({ snack }: { snack: SnackView }) => <article data-testid="snack">{snack.name}</article>,
+}));
+vi.mock("@/components/snacks/snack-form-sheet", () => ({
+  SnackFormSheet: ({ open, date }: { open: boolean; date: string }) => (open ? <div role="dialog" data-date={date} /> : null),
+}));
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+import { SnacksBoard, type SnacksBoardProps } from "./snacks-board";
+
+const ME = { id: "u1", name: "Cam", image: null };
+const XANNI = { id: "u2", name: "Xanni", image: null };
+
+let seq = 0;
+function snack(name: string, date: string, raw: RawVerdict[], createdAt?: string): SnackView {
+  seq += 1;
+  return {
+    id: `s${seq}`,
+    date,
+    name,
+    where: "",
+    stop: null,
+    stopOptions: [],
+    photo: null,
+    addedBy: ME,
+    createdAt: createdAt ?? `${date}T${String(10 + (seq % 10)).padStart(2, "0")}:00:00.000Z`,
+    ...viewVerdicts(raw, ME.id),
+  };
+}
+
+const both = (mine: number, theirs: number): RawVerdict[] => [
+  { author: ME, score: mine, comment: "" },
+  { author: XANNI, score: theirs, comment: "" },
+];
+
+function renderBoard(snacks: SnackView[], overrides: Partial<SnacksBoardProps> = {}) {
+  return render(
+    <SnacksBoard
+      tripId="t1"
+      slug="xmas"
+      viewerId={ME.id}
+      eyebrow="Christmas in Europe"
+      snacks={snacks}
+      addDate="2026-12-05"
+      dates={["2026-12-04", "2026-12-05"]}
+      stopOptionsByDate={{ "2026-12-04": [], "2026-12-05": [] }}
+      {...overrides}
+    />,
+  );
+}
+
+const names = (container: HTMLElement) => within(container).getAllByTestId("snack").map((el) => el.textContent);
+const everySection = () => screen.getByRole("region", { name: "Every snack" });
+
+describe("SnacksBoard", () => {
+  it("counts snacks and those waiting on the viewer", () => {
+    const waiting = Array.from({ length: 4 }, (_, i) => snack(`W${i}`, "2026-12-05", []));
+    const scored = Array.from({ length: 19 }, (_, i) => snack(`S${i}`, "2026-12-04", [{ author: ME, score: 6, comment: "" }]));
+    renderBoard([...waiting, ...scored]);
+    expect(screen.getByText("23 snacks · 4 waiting on you")).toBeInTheDocument();
+  });
+
+  it("says 1 snack and drops the waiting half at zero", () => {
+    renderBoard([snack("Pretzel", "2026-12-05", [{ author: ME, score: 7, comment: "" }])]);
+    expect(screen.getByText("1 snack")).toBeInTheDocument();
+    expect(screen.queryByText(/waiting on you/)).not.toBeInTheDocument();
+  });
+
+  it("lists unscored Snacks under Waiting on you and hides the section when none", () => {
+    const { unmount } = renderBoard([
+      snack("Old waiting", "2026-12-04", [{ author: XANNI, score: 9, comment: "" }], "2026-12-04T09:00:00.000Z"),
+      snack("Scored", "2026-12-05", [{ author: ME, score: 5, comment: "" }]),
+      snack("New waiting", "2026-12-05", [], "2026-12-05T20:00:00.000Z"),
+    ]);
+    expect(names(screen.getByRole("region", { name: "Waiting on you" }))).toEqual(["New waiting", "Old waiting"]);
+    unmount();
+
+    renderBoard([snack("Scored", "2026-12-05", [{ author: ME, score: 5, comment: "" }])]);
+    expect(screen.queryByRole("region", { name: "Waiting on you" })).not.toBeInTheDocument();
+  });
+
+  it("groups by day under Newest and drops the day headings under Best", async () => {
+    const user = userEvent.setup();
+    renderBoard([
+      snack("Lebkuchen", "2026-12-04", both(9, 9), "2026-12-04T10:00:00.000Z"),
+      snack("Pretzel", "2026-12-05", both(4, 5), "2026-12-05T10:00:00.000Z"),
+      snack("Late Stollen", "2026-12-04", both(6, 7), "2026-12-05T21:00:00.000Z"),
+    ]);
+    const section = everySection();
+    const days = within(section).getAllByRole("heading", { level: 3 });
+    expect(days.map((h) => h.textContent)).toEqual([formatLongDate("2026-12-05"), formatLongDate("2026-12-04")]);
+    expect(within(days[0]).getByRole("link")).toHaveAttribute("href", "/trips/xmas/day/2026-12-05");
+    expect(names(section)).toEqual(["Pretzel", "Late Stollen", "Lebkuchen"]);
+
+    await user.click(within(section).getByRole("radio", { name: "Best" }));
+    expect(within(section).queryAllByRole("heading", { level: 3 })).toHaveLength(0);
+  });
+
+  it("re-orders when the sort changes", async () => {
+    const user = userEvent.setup();
+    renderBoard([
+      snack("Lebkuchen", "2026-12-04", both(9, 9), "2026-12-04T10:00:00.000Z"),
+      snack("Pretzel", "2026-12-05", both(2, 8), "2026-12-05T10:00:00.000Z"),
+      snack("Stollen", "2026-12-05", both(4, 4), "2026-12-05T12:00:00.000Z"),
+      snack("Unscored", "2026-12-05", [{ author: XANNI, score: 1, comment: "" }], "2026-12-05T13:00:00.000Z"),
+    ]);
+    const section = everySection();
+    expect(within(section).getByRole("radio", { name: "Newest" })).toHaveAttribute("aria-checked", "true");
+
+    await user.click(within(section).getByRole("radio", { name: "Best" }));
+    expect(names(section)).toEqual(["Lebkuchen", "Pretzel", "Stollen", "Unscored"]);
+    await user.click(within(section).getByRole("radio", { name: "Worst" }));
+    expect(names(section)).toEqual(["Stollen", "Pretzel", "Lebkuchen", "Unscored"]);
+    await user.click(within(section).getByRole("radio", { name: "Most divisive" }));
+    expect(names(section)).toEqual(["Pretzel", "Stollen", "Lebkuchen", "Unscored"]);
+  });
+
+  it("shows the empty state with no Snacks", async () => {
+    const user = userEvent.setup();
+    renderBoard([]);
+    expect(screen.getByText("No snacks yet.")).toBeInTheDocument();
+    expect(screen.getByText("Add the first thing you try.")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Every snack" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/0 snacks/)).not.toBeInTheDocument();
+
+    await user.click(screen.getAllByRole("button", { name: "Add a snack" })[0]);
+    expect(screen.getByRole("dialog")).toHaveAttribute("data-date", "2026-12-05");
+  });
+});

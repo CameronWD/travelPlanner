@@ -1,0 +1,186 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { Cookie, Plus } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Segmented, SegmentedItem } from "@/components/ui/segmented";
+import { SnackCard } from "@/components/snacks/snack-card";
+import { SnackFormSheet } from "@/components/snacks/snack-form-sheet";
+import { SnackHighlights } from "@/components/snacks/snack-highlights";
+import { formatLongDate } from "@/lib/dates";
+import { tripPath } from "@/lib/trip-path";
+import { snackHighlights, sortSnacks, type SnackSort, type SnackStopRef, type SnackView } from "@/lib/snacks";
+
+export interface SnacksBoardProps {
+  tripId: string;
+  slug: string;
+  viewerId: string;
+  eyebrow?: React.ReactNode;
+  trailing?: React.ReactNode;
+  snacks: readonly SnackView[];
+  addDate: string | null;
+  dates: readonly string[];
+  stopOptionsByDate: Record<string, SnackStopRef[]>;
+}
+
+const SORTS: { value: SnackSort; label: string }[] = [
+  { value: "newest", label: "Newest" },
+  { value: "best", label: "Best" },
+  { value: "worst", label: "Worst" },
+  { value: "divisive", label: "Most divisive" },
+];
+
+const NOT_OPEN = "Snacks open on the first day of the trip.";
+
+const SECTION_CLASS =
+  "flex flex-col gap-3 rounded-[20px] border-2 border-border bg-card p-4 shadow-hard-2 md:rounded-3xl md:px-6 md:py-[22px] md:shadow-hard-3";
+const SECTION_HEADING_CLASS = "font-display text-[22px] font-extrabold tracking-[-0.02em] text-foreground";
+const LIST_CLASS = "grid gap-2.5 md:grid-cols-2 md:items-start";
+
+function countLine(snacks: readonly SnackView[]): string {
+  const total = snacks.length === 1 ? "1 snack" : `${snacks.length} snacks`;
+  const waiting = snacks.filter((s) => s.waitingOnMe).length;
+  return waiting > 0 ? `${total} · ${waiting} waiting on you` : total;
+}
+
+function byDay(snacks: readonly SnackView[]): [string, SnackView[]][] {
+  const days = new Map<string, SnackView[]>();
+  for (const snack of sortSnacks(snacks, "newest")) {
+    const day = days.get(snack.date) ?? [];
+    day.push(snack);
+    days.set(snack.date, day);
+  }
+  return [...days.entries()].sort(([a], [b]) => b.localeCompare(a));
+}
+
+export function SnacksBoard({ tripId, slug, viewerId, eyebrow, trailing, snacks, addDate, dates, stopOptionsByDate }: SnacksBoardProps) {
+  const [sort, setSort] = React.useState<SnackSort>("newest");
+  const [adding, setAdding] = React.useState(false);
+  const waitingId = React.useId();
+  const everyId = React.useId();
+
+  const waiting = sortSnacks(
+    snacks.filter((s) => s.waitingOnMe),
+    "newest",
+  );
+  const highlights = snackHighlights(snacks);
+  const card = (snack: SnackView) => (
+    <SnackCard key={snack.id} tripId={tripId} snack={snack} dates={dates} stopOptionsByDate={stopOptionsByDate} />
+  );
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow={eyebrow}
+        title="Snacks"
+        meta={snacks.length > 0 ? countLine(snacks) : undefined}
+        metaOnMobile
+        trailing={trailing}
+        actions={
+          addDate ? (
+            <button
+              type="button"
+              onClick={() => setAdding(true)}
+              className="pressable inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-border bg-foreground px-[18px] text-sm font-extrabold text-background shadow-cta"
+            >
+              <Plus className="size-4" strokeWidth={3} aria-hidden="true" />
+              Add a snack
+            </button>
+          ) : undefined
+        }
+        mobileAction={
+          addDate ? (
+            <button
+              type="button"
+              aria-label="Add a snack"
+              onClick={() => setAdding(true)}
+              className="pressable grid size-11 place-items-center rounded-full border-2 border-border bg-foreground text-background shadow-[3px_3px_0_hsl(var(--coral))]"
+            >
+              <Plus className="size-5" strokeWidth={3} aria-hidden="true" />
+            </button>
+          ) : undefined
+        }
+      />
+      {addDate ? (
+        <SnackFormSheet
+          tripId={tripId}
+          open={adding}
+          onOpenChange={setAdding}
+          date={addDate}
+          dates={dates}
+          stopOptionsByDate={stopOptionsByDate}
+        />
+      ) : null}
+
+      {snacks.length === 0 ? (
+        <EmptyState icon={Cookie} tone="sun" title="No snacks yet." description={addDate ? "Add the first thing you try." : NOT_OPEN} />
+      ) : (
+        <>
+          {addDate ? null : <p className="text-[15px] font-semibold text-muted-foreground">{NOT_OPEN}</p>}
+
+          {waiting.length > 0 ? (
+            <section aria-labelledby={waitingId} data-snacks-waiting className={SECTION_CLASS}>
+              <h2 id={waitingId} className={SECTION_HEADING_CLASS}>
+                Waiting on you
+              </h2>
+              <div className={LIST_CLASS}>{waiting.map(card)}</div>
+            </section>
+          ) : null}
+
+          {highlights ? (
+            <SnackHighlights
+              tripId={tripId}
+              viewerId={viewerId}
+              highlights={highlights}
+              dates={dates}
+              stopOptionsByDate={stopOptionsByDate}
+            />
+          ) : null}
+
+          <section aria-labelledby={everyId} data-snacks-every className={SECTION_CLASS}>
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <h2 id={everyId} className={SECTION_HEADING_CLASS}>
+                Every snack
+              </h2>
+              <Segmented
+                type="single"
+                aria-label="Sort snacks"
+                tone="ink"
+                value={sort}
+                onValueChange={(v) => v && setSort(v as SnackSort)}
+                className="w-full md:w-auto"
+              >
+                {SORTS.map(({ value, label }) => (
+                  <SegmentedItem key={value} value={value} className="flex-1 px-2.5 md:flex-none md:px-3.5">
+                    {label}
+                  </SegmentedItem>
+                ))}
+              </Segmented>
+            </div>
+            {sort === "newest" ? (
+              <div className="flex flex-col gap-5">
+                {byDay(snacks).map(([date, daySnacks]) => (
+                  <div key={date} className="flex flex-col gap-2.5">
+                    <h3 className="font-display text-lg font-extrabold leading-tight tracking-[-0.03em] text-foreground">
+                      <Link
+                        href={tripPath(slug, `/day/${date}`)}
+                        className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+                      >
+                        {formatLongDate(date)}
+                      </Link>
+                    </h3>
+                    <div className={LIST_CLASS}>{daySnacks.map(card)}</div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className={LIST_CLASS}>{sortSnacks(snacks, sort).map(card)}</div>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

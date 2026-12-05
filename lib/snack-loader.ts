@@ -12,7 +12,7 @@ import { snackStop, snackStopOptions, viewVerdicts, type SnackPerson, type Snack
 
 const person = (u: TravellerLike): SnackPerson => ({ id: u.id, name: travellerName(u), image: travellerImageUrl(u) });
 
-async function readStopContext(tripId: string, viewerId: string): Promise<SnackStopContext> {
+export async function readSnackStopContext(tripId: string, viewerId: string): Promise<SnackStopContext> {
   const [stops, visibility] = await Promise.all([
     db.stop.findMany({
       where: { tripId, ...REAL_PLAN, arriveDate: { not: null } },
@@ -63,7 +63,7 @@ export async function loadSnacks(
         },
       },
     }),
-    opts?.stopContext ?? readStopContext(tripId, viewerId),
+    opts?.stopContext ?? readSnackStopContext(tripId, viewerId),
   ]);
 
   const attachments = rows.length

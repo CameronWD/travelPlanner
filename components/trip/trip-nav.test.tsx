@@ -314,14 +314,22 @@ describe("tripRailItems", () => {
 });
 
 describe("tripSidebarGroups (Feedback cmumd26ny000104jywgykrva2)", () => {
-  it("lists all fourteen sections in three groups with no More", () => {
+  it("lists all fifteen sections in three groups with no More", () => {
     const groups = tripSidebarGroups("t1", null, null);
     expect(groups.map((g) => g.heading)).toEqual(["Plan it", "Keep", null]);
     expect(groups.flatMap((g) => g.items.map((i) => i.label))).toEqual([
       "Home", "Plan", "Days", "Calendar", "Money", "Wishlist",
-      "Journal", "Checklists", "Files", "Summary", "Reviews", "Activity",
+      "Journal", "Snacks", "Checklists", "Files", "Summary", "Reviews", "Activity",
       "Settings", "Help",
     ]);
+  });
+  it("lists Snacks after Journal", () => {
+    const items = tripSidebarGroups("t1", null, null).flatMap((g) => g.items);
+    const labels = items.map((i) => i.label);
+    expect(labels.indexOf("Snacks")).toBe(labels.indexOf("Journal") + 1);
+    expect(items.find((i) => i.label === "Snacks")!.href).toBe("/trips/t1/snacks");
+    const more = moreNav("t1").map((i) => i.label);
+    expect(more.indexOf("Snacks")).toBe(more.indexOf("Journal") + 1);
   });
   it("threads ?plan= onto Plan, Money and Wishlist only", () => {
     const items = tripSidebarGroups("t1", "f1", null).flatMap((g) => g.items);

@@ -38,17 +38,17 @@ export function MobileTabBar({ tripId, phase }: { tripId: string; phase?: TripPh
   const moreRef = React.useRef<HTMLButtonElement>(null);
 
   const nav = primaryNav(tripRef, planParam); // Home, Plan, Days, Calendar, Money, Summary, Reviews
-  const more = moreNav(tripRef, planParam); // Wishlist, Journal, Checklists, Files, Activity, Settings, Help
+  const more = moreNav(tripRef, planParam); // Wishlist, Journal, Snacks, Checklists, Files, Activity, Settings, Help
   const byLabel = (label: string) => nav.find((i) => i.label === label)!;
 
   // Unlike the desktop rail (trip-nav.tsx), which promotes Wishlist to its
   // own item, mobile keeps the primary row at four items (Home, Plan, Days,
-  // Money) plus More as the fifth — so all ten routes that have no other
-  // mobile entry point (Calendar, Summary, Reviews, Wishlist, Journal,
+  // Money) plus More as the fifth — so all eleven routes that have no other
+  // mobile entry point (Calendar, Summary, Reviews, Wishlist, Journal, Snacks,
   // Checklists, Files, Activity, Settings, Help) stay behind this one sheet.
   const travelling = phase === "travelling";
   const ordered = [byLabel("Calendar"), byLabel("Summary"), byLabel("Reviews"), ...more];
-  const promoted = ["Files", "Checklists", "Journal"];
+  const promoted = ["Files", "Checklists", "Journal", "Snacks"];
   const sheetItems = travelling
     ? [...promoted.map((label) => ordered.find((i) => i.label === label)!), ...ordered.filter((i) => !promoted.includes(i.label))]
     : ordered;

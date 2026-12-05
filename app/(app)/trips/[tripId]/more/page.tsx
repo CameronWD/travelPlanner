@@ -26,6 +26,7 @@ const SECTIONS = [
   { segment: "summary", label: "Summary", description: "The whole trip at a glance" },
   { segment: "reviews", label: "Reviews", description: "Claude’s check of the plan, and what it found" },
   { segment: "journal", label: "Journal", description: "What happened, day by day" },
+  { segment: "snacks", label: "Snacks", description: "What you ate, and what you each made of it" },
   { segment: "checklists", label: "Checklists", description: "Things to tick off before and during" },
   { segment: "files", label: "Files", description: "Tickets, bookings and documents" },
   { segment: "activity", label: "Activity", description: "What everyone’s changed" },

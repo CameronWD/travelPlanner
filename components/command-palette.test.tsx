@@ -87,6 +87,16 @@ describe("CommandPalette", () => {
       expect(mockPush).toHaveBeenCalledWith("/trips/t1/reviews", undefined);
     });
 
+    it("Snacks follows Journal and opens the Snacks page", async () => {
+      const user = userEvent.setup();
+      renderPalette();
+      const journal = await screen.findByText("Journal");
+      const snacks = screen.getByText("Snacks");
+      expect(journal.compareDocumentPosition(snacks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      await user.click(snacks);
+      expect(mockPush).toHaveBeenCalledWith("/trips/t1/snacks", undefined);
+    });
+
     it("does not render 'Go to' pages when tripId is null", async () => {
       renderPalette({ tripId: null });
       // Give it a tick to settle

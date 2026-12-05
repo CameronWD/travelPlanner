@@ -86,7 +86,7 @@ const PAGE_READS: Record<TripPage, readonly string[]> = {
   "/checklists": ["checklistItem", "packingTemplate", "trip", "tripMember", "stop", "reminder"],
   "/wishlist": ["trip", "item", "cost", "note", "vote", "stop", "attachment", "tripMember", "fork"],
   "/files": ["attachment", "item", "stop", "transport", "accommodation", "snack"],
-  "/snacks": ["snack", "snackVerdict", "trip", "tripMember"],
+  "/snacks": ["snack", "snackVerdict", "attachment", "trip", "tripMember", "stop", "item", "accommodation"],
   "/settings": ["trip", "tripMember", "invite", "shareLink", "calendarFeed", "digest", "chapter"],
   "/reviews": ["review", "finding", "tripMember"],
 };

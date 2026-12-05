@@ -24,10 +24,10 @@ export type TripPage =
 const DAY_ROUTE = "/trips/[tripId]/day";
 
 export const SCOPE_PAGES: Record<TripScope, readonly TripPage[] | "layout"> = {
-  plan: ["", "/plan", "/budget", "/calendar", "/summary", "/print", "/compare", "/day", "/wishlist", "/files", "/checklists", "/settings"],
+  plan: ["", "/plan", "/budget", "/calendar", "/summary", "/print", "/compare", "/day", "/wishlist", "/files", "/checklists", "/settings", "/snacks"],
   money: ["", "/plan", "/budget", "/calendar", "/summary", "/print", "/compare", "/day", "/wishlist"],
   lists: ["", "/checklists"],
-  journal: ["", "/plan", "/day", "/journal", "/wishlist", "/files"],
+  journal: ["", "/plan", "/day", "/journal", "/wishlist", "/files", "/snacks"],
   snacks: ["", "/day", "/snacks", "/files"],
   travellers: "layout",
   trip: "layout",

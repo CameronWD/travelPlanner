@@ -42,6 +42,7 @@ export function moreNav(tripRef: string, planParam?: string | null): NavItem[] {
   return [
     { label: "Wishlist", href: tripPath(tripRef, `/wishlist${plan}`) },
     { label: "Journal", href: tripPath(tripRef, "/journal") },
+    { label: "Snacks", href: tripPath(tripRef, "/snacks") },
     { label: "Checklists", href: tripPath(tripRef, "/checklists") },
     { label: "Files", href: tripPath(tripRef, "/files") },
     { label: "Activity", href: tripPath(tripRef, "/activity") },
@@ -89,7 +90,7 @@ export interface TripRailItem {
 export function tripRailItems(tripRef: string, planParam?: string | null, daysHref?: Route | null): TripRailItem[] {
   const base = tripPath(tripRef);
   const nav = primaryNav(tripRef, planParam); // Home, Plan, Days, Calendar, Money, Summary, Reviews
-  const more = moreNav(tripRef, planParam); // Wishlist, Journal, Checklists, Files, Activity, Settings, Help
+  const more = moreNav(tripRef, planParam); // Wishlist, Journal, Snacks, Checklists, Files, Activity, Settings, Help
   const byLabel = (label: string) => [...nav, ...more].find((i) => i.label === label)!;
 
   // Wishlist gets its own slot in the kit's ordering; the rest of moreNav
@@ -140,7 +141,7 @@ export interface TripSidebarGroup {
  * section, no More. Hrefs and ?plan= threading still come from
  * primaryNav/moreNav; matching mirrors tripRailItems (Home exact, Days on the
  * /day prefix, everything else on its own prefix). The Dock keeps
- * tripRailItems — a 96px strip has no room for fourteen rows.
+ * tripRailItems — a 96px strip has no room for fifteen rows.
  */
 export function tripSidebarGroups(tripRef: string, planParam?: string | null, daysHref?: Route | null): TripSidebarGroup[] {
   const base = tripPath(tripRef);
@@ -154,7 +155,7 @@ export function tripSidebarGroups(tripRef: string, planParam?: string | null, da
   const days: TripSidebarItem = { label: "Days", href: daysHref ?? daysIndexHref, match: (p) => isDaysActive(daysIndexHref, p, base) };
   return [
     { heading: "Plan it", items: [item("Home"), item("Plan"), days, item("Calendar"), item("Money"), item("Wishlist")] },
-    { heading: "Keep", items: [item("Journal"), item("Checklists"), item("Files"), item("Summary"), item("Reviews"), item("Activity")] },
+    { heading: "Keep", items: [item("Journal"), item("Snacks"), item("Checklists"), item("Files"), item("Summary"), item("Reviews"), item("Activity")] },
     { heading: null, items: [item("Settings"), item("Help")] },
   ];
 }

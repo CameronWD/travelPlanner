@@ -54,6 +54,7 @@ function tripPages(tripRef: string): Array<{ label: string; href: Route }> {
     { label: "Checklists", href: tripPath(tripRef, "/checklists") },
     { label: "Files", href: tripPath(tripRef, "/files") },
     { label: "Journal", href: tripPath(tripRef, "/journal") },
+    { label: "Snacks", href: tripPath(tripRef, "/snacks") },
     { label: "Activity", href: tripPath(tripRef, "/activity") },
     { label: "Settings", href: tripPath(tripRef, "/settings") },
   ];
