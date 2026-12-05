@@ -70,6 +70,7 @@ export const TARGET_TYPES = [
   "TRANSPORT",
   "ACCOMMODATION",
   "JOURNAL",
+  "SNACK",
   "MARKER",
 ] as const;
 export type TargetType = (typeof TARGET_TYPES)[number];

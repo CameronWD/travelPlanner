@@ -74,6 +74,7 @@ describe("enums", () => {
       "TRANSPORT",
       "ACCOMMODATION",
       "JOURNAL",
+      "SNACK",
       "MARKER",
     ]);
   });

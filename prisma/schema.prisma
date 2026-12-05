@@ -84,6 +84,8 @@ model User {
   packingTemplates     PackingTemplate[]
   pushSubscriptions    PushSubscription[]
   journalEntries       JournalEntry[]
+  snacksAdded          Snack[]            @relation("SnackAddedBy")
+  snackVerdicts        SnackVerdict[]     @relation("SnackVerdictAuthor")
   activities           Activity[]
   globeMembership      GlobeMember?
   globesCreated        Globe[]            @relation("GlobeCreatedBy")
@@ -543,6 +545,7 @@ model Trip {
   shareLinks        ShareLink[]
   calendarFeed      CalendarFeed?
   journalEntries    JournalEntry[]
+  snacks            Snack[]
   chapters          Chapter[]
   activities        Activity[]
   digestPreferences DigestPreference[]
@@ -679,6 +682,7 @@ model Stop {
   anchorTransports Transport[]     @relation("TransportAnchorStop")
   reminders        Reminder[]
   dayTitles        DayTitle[]
+  snacks           Snack[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1214,6 +1218,43 @@ model JournalEntry {
   // rather than overwriting the other's.
   @@unique([tripId, date, authorId])
   @@index([tripId])
+}
+
+model Snack {
+  id        String  @id @default(cuid())
+  tripId    String
+  date      String // "YYYY-MM-DD"
+  name      String
+  where     String  @default("")
+  /// Set only when a Traveller picked a Stop on a Changeover day; null = the day's own Stop.
+  stopId    String?
+  addedById String?
+
+  trip     Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  stop     Stop?          @relation(fields: [stopId], references: [id], onDelete: SetNull)
+  addedBy  User?          @relation("SnackAddedBy", fields: [addedById], references: [id], onDelete: SetNull)
+  verdicts SnackVerdict[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tripId, date])
+}
+
+model SnackVerdict {
+  id       String @id @default(cuid())
+  snackId  String
+  authorId String
+  score    Int
+  comment  String @default("")
+
+  snack  Snack @relation(fields: [snackId], references: [id], onDelete: Cascade)
+  author User  @relation("SnackVerdictAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([snackId, authorId])
 }
 
 model Activity {

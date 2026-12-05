@@ -40,6 +40,7 @@ const TARGET_TYPE_LABELS: Record<TargetType, string> = {
   TRANSPORT: "Transport",
   ACCOMMODATION: "Accommodation",
   JOURNAL: "Journal",
+  SNACK: "Snack",
   MARKER: "Markers",
 };
 

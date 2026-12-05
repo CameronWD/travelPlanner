@@ -93,6 +93,7 @@ const TILE_TONE: Record<TargetType, string> = {
   ACCOMMODATION: "island bg-lilac text-on-accent",
   ITEM: "island bg-sun text-on-accent",
   JOURNAL: "island bg-lilac text-on-accent",
+  SNACK: "island bg-sun text-on-accent",
   MARKER: "bg-card text-foreground",
 };
 
