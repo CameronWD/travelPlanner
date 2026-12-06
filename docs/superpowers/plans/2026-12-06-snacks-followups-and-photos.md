@@ -96,7 +96,7 @@ Expected: FAIL (module missing / old 300 s values).
 - Modify: `server/actions/item-photo.ts` + its test (`setItemPhoto` accepts a `small` FormData field)
 - Modify: `components/trip/item-form-dialog.tsx` (~274-283: append `small` from `compressJournalSmall(file)` when non-null)
 - Modify: `app/api/attachments/[id]/route.ts` (`?size=sm` also for `targetType === "ITEM"`) + its test
-- Modify: `components/trip/item-photo-thumb.tsx` + its test (tile `<img>` uses `smallPhotoUrl(src)`; the lightbox keeps `src`)
+- Modify: `components/trip/item-photo-thumb.tsx` + its test (tile `<img>` uses the small URL only when `src` is a `/api/attachments/<id>` path — never for a `blob:`, `data:` or other URL; the lightbox keeps `src`)
 - Modify: `lib/item-photo-copy.ts` + its test (copy `smallKey` too)
 
 **Interfaces:**
@@ -108,13 +108,13 @@ Expected: FAIL (module missing / old 300 s values).
   - `lib/small-copy.test.ts`: `saveSmallCopy` saves `"<key>-sm"` with `"image/webp"` and updates the row's `smallKey`; when `storage.save` rejects it resolves (does not throw), schedules `["<key>-sm"]` for deletion and leaves `smallKey` unset.
   - `server/actions/item-photo.test.ts`: with a `small` WebP in the FormData, the created Attachment gets `smallKey === storageKey + "-sm"`; without `small` the upload succeeds and `smallKey` stays null (Review Focus 5); a `small` the validator rejects is ignored, not an error.
   - `app/api/attachments/[id]/route.test.ts`: an ITEM attachment with a `smallKey` and `?size=sm` serves the small key as `image/webp`; an ITEM attachment without a `smallKey` and `?size=sm` serves the full key.
-  - `components/trip/item-photo-thumb.test.tsx`: the tile image's `src` is `"/api/attachments/a1?size=sm"` for `src="/api/attachments/a1"`; the opened lightbox image's `src` is `"/api/attachments/a1"`.
+  - `components/trip/item-photo-thumb.test.tsx`: the tile image's `src` is `"/api/attachments/a1?size=sm"` for `src="/api/attachments/a1"`; the opened lightbox image's `src` is `"/api/attachments/a1"`; for `src="data:image/png;base64,AAAA"` and `src="blob:http://x/1"` the tile's `src` is unchanged.
   - `lib/item-photo-copy.test.ts`: a source with `smallKey` gets `copy(smallKey, destKey + "-sm")` and the new row has `smallKey: destKey + "-sm"`; a source without one copies only the main key; a failing small-copy copy still returns the new id with `smallKey` null.
 - [ ] **Step 2: Run them to verify they fail**
 
 Run: `TZ=UTC npx vitest run lib/small-copy.test.ts server/actions/item-photo.test.ts "app/api/attachments/[id]/route.test.ts" components/trip/item-photo-thumb.test.tsx lib/item-photo-copy.test.ts`
 
-- [ ] **Step 3: Implement.** Include `small?.length` in `setItemPhoto`'s quota check, as `uploadAttachment` does. `uploadAttachment` behaviour must not change — its existing tests stay green.
+- [ ] **Step 3: Implement.** Include `small?.length` in `setItemPhoto`'s quota check, as `uploadAttachment` does. `setItemPhoto` must finish `saveSmallCopy` **before** it points `Item.photoAttachmentId` at the new Attachment and revalidates: the redirect is now cached until midnight, so a thumbnail fetched before `smallKey` exists would keep the full copy all day (assert the order in the action test). `uploadAttachment` behaviour must not change — its existing tests stay green.
 - [ ] **Step 4: Run them to verify they pass**, then the task-done tier.
 - [ ] **Step 5: Commit** — `feat(photos): Item thumbnails load a small copy`
 
@@ -144,6 +144,7 @@ export interface ShareSnackChip { key: string; label: string; count: number } //
 export function shareSnackChips(snacks: readonly SnackView[], stops: readonly StopSpan[]): ShareSnackChip[];
 ```
 
+- Avatars: when `showPhoto` is true an author's `image` comes from `shareTraveller` / `avatarInput` (`lib/share/share-traveller.ts`, the share-scoped `traveller-photo` route), **never** `travellerImageUrl` (the session-gated `/api/avatars/:userId`, broken on the public page). Test: no `/api/avatars/` string anywhere in the loader's output.
 - Produces (server, `lib/share/snacks.ts`): `loadShareSnacks(tripId: string, token: string, opts: { showPhoto: boolean }): Promise<{ snacks: SnackView[]; chips: ShareSnackChip[] }>`.
 
 `shareSnackViews` rules: drop a Snack whose resolved Stop (`snackStop(date, stopId, stops)`) is in `hiddenStopIds`. "All in" = every id in `memberIds` has a Verdict (`memberIds.length > 0`). All in → `verdicts` are all `{ hidden: false, mine: false, … }`, `qualifies: true`, `combined` (mean, one decimal, same rounding as `viewVerdicts`) and `spread`; not all in → `verdicts: []`, `qualifies: false`, `combined: null`, `spread: null`. Always `myVerdict: null`, `waitingOnMe: false`, `stopOptions: []`, `addedBy: null`. Photo → `{ id, url: "/share/<token>/journal-photo/<id>", smallUrl: "…?size=sm" }`. `opts.showPhoto` false → each author's `image` is null.
@@ -187,12 +188,15 @@ For `targetType === "SNACK"`: after the token / `includeJournal` / same-trip / `
 **Files:**
 - Create: `app/share/[token]/snack-scoreboard.tsx` (client component), `snack-scoreboard.test.tsx`
 - Modify: `lib/share/view.ts` + `view.test.ts` (new `"snacks"` section)
+- Modify: `docs/specs/2026-12-06-snacks-followups-and-photos.md` §C (the tiles' three-Snack minimum)
 - Modify: `app/share/[token]/page.tsx` (load when `shareLink.includeJournal`; render the section) + `page.test.tsx`
 
 **Interfaces:**
 - Consumes: `loadShareSnacks` (Task 3), `snackHighlights`, `sortSnacks` from `lib/snacks.ts`.
 - Produces: `ShareSection` gains `"snacks"`; `shareSections(stage, has)` takes `has.snacks: boolean`. Order: during `["hero", "right-now", "recent", "snacks", "map", "route", "days", "cta"]`; after `["hero", "journal", "snacks", "tally", "route", "days", "cta"]`; never in before.
 - Produces: `SnackScoreboard({ snacks, chips }: { snacks: SnackView[]; chips: ShareSnackChip[] })`.
+
+Decision made in planning (record it in the spec's §C in this task's commit): the tiles reuse `HIGHLIGHTS_MIN = 3`, so until three Snacks have all their Verdicts the scoreboard shows the count and the list only.
 
 Behaviour: heading "Snack scoreboard" with "N tried" (N = all snacks). Highlight tiles from `snackHighlights(snacks)` — trip-wide, shown only when it is non-null (it already needs 3 qualifying Snacks): Best, Worst, Most divisive (showing both scores, e.g. "9 vs 2"), then one "{name}'s favourite" per favourite. Each tile: small photo when present, name, place line, score. Place line everywhere = Stop name, then " · " + Where when Where is non-empty; a Gap-day Snack shows "On the way" in place of a Stop name. Below: an "All snacks" disclosure, collapsed by default, holding chips ("All" first and selected, then `chips` with counts) and the list `sortSnacks(filtered, "best")` — qualifying first by combined score, pending ones ("Verdicts pending") after. Each all-in row lists each Verdict: author name, score, comment when non-empty. Filtering changes the list only, never the tiles. Match the look of the neighbouring Share sections (`journal-polaroids.tsx`, `lately.tsx`) and the Share motion helpers; pass `share-style-bans.test.ts`.
 
@@ -286,7 +290,8 @@ If `lib/help-guide.ts`'s label guards (`GUIDE_NAV_LABELS` asserted against the r
 
 ### Task 10 (controller): Close out
 
-- [ ] Update `docs/open.md` § Snacks: remove SN-01..SN-11 and SN-13, keep SN-12 (Cam checks on a real iPhone after deploy), and add one line noting the photo caching change and that Item photos uploaded before it keep full-size thumbnails.
+- [ ] Update `docs/open.md` § Snacks: remove SN-01..SN-11 and SN-13, keep SN-12 (Cam checks on a real iPhone after deploy), add a post-deploy check that the caching fix works (open Snacks, come back more than 10 minutes later, and confirm in Safari Web Inspector that photos come from cache with no `/api/attachments` requests — local disk never presigns, so this can only be proven on production), and add one line noting the photo caching change and that Item photos uploaded before it keep full-size thumbnails.
 - [ ] Branch-level verification: `TZ=UTC npx vitest run --config .vitest.gates.config.ts` (the full unit suite without stale worktrees), `npm run build` with `DATABASE_URL`/`DIRECT_URL` pinned to `postgresql://trip:trip@localhost:5432/trip?schema=public`, `npm run test:integration` when the local DB is up.
+- [ ] (Controller, right after Task 5 is reviewed: take the scoreboard screenshots below and send them to Cam then, so he can steer while Tasks 6–9 run.)
 - [ ] Screenshots at 390 px of the Share page scoreboard (during and after, collapsed and expanded with a chip selected) and the Snacks page fixes, from the local demo trip `blue-mountains-by-rail-14`, with Maps/Anthropic keys blanked. Show Cam before reporting done.
 - [ ] Commit — `docs(snacks): follow-ups done`
