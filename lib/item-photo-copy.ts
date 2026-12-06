@@ -67,6 +67,7 @@ export async function copyItemPhoto(opts: {
         tripId: true,
         targetType: true,
         storageKey: true,
+        smallKey: true,
         filename: true,
         mime: true,
         size: true,
@@ -99,9 +100,19 @@ export async function copyItemPhoto(opts: {
       },
     });
 
+    let smallKey: string | null = null;
+    if (source.smallKey) {
+      try {
+        await getStorage().copy(source.smallKey, `${destKey}-sm`);
+        smallKey = `${destKey}-sm`;
+      } catch (err) {
+        await reportError(err, { route: "lib/item-photo-copy.ts#copyItemPhoto", source: "server" });
+      }
+    }
+
     await db.attachment.update({
       where: { id: created.id },
-      data: { url: `/api/attachments/${created.id}` },
+      data: { url: `/api/attachments/${created.id}`, ...(smallKey ? { smallKey } : {}) },
     });
 
     return created.id;

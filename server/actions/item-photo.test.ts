@@ -20,6 +20,7 @@ const {
   createAttachmentFromFileMock,
   scheduleBlobDeletionMock,
   storageCopyMock,
+  storageSaveMock,
   reportErrorMock,
   checkQuotaMock,
 } = vi.hoisted(() => ({
@@ -40,6 +41,7 @@ const {
   createAttachmentFromFileMock: vi.fn(),
   scheduleBlobDeletionMock: vi.fn().mockResolvedValue(undefined),
   storageCopyMock: vi.fn().mockResolvedValue(undefined),
+  storageSaveMock: vi.fn().mockResolvedValue(undefined),
   reportErrorMock: vi.fn().mockResolvedValue(undefined),
   checkQuotaMock: vi.fn().mockResolvedValue({ ok: true }),
 }));
@@ -89,7 +91,7 @@ vi.mock("@/lib/storage", async (importOriginal) => {
     ...real,
     getStorage: vi.fn(() => ({
       copy: storageCopyMock,
-      save: vi.fn(),
+      save: storageSaveMock,
       delete: vi.fn(),
       read: vi.fn().mockResolvedValue(null),
       presignDownload: vi.fn().mockResolvedValue(null),
@@ -184,6 +186,40 @@ describe("setItemPhoto", () => {
     // No existing photo — nothing to discard.
     expect(attachmentDeleteMock).not.toHaveBeenCalled();
     expect(revalidateTripMock).toHaveBeenCalledWith(TRIP_ID, "plan", "journal");
+  });
+
+  describe("small copy", () => {
+    const webp = () => new File([Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WEBPVP8 "), Buffer.alloc(20)])], "s.webp", { type: "image/webp" });
+
+    it("saves the small copy and records its key before pointing the Item at the photo", async () => {
+      const result = await setItemPhoto(makeFormData({ small: webp() }));
+
+      expect(result.success).toBe(true);
+      const smallKey = `trips/${TRIP_ID}/new-att-1-photo.png-sm`;
+      expect(storageSaveMock).toHaveBeenCalledWith(smallKey, expect.any(Buffer), "image/webp");
+      expect(attachmentUpdateMock).toHaveBeenCalledWith({ where: { id: "new-att-1" }, data: { smallKey } });
+      expect(attachmentUpdateMock.mock.invocationCallOrder[0]).toBeLessThan(itemUpdateMock.mock.invocationCallOrder[0]);
+      expect(attachmentUpdateMock.mock.invocationCallOrder[0]).toBeLessThan(revalidateTripMock.mock.invocationCallOrder[0]);
+      expect(checkQuotaMock).toHaveBeenCalledWith({ tripId: TRIP_ID, size: expect.any(Number) });
+    });
+
+    it("uploads fine without a small copy and leaves smallKey unset", async () => {
+      const result = await setItemPhoto(makeFormData());
+
+      expect(result.success).toBe(true);
+      expect(storageSaveMock).not.toHaveBeenCalled();
+      expect(attachmentUpdateMock).not.toHaveBeenCalled();
+    });
+
+    it("ignores a small copy the validator rejects", async () => {
+      const result = await setItemPhoto(
+        makeFormData({ small: new File(["not-webp"], "s.webp", { type: "image/webp" }) }),
+      );
+
+      expect(result.success).toBe(true);
+      expect(storageSaveMock).not.toHaveBeenCalled();
+      expect(attachmentUpdateMock).not.toHaveBeenCalled();
+    });
   });
 
   it("access-checks via the item's tripId before uploading", async () => {

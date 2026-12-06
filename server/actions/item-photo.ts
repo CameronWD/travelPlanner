@@ -9,6 +9,7 @@ import { type ActionResult, ok, fail } from "@/lib/action-result";
 import { createAttachmentFromFile } from "@/lib/attachment-create";
 import { checkQuota } from "@/lib/storage-quota";
 import { revalidateTrip } from "@/lib/revalidate";
+import { acceptSmallCopy, saveSmallCopy } from "@/lib/small-copy";
 
 // ---------------------------------------------------------------------------
 // CONTEXT.md "Item photo" (spec §I): the one image an Item may carry as its
@@ -45,7 +46,7 @@ export type ItemPhotoResult = ActionResult<{ attachmentId: string }>;
  * before this ever runs, but the server never trusts that and rejects a
  * non-image mime itself.
  *
- * FormData fields: `itemId`, `file`.
+ * FormData fields: `itemId`, `file`, `small` (optional ~480px WebP copy).
  *
  * Uploads through the same path as `uploadAttachment`
  * (`createAttachmentFromFile`, lib/attachment-create.ts), then points
@@ -75,9 +76,11 @@ export async function setItemPhoto(formData: FormData): Promise<ItemPhotoResult>
 
   const { item, user } = await requireItemPhotoAccess(itemId);
 
+  const small = await acceptSmallCopy(formData.get("small"));
+
   // Quota (spec 2026-10-02 §B), after the access check and before any
   // buffering/storage/db write.
-  const quota = await checkQuota({ tripId: item.tripId, size: file.size });
+  const quota = await checkQuota({ tripId: item.tripId, size: file.size + (small?.length ?? 0) });
   if (!quota.ok) return fail({ file: [quota.error] });
 
   const created = await createAttachmentFromFile({
@@ -90,6 +93,17 @@ export async function setItemPhoto(formData: FormData): Promise<ItemPhotoResult>
   });
   if (!created.success) {
     return fail({ file: [created.error] });
+  }
+
+  // Before the column points here: the attachment redirect is cached until
+  // midnight, so a thumbnail fetched without a smallKey would keep the full copy.
+  if (small) {
+    await saveSmallCopy({
+      attachmentId: created.id,
+      storageKey: created.storageKey,
+      small,
+      route: "server/actions/item-photo.ts#setItemPhoto",
+    });
   }
 
   await db.item.update({ where: { id: itemId }, data: { photoAttachmentId: created.id } });

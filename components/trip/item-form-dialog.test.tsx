@@ -28,7 +28,7 @@ vi.mock("@/server/actions/item-photo", () => ({
 // exact File that was selected.
 vi.mock("@/lib/image-compress", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/lib/image-compress")>();
-  return { ...real, compressImage: vi.fn(async (f: File) => f) };
+  return { ...real, compressImage: vi.fn(async (f: File) => f), compressJournalSmall: vi.fn(async () => null) };
 });
 vi.mock("@/components/ui/use-toast", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/ui/use-toast")>()),

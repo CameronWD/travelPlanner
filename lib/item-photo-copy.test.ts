@@ -107,6 +107,53 @@ describe("copyItemPhoto", () => {
     });
   });
 
+  const SMALL_SOURCE = {
+    tripId: TRIP_ID,
+    targetType: "ITEM",
+    storageKey: `trips/${TRIP_ID}/src-att-old.png`,
+    smallKey: `trips/${TRIP_ID}/src-att-old.png-sm`,
+    filename: "old.png",
+    mime: "image/png",
+    size: 1234,
+    uploadedById: "user-1",
+  };
+  const copyArgs = { tripId: TRIP_ID, sourcePhotoAttachmentId: "src-att-1", targetItemId: "placed-item-1" };
+
+  it("copies the small copy too and records its key on the new row", async () => {
+    attachmentFindUniqueMock.mockResolvedValue(SMALL_SOURCE);
+    attachmentCreateMock.mockResolvedValue({ id: "copied-att-1" });
+
+    await copyItemPhoto(copyArgs);
+
+    const [, destKey] = storageCopyMock.mock.calls[0];
+    expect(storageCopyMock).toHaveBeenCalledWith(SMALL_SOURCE.smallKey, `${destKey}-sm`);
+    expect(attachmentUpdateMock).toHaveBeenCalledWith({
+      where: { id: "copied-att-1" },
+      data: expect.objectContaining({ smallKey: `${destKey}-sm` }),
+    });
+  });
+
+  it("copies only the main key when the source has no small copy", async () => {
+    attachmentFindUniqueMock.mockResolvedValue({ ...SMALL_SOURCE, smallKey: null });
+    attachmentCreateMock.mockResolvedValue({ id: "copied-att-1" });
+
+    await copyItemPhoto(copyArgs);
+
+    expect(storageCopyMock).toHaveBeenCalledTimes(1);
+    expect(attachmentUpdateMock.mock.calls[0][0].data).not.toHaveProperty("smallKey");
+  });
+
+  it("still returns the new id with no smallKey when copying the small copy fails", async () => {
+    attachmentFindUniqueMock.mockResolvedValue(SMALL_SOURCE);
+    attachmentCreateMock.mockResolvedValue({ id: "copied-att-1" });
+    storageCopyMock.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("no small"));
+
+    const result = await copyItemPhoto(copyArgs);
+
+    expect(result).toBe("copied-att-1");
+    expect(attachmentUpdateMock.mock.calls[0][0].data).not.toHaveProperty("smallKey");
+  });
+
   it("returns null and creates nothing when the source attachment is gone", async () => {
     attachmentFindUniqueMock.mockResolvedValue(null);
 

@@ -16,6 +16,7 @@ const {
   requireGlobeAccessMock,
   attachmentFindUniqueMock,
   stopFindUniqueMock,
+  itemFindUniqueMock,
   storageReadMock,
   storageReadStreamMock,
   presignDownloadMock,
@@ -25,6 +26,7 @@ const {
   requireGlobeAccessMock: vi.fn(),
   attachmentFindUniqueMock: vi.fn(),
   stopFindUniqueMock: vi.fn(),
+  itemFindUniqueMock: vi.fn(),
   storageReadMock: vi.fn(),
   storageReadStreamMock: vi.fn(),
   presignDownloadMock: vi.fn(),
@@ -41,6 +43,7 @@ vi.mock("@/lib/db", () => ({
   db: {
     attachment: { findUnique: attachmentFindUniqueMock },
     stop: { findUnique: stopFindUniqueMock },
+    item: { findUnique: itemFindUniqueMock },
   },
 }));
 vi.mock("@/lib/storage", async (importOriginal) => {
@@ -249,6 +252,19 @@ describe("GET /api/attachments/:id?size=sm — the small copy of a Journal photo
     const res = await get("?size=sm");
     expect(storageReadMock).toHaveBeenLastCalledWith("trips/t1/beach.jpg");
     expect(res.headers.get("Content-Type")).toBe("image/jpeg");
+  });
+
+  it("serves the small copy of an Item photo as webp, and the full photo when it has none", async () => {
+    itemFindUniqueMock.mockResolvedValue({ id: "i1", stopId: null, date: null, surprisePlannerId: null, surpriseForIds: null, surpriseRevealedAt: null, stop: null });
+    attachmentFindUniqueMock.mockResolvedValue({ ...JOURNAL_PHOTO, targetType: "ITEM", targetId: "i1" });
+    const res = await get("?size=sm");
+    expect(storageReadMock).toHaveBeenLastCalledWith("k-sm");
+    expect(res.headers.get("Content-Type")).toBe("image/webp");
+
+    attachmentFindUniqueMock.mockResolvedValue({ ...JOURNAL_PHOTO, targetType: "ITEM", targetId: "i1", smallKey: null });
+    const full = await get("?size=sm");
+    expect(storageReadMock).toHaveBeenLastCalledWith("trips/t1/beach.jpg");
+    expect(full.headers.get("Content-Type")).toBe("image/jpeg");
   });
 
   it("serves a file that is not a Journal photo in full even when it has a small key", async () => {

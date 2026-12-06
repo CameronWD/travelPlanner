@@ -29,7 +29,7 @@ import type { DeleteRefundAnswer } from "@/lib/money/delete-refund";
 import { toastRefused, toastRejected, formError } from "@/components/ui/action-failure";
 import { createItem, updateItem, deleteItem } from "@/server/actions/items";
 import { setItemPhoto, removeItemPhoto } from "@/server/actions/item-photo";
-import { compressImage, oversizeUploadMessage } from "@/lib/image-compress";
+import { compressImage, compressJournalSmall, oversizeUploadMessage } from "@/lib/image-compress";
 import type { ItemCardItem } from "./item-card";
 import type { CostRow } from "@/server/actions/costs";
 import { FormDialog, useFormDirty } from "@/components/ui/form-dialog";
@@ -271,7 +271,7 @@ function ItemPhotoField({
     setUploading(true);
     setError(null);
     try {
-      const compressed = await compressImage(file);
+      const [compressed, small] = await Promise.all([compressImage(file), compressJournalSmall(file)]);
       const oversize = oversizeUploadMessage(compressed);
       if (oversize) {
         setError(oversize);
@@ -280,6 +280,7 @@ function ItemPhotoField({
       const formData = new FormData();
       formData.set("itemId", itemId);
       formData.set("file", compressed);
+      if (small) formData.set("small", small);
       const result = await setItemPhoto(formData);
       if (!result.success) {
         const firstError = Object.values(result.errors)[0]?.[0];

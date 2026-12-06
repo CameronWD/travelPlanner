@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Image as ImageIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { smallPhotoUrl } from "@/lib/attachment-url";
 import { Dialog, DialogTrigger, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 export interface ItemPhotoThumbProps {
@@ -21,6 +22,8 @@ const SIZE_CLASS: Record<"sm" | "lg", string> = {
   sm: "size-10", // 40px
   lg: "size-16", // 64px
 };
+
+const ATTACHMENT_PATH = /^\/api\/attachments\/[^/?#]+$/;
 
 const SIZE_PX: Record<"sm" | "lg", number> = { sm: 40, lg: 64 };
 
@@ -58,6 +61,8 @@ export function ItemPhotoThumb({ src, alt, size = "sm", className }: ItemPhotoTh
     }
   }, []);
 
+  const tileSrc = ATTACHMENT_PATH.test(src) ? smallPhotoUrl(src) : src;
+
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -80,7 +85,7 @@ export function ItemPhotoThumb({ src, alt, size = "sm", className }: ItemPhotoTh
             // eslint-disable-next-line @next/next/no-img-element -- member-gated dynamic blob, not statically optimisable
             <img
               ref={handleImgRef}
-              src={src}
+              src={tileSrc}
               alt={alt}
               loading="lazy"
               decoding="async"

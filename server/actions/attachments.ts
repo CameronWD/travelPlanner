@@ -7,7 +7,6 @@ import { requireGlobeAccess } from "@/lib/globe";
 import { getStorage, generateKey, validateUpload } from "@/lib/storage";
 import { scheduleBlobDeletion } from "@/lib/blob-retention";
 import { attachmentBlobKeys } from "@/lib/attachment-blob-keys";
-import { isWebpBytes } from "@/lib/cover-save";
 import { targetTypeSchema } from "@/lib/enums";
 import { recordActivity } from "@/lib/activity-record";
 import { requireOutsideSurprise, type SurpriseRoot } from "@/lib/surprise-guard";
@@ -21,6 +20,7 @@ import { type ActionResult, formFail } from "@/lib/action-result";
 import { revalidateTrip, revalidateGlobe } from "@/lib/revalidate";
 import type { MoveTarget } from "@/lib/attachment-move";
 import { attachmentName, normalizeAttachmentTitle } from "@/lib/attachment-name";
+import { acceptSmallCopy, saveSmallCopy } from "@/lib/small-copy";
 import { copyAttachment } from "@/lib/attachment-copy";
 
 // ---------------------------------------------------------------------------
@@ -110,15 +110,6 @@ function findAttachmentForAccess(id: string) {
 // `server/actions/item-photo.ts` `setItemPhoto`) to have derived those
 // values legitimately. It now lives in lib/attachment-create.ts, a plain
 // non-"use server" module, unreachable from the client.
-
-const MAX_JOURNAL_SMALL_BYTES = 200_000;
-
-async function acceptJournalSmall(entry: unknown): Promise<Buffer | null> {
-  if (!(entry instanceof File)) return null;
-  if (entry.type !== "image/webp" || entry.size <= 0 || entry.size > MAX_JOURNAL_SMALL_BYTES) return null;
-  const bytes = Buffer.from(await entry.arrayBuffer());
-  return isWebpBytes(bytes) ? bytes : null;
-}
 
 // ---------------------------------------------------------------------------
 // Actions
@@ -283,7 +274,7 @@ export async function uploadAttachment(
     return formFail(validation.error);
   }
 
-  const small = targetType === "JOURNAL" || targetType === "SNACK" ? await acceptJournalSmall(formData.get("small")) : null;
+  const small = targetType === "JOURNAL" || targetType === "SNACK" ? await acceptSmallCopy(formData.get("small")) : null;
 
   // Quota (spec 2026-10-02 §B): charged against this Trip, and the global cap.
   const quota = await checkQuota({ tripId, size: file.size + (small?.length ?? 0) });
@@ -395,14 +386,12 @@ export async function uploadAttachment(
   // main blob to cover. The small copy is best-effort: without it the share
   // page serves the photo itself.
   if (small) {
-    const smallKey = `${created.storageKey}-sm`;
-    try {
-      await getStorage().save(smallKey, small, "image/webp");
-      await db.attachment.update({ where: { id: created.id }, data: { smallKey } });
-    } catch (err) {
-      await scheduleBlobDeletion([smallKey]);
-      await reportError(err, { route: "server/actions/attachments.ts#uploadAttachment", source: "server" });
-    }
+    await saveSmallCopy({
+      attachmentId: created.id,
+      storageKey: created.storageKey,
+      small,
+      route: "server/actions/attachments.ts#uploadAttachment",
+    });
   }
 
   if (targetType === "SNACK") {

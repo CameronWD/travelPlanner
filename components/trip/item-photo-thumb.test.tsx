@@ -5,7 +5,7 @@
 // a real environment incompatibility, not a test bug. jsdom defaults
 // complete to false until an image actually loads/errors.
 import { describe, it, expect } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ItemPhotoThumb } from "./item-photo-thumb";
 
@@ -13,7 +13,21 @@ describe("ItemPhotoThumb", () => {
   it("renders an img with the given src and alt = Item title", () => {
     render(<ItemPhotoThumb src="/api/attachments/att-1" alt="Visit the museum" />);
     const img = screen.getByRole("img", { name: "Visit the museum" });
-    expect(img).toHaveAttribute("src", "/api/attachments/att-1");
+    expect(img).toHaveAttribute("src", "/api/attachments/att-1?size=sm");
+  });
+
+  it("the tile loads the small copy but the lightbox keeps the full photo", async () => {
+    const user = userEvent.setup();
+    render(<ItemPhotoThumb src="/api/attachments/a1" alt="Museum" />);
+    expect(screen.getByRole("img", { name: "Museum" })).toHaveAttribute("src", "/api/attachments/a1?size=sm");
+    await user.click(screen.getByTestId("item-photo-thumb"));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("img", { name: "Museum" })).toHaveAttribute("src", "/api/attachments/a1");
+  });
+
+  it.each(["data:image/png;base64,AAAA", "blob:http://x/1"])("leaves %s untouched on the tile", (src) => {
+    render(<ItemPhotoThumb src={src} alt="Museum" />);
+    expect(screen.getByRole("img", { name: "Museum" })).toHaveAttribute("src", src);
   });
 
   it("carries data-testid=item-photo-thumb on the trigger button", () => {
@@ -80,7 +94,7 @@ describe("ItemPhotoThumb", () => {
     rerender(<ItemPhotoThumb src="/api/attachments/b" alt="Museum" />);
     expect(screen.queryByLabelText("Photo unavailable")).toBeNull();
     const img = screen.getByRole("img", { name: "Museum" });
-    expect(img).toHaveAttribute("src", "/api/attachments/b");
+    expect(img).toHaveAttribute("src", "/api/attachments/b?size=sm");
     expect(screen.getByRole("button", { name: /View Museum photo/ })).not.toBeDisabled();
   });
 
