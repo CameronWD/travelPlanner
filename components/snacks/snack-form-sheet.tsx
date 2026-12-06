@@ -141,7 +141,9 @@ function SnackForm({
       return;
     }
     setNotice(null);
-    const input = { date: day, name, where, stopId };
+    // An untouched Stop on the same day stays as stored: a Surprise may hide it from this form.
+    const untouchedStop = snack !== undefined && day === snack.date && stopId === null;
+    const input = { date: day, name, where, stopId: untouchedStop ? undefined : stopId };
     startSaving(async () => {
       let snackId: string;
       try {
@@ -178,6 +180,9 @@ function SnackForm({
 
   async function remove() {
     if (!snack) return;
+    const offline = snackOfflineMessage("delete");
+    setNotice(offline);
+    if (offline) return;
     const yes = await confirm({
       title: "Delete this snack?",
       description: "Its verdicts and photo go with it.",

@@ -10,6 +10,7 @@ import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { NOTHING_CHANGED, formError, toastRejected } from "@/components/ui/action-failure";
 import { ScoreChip } from "@/components/snacks/score-chip";
 import { SnackFormSheet } from "@/components/snacks/snack-form-sheet";
+import { snackOfflineMessage } from "@/components/snacks/snack-offline";
 import { VerdictButtons, VerdictComment } from "@/components/snacks/verdict-buttons";
 import { SM_HIT } from "@/components/ui/touch-target";
 import { cn } from "@/lib/cn";
@@ -109,22 +110,27 @@ function VerdictArea({ tripId, snack }: { tripId: string; snack: SnackView }) {
   const [score, setScore] = React.useState<number | null>(mine?.score ?? null);
   const [comment, setComment] = React.useState(mine?.comment ?? "");
   const [errors, setErrors] = React.useState<FieldErrors>({});
+  const [notice, setNotice] = React.useState<string | null>(null);
   const [saving, startSaving] = React.useTransition();
   const [removing, startRemoving] = React.useTransition();
   const busy = saving || removing;
   const fieldKeyed = Boolean(errors.score?.length || errors.comment?.length);
-  const formLevel = formError(errors) ?? (Object.keys(errors).length > 0 && !fieldKeyed ? NOTHING_CHANGED : undefined);
+  const formLevel = notice ?? formError(errors) ?? (Object.keys(errors).length > 0 && !fieldKeyed ? NOTHING_CHANGED : undefined);
 
   function startChange() {
     setScore(mine?.score ?? null);
     setComment(mine?.comment ?? "");
     setErrors({});
+    setNotice(null);
     setEditing(true);
   }
 
   function give() {
     if (score === null) return;
     setErrors({});
+    const offline = snackOfflineMessage("verdict");
+    setNotice(offline);
+    if (offline) return;
     startSaving(async () => {
       try {
         const result = await saveVerdict(tripId, snack.id, { score, comment });
@@ -138,6 +144,9 @@ function VerdictArea({ tripId, snack }: { tripId: string; snack: SnackView }) {
 
   function remove() {
     setErrors({});
+    const offline = snackOfflineMessage("removeVerdict");
+    setNotice(offline);
+    if (offline) return;
     startRemoving(async () => {
       try {
         const result = await deleteVerdict(tripId, snack.id);

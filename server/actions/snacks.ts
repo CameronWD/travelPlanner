@@ -16,19 +16,33 @@ export interface SnackInput {
   date: string;
   name: string;
   where: string;
+  stopId?: string | null;
+}
+
+interface StoredSnack {
+  date: string;
   stopId: string | null;
 }
 
 const GONE = "That snack is gone.";
 
-async function checkedSnackFields(tripId: string, input: SnackInput) {
-  const parsed = snackSchema.safeParse(input);
+async function checkedSnackFields(tripId: string, input: SnackInput, stored?: StoredSnack) {
+  const parsed = snackSchema.safeParse({ ...input, stopId: input.stopId ?? null });
   if (!parsed.success) return { failure: validationResult(parsed.error) };
   const { date, name, where, stopId } = parsed.data;
+  const keptStored = stored?.date === date ? stored : null;
 
-  const window = await loadJournalWindow(tripId);
-  if (!canWriteJournal({ ...window, date })) {
-    return { failure: fail({ date: ["Snacks open on the day."] }) };
+  // A rename must not be blocked by a day the Trip has since moved away from.
+  if (!keptStored) {
+    const window = await loadJournalWindow(tripId);
+    if (!canWriteJournal({ ...window, date })) {
+      return { failure: fail({ date: ["Snacks open on the day."] }) };
+    }
+  }
+
+  // No stopId at all means the form could not show the Stop (a Surprise hides it).
+  if (input.stopId === undefined && keptStored) {
+    return { fields: { date, name, where, stopId: keptStored.stopId } };
   }
 
   let keptStopId: string | null = null;
@@ -45,7 +59,7 @@ async function checkedSnackFields(tripId: string, input: SnackInput) {
 }
 
 const snackInTrip = (tripId: string, snackId: string) =>
-  db.snack.findFirst({ where: { id: snackId, tripId }, select: { id: true } });
+  db.snack.findFirst({ where: { id: snackId, tripId }, select: { id: true, date: true, stopId: true } });
 
 export async function createSnack(tripId: string, input: SnackInput): Promise<ActionResult<{ id: string }>> {
   const { user } = await requireTripAccess(tripId);
@@ -62,8 +76,9 @@ export async function createSnack(tripId: string, input: SnackInput): Promise<Ac
 
 export async function updateSnack(tripId: string, snackId: string, input: SnackInput): Promise<ActionResult> {
   await requireTripAccess(tripId);
-  if (!(await snackInTrip(tripId, snackId))) return formFail(GONE);
-  const checked = await checkedSnackFields(tripId, input);
+  const stored = await snackInTrip(tripId, snackId);
+  if (!stored) return formFail(GONE);
+  const checked = await checkedSnackFields(tripId, input, stored);
   if (checked.failure) return checked.failure;
 
   await db.snack.update({ where: { id: snackId }, data: checked.fields });
@@ -79,11 +94,13 @@ export async function deleteSnack(tripId: string, snackId: string): Promise<Acti
     where: { tripId, targetType: "SNACK", targetId: snackId },
     select: { id: true, storageKey: true, smallKey: true },
   });
-  if (photos.length) {
-    await scheduleBlobDeletion(photos.flatMap(attachmentBlobKeys)).catch(() => {});
-    await db.attachment.deleteMany({ where: { id: { in: photos.map((p) => p.id) } } });
-  }
-  await db.snack.delete({ where: { id: snackId } });
+  await db.$transaction(async (tx) => {
+    if (photos.length) {
+      await scheduleBlobDeletion(photos.flatMap(attachmentBlobKeys), tx);
+      await tx.attachment.deleteMany({ where: { id: { in: photos.map((p) => p.id) } } });
+    }
+    await tx.snack.delete({ where: { id: snackId } });
+  });
   revalidateTrip(tripId, "snacks");
   return ok();
 }

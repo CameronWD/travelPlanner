@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { viewVerdicts, type RawVerdict, type SnackView } from "@/lib/snacks";
 
 vi.mock("@/server/actions/snacks", () => ({
@@ -41,8 +41,43 @@ function renderCard(snack: SnackView) {
   return render(<SnackCard tripId="t1" snack={snack} dates={[snack.date]} stopOptionsByDate={{ [snack.date]: [] }} />);
 }
 
+function setOnline(value: boolean) {
+  Object.defineProperty(navigator, "onLine", { value, configurable: true });
+}
+
 describe("SnackCard", () => {
   beforeEach(() => vi.clearAllMocks());
+  afterEach(() => setOnline(true));
+
+  it("says so offline instead of giving a verdict", async () => {
+    const user = userEvent.setup();
+    renderCard(makeSnack([]));
+    await user.click(screen.getByRole("radio", { name: "8" }));
+    setOnline(false);
+    await user.click(screen.getByRole("button", { name: "Give verdict" }));
+    expect(await screen.findByText("You're offline — your verdict can't be saved right now.")).toBeInTheDocument();
+    expect(saveVerdict).not.toHaveBeenCalled();
+  });
+
+  it("says so offline instead of removing a verdict", async () => {
+    const user = userEvent.setup();
+    renderCard(makeSnack([{ author: ME, score: 6, comment: "fine" }]));
+    await user.click(screen.getByRole("button", { name: "Change" }));
+    setOnline(false);
+    await user.click(screen.getByRole("button", { name: "Remove my verdict" }));
+    expect(await screen.findByText("You're offline. Remove your verdict when you're connected.")).toBeInTheDocument();
+    expect(deleteVerdict).not.toHaveBeenCalled();
+  });
+
+  it("says so offline instead of updating a verdict", async () => {
+    const user = userEvent.setup();
+    renderCard(makeSnack([{ author: ME, score: 6, comment: "fine" }]));
+    await user.click(screen.getByRole("button", { name: "Change" }));
+    setOnline(false);
+    await user.click(screen.getByRole("button", { name: "Update verdict" }));
+    expect(await screen.findByText("You're offline — your verdict can't be saved right now.")).toBeInTheDocument();
+    expect(saveVerdict).not.toHaveBeenCalled();
+  });
 
   it("says the other Traveller has scored without showing their score", () => {
     renderCard(makeSnack([{ author: XANNI, score: 9, comment: "Best of the trip" }]));

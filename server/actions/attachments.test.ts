@@ -847,6 +847,7 @@ describe("uploadAttachment", () => {
       const result = await uploadAttachment(makeSnackFormData());
       expect(result.success).toBe(false);
       expect(attachmentDeleteManyMock).not.toHaveBeenCalled();
+      expect(scheduleBlobDeletionMock).not.toHaveBeenCalledWith(expect.arrayContaining(["k"]), expect.anything());
     });
 
     it("leaves a first photo with nothing to replace", async () => {

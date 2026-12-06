@@ -14,6 +14,7 @@ const m = vi.hoisted(() => ({
   attachmentDeleteMany: vi.fn(),
   verdictUpsert: vi.fn(),
   verdictDeleteMany: vi.fn(),
+  transaction: vi.fn(),
 }));
 
 vi.mock("@/lib/guards", () => ({ requireTripAccess: m.requireTripAccess }));
@@ -25,6 +26,7 @@ vi.mock("@/lib/db", () => ({
     snack: { create: m.snackCreate, update: m.snackUpdate, delete: m.snackDelete, findFirst: m.snackFindFirst },
     stop: { findMany: m.stopFindMany },
     attachment: { findMany: m.attachmentFindMany, deleteMany: m.attachmentDeleteMany },
+    $transaction: m.transaction,
     snackVerdict: { upsert: m.verdictUpsert, deleteMany: m.verdictDeleteMany },
   },
 }));
@@ -51,6 +53,11 @@ const stop = (id: string, sortOrder: number, arriveDate: string, departDate: str
   sortOrder,
 });
 
+const tx = {
+  snack: { delete: m.snackDelete },
+  attachment: { deleteMany: m.attachmentDeleteMany },
+};
+
 beforeEach(() => {
   m.requireTripAccess.mockResolvedValue({ user: { id: "cam" }, membership: { role: "member" } });
   m.loadJournalWindow.mockResolvedValue(WINDOW);
@@ -62,6 +69,7 @@ beforeEach(() => {
   m.attachmentFindMany.mockResolvedValue([]);
   m.attachmentDeleteMany.mockResolvedValue({ count: 0 });
   m.scheduleBlobDeletion.mockResolvedValue(undefined);
+  m.transaction.mockImplementation(async (cb: (tx: unknown) => unknown) => cb(tx));
   m.verdictUpsert.mockResolvedValue({});
   m.verdictDeleteMany.mockResolvedValue({ count: 1 });
 });
@@ -119,11 +127,43 @@ describe("createSnack", () => {
   });
 });
 
+describe("updateSnack with a stored Snack", () => {
+  const STORED_DAY = "2026-07-08";
+
+  it("keeps the stored Stop when the date is unchanged and the input carries no stopId", async () => {
+    m.snackFindFirst.mockResolvedValue({ id: "snack-1", date: STORED_DAY, stopId: "hidden-stop" });
+    await updateSnack(TRIP, "snack-1", { date: STORED_DAY, name: "Bifana", where: "" });
+    expect(m.snackUpdate).toHaveBeenCalledWith({
+      where: { id: "snack-1" },
+      data: { date: STORED_DAY, name: "Bifana", where: "", stopId: "hidden-stop" },
+    });
+  });
+
+  it("resets the Stop when the date changes and no stopId is sent", async () => {
+    m.snackFindFirst.mockResolvedValue({ id: "snack-1", date: STORED_DAY, stopId: "hidden-stop" });
+    await updateSnack(TRIP, "snack-1", { date: OPEN_DAY, name: "Bifana", where: "" });
+    expect(m.snackUpdate.mock.calls[0][0].data.stopId).toBeNull();
+  });
+
+  it("renames a Snack whose unchanged date is now outside the Trip", async () => {
+    m.snackFindFirst.mockResolvedValue({ id: "snack-1", date: "2026-08-20", stopId: null });
+    const result = await updateSnack(TRIP, "snack-1", input({ date: "2026-08-20", name: "Renamed" }));
+    expect(result).toEqual({ success: true });
+    expect(m.snackUpdate.mock.calls[0][0].data.name).toBe("Renamed");
+  });
+
+  it("still refuses moving it to a day that has not arrived", async () => {
+    m.snackFindFirst.mockResolvedValue({ id: "snack-1", date: "2026-08-20", stopId: null });
+    const result = await updateSnack(TRIP, "snack-1", input({ date: FUTURE_DAY }));
+    expect(result).toEqual({ success: false, errors: { date: ["Snacks open on the day."] } });
+  });
+});
+
 describe("updateSnack", () => {
   it("lets the other Traveller edit a Snack", async () => {
     m.requireTripAccess.mockResolvedValue({ user: { id: "alex" }, membership: { role: "member" } });
     const result = await updateSnack(TRIP, "snack-1", input({ name: "Bifana" }));
-    expect(m.snackFindFirst).toHaveBeenCalledWith({ where: { id: "snack-1", tripId: TRIP }, select: { id: true } });
+    expect(m.snackFindFirst).toHaveBeenCalledWith({ where: { id: "snack-1", tripId: TRIP }, select: { id: true, date: true, stopId: true } });
     expect(m.snackUpdate).toHaveBeenCalledWith({
       where: { id: "snack-1" },
       data: { date: OPEN_DAY, name: "Bifana", where: "Alfama", stopId: null },
@@ -170,12 +210,34 @@ describe("deleteSnack", () => {
       where: { tripId: TRIP, targetType: "SNACK", targetId: "snack-1" },
       select: { id: true, storageKey: true, smallKey: true },
     });
-    expect(m.scheduleBlobDeletion).toHaveBeenCalledWith([
-      "trips/trip-1/att-1.jpg",
-      "trips/trip-1/att-1-small.jpg",
-      "trips/trip-1/att-2.jpg",
-    ]);
+    expect(m.scheduleBlobDeletion).toHaveBeenCalledWith(
+      ["trips/trip-1/att-1.jpg", "trips/trip-1/att-1-small.jpg", "trips/trip-1/att-2.jpg"],
+      tx,
+    );
     expect(m.attachmentDeleteMany).toHaveBeenCalledWith({ where: { id: { in: ["att-1", "att-2"] } } });
+  });
+});
+
+describe("deleteSnack atomicity", () => {
+  it("removes the photo rows and the Snack in one transaction", async () => {
+    m.attachmentFindMany.mockResolvedValue([{ id: "att-1", storageKey: "k", smallKey: null }]);
+    await deleteSnack(TRIP, "snack-1");
+    expect(m.transaction).toHaveBeenCalledTimes(1);
+    expect(m.attachmentDeleteMany).toHaveBeenCalledTimes(1);
+    expect(m.snackDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("deletes nothing and reports nothing revalidated when the Snack delete fails", async () => {
+    m.attachmentFindMany.mockResolvedValue([{ id: "att-1", storageKey: "k", smallKey: null }]);
+    m.snackDelete.mockRejectedValue(new Error("db down"));
+    let committed = false;
+    m.transaction.mockImplementation(async (cb: (t: unknown) => unknown) => {
+      await cb(tx);
+      committed = true;
+    });
+    await expect(deleteSnack(TRIP, "snack-1")).rejects.toThrow("db down");
+    expect(committed).toBe(false);
+    expect(m.revalidateTrip).not.toHaveBeenCalled();
   });
 });
 

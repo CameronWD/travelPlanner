@@ -203,6 +203,23 @@ describe("SnackFormSheet", () => {
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveAttribute("aria-invalid", "true");
   });
 
+  it("does not send a Stop when an unchanged day's Stop is hidden from the form", async () => {
+    const user = userEvent.setup();
+    renderAdd({ snack: EXISTING });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updateSnack).toHaveBeenCalled());
+    expect(updateSnack).toHaveBeenCalledWith("t1", "s1", { date: DATE, name: "Pretzel", where: "Naschmarkt", stopId: undefined });
+  });
+
+  it("says so offline instead of deleting", async () => {
+    const user = userEvent.setup();
+    renderAdd({ snack: EXISTING });
+    goOffline();
+    await user.click(screen.getByRole("button", { name: "Delete snack" }));
+    expect(await screen.findByText("You're offline. Delete this snack when you're connected.")).toBeInTheDocument();
+    expect(deleteSnack).not.toHaveBeenCalled();
+  });
+
   it("edits a Snack, moving it to another day and removing its photo", async () => {
     const user = userEvent.setup();
     const { onOpenChange } = renderAdd({
