@@ -18,12 +18,14 @@ const {
   journalEntryFindFirstMock,
   loadJournalWindowMock,
   serveAttachmentMock,
+  loadShareSnacksMock,
 } = vi.hoisted(() => ({
   shareFindFirstMock: vi.fn(),
   attachmentFindUniqueMock: vi.fn(),
   journalEntryFindFirstMock: vi.fn(),
   loadJournalWindowMock: vi.fn(),
   serveAttachmentMock: vi.fn(),
+  loadShareSnacksMock: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -38,6 +40,9 @@ vi.mock("@/lib/journal-window-loader", () => ({
 }));
 vi.mock("@/lib/attachment-serve", () => ({
   serveAttachment: serveAttachmentMock,
+}));
+vi.mock("@/lib/share/snacks", () => ({
+  loadShareSnacks: loadShareSnacksMock,
 }));
 
 import { GET } from "./route";
@@ -104,6 +109,7 @@ beforeEach(() => {
   journalEntries(entry());
   loadJournalWindowMock.mockResolvedValue(WINDOW);
   serveAttachmentMock.mockResolvedValue(new Response(null, { status: 302 }));
+  loadShareSnacksMock.mockResolvedValue({ snacks: [], chips: [] });
 });
 
 describe("GET /share/:token/journal-photo/:attachmentId", () => {
@@ -232,5 +238,75 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
     shareFindFirstMock.mockResolvedValue(null);
     const res = await callGET();
     expect(res.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  describe("Snack photos", () => {
+    const snackAttachment = (over: Partial<Record<string, unknown>> = {}) =>
+      attachment({ targetType: "SNACK", targetId: "snack-1", storageKey: "trips/trip-1/snack.jpg", smallKey: "trips/trip-1/snack.jpg-sm", ...over });
+    const snackWithPhoto = (photoId: string) => ({
+      id: "snack-1",
+      photo: { id: photoId, url: "u", smallUrl: "s" },
+    });
+
+    beforeEach(() => {
+      attachmentFindUniqueMock.mockResolvedValue(snackAttachment());
+      loadShareSnacksMock.mockResolvedValue({ snacks: [snackWithPhoto(ATTACHMENT_ID)], chips: [] });
+    });
+
+    it("serves a visible Snack's photo, loading Snacks without photo URLs", async () => {
+      const res = await callGET();
+      expect(res.status).toBe(302);
+      expect(loadShareSnacksMock).toHaveBeenCalledWith(TRIP_ID, TOKEN, { showPhoto: false });
+      expect(serveAttachmentMock).toHaveBeenCalledWith(
+        expect.objectContaining({ id: ATTACHMENT_ID, storageKey: "trips/trip-1/snack.jpg" }),
+      );
+      expect(loadJournalWindowMock).not.toHaveBeenCalled();
+    });
+
+    it("serves the small copy on ?size=sm", async () => {
+      await callGET("?size=sm");
+      expect(serveAttachmentMock).toHaveBeenCalledWith(
+        expect.objectContaining({ storageKey: "trips/trip-1/snack.jpg-sm", mime: "image/webp" }),
+      );
+    });
+
+    it("404s when the Journal dial is off", async () => {
+      shareFindFirstMock.mockResolvedValue(shareLink({ includeJournal: false }));
+      const res = await callGET();
+      expect(res.status).toBe(404);
+      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      expect(serveAttachmentMock).not.toHaveBeenCalled();
+    });
+
+    it("404s for a Snack inside a live Surprise (not in the loaded Snacks)", async () => {
+      loadShareSnacksMock.mockResolvedValue({ snacks: [], chips: [] });
+      const res = await callGET();
+      expect(res.status).toBe(404);
+      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      expect(serveAttachmentMock).not.toHaveBeenCalled();
+    });
+
+    it("404s for an older, replaced photo of a Snack", async () => {
+      loadShareSnacksMock.mockResolvedValue({ snacks: [snackWithPhoto("newer-att")], chips: [] });
+      const res = await callGET();
+      expect(res.status).toBe(404);
+      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      expect(serveAttachmentMock).not.toHaveBeenCalled();
+    });
+
+    it("404s for another trip's Snack photo", async () => {
+      attachmentFindUniqueMock.mockResolvedValue(snackAttachment({ tripId: "other-trip" }));
+      const res = await callGET();
+      expect(res.status).toBe(404);
+      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      expect(serveAttachmentMock).not.toHaveBeenCalled();
+    });
+
+    it("404s for a non-image Snack attachment", async () => {
+      attachmentFindUniqueMock.mockResolvedValue(snackAttachment({ mime: "application/pdf" }));
+      const res = await callGET();
+      expect(res.status).toBe(404);
+      expect(serveAttachmentMock).not.toHaveBeenCalled();
+    });
   });
 });
