@@ -36,6 +36,7 @@ vi.mock("@/lib/db", () => ({
     },
     accommodation: { findMany: vi.fn(async () => []) },
     item: { findMany: vi.fn(async () => []) },
+    snack: { findMany: vi.fn(async () => []) },
     attachment: {
       findMany: vi.fn(async ({ where }: { where: { targetId: { in: string[] }; AND?: unknown } }) => {
         const masked = JSON.stringify(where.AND) === JSON.stringify(MARKER_WHERE.attachment.AND);
