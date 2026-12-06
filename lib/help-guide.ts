@@ -237,6 +237,7 @@ export const GUIDE_NAV_LABELS = [
   "Summary",
   "Wishlist",
   "Journal",
+  "Snacks",
   "Checklists",
   "Files",
   "Activity",

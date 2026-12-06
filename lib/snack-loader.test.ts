@@ -126,6 +126,25 @@ describe("snack loader", () => {
     expect(c.stop).toEqual({ id: "salzburg", name: "Salzburg" });
   });
 
+  it("uses a passed stopContext and does not read the Stops or the Surprise visibility itself", async () => {
+    snackFindManyMock.mockResolvedValue([row({ id: "a", date: "2026-12-14" })]);
+
+    const [a] = await loadSnacks("t1", "cam", {
+      stopContext: {
+        stops: [
+          stop("salzburg", "Salzburg", "2026-12-10", "2026-12-14", 0),
+          stop("vienna", "Vienna", "2026-12-14", "2026-12-18", 1),
+        ],
+        hiddenStopIds: ["salzburg"],
+      },
+    });
+
+    expect(stopFindManyMock).not.toHaveBeenCalled();
+    expect(visibilityMock).not.toHaveBeenCalled();
+    expect(a.stop).toEqual({ id: "vienna", name: "Vienna" });
+    expect(a.stopOptions).toEqual([]);
+  });
+
   it("limits to the dates asked for", async () => {
     await loadSnacks("t1", "cam", { dates: ["2026-12-12", "2026-12-13"] });
     expect(snackFindManyMock).toHaveBeenCalledWith(

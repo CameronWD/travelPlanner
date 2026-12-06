@@ -1238,6 +1238,14 @@ export function HelpGuide({
               your entry for a day keeps that entry alone off them. Anyone
               else&rsquo;s entry for the same day still goes out.
             </p>
+            <p>
+              <strong className="font-semibold">Snacks</strong> &mdash; Add
+              something you ate or drank to any day that has arrived, with a
+              photo if you like, from More &rarr; Snacks or the Today view. Each
+              of you gives it a Verdict: a score out of 10 and an optional
+              comment. You only see the other Traveller&rsquo;s Verdict once
+              you&rsquo;ve given your own.
+            </p>
           </Section>
 
           <Section heading={Sub} section={sectionById("something-off")}>

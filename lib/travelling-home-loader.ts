@@ -54,6 +54,15 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
   // Reminders are NOT read here: the trip Home page reads them once for Next
   // steps in every Phase.
   const read = await readDayRows(tripId, userId, async (ctx) => {
+    // Today's day for the Journal and Snacks alike: both open on day 1 and
+    // never for a day still ahead (CONTEXT.md "Journal"), clamped to the Trip's
+    // own range — the same day this Phase treats as "today".
+    const openDay = ctx.stopRows.then((rows) => {
+      const tripToday = tripTodayISO(rows, ctx.trip.homeTimezone);
+      return userId && tripToday >= ctx.startDate
+        ? { rows, viewerId: userId, date: effectiveTodayISO(tripToday, ctx.startDate, ctx.endDate) }
+        : null;
+    });
     const [costs, exchangeRates, todaysJournal, todaysSnacks, slug] = await Promise.all([
       db.cost.findMany({
         where: { tripId, ...REAL_PLAN },
@@ -63,23 +72,11 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
         },
       }),
       db.exchangeRate.findMany({ where: { tripId }, select: { base: true, quote: true, rate: true } }),
-      // Today's journal (spec K) — never for a day still ahead (CONTEXT.md
-      // "Journal"): before day 1 the Trip's real today hasn't arrived, so
-      // there's nothing to load or write. The day journaled is today clamped
-      // to the Trip's own range — the same day this Phase treats as "today".
-      ctx.stopRows.then((rows) => {
-        const tripToday = tripTodayISO(rows, ctx.trip.homeTimezone);
-        return userId && tripToday >= ctx.startDate
-          ? loadTodaysJournal(tripId, effectiveTodayISO(tripToday, ctx.startDate, ctx.endDate), userId)
-          : null;
-      }),
-      // Snacks open the same day the Journal does, so they share its gate.
-      ctx.stopRows.then(async (rows) => {
-        const tripToday = tripTodayISO(rows, ctx.trip.homeTimezone);
-        if (!userId || tripToday < ctx.startDate) return null;
-        const date = effectiveTodayISO(tripToday, ctx.startDate, ctx.endDate);
-        const waiting = await countSnacksWaiting(tripId, userId);
-        return { waiting, stopOptions: visibleSnackStopOptions(date, { stops: rows, hiddenStopIds: ctx.visibility.hiddenStopIds }) };
+      openDay.then((d) => (d ? loadTodaysJournal(tripId, d.date, d.viewerId) : null)),
+      openDay.then(async (d) => {
+        if (!d) return null;
+        const waiting = await countSnacksWaiting(tripId, d.viewerId);
+        return { waiting, stopOptions: visibleSnackStopOptions(d.date, { stops: d.rows, hiddenStopIds: ctx.visibility.hiddenStopIds }) };
       }),
       // For the reveal nudges' links; cache()d, so the Phase's own read is free.
       tripSlugFor(tripId),

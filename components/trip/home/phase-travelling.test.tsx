@@ -785,7 +785,7 @@ describe("PhaseTravelling Today's journal placement (Task 7 / spec K)", () => {
     expect(todaysSnacksMock).toHaveBeenLastCalledWith(expect.objectContaining({ stopOptions: [] }));
   });
 
-  it("does not offer Snacks before day 1 or without a userId", async () => {
+  it("does not offer Snacks without a userId", async () => {
     await PhaseTravelling({ tripId: "trip-1", layout: "desktop", cover: null });
     expect(countSnacksWaitingMock).not.toHaveBeenCalled();
   });

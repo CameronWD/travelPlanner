@@ -23,6 +23,18 @@ const snack = (id: string, name: string): SnackView => ({
 const renderCard = (items: SnackView[]) => render(<SnacksCard tripId="t1" date="2026-12-05" snacks={{ open: true, items, stopOptions: [] }} />);
 
 describe("SnacksCard", () => {
+  it("gives each day's card its own heading id, so a carousel of days never repeats one", () => {
+    const { container } = render(
+      <>
+        <SnacksCard tripId="t1" date="2026-12-05" snacks={{ open: true, items: [snack("a", "Pretzel")], stopOptions: [] }} />
+        <SnacksCard tripId="t1" date="2026-12-06" snacks={{ open: true, items: [snack("b", "Strudel")], stopOptions: [] }} />
+      </>,
+    );
+    const ids = [...container.querySelectorAll("section[data-snacks]")].map((s) => s.getAttribute("aria-labelledby")!);
+    expect(new Set(ids).size).toBe(2);
+    for (const id of ids) expect(container.querySelector(`h2[id="${id}"]`)?.textContent).toBe("Snacks");
+  });
+
   it("renders nothing on a day with no Snacks", () => {
     const { container } = renderCard([]);
     expect(container).toBeEmptyDOMElement();

@@ -396,6 +396,14 @@ describe("HelpGuide", () => {
     expect(body).not.toMatch(/short note|Write in the box|dashed/);
   });
 
+  it("describes Snacks and that the other Traveller's Verdict stays hidden until you give your own", () => {
+    const { container } = render(<HelpGuide tripId="t1" />);
+    const body = (container.querySelector("details#journal")?.textContent ?? "").replace(/\u2019/g, "'");
+    expect(body).toContain("Snacks");
+    expect(body).toContain("More \u2192 Snacks");
+    expect(body).toContain("You only see the other Traveller's Verdict once you've given your own.");
+  });
+
   it("says the per-person figure only shows when sharing, and To pay lists every cost", () => {
     const { container } = render(<HelpGuide tripId="t1" />);
     const body = container.querySelector("details#money")?.textContent ?? "";

@@ -3,6 +3,7 @@
  * lib/journal-window-loader.ts): callers have already access-checked `tripId`.
  */
 
+import "server-only";
 import { db } from "@/lib/db";
 import { REAL_PLAN } from "@/lib/plan-scope";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";

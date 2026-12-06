@@ -17,10 +17,10 @@ export function SnacksCard({
   return (
     <section
       data-snacks
-      aria-labelledby="snacks-heading"
+      aria-labelledby={`snacks-heading-${date}`}
       className={cn("flex flex-col gap-3 rounded-[20px] border-2 border-border bg-card p-4 shadow-hard-2 md:rounded-3xl md:px-6 md:py-[22px] md:shadow-hard-3", className)}
     >
-      <h2 id="snacks-heading" className="font-display text-[22px] font-extrabold tracking-[-0.02em] text-foreground">
+      <h2 id={`snacks-heading-${date}`} className="font-display text-[22px] font-extrabold tracking-[-0.02em] text-foreground">
         Snacks
       </h2>
       <div className="flex flex-col gap-2.5">
