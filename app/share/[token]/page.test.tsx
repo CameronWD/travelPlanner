@@ -124,6 +124,9 @@ vi.mock("./share-reveal", async (orig) => spyClient(await orig()));
 vi.mock("./pending-link", async (orig) => spyClient(await orig()));
 vi.mock("./share-visit", async (orig) => spyClient(await orig()));
 
+const { loadShareSnacksMock } = vi.hoisted(() => ({ loadShareSnacksMock: vi.fn() }));
+vi.mock("@/lib/share/snacks", () => ({ loadShareSnacks: loadShareSnacksMock }));
+
 vi.mock("@/components/usage/usage-share-opened", () => ({ UsageShareOpened: () => <i data-testid="usage-share-opened" /> }));
 import SharePage, { dynamic, generateMetadata } from "./page";
 import { SHARE_FOOTER_COPY } from "./share-cta";
@@ -189,6 +192,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   clientProps.length = 0;
   loadSurpriseVisibilityMock.mockResolvedValue(NO_SURPRISES);
+  loadShareSnacksMock.mockResolvedValue({ snacks: [], chips: [] });
   shareFindFirstMock.mockResolvedValue(share());
   stopFindManyMock.mockResolvedValue(STOPS);
   // Every row carries the private fields the real `select`s must never
@@ -1069,6 +1073,36 @@ describe("SharePage — stages (SHARE.md §1)", () => {
     expect(cards[1]).toHaveTextContent("London");
     expect(container.querySelectorAll("[data-share-section='days'] li[data-share-stop='s1']")).toHaveLength(1);
     expect(container.querySelector("[data-share-section='route']")).toBeNull();
+  });
+
+  it("with the Journal off, no Snacks are read and no Snack scoreboard shows", async () => {
+    const { container } = await renderStage("during", { includeJournal: false });
+    expect(loadShareSnacksMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole("heading", { name: "Snack scoreboard" })).toBeNull();
+    expect(sectionOrder(container)).not.toContain("snacks");
+  });
+
+  it("with the Journal on and no Snacks, the scoreboard has no section", async () => {
+    const { container } = await renderStage("after", { showTravellers: true });
+    expect(loadShareSnacksMock).toHaveBeenCalledWith("t1", "eu-christmas-tok", { showPhoto: true });
+    expect(screen.queryByRole("heading", { name: "Snack scoreboard" })).toBeNull();
+    expect(sectionOrder(container)).not.toContain("snacks");
+  });
+
+  it("with the Journal on and Snacks to show, the scoreboard follows the Journal after the trip and the recent slot during it", async () => {
+    const view = {
+      id: "sn1", date: "2020-12-07", name: "Pretzel", where: "", stop: { id: "s1", name: "Munich" }, stopOptions: [], photo: null,
+      addedBy: null, createdAt: "2020-12-07T10:00:00.000Z", verdicts: [], myVerdict: null, waitingOnMe: false, qualifies: false, combined: null, spread: null,
+    };
+    loadShareSnacksMock.mockResolvedValue({ snacks: [view], chips: [{ key: "s1", label: "Munich", count: 1 }] });
+    const after = await renderStage("after");
+    expect(sectionOrder(after.container)).toEqual(["hero", "journal", "snacks", "tally", "days", "cta"]);
+    expect(after.container.querySelector<HTMLElement>("[data-share-section='snacks']")!.className).toContain("lg:col-span-2");
+    expect(screen.getByRole("heading", { name: "Snack scoreboard" })).toBeInTheDocument();
+    after.unmount();
+    const during = await renderStage("during");
+    expect(sectionOrder(during.container)).toEqual(["hero", "right-now", "recent", "snacks", "map", "days", "cta"]);
+    expect(during.container.querySelector<HTMLElement>("[data-share-section='snacks']")!.className.split(/\s+/)).toEqual(expect.arrayContaining(["lg:order-3", "lg:col-span-2"]));
   });
 
   it("hides the journal section when includeJournal is off, and the recent slot says Lately instead (R2)", async () => {

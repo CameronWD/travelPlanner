@@ -27,7 +27,7 @@ Today every photo goes `/api/attachments/<id>` → 302 → a presigned R2 URL si
 
 - Shown when the link's scope includes the **Journal** — there is no separate switch. Off otherwise.
 - A **Snack scoreboard** section sits directly after the Journal section on the Share page, during the Trip and after it. Absent when there are no Snacks to show.
-- **Highlight tiles**, trip-wide: Best, Worst, Most divisive, and each Traveller's favourite — computed only from Snacks whose Verdicts are all in. Alongside, a count: "N tried" (every visible Snack).
+- **Highlight tiles**, trip-wide: Best, Worst, Most divisive, and each Traveller's favourite — computed only from Snacks whose Verdicts are all in. Alongside, a count: "N tried" (every visible Snack). The tiles reuse the Snacks page's three-Snack minimum (`HIGHLIGHTS_MIN = 3`): until three Snacks have all their Verdicts, the scoreboard shows the count and the list only.
 - **Ranked list**, collapsed by default ("All snacks"): each row shows the photo (small copy), name, where it was had (Stop name, then the "Where" line when there is one, e.g. "Munich · Viktualienmarkt stall"; a Gap-day Snack shows "On the way"), and each Traveller's score and comment under their display name. Ranked by average score, highest first. Snacks still waiting on Verdicts show "Verdicts pending" and sit last.
 - **Filter chips by Stop** above the list: "All", then each Stop that has visible Snacks with its count, in trip order, then "On the way" for Gap-day Snacks. Filtering narrows the list only — the tiles stay trip-wide.
 - **Hidden until everyone scores**: a Snack's Verdicts (scores and comments) appear on the link only once every Traveller on the Trip has given one. Withheld by the server, not merely hidden on screen.

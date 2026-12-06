@@ -193,7 +193,7 @@ describe("groupDaysByStop", () => {
 });
 
 describe("shareSections (SHARE.md §1 order)", () => {
-  const all = { journal: true, recent: true, days: true, map: true };
+  const all = { journal: true, recent: true, days: true, map: true, snacks: false };
   it("before", () => {
     expect(shareSections("before", all)).toEqual(["hero", "map", "days", "cta"]);
   });
@@ -202,15 +202,23 @@ describe("shareSections (SHARE.md §1 order)", () => {
   });
   it("after: the trip card, every photo, the tally (with the map inside it), the route (spec 2026-12-04 R5)", () => {
     expect(shareSections("after", all)).toEqual(["hero", "journal", "tally", "days", "cta"]);
-    expect(shareSections("after", { journal: false, recent: false, days: false, map: false })).toEqual(["hero", "tally", "route", "cta"]);
+    expect(shareSections("after", { journal: false, recent: false, days: false, map: false, snacks: false })).toEqual(["hero", "tally", "route", "cta"]);
   });
   it("the recent slot (R2) is during only, and the Journal key stays after only", () => {
     expect(shareSections("before", all)).not.toContain("recent");
     expect(shareSections("after", all)).not.toContain("recent");
     expect(shareSections("during", all)).not.toContain("journal");
   });
+  it("the Snack scoreboard follows the recent slot during and the Journal after, never before", () => {
+    const withSnacks = { ...all, snacks: true };
+    expect(shareSections("during", withSnacks)).toEqual(["hero", "right-now", "recent", "snacks", "map", "days", "cta"]);
+    expect(shareSections("after", withSnacks)).toEqual(["hero", "journal", "snacks", "tally", "days", "cta"]);
+    expect(shareSections("before", withSnacks)).not.toContain("snacks");
+    expect(shareSections("during", all)).not.toContain("snacks");
+    expect(shareSections("after", all)).not.toContain("snacks");
+  });
   it("skips what the link or the data hides", () => {
-    expect(shareSections("during", { journal: false, recent: false, days: false, map: false }))
+    expect(shareSections("during", { journal: false, recent: false, days: false, map: false, snacks: false }))
       .toEqual(["hero", "right-now", "route", "cta"]);
   });
 });

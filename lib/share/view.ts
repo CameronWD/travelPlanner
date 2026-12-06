@@ -178,12 +178,12 @@ export function groupDaysByStop<D extends { stop: { id: string } | null }>(
   return out;
 }
 
-export type ShareSection = "hero" | "right-now" | "tally" | "recent" | "journal" | "map" | "route" | "days" | "cta";
+export type ShareSection = "hero" | "right-now" | "tally" | "recent" | "journal" | "snacks" | "map" | "route" | "days" | "cta";
 
 const ORDER: Record<ShareStage, ShareSection[]> = {
   before: ["hero", "map", "route", "days", "cta"],
-  during: ["hero", "right-now", "recent", "map", "route", "days", "cta"],
-  after: ["hero", "journal", "tally", "route", "days", "cta"],
+  during: ["hero", "right-now", "recent", "snacks", "map", "route", "days", "cta"],
+  after: ["hero", "journal", "snacks", "tally", "route", "days", "cta"],
 };
 
 /**
@@ -193,10 +193,10 @@ const ORDER: Record<ShareStage, ShareSection[]> = {
  */
 export function shareSections(
   stage: ShareStage,
-  has: { journal: boolean; recent: boolean; days: boolean; map: boolean },
+  has: { journal: boolean; recent: boolean; days: boolean; map: boolean; snacks: boolean },
 ): ShareSection[] {
   return ORDER[stage].filter(
-    (s) => (s !== "journal" || has.journal) && (s !== "recent" || has.recent) && (s !== "days" || has.days) && (s !== "route" || !has.days) && (s !== "map" || has.map),
+    (s) => (s !== "journal" || has.journal) && (s !== "recent" || has.recent) && (s !== "snacks" || has.snacks) && (s !== "days" || has.days) && (s !== "route" || !has.days) && (s !== "map" || has.map),
   );
 }
 

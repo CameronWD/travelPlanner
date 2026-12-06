@@ -40,6 +40,7 @@ import { TRAVELLER_SELECT } from "@/lib/traveller";
 import { findShareLink, loadShareStops } from "@/lib/share/lookup";
 import { sharePath } from "@/lib/share/address";
 import { loadShareJournal } from "@/lib/share/journal";
+import { loadShareSnacks } from "@/lib/share/snacks";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { mergePlanItems } from "@/lib/plan-reads";
 import { cardsByDate } from "@/lib/share/journal-view";
@@ -66,6 +67,7 @@ import { buildLately } from "@/lib/share/lately";
 import { ShareCta, ShareFooter } from "./share-cta";
 import { ShareRefresh, ShareVisitProvider } from "./share-visit";
 import { ShareReveal } from "./share-reveal";
+import { SnackScoreboard } from "./snack-scoreboard";
 import { buildShareRows, MODE_LABELS, type ShareRowModel } from "./share-rows";
 import { transitRows } from "./transit-rows";
 import { departureTitle, firstDeparture, realDeparture } from "./first-departure";
@@ -118,9 +120,9 @@ const STICK = "lg:sticky lg:top-6";
 const STICKY_SECTION: Partial<Record<ShareStage, ShareSection>> = { before: "hero", during: "map" };
 const PLACEMENT: Record<ShareStage, Partial<Record<ShareSection, string>>> = {
   before: { hero: "lg:order-1", route: "lg:order-2 lg:row-span-2", map: "lg:order-3", days: "lg:order-4 lg:col-span-2", cta: "lg:order-5 lg:col-span-2" },
-  during: { hero: "lg:order-1", "right-now": "max-lg:hidden lg:order-2", recent: "lg:order-3 lg:col-span-2", map: "lg:order-4", route: "lg:order-5", days: "lg:order-6 lg:col-span-2", cta: "lg:order-7 lg:col-span-2" },
+  during: { hero: "lg:order-1", "right-now": "max-lg:hidden lg:order-2", recent: "lg:order-3 lg:col-span-2", snacks: "lg:order-3 lg:col-span-2", map: "lg:order-4", route: "lg:order-5", days: "lg:order-6 lg:col-span-2", cta: "lg:order-7 lg:col-span-2" },
   // Spec 2026-12-04 R5: one full-width row each, in DOM order; the map sits inside the tally's row.
-  after: { hero: "lg:col-span-2 lg:mx-auto lg:w-full lg:max-w-[880px]", journal: "lg:col-span-2", tally: "lg:col-span-2", route: "lg:col-span-2", days: "lg:col-span-2", cta: "lg:col-span-2" },
+  after: { hero: "lg:col-span-2 lg:mx-auto lg:w-full lg:max-w-[880px]", journal: "lg:col-span-2", snacks: "lg:col-span-2", tally: "lg:col-span-2", route: "lg:col-span-2", days: "lg:col-span-2", cta: "lg:col-span-2" },
 };
 
 // ---------------------------------------------------------------------------
@@ -204,7 +206,7 @@ export default async function SharePage({
   // never selected into this page's props.
   //
   // One wave: every read that needs only the link, the Stops and `v`, at once.
-  const [transports, accommodations, itemRows, dayTitles, members, journal] = await Promise.all([
+  const [transports, accommodations, itemRows, dayTitles, members, journal, snackBoard] = await Promise.all([
     scope.includeTransport
       ? db.transport.findMany({
           where: { tripId, ...REAL_PLAN },
@@ -301,6 +303,9 @@ export default async function SharePage({
     shareLink.includeJournal
       ? loadShareJournal(tripId, journalDates)
       : [],
+    shareLink.includeJournal
+      ? loadShareSnacks(tripId, token, { showPhoto: shareLink.showTravellers })
+      : { snacks: [], chips: [] },
   ]);
 
   // A hidden real-plan Item keeps its slot as "Surprise" (the shared merge,
@@ -754,6 +759,7 @@ export default async function SharePage({
     recent: shareLink.includeJournal || lately !== null,
     days: routeIsDays,
     map: mapStops.length > 0,
+    snacks: snackBoard.snacks.length > 0,
   });
 
   const rightNow: RightNowProps = {
@@ -834,6 +840,8 @@ export default async function SharePage({
         ) : (
           <JournalPolaroids {...journalProps} cards={journalCards} />
         );
+      case "snacks":
+        return <SnackScoreboard snacks={snackBoard.snacks} chips={snackBoard.chips} />;
       case "recent":
         return lately ? <Lately lately={lately} dayLinks={routeIsDays} /> : journalHasCards ? <JournalPolaroids {...journalProps} cards={journalCards} /> : <JournalEmpty />;
       case "map": {
