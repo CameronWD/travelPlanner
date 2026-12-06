@@ -27,6 +27,23 @@ Paths marked A: are under `docs/archive/`.
 - **Departure day** If a Trip's start date is the first Stop's arrive date and the outbound flight leaves the day before, departure day is not a Trip day (`lib/trip-phase.ts` ~31).
 - **Calendar feed zone** The calendar feed reads a timed Item with no Stop as UTC (`lib/ics.ts` ~180).
 
+## Snacks (shipped as an MVP 2026-12-06; go over these next session)
+
+From the whole-branch review and the 390px screenshots. None blocked the merge.
+
+- **SN-01** The sort pill's "Most divisive" touches the card edge at 390px and will clip at 375px (`components/snacks/snacks-board.tsx` ~147-160). Shorten to "Divisive" on the phone or let the pill scroll.
+- **SN-02** Highlight cards truncate "Partner" to "Par…" beside the score at 390px (`components/snacks/snack-highlights.tsx`).
+- **SN-03** Adding from the Snacks page or the Today view cannot choose the day; after the Trip ends every add lands on the last day (`components/snacks/snack-form-sheet.tsx` ~239-245 shows the Day picker only when editing). Show it in add mode when there is more than one day.
+- **SN-04** Scoring takes two taps (a number, then "Give verdict"); the spec said one. The button still reads "Give verdict" when changing one (`components/snacks/snack-card.tsx` ~178-186).
+- **SN-05** Editing a Snack while a Surprise hides its Stop options clears the Stop the other Traveller picked (`snack-form-sheet.tsx` ~83-85, `server/actions/snacks.ts` ~69). Keep the stored Stop when the date is unchanged.
+- **SN-06** Offline: the message says "Add this snack…" in edit mode; Delete, Give verdict and Remove my verdict skip the offline check.
+- **SN-07** The add sheet's default Stop is the day's last option, not the server's rule (arriving Stop first); they differ only when three Stops cover one date (`snack-form-sheet.tsx` ~199, `lib/snacks.ts` ~119-135).
+- **SN-08** A Snack whose date falls outside the Trip after its dates change cannot be renamed until its day is moved (`server/actions/snacks.ts` ~29-32).
+- **SN-09** `deleteSnack` removes the photo rows and the Snack in two steps, not one transaction (`server/actions/snacks.ts` ~78-86). A failed photo replacement can also leave the old photo in Files.
+- **SN-10** Small code tidy-ups: `lib/snack-loader.ts` lacks `import "server-only"`; the Day view's Snacks card repeats a static heading id across carousel days; copied comments in `app/(app)/trips/[tripId]/snacks/error.tsx`; `travelling-home-loader.ts` repeats the Journal's gate for Snacks; one misleading test title in `phase-travelling.test.tsx` ~110; no direct test for `loadSnacks`' `stopContext`.
+- **SN-11** Decisions made without Cam, to confirm or undo: the add sheet is the app's form dialog, not the drag sheet; the phone Today view has "Add a snack" after today's plan; Snacks lives in the phone's More sheet, not the tab bar; the Help guide does not mention Snacks; Snack photo upload and delete record no Activity.
+- **SN-12** Not checked by eye yet: the add sheet lifting with the phone keyboard on a real iPhone, and taking a photo from the camera.
+
 ## Correctness
 
 - **CF-10** `add_reminder` / `update_reminder` check `notes` with `max(2000)` before trimming (`lib/mcp/tools/lists-write.ts` 136, 164). A: `open-follow-ups.md`
