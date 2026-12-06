@@ -1,9 +1,8 @@
 import { z } from "zod";
 import { isoDate } from "@/lib/validations/primitives";
+import { SNACK_NAME_MAX, SNACK_WHERE_MAX, VERDICT_COMMENT_MAX } from "@/lib/snack-limits";
 
-export const SNACK_NAME_MAX = 60;
-export const SNACK_WHERE_MAX = 60;
-export const VERDICT_COMMENT_MAX = 200;
+export { SNACK_NAME_MAX, SNACK_WHERE_MAX, VERDICT_COMMENT_MAX };
 
 export const snackSchema = z.object({
   date: isoDate,

@@ -19,7 +19,7 @@ import { formatLongDate } from "@/lib/dates";
 import { compressImage, compressJournalSmall, oversizeUploadMessage } from "@/lib/image-compress";
 import type { FieldErrors } from "@/lib/action-result";
 import type { SnackStopRef, SnackView } from "@/lib/snacks";
-import { SNACK_NAME_MAX, SNACK_WHERE_MAX } from "@/lib/validations/snacks";
+import { SNACK_NAME_MAX, SNACK_WHERE_MAX } from "@/lib/snack-limits";
 import { createSnack, deleteSnack, saveVerdict, updateSnack } from "@/server/actions/snacks";
 import { deleteAttachment, uploadAttachment } from "@/server/actions/attachments";
 

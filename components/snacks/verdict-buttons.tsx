@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/cn";
 import { scoreBand } from "@/lib/snacks";
-import { VERDICT_COMMENT_MAX } from "@/lib/validations/snacks";
+import { VERDICT_COMMENT_MAX } from "@/lib/snack-limits";
 import { BAND_CLASS } from "@/components/snacks/score-chip";
 
 const SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
