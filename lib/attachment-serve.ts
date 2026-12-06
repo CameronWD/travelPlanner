@@ -17,10 +17,9 @@
 import { NextResponse } from "next/server";
 import { getStorage } from "@/lib/storage";
 import { rendersInline } from "@/lib/attachment-display";
-import { PRESIGNED_REDIRECT_CACHE_CONTROL } from "@/lib/presign-redirect";
+import { presignWindow } from "@/lib/presign-window";
 
-/** See `app/api/attachments/[id]/route.ts` for why 300s. */
-const PRESIGN_EXPIRY_SECONDS = 300;
+export const PHOTO_OBJECT_CACHE_CONTROL = "private, max-age=86400, immutable";
 
 export interface ServableAttachment {
   filename: string;
@@ -31,12 +30,8 @@ export interface ServableAttachment {
 
 export interface ServeAttachmentOptions {
   /**
-   * Overrides the default `private, max-age=3600` Cache-Control on both the
-   * presigned-redirect target and the streamed-bytes fallback. The
-   * Share-link-scoped Journal photo route passes a much shorter one
-   * (`private, max-age=300`) so a photo behind a revoked or rotated link
-   * drops out of a viewer's cache soon after, without touching the private,
-   * session-gated route's (longer, unaffected-by-revocation) default.
+   * Overrides the default `PHOTO_OBJECT_CACHE_CONTROL` on both the
+   * presigned-redirect target and the streamed-bytes fallback.
    */
   cacheControl?: string;
   /**
@@ -57,7 +52,7 @@ export async function serveAttachment(
   attachment: ServableAttachment,
   opts?: ServeAttachmentOptions,
 ): Promise<Response> {
-  const cacheControl = opts?.cacheControl ?? "private, max-age=3600";
+  const cacheControl = opts?.cacheControl ?? PHOTO_OBJECT_CACHE_CONTROL;
   if (!attachment.storageKey) {
     return NextResponse.json(
       { error: "Attachment not fully uploaded" },
@@ -94,8 +89,10 @@ export async function serveAttachment(
 
   // Preferred path: 302 to a presigned URL so the bytes never pass through
   // this function.
+  const { signingDate, expiresIn, redirectCacheControl } = presignWindow(new Date());
   const presignedUrl = await storage.presignDownload(attachment.storageKey, {
-    expiresIn: PRESIGN_EXPIRY_SECONDS,
+    expiresIn,
+    signingDate,
     contentType: attachment.mime,
     contentDisposition: disposition,
     cacheControl,
@@ -103,8 +100,7 @@ export async function serveAttachment(
   if (presignedUrl) {
     return NextResponse.redirect(presignedUrl, {
       status: 302,
-      // Reusable for 240s of the presign's 300s (lib/presign-redirect.ts).
-      headers: { "Cache-Control": PRESIGNED_REDIRECT_CACHE_CONTROL },
+      headers: { "Cache-Control": redirectCacheControl },
     });
   }
 

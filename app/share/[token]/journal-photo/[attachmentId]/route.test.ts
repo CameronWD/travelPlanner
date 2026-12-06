@@ -191,9 +191,6 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
     expect(res.status).toBe(302);
     expect(serveAttachmentMock).toHaveBeenCalledWith(
       expect.objectContaining({ id: ATTACHMENT_ID, storageKey: "trips/trip-1/photo.jpg" }),
-      // Shorter than the private route's default: a revoked/rotated link's
-      // photos should drop out of a viewer's cache soon after.
-      { cacheControl: "private, max-age=300" },
     );
   });
 
@@ -201,7 +198,6 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
     await callGET("?size=sm");
     expect(serveAttachmentMock).toHaveBeenCalledWith(
       expect.objectContaining({ storageKey: "trips/trip-1/photo.jpg-sm", mime: "image/webp" }),
-      { cacheControl: "private, max-age=300" },
     );
   });
 
@@ -210,7 +206,6 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
     await callGET("?size=sm");
     expect(serveAttachmentMock).toHaveBeenCalledWith(
       expect.objectContaining({ storageKey: "trips/trip-1/photo.jpg", mime: "image/jpeg" }),
-      { cacheControl: "private, max-age=300" },
     );
   });
 
@@ -218,7 +213,6 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
     await callGET();
     expect(serveAttachmentMock).toHaveBeenCalledWith(
       expect.objectContaining({ storageKey: "trips/trip-1/photo.jpg" }),
-      expect.anything(),
     );
   });
 

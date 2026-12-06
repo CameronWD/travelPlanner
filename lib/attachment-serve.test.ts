@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // serveAttachment (extracted from app/api/attachments/[id]/route.ts, Task 20)
 // is exercised end-to-end by app/api/serve-route-caching.test.ts through the
@@ -43,13 +43,32 @@ describe("serveAttachment", () => {
     expect(presignDownloadMock).not.toHaveBeenCalled();
   });
 
-  it("defaults to 'private, max-age=3600' on the presigned URL's baked-in Cache-Control", async () => {
-    presignDownloadMock.mockResolvedValue("https://signed.example/photo.jpg");
-    await serveAttachment(attachment());
-    expect(presignDownloadMock).toHaveBeenCalledWith(
-      "trips/t1/photo.jpg",
-      expect.objectContaining({ cacheControl: "private, max-age=3600" }),
-    );
+  describe("with the clock pinned", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-06T14:00:00Z"));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("presigns at the start of the UTC day for two days, with an immutable object Cache-Control", async () => {
+      presignDownloadMock.mockResolvedValue("https://signed.example/photo.jpg");
+      await serveAttachment(attachment());
+      expect(presignDownloadMock).toHaveBeenCalledWith(
+        "trips/t1/photo.jpg",
+        expect.objectContaining({
+          signingDate: new Date("2026-12-06T00:00:00Z"),
+          expiresIn: 172800,
+          cacheControl: "private, max-age=86400, immutable",
+        }),
+      );
+    });
+
+    it("caches the 302 until the next UTC midnight, regardless of the override", async () => {
+      presignDownloadMock.mockResolvedValue("https://signed.example/photo.jpg");
+      const res = await serveAttachment(attachment(), { cacheControl: "private, max-age=300" });
+      expect(res.status).toBe(302);
+      expect(res.headers.get("Cache-Control")).toBe("private, max-age=36000");
+    });
   });
 
   it("passes an overridden cacheControl through to the presign call", async () => {
@@ -61,13 +80,6 @@ describe("serveAttachment", () => {
     );
   });
 
-  it("the presigned redirect is cached privately for 240s (presign lasts 300s), regardless of the override", async () => {
-    presignDownloadMock.mockResolvedValue("https://signed.example/photo.jpg");
-    const res = await serveAttachment(attachment(), { cacheControl: "private, max-age=300" });
-    expect(res.status).toBe(302);
-    expect(res.headers.get("Cache-Control")).toBe("private, max-age=240");
-  });
-
   it("applies an overridden cacheControl to the streamed-bytes fallback (no presign)", async () => {
     presignDownloadMock.mockResolvedValue(null);
     readMock.mockResolvedValue(Buffer.from("bytes"));
@@ -76,11 +88,11 @@ describe("serveAttachment", () => {
     expect(res.headers.get("Cache-Control")).toBe("private, max-age=300");
   });
 
-  it("defaults the streamed-bytes fallback to 'private, max-age=3600' with no override", async () => {
+  it("defaults the streamed-bytes fallback to 'private, max-age=86400, immutable' with no override", async () => {
     presignDownloadMock.mockResolvedValue(null);
     readMock.mockResolvedValue(Buffer.from("bytes"));
     const res = await serveAttachment(attachment());
-    expect(res.headers.get("Cache-Control")).toBe("private, max-age=3600");
+    expect(res.headers.get("Cache-Control")).toBe("private, max-age=86400, immutable");
   });
 
   it("404s (no-store) when the streamed fallback finds nothing in storage", async () => {

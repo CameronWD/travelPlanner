@@ -201,7 +201,9 @@ describe("GET /api/attachments/:id — caching policy", () => {
 // ---------------------------------------------------------------------------
 
 describe("presigned-redirect policy", () => {
-  it("attachment: 302s to the presigned URL with private, max-age=240, without reading bytes", async () => {
+  it("attachment: 302s to a day-stable presigned URL, redirect cached until UTC midnight, without reading bytes", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-06T14:00:00Z"));
     attachmentFindUniqueMock.mockResolvedValue({
       id: "a1",
       tripId: "t1",
@@ -219,17 +221,18 @@ describe("presigned-redirect policy", () => {
 
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toContain("X-Amz-Signature=sig");
-    // Reusable for 240s of the presign's 300s (lib/presign-redirect.ts).
-    expect(res.headers.get("Cache-Control")).toBe("private, max-age=240");
+    expect(res.headers.get("Cache-Control")).toBe("private, max-age=36000");
     // Bytes must not flow through the function on this path.
     expect(storageReadMock).not.toHaveBeenCalled();
     // The signed URL carries the same headers the streamed path would set.
     expect(storagePresignMock).toHaveBeenCalledWith("trips/t1/uid-itinerary.pdf", {
-      expiresIn: 300,
+      expiresIn: 172800,
+      signingDate: new Date("2026-12-06T00:00:00Z"),
       contentType: "application/pdf",
       contentDisposition: 'inline; filename="itinerary.pdf"',
-      cacheControl: "private, max-age=3600",
+      cacheControl: "private, max-age=86400, immutable",
     });
+    vi.useRealTimers();
   });
 
   it("cover: 302s to the presigned URL with private, max-age=240, without reading bytes", async () => {

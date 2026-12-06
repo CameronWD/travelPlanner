@@ -40,6 +40,8 @@ import { ATTACHMENT_MIMES } from "@/lib/attachment-mimes";
 interface PresignDownloadOptions {
   /** Seconds until the URL stops accepting new requests. */
   expiresIn: number;
+  /** Signing time; the same value gives the same URL. Defaults to now. */
+  signingDate?: Date;
   /** Value for the object response's Content-Type header. */
   contentType?: string;
   /** Value for the object response's Content-Disposition header. */
@@ -293,7 +295,7 @@ function makeS3Storage(driver: "r2" | "s3"): Storage {
           ResponseContentDisposition: opts.contentDisposition,
           ResponseCacheControl: opts.cacheControl,
         }),
-        { expiresIn: opts.expiresIn },
+        { expiresIn: opts.expiresIn, signingDate: opts.signingDate },
       );
     },
 
