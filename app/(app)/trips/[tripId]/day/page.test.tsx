@@ -524,11 +524,17 @@ describe("Day page", () => {
   });
 
   it("with no date, sends the Traveller to the default day, and a date-less Trip to the Plan", async () => {
-    tripFindUniqueMock.mockResolvedValue({ slug: "xmas", name: "Christmas in Europe", startDate: "2026-12-04", endDate: "2027-01-08", stops: [], homeTimezone: null, members: [] });
-    await expect(dayPage()).rejects.toThrow("NEXT_REDIRECT /trips/xmas/day/2026-12-04");
-    expect(getDaysMock).not.toHaveBeenCalled();
-    tripFindUniqueMock.mockResolvedValue({ slug: "xmas", name: "Christmas in Europe", startDate: null, endDate: null, stops: [], homeTimezone: null, members: [] });
-    await expect(dayPage()).rejects.toThrow("NEXT_REDIRECT /trips/xmas/plan");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-01T12:00:00Z"));
+    try {
+      tripFindUniqueMock.mockResolvedValue({ slug: "xmas", name: "Christmas in Europe", startDate: "2026-12-04", endDate: "2027-01-08", stops: [], homeTimezone: null, members: [] });
+      await expect(dayPage()).rejects.toThrow("NEXT_REDIRECT /trips/xmas/day/2026-12-04");
+      expect(getDaysMock).not.toHaveBeenCalled();
+      tripFindUniqueMock.mockResolvedValue({ slug: "xmas", name: "Christmas in Europe", startDate: null, endDate: null, stops: [], homeTimezone: null, members: [] });
+      await expect(dayPage()).rejects.toThrow("NEXT_REDIRECT /trips/xmas/plan");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("builds its links from the Trip's slug (ADR 0064)", async () => {
