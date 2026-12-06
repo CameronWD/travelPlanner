@@ -1,0 +1,71 @@
+import { db } from "@/lib/db";
+import { REAL_PLAN } from "@/lib/plan-scope";
+import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
+import { TRAVELLER_SELECT } from "@/lib/traveller";
+import type { SnackView } from "@/lib/snacks";
+import { shareTraveller } from "./share-traveller";
+import { shareSnackChips, shareSnackViews, type ShareSnackChip } from "./snacks-view";
+
+/** Callers have already resolved `token` to `tripId` and checked the link's includeJournal. */
+export async function loadShareSnacks(
+  tripId: string,
+  token: string,
+  opts: { showPhoto: boolean },
+): Promise<{ snacks: SnackView[]; chips: ShareSnackChip[] }> {
+  const [rows, members, stops, visibility] = await Promise.all([
+    db.snack.findMany({
+      where: { tripId },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: {
+        id: true,
+        date: true,
+        name: true,
+        where: true,
+        stopId: true,
+        createdAt: true,
+        verdicts: {
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          select: { score: true, comment: true, author: { select: TRAVELLER_SELECT } },
+        },
+      },
+    }),
+    db.tripMember.findMany({ where: { tripId }, select: { userId: true } }),
+    db.stop.findMany({
+      where: { tripId, ...REAL_PLAN, arriveDate: { not: null } },
+      orderBy: { sortOrder: "asc" },
+      select: { id: true, name: true, arriveDate: true, departDate: true, sortOrder: true },
+    }),
+    loadSurpriseVisibility(tripId, null),
+  ]);
+
+  const attachments = rows.length
+    ? await db.attachment.findMany({
+        where: { tripId, targetType: "SNACK", targetId: { in: rows.map((r) => r.id) } },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, targetId: true },
+      })
+    : [];
+  const photoBySnack = new Map<string, string>();
+  for (const a of attachments) {
+    if (a.targetId && !photoBySnack.has(a.targetId)) photoBySnack.set(a.targetId, a.id);
+  }
+
+  const snacks = shareSnackViews(
+    rows.map((r) => ({
+      id: r.id,
+      date: r.date,
+      name: r.name,
+      where: r.where,
+      stopId: r.stopId,
+      createdAt: r.createdAt.toISOString(),
+      photoId: photoBySnack.get(r.id) ?? null,
+      verdicts: r.verdicts.map((v) => {
+        const t = shareTraveller(v.author, { token, showPhoto: opts.showPhoto });
+        return { author: { id: t.id, name: t.name, image: t.image }, score: v.score, comment: v.comment };
+      }),
+    })),
+    { token, memberIds: members.map((m) => m.userId), stops, hiddenStopIds: visibility.hiddenStopIds },
+  );
+
+  return { snacks, chips: shareSnackChips(snacks, stops) };
+}
