@@ -40,20 +40,18 @@ async function checkedSnackFields(tripId: string, input: SnackInput, stored?: St
     }
   }
 
-  // No stopId at all means the form could not show the Stop (a Surprise hides it).
-  if (input.stopId === undefined && keptStored) {
-    return { fields: { date, name, where, stopId: keptStored.stopId } };
-  }
+  // No stopId at all means the form left the Stop alone (a Surprise may hide it); it is still re-checked below.
+  const wanted = input.stopId === undefined && keptStored ? keptStored.stopId : stopId;
 
   let keptStopId: string | null = null;
-  if (stopId) {
+  if (wanted) {
     const stops = await db.stop.findMany({
       where: { tripId, ...REAL_PLAN, arriveDate: { not: null } },
       orderBy: { sortOrder: "asc" },
       select: { id: true, name: true, arriveDate: true, departDate: true, sortOrder: true },
     });
     const covering = stopsCovering(date, stops);
-    if (covering.length > 1 && covering.some((s) => s.id === stopId)) keptStopId = stopId;
+    if (covering.length > 1 && covering.some((s) => s.id === wanted)) keptStopId = wanted;
   }
   return { fields: { date, name, where, stopId: keptStopId } };
 }

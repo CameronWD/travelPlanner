@@ -131,12 +131,23 @@ describe("updateSnack with a stored Snack", () => {
   const STORED_DAY = "2026-07-08";
 
   it("keeps the stored Stop when the date is unchanged and the input carries no stopId", async () => {
+    m.stopFindMany.mockResolvedValue([
+      stop("hidden-stop", 0, "2026-07-01", "2026-07-20"),
+      stop("other", 1, "2026-07-05", "2026-07-15"),
+    ]);
     m.snackFindFirst.mockResolvedValue({ id: "snack-1", date: STORED_DAY, stopId: "hidden-stop" });
     await updateSnack(TRIP, "snack-1", { date: STORED_DAY, name: "Bifana", where: "" });
     expect(m.snackUpdate).toHaveBeenCalledWith({
       where: { id: "snack-1" },
       data: { date: STORED_DAY, name: "Bifana", where: "", stopId: "hidden-stop" },
     });
+  });
+
+  it("drops a stored Stop that no longer covers the unchanged date", async () => {
+    m.stopFindMany.mockResolvedValue([stop("a", 0, "2026-07-01", "2026-07-05"), stop("b", 1, "2026-07-05", "2026-07-20")]);
+    m.snackFindFirst.mockResolvedValue({ id: "snack-1", date: STORED_DAY, stopId: "gone-stop" });
+    await updateSnack(TRIP, "snack-1", { date: STORED_DAY, name: "Bifana", where: "" });
+    expect(m.snackUpdate.mock.calls[0][0].data.stopId).toBeNull();
   });
 
   it("resets the Stop when the date changes and no stopId is sent", async () => {
