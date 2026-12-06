@@ -25,11 +25,11 @@ export interface SnacksBoardProps {
   stopOptionsByDate: Record<string, SnackStopRef[]>;
 }
 
-const SORTS: { value: SnackSort; label: string }[] = [
+const SORTS: { value: SnackSort; label: string; short?: string }[] = [
   { value: "newest", label: "Newest" },
   { value: "best", label: "Best" },
   { value: "worst", label: "Worst" },
-  { value: "divisive", label: "Most divisive" },
+  { value: "divisive", label: "Most divisive", short: "Divisive" },
 ];
 
 const NOT_OPEN = "Snacks open on the first day of the trip.";
@@ -152,9 +152,16 @@ export function SnacksBoard({ tripId, slug, viewerId, eyebrow, trailing, snacks,
                 onValueChange={(v) => v && setSort(v as SnackSort)}
                 className="w-full md:w-auto"
               >
-                {SORTS.map(({ value, label }) => (
-                  <SegmentedItem key={value} value={value} className="flex-1 px-2.5 md:flex-none md:px-3.5">
-                    {label}
+                {SORTS.map(({ value, label, short }) => (
+                  <SegmentedItem key={value} value={value} aria-label={short ? label : undefined} className="flex-1 px-2.5 md:flex-none md:px-3.5">
+                    {short ? (
+                      <>
+                        <span className="sm:hidden">{short}</span>
+                        <span className="hidden sm:inline">{label}</span>
+                      </>
+                    ) : (
+                      label
+                    )}
                   </SegmentedItem>
                 ))}
               </Segmented>

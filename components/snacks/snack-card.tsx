@@ -182,7 +182,7 @@ function VerdictArea({ tripId, snack }: { tripId: string; snack: SnackView }) {
       <FormError>{formLevel}</FormError>
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="secondary" onClick={give} loading={saving} disabled={busy || score === null}>
-          Give verdict
+          {editing ? "Update verdict" : "Give verdict"}
         </Button>
         {editing ? (
           <>
@@ -204,7 +204,7 @@ function VerdictTile({ verdict, onChange }: { verdict: Extract<VerdictView, { hi
     <li className="flex min-w-0 flex-col gap-1.5 rounded-md bg-muted/60 p-2.5">
       <div className="flex min-w-0 items-center gap-2">
         <TravellerAvatar traveller={verdict.author} size={24} />
-        <span className="min-w-0 flex-1 truncate text-[13px] font-extrabold text-foreground">{verdict.mine ? "You" : verdict.author.name}</span>
+        <span className="min-w-0 flex-1 break-words text-[13px] font-extrabold text-foreground">{verdict.mine ? "You" : verdict.author.name}</span>
         <ScoreChip score={verdict.score} size="sm" />
       </div>
       {verdict.comment ? <p className="min-w-0 whitespace-pre-line break-words text-sm font-medium text-foreground">{verdict.comment}</p> : null}

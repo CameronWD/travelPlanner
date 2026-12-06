@@ -127,6 +127,14 @@ describe("SnacksBoard", () => {
     expect(names(section)).toEqual(["Pretzel", "Stollen", "Lebkuchen", "Unscored"]);
   });
 
+  it("shortens the divisive sort to Divisive below sm and keeps one accessible name", () => {
+    renderBoard([snack("Pretzel", "2026-12-05", both(2, 8), "2026-12-05T10:00:00.000Z")]);
+    const radio = within(everySection()).getByRole("radio", { name: "Most divisive" });
+    expect(radio).toHaveAttribute("aria-label", "Most divisive");
+    expect(within(radio).getByText("Divisive")).toHaveClass("sm:hidden");
+    expect(within(radio).getByText("Most divisive")).toHaveClass("hidden", "sm:inline");
+  });
+
   it("shows the empty state with no Snacks", async () => {
     const user = userEvent.setup();
     renderBoard([]);

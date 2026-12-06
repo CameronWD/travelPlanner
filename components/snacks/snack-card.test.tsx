@@ -110,6 +110,20 @@ describe("SnackCard", () => {
     await waitFor(() => expect(deleteVerdict).toHaveBeenCalledWith("t1", "s1"));
   });
 
+  it("labels the button Update verdict when changing one, and lets a Traveller's name wrap", async () => {
+    const user = userEvent.setup();
+    renderCard(
+      makeSnack([
+        { author: ME, score: 6, comment: "fine" },
+        { author: XANNI, score: 7, comment: "" },
+      ]),
+    );
+    expect(screen.getByText("Xanni")).not.toHaveClass("truncate");
+    await user.click(screen.getByRole("button", { name: "Change" }));
+    expect(screen.getByRole("button", { name: "Update verdict" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Give verdict" })).not.toBeInTheDocument();
+  });
+
   it("shows where and Stop together, and neither when both are missing", () => {
     const first = renderCard(makeSnack([], { where: "Naschmarkt", stop: { id: "st1", name: "Vienna" } }));
     expect(screen.getByText("Naschmarkt · Vienna")).toBeInTheDocument();
