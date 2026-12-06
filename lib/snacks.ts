@@ -115,32 +115,45 @@ export function stopsCovering(
 
 const ref = (s: StopSpan): SnackStopRef => ({ id: s.id, name: s.name });
 
-/** `overrideStopId` when it still covers the date; else the arriving Stop when several cover it; else the only one; else null. */
+/** The Stop a Snack lands on when none is chosen: the arriving Stop when several cover the date, else the only one, else null. */
+export function defaultSnackStop(
+  date: string,
+  stops: readonly StopSpan[],
+): SnackStopRef | null {
+  const covering = stopsCovering(date, stops);
+  if (covering.length === 0) return null;
+  const arriving =
+    covering.length === 1
+      ? covering[0]
+      : (covering.find((s) => s.arriveDate === date) ?? covering[covering.length - 1]);
+  return ref(arriving);
+}
+
+/** `overrideStopId` when it still covers the date; else `defaultSnackStop`. */
 export function snackStop(
   date: string,
   overrideStopId: string | null,
   stops: readonly StopSpan[],
 ): SnackStopRef | null {
-  const covering = stopsCovering(date, stops);
   const chosen = overrideStopId
-    ? covering.find((s) => s.id === overrideStopId)
+    ? stopsCovering(date, stops).find((s) => s.id === overrideStopId)
     : undefined;
-  if (chosen) return ref(chosen);
-  if (covering.length === 0) return null;
-  if (covering.length === 1) return ref(covering[0]);
-  const arriving =
-    covering.find((s) => s.arriveDate === date) ??
-    covering[covering.length - 1];
-  return ref(arriving);
+  return chosen ? ref(chosen) : defaultSnackStop(date, stops);
 }
 
-/** Every Stop covering the date when more than one covers it, else []. */
+export interface SnackStopOption extends SnackStopRef {
+  isDefault?: boolean;
+}
+
+/** Every Stop covering the date when more than one covers it, else []; the one `defaultSnackStop` picks is marked. */
 export function snackStopOptions(
   date: string,
   stops: readonly StopSpan[],
-): SnackStopRef[] {
+): SnackStopOption[] {
   const covering = stopsCovering(date, stops);
-  return covering.length > 1 ? covering.map(ref) : [];
+  if (covering.length < 2) return [];
+  const fallback = defaultSnackStop(date, stops);
+  return covering.map((s) => ({ ...ref(s), isDefault: s.id === fallback?.id }));
 }
 
 export type SnackSort = "newest" | "best" | "worst" | "divisive";

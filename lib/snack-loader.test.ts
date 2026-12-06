@@ -120,8 +120,8 @@ describe("snack loader", () => {
     expect(a.stopOptions).toEqual([]);
     expect(b.stop).toEqual({ id: "vienna", name: "Vienna" });
     expect(b.stopOptions).toEqual([
-      { id: "salzburg", name: "Salzburg" },
-      { id: "vienna", name: "Vienna" },
+      { id: "salzburg", name: "Salzburg", isDefault: false },
+      { id: "vienna", name: "Vienna", isDefault: true },
     ]);
     expect(c.stop).toEqual({ id: "salzburg", name: "Salzburg" });
   });

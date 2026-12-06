@@ -106,8 +106,8 @@ describe("Snacks page", () => {
     expect(loadSnacksMock).toHaveBeenCalledWith("t1", ME.id, { stopContext: context });
     expect(sheetProps[0].dates).toEqual(["2026-12-03", "2026-12-04", "2026-12-05"]);
     expect(sheetProps[0].stopOptionsByDate["2026-12-04"]).toEqual([
-      { id: "berlin", name: "Berlin" },
-      { id: "prague", name: "Prague" },
+      { id: "berlin", name: "Berlin", isDefault: false },
+      { id: "prague", name: "Prague", isDefault: true },
     ]);
 
     sheetProps.length = 0;

@@ -219,6 +219,37 @@ describe("SnackFormSheet", () => {
     expect(deleteAttachment).toHaveBeenCalledWith("a7");
   });
 
+  it("offers the Day when adding on a Trip with several arrived days, defaulting to the day given", async () => {
+    const user = userEvent.setup();
+    renderAdd({ dates: ["2026-12-04", DATE], stopOptionsByDate: { "2026-12-04": [], [DATE]: [] } });
+    const day = screen.getByRole("combobox", { name: "Day" });
+    expect(day).toHaveValue(DATE);
+    await user.selectOptions(day, "2026-12-04");
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Kaiserschmarrn");
+    await user.click(screen.getByRole("button", { name: "Add snack" }));
+    await waitFor(() =>
+      expect(createSnack).toHaveBeenCalledWith("t1", { date: "2026-12-04", name: "Kaiserschmarrn", where: "", stopId: null }),
+    );
+  });
+
+  it("defaults to the arriving Stop when three Stops cover the day", () => {
+    renderAdd({
+      stopOptionsByDate: { [DATE]: [{ ...VIENNA, isDefault: false }, { id: "st3", name: "Graz", isDefault: true }, { ...SALZBURG, isDefault: false }] },
+    });
+    const choice = screen.getByRole("radiogroup", { name: "Stop" });
+    expect(within(choice).getByRole("radio", { name: "Graz" })).toBeChecked();
+  });
+
+  it("words the offline message for editing, not adding", async () => {
+    const user = userEvent.setup();
+    renderAdd({ snack: EXISTING });
+    goOffline();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("You're offline — this snack can't be saved right now.")).toBeInTheDocument();
+    expect(screen.queryByText(/Add this snack/)).not.toBeInTheDocument();
+    expect(updateSnack).not.toHaveBeenCalled();
+  });
+
   it("hides the Day picker when there is only one day to choose", () => {
     renderAdd({ snack: EXISTING });
     expect(screen.queryByRole("combobox", { name: "Day" })).not.toBeInTheDocument();

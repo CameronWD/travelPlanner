@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   scoreBand,
   snackHighlights,
+  defaultSnackStop,
   snackStop,
   snackStopOptions,
   sortSnacks,
@@ -177,8 +178,8 @@ describe("stops", () => {
       name: "Vienna",
     });
     expect(snackStopOptions("2026-12-14", stops)).toEqual([
-      { id: "salzburg", name: "Salzburg" },
-      { id: "vienna", name: "Vienna" },
+      { id: "salzburg", name: "Salzburg", isDefault: false },
+      { id: "vienna", name: "Vienna", isDefault: true },
     ]);
   });
 
@@ -208,6 +209,27 @@ describe("stops", () => {
       name: "Salzburg",
     });
     expect(snackStopOptions("2026-12-12", stops)).toEqual([]);
+  });
+});
+
+describe("defaultSnackStop", () => {
+  const span = (id: string, arriveDate: string, departDate: string, sortOrder: number): StopSpan => ({
+    id,
+    name: id,
+    arriveDate,
+    departDate,
+    sortOrder,
+  });
+  const three = [span("a", "2026-12-10", "2026-12-14", 0), span("b", "2026-12-14", "2026-12-14", 1), span("c", "2026-12-14", "2026-12-18", 2)];
+
+  it("picks the Stop arriving that date when three cover it, as snackStop does", () => {
+    const arriving = three.map((s) => ({ ...s, arriveDate: s.id === "b" ? "2026-12-14" : s.id === "a" ? "2026-12-10" : "2026-12-13" }));
+    expect(defaultSnackStop("2026-12-14", arriving)).toEqual({ id: "b", name: "b" });
+    expect(defaultSnackStop("2026-12-14", arriving)).toEqual(snackStop("2026-12-14", null, arriving));
+  });
+
+  it("has none on a Gap day", () => {
+    expect(defaultSnackStop("2026-12-30", three)).toBeNull();
   });
 });
 

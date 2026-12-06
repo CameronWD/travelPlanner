@@ -772,7 +772,7 @@ describe("getDays — Snacks on the day", () => {
   it("offers the Stops of a changeover day when it has no Snacks yet, and none when one is a Surprise", async () => {
     setup({ today: "2026-12-10" });
     const open = await loadDay("2026-12-10");
-    expect(open.snacks.stopOptions).toEqual([{ id: PARIS.id, name: "Paris" }, { id: STRASBOURG.id, name: "Strasbourg" }]);
+    expect(open.snacks.stopOptions).toEqual([{ id: PARIS.id, name: "Paris", isDefault: false }, { id: STRASBOURG.id, name: "Strasbourg", isDefault: true }]);
     loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ viewerId: VIEWER, hiddenStopIds: [STRASBOURG.id], placeholders: [] }));
     const hidden = await loadDay("2026-12-10");
     expect(hidden.snacks.stopOptions).toEqual([]);

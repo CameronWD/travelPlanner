@@ -777,7 +777,7 @@ describe("PhaseTravelling Today's journal placement (Task 7 / spec K)", () => {
       { id: "b", name: "Lisbon", country: "Portugal", countryCode: "pt", lat: 0, lng: 0, timezone: "UTC", arriveDate: "2026-01-05", departDate: "2030-01-01", sortOrder: 1 },
     ]);
     toDom(await PhaseTravelling({ tripId: "trip-1", userId: "me", layout: "desktop", cover: null }));
-    expect(todaysSnacksMock).toHaveBeenLastCalledWith(expect.objectContaining({ stopOptions: [{ id: "a", name: "Porto" }, { id: "b", name: "Lisbon" }] }));
+    expect(todaysSnacksMock).toHaveBeenLastCalledWith(expect.objectContaining({ stopOptions: [{ id: "a", name: "Porto", isDefault: false }, { id: "b", name: "Lisbon", isDefault: true }] }));
 
     loadSurpriseVisibilityMock.mockResolvedValue({ ...actual.NO_SURPRISES, hiddenStopIds: ["a"] });
     todaysSnacksMock.mockClear();

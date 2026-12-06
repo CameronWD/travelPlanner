@@ -18,12 +18,12 @@ import { cn } from "@/lib/cn";
 import { formatLongDate } from "@/lib/dates";
 import { compressImage, compressJournalSmall, oversizeUploadMessage } from "@/lib/image-compress";
 import type { FieldErrors } from "@/lib/action-result";
-import type { SnackStopRef, SnackView } from "@/lib/snacks";
+import type { SnackStopOption, SnackView } from "@/lib/snacks";
+import { snackOfflineMessage } from "@/components/snacks/snack-offline";
 import { SNACK_NAME_MAX, SNACK_WHERE_MAX } from "@/lib/snack-limits";
 import { createSnack, deleteSnack, saveVerdict, updateSnack } from "@/server/actions/snacks";
 import { deleteAttachment, uploadAttachment } from "@/server/actions/attachments";
 
-const OFFLINE = "You're offline. Add this snack when you're connected.";
 const PHOTO_FAILED = "Snack added, but the photo didn't upload. Open it to try again.";
 const PHOTO_NOT_CHANGED = "Snack saved, but the photo didn't change. Open it to try again.";
 const VERDICT_FAILED = "Snack added, but your verdict didn't save. Give it on the snack.";
@@ -34,7 +34,7 @@ export interface SnackFormSheetProps {
   onOpenChange: (open: boolean) => void;
   date: string;
   dates: readonly string[];
-  stopOptionsByDate: Record<string, SnackStopRef[]>;
+  stopOptionsByDate: Record<string, SnackStopOption[]>;
   snack?: SnackView;
 }
 
@@ -135,8 +135,9 @@ function SnackForm({
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setErrors({});
-    if (!navigator.onLine) {
-      setNotice(OFFLINE);
+    const offline = snackOfflineMessage(snack ? "edit" : "add");
+    if (offline) {
+      setNotice(offline);
       return;
     }
     setNotice(null);
@@ -196,7 +197,7 @@ function SnackForm({
   }
 
   const shownPhoto = previewUrl ?? (snack?.photo && !removePhoto ? snack.photo.smallUrl : null);
-  const shownStop = stopId ?? stopOptions.at(-1)?.id ?? "";
+  const shownStop = stopId ?? stopOptions.find((s) => s.isDefault)?.id ?? "";
   const fieldError = (key: string) => errors[key]?.[0];
   const top = formError(errors) ?? notice;
 
@@ -236,7 +237,7 @@ function SnackForm({
         <Input value={where} onChange={(e) => setWhere(e.target.value)} maxLength={SNACK_WHERE_MAX} autoComplete="off" placeholder="Christmas market stall" />
       </Field>
 
-      {snack && dates.length > 1 ? (
+      {dates.length > 1 ? (
         <Field label="Day" error={fieldError("date")}>
           <DaySelect value={day} dates={dates} onChange={changeDay} />
         </Field>
