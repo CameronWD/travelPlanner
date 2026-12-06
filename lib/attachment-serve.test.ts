@@ -3,9 +3,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 // serveAttachment (extracted from app/api/attachments/[id]/route.ts, Task 20)
 // is exercised end-to-end by app/api/serve-route-caching.test.ts through the
 // private route. These tests cover it directly, in particular the
-// `cacheControl` override (fix round 1, finding 3) the Journal photo route
-// uses to make a revoked/rotated link's photos drop out of a viewer's cache
-// sooner than the private route's default.
+// `cacheControl` override it accepts. Both photo routes now use the same
+// daily-stable presign window, so the override is not needed by either.
 
 const { presignDownloadMock, readMock, readStreamMock } = vi.hoisted(() => ({
   presignDownloadMock: vi.fn(),

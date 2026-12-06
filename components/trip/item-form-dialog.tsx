@@ -280,7 +280,7 @@ function ItemPhotoField({
       const formData = new FormData();
       formData.set("itemId", itemId);
       formData.set("file", compressed);
-      if (small) formData.set("small", small);
+      if (small && !oversizeUploadMessage(compressed, small)) formData.set("small", small);
       const result = await setItemPhoto(formData);
       if (!result.success) {
         const firstError = Object.values(result.errors)[0]?.[0];

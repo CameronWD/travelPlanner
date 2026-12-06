@@ -244,7 +244,7 @@ function SnackForm({
 
       {dates.length > 1 ? (
         <Field label="Day" error={fieldError("date")}>
-          <DaySelect value={day} dates={dates} onChange={changeDay} />
+          <DaySelect value={day} dates={snack && !dates.includes(snack.date) ? [snack.date, ...dates] : dates} onChange={changeDay} />
         </Field>
       ) : (
         <FormError>{fieldError("date")}</FormError>

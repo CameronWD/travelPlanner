@@ -147,6 +147,13 @@ describe("SnackFormSheet", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
+  it("keeps the stored day in the picker when editing a Snack whose day is outside the Trip dates", () => {
+    renderAdd({ snack: EXISTING, date: "2026-12-06", dates: ["2026-12-06", "2026-12-07"] });
+    const select = screen.getByRole("combobox") as HTMLSelectElement;
+    expect(select.value).toBe(DATE);
+    expect(select.options).toHaveLength(3);
+  });
+
   it("offers the Stop choice only on a day with two Stops", async () => {
     const user = userEvent.setup();
     const first = render(
@@ -262,7 +269,7 @@ describe("SnackFormSheet", () => {
     renderAdd({ snack: EXISTING });
     goOffline();
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("You're offline — this snack can't be saved right now.")).toBeInTheDocument();
+    expect(await screen.findByText("You're offline. This snack can't be saved right now.")).toBeInTheDocument();
     expect(screen.queryByText(/Add this snack/)).not.toBeInTheDocument();
     expect(updateSnack).not.toHaveBeenCalled();
   });

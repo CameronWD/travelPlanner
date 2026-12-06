@@ -88,11 +88,11 @@ export async function deleteSnack(tripId: string, snackId: string): Promise<Acti
   await requireTripAccess(tripId);
   if (!(await snackInTrip(tripId, snackId))) return formFail(GONE);
 
-  const photos = await db.attachment.findMany({
-    where: { tripId, targetType: "SNACK", targetId: snackId },
-    select: { id: true, storageKey: true, smallKey: true },
-  });
   await db.$transaction(async (tx) => {
+    const photos = await tx.attachment.findMany({
+      where: { tripId, targetType: "SNACK", targetId: snackId },
+      select: { id: true, storageKey: true, smallKey: true },
+    });
     if (photos.length) {
       await scheduleBlobDeletion(photos.flatMap(attachmentBlobKeys), tx);
       await tx.attachment.deleteMany({ where: { id: { in: photos.map((p) => p.id) } } });

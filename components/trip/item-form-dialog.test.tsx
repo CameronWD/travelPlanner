@@ -1131,6 +1131,33 @@ describe("Photo field", () => {
     expect(formData.get("file")).toBe(file);
   });
 
+  it("sends the small copy only when both copies fit the upload limit", async () => {
+    const { compressJournalSmall } = await import("@/lib/image-compress");
+    const user = userEvent.setup();
+    const small = new File(["s"], "s.webp", { type: "image/webp" });
+    vi.mocked(compressJournalSmall).mockResolvedValueOnce(small);
+    render(<ItemFormDialog {...baseProps} item={existingItem} />);
+    await user.upload(photoFileInput(), new File(["img-data"], "a.png", { type: "image/png" }));
+    await waitFor(() => expect(setItemPhoto).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(setItemPhoto).mock.calls[0][0].get("small")).toBe(small);
+  });
+
+  it("still uploads the full copy when the small copy would push it over the limit", async () => {
+    const { compressJournalSmall } = await import("@/lib/image-compress");
+    const user = userEvent.setup();
+    const small = new File(["s"], "s.webp", { type: "image/webp" });
+    Object.defineProperty(small, "size", { value: 3.9 * 1024 * 1024 });
+    vi.mocked(compressJournalSmall).mockResolvedValueOnce(small);
+    render(<ItemFormDialog {...baseProps} item={existingItem} />);
+    const full = new File(["img-data"], "a.png", { type: "image/png" });
+    Object.defineProperty(full, "size", { value: 1024 * 1024 });
+    await user.upload(photoFileInput(), full);
+    await waitFor(() => expect(setItemPhoto).toHaveBeenCalledTimes(1));
+    const fd = vi.mocked(setItemPhoto).mock.calls[0][0];
+    expect(fd.get("file")).toBe(full);
+    expect(fd.get("small")).toBeNull();
+  });
+
   it("edit mode with an existing photo shows the thumb and Replace/Remove; Remove calls removeItemPhoto(itemId)", async () => {
     const user = userEvent.setup();
     render(

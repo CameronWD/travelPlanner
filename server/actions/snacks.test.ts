@@ -54,8 +54,8 @@ const stop = (id: string, sortOrder: number, arriveDate: string, departDate: str
 });
 
 const tx = {
+  attachment: { findMany: m.attachmentFindMany, deleteMany: m.attachmentDeleteMany },
   snack: { delete: m.snackDelete },
-  attachment: { deleteMany: m.attachmentDeleteMany },
 };
 
 beforeEach(() => {

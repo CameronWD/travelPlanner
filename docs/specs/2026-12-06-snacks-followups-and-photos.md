@@ -12,7 +12,8 @@ Today every photo goes `/api/attachments/<id>` → 302 → a presigned R2 URL si
 - Applies to the session route (`app/api/attachments/[id]`) and the Share-link route (`app/share/[token]/journal-photo/[attachmentId]`) alike. Accepted trade-off: someone who already holds a photo URL — a removed member, a viewer of a revoked or rotated Share link — can keep opening that photo for up to 2 days. Cam: only he, his partner and Share link viewers see photos; caching matters more on a patchy trip connection.
 - This replaces spec 2026-10-06 §H's 240 s trade-off. Update the comment in `lib/presign-redirect.ts` and the Share route's shorter-cache rationale accordingly.
 - The trip cover route (`/api/trips/<id>/cover`) gets the same stable signing if it presigns through the same helper; no other behaviour of the cover changes.
-- The offline save path (`?offline=1`, streamed 200) is unchanged.
+- The offline save path (`?offline=1`) keeps streaming a 200, but now sends the same `private, max-age=86400, immutable` header as the photos.
+- The feedback pictures route (`app/api/feedback-pictures/[id]`) shares `serveAttachment`, so it gets the same caching. That is harmless because those pictures never change.
 
 ## B. Item photo small copies
 

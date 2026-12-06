@@ -55,7 +55,7 @@ describe("SnackCard", () => {
     await user.click(screen.getByRole("radio", { name: "8" }));
     setOnline(false);
     await user.click(screen.getByRole("button", { name: "Give verdict" }));
-    expect(await screen.findByText("You're offline — your verdict can't be saved right now.")).toBeInTheDocument();
+    expect(await screen.findByText("You're offline. Your verdict can't be saved right now.")).toBeInTheDocument();
     expect(saveVerdict).not.toHaveBeenCalled();
   });
 
@@ -75,7 +75,7 @@ describe("SnackCard", () => {
     await user.click(screen.getByRole("button", { name: "Change" }));
     setOnline(false);
     await user.click(screen.getByRole("button", { name: "Update verdict" }));
-    expect(await screen.findByText("You're offline — your verdict can't be saved right now.")).toBeInTheDocument();
+    expect(await screen.findByText("You're offline. Your verdict can't be saved right now.")).toBeInTheDocument();
     expect(saveVerdict).not.toHaveBeenCalled();
   });
 
@@ -153,7 +153,9 @@ describe("SnackCard", () => {
         { author: XANNI, score: 7, comment: "" },
       ]),
     );
-    expect(screen.getByText("Xanni")).not.toHaveClass("truncate");
+    const name = screen.getByText("Xanni");
+    expect(name).not.toHaveClass("truncate", "break-words", "break-all");
+    expect(name.parentElement).toHaveClass("flex-wrap");
     await user.click(screen.getByRole("button", { name: "Change" }));
     expect(screen.getByRole("button", { name: "Update verdict" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Give verdict" })).not.toBeInTheDocument();

@@ -52,6 +52,11 @@ describe("shareSnackViews", () => {
     expect(view.verdicts).toEqual([]);
   });
 
+  it("drops a Snack whose stored Stop is hidden even when the day resolves to a visible Stop", () => {
+    const views = shareSnackViews([snack("1", "2026-12-01", [], { stopId: "s2" })], ctx(["u1"], ["s2"]));
+    expect(views).toEqual([]);
+  });
+
   it("drops a Snack on a hidden Stop, keeps one on a Changeover day whose chosen Stop is visible", () => {
     const hidden = shareSnackViews([snack("1", "2026-12-01", [])], ctx(["u1"], ["s1"]));
     expect(hidden).toEqual([]);

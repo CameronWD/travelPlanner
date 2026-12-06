@@ -19,7 +19,7 @@ export function shareSnackViews(
   const views: SnackView[] = [];
   for (const r of raw) {
     const chosen = snackStop(r.date, r.stopId, ctx.stops);
-    if (chosen && hidden.has(chosen.id)) continue;
+    if ((chosen && hidden.has(chosen.id)) || (r.stopId && hidden.has(r.stopId))) continue;
 
     const given = new Set(r.verdicts.map((v) => v.author.id));
     const allIn = ctx.memberIds.length > 0 && ctx.memberIds.every((id) => given.has(id));

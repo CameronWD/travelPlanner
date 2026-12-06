@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 /**
@@ -201,6 +201,10 @@ describe("GET /api/attachments/:id — caching policy", () => {
 // ---------------------------------------------------------------------------
 
 describe("presigned-redirect policy", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("attachment: 302s to a day-stable presigned URL, redirect cached until UTC midnight, without reading bytes", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-06T14:00:00Z"));
@@ -232,7 +236,6 @@ describe("presigned-redirect policy", () => {
       contentDisposition: 'inline; filename="itinerary.pdf"',
       cacheControl: "private, max-age=86400, immutable",
     });
-    vi.useRealTimers();
   });
 
   it("cover: 302s to the presigned URL with private, max-age=240, without reading bytes", async () => {
