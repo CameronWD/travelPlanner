@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NotificationBell, type RecentActivity } from "./notification-bell";
 
 vi.mock("@/server/actions/activity", () => ({
-  markAllRead: vi.fn().mockResolvedValue(undefined),
+  markAllRead: vi.fn().mockResolvedValue({ ok: true }),
 }));
 
 import { markAllRead } from "@/server/actions/activity";
@@ -138,6 +138,47 @@ describe("NotificationBell", () => {
     const markBtn = await screen.findByRole("button", { name: "Mark all read" });
     await user.click(markBtn);
     expect(markAllRead).toHaveBeenCalledWith("t1");
+  });
+
+  describe("Mark all read is optimistic", () => {
+    async function openAndMark() {
+      const user = userEvent.setup();
+      render(<NotificationBell tripId="t1" unreadCount={3} recent={[baseActivity]} />);
+      await user.click(screen.getByRole("button", { name: /Notifications/ }));
+      await user.click(await screen.findByRole("button", { name: "Mark all read" }));
+    }
+
+    const badge = () =>
+      Array.from(document.querySelectorAll('span[aria-hidden="true"]')).filter((el) =>
+        /\d|9\+/.test(el.textContent ?? ""),
+      );
+
+    it("clears the badge and dots and shows All caught up at once", async () => {
+      let release: (r: { ok: boolean }) => void = () => {};
+      vi.mocked(markAllRead).mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+      await openAndMark();
+      expect(badge()).toHaveLength(0);
+      expect(screen.queryByLabelText("Unread")).toBeNull();
+      const done = screen.getByRole("button", { name: "All caught up ✓" });
+      expect(done).toBeDisabled();
+      expect(screen.getByText("Notifications")).toBeInTheDocument();
+      await act(async () => release({ ok: true }));
+    });
+
+    it("restores unread state and says so when marking fails", async () => {
+      vi.mocked(markAllRead).mockResolvedValueOnce({ ok: false });
+      await openAndMark();
+      expect(await screen.findByText("Couldn't mark as read. Try again.")).toBeInTheDocument();
+      await waitFor(() => expect(badge()[0]?.textContent).toBe("3"));
+      expect(screen.getByLabelText("Unread")).toBeInTheDocument();
+    });
+
+    it("restores unread state when the action throws", async () => {
+      vi.mocked(markAllRead).mockRejectedValueOnce(new Error("offline"));
+      await openAndMark();
+      expect(await screen.findByText("Couldn't mark as read. Try again.")).toBeInTheDocument();
+      await waitFor(() => expect(badge()[0]?.textContent).toBe("3"));
+    });
   });
 
   it("Mark all read says it is working while the call is unresolved and ignores a second click", async () => {

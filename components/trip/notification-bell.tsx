@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Bell } from "lucide-react";
@@ -58,12 +58,23 @@ export function NotificationBell({ tripId, unreadCount, recent, className, place
     if (el) setMoreBelow(hasMoreBelow(el));
   }, []);
 
-  const displayCount = unreadCount > 9 ? "9+" : unreadCount > 0 ? String(unreadCount) : null;
+  const [failed, setFailed] = useState(false);
+  const [shownUnread, setShownUnread] = useOptimistic(unreadCount, (_current, next: number) => next);
+
+  const displayCount = shownUnread > 9 ? "9+" : shownUnread > 0 ? String(shownUnread) : null;
 
   function handleMarkAllRead() {
+    setFailed(false);
     startTransition(async () => {
-      await markAllRead(tripId);
-      router.refresh();
+      setShownUnread(0);
+      let ok = false;
+      try {
+        ({ ok } = await markAllRead(tripId));
+      } catch {
+        ok = false;
+      }
+      if (ok) router.refresh();
+      else setFailed(true);
     });
   }
 
@@ -73,8 +84,8 @@ export function NotificationBell({ tripId, unreadCount, recent, className, place
         <button
           type="button"
           aria-label={
-            unreadCount > 0
-              ? `Notifications, ${unreadCount} unread`
+            shownUnread > 0
+              ? `Notifications, ${shownUnread} unread`
               : "Notifications"
           }
           className={cn(
@@ -108,13 +119,18 @@ export function NotificationBell({ tripId, unreadCount, recent, className, place
           <button
             type="button"
             onClick={handleMarkAllRead}
-            disabled={isPending || unreadCount === 0}
+            disabled={isPending || shownUnread === 0}
             aria-busy={isPending || undefined}
             className="grid h-11 place-items-center rounded-full px-3 text-[13px] font-bold text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:bg-transparent"
           >
-            Mark all read
+            {shownUnread === 0 ? "All caught up ✓" : "Mark all read"}
           </button>
         </div>
+        {failed && (
+          <p role="alert" className="px-4 pb-2 text-[13px] font-semibold text-destructive">
+            Couldn&apos;t mark as read. Try again.
+          </p>
+        )}
 
         {recent.length === 0 ? (
           <div className="flex flex-col items-center gap-1 border-t border-border-soft px-4 py-8 text-center">
@@ -139,7 +155,7 @@ export function NotificationBell({ tripId, unreadCount, recent, className, place
             {recent.map((item, i) => {
               // The repo passes only unreadCount, not per-item read state, so the
               // first `unreadCount` rows (most recent first) get the unread treatment.
-              const unread = i < unreadCount;
+              const unread = i < shownUnread;
               const via = viaLabel(item.source);
               return (
                 <li
