@@ -216,6 +216,18 @@ describe("SnackBoard photo expand", () => {
     expect(within(list()).getByRole("list", { name: "Verdicts on Pretzel" })).toBeTruthy();
   });
 
+  it("the open photo sits in a polaroid that hugs it", () => {
+    renderBoard(withPhotos());
+    fireEvent.click(screen.getByRole("button", { name: "Open photo of Pretzel" }));
+    const image = within(list()).getByRole("img", { name: "Pretzel" });
+    expect(image.getAttribute("src")).toBe("/share/tok/journal-photo/p1");
+    expect(image.closest("[data-slot='polaroid-photo']")).not.toBeNull();
+    expect(image).toHaveClass("w-auto", "max-h-[44svh]", "object-contain");
+    expect(image).not.toHaveClass("object-cover");
+    expect(image).not.toHaveClass("h-[44svh]");
+    expect(screen.getByRole("button", { name: "Close photo" }).parentElement).toHaveClass("w-fit");
+  });
+
   it("the close button and tapping the photo again both collapse it", () => {
     renderBoard(withPhotos());
     fireEvent.click(screen.getByRole("button", { name: "Open photo of Pretzel" }));

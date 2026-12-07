@@ -114,24 +114,26 @@ function SnackRow({ snack, open, onToggle }: { snack: SnackView; open: boolean; 
   return (
     <li id={`snack-${snack.id}`} data-snack-row={snack.id} className="min-w-0 scroll-mt-20 rounded-2xl border-2 border-border bg-card p-3 shadow-hard-4">
       {snack.photo && open && (
-        <div className="relative mb-3">
-          <button type="button" onClick={onToggle} aria-label={`Close photo of ${snack.name}`} className="block w-full">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={snack.photo.url}
-              alt={snack.name}
-              decoding="async"
-              className="block h-[44svh] w-full rounded-xl border-2 border-border bg-muted object-contain lg:h-[min(70vh,640px)]"
-            />
-          </button>
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-label="Close photo"
-            className="absolute right-2 top-2 inline-flex size-10 items-center justify-center rounded-full border-2 border-border bg-card"
-          >
-            <X aria-hidden className="size-5" />
-          </button>
+        <div className="flex justify-center">
+          <div className="relative mx-auto mb-3 w-fit max-w-full">
+            <button type="button" onClick={onToggle} aria-label={`Close photo of ${snack.name}`} className="block max-w-full">
+              <PolaroidPhoto
+                src={snack.photo.url}
+                alt={snack.name}
+                eager
+                className="inline-block w-auto max-w-full"
+                imgClassName="h-auto w-auto max-w-full max-h-[44svh] lg:max-h-[min(70vh,640px)] object-contain"
+              />
+            </button>
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-label="Close photo"
+              className="absolute right-2 top-2 inline-flex size-10 items-center justify-center rounded-full border-2 border-border bg-card"
+            >
+              <X aria-hidden className="size-5" />
+            </button>
+          </div>
         </div>
       )}
       <div className="flex items-start gap-3">

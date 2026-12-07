@@ -11,11 +11,13 @@ export function PolaroidPhoto({
   alt,
   eager,
   className,
+  imgClassName,
 }: {
   src: string;
   alt: string;
   eager: boolean;
   className?: string;
+  imgClassName?: string;
 }) {
   const [state, setState] = useState<State>("loading");
 
@@ -39,7 +41,7 @@ export function PolaroidPhoto({
           decoding="async"
           width={400}
           height={400}
-          className={cn("block size-full object-cover", styles.img)}
+          className={cn("block object-cover", imgClassName ? null : "size-full", styles.img, imgClassName)}
           onLoad={() => settle("loaded")}
           onError={() => settle("failed")}
         />

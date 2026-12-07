@@ -66,4 +66,16 @@ describe("PolaroidPhoto", () => {
     render(<PolaroidPhoto src="/a.jpg" alt="A" eager={false} className="aspect-[4/3]" />);
     expect(frame()).toHaveClass("aspect-[4/3]");
   });
+
+  it("without imgClassName the image keeps size-full object-cover", () => {
+    render(<PolaroidPhoto src="/a.jpg" alt="A" eager={false} />);
+    expect(img()).toHaveClass("size-full", "object-cover");
+  });
+
+  it("imgClassName overrides the image sizing", () => {
+    render(<PolaroidPhoto src="/a.jpg" alt="A" eager={false} imgClassName="w-auto h-auto object-contain" />);
+    expect(img()).toHaveClass("w-auto", "object-contain");
+    expect(img()).not.toHaveClass("size-full");
+    expect(img()).not.toHaveClass("object-cover");
+  });
 });
