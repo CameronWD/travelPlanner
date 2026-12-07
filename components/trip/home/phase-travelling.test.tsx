@@ -100,7 +100,7 @@ vi.mock("@/lib/itinerary", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/itinerary")>();
   return {
     buildItinerary: buildItineraryMock,
-    effectiveTodayISO: vi.fn(),
+    effectiveTodayISO: vi.fn(actual.effectiveTodayISO),
     pickDayPlan: pickDayPlanMock,
     isFreeFormDay: isFreeFormDayMock,
     dayHasEntries: actual.dayHasEntries,
@@ -1245,12 +1245,13 @@ describe("PhaseTravelling next transport depZone (Task 8 fix round 1)", () => {
   it("Now / next keeps the next departure's files beside it on a phone", async () => {
     const { AttachmentLinks } = await import("@/components/trip/attachment-links");
     const { NowNextCard } = await import("@/components/trip/home/now-next-card");
+    pinClockInsideStay();
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", chaptersEnabled: true });
     stopFindManyMock.mockResolvedValue([
       { id: "stop-1", name: "Vienna", country: "Austria", countryCode: "at", lat: 48.2, lng: 16.3, timezone: "Europe/Vienna", arriveDate: "2026-01-01", departDate: "2030-01-01", sortOrder: 0 },
     ]);
     transportFindManyMock.mockResolvedValue([
-      { id: "tr-1", mode: "FLIGHT", fromStopId: "stop-1", toStopId: null, depPlace: null, arrPlace: "Rome", depAt: new Date("2030-01-01T00:00:00Z"), arrAt: null, reference: null, notes: null, depIsHome: false, arrIsHome: false },
+      { id: "tr-1", mode: "FLIGHT", fromStopId: "stop-1", toStopId: null, depPlace: null, arrPlace: "Rome", depAt: new Date("2026-01-05T18:00:00Z"), arrAt: null, reference: null, notes: null, depIsHome: false, arrIsHome: false },
     ]);
     attachmentFindManyMock.mockResolvedValue([
       { id: "att-1", filename: "BA123.pdf", title: "Boarding pass", mime: "application/pdf", size: 1, url: "/api/attachments/att-1", uploadedById: "u1", createdAt: new Date(), targetId: "tr-1" },
@@ -1261,7 +1262,7 @@ describe("PhaseTravelling next transport depZone (Task 8 fix round 1)", () => {
     expect(findElementByType(tree, NowNextCard)!.props.nowNext).toMatchObject({ kind: "next-departure", transportId: "tr-1" });
     const files = findAllByType(tree, AttachmentLinks).map((el) => el.props.attachments as { id: string }[]);
     expect(files).toContainEqual([expect.objectContaining({ id: "att-1" })]);
-    expect(toDom(tree).textContent).not.toContain("Next departure");
+    expect(toDom(tree).textContent!.match(/Next departure/g)).toHaveLength(1);
   });
 
   it("labels a Home departure's countdown with the Trip's own Home timezone, not UTC", async () => {
@@ -1345,7 +1346,7 @@ describe("PhaseTravelling next transport depZone (Task 8 fix round 1)", () => {
     const { loadTravellingHome } = await import("@/lib/travelling-home-loader");
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", chaptersEnabled: true });
     stopFindManyMock.mockResolvedValue([PARIS, LONDON]);
-    const train = trainRow(new Date("2030-01-01T00:00:00Z"));
+    const train = trainRow(new Date("2026-01-05T18:00:00Z"));
     transportFindManyMock.mockResolvedValue([train]);
     buildItineraryMock.mockReturnValue(dayPlanWithDeparture(train));
 
@@ -1354,10 +1355,10 @@ describe("PhaseTravelling next transport depZone (Task 8 fix round 1)", () => {
 
     expect(model.nowNext).toEqual({
       kind: "next-departure", transportId: "tr-1", mode: "TRAIN", routeLabel: "Paris to London",
-      departsAt: "2030-01-01T00:00:00.000Z", departsZone: "Europe/Paris", withinDay: false,
+      departsAt: "2026-01-05T18:00:00.000Z", departsZone: "Europe/Paris", withinDay: true,
     });
     expect(model.nextTransport).toEqual({
-      id: "tr-1", depAt: "2030-01-01T00:00:00.000Z", depTimeLabel: "06:00", depZone: "Europe/Paris", label: "Train", mode: "TRAIN",
+      id: "tr-1", depAt: "2026-01-05T18:00:00.000Z", depTimeLabel: "06:00", depZone: "Europe/Paris", label: "Train", mode: "TRAIN",
     });
   });
 
@@ -1489,6 +1490,16 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     expect(section(await phone(), "next-transport-card")!.className).toContain("h-full");
   });
 
+  it("hides the Next-transport tile when Now / next names the same leg", async () => {
+    // 10:00 in Munich tomorrow, with nothing timed before it.
+    transportFindManyMock.mockResolvedValue([{ ...TRAIN, depAt: new Date("2026-01-06T09:00:00Z"), arrAt: new Date("2026-01-06T13:00:00Z") }]);
+    buildItineraryMock.mockReturnValue(DEPARTURE);
+    const dom = await phone();
+    expect(section(dom, "now-next")!.textContent).toContain("Tomorrow 10:00 · Munich to Vienna");
+    expect(section(dom, "next-transport-card")).toBeNull();
+    expect(section(dom, "tonight-compact-card")!.parentElement!.className).toContain("grid-cols-1");
+  });
+
   it("Next steps stays out when there is nothing to do", async () => {
     expect(section(await phone(), "next-steps")).toBeNull();
   });
@@ -1613,7 +1624,7 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
   it("has no Up next card of its own: Now / next is the lead", async () => {
     const dom = await phone();
     expect(dom.textContent).not.toContain("Next departure");
-    expect(section(dom, "now-next")!.textContent).toContain("Next");
+    expect(section(dom, "now-next")!.textContent).toContain("Nothing else scheduled");
   });
 
   it("asks for the Trip's today in the Trip's Home timezone, in both reads", async () => {

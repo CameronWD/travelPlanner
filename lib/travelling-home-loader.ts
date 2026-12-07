@@ -204,11 +204,31 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
       }];
     }),
   ];
+  const tomorrowISO = addDays(effectiveDate, 1);
+  const tomorrows: NowNextTimed[] = [
+    ...items.flatMap((i) =>
+      i.date === tomorrowISO && i.startTime
+        ? [{ type: "item" as const, id: i.id, title: i.title, date: i.date, time: i.startTime, stopId: i.stopId ?? null, place: located(i), address: i.address ?? null }]
+        : [],
+    ),
+    ...accommodations.flatMap((a) =>
+      [
+        { date: a.checkIn, time: a.checkInTime, title: `Check-in: ${a.name}` },
+        { date: a.checkOut, time: a.checkOutTime, title: `Check-out: ${a.name}` },
+      ].flatMap(({ date, time, title }) =>
+        date === tomorrowISO && time
+          ? [{ type: "accommodation" as const, id: a.id, title, date, time, stopId: a.stopId, place: located(a), address: a.address ?? null }]
+          : [],
+      ),
+    ),
+  ];
   const nowNextCard = nowNext(
     {
       stops,
       transports: transports.map((t) => ({ ...t, mode: t.mode as TransportMode })),
+      today: effectiveDate,
       todays,
+      tomorrows,
       home: { name: trip.homeName, timezone: trip.homeTimezone },
     },
     now,

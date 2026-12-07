@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nowNext, whereYouAre, type NowNextInput, type NowNextStop, type NowNextTransport, type NowNextTimed } from "./now-next";
+import { nowNext, nowNextTransportId, whereYouAre, type NowNextInput, type NowNextStop, type NowNextTransport, type NowNextTimed } from "./now-next";
 
 const stop = (id: string, name: string, timezone: string, arriveDate: string, departDate: string, sortOrder: number): NowNextStop => ({
   id, name, timezone, arriveDate, departDate, sortOrder,
@@ -34,7 +34,7 @@ const ALL_LEGS = [HOME_TO_DPS, DPS_TO_MUC, MUC_TO_SXB, PAR_TO_LON, ROM_TO_HOME];
 const HOME = { name: "Gold Coast", timezone: "Australia/Brisbane" };
 
 const input = (over: Partial<NowNextInput> = {}): NowNextInput => ({
-  stops: STOPS, transports: ALL_LEGS, todays: [], home: HOME, ...over,
+  stops: STOPS, transports: ALL_LEGS, today: "2026-12-16", todays: [], tomorrows: [], home: HOME, ...over,
 });
 
 const LOUVRE: NowNextTimed = {
@@ -67,8 +67,8 @@ describe("nowNext", () => {
     });
   });
 
-  it("after today's last timed Item has started, moves on to the next departure", () => {
-    expect(nowNext(input({ todays: [LOUVRE] }), new Date("2026-12-16T09:30:00Z"))).toMatchObject({ kind: "next-departure", transportId: "par-lon" });
+  it("after today's last timed Item has started, is nothing scheduled, not a departure days away", () => {
+    expect(nowNext(input({ todays: [LOUVRE] }), new Date("2026-12-16T09:30:00Z"))).toEqual({ kind: "nothing", tomorrow: null });
   });
 
   it("a timed Accommodation check-in is a next thing too", () => {
@@ -81,39 +81,23 @@ describe("nowNext", () => {
     });
   });
 
-  it("with today empty and the departure 74 hours away, is the next departure, not within a day", () => {
-    expect(nowNext(input(), new Date("2026-12-16T04:02:00Z"))).toEqual({
-      kind: "next-departure",
-      transportId: "par-lon",
-      mode: "TRAIN",
-      routeLabel: "Paris to London",
-      departsAt: "2026-12-19T06:02:00.000Z",
-      departsZone: "Europe/Paris",
-      withinDay: false,
-    });
-  });
-
-  it("with the departure exactly 24 hours away, is not within a day", () => {
-    expect(nowNext(input(), new Date("2026-12-18T06:02:00Z"))).toMatchObject({ kind: "next-departure", transportId: "par-lon", withinDay: false });
-  });
-
   it("with the departure 5 hours away, is within a day", () => {
-    expect(nowNext(input(), new Date("2026-12-19T01:02:00Z"))).toMatchObject({ kind: "next-departure", transportId: "par-lon", withinDay: true });
+    expect(nowNext(input({ today: "2026-12-19" }), new Date("2026-12-19T01:02:00Z"))).toMatchObject({ kind: "next-departure", transportId: "par-lon", withinDay: true });
   });
 
   it("shows a departure that leaves before today's next timed Item, not the Item after it", () => {
     const lunch: NowNextTimed = { type: "item", id: "lunch", title: "Borough Market", date: "2026-12-19", time: "14:00", stopId: "lon", place: null, address: null };
-    expect(nowNext(input({ todays: [lunch] }), new Date("2026-12-19T05:00:00Z"))).toMatchObject({ kind: "next-departure", transportId: "par-lon" });
+    expect(nowNext(input({ today: "2026-12-19", todays: [lunch] }), new Date("2026-12-19T05:00:00Z"))).toMatchObject({ kind: "next-departure", transportId: "par-lon" });
   });
 
   it("shows a timed Item that starts before the departure", () => {
     const breakfast: NowNextTimed = { type: "item", id: "cafe", title: "Breakfast", date: "2026-12-19", time: "06:15", stopId: "par", place: null, address: null };
-    expect(nowNext(input({ todays: [breakfast] }), new Date("2026-12-19T04:30:00Z"))).toMatchObject({ kind: "next-thing", target: { id: "cafe" } });
+    expect(nowNext(input({ today: "2026-12-19", todays: [breakfast] }), new Date("2026-12-19T04:30:00Z"))).toMatchObject({ kind: "next-thing", target: { id: "cafe" } });
   });
 
   it("times a dated Item with no Stop in the zone of the Stop covering that day, not UTC", () => {
     const walk: NowNextTimed = { type: "item", id: "walk", title: "Walk", date: "2026-12-16", time: "10:00", stopId: null, place: null, address: null };
-    expect(nowNext(input({ todays: [walk] }), new Date("2026-12-16T09:30:00Z"))).toMatchObject({ kind: "next-departure", transportId: "par-lon" });
+    expect(nowNext(input({ todays: [walk] }), new Date("2026-12-16T09:30:00Z"))).toMatchObject({ kind: "nothing" });
     expect(nowNext(input({ todays: [walk] }), new Date("2026-12-16T08:30:00Z"))).toMatchObject({ kind: "next-thing", target: { id: "walk" }, startsAt: "2026-12-16T09:00:00.000Z", zone: "Europe/Paris" });
   });
 
@@ -123,17 +107,17 @@ describe("nowNext", () => {
   });
 
   it("with no Transport left, is nothing", () => {
-    expect(nowNext(input(), new Date("2027-01-08T00:00:00Z"))).toEqual({ kind: "nothing" });
+    expect(nowNext(input({ today: "2027-01-08" }), new Date("2027-01-08T00:00:00Z"))).toEqual({ kind: "nothing", tomorrow: null });
   });
 
   it("skips a Transport with no departure time", () => {
-    const untimed = leg({ id: "sxb-fra", mode: "TRAIN", fromStopId: "sxb", depAt: null, arrAt: new Date("2026-12-13T12:00:00Z") });
-    const next = nowNext(input({ transports: [untimed, PAR_TO_LON] }), new Date("2026-12-13T10:00:00Z"));
+    const untimed = leg({ id: "par-cdg", mode: "TRAIN", fromStopId: "par", depAt: null, arrAt: new Date("2026-12-19T12:00:00Z") });
+    const next = nowNext(input({ today: "2026-12-19", transports: [untimed, PAR_TO_LON] }), new Date("2026-12-19T04:00:00Z"));
     expect(next).toMatchObject({ kind: "next-departure", transportId: "par-lon" });
   });
 
   it("labels a leg from Home with the Home base name", () => {
-    expect(nowNext(input(), new Date("2026-12-03T12:00:00Z"))).toEqual({
+    expect(nowNext(input({ today: "2026-12-04" }), new Date("2026-12-03T20:00:00Z"))).toEqual({
       kind: "next-departure",
       transportId: "home-dps",
       mode: "FLIGHT",
@@ -146,7 +130,7 @@ describe("nowNext", () => {
 
   it("labels an end with no Stop by its departure or arrival point", () => {
     const transfer = leg({ id: "com-mxp", mode: "BUS", fromStopId: "sxb", arrPlace: "Milan Malpensa", depAt: new Date("2026-12-12T08:00:00Z") });
-    expect(nowNext(input({ transports: [transfer] }), new Date("2026-12-12T07:00:00Z"))).toMatchObject({ routeLabel: "Strasbourg to Milan Malpensa" });
+    expect(nowNext(input({ today: "2026-12-12", transports: [transfer] }), new Date("2026-12-12T07:00:00Z"))).toMatchObject({ routeLabel: "Strasbourg to Milan Malpensa" });
   });
 
   it("names an in-transit leg's arrival by its point when it has no Stop", () => {
@@ -167,6 +151,57 @@ describe("nowNext", () => {
       arrivesAt: "2027-01-07T21:30:00.000Z",
       arrivesZone: "Australia/Brisbane",
     });
+  });
+});
+
+describe("nowNext is about today only", () => {
+  // 16:33 in Munich on 7 Dec.
+  const NOW = new Date("2026-12-07T15:33:00Z");
+  const train = (depAt: string) => leg({ id: "muc-sxb", mode: "TRAIN", fromStopId: "muc", toStopId: "sxb", depAt: new Date(depAt) });
+  const tomorrowAt = (time: string): NowNextTimed => ({
+    type: "item", id: `t-${time}`, title: "Breakfast", date: "2026-12-08", time, stopId: "muc", place: null, address: null,
+  });
+  const munich = (over: Partial<NowNextInput>) => input({ today: "2026-12-07", ...over });
+
+  it("never leads with a departure three days out", () => {
+    // 06:51 in Munich on 10 Dec.
+    expect(nowNext(munich({ transports: [train("2026-12-10T05:51:00Z")] }), NOW)).toEqual({ kind: "nothing", tomorrow: null });
+  });
+
+  it("names a departure tomorrow before tomorrow's first timed thing", () => {
+    const n = nowNext(munich({ transports: [train("2026-12-08T05:51:00Z")], tomorrows: [tomorrowAt("09:00")] }), NOW);
+    expect(n).toEqual({
+      kind: "nothing",
+      tomorrow: {
+        transportId: "muc-sxb", mode: "TRAIN", routeLabel: "Munich to Strasbourg",
+        departsAt: "2026-12-08T05:51:00.000Z", departsZone: "Europe/Berlin",
+      },
+    });
+    expect(nowNextTransportId(n)).toBe("muc-sxb");
+  });
+
+  it("leaves tomorrow's departure off when something is planned before it", () => {
+    expect(nowNext(munich({ transports: [train("2026-12-08T05:51:00Z")], tomorrows: [tomorrowAt("06:00")] }), NOW)).toEqual({ kind: "nothing", tomorrow: null });
+  });
+
+  it("names tomorrow's departure when tomorrow has nothing timed", () => {
+    expect(nowNext(munich({ transports: [train("2026-12-08T05:51:00Z")] }), NOW)).toMatchObject({ kind: "nothing", tomorrow: { transportId: "muc-sxb" } });
+  });
+
+  it("still leads with a departure later today", () => {
+    // 19:00 in Munich.
+    const n = nowNext(munich({ transports: [train("2026-12-07T18:00:00Z")] }), NOW);
+    expect(n).toMatchObject({ kind: "next-departure", transportId: "muc-sxb", withinDay: true });
+    expect(nowNextTransportId(n)).toBe("muc-sxb");
+  });
+
+  it("dates a departure in its own zone, not UTC", () => {
+    // 00:30 on 8 Dec in Munich is still 7 Dec in UTC.
+    expect(nowNext(munich({ transports: [train("2026-12-07T23:30:00Z")] }), NOW)).toMatchObject({ kind: "nothing", tomorrow: { transportId: "muc-sxb" } });
+  });
+
+  it("names no leg when nothing is in transit, next or tomorrow", () => {
+    expect(nowNextTransportId({ kind: "nothing", tomorrow: null })).toBeNull();
   });
 });
 

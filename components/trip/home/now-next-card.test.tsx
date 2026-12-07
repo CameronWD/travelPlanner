@@ -112,9 +112,29 @@ describe("NowNextCard", () => {
     expect(screen.queryByRole("link", { name: /Directions/ })).toBeNull();
   });
 
-  it("nothing renders a quiet line", () => {
-    render(<NowNextCard nowNext={{ kind: "nothing" }} {...props} />);
-    expect(screen.getByText("Nothing left today")).toBeInTheDocument();
+  const back = "https://www.google.com/maps/dir/?api=1&destination=Hotel&travelmode=transit";
+
+  it("says Nothing else scheduled with Back to stay and Day map", () => {
+    render(<NowNextCard nowNext={{ kind: "nothing", tomorrow: null }} {...props} directionsBack={back} />);
+    expect(screen.getByText("Nothing else scheduled")).toBeInTheDocument();
+    expect(screen.getAllByRole("link").map((l) => l.textContent?.trim())).toEqual(["Back to stay", "Day map"]);
+    expect(screen.queryByText(/^Tomorrow/)).toBeNull();
+  });
+
+  it("adds the tomorrow line", () => {
+    const nowNext: NowNext = {
+      kind: "nothing",
+      tomorrow: { transportId: "tr1", mode: "TRAIN", routeLabel: "Munich to Strasbourg", departsAt: "2026-12-20T05:51:00.000Z", departsZone: "Europe/Berlin" },
+    };
+    render(<NowNextCard nowNext={nowNext} {...props} directionsBack={back} />);
+    expect(screen.getByText("Nothing else scheduled")).toBeInTheDocument();
+    expect(screen.getByText("Tomorrow 06:51 · Munich to Strasbourg")).toBeInTheDocument();
+  });
+
+  it("offers the Day map alone when there is no stay tonight", () => {
+    render(<NowNextCard nowNext={{ kind: "nothing", tomorrow: null }} {...props} />);
+    expect(screen.getByText("Nothing else scheduled")).toBeInTheDocument();
+    expect(screen.getAllByRole("link").map((l) => l.textContent?.trim())).toEqual(["Day map"]);
   });
 
   it("in-transit without an arrival name shows just the time", () => {
@@ -226,7 +246,7 @@ describe("NowNextCard Back to stay", () => {
   afterEach(() => vi.useRealTimers());
 
   it.each([
-    ["nothing left today", { kind: "nothing" }],
+    ["nothing else scheduled", { kind: "nothing", tomorrow: null }],
     ["the departure countdown", departure(true)],
     ["the main card", next],
   ] as [string, NowNext][])("shows a Back to stay link in %s", (_, nowNext) => {
@@ -262,7 +282,7 @@ describe("NowNextCard Back to stay", () => {
   });
 
   it.each([
-    ["nothing left today", { kind: "nothing" }],
+    ["nothing else scheduled", { kind: "nothing", tomorrow: null }],
     ["the departure countdown", departure(true)],
     ["the main card", next],
   ] as [string, NowNext][])("with no stay, %s shares the row among the rest", (_, nowNext) => {

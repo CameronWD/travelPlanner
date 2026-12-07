@@ -33,6 +33,7 @@ import { TonightCompactCard } from "@/components/trip/home/tonight-compact-card"
 import { DayWeather } from "@/components/trip/day/day-weather";
 import { WeatherCardSkeleton } from "@/components/weather/WeatherCardSkeleton";
 import { cn } from "@/lib/cn";
+import { nowNextTransportId } from "@/lib/now-next";
 
 export async function PhaseTravelling({
   tripId,
@@ -93,7 +94,7 @@ export async function PhaseTravelling({
     editor,
     hasEntries,
     attachmentsByTarget,
-    nextTransportCard,
+    nextTransportCard: nextTransportTile,
     tonightCard,
     dayWeatherInput,
     nowNext,
@@ -108,6 +109,7 @@ export async function PhaseTravelling({
     holidays,
   } = model;
   const directionsBack = directionsBackUrl(model.tonightAccom, localMode);
+  const nextTransportCard = nextTransportTile && nextTransportTile.id !== nowNextTransportId(nowNext) ? nextTransportTile : null;
   const nowNextFiles =
     nowNext.kind === "in-transit" || nowNext.kind === "next-departure" ? (attachmentsByTarget[nowNext.transportId] ?? []) : [];
 

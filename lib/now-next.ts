@@ -1,5 +1,5 @@
 import { orderPlanStops } from "@/lib/plan-order";
-import { zonedWallTimeToInstant } from "@/lib/tz";
+import { instantToZonedDateISO, zonedWallTimeToInstant } from "@/lib/tz";
 import { addDays } from "@/lib/dates";
 import { stopForDate } from "@/lib/itinerary";
 import { resolveEndpointZones } from "@/lib/time-display";
@@ -11,7 +11,7 @@ export type NowNext =
   | { kind: "in-transit"; transportId: string; mode: TransportMode; routeLabel: string; arrivesName: string | null; arrivesAt: string; arrivesZone: string }
   | { kind: "next-thing"; target: { type: "item" | "transport" | "accommodation"; id: string }; title: string; startsAt: string | null; zone: string; place: LatLng | null; address: string | null }
   | { kind: "next-departure"; transportId: string; mode: TransportMode; routeLabel: string; departsAt: string; departsZone: string; withinDay: boolean }
-  | { kind: "nothing" };
+  | { kind: "nothing"; tomorrow: { transportId: string; mode: TransportMode; routeLabel: string; departsAt: string; departsZone: string } | null };
 
 export interface NowNextStop {
   id: string;
@@ -51,7 +51,9 @@ export interface NowNextTimed {
 export interface NowNextInput {
   stops: NowNextStop[];
   transports: NowNextTransport[];
+  today: string;
   todays: NowNextTimed[];
+  tomorrows: NowNextTimed[];
   home: { name: string | null; timezone: string | null };
 }
 
@@ -81,17 +83,23 @@ export function nowNext(input: NowNextInput, now: Date): NowNext {
     };
   }
 
-  const departure = input.transports
+  const tomorrow = addDays(input.today, 1);
+  const departures = input.transports
     .filter((t): t is NowNextTransport & { depAt: Date } => t.depAt != null && t.depAt > now)
-    .sort((a, b) => a.depAt.getTime() - b.depAt.getTime())[0];
+    .map((t) => ({ ...t, depTz: zones(t).depTz }))
+    .sort((a, b) => a.depAt.getTime() - b.depAt.getTime());
+  const departingOn = (date: string) => departures.find((t) => instantToZonedDateISO(t.depAt, t.depTz) === date);
+  const departure = departingOn(input.today);
 
-  const thing = input.todays
-    .map((t) => {
-      const zone = (t.stopId ? stopById.get(t.stopId)?.timezone : stopForDate(datedStops, t.date)?.timezone) || "UTC";
-      return { ...t, zone, at: zonedWallTimeToInstant(t.date, t.time, zone) };
-    })
-    .filter((t) => t.at > now)
-    .sort((a, b) => a.at.getTime() - b.at.getTime())[0];
+  const timed = (list: NowNextTimed[]) =>
+    list
+      .map((t) => {
+        const zone = (t.stopId ? stopById.get(t.stopId)?.timezone : stopForDate(datedStops, t.date)?.timezone) || "UTC";
+        return { ...t, zone, at: zonedWallTimeToInstant(t.date, t.time, zone) };
+      })
+      .filter((t) => t.at > now)
+      .sort((a, b) => a.at.getTime() - b.at.getTime())[0];
+  const thing = timed(input.todays);
 
   if (thing && (!departure || thing.at < departure.depAt)) {
     return {
@@ -112,12 +120,26 @@ export function nowNext(input: NowNextInput, now: Date): NowNext {
       mode: departure.mode,
       routeLabel: label(departure),
       departsAt: departure.depAt.toISOString(),
-      departsZone: zones(departure).depTz,
+      departsZone: departure.depTz,
       withinDay: departure.depAt.getTime() - now.getTime() < DAY_MS,
     };
   }
 
-  return { kind: "nothing" };
+  const early = departingOn(tomorrow);
+  const firstTomorrow = timed(input.tomorrows);
+  return {
+    kind: "nothing",
+    tomorrow:
+      early && (!firstTomorrow || early.depAt < firstTomorrow.at)
+        ? { transportId: early.id, mode: early.mode, routeLabel: label(early), departsAt: early.depAt.toISOString(), departsZone: early.depTz }
+        : null,
+  };
+}
+
+export function nowNextTransportId(n: NowNext): string | null {
+  if (n.kind === "in-transit" || n.kind === "next-departure") return n.transportId;
+  if (n.kind === "nothing") return n.tomorrow?.transportId ?? null;
+  return null;
 }
 
 function routeLabel(from: string | null, to: string | null): string {

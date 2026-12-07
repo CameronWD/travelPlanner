@@ -48,9 +48,16 @@ export function NowNextCard({
   );
 
   if (nowNext.kind === "nothing") {
+    const { tomorrow } = nowNext;
+    const tomorrowTime = tomorrow && `Tomorrow ${instantToZonedTime(tomorrow.departsAt, tomorrow.departsZone)}`;
     return (
       <Card className="flex flex-col gap-3 p-3.5">
-        <p className="text-sm font-bold text-muted-foreground">Nothing left today</p>
+        <div>
+          <p className="text-sm font-bold text-muted-foreground">Nothing else scheduled</p>
+          {tomorrow && (
+            <p className="mt-1 text-[13px] font-semibold">{tomorrow.routeLabel ? `${tomorrowTime} · ${tomorrow.routeLabel}` : tomorrowTime}</p>
+          )}
+        </div>
         <div className={ROW}>
           {back}
           {dayMap}
