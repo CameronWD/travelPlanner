@@ -160,7 +160,8 @@ describe("SnackBoard", () => {
     renderBoard();
     fireEvent.click(screen.getByRole("link", { name: /^Most divisive,/ }));
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "Vienna (2)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Munich (2)" }));
+    expect(rowNames()).toContain("Pretzel");
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 
