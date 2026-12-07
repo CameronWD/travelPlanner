@@ -41,9 +41,9 @@
 
 **Files:** Modify `components/snacks/snack-card.tsx` (`VerdictTile`, ~213), `components/snacks/snack-card.test.tsx`.
 
-The name span must size to its content so `flex-wrap` can move the score to the next line: drop `min-w-0 flex-1` for `grow` (flex-basis auto), and keep `break-words` only as the last resort for a single word wider than the whole tile.
+The name span must size to its content so `flex-wrap` can move the score to the next line. `flex-1` sets flex-basis 0, which stops the wrap from ever triggering: replace it with `grow basis-auto`. Keep `min-w-0` and add `break-words`, so a single word wider than the whole tile can still shrink and break instead of overflowing.
 
-- [ ] **Step 1: Failing test:** the name element has class `grow`, and has neither `flex-1` nor `min-w-0` nor `truncate`, and does have `break-words`; its row has `flex-wrap`.
+- [ ] **Step 1: Failing test:** the name element has classes `grow`, `basis-auto`, `min-w-0` and `break-words`, and has neither `flex-1` nor `truncate`; its row has `flex-wrap`.
 - [ ] **Step 2:** Run, see it fail.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4:** Run `components/snacks` tests, tsc, eslint.
