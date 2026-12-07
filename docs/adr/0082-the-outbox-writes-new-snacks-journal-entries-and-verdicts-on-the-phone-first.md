@@ -45,6 +45,16 @@ time (a Verdict is one per Traveller per Snack).
   listing Snacks or Journal entries merges the waiting items in on the client.
 - An item on a phone that is never opened online again is never sent, as for
   Feedback notes (ADR 0041).
+- The send actions throw when storing a photo fails, rather than returning a
+  reported refusal as ADR 0074 rule 3 asks: the phone reads a throw as "no
+  signal" and retries, where a refusal would mark the item "Couldn't send".
+  This departure is deliberate.
+- A send whose item belongs to someone other than the signed-in user, or that
+  arrives with nobody signed in, creates nothing and answers with the
+  `wait-for-author` refusal code. The phone turns it into a retry, so the item
+  waits for its author. It never redirects to sign-in: a redirect from a
+  Server Action would navigate the page away in the middle of a background
+  send.
 - ADR 0016's refusal to queue edits to shared plan state still stands. This is
   a second carve-out for author-owned, append-only records, not a general
   offline-write capability.
