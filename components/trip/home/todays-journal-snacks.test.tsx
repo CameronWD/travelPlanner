@@ -46,7 +46,7 @@ async function renderBlock(items: OutboxItem[] = [], waitingCount = 2) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  loadTodaysJournalMock.mockResolvedValue({ mine: null, minePhoto: null, others: [], userId: "u1" });
+  loadTodaysJournalMock.mockResolvedValue({ mine: null, minePhoto: null, others: [] });
   loadSnacksMock.mockResolvedValue([]);
 });
 

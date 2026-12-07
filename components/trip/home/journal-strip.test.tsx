@@ -54,7 +54,7 @@ function renderStrip(data: Partial<TodaysJournalData>, items: OutboxItem[] = [])
   outbox = { userId: "u1", items, enqueue: vi.fn(), update: vi.fn(), discard: vi.fn(), retry: vi.fn(), pruneSeen: vi.fn() };
   return render(
     <OutboxContext.Provider value={outbox}>
-      <JournalStrip tripId="t1" date={DATE} userId="u1" mine={null} minePhoto={null} others={[]} {...data} />
+      <JournalStrip tripId="t1" date={DATE} mine={null} minePhoto={null} others={[]} {...data} />
     </OutboxContext.Provider>,
   );
 }

@@ -32,7 +32,6 @@ export interface TodaysJournalData {
   mine: TodaysJournalMine | null;
   minePhoto: AttachmentView | null;
   others: TodaysJournalOther[];
-  userId: string;
 }
 
 /**
@@ -69,7 +68,6 @@ export const loadTodaysJournal = cache(async function loadTodaysJournal(
     mine: myEntry
       ? { id: myEntry.id, body: myEntry.body, updatedAt: myEntry.updatedAt, hiddenFromShares: myEntry.hiddenFromShares }
       : null,
-    userId,
     minePhoto: myEntry?.photo ?? null,
     others,
   };

@@ -58,7 +58,7 @@ describe("loadTodaysJournal", () => {
 
     const result = await loadTodaysJournal("trip-1", "2026-06-01", "me");
 
-    expect(result).toEqual({ mine: null, minePhoto: null, others: [], userId: "me" });
+    expect(result).toEqual({ mine: null, minePhoto: null, others: [] });
   });
 
   it("splits my own entry/photo out from everyone else's", async () => {
