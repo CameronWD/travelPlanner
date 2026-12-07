@@ -3,9 +3,12 @@
 import * as React from "react";
 import { MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { ResponsiveMenu, ResponsiveMenuContent, ResponsiveMenuItem, ResponsiveMenuTrigger } from "@/components/ui/responsive-menu";
 import { BlobImage } from "@/components/outbox/blob-image";
 import { OutboxChip } from "@/components/outbox/outbox-chip";
+import { useOutbox } from "@/components/outbox/outbox-context";
 import { SnackPhotoPlaceholder, photoFrame } from "@/components/snacks/snack-photo-placeholder";
 import { SnackFormSheet } from "@/components/snacks/snack-form-sheet";
 import { VerdictArea } from "@/components/snacks/snack-card";
@@ -24,12 +27,40 @@ export function PendingSnackCard({
   stopOptionsByDate: Record<string, SnackStopOption[]>;
 }) {
   const [editOpen, setEditOpen] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const outbox = useOutbox();
+  const { confirm, dialog } = useConfirm();
   const { snack, photo } = item;
   const stopName = (stopOptionsByDate[snack.date] ?? []).find((s) => s.id === snack.stopId)?.name;
   const meta = [snack.where, stopName].filter(Boolean).join(" · ");
 
+  async function handleRetry() {
+    setError(null);
+    try {
+      await outbox.retry(item.id);
+    } catch {
+      setError("Couldn’t try again just now. Try again.");
+    }
+  }
+
+  async function handleDiscard() {
+    const confirmed = await confirm({
+      title: "Discard this snack?",
+      description: "It hasn’t been sent, so it only leaves this phone.",
+      confirmLabel: "Discard",
+      destructive: true,
+    });
+    if (!confirmed) return;
+    try {
+      await outbox.discard(item.id);
+    } catch {
+      setError("Couldn’t discard that. Try again.");
+    }
+  }
+
   return (
     <article data-snack data-snack-waiting className="flex min-w-0 flex-col gap-3 rounded-[14px] border-2 border-border bg-card p-3">
+      {dialog}
       <div className="flex min-w-0 items-start gap-3">
         {photo ? (
           <BlobImage blob={photo.small ?? photo.file} className={`${photoFrame(false)} object-cover`} />
@@ -56,6 +87,18 @@ export function PendingSnackCard({
           <OutboxChip status={item.status} className="self-start" />
         </div>
       </div>
+      {item.status === "failed" ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <FormError>{item.error ?? undefined}</FormError>
+          <Button variant="secondary" size="sm" onClick={handleRetry}>
+            Try again
+          </Button>
+          <Button variant="ghost" size="sm" onClick={handleDiscard}>
+            Discard
+          </Button>
+        </div>
+      ) : null}
+      <FormError>{error ?? undefined}</FormError>
       <VerdictArea tripId={tripId} snackId={item.id} verdicts={[]} myVerdict={null} own={item} />
       <SnackFormSheet
         tripId={tripId}

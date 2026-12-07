@@ -67,9 +67,36 @@ describe("PendingSnackCard", () => {
     expect(container.querySelector("img")?.getAttribute("src")).toMatch(/^blob:/);
   });
 
-  it("says Couldn't send when the server refused it", () => {
+  it("says Couldn't send when the server refused it, with the reason", () => {
     renderCard({ ...ITEM, status: "failed", error: "You're no longer on this trip." });
     expect(screen.getByText("Couldn't send")).toBeInTheDocument();
+    expect(screen.getByText("You're no longer on this trip.")).toBeInTheDocument();
+  });
+
+  it("tries a refused Snack again from beside its reason", async () => {
+    const user = userEvent.setup();
+    renderCard({ ...ITEM, status: "failed", error: "Snacks open on the day." });
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(outbox.retry).toHaveBeenCalledWith(ITEM.id);
+  });
+
+  it("discards a refused Snack only once confirmed", async () => {
+    const user = userEvent.setup();
+    renderCard({ ...ITEM, status: "failed", error: "Snacks open on the day." });
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    const confirm = await screen.findByRole("dialog", { name: "Discard this snack?" });
+    await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
+    expect(outbox.discard).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    await user.click(within(await screen.findByRole("dialog", { name: "Discard this snack?" })).getByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(outbox.discard).toHaveBeenCalledWith(ITEM.id));
+  });
+
+  it("offers no Try again or Discard while it is only waiting", () => {
+    renderCard();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Discard" })).toBeNull();
   });
 
   it("opens the form on the waiting copy", async () => {
