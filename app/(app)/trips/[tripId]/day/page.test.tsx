@@ -453,7 +453,7 @@ describe("Day page", () => {
   });
 
   it("on the day with nothing written: the editor straight away, offering only 'Add your photo of the day' (ADR 0081)", async () => {
-    getDayMock.mockImplementation(dayFor({ journal: { open: true, mine: { body: "", updatedAt: null, photo: null, hiddenFromShares: false }, others: [] } }));
+    getDayMock.mockImplementation(dayFor({ journal: { open: true, mine: { entryId: null, authorId: "u1", body: "", updatedAt: null, photo: null, hiddenFromShares: false }, others: [] } }));
     const { container } = await renderPage();
     expect(screen.queryByText("Opens on the day")).toBeNull();
     const panel = within(shownPanel(container));
@@ -462,7 +462,7 @@ describe("Day page", () => {
   });
 
   it("on the day with an entry: the editor shows straight away", async () => {
-    getDayMock.mockImplementation(dayFor({ journal: { open: true, mine: { body: "Snow!", updatedAt: new Date(), photo: { id: "p1", filename: "snow.jpg", mime: "image/jpeg", size: 1, url: "/snow.jpg", uploadedById: "u1", createdAt: new Date() }, hiddenFromShares: false }, others: [] } }));
+    getDayMock.mockImplementation(dayFor({ journal: { open: true, mine: { entryId: null, authorId: "u1", body: "Snow!", updatedAt: new Date(), photo: { id: "p1", filename: "snow.jpg", mime: "image/jpeg", size: 1, url: "/snow.jpg", uploadedById: "u1", createdAt: new Date() }, hiddenFromShares: false }, others: [] } }));
     const { container } = await renderPage();
     expect(within(shownPanel(container)).getByTestId("journal-editor")).toBeInTheDocument();
   });
@@ -622,7 +622,7 @@ describe("Day page: a slot for every day", () => {
   });
 
   it("a day two away shows its Journal editor, and still does once a navigation lands on it", async () => {
-    getDayMock.mockImplementation(tenDays({ journal: { open: true, mine: { body: "", updatedAt: null, photo: null, hiddenFromShares: false }, others: [] } }));
+    getDayMock.mockImplementation(tenDays({ journal: { open: true, mine: { entryId: null, authorId: "u1", body: "", updatedAt: null, photo: null, hiddenFromShares: false }, others: [] } }));
     const { container, rerender } = await renderPage("2026-12-05");
     const slot = () => container.querySelector('[data-day-panel="2026-12-07"]') as HTMLElement;
     expect(within(slot()).getByTestId("journal-editor")).toBeInTheDocument();

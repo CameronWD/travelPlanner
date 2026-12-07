@@ -25,6 +25,7 @@ const photo = (id: string, uploadedById: string) => ({
 });
 
 const entry = (authorId: string, name: string, body: string) => ({
+  id: `entry-${authorId}`,
   body,
   updatedAt: new Date("2026-06-01T10:00:00Z"),
   authorId,
@@ -46,7 +47,7 @@ describe("loadTodaysJournal", () => {
     expect(journalEntryFindManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { tripId: "trip-1", date: "2026-06-01" },
-        select: expect.objectContaining({ photo: expect.anything() }),
+        select: expect.objectContaining({ id: true, photo: expect.anything() }),
       }),
     );
     expect(attachmentFindManyMock).not.toHaveBeenCalled();
@@ -57,7 +58,7 @@ describe("loadTodaysJournal", () => {
 
     const result = await loadTodaysJournal("trip-1", "2026-06-01", "me");
 
-    expect(result).toEqual({ mine: null, minePhoto: null, others: [] });
+    expect(result).toEqual({ mine: null, minePhoto: null, others: [], userId: "me" });
   });
 
   it("splits my own entry/photo out from everyone else's", async () => {
@@ -66,7 +67,7 @@ describe("loadTodaysJournal", () => {
 
     const result = await loadTodaysJournal("trip-1", "2026-06-01", "me");
 
-    expect(result.mine).toEqual({ body: "My day", updatedAt: mine.updatedAt, hiddenFromShares: false });
+    expect(result.mine).toEqual({ id: "entry-me", body: "My day", updatedAt: mine.updatedAt, hiddenFromShares: false });
     expect(result.minePhoto?.id).toBe("photo-me");
     expect(result.others).toEqual([
       { traveller: { id: "them", name: "Alex", image: null }, body: "Their day", updatedAt: new Date("2026-06-01T10:00:00Z"), photo: photo("photo-them", "them") },

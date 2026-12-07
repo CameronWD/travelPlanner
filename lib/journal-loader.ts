@@ -14,6 +14,7 @@ import { JOURNAL_PHOTO_SELECT } from "@/lib/journal-authors";
 import type { AttachmentView } from "@/lib/attachment-view";
 
 interface TodaysJournalMine {
+  id: string;
   body: string;
   updatedAt: Date | null;
   hiddenFromShares: boolean;
@@ -30,6 +31,7 @@ export interface TodaysJournalData {
   mine: TodaysJournalMine | null;
   minePhoto: AttachmentView | null;
   others: TodaysJournalOther[];
+  userId: string;
 }
 
 /**
@@ -47,6 +49,7 @@ export async function loadTodaysJournal(
     where: { tripId, date: today },
     orderBy: { createdAt: "asc" },
     select: {
+      id: true,
       body: true,
       updatedAt: true,
       authorId: true,
@@ -63,8 +66,9 @@ export async function loadTodaysJournal(
 
   return {
     mine: myEntry
-      ? { body: myEntry.body, updatedAt: myEntry.updatedAt, hiddenFromShares: myEntry.hiddenFromShares }
+      ? { id: myEntry.id, body: myEntry.body, updatedAt: myEntry.updatedAt, hiddenFromShares: myEntry.hiddenFromShares }
       : null,
+    userId,
     minePhoto: myEntry?.photo ?? null,
     others,
   };

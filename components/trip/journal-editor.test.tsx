@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
+import { render as rtlRender, screen, waitFor, fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type * as React from "react";
+import { createMemoryOutboxStore, type OutboxStore } from "@/lib/outbox/store";
+import { CLIENT_ID } from "@/lib/outbox/client-id";
+import type { OutboxItem, SendResult } from "@/lib/outbox/types";
+import { OutboxProvider } from "@/components/outbox/outbox-provider";
 
 vi.mock("@/server/actions/journal", () => ({
   saveJournalEntry: vi.fn().mockResolvedValue({ success: true }),
@@ -15,6 +20,8 @@ vi.mock("@/lib/image-compress", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/lib/image-compress")>();
   return { ...real, compressImage: vi.fn(async (f: File) => f), compressJournalSmall: vi.fn(async () => null) };
 });
+const send = vi.fn<(item: OutboxItem) => Promise<SendResult>>();
+vi.mock("@/components/outbox/send", () => ({ sendOutboxItem: (item: OutboxItem) => send(item) }));
 
 import {
   saveJournalEntry,
@@ -25,6 +32,28 @@ import { uploadAttachment } from "@/server/actions/attachments";
 import { compressImage, compressJournalSmall, MAX_BROWSER_UPLOAD_BYTES } from "@/lib/image-compress";
 import { JournalEditor } from "./journal-editor";
 import { OFFLINE_MESSAGE } from "@/components/ui/failure-message";
+
+let store: OutboxStore;
+
+function Outbox({ children }: { children: React.ReactNode }) {
+  return (
+    <OutboxProvider userId="me" tripId="trip-1" store={store}>
+      {children}
+    </OutboxProvider>
+  );
+}
+
+function render(ui: React.ReactElement) {
+  return rtlRender(ui, { wrapper: Outbox });
+}
+
+beforeEach(() => {
+  store = createMemoryOutboxStore();
+  send.mockReset();
+  send.mockRejectedValue(new TypeError("Failed to fetch"));
+  URL.createObjectURL = vi.fn(() => "blob:preview");
+  URL.revokeObjectURL = vi.fn();
+});
 
 function goOffline() {
   Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
@@ -46,11 +75,37 @@ const PHOTO = {
 
 const BASE_PROPS = {
   tripId: "trip-1",
+  userId: "me",
   date: "2026-06-01",
+  entryId: "entry-1",
   initialBody: "Hello world",
-  updatedAt: new Date("2026-06-01T10:00:00Z"),
   photo: PHOTO,
 };
+
+const DRAFT_PROPS = { ...BASE_PROPS, entryId: null, initialBody: "", photo: null };
+
+const fileInput = (container: HTMLElement) => container.querySelector('input[type="file"]') as HTMLInputElement;
+
+const stored = () => store.listFor("me", "trip-1");
+
+function waitingItem(overrides: Partial<Extract<OutboxItem, { kind: "journal" }>> = {}): OutboxItem {
+  return {
+    kind: "journal",
+    id: "cwaiting00000000000000001",
+    userId: "me",
+    tripId: "trip-1",
+    createdAt: 1,
+    status: "waiting",
+    error: null,
+    attempts: 0,
+    nextAttemptAt: Date.now() + 60_000,
+    date: "2026-06-01",
+    caption: "Market at dusk",
+    hiddenFromShares: false,
+    photo: { id: "cphoto0000000000000000001", file: new Blob(["x"], { type: "image/jpeg" }), small: null, name: "a.jpg", type: "image/jpeg" },
+    ...overrides,
+  } as OutboxItem;
+}
 
 async function openPhotoDialog(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "View photo beach.jpg" }));
@@ -60,117 +115,261 @@ async function openPhotoDialog(user: ReturnType<typeof userEvent.setup>) {
 describe("JournalEditor", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("shows a 'Saving…' status and then 'Saved' status after a blur-save", async () => {
-    const user = userEvent.setup();
-    render(<JournalEditor {...BASE_PROPS} />);
+  describe("posting a new entry (spec C1)", () => {
+    async function pick(container: HTMLElement, user: ReturnType<typeof userEvent.setup>, name = "photo.jpg") {
+      await user.upload(fileInput(container), new File([new Uint8Array(10)], name, { type: "image/jpeg" }));
+    }
 
-    const textarea = screen.getByRole("textbox", { name: "Caption" });
+    it("picking a photo uploads nothing", async () => {
+      const user = userEvent.setup();
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+      await pick(container, user);
 
-    // Change the body so blur triggers a save
-    await user.clear(textarea);
-    await user.type(textarea, "Updated text");
+      const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
+      expect(within(polaroid).getByRole("img")).toHaveAttribute("src", "blob:preview");
+      expect(uploadAttachment).not.toHaveBeenCalled();
+      expect(compressImage).not.toHaveBeenCalled();
+      expect(await stored()).toEqual([]);
+      expect(send).not.toHaveBeenCalled();
+    });
 
-    // Trigger blur to fire autosave
-    await user.tab();
+    it("the caption box starts at 3 rows", async () => {
+      const user = userEvent.setup();
+      const { container, unmount } = render(<JournalEditor {...DRAFT_PROPS} />);
+      await pick(container, user);
+      expect(screen.getByRole("textbox", { name: "Caption" })).toHaveAttribute("rows", "3");
+      unmount();
 
-    // The status element should appear (Saving… or Saved)
-    const status = await waitFor(() => screen.getByRole("status"));
-    expect(status).toBeTruthy();
-    expect(saveJournalEntry).toHaveBeenCalledWith(
-      "trip-1",
-      "2026-06-01",
-      "Updated text",
-    );
+      render(<JournalEditor {...BASE_PROPS} />);
+      expect(screen.getByRole("textbox", { name: "Caption" })).toHaveAttribute("rows", "3");
+    });
 
-    // After resolution the status should show "Saved"
-    await waitFor(() => {
-      expect(screen.getByRole("status").textContent).toMatch(/saved/i);
+    it("Post puts the entry in the Outbox and shows it waiting", async () => {
+      const user = userEvent.setup();
+      const compressed = new File([new Uint8Array(10)], "photo.webp", { type: "image/webp" });
+      vi.mocked(compressImage).mockResolvedValueOnce(compressed);
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+      const raw = new File([new Uint8Array(5000)], "big.jpg", { type: "image/jpeg" });
+      await user.upload(fileInput(container), raw);
+      await user.type(screen.getByRole("textbox", { name: "Caption" }), "Market at dusk");
+      await user.click(screen.getByRole("switch"));
+      await user.click(screen.getByRole("button", { name: "Post" }));
+
+      expect(await screen.findByText("Waiting for signal")).toBeInTheDocument();
+      expect(screen.getByText("Market at dusk")).toBeInTheDocument();
+      expect(compressImage).toHaveBeenCalledWith(raw);
+      expect(uploadAttachment).not.toHaveBeenCalled();
+
+      const [item] = await stored();
+      expect(item).toMatchObject({ kind: "journal", userId: "me", tripId: "trip-1", date: "2026-06-01", caption: "Market at dusk", hiddenFromShares: true });
+      expect(item.id).toMatch(CLIENT_ID);
+      if (item.kind !== "journal") throw new Error("expected a journal item");
+      expect(item.photo.id).toMatch(CLIENT_ID);
+      expect(item.photo.file).toBe(compressed);
+      expect(item.photo).toMatchObject({ small: null, name: "photo.webp", type: "image/webp" });
+    });
+
+    it("keeps the small copy with the photo", async () => {
+      const user = userEvent.setup();
+      const small = new File([new Uint8Array(10)], "photo-sm.webp", { type: "image/webp" });
+      vi.mocked(compressJournalSmall).mockResolvedValueOnce(small);
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+      await pick(container, user);
+      await user.click(screen.getByRole("button", { name: "Post" }));
+
+      await screen.findByText("Waiting for signal");
+      const [item] = await stored();
+      expect(item.kind === "journal" && item.photo.small).toBe(small);
+    });
+
+    it("drops the small copy, not the photo, when the two together are over the cap", async () => {
+      const user = userEvent.setup();
+      const compressed = new File([new Uint8Array(MAX_BROWSER_UPLOAD_BYTES - 5)], "photo.webp", { type: "image/webp" });
+      vi.mocked(compressImage).mockResolvedValueOnce(compressed);
+      vi.mocked(compressJournalSmall).mockResolvedValueOnce(new File([new Uint8Array(10)], "photo-sm.webp", { type: "image/webp" }));
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+      await pick(container, user);
+      await user.click(screen.getByRole("button", { name: "Post" }));
+
+      await screen.findByText("Waiting for signal");
+      const [item] = await stored();
+      expect(item.kind === "journal" && item.photo).toMatchObject({ file: compressed, small: null });
+    });
+
+    it("shows the oversize message, keeps the draft and posts nothing when the photo can't be shrunk under the cap", async () => {
+      const user = userEvent.setup();
+      vi.mocked(compressImage).mockResolvedValueOnce(new File([new Uint8Array(5 * 1024 * 1024)], "big.jpg", { type: "image/webp" }));
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+      await pick(container, user);
+      await user.type(screen.getByRole("textbox", { name: "Caption" }), "Snow");
+      await user.click(screen.getByRole("button", { name: "Post" }));
+
+      expect(await screen.findByText(/~4 MB/)).toBeInTheDocument();
+      expect(await stored()).toEqual([]);
+      expect(screen.getByRole("textbox", { name: "Caption" })).toHaveValue("Snow");
+    });
+
+    it("keeps the draft and says so when the phone can't keep it", async () => {
+      const user = userEvent.setup();
+      store = { ...createMemoryOutboxStore(), put: vi.fn().mockRejectedValue(new Error("quota")) };
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+      await pick(container, user);
+      await user.type(screen.getByRole("textbox", { name: "Caption" }), "Snow");
+      await user.click(screen.getByRole("button", { name: "Post" }));
+
+      expect(await screen.findByText("Couldn’t keep that on this phone. Try again.")).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "Caption" })).toHaveValue("Snow");
+      expect(screen.getByRole("button", { name: "Post" })).toBeEnabled();
+    });
+
+    it("Cancel asks before throwing away a typed caption", async () => {
+      const user = userEvent.setup();
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+      await pick(container, user);
+      await user.type(screen.getByRole("textbox", { name: "Caption" }), "Snow");
+
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(await screen.findByRole("heading", { name: "Throw away this entry?" })).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Keep" }));
+      await waitFor(() => expect(screen.queryByRole("heading", { name: "Throw away this entry?" })).toBeNull());
+      expect(screen.getByRole("textbox", { name: "Caption" })).toHaveValue("Snow");
+
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      await user.click(await screen.findByRole("button", { name: "Discard" }));
+      await waitFor(() => expect(screen.getByText("Add your photo of the day")).toBeInTheDocument());
+      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(container.querySelector('[data-slot="journal-polaroid"]')).toBeNull();
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview");
+      expect(await stored()).toEqual([]);
+    });
+
+    it("Cancel with no caption throws the photo away without asking", async () => {
+      const user = userEvent.setup();
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+      await pick(container, user);
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+      expect(screen.queryByRole("heading", { name: "Throw away this entry?" })).toBeNull();
+      expect(screen.getByText("Add your photo of the day")).toBeInTheDocument();
     });
   });
 
-  it("does not trigger a save on blur when the body is unchanged", async () => {
-    const user = userEvent.setup();
-    render(<JournalEditor {...BASE_PROPS} />);
+  describe("a waiting entry", () => {
+    it("shows from the phone's copy with its status, and edits the waiting copy", async () => {
+      const user = userEvent.setup();
+      await store.put(waitingItem());
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
 
-    const textarea = screen.getByRole("textbox", { name: "Caption" });
-    // Focus then blur without changing the content
-    await user.click(textarea);
-    await user.tab();
+      expect(await screen.findByText("Waiting for signal")).toBeInTheDocument();
+      const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
+      expect(within(polaroid).getByRole("img").getAttribute("src")).toMatch(/^data:image\/jpeg;base64,/);
+      expect(screen.getByText("Market at dusk")).toBeInTheDocument();
+      expect(screen.queryByText("Add your photo of the day")).toBeNull();
 
-    expect(saveJournalEntry).not.toHaveBeenCalled();
+      await user.click(within(polaroid).getByRole("button", { name: "Edit your waiting entry" }));
+      const caption = screen.getByRole("textbox", { name: "Caption" });
+      await user.clear(caption);
+      await user.type(caption, "Market at night");
+      await user.click(screen.getByRole("switch"));
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+      expect(screen.getByText("Market at night")).toBeInTheDocument();
+      const [item] = await stored();
+      expect(item).toMatchObject({ id: "cwaiting00000000000000001", caption: "Market at night", hiddenFromShares: true, status: "waiting" });
+    });
+
+    it("can be discarded, after a confirm", async () => {
+      const user = userEvent.setup();
+      await store.put(waitingItem());
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+      await screen.findByText("Waiting for signal");
+      const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
+      await user.click(within(polaroid).getByRole("button", { name: "Edit your waiting entry" }));
+      await user.click(screen.getByRole("button", { name: "Discard" }));
+      await user.click(await screen.findByRole("button", { name: "Discard" }));
+
+      await waitFor(() => expect(screen.getByText("Add your photo of the day")).toBeInTheDocument());
+      expect(await stored()).toEqual([]);
+    });
+
+    it("can't be edited while it is sending", async () => {
+      const user = userEvent.setup();
+      send.mockReturnValue(new Promise(() => {}));
+      await store.put(waitingItem({ nextAttemptAt: 0 }));
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+      expect(await screen.findByText("Sending…")).toBeInTheDocument();
+      const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
+      await user.click(within(polaroid).getByRole("button", { name: "Edit your waiting entry" }));
+      expect(screen.queryByRole("textbox")).toBeNull();
+    });
+
+    it("shows why the server refused it", async () => {
+      await store.put(waitingItem({ status: "failed", error: "You already have a photo for this day." }));
+      render(<JournalEditor {...DRAFT_PROPS} />);
+      expect(await screen.findByText("Couldn't send")).toBeInTheDocument();
+      expect(screen.getByText("You already have a photo for this day.")).toBeInTheDocument();
+    });
+
+    it("gives way to the server's entry once it has one", async () => {
+      await store.put(waitingItem({ status: "sent" }));
+      const { rerender } = render(<JournalEditor {...DRAFT_PROPS} />);
+      expect(await screen.findByText("Market at dusk")).toBeInTheDocument();
+
+      rerender(<JournalEditor {...BASE_PROPS} entryId="cwaiting00000000000000001" initialBody="Market at dusk" />);
+      expect(screen.getByAltText("beach.jpg")).toBeInTheDocument();
+      await waitFor(async () => expect(await stored()).toEqual([]));
+    });
   });
 
-  it("compresses the selected photo before calling uploadAttachment", async () => {
-    const user = userEvent.setup();
-    const compressedFile = new File([new Uint8Array(10)], "photo.webp", { type: "image/webp" });
-    vi.mocked(compressImage).mockResolvedValueOnce(compressedFile);
-    const { container } = render(<JournalEditor {...BASE_PROPS} photo={null} />);
+  describe("saving a posted caption (spec C1)", () => {
+    it("says Unsaved changes until Save, then Saved", async () => {
+      const user = userEvent.setup();
+      render(<JournalEditor {...BASE_PROPS} />);
+      const status = screen.getByRole("status");
+      const save = screen.getByRole("button", { name: "Save" });
+      expect(status.textContent).toMatch(/^Saved · /);
+      expect(save).toBeDisabled();
 
-    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-    expect(fileInput).not.toBeNull();
+      await user.type(screen.getByRole("textbox", { name: "Caption" }), "!");
+      expect(status.textContent).toMatch(/^Unsaved changes · /);
+      expect(save).toBeEnabled();
 
-    const rawFile = new File([new Uint8Array(5000)], "big.jpg", { type: "image/jpeg" });
-    await user.upload(fileInput, rawFile);
+      await user.click(save);
+      await waitFor(() => expect(status.textContent).toMatch(/^Saved · /));
+      expect(saveJournalEntry).toHaveBeenCalledWith("trip-1", "2026-06-01", "Hello world!");
+      expect(save).toBeDisabled();
+    });
 
-    await waitFor(() => expect(uploadAttachment).toHaveBeenCalledTimes(1));
+    it("does not save on blur", async () => {
+      const user = userEvent.setup();
+      render(<JournalEditor {...BASE_PROPS} />);
+      await user.type(screen.getByRole("textbox", { name: "Caption" }), "!");
+      await user.tab();
+      fireEvent.blur(screen.getByRole("textbox", { name: "Caption" }));
 
-    expect(compressImage).toHaveBeenCalledWith(rawFile);
+      expect(saveJournalEntry).not.toHaveBeenCalled();
+      expect(screen.getByRole("status").textContent).toMatch(/^Unsaved changes · /);
+    });
 
-    const formData = (uploadAttachment as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0] as FormData;
-    const sent = formData.get("file") as File;
-    expect(sent.name).toBe("photo.webp");
-    expect(sent.type).toBe("image/webp");
-  });
+    it("keeps the textarea enabled while saving", async () => {
+      const user = userEvent.setup();
+      let release!: (v: { success: true }) => void;
+      vi.mocked(saveJournalEntry).mockReturnValueOnce(new Promise((r) => { release = r; }) as never);
+      render(<JournalEditor {...BASE_PROPS} />);
+      const caption = screen.getByRole("textbox", { name: "Caption" });
+      await user.type(caption, "!");
+      await user.click(screen.getByRole("button", { name: "Save" }));
 
-  it("sends the small copy alongside the photo", async () => {
-    const user = userEvent.setup();
-    const small = new File([new Uint8Array(10)], "photo-sm.webp", { type: "image/webp" });
-    vi.mocked(compressJournalSmall).mockResolvedValueOnce(small);
-    const { container } = render(<JournalEditor {...BASE_PROPS} photo={null} />);
+      await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/^Saving… · /));
+      expect(caption).toBeEnabled();
+      await user.type(caption, "?");
+      expect(caption).toHaveValue("Hello world!?");
 
-    await user.upload(
-      container.querySelector('input[type="file"]') as HTMLInputElement,
-      new File([new Uint8Array(10)], "photo.jpg", { type: "image/jpeg" }),
-    );
-
-    await waitFor(() => expect(uploadAttachment).toHaveBeenCalledTimes(1));
-    const formData = vi.mocked(uploadAttachment).mock.calls[0][0] as FormData;
-    expect((formData.get("small") as File).name).toBe("photo-sm.webp");
-  });
-
-  it("drops the small copy, not the upload, when the two together are over the cap", async () => {
-    const user = userEvent.setup();
-    const compressed = new File([new Uint8Array(MAX_BROWSER_UPLOAD_BYTES - 5)], "photo.webp", { type: "image/webp" });
-    vi.mocked(compressImage).mockResolvedValueOnce(compressed);
-    vi.mocked(compressJournalSmall).mockResolvedValueOnce(
-      new File([new Uint8Array(10)], "photo-sm.webp", { type: "image/webp" }),
-    );
-    const { container } = render(<JournalEditor {...BASE_PROPS} photo={null} />);
-
-    await user.upload(
-      container.querySelector('input[type="file"]') as HTMLInputElement,
-      new File([new Uint8Array(10)], "photo.jpg", { type: "image/jpeg" }),
-    );
-
-    await waitFor(() => expect(uploadAttachment).toHaveBeenCalledTimes(1));
-    const formData = vi.mocked(uploadAttachment).mock.calls[0][0] as FormData;
-    expect(formData.get("small")).toBeNull();
-    expect((formData.get("file") as File).name).toBe("photo.webp");
-  });
-
-  it("shows the oversize message and skips upload when the photo can't be shrunk under the cap", async () => {
-    const user = userEvent.setup();
-    const stillHuge = new File([new Uint8Array(5 * 1024 * 1024)], "big.jpg", { type: "image/webp" });
-    vi.mocked(compressImage).mockResolvedValueOnce(stillHuge);
-    const { container } = render(<JournalEditor {...BASE_PROPS} photo={null} />);
-
-    await user.upload(
-      container.querySelector('input[type="file"]') as HTMLInputElement,
-      new File([new Uint8Array(10)], "big.jpg", { type: "image/jpeg" }),
-    );
-
-    expect(await screen.findByText(/~4 MB/)).toBeInTheDocument();
-    expect(uploadAttachment).not.toHaveBeenCalled();
+      release({ success: true });
+      await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/^Unsaved changes · /));
+      expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    });
   });
 
   describe("date heading", () => {
@@ -185,7 +384,7 @@ describe("JournalEditor", () => {
 
   describe("photo first (ADR 0081)", () => {
     it("with no photo, offers only the photo of the day: no caption, no share switch, no remove", () => {
-      render(<JournalEditor {...BASE_PROPS} initialBody="" updatedAt={null} photo={null} />);
+      render(<JournalEditor {...DRAFT_PROPS} />);
       expect(screen.getByText("Add your photo of the day")).toBeInTheDocument();
       expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
       expect(screen.queryByRole("switch")).not.toBeInTheDocument();
@@ -204,7 +403,7 @@ describe("JournalEditor", () => {
       const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} />);
       await user.clear(screen.getByRole("textbox", { name: "Caption" }));
-      await user.tab();
+      await user.click(screen.getByRole("button", { name: "Save" }));
       await waitFor(() => expect(saveJournalEntry).toHaveBeenCalledWith("trip-1", "2026-06-01", ""));
       expect(deleteJournalEntry).not.toHaveBeenCalled();
     });
@@ -313,6 +512,7 @@ describe("JournalEditor", () => {
 
       const textarea = screen.getByRole("textbox", { name: "Caption" });
       await user.type(textarea, " more");
+      await user.click(screen.getByRole("button", { name: "Save" }));
       await clickRemovePhoto(user);
       await screen.findByRole("heading", { name: "Remove your entry for this day?" });
       expect(saveJournalEntry).toHaveBeenCalledTimes(1);
@@ -417,7 +617,7 @@ describe("JournalEditor", () => {
 
     it("keeps a legacy note already over 500 chars fully visible and editable, with a shorten-to-edit note, but does not block on the unchanged text", async () => {
       const longBody = "x".repeat(600);
-      render(<JournalEditor {...BASE_PROPS} initialBody={longBody} updatedAt={new Date("2026-06-01T10:00:00Z")} />);
+      render(<JournalEditor {...BASE_PROPS} initialBody={longBody} />);
 
       const textarea = screen.getByRole("textbox", { name: "Caption" }) as HTMLTextAreaElement;
       // Full legacy text is present, not truncated.
@@ -426,12 +626,12 @@ describe("JournalEditor", () => {
       // Unchanged from what's stored — no unsaved changes, so no destructive
       // Save-blocking state; the shorten note reflects the length regardless.
       expect(screen.getByText(/shorten to under 500 to edit/i)).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: /^save$/i })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
     });
 
     it("refuses to save a legacy over-limit entry that was edited but is still over the limit", async () => {
       const longBody = "x".repeat(600);
-      render(<JournalEditor {...BASE_PROPS} initialBody={longBody} updatedAt={new Date("2026-06-01T10:00:00Z")} />);
+      render(<JournalEditor {...BASE_PROPS} initialBody={longBody} />);
 
       const textarea = screen.getByRole("textbox", { name: "Caption" });
       fireEvent.change(textarea, { target: { value: "y".repeat(550) } });
@@ -439,47 +639,18 @@ describe("JournalEditor", () => {
       expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
     });
 
-    it("shows just 'n / 500' with no leading separator before anything has been saved (LA-181)", () => {
-      render(<JournalEditor {...BASE_PROPS} initialBody="" updatedAt={null} />);
-      expect(screen.getByRole("status").textContent).toBe("0 / 500");
-    });
-
-    it("keeps the separator once there is a save status to separate", async () => {
+    it("separates the save status from the counter", async () => {
       const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} initialBody="" />);
-      const textarea = screen.getByRole("textbox", { name: "Caption" });
-      await user.type(textarea, "Hi");
-      await user.tab(); // blur-save
+      expect(screen.getByRole("status").textContent).toBe("Saved · 0 / 500");
+      await user.type(screen.getByRole("textbox", { name: "Caption" }), "Hi");
+      expect(screen.getByRole("status").textContent).toBe("Unsaved changes · 2 / 500");
+      await user.click(screen.getByRole("button", { name: "Save" }));
       await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Saved · 2 / 500"));
     });
   });
 
-  describe("photo Replace confirmation (Task 7 / spec K)", () => {
-    it("uploads straight away, without replace=1, when there is no existing photo", async () => {
-      const user = userEvent.setup();
-      const { container } = render(<JournalEditor {...BASE_PROPS} photo={null} />);
-
-      const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-      await user.upload(fileInput, new File([new Uint8Array(5)], "new.jpg", { type: "image/jpeg" }));
-
-      await waitFor(() => expect(uploadAttachment).toHaveBeenCalledTimes(1));
-      const formData = (uploadAttachment as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0] as FormData;
-      expect(formData.get("replace")).toBeNull();
-    });
-
-    it("the photo picker is aria-busy and disabled while the upload is unresolved", async () => {
-      const user = userEvent.setup();
-      let release!: (v: { success: true }) => void;
-      vi.mocked(uploadAttachment).mockReturnValueOnce(new Promise((r) => { release = r; }) as never);
-      const { container } = render(<JournalEditor {...BASE_PROPS} photo={null} />);
-      const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
-      await user.upload(fileInput, new File([new Uint8Array(5)], "big.jpg", { type: "image/jpeg" }));
-      await waitFor(() => expect(fileInput).toHaveAttribute("aria-busy", "true"));
-      expect(fileInput).toBeDisabled();
-      release({ success: true });
-      await waitFor(() => expect(fileInput).not.toHaveAttribute("aria-busy"));
-    });
-
+  describe("the posted photo (Task 7 / spec K)", () => {
     it("the photo loads the small copy; its dialog shows the full-size photo and links to it", async () => {
       const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} />);
@@ -531,12 +702,12 @@ describe("JournalEditor", () => {
       expect(polaroid.textContent).not.toMatch(/saved|ago/);
     });
 
-    it("puts the caption after the polaroid, at least 4 rows tall, in a container-query root", () => {
+    it("puts the caption after the polaroid, 3 rows to start, in a container-query root", () => {
       const { container } = render(<JournalEditor {...BASE_PROPS} />);
       const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
       const caption = screen.getByRole("textbox", { name: "Caption" });
       expect(polaroid.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(Number(caption.getAttribute("rows"))).toBeGreaterThanOrEqual(4);
+      expect(caption).toHaveAttribute("rows", "3");
       expect(container.querySelector(".\\@container")).not.toBeNull();
     });
 
@@ -557,7 +728,7 @@ describe("JournalEditor", () => {
     });
 
     it("with no photo yet, shows the add prompt, no polaroid and nothing to open", () => {
-      const { container } = render(<JournalEditor {...BASE_PROPS} initialBody="" updatedAt={null} photo={null} />);
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
       expect(container.querySelector('[data-slot="journal-polaroid"]')).toBeNull();
       expect(screen.queryByRole("button", { name: /View photo/ })).toBeNull();
       expect(screen.queryByRole("dialog")).toBeNull();
@@ -567,7 +738,7 @@ describe("JournalEditor", () => {
 
   describe("'Keep off Share links' switch (spec L)", () => {
     it("is not offered before there is a photo", () => {
-      render(<JournalEditor {...BASE_PROPS} photo={null} />);
+      render(<JournalEditor {...DRAFT_PROPS} />);
       expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     });
 
@@ -655,7 +826,7 @@ describe("JournalEditor", () => {
 describe("JournalEditor offline (trip-proofing B4)", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("keeps the typed text and names the connection when a blur-save fails offline", async () => {
+  it("keeps the typed text and names the connection when a Save fails offline", async () => {
     const user = userEvent.setup();
     vi.mocked(saveJournalEntry).mockRejectedValueOnce(new TypeError("Failed to fetch"));
     render(<JournalEditor {...BASE_PROPS} />);
@@ -663,21 +834,21 @@ describe("JournalEditor offline (trip-proofing B4)", () => {
     await user.clear(textarea);
     await user.type(textarea, "Ate at the station");
     goOffline();
-    await user.tab();
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText(OFFLINE_MESSAGE)).toBeInTheDocument();
     expect(textarea).toHaveValue("Ate at the station");
   });
 
-  it("says why and clears the picker when a photo upload fails offline", async () => {
+  it("posts offline into the Outbox, with no connection error", async () => {
     const user = userEvent.setup();
-    vi.mocked(uploadAttachment).mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    const { container } = render(<JournalEditor {...BASE_PROPS} photo={null} />);
-    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
     goOffline();
-    await user.upload(fileInput, new File([new Uint8Array(10)], "a.jpg", { type: "image/jpeg" }));
+    await user.upload(fileInput(container), new File([new Uint8Array(10)], "a.jpg", { type: "image/jpeg" }));
+    await user.click(screen.getByRole("button", { name: "Post" }));
 
-    expect(await screen.findByText(OFFLINE_MESSAGE)).toBeInTheDocument();
-    expect(fileInput.value).toBe("");
+    expect(await screen.findByText("Waiting for signal")).toBeInTheDocument();
+    expect(screen.queryByText(OFFLINE_MESSAGE)).toBeNull();
+    expect(send).not.toHaveBeenCalled();
   });
 });

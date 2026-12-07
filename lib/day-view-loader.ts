@@ -151,7 +151,7 @@ export interface DayViewData {
   holidays: string[];
   journal: {
     open: boolean;
-    mine: { body: string; updatedAt: Date | null; photo: AttachmentView | null; hiddenFromShares: boolean } | null;
+    mine: { entryId: string | null; authorId: string; body: string; updatedAt: Date | null; photo: AttachmentView | null; hiddenFromShares: boolean } | null;
     others: Array<{ authorId: string; body: string; updatedAt: Date; author: TravellerLike | null; photos: AttachmentView[] }>;
   };
   /** `open` is the Journal's `open`; `stopOptions` are the Stops a Snack may be moved between, Surprise-masked like each Snack's own. */
@@ -353,6 +353,8 @@ function projectDayView(
     open: journalOpen,
     mine: journalOpen
       ? {
+          entryId: mySlot?.entry?.id ?? null,
+          authorId: day.viewerId,
           body: mySlot?.entry?.body ?? "",
           updatedAt: mySlot?.entry?.updatedAt ?? null,
           photo: mySlot?.entry?.photo ?? null,

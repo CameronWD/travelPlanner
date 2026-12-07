@@ -441,7 +441,7 @@ describe("getDays — one day", () => {
     expect(onTheDay.isToday).toBe(true);
     expect(onTheDay.phase).toBe("travelling");
     expect(onTheDay.journal.open).toBe(true);
-    expect(onTheDay.journal.mine).toEqual({ body: "Snow!", updatedAt: myEntry.updatedAt, photo: myPhoto, hiddenFromShares: true });
+    expect(onTheDay.journal.mine).toEqual({ entryId: "j-cam", authorId: VIEWER, body: "Snow!", updatedAt: myEntry.updatedAt, photo: myPhoto, hiddenFromShares: true });
     expect(onTheDay.journal.others).toEqual([
       { authorId: CO, body: coEntry.body, updatedAt: coEntry.updatedAt, author: coEntry.author, photos: [coPhoto] },
     ]);
