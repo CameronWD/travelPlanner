@@ -52,11 +52,14 @@ Snacks get the same.
 ## Addendum: tap a Snack's photo to see it bigger
 
 - On the Snacks page, a row's photo thumbnail is a button. Tapping it expands
-  that row in place: the photo shows full width at the top of the card
-  (`object-contain`, about the Journal's open-photo height — `h-[44svh]` on
-  phone, `lg:h-[min(70vh,640px)]`), using the full-size `photo.url` rather than
-  `smallUrl`. The name, place, combined score / "Verdicts pending" and every
-  Verdict + comment stay below, unchanged.
+  that row in place: the full-size `photo.url` (not `smallUrl`) shows at the
+  top of the card in the same polaroid frame as the thumbnail and tiles
+  (`PolaroidPhoto`). The frame hugs the photo at its own aspect ratio, never
+  cropped and never letterboxed: at most the card's width and at most
+  `44svh` tall on phone (`lg: min(70vh,640px)`), centred. A wide photo runs
+  full width; a square or tall one is narrower and centred. The name, place,
+  combined score / "Verdicts pending" and every Verdict + comment stay below,
+  unchanged.
 - A close ✕ on the expanded photo (`aria-label="Close photo"`), or tapping the
   photo again, collapses it back to the thumbnail. One row open at a time:
   opening another closes the first.
