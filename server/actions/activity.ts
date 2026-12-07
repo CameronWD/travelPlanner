@@ -3,6 +3,7 @@
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/guards";
 import { type ActionResult, formFail, ok } from "@/lib/action-result";
+import { reportError } from "@/lib/error-sink";
 
 export async function markAllRead(tripId: string): Promise<ActionResult> {
   const user = await requireUser();
@@ -12,7 +13,8 @@ export async function markAllRead(tripId: string): Promise<ActionResult> {
       data: { lastReadActivityAt: new Date() },
     });
     return ok();
-  } catch {
+  } catch (err) {
+    await reportError(err, { route: "server/actions/activity.ts#markAllRead", source: "server" });
     return formFail("Couldn’t mark notifications read.");
   }
 }

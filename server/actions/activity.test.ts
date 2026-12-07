@@ -9,7 +9,9 @@ import { expectAccessCheckedBeforeWrite } from "@/test/helpers/access-order";
 const {
   requireUserMock,
   tripMemberUpdateManyMock,
+  reportErrorMock,
 } = vi.hoisted(() => ({
+  reportErrorMock: vi.fn(),
   requireUserMock: vi.fn().mockResolvedValue({ id: "user-1", name: "Test User", image: null }),
   tripMemberUpdateManyMock: vi.fn(),
 }));
@@ -25,6 +27,8 @@ vi.mock("@/lib/db", () => ({
     },
   },
 }));
+
+vi.mock("@/lib/error-sink", () => ({ reportError: reportErrorMock }));
 
 import { markAllRead } from "./activity";
 
@@ -73,5 +77,13 @@ describe("markAllRead", () => {
 
     expect(requireUserMock).toHaveBeenCalled();
     expectAccessCheckedBeforeWrite(requireUserMock, tripMemberUpdateManyMock);
+  });
+
+  it("reports a failed write and returns a refusal", async () => {
+    const boom = new Error("db down");
+    tripMemberUpdateManyMock.mockRejectedValueOnce(boom);
+    const result = await markAllRead(TRIP_ID);
+    expect(result.success).toBe(false);
+    expect(reportErrorMock).toHaveBeenCalledWith(boom, expect.objectContaining({ route: "server/actions/activity.ts#markAllRead" }));
   });
 });
