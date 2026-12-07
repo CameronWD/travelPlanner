@@ -43,9 +43,13 @@ export function readKeyboardViewport(
 const CLOSED: KeyboardViewport = { keyboardOpen: false, visibleHeight: 0, bottomInset: 0, offsetTop: 0, bottom: "0px" };
 
 /*
- * iOS Safari overlays the on-screen keyboard: the layout viewport and dvh keep
- * their size, only window.visualViewport shrinks. Phone sheets use this to sit
- * on the keyboard instead of behind it (spec 2026-10-11-phone-keyboard-sheets).
+ * Reads the visible area above the on-screen keyboard from
+ * window.visualViewport. Where the keyboard overlays the page, only the visual
+ * viewport shrinks; where it resizes the layout viewport (iPhone Safari with
+ * resizes-content, Android Chrome), innerHeight shrinks with it and the gap is
+ * measured from the tallest innerHeight seen at this width. Phone sheets use
+ * this to sit on the keyboard instead of behind it
+ * (spec 2026-10-11-phone-keyboard-sheets).
  *
  * Subscribes to window.visualViewport while `enabled`; closed state when
  * disabled or unavailable (SSR, old browsers, tests that don't stub it) —
@@ -56,8 +60,11 @@ export function useKeyboardViewport(enabled = true): KeyboardViewport {
 
   // A layout effect, not a passive one: it reads the viewport once,
   // synchronously, before the browser paints — so a dialog or sheet opened
-  // while the keyboard is already up never shows a frame at the closed
-  // geometry behind it, then subscribes for later changes. It never runs on
+  // while an overlaying keyboard is already up never shows a frame at the
+  // closed geometry behind it, then subscribes for later changes. Where the
+  // keyboard resizes the layout viewport, a hook mounted with it already up
+  // has no taller innerHeight to measure from and reads closed until the
+  // keyboard closes and reopens. It never runs on
   // the server (React 19 no longer warns about useLayoutEffect in SSR), so
   // the server render is CLOSED.
   React.useLayoutEffect(() => {

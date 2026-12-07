@@ -26,9 +26,9 @@ const plusJakarta = Plus_Jakarta_Sans({
 
 export const viewport: Viewport = {
   viewportFit: "cover",
-  // Android Chrome: the on-screen keyboard shrinks the layout viewport (and
-  // dvh), so the phone sheets' dvh sizing already fits above it. iOS Safari
-  // ignores this; useKeyboardViewport covers it there
+  // The on-screen keyboard shrinks the layout viewport (and dvh) on Android
+  // Chrome and, observed on Cam's phone, on iPhone Safari too.
+  // useKeyboardViewport detects it either way and sits the phone sheets on it
   // (spec 2026-10-11-phone-keyboard-sheets §6).
   interactiveWidget: "resizes-content",
   // Light only while dark mode is parked (spec 2026-10-04 §F; see

@@ -36,6 +36,7 @@ describe("readKeyboardViewport bottom", () => {
 });
 
 describe("useKeyboardViewport", () => {
+  const { innerHeight, innerWidth } = window;
   beforeEach(() => {
     setInnerHeight(844);
     runFramesSynchronously();
@@ -43,6 +44,8 @@ describe("useKeyboardViewport", () => {
   afterEach(() => {
     removeVV();
     vi.restoreAllMocks();
+    setInnerHeight(innerHeight);
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: innerWidth });
   });
 
   it("starts from the current viewport and follows resize events", () => {
@@ -98,19 +101,16 @@ describe("useKeyboardViewport", () => {
   });
 
   it("a rotation measures from the new orientation's height", () => {
-    const width = window.innerWidth;
     setInnerHeight(812);
     const vv = installVV(812);
     const { result } = renderHook(() => useKeyboardViewport());
     act(() => {
-      Object.defineProperty(window, "innerWidth", { configurable: true, value: width + 400 });
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: innerWidth + 400 });
       setInnerHeight(370);
       vv.height = 370;
       vv.dispatchEvent(new Event("resize"));
     });
-    const open = result.current.keyboardOpen;
-    Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
-    expect(open).toBe(false);
+    expect(result.current.keyboardOpen).toBe(false);
   });
 
   it("follows scroll events (offsetTop)", () => {

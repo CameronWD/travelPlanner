@@ -375,9 +375,11 @@ describe("FeedbackLauncher", () => {
   });
 
   describe("the phone keyboard", () => {
+    const { innerHeight } = window;
     afterEach(() => {
       removeVV();
       vi.restoreAllMocks();
+      setInnerHeight(innerHeight);
     });
 
     it("puts nothing under the composer but pb-2 while the keyboard is open", async () => {
