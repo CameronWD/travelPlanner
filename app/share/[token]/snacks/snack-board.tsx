@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { ScoreChip } from "@/components/snacks/score-chip";
@@ -34,6 +35,7 @@ export function SnackBoard({ snacks, chips }: { snacks: SnackView[]; chips: Shar
     const id = hashSnackId();
     return id ? { id } : null;
   });
+  const [openSnackId, setOpenSnackId] = useState<string | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const tiles = highlightTiles(snacks);
   const shown = sortSnacks(filter === ALL ? snacks : snacks.filter((s) => (s.stop?.id ?? "on-the-way") === filter), sort);
@@ -98,7 +100,7 @@ export function SnackBoard({ snacks, chips }: { snacks: SnackView[]; chips: Shar
 
           <ul ref={listRef} aria-label="All snacks" className="mt-4 grid gap-3 lg:grid-cols-2 lg:gap-5">
             {shown.map((s) => (
-              <SnackRow key={s.id} snack={s} />
+              <SnackRow key={s.id} snack={s} open={openSnackId === s.id} onToggle={() => setOpenSnackId(openSnackId === s.id ? null : s.id)} />
             ))}
           </ul>
         </>
@@ -107,12 +109,37 @@ export function SnackBoard({ snacks, chips }: { snacks: SnackView[]; chips: Shar
   );
 }
 
-function SnackRow({ snack }: { snack: SnackView }) {
+function SnackRow({ snack, open, onToggle }: { snack: SnackView; open: boolean; onToggle: () => void }) {
   const verdicts = snack.verdicts.flatMap((v) => (v.hidden ? [] : [v]));
   return (
     <li id={`snack-${snack.id}`} data-snack-row={snack.id} className="min-w-0 scroll-mt-20 rounded-2xl border-2 border-border bg-card p-3 shadow-hard-4">
+      {snack.photo && open && (
+        <div className="relative mb-3">
+          <button type="button" onClick={onToggle} aria-label={`Close photo of ${snack.name}`} className="block w-full">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={snack.photo.url}
+              alt={snack.name}
+              decoding="async"
+              className="block h-[44svh] w-full rounded-xl border-2 border-border bg-muted object-contain lg:h-[min(70vh,640px)]"
+            />
+          </button>
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-label="Close photo"
+            className="absolute right-2 top-2 inline-flex size-10 items-center justify-center rounded-full border-2 border-border bg-card"
+          >
+            <X aria-hidden className="size-5" />
+          </button>
+        </div>
+      )}
       <div className="flex items-start gap-3">
-        {snack.photo && <PolaroidPhoto src={snack.photo.smallUrl} alt={snack.name} eager={false} className="size-14 shrink-0" />}
+        {snack.photo && !open && (
+          <button type="button" onClick={onToggle} aria-expanded={false} aria-label={`Open photo of ${snack.name}`} className="shrink-0">
+            <PolaroidPhoto src={snack.photo.smallUrl} alt={snack.name} eager={false} className="size-14" />
+          </button>
+        )}
         <div className="min-w-0 flex-1">
           <h3 className="break-words font-display text-[17px] font-extrabold leading-tight tracking-[-0.02em]">{snack.name}</h3>
           <p className="mt-0.5 break-words text-[13px] font-semibold text-muted-foreground">{placeLine(snack)}</p>

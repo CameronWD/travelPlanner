@@ -200,3 +200,58 @@ describe("SnackBoard", () => {
     expect(screen.queryByRole("group")).toBeNull();
   });
 });
+
+describe("SnackBoard photo expand", () => {
+  const photo = (id: string) => ({ id, url: `/share/tok/journal-photo/${id}`, smallUrl: `/share/tok/journal-photo/${id}?size=sm` });
+  const withPhotos = () => [
+    snack("sn1", "Pretzel", MUNICH, [2, 10], "2026-12-01T10:00:00.000Z", { photo: photo("p1") }),
+    snack("sn2", "Strudel", VIENNA, [9, 9], "2026-12-02T10:00:00.000Z", { photo: photo("p2") }),
+    sn3,
+  ];
+
+  it("tapping a Snack's photo opens it bigger with the full-size photo", () => {
+    renderBoard(withPhotos());
+    fireEvent.click(screen.getByRole("button", { name: "Open photo of Pretzel" }));
+    expect(within(list()).getByRole("img", { name: "Pretzel" }).getAttribute("src")).toBe("/share/tok/journal-photo/p1");
+    expect(within(list()).getByRole("list", { name: "Verdicts on Pretzel" })).toBeTruthy();
+  });
+
+  it("the close button and tapping the photo again both collapse it", () => {
+    renderBoard(withPhotos());
+    fireEvent.click(screen.getByRole("button", { name: "Open photo of Pretzel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close photo" }));
+    expect(screen.getByRole("button", { name: "Open photo of Pretzel" }).getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "Open photo of Pretzel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close photo of Pretzel" }));
+    expect(screen.getByRole("button", { name: "Open photo of Pretzel" }).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: "Close photo" })).toBeNull();
+  });
+
+  it("opening another Snack's photo closes the first", () => {
+    renderBoard(withPhotos());
+    fireEvent.click(screen.getByRole("button", { name: "Open photo of Pretzel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open photo of Strudel" }));
+    expect(screen.getAllByRole("button", { name: "Close photo" })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Close photo of Strudel" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Open photo of Pretzel" })).toBeTruthy();
+  });
+
+  it("an open photo stays open when the filter still lists it", () => {
+    renderBoard(withPhotos());
+    fireEvent.click(screen.getByRole("button", { name: "Open photo of Pretzel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Munich (2)" }));
+    expect(screen.getByRole("button", { name: "Close photo" })).toBeTruthy();
+  });
+
+  it("arriving at #snack-<id> scrolls but does not open the photo", () => {
+    window.location.hash = "#snack-sn1";
+    renderBoard(withPhotos());
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Close photo" })).toBeNull();
+  });
+
+  it("a Snack without a photo has no open button", () => {
+    renderBoard([sn3]);
+    expect(screen.queryByRole("button", { name: /^Open photo of/ })).toBeNull();
+  });
+});
