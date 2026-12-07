@@ -2,19 +2,16 @@
 
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { ScoreChip } from "@/components/snacks/score-chip";
 import { SnackPhotoPlaceholder } from "@/components/snacks/snack-photo-placeholder";
 import { cn } from "@/lib/cn";
-import { snackHighlights, sortSnacks, type SnackView } from "@/lib/snacks";
+import { snackHighlights, type SnackView } from "@/lib/snacks";
 import type { ShareSnackChip } from "@/lib/share/snacks-view";
 import { PolaroidPhoto } from "./polaroid-photo";
+import { SnackScoreboardSheet, placeLine } from "./snack-scoreboard-sheet";
 
-const ALL = "all";
 const TILTS = [-1.5, 1, -1, 1.5];
 const TONE = { best: "bg-teal", worst: "bg-coral", divisive: "bg-lilac", favourite: "bg-sun" } as const;
-
-const placeLine = (s: SnackView) => [s.stop?.name ?? "On the way", s.where.trim()].filter(Boolean).join(" · ");
 
 const shownScores = (s: SnackView) => s.verdicts.flatMap((v) => (v.hidden ? [] : [v.score]));
 
@@ -60,13 +57,8 @@ function highlightTiles(snacks: SnackView[]): Tile[] {
 
 export function SnackScoreboard({ snacks, chips }: { snacks: SnackView[]; chips: ShareSnackChip[] }) {
   const [open, setOpen] = useState(false);
-  const [filter, setFilter] = useState(ALL);
   const panelId = useId();
   const tiles = highlightTiles(snacks);
-  const shown = sortSnacks(
-    filter === ALL ? snacks : snacks.filter((s) => (s.stop?.id ?? "on-the-way") === filter),
-    "best",
-  );
 
   return (
     <section aria-labelledby="snacks-heading" data-testid="share-snacks">
@@ -126,67 +118,8 @@ export function SnackScoreboard({ snacks, chips }: { snacks: SnackView[]; chips:
       </button>
 
       <div id={panelId}>
-        {open && (
-          <>
-            <div role="group" aria-label="Filter by Stop" className="mt-3 flex flex-wrap gap-2">
-              {[{ key: ALL, text: "All" }, ...chips.map((c) => ({ key: c.key, text: `${c.label} (${c.count})` }))].map((c) => (
-                <button
-                  key={c.key}
-                  type="button"
-                  aria-pressed={filter === c.key}
-                  onClick={() => setFilter(c.key)}
-                  className={cn(
-                    "pressable inline-flex min-h-10 items-center rounded-full border-2 border-border px-3.5 text-[13px] font-bold",
-                    filter === c.key ? "bg-foreground text-background" : "bg-card",
-                  )}
-                >
-                  {c.text}
-                </button>
-              ))}
-            </div>
-            <ul aria-label="All snacks" className="mt-3 grid gap-3 lg:grid-cols-2 lg:gap-5">
-              {shown.map((s) => (
-                <SnackRow key={s.id} snack={s} />
-              ))}
-            </ul>
-          </>
-        )}
+        <SnackScoreboardSheet snacks={snacks} chips={chips} open={open} onOpenChange={setOpen} focusSnackId={null} />
       </div>
     </section>
-  );
-}
-
-function SnackRow({ snack }: { snack: SnackView }) {
-  const verdicts = snack.verdicts.flatMap((v) => (v.hidden ? [] : [v]));
-  return (
-    <li className="min-w-0 rounded-2xl border-2 border-border bg-card p-3 shadow-hard-4">
-      <div className="flex items-start gap-3">
-        {snack.photo && <PolaroidPhoto src={snack.photo.smallUrl} alt={snack.name} eager={false} className="size-14 shrink-0" />}
-        <div className="min-w-0 flex-1">
-          <h3 className="break-words font-display text-[17px] font-extrabold leading-tight tracking-[-0.02em]">{snack.name}</h3>
-          <p className="mt-0.5 break-words text-[13px] font-semibold text-muted-foreground">{placeLine(snack)}</p>
-          {snack.combined === null && (
-            <p className="mt-1.5 inline-flex rounded-full border-2 border-dashed border-border px-2.5 py-0.5 text-xs font-bold text-muted-foreground">
-              Verdicts pending
-            </p>
-          )}
-        </div>
-        {snack.combined !== null && <ScoreChip score={snack.combined} />}
-      </div>
-      {verdicts.length > 0 && (
-        <ul aria-label={`Verdicts on ${snack.name}`} className="mt-3 grid gap-2.5 border-t-2 border-dashed border-border pt-3">
-          {verdicts.map((v) => (
-            <li key={v.author.id} className="flex items-start gap-2">
-              <TravellerAvatar traveller={v.author} size={24} />
-              <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-extrabold leading-6">{v.author.name}</p>
-                {v.comment.trim() && <p className="whitespace-pre-wrap break-words text-sm font-medium leading-[1.4]">{v.comment}</p>}
-              </div>
-              <ScoreChip score={v.score} size="sm" />
-            </li>
-          ))}
-        </ul>
-      )}
-    </li>
   );
 }

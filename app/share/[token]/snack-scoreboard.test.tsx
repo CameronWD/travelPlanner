@@ -147,14 +147,15 @@ describe("SnackScoreboard", () => {
       snack({ name: "Sachertorte", stop: VIENNA, scores: [8, 7] }),
       snack({ name: "Herring", stop: null, scores: [2, 1] }),
     ]);
-    const tilesBefore = tiles()!.textContent;
+    const tilesEl = tiles()!;
+    const tilesBefore = tilesEl.textContent;
     openList();
     fireEvent.click(screen.getByRole("button", { name: "Munich (2)" }));
     expect(screen.getByRole("button", { name: "Munich (2)" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "false");
     const rows = within(list()).getAllByRole("listitem").filter((li) => li.parentElement === list());
     expect(rows.map((r) => within(r).getByRole("heading").textContent)).toEqual(["Pretzel", "Weisswurst"]);
-    expect(tiles()!.textContent).toBe(tilesBefore);
+    expect(tilesEl.textContent).toBe(tilesBefore);
   });
 
   it("ranks Snacks all in by combined score, with pending ones last and unscored", () => {
