@@ -138,7 +138,7 @@ vi.mock("@/components/trip/whats-around-sheet", () => ({
 }));
 vi.mock("@/components/trip/day-entry-link", () => ({ DayEntryLink: (p: { children: React.ReactNode }) => <button type="button">{p.children}</button> }));
 vi.mock("@/components/trip/map-link", () => ({ MapLink: () => null }));
-vi.mock("@/components/trip/spend-so-far-card", () => ({ SpendSoFarCard: () => null }));
+vi.mock("@/components/trip/spend-so-far-card", () => ({ SpendSoFarCard: () => <p>Paid so far</p> }));
 vi.mock("@/components/trip/attachment-links", () => ({ AttachmentLinks: () => null }));
 vi.mock("@/components/trip/chapter-chip", () => ({ ChapterChip: () => null }));
 vi.mock("@/lib/journal-loader", () => ({ loadTodaysJournal: loadTodaysJournalMock }));
@@ -758,6 +758,16 @@ describe("PhaseTravelling Today's journal placement (Task 7 / spec K)", () => {
     expect(phoneDom.querySelector('[data-testid="todays-journal"]')).toBeNull();
     const desktopDom = toDom(await PhaseTravelling({ tripId: "trip-1", userId: "me", layout: "desktop", cover: null }));
     expect(desktopDom.querySelector('[data-testid="todays-journal"]')).not.toBeNull();
+  });
+
+  it("shows no Paid so far on the phone while Travelling", async () => {
+    const dom = toDom(await PhaseTravelling({ tripId: "trip-1", userId: "me" }));
+    expect(dom.textContent).not.toContain("Paid so far");
+  });
+
+  it("keeps the spend tile on desktop", async () => {
+    const dom = toDom(await PhaseTravelling({ tripId: "trip-1", userId: "me", layout: "desktop", cover: null }));
+    expect(dom.textContent).toContain("Spend so far");
   });
 
   it("puts Add a snack under Today's journal with the count waiting on the viewer", async () => {

@@ -16,7 +16,6 @@ import { NearbyWishlist } from "@/components/trip/nearby-wishlist";
 import { DayIdeas } from "@/components/trip/day-ideas";
 import { WhatsAroundSheet } from "@/components/trip/whats-around-sheet";
 import { directionsBackUrl } from "@/lib/map/maps";
-import { SpendSoFarCard } from "@/components/trip/spend-so-far-card";
 import { AttachmentLinks } from "@/components/trip/attachment-links";
 import { ChapterChip } from "@/components/trip/chapter-chip";
 import { TodaysJournal } from "@/components/trip/todays-journal";
@@ -100,8 +99,6 @@ export async function PhaseTravelling({
     nowNext,
     localMode,
     effectiveStop,
-    spend,
-    homeCurrency,
     itemDirections,
     freeForm,
     thingsToDo,
@@ -231,9 +228,6 @@ export async function PhaseTravelling({
       <div data-testid="quick-actions">
         <QuickActions tripId={tripId} phase="travelling" />
       </div>
-
-      {/* Spend so far (compact glance) */}
-      <SpendSoFarCard compact spend={spend} homeCurrency={homeCurrency} />
 
       {/* Day ideas on free-form days; Nearby Wishlist on planned days */}
       {freeForm ? (

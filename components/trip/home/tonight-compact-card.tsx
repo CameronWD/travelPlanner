@@ -26,7 +26,7 @@ export function TonightCompactCard({
     </>
   );
   return (
-    <Card className="flex h-full min-w-0 flex-col gap-1 p-3.5" data-testid="tonight-compact-card">
+    <Card className="flex h-full min-w-0 flex-col gap-1 bg-hue-lilac/15 p-3.5" data-testid="tonight-compact-card">
       {entry ? (
         <DayEntryLink
           target={{ kind: "accommodation", accommodation: entry.accommodation, stopDateRange: entry.stopDateRange }}
