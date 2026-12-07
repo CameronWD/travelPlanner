@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { OutboxItem } from "@/lib/outbox/types";
 import type { SnackView } from "@/lib/snacks";
-import { snackServerIds, waitingJournal, waitingSnacks, waitingVerdict } from "./merge";
+import { snackServerIds, waitingSnacks, waitingVerdict } from "./merge";
 
 const base = { userId: "u1", tripId: "t1", error: null, attempts: 0, nextAttemptAt: 0 };
 
@@ -21,20 +21,6 @@ function snack(id: string, date: string, overrides: Partial<Extract<OutboxItem, 
 
 function verdict(snackId: string, score: number, overrides: Partial<Extract<OutboxItem, { kind: "verdict" }>> = {}): OutboxItem {
   return { ...base, kind: "verdict", id: `verdict-u1-${snackId}`, createdAt: 2, status: "waiting", snackId, score, comment: "", ...overrides };
-}
-
-function journal(id: string, date: string): OutboxItem {
-  return {
-    ...base,
-    kind: "journal",
-    id,
-    createdAt: 3,
-    status: "waiting",
-    date,
-    caption: "",
-    hiddenFromShares: false,
-    photo: { id: "p", file: new Blob(), small: null, name: "a.jpg", type: "image/jpeg" },
-  };
 }
 
 function server(id: string, myVerdict: SnackView["myVerdict"]): SnackView {
@@ -78,13 +64,6 @@ describe("merge", () => {
     expect(waitingVerdict(items, "s1", new Set(["verdict-u1-s1"]))).toBeNull();
     const changedAfterSend = [snack("a", "2026-12-05", { verdict: { score: 5, comment: "" }, status: "sent" }), verdict("a", 8)];
     expect(waitingVerdict(changedAfterSend, "a")).toEqual({ score: 8, comment: "", status: "waiting" });
-  });
-
-  it("waitingJournal finds the day's entry unless the server has it", () => {
-    const items = [journal("j1", "2026-12-05"), journal("j2", "2026-12-06")];
-    expect(waitingJournal(items, "2026-12-06")?.id).toBe("j2");
-    expect(waitingJournal(items, "2026-12-07")).toBeNull();
-    expect(waitingJournal(items, "2026-12-05", new Set(["j1"]))).toBeNull();
   });
 
   it("counts a verdict as seen only once the server shows the same score and comment", () => {

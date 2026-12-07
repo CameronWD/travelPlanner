@@ -2,7 +2,6 @@ import type { OutboxItem, OutboxStatus } from "@/lib/outbox/types";
 import type { SnackView } from "@/lib/snacks";
 
 type SnackItem = Extract<OutboxItem, { kind: "snack" }>;
-type JournalItem = Extract<OutboxItem, { kind: "journal" }>;
 
 const NONE: ReadonlySet<string> = new Set();
 
@@ -25,10 +24,6 @@ export function waitingVerdict(
   if (standalone?.kind === "verdict") return { score: standalone.score, comment: standalone.comment, status: standalone.status };
   const own = shown.find((item) => item.kind === "snack" && item.id === snackId);
   return own?.kind === "snack" && own.verdict ? { ...own.verdict, status: own.status } : null;
-}
-
-export function waitingJournal(items: OutboxItem[], date: string, serverIds: ReadonlySet<string> = NONE): JournalItem | null {
-  return items.find((item): item is JournalItem => item.kind === "journal" && item.date === date && !serverIds.has(item.id)) ?? null;
 }
 
 // A changed Verdict counts as seen only once the server shows the new score: the old one stays in the
