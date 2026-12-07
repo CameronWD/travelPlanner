@@ -54,3 +54,12 @@ Today every photo goes `/api/attachments/<id>` → 302 → a presigned R2 URL si
 - **SN-13** Replaced by sections A and B.
 
 When the batch is done, update `docs/open.md` § Snacks to record what was done and drop the finished items.
+
+## E. Scoreboard tile polish (agreed with Cam 2026-12-07, after screenshots)
+
+- Share scoreboard tiles only (the list keeps full text):
+  - The Snack name shows at most 2 lines and the place line at most 1 line, ending in "…" when cut.
+  - A Snack with no photo shows the in-app Snacks placeholder in the photo's place (the cookie on a sun-tinted 4:3 frame, as `components/snacks/snack-card.tsx` `SnackPhoto` draws it), so every tile has the same shape.
+  - The tile's label pill ("Best", "{name}'s favourite", …) stays on one line, ending in "…" if it doesn't fit.
+  - A favourite tile is left out when its Snack is the same Snack as the Best tile's.
+- In-app Snacks page: in a Verdict tile, a Traveller's name never breaks inside a word and never sits under the score. When the name and score don't fit on one row, the score moves to the next line.
