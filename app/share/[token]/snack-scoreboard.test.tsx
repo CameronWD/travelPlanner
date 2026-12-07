@@ -74,7 +74,7 @@ describe("SnackScoreboard", () => {
     unmount();
 
     renderBoard([
-      snack({ name: "Pretzel", scores: [9, 9] }),
+      snack({ name: "Pretzel", scores: [10, 10] }),
       snack({ name: "Herring", scores: [2, 3] }),
       snack({ name: "Durian", scores: [9, 2] }),
     ]);
@@ -84,8 +84,49 @@ describe("SnackScoreboard", () => {
     const divisive = t.getByRole("group", { name: "Most divisive" });
     expect(divisive).toHaveTextContent("Durian");
     expect(divisive).toHaveTextContent("9 vs 2");
-    expect(t.getByRole("group", { name: "Ana's favourite" })).toBeInTheDocument();
-    expect(t.getByRole("group", { name: "Ben's favourite" })).toBeInTheDocument();
+    expect(t.queryByRole("group", { name: /favourite/ })).toBeNull();
+  });
+
+  it("shows a favourite tile only when it differs from Best", () => {
+    renderBoard([
+      snack({ name: "Pretzel", scores: [10, 10] }),
+      snack({ name: "Herring", scores: [2, 3] }),
+      snack({ name: "Durian", scores: [9, 2] }),
+      snack({ name: "Strudel", scores: [3, 10] }),
+    ]);
+    const t = within(tiles()!);
+    expect(t.getByRole("group", { name: "Best" })).toHaveTextContent("Pretzel");
+    expect(t.queryByRole("group", { name: "Ana's favourite" })).toBeNull();
+    expect(t.getByRole("group", { name: "Ben's favourite" })).toHaveTextContent("Strudel");
+  });
+
+  it("shows the placeholder on a tile without a photo and the photo on one with", () => {
+    const photo = { id: "p1", url: "/share/tok/journal-photo/p1", smallUrl: "/share/tok/journal-photo/p1?size=sm" };
+    renderBoard([
+      snack({ name: "Pretzel", scores: [10, 10], photo }),
+      snack({ name: "Herring", scores: [2, 3] }),
+      snack({ name: "Durian", scores: [9, 2] }),
+    ]);
+    const t = within(tiles()!);
+    const best = t.getByRole("group", { name: "Best" });
+    expect(best.querySelector("[data-snack-photo-placeholder]")).toBeNull();
+    expect(within(best).getByRole("img", { name: "Pretzel" })).toBeInTheDocument();
+    const worst = t.getByRole("group", { name: "Worst" });
+    expect(worst.querySelector("[data-snack-photo-placeholder]")).not.toBeNull();
+    expect(within(worst).queryByRole("img", { name: "Herring" })).toBeNull();
+  });
+
+  it("bounds the tile text and keeps the label pill on one line", () => {
+    renderBoard([
+      snack({ name: "Pretzel", where: "Stand", scores: [10, 10] }),
+      snack({ name: "Herring", scores: [2, 3] }),
+      snack({ name: "Durian", scores: [9, 2] }),
+    ]);
+    const best = within(tiles()!).getByRole("group", { name: "Best" });
+    expect(within(best).getByText("Pretzel")).toHaveClass("line-clamp-2");
+    expect(within(best).getByText("Munich · Stand")).toHaveClass("line-clamp-1");
+    const pill = within(best).getByText("Best");
+    expect(pill).toHaveClass("truncate", "max-w-full");
   });
 
   it("keeps the list folded until All snacks is pressed", () => {

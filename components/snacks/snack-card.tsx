@@ -1,13 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { Cookie, MoreHorizontal } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ResponsiveMenu, ResponsiveMenuContent, ResponsiveMenuItem, ResponsiveMenuTrigger } from "@/components/ui/responsive-menu";
 import { FormError } from "@/components/ui/form-error";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { NOTHING_CHANGED, formError, toastRejected } from "@/components/ui/action-failure";
+import { SnackPhotoPlaceholder, photoFrame } from "@/components/snacks/snack-photo-placeholder";
 import { ScoreChip } from "@/components/snacks/score-chip";
 import { SnackFormSheet } from "@/components/snacks/snack-form-sheet";
 import { snackOfflineMessage } from "@/components/snacks/snack-offline";
@@ -79,14 +80,8 @@ export function SnackCard({ tripId, snack, dates, stopOptionsByDate, layout = "r
 }
 
 function SnackPhoto({ name, photo, tile }: { name: string; photo: SnackView["photo"]; tile: boolean }) {
-  const frame = cn("shrink-0 overflow-hidden rounded-md border-2 border-border", tile ? "aspect-[4/3] w-full" : "size-16");
-  if (!photo) {
-    return (
-      <div aria-hidden="true" className={cn(frame, "grid place-items-center bg-sun/25 text-sun-text")}>
-        <Cookie className={tile ? "size-8" : "size-6"} />
-      </div>
-    );
-  }
+  const frame = photoFrame(tile);
+  if (!photo) return <SnackPhotoPlaceholder tile={tile} />;
   return (
     <Dialog>
       <DialogTrigger asChild>

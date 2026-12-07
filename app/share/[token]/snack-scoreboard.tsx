@@ -4,6 +4,7 @@ import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { ScoreChip } from "@/components/snacks/score-chip";
+import { SnackPhotoPlaceholder } from "@/components/snacks/snack-photo-placeholder";
 import { cn } from "@/lib/cn";
 import { snackHighlights, sortSnacks, type SnackView } from "@/lib/snacks";
 import type { ShareSnackChip } from "@/lib/share/snacks-view";
@@ -45,7 +46,9 @@ function highlightTiles(snacks: SnackView[]): Tile[] {
         </span>
       ),
     },
-    ...h.favourites.map(({ person, snack, score }) => ({
+    ...h.favourites
+      .filter((f) => f.snack.id !== h.best.id)
+      .map(({ person, snack, score }) => ({
       key: `favourite-${person.id}`,
       label: `${person.name}'s favourite`,
       tone: "favourite" as const,
@@ -89,18 +92,20 @@ export function SnackScoreboard({ snacks, chips }: { snacks: SnackView[]; chips:
                 <span
                   aria-hidden
                   className={cn(
-                    "self-start rounded-full border-2 border-border px-2.5 py-0.5 font-display text-[13px] font-extrabold tracking-[-0.01em] text-on-accent",
+                    "max-w-full self-start truncate whitespace-nowrap rounded-full border-2 border-border px-2.5 py-0.5 font-display text-[13px] font-extrabold tracking-[-0.01em] text-on-accent",
                     TONE[tile.tone],
                   )}
                 >
                   {tile.label}
                 </span>
-                {tile.snack.photo && (
+                {tile.snack.photo ? (
                   <PolaroidPhoto src={tile.snack.photo.smallUrl} alt={tile.snack.name} eager={false} className="aspect-[4/3]" />
+                ) : (
+                  <SnackPhotoPlaceholder tile />
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="break-words font-display text-[15px] font-extrabold leading-tight tracking-[-0.02em]">{tile.snack.name}</p>
-                  <p className="mt-0.5 break-words text-xs font-semibold text-muted-foreground">{placeLine(tile.snack)}</p>
+                  <p className="line-clamp-2 break-words font-display text-[15px] font-extrabold leading-tight tracking-[-0.02em]">{tile.snack.name}</p>
+                  <p className="mt-0.5 line-clamp-1 break-words text-xs font-semibold text-muted-foreground">{placeLine(tile.snack)}</p>
                 </div>
                 <div className="flex">{tile.score}</div>
               </div>
