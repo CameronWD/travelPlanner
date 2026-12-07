@@ -32,7 +32,6 @@ import { smallPhotoUrl } from "@/lib/attachment-url";
 
 export interface JournalEditorProps {
   tripId: string;
-  userId: string;
   date: string; // YYYY-MM-DD
   entryId: string | null;
   initialBody: string;
@@ -398,7 +397,6 @@ function PostedEntry({
 
 function DraftEntry({
   tripId,
-  userId,
   date,
   dateLabel,
   tilt,
@@ -406,7 +404,6 @@ function DraftEntry({
   onPosted,
 }: {
   tripId: string;
-  userId: string;
   date: string;
   dateLabel: string;
   tilt: Tilt;
@@ -494,7 +491,7 @@ function DraftEntry({
       await outbox.enqueue({
         kind: "journal",
         id: newClientId(),
-        userId,
+        userId: outbox.userId,
         tripId,
         createdAt: Date.now(),
         status: "waiting",
@@ -772,7 +769,6 @@ function WaitingEntry({
 
 export function JournalEditor({
   tripId,
-  userId,
   date,
   entryId,
   initialBody,
@@ -825,7 +821,7 @@ export function JournalEditor({
       cap={cap}
     />
   ) : (
-    <DraftEntry tripId={tripId} userId={userId} date={date} dateLabel={dateLabel} tilt={tilt} cap={cap} onPosted={onPosted} />
+    <DraftEntry tripId={tripId} date={date} dateLabel={dateLabel} tilt={tilt} cap={cap} onPosted={onPosted} />
   );
 
   return framed ? <Card className="p-4">{content}</Card> : content;

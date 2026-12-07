@@ -39,8 +39,8 @@ vi.mock("@/lib/relative-time", () => ({ relativeTime: () => "just now" }));
 // so fix round 1's "viewer's photo renders exactly once" regression test
 // can find it exactly the way the real PhotoSlot would.
 vi.mock("@/components/trip/journal-editor", () => ({
-  JournalEditor: ({ initialBody, photo, tilt, userId, entryId, date }: { initialBody: string; photo: { filename: string } | null; tilt?: string; userId: string; entryId: string | null; date: string }) => (
-    <div data-testid="journal-editor" data-tilt={tilt} data-user={userId} data-entry={entryId ?? ""} data-date={date}>
+  JournalEditor: ({ initialBody, photo, tilt, entryId, date }: { initialBody: string; photo: { filename: string } | null; tilt?: string; entryId: string | null; date: string }) => (
+    <div data-testid="journal-editor" data-tilt={tilt} data-entry={entryId ?? ""} data-date={date}>
       {initialBody}
       {/* eslint-disable-next-line @next/next/no-img-element -- test double for the editor's own <img> */}
       {photo ? <img alt={photo.filename} src="" /> : null}
@@ -357,7 +357,7 @@ describe("Journal page — lets you write any arrived day (spec K ruling)", () =
     }
   });
 
-  it("hands each of my editors my id and that day's server entry, so my Outbox entry merges in", async () => {
+  it("hands each of my editors that day's server entry, so my Outbox entry merges in", async () => {
     loadJournalWindowMock.mockResolvedValue({ startDate: "2026-01-04", endDate: "2030-01-01", today: "2026-01-05" });
     journalEntryFindManyMock.mockResolvedValue([
       {
@@ -374,9 +374,9 @@ describe("Journal page — lets you write any arrived day (spec K ruling)", () =
     render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
 
     const editors = screen.getAllByTestId("journal-editor");
-    expect(editors.map((e) => [e.dataset.date, e.dataset.user, e.dataset.entry])).toEqual([
-      ["2026-01-05", "me", "entry-me"],
-      ["2026-01-04", "me", ""],
+    expect(editors.map((e) => [e.dataset.date, e.dataset.entry])).toEqual([
+      ["2026-01-05", "entry-me"],
+      ["2026-01-04", ""],
     ]);
   });
 

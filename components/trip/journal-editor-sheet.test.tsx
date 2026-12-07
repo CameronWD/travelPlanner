@@ -21,7 +21,7 @@ vi.mock("@/lib/image-compress", async (importOriginal) => ({
 import { JournalEditor } from "./journal-editor";
 import { JournalEditorSheet } from "./journal-editor-sheet";
 
-const PROPS = { tripId: "trip-1", userId: "me", date: "2026-12-07", entryId: null, initialBody: "", photo: null };
+const PROPS = { tripId: "trip-1", date: "2026-12-07", entryId: null, initialBody: "", photo: null };
 
 function Outbox({ children }: { children: React.ReactNode }) {
   return (

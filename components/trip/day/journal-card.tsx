@@ -32,7 +32,6 @@ export function JournalCard({
             render: (tilt: "left" | "right") => (
               <JournalEditor
                 tripId={tripId}
-                userId={mine.authorId}
                 date={date}
                 entryId={mine.entryId}
                 initialBody={mine.body}

@@ -36,7 +36,6 @@ describe("TodaysJournal", () => {
     render(
       <TodaysJournal
         tripId="trip-1"
-        userId="me"
         date="2026-06-01"
         mine={{ id: "e1", body: "My day", updatedAt: new Date("2026-06-01T10:00:00Z"), hiddenFromShares: true }}
         minePhoto={{ ...PHOTO, id: "mine", filename: "mine.jpg", uploadedById: "me" }}
@@ -53,7 +52,7 @@ describe("TodaysJournal", () => {
 
   it("passes an empty editable body when the viewer has no entry yet", () => {
     render(
-      <TodaysJournal tripId="trip-1" userId="me" date="2026-06-01" mine={null} minePhoto={null} others={[]} />,
+      <TodaysJournal tripId="trip-1" date="2026-06-01" mine={null} minePhoto={null} others={[]} />,
     );
 
     expect(screen.getByTestId("journal-editor").textContent).toBe("");
@@ -63,7 +62,6 @@ describe("TodaysJournal", () => {
     render(
       <TodaysJournal
         tripId="trip-1"
-        userId="me"
         date="2026-06-01"
         mine={null}
         minePhoto={null}
@@ -82,7 +80,6 @@ describe("TodaysJournal", () => {
     render(
       <TodaysJournal
         tripId="trip-1"
-        userId="me"
         date="2026-06-01"
         mine={null}
         minePhoto={null}
@@ -96,7 +93,7 @@ describe("TodaysJournal", () => {
 
   it("renders nothing extra for co-Travellers when there are none", () => {
     render(
-      <TodaysJournal tripId="trip-1" userId="me" date="2026-06-01" mine={null} minePhoto={null} others={[]} />,
+      <TodaysJournal tripId="trip-1" date="2026-06-01" mine={null} minePhoto={null} others={[]} />,
     );
 
     expect(screen.getByTestId("todays-journal")).toBeInTheDocument();
@@ -104,7 +101,7 @@ describe("TodaysJournal", () => {
 
   it("titles the card 'Today's journal'", () => {
     render(
-      <TodaysJournal tripId="trip-1" userId="me" date="2026-06-01" mine={null} minePhoto={null} others={[]} />,
+      <TodaysJournal tripId="trip-1" date="2026-06-01" mine={null} minePhoto={null} others={[]} />,
     );
 
     expect(screen.getByRole("heading", { name: "Today’s journal" })).toBeInTheDocument();
@@ -112,12 +109,12 @@ describe("TodaysJournal", () => {
 
   it("is an h3 on the phone column and an h2 as a desktop Home tile", () => {
     const { unmount } = render(
-      <TodaysJournal tripId="trip-1" userId="me" date="2026-06-01" mine={null} minePhoto={null} others={[]} />,
+      <TodaysJournal tripId="trip-1" date="2026-06-01" mine={null} minePhoto={null} others={[]} />,
     );
     expect(screen.getByRole("heading", { level: 3, name: "Today’s journal" })).toBeInTheDocument();
     unmount();
     render(
-      <TodaysJournal tripId="trip-1" userId="me" date="2026-06-01" mine={null} minePhoto={null} others={[]} headingLevel={2} />,
+      <TodaysJournal tripId="trip-1" date="2026-06-01" mine={null} minePhoto={null} others={[]} headingLevel={2} />,
     );
     expect(screen.getByRole("heading", { level: 2, name: "Today’s journal" })).toBeInTheDocument();
   });
@@ -126,7 +123,6 @@ describe("TodaysJournal", () => {
     render(
       <TodaysJournal
         tripId="t1"
-        userId="me"
         date="2026-06-01"
         mine={{ id: "e1", body: "", updatedAt: null, hiddenFromShares: false }}
         minePhoto={null}
@@ -141,7 +137,6 @@ describe("TodaysJournal", () => {
     render(
       <TodaysJournal
         tripId="t1"
-        userId="me"
         date="2026-06-01"
         mine={null}
         minePhoto={null}
@@ -158,7 +153,6 @@ describe("TodaysJournal", () => {
     const { unmount } = render(
       <TodaysJournal
         tripId="t1"
-        userId="me"
         date="2026-06-01"
         mine={null}
         minePhoto={null}
@@ -171,7 +165,6 @@ describe("TodaysJournal", () => {
     render(
       <TodaysJournal
         tripId="t1"
-        userId="me"
         date="2026-06-01"
         mine={null}
         minePhoto={null}

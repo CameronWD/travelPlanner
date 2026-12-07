@@ -72,7 +72,7 @@ describe("JournalStrip", () => {
     const sheet = screen.getByRole("dialog");
     expect(within(sheet).getByTestId("journal-editor")).toBeInTheDocument();
     expect(editorProps).toHaveBeenLastCalledWith(
-      expect.objectContaining({ tripId: "t1", userId: "u1", date: DATE, entryId: null, photo: null }),
+      expect.objectContaining({ tripId: "t1", date: DATE, entryId: null, photo: null }),
     );
   });
 

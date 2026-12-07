@@ -371,7 +371,6 @@ function TravellingDesktop({
           <>
             <TodaysJournal
               tripId={tripId}
-              userId={todaysJournal.userId}
               date={effectiveDate}
               mine={todaysJournal.mine}
               minePhoto={todaysJournal.minePhoto}

@@ -75,7 +75,6 @@ const PHOTO = {
 
 const BASE_PROPS = {
   tripId: "trip-1",
-  userId: "me",
   date: "2026-06-01",
   entryId: "entry-1",
   initialBody: "Hello world",

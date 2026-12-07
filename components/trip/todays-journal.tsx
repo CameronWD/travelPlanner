@@ -29,7 +29,6 @@ interface TodaysJournalOtherEntry {
 
 export interface TodaysJournalProps {
   tripId: string;
-  userId: string;
   date: string;
   mine: TodaysJournalMine | null;
   minePhoto: AttachmentView | null;
@@ -38,7 +37,7 @@ export interface TodaysJournalProps {
   headingLevel?: 2 | 3;
 }
 
-export function TodaysJournal({ tripId, userId, date, mine, minePhoto, others, headingLevel = 3 }: TodaysJournalProps) {
+export function TodaysJournal({ tripId, date, mine, minePhoto, others, headingLevel = 3 }: TodaysJournalProps) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <Card className="p-4" data-testid="todays-journal">
@@ -53,7 +52,6 @@ export function TodaysJournal({ tripId, userId, date, mine, minePhoto, others, h
         <div className="min-w-0 flex-1 md:min-w-[300px]">
           <JournalEditor
             tripId={tripId}
-            userId={userId}
             date={date}
             entryId={mine?.id ?? null}
             initialBody={mine?.body ?? ""}

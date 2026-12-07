@@ -35,7 +35,6 @@ function WaitingPhoto({ item }: { item: JournalOutboxItem }) {
 export function JournalStrip({
   tripId,
   date,
-  userId,
   mine,
   minePhoto,
   others,
@@ -133,7 +132,6 @@ export function JournalStrip({
         open={editing}
         onOpenChange={setEditing}
         tripId={tripId}
-        userId={userId}
         date={date}
         entryId={mineId}
         initialBody={mine?.body ?? ""}

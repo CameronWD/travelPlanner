@@ -189,7 +189,6 @@ export default async function JournalPage({
                           <JournalEditor
                             key={authorId}
                             tripId={tripId}
-                            userId={user.id}
                             date={date}
                             entryId={entry?.id ?? null}
                             initialBody={entry?.body ?? ""}
