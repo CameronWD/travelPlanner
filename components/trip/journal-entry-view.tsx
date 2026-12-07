@@ -1,3 +1,4 @@
+import { cn } from "@/lib/cn";
 import { relativeTime } from "@/lib/relative-time";
 import { Card } from "@/components/ui/card";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
@@ -89,7 +90,7 @@ export function JournalEntryView({
   if (photos.length === 1) {
     inner = (
       <div className="@container min-w-0">
-        <div className="flex min-w-0 flex-col items-center gap-3 @[480px]:flex-row @[480px]:items-center">
+        <div className={cn("flex min-w-0 flex-col items-center gap-3 @[480px]:flex-row", !hasNote && "justify-center")}>
           {polaroid(photos[0], byline, hasNote ? cap : capWithoutNote, hasNote ? "shrink-0 @[480px]:max-w-[55%]" : "shrink-0")}
           {hasNote ? <div className="min-w-0 flex-1">{note}</div> : null}
         </div>
@@ -99,7 +100,7 @@ export function JournalEntryView({
     inner = (
       <>
         {hasNote ? note : null}
-        <div className="flex flex-wrap items-start gap-3">
+        <div className="flex flex-wrap items-start justify-center gap-3">
           {photos.map((photo, i) => polaroid(photo, i === 0 ? byline : time, cap))}
         </div>
       </>

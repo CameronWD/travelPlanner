@@ -521,7 +521,7 @@ describe("JournalEditor", () => {
       const { container } = render(<JournalEditor {...BASE_PROPS} />);
       const row = container.querySelector('[data-slot="journal-polaroid"]')?.closest(".\\@container")?.firstElementChild as HTMLElement;
       expect(row.classList.contains("@[480px]:flex-row")).toBe(true);
-      expect(row.classList.contains("@[480px]:items-center")).toBe(true);
+      expect(row.classList.contains("items-center")).toBe(true);
     });
 
     it("reads the viewer as 'You' in the strip", () => {

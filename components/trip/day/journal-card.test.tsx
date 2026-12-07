@@ -95,12 +95,15 @@ describe("JournalCard", () => {
       expect(screen.getByTestId("editor")).toHaveAttribute("data-cap", "300");
     });
     it("stacks two Travellers' entries, centred, with alternating tilt", () => {
-      renderOn([other("u2", "Alex", "Snow!"), other("u3", "Bea", "Ice!")]);
+      renderOn([other("u2", "Alex", ""), other("u3", "Bea", "")]);
       const frame = (id: string) => screen.getByAltText(`${id}.jpg`).closest<HTMLElement>('[data-slot="journal-polaroid"]')!;
       const row = frame("u2").closest("[data-journal-entry]")!.parentElement!;
       expect(row.className).toContain("flex-col");
-      expect(frame("u2").parentElement!.className).toContain("justify-center");
-      expect(frame("u3").parentElement!.className).toContain("justify-center");
+      for (const id of ["u2", "u3"]) {
+        const row = frame(id).parentElement!.parentElement!;
+        expect(row.className).toContain("justify-center");
+        expect(row.className).toContain("items-center");
+      }
       expect(frame("u2").style.transform).toBe("rotate(-1.5deg)");
       expect(frame("u3").style.transform).toBe("rotate(1.5deg)");
     });

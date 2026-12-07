@@ -218,7 +218,27 @@ describe("JournalEntryView — Playground kit shape (Task 13)", () => {
       );
       const row = container.querySelector('[data-slot="journal-polaroid"]')?.parentElement?.parentElement as HTMLElement;
       expect(row.classList.contains("@[480px]:flex-row")).toBe(true);
-      expect(row.classList.contains("@[480px]:items-center")).toBe(true);
+      expect(row.classList.contains("items-center")).toBe(true);
+    });
+
+    it("centres a photo-only entry's row, so the polaroid is centred when the row has room", () => {
+      const rowOf = (body: string) => {
+        const { container } = render(
+          <JournalEntryView body={body} updatedAt={UPDATED} author={null} photos={[PHOTO]} />,
+        );
+        return container.querySelector('[data-slot="journal-polaroid"]')?.parentElement?.parentElement as HTMLElement;
+      };
+      expect(rowOf("  ").classList.contains("justify-center")).toBe(true);
+      expect(rowOf("x").classList.contains("justify-center")).toBe(false);
+    });
+
+    it("centres the wrapping row of several photos", () => {
+      const { container } = render(
+        <JournalEntryView body="" updatedAt={UPDATED} author={null} photos={[PHOTO, { ...PHOTO, id: "p2" }]} />,
+      );
+      const row = container.querySelector('[data-slot="journal-polaroid"]')?.parentElement?.parentElement as HTMLElement;
+      expect(row.classList.contains("flex-wrap")).toBe(true);
+      expect(row.classList.contains("justify-center")).toBe(true);
     });
 
     it("renders no polaroid when there is no photo", () => {
