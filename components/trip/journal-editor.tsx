@@ -11,6 +11,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, useDialogDirty } from "@/components/ui/dialog";
 import { AttachmentLink } from "@/components/trip/attachment-link";
 import { OutboxChip } from "@/components/outbox/outbox-chip";
+import { useObjectUrl } from "@/components/outbox/blob-image";
 import { useOutbox } from "@/components/outbox/outbox-context";
 import { cn } from "@/lib/cn";
 import { formatLongDate } from "@/lib/dates";
@@ -55,17 +56,6 @@ type Tilt = "left" | "right";
 // ---------------------------------------------------------------------------
 // Shared pieces
 // ---------------------------------------------------------------------------
-
-function useDataUrl(blob: Blob): string | null {
-  const [url, setUrl] = React.useState<string | null>(null);
-  React.useEffect(() => {
-    const reader = new FileReader();
-    reader.onload = () => setUrl(reader.result as string);
-    reader.readAsDataURL(blob);
-    return () => reader.abort();
-  }, [blob]);
-  return url;
-}
 
 function EntryLayout({
   dateLabel,
@@ -643,7 +633,7 @@ function WaitingEntry({
       ? new Blob([item.photo.small], { type: "image/webp" })
       : new Blob([item.photo.file], { type: item.photo.type }),
   );
-  const src = useDataUrl(blob);
+  const src = useObjectUrl(blob);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const locked = item.status === "sending" || item.status === "sent";

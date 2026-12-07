@@ -16,3 +16,14 @@ export function BlobImage({ blob, alt = "", ...props }: { blob: Blob } & Omit<Re
   // eslint-disable-next-line @next/next/no-img-element -- a local blob kept on the phone
   return <img ref={ref} alt={alt} {...props} />;
 }
+
+export function useObjectUrl(blob: Blob): string | null {
+  const [url, setUrl] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    const next = URL.createObjectURL(blob);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- made and revoked in this one effect, so a StrictMode re-run never renders a revoked URL
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [blob]);
+  return url;
+}

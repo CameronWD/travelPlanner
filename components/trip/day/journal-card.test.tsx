@@ -169,6 +169,8 @@ describe("JournalCard", () => {
       store = createMemoryOutboxStore();
       send.mockReset();
       send.mockRejectedValue(new TypeError("Failed to fetch"));
+      URL.createObjectURL = vi.fn(() => "blob:waiting");
+      URL.revokeObjectURL = vi.fn();
     });
     afterEach(() => {
       editor.real = false;
@@ -179,7 +181,7 @@ describe("JournalCard", () => {
       const { rerender } = render(card(noEntry));
 
       expect(await screen.findByText("Waiting for signal")).toBeInTheDocument();
-      expect(screen.getByAltText("Your photo").getAttribute("src")).toMatch(/^data:image\/jpeg;base64,/);
+      expect(screen.getByAltText("Your photo").getAttribute("src")).toBe("blob:waiting");
       expect(screen.getByText("Market at dusk")).toBeInTheDocument();
       expect(screen.queryByText("Add your photo of the day")).toBeNull();
 

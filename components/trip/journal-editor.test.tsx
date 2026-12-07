@@ -293,7 +293,8 @@ describe("JournalEditor", () => {
 
       expect(await screen.findByText("Waiting for signal")).toBeInTheDocument();
       const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
-      expect(within(polaroid).getByRole("img").getAttribute("src")).toMatch(/^data:image\/jpeg;base64,/);
+      expect(within(polaroid).getByRole("img").getAttribute("src")).toBe("blob:preview");
+      expect(container.innerHTML).not.toContain("data:");
       expect(screen.getByText("Market at dusk")).toBeInTheDocument();
       expect(screen.queryByText("Add your photo of the day")).toBeNull();
 
@@ -318,7 +319,8 @@ describe("JournalEditor", () => {
 
       await screen.findByText("Waiting for signal");
       const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
-      expect(within(polaroid).getByRole("img").getAttribute("src")).toMatch(/^data:image\/jpeg;base64,/);
+      expect(within(polaroid).getByRole("img").getAttribute("src")).toBe("blob:preview");
+      expect(vi.mocked(URL.createObjectURL)).toHaveBeenCalledWith(expect.objectContaining({ type: "image/jpeg" }));
     });
 
     it("keeps an edit still open when the Outbox sends the entry, as an unsaved change on the posted entry", async () => {
