@@ -841,7 +841,7 @@ export default async function SharePage({
           <JournalPolaroids {...journalProps} cards={journalCards} />
         );
       case "snacks":
-        return <SnackScoreboard snacks={snackBoard.snacks} chips={snackBoard.chips} />;
+        return <SnackScoreboard token={token} stage={stage} snacks={snackBoard.snacks} />;
       case "recent":
         return lately ? <Lately lately={lately} dayLinks={routeIsDays} /> : journalHasCards ? <JournalPolaroids {...journalProps} cards={journalCards} /> : <JournalEmpty />;
       case "map": {
