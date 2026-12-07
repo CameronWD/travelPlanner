@@ -44,7 +44,7 @@ export function JournalPolaroid({
   );
 
   return (
-    <div className={`min-w-0 max-w-full p-3 ${className ?? ""}`}>
+    <div className={`flex min-w-0 max-w-full justify-center p-3 ${className ?? ""}`}>
       <div
         data-slot="journal-polaroid"
         style={{ transform: `rotate(${tilt === "right" ? 1.5 : -1.5}deg)` }}

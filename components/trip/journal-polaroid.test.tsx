@@ -58,6 +58,13 @@ describe("JournalPolaroid", () => {
     expect(frame?.className).toContain("max-w-full");
   });
 
+  it("centres the polaroid", () => {
+    const { container } = renderPolaroid();
+    const wrapper = container.querySelector('[data-slot="journal-polaroid"]')!.parentElement!;
+    expect(wrapper.className).toContain("flex");
+    expect(wrapper.className).toContain("justify-center");
+  });
+
   it("tilts left and right in opposite directions", () => {
     const left = renderPolaroid({ tilt: "left" }).container.querySelector<HTMLElement>('[data-slot="journal-polaroid"]');
     const right = renderPolaroid({ tilt: "right" }).container.querySelector<HTMLElement>('[data-slot="journal-polaroid"]');

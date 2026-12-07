@@ -385,7 +385,7 @@ export function JournalEditor({
       </div>
 
       <div className="@container min-w-0">
-        <div className="flex min-w-0 flex-col items-start gap-3 @[480px]:flex-row @[480px]:items-center">
+        <div className="flex min-w-0 flex-col items-center gap-3 @[480px]:flex-row @[480px]:items-center">
           <div className={cn("min-w-0 max-w-full", photo && "shrink-0 @[480px]:max-w-[55%]")}>
             <PhotoSlot
               tripId={tripId}

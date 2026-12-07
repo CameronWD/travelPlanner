@@ -94,6 +94,16 @@ describe("JournalCard", () => {
       expect(screen.getByAltText("u3.jpg")).toHaveStyle({ maxHeight: "360px" });
       expect(screen.getByTestId("editor")).toHaveAttribute("data-cap", "300");
     });
+    it("stacks two Travellers' entries, centred, with alternating tilt", () => {
+      renderOn([other("u2", "Alex", "Snow!"), other("u3", "Bea", "Ice!")]);
+      const frame = (id: string) => screen.getByAltText(`${id}.jpg`).closest<HTMLElement>('[data-slot="journal-polaroid"]')!;
+      const row = frame("u2").closest("[data-journal-entry]")!.parentElement!;
+      expect(row.className).toContain("flex-col");
+      expect(frame("u2").parentElement!.className).toContain("justify-center");
+      expect(frame("u3").parentElement!.className).toContain("justify-center");
+      expect(frame("u2").style.transform).toBe("rotate(-1.5deg)");
+      expect(frame("u3").style.transform).toBe("rotate(1.5deg)");
+    });
     it("tilt alternates by position", () => {
       renderOn([other("u2", "Alex", "Snow!"), other("u3", "Bea", "Ice!")]);
       const rot = (id: string) => screen.getByAltText(`${id}.jpg`).closest<HTMLElement>('[data-slot="journal-polaroid"]')!.style.transform;
