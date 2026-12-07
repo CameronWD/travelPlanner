@@ -92,6 +92,13 @@ describe("recentTiles", () => {
     expect(screen.getByText("Verdicts pending")).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: /Score/ })).toBeNull();
   });
+
+  it("a recent tile with a combined score shows the score chip, not pending", () => {
+    const [tile] = recentTiles([snack({ name: "Done one", scores: [8, 6] })]);
+    renderTile(tile);
+    expect(screen.getByRole("img", { name: "Score 7" })).toBeInTheDocument();
+    expect(screen.queryByText("Verdicts pending")).toBeNull();
+  });
 });
 
 describe("SnackTile", () => {

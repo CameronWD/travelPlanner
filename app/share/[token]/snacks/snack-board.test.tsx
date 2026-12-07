@@ -156,6 +156,36 @@ describe("SnackBoard", () => {
     expect(scrollIntoView.mock.contexts[0]).toBe(document.querySelector('[data-snack-row="sn2"]'));
   });
 
+  it("tapping a highlight then changing the Stop chip does not scroll again", () => {
+    renderBoard();
+    fireEvent.click(screen.getByRole("link", { name: /^Most divisive,/ }));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Vienna (2)" }));
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it("tapping the same highlight twice scrolls twice", () => {
+    renderBoard();
+    const link = screen.getByRole("link", { name: /^Most divisive,/ });
+    fireEvent.click(link);
+    fireEvent.click(link);
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it("renders without throwing on a malformed hash", () => {
+    window.location.hash = "#snack-%E0";
+    renderBoard();
+    expect(screen.getByRole("heading", { level: 1, name: "Snack scoreboard" })).toBeTruthy();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it("the On the way chip shows only Snacks with no Stop", () => {
+    const gap = snack("g", "Gas station roll", null, [5], "2026-12-05T10:00:00.000Z");
+    render(<SnackBoard snacks={[...snacks, gap]} chips={[...chips, { key: "on-the-way", label: "On the way", count: 1 }]} />);
+    fireEvent.click(screen.getByRole("button", { name: "On the way (1)" }));
+    expect(rowNames()).toEqual(["Gas station roll"]);
+  });
+
   it("does not scroll with no hash and no tap", () => {
     renderBoard();
     expect(scrollIntoView).not.toHaveBeenCalled();

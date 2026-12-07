@@ -24,25 +24,27 @@ const pillClass = (pressed: boolean) =>
 
 const hashSnackId = () => {
   if (typeof window === "undefined") return null;
-  const id = /^#snack-(.+)$/.exec(window.location.hash)?.[1];
-  return id ? decodeURIComponent(id) : null;
+  return /^#snack-(.+)$/.exec(window.location.hash)?.[1] ?? null;
 };
 
 export function SnackBoard({ snacks, chips }: { snacks: SnackView[]; chips: ShareSnackChip[] }) {
   const [filter, setFilter] = useState(ALL);
   const [sort, setSort] = useState<SnackSort>("newest");
-  const [focusSnackId, setFocusSnackId] = useState<string | null>(hashSnackId);
+  const [focus, setFocus] = useState<{ id: string } | null>(() => {
+    const id = hashSnackId();
+    return id ? { id } : null;
+  });
   const listRef = useRef<HTMLUListElement>(null);
   const tiles = highlightTiles(snacks);
   const shown = sortSnacks(filter === ALL ? snacks : snacks.filter((s) => (s.stop?.id ?? "on-the-way") === filter), sort);
 
   useEffect(() => {
-    if (!focusSnackId) return;
+    if (!focus) return;
     const rows = listRef.current?.querySelectorAll<HTMLElement>("[data-snack-row]");
     Array.from(rows ?? [])
-      .find((r) => r.dataset.snackRow === focusSnackId)
+      .find((r) => r.dataset.snackRow === focus.id)
       ?.scrollIntoView({ block: "start" });
-  }, [focusSnackId, filter]);
+  }, [focus]);
 
   return (
     <div>
@@ -67,7 +69,7 @@ export function SnackBoard({ snacks, chips }: { snacks: SnackView[]; chips: Shar
                   key={tile.key}
                   onClick={() => {
                     setFilter(ALL);
-                    setFocusSnackId(tile.snack.id);
+                    setFocus({ id: tile.snack.id });
                   }}
                   className="w-[78%] max-w-[300px] shrink-0 snap-start md:w-auto md:max-w-none md:min-w-0"
                 >

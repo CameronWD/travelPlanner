@@ -67,7 +67,10 @@ describe("SnackScoreboard", () => {
       "after",
     );
     const list = screen.getByRole("list", { name: "Highlights" });
+    expect(within(list).getAllByRole("link")).toHaveLength(3);
     expect(within(list).getByRole("link", { name: /^Best, Pretzel/ })).toBeInTheDocument();
+    expect(within(list).getByRole("link", { name: /^Worst, Herring/ })).toBeInTheDocument();
+    expect(within(list).getByRole("link", { name: /^Most divisive, Durian/ })).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Latest" })).toBeNull();
   });
 
