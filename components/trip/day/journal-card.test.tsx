@@ -190,9 +190,11 @@ describe("JournalCard", () => {
     });
 
     it("keeps a sent entry showing until the server lists it, then lets the phone's copy go", async () => {
-      await store.put(item("sent"));
+      send.mockResolvedValue({ ok: true });
+      await store.put({ ...item("waiting"), nextAttemptAt: 0 });
       const { rerender } = render(card(noEntry));
 
+      await waitFor(async () => expect((await store.listFor("u1", "t1"))[0]).toMatchObject({ status: "sent" }));
       expect(await screen.findByAltText("Your photo")).toBeInTheDocument();
       expect(screen.queryByText("Add your photo of the day")).toBeNull();
 

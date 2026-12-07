@@ -207,21 +207,15 @@ describe("OutboxProvider", () => {
     expect(screen.getByText("b:sent")).toBeInTheDocument();
   });
 
-  it("drops a sent item the server never shows after 2 minutes", async () => {
+  it("keeps a sent item the server hasn't shown yet, however long it takes", async () => {
     const store = createMemoryOutboxStore();
     await store.put(verdict("a"));
     await mount(store);
     await settle();
-    expect(screen.getByText("a:sent")).toBeInTheDocument();
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(119_000);
+      await vi.advanceTimersByTimeAsync(600_000);
     });
     expect(screen.getByText("a:sent")).toBeInTheDocument();
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1_000);
-    });
-    expect(screen.queryByText(/^a:/)).toBeNull();
-    expect(await statusOf(store, "a")).toBeUndefined();
   });
 
   it("retry puts a failed item back and sends it", async () => {
@@ -454,24 +448,17 @@ describe("OutboxProvider once unmounted", () => {
   });
 });
 
-describe("OutboxProvider sent items and open dialogs", () => {
-  it("keeps a sent item past 2 minutes while a dialog is open", async () => {
+describe("OutboxProvider sent items across a reload", () => {
+  it("clears items sent before the page loaded, since its data already has them", async () => {
     const store = createMemoryOutboxStore();
-    await store.put(verdict("a"));
+    await store.put(verdict("a", { status: "sent" }));
+    await store.put(verdict("b", { createdAt: 2, status: "failed", error: "m" }));
+    await store.put(verdict("theirs", { userId: "u2", status: "sent" }));
     await mount(store);
     await settle();
-    const dialog = document.createElement("div");
-    dialog.setAttribute("role", "dialog");
-    document.body.append(dialog);
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(180_000);
-    });
-    expect(screen.getByText("a:sent")).toBeInTheDocument();
-    dialog.remove();
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1_000);
-    });
     expect(screen.queryByText(/^a:/)).toBeNull();
+    expect(await statusOf(store, "a")).toBeUndefined();
+    expect(screen.getByText("b:failed")).toBeInTheDocument();
+    expect(await store.listFor("u2", "t1")).toHaveLength(1);
   });
 });
-

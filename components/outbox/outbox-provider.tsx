@@ -10,10 +10,6 @@ import { sendOutboxItem } from "@/components/outbox/send";
 import type { OutboxStore } from "@/lib/outbox/store";
 import type { OutboxItem } from "@/lib/outbox/types";
 
-const SENT_KEEP_MS = 120_000;
-const DIALOG_RECHECK_MS = 1_000;
-const OPEN_DIALOG = '[role="dialog"]';
-
 class StaleRead extends Error {}
 class Unmounted extends Error {}
 
@@ -107,11 +103,13 @@ export function OutboxProvider({
   );
 
   // A "sending" item at mount is one a closed tab cut off; it is waiting again, not in flight.
-  const recoverSending = useCallback(
+  // A "sent" one landed before this page fetched its data, so the server's copy is showing.
+  const settleAtMount = useCallback(
     () =>
       exclusive(async () => {
         for (const item of await store.listFor(userId, tripId)) {
           if (item.status === "sending") await store.put({ ...item, status: "waiting" });
+          if (item.status === "sent") await store.remove(item.id);
         }
       }),
     [exclusive, store, userId, tripId],
@@ -130,7 +128,7 @@ export function OutboxProvider({
         sentInRun.current = false;
         if (recover.current) {
           recover.current = false;
-          await recoverSending();
+          await settleAtMount();
         }
         do {
           again.current = false;
@@ -158,7 +156,7 @@ export function OutboxProvider({
         inflight.current = null;
       });
     },
-    [drainStore, reload, store, userId, tripId, wakeHead, recoverSending],
+    [drainStore, reload, store, userId, tripId, wakeHead, settleAtMount],
   );
 
   useEffect(() => {
@@ -187,33 +185,6 @@ export function OutboxProvider({
     if (ric) ric(warmImageCompression);
     else setTimeout(warmImageCompression, 1500);
   }, []);
-
-  const sentSince = useRef(new Map<string, number>());
-  useEffect(() => {
-    const now = Date.now();
-    const sent = items.filter((item) => item.status === "sent");
-    for (const item of sent) if (!sentSince.current.has(item.id)) sentSince.current.set(item.id, now);
-    if (sent.length === 0) return;
-    const due = Math.min(...sent.map((item) => sentSince.current.get(item.id)! + SENT_KEEP_MS));
-    // An open dialog holds back the page's refresh (TripRefresher), so a sent item stays until it can show.
-    const prune = async () => {
-      if (document.querySelector(OPEN_DIALOG)) {
-        id = setTimeout(prune, DIALOG_RECHECK_MS);
-        return;
-      }
-      const at = Date.now();
-      const expired = sent.filter((item) => sentSince.current.get(item.id)! + SENT_KEEP_MS <= at);
-      try {
-        for (const item of expired) {
-          await store.remove(item.id);
-          sentSince.current.delete(item.id);
-        }
-      } catch {}
-      await reload();
-    };
-    let id = setTimeout(prune, Math.max(0, due - now));
-    return () => clearTimeout(id);
-  }, [items, reload, store]);
 
   const enqueue = useCallback(
     async (item: OutboxItem) => {
@@ -270,7 +241,6 @@ export function OutboxProvider({
       const seen = new Set(serverIds);
       const gone = items.filter((item) => item.status === "sent" && seen.has(item.id));
       if (gone.length === 0) return;
-      for (const item of gone) sentSince.current.delete(item.id);
       void Promise.all(gone.map((item) => store.remove(item.id)))
         .then(reload)
         .catch(() => {});

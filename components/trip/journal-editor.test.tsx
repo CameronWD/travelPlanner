@@ -394,9 +394,11 @@ describe("JournalEditor", () => {
     });
 
     it("gives way to the server's entry once it has one", async () => {
-      await store.put(waitingItem({ status: "sent" }));
+      send.mockResolvedValue({ ok: true });
+      await store.put(waitingItem({ nextAttemptAt: 0 }));
       const { rerender } = render(<JournalEditor {...DRAFT_PROPS} />);
       expect(await screen.findByText("Market at dusk")).toBeInTheDocument();
+      await waitFor(async () => expect((await stored())[0]).toMatchObject({ status: "sent" }));
 
       rerender(<JournalEditor {...BASE_PROPS} entryId="cwaiting00000000000000001" initialBody="Market at dusk" />);
       expect(screen.getByAltText("beach.jpg")).toBeInTheDocument();
