@@ -22,6 +22,7 @@ import { TodaysJournal } from "@/components/trip/todays-journal";
 import { TodaysSnacks } from "@/components/trip/todays-snacks";
 import { TravellingDesktopGrid } from "@/components/trip/home/desktop/desktop-home-grid";
 import { OfflineLine } from "@/components/trip/home/offline-line";
+import { OutboxLine } from "@/components/outbox/outbox-line";
 import { CountdownTile, type CountdownTileProps } from "@/components/trip/home/desktop/countdown-tile";
 import { SpendSoFarTile } from "@/components/trip/home/desktop/spend-so-far-tile";
 import { TodayTile } from "@/components/trip/home/desktop/today-tile";
@@ -140,6 +141,7 @@ export async function PhaseTravelling({
             </p>
           )}
           <OfflineLine tripId={tripId} settingsHref={tripPath(slug, "/settings#offline")} variant="compact" className="ml-auto text-muted-foreground" />
+          <OutboxLine />
         </div>
         {todaysDayTitle && (
           <p className="text-sm font-bold text-muted-foreground">{todaysDayTitle}</p>

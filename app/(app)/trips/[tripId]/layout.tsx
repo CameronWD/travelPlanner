@@ -38,6 +38,7 @@ import { showsPortraitCoverFrame } from "@/lib/cover";
 import { PortraitCoverFrame } from "@/components/trip/home/portrait-cover-frame";
 import { TripHomeOnly } from "@/components/trip/trip-home-only";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
+import { OutboxProvider } from "@/components/outbox/outbox-provider";
 
 const PHONE_SMALL_BUTTON = "size-9 tap-target sm:size-11";
 
@@ -264,7 +265,9 @@ export default async function TripLayout({
                 <FeedbackTripMarker tripId={tripId} tripName={trip.name} />
                 <RememberLastTrip tripId={tripId} />
                 <UsageTrip tripId={tripId} startDate={trip.startDate} endDate={trip.endDate} zone={tripZone} />
-                <SectionTransition>{children}</SectionTransition>
+                <OutboxProvider userId={user.id} tripId={trip.id}>
+                  <SectionTransition>{children}</SectionTransition>
+                </OutboxProvider>
               </div>
             </div>
           </div>
