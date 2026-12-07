@@ -181,7 +181,7 @@ vi.mock("@/components/trip/home/desktop/route-map-tile", () => ({
   ),
 }));
 
-const { default: TripLayout } = await import("./layout");
+const { default: TripLayout } = await import("../layout");
 const { default: TripHomePage } = await import("./page");
 
 const BASE_TRIP = {

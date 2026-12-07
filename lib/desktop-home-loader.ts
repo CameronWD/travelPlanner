@@ -2,7 +2,7 @@
  * The trip Home's ONE query path for its planning data — budget totals,
  * upcoming payments, Stops (dated + all) and the full ranked Next steps.
  *
- * Called once by the trip Home page (app/(app)/trips/[tripId]/page.tsx) for
+ * Called once by the trip Home page (app/(app)/trips/[tripId]/(home)/page.tsx) for
  * the desktop tiles and the Next steps list both trees share, and again by the
  * phone Planning/Final-prep Phase (components/trip/home/phase-planning.tsx).
  * Wrapped in React's `cache()` so that second call is free when both pass the

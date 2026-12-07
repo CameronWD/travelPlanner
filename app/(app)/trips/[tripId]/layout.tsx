@@ -134,7 +134,7 @@ export default async function TripLayout({
       : "No dates yet";
 
   // Byte-identical to the <img src> Home and the Trips list render
-  // (app/(app)/trips/[tripId]/page.tsx, lib/trips/trips-page-loader.ts): the
+  // (app/(app)/trips/[tripId]/(home)/page.tsx, lib/trips/trips-page-loader.ts): the
   // service worker cache is keyed by URL, so a different string would warm a
   // different entry. The id, not the slug — the cover route takes the id.
   const coverUrl = trip.coverImageKey

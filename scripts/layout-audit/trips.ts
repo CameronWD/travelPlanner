@@ -3,7 +3,7 @@
  * trips by name on /trips (rather than hard-coding ids, which would drift
  * the moment seed data is regenerated), verifies each phase-trip's actual
  * Phase against what's expected today via the `[data-trip-phase]` marker
- * added to trips/[tripId]/page.tsx, and creates the one "empty" trip this
+ * added to trips/[tripId]/(home)/page.tsx, and creates the one "empty" trip this
  * audit needs (idempotently) through the app's own /trips/new form.
  *
  * Pure matching/verification logic (parseTripLinks, matchTrips,
@@ -196,7 +196,7 @@ export const SHARE_TEXT_JS = String.raw`(() => {
 const READ_PHASE_JS = `(() => { const el = document.querySelector('[data-trip-phase]'); return el ? el.getAttribute('data-trip-phase') : null; })()`;
 
 /** Reads the derived Phase off a trip's Home page via the hidden
- * `[data-trip-phase]` marker (added in trips/[tripId]/page.tsx). Null if the
+ * `[data-trip-phase]` marker (added in trips/[tripId]/(home)/page.tsx). Null if the
  * marker isn't present (a broken/errored Home page, not a valid phase). */
 export async function readPhase(page: Page, baseUrl: string, tripId: string): Promise<PhaseName | null> {
   await gotoSettled(page, `${baseUrl}/trips/${tripId}`);
