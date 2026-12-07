@@ -63,3 +63,13 @@ When the batch is done, update `docs/open.md` § Snacks to record what was done 
   - The tile's label pill ("Best", "{name}'s favourite", …) stays on one line, ending in "…" if it doesn't fit.
   - A favourite tile is left out when its Snack is the same Snack as the Best tile's.
 - In-app Snacks page: in a Verdict tile, a Traveller's name never breaks inside a word and never sits under the score. When the name and score don't fit on one row, the score moves to the next line.
+
+## F. Scoreboard as a carousel with a sheet (Share page; agreed with Cam 2026-12-07)
+
+- The section keeps its heading ("Snack scoreboard", "N tried"). The highlight tiles (Best, Worst, Most divisive, favourites, as in §E) sit in one sideways swipe row with the next tile peeking in, in the same pattern as the in-app highlights row (`components/snacks/snack-highlights.tsx`). Tiles keep their §E look.
+- Tapping a tile opens a sheet over the page, scrolled to that Snack's row. The sheet holds what "All snacks" showed: the Stop chips ("All" first), the ranked list, every score and comment, and "Verdicts pending" last.
+- A "See all N" button under the carousel opens the same sheet at the top. The old in-place "All snacks" disclosure goes away.
+- The sheet closes with its close button, by tapping outside it, with Escape, and with the phone's back gesture (opening it adds a history entry; going back closes it and stays on the page).
+- With fewer than 3 fully-scored Snacks (no tiles), the section shows the heading and the "See all N" button only.
+- Photos in the sheet stay thumbnails; nothing opens full-size yet.
+- Unchanged: the Journal switch, Verdicts hidden until everyone has scored, the Surprise rule, the Share photo route.
