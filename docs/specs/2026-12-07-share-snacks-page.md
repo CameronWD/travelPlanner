@@ -49,6 +49,22 @@ Snacks get the same.
      to it.
 - Empty trip (no Snacks): a short empty state rather than a blank page.
 
+## Addendum: tap a Snack's photo to see it bigger
+
+- On the Snacks page, a row's photo thumbnail is a button. Tapping it expands
+  that row in place: the photo shows full width at the top of the card
+  (`object-contain`, about the Journal's open-photo height — `h-[44svh]` on
+  phone, `lg:h-[min(70vh,640px)]`), using the full-size `photo.url` rather than
+  `smallUrl`. The name, place, combined score / "Verdicts pending" and every
+  Verdict + comment stay below, unchanged.
+- A close ✕ on the expanded photo (`aria-label="Close photo"`), or tapping the
+  photo again, collapses it back to the thumbnail. One row open at a time:
+  opening another closes the first.
+- No Previous / Next. Rows without a photo are unchanged. Changing the filter
+  or sort leaves an open row open if it is still listed.
+- Arriving from a share-page tile (`#snack-<id>`) scrolls to the row but does
+  not expand it.
+
 ## Out of scope
 
 - The in-app Snacks page (`app/(app)/trips/[tripId]/snacks`) — unchanged.
