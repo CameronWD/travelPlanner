@@ -122,7 +122,7 @@ export function VerdictArea({
   const outbox = useOutbox();
   const ownLive = own ? ((outbox.items.find((item) => item.id === own.id) as SnackItem | undefined) ?? own) : undefined;
   const carrier = ownLive && ownLive.status !== "sent" ? ownLive : undefined;
-  const verdictItem = outbox.items.find((item): item is VerdictItem => item.id === verdictItemId(snackId) && item.kind === "verdict");
+  const verdictItem = outbox.items.find((item): item is VerdictItem => item.id === verdictItemId(outbox.userId, snackId) && item.kind === "verdict");
   const pending = waitingVerdict(outbox.items, snackId);
   const mine = pending ?? myVerdict;
   const target = carrier ?? verdictItem;
@@ -157,7 +157,7 @@ export function VerdictArea({
         else {
           await outbox.enqueue({
             kind: "verdict",
-            id: verdictItemId(snackId),
+            id: verdictItemId(outbox.userId, snackId),
             userId: outbox.userId,
             tripId,
             createdAt: Date.now(),
@@ -170,6 +170,7 @@ export function VerdictArea({
             comment,
           });
         }
+        if (target?.status === "failed") await outbox.retry(target.id);
         setEditing(false);
       } catch {
         setNotice(NOT_KEPT_ON_PHONE);
@@ -188,11 +189,12 @@ export function VerdictArea({
         if (carrier) {
           await outbox.update({ ...carrier, verdict: null });
         } else {
+          // Discarded first, so a drain can't send the change again after the server delete.
+          if (verdictItem) await outbox.discard(verdictItem.id);
           if (onServer) {
             const result = await deleteVerdict(tripId, snackId);
             if (!result.success) return setErrors(result.errors);
           }
-          if (verdictItem) await outbox.discard(verdictItem.id);
         }
         setEditing(false);
         setScore(null);

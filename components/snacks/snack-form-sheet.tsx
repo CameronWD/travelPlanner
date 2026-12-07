@@ -205,8 +205,10 @@ function SnackForm({
         verdict: score === null ? null : { score, comment },
       };
       try {
-        if (live) await outbox.update({ ...live, ...fields });
-        else {
+        if (live) {
+          await outbox.update({ ...live, ...fields });
+          if (live.status === "failed") await outbox.retry(live.id);
+        } else {
           await outbox.enqueue({
             kind: "snack",
             id: newClientId(),
@@ -264,7 +266,7 @@ function SnackForm({
         await outbox.discard(item.id);
         onDone();
       } catch {
-        setNotice(NOT_KEPT_ON_PHONE);
+        toastRejected();
       }
     });
   }

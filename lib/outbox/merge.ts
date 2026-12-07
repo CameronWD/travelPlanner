@@ -6,7 +6,8 @@ type JournalItem = Extract<OutboxItem, { kind: "journal" }>;
 
 const NONE: ReadonlySet<string> = new Set();
 
-export const verdictItemId = (snackId: string) => `verdict-${snackId}`;
+// Keyed by user too: the store is one IndexedDB table for every user on the phone.
+export const verdictItemId = (userId: string, snackId: string) => `verdict-${userId}-${snackId}`;
 
 export function waitingSnacks(items: OutboxItem[], date?: string, serverIds: ReadonlySet<string> = NONE): SnackItem[] {
   return items.filter(

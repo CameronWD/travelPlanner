@@ -21,6 +21,8 @@ vi.mock("@/server/actions/snacks", () => ({
   saveVerdict: vi.fn().mockResolvedValue({ success: true }),
   deleteVerdict: vi.fn().mockResolvedValue({ success: true }),
 }));
+vi.mock("@/components/outbox/send", () => ({ sendOutboxItem: vi.fn() }));
+vi.mock("@/lib/trip-refresh", () => ({ requestTripRefresh: vi.fn() }));
 vi.mock("@/server/actions/attachments", () => ({
   uploadAttachment: vi.fn(),
   deleteAttachment: vi.fn(),
@@ -28,6 +30,8 @@ vi.mock("@/server/actions/attachments", () => ({
 
 import { deleteVerdict } from "@/server/actions/snacks";
 import { OutboxContext } from "@/components/outbox/outbox-context";
+import { OutboxProvider } from "@/components/outbox/outbox-provider";
+import { createMemoryOutboxStore } from "@/lib/outbox/store";
 import { SnackCard } from "./snack-card";
 
 const ME = { id: "u1", name: "Cam", image: null };
@@ -62,7 +66,7 @@ function renderCard(snack: SnackView) {
 function waitingVerdictItem(score: number, overrides: Partial<Extract<OutboxItem, { kind: "verdict" }>> = {}): OutboxItem {
   return {
     kind: "verdict",
-    id: "verdict-s1",
+    id: "verdict-u1-s1",
     userId: "u1",
     tripId: "t1",
     createdAt: 1,
@@ -101,7 +105,7 @@ describe("SnackCard", () => {
     await user.click(screen.getByRole("button", { name: "Give verdict" }));
     await waitFor(() => expect(outbox.enqueue).toHaveBeenCalledTimes(1));
     const item = outbox.enqueue.mock.calls[0][0];
-    expect(item).toMatchObject({ kind: "verdict", id: "verdict-s1", userId: "u1", tripId: "t1", snackId: "s1", score: 8, comment: "good", status: "waiting" });
+    expect(item).toMatchObject({ kind: "verdict", id: "verdict-u1-s1", userId: "u1", tripId: "t1", snackId: "s1", score: 8, comment: "good", status: "waiting" });
     expect(screen.queryByText(/offline/)).not.toBeInTheDocument();
 
     outbox.items = [item];
@@ -130,7 +134,7 @@ describe("SnackCard", () => {
     setOnline(false);
     await user.click(screen.getByRole("radio", { name: "7" }));
     await user.click(screen.getByRole("button", { name: "Update verdict" }));
-    await waitFor(() => expect(outbox.enqueue).toHaveBeenCalledWith(expect.objectContaining({ id: "verdict-s1", score: 7, comment: "fine" })));
+    await waitFor(() => expect(outbox.enqueue).toHaveBeenCalledWith(expect.objectContaining({ id: "verdict-u1-s1", score: 7, comment: "fine" })));
   });
 
   it("keeps showing a sent change until the server has the new score", () => {
@@ -173,8 +177,60 @@ describe("SnackCard", () => {
     renderCard(makeSnack([{ author: ME, score: 6, comment: "fine" }]));
     await user.click(screen.getByRole("button", { name: "Change" }));
     await user.click(screen.getByRole("button", { name: "Remove my verdict" }));
-    await waitFor(() => expect(outbox.discard).toHaveBeenCalledWith("verdict-s1"));
+    await waitFor(() => expect(outbox.discard).toHaveBeenCalledWith("verdict-u1-s1"));
     expect(deleteVerdict).toHaveBeenCalledWith("t1", "s1");
+  });
+
+  it("sends a corrected verdict again after the server refused it", async () => {
+    outbox.items = [waitingVerdictItem(5, { status: "failed", error: "That snack is gone." })];
+    const user = userEvent.setup();
+    renderCard(makeSnack([]));
+    expect(screen.getByText("Couldn't send")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Change" }));
+    await user.click(screen.getByRole("radio", { name: "9" }));
+    await user.click(screen.getByRole("button", { name: "Update verdict" }));
+    await waitFor(() => expect(outbox.retry).toHaveBeenCalledWith("verdict-u1-s1"));
+    expect(outbox.update.mock.invocationCallOrder[0]).toBeLessThan(outbox.retry.mock.invocationCallOrder[0]);
+  });
+
+  it("does not retry a verdict that was only waiting", async () => {
+    outbox.items = [waitingVerdictItem(5)];
+    const user = userEvent.setup();
+    renderCard(makeSnack([]));
+    await user.click(screen.getByRole("button", { name: "Change" }));
+    await user.click(screen.getByRole("radio", { name: "9" }));
+    await user.click(screen.getByRole("button", { name: "Update verdict" }));
+    await waitFor(() => expect(outbox.update).toHaveBeenCalled());
+    expect(outbox.retry).not.toHaveBeenCalled();
+  });
+
+  it("drops the waiting change before deleting on the server", async () => {
+    outbox.items = [waitingVerdictItem(9)];
+    const user = userEvent.setup();
+    renderCard(makeSnack([{ author: ME, score: 6, comment: "fine" }]));
+    await user.click(screen.getByRole("button", { name: "Change" }));
+    await user.click(screen.getByRole("button", { name: "Remove my verdict" }));
+    await waitFor(() => expect(deleteVerdict).toHaveBeenCalled());
+    expect(outbox.discard.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(deleteVerdict).mock.invocationCallOrder[0]);
+  });
+
+  it("keeps two Travellers' waiting verdicts on the same Snack on one phone", async () => {
+    const store = createMemoryOutboxStore();
+    const user = userEvent.setup();
+    setOnline(false);
+    for (const [userId, score] of [["u1", "8"], ["u2", "3"]] as const) {
+      const view = render(
+        <OutboxProvider userId={userId} tripId="t1" store={store}>
+          <SnackCard tripId="t1" snack={makeSnack([])} dates={["2026-12-05"]} stopOptionsByDate={{ "2026-12-05": [] }} />
+        </OutboxProvider>,
+      );
+      await user.click(screen.getByRole("radio", { name: score }));
+      await user.click(screen.getByRole("button", { name: "Give verdict" }));
+      await screen.findByText("Waiting for signal");
+      view.unmount();
+    }
+    expect(await store.listFor("u1", "t1")).toEqual([expect.objectContaining({ id: "verdict-u1-s1", score: 8 })]);
+    expect(await store.listFor("u2", "t1")).toEqual([expect.objectContaining({ id: "verdict-u2-s1", score: 3 })]);
   });
 
   it("removing a verdict that only waits needs no connection", async () => {
@@ -184,7 +240,7 @@ describe("SnackCard", () => {
     await user.click(screen.getByRole("button", { name: "Change" }));
     setOnline(false);
     await user.click(screen.getByRole("button", { name: "Remove my verdict" }));
-    await waitFor(() => expect(outbox.discard).toHaveBeenCalledWith("verdict-s1"));
+    await waitFor(() => expect(outbox.discard).toHaveBeenCalledWith("verdict-u1-s1"));
     expect(deleteVerdict).not.toHaveBeenCalled();
   });
 

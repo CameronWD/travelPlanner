@@ -11,6 +11,9 @@ vi.mock("@/lib/trip-refresh", () => ({ requestTripRefresh: () => refresh() }));
 const send = vi.fn<(item: OutboxItem) => Promise<SendResult>>();
 vi.mock("@/components/outbox/send", () => ({ sendOutboxItem: (item: OutboxItem) => send(item) }));
 
+const warm = vi.fn();
+vi.mock("@/lib/image-compress", () => ({ warmImageCompression: () => warm() }));
+
 function verdict(id: string, overrides: Partial<OutboxItem> = {}): OutboxItem {
   return {
     kind: "verdict",
@@ -366,6 +369,12 @@ describe("OutboxProvider on mount", () => {
     expect(send).not.toHaveBeenCalled();
     expect(screen.getByText("a:waiting")).toBeInTheDocument();
     expect((await store.listFor("u2", "t1"))[0].status).toBe("sending");
+  });
+
+  it("fetches the photo compressor once the page is idle, so it is cached for offline", async () => {
+    warm.mockClear();
+    await mount(createMemoryOutboxStore());
+    await vi.waitFor(() => expect(warm).toHaveBeenCalledTimes(1), { timeout: 3000 });
   });
 
   it("arms no retry timer once unmounted", async () => {

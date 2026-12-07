@@ -228,6 +228,26 @@ describe("SnackFormSheet", () => {
     expect(deleteSnack).not.toHaveBeenCalled();
   });
 
+  it("sends a corrected Snack again after the server refused it", async () => {
+    const failed: SnackItem = { ...WAITING, status: "failed", error: "You already have that." };
+    outbox.items = [failed];
+    const user = userEvent.setup();
+    const { onOpenChange } = renderAdd({ pending: failed });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(outbox.retry).toHaveBeenCalledWith(failed.id);
+    expect(outbox.update.mock.invocationCallOrder[0]).toBeLessThan(outbox.retry.mock.invocationCallOrder[0]);
+  });
+
+  it("does not retry a waiting Snack after editing it", async () => {
+    outbox.items = [WAITING];
+    const user = userEvent.setup();
+    const { onOpenChange } = renderAdd({ pending: WAITING });
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(outbox.retry).not.toHaveBeenCalled();
+  });
+
   it("won't change a waiting Snack while it is sending", () => {
     outbox.items = [{ ...WAITING, status: "sending" }];
     renderAdd({ pending: WAITING });

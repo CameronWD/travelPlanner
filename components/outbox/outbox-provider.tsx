@@ -5,6 +5,7 @@ import { OutboxContext, type Outbox } from "@/components/outbox/outbox-context";
 import { drainOutbox } from "@/lib/outbox/drain";
 import { createIdbOutboxStore } from "@/lib/outbox/idb-store";
 import { requestTripRefresh } from "@/lib/trip-refresh";
+import { warmImageCompression } from "@/lib/image-compress";
 import { sendOutboxItem } from "@/components/outbox/send";
 import type { OutboxStore } from "@/lib/outbox/store";
 import type { OutboxItem } from "@/lib/outbox/types";
@@ -173,6 +174,12 @@ export function OutboxProvider({
       clearTimeout(timer.current);
     };
   }, [drain]);
+
+  useEffect(() => {
+    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
+    if (ric) ric(warmImageCompression);
+    else setTimeout(warmImageCompression, 1500);
+  }, []);
 
   const sentSince = useRef(new Map<string, number>());
   useEffect(() => {

@@ -67,6 +67,12 @@ export async function compressCoverSmall(file: File): Promise<File | null> {
   }
 }
 
+// Fetches the lazy compressor chunk while online so the service worker has it: offline, a chunk it
+// never saw fails to load and the photo goes up uncompressed, usually too big to send.
+export function warmImageCompression(): void {
+  void import("browser-image-compression").catch(() => {});
+}
+
 export async function compressJournalSmall(file: File): Promise<File | null> {
   return compressCoverSmall(file);
 }

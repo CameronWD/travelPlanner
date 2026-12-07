@@ -20,7 +20,7 @@ function snack(id: string, date: string, overrides: Partial<Extract<OutboxItem, 
 }
 
 function verdict(snackId: string, score: number, overrides: Partial<Extract<OutboxItem, { kind: "verdict" }>> = {}): OutboxItem {
-  return { ...base, kind: "verdict", id: `verdict-${snackId}`, createdAt: 2, status: "waiting", snackId, score, comment: "", ...overrides };
+  return { ...base, kind: "verdict", id: `verdict-u1-${snackId}`, createdAt: 2, status: "waiting", snackId, score, comment: "", ...overrides };
 }
 
 function journal(id: string, date: string): OutboxItem {
@@ -75,7 +75,7 @@ describe("merge", () => {
     expect(waitingVerdict(items, "a")).toEqual({ score: 9, comment: "yes", status: "sending" });
     expect(waitingVerdict(items, "b")).toBeNull();
     expect(waitingVerdict(items, "s2")).toBeNull();
-    expect(waitingVerdict(items, "s1", new Set(["verdict-s1"]))).toBeNull();
+    expect(waitingVerdict(items, "s1", new Set(["verdict-u1-s1"]))).toBeNull();
     const changedAfterSend = [snack("a", "2026-12-05", { verdict: { score: 5, comment: "" }, status: "sent" }), verdict("a", 8)];
     expect(waitingVerdict(changedAfterSend, "a")).toEqual({ score: 8, comment: "", status: "waiting" });
   });
@@ -93,6 +93,6 @@ describe("merge", () => {
       [server("s1", { score: 6, comment: "fine" }), server("s2", { score: 5, comment: "ok" }), server("s3", null)],
       items,
     );
-    expect(ids).toEqual(["s1", "s2", "s3", "verdict-s2"]);
+    expect(ids).toEqual(["s1", "s2", "s3", "verdict-u1-s2"]);
   });
 });
