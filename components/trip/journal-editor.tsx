@@ -581,8 +581,13 @@ function WaitingEntry({
 }) {
   const outbox = useOutbox();
   const { confirm, dialog } = useConfirm();
-  // The stored Blob comes back as a new object on every Outbox reload; the photo never changes while waiting.
-  const [blob] = React.useState(item.photo.small ?? item.photo.file);
+  // The stored Blob comes back as a new object on every Outbox reload, and IndexedDB may drop its type;
+  // the photo never changes while waiting.
+  const [blob] = React.useState(() =>
+    item.photo.small
+      ? new Blob([item.photo.small], { type: "image/webp" })
+      : new Blob([item.photo.file], { type: item.photo.type }),
+  );
   const src = useDataUrl(blob);
   const [editing, setEditing] = React.useState(false);
   const [caption, setCaption] = React.useState(item.caption);

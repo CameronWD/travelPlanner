@@ -279,6 +279,17 @@ describe("JournalEditor", () => {
       expect(item).toMatchObject({ id: "cwaiting00000000000000001", caption: "Market at night", hiddenFromShares: true, status: "waiting" });
     });
 
+    it("shows a photo the phone kept without its type as an image", async () => {
+      const item = waitingItem();
+      if (item.kind !== "journal") throw new Error("expected a journal item");
+      await store.put({ ...item, photo: { ...item.photo, file: new Blob(["x"]) } });
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+
+      await screen.findByText("Waiting for signal");
+      const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
+      expect(within(polaroid).getByRole("img").getAttribute("src")).toMatch(/^data:image\/jpeg;base64,/);
+    });
+
     it("can be discarded, after a confirm", async () => {
       const user = userEvent.setup();
       await store.put(waitingItem());
