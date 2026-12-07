@@ -104,10 +104,19 @@ function CaptionStatus({ label, length }: { label?: string; length: number }) {
   );
 }
 
-function CaptionField({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+function CaptionField({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  disabled?: boolean;
+}) {
   return (
     <Textarea
       value={value}
+      disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
       placeholder="Say something about it (optional)"
       rows={3}
@@ -122,11 +131,13 @@ function HiddenSwitch({
   checked,
   onCheckedChange,
   error,
+  disabled,
 }: {
   id: string;
   checked: boolean;
   onCheckedChange: (next: boolean) => void;
   error?: string | null;
+  disabled?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-1.5 pt-1">
@@ -134,7 +145,7 @@ function HiddenSwitch({
         <label htmlFor={id} className="text-xs font-semibold text-muted-foreground">
           Keep off share links
         </label>
-        <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
+        <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
       </div>
       <FormError>{error ?? undefined}</FormError>
     </div>
@@ -211,6 +222,7 @@ function PostedEntry({
   initialBody,
   photo,
   initialHiddenFromShares,
+  carried,
   tilt,
   cap,
 }: {
@@ -220,10 +232,14 @@ function PostedEntry({
   initialBody: string;
   photo: AttachmentView;
   initialHiddenFromShares: boolean;
+  carried: WaitingEdit | null;
   tilt: Tilt;
   cap: number;
 }) {
-  const [body, setBody] = React.useState(initialBody);
+  const [body, setBody] = React.useState(carried?.caption ?? initialBody);
+  const [pendingHidden, setPendingHidden] = React.useState<boolean | null>(
+    carried && carried.hidden !== initialHiddenFromShares ? carried.hidden : null,
+  );
   // The body last known to be persisted, advanced on every successful save or delete.
   const [baseline, setBaseline] = React.useState(initialBody);
   const [isSaving, startTransition] = React.useTransition();
@@ -243,10 +259,11 @@ function PostedEntry({
   // "shorten to edit" note.
   const overCap = body.length > JOURNAL_NOTE_MAX;
   const overLimit = journalBodyExceedsLimit(body, baseline);
-  const hasChanges = body !== baseline;
+  const hasChanges = body !== baseline || pendingHidden !== null;
 
   function handleSave() {
     const sent = body;
+    const sentHidden = pendingHidden;
     setSaveError(null);
 
     let markDone: () => void;
@@ -263,6 +280,10 @@ function PostedEntry({
           setSaveError(firstError ?? "Couldn’t save that. Try again.");
         } else {
           setBaseline(sent);
+          if (sentHidden !== null) {
+            setPendingHidden(null);
+            handleHiddenChange(sentHidden);
+          }
         }
       } catch {
         setSaveError(failureMessage("Couldn’t save that. Try again."));
@@ -366,8 +387,11 @@ function PostedEntry({
         {/* Keep off Share links (spec L / ADR 0051 amendment) */}
         <HiddenSwitch
           id={`journal-hidden-${tripId}-${date}`}
-          checked={hiddenFromShares}
-          onCheckedChange={handleHiddenChange}
+          checked={pendingHidden ?? hiddenFromShares}
+          onCheckedChange={(next) => {
+            setPendingHidden(null);
+            handleHiddenChange(next);
+          }}
           error={hiddenError}
         />
       </EntryLayout>
@@ -453,8 +477,16 @@ function DraftEntry({
     if (!file) return;
     setError(null);
     setPosting(true);
+    let compressed: File;
+    let small: File | null;
     try {
-      const [compressed, small] = await Promise.all([compressImage(file), compressJournalSmall(file)]);
+      [compressed, small] = await Promise.all([compressImage(file), compressJournalSmall(file)]);
+    } catch {
+      setError("Couldn’t get that photo ready. Try again.");
+      setPosting(false);
+      return;
+    }
+    try {
       const oversize = oversizeUploadMessage(compressed);
       if (oversize) {
         setError(oversize);
@@ -546,8 +578,13 @@ function DraftEntry({
           </>
         }
       >
-        <CaptionField value={caption} onChange={setCaption} />
-        <HiddenSwitch id={`journal-hidden-${tripId}-${date}`} checked={hidden} onCheckedChange={setHidden} />
+        <CaptionField value={caption} onChange={setCaption} disabled={posting} />
+        <HiddenSwitch
+          id={`journal-hidden-${tripId}-${date}`}
+          checked={hidden}
+          onCheckedChange={setHidden}
+          disabled={posting}
+        />
         <FormError>{error ?? undefined}</FormError>
         <div className="flex justify-end gap-2">
           <Button variant="outline" size="sm" onClick={handleCancel} disabled={posting}>
@@ -566,15 +603,25 @@ function DraftEntry({
 // A waiting entry — in the Outbox, shown from the phone's copy
 // ---------------------------------------------------------------------------
 
+interface WaitingEdit {
+  itemId: string;
+  caption: string;
+  hidden: boolean;
+}
+
 function WaitingEntry({
   tripId,
   item,
+  edit,
+  onEditChange,
   dateLabel,
   tilt,
   cap,
 }: {
   tripId: string;
   item: JournalOutboxItem;
+  edit: WaitingEdit | null;
+  onEditChange: (next: WaitingEdit | null) => void;
   dateLabel: string;
   tilt: Tilt;
   cap: number;
@@ -589,31 +636,35 @@ function WaitingEntry({
       : new Blob([item.photo.file], { type: item.photo.type }),
   );
   const src = useDataUrl(blob);
-  const [editing, setEditing] = React.useState(false);
-  const [caption, setCaption] = React.useState(item.caption);
-  const [hidden, setHidden] = React.useState(item.hiddenFromShares);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const locked = item.status === "sending" || item.status === "sent";
 
   function handleEdit() {
     if (locked) return;
-    setCaption(item.caption);
-    setHidden(item.hiddenFromShares);
     setError(null);
-    setEditing(true);
+    onEditChange({ itemId: item.id, caption: item.caption, hidden: item.hiddenFromShares });
   }
 
   async function handleSave() {
+    if (!edit) return;
     setBusy(true);
     setError(null);
     try {
-      await outbox.update({ ...item, caption, hiddenFromShares: hidden });
-      setEditing(false);
+      await outbox.update({ ...item, caption: edit.caption, hiddenFromShares: edit.hidden });
+      onEditChange(null);
     } catch {
-      setError("Couldn’t change it: it’s sending now. Try again in a moment.");
+      setError("Couldn’t save that change. Try again.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleRetry() {
+    try {
+      await outbox.retry(item.id);
+    } catch {
+      setError("Couldn’t try again just now. Try again.");
     }
   }
 
@@ -627,6 +678,7 @@ function WaitingEntry({
     if (!confirmed) return;
     try {
       await outbox.discard(item.id);
+      onEditChange(null);
     } catch {
       setError("Couldn’t discard that. Try again.");
     }
@@ -637,7 +689,7 @@ function WaitingEntry({
       {dialog}
       <EntryLayout
         dateLabel={dateLabel}
-        status={editing ? <CaptionStatus length={caption.length} /> : null}
+        status={edit ? <CaptionStatus length={edit.caption.length} /> : null}
         photo={
           src ? (
             <JournalPolaroid
@@ -659,16 +711,25 @@ function WaitingEntry({
           ) : null
         }
       >
-        {editing ? (
+        {edit ? (
           <>
-            <CaptionField value={caption} onChange={setCaption} />
-            <HiddenSwitch id={`journal-hidden-${tripId}-${item.date}`} checked={hidden} onCheckedChange={setHidden} />
+            <CaptionField value={edit.caption} onChange={(caption) => onEditChange({ ...edit, caption })} />
+            <HiddenSwitch
+              id={`journal-hidden-${tripId}-${item.date}`}
+              checked={edit.hidden}
+              onCheckedChange={(hidden) => onEditChange({ ...edit, hidden })}
+            />
+            {locked ? (
+              <p className="text-xs font-semibold text-muted-foreground">
+                Sending now. You can save your change once it’s posted.
+              </p>
+            ) : null}
             <FormError>{error ?? undefined}</FormError>
             <div className="flex flex-wrap justify-end gap-2">
               <Button variant="ghost" size="sm" onClick={handleDiscard} disabled={busy || locked}>
                 Discard
               </Button>
-              <Button variant="outline" size="sm" onClick={() => setEditing(false)} disabled={busy}>
+              <Button variant="outline" size="sm" onClick={() => onEditChange(null)} disabled={busy}>
                 Cancel
               </Button>
               <Button
@@ -676,7 +737,7 @@ function WaitingEntry({
                 size="sm"
                 onClick={handleSave}
                 loading={busy}
-                disabled={locked || caption.length > JOURNAL_NOTE_MAX}
+                disabled={locked || edit.caption.length > JOURNAL_NOTE_MAX}
               >
                 Save
               </Button>
@@ -689,7 +750,14 @@ function WaitingEntry({
                 {item.caption}
               </p>
             ) : null}
-            <FormError>{item.status === "failed" ? (item.error ?? undefined) : undefined}</FormError>
+            {item.status === "failed" ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <FormError>{item.error ?? undefined}</FormError>
+                <Button variant="secondary" size="sm" onClick={handleRetry}>
+                  Try again
+                </Button>
+              </div>
+            ) : null}
             <FormError>{error ?? undefined}</FormError>
           </>
         )}
@@ -716,6 +784,10 @@ export function JournalEditor({
 }: JournalEditorProps) {
   const { items, pruneSeen } = useOutbox();
   const waiting = photo ? null : waitingJournal(items, date, entryId ? [entryId] : []);
+  // Held here, not in WaitingEntry, so an edit still open when the Outbox sends the entry
+  // carries over to the server's entry as an unsaved change instead of vanishing.
+  const [waitingEdit, setWaitingEdit] = React.useState<WaitingEdit | null>(null);
+  const carried = waitingEdit && waitingEdit.itemId === entryId ? waitingEdit : null;
 
   React.useEffect(() => {
     if (entryId) pruneSeen([entryId]);
@@ -737,11 +809,21 @@ export function JournalEditor({
       initialBody={initialBody}
       photo={photo}
       initialHiddenFromShares={hiddenFromShares}
+      carried={carried}
       tilt={tilt}
       cap={cap}
     />
   ) : waiting ? (
-    <WaitingEntry key={waiting.id} tripId={tripId} item={waiting} dateLabel={dateLabel} tilt={tilt} cap={cap} />
+    <WaitingEntry
+      key={waiting.id}
+      tripId={tripId}
+      item={waiting}
+      edit={waitingEdit?.itemId === waiting.id ? waitingEdit : null}
+      onEditChange={setWaitingEdit}
+      dateLabel={dateLabel}
+      tilt={tilt}
+      cap={cap}
+    />
   ) : (
     <DraftEntry tripId={tripId} userId={userId} date={date} dateLabel={dateLabel} tilt={tilt} cap={cap} />
   );

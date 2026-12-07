@@ -222,6 +222,37 @@ describe("JournalEditor", () => {
       expect(screen.getByRole("button", { name: "Post" })).toBeEnabled();
     });
 
+    it("holds Post, the caption, the switch and the picker while it posts", async () => {
+      const user = userEvent.setup();
+      let finish!: (f: File) => void;
+      vi.mocked(compressImage).mockReturnValueOnce(new Promise((r) => { finish = r; }));
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+      await pick(container, user);
+      await user.click(screen.getByRole("button", { name: "Post" }));
+
+      const post = screen.getByRole("button", { name: "Post" });
+      expect(post).toBeDisabled();
+      expect(post).toHaveAttribute("aria-busy", "true");
+      expect(screen.getByRole("textbox", { name: "Caption" })).toBeDisabled();
+      expect(screen.getByRole("switch")).toBeDisabled();
+      expect(fileInput(container)).toBeDisabled();
+
+      finish(new File([new Uint8Array(10)], "photo.webp", { type: "image/webp" }));
+      expect(await screen.findByText("Waiting for signal")).toBeInTheDocument();
+    });
+
+    it("says so, and keeps the draft, when the photo can't be got ready", async () => {
+      const user = userEvent.setup();
+      vi.mocked(compressImage).mockRejectedValueOnce(new Error("decode"));
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+      await pick(container, user);
+      await user.click(screen.getByRole("button", { name: "Post" }));
+
+      expect(await screen.findByText("Couldn’t get that photo ready. Try again.")).toBeInTheDocument();
+      expect(await stored()).toEqual([]);
+      expect(screen.getByRole("button", { name: "Post" })).toBeEnabled();
+    });
+
     it("Cancel asks before throwing away a typed caption", async () => {
       const user = userEvent.setup();
       const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
@@ -290,6 +321,35 @@ describe("JournalEditor", () => {
       expect(within(polaroid).getByRole("img").getAttribute("src")).toMatch(/^data:image\/jpeg;base64,/);
     });
 
+    it("keeps an edit still open when the Outbox sends the entry, as an unsaved change on the posted entry", async () => {
+      const user = userEvent.setup();
+      await store.put(waitingItem());
+      const { container, rerender } = render(<JournalEditor {...DRAFT_PROPS} />);
+      await screen.findByText("Waiting for signal");
+      const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
+      await user.click(within(polaroid).getByRole("button", { name: "Edit your waiting entry" }));
+      await user.type(screen.getByRole("textbox", { name: "Caption" }), "!");
+      await user.click(screen.getByRole("switch"));
+
+      send.mockResolvedValue({ ok: true });
+      fireEvent(window, new Event("online"));
+      expect(await screen.findByText("Sending now. You can save your change once it’s posted.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+      expect(screen.getByRole("textbox", { name: "Caption" })).toHaveValue("Market at dusk!");
+
+      rerender(<JournalEditor {...BASE_PROPS} entryId="cwaiting00000000000000001" initialBody="Market at dusk" />);
+      expect(screen.getByAltText("beach.jpg")).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "Caption" })).toHaveValue("Market at dusk!");
+      expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+      expect(screen.getByRole("status").textContent).toMatch(/^Unsaved changes · /);
+
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/^Saved · /));
+      expect(saveJournalEntry).toHaveBeenCalledWith("trip-1", "2026-06-01", "Market at dusk!");
+      await waitFor(() => expect(setJournalShareHidden).toHaveBeenCalledWith("trip-1", "2026-06-01", true));
+      expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+    });
+
     it("can be discarded, after a confirm", async () => {
       const user = userEvent.setup();
       await store.put(waitingItem());
@@ -320,6 +380,17 @@ describe("JournalEditor", () => {
       render(<JournalEditor {...DRAFT_PROPS} />);
       expect(await screen.findByText("Couldn't send")).toBeInTheDocument();
       expect(screen.getByText("You already have a photo for this day.")).toBeInTheDocument();
+    });
+
+    it("tries a refused entry again from beside its reason", async () => {
+      const user = userEvent.setup();
+      await store.put(waitingItem({ status: "failed", error: "Couldn't reach the server." }));
+      render(<JournalEditor {...DRAFT_PROPS} />);
+      await user.click(await screen.findByRole("button", { name: "Try again" }));
+
+      await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+      expect(await screen.findByText("Waiting for signal")).toBeInTheDocument();
+      expect(screen.queryByText("Couldn't reach the server.")).toBeNull();
     });
 
     it("gives way to the server's entry once it has one", async () => {
