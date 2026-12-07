@@ -127,13 +127,18 @@ describe("JournalStrip", () => {
 
   it("shows my waiting entry with its chip", async () => {
     renderStrip({ others: [other] }, [waitingEntry("cw1")]);
-    const mine = screen.getByRole("button", { name: "Open your photo of the day" });
+    const mine = screen.getByRole("button", { name: "Open your photo of the day, Waiting for signal" });
     expect(within(mine.closest("[data-strip-tile]") as HTMLElement).getByText("Waiting for signal")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add your photo of the day" })).toBeNull();
     const tiles = [...document.querySelector('[data-slot="journal-strip"]')!.children];
     expect(tiles[0].contains(mine)).toBe(true);
     await userEvent.click(mine);
     expect(editorProps).toHaveBeenLastCalledWith(expect.objectContaining({ entryId: null, photo: null }));
+  });
+
+  it("says in its name when my entry couldn't send", () => {
+    renderStrip({}, [{ ...waitingEntry("cw1", "failed"), error: "Too big" }]);
+    expect(screen.getByRole("button", { name: "Open your photo of the day, Couldn't send" })).toBeInTheDocument();
   });
 
   it("keeps a sent entry until the server's entry carries its id, then prunes it", () => {

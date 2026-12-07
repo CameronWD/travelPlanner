@@ -8,7 +8,7 @@ import { FormError } from "@/components/ui/form-error";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, useDialogDirty } from "@/components/ui/dialog";
 import { AttachmentLink } from "@/components/trip/attachment-link";
 import { OutboxChip } from "@/components/outbox/outbox-chip";
 import { useOutbox } from "@/components/outbox/outbox-context";
@@ -260,6 +260,8 @@ function PostedEntry({
   const overCap = body.length > JOURNAL_NOTE_MAX;
   const overLimit = journalBodyExceedsLimit(body, baseline);
   const hasChanges = body !== baseline || pendingHidden !== null;
+  useDialogDirty(hasChanges ? { body, pendingHidden } : null);
+  const hiddenId = React.useId();
 
   function handleSave() {
     const sent = body;
@@ -386,7 +388,7 @@ function PostedEntry({
 
         {/* Keep off Share links (spec L / ADR 0051 amendment) */}
         <HiddenSwitch
-          id={`journal-hidden-${tripId}-${date}`}
+          id={hiddenId}
           checked={pendingHidden ?? hiddenFromShares}
           onCheckedChange={(next) => {
             setPendingHidden(null);
@@ -428,7 +430,11 @@ function DraftEntry({
   const [hidden, setHidden] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [posting, setPosting] = React.useState(false);
-  const inputId = `journal-photo-${tripId}-${date}`;
+  // Unique per mount: Trip home renders the phone and desktop trees together, so a
+  // date-based id would point this label at the other tree's hidden input.
+  const inputId = React.useId();
+  const hiddenId = React.useId();
+  useDialogDirty({ file: file?.name ?? null, caption, posting });
 
   React.useEffect(
     () => () => {
@@ -580,7 +586,7 @@ function DraftEntry({
       >
         <CaptionField value={caption} onChange={setCaption} disabled={posting} />
         <HiddenSwitch
-          id={`journal-hidden-${tripId}-${date}`}
+          id={hiddenId}
           checked={hidden}
           onCheckedChange={setHidden}
           disabled={posting}
@@ -610,7 +616,6 @@ interface WaitingEdit {
 }
 
 function WaitingEntry({
-  tripId,
   item,
   edit,
   onEditChange,
@@ -618,7 +623,6 @@ function WaitingEntry({
   tilt,
   cap,
 }: {
-  tripId: string;
   item: JournalOutboxItem;
   edit: WaitingEdit | null;
   onEditChange: (next: WaitingEdit | null) => void;
@@ -639,6 +643,8 @@ function WaitingEntry({
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const locked = item.status === "sending" || item.status === "sent";
+  const hiddenId = React.useId();
+  useDialogDirty(edit && (edit.caption !== item.caption || edit.hidden !== item.hiddenFromShares) ? edit : null);
 
   function handleEdit() {
     if (locked) return;
@@ -715,7 +721,7 @@ function WaitingEntry({
           <>
             <CaptionField value={edit.caption} onChange={(caption) => onEditChange({ ...edit, caption })} />
             <HiddenSwitch
-              id={`journal-hidden-${tripId}-${item.date}`}
+              id={hiddenId}
               checked={edit.hidden}
               onCheckedChange={(hidden) => onEditChange({ ...edit, hidden })}
             />
@@ -816,7 +822,6 @@ export function JournalEditor({
   ) : waiting ? (
     <WaitingEntry
       key={waiting.id}
-      tripId={tripId}
       item={waiting}
       edit={waitingEdit?.itemId === waiting.id ? waitingEdit : null}
       onEditChange={setWaitingEdit}

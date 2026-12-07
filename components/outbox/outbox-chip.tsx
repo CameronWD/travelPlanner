@@ -8,6 +8,10 @@ const LABEL: Record<OutboxStatus, string | null> = {
   sent: null,
 };
 
+export function outboxStatusLabel(status: OutboxStatus): string | null {
+  return LABEL[status];
+}
+
 export function OutboxChip({ status, className }: { status: OutboxStatus; className?: string }) {
   const label = LABEL[status];
   if (!label) return null;

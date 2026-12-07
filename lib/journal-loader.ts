@@ -8,6 +8,7 @@
  * props, so the query shape can't drift between the two call sites.
  */
 
+import { cache } from "react";
 import { db } from "@/lib/db";
 import { TRAVELLER_SELECT, type TravellerLike } from "@/lib/traveller";
 import { JOURNAL_PHOTO_SELECT } from "@/lib/journal-authors";
@@ -40,7 +41,7 @@ export interface TodaysJournalData {
  * page does, `todayISOInZone(currentTripTimezone(...))`) as seen by
  * `userId`.
  */
-export async function loadTodaysJournal(
+export const loadTodaysJournal = cache(async function loadTodaysJournal(
   tripId: string,
   today: string,
   userId: string,
@@ -72,4 +73,4 @@ export async function loadTodaysJournal(
     minePhoto: myEntry?.photo ?? null,
     others,
   };
-}
+});

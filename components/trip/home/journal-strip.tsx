@@ -4,7 +4,7 @@ import * as React from "react";
 import { Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BlobImage } from "@/components/outbox/blob-image";
-import { OutboxChip } from "@/components/outbox/outbox-chip";
+import { OutboxChip, outboxStatusLabel } from "@/components/outbox/outbox-chip";
 import { useOutbox } from "@/components/outbox/outbox-context";
 import { JournalEditorSheet } from "@/components/trip/journal-editor-sheet";
 import { JournalEntryView } from "@/components/trip/journal-entry-view";
@@ -62,9 +62,10 @@ export function JournalStrip({
       onOpen: openEditor,
     });
   } else if (waiting) {
+    const status = outboxStatusLabel(waiting.status);
     tiles.push({
       key: "mine",
-      label: "Open your photo of the day",
+      label: status ? `Open your photo of the day, ${status}` : "Open your photo of the day",
       photo: <WaitingPhoto key={waiting.id} item={waiting} />,
       caption: (
         <>
