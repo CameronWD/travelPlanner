@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NotificationBell, type RecentActivity } from "./notification-bell";
 
@@ -154,15 +154,13 @@ describe("NotificationBell", () => {
       );
 
     it("clears the badge and dots and shows All caught up at once", async () => {
-      let release: (r: { ok: boolean }) => void = () => {};
-      vi.mocked(markAllRead).mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+      vi.mocked(markAllRead).mockReturnValueOnce(new Promise(() => {}));
       await openAndMark();
       expect(badge()).toHaveLength(0);
       expect(screen.queryByLabelText("Unread")).toBeNull();
       const done = screen.getByRole("button", { name: "All caught up ✓" });
       expect(done).toBeDisabled();
       expect(screen.getByText("Notifications")).toBeInTheDocument();
-      await act(async () => release({ ok: true }));
     });
 
     it("restores unread state and says so when marking fails", async () => {
@@ -171,6 +169,39 @@ describe("NotificationBell", () => {
       expect(await screen.findByText("Couldn't mark as read. Try again.")).toBeInTheDocument();
       await waitFor(() => expect(badge()[0]?.textContent).toBe("3"));
       expect(screen.getByLabelText("Unread")).toBeInTheDocument();
+      const again = screen.getByRole("button", { name: "Mark all read" });
+      expect(again).toBeEnabled();
+    });
+
+    it("stays cleared after success until the unread count changes", async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(
+        <NotificationBell tripId="t1" unreadCount={3} recent={[baseActivity]} />,
+      );
+      await user.click(screen.getByRole("button", { name: /Notifications/ }));
+      await user.click(await screen.findByRole("button", { name: "Mark all read" }));
+      await waitFor(() => expect(markAllRead).toHaveBeenCalled());
+      await new Promise((r) => setTimeout(r, 20));
+      expect(badge()).toHaveLength(0);
+      expect(screen.getByRole("button", { name: "All caught up ✓" })).toBeDisabled();
+      rerender(<NotificationBell tripId="t1" unreadCount={0} recent={[baseActivity]} />);
+      expect(badge()).toHaveLength(0);
+      rerender(<NotificationBell tripId="t1" unreadCount={2} recent={[baseActivity]} />);
+      expect(badge()[0].textContent).toBe("2");
+      expect(screen.getByRole("button", { name: "Mark all read" })).toBeEnabled();
+    });
+
+    it("clears the failure message when the menu is reopened", async () => {
+      vi.mocked(markAllRead).mockResolvedValueOnce({ ok: false });
+      const user = userEvent.setup();
+      render(<NotificationBell tripId="t1" unreadCount={3} recent={[baseActivity]} />);
+      await user.click(screen.getByRole("button", { name: /Notifications/ }));
+      await user.click(await screen.findByRole("button", { name: "Mark all read" }));
+      await screen.findByText("Couldn't mark as read. Try again.");
+      await user.keyboard("{Escape}");
+      await user.click(screen.getByRole("button", { name: /Notifications/ }));
+      await screen.findByRole("button", { name: "Mark all read" });
+      expect(screen.queryByText("Couldn't mark as read. Try again.")).toBeNull();
     });
 
     it("restores unread state when the action throws", async () => {

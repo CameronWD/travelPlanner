@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useOptimistic, useState, useTransition } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Bell } from "lucide-react";
@@ -51,7 +51,7 @@ export function NotificationBell({ tripId, unreadCount, recent, className, place
   const inTopBar = placement === "top-bar";
   const router = useRouter();
   const tripHref = useTripHref(tripId);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, setPending] = useState(false);
   const [moreBelow, setMoreBelow] = useState(false);
   // Measured when the list mounts (the menu opening) and on every scroll.
   const measureList = useCallback((el: HTMLUListElement | null) => {
@@ -59,27 +59,37 @@ export function NotificationBell({ tripId, unreadCount, recent, className, place
   }, []);
 
   const [failed, setFailed] = useState(false);
-  const [shownUnread, setShownUnread] = useOptimistic(unreadCount, (_current, next: number) => next);
+  const [cleared, setCleared] = useState(false);
+  const [seenCount, setSeenCount] = useState(unreadCount);
+  if (seenCount !== unreadCount) {
+    setSeenCount(unreadCount);
+    setCleared(false);
+    setFailed(false);
+  }
+  const shownUnread = cleared ? 0 : unreadCount;
 
   const displayCount = shownUnread > 9 ? "9+" : shownUnread > 0 ? String(shownUnread) : null;
 
-  function handleMarkAllRead() {
+  async function handleMarkAllRead() {
     setFailed(false);
-    startTransition(async () => {
-      setShownUnread(0);
-      let ok = false;
-      try {
-        ({ ok } = await markAllRead(tripId));
-      } catch {
-        ok = false;
-      }
-      if (ok) router.refresh();
-      else setFailed(true);
-    });
+    setCleared(true);
+    setPending(true);
+    let ok = false;
+    try {
+      ({ ok } = await markAllRead(tripId));
+    } catch {
+      ok = false;
+    }
+    setPending(false);
+    if (ok) router.refresh();
+    else {
+      setCleared(false);
+      setFailed(true);
+    }
   }
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={(open) => open && setFailed(false)}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
