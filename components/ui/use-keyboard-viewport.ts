@@ -20,13 +20,14 @@ const MAX_SETTLE_FRAMES = 100;
 export function readKeyboardViewport(
   innerHeight: number,
   vv: { height: number; offsetTop: number; scale?: number } | null,
+  fullHeight = innerHeight,
 ): KeyboardViewport {
   if (!vv) return { keyboardOpen: false, visibleHeight: innerHeight, bottomInset: 0, offsetTop: 0, bottom: "0px" };
   // Pinch-zoom also shrinks visualViewport.height relative to innerHeight —
   // without this guard a zoomed-in page reads as a keyboard. Only a gap at
   // ~1x scale is actually the on-screen keyboard.
   const atNormalScale = Math.abs((vv.scale ?? 1) - 1) < 0.01;
-  const keyboardOpen = atNormalScale && innerHeight - vv.height > KEYBOARD_THRESHOLD_PX;
+  const keyboardOpen = atNormalScale && Math.max(innerHeight, fullHeight) - vv.height > KEYBOARD_THRESHOLD_PX;
   return {
     keyboardOpen,
     visibleHeight: Math.round(vv.height),
@@ -71,8 +72,21 @@ export function useKeyboardViewport(enabled = true): KeyboardViewport {
     // land after the reset and, worse, after a *later* re-enabled instance
     // has already written its own fresh value, clobbering it with stale data.
     let cancelled = false;
+    // iPhone Safari (with interactive-widget=resizes-content) can shrink
+    // innerHeight along with the visual viewport when the keyboard opens:
+    // Feedback notes sent with the keyboard up stamp 402x416, not 402x812.
+    // So measure against the tallest innerHeight seen at this width; a
+    // rotation starts over. Android Chrome resizes the same way.
+    let width = window.innerWidth;
+    let fullHeight = window.innerHeight;
     const read = () => {
-      const next = readKeyboardViewport(window.innerHeight, vv);
+      if (window.innerWidth !== width) {
+        width = window.innerWidth;
+        fullHeight = window.innerHeight;
+      } else {
+        fullHeight = Math.max(fullHeight, window.innerHeight);
+      }
+      const next = readKeyboardViewport(window.innerHeight, vv, fullHeight);
       setState((prev) =>
         prev.keyboardOpen === next.keyboardOpen &&
         prev.visibleHeight === next.visibleHeight &&

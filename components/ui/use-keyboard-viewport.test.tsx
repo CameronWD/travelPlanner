@@ -61,6 +61,58 @@ describe("useKeyboardViewport", () => {
     expect(result.current.keyboardOpen).toBe(false);
   });
 
+  it("reads open when the keyboard shrinks innerHeight along with the visual viewport (iPhone Safari)", () => {
+    setInnerHeight(812);
+    const vv = installVV(812);
+    const { result } = renderHook(() => useKeyboardViewport());
+    expect(result.current.keyboardOpen).toBe(false);
+    act(() => {
+      setInnerHeight(416);
+      vv.height = 416;
+      vv.dispatchEvent(new Event("resize"));
+    });
+    expect(result.current).toEqual({ keyboardOpen: true, visibleHeight: 416, bottomInset: 0, offsetTop: 0, bottom: "calc(100% - 416px)" });
+    act(() => {
+      setInnerHeight(812);
+      vv.height = 812;
+      vv.dispatchEvent(new Event("resize"));
+    });
+    expect(result.current.keyboardOpen).toBe(false);
+  });
+
+  it("a browser toolbar showing again after it hid does not read as a keyboard", () => {
+    setInnerHeight(812);
+    const vv = installVV(812);
+    const { result } = renderHook(() => useKeyboardViewport());
+    act(() => {
+      setInnerHeight(874);
+      vv.height = 874;
+      vv.dispatchEvent(new Event("resize"));
+    });
+    act(() => {
+      setInnerHeight(812);
+      vv.height = 812;
+      vv.dispatchEvent(new Event("resize"));
+    });
+    expect(result.current.keyboardOpen).toBe(false);
+  });
+
+  it("a rotation measures from the new orientation's height", () => {
+    const width = window.innerWidth;
+    setInnerHeight(812);
+    const vv = installVV(812);
+    const { result } = renderHook(() => useKeyboardViewport());
+    act(() => {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: width + 400 });
+      setInnerHeight(370);
+      vv.height = 370;
+      vv.dispatchEvent(new Event("resize"));
+    });
+    const open = result.current.keyboardOpen;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+    expect(open).toBe(false);
+  });
+
   it("follows scroll events (offsetTop)", () => {
     const vv = installVV(500, 0);
     const { result } = renderHook(() => useKeyboardViewport());

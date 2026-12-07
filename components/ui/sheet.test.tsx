@@ -336,7 +336,7 @@ describe("Sheet: phone keyboard (spec 2026-10-11-phone-keyboard-sheets)", () => 
     expect(panel.style.bottom).toBe("calc(100% - 500px)");
     expect(panel.style.maxHeight).toBe("500px");
     expect(panel.style.height).toBe("500px");
-    expect(panel.className.split(/\s+/)).toContain("pb-6");
+    expect(panel.className.split(/\s+/)).toContain("pb-2");
     expect(panel.className).not.toContain("safe-area-inset-bottom");
   });
 

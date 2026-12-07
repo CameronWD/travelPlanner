@@ -55,6 +55,7 @@ import { DESKTOP_QUERY } from "@/lib/viewport";
 import { openFeedback } from "@/components/feedback/feedback-events";
 import { ShellUserProvider } from "@/components/shell/shell-user";
 import { EMPTY_ADMIN_QUEUE } from "@/lib/admin-queue";
+import { installVV, removeVV, runFramesSynchronously, setInnerHeight } from "@/test/helpers/visual-viewport";
 
 // The launcher has no trigger of its own; this stands in for the places that open it.
 function FeedbackLauncher() {
@@ -371,6 +372,43 @@ describe("FeedbackLauncher", () => {
     expect(centred.className).toContain("flex-1");
     expect(centred.className).toContain("items-center");
     expect(centred.className).toContain("justify-center");
+  });
+
+  describe("the phone keyboard", () => {
+    afterEach(() => {
+      removeVV();
+      vi.restoreAllMocks();
+    });
+
+    it("puts nothing under the composer but pb-2 while the keyboard is open", async () => {
+      runFramesSynchronously();
+      setInnerHeight(812);
+      const vv = installVV(812);
+      render(<RealFeedbackLauncher />);
+      act(() => openFeedback());
+      const box = await screen.findByPlaceholderText(/what's on your mind/i);
+
+      // iPhone Safari (402x416 stamps on notes sent with the keyboard up):
+      // the keyboard shrinks innerHeight along with the visual viewport.
+      act(() => {
+        setInnerHeight(416);
+        vv.height = 416;
+        vv.dispatchEvent(new Event("resize"));
+      });
+
+      const frame = screen.getByRole("dialog");
+      expect(frame).toHaveAttribute("data-keyboard", "open");
+      expect(frame.style.height).toBe("416px");
+      const classes = frame.className.split(/\s+/);
+      expect(classes).toContain("pb-2");
+      expect(frame.className).not.toContain("safe-area-inset-bottom");
+
+      const composer = box.parentElement!;
+      const inFlow = [...frame.children].filter((el) => !el.className.includes("absolute"));
+      expect(inFlow.at(-1)).toBe(composer);
+      const picker = composer.lastElementChild!;
+      expect(picker.lastElementChild).toBe(screen.getByRole("button", { name: "Send" }).parentElement);
+    });
   });
 
   describe("the panel is non-modal from md up, so the page behind it can navigate mid-draft", () => {

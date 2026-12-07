@@ -169,7 +169,7 @@ const SheetFrame = React.forwardRef<
           // The docked sheet has no scroll body of its own, so its frame drops
           // the safe-area part of any bottom padding (the keyboard covers the
           // home indicator). Last, so tailwind-merge overrides a caller's pb.
-          keyboard && side === "docked" && "pb-6",
+          keyboard && side === "docked" && "pb-2",
         )}
         {...props}
       >
