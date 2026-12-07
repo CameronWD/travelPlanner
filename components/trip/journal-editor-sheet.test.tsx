@@ -12,6 +12,11 @@ vi.mock("@/server/actions/journal", () => ({
 }));
 vi.mock("@/server/actions/attachments", () => ({ uploadAttachment: vi.fn(), deleteAttachment: vi.fn() }));
 vi.mock("@/components/outbox/send", () => ({ sendOutboxItem: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")) }));
+vi.mock("@/lib/image-compress", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/image-compress")>()),
+  compressImage: vi.fn(async (file: File) => file),
+  compressJournalSmall: vi.fn(async () => null),
+}));
 
 import { JournalEditor } from "./journal-editor";
 import { JournalEditorSheet } from "./journal-editor-sheet";
@@ -70,6 +75,20 @@ describe("JournalEditorSheet", () => {
     expect(within(sheet).getByRole("textbox", { name: "Caption" })).toHaveValue("Lake day");
     expect(within(sheet).getByRole("button", { name: "Post" })).toBeInTheDocument();
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("closes at once on Post, without asking about the draft it just posted", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(<JournalEditorSheet {...PROPS} open onOpenChange={onOpenChange} />, { wrapper: Outbox });
+    const sheet = screen.getByRole("dialog");
+    const label = within(sheet).getByText("Add your photo of the day").closest("label")!;
+    await user.upload(inputFor(label), new File([new Uint8Array(10)], "photo.jpg", { type: "image/jpeg" }));
+    await user.type(within(sheet).getByRole("textbox", { name: "Caption" }), "Lake day");
+
+    await user.click(within(sheet).getByRole("button", { name: "Post" }));
+    await vi.waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(screen.queryByRole("alertdialog", { name: "Discard changes?" })).toBeNull();
   });
 
   it("closes without asking when nothing was picked", async () => {

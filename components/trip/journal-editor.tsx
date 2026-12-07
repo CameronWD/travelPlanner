@@ -47,6 +47,7 @@ export interface JournalEditorProps {
   tilt?: "left" | "right";
   /** Tallest the photo may be, in px. */
   cap?: number;
+  onPosted?: () => void;
 }
 
 type Tilt = "left" | "right";
@@ -412,6 +413,7 @@ function DraftEntry({
   dateLabel,
   tilt,
   cap,
+  onPosted,
 }: {
   tripId: string;
   userId: string;
@@ -419,6 +421,7 @@ function DraftEntry({
   dateLabel: string;
   tilt: Tilt;
   cap: number;
+  onPosted?: () => void;
 }) {
   const outbox = useOutbox();
   const { confirm, dialog } = useConfirm();
@@ -520,6 +523,7 @@ function DraftEntry({
         },
       });
       reset();
+      onPosted?.();
     } catch {
       setError("Couldn’t keep that on this phone. Try again.");
     } finally {
@@ -787,6 +791,7 @@ export function JournalEditor({
   framed = true,
   tilt = "right",
   cap = 360,
+  onPosted,
 }: JournalEditorProps) {
   const { items, pruneSeen } = useOutbox();
   const waiting = photo ? null : waitingJournal(items, date, entryId ? [entryId] : []);
@@ -830,7 +835,7 @@ export function JournalEditor({
       cap={cap}
     />
   ) : (
-    <DraftEntry tripId={tripId} userId={userId} date={date} dateLabel={dateLabel} tilt={tilt} cap={cap} />
+    <DraftEntry tripId={tripId} userId={userId} date={date} dateLabel={dateLabel} tilt={tilt} cap={cap} onPosted={onPosted} />
   );
 
   return framed ? <Card className="p-4">{content}</Card> : content;

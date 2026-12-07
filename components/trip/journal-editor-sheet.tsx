@@ -7,14 +7,14 @@ export function JournalEditorSheet({
   open,
   onOpenChange,
   ...editor
-}: Omit<JournalEditorProps, "framed"> & { open: boolean; onOpenChange: (open: boolean) => void }) {
+}: Omit<JournalEditorProps, "framed" | "onPosted"> & { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined} className="sm:max-w-[560px]">
         <DialogHeader>
           <DialogTitle className="font-display text-[26px]">Your photo of the day</DialogTitle>
         </DialogHeader>
-        <JournalEditor {...editor} framed={false} />
+        <JournalEditor {...editor} framed={false} onPosted={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );
