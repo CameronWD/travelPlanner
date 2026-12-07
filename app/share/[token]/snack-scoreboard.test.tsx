@@ -139,6 +139,11 @@ describe("SnackScoreboard", () => {
   });
 
   describe("tiles and triggers", () => {
+    const realScroll = Element.prototype.scrollIntoView;
+    afterEach(() => {
+      Element.prototype.scrollIntoView = realScroll;
+    });
+
     const five = () => [
       snack({ name: "Pretzel", scores: [10, 10] }),
       snack({ name: "Herring", scores: [2, 3] }),
@@ -163,6 +168,25 @@ describe("SnackScoreboard", () => {
       expect(list()).toBeInTheDocument();
       expect(scrollSpy.mock.contexts[0]).toHaveAttribute("data-snack-row", expect.any(String));
       expect(scrollSpy.mock.contexts[0]).toHaveTextContent("Pretzel");
+    });
+
+    it("resets the Stop filter to All when reopened from a tile", async () => {
+      Element.prototype.scrollIntoView = vi.fn();
+      renderBoard([
+        snack({ name: "Pretzel", scores: [10, 10] }),
+        snack({ name: "Herring", stop: VIENNA, scores: [2, 3] }),
+        snack({ name: "Durian", scores: [9, 2] }),
+        snack({ name: "Okay one", scores: [5, 6] }),
+      ]);
+      const tile = () => within(tiles()!).getByRole("button", { name: /^Best,/ });
+      fireEvent.click(tile());
+      fireEvent.click(screen.getByRole("button", { name: "Vienna (1)" }));
+      expect(within(list()).getAllByRole("heading")).toHaveLength(1);
+      fireEvent.click(screen.getByRole("button", { name: /close/i }));
+      await waitFor(() => expect(screen.queryByRole("list", { name: "All snacks" })).toBeNull());
+      fireEvent.click(tile());
+      expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+      expect(within(list()).getAllByRole("heading")).toHaveLength(4);
     });
 
     it("opens unfocused from See all N", () => {
