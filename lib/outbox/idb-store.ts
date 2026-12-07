@@ -14,8 +14,8 @@ function request<T>(req: IDBRequest<T>): Promise<T> {
 function done(tx: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
+    tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed"));
+    tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction failed"));
   });
 }
 
@@ -28,31 +28,63 @@ function open(): Promise<IDBDatabase> {
   return request(req);
 }
 
+// iOS Safari drops the connection when a backgrounded app resumes ("Connection to Indexed Database
+// server lost"); the next use then throws, so reconnect once rather than fail until a reload.
+function isLostConnection(error: unknown): boolean {
+  return error instanceof DOMException && (error.name === "InvalidStateError" || error.name === "UnknownError");
+}
+
 export function createIdbOutboxStore(): OutboxStore {
-  let db: Promise<IDBDatabase> | null = null;
+  let cached: Promise<IDBDatabase> | null = null;
+
   const connect = () => {
-    db ??= open().catch((error: unknown) => {
-      db = null;
-      throw error;
-    });
-    return db;
+    cached ??= open().then(
+      (db) => {
+        db.onclose = () => {
+          cached = null;
+        };
+        db.onversionchange = () => {
+          db.close();
+          cached = null;
+        };
+        return db;
+      },
+      (error: unknown) => {
+        cached = null;
+        throw error;
+      },
+    );
+    return cached;
+  };
+
+  const withDb = async <T>(run: (db: IDBDatabase) => Promise<T>): Promise<T> => {
+    try {
+      return await run(await connect());
+    } catch (error) {
+      if (!isLostConnection(error)) throw error;
+      cached = null;
+      return run(await connect());
+    }
   };
 
   return {
-    async listFor(userId, tripId) {
-      const tx = (await connect()).transaction(STORE, "readonly");
-      const items = await request<OutboxItem[]>(tx.objectStore(STORE).index("owner").getAll([userId, tripId]));
-      return items.sort(byCreatedAt);
-    },
-    async put(item) {
-      const tx = (await connect()).transaction(STORE, "readwrite");
-      tx.objectStore(STORE).put(item);
-      await done(tx);
-    },
-    async remove(id) {
-      const tx = (await connect()).transaction(STORE, "readwrite");
-      tx.objectStore(STORE).delete(id);
-      await done(tx);
-    },
+    listFor: (userId, tripId) =>
+      withDb(async (db) => {
+        const tx = db.transaction(STORE, "readonly");
+        const items = await request<OutboxItem[]>(tx.objectStore(STORE).index("owner").getAll([userId, tripId]));
+        return items.sort(byCreatedAt);
+      }),
+    put: (item) =>
+      withDb(async (db) => {
+        const tx = db.transaction(STORE, "readwrite");
+        tx.objectStore(STORE).put(item);
+        await done(tx);
+      }),
+    remove: (id) =>
+      withDb(async (db) => {
+        const tx = db.transaction(STORE, "readwrite");
+        tx.objectStore(STORE).delete(id);
+        await done(tx);
+      }),
   };
 }
