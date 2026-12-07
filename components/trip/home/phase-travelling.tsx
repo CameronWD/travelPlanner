@@ -20,6 +20,7 @@ import { AttachmentLinks } from "@/components/trip/attachment-links";
 import { ChapterChip } from "@/components/trip/chapter-chip";
 import { TodaysJournal } from "@/components/trip/todays-journal";
 import { TodaysSnacks } from "@/components/trip/todays-snacks";
+import { TodaysJournalSnacks } from "@/components/trip/home/todays-journal-snacks";
 import { TravellingDesktopGrid } from "@/components/trip/home/desktop/desktop-home-grid";
 import { OfflineLine } from "@/components/trip/home/offline-line";
 import { OutboxLine } from "@/components/outbox/outbox-line";
@@ -218,14 +219,17 @@ export async function PhaseTravelling({
         </div>
       </Card>
 
-      {model.todaysSnacks ? (
-        <TodaysSnacks
-          tripId={tripId}
-          slug={slug}
-          date={effectiveDate}
-          stopOptions={model.todaysSnacks.stopOptions}
-          waiting={model.todaysSnacks.waiting}
-        />
+      {model.todaysSnacks && userId ? (
+        <Suspense fallback={<HomeSectionSkeleton />}>
+          <TodaysJournalSnacks
+            tripId={tripId}
+            slug={slug}
+            userId={userId}
+            date={effectiveDate}
+            stopOptions={model.todaysSnacks.stopOptions}
+            waiting={model.todaysSnacks.waiting}
+          />
+        </Suspense>
       ) : null}
 
       <Suspense fallback={<HomeSectionSkeleton />}>{awaitable(nextSteps)}</Suspense>

@@ -158,6 +158,13 @@ vi.mock("@/components/trip/todays-snacks", () => ({
     return <div data-testid="todays-snacks" data-waiting={props.waiting} />;
   },
 }));
+const todaysJournalSnacksMock = vi.hoisted(() => vi.fn());
+vi.mock("@/components/trip/home/todays-journal-snacks", () => ({
+  TodaysJournalSnacks: (props: { waiting: number }) => {
+    todaysJournalSnacksMock(props);
+    return <div data-testid="todays-journal-snacks" data-waiting={props.waiting} />;
+  },
+}));
 // React import needed for JSX in mocks above
 import React from "react";
 
@@ -1484,18 +1491,24 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     expect(dom.querySelector('[data-testid="tonights-stay"]')).toBeNull();
   });
 
-  it("puts Add a snack after today's plan and before Next steps, with the count waiting", async () => {
+  it("the phone Today view has the Journal & Snacks block after Today's plan", async () => {
+    const { HomeSectionSkeleton } = await import("./home-section-skeleton");
+    const { TodaysJournalSnacks } = await import("./todays-journal-snacks");
     countSnacksWaitingMock.mockResolvedValue(2);
-    const dom = toDom(
-      await PhaseTravelling({ tripId: "trip-1", userId: "me", nextSteps: React.createElement("div", { "data-testid": "next-steps" }) }),
-    );
+    const tree = await PhaseTravelling({ tripId: "trip-1", userId: "me", nextSteps: React.createElement("div", { "data-testid": "next-steps" }) });
+    const dom = toDom(tree);
     const ids = [...dom.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid")!);
-    expect(ids.filter((id) => ["todays-plan", "todays-snacks", "next-steps"].includes(id))).toEqual(["todays-plan", "todays-snacks", "next-steps"]);
-    expect(section(dom, "todays-snacks")!.getAttribute("data-waiting")).toBe("2");
+    expect(ids.filter((id) => ["todays-plan", "todays-journal-snacks", "next-steps"].includes(id))).toEqual(["todays-plan", "todays-journal-snacks", "next-steps"]);
+    expect(section(dom, "todays-snacks")).toBeNull();
+    expect(todaysJournalSnacksMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ tripId: "trip-1", slug: "trip-1", userId: "me", date: "2026-01-05", waiting: 2, stopOptions: expect.any(Array) }),
+    );
+    const boundary = findAllByType(tree, React.Suspense).find((b) => findElementByType(b.props.children, TodaysJournalSnacks) !== null);
+    expect((boundary?.props.fallback as { type?: unknown })?.type).toBe(HomeSectionSkeleton);
   });
 
-  it("shows no Add a snack on the phone without a userId", async () => {
-    expect(section(await phone(), "todays-snacks")).toBeNull();
+  it("shows no Journal & Snacks block on the phone without a userId", async () => {
+    expect(section(await phone(), "todays-journal-snacks")).toBeNull();
   });
 
   it("a card alone takes the full width", async () => {
