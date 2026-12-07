@@ -89,6 +89,17 @@ async function saveLateSmallCopy(fd: FormData, photo: { id: string; storageKey: 
   if (small) await saveSmallCopy({ attachmentId: photo.id, storageKey: photo.storageKey, small, route });
 }
 
+// A Traveller who changed the Snack online after the first send landed (its reply lost) wins: the replay
+// is stale, and applying it would undo their edits or delete the photo they chose.
+async function changedOnline(snackId: string, userId: string, snack: { createdAt: Date; updatedAt: Date }) {
+  if (snack.updatedAt.getTime() !== snack.createdAt.getTime()) return true;
+  const [verdicts, photos] = await Promise.all([
+    db.snackVerdict.count({ where: { snackId, authorId: userId, updatedAt: { gt: snack.createdAt } } }),
+    db.attachment.count({ where: { targetType: "SNACK", targetId: snackId, uploadedById: userId, createdAt: { gt: snack.createdAt } } }),
+  ]);
+  return verdicts + photos > 0;
+}
+
 async function removeReplacedPhotos(tripId: string, snackId: string, userId: string, keep: string) {
   await db.$transaction(async (tx) => {
     const replaced = await tx.attachment.findMany({
@@ -111,8 +122,14 @@ export async function sendOutboxSnack(fd: FormData): Promise<ActionResult> {
   const photoId = isClientId(rawPhotoId) ? rawPhotoId : null;
   if (!isClientId(id) || (rawPhotoId && !photoId)) return refuse(BAD_ID);
 
-  const existing = await db.snack.findUnique({ where: { id }, select: { tripId: true, addedById: true, date: true, stopId: true } });
+  const existing = await db.snack.findUnique({
+    where: { id },
+    select: { tripId: true, addedById: true, date: true, stopId: true, createdAt: true, updatedAt: true },
+  });
   if (existing && (existing.tripId !== tripId || existing.addedById !== user.id)) return refuse(BAD_ID);
+  if (existing && (await changedOnline(id, user.id, existing))) return ok();
+  // Everything the Outbox writes for this Snack carries its creation time, so an online change shows as a later one.
+  const stamp = existing?.createdAt ?? new Date();
 
   let verdict: { score: number; comment: string } | null = null;
   const score = text(fd, "score");
@@ -150,8 +167,8 @@ export async function sendOutboxSnack(fd: FormData): Promise<ActionResult> {
     }
   }
 
-  if (existing) await db.snack.update({ where: { id }, data: checked.fields });
-  else await db.snack.create({ data: { id, tripId, ...checked.fields, addedById: user.id } });
+  if (existing) await db.snack.update({ where: { id }, data: { ...checked.fields, updatedAt: stamp } });
+  else await db.snack.create({ data: { id, tripId, ...checked.fields, addedById: user.id, createdAt: stamp, updatedAt: stamp } });
 
   if (landed) await saveLateSmallCopy(fd, landed, route);
   if (photo && photoId) {
@@ -163,6 +180,7 @@ export async function sendOutboxSnack(fd: FormData): Promise<ActionResult> {
       file: photo.file,
       userId: user.id,
       route,
+      createdAt: stamp,
     });
     if (!created.success) throw new Error(created.error);
     if (photo.small) await saveSmallCopy({ attachmentId: created.id, storageKey: created.storageKey, small: photo.small, route });
@@ -172,8 +190,8 @@ export async function sendOutboxSnack(fd: FormData): Promise<ActionResult> {
   if (verdict) {
     await db.snackVerdict.upsert({
       where: { snackId_authorId: { snackId: id, authorId: user.id } },
-      create: { snackId: id, authorId: user.id, ...verdict },
-      update: verdict,
+      create: { snackId: id, authorId: user.id, ...verdict, createdAt: stamp, updatedAt: stamp },
+      update: { ...verdict, updatedAt: stamp },
     });
   } else if (existing) {
     await db.snackVerdict.deleteMany({ where: { snackId: id, authorId: user.id } });

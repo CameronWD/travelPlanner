@@ -29,7 +29,18 @@ time (a Verdict is one per Traveller per Snack).
    needed. Each Outbox item is sent as one server action.
 3. **A repeat of the same id by the same author is success, checked before
    any other refusal.** A retry after a lost reply must never be mistaken for
-   "you already have an entry for that day".
+   "you already have an entry for that day". A repeat carries the edits made
+   while the item waited, and is applied as they are (amended 2026-12-07):
+   - A Journal repeat applies the caption and Keep off Shares, and still
+     succeeds ahead of every refusal.
+   - A Snack repeat applies the name, where, Stop, photo and Verdict. So a
+     Snack repeat can be refused by the same field, Verdict or photo checks as
+     a first send.
+   - **Online edits win over a stale repeat.** If the Snack, the author's
+     Verdict on it, or the author's photo on it changed on the server after
+     the Snack was created, the repeat changes nothing and succeeds. Everything
+     the Outbox writes for a Snack is stamped with the Snack's creation time,
+     so an online change shows up as a later timestamp.
 4. **Edits and deletes of server-held records stay online-only.** Changing or
    deleting a Snack or Journal entry the server already has keeps the
    "You're offline" refusal.

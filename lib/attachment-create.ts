@@ -60,6 +60,7 @@ export async function createAttachmentFromFile(opts: {
   userId: string;
   /** reportError's `route` tag — defaults to this file, callers may name their own action. */
   route?: string;
+  createdAt?: Date;
 }): Promise<CreateAttachmentFromFileResult> {
   const route = opts.route ?? "lib/attachment-create.ts#createAttachmentFromFile";
   const arrayBuffer = await opts.file.arrayBuffer();
@@ -78,6 +79,7 @@ export async function createAttachmentFromFile(opts: {
       size: opts.file.size,
       url: "", // placeholder — updated below
       uploadedById: opts.userId,
+      createdAt: opts.createdAt,
     },
   });
 

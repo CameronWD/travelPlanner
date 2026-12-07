@@ -204,17 +204,17 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
     expect(await counts()).toEqual(before);
   });
 
-  async function seedHalfMadePhoto(id: string, targetType: "SNACK" | "JOURNAL", targetId: string) {
+  async function seedHalfMadePhoto(id: string, targetType: "SNACK" | "JOURNAL", targetId: string, createdAt?: Date) {
     await db.attachment.create({
-      data: { id, tripId: TRIP_ID, targetType, targetId, filename: "day.png", mime: "image/png", size: 7, url: "", uploadedById: A },
+      data: { id, tripId: TRIP_ID, targetType, targetId, filename: "day.png", mime: "image/png", size: 7, url: "", uploadedById: A, createdAt },
     });
   }
 
   it("restarts a Snack photo whose last send died before its blob landed", async () => {
     const id = newClientId();
     const photoId = newClientId();
-    await db.snack.create({ data: { id, tripId: TRIP_ID, date: DATE, name: "Tim Tam", where: "Servo", addedById: A } });
-    await seedHalfMadePhoto(photoId, "SNACK", id);
+    const snack = await db.snack.create({ data: { id, tripId: TRIP_ID, date: DATE, name: "Tim Tam", where: "Servo", addedById: A } });
+    await seedHalfMadePhoto(photoId, "SNACK", id, snack.createdAt);
 
     expect(await sendOutboxSnack(snackForm({ id, photoId }))).toEqual({ success: true });
     const photo = await db.attachment.findUniqueOrThrow({ where: { id: photoId } });
@@ -330,8 +330,9 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
     const firstPhoto = newClientId();
     expect(await sendOutboxSnack(snackForm({ id, photoId: firstPhoto }))).toEqual({ success: true });
     const secondPhoto = newClientId();
+    const { createdAt } = await db.snack.findUniqueOrThrow({ where: { id } });
     await db.attachment.create({
-      data: { id: secondPhoto, tripId: TRIP_ID, targetType: "SNACK", targetId: id, filename: "day.png", mime: "image/png", size: 7, url: `/api/attachments/${secondPhoto}`, uploadedById: A, storageKey: `trips/${TRIP_ID}/landed` },
+      data: { id: secondPhoto, tripId: TRIP_ID, targetType: "SNACK", targetId: id, filename: "day.png", mime: "image/png", size: 7, url: `/api/attachments/${secondPhoto}`, uploadedById: A, storageKey: `trips/${TRIP_ID}/landed`, createdAt },
     });
 
     expect(await sendOutboxSnack(snackForm({ id, photoId: secondPhoto }))).toEqual({ success: true });
@@ -339,12 +340,65 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
     expect(photos).toEqual([{ id: secondPhoto }]);
   });
 
-  it("a replay of my own Snack changes its Verdict", async () => {
+  it("an online edit after a lost reply wins over the stale replay", async () => {
+    const id = newClientId();
+    const outboxPhoto = newClientId();
+    expect(await sendOutboxSnack(snackForm({ id, photoId: outboxPhoto, score: 8, comment: "Crunchy" }))).toEqual({ success: true });
+
+    // Online: a rename, a replaced photo and a changed Verdict.
+    await new Promise((r) => setTimeout(r, 5));
+    await db.snack.update({ where: { id }, data: { name: "Renamed online" } });
+    await db.$transaction([
+      db.attachment.delete({ where: { id: outboxPhoto } }),
+      db.attachment.create({
+        data: { id: "online-photo", tripId: TRIP_ID, targetType: "SNACK", targetId: id, filename: "o.png", mime: "image/png", size: 7, url: "/api/attachments/online-photo", uploadedById: A, storageKey: `trips/${TRIP_ID}/online` },
+      }),
+    ]);
+    await db.snackVerdict.update({ where: { snackId_authorId: { snackId: id, authorId: A } }, data: { score: 2, comment: "Changed my mind" } });
+
+    const replay = snackForm({ id, photoId: newClientId(), name: "Stale name" });
+    expect(await sendOutboxSnack(replay)).toEqual({ success: true });
+
+    expect((await db.snack.findUniqueOrThrow({ where: { id } })).name).toBe("Renamed online");
+    const photos = await db.attachment.findMany({ where: { tripId: TRIP_ID, targetType: "SNACK", targetId: id }, select: { id: true } });
+    expect(photos).toEqual([{ id: "online-photo" }]);
+    expect(await db.deletedBlob.count({ where: { storageKey: `trips/${TRIP_ID}/online` } })).toBe(0);
+    expect(await db.snackVerdict.findUniqueOrThrow({ where: { snackId_authorId: { snackId: id, authorId: A } } })).toMatchObject({ score: 2, comment: "Changed my mind" });
+  });
+
+  it("a Verdict given online after a lost reply survives a replay that has none", async () => {
+    const id = newClientId();
+    expect(await sendOutboxSnack(snackForm({ id }))).toEqual({ success: true });
+    await new Promise((r) => setTimeout(r, 5));
+    await db.snackVerdict.create({ data: { snackId: id, authorId: A, score: 9, comment: "" } });
+
+    expect(await sendOutboxSnack(snackForm({ id, name: "Stale name" }))).toEqual({ success: true });
+    expect(await db.snackVerdict.count({ where: { snackId: id } })).toBe(1);
+    expect((await db.snack.findUniqueOrThrow({ where: { id } })).name).toBe("Tim Tam");
+  });
+
+  it("a photo uploaded online after a lost reply survives a replay with another photo", async () => {
+    const id = newClientId();
+    expect(await sendOutboxSnack(snackForm({ id }))).toEqual({ success: true });
+    await new Promise((r) => setTimeout(r, 5));
+    await db.attachment.create({
+      data: { id: "online-photo", tripId: TRIP_ID, targetType: "SNACK", targetId: id, filename: "o.png", mime: "image/png", size: 7, url: "/api/attachments/online-photo", uploadedById: A, storageKey: `trips/${TRIP_ID}/online` },
+    });
+
+    expect(await sendOutboxSnack(snackForm({ id, photoId: newClientId() }))).toEqual({ success: true });
+    const photos = await db.attachment.findMany({ where: { tripId: TRIP_ID, targetType: "SNACK", targetId: id }, select: { id: true } });
+    expect(photos).toEqual([{ id: "online-photo" }]);
+    expect(await db.deletedBlob.count({ where: { storageKey: `trips/${TRIP_ID}/online` } })).toBe(0);
+  });
+
+  it("replays of my own Snack change its Verdict, one after another", async () => {
     const id = newClientId();
     expect(await sendOutboxSnack(snackForm({ id, score: 8, comment: "Crunchy" }))).toEqual({ success: true });
     expect(await sendOutboxSnack(snackForm({ id, score: 3, comment: "Stale" }))).toEqual({ success: true });
+    expect(await sendOutboxSnack(snackForm({ id, score: 4, comment: "Stale", name: "Tim Tam Double" }))).toEqual({ success: true });
     const verdicts = await db.snackVerdict.findMany({ where: { snackId: id }, select: { authorId: true, score: true, comment: true } });
-    expect(verdicts).toEqual([{ authorId: A, score: 3, comment: "Stale" }]);
+    expect(verdicts).toEqual([{ authorId: A, score: 4, comment: "Stale" }]);
+    expect((await db.snack.findUniqueOrThrow({ where: { id } })).name).toBe("Tim Tam Double");
   });
 
   it("a replay of my own Snack keeps the photo another Traveller added meanwhile", async () => {
