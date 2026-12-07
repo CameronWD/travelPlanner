@@ -51,6 +51,7 @@ export type CreateAttachmentFromFileResult =
  * `uploadAttachment`) and returns a failure result instead.
  */
 export async function createAttachmentFromFile(opts: {
+  id?: string;
   tripId: string;
   targetType: TargetType;
   targetId?: string | null;
@@ -67,6 +68,7 @@ export async function createAttachmentFromFile(opts: {
   // Create the Attachment row first (we need the id for the storage key).
   const attachment = await db.attachment.create({
     data: {
+      id: opts.id,
       tripId: opts.tripId,
       targetType: opts.targetType,
       targetId: opts.targetId ?? null,

@@ -1,0 +1,204 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const session = vi.hoisted(() => ({ userId: "it-obx-a" }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
+vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); }, redirect: () => { throw new Error("REDIRECT"); } }));
+vi.mock("@/lib/activity-record", () => ({ recordActivity: vi.fn(async () => undefined) }));
+vi.mock("@/lib/error-sink", () => ({ reportError: vi.fn(async () => undefined) }));
+vi.mock("@/lib/guards", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/guards")>("@/lib/guards");
+  const user = () => ({ id: session.userId, email: `${session.userId}@example.test` });
+  return {
+    ...actual,
+    requireUser: vi.fn(async () => user()),
+    requireTripAccess: vi.fn(async () => ({ user: user(), membership: { role: "member" } })),
+  };
+});
+
+import { db } from "@/lib/db";
+import { getStorage } from "@/lib/storage";
+import { newClientId } from "@/lib/outbox/client-id";
+import { sendOutboxJournal, sendOutboxSnack } from "@/server/actions/outbox";
+
+const A = "it-obx-a";
+const B = "it-obx-b";
+const TRIP_ID = "it-obx-trip";
+const DATE = "2026-11-05";
+const REFUSED_ID = "That didn't send. Discard it and add it again.";
+
+function webp(bytes = 64): File {
+  const buf = Buffer.alloc(bytes);
+  buf.write("RIFF", 0, "latin1");
+  buf.write("WEBP", 8, "latin1");
+  return new File([buf], "small.webp", { type: "image/webp" });
+}
+
+const png = () => new File([Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3])], "day.png", { type: "image/png" });
+
+function snackForm(o: { id: string; photoId?: string; score?: number; comment?: string; name?: string }) {
+  const fd = new FormData();
+  fd.set("tripId", TRIP_ID);
+  fd.set("id", o.id);
+  fd.set("date", DATE);
+  fd.set("name", o.name ?? "Tim Tam");
+  fd.set("where", "Servo");
+  if (o.photoId) {
+    fd.set("photoId", o.photoId);
+    fd.set("file", png());
+    fd.set("small", webp());
+  }
+  if (o.score !== undefined) {
+    fd.set("score", String(o.score));
+    fd.set("comment", o.comment ?? "");
+  }
+  return fd;
+}
+
+function journalForm(o: { id: string; photoId: string; caption?: string; hidden?: boolean }) {
+  const fd = new FormData();
+  fd.set("tripId", TRIP_ID);
+  fd.set("id", o.id);
+  fd.set("date", DATE);
+  fd.set("caption", o.caption ?? "Sunset");
+  fd.set("hiddenFromShares", o.hidden ? "1" : "0");
+  fd.set("photoId", o.photoId);
+  fd.set("file", png());
+  fd.set("small", webp());
+  return fd;
+}
+
+async function counts() {
+  const [snacks, attachments, verdicts, entries] = await Promise.all([
+    db.snack.count({ where: { tripId: TRIP_ID } }),
+    db.attachment.count({ where: { tripId: TRIP_ID } }),
+    db.snackVerdict.count({ where: { snack: { tripId: TRIP_ID } } }),
+    db.journalEntry.count({ where: { tripId: TRIP_ID } }),
+  ]);
+  return { snacks, attachments, verdicts, entries };
+}
+
+async function clean() {
+  const atts = await db.attachment.findMany({ where: { tripId: TRIP_ID }, select: { storageKey: true, smallKey: true } });
+  const swept = await db.deletedBlob.findMany({ where: { storageKey: { startsWith: `trips/${TRIP_ID}/` } }, select: { storageKey: true } });
+  const keys = [...atts.flatMap((a) => [a.storageKey, a.smallKey]), ...swept.map((r) => r.storageKey)].filter((k): k is string => !!k);
+  await Promise.all(keys.map((k) => getStorage().delete(k).catch(() => undefined)));
+  await db.deletedBlob.deleteMany({ where: { storageKey: { startsWith: `trips/${TRIP_ID}/` } } });
+  await db.trip.deleteMany({ where: { id: TRIP_ID } });
+}
+
+describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)", () => {
+  beforeAll(async () => {
+    for (const id of [A, B]) {
+      await db.user.upsert({ where: { id }, update: {}, create: { id, email: `${id}@example.test`, name: id } });
+    }
+  });
+
+  beforeEach(async () => {
+    session.userId = A;
+    await clean();
+    await db.trip.create({
+      data: {
+        id: TRIP_ID, name: "IT Outbox", homeCurrency: "AUD", createdById: A,
+        startDate: "2026-11-01", endDate: "2026-11-10",
+        members: { create: [{ userId: A, role: "owner" }, { userId: B, role: "member" }] },
+      },
+    });
+  });
+
+  afterAll(async () => {
+    await clean();
+    await db.user.deleteMany({ where: { id: { in: [A, B] } } });
+  });
+
+  it("creates a Snack with the phone's id, its photo and verdict", async () => {
+    const id = newClientId();
+    const photoId = newClientId();
+    expect(await sendOutboxSnack(snackForm({ id, photoId, score: 8, comment: "Crunchy" }))).toEqual({ ok: true });
+
+    const snack = await db.snack.findUniqueOrThrow({ where: { id } });
+    expect(snack).toMatchObject({ tripId: TRIP_ID, date: DATE, name: "Tim Tam", where: "Servo", addedById: A });
+    const photo = await db.attachment.findUniqueOrThrow({ where: { id: photoId } });
+    expect(photo).toMatchObject({ targetType: "SNACK", targetId: id, uploadedById: A, url: `/api/attachments/${photoId}` });
+    expect(await getStorage().read(photo.storageKey!)).not.toBeNull();
+    expect(photo.smallKey).toBe(`${photo.storageKey}-sm`);
+    const verdict = await db.snackVerdict.findUniqueOrThrow({ where: { snackId_authorId: { snackId: id, authorId: A } } });
+    expect(verdict).toMatchObject({ score: 8, comment: "Crunchy" });
+  });
+
+  it("idempotent replay: a second send of the same Snack is ok and creates nothing", async () => {
+    const fd = () => snackForm({ id: "c" + "a".repeat(24), photoId: "c" + "b".repeat(24), score: 7 });
+    expect(await sendOutboxSnack(fd())).toEqual({ ok: true });
+    const before = await counts();
+    expect(await sendOutboxSnack(fd())).toEqual({ ok: true });
+    expect(await counts()).toEqual(before);
+  });
+
+  it("finishes a Snack whose photo failed last time", async () => {
+    const id = newClientId();
+    const photoId = newClientId();
+    await db.snack.create({ data: { id, tripId: TRIP_ID, date: DATE, name: "Tim Tam", where: "Servo", addedById: A } });
+
+    expect(await sendOutboxSnack(snackForm({ id, photoId }))).toEqual({ ok: true });
+    expect(await db.snack.count({ where: { tripId: TRIP_ID } })).toBe(1);
+    expect(await db.attachment.findUniqueOrThrow({ where: { id: photoId } })).toMatchObject({ targetType: "SNACK", targetId: id });
+  });
+
+  it("refuses an id owned by someone else", async () => {
+    const snackId = newClientId();
+    const photoId = newClientId();
+    expect(await sendOutboxSnack(snackForm({ id: snackId, photoId }))).toEqual({ ok: true });
+    const entryId = newClientId();
+    const entryPhoto = newClientId();
+    expect(await sendOutboxJournal(journalForm({ id: entryId, photoId: entryPhoto }))).toEqual({ ok: true });
+    const before = await counts();
+
+    session.userId = B;
+    expect(await sendOutboxSnack(snackForm({ id: snackId, name: "Stolen" }))).toEqual({ ok: false, retry: false, message: REFUSED_ID });
+    expect(await sendOutboxSnack(snackForm({ id: newClientId(), photoId }))).toEqual({ ok: false, retry: false, message: REFUSED_ID });
+    expect(await sendOutboxJournal(journalForm({ id: entryId, photoId: newClientId() }))).toEqual({ ok: false, retry: false, message: REFUSED_ID });
+    expect(await sendOutboxJournal(journalForm({ id: newClientId(), photoId: entryPhoto }))).toEqual({ ok: false, retry: false, message: REFUSED_ID });
+
+    expect(await counts()).toEqual(before);
+    expect((await db.snack.findUniqueOrThrow({ where: { id: snackId } })).name).toBe("Tim Tam");
+  });
+
+  it("creates a Journal entry with the phone's ids", async () => {
+    const id = newClientId();
+    const photoId = newClientId();
+    expect(await sendOutboxJournal(journalForm({ id, photoId, caption: "  Sunset  ", hidden: true }))).toEqual({ ok: true });
+
+    const entry = await db.journalEntry.findUniqueOrThrow({ where: { id } });
+    expect(entry).toMatchObject({ tripId: TRIP_ID, date: DATE, authorId: A, photoId, body: "Sunset", hiddenFromShares: true });
+    const photo = await db.attachment.findUniqueOrThrow({ where: { id: photoId } });
+    expect(photo).toMatchObject({ targetType: "JOURNAL", targetId: DATE, uploadedById: A });
+    expect(photo.smallKey).toBe(`${photo.storageKey}-sm`);
+  });
+
+  it("idempotent replay: a second send of the same Journal entry is ok", async () => {
+    const fd = () => journalForm({ id: "c" + "c".repeat(24), photoId: "c" + "d".repeat(24) });
+    expect(await sendOutboxJournal(fd())).toEqual({ ok: true });
+    const before = await counts();
+    expect(await sendOutboxJournal(fd())).toEqual({ ok: true });
+    expect(await counts()).toEqual(before);
+  });
+
+  it("refuses a second entry for the same day with a different id", async () => {
+    expect(await sendOutboxJournal(journalForm({ id: newClientId(), photoId: newClientId() }))).toEqual({ ok: true });
+    const before = await counts();
+    expect(await sendOutboxJournal(journalForm({ id: newClientId(), photoId: newClientId() }))).toEqual({
+      ok: false,
+      retry: false,
+      message: "You already have a photo for this day.",
+    });
+    expect(await counts()).toEqual(before);
+  });
+
+  it("refuses a malformed id", async () => {
+    const refused = { ok: false, retry: false, message: REFUSED_ID };
+    expect(await sendOutboxSnack(snackForm({ id: "not-a-cuid" }))).toEqual(refused);
+    expect(await sendOutboxSnack(snackForm({ id: newClientId(), photoId: "C" + "a".repeat(24) }))).toEqual(refused);
+    expect(await sendOutboxJournal(journalForm({ id: "c123", photoId: newClientId() }))).toEqual(refused);
+    expect(await sendOutboxJournal(journalForm({ id: newClientId(), photoId: "" }))).toEqual(refused);
+    expect(await counts()).toEqual({ snacks: 0, attachments: 0, verdicts: 0, entries: 0 });
+  });
+});
