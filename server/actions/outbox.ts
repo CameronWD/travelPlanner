@@ -9,7 +9,7 @@ import { verdictSchema } from "@/lib/validations/snacks";
 import { type ActionFailure, validationResult } from "@/lib/action-result";
 import { canWriteJournal, JOURNAL_NOTE_MAX } from "@/lib/journal-window";
 import { loadJournalWindow } from "@/lib/journal-window-loader";
-import { validateUpload } from "@/lib/storage";
+import { generateKey, validateUpload } from "@/lib/storage";
 import { checkQuota } from "@/lib/storage-quota";
 import { createAttachmentFromFile } from "@/lib/attachment-create";
 import { acceptSmallCopy, saveSmallCopy } from "@/lib/small-copy";
@@ -44,6 +44,34 @@ async function acceptPhoto(fd: FormData, tripId: string, kind: "Snack" | "Journa
   return { file, small };
 }
 
+type StoredPhoto = "foreign" | null | { storageKey: string; smallKey: string | null; filename: string };
+
+async function storedPhoto(
+  photoId: string,
+  own: { tripId: string; userId: string; targetType: "SNACK" | "JOURNAL"; targetId: string },
+): Promise<StoredPhoto> {
+  const row = await db.attachment.findUnique({
+    where: { id: photoId },
+    select: { tripId: true, targetType: true, targetId: true, uploadedById: true, filename: true, storageKey: true, smallKey: true },
+  });
+  if (!row) return null;
+  const ours = row.tripId === own.tripId && row.targetType === own.targetType && row.targetId === own.targetId && row.uploadedById === own.userId;
+  if (!ours) return "foreign";
+  if (row.storageKey) return { storageKey: row.storageKey, smallKey: row.smallKey, filename: row.filename };
+  // No storageKey: an earlier send died between the row and its blob landing. Clear it so this send starts the photo again.
+  await db.$transaction(async (tx) => {
+    await tx.attachment.delete({ where: { id: photoId } });
+    await scheduleBlobDeletion([generateKey({ trip: own.tripId }, photoId, row.filename)], tx);
+  });
+  return null;
+}
+
+async function saveLateSmallCopy(fd: FormData, photo: { id: string; storageKey: string | null; smallKey: string | null }, route: string) {
+  if (!photo.storageKey || photo.smallKey) return;
+  const small = await acceptSmallCopy(fd.get("small"));
+  if (small) await saveSmallCopy({ attachmentId: photo.id, storageKey: photo.storageKey, small, route });
+}
+
 export async function sendOutboxSnack(fd: FormData): Promise<SendResult> {
   const tripId = text(fd, "tripId");
   const { user } = await requireTripAccess(tripId);
@@ -63,15 +91,14 @@ export async function sendOutboxSnack(fd: FormData): Promise<SendResult> {
     verdict = parsed.data;
   }
 
+  const route = "server/actions/outbox.ts#sendOutboxSnack";
   let photo: { file: File; small: Buffer | null } | null = null;
+  let landed: { id: string; storageKey: string; smallKey: string | null } | null = null;
   if (photoId) {
-    const stored = await db.attachment.findUnique({
-      where: { id: photoId },
-      select: { tripId: true, targetType: true, targetId: true, uploadedById: true },
-    });
+    const stored = await storedPhoto(photoId, { tripId, userId: user.id, targetType: "SNACK", targetId: id });
+    if (stored === "foreign") return refuse(BAD_ID);
     if (stored) {
-      const ours = stored.tripId === tripId && stored.targetType === "SNACK" && stored.targetId === id && stored.uploadedById === user.id;
-      if (!ours) return refuse(BAD_ID);
+      landed = { id: photoId, ...stored };
     } else {
       // A Snack has one photo: if another Traveller added one while this send was failing, theirs stands.
       const hasPhoto = existing && (await db.attachment.count({ where: { tripId, targetType: "SNACK", targetId: id } })) > 0;
@@ -94,8 +121,8 @@ export async function sendOutboxSnack(fd: FormData): Promise<SendResult> {
     await db.snack.create({ data: { id, tripId, ...checked.fields, addedById: user.id } });
   }
 
+  if (landed) await saveLateSmallCopy(fd, landed, route);
   if (photo && photoId) {
-    const route = "server/actions/outbox.ts#sendOutboxSnack";
     const created = await createAttachmentFromFile({
       id: photoId,
       tripId,
@@ -129,8 +156,16 @@ export async function sendOutboxJournal(fd: FormData): Promise<SendResult> {
   if (!isClientId(id) || !isClientId(photoId)) return refuse(BAD_ID);
 
   const ownEntry = (entry: { tripId: string; authorId: string }) => entry.tripId === tripId && entry.authorId === user.id;
-  const existing = await db.journalEntry.findUnique({ where: { id }, select: { tripId: true, authorId: true } });
-  if (existing) return ownEntry(existing) ? SENT : refuse(BAD_ID);
+  const route = "server/actions/outbox.ts#sendOutboxJournal";
+  const existing = await db.journalEntry.findUnique({
+    where: { id },
+    select: { tripId: true, authorId: true, photo: { select: { id: true, storageKey: true, smallKey: true } } },
+  });
+  if (existing) {
+    if (!ownEntry(existing)) return refuse(BAD_ID);
+    await saveLateSmallCopy(fd, existing.photo, route);
+    return SENT;
+  }
 
   const date = text(fd, "date");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return refuse("Missing or invalid date for a Journal photo.");
@@ -146,15 +181,10 @@ export async function sendOutboxJournal(fd: FormData): Promise<SendResult> {
   const window = await loadJournalWindow(tripId);
   if (!canWriteJournal({ ...window, date })) return refuse("The Journal isn't open for this day yet.");
 
-  const route = "server/actions/outbox.ts#sendOutboxJournal";
-  const stored = await db.attachment.findUnique({
-    where: { id: photoId },
-    select: { tripId: true, targetType: true, targetId: true, uploadedById: true, filename: true, storageKey: true, smallKey: true },
-  });
+  const stored = await storedPhoto(photoId, { tripId, userId: user.id, targetType: "JOURNAL", targetId: date });
+  if (stored === "foreign") return refuse(BAD_ID);
   let photo: { filename: string; storageKey: string; small: Buffer | null; createdHere: boolean };
   if (stored) {
-    const ours = stored.tripId === tripId && stored.targetType === "JOURNAL" && stored.targetId === date && stored.uploadedById === user.id;
-    if (!ours || !stored.storageKey) return refuse(BAD_ID);
     const small = stored.smallKey ? null : await acceptSmallCopy(fd.get("small"));
     photo = { filename: stored.filename, storageKey: stored.storageKey, small, createdHere: false };
   } else {

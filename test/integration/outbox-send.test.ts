@@ -193,6 +193,53 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
     expect(await counts()).toEqual(before);
   });
 
+  async function seedHalfMadePhoto(id: string, targetType: "SNACK" | "JOURNAL", targetId: string) {
+    await db.attachment.create({
+      data: { id, tripId: TRIP_ID, targetType, targetId, filename: "day.png", mime: "image/png", size: 7, url: "", uploadedById: A },
+    });
+  }
+
+  it("restarts a Snack photo whose last send died before its blob landed", async () => {
+    const id = newClientId();
+    const photoId = newClientId();
+    await db.snack.create({ data: { id, tripId: TRIP_ID, date: DATE, name: "Tim Tam", where: "Servo", addedById: A } });
+    await seedHalfMadePhoto(photoId, "SNACK", id);
+
+    expect(await sendOutboxSnack(snackForm({ id, photoId }))).toEqual({ ok: true });
+    const photo = await db.attachment.findUniqueOrThrow({ where: { id: photoId } });
+    expect(photo.storageKey).not.toBeNull();
+    expect(photo.url).toBe(`/api/attachments/${photoId}`);
+    expect(await getStorage().read(photo.storageKey!)).not.toBeNull();
+  });
+
+  it("restarts a Journal photo whose last send died before its blob landed", async () => {
+    const id = newClientId();
+    const photoId = newClientId();
+    await seedHalfMadePhoto(photoId, "JOURNAL", DATE);
+
+    expect(await sendOutboxJournal(journalForm({ id, photoId }))).toEqual({ ok: true });
+    const photo = await db.attachment.findUniqueOrThrow({ where: { id: photoId } });
+    expect(photo.storageKey).not.toBeNull();
+    expect(await db.journalEntry.findUniqueOrThrow({ where: { id } })).toMatchObject({ photoId });
+  });
+
+  it("a replay saves the small copy a first send missed", async () => {
+    const snackId = newClientId();
+    const snackPhoto = newClientId();
+    const entryId = newClientId();
+    const entryPhoto = newClientId();
+    const noSmall = (fd: FormData) => (fd.delete("small"), fd);
+    expect(await sendOutboxSnack(noSmall(snackForm({ id: snackId, photoId: snackPhoto })))).toEqual({ ok: true });
+    expect(await sendOutboxJournal(noSmall(journalForm({ id: entryId, photoId: entryPhoto })))).toEqual({ ok: true });
+
+    expect(await sendOutboxSnack(snackForm({ id: snackId, photoId: snackPhoto }))).toEqual({ ok: true });
+    expect(await sendOutboxJournal(journalForm({ id: entryId, photoId: entryPhoto }))).toEqual({ ok: true });
+    for (const photoId of [snackPhoto, entryPhoto]) {
+      const photo = await db.attachment.findUniqueOrThrow({ where: { id: photoId } });
+      expect(photo.smallKey).toBe(`${photo.storageKey}-sm`);
+    }
+  });
+
   it("refuses a malformed id", async () => {
     const refused = { ok: false, retry: false, message: REFUSED_ID };
     expect(await sendOutboxSnack(snackForm({ id: "not-a-cuid" }))).toEqual(refused);
