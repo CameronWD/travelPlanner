@@ -11,13 +11,20 @@ import { NOTHING_CHANGED, formError, toastRejected } from "@/components/ui/actio
 import { SnackPhotoPlaceholder, photoFrame } from "@/components/snacks/snack-photo-placeholder";
 import { ScoreChip } from "@/components/snacks/score-chip";
 import { SnackFormSheet } from "@/components/snacks/snack-form-sheet";
-import { snackOfflineMessage } from "@/components/snacks/snack-offline";
+import { NOT_KEPT_ON_PHONE, snackOfflineMessage } from "@/components/snacks/snack-offline";
+import { useOutbox } from "@/components/outbox/outbox-context";
+import { OutboxChip } from "@/components/outbox/outbox-chip";
 import { VerdictButtons, VerdictComment } from "@/components/snacks/verdict-buttons";
 import { SM_HIT } from "@/components/ui/touch-target";
 import { cn } from "@/lib/cn";
 import type { FieldErrors } from "@/lib/action-result";
-import type { SnackStopRef, SnackView, VerdictView } from "@/lib/snacks";
-import { deleteVerdict, saveVerdict } from "@/server/actions/snacks";
+import { verdictItemId, waitingVerdict } from "@/lib/outbox/merge";
+import type { OutboxItem, OutboxStatus } from "@/lib/outbox/types";
+import type { SnackPerson, SnackStopRef, SnackView, VerdictView } from "@/lib/snacks";
+import { deleteVerdict } from "@/server/actions/snacks";
+
+type SnackItem = Extract<OutboxItem, { kind: "snack" }>;
+type VerdictItem = Extract<OutboxItem, { kind: "verdict" }>;
 
 export interface SnackCardProps {
   tripId: string;
@@ -65,7 +72,7 @@ export function SnackCard({ tripId, snack, dates, stopOptionsByDate, layout = "r
           ) : null}
         </div>
       </div>
-      <VerdictArea tripId={tripId} snack={snack} />
+      <VerdictArea tripId={tripId} snackId={snack.id} verdicts={snack.verdicts} myVerdict={snack.myVerdict} />
       <SnackFormSheet
         tripId={tripId}
         open={editOpen}
@@ -99,8 +106,27 @@ function SnackPhoto({ name, photo, tile }: { name: string; photo: SnackView["pho
   );
 }
 
-function VerdictArea({ tripId, snack }: { tripId: string; snack: SnackView }) {
-  const mine = snack.myVerdict;
+export function VerdictArea({
+  tripId,
+  snackId,
+  verdicts,
+  myVerdict,
+  own,
+}: {
+  tripId: string;
+  snackId: string;
+  verdicts: readonly VerdictView[];
+  myVerdict: SnackView["myVerdict"];
+  own?: SnackItem;
+}) {
+  const outbox = useOutbox();
+  const ownLive = own ? ((outbox.items.find((item) => item.id === own.id) as SnackItem | undefined) ?? own) : undefined;
+  const carrier = ownLive && ownLive.status !== "sent" ? ownLive : undefined;
+  const verdictItem = outbox.items.find((item): item is VerdictItem => item.id === verdictItemId(snackId) && item.kind === "verdict");
+  const pending = waitingVerdict(outbox.items, snackId);
+  const mine = pending ?? myVerdict;
+  const target = carrier ?? verdictItem;
+  const locked = target?.status === "sending";
   const [editing, setEditing] = React.useState(false);
   const [score, setScore] = React.useState<number | null>(mine?.score ?? null);
   const [comment, setComment] = React.useState(mine?.comment ?? "");
@@ -108,7 +134,7 @@ function VerdictArea({ tripId, snack }: { tripId: string; snack: SnackView }) {
   const [notice, setNotice] = React.useState<string | null>(null);
   const [saving, startSaving] = React.useTransition();
   const [removing, startRemoving] = React.useTransition();
-  const busy = saving || removing;
+  const busy = saving || removing || locked;
   const fieldKeyed = Boolean(errors.score?.length || errors.comment?.length);
   const formLevel = notice ?? formError(errors) ?? (Object.keys(errors).length > 0 && !fieldKeyed ? NOTHING_CHANGED : undefined);
 
@@ -123,33 +149,54 @@ function VerdictArea({ tripId, snack }: { tripId: string; snack: SnackView }) {
   function give() {
     if (score === null) return;
     setErrors({});
-    const offline = snackOfflineMessage("verdict");
-    setNotice(offline);
-    if (offline) return;
+    setNotice(null);
     startSaving(async () => {
       try {
-        const result = await saveVerdict(tripId, snack.id, { score, comment });
-        if (result.success) setEditing(false);
-        else setErrors(result.errors);
+        if (carrier) await outbox.update({ ...carrier, verdict: { score, comment } });
+        else if (verdictItem && verdictItem.status !== "sent") await outbox.update({ ...verdictItem, score, comment });
+        else {
+          await outbox.enqueue({
+            kind: "verdict",
+            id: verdictItemId(snackId),
+            userId: outbox.userId,
+            tripId,
+            createdAt: Date.now(),
+            status: "waiting",
+            error: null,
+            attempts: 0,
+            nextAttemptAt: 0,
+            snackId,
+            score,
+            comment,
+          });
+        }
+        setEditing(false);
       } catch {
-        toastRejected();
+        setNotice(NOT_KEPT_ON_PHONE);
       }
     });
   }
 
   function remove() {
     setErrors({});
-    const offline = snackOfflineMessage("removeVerdict");
+    const onServer = !carrier && (myVerdict !== null || verdictItem?.status === "sent");
+    const offline = onServer ? snackOfflineMessage("removeVerdict") : null;
     setNotice(offline);
     if (offline) return;
     startRemoving(async () => {
       try {
-        const result = await deleteVerdict(tripId, snack.id);
-        if (result.success) {
-          setEditing(false);
-          setScore(null);
-          setComment("");
-        } else setErrors(result.errors);
+        if (carrier) {
+          await outbox.update({ ...carrier, verdict: null });
+        } else {
+          if (onServer) {
+            const result = await deleteVerdict(tripId, snackId);
+            if (!result.success) return setErrors(result.errors);
+          }
+          if (verdictItem) await outbox.discard(verdictItem.id);
+        }
+        setEditing(false);
+        setScore(null);
+        setComment("");
       } catch {
         toastRejected();
       }
@@ -160,13 +207,28 @@ function VerdictArea({ tripId, snack }: { tripId: string; snack: SnackView }) {
     return (
       <div className="min-w-0 border-t-2 border-muted pt-3">
         <ul aria-label="Verdicts" className="grid grid-cols-2 gap-2">
-          {snack.verdicts.map((v) => (v.hidden ? null : <VerdictTile key={v.author.id} verdict={v} onChange={startChange} />))}
+          {pending ? (
+            <>
+              <VerdictTile
+                mine
+                name="You"
+                author={verdicts.find((v) => v.mine)?.author}
+                score={pending.score}
+                comment={pending.comment}
+                status={verdictItem ? pending.status : undefined}
+                onChange={locked ? undefined : startChange}
+              />
+              {verdicts.map((v) => (v.mine ? null : <OtherVerdict key={v.author.id} verdict={v} />))}
+            </>
+          ) : (
+            verdicts.map((v) => (v.hidden ? null : <OtherVerdict key={v.author.id} verdict={v} onChange={startChange} />))
+          )}
         </ul>
       </div>
     );
   }
 
-  const hidden = snack.verdicts.filter((v) => v.hidden);
+  const hidden = verdicts.filter((v) => v.hidden);
   return (
     <div className="flex min-w-0 flex-col gap-3 border-t-2 border-muted pt-3">
       {hidden.length > 0 ? (
@@ -193,7 +255,7 @@ function VerdictArea({ tripId, snack }: { tripId: string; snack: SnackView }) {
             <Button type="button" variant="ghost" onClick={remove} loading={removing} disabled={busy} className="text-destructive">
               Remove my verdict
             </Button>
-            <Button type="button" variant="ghost" onClick={() => setEditing(false)} disabled={busy}>
+            <Button type="button" variant="ghost" onClick={() => setEditing(false)} disabled={saving || removing}>
               Cancel
             </Button>
           </>
@@ -203,18 +265,56 @@ function VerdictArea({ tripId, snack }: { tripId: string; snack: SnackView }) {
   );
 }
 
-function VerdictTile({ verdict, onChange }: { verdict: Extract<VerdictView, { hidden: false }>; onChange: () => void }) {
+function OtherVerdict({ verdict, onChange }: { verdict: VerdictView; onChange?: () => void }) {
+  if (verdict.hidden) {
+    return (
+      <li className="flex min-w-0 items-center gap-2 rounded-md bg-muted/60 p-2.5 text-[13px] font-semibold text-muted-foreground">
+        <TravellerAvatar traveller={verdict.author} size={24} />
+        <span className="min-w-0 break-words">{verdict.author.name} has scored this</span>
+      </li>
+    );
+  }
+  return (
+    <VerdictTile
+      mine={verdict.mine}
+      name={verdict.mine ? "You" : verdict.author.name}
+      author={verdict.author}
+      score={verdict.score}
+      comment={verdict.comment}
+      onChange={onChange}
+    />
+  );
+}
+
+function VerdictTile({
+  mine,
+  name,
+  author,
+  score,
+  comment,
+  status,
+  onChange,
+}: {
+  mine: boolean;
+  name: string;
+  author?: SnackPerson;
+  score: number;
+  comment: string;
+  status?: OutboxStatus;
+  onChange?: () => void;
+}) {
   return (
     <li className="flex min-w-0 flex-col gap-1.5 rounded-md bg-muted/60 p-2.5">
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <div className="flex min-w-0 grow basis-auto items-center gap-2">
-          <TravellerAvatar traveller={verdict.author} size={24} />
-          <span className="min-w-0 break-words text-[13px] font-extrabold text-foreground">{verdict.mine ? "You" : verdict.author.name}</span>
+          {author ? <TravellerAvatar traveller={author} size={24} /> : null}
+          <span className="min-w-0 break-words text-[13px] font-extrabold text-foreground">{name}</span>
         </div>
-        <ScoreChip score={verdict.score} size="sm" />
+        <ScoreChip score={score} size="sm" />
       </div>
-      {verdict.comment ? <p className="min-w-0 whitespace-pre-line break-words text-sm font-medium text-foreground">{verdict.comment}</p> : null}
-      {verdict.mine ? (
+      {status ? <OutboxChip status={status} className="self-start" /> : null}
+      {comment ? <p className="min-w-0 whitespace-pre-line break-words text-sm font-medium text-foreground">{comment}</p> : null}
+      {mine && onChange ? (
         <Button type="button" variant="ghost" size="sm" onClick={onChange} className={cn("-ml-2 self-start", SM_HIT)}>
           Change
         </Button>

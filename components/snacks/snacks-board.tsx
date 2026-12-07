@@ -7,9 +7,12 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Segmented, SegmentedItem } from "@/components/ui/segmented";
 import { SnackCard } from "@/components/snacks/snack-card";
+import { PendingSnackCard } from "@/components/snacks/pending-snack-card";
+import { useOutbox } from "@/components/outbox/outbox-context";
 import { SnackFormSheet } from "@/components/snacks/snack-form-sheet";
 import { SnackHighlights } from "@/components/snacks/snack-highlights";
 import { formatLongDate } from "@/lib/dates";
+import { snackServerIds, waitingSnacks } from "@/lib/outbox/merge";
 import { tripPath } from "@/lib/trip-path";
 import { snackHighlights, sortSnacks, type SnackSort, type SnackStopRef, type SnackView } from "@/lib/snacks";
 
@@ -60,6 +63,10 @@ export function SnacksBoard({ tripId, slug, viewerId, eyebrow, trailing, snacks,
   const [adding, setAdding] = React.useState(false);
   const waitingId = React.useId();
   const everyId = React.useId();
+  const { items, pruneSeen } = useOutbox();
+  const serverIds = React.useMemo(() => snackServerIds(snacks, items), [snacks, items]);
+  React.useEffect(() => pruneSeen(serverIds), [serverIds, pruneSeen]);
+  const unsent = waitingSnacks(items, undefined, new Set(serverIds));
 
   const waiting = sortSnacks(
     snacks.filter((s) => s.waitingOnMe),
@@ -114,7 +121,7 @@ export function SnacksBoard({ tripId, slug, viewerId, eyebrow, trailing, snacks,
         />
       ) : null}
 
-      {snacks.length === 0 ? (
+      {snacks.length === 0 && unsent.length === 0 ? (
         <EmptyState icon={Cookie} tone="sun" title="No snacks yet." description={addDate ? "Add the first thing you try." : NOT_OPEN} />
       ) : (
         <>
@@ -166,6 +173,13 @@ export function SnacksBoard({ tripId, slug, viewerId, eyebrow, trailing, snacks,
                 ))}
               </Segmented>
             </div>
+            {unsent.length > 0 ? (
+              <div className={LIST_CLASS}>
+                {unsent.map((item) => (
+                  <PendingSnackCard key={item.id} item={item} tripId={tripId} dates={dates} stopOptionsByDate={stopOptionsByDate} />
+                ))}
+              </div>
+            ) : null}
             {sort === "newest" ? (
               <div className="flex flex-col gap-5">
                 {byDay(snacks).map(([date, daySnacks]) => (

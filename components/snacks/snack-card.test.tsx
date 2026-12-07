@@ -2,6 +2,17 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { viewVerdicts, type RawVerdict, type SnackView } from "@/lib/snacks";
+import type { OutboxItem } from "@/lib/outbox/types";
+
+const outbox = vi.hoisted(() => ({
+  userId: "u1",
+  items: [] as OutboxItem[],
+  enqueue: vi.fn(),
+  update: vi.fn(),
+  discard: vi.fn(),
+  retry: vi.fn(),
+  pruneSeen: vi.fn(),
+}));
 
 vi.mock("@/server/actions/snacks", () => ({
   createSnack: vi.fn(),
@@ -15,7 +26,8 @@ vi.mock("@/server/actions/attachments", () => ({
   deleteAttachment: vi.fn(),
 }));
 
-import { saveVerdict, deleteVerdict } from "@/server/actions/snacks";
+import { deleteVerdict } from "@/server/actions/snacks";
+import { OutboxContext } from "@/components/outbox/outbox-context";
 import { SnackCard } from "./snack-card";
 
 const ME = { id: "u1", name: "Cam", image: null };
@@ -37,8 +49,32 @@ function makeSnack(raw: RawVerdict[], overrides: Partial<SnackView> = {}): Snack
   };
 }
 
+const withOutbox = (snack: SnackView) => (
+  <OutboxContext.Provider value={{ ...outbox }}>
+    <SnackCard tripId="t1" snack={snack} dates={[snack.date]} stopOptionsByDate={{ [snack.date]: [] }} />
+  </OutboxContext.Provider>
+);
+
 function renderCard(snack: SnackView) {
-  return render(<SnackCard tripId="t1" snack={snack} dates={[snack.date]} stopOptionsByDate={{ [snack.date]: [] }} />);
+  return render(withOutbox(snack));
+}
+
+function waitingVerdictItem(score: number, overrides: Partial<Extract<OutboxItem, { kind: "verdict" }>> = {}): OutboxItem {
+  return {
+    kind: "verdict",
+    id: "verdict-s1",
+    userId: "u1",
+    tripId: "t1",
+    createdAt: 1,
+    status: "waiting",
+    error: null,
+    attempts: 0,
+    nextAttemptAt: 0,
+    snackId: "s1",
+    score,
+    comment: "",
+    ...overrides,
+  };
 }
 
 function setOnline(value: boolean) {
@@ -46,20 +82,81 @@ function setOnline(value: boolean) {
 }
 
 describe("SnackCard", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    outbox.items = [];
+    outbox.enqueue.mockResolvedValue(undefined);
+    outbox.update.mockResolvedValue(undefined);
+    outbox.discard.mockResolvedValue(undefined);
+  });
   afterEach(() => setOnline(true));
 
-  it("says so offline instead of giving a verdict", async () => {
+  it("gives a verdict offline and shows it waiting", async () => {
+    const user = userEvent.setup();
+    const snack = makeSnack([{ author: XANNI, score: 9, comment: "Best" }]);
+    const view = renderCard(snack);
+    await user.click(screen.getByRole("radio", { name: "8" }));
+    await user.type(screen.getByRole("textbox", { name: "Comment (optional)" }), "good");
+    setOnline(false);
+    await user.click(screen.getByRole("button", { name: "Give verdict" }));
+    await waitFor(() => expect(outbox.enqueue).toHaveBeenCalledTimes(1));
+    const item = outbox.enqueue.mock.calls[0][0];
+    expect(item).toMatchObject({ kind: "verdict", id: "verdict-s1", userId: "u1", tripId: "t1", snackId: "s1", score: 8, comment: "good", status: "waiting" });
+    expect(screen.queryByText(/offline/)).not.toBeInTheDocument();
+
+    outbox.items = [item];
+    view.rerender(withOutbox(snack));
+    expect(screen.getByLabelText("Score 8")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for signal")).toBeInTheDocument();
+    expect(screen.getByText("Xanni has scored this")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Score 9")).not.toBeInTheDocument();
+  });
+
+  it("changes a waiting verdict in place rather than adding another", async () => {
+    outbox.items = [waitingVerdictItem(5)];
+    const user = userEvent.setup();
+    renderCard(makeSnack([]));
+    await user.click(screen.getByRole("button", { name: "Change" }));
+    await user.click(screen.getByRole("radio", { name: "9" }));
+    await user.click(screen.getByRole("button", { name: "Update verdict" }));
+    await waitFor(() => expect(outbox.update).toHaveBeenCalledWith({ ...waitingVerdictItem(5), score: 9 }));
+    expect(outbox.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("puts a changed verdict on a Snack the server has into the Outbox", async () => {
+    const user = userEvent.setup();
+    renderCard(makeSnack([{ author: ME, score: 6, comment: "fine" }]));
+    await user.click(screen.getByRole("button", { name: "Change" }));
+    setOnline(false);
+    await user.click(screen.getByRole("radio", { name: "7" }));
+    await user.click(screen.getByRole("button", { name: "Update verdict" }));
+    await waitFor(() => expect(outbox.enqueue).toHaveBeenCalledWith(expect.objectContaining({ id: "verdict-s1", score: 7, comment: "fine" })));
+  });
+
+  it("keeps showing a sent change until the server has the new score", () => {
+    outbox.items = [waitingVerdictItem(9, { status: "sent" })];
+    renderCard(makeSnack([{ author: ME, score: 6, comment: "fine" }]));
+    expect(screen.getByLabelText("Score 9")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Score 6")).not.toBeInTheDocument();
+  });
+
+  it("can't change a verdict while it is sending", () => {
+    outbox.items = [waitingVerdictItem(5, { status: "sending" })];
+    renderCard(makeSnack([]));
+    expect(screen.getByText("Sending…")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Change" })).not.toBeInTheDocument();
+  });
+
+  it("says so when the phone can't keep the verdict", async () => {
+    outbox.enqueue.mockRejectedValueOnce(new Error("quota"));
     const user = userEvent.setup();
     renderCard(makeSnack([]));
     await user.click(screen.getByRole("radio", { name: "8" }));
-    setOnline(false);
     await user.click(screen.getByRole("button", { name: "Give verdict" }));
-    expect(await screen.findByText("You're offline. Your verdict can't be saved right now.")).toBeInTheDocument();
-    expect(saveVerdict).not.toHaveBeenCalled();
+    expect(await screen.findByText("Couldn't save this on your phone. Try again.")).toBeInTheDocument();
   });
 
-  it("says so offline instead of removing a verdict", async () => {
+  it("removing a verdict offline still refuses", async () => {
     const user = userEvent.setup();
     renderCard(makeSnack([{ author: ME, score: 6, comment: "fine" }]));
     await user.click(screen.getByRole("button", { name: "Change" }));
@@ -67,16 +164,28 @@ describe("SnackCard", () => {
     await user.click(screen.getByRole("button", { name: "Remove my verdict" }));
     expect(await screen.findByText("You're offline. Remove your verdict when you're connected.")).toBeInTheDocument();
     expect(deleteVerdict).not.toHaveBeenCalled();
+    expect(outbox.discard).not.toHaveBeenCalled();
   });
 
-  it("says so offline instead of updating a verdict", async () => {
+  it("removing a verdict also drops its waiting change", async () => {
+    outbox.items = [waitingVerdictItem(9)];
     const user = userEvent.setup();
     renderCard(makeSnack([{ author: ME, score: 6, comment: "fine" }]));
     await user.click(screen.getByRole("button", { name: "Change" }));
+    await user.click(screen.getByRole("button", { name: "Remove my verdict" }));
+    await waitFor(() => expect(outbox.discard).toHaveBeenCalledWith("verdict-s1"));
+    expect(deleteVerdict).toHaveBeenCalledWith("t1", "s1");
+  });
+
+  it("removing a verdict that only waits needs no connection", async () => {
+    outbox.items = [waitingVerdictItem(9)];
+    const user = userEvent.setup();
+    renderCard(makeSnack([]));
+    await user.click(screen.getByRole("button", { name: "Change" }));
     setOnline(false);
-    await user.click(screen.getByRole("button", { name: "Update verdict" }));
-    expect(await screen.findByText("You're offline. Your verdict can't be saved right now.")).toBeInTheDocument();
-    expect(saveVerdict).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Remove my verdict" }));
+    await waitFor(() => expect(outbox.discard).toHaveBeenCalledWith("verdict-s1"));
+    expect(deleteVerdict).not.toHaveBeenCalled();
   });
 
   it("says the other Traveller has scored without showing their score", () => {
@@ -102,37 +211,6 @@ describe("SnackCard", () => {
     expect(screen.getByText("Best of the trip")).toBeInTheDocument();
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Change" })).toHaveLength(1);
-  });
-
-  it("sends the tapped score and comment as the viewer's Verdict", async () => {
-    const user = userEvent.setup();
-    renderCard(makeSnack([]));
-    await user.click(screen.getByRole("radio", { name: "8" }));
-    await user.type(screen.getByRole("textbox", { name: "Comment (optional)" }), "good");
-    await user.click(screen.getByRole("button", { name: "Give verdict" }));
-    await waitFor(() => expect(saveVerdict).toHaveBeenCalledWith("t1", "s1", { score: 8, comment: "good" }));
-  });
-
-  it("shows a refused score beside the buttons and a refused comment beside the comment", async () => {
-    vi.mocked(saveVerdict).mockResolvedValueOnce({ success: false, errors: { score: ["Pick a score from 1 to 10."] } });
-    const user = userEvent.setup();
-    renderCard(makeSnack([]));
-    await user.click(screen.getByRole("radio", { name: "8" }));
-    await user.click(screen.getByRole("button", { name: "Give verdict" }));
-    const scoreError = await screen.findByText("Pick a score from 1 to 10.");
-    expect(screen.getByRole("radiogroup", { name: "Score out of 10" }).compareDocumentPosition(scoreError) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(scoreError.compareDocumentPosition(screen.getByRole("textbox", { name: "Comment (optional)" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-
-    vi.mocked(saveVerdict).mockResolvedValueOnce({ success: false, errors: { comment: ["Too long."] } });
-    await user.click(screen.getByRole("button", { name: "Give verdict" }));
-    const commentError = await screen.findByText("Too long.");
-    expect(screen.queryByText("Pick a score from 1 to 10.")).not.toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Comment (optional)" }).compareDocumentPosition(commentError) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-
-    vi.mocked(saveVerdict).mockResolvedValueOnce({ success: false, errors: { _: ["That snack is gone."] } });
-    await user.click(screen.getByRole("button", { name: "Give verdict" }));
-    expect(await screen.findByText("That snack is gone.")).toBeInTheDocument();
-    expect(screen.queryByText("Too long.")).not.toBeInTheDocument();
   });
 
   it("removes the viewer's Verdict", async () => {

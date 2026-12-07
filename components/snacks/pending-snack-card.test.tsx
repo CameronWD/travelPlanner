@@ -1,0 +1,103 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { OutboxItem } from "@/lib/outbox/types";
+
+vi.mock("@/server/actions/snacks", () => ({
+  updateSnack: vi.fn(),
+  deleteSnack: vi.fn(),
+  deleteVerdict: vi.fn(),
+}));
+vi.mock("@/server/actions/attachments", () => ({ uploadAttachment: vi.fn(), deleteAttachment: vi.fn() }));
+
+import { OutboxContext, type Outbox } from "@/components/outbox/outbox-context";
+import { PendingSnackCard } from "./pending-snack-card";
+
+type SnackItem = Extract<OutboxItem, { kind: "snack" }>;
+
+const DATE = "2026-12-05";
+
+const ITEM: SnackItem = {
+  kind: "snack",
+  id: "cwaiting00000000000000000",
+  userId: "u1",
+  tripId: "t1",
+  createdAt: 1,
+  status: "waiting",
+  error: null,
+  attempts: 0,
+  nextAttemptAt: 0,
+  snack: { date: DATE, name: "Strudel", where: "Café Central", stopId: "st2" },
+  photo: { id: "cphoto0000000000000000000", file: new Blob(["big"]), small: new Blob(["small"]), name: "s.webp", type: "image/webp" },
+  verdict: null,
+};
+
+let outbox: Outbox;
+
+function renderCard(item: SnackItem = ITEM) {
+  outbox = {
+    userId: "u1",
+    items: [item],
+    enqueue: vi.fn().mockResolvedValue(undefined),
+    update: vi.fn().mockResolvedValue(undefined),
+    discard: vi.fn().mockResolvedValue(undefined),
+    retry: vi.fn(),
+    pruneSeen: vi.fn(),
+  };
+  return render(
+    <OutboxContext.Provider value={outbox}>
+      <PendingSnackCard
+        item={item}
+        tripId="t1"
+        dates={[DATE]}
+        stopOptionsByDate={{ [DATE]: [{ id: "st1", name: "Vienna" }, { id: "st2", name: "Salzburg" }] }}
+      />
+    </OutboxContext.Provider>,
+  );
+}
+
+describe("PendingSnackCard", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("shows name, photo preview and the chip", () => {
+    const { container } = renderCard();
+    expect(screen.getByRole("heading", { name: "Strudel" })).toBeInTheDocument();
+    expect(screen.getByText("Café Central · Salzburg")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for signal")).toBeInTheDocument();
+    expect(container.querySelector("img")?.getAttribute("src")).toMatch(/^blob:/);
+  });
+
+  it("says Couldn't send when the server refused it", () => {
+    renderCard({ ...ITEM, status: "failed", error: "You're no longer on this trip." });
+    expect(screen.getByText("Couldn't send")).toBeInTheDocument();
+  });
+
+  it("opens the form on the waiting copy", async () => {
+    const user = userEvent.setup();
+    renderCard();
+    await user.click(screen.getByRole("button", { name: "More for Strudel" }));
+    await user.click(await screen.findByText("Edit"));
+    const sheet = await screen.findByRole("dialog", { name: "Edit snack" });
+    expect(within(sheet).getByRole("textbox", { name: "Name" })).toHaveValue("Strudel");
+    expect(within(sheet).getByRole("radio", { name: "Salzburg" })).toBeChecked();
+    await user.click(within(sheet).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(outbox.update).toHaveBeenCalledWith(ITEM));
+    expect(outbox.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("gives a verdict into the waiting Snack itself", async () => {
+    const user = userEvent.setup();
+    renderCard();
+    await user.click(screen.getByRole("radio", { name: "8" }));
+    await user.click(screen.getByRole("button", { name: "Give verdict" }));
+    await waitFor(() => expect(outbox.update).toHaveBeenCalledWith({ ...ITEM, verdict: { score: 8, comment: "" } }));
+    expect(outbox.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("shows the waiting Snack's own verdict without a second chip", () => {
+    renderCard({ ...ITEM, verdict: { score: 7, comment: "flaky" } });
+    expect(screen.getByLabelText("Score 7")).toBeInTheDocument();
+    expect(screen.getByText("flaky")).toBeInTheDocument();
+    expect(screen.getAllByText("Waiting for signal")).toHaveLength(1);
+  });
+});

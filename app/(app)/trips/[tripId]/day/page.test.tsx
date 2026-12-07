@@ -127,6 +127,8 @@ vi.mock("@/components/trip/day/day-map-dialog", async (importActual) => {
 });
 vi.mock("@/components/trip/notification-bell", () => ({ NotificationBell: ({ unreadCount }: { unreadCount: number }) => <button aria-label={`Notifications (${unreadCount})`} /> }));
 vi.mock("@/components/trip/day/top-bar-bell", () => ({ TopBarBell: ({ unreadCount }: { unreadCount: number }) => <div data-testid="top-bar-bell" data-unread={unreadCount} /> }));
+const outboxStub = { userId: "u1", items: [], enqueue: vi.fn(), update: vi.fn(), discard: vi.fn(), retry: vi.fn(), pruneSeen: vi.fn() };
+vi.mock("@/components/outbox/outbox-context", () => ({ useOutbox: () => outboxStub }));
 vi.mock("@/components/shell/trip-switcher", () => ({ TripSwitcherFromContext: () => null }));
 
 import { setMatchMedia } from "@/test/setup";

@@ -2,6 +2,19 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { SnackView } from "@/lib/snacks";
+import type { OutboxItem } from "@/lib/outbox/types";
+import { CLIENT_ID } from "@/lib/outbox/client-id";
+
+const outbox = vi.hoisted(() => ({
+  userId: "u1",
+  items: [] as OutboxItem[],
+  enqueue: vi.fn(),
+  update: vi.fn(),
+  discard: vi.fn(),
+  retry: vi.fn(),
+  pruneSeen: vi.fn(),
+}));
+vi.mock("@/components/outbox/outbox-context", () => ({ useOutbox: () => ({ ...outbox }) }));
 
 vi.mock("@/server/actions/snacks", () => ({
   createSnack: vi.fn(),
@@ -20,6 +33,7 @@ vi.mock("@/lib/image-compress", async (importOriginal) => {
 });
 
 import { createSnack, updateSnack, deleteSnack, saveVerdict } from "@/server/actions/snacks";
+import { compressImage, compressJournalSmall } from "@/lib/image-compress";
 import { uploadAttachment, deleteAttachment } from "@/server/actions/attachments";
 import { Toaster } from "@/components/ui/toaster";
 import { SnackFormSheet } from "./snack-form-sheet";
@@ -67,6 +81,25 @@ const EXISTING: SnackView = {
   spread: null,
 };
 
+type SnackItem = Extract<OutboxItem, { kind: "snack" }>;
+
+const WAITING: SnackItem = {
+  kind: "snack",
+  id: "cwaiting00000000000000000",
+  userId: "u1",
+  tripId: "t1",
+  createdAt: 1,
+  status: "waiting",
+  error: null,
+  attempts: 0,
+  nextAttemptAt: 0,
+  snack: { date: DATE, name: "Strudel", where: "Café", stopId: null },
+  photo: { id: "cphoto0000000000000000000", file: new Blob(["x"]), small: null, name: "strudel.webp", type: "image/webp" },
+  verdict: { score: 6, comment: "ok" },
+};
+
+const enqueued = () => vi.mocked(outbox.enqueue).mock.calls[0]?.[0] as SnackItem;
+
 function goOffline() {
   Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
 }
@@ -80,23 +113,20 @@ describe("SnackFormSheet", () => {
     vi.mocked(saveVerdict).mockResolvedValue({ success: true });
     vi.mocked(uploadAttachment).mockResolvedValue({ success: true, id: "a1" });
     vi.mocked(deleteAttachment).mockResolvedValue({ success: true });
+    outbox.items = [];
+    outbox.enqueue.mockResolvedValue(undefined);
+    outbox.update.mockResolvedValue(undefined);
+    outbox.discard.mockResolvedValue(undefined);
   });
   afterEach(() => {
     Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
   });
 
-  it("adds a Snack with only a name", async () => {
-    const user = userEvent.setup();
-    const { onOpenChange } = renderAdd();
-    await user.type(screen.getByRole("textbox", { name: "Name" }), "Glühwein");
-    await user.click(screen.getByRole("button", { name: "Add snack" }));
-    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-    expect(createSnack).toHaveBeenCalledWith("t1", { date: DATE, name: "Glühwein", where: "", stopId: null });
-    expect(uploadAttachment).not.toHaveBeenCalled();
-    expect(saveVerdict).not.toHaveBeenCalled();
-  });
-
-  it("uploads the photo and gives the Verdict after the Snack is made", async () => {
+  it("adding closes at once and puts the Snack in the Outbox", async () => {
+    const small = new File(["s"], "pretzel-sm.webp", { type: "image/webp" });
+    const compressed = new File(["c"], "pretzel.webp", { type: "image/webp" });
+    vi.mocked(compressImage).mockResolvedValueOnce(compressed);
+    vi.mocked(compressJournalSmall).mockResolvedValueOnce(small);
     const user = userEvent.setup();
     const { onOpenChange } = renderAdd();
     await user.upload(screen.getByLabelText("Choose a photo"), photoFile());
@@ -107,44 +137,102 @@ describe("SnackFormSheet", () => {
     await user.click(screen.getByRole("button", { name: "Add snack" }));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
 
-    expect(createSnack).toHaveBeenCalledWith("t1", { date: DATE, name: "Pretzel", where: "Naschmarkt", stopId: null });
-    const fd = vi.mocked(uploadAttachment).mock.calls[0][0];
-    expect(fd.get("tripId")).toBe("t1");
-    expect(fd.get("targetType")).toBe("SNACK");
-    expect(fd.get("targetId")).toBe("s9");
-    expect(fd.get("file")).toBeInstanceOf(File);
-    expect(saveVerdict).toHaveBeenCalledWith("t1", "s9", { score: 7, comment: "salty" });
-
-    const created = vi.mocked(createSnack).mock.invocationCallOrder[0];
-    const uploaded = vi.mocked(uploadAttachment).mock.invocationCallOrder[0];
-    const judged = vi.mocked(saveVerdict).mock.invocationCallOrder[0];
-    expect(created).toBeLessThan(uploaded);
-    expect(uploaded).toBeLessThan(judged);
-  });
-
-  it("keeps the Snack and says so when the photo fails", async () => {
-    vi.mocked(uploadAttachment).mockResolvedValue({ success: false, errors: { _: ["Storage is full."] } });
-    const user = userEvent.setup();
-    const { onOpenChange } = renderAdd();
-    await user.upload(screen.getByLabelText("Take a photo"), photoFile());
-    await user.type(screen.getByRole("textbox", { name: "Name" }), "Pretzel");
-    await user.click(screen.getByRole("button", { name: "Add snack" }));
-    expect(await screen.findByText("Snack added, but the photo didn't upload. Open it to try again.")).toBeInTheDocument();
-    expect(onOpenChange).toHaveBeenCalledWith(false);
-    expect(createSnack).toHaveBeenCalledTimes(1);
-  });
-
-  it("refuses to submit offline and calls nothing", async () => {
-    const user = userEvent.setup();
-    const { onOpenChange } = renderAdd();
-    await user.type(screen.getByRole("textbox", { name: "Name" }), "Pretzel");
-    goOffline();
-    await user.click(screen.getByRole("button", { name: "Add snack" }));
-    expect(await screen.findByText("You're offline. Add this snack when you're connected.")).toBeInTheDocument();
     expect(createSnack).not.toHaveBeenCalled();
     expect(uploadAttachment).not.toHaveBeenCalled();
     expect(saveVerdict).not.toHaveBeenCalled();
+    const item = enqueued();
+    expect(item).toMatchObject({
+      kind: "snack",
+      userId: "u1",
+      tripId: "t1",
+      status: "waiting",
+      error: null,
+      attempts: 0,
+      nextAttemptAt: 0,
+      snack: { date: DATE, name: "Pretzel", where: "Naschmarkt", stopId: null },
+      verdict: { score: 7, comment: "salty" },
+    });
+    expect(item.id).toMatch(CLIENT_ID);
+    expect(item.photo).toEqual({ id: expect.stringMatching(CLIENT_ID), file: compressed, small, name: "pretzel.webp", type: "image/webp" });
+    expect(item.photo!.id).not.toBe(item.id);
+  });
+
+  it("adds while offline", async () => {
+    const user = userEvent.setup();
+    const { onOpenChange } = renderAdd();
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Glühwein");
+    goOffline();
+    await user.click(screen.getByRole("button", { name: "Add snack" }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(enqueued()).toMatchObject({ snack: { date: DATE, name: "Glühwein", where: "", stopId: null }, photo: null, verdict: null });
+    expect(screen.queryByText(/offline/)).not.toBeInTheDocument();
+    expect(createSnack).not.toHaveBeenCalled();
+  });
+
+  it("keeps the sheet open and says so when the phone can't keep the Snack", async () => {
+    outbox.enqueue.mockRejectedValueOnce(new DOMException("full", "QuotaExceededError"));
+    const user = userEvent.setup();
+    const { onOpenChange } = renderAdd();
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Pretzel");
+    await user.click(screen.getByRole("button", { name: "Add snack" }));
+    expect(await screen.findByText("Couldn't save this on your phone. Try again.")).toBeInTheDocument();
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("keeps the sheet open when the photo is too big to send", async () => {
+    vi.mocked(compressImage).mockResolvedValueOnce(new File([new Uint8Array(5 * 1024 * 1024)], "huge.heic", { type: "image/heic" }));
+    const user = userEvent.setup();
+    const { onOpenChange } = renderAdd();
+    await user.upload(screen.getByLabelText("Choose a photo"), photoFile());
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Pretzel");
+    await user.click(screen.getByRole("button", { name: "Add snack" }));
+    expect(await screen.findByText(/couldn't be shrunk/)).toBeInTheDocument();
+    expect(outbox.enqueue).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("edits a waiting Snack's copy", async () => {
+    outbox.items = [WAITING];
+    const user = userEvent.setup();
+    const { onOpenChange } = renderAdd({ pending: WAITING });
+    expect(screen.getByRole("dialog", { name: "Edit snack" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "6" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("textbox", { name: "Comment (optional)" })).toHaveValue("ok");
+    expect(document.querySelector("img")?.getAttribute("src")).toMatch(/^blob:/);
+    const name = screen.getByRole("textbox", { name: "Name" });
+    await user.clear(name);
+    await user.type(name, "Apfelstrudel");
+    await user.click(screen.getByRole("radio", { name: "8" }));
+    goOffline();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(outbox.update).toHaveBeenCalledWith({
+      ...WAITING,
+      snack: { ...WAITING.snack, name: "Apfelstrudel" },
+      verdict: { score: 8, comment: "ok" },
+    });
+    expect(outbox.enqueue).not.toHaveBeenCalled();
+    expect(updateSnack).not.toHaveBeenCalled();
+  });
+
+  it("deletes a waiting Snack after asking", async () => {
+    outbox.items = [WAITING];
+    const user = userEvent.setup();
+    const { onOpenChange } = renderAdd({ pending: WAITING });
+    await user.click(screen.getByRole("button", { name: "Delete snack" }));
+    const confirm = await screen.findByRole("dialog", { name: "Delete this snack?" });
+    expect(outbox.discard).not.toHaveBeenCalled();
+    await user.click(within(confirm).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(outbox.discard).toHaveBeenCalledWith(WAITING.id));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(deleteSnack).not.toHaveBeenCalled();
+  });
+
+  it("won't change a waiting Snack while it is sending", () => {
+    outbox.items = [{ ...WAITING, status: "sending" }];
+    renderAdd({ pending: WAITING });
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Delete snack" })).toBeDisabled();
   });
 
   it("keeps the stored day in the picker when editing a Snack whose day is outside the Trip dates", () => {
@@ -168,9 +256,7 @@ describe("SnackFormSheet", () => {
     await user.click(within(choice).getByRole("radio", { name: "Vienna" }));
     await user.type(screen.getByRole("textbox", { name: "Name" }), "Mozartkugel");
     await user.click(screen.getByRole("button", { name: "Add snack" }));
-    await waitFor(() =>
-      expect(createSnack).toHaveBeenCalledWith("t1", { date: DATE, name: "Mozartkugel", where: "", stopId: "st1" }),
-    );
+    await waitFor(() => expect(enqueued()?.snack).toEqual({ date: DATE, name: "Mozartkugel", where: "", stopId: "st1" }));
   });
 
   it("counts the comment toward 200 and blocks the 201st character", async () => {
@@ -251,9 +337,7 @@ describe("SnackFormSheet", () => {
     await user.selectOptions(day, "2026-12-04");
     await user.type(screen.getByRole("textbox", { name: "Name" }), "Kaiserschmarrn");
     await user.click(screen.getByRole("button", { name: "Add snack" }));
-    await waitFor(() =>
-      expect(createSnack).toHaveBeenCalledWith("t1", { date: "2026-12-04", name: "Kaiserschmarrn", where: "", stopId: null }),
-    );
+    await waitFor(() => expect(enqueued()?.snack).toEqual({ date: "2026-12-04", name: "Kaiserschmarrn", where: "", stopId: null }));
   });
 
   it("defaults to the arriving Stop when three Stops cover the day", () => {
@@ -264,7 +348,7 @@ describe("SnackFormSheet", () => {
     expect(within(choice).getByRole("radio", { name: "Graz" })).toBeChecked();
   });
 
-  it("words the offline message for editing, not adding", async () => {
+  it("editing a sent Snack offline still refuses", async () => {
     const user = userEvent.setup();
     renderAdd({ snack: EXISTING });
     goOffline();
@@ -272,6 +356,8 @@ describe("SnackFormSheet", () => {
     expect(await screen.findByText("You're offline. This snack can't be saved right now.")).toBeInTheDocument();
     expect(screen.queryByText(/Add this snack/)).not.toBeInTheDocument();
     expect(updateSnack).not.toHaveBeenCalled();
+    expect(outbox.update).not.toHaveBeenCalled();
+    expect(outbox.enqueue).not.toHaveBeenCalled();
   });
 
   it("hides the Day picker when there is only one day to choose", () => {

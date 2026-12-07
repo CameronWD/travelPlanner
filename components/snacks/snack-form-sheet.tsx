@@ -12,6 +12,8 @@ import { Segmented, SegmentedItem } from "@/components/ui/segmented";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { formError, toastRejected } from "@/components/ui/action-failure";
 import { toast } from "@/components/ui/use-toast";
+import { useOutbox } from "@/components/outbox/outbox-context";
+import { BlobImage } from "@/components/outbox/blob-image";
 import { VerdictButtons, VerdictComment } from "@/components/snacks/verdict-buttons";
 import { SM_HIT } from "@/components/ui/touch-target";
 import { cn } from "@/lib/cn";
@@ -19,14 +21,17 @@ import { formatLongDate } from "@/lib/dates";
 import { compressImage, compressJournalSmall, oversizeUploadMessage } from "@/lib/image-compress";
 import type { FieldErrors } from "@/lib/action-result";
 import type { SnackStopOption, SnackView } from "@/lib/snacks";
-import { snackOfflineMessage } from "@/components/snacks/snack-offline";
+import { NOT_KEPT_ON_PHONE, snackOfflineMessage } from "@/components/snacks/snack-offline";
 import { SNACK_NAME_MAX, SNACK_WHERE_MAX } from "@/lib/snack-limits";
-import { createSnack, deleteSnack, saveVerdict, updateSnack } from "@/server/actions/snacks";
+import { newClientId } from "@/lib/outbox/client-id";
+import type { OutboxItem, OutboxPhoto } from "@/lib/outbox/types";
+import { deleteSnack, updateSnack } from "@/server/actions/snacks";
 import { deleteAttachment, uploadAttachment } from "@/server/actions/attachments";
 
-const PHOTO_FAILED = "Snack added, but the photo didn't upload. Open it to try again.";
+const PREVIEW_CLASS = "size-[88px] shrink-0 rounded-md border-2 border-border object-cover";
 const PHOTO_NOT_CHANGED = "Snack saved, but the photo didn't change. Open it to try again.";
-const VERDICT_FAILED = "Snack added, but your verdict didn't save. Give it on the snack.";
+
+type SnackItem = Extract<OutboxItem, { kind: "snack" }>;
 
 export interface SnackFormSheetProps {
   tripId: string;
@@ -36,17 +41,18 @@ export interface SnackFormSheetProps {
   dates: readonly string[];
   stopOptionsByDate: Record<string, SnackStopOption[]>;
   snack?: SnackView;
+  pending?: SnackItem;
 }
 
-export function SnackFormSheet({ open, onOpenChange, snack, ...rest }: SnackFormSheetProps) {
+export function SnackFormSheet({ open, onOpenChange, snack, pending, ...rest }: SnackFormSheetProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined} className="sm:max-w-[560px]">
         <DialogHeader>
-          <DialogTitle className="font-display text-[26px]">{snack ? "Edit snack" : "Add a snack"}</DialogTitle>
+          <DialogTitle className="font-display text-[26px]">{snack || pending ? "Edit snack" : "Add a snack"}</DialogTitle>
         </DialogHeader>
         {/* DialogContent mounts this only while open, so each opening starts from the props. */}
-        <SnackForm {...rest} snack={snack} onDone={() => onOpenChange(false)} />
+        <SnackForm {...rest} snack={snack} pending={pending} onDone={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -68,33 +74,51 @@ async function uploadSnackPhoto(tripId: string, snackId: string, file: File): Pr
   }
 }
 
+async function outboxPhoto(file: File): Promise<OutboxPhoto | string> {
+  const [compressed, small] = await Promise.all([compressImage(file), compressJournalSmall(file)]);
+  const tooBig = oversizeUploadMessage(compressed);
+  if (tooBig) return tooBig;
+  return {
+    id: newClientId(),
+    file: compressed,
+    small: small && !oversizeUploadMessage(compressed, small) ? small : null,
+    name: compressed.name,
+    type: compressed.type,
+  };
+}
+
 function SnackForm({
   tripId,
   date,
   dates,
   stopOptionsByDate,
   snack,
+  pending,
   onDone,
 }: Omit<SnackFormSheetProps, "open" | "onOpenChange"> & { onDone: () => void }) {
-  const [name, setName] = React.useState(snack?.name ?? "");
-  const [where, setWhere] = React.useState(snack?.where ?? "");
-  const [day, setDay] = React.useState(snack?.date ?? date);
+  const outbox = useOutbox();
+  const live = pending ? ((outbox.items.find((item) => item.id === pending.id) as SnackItem | undefined) ?? pending) : undefined;
+  const locked = live?.status === "sending" || live?.status === "sent";
+  const [name, setName] = React.useState(snack?.name ?? pending?.snack.name ?? "");
+  const [where, setWhere] = React.useState(snack?.where ?? pending?.snack.where ?? "");
+  const [day, setDay] = React.useState(snack?.date ?? pending?.snack.date ?? date);
   const stopOptions = stopOptionsByDate[day] ?? [];
-  const [stopId, setStopId] = React.useState<string | null>(() =>
-    snack?.stop && stopOptions.some((s) => s.id === snack.stop?.id) ? snack.stop.id : null,
-  );
+  const [stopId, setStopId] = React.useState<string | null>(() => {
+    const stored = snack ? snack.stop?.id : pending?.snack.stopId;
+    return stored && stopOptions.some((s) => s.id === stored) ? stored : null;
+  });
   const [file, setFile] = React.useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
   const [removePhoto, setRemovePhoto] = React.useState(false);
-  const [score, setScore] = React.useState<number | null>(null);
-  const [comment, setComment] = React.useState("");
+  const [score, setScore] = React.useState<number | null>(pending?.verdict?.score ?? null);
+  const [comment, setComment] = React.useState(pending?.verdict?.comment ?? "");
   const [errors, setErrors] = React.useState<FieldErrors>({});
   const [notice, setNotice] = React.useState<string | null>(null);
   const [saving, startSaving] = React.useTransition();
   const [deleting, startDeleting] = React.useTransition();
   const { confirm, dialog } = useConfirm();
   const ids = React.useId();
-  const busy = saving || deleting;
+  const busy = saving || deleting || locked;
   useDialogDirty({ name, where, day, stopId, file: file?.name ?? null, removePhoto, score, comment });
 
   const previewRef = React.useRef<string | null>(null);
@@ -135,27 +159,20 @@ function SnackForm({
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setErrors({});
-    const offline = snackOfflineMessage(snack ? "edit" : "add");
+    if (!snack) return keep();
+    const offline = snackOfflineMessage("edit");
     if (offline) {
       setNotice(offline);
       return;
     }
     setNotice(null);
     // An untouched Stop on the same day stays as stored: a Surprise may hide it from this form.
-    const untouchedStop = snack !== undefined && day === snack.date && stopId === null;
+    const untouchedStop = day === snack.date && stopId === null;
     const input = { date: day, name, where, stopId: untouchedStop ? undefined : stopId };
     startSaving(async () => {
-      let snackId: string;
       try {
-        if (snack) {
-          const result = await updateSnack(tripId, snack.id, input);
-          if (!result.success) return setErrors(result.errors);
-          snackId = snack.id;
-        } else {
-          const result = await createSnack(tripId, input);
-          if (!result.success) return setErrors(result.errors);
-          snackId = result.id;
-        }
+        const result = await updateSnack(tripId, snack.id, input);
+        if (!result.success) return setErrors(result.errors);
       } catch {
         toastRejected();
         return;
@@ -163,22 +180,55 @@ function SnackForm({
 
       let photoOk = true;
       if (file) {
-        photoOk = await uploadSnackPhoto(tripId, snackId, file);
-      } else if (snack?.photo && removePhoto) {
+        photoOk = await uploadSnackPhoto(tripId, snack.id, file);
+      } else if (snack.photo && removePhoto) {
         photoOk = await deleteAttachment(snack.photo.id).then((r) => r.success, () => false);
-      }
-      let verdictOk = true;
-      if (!snack && score !== null) {
-        verdictOk = await saveVerdict(tripId, snackId, { score, comment }).then((r) => r.success, () => false);
       }
 
       onDone();
-      if (!photoOk) toast({ title: snack ? PHOTO_NOT_CHANGED : PHOTO_FAILED });
-      if (!verdictOk) toast({ title: VERDICT_FAILED });
+      if (!photoOk) toast({ title: PHOTO_NOT_CHANGED });
+    });
+  }
+
+  function keep() {
+    setNotice(null);
+    startSaving(async () => {
+      let photo = removePhoto ? null : (live?.photo ?? null);
+      if (file) {
+        const made = await outboxPhoto(file);
+        if (typeof made === "string") return setNotice(made);
+        photo = made;
+      }
+      const fields = {
+        snack: { date: day, name, where, stopId },
+        photo,
+        verdict: score === null ? null : { score, comment },
+      };
+      try {
+        if (live) await outbox.update({ ...live, ...fields });
+        else {
+          await outbox.enqueue({
+            kind: "snack",
+            id: newClientId(),
+            userId: outbox.userId,
+            tripId,
+            createdAt: Date.now(),
+            status: "waiting",
+            error: null,
+            attempts: 0,
+            nextAttemptAt: 0,
+            ...fields,
+          });
+        }
+      } catch {
+        return setNotice(NOT_KEPT_ON_PHONE);
+      }
+      onDone();
     });
   }
 
   async function remove() {
+    if (live) return discardWaiting(live);
     if (!snack) return;
     const offline = snackOfflineMessage("delete");
     setNotice(offline);
@@ -201,7 +251,27 @@ function SnackForm({
     });
   }
 
+  async function discardWaiting(item: SnackItem) {
+    const yes = await confirm({
+      title: "Delete this snack?",
+      description: "Its verdicts and photo go with it.",
+      confirmLabel: "Delete",
+      destructive: true,
+    });
+    if (!yes) return;
+    startDeleting(async () => {
+      try {
+        await outbox.discard(item.id);
+        onDone();
+      } catch {
+        setNotice(NOT_KEPT_ON_PHONE);
+      }
+    });
+  }
+
   const shownPhoto = previewUrl ?? (snack?.photo && !removePhoto ? snack.photo.smallUrl : null);
+  const waitingPhoto = !previewUrl && !removePhoto && live?.photo ? (live.photo.small ?? live.photo.file) : null;
+  const hasPhoto = Boolean(shownPhoto || waitingPhoto);
   const shownStop = stopId ?? stopOptions.find((s) => s.isDefault)?.id ?? "";
   const fieldError = (key: string) => errors[key]?.[0];
   const top = formError(errors) ?? notice;
@@ -218,14 +288,16 @@ function SnackForm({
         <div className="flex items-center gap-3">
           {shownPhoto ? (
             // eslint-disable-next-line @next/next/no-img-element -- member-gated blob or a local preview
-            <img src={shownPhoto} alt="" className="size-[88px] shrink-0 rounded-md border-2 border-border object-cover" />
+            <img src={shownPhoto} alt="" className={PREVIEW_CLASS} />
+          ) : waitingPhoto ? (
+            <BlobImage blob={waitingPhoto} className={PREVIEW_CLASS} />
           ) : null}
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="grid grid-cols-2 gap-2">
-              <PhotoPicker capture label="Take a photo" icon={<Camera aria-hidden="true" />} onChange={pickPhoto} disabled={busy} compact={Boolean(shownPhoto)} />
-              <PhotoPicker label="Choose a photo" icon={<ImagePlus aria-hidden="true" />} onChange={pickPhoto} disabled={busy} compact={Boolean(shownPhoto)} />
+              <PhotoPicker capture label="Take a photo" icon={<Camera aria-hidden="true" />} onChange={pickPhoto} disabled={busy} compact={hasPhoto} />
+              <PhotoPicker label="Choose a photo" icon={<ImagePlus aria-hidden="true" />} onChange={pickPhoto} disabled={busy} compact={hasPhoto} />
             </div>
-            {shownPhoto ? (
+            {hasPhoto ? (
               <Button type="button" variant="ghost" size="sm" onClick={clearPhoto} disabled={busy} className={cn("self-start text-destructive", SM_HIT)}>
                 <Trash2 aria-hidden="true" />
                 Remove photo
@@ -280,7 +352,7 @@ function SnackForm({
       )}
 
       <DialogFooter>
-        {snack ? (
+        {snack || pending ? (
           <Button type="button" variant="outline" onClick={remove} loading={deleting} disabled={busy} className="text-destructive">
             Delete snack
           </Button>
@@ -292,7 +364,7 @@ function SnackForm({
           </DialogClose>
         )}
         <Button type="submit" variant="primary" size="lg" loading={saving} disabled={busy || !name.trim()}>
-          {snack ? "Save" : "Add snack"}
+          {snack || pending ? "Save" : "Add snack"}
         </Button>
       </DialogFooter>
     </form>

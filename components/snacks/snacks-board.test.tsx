@@ -3,9 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { viewVerdicts, type RawVerdict, type SnackView } from "@/lib/snacks";
 import { formatLongDate } from "@/lib/dates";
+import type { OutboxItem } from "@/lib/outbox/types";
+import { OutboxContext, type Outbox } from "@/components/outbox/outbox-context";
 
 vi.mock("@/components/snacks/snack-card", () => ({
   SnackCard: ({ snack }: { snack: SnackView }) => <article data-testid="snack">{snack.name}</article>,
+}));
+vi.mock("@/components/snacks/pending-snack-card", () => ({
+  PendingSnackCard: ({ item }: { item: Extract<OutboxItem, { kind: "snack" }> }) => <article data-testid="snack">{item.snack.name}</article>,
 }));
 vi.mock("@/components/snacks/snack-form-sheet", () => ({
   SnackFormSheet: ({ open, date }: { open: boolean; date: string }) => (open ? <div role="dialog" data-date={date} /> : null),
@@ -45,19 +50,41 @@ const both = (mine: number, theirs: number): RawVerdict[] => [
   { author: XANNI, score: theirs, comment: "" },
 ];
 
-function renderBoard(snacks: SnackView[], overrides: Partial<SnacksBoardProps> = {}) {
+function waiting(id: string, name: string, status: OutboxItem["status"] = "waiting"): OutboxItem {
+  return {
+    kind: "snack",
+    id,
+    userId: "u1",
+    tripId: "t1",
+    createdAt: 1,
+    status,
+    error: null,
+    attempts: 0,
+    nextAttemptAt: 0,
+    snack: { date: "2026-12-05", name, where: "", stopId: null },
+    photo: null,
+    verdict: null,
+  };
+}
+
+let outbox: Outbox;
+
+function renderBoard(snacks: SnackView[], overrides: Partial<SnacksBoardProps> = {}, items: OutboxItem[] = []) {
+  outbox = { userId: "u1", items, enqueue: vi.fn(), update: vi.fn(), discard: vi.fn(), retry: vi.fn(), pruneSeen: vi.fn() };
   return render(
-    <SnacksBoard
-      tripId="t1"
-      slug="xmas"
-      viewerId={ME.id}
-      eyebrow="Christmas in Europe"
-      snacks={snacks}
-      addDate="2026-12-05"
-      dates={["2026-12-04", "2026-12-05"]}
-      stopOptionsByDate={{ "2026-12-04": [], "2026-12-05": [] }}
-      {...overrides}
-    />,
+    <OutboxContext.Provider value={outbox}>
+      <SnacksBoard
+        tripId="t1"
+        slug="xmas"
+        viewerId={ME.id}
+        eyebrow="Christmas in Europe"
+        snacks={snacks}
+        addDate="2026-12-05"
+        dates={["2026-12-04", "2026-12-05"]}
+        stopOptionsByDate={{ "2026-12-04": [], "2026-12-05": [] }}
+        {...overrides}
+      />
+    </OutboxContext.Provider>,
   );
 }
 
@@ -133,6 +160,28 @@ describe("SnacksBoard", () => {
     expect(radio).toHaveAttribute("aria-label", "Most divisive");
     expect(within(radio).getByText("Divisive")).toHaveClass("sm:hidden");
     expect(within(radio).getByText("Most divisive")).toHaveClass("hidden", "sm:inline");
+  });
+
+  it("lists waiting Snacks first", async () => {
+    const user = userEvent.setup();
+    const pretzel = snack("Pretzel", "2026-12-05", both(4, 5));
+    renderBoard([pretzel], {}, [waiting("cw1", "Strudel"), waiting(pretzel.id, "Pretzel", "sent")]);
+    expect(names(everySection())).toEqual(["Strudel", "Pretzel"]);
+    await user.click(within(everySection()).getByRole("radio", { name: "Best" }));
+    expect(names(everySection())).toEqual(["Strudel", "Pretzel"]);
+  });
+
+  it("calls pruneSeen with the server ids", () => {
+    const pretzel = snack("Pretzel", "2026-12-05", [{ author: ME, score: 6, comment: "" }]);
+    const strudel = snack("Strudel", "2026-12-04", []);
+    renderBoard([pretzel, strudel], {}, [waiting(pretzel.id, "Pretzel", "sent")]);
+    expect(outbox.pruneSeen).toHaveBeenLastCalledWith([pretzel.id, strudel.id]);
+  });
+
+  it("shows waiting Snacks instead of the empty state", () => {
+    renderBoard([], {}, [waiting("cw1", "Strudel")]);
+    expect(screen.queryByText("No snacks yet.")).not.toBeInTheDocument();
+    expect(names(everySection())).toEqual(["Strudel"]);
   });
 
   it("shows the empty state with no Snacks", async () => {

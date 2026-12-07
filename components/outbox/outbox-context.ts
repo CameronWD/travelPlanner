@@ -4,6 +4,7 @@ import { createContext, useContext } from "react";
 import type { OutboxItem } from "@/lib/outbox/types";
 
 export interface Outbox {
+  userId: string;
   items: OutboxItem[];
   enqueue(item: OutboxItem): Promise<void>;
   update(item: OutboxItem): Promise<void>;

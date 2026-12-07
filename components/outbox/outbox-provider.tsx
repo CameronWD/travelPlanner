@@ -265,8 +265,8 @@ export function OutboxProvider({
   );
 
   const value = useMemo<Outbox>(
-    () => ({ items, enqueue, update, discard, retry, pruneSeen }),
-    [items, enqueue, update, discard, retry, pruneSeen],
+    () => ({ userId, items, enqueue, update, discard, retry, pruneSeen }),
+    [userId, items, enqueue, update, discard, retry, pruneSeen],
   );
 
   return <OutboxContext.Provider value={value}>{children}</OutboxContext.Provider>;

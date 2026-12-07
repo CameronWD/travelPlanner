@@ -20,6 +20,8 @@ vi.mock("@/lib/snack-loader", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/snack-loader")>();
   return { ...actual, loadSnacks: loadSnacksMock, readSnackStopContext: readSnackStopContextMock };
 });
+const outboxStub = { userId: "u1", items: [], enqueue: vi.fn(), update: vi.fn(), discard: vi.fn(), retry: vi.fn(), pruneSeen: vi.fn() };
+vi.mock("@/components/outbox/outbox-context", () => ({ useOutbox: () => outboxStub }));
 vi.mock("@/components/snacks/snack-card", () => ({
   SnackCard: ({ snack }: { snack: SnackView }) => <article data-testid="snack">{snack.name}</article>,
 }));

@@ -1,5 +1,11 @@
+"use client";
+
+import * as React from "react";
 import { cn } from "@/lib/cn";
 import { SnackCard } from "@/components/snacks/snack-card";
+import { PendingSnackCard } from "@/components/snacks/pending-snack-card";
+import { useOutbox } from "@/components/outbox/outbox-context";
+import { snackServerIds, waitingSnacks } from "@/lib/outbox/merge";
 import type { DayViewData } from "@/lib/day-view-loader";
 
 export function SnacksCard({
@@ -13,7 +19,13 @@ export function SnacksCard({
   snacks: DayViewData["snacks"];
   className?: string;
 }) {
-  if (snacks.items.length === 0) return null;
+  const { items, pruneSeen } = useOutbox();
+  const serverIds = React.useMemo(() => snackServerIds(snacks.items, items), [snacks.items, items]);
+  React.useEffect(() => pruneSeen(serverIds), [serverIds, pruneSeen]);
+  const waiting = waitingSnacks(items, date, new Set(serverIds));
+
+  if (snacks.items.length === 0 && waiting.length === 0) return null;
+  const stopOptionsByDate = { [date]: snacks.stopOptions };
   return (
     <section
       data-snacks
@@ -24,8 +36,11 @@ export function SnacksCard({
         Snacks
       </h2>
       <div className="flex flex-col gap-2.5">
+        {waiting.map((item) => (
+          <PendingSnackCard key={item.id} item={item} tripId={tripId} dates={[date]} stopOptionsByDate={stopOptionsByDate} />
+        ))}
         {snacks.items.map((snack) => (
-          <SnackCard key={snack.id} tripId={tripId} snack={snack} dates={[date]} stopOptionsByDate={{ [date]: snacks.stopOptions }} />
+          <SnackCard key={snack.id} tripId={tripId} snack={snack} dates={[date]} stopOptionsByDate={stopOptionsByDate} />
         ))}
       </div>
     </section>
