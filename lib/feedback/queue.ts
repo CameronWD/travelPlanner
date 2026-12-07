@@ -1,9 +1,9 @@
 /**
  * The offline queue for Feedback notes (ADR 0041).
  *
- * This is the app's only offline write. It is safe precisely because a
- * Feedback note is append-only and conflict-free — do NOT read it as a
- * precedent for queueing edits to shared plan state, which ADR 0016 still
+ * One of two offline writes, with the Outbox (ADR 0082). It is safe precisely
+ * because a Feedback note is append-only and conflict-free — do NOT read it as
+ * a precedent for queueing edits to shared plan state, which ADR 0016 still
  * declines to build.
  *
  * The clientKey is generated once when the note is written and reused on every

@@ -1,0 +1,32 @@
+export type OutboxStatus = "waiting" | "sending" | "failed" | "sent";
+
+export interface OutboxPhoto {
+  id: string;
+  file: Blob;
+  small: Blob | null;
+  name: string;
+  type: string;
+}
+
+interface Base {
+  id: string;
+  userId: string;
+  tripId: string;
+  createdAt: number;
+  status: OutboxStatus;
+  error: string | null;
+  attempts: number;
+  nextAttemptAt: number;
+}
+
+export type OutboxItem =
+  | (Base & {
+      kind: "snack";
+      snack: { date: string; name: string; where: string; stopId: string | null };
+      photo: OutboxPhoto | null;
+      verdict: { score: number; comment: string } | null;
+    })
+  | (Base & { kind: "journal"; date: string; caption: string; hiddenFromShares: boolean; photo: OutboxPhoto })
+  | (Base & { kind: "verdict"; snackId: string; score: number; comment: string });
+
+export type SendResult = { ok: true } | { ok: false; retry: false; message: string };

@@ -1,5 +1,10 @@
 # 0041 — Feedback notes may queue offline; ADR 0016 still holds for everything else
 
+> **Amended 2026-12-07 by ADR 0082.** Feedback notes are no longer the only
+> offline write: the Outbox also writes new Snacks, Journal entries and
+> Verdicts offline, on the same append-only, author-owned grounds. ADR 0016
+> still holds for shared plan state.
+
 ## Status
 Accepted (2026-09-08). Narrows ADR 0016.
 

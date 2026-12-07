@@ -1,0 +1,50 @@
+# 0082 — The Outbox writes new Snacks, Journal entries and Verdicts on the phone first
+
+## Status
+Accepted (2026-12-07). Widens ADR 0041's carve-out; ADR 0016 still holds for shared plan state.
+
+## Context
+Feedback `cmxdfjwrk000508k5s2qbdy56`: saving a Snack or a Journal entry
+leaves the Traveller sitting there while it uploads, one at a time, and asks
+for an offline queue so they upload when the phone next has a connection.
+Travel connections are patchy, so the wait is often long or the save fails.
+
+iPhone Safari has no Background Sync, so nothing can be sent while the app is
+closed; sending can only happen while the app is open with a signal.
+
+ADR 0041 made Feedback notes the app's only offline write because they are
+append-only and conflict-free. A new Snack, a new Journal entry and a
+Traveller's own Verdict share that shape: each is created by one Traveller,
+owned by them, and touches nothing another Traveller can be editing at the same
+time (a Verdict is one per Traveller per Snack).
+
+## Decision
+1. **New Snacks** (with photo and the author's Verdict), **new Journal
+   entries** (photo and caption) and **Verdicts**, new or changed, are written
+   to an on-device **Outbox** (IndexedDB, keyed by user and Trip) and sent in
+   order whenever the app is open with a connection, retrying with backoff.
+2. **One idempotent action per item, with phone-chosen ids.** The phone
+   generates the Snack, Verdict, Journal entry and Attachment ids in the same
+   shape as Prisma's `cuid()` (`/^c[a-z0-9]{24}$/`), so no migration is
+   needed. Each Outbox item is sent as one server action.
+3. **A repeat of the same id by the same author is success, checked before
+   any other refusal.** A retry after a lost reply must never be mistaken for
+   "you already have an entry for that day".
+4. **Edits and deletes of server-held records stay online-only.** Changing or
+   deleting a Snack or Journal entry the server already has keeps the
+   "You're offline" refusal.
+5. A refused item stays in the Outbox, marked "Couldn't send" with the reason,
+   until the Traveller tries again or discards it.
+
+## Consequences
+- Ids are client-chosen. The server validates each by shape and by ownership:
+  an id that exists but belongs to another author or Trip is refused,
+  never overwritten.
+- Other Travellers see a thing only once it is sent; until then it shows only
+  on the author's phone, marked as sending or waiting for signal. Every surface
+  listing Snacks or Journal entries merges the waiting items in on the client.
+- An item on a phone that is never opened online again is never sent, as for
+  Feedback notes (ADR 0041).
+- ADR 0016's refusal to queue edits to shared plan state still stands. This is
+  a second carve-out for author-owned, append-only records, not a general
+  offline-write capability.
