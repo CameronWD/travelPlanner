@@ -1455,6 +1455,26 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     expect(ids).toEqual(ORDER);
   });
 
+  it("streams Next steps, ideas and What's around behind their own fallbacks", async () => {
+    const { HomeSectionSkeleton } = await import("./home-section-skeleton");
+    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", chaptersEnabled: false, whatsAroundEnabled: true });
+    const steps = React.createElement("div", { "data-testid": "next-steps" });
+    const tree = await PhaseTravelling({ tripId: "trip-1", nextSteps: steps });
+    const boundaries = findAllByType(tree, React.Suspense).filter((b) => (b.props.fallback as { type?: unknown })?.type === HomeSectionSkeleton);
+    const inBoundary = (type: unknown) => boundaries.some((b) => findElementByType(b.props.children, type) !== null);
+    expect(boundaries.some((b) => b.props.children === steps)).toBe(true);
+    expect(inBoundary(NearbyWishlist)).toBe(true);
+    expect(inBoundary(WhatsAroundSheet)).toBe(true);
+    expect(boundaries.some((b) => findElementByType(b.props.children, NearbyWishlist) && findElementByType(b.props.children, WhatsAroundSheet))).toBe(false);
+
+    isFreeFormDayMock.mockReturnValue(true);
+    const freeForm = await PhaseTravelling({ tripId: "trip-1" });
+    expect(findAllByType(freeForm, React.Suspense).some((b) => (b.props.fallback as { type?: unknown })?.type === HomeSectionSkeleton && findElementByType(b.props.children, DayIdeas) !== null)).toBe(true);
+
+    const pending = toDom(await PhaseTravelling({ tripId: "trip-1", nextSteps: new Promise<React.ReactNode>(() => {}) }));
+    for (const id of ["day-line", "now-next", "todays-plan", "home-section-skeleton"]) expect(section(pending, id)).not.toBeNull();
+  });
+
   it("drops Where you are, the quick links and the journal from the phone tree", async () => {
     const dom = toDom(await PhaseTravelling({ tripId: "trip-1", userId: "me" }));
     expect(dom.textContent).not.toContain("Where you are");

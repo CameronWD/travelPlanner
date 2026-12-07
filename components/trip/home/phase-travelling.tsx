@@ -32,6 +32,7 @@ import { NextTransportCard } from "@/components/trip/home/next-transport-card";
 import { TonightCompactCard } from "@/components/trip/home/tonight-compact-card";
 import { DayWeather } from "@/components/trip/day/day-weather";
 import { WeatherCardSkeleton } from "@/components/weather/WeatherCardSkeleton";
+import { HomeSectionSkeleton } from "@/components/trip/home/home-section-skeleton";
 import { cn } from "@/lib/cn";
 import { nowNextTransportId } from "@/lib/now-next";
 
@@ -50,8 +51,8 @@ export async function PhaseTravelling({
   userId?: string;
   /** Home's Next steps list (the Review line inside it), built once by the
    * page for both trees: after today's plan on the phone, under the Today
-   * tile on the desktop. */
-  nextSteps?: ReactNode;
+   * tile on the desktop. A promise streams in behind the lead. */
+  nextSteps?: ReactNode | Promise<ReactNode>;
   /** "phone" (default): the single-column/rail Phase, unchanged. "desktop":
    * the lg+ 3-row grid (spec D) under the page's HomeHeader. Both read the
    * same cache()d model, so rendering both on one request queries once. */
@@ -72,12 +73,12 @@ export async function PhaseTravelling({
           title="No dates yet."
           description="Set your trip’s start date to see a day-by-day view of today."
         />
-        {nextSteps}
+        <Suspense fallback={<HomeSectionSkeleton />}>{awaitable(nextSteps)}</Suspense>
       </div>
     );
   }
 
-  if (layout === "desktop") return <TravellingDesktop tripId={tripId} tripSlug={slug} model={model} cover={cover} nextSteps={nextSteps} />;
+  if (layout === "desktop") return <TravellingDesktop tripId={tripId} tripSlug={slug} model={model} cover={cover} nextSteps={await nextSteps} />;
 
   const {
     startDate,
@@ -225,26 +226,36 @@ export async function PhaseTravelling({
         />
       ) : null}
 
-      {nextSteps}
+      <Suspense fallback={<HomeSectionSkeleton />}>{awaitable(nextSteps)}</Suspense>
 
       <div data-testid="quick-actions">
         <QuickActions tripId={tripId} phase="travelling" />
       </div>
 
       {/* Day ideas on free-form days; Nearby Wishlist on planned days */}
-      {freeForm ? (
-        <DayIdeas
-          tripId={tripId}
-          date={effectiveDate}
-          thingsToDo={thingsToDo}
-          wishlistIdeas={wishlistIdeas}
-        />
-      ) : (
-        <NearbyWishlist tripId={tripId} date={effectiveDate} items={nearby} />
-      )}
-      {whatsAroundFor(tripId, model)}
+      <Suspense fallback={<HomeSectionSkeleton />}>
+        {freeForm ? (
+          <DayIdeas
+            tripId={tripId}
+            date={effectiveDate}
+            thingsToDo={thingsToDo}
+            wishlistIdeas={wishlistIdeas}
+          />
+        ) : (
+          <NearbyWishlist tripId={tripId} date={effectiveDate} items={nearby} />
+        )}
+      </Suspense>
+      <Suspense fallback={<HomeSectionSkeleton />}>{whatsAroundFor(tripId, model)}</Suspense>
     </div>
   );
+}
+
+function awaitable(node: ReactNode | Promise<ReactNode>) {
+  return node instanceof Promise ? <Awaited node={node} /> : node;
+}
+
+async function Awaited({ node }: { node: Promise<ReactNode> }) {
+  return await node;
 }
 
 // ---------------------------------------------------------------------------

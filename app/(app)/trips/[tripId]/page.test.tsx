@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { addDays, formatDateRange } from "@/lib/dates";
@@ -134,7 +134,7 @@ vi.mock("@/components/trip/home/phase-travelling", () => ({
       </div>
     ) : (
       <div data-testid="phase-marker" data-user-id={props.userId}>
-        {props.nextSteps}
+        <React.Suspense fallback={<span data-testid="next-steps-pending" />}>{props.nextSteps}</React.Suspense>
       </div>
     ),
 }));
@@ -171,6 +171,10 @@ vi.mock("@/lib/desktop-home-loader", () => ({
 }));
 const loadTravellingHomeMock = vi.hoisted(() => vi.fn(async () => ({ kind: "no-dates" as const })));
 vi.mock("@/lib/travelling-home-loader", () => ({ loadTravellingHome: loadTravellingHomeMock }));
+vi.mock("@/lib/home-next-steps-loader", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/home-next-steps-loader")>();
+  return { ...actual, loadHomeNextSteps: vi.fn(actual.loadHomeNextSteps) };
+});
 vi.mock("@/components/trip/home/desktop/route-map-tile", () => ({
   RouteMapTile: (p: { stops: { name: string }[]; mountWhen?: unknown }) => (
     <div data-testid="route-map-tile" data-mount-when={String(p.mountWhen)}>{p.stops.map((s) => s.name).join(",")}</div>
@@ -232,7 +236,9 @@ async function renderTripHome(tripId = "trip-1") {
   const params = Promise.resolve({ tripId });
   const pageEl = await TripHomePage({ params });
   const layoutEl = await TripLayout({ children: pageEl, params });
-  render(layoutEl);
+  await act(async () => {
+    render(layoutEl);
+  });
 }
 
 describe("Trip Home, composed with its layout", () => {
@@ -446,6 +452,24 @@ describe("Trip Home, composed with its layout", () => {
     expect(screen.queryByRole("heading", { name: "Next steps" })).toBeNull();
     expect(error).toHaveBeenCalledWith(expect.stringContaining("Next steps"), expect.any(Error));
     error.mockRestore();
+  });
+
+  it("does not wait for Next steps or the desktop tree before the phone lead renders", async () => {
+    const { loadHomeNextSteps } = await import("@/lib/home-next-steps-loader");
+    const { getUnreadActivityCount } = await import("@/lib/activity-reads");
+    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: "2020-01-01", endDate: "2035-01-01" });
+    vi.mocked(loadHomeNextSteps).mockImplementationOnce(() => new Promise(() => {}));
+    vi.mocked(getUnreadActivityCount).mockImplementationOnce(() => new Promise(() => {}));
+    const pageEl = await TripHomePage({ params: Promise.resolve({ tripId: "trip-1" }) });
+    await act(async () => {
+      render(pageEl);
+    });
+    const phone = screen.getByTestId("phase-marker");
+    expect(phone.closest(".lg\\:hidden")).not.toBeNull();
+    expect(within(phone).getByTestId("next-steps-pending")).toBeInTheDocument();
+    expect(screen.queryByTestId("desktop-home")).toBeNull();
+    const skeleton = screen.getByTestId("home-section-skeleton");
+    expect(skeleton.closest(".lg\\:hidden")).toBeNull();
   });
 
   it("while Planning starts the desktop header's reads beside the planning load, not after it", async () => {

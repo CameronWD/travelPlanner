@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { tripSlugFor } from "@/lib/trip-slug-read";
@@ -44,6 +45,7 @@ import { ReviewHomeLine } from "@/components/trip/home/review-home-line";
 import { NextStepsList } from "@/components/trip/home/next-steps-list";
 import { loadHomeNextSteps } from "@/lib/home-next-steps-loader";
 import { loadTravellingHome } from "@/lib/travelling-home-loader";
+import { HomeSectionSkeleton } from "@/components/trip/home/home-section-skeleton";
 
 export default async function TripHomePage({
   params,
@@ -236,20 +238,21 @@ export default async function TripHomePage({
       return reviewLineEl;
     },
   );
-  const [nextStepsEl, desktopHome] = await Promise.all([
-    nextStepsElPromise,
-    renderDesktopHome({
-      tripId,
-      trip,
-      today,
-      phase,
-      planning,
-      nextSteps: nextStepsElPromise,
-      userId: user.id,
-      isOwner: isTripOwnerOrAdmin(membership, user.email),
-      fallbackTraveller: { id: user.id, name: user.name ?? null, image: null, email: user.email },
-    }),
-  ]);
+  const desktopProps: DesktopHomeProps = {
+    tripId,
+    trip,
+    today,
+    phase,
+    planning,
+    nextSteps: nextStepsElPromise,
+    userId: user.id,
+    isOwner: isTripOwnerOrAdmin(membership, user.email),
+    fallbackTraveller: { id: user.id, name: user.name ?? null, image: null, email: user.email },
+  };
+  // A Traveller on the road opens Home on a patchy connection: the phone
+  // lead paints first, Next steps and the desktop tree stream in behind it.
+  const [nextStepsEl, desktopHome] =
+    phase === "travelling" ? [null, null] : await Promise.all([nextStepsElPromise, renderDesktopHome(desktopProps)]);
 
   const phaseEl = (() => {
     switch (phase) {
@@ -263,7 +266,7 @@ export default async function TripHomePage({
           />
         );
       case "travelling":
-        return <PhaseTravelling tripId={tripId} userId={user.id} nextSteps={nextStepsEl} />;
+        return <PhaseTravelling tripId={tripId} userId={user.id} nextSteps={nextStepsElPromise} />;
       case "past":
         return (
           <PhasePast
@@ -312,34 +315,18 @@ export default async function TripHomePage({
       <span hidden data-trip-phase={phase} />
       <WhatsNewBanner className={cn("mb-6", phase === "travelling" && "max-lg:hidden")} />
       <div className={`${HOME_STACK} lg:hidden`}>{phoneTree}</div>
-      {desktopHome}
+      {phase === "travelling" ? (
+        <Suspense fallback={<div className="hidden lg:block"><HomeSectionSkeleton /></div>}>
+          <DesktopHome {...desktopProps} />
+        </Suspense>
+      ) : (
+        desktopHome
+      )}
     </>
   );
 }
 
-/**
- * The desktop (lg+) Home (spec C, docs/specs/2026-09-27-desktop-home.md
- * §2–§4; spec D for Travelling/Past): HomeHeader owns the page's h1, bell,
- * people and "+ Add a stop" here (the trip layout's header is lg:hidden on
- * Home — ruling R2). Sketching/Planning/Final prep fill the Trip cost, Route
- * map and Next steps slots; Travelling and Past
- * render their Phase's desktop grid, which reads the same cache()d model as
- * the phone Phase on this request.
- *
- * A plain async function the page awaits (not an async component), so the
- * page renders as one tree — the same way the page test renders it.
- */
-async function renderDesktopHome({
-  tripId,
-  trip,
-  today,
-  phase,
-  planning,
-  nextSteps,
-  userId,
-  isOwner,
-  fallbackTraveller,
-}: {
+type DesktopHomeProps = {
   tripId: string;
   trip: HomeTripInput & {
     name: string;
@@ -364,7 +351,36 @@ async function renderDesktopHome({
   userId: string;
   isOwner: boolean;
   fallbackTraveller: TravellerLike;
-}) {
+};
+
+async function DesktopHome(props: DesktopHomeProps) {
+  return renderDesktopHome(props);
+}
+
+/**
+ * The desktop (lg+) Home (spec C, docs/specs/2026-09-27-desktop-home.md
+ * §2–§4; spec D for Travelling/Past): HomeHeader owns the page's h1, bell,
+ * people and "+ Add a stop" here (the trip layout's header is lg:hidden on
+ * Home — ruling R2). Sketching/Planning/Final prep fill the Trip cost, Route
+ * map and Next steps slots; Travelling and Past
+ * render their Phase's desktop grid, which reads the same cache()d model as
+ * the phone Phase on this request.
+ *
+ * A plain async function the page awaits (not an async component), so the
+ * page renders as one tree — the same way the page test renders it. While
+ * Travelling the page streams it instead, through DesktopHome.
+ */
+async function renderDesktopHome({
+  tripId,
+  trip,
+  today,
+  phase,
+  planning,
+  nextSteps,
+  userId,
+  isOwner,
+  fallbackTraveller,
+}: DesktopHomeProps) {
   const slug = await tripSlugFor(tripId);
   const members = trip.members.map((m) => m.user);
   const me = members.find((m) => m.id === userId) ?? fallbackTraveller;

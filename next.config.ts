@@ -36,10 +36,10 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   experimental: {
     serverActions: { bodySizeLimit: "12mb" },
-    // ADR 0063: a dynamic page seen in the last 30s is served from the client
-    // router cache, so stepping back is instant. Every mutation revalidates or
-    // refreshes, so the Traveller's own edits are never stale.
-    staleTimes: { dynamic: 30 },
+    // ADR 0063: a dynamic page seen in the last 5 minutes is served from the
+    // client router cache, so stepping back is instant. Every mutation
+    // revalidates or refreshes, so the Traveller's own edits are never stale.
+    staleTimes: { dynamic: 300 },
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
