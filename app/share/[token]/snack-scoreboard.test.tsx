@@ -124,7 +124,7 @@ describe("SnackScoreboard", () => {
     ]);
     const best = within(tiles()!).getByRole("group", { name: "Best" });
     expect(within(best).getByText("Pretzel")).toHaveClass("line-clamp-2");
-    expect(within(best).getByText("Munich · Stand")).toHaveClass("line-clamp-1");
+    expect(within(best).getByText("Munich · Stand")).toHaveClass("truncate");
     const pill = within(best).getByText("Best");
     expect(pill).toHaveClass("truncate", "max-w-full");
   });

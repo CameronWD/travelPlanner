@@ -154,9 +154,15 @@ describe("SnackCard", () => {
       ]),
     );
     const name = screen.getByText("Xanni");
-    expect(name).toHaveClass("grow", "basis-auto", "min-w-0", "break-words");
+    expect(name).toHaveClass("min-w-0", "break-words");
     expect(name).not.toHaveClass("flex-1", "truncate");
-    expect(name.parentElement).toHaveClass("flex-wrap");
+    const group = name.parentElement!;
+    expect(group).toHaveClass("grow", "basis-auto", "min-w-0");
+    expect(group.parentElement).toHaveClass("flex-wrap");
+    expect(group.children).toHaveLength(2);
+    expect(group.parentElement!.children).toHaveLength(2);
+    expect(within(group).queryByText("7")).not.toBeInTheDocument();
+    expect(within(group.parentElement!).getByText("7")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Change" }));
     expect(screen.getByRole("button", { name: "Update verdict" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Give verdict" })).not.toBeInTheDocument();

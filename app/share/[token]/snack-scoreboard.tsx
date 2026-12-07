@@ -49,12 +49,12 @@ function highlightTiles(snacks: SnackView[]): Tile[] {
     ...h.favourites
       .filter((f) => f.snack.id !== h.best.id)
       .map(({ person, snack, score }) => ({
-      key: `favourite-${person.id}`,
-      label: `${person.name}'s favourite`,
-      tone: "favourite" as const,
-      snack,
-      score: <ScoreChip score={score} />,
-    })),
+        key: `favourite-${person.id}`,
+        label: `${person.name}'s favourite`,
+        tone: "favourite" as const,
+        snack,
+        score: <ScoreChip score={score} />,
+      })),
   ];
 }
 
@@ -105,7 +105,7 @@ export function SnackScoreboard({ snacks, chips }: { snacks: SnackView[]; chips:
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 break-words font-display text-[15px] font-extrabold leading-tight tracking-[-0.02em]">{tile.snack.name}</p>
-                  <p className="mt-0.5 line-clamp-1 break-words text-xs font-semibold text-muted-foreground">{placeLine(tile.snack)}</p>
+                  <p className="mt-0.5 truncate text-xs font-semibold text-muted-foreground">{placeLine(tile.snack)}</p>
                 </div>
                 <div className="flex">{tile.score}</div>
               </div>
