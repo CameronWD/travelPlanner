@@ -525,6 +525,13 @@ describe("DayByDay (SHARE.md §7)", () => {
       expect(three.items.slice(1).every((el) => el.className.includes("max-lg:-ml-8"))).toBe(true);
     });
 
+    it("centres a day's polaroids", () => {
+      const cards = [card("a", "Ann", "/a.jpg"), card("b", "Bo", "/b.jpg")];
+      const withCards: DayByDayStop[] = [stops[0], { ...stops[1], days: [{ ...stops[1].days[0], polaroids: cards }, stops[1].days[1]] }];
+      const { container } = render(<DayByDay stops={withCards} initialOpenId="par" />);
+      expect(container.querySelector("[data-slot='share-day-polaroids']")!.className).toContain("justify-center");
+    });
+
     it("lets a day's only polaroid grow to 240px, and holds two or more to 160px", () => {
       const maxOf = (n: number) => {
         const cards = ["a", "b", "c"].slice(0, n).map((k) => card(k, k.toUpperCase(), `/${k}.jpg`));

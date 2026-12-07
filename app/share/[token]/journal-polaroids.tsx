@@ -260,15 +260,15 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
           href={pile[0].href as Route}
           aria-label="Open the journey at the latest entry"
           data-slot="share-journal-pile"
-          className="relative mx-auto mb-6 mt-4 block w-[min(calc(100%-56px),300px)] lg:hidden"
+          className="relative mx-auto mb-6 mt-4 block w-[min(calc(100%-96px),270px)] lg:hidden"
         >
           {pile.map((card, i) => (
             <div
               key={card.key}
               className={cn(
                 i === 0 && "relative z-30",
-                i === 1 && "absolute inset-0 z-20 -translate-x-5 translate-y-1 -rotate-6",
-                i === 2 && "absolute inset-0 z-10 translate-x-5 translate-y-2 rotate-6",
+                i === 1 && "absolute inset-0 z-20 -translate-x-9 translate-y-1 -rotate-[8deg]",
+                i === 2 && "absolute inset-0 z-10 translate-x-9 translate-y-2 rotate-[8deg]",
               )}
             >
               <JournalPolaroidCard card={i === 0 ? card : { ...card, tilt: 0 }} eager={i === 0} asLink={false} fill={i > 0} top={i === 0} />

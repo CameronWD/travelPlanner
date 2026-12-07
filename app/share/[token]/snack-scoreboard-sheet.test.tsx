@@ -96,6 +96,17 @@ describe("SnackScoreboardSheet", () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
+  it("scrolls in one place", () => {
+    renderSheet();
+    const dialog = screen.getByRole("dialog", { name: "Snack scoreboard" });
+    const scrollers = dialog.querySelectorAll(".overflow-y-auto");
+    expect(scrollers).toHaveLength(1);
+    const list = screen.getByRole("list", { name: "All snacks" });
+    expect(scrollers[0].contains(list)).toBe(true);
+    expect(list.parentElement).toBe(scrollers[0]);
+    expect(list.className).not.toMatch(/(^|\s)(pb|py|px|p)-/);
+  });
+
   it("reports close from the close button", () => {
     const onOpenChange = vi.fn();
     renderSheet({ onOpenChange });

@@ -49,7 +49,7 @@ function SheetBody({ snacks, chips, focusSnackId }: Pick<SnackScoreboardSheetPro
 
   return (
     <>
-      <div className="px-4 pb-2 pt-5">
+      <div className="pt-1">
         <SheetTitle className="font-display text-2xl font-extrabold tracking-[-0.03em]">Snack scoreboard</SheetTitle>
         <SheetDescription className="sr-only">Every Snack, best first.</SheetDescription>
         <div role="group" aria-label="Filter by Stop" className="mt-3 flex flex-wrap gap-2">
@@ -69,13 +69,11 @@ function SheetBody({ snacks, chips, focusSnackId }: Pick<SnackScoreboardSheetPro
           ))}
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-2">
-        <ul ref={listRef} aria-label="All snacks" className="grid gap-3 lg:grid-cols-2 lg:gap-5">
-          {shown.map((s) => (
-            <SnackRow key={s.id} snack={s} />
-          ))}
-        </ul>
-      </div>
+      <ul ref={listRef} aria-label="All snacks" className="grid gap-3 lg:grid-cols-2 lg:gap-5">
+        {shown.map((s) => (
+          <SnackRow key={s.id} snack={s} />
+        ))}
+      </ul>
     </>
   );
 }

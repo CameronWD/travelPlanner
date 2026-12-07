@@ -470,17 +470,17 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
       expect(screen.getByRole("link", { name: "See the journey so far" })).toBeInTheDocument();
     });
 
-    it("the pile is up to 300px wide and its back cards fan out", () => {
+    it("lets the cards behind the pile show", () => {
       const { container } = render(show(pileOf(3)));
       const pile = container.querySelector("[data-slot='share-journal-pile']") as HTMLElement;
-      expect(pile.className).toContain("w-[min(calc(100%-56px),300px)]");
+      expect(pile.className).toContain("w-[min(calc(100%-96px),270px)]");
       const [, second, third] = pile.children;
       const secondTokens = second.className.split(/\s+/);
       const thirdTokens = third.className.split(/\s+/);
-      expect(secondTokens).toEqual(expect.arrayContaining(["-translate-x-5", "-rotate-6"]));
-      expect(thirdTokens).toEqual(expect.arrayContaining(["translate-x-5", "rotate-6"]));
-      expect(secondTokens).not.toContain("translate-x-5");
-      expect(thirdTokens).not.toContain("-translate-x-5");
+      expect(secondTokens).toEqual(expect.arrayContaining(["-translate-x-9", "-rotate-[8deg]"]));
+      expect(thirdTokens).toEqual(expect.arrayContaining(["translate-x-9", "rotate-[8deg]"]));
+      expect(secondTokens).not.toContain("translate-x-9");
+      expect(thirdTokens).not.toContain("-translate-x-9");
     });
 
     it("the pile keeps clear of the button beneath it", () => {

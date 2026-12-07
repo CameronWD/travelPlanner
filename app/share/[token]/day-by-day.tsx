@@ -458,7 +458,7 @@ function DayItem({ d }: { d: DayByDayDay }) {
           !d.travelOnly && <p className="text-sm font-medium text-muted-foreground">Free day</p>
         )}
         {d.polaroids.length > 0 && (
-          <div data-slot="share-day-polaroids" className="mt-2 flex flex-nowrap lg:gap-3">
+          <div data-slot="share-day-polaroids" className="mt-2 flex flex-nowrap justify-center lg:gap-3">
             {d.polaroids.map((c, i) => (
               <div
                 key={c.key}
