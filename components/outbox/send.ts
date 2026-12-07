@@ -1,4 +1,6 @@
 import { sendOutboxJournal, sendOutboxSnack, sendOutboxVerdict } from "@/server/actions/outbox";
+import type { ActionResult } from "@/lib/action-result";
+import { firstErrorMessage } from "@/components/ui/action-failure";
 import type { OutboxItem, OutboxPhoto, SendResult } from "@/lib/outbox/types";
 
 // IndexedDB may hand a Blob back without its type, and the server checks both File and type.
@@ -15,7 +17,15 @@ function formFor(item: OutboxItem): FormData {
   return fd;
 }
 
+function toSendResult(result: ActionResult): SendResult {
+  return result.success ? { ok: true } : { ok: false, retry: false, message: firstErrorMessage(result, "That didn't send. Discard it and add it again.") };
+}
+
 export async function sendOutboxItem(item: OutboxItem): Promise<SendResult> {
+  return toSendResult(await dispatch(item));
+}
+
+async function dispatch(item: OutboxItem): Promise<ActionResult> {
   switch (item.kind) {
     case "snack": {
       const fd = formFor(item);

@@ -3,10 +3,9 @@
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/guards";
 import { isClientId } from "@/lib/outbox/client-id";
-import type { SendResult } from "@/lib/outbox/types";
 import { checkedSnackFields } from "@/lib/snack-fields";
 import { verdictSchema } from "@/lib/validations/snacks";
-import { type ActionFailure, validationResult } from "@/lib/action-result";
+import { type ActionFailure, type ActionResult, formFail, ok, validationResult } from "@/lib/action-result";
 import { canWriteJournal, JOURNAL_NOTE_MAX } from "@/lib/journal-window";
 import { loadJournalWindow } from "@/lib/journal-window-loader";
 import { generateKey, validateUpload } from "@/lib/storage";
@@ -22,9 +21,8 @@ import { writeVerdict } from "@/lib/verdict-write";
 const BAD_ID = "That didn't send. Discard it and add it again.";
 const DAY_TAKEN = "You already have a photo for this day.";
 const NOT_ON_TRIP = "You're no longer on this Trip.";
-const SENT: SendResult = { ok: true };
 
-const refuse = (message: string): SendResult => ({ ok: false, retry: false, message });
+const refuse = (message: string) => formFail(message);
 const refuseFailure = (failure: ActionFailure) => refuse(Object.values(failure.errors).flat()[0] ?? BAD_ID);
 
 // requireTripAccess would notFound() a removed Traveller, which the phone reads as "no signal" and retries
@@ -85,7 +83,7 @@ async function saveLateSmallCopy(fd: FormData, photo: { id: string; storageKey: 
   if (small) await saveSmallCopy({ attachmentId: photo.id, storageKey: photo.storageKey, small, route });
 }
 
-export async function sendOutboxSnack(fd: FormData): Promise<SendResult> {
+export async function sendOutboxSnack(fd: FormData): Promise<ActionResult> {
   const tripId = text(fd, "tripId");
   const user = await travellerOn(tripId);
   if (!user) return refuse(NOT_ON_TRIP);
@@ -159,10 +157,10 @@ export async function sendOutboxSnack(fd: FormData): Promise<SendResult> {
   }
 
   revalidateTrip(tripId, "journal", "snacks");
-  return SENT;
+  return ok();
 }
 
-export async function sendOutboxJournal(fd: FormData): Promise<SendResult> {
+export async function sendOutboxJournal(fd: FormData): Promise<ActionResult> {
   const tripId = text(fd, "tripId");
   const user = await travellerOn(tripId);
   if (!user) return refuse(NOT_ON_TRIP);
@@ -179,7 +177,7 @@ export async function sendOutboxJournal(fd: FormData): Promise<SendResult> {
   if (existing) {
     if (!ownEntry(existing)) return refuse(BAD_ID);
     await saveLateSmallCopy(fd, existing.photo, route);
-    return SENT;
+    return ok();
   }
 
   const date = text(fd, "date");
@@ -226,7 +224,7 @@ export async function sendOutboxJournal(fd: FormData): Promise<SendResult> {
     if ((err as { code?: unknown }).code !== "P2002") throw err;
     // A concurrent send of this same entry may have won the race; its entry cascades from this photo, so keep it.
     const raced = await db.journalEntry.findUnique({ where: { id }, select: { tripId: true, authorId: true } });
-    if (raced) return ownEntry(raced) ? SENT : refuse(BAD_ID);
+    if (raced) return ownEntry(raced) ? ok() : refuse(BAD_ID);
     if (photo.createdHere) {
       await db.$transaction(async (tx) => {
         await tx.attachment.delete({ where: { id: photoId } });
@@ -248,10 +246,10 @@ export async function sendOutboxJournal(fd: FormData): Promise<SendResult> {
     changes: { excerpt: label },
   });
   revalidateTrip(tripId, "journal");
-  return SENT;
+  return ok();
 }
 
-export async function sendOutboxVerdict(fd: FormData): Promise<SendResult> {
+export async function sendOutboxVerdict(fd: FormData): Promise<ActionResult> {
   const tripId = text(fd, "tripId");
   const user = await travellerOn(tripId);
   if (!user) return refuse(NOT_ON_TRIP);
@@ -259,5 +257,5 @@ export async function sendOutboxVerdict(fd: FormData): Promise<SendResult> {
     score: Number(text(fd, "score")),
     comment: text(fd, "comment"),
   });
-  return result.success ? SENT : refuseFailure(result);
+  return result.success ? ok() : refuseFailure(result);
 }

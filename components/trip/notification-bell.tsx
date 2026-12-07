@@ -76,7 +76,7 @@ export function NotificationBell({ tripId, unreadCount, recent, className, place
     setPending(true);
     let ok = false;
     try {
-      ({ ok } = await markAllRead(tripId));
+      ({ success: ok } = await markAllRead(tripId));
     } catch {
       ok = false;
     }

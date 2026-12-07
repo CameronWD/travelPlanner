@@ -124,7 +124,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
   it("creates a Snack with the phone's id, its photo and verdict", async () => {
     const id = newClientId();
     const photoId = newClientId();
-    expect(await sendOutboxSnack(snackForm({ id, photoId, score: 8, comment: "Crunchy" }))).toEqual({ ok: true });
+    expect(await sendOutboxSnack(snackForm({ id, photoId, score: 8, comment: "Crunchy" }))).toEqual({ success: true });
 
     const snack = await db.snack.findUniqueOrThrow({ where: { id } });
     expect(snack).toMatchObject({ tripId: TRIP_ID, date: DATE, name: "Tim Tam", where: "Servo", addedById: A });
@@ -138,9 +138,9 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
 
   it("idempotent replay: a second send of the same Snack is ok and creates nothing", async () => {
     const fd = () => snackForm({ id: "c" + "a".repeat(24), photoId: "c" + "b".repeat(24), score: 7 });
-    expect(await sendOutboxSnack(fd())).toEqual({ ok: true });
+    expect(await sendOutboxSnack(fd())).toEqual({ success: true });
     const before = await counts();
-    expect(await sendOutboxSnack(fd())).toEqual({ ok: true });
+    expect(await sendOutboxSnack(fd())).toEqual({ success: true });
     expect(await counts()).toEqual(before);
   });
 
@@ -149,7 +149,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
     const photoId = newClientId();
     await db.snack.create({ data: { id, tripId: TRIP_ID, date: DATE, name: "Tim Tam", where: "Servo", addedById: A } });
 
-    expect(await sendOutboxSnack(snackForm({ id, photoId }))).toEqual({ ok: true });
+    expect(await sendOutboxSnack(snackForm({ id, photoId }))).toEqual({ success: true });
     expect(await db.snack.count({ where: { tripId: TRIP_ID } })).toBe(1);
     expect(await db.attachment.findUniqueOrThrow({ where: { id: photoId } })).toMatchObject({ targetType: "SNACK", targetId: id });
   });
@@ -157,17 +157,17 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
   it("refuses an id owned by someone else", async () => {
     const snackId = newClientId();
     const photoId = newClientId();
-    expect(await sendOutboxSnack(snackForm({ id: snackId, photoId }))).toEqual({ ok: true });
+    expect(await sendOutboxSnack(snackForm({ id: snackId, photoId }))).toEqual({ success: true });
     const entryId = newClientId();
     const entryPhoto = newClientId();
-    expect(await sendOutboxJournal(journalForm({ id: entryId, photoId: entryPhoto }))).toEqual({ ok: true });
+    expect(await sendOutboxJournal(journalForm({ id: entryId, photoId: entryPhoto }))).toEqual({ success: true });
     const before = await counts();
 
     session.userId = B;
-    expect(await sendOutboxSnack(snackForm({ id: snackId, name: "Stolen" }))).toEqual({ ok: false, retry: false, message: REFUSED_ID });
-    expect(await sendOutboxSnack(snackForm({ id: newClientId(), photoId }))).toEqual({ ok: false, retry: false, message: REFUSED_ID });
-    expect(await sendOutboxJournal(journalForm({ id: entryId, photoId: newClientId() }))).toEqual({ ok: false, retry: false, message: REFUSED_ID });
-    expect(await sendOutboxJournal(journalForm({ id: newClientId(), photoId: entryPhoto }))).toEqual({ ok: false, retry: false, message: REFUSED_ID });
+    expect(await sendOutboxSnack(snackForm({ id: snackId, name: "Stolen" }))).toEqual({ success: false, errors: { _: [REFUSED_ID] } });
+    expect(await sendOutboxSnack(snackForm({ id: newClientId(), photoId }))).toEqual({ success: false, errors: { _: [REFUSED_ID] } });
+    expect(await sendOutboxJournal(journalForm({ id: entryId, photoId: newClientId() }))).toEqual({ success: false, errors: { _: [REFUSED_ID] } });
+    expect(await sendOutboxJournal(journalForm({ id: newClientId(), photoId: entryPhoto }))).toEqual({ success: false, errors: { _: [REFUSED_ID] } });
 
     expect(await counts()).toEqual(before);
     expect((await db.snack.findUniqueOrThrow({ where: { id: snackId } })).name).toBe("Tim Tam");
@@ -176,7 +176,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
   it("creates a Journal entry with the phone's ids", async () => {
     const id = newClientId();
     const photoId = newClientId();
-    expect(await sendOutboxJournal(journalForm({ id, photoId, caption: "  Sunset  ", hidden: true }))).toEqual({ ok: true });
+    expect(await sendOutboxJournal(journalForm({ id, photoId, caption: "  Sunset  ", hidden: true }))).toEqual({ success: true });
 
     const entry = await db.journalEntry.findUniqueOrThrow({ where: { id } });
     expect(entry).toMatchObject({ tripId: TRIP_ID, date: DATE, authorId: A, photoId, body: "Sunset", hiddenFromShares: true });
@@ -187,20 +187,16 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
 
   it("idempotent replay: a second send of the same Journal entry is ok", async () => {
     const fd = () => journalForm({ id: "c" + "c".repeat(24), photoId: "c" + "d".repeat(24) });
-    expect(await sendOutboxJournal(fd())).toEqual({ ok: true });
+    expect(await sendOutboxJournal(fd())).toEqual({ success: true });
     const before = await counts();
-    expect(await sendOutboxJournal(fd())).toEqual({ ok: true });
+    expect(await sendOutboxJournal(fd())).toEqual({ success: true });
     expect(await counts()).toEqual(before);
   });
 
   it("refuses a second entry for the same day with a different id", async () => {
-    expect(await sendOutboxJournal(journalForm({ id: newClientId(), photoId: newClientId() }))).toEqual({ ok: true });
+    expect(await sendOutboxJournal(journalForm({ id: newClientId(), photoId: newClientId() }))).toEqual({ success: true });
     const before = await counts();
-    expect(await sendOutboxJournal(journalForm({ id: newClientId(), photoId: newClientId() }))).toEqual({
-      ok: false,
-      retry: false,
-      message: "You already have a photo for this day.",
-    });
+    expect(await sendOutboxJournal(journalForm({ id: newClientId(), photoId: newClientId() }))).toEqual({ success: false, errors: { _: ["You already have a photo for this day."] } });
     expect(await counts()).toEqual(before);
   });
 
@@ -216,7 +212,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
     await db.snack.create({ data: { id, tripId: TRIP_ID, date: DATE, name: "Tim Tam", where: "Servo", addedById: A } });
     await seedHalfMadePhoto(photoId, "SNACK", id);
 
-    expect(await sendOutboxSnack(snackForm({ id, photoId }))).toEqual({ ok: true });
+    expect(await sendOutboxSnack(snackForm({ id, photoId }))).toEqual({ success: true });
     const photo = await db.attachment.findUniqueOrThrow({ where: { id: photoId } });
     expect(photo.storageKey).not.toBeNull();
     expect(photo.url).toBe(`/api/attachments/${photoId}`);
@@ -228,7 +224,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
     const photoId = newClientId();
     await seedHalfMadePhoto(photoId, "JOURNAL", DATE);
 
-    expect(await sendOutboxJournal(journalForm({ id, photoId }))).toEqual({ ok: true });
+    expect(await sendOutboxJournal(journalForm({ id, photoId }))).toEqual({ success: true });
     const photo = await db.attachment.findUniqueOrThrow({ where: { id: photoId } });
     expect(photo.storageKey).not.toBeNull();
     expect(await db.journalEntry.findUniqueOrThrow({ where: { id } })).toMatchObject({ photoId });
@@ -240,11 +236,11 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
     const entryId = newClientId();
     const entryPhoto = newClientId();
     const noSmall = (fd: FormData) => (fd.delete("small"), fd);
-    expect(await sendOutboxSnack(noSmall(snackForm({ id: snackId, photoId: snackPhoto })))).toEqual({ ok: true });
-    expect(await sendOutboxJournal(noSmall(journalForm({ id: entryId, photoId: entryPhoto })))).toEqual({ ok: true });
+    expect(await sendOutboxSnack(noSmall(snackForm({ id: snackId, photoId: snackPhoto })))).toEqual({ success: true });
+    expect(await sendOutboxJournal(noSmall(journalForm({ id: entryId, photoId: entryPhoto })))).toEqual({ success: true });
 
-    expect(await sendOutboxSnack(snackForm({ id: snackId, photoId: snackPhoto }))).toEqual({ ok: true });
-    expect(await sendOutboxJournal(journalForm({ id: entryId, photoId: entryPhoto }))).toEqual({ ok: true });
+    expect(await sendOutboxSnack(snackForm({ id: snackId, photoId: snackPhoto }))).toEqual({ success: true });
+    expect(await sendOutboxJournal(journalForm({ id: entryId, photoId: entryPhoto }))).toEqual({ success: true });
     for (const photoId of [snackPhoto, entryPhoto]) {
       const photo = await db.attachment.findUniqueOrThrow({ where: { id: photoId } });
       expect(photo.smallKey).toBe(`${photo.storageKey}-sm`);
@@ -252,7 +248,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
   });
 
   it("refuses a malformed id", async () => {
-    const refused = { ok: false, retry: false, message: REFUSED_ID };
+    const refused = { success: false, errors: { _: [REFUSED_ID] } };
     expect(await sendOutboxSnack(snackForm({ id: "not-a-cuid" }))).toEqual(refused);
     expect(await sendOutboxSnack(snackForm({ id: newClientId(), photoId: "C" + "a".repeat(24) }))).toEqual(refused);
     expect(await sendOutboxJournal(journalForm({ id: "c123", photoId: newClientId() }))).toEqual(refused);
@@ -262,25 +258,25 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
 
   it("sends a Verdict on a sent Snack, and changes it on a resend", async () => {
     const snackId = newClientId();
-    expect(await sendOutboxSnack(snackForm({ id: snackId }))).toEqual({ ok: true });
+    expect(await sendOutboxSnack(snackForm({ id: snackId }))).toEqual({ success: true });
     session.userId = B;
-    expect(await sendOutboxVerdict(verdictForm(snackId, 6))).toEqual({ ok: true });
-    expect(await sendOutboxVerdict(verdictForm(snackId, 9))).toEqual({ ok: true });
+    expect(await sendOutboxVerdict(verdictForm(snackId, 6))).toEqual({ success: true });
+    expect(await sendOutboxVerdict(verdictForm(snackId, 9))).toEqual({ success: true });
     const verdicts = await db.snackVerdict.findMany({ where: { snackId }, select: { authorId: true, score: true } });
     expect(verdicts).toEqual([{ authorId: B, score: 9 }]);
   });
 
   it("refuses a Verdict on a Snack that is gone", async () => {
-    expect(await sendOutboxVerdict(verdictForm(newClientId(), 6))).toEqual({ ok: false, retry: false, message: "That snack is gone." });
+    expect(await sendOutboxVerdict(verdictForm(newClientId(), 6))).toEqual({ success: false, errors: { _: ["That snack is gone."] } });
   });
 
   it("refuses every send from someone no longer on the Trip, so the phone stops retrying", async () => {
     const snackId = newClientId();
-    expect(await sendOutboxSnack(snackForm({ id: snackId }))).toEqual({ ok: true });
+    expect(await sendOutboxSnack(snackForm({ id: snackId }))).toEqual({ success: true });
     const before = await counts();
 
     session.userId = OUTSIDER;
-    const refused = { ok: false, retry: false, message: "You're no longer on this Trip." };
+    const refused = { success: false, errors: { _: ["You're no longer on this Trip."] } };
     expect(await sendOutboxSnack(snackForm({ id: newClientId(), photoId: newClientId(), score: 5 }))).toEqual(refused);
     expect(await sendOutboxJournal(journalForm({ id: newClientId(), photoId: newClientId() }))).toEqual(refused);
     expect(await sendOutboxVerdict(verdictForm(snackId, 4))).toEqual(refused);
@@ -290,10 +286,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
   it("refuses a Traveller removed from the Trip after saving", async () => {
     await db.tripMember.deleteMany({ where: { tripId: TRIP_ID, userId: B } });
     session.userId = B;
-    expect(await sendOutboxSnack(snackForm({ id: newClientId() }))).toEqual({
-      ok: false,
-      retry: false,
-      message: "You're no longer on this Trip.",
-    });
+    expect(await sendOutboxSnack(snackForm({ id: newClientId() }))).toEqual({ success: false, errors: { _: ["You're no longer on this Trip."] } });
   });
 });

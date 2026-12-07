@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { NotificationBell, type RecentActivity } from "./notification-bell";
 
 vi.mock("@/server/actions/activity", () => ({
-  markAllRead: vi.fn().mockResolvedValue({ ok: true }),
+  markAllRead: vi.fn().mockResolvedValue({ success: true }),
 }));
 
 import { markAllRead } from "@/server/actions/activity";
@@ -164,7 +164,7 @@ describe("NotificationBell", () => {
     });
 
     it("restores unread state and says so when marking fails", async () => {
-      vi.mocked(markAllRead).mockResolvedValueOnce({ ok: false });
+      vi.mocked(markAllRead).mockResolvedValueOnce({ success: false, errors: {} });
       await openAndMark();
       expect(await screen.findByText("Couldn't mark as read. Try again.")).toBeInTheDocument();
       await waitFor(() => expect(badge()[0]?.textContent).toBe("3"));
@@ -192,7 +192,7 @@ describe("NotificationBell", () => {
     });
 
     it("clears the failure message when the menu is reopened", async () => {
-      vi.mocked(markAllRead).mockResolvedValueOnce({ ok: false });
+      vi.mocked(markAllRead).mockResolvedValueOnce({ success: false, errors: {} });
       const user = userEvent.setup();
       render(<NotificationBell tripId="t1" unreadCount={3} recent={[baseActivity]} />);
       await user.click(screen.getByRole("button", { name: /Notifications/ }));
