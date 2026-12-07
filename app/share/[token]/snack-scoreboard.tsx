@@ -1,7 +1,6 @@
 "use client";
 
-import { useId, useState, type CSSProperties, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ScoreChip } from "@/components/snacks/score-chip";
 import { SnackPhotoPlaceholder } from "@/components/snacks/snack-photo-placeholder";
 import { cn } from "@/lib/cn";
@@ -10,7 +9,6 @@ import type { ShareSnackChip } from "@/lib/share/snacks-view";
 import { PolaroidPhoto } from "./polaroid-photo";
 import { SnackScoreboardSheet, placeLine } from "./snack-scoreboard-sheet";
 
-const TILTS = [-1.5, 1, -1, 1.5];
 const TONE = { best: "bg-teal", worst: "bg-coral", divisive: "bg-lilac", favourite: "bg-sun" } as const;
 
 const shownScores = (s: SnackView) => s.verdicts.flatMap((v) => (v.hidden ? [] : [v.score]));
@@ -57,8 +55,35 @@ function highlightTiles(snacks: SnackView[]): Tile[] {
 
 export function SnackScoreboard({ snacks, chips }: { snacks: SnackView[]; chips: ShareSnackChip[] }) {
   const [open, setOpen] = useState(false);
-  const panelId = useId();
+  const [focusSnackId, setFocusSnackId] = useState<string | null>(null);
+  const entryPushed = useRef(false);
   const tiles = highlightTiles(snacks);
+
+  useEffect(() => {
+    const onPop = () => {
+      entryPushed.current = false;
+      setOpen(false);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  const openSheet = (snackId: string | null) => {
+    setFocusSnackId(snackId);
+    setOpen(true);
+    if (!entryPushed.current) {
+      window.history.pushState({ snackSheet: true }, "");
+      entryPushed.current = true;
+    }
+  };
+
+  const onOpenChange = useCallback((next: boolean) => {
+    setOpen(next);
+    if (!next && entryPushed.current) {
+      entryPushed.current = false;
+      window.history.back();
+    }
+  }, []);
 
   return (
     <section aria-labelledby="snacks-heading" data-testid="share-snacks">
@@ -72,14 +97,17 @@ export function SnackScoreboard({ snacks, chips }: { snacks: SnackView[]; chips:
       </div>
 
       {tiles.length > 0 && (
-        <ul aria-label="Highlights" className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
-          {tiles.map((tile, i) => (
-            <li key={tile.key} className="min-w-0">
-              <div
-                role="group"
-                aria-label={tile.label}
-                style={{ "--tp-tilt": `${TILTS[i % TILTS.length]}deg` } as CSSProperties}
-                className="flex h-full flex-col gap-2 rounded-2xl border-2 border-border bg-card p-2.5 shadow-hard-4 [rotate:var(--tp-tilt)]"
+        <ul
+          aria-label="Highlights"
+          className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:snap-none md:grid-cols-2 md:overflow-visible md:px-0 lg:grid-cols-4 lg:gap-5"
+        >
+          {tiles.map((tile) => (
+            <li key={tile.key} className="w-[78%] max-w-[300px] shrink-0 snap-start md:w-auto md:max-w-none md:min-w-0">
+              <button
+                type="button"
+                aria-label={`${tile.label}, ${tile.snack.name}`}
+                onClick={() => openSheet(tile.snack.id)}
+                className="pressable flex h-full w-full flex-col gap-2 rounded-2xl border-2 border-border bg-card p-2.5 text-left shadow-hard-4"
               >
                 <span
                   aria-hidden
@@ -100,7 +128,7 @@ export function SnackScoreboard({ snacks, chips }: { snacks: SnackView[]; chips:
                   <p className="mt-0.5 truncate text-xs font-semibold text-muted-foreground">{placeLine(tile.snack)}</p>
                 </div>
                 <div className="flex">{tile.score}</div>
-              </div>
+              </button>
             </li>
           ))}
         </ul>
@@ -108,18 +136,13 @@ export function SnackScoreboard({ snacks, chips }: { snacks: SnackView[]; chips:
 
       <button
         type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((o) => !o)}
-        className="pressable mt-4 inline-flex min-h-11 items-center gap-1 rounded-full border-2 border-border bg-card px-4 text-[13px] font-bold"
+        onClick={() => openSheet(null)}
+        className="pressable mt-4 inline-flex min-h-11 items-center rounded-full border-2 border-border bg-card px-4 text-[13px] font-bold"
       >
-        All snacks
-        <ChevronDown aria-hidden className={cn("size-4 transition-transform", open && "rotate-180")} />
+        See all {snacks.length}
       </button>
 
-      <div id={panelId}>
-        <SnackScoreboardSheet snacks={snacks} chips={chips} open={open} onOpenChange={setOpen} focusSnackId={null} />
-      </div>
+      <SnackScoreboardSheet snacks={snacks} chips={chips} open={open} onOpenChange={onOpenChange} focusSnackId={focusSnackId} />
     </section>
   );
 }

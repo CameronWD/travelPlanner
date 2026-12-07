@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { SnackPerson, SnackView } from "@/lib/snacks";
 import type { ShareSnackChip } from "@/lib/share/snacks-view";
 import { stubPendingImages } from "@/test/helpers/pending-images";
@@ -57,7 +57,7 @@ function renderBoard(snacks: SnackView[]) {
   return render(<SnackScoreboard snacks={snacks} chips={chipsFor(snacks)} />);
 }
 
-const openList = () => fireEvent.click(screen.getByRole("button", { name: "All snacks" }));
+const openList = () => fireEvent.click(screen.getByRole("button", { name: /^See all \d+$/ }));
 const list = () => screen.getByRole("list", { name: "All snacks" });
 const tiles = () => screen.queryByRole("list", { name: "Highlights" });
 
@@ -79,12 +79,12 @@ describe("SnackScoreboard", () => {
       snack({ name: "Durian", scores: [9, 2] }),
     ]);
     const t = within(tiles()!);
-    expect(t.getByRole("group", { name: "Best" })).toHaveTextContent("Pretzel");
-    expect(t.getByRole("group", { name: "Worst" })).toHaveTextContent("Herring");
-    const divisive = t.getByRole("group", { name: "Most divisive" });
+    expect(t.getByRole("button", { name: /^Best,/ })).toHaveTextContent("Pretzel");
+    expect(t.getByRole("button", { name: /^Worst,/ })).toHaveTextContent("Herring");
+    const divisive = t.getByRole("button", { name: /^Most divisive,/ });
     expect(divisive).toHaveTextContent("Durian");
     expect(divisive).toHaveTextContent("9 vs 2");
-    expect(t.queryByRole("group", { name: /favourite/ })).toBeNull();
+    expect(t.queryByRole("button", { name: /favourite,/ })).toBeNull();
   });
 
   it("shows a favourite tile only when it differs from Best", () => {
@@ -95,9 +95,9 @@ describe("SnackScoreboard", () => {
       snack({ name: "Strudel", scores: [3, 10] }),
     ]);
     const t = within(tiles()!);
-    expect(t.getByRole("group", { name: "Best" })).toHaveTextContent("Pretzel");
-    expect(t.queryByRole("group", { name: "Ana's favourite" })).toBeNull();
-    expect(t.getByRole("group", { name: "Ben's favourite" })).toHaveTextContent("Strudel");
+    expect(t.getByRole("button", { name: /^Best,/ })).toHaveTextContent("Pretzel");
+    expect(t.queryByRole("button", { name: /^Ana's favourite,/ })).toBeNull();
+    expect(t.getByRole("button", { name: /^Ben's favourite,/ })).toHaveTextContent("Strudel");
   });
 
   it("shows the placeholder on a tile without a photo and the photo on one with", () => {
@@ -108,10 +108,10 @@ describe("SnackScoreboard", () => {
       snack({ name: "Durian", scores: [9, 2] }),
     ]);
     const t = within(tiles()!);
-    const best = t.getByRole("group", { name: "Best" });
+    const best = t.getByRole("button", { name: /^Best,/ });
     expect(best.querySelector("[data-snack-photo-placeholder]")).toBeNull();
     expect(within(best).getByRole("img", { name: "Pretzel" })).toBeInTheDocument();
-    const worst = t.getByRole("group", { name: "Worst" });
+    const worst = t.getByRole("button", { name: /^Worst,/ });
     expect(worst.querySelector("[data-snack-photo-placeholder]")).not.toBeNull();
     expect(within(worst).queryByRole("img", { name: "Herring" })).toBeNull();
   });
@@ -122,22 +122,112 @@ describe("SnackScoreboard", () => {
       snack({ name: "Herring", scores: [2, 3] }),
       snack({ name: "Durian", scores: [9, 2] }),
     ]);
-    const best = within(tiles()!).getByRole("group", { name: "Best" });
+    const best = within(tiles()!).getByRole("button", { name: /^Best,/ });
     expect(within(best).getByText("Pretzel")).toHaveClass("line-clamp-2");
     expect(within(best).getByText("Munich · Stand")).toHaveClass("truncate");
     const pill = within(best).getByText("Best");
     expect(pill).toHaveClass("truncate", "max-w-full");
   });
 
-  it("keeps the list folded until All snacks is pressed", () => {
+  it("keeps the sheet closed until a trigger is pressed, and drops the old toggle", () => {
     renderBoard([snack({ name: "Pretzel", scores: [9, 8] })]);
-    const toggle = screen.getByRole("button", { name: "All snacks" });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("All snacks")).toBeNull();
     expect(screen.queryByRole("list", { name: "All snacks" })).toBeNull();
     openList();
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(within(list()).getByText("Pretzel")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  describe("tiles and triggers", () => {
+    const five = () => [
+      snack({ name: "Pretzel", scores: [10, 10] }),
+      snack({ name: "Herring", scores: [2, 3] }),
+      snack({ name: "Durian", scores: [9, 2] }),
+      snack({ name: "Okay one", scores: [5, 6] }),
+      snack({ name: "Pending one" }),
+    ];
+
+    it("puts the tiles in one scroll row of buttons", () => {
+      renderBoard(five());
+      const row = tiles()!;
+      expect(row).toHaveClass("overflow-x-auto", "snap-x");
+      expect(within(row).getAllByRole("button")).toHaveLength(3);
+      expect(within(row).getByRole("button", { name: "Best, Pretzel" })).toBeInTheDocument();
+    });
+
+    it("opens the sheet focused on the tile's Snack", () => {
+      const scrollSpy = vi.fn();
+      Element.prototype.scrollIntoView = scrollSpy;
+      renderBoard(five());
+      fireEvent.click(within(tiles()!).getByRole("button", { name: /^Best,/ }));
+      expect(list()).toBeInTheDocument();
+      expect(scrollSpy.mock.contexts[0]).toHaveAttribute("data-snack-row", expect.any(String));
+      expect(scrollSpy.mock.contexts[0]).toHaveTextContent("Pretzel");
+    });
+
+    it("opens unfocused from See all N", () => {
+      const scrollSpy = vi.fn();
+      Element.prototype.scrollIntoView = scrollSpy;
+      renderBoard(five());
+      fireEvent.click(screen.getByRole("button", { name: "See all 5" }));
+      expect(list()).toBeInTheDocument();
+      expect(scrollSpy).not.toHaveBeenCalled();
+    });
+
+    it("renders only the heading and See all N with fewer than three Snacks all in", () => {
+      renderBoard([snack({ scores: [8, 6] }), snack({ scores: [5, 5] })]);
+      expect(tiles()).toBeNull();
+      expect(screen.getByRole("heading", { name: "Snack scoreboard" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "See all 2" }));
+      expect(list()).toBeInTheDocument();
+    });
+  });
+
+  describe("back gesture", () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it("pushes one entry on open", () => {
+      const push = vi.spyOn(window.history, "pushState");
+      renderBoard([snack({ scores: [8, 6] })]);
+      openList();
+      expect(push).toHaveBeenCalledTimes(1);
+      expect(push).toHaveBeenCalledWith({ snackSheet: true }, "");
+    });
+
+    it("closes on popstate without calling history.back", () => {
+      const back = vi.spyOn(window.history, "back");
+      renderBoard([snack({ scores: [8, 6] })]);
+      openList();
+      fireEvent(window, new PopStateEvent("popstate"));
+      expect(screen.queryByRole("list", { name: "All snacks" })).toBeNull();
+      expect(back).not.toHaveBeenCalled();
+    });
+
+    it("calls history.back exactly once when closed by the close button", async () => {
+      const back = vi.spyOn(window.history, "back");
+      renderBoard([snack({ scores: [8, 6] })]);
+      openList();
+      fireEvent.click(screen.getByRole("button", { name: /close/i }));
+      await waitFor(() => expect(screen.queryByRole("list", { name: "All snacks" })).toBeNull());
+      await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+      await new Promise((r) => setTimeout(r, 20));
+      expect(back).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not call history.back again after the popstate from its own back", async () => {
+      const back = vi.spyOn(window.history, "back");
+      renderBoard([snack({ scores: [8, 6] })]);
+      openList();
+      fireEvent(window, new PopStateEvent("popstate"));
+      expect(back).not.toHaveBeenCalled();
+    });
+
+    it("stops listening on unmount", () => {
+      const remove = vi.spyOn(window, "removeEventListener");
+      const { unmount } = renderBoard([snack({ scores: [8, 6] })]);
+      unmount();
+      expect(remove).toHaveBeenCalledWith("popstate", expect.any(Function));
+    });
   });
 
   it("filters the list by Stop and leaves the tiles alone", () => {
