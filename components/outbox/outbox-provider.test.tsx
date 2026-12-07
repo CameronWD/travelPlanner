@@ -113,6 +113,29 @@ describe("OutboxProvider", () => {
     expect(await statusOf(store, "a")).toMatchObject({ status: "sent" });
   });
 
+  it("drains, waking a backing-off item, when the app comes back into view", async () => {
+    const store = createMemoryOutboxStore();
+    await store.put(verdict("a", { attempts: 6, nextAttemptAt: 1_000_000 + 300_000 }));
+    await mount(store);
+    await settle();
+    expect(send).not.toHaveBeenCalled();
+
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await settle();
+    expect(send).not.toHaveBeenCalled();
+
+    visibility.mockReturnValue("visible");
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await settle();
+    expect(send).toHaveBeenCalledTimes(1);
+    visibility.mockRestore();
+  });
+
   it("drains again when the backoff runs out", async () => {
     const store = createMemoryOutboxStore();
     await store.put(verdict("a"));

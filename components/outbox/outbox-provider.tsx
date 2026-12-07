@@ -169,10 +169,15 @@ export function OutboxProvider({
     alive.current = true;
     drain();
     const onOnline = () => drain({ wake: true });
+    const onVisible = () => {
+      if (document.visibilityState === "visible") drain({ wake: true });
+    };
     window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive.current = false;
       window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisible);
       clearTimeout(timer.current);
     };
   }, [drain]);
