@@ -404,6 +404,33 @@ describe("OutboxProvider on mount", () => {
   });
 });
 
+describe("OutboxProvider once unmounted", () => {
+  it("sends nothing more after the send in flight", async () => {
+    const store = createMemoryOutboxStore();
+    await store.put(verdict("a"));
+    await store.put(verdict("b", { createdAt: 2 }));
+    const first = deferred();
+    send.mockImplementationOnce(async () => {
+      await first.promise;
+      return { ok: true };
+    });
+    let unmount!: () => void;
+    await act(async () => {
+      ({ unmount } = render(
+        <OutboxProvider userId="u1" tripId="t1" store={store}>
+          <Probe />
+        </OutboxProvider>,
+      ));
+    });
+    await settle();
+    unmount();
+    first.resolve();
+    await settle();
+    expect(send.mock.calls.map(([item]) => item.id)).toEqual(["a"]);
+    expect(await statusOf(store, "b")).toMatchObject({ status: "waiting" });
+  });
+});
+
 describe("OutboxProvider sent items and open dialogs", () => {
   it("keeps a sent item past 2 minutes while a dialog is open", async () => {
     const store = createMemoryOutboxStore();

@@ -15,6 +15,7 @@ const DIALOG_RECHECK_MS = 1_000;
 const OPEN_DIALOG = '[role="dialog"]';
 
 class StaleRead extends Error {}
+class Unmounted extends Error {}
 
 const isPending = (item: OutboxItem) => item.status === "waiting" || item.status === "sending";
 
@@ -58,6 +59,7 @@ export function OutboxProvider({
     [store, userId, tripId],
   );
 
+  const alive = useRef(true);
   const readAt = useRef(new Map<string, number>());
   const sentInRun = useRef(false);
   const drainStore = useMemo<OutboxStore>(
@@ -69,6 +71,7 @@ export function OutboxProvider({
       },
       async put(item) {
         if (item.status === "sending") {
+          if (!alive.current) throw new Unmounted();
           await exclusive(async () => {
             if (readAt.current.get(item.id) !== revisionOf(revisions.current, item.id)) throw new StaleRead();
             await store.put(item);
@@ -91,7 +94,6 @@ export function OutboxProvider({
   const again = useRef(false);
   const wake = useRef(false);
   const recover = useRef(true);
-  const alive = useRef(true);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const drainRef = useRef<() => void>(() => {});
 
@@ -143,7 +145,7 @@ export function OutboxProvider({
           } catch (error) {
             if (error instanceof StaleRead) again.current = true;
           }
-        } while (again.current);
+        } while (again.current && alive.current);
         inflight.current = null;
         if (sentInRun.current) requestTripRefresh();
         await reload();

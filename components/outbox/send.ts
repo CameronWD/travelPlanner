@@ -1,7 +1,7 @@
 import { sendOutboxJournal, sendOutboxSnack, sendOutboxVerdict } from "@/server/actions/outbox";
 import type { ActionResult } from "@/lib/action-result";
 import { firstErrorMessage } from "@/components/ui/action-failure";
-import type { OutboxItem, OutboxPhoto, SendResult } from "@/lib/outbox/types";
+import { WAIT_FOR_AUTHOR, type OutboxItem, type OutboxPhoto, type SendResult } from "@/lib/outbox/types";
 
 // IndexedDB may hand a Blob back without its type, and the server checks both File and type.
 function appendPhoto(fd: FormData, photo: OutboxPhoto) {
@@ -14,10 +14,12 @@ function formFor(item: OutboxItem): FormData {
   const fd = new FormData();
   fd.set("tripId", item.tripId);
   fd.set("id", item.id);
+  fd.set("userId", item.userId);
   return fd;
 }
 
 function toSendResult(result: ActionResult): SendResult {
+  if (!result.success && result.code === WAIT_FOR_AUTHOR) throw new Error(firstErrorMessage(result, WAIT_FOR_AUTHOR));
   return result.success ? { ok: true } : { ok: false, retry: false, message: firstErrorMessage(result, "That didn't send. Discard it and add it again.") };
 }
 

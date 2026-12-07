@@ -1,12 +1,14 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { requireUser } from "@/lib/guards";
+import { signedInUser } from "@/lib/guards";
+import type { SessionUser } from "@/lib/auth/auth";
 import { isClientId } from "@/lib/outbox/client-id";
+import { WAIT_FOR_AUTHOR } from "@/lib/outbox/types";
 import { checkedSnackFields } from "@/lib/snack-fields";
 import { verdictSchema } from "@/lib/validations/snacks";
 import { type ActionFailure, type ActionResult, formFail, ok, validationResult } from "@/lib/action-result";
-import { canWriteJournal, JOURNAL_NOTE_MAX } from "@/lib/journal-window";
+import { canWriteJournal, JOURNAL_NOTE_MAX, journalBodyExceedsLimit } from "@/lib/journal-window";
 import { loadJournalWindow } from "@/lib/journal-window-loader";
 import { generateKey, validateUpload } from "@/lib/storage";
 import { checkQuota } from "@/lib/storage-quota";
@@ -17,6 +19,7 @@ import { recordActivity } from "@/lib/activity-record";
 import { attachmentName } from "@/lib/attachment-name";
 import { revalidateTrip } from "@/lib/revalidate";
 import { writeVerdict } from "@/lib/verdict-write";
+import { attachmentBlobKeys } from "@/lib/attachment-blob-keys";
 
 const BAD_ID = "That didn't send. Discard it and add it again.";
 const DAY_TAKEN = "You already have a photo for this day.";
@@ -25,15 +28,18 @@ const NOT_ON_TRIP = "You're no longer on this Trip.";
 const refuse = (message: string) => formFail(message);
 const refuseFailure = (failure: ActionFailure) => refuse(Object.values(failure.errors).flat()[0] ?? BAD_ID);
 
+// requireUser would redirect, and a redirect from a Server Action navigates the page to sign-in, even
+// from a background drain. With nobody signed in, or someone else, the item waits for its author instead.
 // requireTripAccess would notFound() a removed Traveller, which the phone reads as "no signal" and retries
-// forever; a refusal shows "Couldn't send" instead. An expired session still throws, so it waits for sign-in.
-async function travellerOn(tripId: string) {
-  const user = await requireUser();
+// forever; a refusal shows "Couldn't send" instead.
+async function sender(fd: FormData): Promise<{ user: SessionUser } | { refusal: ActionFailure }> {
+  const user = await signedInUser();
+  if (!user || user.id !== text(fd, "userId")) return { refusal: formFail("Waiting for its author to sign in.", WAIT_FOR_AUTHOR) };
   const member = await db.tripMember.findFirst({
-    where: { tripId, userId: user.id, trip: { deletedAt: null } },
+    where: { tripId: text(fd, "tripId"), userId: user.id, trip: { deletedAt: null } },
     select: { userId: true },
   });
-  return member ? user : null;
+  return member ? { user } : { refusal: refuse(NOT_ON_TRIP) };
 }
 
 function text(fd: FormData, key: string): string {
@@ -83,16 +89,29 @@ async function saveLateSmallCopy(fd: FormData, photo: { id: string; storageKey: 
   if (small) await saveSmallCopy({ attachmentId: photo.id, storageKey: photo.storageKey, small, route });
 }
 
+async function removeReplacedPhotos(tripId: string, snackId: string, userId: string, keep: string) {
+  await db.$transaction(async (tx) => {
+    const replaced = await tx.attachment.findMany({
+      where: { tripId, targetType: "SNACK", targetId: snackId, uploadedById: userId, id: { not: keep } },
+      select: { id: true, storageKey: true, smallKey: true },
+    });
+    if (replaced.length === 0) return;
+    await scheduleBlobDeletion(replaced.flatMap(attachmentBlobKeys), tx);
+    await tx.attachment.deleteMany({ where: { id: { in: replaced.map((p) => p.id) } } });
+  });
+}
+
 export async function sendOutboxSnack(fd: FormData): Promise<ActionResult> {
   const tripId = text(fd, "tripId");
-  const user = await travellerOn(tripId);
-  if (!user) return refuse(NOT_ON_TRIP);
+  const who = await sender(fd);
+  if ("refusal" in who) return who.refusal;
+  const { user } = who;
   const id = fd.get("id");
   const rawPhotoId = fd.get("photoId");
   const photoId = isClientId(rawPhotoId) ? rawPhotoId : null;
   if (!isClientId(id) || (rawPhotoId && !photoId)) return refuse(BAD_ID);
 
-  const existing = await db.snack.findUnique({ where: { id }, select: { tripId: true, addedById: true } });
+  const existing = await db.snack.findUnique({ where: { id }, select: { tripId: true, addedById: true, date: true, stopId: true } });
   if (existing && (existing.tripId !== tripId || existing.addedById !== user.id)) return refuse(BAD_ID);
 
   let verdict: { score: number; comment: string } | null = null;
@@ -102,6 +121,13 @@ export async function sendOutboxSnack(fd: FormData): Promise<ActionResult> {
     if (!parsed.success) return refuseFailure(validationResult(parsed.error));
     verdict = parsed.data;
   }
+
+  const checked = await checkedSnackFields(
+    tripId,
+    { date: text(fd, "date"), name: text(fd, "name"), where: text(fd, "where"), stopId: text(fd, "stopId") || null },
+    existing ?? undefined,
+  );
+  if (checked.failure) return refuseFailure(checked.failure);
 
   const route = "server/actions/outbox.ts#sendOutboxSnack";
   let photo: { file: File; small: Buffer | null } | null = null;
@@ -113,8 +139,10 @@ export async function sendOutboxSnack(fd: FormData): Promise<ActionResult> {
       landed = { id: photoId, ...stored };
     } else {
       // A Snack has one photo: if another Traveller added one while this send was failing, theirs stands.
-      const hasPhoto = existing && (await db.attachment.count({ where: { tripId, targetType: "SNACK", targetId: id } })) > 0;
-      if (!hasPhoto) {
+      const othersPhoto =
+        existing &&
+        (await db.attachment.count({ where: { tripId, targetType: "SNACK", targetId: id, uploadedById: { not: user.id } } })) > 0;
+      if (!othersPhoto) {
         const accepted = await acceptPhoto(fd, tripId, "Snack");
         if ("refusal" in accepted) return refuse(accepted.refusal);
         photo = accepted;
@@ -122,16 +150,8 @@ export async function sendOutboxSnack(fd: FormData): Promise<ActionResult> {
     }
   }
 
-  if (!existing) {
-    const checked = await checkedSnackFields(tripId, {
-      date: text(fd, "date"),
-      name: text(fd, "name"),
-      where: text(fd, "where"),
-      stopId: text(fd, "stopId") || null,
-    });
-    if (checked.failure) return refuseFailure(checked.failure);
-    await db.snack.create({ data: { id, tripId, ...checked.fields, addedById: user.id } });
-  }
+  if (existing) await db.snack.update({ where: { id }, data: checked.fields });
+  else await db.snack.create({ data: { id, tripId, ...checked.fields, addedById: user.id } });
 
   if (landed) await saveLateSmallCopy(fd, landed, route);
   if (photo && photoId) {
@@ -147,6 +167,7 @@ export async function sendOutboxSnack(fd: FormData): Promise<ActionResult> {
     if (!created.success) throw new Error(created.error);
     if (photo.small) await saveSmallCopy({ attachmentId: created.id, storageKey: created.storageKey, small: photo.small, route });
   }
+  if (existing && photoId && (landed || photo)) await removeReplacedPhotos(tripId, id, user.id, photoId);
 
   if (verdict) {
     await db.snackVerdict.upsert({
@@ -154,6 +175,8 @@ export async function sendOutboxSnack(fd: FormData): Promise<ActionResult> {
       create: { snackId: id, authorId: user.id, ...verdict },
       update: verdict,
     });
+  } else if (existing) {
+    await db.snackVerdict.deleteMany({ where: { snackId: id, authorId: user.id } });
   }
 
   revalidateTrip(tripId, "journal", "snacks");
@@ -162,8 +185,9 @@ export async function sendOutboxSnack(fd: FormData): Promise<ActionResult> {
 
 export async function sendOutboxJournal(fd: FormData): Promise<ActionResult> {
   const tripId = text(fd, "tripId");
-  const user = await travellerOn(tripId);
-  if (!user) return refuse(NOT_ON_TRIP);
+  const who = await sender(fd);
+  if ("refusal" in who) return who.refusal;
+  const { user } = who;
   const id = fd.get("id");
   const photoId = fd.get("photoId");
   if (!isClientId(id) || !isClientId(photoId)) return refuse(BAD_ID);
@@ -172,11 +196,18 @@ export async function sendOutboxJournal(fd: FormData): Promise<ActionResult> {
   const route = "server/actions/outbox.ts#sendOutboxJournal";
   const existing = await db.journalEntry.findUnique({
     where: { id },
-    select: { tripId: true, authorId: true, photo: { select: { id: true, storageKey: true, smallKey: true } } },
+    select: { tripId: true, authorId: true, body: true, photo: { select: { id: true, storageKey: true, smallKey: true } } },
   });
+  const caption = text(fd, "caption").trim();
+  const hiddenFromShares = text(fd, "hiddenFromShares") === "1";
   if (existing) {
     if (!ownEntry(existing)) return refuse(BAD_ID);
     await saveLateSmallCopy(fd, existing.photo, route);
+    await db.journalEntry.update({
+      where: { id },
+      data: { hiddenFromShares, ...(journalBodyExceedsLimit(caption, existing.body) ? {} : { body: caption }) },
+    });
+    revalidateTrip(tripId, "journal");
     return ok();
   }
 
@@ -188,7 +219,6 @@ export async function sendOutboxJournal(fd: FormData): Promise<ActionResult> {
   });
   if (sameDay) return refuse(DAY_TAKEN);
 
-  const caption = text(fd, "caption").trim();
   if (caption.length > JOURNAL_NOTE_MAX) return refuse(`Journal entry must be ${JOURNAL_NOTE_MAX} characters or fewer`);
 
   const window = await loadJournalWindow(tripId);
@@ -218,7 +248,7 @@ export async function sendOutboxJournal(fd: FormData): Promise<ActionResult> {
 
   try {
     await db.journalEntry.create({
-      data: { id, tripId, date, authorId: user.id, photoId, body: caption, hiddenFromShares: text(fd, "hiddenFromShares") === "1" },
+      data: { id, tripId, date, authorId: user.id, photoId, body: caption, hiddenFromShares },
     });
   } catch (err) {
     if ((err as { code?: unknown }).code !== "P2002") throw err;
@@ -251,9 +281,9 @@ export async function sendOutboxJournal(fd: FormData): Promise<ActionResult> {
 
 export async function sendOutboxVerdict(fd: FormData): Promise<ActionResult> {
   const tripId = text(fd, "tripId");
-  const user = await travellerOn(tripId);
-  if (!user) return refuse(NOT_ON_TRIP);
-  const result = await writeVerdict(tripId, text(fd, "snackId"), user.id, {
+  const who = await sender(fd);
+  if ("refusal" in who) return who.refusal;
+  const result = await writeVerdict(tripId, text(fd, "snackId"), who.user.id, {
     score: Number(text(fd, "score")),
     comment: text(fd, "comment"),
   });

@@ -40,15 +40,17 @@ export { isTripOwnerOrAdmin } from "@/lib/access";
  * requireUser consults it before auth(), so every guard and action
  * downstream runs unchanged, as that Traveller.
  */
-export const requireUser = cache(async () => {
+export const requireUser = cache(async () => (await signedInUser()) ?? signInRedirect());
+
+// requireUser without the redirect, for a caller that must not navigate the page (the Outbox sends).
+export const signedInUser = cache(async () => {
   // Spec 2026-10-09: inside /api/mcp the Traveller comes from a verified
   // Claude connection token, not a session cookie. Same user shape as the
   // session's, so every guard and action downstream is unchanged.
   const acting = getActingTraveller();
   if (acting) return acting;
   const session = await auth();
-  if (!session?.user?.id) return signInRedirect();
-  return session.user;
+  return session?.user?.id ? session.user : null;
 });
 
 /**

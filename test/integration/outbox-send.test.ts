@@ -1,16 +1,17 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const session = vi.hoisted(() => ({ userId: "it-obx-a" }));
+const session = vi.hoisted(() => ({ userId: "it-obx-a" as string | null }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); }, redirect: () => { throw new Error("REDIRECT"); } }));
 vi.mock("@/lib/activity-record", () => ({ recordActivity: vi.fn(async () => undefined) }));
 vi.mock("@/lib/error-sink", () => ({ reportError: vi.fn(async () => undefined) }));
 vi.mock("@/lib/guards", async () => {
   const actual = await vi.importActual<typeof import("@/lib/guards")>("@/lib/guards");
-  const user = () => ({ id: session.userId, email: `${session.userId}@example.test` });
+  const user = () => ({ id: session.userId!, email: `${session.userId}@example.test` });
   return {
     ...actual,
     requireUser: vi.fn(async () => user()),
+    signedInUser: vi.fn(async () => (session.userId ? user() : null)),
     requireTripAccess: vi.fn(async () => ({ user: user(), membership: { role: "member" } })),
   };
 });
@@ -36,13 +37,14 @@ function webp(bytes = 64): File {
 
 const png = () => new File([Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3])], "day.png", { type: "image/png" });
 
-function snackForm(o: { id: string; photoId?: string; score?: number; comment?: string; name?: string }) {
+function snackForm(o: { id: string; photoId?: string; score?: number; comment?: string; name?: string; where?: string }) {
   const fd = new FormData();
   fd.set("tripId", TRIP_ID);
+  fd.set("userId", session.userId!);
   fd.set("id", o.id);
   fd.set("date", DATE);
   fd.set("name", o.name ?? "Tim Tam");
-  fd.set("where", "Servo");
+  fd.set("where", o.where ?? "Servo");
   if (o.photoId) {
     fd.set("photoId", o.photoId);
     fd.set("file", png());
@@ -58,6 +60,7 @@ function snackForm(o: { id: string; photoId?: string; score?: number; comment?: 
 function journalForm(o: { id: string; photoId: string; caption?: string; hidden?: boolean }) {
   const fd = new FormData();
   fd.set("tripId", TRIP_ID);
+  fd.set("userId", session.userId!);
   fd.set("id", o.id);
   fd.set("date", DATE);
   fd.set("caption", o.caption ?? "Sunset");
@@ -71,6 +74,7 @@ function journalForm(o: { id: string; photoId: string; caption?: string; hidden?
 function verdictForm(snackId: string, score: number) {
   const fd = new FormData();
   fd.set("tripId", TRIP_ID);
+  fd.set("userId", session.userId!);
   fd.set("id", newClientId());
   fd.set("snackId", snackId);
   fd.set("score", String(score));
@@ -287,5 +291,83 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
     await db.tripMember.deleteMany({ where: { tripId: TRIP_ID, userId: B } });
     session.userId = B;
     expect(await sendOutboxSnack(snackForm({ id: newClientId() }))).toEqual({ success: false, errors: { _: ["You're no longer on this Trip."] } });
+  });
+
+  it("waits, creating nothing, when the item's author isn't the signed-in user", async () => {
+    const waiting = { success: false, errors: { _: ["Waiting for its author to sign in."] }, code: "wait-for-author" };
+    const snack = snackForm({ id: newClientId(), photoId: newClientId(), score: 5 });
+    const entry = journalForm({ id: newClientId(), photoId: newClientId() });
+    const verdict = verdictForm(newClientId(), 4);
+
+    session.userId = B;
+    expect(await sendOutboxSnack(snack)).toEqual(waiting);
+    expect(await sendOutboxJournal(entry)).toEqual(waiting);
+    expect(await sendOutboxVerdict(verdict)).toEqual(waiting);
+    session.userId = null;
+    expect(await sendOutboxSnack(snack)).toEqual(waiting);
+    expect(await counts()).toEqual({ snacks: 0, attachments: 0, verdicts: 0, entries: 0 });
+  });
+
+  it("a replay of my own Snack applies the edits made while it waited", async () => {
+    const id = newClientId();
+    const firstPhoto = newClientId();
+    expect(await sendOutboxSnack(snackForm({ id, photoId: firstPhoto, score: 8, comment: "Crunchy" }))).toEqual({ success: true });
+    const old = await db.attachment.findUniqueOrThrow({ where: { id: firstPhoto } });
+
+    const secondPhoto = newClientId();
+    expect(await sendOutboxSnack(snackForm({ id, photoId: secondPhoto, name: "Caramello Koala", where: "Woolies" }))).toEqual({ success: true });
+
+    expect(await db.snack.findUniqueOrThrow({ where: { id } })).toMatchObject({ name: "Caramello Koala", where: "Woolies" });
+    const photos = await db.attachment.findMany({ where: { tripId: TRIP_ID, targetType: "SNACK", targetId: id }, select: { id: true } });
+    expect(photos).toEqual([{ id: secondPhoto }]);
+    const swept = await db.deletedBlob.findMany({ where: { storageKey: { in: [old.storageKey!, old.smallKey!] } } });
+    expect(swept).toHaveLength(2);
+    expect(await db.snackVerdict.count({ where: { snackId: id } })).toBe(0);
+  });
+
+  it("a replay whose new photo landed before the reply was lost still drops the replaced one", async () => {
+    const id = newClientId();
+    const firstPhoto = newClientId();
+    expect(await sendOutboxSnack(snackForm({ id, photoId: firstPhoto }))).toEqual({ success: true });
+    const secondPhoto = newClientId();
+    await db.attachment.create({
+      data: { id: secondPhoto, tripId: TRIP_ID, targetType: "SNACK", targetId: id, filename: "day.png", mime: "image/png", size: 7, url: `/api/attachments/${secondPhoto}`, uploadedById: A, storageKey: `trips/${TRIP_ID}/landed` },
+    });
+
+    expect(await sendOutboxSnack(snackForm({ id, photoId: secondPhoto }))).toEqual({ success: true });
+    const photos = await db.attachment.findMany({ where: { tripId: TRIP_ID, targetType: "SNACK", targetId: id }, select: { id: true } });
+    expect(photos).toEqual([{ id: secondPhoto }]);
+  });
+
+  it("a replay of my own Snack changes its Verdict", async () => {
+    const id = newClientId();
+    expect(await sendOutboxSnack(snackForm({ id, score: 8, comment: "Crunchy" }))).toEqual({ success: true });
+    expect(await sendOutboxSnack(snackForm({ id, score: 3, comment: "Stale" }))).toEqual({ success: true });
+    const verdicts = await db.snackVerdict.findMany({ where: { snackId: id }, select: { authorId: true, score: true, comment: true } });
+    expect(verdicts).toEqual([{ authorId: A, score: 3, comment: "Stale" }]);
+  });
+
+  it("a replay of my own Snack keeps the photo another Traveller added meanwhile", async () => {
+    const id = newClientId();
+    expect(await sendOutboxSnack(snackForm({ id }))).toEqual({ success: true });
+    const theirs = newClientId();
+    await db.attachment.create({
+      data: { id: theirs, tripId: TRIP_ID, targetType: "SNACK", targetId: id, filename: "b.png", mime: "image/png", size: 7, url: "", uploadedById: B, storageKey: `trips/${TRIP_ID}/b` },
+    });
+
+    expect(await sendOutboxSnack(snackForm({ id, photoId: newClientId() }))).toEqual({ success: true });
+    const photos = await db.attachment.findMany({ where: { tripId: TRIP_ID, targetType: "SNACK", targetId: id }, select: { id: true } });
+    expect(photos).toEqual([{ id: theirs }]);
+  });
+
+  it("a replay of my own Journal entry applies the caption and Keep off Shares made while it waited", async () => {
+    const id = newClientId();
+    const photoId = newClientId();
+    expect(await sendOutboxJournal(journalForm({ id, photoId, caption: "Sunset" }))).toEqual({ success: true });
+    const before = await counts();
+
+    expect(await sendOutboxJournal(journalForm({ id, photoId, caption: "  Sunset over the bay  ", hidden: true }))).toEqual({ success: true });
+    expect(await db.journalEntry.findUniqueOrThrow({ where: { id } })).toMatchObject({ body: "Sunset over the bay", hiddenFromShares: true });
+    expect(await counts()).toEqual(before);
   });
 });

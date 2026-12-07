@@ -123,6 +123,7 @@ import {
   requireRowAccess,
   requireTripAccess,
   requireUser,
+  signedInUser,
 } from "@/lib/guards";
 
 vi.mock("@/lib/what-if", () => ({ WHAT_IF_PLANS_HIDDEN: false }));
@@ -230,6 +231,21 @@ describe("requireTripAccess", () => {
   });
 });
 
+describe("signedInUser", () => {
+  it("returns null, without redirecting, when nobody is signed in", async () => {
+    authMock.mockResolvedValue(null);
+
+    await expect(signedInUser()).resolves.toBeNull();
+    expect(redirectMock).not.toHaveBeenCalled();
+  });
+
+  it("returns the session user", async () => {
+    authMock.mockResolvedValue({ user: { id: "u1" } });
+
+    await expect(signedInUser()).resolves.toEqual({ id: "u1" });
+  });
+});
+
 describe("requireUser", () => {
   it("returns the session user", async () => {
     authMock.mockResolvedValue({ user: { id: "u1" } });
@@ -297,10 +313,14 @@ describe("guards are structurally cached", () => {
     ).toBe(true);
   });
 
+  it("signedInUser is literally the value cache() returned", () => {
+    expect(cacheWrapped.includes(signedInUser)).toBe(true);
+  });
+
   it("wraps exactly the guards this file expects", () => {
-    // If a third cache() call appears in lib/guards.ts, it is new behaviour
+    // If a fourth cache() call appears in lib/guards.ts, it is new behaviour
     // and wants its own test rather than silently joining this one.
-    expect(cacheWrapped).toHaveLength(2);
+    expect(cacheWrapped).toHaveLength(3);
   });
 });
 

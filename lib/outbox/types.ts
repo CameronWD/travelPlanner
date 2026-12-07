@@ -30,3 +30,6 @@ export type OutboxItem =
   | (Base & { kind: "verdict"; snackId: string; score: number; comment: string });
 
 export type SendResult = { ok: true } | { ok: false; retry: false; message: string };
+
+// The refusal code for a send whose author isn't the signed-in user: the item waits and retries.
+export const WAIT_FOR_AUTHOR = "wait-for-author";
