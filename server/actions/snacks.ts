@@ -11,8 +11,6 @@ import { attachmentBlobKeys } from "@/lib/attachment-blob-keys";
 
 export type { SnackInput };
 
-const GONE = SNACK_GONE;
-
 const snackInTrip = (tripId: string, snackId: string) =>
   db.snack.findFirst({ where: { id: snackId, tripId }, select: { id: true, date: true, stopId: true } });
 
@@ -32,7 +30,7 @@ export async function createSnack(tripId: string, input: SnackInput): Promise<Ac
 export async function updateSnack(tripId: string, snackId: string, input: SnackInput): Promise<ActionResult> {
   await requireTripAccess(tripId);
   const stored = await snackInTrip(tripId, snackId);
-  if (!stored) return formFail(GONE);
+  if (!stored) return formFail(SNACK_GONE);
   const checked = await checkedSnackFields(tripId, input, stored);
   if (checked.failure) return checked.failure;
 
@@ -43,7 +41,7 @@ export async function updateSnack(tripId: string, snackId: string, input: SnackI
 
 export async function deleteSnack(tripId: string, snackId: string): Promise<ActionResult> {
   await requireTripAccess(tripId);
-  if (!(await snackInTrip(tripId, snackId))) return formFail(GONE);
+  if (!(await snackInTrip(tripId, snackId))) return formFail(SNACK_GONE);
 
   await db.$transaction(async (tx) => {
     const photos = await tx.attachment.findMany({
