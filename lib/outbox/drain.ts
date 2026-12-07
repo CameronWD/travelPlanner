@@ -48,7 +48,7 @@ export async function drainOutbox(opts: {
     }
 
     if (result.ok) {
-      if (current) await store.put({ ...current, status: "sent", error: null });
+      if (current) await store.put({ ...current, status: "sent", error: null, sentAt: now() });
       sent.push(next.id);
     } else {
       if (current) await store.put({ ...current, status: "failed", error: result.message });

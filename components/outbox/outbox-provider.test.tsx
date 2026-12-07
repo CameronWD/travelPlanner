@@ -449,15 +449,27 @@ describe("OutboxProvider once unmounted", () => {
 });
 
 describe("OutboxProvider sent items across a reload", () => {
-  it("clears items sent before the page loaded, since its data already has them", async () => {
+  it("keeps a recently sent item through a remount, until pruneSeen sees it", async () => {
     const store = createMemoryOutboxStore();
-    await store.put(verdict("a", { status: "sent" }));
-    await store.put(verdict("b", { createdAt: 2, status: "failed", error: "m" }));
-    await store.put(verdict("theirs", { userId: "u2", status: "sent" }));
+    await store.put(verdict("a", { status: "sent", sentAt: 1_000_000 - 60_000 }));
     await mount(store);
     await settle();
-    expect(screen.queryByText(/^a:/)).toBeNull();
+    expect(screen.getByText("a:sent")).toBeInTheDocument();
+    await act(async () => {
+      api.pruneSeen(["a"]);
+    });
+    await settle();
     expect(await statusOf(store, "a")).toBeUndefined();
+  });
+
+  it("drops, at mount, a sent item the server data never showed within a day", async () => {
+    const store = createMemoryOutboxStore();
+    await store.put(verdict("old", { status: "sent", sentAt: 1_000_000 - 86_400_000 }));
+    await store.put(verdict("b", { createdAt: 2, status: "failed", error: "m" }));
+    await store.put(verdict("theirs", { userId: "u2", status: "sent", sentAt: 0 }));
+    await mount(store);
+    await settle();
+    expect(await statusOf(store, "old")).toBeUndefined();
     expect(screen.getByText("b:failed")).toBeInTheDocument();
     expect(await store.listFor("u2", "t1")).toHaveLength(1);
   });

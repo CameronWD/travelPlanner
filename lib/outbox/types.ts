@@ -17,6 +17,7 @@ interface Base {
   error: string | null;
   attempts: number;
   nextAttemptAt: number;
+  sentAt?: number;
 }
 
 export type OutboxItem =

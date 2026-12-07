@@ -10,6 +10,10 @@ import { sendOutboxItem } from "@/components/outbox/send";
 import type { OutboxStore } from "@/lib/outbox/store";
 import type { OutboxItem } from "@/lib/outbox/types";
 
+// A sent item goes once pruneSeen finds it in the server's data. One the data never showed within a day
+// (its surface never opened, its Trip gone) is dropped at the next mount, so the phone's store stays bounded.
+const SENT_KEEP_MS = 86_400_000;
+
 class StaleRead extends Error {}
 class Unmounted extends Error {}
 
@@ -103,13 +107,12 @@ export function OutboxProvider({
   );
 
   // A "sending" item at mount is one a closed tab cut off; it is waiting again, not in flight.
-  // A "sent" one landed before this page fetched its data, so the server's copy is showing.
   const settleAtMount = useCallback(
     () =>
       exclusive(async () => {
         for (const item of await store.listFor(userId, tripId)) {
           if (item.status === "sending") await store.put({ ...item, status: "waiting" });
-          if (item.status === "sent") await store.remove(item.id);
+          if (item.status === "sent" && (item.sentAt ?? 0) + SENT_KEEP_MS <= Date.now()) await store.remove(item.id);
         }
       }),
     [exclusive, store, userId, tripId],

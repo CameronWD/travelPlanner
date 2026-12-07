@@ -43,7 +43,7 @@ describe("drainOutbox", () => {
     expect(send.mock.calls.map(([i]) => i.id)).toEqual(["a", "b", "c"]);
     expect(result).toEqual({ sent: ["a", "b", "c"], failed: [], blocked: false });
     const items = await byId(store);
-    for (const id of ["a", "b", "c"]) expect(items.get(id)?.status).toBe("sent");
+    for (const id of ["a", "b", "c"]) expect(items.get(id)).toMatchObject({ status: "sent", sentAt: NOW });
   });
 
   it("marks an item sending while its send is in flight", async () => {
