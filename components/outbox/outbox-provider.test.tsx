@@ -271,3 +271,148 @@ describe("OutboxProvider", () => {
     expect(await statusOf(store, "a")).toBeUndefined();
   });
 });
+
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((r) => (resolve = r));
+  return { promise, resolve };
+}
+
+function heldSend() {
+  const held = deferred();
+  send.mockImplementationOnce(async () => {
+    await held.promise;
+    return { ok: true };
+  });
+  return held;
+}
+
+describe("OutboxProvider while a drain is reading", () => {
+  it("sends the edit, never the copy the drain read before the edit landed", async () => {
+    const store = createMemoryOutboxStore();
+    await store.put(verdict("a"));
+    await store.put(verdict("b", { createdAt: 2, score: 3 }));
+    const sendA = heldSend();
+    await mount(store);
+    await settle();
+
+    const editLanding = deferred();
+    const put = store.put.bind(store);
+    vi.spyOn(store, "put").mockImplementation(async (item) => {
+      if (item.id === "b" && item.kind === "verdict" && item.score === 9) await editLanding.promise;
+      return put(item);
+    });
+    let edited!: Promise<void>;
+    await act(async () => {
+      edited = api.update(verdict("b", { createdAt: 2, score: 9 }));
+    });
+    sendA.resolve();
+    await settle();
+    editLanding.resolve();
+    await act(async () => {
+      await edited;
+    });
+    await settle();
+
+    const sentB = send.mock.calls.map(([item]) => item).filter((item) => item.id === "b");
+    expect(sentB.map((item) => (item.kind === "verdict" ? item.score : null))).toEqual([9]);
+    expect(await statusOf(store, "b")).toMatchObject({ score: 9, status: "sent" });
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("never brings back an item discarded while the drain was reading it", async () => {
+    const store = createMemoryOutboxStore();
+    await store.put(verdict("a"));
+    await store.put(verdict("b", { createdAt: 2 }));
+    const sendA = heldSend();
+    await mount(store);
+    await settle();
+
+    const removal = deferred();
+    const remove = store.remove.bind(store);
+    vi.spyOn(store, "remove").mockImplementation(async (id) => {
+      if (id === "b") await removal.promise;
+      return remove(id);
+    });
+    let discarded!: Promise<void>;
+    await act(async () => {
+      discarded = api.discard("b");
+    });
+    sendA.resolve();
+    await settle();
+    removal.resolve();
+    await act(async () => {
+      await discarded;
+    });
+    await settle();
+
+    expect(send.mock.calls.map(([item]) => item.id)).toEqual(["a"]);
+    expect(await statusOf(store, "b")).toBeUndefined();
+  });
+});
+
+describe("OutboxProvider on mount", () => {
+  afterEach(() => {
+    Object.defineProperty(navigator, "onLine", { configurable: true, get: () => true });
+  });
+
+  it("turns an item a closed tab left sending back to waiting", async () => {
+    Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });
+    const store = createMemoryOutboxStore();
+    await store.put(verdict("a", { status: "sending" }));
+    await store.put(verdict("theirs", { userId: "u2", status: "sending" }));
+    await mount(store);
+    await settle();
+    expect(send).not.toHaveBeenCalled();
+    expect(screen.getByText("a:waiting")).toBeInTheDocument();
+    expect((await store.listFor("u2", "t1"))[0].status).toBe("sending");
+  });
+
+  it("arms no retry timer once unmounted", async () => {
+    const store = createMemoryOutboxStore();
+    await store.put(verdict("a"));
+    const failing = deferred();
+    send.mockImplementationOnce(async () => {
+      await failing.promise;
+      throw new TypeError("Failed to fetch");
+    });
+    let unmount!: () => void;
+    await act(async () => {
+      ({ unmount } = render(
+        <OutboxProvider userId="u1" tripId="t1" store={store}>
+          <Probe />
+        </OutboxProvider>,
+      ));
+    });
+    await settle();
+    unmount();
+    failing.resolve();
+    await settle();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(600_000);
+    });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("OutboxProvider sent items and open dialogs", () => {
+  it("keeps a sent item past 2 minutes while a dialog is open", async () => {
+    const store = createMemoryOutboxStore();
+    await store.put(verdict("a"));
+    await mount(store);
+    await settle();
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    document.body.append(dialog);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(180_000);
+    });
+    expect(screen.getByText("a:sent")).toBeInTheDocument();
+    dialog.remove();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(screen.queryByText(/^a:/)).toBeNull();
+  });
+});
+

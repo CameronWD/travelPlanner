@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { requireTripAccess } from "@/lib/guards";
+import { requireUser } from "@/lib/guards";
 import { isClientId } from "@/lib/outbox/client-id";
 import type { SendResult } from "@/lib/outbox/types";
 import { checkedSnackFields } from "@/lib/snack-fields";
@@ -17,13 +17,26 @@ import { scheduleBlobDeletion } from "@/lib/blob-retention";
 import { recordActivity } from "@/lib/activity-record";
 import { attachmentName } from "@/lib/attachment-name";
 import { revalidateTrip } from "@/lib/revalidate";
+import { writeVerdict } from "@/lib/verdict-write";
 
 const BAD_ID = "That didn't send. Discard it and add it again.";
 const DAY_TAKEN = "You already have a photo for this day.";
+const NOT_ON_TRIP = "You're no longer on this Trip.";
 const SENT: SendResult = { ok: true };
 
 const refuse = (message: string): SendResult => ({ ok: false, retry: false, message });
 const refuseFailure = (failure: ActionFailure) => refuse(Object.values(failure.errors).flat()[0] ?? BAD_ID);
+
+// requireTripAccess would notFound() a removed Traveller, which the phone reads as "no signal" and retries
+// forever; a refusal shows "Couldn't send" instead. An expired session still throws, so it waits for sign-in.
+async function travellerOn(tripId: string) {
+  const user = await requireUser();
+  const member = await db.tripMember.findFirst({
+    where: { tripId, userId: user.id, trip: { deletedAt: null } },
+    select: { userId: true },
+  });
+  return member ? user : null;
+}
 
 function text(fd: FormData, key: string): string {
   const value = fd.get(key);
@@ -74,7 +87,8 @@ async function saveLateSmallCopy(fd: FormData, photo: { id: string; storageKey: 
 
 export async function sendOutboxSnack(fd: FormData): Promise<SendResult> {
   const tripId = text(fd, "tripId");
-  const { user } = await requireTripAccess(tripId);
+  const user = await travellerOn(tripId);
+  if (!user) return refuse(NOT_ON_TRIP);
   const id = fd.get("id");
   const rawPhotoId = fd.get("photoId");
   const photoId = isClientId(rawPhotoId) ? rawPhotoId : null;
@@ -150,7 +164,8 @@ export async function sendOutboxSnack(fd: FormData): Promise<SendResult> {
 
 export async function sendOutboxJournal(fd: FormData): Promise<SendResult> {
   const tripId = text(fd, "tripId");
-  const { user } = await requireTripAccess(tripId);
+  const user = await travellerOn(tripId);
+  if (!user) return refuse(NOT_ON_TRIP);
   const id = fd.get("id");
   const photoId = fd.get("photoId");
   if (!isClientId(id) || !isClientId(photoId)) return refuse(BAD_ID);
@@ -234,4 +249,15 @@ export async function sendOutboxJournal(fd: FormData): Promise<SendResult> {
   });
   revalidateTrip(tripId, "journal");
   return SENT;
+}
+
+export async function sendOutboxVerdict(fd: FormData): Promise<SendResult> {
+  const tripId = text(fd, "tripId");
+  const user = await travellerOn(tripId);
+  if (!user) return refuse(NOT_ON_TRIP);
+  const result = await writeVerdict(tripId, text(fd, "snackId"), user.id, {
+    score: Number(text(fd, "score")),
+    comment: text(fd, "comment"),
+  });
+  return result.success ? SENT : refuseFailure(result);
 }

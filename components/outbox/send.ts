@@ -1,8 +1,5 @@
-import { sendOutboxJournal, sendOutboxSnack } from "@/server/actions/outbox";
-import { saveVerdict } from "@/server/actions/snacks";
+import { sendOutboxJournal, sendOutboxSnack, sendOutboxVerdict } from "@/server/actions/outbox";
 import type { OutboxItem, OutboxPhoto, SendResult } from "@/lib/outbox/types";
-
-const VERDICT_REFUSED = "Couldn't save your Verdict.";
 
 // IndexedDB may hand a Blob back without its type, and the server checks both File and type.
 function appendPhoto(fd: FormData, photo: OutboxPhoto) {
@@ -42,9 +39,11 @@ export async function sendOutboxItem(item: OutboxItem): Promise<SendResult> {
       return sendOutboxJournal(fd);
     }
     case "verdict": {
-      const result = await saveVerdict(item.tripId, item.snackId, { score: item.score, comment: item.comment });
-      if (result.success) return { ok: true };
-      return { ok: false, retry: false, message: Object.values(result.errors).flat()[0] ?? VERDICT_REFUSED };
+      const fd = formFor(item);
+      fd.set("snackId", item.snackId);
+      fd.set("score", String(item.score));
+      fd.set("comment", item.comment);
+      return sendOutboxVerdict(fd);
     }
   }
 }

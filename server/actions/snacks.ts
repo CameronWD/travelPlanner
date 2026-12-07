@@ -3,15 +3,15 @@
 import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
 import { checkedSnackFields, type SnackInput } from "@/lib/snack-fields";
-import { verdictSchema } from "@/lib/validations/snacks";
-import { type ActionResult, ok, formFail, validationResult } from "@/lib/action-result";
+import { SNACK_GONE, writeVerdict } from "@/lib/verdict-write";
+import { type ActionResult, ok, formFail } from "@/lib/action-result";
 import { revalidateTrip } from "@/lib/revalidate";
 import { scheduleBlobDeletion } from "@/lib/blob-retention";
 import { attachmentBlobKeys } from "@/lib/attachment-blob-keys";
 
 export type { SnackInput };
 
-const GONE = "That snack is gone.";
+const GONE = SNACK_GONE;
 
 const snackInTrip = (tripId: string, snackId: string) =>
   db.snack.findFirst({ where: { id: snackId, tripId }, select: { id: true, date: true, stopId: true } });
@@ -66,18 +66,7 @@ export async function saveVerdict(
   input: { score: number; comment: string },
 ): Promise<ActionResult> {
   const { user } = await requireTripAccess(tripId);
-  const parsed = verdictSchema.safeParse(input);
-  if (!parsed.success) return validationResult(parsed.error);
-  if (!(await snackInTrip(tripId, snackId))) return formFail(GONE);
-
-  const { score, comment } = parsed.data;
-  await db.snackVerdict.upsert({
-    where: { snackId_authorId: { snackId, authorId: user.id } },
-    create: { snackId, authorId: user.id, score, comment },
-    update: { score, comment },
-  });
-  revalidateTrip(tripId, "snacks");
-  return ok();
+  return writeVerdict(tripId, snackId, user.id, input);
 }
 
 export async function deleteVerdict(tripId: string, snackId: string): Promise<ActionResult> {

@@ -10,6 +10,8 @@ import type { OutboxStore } from "@/lib/outbox/store";
 import type { OutboxItem } from "@/lib/outbox/types";
 
 const SENT_KEEP_MS = 120_000;
+const DIALOG_RECHECK_MS = 1_000;
+const OPEN_DIALOG = '[role="dialog"]';
 
 class StaleRead extends Error {}
 
@@ -56,6 +58,7 @@ export function OutboxProvider({
   );
 
   const readAt = useRef(new Map<string, number>());
+  const sentInRun = useRef(false);
   const drainStore = useMemo<OutboxStore>(
     () => ({
       async listFor(u, t) {
@@ -71,6 +74,7 @@ export function OutboxProvider({
           });
         } else {
           await store.put(item);
+          if (item.status === "sent") sentInRun.current = true;
         }
         void reload();
       },
@@ -85,6 +89,8 @@ export function OutboxProvider({
   const inflight = useRef<Promise<void> | null>(null);
   const again = useRef(false);
   const wake = useRef(false);
+  const recover = useRef(true);
+  const alive = useRef(true);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const drainRef = useRef<() => void>(() => {});
 
@@ -93,6 +99,17 @@ export function OutboxProvider({
       exclusive(async () => {
         const head = (await store.listFor(userId, tripId)).find(isPending);
         if (head && head.nextAttemptAt > 0) await store.put({ ...head, nextAttemptAt: 0 });
+      }),
+    [exclusive, store, userId, tripId],
+  );
+
+  // A "sending" item at mount is one a closed tab cut off; it is waiting again, not in flight.
+  const recoverSending = useCallback(
+    () =>
+      exclusive(async () => {
+        for (const item of await store.listFor(userId, tripId)) {
+          if (item.status === "sending") await store.put({ ...item, status: "waiting" });
+        }
       }),
     [exclusive, store, userId, tripId],
   );
@@ -107,6 +124,11 @@ export function OutboxProvider({
       clearTimeout(timer.current);
       inflight.current = (async () => {
         let blocked = false;
+        sentInRun.current = false;
+        if (recover.current) {
+          recover.current = false;
+          await recoverSending();
+        }
         do {
           again.current = false;
           if (typeof navigator !== "undefined" && navigator.onLine === false) break;
@@ -117,21 +139,23 @@ export function OutboxProvider({
             }
             const result = await drainOutbox({ store: drainStore, userId, tripId, now: Date.now, send: sendOutboxItem });
             blocked = result.blocked;
-            if (result.sent.length > 0) requestTripRefresh();
           } catch (error) {
             if (error instanceof StaleRead) again.current = true;
           }
         } while (again.current);
         inflight.current = null;
+        if (sentInRun.current) requestTripRefresh();
         await reload();
-        if (!blocked) return;
+        if (!blocked || !alive.current) return;
         const head = (await store.listFor(userId, tripId)).find(isPending);
-        if (head) timer.current = setTimeout(() => drainRef.current(), Math.max(0, head.nextAttemptAt - Date.now()));
+        if (head && alive.current) {
+          timer.current = setTimeout(() => drainRef.current(), Math.max(0, head.nextAttemptAt - Date.now()));
+        }
       })().catch(() => {
         inflight.current = null;
       });
     },
-    [drainStore, reload, store, userId, tripId, wakeHead],
+    [drainStore, reload, store, userId, tripId, wakeHead, recoverSending],
   );
 
   useEffect(() => {
@@ -139,10 +163,12 @@ export function OutboxProvider({
   }, [drain]);
 
   useEffect(() => {
+    alive.current = true;
     drain();
     const onOnline = () => drain({ wake: true });
     window.addEventListener("online", onOnline);
     return () => {
+      alive.current = false;
       window.removeEventListener("online", onOnline);
       clearTimeout(timer.current);
     };
@@ -155,7 +181,12 @@ export function OutboxProvider({
     for (const item of sent) if (!sentSince.current.has(item.id)) sentSince.current.set(item.id, now);
     if (sent.length === 0) return;
     const due = Math.min(...sent.map((item) => sentSince.current.get(item.id)! + SENT_KEEP_MS));
-    const id = setTimeout(async () => {
+    // An open dialog holds back the page's refresh (TripRefresher), so a sent item stays until it can show.
+    const prune = async () => {
+      if (document.querySelector(OPEN_DIALOG)) {
+        id = setTimeout(prune, DIALOG_RECHECK_MS);
+        return;
+      }
       const at = Date.now();
       const expired = sent.filter((item) => sentSince.current.get(item.id)! + SENT_KEEP_MS <= at);
       try {
@@ -165,7 +196,8 @@ export function OutboxProvider({
         }
       } catch {}
       await reload();
-    }, Math.max(0, due - now));
+    };
+    let id = setTimeout(prune, Math.max(0, due - now));
     return () => clearTimeout(id);
   }, [items, reload, store]);
 
@@ -185,9 +217,9 @@ export function OutboxProvider({
         if (!stored || stored.status === "sending" || stored.status === "sent") {
           throw new Error(`Outbox item ${item.id} can't be changed while ${stored?.status ?? "missing"}.`);
         }
-        revisions.current.set(item.id, revisionOf(revisions.current, item.id) + 1);
         const { status, error, attempts, nextAttemptAt } = stored;
         await store.put({ ...item, status, error, attempts, nextAttemptAt });
+        revisions.current.set(item.id, revisionOf(revisions.current, item.id) + 1);
       });
       await reload();
       drain();
@@ -198,8 +230,8 @@ export function OutboxProvider({
   const discard = useCallback(
     async (id: string) => {
       await exclusive(async () => {
-        revisions.current.set(id, revisionOf(revisions.current, id) + 1);
         await store.remove(id);
+        revisions.current.set(id, revisionOf(revisions.current, id) + 1);
       });
       await reload();
     },

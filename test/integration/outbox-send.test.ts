@@ -18,10 +18,11 @@ vi.mock("@/lib/guards", async () => {
 import { db } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
 import { newClientId } from "@/lib/outbox/client-id";
-import { sendOutboxJournal, sendOutboxSnack } from "@/server/actions/outbox";
+import { sendOutboxJournal, sendOutboxSnack, sendOutboxVerdict } from "@/server/actions/outbox";
 
 const A = "it-obx-a";
 const B = "it-obx-b";
+const OUTSIDER = "it-obx-c";
 const TRIP_ID = "it-obx-trip";
 const DATE = "2026-11-05";
 const REFUSED_ID = "That didn't send. Discard it and add it again.";
@@ -67,6 +68,16 @@ function journalForm(o: { id: string; photoId: string; caption?: string; hidden?
   return fd;
 }
 
+function verdictForm(snackId: string, score: number) {
+  const fd = new FormData();
+  fd.set("tripId", TRIP_ID);
+  fd.set("id", newClientId());
+  fd.set("snackId", snackId);
+  fd.set("score", String(score));
+  fd.set("comment", "");
+  return fd;
+}
+
 async function counts() {
   const [snacks, attachments, verdicts, entries] = await Promise.all([
     db.snack.count({ where: { tripId: TRIP_ID } }),
@@ -88,7 +99,7 @@ async function clean() {
 
 describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)", () => {
   beforeAll(async () => {
-    for (const id of [A, B]) {
+    for (const id of [A, B, OUTSIDER]) {
       await db.user.upsert({ where: { id }, update: {}, create: { id, email: `${id}@example.test`, name: id } });
     }
   });
@@ -107,7 +118,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
 
   afterAll(async () => {
     await clean();
-    await db.user.deleteMany({ where: { id: { in: [A, B] } } });
+    await db.user.deleteMany({ where: { id: { in: [A, B, OUTSIDER] } } });
   });
 
   it("creates a Snack with the phone's id, its photo and verdict", async () => {
@@ -247,5 +258,42 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
     expect(await sendOutboxJournal(journalForm({ id: "c123", photoId: newClientId() }))).toEqual(refused);
     expect(await sendOutboxJournal(journalForm({ id: newClientId(), photoId: "" }))).toEqual(refused);
     expect(await counts()).toEqual({ snacks: 0, attachments: 0, verdicts: 0, entries: 0 });
+  });
+
+  it("sends a Verdict on a sent Snack, and changes it on a resend", async () => {
+    const snackId = newClientId();
+    expect(await sendOutboxSnack(snackForm({ id: snackId }))).toEqual({ ok: true });
+    session.userId = B;
+    expect(await sendOutboxVerdict(verdictForm(snackId, 6))).toEqual({ ok: true });
+    expect(await sendOutboxVerdict(verdictForm(snackId, 9))).toEqual({ ok: true });
+    const verdicts = await db.snackVerdict.findMany({ where: { snackId }, select: { authorId: true, score: true } });
+    expect(verdicts).toEqual([{ authorId: B, score: 9 }]);
+  });
+
+  it("refuses a Verdict on a Snack that is gone", async () => {
+    expect(await sendOutboxVerdict(verdictForm(newClientId(), 6))).toEqual({ ok: false, retry: false, message: "That snack is gone." });
+  });
+
+  it("refuses every send from someone no longer on the Trip, so the phone stops retrying", async () => {
+    const snackId = newClientId();
+    expect(await sendOutboxSnack(snackForm({ id: snackId }))).toEqual({ ok: true });
+    const before = await counts();
+
+    session.userId = OUTSIDER;
+    const refused = { ok: false, retry: false, message: "You're no longer on this Trip." };
+    expect(await sendOutboxSnack(snackForm({ id: newClientId(), photoId: newClientId(), score: 5 }))).toEqual(refused);
+    expect(await sendOutboxJournal(journalForm({ id: newClientId(), photoId: newClientId() }))).toEqual(refused);
+    expect(await sendOutboxVerdict(verdictForm(snackId, 4))).toEqual(refused);
+    expect(await counts()).toEqual(before);
+  });
+
+  it("refuses a Traveller removed from the Trip after saving", async () => {
+    await db.tripMember.deleteMany({ where: { tripId: TRIP_ID, userId: B } });
+    session.userId = B;
+    expect(await sendOutboxSnack(snackForm({ id: newClientId() }))).toEqual({
+      ok: false,
+      retry: false,
+      message: "You're no longer on this Trip.",
+    });
   });
 });
