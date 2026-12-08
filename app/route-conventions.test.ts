@@ -10,11 +10,12 @@ const files = (basename: string) => walkSources(APP).filter((f) => path.basename
 /**
  * ADR 0063: a loading.tsx anywhere between the shared shell and a changing
  * segment replaces the page with a skeleton on every sibling switch. The one
- * boundary that keeps its skeleton is entering/switching a Trip.
+ * boundary that keeps its skeleton is entering/switching a Trip. ADR 0083
+ * adds Trip home's own skeleton, scoped by the (home) route group.
  */
 describe("route conventions under app/(app) (ADR 0063)", () => {
-  it("has exactly one loading.tsx — trips/loading.tsx", () => {
-    expect(files("loading.tsx")).toEqual(["trips/loading.tsx"]);
+  it("has loading.tsx only at trips/ and Trip home's (home) group", () => {
+    expect(files("loading.tsx")).toEqual(["trips/[tripId]/(home)/loading.tsx", "trips/loading.tsx"]);
   });
   it("has no template.tsx (ADR 0063 amends ADR 0006: SectionTransition replaces the remount-and-fade)", () => {
     expect(files("template.tsx")).toEqual([]);

@@ -29,7 +29,7 @@ import { HOME_GRID_GAP, HOME_GRID_GAP_DESKTOP_ONLY, HOME_STACK } from "./spacing
 
 const PHASE_DIR = __dirname;
 const PHASE_FILES = ["phase-sketching.tsx", "phase-planning.tsx", "phase-travelling.tsx", "phase-past.tsx"];
-const PAGE_FILE = join(__dirname, "..", "..", "..", "app", "(app)", "trips", "[tripId]", "page.tsx");
+const PAGE_FILE = join(__dirname, "..", "..", "..", "app", "(app)", "trips", "[tripId]", "(home)", "page.tsx");
 
 describe("spacing.ts — the constants everything else is pinned against", () => {
   it("HOME_STACK is exactly the 14px/18px stack rule", () => {

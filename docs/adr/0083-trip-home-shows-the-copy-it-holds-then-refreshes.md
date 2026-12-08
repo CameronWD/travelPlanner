@@ -2,7 +2,9 @@
 
 ## Status
 Accepted (2026-12-07). Decided in the faster-Home grill
-(`docs/specs/2026-12-07-faster-trip-home.md`). Amends ADR 0077 for Trip home only.
+(`docs/specs/2026-12-07-faster-trip-home.md`). Amends ADR 0077 for Trip home only. Amends ADR 0063: Trip home
+gets its own `loading.tsx`, inside the `(home)` route group so no sibling
+page shows it.
 
 ## Context
 

@@ -64,7 +64,7 @@ describe("the trip layout, Home and Day pages share the cached reads", () => {
   const root = path.resolve(__dirname, "..", "app", "(app)", "trips", "[tripId]");
   it.each([
     ["layout.tsx", path.join(root, "layout.tsx")],
-    ["page.tsx (Home)", path.join(root, "page.tsx")],
+    ["(home)/page.tsx (Home)", path.join(root, "(home)", "page.tsx")],
     ["day/page.tsx", path.join(root, "day", "page.tsx")],
     ["components/trip/trip-header-trailing.tsx", path.resolve(__dirname, "..", "components", "trip", "trip-header-trailing.tsx")],
   ])("%s", (_label, file) => {
