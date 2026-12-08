@@ -1,5 +1,5 @@
 import { journeyHome, journeyOut, type ConnectionLeg } from "@/lib/connections";
-import { groupTransportsBySlot, HEAD_SLOT, type AnchorStopLike, type AnchorTransportLike } from "@/lib/transport-anchor";
+import { HEAD_SLOT, resolveTransportSlot, type AnchorStopLike, type AnchorTransportLike } from "@/lib/transport-anchor";
 
 interface GapLeg {
   sortOrder: number;
@@ -24,16 +24,77 @@ export function orderLegsInGap<T extends GapLeg>(legs: readonly T[]): T[] {
   return stored;
 }
 
-export function orderPlanLegs<T extends GapLeg & ConnectionLeg & AnchorTransportLike>(
+type PlanLeg = GapLeg & ConnectionLeg & AnchorTransportLike;
+
+export interface BookendFlags {
+  hasHomeBase: boolean;
+  hasReturnBookend: boolean;
+}
+
+export interface BookendGaps<T> {
+  outbound: T[];
+  head: T[];
+  bySlot: Map<string, T[]>;
+  inbound: T[];
+}
+
+export function planBookendGaps<T extends PlanLeg>({
+  legs,
+  orderedStops,
+  hasHomeBase,
+  hasReturnBookend,
+}: { legs: readonly T[]; orderedStops: readonly AnchorStopLike[] } & BookendFlags): BookendGaps<T> {
+  const lastStopId = orderedStops.at(-1)?.id ?? null;
+  const out = journeyOut(legs, orderedStops[0]?.id ?? null);
+  const back = journeyHome(legs, lastStopId).filter((t) => !out.includes(t));
+  const outDrawn = hasHomeBase ? out : out.slice(-1);
+  const backDrawn = hasReturnBookend ? back : back.slice(0, 1);
+  const drawn = new Set<T>([...outDrawn, ...backDrawn]);
+  const tail = lastStopId ?? HEAD_SLOT;
+
+  // A Leg that only touches Home belongs to its bookend's gap whatever its
+  // anchor says: a drive added from Stop 1's day is still the trip out.
+  const slotOf = (t: T) => {
+    const stopless = !t.fromStopId && !t.toStopId;
+    if ((stopless && t.depIsHome) || out.includes(t)) return HEAD_SLOT;
+    if ((stopless && t.arrIsHome) || back.includes(t)) return tail;
+    return resolveTransportSlot(t, orderedStops);
+  };
+
+  const bySlot = new Map<string, T[]>();
+  for (const t of legs) {
+    if (drawn.has(t)) continue;
+    const slot = slotOf(t);
+    bySlot.set(slot, [...(bySlot.get(slot) ?? []), t]);
+  }
+  for (const [slot, gap] of bySlot) {
+    bySlot.set(slot, orderLegsInGap([...gap].sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id))));
+  }
+
+  const take = (slot: string) => {
+    const gap = bySlot.get(slot) ?? [];
+    bySlot.delete(slot);
+    return gap;
+  };
+  const headJoins = hasHomeBase && out.length > 0;
+  const tailJoins = hasReturnBookend && back.length > 0;
+  const outbound = orderLegsInGap([...outDrawn, ...(headJoins ? take(HEAD_SLOT) : [])]);
+  const inbound = orderLegsInGap([...(tailJoins ? take(tail) : []), ...backDrawn]);
+  return { outbound, head: take(HEAD_SLOT), bySlot, inbound };
+}
+
+export function orderPlanLegs<T extends PlanLeg>(
   legs: readonly T[],
   orderedStops: readonly AnchorStopLike[],
+  flags: BookendFlags,
 ): T[] {
-  const out = journeyOut(legs, orderedStops[0]?.id ?? null);
-  const back = journeyHome(legs, orderedStops.at(-1)?.id ?? null).filter((t) => !out.includes(t));
-  const slots = groupTransportsBySlot(legs, orderedStops, new Set([...out, ...back].map((t) => t.id)));
-  const gaps = [
-    [...out, ...(slots.get(HEAD_SLOT) ?? [])],
-    ...orderedStops.map((s, i) => [...(slots.get(s.id) ?? []), ...(i === orderedStops.length - 1 ? back : [])]),
+  const { outbound, head, bySlot, inbound } = planBookendGaps({ legs, orderedStops, ...flags });
+  const lastStopId = orderedStops.at(-1)?.id;
+  return [
+    ...orderLegsInGap([...outbound, ...head]),
+    ...orderedStops.flatMap((s) => {
+      const gap = bySlot.get(s.id) ?? [];
+      return s.id === lastStopId ? orderLegsInGap([...gap, ...inbound]) : gap;
+    }),
   ];
-  return gaps.flatMap(orderLegsInGap);
 }

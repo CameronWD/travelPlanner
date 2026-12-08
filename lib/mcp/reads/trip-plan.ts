@@ -118,11 +118,13 @@ export async function loadTripPlanView(tripId: string, viewerId: string | null):
   const tzById = new Map(stops.map((s) => [s.id, s.timezone]));
   const homeTimezone = trip?.homeTimezone ?? null;
   const transportFiles = withBookingFiles(filesFor, transportsRaw, stops, trip?.homeName ?? null);
+  const hasHomeBase = Boolean(trip?.homeName);
+  const bookends = { hasHomeBase, hasReturnBookend: hasHomeBase && Boolean(trip?.roundTrip) && stops.length > 0 };
 
   return {
     trip: toMcpTrip(tripId, trip, byOwner.get(ownerKey("TRIP", tripId)) ?? []),
     stops: built.stops,
-    transports: orderPlanLegs(transportsRaw, stops).map((t) => toMcpTransport(t, { stopNameById, tzById, homeTimezone, filesFor: transportFiles, needsConfirmation, driveTimes })),
+    transports: orderPlanLegs(transportsRaw, stops, bookends).map((t) => toMcpTransport(t, { stopNameById, tzById, homeTimezone, filesFor: transportFiles, needsConfirmation, driveTimes })),
     chapters: chaptersRaw,
     unplacedDatedItems: datedItems
       .filter((i) => !built.coveredItemIds.has(i.id))

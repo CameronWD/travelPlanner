@@ -73,8 +73,7 @@ import { effectiveLocalMode } from "@/lib/travel-times/hops";
 import type { DriveTime } from "@/lib/travel-times/drive-fit";
 import { deleteAccommodation } from "@/server/actions/accommodation";
 import { groupStopsByChapter, sortGroupStops } from "@/lib/chapters";
-import { groupTransportsBySlot, HEAD_SLOT } from "@/lib/transport-anchor";
-import { orderLegsInGap } from "@/lib/leg-order";
+import { planBookendGaps } from "@/lib/leg-order";
 import type { BookingState, TransportMode } from "@/lib/enum-values";
 import { TRANSPORT_MODE_META } from "@/lib/transport";
 import type { TransportDetails } from "@/lib/transport-details";
@@ -1277,7 +1276,7 @@ export function ItineraryManager({
   // ── Home base bookends (see ADR 0032) ──
   // The Home base frames the plan: its card is pinned above the first stop
   // (with the journey out) and, on a round trip, below the last (with the
-  // journey home). bookendLegIds keeps the legs a bookend draws out of legsBySlot.
+  // journey home).
   const hasHomeBase = Boolean(homeBaseName);
   const firstStop = stops.length > 0 ? stops[0] : null;
   const lastStop = stops.length > 0 ? stops[stops.length - 1] : null;
@@ -1294,8 +1293,7 @@ export function ItineraryManager({
     ready ? { label: readyGapLabel(ready), onAdd: () => setAddTransportDefaults({ ready }) } : undefined;
   const gapOut = readyGap(readyLegs?.out);
   const gapHome = readyGap(readyLegs?.home);
-  // A journey's seed leg stays out of the Stop slots even with no bookend to
-  // draw it (as before journeys); its Connections only join a drawn bookend.
+  // The journey legs a bookend draws: the edit dialog offers them no Position.
   const bookendLegIds = React.useMemo(() => {
     const legs = [
       ...(hasHomeBase ? outboundJourney : outboundJourney.slice(-1)),
@@ -1304,23 +1302,12 @@ export function ItineraryManager({
     return new Set(legs.map((t) => t.id));
   }, [outboundJourney, returnJourney, hasHomeBase, hasReturnBookend]);
 
-  /**
-   * Transports grouped by their anchor slot (stop id or HEAD_SLOT).
-   * Home bookend legs are excluded via bookendLegIds.
-   */
-  const legsBySlot = React.useMemo(() => {
-    const slots = groupTransportsBySlot(transports, stops, bookendLegIds);
-    for (const [slot, legs] of slots) slots.set(slot, orderLegsInGap(legs));
-    return slots;
-  }, [transports, stops, bookendLegIds]);
-  // A bookend's gap also holds the legs in its slot (a drive to the airport
-  // that no journey chains): one stack, in time order.
-  const headLegs = legsBySlot.get(HEAD_SLOT) ?? [];
-  const headJoinsBookend = hasHomeBase && outboundJourney.length > 0 && headLegs.length > 0;
-  const outboundLegs = headJoinsBookend ? orderLegsInGap([...outboundJourney, ...headLegs]) : outboundJourney;
-  const tailLegs = lastStopId ? (legsBySlot.get(lastStopId) ?? []) : [];
-  const tailJoinsBookend = hasReturnBookend && returnJourney.length > 0 && tailLegs.length > 0;
-  const returnLegs = tailJoinsBookend ? orderLegsInGap([...tailLegs, ...returnJourney]) : returnJourney;
+  // Each bookend's gap also holds the legs that only touch Home or sit in its
+  // slot (a drive to the airport that no journey chains): one stack, in time order.
+  const { outbound: outboundLegs, head: headLegs, bySlot: legsBySlot, inbound: returnLegs } = React.useMemo(
+    () => planBookendGaps({ legs: transports, orderedStops: stops, hasHomeBase, hasReturnBookend }),
+    [transports, stops, hasHomeBase, hasReturnBookend],
+  );
 
   const hasStops = stops.length > 0;
   // Show the planning UI when there are stops OR chapters. A freshly created
@@ -1485,7 +1472,7 @@ export function ItineraryManager({
   function legNodes(stop: ItineraryStop, globalIdx: number, compact: boolean) {
     const legs = legsBySlot.get(stop.id) ?? [];
     const next = stops[globalIdx + 1] ?? null;
-    if (!next) return legs.length > 0 && !tailJoinsBookend ? renderLegStack(legs, compact) : null;
+    if (!next) return legs.length > 0 ? renderLegStack(legs, compact) : null;
     switch (legSlotKind(stop, next, legs.length)) {
       case "legs":
         return renderLegStack(legs, compact);
@@ -1881,7 +1868,7 @@ export function ItineraryManager({
             </>
           )}
 
-          {!headJoinsBookend && headLegs.length > 0 && renderLegStack(headLegs, true)}
+          {headLegs.length > 0 && renderLegStack(headLegs, true)}
 
           {!hasChapters ? (
             <SortableContext items={stops.map((s) => s.id)} strategy={verticalListSortingStrategy}>
@@ -2022,7 +2009,7 @@ export function ItineraryManager({
                 )}
 
                 {/* HEAD_SLOT legs: transports that belong before the first stop. */}
-                {!headJoinsBookend && headLegs.length > 0 && renderLegStack(headLegs)}
+                {headLegs.length > 0 && renderLegStack(headLegs)}
 
                 {!hasChapters ? (
                   <SortableContext items={stops.map((s) => s.id)} strategy={verticalListSortingStrategy}>

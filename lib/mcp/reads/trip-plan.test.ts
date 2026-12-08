@@ -315,6 +315,16 @@ describe("loadTripPlanForMcp", () => {
     expect(plan.transports.map((t) => t.id)).toEqual(["drive", "va83"]);
   });
 
+  it("lists the drive to OOL before VA 83 when the drive was added from Stop 1's day", async () => {
+    const leg = { fromStopId: null, toStopId: null, anchorStopId: null, depIsHome: true, arrIsHome: false, depPlace: null, arrPlace: null, reference: null, notes: null };
+    transportFindMany.mockResolvedValue([
+      { ...leg, id: "va83", mode: "FLIGHT", sortOrder: 0, toStopId: "stopA", serviceNumber: "VA 83", depAt: new Date("2026-12-04T07:50:00Z"), arrAt: new Date("2026-12-04T14:00:00Z") },
+      { ...leg, id: "drive", mode: "CAR", sortOrder: 1, anchorStopId: "stopA", arrPlace: "Gold Coast Airport (OOL)", depAt: new Date("2026-12-04T04:45:00Z"), arrAt: new Date("2026-12-04T05:05:00Z") },
+    ]);
+    const plan = await loadTripPlanForMcp(TRIP_ID);
+    expect(plan.transports.map((t) => t.id)).toEqual(["drive", "va83"]);
+  });
+
   it("marks a Booked leg that needs a Booking confirmation, from one loader call per read", async () => {
     transportFindMany.mockResolvedValue([
       { id: "t-fileless", sortOrder: 0, mode: "TRAIN", fromStopId: "stopA", toStopId: null, depIsHome: false, arrIsHome: false, depPlace: null, arrPlace: null, depAt: null, arrAt: null, reference: null, carrier: null, serviceNumber: null, seat: null, terminal: null, gate: null, coach: null, platform: null, notes: null, bookingState: "BOOKED", bookBy: null, nothingToAttach: false },
