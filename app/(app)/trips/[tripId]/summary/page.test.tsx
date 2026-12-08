@@ -816,13 +816,72 @@ describe("SummaryPage — start-dated rough trip", () => {
 
       render(await renderSummary());
 
-      expect(screen.getByTestId("flag-list")).toHaveTextContent("");
       expect(screen.queryByText(/empty-day/)).not.toBeInTheDocument();
       expect(screen.queryByText(/\d+ notes/)).not.toBeInTheDocument();
     } finally {
       vi.mocked(detectFlags).mockReset();
       vi.mocked(detectFlags).mockReturnValue([]);
     }
+  });
+
+  const ROUGH_2 = stop({ id: "r2", name: "Later Place", nights: 2, country: "France", arriveDate: null, departDate: null, timezone: null, sortOrder: 1 });
+  const ROUGH_TRIP = trip({ ...BASE_TRIP, startDate: "2026-01-01", endDate: null });
+
+  it("counts every Stop in the Stops tile", async () => {
+    readPlanMock.mockResolvedValue(rowsFrom({ trip: ROUGH_TRIP, stops: [ROUGH, ROUGH_2] }));
+
+    render(await renderSummary());
+
+    expect(screen.getByText("Stops").parentElement).toHaveTextContent("2");
+  });
+
+  it("hides the itinerary and the route, which the Not yet scheduled list already covers", async () => {
+    readPlanMock.mockResolvedValue(rowsFrom({ trip: ROUGH_TRIP, stops: [ROUGH, ROUGH_2] }));
+
+    render(await renderSummary());
+
+    expect(screen.getByRole("heading", { name: "Not yet scheduled" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Itinerary at a glance" })).toBeNull();
+    expect(screen.queryByText("No stops added yet.")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Route" })).toBeNull();
+    expect(screen.queryByTestId("route-map")).toBeNull();
+    expect(document.querySelector("[data-map-fallback]")).toBeNull();
+  });
+
+  it("asks for dates in Trip health instead of a flag list, and drops the Flags tile", async () => {
+    readPlanMock.mockResolvedValue(rowsFrom({ trip: ROUGH_TRIP, stops: [ROUGH] }));
+
+    render(await renderSummary());
+
+    const health = document.querySelector('section[aria-labelledby="flags-heading"]') as HTMLElement;
+    expect(within(health).getByText("Give your stops dates")).toBeInTheDocument();
+    expect(within(health).getByRole("link", { name: "Firm up on Plan" })).toHaveAttribute("href", "/trips/iberia/plan");
+    expect(screen.queryByTestId("flag-list")).toBeNull();
+    expect(within(screen.getByTestId("summary-stat-grid")).queryByText("Flags")).toBeNull();
+  });
+
+  it("shows a rough Chapter's chip on its rough Stop", async () => {
+    const roughChapter = chapter({ id: "rc1", name: "Spain Bit", colour: "sun", startDate: null, endDate: null });
+    readPlanMock.mockResolvedValue(
+      rowsFrom({ trip: ROUGH_TRIP, stops: [{ ...ROUGH, chapterId: "rc1" }], chapters: [roughChapter] }),
+    );
+
+    render(await renderSummary());
+
+    expect(screen.getByTestId("chapter-chip")).toHaveTextContent("Spain Bit");
+  });
+
+  it("a firm Trip keeps its itinerary, route, flag list and Flags tile", async () => {
+    readPlanMock.mockResolvedValue(rowsFrom({ trip: trip(BASE_TRIP), stops: [DATED_STOP, ROUGH_STOP] }));
+
+    render(await renderSummary());
+
+    expect(screen.getByRole("heading", { name: "Itinerary at a glance" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Route" })).toBeInTheDocument();
+    expect(screen.getByTestId("flag-list")).toBeInTheDocument();
+    expect(screen.queryByText("Give your stops dates")).toBeNull();
+    expect(within(screen.getByTestId("summary-stat-grid")).getByText("Flags")).toBeInTheDocument();
+    expect(screen.getByText("Stops").parentElement).toHaveTextContent("1");
   });
 
   it("a start-dated trip with no stops stays date-less", async () => {

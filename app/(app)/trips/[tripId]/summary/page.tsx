@@ -62,6 +62,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TripHeaderTrailing } from "@/components/trip/trip-header-trailing";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FlagList } from "@/components/trip/flag-list";
+import { NeedsDatesEmpty } from "@/components/trip/needs-dates-empty";
 import { MakeItFit } from "@/components/trip/make-it-fit";
 import { RouteMapLoader as RouteMap } from "@/components/trip/route-map-loader";
 import type { RouteMapStop } from "@/components/trip/route-map";
@@ -414,7 +415,7 @@ export default async function SummaryPage({
 
       {/* ── Header stat bar ── */}
       <div className={SUMMARY_STAT_GRID_CLASS} data-testid="summary-stat-grid">
-        <StatTile label="Stops" value={String(stops.length)} />
+        <StatTile label="Stops" value={String(span.rough ? allStops.length : stops.length)} />
         <StatTile label="Nights" value={String(totalNights)} />
         <StatTile
           label={hasActual ? "Paid so far" : "Cost budget"}
@@ -424,7 +425,7 @@ export default async function SummaryPage({
             </span>
           }
         />
-        <StatTile
+        {!span.rough && <StatTile
           label="Flags"
           value={
             flags.length === 0 ? (
@@ -447,7 +448,7 @@ export default async function SummaryPage({
               </span>
             )
           }
-        />
+        />}
       </div>
 
       {/* Bold Modular desktop (D6): main column (route + itinerary + flags)
@@ -463,7 +464,7 @@ export default async function SummaryPage({
             {roughStops.map((stop) => {
               const nights = stop.nights ?? 1;
               const chapter = stop.chapterId
-                ? chapters.find((c) => c.id === stop.chapterId)
+                ? rows.chapters.find((c) => c.id === stop.chapterId)
                 : undefined;
               return (
                 <Card key={stop.id} data-stop-card className="overflow-hidden">
@@ -489,6 +490,7 @@ export default async function SummaryPage({
         </section>
       )}
 
+      {!span.rough && <>
       {/* ── Route Map ── */}
       <section aria-labelledby="map-heading">
         <SectionHeading id="map-heading" icon={MapPin} title="Route" />
@@ -660,6 +662,7 @@ export default async function SummaryPage({
           </div>
         )}
       </section>
+      </>}
 
       {/* ── Flags ── */}
           <section aria-labelledby="flags-heading">
@@ -675,7 +678,17 @@ export default async function SummaryPage({
                 />
               </div>
             )}
-            <FlagList flags={flags} tripId={tripId} tripBasePath={tripBasePath} dayLookup={flagDayLookup} />
+            {span.rough ? (
+              <NeedsDatesEmpty
+                firmable
+                planHref={tripSubPath(tripBasePath, "/plan")}
+                icon={FlagIcon}
+                tone="sun"
+                fallback={null}
+              />
+            ) : (
+              <FlagList flags={flags} tripId={tripId} tripBasePath={tripBasePath} dayLookup={flagDayLookup} />
+            )}
           </section>
         </div>
 
