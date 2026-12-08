@@ -80,9 +80,10 @@ space = arbitrary-spacing, rad = arbitrary-radius.
 | 19 | `components/plan/mobile/stop-sheet.tsx` | 16 | 6 | 1 | 4 | 2 | 0 | 3 dur | phone Stop sheet |
 | 20 | `components/trips/tally-card.tsx` | 16 | 8 | 5 | 0 | 1 | 2 | | Trips tally |
 
-Five of the top ten draw something rather than lay something out: `sample-cards`,
-`trips-skeleton`, `polaroid`, `cover-stamp` and the Trips cards whose 300×280 / 600×280
-geometry the skeleton copies. Their fix is shared constants, not tokens. The skeleton
+Five of the top ten draw something rather than lay something out: `sample-cards` (#1),
+`trips-skeleton` (#3), `polaroid` (#10) and the two Trips cards, `trip-card` (#5) and
+`trip-card-hero` (#7), whose 300×280 / 600×280 geometry the skeleton copies. A sixth,
+`cover-stamp` (#17), is in the top twenty. Their fix is shared constants, not tokens. The skeleton
 should read the card's sizes from one place, as `trips-skeleton.tsx:24-26` and
 `trip-card.tsx:52-53` both hard-code `w-[300px] h-[280px] rounded-[24px]`.
 
@@ -306,7 +307,7 @@ below is contradicted by the code.
 | §A6 Button `rounded-md`, `lg` h-12 | `rounded-full` by default, `lg` `h-[52px]` (`components/ui/button.tsx:30,34`) |
 | §A6 Card `rounded-2xl border shadow-soft` | `rounded-lg border-2 shadow-hard-2` (`components/ui/card.tsx:11,36`) |
 | §A6 lists `AnimatedNumber`, `ThemeToggle` | neither is mounted (§2) |
-| §A7 six categories on Tailwind's named palette, map hexes `#0ea5e9`… | nine categories on the hue ramp (`lib/categories.ts:20-29`); map hexes from `lib/map/palette.ts` |
+| §A7 six categories on Tailwind's named palette, map hexes `#0ea5e9`… | eight categories (`lib/categories.ts:19-30`) on a nine-hue ramp (`lib/hues.ts:8`); map hexes from `lib/map/palette.ts` |
 | §A8.3 Leaflet maps, no dark tile style | Google Maps through `GoogleMapFrame` (`components/map/google-map-frame.tsx`), themed through `dark` |
 | intro "~20 primitives … ~140 components" | 82 non-test modules in `components/ui/` |
 
@@ -330,7 +331,7 @@ wrong from its first table. Rewrite §A from `globals.css` or mark it superseded
 From the repo root on `audit/health-2026-12`:
 
 ```sh
-npm run audit:drift -- --json /private/tmp/claude-501/s/136674893323/scratchpad/drift.json
+npm run audit:drift -- --json <out dir>/drift.json
 npx knip --include files,exports,types
 npx vitest run scripts/design-drift.test.ts
 ```

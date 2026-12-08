@@ -51,8 +51,8 @@ are tests.
   - two crons.
 
   Every authenticated one reads the session cookie through `requireUser()` or `auth()`.
-- **Reads.** Most reads are not actions at all. 17 of the 33 `page.tsx` files import `db`
-  directly, and the rest go through 27 `lib/*-loader.ts` / `lib/*-reads.ts` modules called
+- **Reads.** Most reads are not actions at all. 14 of the 33 `page.tsx` files import `db`
+  directly (17 files if the 3 layouts that do are counted), and the rest go through 27 `lib/*-loader.ts` / `lib/*-reads.ts` modules called
   from RSC. A native client gets none of that. Its only read surface is the 21 read tools
   in MCP (§1.3).
 
@@ -360,6 +360,11 @@ The 509 non-test `.ts`/`.tsx` files under `lib/` were classified by their import
 | server-bound | 133 | 166 |
 | UI-bound | 24 | 22 |
 
+The split is an import heuristic. It calls a file pure when it imports none of the above,
+so it also counts files that only run on the server: 15 import `server-only`, and about 23
+in all once `node:*`, `better-auth`, `web-push` and the Anthropic SDK are counted (for
+example `lib/push.ts`, `lib/storage.ts`, `lib/ai.ts`).
+
 `lib/` is the leaf layer the architecture review wanted (card N). Only one file outside
 `lib/mcp/` imports a server action: `lib/booking-import/confirm.ts`. The review counted 14.
 
@@ -396,7 +401,7 @@ The big actions are mostly orchestration:
 
 ### Verdict
 
-**Ready for an API-first native app.** The rules can stay on the server behind an API with
+**Mostly ready for an API-first native app.** The rules can stay on the server behind an API with
 little extraction. Forks and Transport are the two places where logic would need lifting
 out of the action first.
 
@@ -423,7 +428,7 @@ drift between two languages.
 | **Outbox** (ADR 0082) | `lib/outbox/*` (7 modules, IndexedDB in `lib/outbox/idb-store.ts`), `components/outbox/*` (7), 15 importers. It drains on `online` (`components/outbox/outbox-provider.tsx:138,176`) | A persistent queue in the local store, drained by `URLSession` background uploads / `WorkManager`. Native **can** send while the app is closed, which Safari cannot (ADR 0082 Context). The server half (idempotent sends with client-chosen cuids) carries over. | Reuse `lib/outbox` logic with an SQLite store. Background sending needs `expo-background-task` or similar. |
 | **Offline status UI** | `components/offline-banner.tsx`, `lib/offline-status.ts`, `use-online-status`, `visibilitychange` in 9 files | `NWPathMonitor` / `ConnectivityManager` | `@react-native-community/netinfo` |
 | **Web Push** | `web-push` with VAPID (`lib/push.ts:110-114`), `PushManager.subscribe` (`components/account/push-subscribe.ts:88`), the SW `push` handler (`public/sw.js:872`), `app/api/push/route.ts`. The `PushSubscription` model is `endpoint` / `p256dh` / `auth` (`prisma/schema.prisma:1174-1181`) | APNs / FCM device tokens. **Schema and sender change (N-05).** Device labels and the timezone (ADR 0047, 0048) carry over. | `expo-notifications`: same server change. |
-| **View transitions** | React `ViewTransition` in `components/ui/view-transition.tsx`, used by `components/trip/day/day-carousel.tsx:607` and `day-header.tsx`. 14 `::view-transition` rules in `app/globals.css:875-887` | `matchedGeometryEffect` / `.transition`; Compose `AnimatedContent` / shared elements | Reanimated layout animations |
+| **View transitions** | React `ViewTransition` in `components/ui/view-transition.tsx`, used by `components/trip/day/day-carousel.tsx:607` and `day-header.tsx`. 16 `::view-transition` pseudo-element selectors on 12 lines of `app/globals.css:875-916` (the 150ms day-change durations D-01 cites are the four at `:881-887`) | `matchedGeometryEffect` / `.transition`; Compose `AnimatedContent` / shared elements | Reanimated layout animations |
 | **Motion** (ADR 0006) | `motion/react` in 32 files (34 imports). 45 `@keyframes` in `app/globals.css`. Two duration vocabularies (D-01) | SwiftUI `withAnimation` / springs; Compose `animate*AsState`. Needs **one** duration and easing table (D-01) | Reanimated / Moti |
 | **Google Maps JS** (ADR 0076) | `@vis.gl/react-google-maps` in 11 files. `components/map/google-map-frame.tsx:77` (`APIProvider` + a Map ID). `google.maps` in 8 files. Static route images from `app/api/trips/[tripId]/route-snapshot` | Google Maps SDK for iOS / Android with the same Map ID (cloud styling is shared across platforms), or MapKit with its own styling. Pins and polylines get redrawn natively from `lib/map/palette.ts` and `lib/map/pins.ts` | `react-native-maps` (Google provider) |
 | **Radix UI** | 10 `@radix-ui/*` packages, 15 importers, mostly under `components/ui/` (`dialog` 5, `dropdown-menu` 2, `toast` 2, …) | `.sheet` / `.presentationDetents`, `Menu`, `Picker`, `TabView`; Compose `ModalBottomSheet`, `DropdownMenu`. The 768px Sheet-versus-Dialog split (O-02) does not exist on a phone | Gorhom bottom sheet, the native menu libraries |
@@ -491,7 +496,7 @@ Each risk is tagged with a small step to take before the port starts.
 
 | # | risk | evidence | de-risk before the port |
 |---|---|---|---|
-| 1 | **There is no app API.** 190 operations are Server Actions and the reads are RSC. A native client can reach 69 operations, and then only as a Claude connection. (N-01, N-02) | §1; `lib/server-action-exports.test.ts`; 17 pages importing `db` | Write the ADR that picks the API shape (REST or RPC over the existing action functions, reusing the `requireUser` seam). Generate the operation list from the allowlist test, so coverage stays measurable. |
+| 1 | **There is no app API.** 190 operations are Server Actions and the reads are RSC. A native client can reach 69 operations, and then only as a Claude connection. (N-01, N-02) | §1; `lib/server-action-exports.test.ts`; 14 of 33 pages importing `db` (17 with layouts) | Write the ADR that picks the API shape (REST or RPC over the existing action functions, reusing the `requireUser` seam). Generate the operation list from the allowlist test, so coverage stays measurable. |
 | 2 | **Offline read depends on cached HTML.** A native app needs a stored Trip read model and a sync that do not exist yet. (N-04) | ADR 0016; `public/sw.js`; `offline-warmer.tsx` | Build card A (one Trip read model) as a serialisable payload, and have the warmer and Print consume it. The native store then has a shape. |
 | 3 | **Auth is cookie-only, and the one token flow only admits Claude.** Sign-in is a magic link and Google. Activity labels all token writes "via Claude". | `lib/auth/auth.ts:146-151,218,228,267`; `redirect-allowlist.ts:14,37-38`; `acting-traveller.ts:18` | Spike the `bearer` plugin or a first-party OAuth client with a universal-link redirect. Add a source parameter to `runAsTraveller`. Check whether offering Google sign-in on iOS brings in Sign in with Apple (App Store guideline 4.8). |
 | 4 | **Push is Web Push down to the schema.** (N-05) | `prisma/schema.prisma:1174-1181`; `lib/push.ts:110-114` | Add a `channel` column with `webpush` as the only value, and route `lib/push.ts` through a per-channel sender. That is one migration now, against a redesign later. |

@@ -118,8 +118,6 @@ Findings:
   - Path: `shots/phase/home/sketching/1440-light-fold.png`.
 - **P2-08 · rough · both · Final prep.** The Home primary action is "Add a
   place" three days before the trip.
-  - The map card says "Add coordinates…" on the phone but "The map didn't
-    load" on desktop.
   - Paths: `shots/phase/home/final-prep/iphone17-pwa-light-part1.png`,
     `shots/phase/home/final-prep/1440-light-fold.png`.
 - **P2-09 · broken · phone · Past.** The map-fallback route list is cut off
@@ -156,10 +154,10 @@ Findings:
   - The desktop Jump to list and Summary's Itinerary at a glance group the
     Stops the same way.
   - A Stop that arrives on the day a Chapter ends lands in that Chapter.
-    This looks like an inclusive end date against CONTEXT.md's rule that a
-    Stop belongs to the Chapter whose dates cover its arrive date. It could
-    also be how the seed data was written. Check the seed data before
-    fixing.
+    The cause is a rule, not the seed data: the Chapter self-heal gives
+    adjacent Chapters a shared day, and the inclusive date check puts that
+    day's Stop in the earlier one. The report has the code trail ("Why the
+    Chapter bug happens") and the fix (H-01).
   - Paths: `shots/deep/plan/deep/iphone17-pwa-light-part2.png`,
     `shots/deep/plan/deep/1440-light-part3.png`,
     `shots/deep/summary/deep/1440-light-part2.png`,
@@ -212,7 +210,7 @@ Per Phase:
 Findings:
 
 - **P2-19 · rough · both · Sketching, Planning, empty.** "No dates yet" has
-  no Set dates button. Money and Calendar have one in the same state.
+  no Set dates button. Money and Calendar have one in the same Phase.
   - Paths: `shots/phase/summary/sketching/iphone17-pwa-light-fold.png`,
     `shots/deep/summary/deep/iphone17-pwa-light-part2.png` *(planning)*.
 - **P2-20 · rough · both · Travelling, Past.** The map fallback leaves a
@@ -512,7 +510,9 @@ Findings:
 
 ### Account — `/account`
 
-**Makes sense?** Yes. The Digest status line is already decided.
+**Makes sense?** Yes. Whether every Traveller should see the Digest status
+line is an open question in the polish decisions
+(`docs/audits/2026-11-20-polish-decisions.md:110`), so it is not raised here.
 
 Findings:
 
@@ -652,9 +652,10 @@ Findings:
    - "Add a place" three days out;
    - Make it fit on a finished trip;
    - Checklists opening on overdue Pre-trip tasks mid-trip;
-   - Settings leading with the cover picker.
+   - Settings leading with the cover picker;
+   - Summary's "No dates yet" with no Set dates button.
 
-   See P2-02, P2-08, P2-16, P2-22, P2-35 and P2-44.
+   See P2-02, P2-08, P2-16, P2-19, P2-22, P2-35 and P2-44.
 
 3. **Covers lead the phone Home.** On Sketching, Final prep and Past, a
    gradient or stamp cover takes the first screen before the hero. On Final
@@ -677,12 +678,11 @@ Findings:
    the same trip:
    - "Firm up" against "Pick your dates";
    - "Add a place" against "Add a stop";
-   - "Add coordinates" against "The map didn't load";
    - legend dots against icon tiles;
    - Wishlist colours on desktop only.
 
    Alpine is the extreme case: the same screen disagrees with itself about
-   whether the trip has dates. See P2-01, P2-06, P2-08, P2-29 and P2-34.
+   whether the trip has dates. See P2-01, P2-06, P2-29 and P2-34.
 
 6. **Things shown twice.** Several pages repeat the same information:
    - Journal dates on every card;

@@ -1,7 +1,7 @@
 # Health audit capture notes (2026-12-08)
 
-Capture dir (outside the repo, not in git): `/private/tmp/claude-501/s/136674893323/scratchpad/health-audit/`
-Auth state: `/private/tmp/claude-501/s/136674893323/scratchpad/auth.json` (created by the harness's dev login on this run).
+Capture dir (outside the repo, not in git): `<capture dir>`, a session scratch folder.
+Auth state: `<auth.json>`, in the same scratch folder (created by the harness's dev login on this run).
 
 ## Commands run
 
@@ -44,7 +44,7 @@ Alpine Road Loop (planning) is not a trip the harness captures.
 
 ## Share token
 
-The seeded deep trip already had a Share link; the harness read it off settings. Token: `b875bd58-cdce-475a-95f3-5eef6a88f4ee`. Nothing was created.
+The harness used the seeded demo Share link, which the deep trip already had, and read it off Settings. Nothing was created.
 
 ## Coverage gaps
 
@@ -73,10 +73,10 @@ Not opened: phase home folds at 1440, deep home at iphone17-pwa, other overlays.
 
 ## Planning pass
 
-The first run had no Planning-Phase Home (the deep trip drifted to travelling), so a second run covered Alpine Road Loop — Spring 2027 into a separate out dir: `/private/tmp/claude-501/s/136674893323/scratchpad/health-audit-planning/` (not merged with the main dir). Same dev server setup (paid keys blank, localhost DB), same auth state.
+The first run had no Planning-Phase Home (the deep trip drifted to travelling), so a second run covered Alpine Road Loop — Spring 2027 into a separate out dir, `<planning capture dir>` (not merged with the main dir). Same dev server setup (paid keys blank, localhost DB), same auth state.
 
 ```
-LAYOUT_AUDIT_OUT=/private/tmp/claude-501/s/136674893323/scratchpad/health-audit-planning LAYOUT_AUDIT_AUTH_STATE=/private/tmp/claude-501/s/136674893323/scratchpad/auth.json LAYOUT_AUDIT_DEEP_TRIP="Alpine Road Loop — Spring 2027" LAYOUT_AUDIT_SETS=deep LAYOUT_AUDIT_PROFILES=iphone17-pwa,1440 LAYOUT_AUDIT_ONLY="deep/home/,deep/plan/,deep/summary/,deep/today/" npm run audit:layout
+LAYOUT_AUDIT_OUT=<planning capture dir> LAYOUT_AUDIT_AUTH_STATE=<auth.json> LAYOUT_AUDIT_DEEP_TRIP="Alpine Road Loop — Spring 2027" LAYOUT_AUDIT_SETS=deep LAYOUT_AUDIT_PROFILES=iphone17-pwa,1440 LAYOUT_AUDIT_ONLY="deep/home/,deep/plan/,deep/summary/,deep/today/" npm run audit:layout
 ```
 
 Result: 8 of 8 captured (home, plan, summary, today at each profile), 0 skipped, 0 errored, 34 files, 55 auto findings. Trip `alpine-road-loop-spring-2027-15`; manifest records Phase `planning`; no coverage gaps. No paid-host lines in the dev log. In this dir the capture ids still read `deep/...` and mean Alpine, not EU Christmas.
