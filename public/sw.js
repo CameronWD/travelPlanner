@@ -315,8 +315,8 @@ function pickOfflineStart(cachedUrls, lastTripPath) {
 }
 
 // Mirrors answersSavedCopyFirst(), refusesSavedCopy() and opensSavedTripFirst() in lib/offline.ts (ADR 0083).
-function answersSavedCopyFirst(pathname, search) {
-  return search === '' && isCachedTripHome(pathname);
+function answersSavedCopyFirst(pathname, search, justSavedCopy) {
+  return search === '' && !justSavedCopy && isCachedTripHome(pathname);
 }
 
 function refusesSavedCopy(response) {
@@ -610,13 +610,14 @@ async function networkFirst(event) {
 
   if (request.mode === 'navigate') {
     const { pathname, search } = new URL(request.url);
+    const justSavedCopy = wasSavedCopy(savedCopyRecords, pathname, Date.now());
     savedCopyRecords = withoutSavedCopyRecord(savedCopyRecords, pathname);
     const redirect = takeOfflineRedirect(request.url);
     if (redirect && !redirect.refresh) {
       const cached = await servableCached(request);
       if (cached) return announceSavedCopy(event, cached);
     }
-    if (answersSavedCopyFirst(pathname, search)) {
+    if (answersSavedCopyFirst(pathname, search, justSavedCopy)) {
       const cached = await servableCached(request);
       if (cached) {
         event.waitUntil(refreshSavedHome(event, pathname).catch(() => {}));

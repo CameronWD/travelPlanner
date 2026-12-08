@@ -835,13 +835,17 @@ describe('fullSizeFileUrl', () => {
 
 describe('Trip home answers from its saved copy first (ADR 0083)', () => {
   it('only a Trip home with no query', () => {
-    expect(answersSavedCopyFirst('/trips/a', '')).toBe(true);
-    expect(answersSavedCopyFirst('/trips/a', '?x=1')).toBe(false);
-    expect(answersSavedCopyFirst('/trips/a/day/2026-12-07', '')).toBe(false);
-    expect(answersSavedCopyFirst('/trips/a/budget', '')).toBe(false);
-    expect(answersSavedCopyFirst('/trips', '')).toBe(false);
-    expect(answersSavedCopyFirst('/trips/new', '')).toBe(false);
-    expect(answersSavedCopyFirst('/', '')).toBe(false);
+    expect(answersSavedCopyFirst('/trips/a', '', false)).toBe(true);
+    expect(answersSavedCopyFirst('/trips/a', '?x=1', false)).toBe(false);
+    expect(answersSavedCopyFirst('/trips/a/day/2026-12-07', '', false)).toBe(false);
+    expect(answersSavedCopyFirst('/trips/a/budget', '', false)).toBe(false);
+    expect(answersSavedCopyFirst('/trips', '', false)).toBe(false);
+    expect(answersSavedCopyFirst('/trips/new', '', false)).toBe(false);
+    expect(answersSavedCopyFirst('/', '', false)).toBe(false);
+  });
+
+  it('not a Trip home it answered from the saved copy a moment ago, so a failed refresh cannot reload into the copy again', () => {
+    expect(answersSavedCopyFirst('/trips/a', '', true)).toBe(false);
   });
 
   it('/ opens the saved Trip home at once only when the offline start is a Trip home', () => {

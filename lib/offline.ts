@@ -595,9 +595,11 @@ export function pickOfflineStart(cachedUrls: string[], lastTripPath: string | nu
 
 // ADR 0083: Trip home, and `/` when it would open a saved Trip home, are answered
 // from the saved copy at once while the network refreshes the cache behind it;
-// every other navigation keeps ADR 0077's race. Mirrored in sw.js.
-export function answersSavedCopyFirst(pathname: string, search: string): boolean {
-  return search === '' && isCachedTripHome(pathname);
+// every other navigation keeps ADR 0077's race. A Trip home it answered from the
+// copy a moment ago races too: a failed refresh reloads the page, and the copy
+// again would refresh and reload again. Mirrored in sw.js.
+export function answersSavedCopyFirst(pathname: string, search: string, justSavedCopy: boolean): boolean {
+  return search === '' && !justSavedCopy && isCachedTripHome(pathname);
 }
 
 // The server's refusal of a Trip home answered at once (deleted, no longer a

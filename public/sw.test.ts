@@ -476,7 +476,7 @@ describe("offline cache mirror of lib/offline.ts", () => {
   });
 
   it("answers Trip home from its saved copy first exactly as lib/offline.ts does (ADR 0083)", () => {
-    expect(SW_SOURCE).toContain("function answersSavedCopyFirst(pathname, search) {\n  return search === '' && isCachedTripHome(pathname);\n}");
+    expect(SW_SOURCE).toContain("function answersSavedCopyFirst(pathname, search, justSavedCopy) {\n  return search === '' && !justSavedCopy && isCachedTripHome(pathname);\n}");
     expect(SW_SOURCE).toContain("function refusesSavedCopy(response) {\n  return response.type === 'opaqueredirect' || response.redirected || (response.status >= 300 && response.status < 500);\n}");
     expect(SW_SOURCE).toContain("function opensSavedTripFirst(pathname, search, start) {\n  return pathname === LAUNCH_HANDOVER_PATH && search === '' && start !== null && isCachedTripHome(start);\n}");
     expect(SW_SOURCE).toContain("return data.type === WAS_SAVED_COPY_MESSAGE && typeof data.url === 'string' ? data.url : null;");
@@ -1504,6 +1504,26 @@ describe("public/sw.js — Trip home answers from its saved copy at once (ADR 00
     await expect(settle(nav.waits)).resolves.toBeUndefined();
     expect(await stored(c, HOME)).toBe("saved-home");
     expect(await lastTrip(c)).toBe("/trips/a");
+  });
+
+  it("a Trip home answered from its saved copy a moment ago races the network for 4s the next time", async () => {
+    const c = matchingCaches();
+    await savePages(c, { "/trips/a": "saved-home" });
+    slowNetwork();
+    const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+    withClient(getClient);
+
+    const first = open(dispatch, navigation(HOME));
+    expect(await (await first.answered).text()).toBe("saved-home");
+
+    const reload = open(dispatch, navigation(HOME));
+    await vi.advanceTimersByTimeAsync(NAVIGATION_TIMEOUT_MS - 1);
+    expect(reload.settled()).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+
+    const response = await reload.answered;
+    expect(await response.text()).toBe("saved-home");
+    expect(response.headers.get(SAVED_COPY_HEADER)).toBe("1");
   });
 
   it("a Trip home with no saved copy waits for the network as before", async () => {
