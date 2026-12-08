@@ -50,3 +50,7 @@ Trip home only (`/trips/<trip>`, every Phase, phone and desktop):
   the app is hidden, offline, or on a connection that asks to save data.
 - Usage's appear time for Trip home now measures when the first copy shows,
   not when fresh data arrives.
+- If a session expires without a sign-out on a shared device, the next person
+  to open the app can briefly see the previous Traveller's saved Home at once
+  (before, only on a slow network). It is dropped as soon as the server
+  refuses it.
