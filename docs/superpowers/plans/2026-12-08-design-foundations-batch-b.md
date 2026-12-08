@@ -39,7 +39,7 @@ The names are fixed by this plan, and the values are the spec's:
 | type | 10–11 → caption · 12–13 → meta · 14–16 → body · 17–19 → title · 20–24 → section · 26–30 → page · 32–44 → display |
 | Tailwind named sizes | `text-xs` 12 → meta · `text-sm` 14 → body · `text-base` 16 → body · `text-lg` 18 → title · `text-xl` 20 → section · `text-2xl` 24 → section · `text-3xl` 30 → page · `text-4xl` 36 → display |
 | radius | 3–4px and bare `rounded` → `rounded-full` · 8–12 → `rounded-sm` (10) · 14–16 → `rounded-md` (14) · 18–22 → `rounded-lg` (20) · 24 / 28 / `rounded-2xl` / `rounded-3xl` → `rounded-xl` (24) · `rounded-full` and `rounded-none` stay |
-| shadow | `shadow-hard-1`…`shadow-hard-4` · `shadow-hard-5` → `shadow-hard-4` · `shadow-soft` and `shadow-soft-lg` → `shadow-hard-2` · `shadow-cta` and every `shadow-[…]` → `shadow-accent` plus a hue utility |
+| shadow | `shadow-hard-1`…`shadow-hard-4` · `shadow-hard-5` → `shadow-hard-4` · `shadow-soft` and `shadow-soft-lg` → `shadow-hard-2` · `shadow-cta` and every `shadow-[…]` → `shadow-pop` plus a hue utility |
 
 ### Other scales
 - **Weight:** `font-medium` → `font-semibold`. Allowed: `font-semibold`, `font-bold`, `font-extrabold`, and `font-normal` only as a reset.
@@ -70,6 +70,8 @@ The names are fixed by this plan, and the values are the spec's:
 - No new dependencies.
 
 ### Working rules
+- **Name collision:** the spec's "one `shadow-accent`" is named `shadow-pop`. `--color-accent` already exists, and Tailwind 4 resolves `shadow-<x>` against both `--shadow-*` and `--color-*`. No type token name may collide with a `--color-*`, and none does today.
+- **iOS input zoom:** one unlayered rule in `globals.css`, `@media (pointer: coarse) { input, textarea, select { font-size: max(16px, 1em); } }`. It sits outside every `@layer`, so it beats Tailwind utilities. Inputs then use the scale like everything else (`text-body`), with no per-component exception and no lint override.
 - **Comments and docs:** no comments unless the WHY is non-obvious. No JSDoc.
 - **Subagents:** never run `npm run feedback:*`, never read `.env.production.local`, never run `next start`, `npm test` or `npm run build`.
 - **Staging:** stage by explicit path, and never stage `AGENTS.md`, `CLAUDE.md`, `.vitest.gates.config.ts` or `designhandover/`.
@@ -79,9 +81,9 @@ The names are fixed by this plan, and the values are the spec's:
 
 ## Review Focus
 
-1. **Dark mode scrim and shadows.** Sheet and Dialog in dark mode must not lighten the page. `shadow-hard-*` in dark uses `--border`, so check that `shadow-accent` has a dark value. Pinned in Task 1.
+1. **Dark mode scrim and shadows.** Sheet and Dialog in dark mode must not lighten the page. `shadow-hard-*` in dark uses `--border`, so check that `shadow-pop` has a dark value. Pinned in Task 1.
 2. **Conditional classes the codemod can't parse.** Strings built inside `cn()` ternaries, template literals with `${}`, and class maps in `.ts` files. The lint rule in Task 8 is the net: it must flag these, so its test covers a ternary branch and a template literal.
-3. **Mobile input font size.** Inputs must stay at 16px or more on iOS, or Safari zooms on focus. `components/ui/mobile-font-size.test.tsx` already guards this, and mapping 14–16 → body (15) would break it. Inputs use a documented exception (`text-base` stays on Input and Textarea at mobile widths). Pinned in Task 2.
+3. **Mobile input font size.** Inputs must stay at 16px or more on touch devices, or iOS zooms on focus. That includes raw `<input>`/`<select>` at call sites, `place-combobox`, `money-input` and `date-field`. The global coarse-pointer rule covers all of them. Pinned in Task 1, where `mobile-font-size.test.tsx` is rewritten to assert the rule exists in globals.css, unlayered, and that it targets input, textarea and select.
 4. **Touch targets.** `icon-sm` is 32px visible but must have a 44px hit area. `components/ui/touch-target.ts` and `focus-ring.test.tsx` exist. Pinned in Task 2.
 5. **Body size change shifting layouts.** 14 → 15px could wrap one-line rows, tab labels and pills. That needs eyes, not tests. The review gate (Task 10) shows every page before and after.
 
@@ -101,9 +103,9 @@ The names are fixed by this plan, and the values are the spec's:
 
 **Interfaces:**
 - **Produces:** every utility named in Global Constraints, defined in CSS.
-  - `--shadow-accent` is `4px 4px 0 hsl(var(--shadow-accent-hue))`, with `--shadow-accent-hue` defaulting to `var(--coral)`.
-  - Hue utilities set the hue: `@utility shadow-accent-coral`, `-sun`, `-teal`, and one for each other hue a `shadow-[…]` or `shadow-cta` currently uses (grep them).
-  - `.dark` gives `shadow-accent` a dark-safe value consistent with how `--shadow-1..5` use `--border`.
+  - `--shadow-pop` is `4px 4px 0 hsl(var(--shadow-pop-hue))`, with `--shadow-pop-hue` defaulting to `var(--coral)`.
+  - Hue utilities set the hue: `@utility shadow-pop-coral`, `-sun`, `-teal`, and one for each other hue a `shadow-[…]` or `shadow-cta` currently uses (grep them).
+  - `.dark` gives `shadow-pop` a dark-safe value consistent with how `--shadow-1..5` use `--border`.
 - **Produces:** `export const DESIGN_EXEMPT: readonly string[]` (globs) and `export function isDesignExempt(file: string): boolean` in `scripts/design-exempt.ts`.
 - **Produces:** `lib/motion.ts` exports `DUR = { fast: 0.12, base: 0.18, slow: 0.32, exit: 0.2 }` and `STAGGER = 0.04`. Keep the existing export names and change only their values. If the existing names differ, keep them and note that in the report.
 - **Keep for now:** the old tokens `--radius-2xl`, `shadow-hard-5`, `shadow-soft`, `shadow-soft-lg` and `shadow-cta` stay until Task 8, so the tree builds between tasks. Task 8 removes them.
@@ -121,8 +123,9 @@ The names are fixed by this plan, and the values are the spec's:
   - Make `.text-label` apply the caption size.
   - Write `design/tokens.json` in the same shape as the old playground file, extended.
   - Update `lib/motion.ts`.
-- [ ] **Step 5: Confirm the tests pass**, plus `components/ui/mobile-font-size.test.tsx`.
-- [ ] **Step 6: Commit** with the message `feat(design): one token scale in globals.css, mirrored in design/tokens.json`.
+- [ ] **Step 5: Add the input-zoom rule and test it.** Add the global coarse-pointer rule, and rewrite `components/ui/mobile-font-size.test.tsx` to read `app/globals.css` and assert the rule is present outside any `@layer`. Then add a compiled-CSS check to `design/tokens.test.ts`. Use Tailwind's compiler (`@tailwindcss/node` or `tailwindcss` `compile`, whichever the repo has) on `@import "tailwindcss"; @import "./app/globals.css"` with candidates `shadow-pop`, `text-caption` … `text-display` and `bg-scrim`. Assert that `.shadow-pop` emits `box-shadow` and no `--tw-shadow-color`, and that each `text-<token>` emits `font-size`. If compiling in a test is impractical, say so in the report and assert by parsing `@theme` for collisions instead.
+- [ ] **Step 6: Confirm the tests pass.**
+- [ ] **Step 7: Commit** with the message `feat(design): one token scale in globals.css, mirrored in design/tokens.json`.
 
 ### Task 2: Primitives onto the tokens
 
@@ -136,16 +139,16 @@ The names are fixed by this plan, and the values are the spec's:
   - `icon` is `size-11` (44px).
   - `icon-sm` is `size-8` (32px), with a 44px hit area from an absolutely positioned `before:` pseudo-element (`before:absolute before:-inset-1.5`), or from `touch-target.ts` if it already provides one.
   - Text sizes map per the type table: sm/md 13 → `text-meta`, lg 15 → `text-body`.
-  - The primary hover shadow becomes `shadow-accent`.
+  - The primary hover shadow becomes `shadow-pop`.
 - **Dialog and Sheet:** both use `bg-scrim`.
 - **Card:** default `rounded-lg shadow-hard-2`. Its radius and shadow variants use only the mapped steps.
 
 - [ ] **Step 1: Write the failing tests.**
   - **Button:** `size="icon-sm"` renders `size-8` and a hit-area class, and its measured or declared hit area is at least 44. `size="icon"` renders `size-11`.
   - **Dialog/Sheet:** the overlay has class `bg-scrim`. Sheet no longer uses `bg-foreground/40`.
-  - **No raw values:** every touched primitive's rendered `className` contains no `text-[`, `rounded-[`, `shadow-[`, `text-xs|sm|base|lg|xl`, `rounded-2xl` or `font-medium`. Input and Textarea are the exception: they keep their documented mobile 16px rule.
+  - **No raw values:** every touched primitive's rendered `className` contains no `text-[`, `rounded-[`, `shadow-[`, `text-xs|sm|base|lg|xl`, `rounded-2xl` or `font-medium`.
 - [ ] **Step 2: Run the tests and confirm they FAIL.**
-- [ ] **Step 3: Migrate the primitives.** Use `text-base` for Input and Textarea at mobile only, as today. Write the WHY as a one-line comment: iOS zooms on inputs under 16px.
+- [ ] **Step 3: Migrate the primitives.** Input, Textarea and SelectTrigger use `text-body` like everything else, because the Task 1 global rule handles iOS zoom.
 - [ ] **Step 4: Confirm the primitive tests pass**, including `focus-ring.test.tsx` and `mobile-font-size.test.tsx`.
 - [ ] **Step 5: Commit** with the message `refactor(ui): primitives on the aligned scales; icon-sm with a 44px hit area`.
 
@@ -165,8 +168,9 @@ The names are fixed by this plan, and the values are the spec's:
     - `duration-[Nms]` / `duration-N` to the nearest motion step
     - `z-[500|60|1]`
     - arbitrary spacing of exactly 18px to `gutter`, and other arbitrary spacing to the nearest Tailwind step
-  - A `shadow-[…]` gets rewritten to `shadow-accent shadow-accent-<hue>` only when the hue is one of the Task 1 hue utilities. Otherwise it goes into `unresolved`.
+  - A `shadow-[…]` gets rewritten to `shadow-pop shadow-pop-<hue>` only when the hue is one of the Task 1 hue utilities. Otherwise it goes into `unresolved`.
   - Anything it can't map (`calc`, `var()`, a value at or above 48px outside the exemption) also goes into `unresolved`.
+  - **Scope:** bare-word rewrites (`rounded`, `text-sm`, `shadow-soft`, `font-medium` and so on) apply only in class contexts. Those are a `className=` value, arguments to `cn(`/`clsx(`/`cva(`, and object literals or arrays passed to them. Bracketed arbitrary tokens (`text-[13px]`, `rounded-[…]`, `shadow-[…]`, `z-[…]`) are unambiguous, so they are rewritten in any string.
   - CLI: `tsx scripts/design-codemod.ts <glob...>` rewrites the files in place, skips `isDesignExempt` files, and prints the unresolved items per file.
 - **Mapping rule for type:** map by px. 32–44 goes to display. 45–47 also goes to display. 48 and up is unresolved, so a human decides whether it is a hero number.
 
@@ -175,12 +179,13 @@ The names are fixed by this plan, and the values are the spec's:
   - Tailwind named sizes: `text-xs`→`text-meta`, `text-sm`→`text-body`, `text-lg`→`text-title`, `text-2xl`→`text-section`, `text-4xl`→`text-display`.
   - Radius: `rounded`→`rounded-full`, `rounded-[12px]`→`rounded-sm`, `rounded-[16px]`→`rounded-md`, `rounded-[22px]`→`rounded-lg`, `rounded-2xl`→`rounded-xl`, `rounded-3xl`→`rounded-xl`, `rounded-t-[28px]`→`rounded-t-xl`.
   - Shadow and weight: `shadow-hard-5`→`shadow-hard-4`, `shadow-soft-lg`→`shadow-hard-2`, `font-medium`→`font-semibold`, `duration-150`→`duration-fast`, `duration-300`→`duration-slow`, `z-[500]`→`z-map-overlay`, `p-[18px]`→`p-gutter`, `gap-[13px]`→`gap-3`.
-  - Variants and strings: `md:text-[22px]`→`md:text-section`, `hover:shadow-[5px_5px_0_hsl(var(--coral))]`→`hover:shadow-accent hover:shadow-accent-coral`, and a template literal `` `a ${x} text-[13px]` `` → `` `a ${x} text-meta` ``.
-  - These must NOT change: a non-class string such as `"text-[13px] is the old size"` inside a comment, `rounded-full`, `text-caption`, and an import path.
+  - Variants and strings: `md:text-[22px]`→`md:text-section`, `hover:shadow-[5px_5px_0_hsl(var(--coral))]`→`hover:shadow-pop hover:shadow-pop-coral`, and a template literal `` `a ${x} text-[13px]` `` → `` `a ${x} text-meta` ``.
+  - These must NOT change: a non-class string such as `"text-[13px] is the old size"` inside a comment; `variant="rounded"`; `{ shape: "rounded" }` outside `cn`/`cva`; `rounded-full`; `text-caption`; and an import path.
+  - **Drift script:** extend `scanSource` in `scripts/design-drift.ts` so `shadow-[…]` is counted as `arbitrary-shadow`. Today it reports 0, against 22 known hits. Add a test in `scripts/design-drift.test.ts` on `hover:shadow-[5px_5px_0_hsl(var(--coral))]`.
 - [ ] **Step 2: Run the tests and confirm they fail.** `npx vitest run -c .vitest.gates.config.ts scripts/design-codemod.test.ts` should FAIL.
 - [ ] **Step 3: Implement it** with a regex tokenizer over string and template literal bodies. TypeScript's own scanner (`typescript` is already a dependency) is preferred if the regex mis-hits comments.
 - [ ] **Step 4: Confirm the tests pass.** Then dry-run it over the repo with a `--dry` flag that prints counts only, and paste the totals into the report.
-- [ ] **Step 5: Commit** with the message `feat(scripts): design codemod for the aligned scales`.
+- [ ] **Step 5: Commit** with the message `feat(scripts): design codemod for the aligned scales; drift counts shadows`.
 
 ### Tasks 4–7: Call sites, by area
 
@@ -227,7 +232,7 @@ Each of these tasks has the same shape. Only the globs differ.
   - `\btext-(xs|sm|base|lg|xl|[234]xl)\b`
   - `\brounded-(2xl|3xl)\b`
 
-  The message names the token to use instead. Input and Textarea's mobile rule gets a scoped override block for those two files.
+  The message names the token to use instead. There is no input override, because the global coarse-pointer rule handles iOS.
 - **Drift baseline:** `design-drift.baseline.json` holds the per-kind counts from `npm run audit:drift` after Task 7, with exempt files excluded. The test fails if any kind's current count is above its baseline. It passes when the counts drop, and the message tells you to lower the baseline.
 
 - [ ] **Step 1: Write the lint tests** in `eslint.config.test.ts`, following its existing `lintText` helper.
@@ -267,9 +272,9 @@ Each of these tasks has the same shape. Only the globs differ.
 
 The controller does this step, because it needs a dev server, a publish and Cam.
 
-1. **Capture:** run the layout-audit harness for every page on `main` (in a temp worktree) and on this branch.
+1. **Capture:** the "before" set was captured before Task 1 into the scratchpad's `batchB-before`, from this branch while its code still matched main. Capture "after" on this branch with the same settings.
    - Settings: `LAYOUT_AUDIT_PROFILES=iphone17-pwa,1440`, light, demo seed.
    - Add a dark spot-check of Home, Plan, Day, Money and Trips.
    - Blank the paid keys and point `DATABASE_URL` at `localhost`.
-2. **Publish:** a private before/after artifact page, side by side, with unchanged pages collapsed.
+2. **Publish:** a private before/after artifact page, side by side, grouped by area. The body-size change touches every page, so "collapse unchanged" collapses nothing.
 3. **Review:** Cam reviews it. Pages that look wrong go back through a fix round before merge.
