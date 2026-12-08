@@ -1,17 +1,21 @@
 import { describe, it, expect } from "vitest";
-import type { Node } from "postcss";
-import { atRules, decls, findRules } from "@/test/helpers/css";
-
-const insideLayer = (node: Node) => {
-  for (let p = node.parent; p; p = p.parent) if (p.type === "atrule" && (p as { name?: string }).name === "layer") return true;
-  return false;
-};
+import { atRule, atRules, decls, rule } from "@/test/helpers/css";
 
 describe("form controls are ≥16px on coarse pointers (iOS zoom guard)", () => {
-  it("one unlayered rule lifts input, textarea and select to 16px", () => {
-    const coarse = atRules("media", "(pointer: coarse)").filter((m) => !insideLayer(m));
-    const fields = findRules("input", coarse).filter((r) => r.selector.replace(/\s+/g, " ") === "input, textarea, select");
-    expect(fields).toHaveLength(1);
-    expect(decls(fields[0])).toEqual({ "font-size": "max(16px, 1em)" });
+  it("lifts the small type tokens to 16px on input, textarea and select, in the base layer", () => {
+    const coarse = atRules("media", "(pointer: coarse)", atRule("layer", "base"));
+    expect(coarse).toHaveLength(1);
+    expect(decls(rule(["input", "textarea", "select"], coarse[0]))).toEqual({
+      "--text-caption": "16px",
+      "--text-meta": "16px",
+      "--text-body": "16px",
+      "font-size": "max(16px, 1em)",
+    });
+  });
+
+  it("leaves text-title and up alone", () => {
+    const coarse = atRules("media", "(pointer: coarse)", atRule("layer", "base"))[0];
+    const vars = Object.keys(decls(rule(["input", "textarea", "select"], coarse)));
+    for (const big of ["title", "section", "page", "display"]) expect(vars).not.toContain(`--text-${big}`);
   });
 });

@@ -9,13 +9,14 @@ import tokens from "./tokens.json";
 const light = () => decls(lightTheme());
 const dark = () => decls(rule(".dark"));
 const theme = () => decls(atRule("theme", "inline"));
+const typeTheme = () => decls(atRule("theme", ""));
 
 const TYPE = ["caption", "meta", "body", "title", "section", "page", "display"] as const;
 const RADIUS = ["sm", "md", "lg", "xl"] as const;
 const SHADOW = ["hard-1", "hard-2", "hard-3", "hard-4", "pressed", "pop"] as const;
 const DURATION = ["fast", "base", "slow", "exit", "stagger"] as const;
 const Z = ["map-overlay", "sticky", "overlay", "progress"] as const;
-const POP_HUES = ["coral", "sun", "teal", "ink"] as const;
+const POP_HUES = ["coral", "sun", "teal", "ink", "current"] as const;
 
 type Shadow = { offsetX: string; offsetY: string; blur: string; spread: string; color: string };
 type ShadowToken = { $value: Shadow; $extensions?: { dark?: { color: string } } };
@@ -47,8 +48,8 @@ describe("design/tokens.json mirrors app/globals.css", () => {
     expect(Object.keys(tokens.scrim)).toEqual(["light", "dark"]);
     expect(tokens.shadow.pop.$extensions.hues).toEqual([...POP_HUES]);
 
+    for (const name of TYPE) expect(typeTheme()).toHaveProperty(`--text-${name}`);
     const t = theme();
-    for (const name of TYPE) expect(t).toHaveProperty(`--text-${name}`);
     for (const name of RADIUS) expect(t).toHaveProperty(`--radius-${name}`);
     expect(t).toHaveProperty("--spacing-gutter");
     expect(t["--color-scrim"]).toBe("hsl(var(--scrim))");
@@ -58,11 +59,11 @@ describe("design/tokens.json mirrors app/globals.css", () => {
     expect(l).toHaveProperty("--shadow-pop");
   });
 
-  it("type scale is 11 / 13 / 15 / 17 / 22 / 28 / 40, each with its line-height and tracking", () => {
+  it("type scale is 11 / 13 / 15 / 17 / 22 / 28 / 40, each with its line-height and any non-zero tracking", () => {
     expect(TYPE.map((n) => tokens.type[n].$value.fontSize)).toEqual(["11px", "13px", "15px", "17px", "22px", "28px", "40px"]);
-    const t = theme();
+    const t = typeTheme();
     for (const name of TYPE) {
-      const v = tokens.type[name].$value;
+      const v: { fontSize: string; lineHeight: number; letterSpacing?: string } = tokens.type[name].$value;
       expect(t[`--text-${name}`], name).toBe(v.fontSize);
       expect(t[`--text-${name}--line-height`], name).toBe(String(v.lineHeight));
       expect(t[`--text-${name}--letter-spacing`], name).toBe(v.letterSpacing);
@@ -90,10 +91,11 @@ describe("design/tokens.json mirrors app/globals.css", () => {
     const pop = tokens.shadow.pop;
     expect(light()["--shadow-pop"]).toBe(shadowCss(pop.$value, "--shadow-pop-hue"));
     expect(light()["--shadow-pop-hue"]).toBe(`var(${cssVarOf(pop.$value.color)})`);
-    expect(decls(utility("shadow-pop"))["box-shadow"]).toBe(light()["--shadow-pop"]);
+    expect(decls(utility("shadow-pop"))["box-shadow"]).toBe("4px 4px 0 var(--shadow-pop-color, hsl(var(--shadow-pop-hue)))");
     expect(light()["--shadow-pop-ink"]).toBe("var(--shadow-ink)");
     expect(dark()["--shadow-pop-ink"]).toBe("var(--border)");
-    for (const hue of POP_HUES) {
+    expect(decls(utility("shadow-pop-current"))).toEqual({ "--shadow-pop-color": "currentColor" });
+    for (const hue of POP_HUES.filter((h) => h !== "current")) {
       const want = hue === "ink" ? "var(--shadow-pop-ink)" : `var(--${hue})`;
       expect(decls(utility(`shadow-pop-${hue}`))["--shadow-pop-hue"], hue).toBe(want);
     }
@@ -178,14 +180,14 @@ describe("compiled with Tailwind", () => {
   it("emits shadow-pop as a plain box-shadow, untouched by Tailwind's shadow colour", async () => {
     const css = await build(["shadow-pop", "shadow-pop-sun"]);
     const pop = block(css, "  .shadow-pop");
-    expect(pop).toContain("box-shadow: 4px 4px 0 hsl(var(--shadow-pop-hue))");
+    expect(pop).toContain("box-shadow: 4px 4px 0 var(--shadow-pop-color, hsl(var(--shadow-pop-hue)))");
     expect(pop).not.toContain("--tw-shadow-color");
     expect(block(css, "  .shadow-pop-sun")).toContain("--shadow-pop-hue: var(--sun)");
   });
 
   it("emits a font-size for every type token, plus bg-scrim and p-gutter", async () => {
     const css = await build([...TYPE.map((n) => `text-${n}`), "bg-scrim", "p-gutter"]);
-    for (const name of TYPE) expect(block(css, `  .text-${name}`), name).toMatch(/font-size: \d+px/);
+    for (const name of TYPE) expect(block(css, `  .text-${name}`), name).toContain(`font-size: var(--text-${name})`);
     expect(block(css, "  .text-display")).not.toContain("font-family");
     expect(block(css, "  .bg-scrim")).toContain("background-color: hsl(var(--scrim))");
     expect(block(css, "  .p-gutter")).toContain("padding: 18px");
@@ -193,8 +195,10 @@ describe("compiled with Tailwind", () => {
 
   it("sets the page body to 15px and .text-label to the caption size", async () => {
     const css = await build([]);
-    expect(block(css, "  body")).toContain("font-size: 15px");
-    expect(block(css, "  .text-label")).toContain("font-size: 11px");
+    expect(block(css, "  :root, :host")).toContain("--text-body: 15px");
+    expect(block(css, "  :root, :host")).toContain("--text-caption: 11px");
+    expect(block(css, "  body")).toContain("font-size: var(--text-body)");
+    expect(block(css, "  .text-label")).toContain("font-size: var(--text-caption)");
     expect(block(css, "  .text-label")).toContain("letter-spacing: 0.08em");
   });
 });
