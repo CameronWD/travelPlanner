@@ -113,13 +113,13 @@ export function InlineCostFields({
       {/* Settlement — a plain choice, never derived from dates. */}
       <SettlementChoice value={settlement} onChange={onSettlementChange} disabled={disabled} />
 
-      <label className="flex items-center gap-2 text-sm font-medium">
+      <label className="flex items-center gap-2 text-body font-semibold">
         <input
           type="checkbox"
           checked={paid}
           onChange={(e) => onPaidChange(e.target.checked)}
           disabled={disabled}
-          className="size-4 rounded border-input accent-primary"
+          className="size-4 rounded-full border-input accent-primary"
         />
         Paid
       </label>

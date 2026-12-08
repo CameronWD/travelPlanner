@@ -9,7 +9,7 @@ import { BreakdownSwitch } from "./breakdown-switch";
 import { FadeSwap, StackedBar } from "./stacked-bar";
 
 export const BREAKDOWN_ROW_CLASS =
-  "grid grid-cols-[14px_minmax(0,1fr)_auto_70px] items-center gap-3 border-b-2 border-muted py-[9px] md:grid-cols-[28px_minmax(0,1fr)_56px_120px_110px] md:gap-3.5";
+  "grid grid-cols-[14px_minmax(0,1fr)_auto_70px] items-center gap-3 border-b-2 border-muted py-2 md:grid-cols-[28px_minmax(0,1fr)_56px_120px_110px] md:gap-3.5";
 
 const ICON: Record<MoneyCategoryIcon, LucideIcon> = {
   transport: Plane,
@@ -44,13 +44,13 @@ export function BreakdownCard({
       aria-labelledby="where-heading"
       data-slot="where-it-goes"
       className={cn(
-        "flex min-h-0 flex-col rounded-xl border-2 border-border bg-card p-[18px] text-card-foreground shadow-hard-3 lg:px-6 lg:py-[22px]",
+        "flex min-h-0 flex-col rounded-xl border-2 border-border bg-card p-gutter text-card-foreground shadow-hard-3 lg:px-6 lg:py-5",
         className,
       )}
       style={style}
     >
       <div className="flex items-center justify-between gap-3">
-        <h2 id="where-heading" className="font-display text-[19px] font-extrabold tracking-[-0.02em] md:text-[22px]">
+        <h2 id="where-heading" className="font-display text-title font-extrabold tracking-[-0.02em] md:text-section">
           Where it goes
         </h2>
         <BreakdownSwitch value={by} options={options} />
@@ -68,7 +68,7 @@ export function BreakdownCard({
                   <span
                     data-testid="breakdown-swatch"
                     className={cn(
-                      "size-3.5 rounded-full border-2 border-border md:grid md:size-7 md:place-items-center md:rounded-[9px]",
+                      "size-3.5 rounded-full border-2 border-border md:grid md:size-7 md:place-items-center md:rounded-sm",
                       HUE_CLASSES[r.hue].fill,
                       "text-on-accent",
                     )}
@@ -82,25 +82,25 @@ export function BreakdownCard({
                 {r.chapterColour ? (
                   <ChapterChip name={r.label} colour={r.chapterColour} />
                 ) : (
-                  <span className={cn("flex min-w-0 items-center gap-2 text-[15px] font-bold", r.muted && "text-muted-foreground")}>
+                  <span className={cn("flex min-w-0 items-center gap-2 text-body font-bold", r.muted && "text-muted-foreground")}>
                     <span className={cn("truncate", r.muted && "text-muted-foreground")}>{r.label}</span>
                     {r.missingRate ? (
-                      <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-sun px-2 text-[11px] font-extrabold text-on-accent">
+                      <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-sun px-2 text-caption font-extrabold text-on-accent">
                         No rate
                       </span>
                     ) : null}
                   </span>
                 )}
 
-                <span className="text-right text-[13px] font-bold tabular-nums text-muted-foreground">
+                <span className="text-right text-meta font-bold tabular-nums text-muted-foreground">
                   {r.pct != null ? `${r.pct}%` : ""}
                 </span>
 
-                <span className="hidden text-right text-[13px] font-semibold tabular-nums text-teal-text md:block">
+                <span className="hidden text-right text-meta font-semibold tabular-nums text-teal-text md:block">
                   {showPaid && r.paidMinor > 0 ? `${formatMoneyWhole(r.paidMinor, homeCurrency)} paid` : ""}
                 </span>
 
-                <span className="text-right text-base font-extrabold tabular-nums">{formatMoneyWhole(r.costMinor, homeCurrency)}</span>
+                <span className="text-right text-body font-extrabold tabular-nums">{formatMoneyWhole(r.costMinor, homeCurrency)}</span>
               </li>
             );
           })}

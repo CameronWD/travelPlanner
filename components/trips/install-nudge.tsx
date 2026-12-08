@@ -82,17 +82,17 @@ export function InstallNudge({ className }: { className?: string }) {
     <section
       aria-labelledby="install-nudge-title"
       data-testid="install-nudge"
-      className={cn("rounded-2xl border-2 border-border bg-card p-4 shadow-hard-2 md:hidden", className)}
+      className={cn("rounded-xl border-2 border-border bg-card p-4 shadow-hard-2 md:hidden", className)}
     >
       <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-[10px] border-2 border-border bg-sun">
+        <span className="grid size-10 shrink-0 place-items-center rounded-sm border-2 border-border bg-sun">
           <Smartphone className="size-5" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 id="install-nudge-title" className="font-display text-base font-extrabold tracking-[-0.02em]">
+          <h3 id="install-nudge-title" className="font-display text-body font-extrabold tracking-[-0.02em]">
             Put Teepee on your Home Screen
           </h3>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-body text-muted-foreground">
             It opens like an app, keeps your trips with you offline, and on iPhone it’s the only way the Digest can reach you.
           </p>
           {android ? (
@@ -106,7 +106,7 @@ export function InstallNudge({ className }: { className?: string }) {
             </div>
           ) : (
             <>
-              <p className="mt-2 text-sm font-semibold">Tap Share, then “Add to Home Screen”, then open Teepee from there.</p>
+              <p className="mt-2 text-body font-semibold">Tap Share, then “Add to Home Screen”, then open Teepee from there.</p>
               <Button type="button" variant="outline" size="md" className="mt-3" onClick={dismiss}>
                 Got it
               </Button>

@@ -3,6 +3,8 @@
 import * as React from "react";
 import { cn } from "@/lib/cn";
 
+const CHIP_TEXT = "text-[9px]";
+
 export interface CoverRouteSnapshotProps {
   src: string;
   wideSrc?: string;
@@ -52,7 +54,7 @@ export function CoverRouteSnapshot({ src, wideSrc, midSrc, fit = "cover", chip, 
         img
       )}
       {chip ? (
-        <span className="absolute top-[5px] left-[5px] whitespace-nowrap shrink-0 rounded-full border-[1.5px] border-border bg-card px-[6px] py-px text-[9px] font-extrabold text-foreground">
+        <span className={`absolute top-1 left-1 whitespace-nowrap shrink-0 rounded-full border-[1.5px] border-border bg-card px-1.5 py-px ${CHIP_TEXT} font-extrabold text-foreground`}>
           {chip}
         </span>
       ) : null}

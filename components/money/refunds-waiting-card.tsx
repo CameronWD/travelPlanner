@@ -16,9 +16,9 @@ export function RefundsWaitingCard({ rows, costs, homeCurrency }: { rows: ToPayR
   return (
     <section
       aria-labelledby="refunds-waiting-heading"
-      className="rounded-xl border-2 border-border bg-card p-[18px] text-card-foreground shadow-hard-3 lg:px-[22px] lg:py-5"
+      className="rounded-xl border-2 border-border bg-card p-gutter text-card-foreground shadow-hard-3 lg:px-5 lg:py-5"
     >
-      <h2 id="refunds-waiting-heading" className="font-display text-[19px] font-extrabold tracking-[-0.02em] md:text-[22px]">
+      <h2 id="refunds-waiting-heading" className="font-display text-title font-extrabold tracking-[-0.02em] md:text-section">
         Refunds you’re waiting on
       </h2>
       <ul className="mt-2">
@@ -28,12 +28,12 @@ export function RefundsWaitingCard({ rows, costs, homeCurrency }: { rows: ToPayR
           const home = refund.homeMinor != null && refundCurrency.toUpperCase() !== homeCurrency.toUpperCase();
           return (
             <li key={row.id} className="flex min-h-[52px] items-center gap-2 border-b-2 border-muted py-2.5 last:border-b-0">
-              <p className="min-w-0 flex-1 truncate text-sm font-bold">{row.label}</p>
+              <p className="min-w-0 flex-1 truncate text-body font-bold">{row.label}</p>
               <div className="shrink-0 text-right">
-                <p className="text-[15px] font-extrabold tabular-nums">
+                <p className="text-body font-extrabold tabular-nums">
                   {refund.homeMinor != null ? formatMoneyWhole(refund.homeMinor, homeCurrency) : formatMoneyWhole(refund.minor, refundCurrency)}
                 </p>
-                {home ? <p className="text-[11px] font-semibold tabular-nums text-muted-foreground">{formatMoneyWhole(refund.minor, refundCurrency)}</p> : null}
+                {home ? <p className="text-caption font-semibold tabular-nums text-muted-foreground">{formatMoneyWhole(refund.minor, refundCurrency)}</p> : null}
               </div>
               <Button variant="outline" size="sm" aria-label={`Received, ${row.label}`} onClick={() => setReceiving(row.id)}>
                 Received

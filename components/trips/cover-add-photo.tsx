@@ -36,12 +36,12 @@ export function CoverAddPhoto({ tripId, hasCover, coverVersion, focalX, focalY }
           type="button"
           onClick={(e) => e.stopPropagation()}
           className={cn(
-            "absolute inset-0 z-10 flex items-end justify-center rounded-[8px] pb-1 opacity-0 transition-opacity",
+            "absolute inset-0 z-10 flex items-end justify-center rounded-sm pb-1 opacity-0 transition-opacity",
             "hover:opacity-100 focus-visible:opacity-100 pointer-coarse:hidden",
             "focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring",
           )}
         >
-          <span className="whitespace-nowrap shrink-0 rounded-full border-2 border-border bg-card px-2.5 py-1 text-[11px] font-extrabold text-foreground shadow-hard-1">
+          <span className="whitespace-nowrap shrink-0 rounded-full border-2 border-border bg-card px-2.5 py-1 text-caption font-extrabold text-foreground shadow-hard-1">
             {hasCover ? "Change" : "Add photo"}
             <span className="sr-only"> cover photo</span>
           </span>

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { m, useReducedMotion } from "motion/react";
+import { DURATION } from "@/lib/motion";
 
 const EASE_POP = [0.2, 0.8, 0.2, 1] as const;
 
@@ -33,7 +34,7 @@ export function AutoHeight({ children }: { children: React.ReactNode }) {
       data-auto-height
       initial={false}
       animate={{ height: size.height }}
-      transition={{ duration: reduce || size.snap ? 0 : 0.32, ease: EASE_POP }}
+      transition={{ duration: reduce || size.snap ? 0 : DURATION.slow, ease: EASE_POP }}
       onAnimationStart={() => setTweening(true)}
       onAnimationComplete={() => setTweening(false)}
       style={{ overflow: tweening ? "hidden" : undefined }}

@@ -38,7 +38,7 @@ describe("MoneyHeader (MONEY.md §2)", () => {
   it("+ Add a cost is an ink pill at md+ and a round button on phones, hidden on a fork", () => {
     const { rerender } = render(<MoneyHeader {...base} />);
     const pill = within(document.querySelector("[data-slot='page-header-actions']") as HTMLElement).getByRole("button", { name: "Add a cost" });
-    for (const c of ["h-11", "rounded-full", "bg-foreground", "text-background", "shadow-cta", "pressable"]) expect(pill.className.split(/\s+/)).toContain(c);
+    for (const c of ["h-11", "rounded-full", "bg-foreground", "text-background", "shadow-pop", "pressable"]) expect(pill.className.split(/\s+/)).toContain(c);
     const round = within(document.querySelector("[data-slot='page-header-mobile-action']") as HTMLElement).getByRole("button", { name: "Add a cost" });
     expect(round.className).toContain("size-11");
     rerender(<MoneyHeader {...base} showAddCost={false} />);

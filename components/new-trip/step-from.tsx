@@ -8,6 +8,8 @@ import { currencyForCountry } from "@/lib/money/currency-for-country";
 import { StepActions, ContinueButton } from "./step-actions";
 import type { StepProps } from "./step-props";
 
+const HERO_HEADING_MD = "md:text-[64px]";
+
 export function StepFrom({ draft, dispatch, errors, attempt, formRef, onNext, onBack, pending }: StepProps) {
   const headingId = React.useId();
 
@@ -18,10 +20,10 @@ export function StepFrom({ draft, dispatch, errors, attempt, formRef, onNext, on
   return (
     <form ref={formRef} aria-labelledby={headingId} noValidate onSubmit={(e) => { e.preventDefault(); onNext(); }} className="flex flex-1 flex-col">
       <fieldset disabled={pending} className="contents">
-        <h2 id={headingId} tabIndex={-1} className="font-display text-[44px] font-extrabold leading-[.95] tracking-[-0.04em] outline-none md:text-[64px]">
+        <h2 id={headingId} tabIndex={-1} className={`font-display text-display font-extrabold leading-[.95] tracking-[-0.04em] outline-none ${HERO_HEADING_MD}`}>
           Leaving from?
         </h2>
-        <p className="mt-2 text-[15px] font-medium text-muted-foreground">Your home base. It’s where the trip starts and ends.</p>
+        <p className="mt-2 text-body font-semibold text-muted-foreground">Your home base. It’s where the trip starts and ends.</p>
 
         <div className="mt-6">
           <PlaceCombobox
@@ -32,7 +34,7 @@ export function StepFrom({ draft, dispatch, errors, attempt, formRef, onNext, on
             onPick={(place) => dispatch({ type: "pick-home", place })}
           />
         </div>
-        {errors.home ? <p key={attempt} role="alert" className="mt-3 text-[15px] font-bold text-coral-text">{errors.home}</p> : null}
+        {errors.home ? <p key={attempt} role="alert" className="mt-3 text-body font-bold text-coral-text">{errors.home}</p> : null}
 
         <div className="mt-6">
           <CurrencyRow value={draft.homeCurrency} onChange={(code) => dispatch({ type: "set-currency", code })} note={note} />
@@ -45,7 +47,7 @@ export function StepFrom({ draft, dispatch, errors, attempt, formRef, onNext, on
             <Button
               type="button"
               variant="outline"
-              className="pressable h-14 px-6 text-[17px]"
+              className="pressable h-14 px-6 text-title"
               onClick={() => {
                 dispatch({ type: "clear-home" });
                 onNext();

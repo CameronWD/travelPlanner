@@ -17,7 +17,7 @@ export function StatusPill({ kind, label, className }: { kind: TripCardKind; lab
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center whitespace-nowrap rounded-full border-2 border-border px-2.5 py-[3px] text-[11px] font-extrabold tracking-[0.08em]",
+        "inline-flex shrink-0 items-center whitespace-nowrap rounded-full border-2 border-border px-2.5 py-1 text-caption font-extrabold tracking-[0.08em]",
         FILL[kind],
         className,
       )}

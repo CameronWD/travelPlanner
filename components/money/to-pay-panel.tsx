@@ -145,7 +145,7 @@ export function ToPayPanel({
   const refundedGroup = (capped: boolean) =>
     refundedRows.length > 0 ? (
       <section aria-label="Refunded" className="mt-4">
-        <h3 className="font-display text-base font-extrabold tracking-[-0.02em]">
+        <h3 className="font-display text-body font-extrabold tracking-[-0.02em]">
           Refunded
         </h3>
         <ul aria-label="Refunded costs">
@@ -163,12 +163,12 @@ export function ToPayPanel({
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <h2 id="to-pay-heading" className="font-display text-[19px] font-extrabold tracking-[-0.02em] md:text-[22px]">
+        <h2 id="to-pay-heading" className="font-display text-title font-extrabold tracking-[-0.02em] md:text-section">
           To pay
         </h2>
         <span
           className={cn(
-            "hidden shrink-0 whitespace-nowrap rounded-full border-2 border-border px-2.5 text-[13px] font-bold md:inline-flex",
+            "hidden shrink-0 whitespace-nowrap rounded-full border-2 border-border px-2.5 text-meta font-bold md:inline-flex",
             unpaidCount ? "bg-sun text-on-accent" : "bg-teal text-on-accent",
           )}
         >
@@ -177,7 +177,7 @@ export function ToPayPanel({
         <button
           type="button"
           onClick={() => setAllOpen(true)}
-          className="inline-flex min-h-11 items-center gap-0.5 whitespace-nowrap text-[13px] font-bold md:hidden"
+          className="inline-flex min-h-11 items-center gap-0.5 whitespace-nowrap text-meta font-bold md:hidden"
         >
           <span className={unpaidCount ? undefined : "rounded-full border-2 border-border bg-teal px-2.5 text-on-accent"}>
             {leftText}
@@ -206,7 +206,7 @@ export function ToPayPanel({
       <button
         type="button"
         onClick={() => setAllOpen(true)}
-        className="mt-3 hidden min-h-11 items-center justify-between text-sm font-bold md:flex"
+        className="mt-3 hidden min-h-11 items-center justify-between text-body font-bold md:flex"
       >
         All {rows.length} costs <ChevronRight className="size-4" aria-hidden="true" />
       </button>
@@ -214,13 +214,13 @@ export function ToPayPanel({
       {recentRows.length > 0 ? (
         <section aria-labelledby="recent-heading" className="mt-4">
           <div className="flex items-center justify-between gap-3">
-            <h3 id="recent-heading" className="font-display text-base font-extrabold tracking-[-0.02em]">
+            <h3 id="recent-heading" className="font-display text-body font-extrabold tracking-[-0.02em]">
               Recent
             </h3>
             <button
               type="button"
               onClick={() => setAllOpen(true)}
-              className="inline-flex min-h-11 items-center gap-0.5 whitespace-nowrap text-[13px] font-bold"
+              className="inline-flex min-h-11 items-center gap-0.5 whitespace-nowrap text-meta font-bold"
             >
               All costs <ChevronRight className="size-4" aria-hidden="true" />
             </button>
@@ -232,15 +232,15 @@ export function ToPayPanel({
                 className={cn("flex min-h-[44px] items-center gap-3 border-b-2 border-muted py-2", i >= RECENT_PHONE_ROWS && "max-md:hidden")}
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold">{row.label}</p>
-                  {row.dueLine ? <p className="text-xs font-semibold text-muted-foreground">{row.dueLine}</p> : null}
+                  <p className="truncate text-body font-bold">{row.label}</p>
+                  {row.dueLine ? <p className="text-meta font-semibold text-muted-foreground">{row.dueLine}</p> : null}
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="text-[15px] font-extrabold tabular-nums">
+                  <p className="text-body font-extrabold tabular-nums">
                     {row.homeMinor != null ? formatMoneyWhole(row.homeMinor, homeCurrency) : formatMoneyWhole(row.originalMinor, row.shownCurrency ?? row.currency)}
                   </p>
                   {row.foreign && row.homeMinor != null ? (
-                    <p className="text-[11px] font-semibold tabular-nums text-muted-foreground">{formatMoneyWhole(row.originalMinor, row.shownCurrency ?? row.currency)}</p>
+                    <p className="text-caption font-semibold tabular-nums text-muted-foreground">{formatMoneyWhole(row.originalMinor, row.shownCurrency ?? row.currency)}</p>
                   ) : null}
                 </div>
               </li>

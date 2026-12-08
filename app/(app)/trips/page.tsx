@@ -19,6 +19,7 @@ import { FirstTripCard } from "@/components/trips/first-trip-card";
 import { PastTripCard } from "@/components/trips/past-trip-card";
 import { FRAME } from "@/lib/trips/trips-page-frame";
 import { cn } from "@/lib/cn";
+import { TRIP_CARD_SIZE } from "@/components/trips/trip-card-geometry";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: "Your trips" };
@@ -29,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // without a height the row collapsed to the map's 150px min and the tally
 // overflowed. ≥xl the row is flex-1 inside the one-screen FRAME instead
 // (xl:h-auto undoes the fixed height there; xl sorts after md).
-const TRAVELS_ROW = "grid grid-cols-12 gap-[18px] pr-[18px] md:pr-10 md:h-[360px] xl:h-auto xl:min-h-0 xl:flex-1 xl:[@media(max-height:819px)]:min-h-[360px]";
+const TRAVELS_ROW = "grid grid-cols-12 gap-gutter pr-gutter md:pr-10 md:h-[360px] xl:h-auto xl:min-h-0 xl:flex-1 xl:[@media(max-height:819px)]:min-h-[360px]";
 
 export default async function TripsPage() {
   const user = await requireUser();
@@ -56,7 +57,7 @@ export default async function TripsPage() {
         {firstRun ? (
           <>
             {/* Row 1 — desktop: first-trip 8 / past-trip 4; mobile: stacked. */}
-            <div className="grid grid-cols-12 gap-3.5 pr-[18px] md:h-[280px] md:gap-[18px] md:pr-10">
+            <div className={cn("grid grid-cols-12 gap-3.5 pr-gutter md:gap-gutter md:pr-10", TRIP_CARD_SIZE.rowHeightMd)}>
               <div className="col-span-12 md:col-span-8"><div className="md:hidden"><FirstTripCard variant="mobile" /></div><div className="hidden h-full md:block"><FirstTripCard variant="desktop" /></div></div>
               <div className="col-span-12 md:col-span-4"><div className="md:hidden"><PastTripCard variant="mobile" /></div><div className="hidden h-full md:block"><PastTripCard variant="desktop" /></div></div>
             </div>
@@ -67,7 +68,7 @@ export default async function TripsPage() {
           </>
         ) : (
           <>
-            <CarouselTrack className={cn(CAROUSEL_TRACK_HEIGHT_CLASS, "gap-3 md:gap-[18px]")}>
+            <CarouselTrack className={cn(CAROUSEL_TRACK_HEIGHT_CLASS, "gap-3 md:gap-gutter")}>
               {hero ? <TripCardHero model={hero} /> : null}
               {rest.map((m) => <TripCard key={m.id} model={m} />)}
             </CarouselTrack>
@@ -86,7 +87,7 @@ export default async function TripsPage() {
           </>
         )}
 
-        <InstallNudge className="mr-[18px] md:mr-10" />
+        <InstallNudge className="mr-gutter md:mr-10" />
         {deletedTrips.length > 0 ? <RecentlyDeleted trips={deletedTrips} /> : null}
       </div>
     </TripCarousel>

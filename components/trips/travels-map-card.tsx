@@ -19,7 +19,7 @@ import { cn } from "@/lib/cn";
 import { fitChips } from "@/components/trips/fit-chips";
 
 const MAX_CHIPS = 3;
-const CHIP = "inline-flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-border px-3 text-[13px] font-bold";
+const CHIP = "inline-flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-border px-3 text-meta font-bold";
 
 /**
  * Width of `ref`'s element, live via ResizeObserver. 0 on the server and in
@@ -140,12 +140,12 @@ export function TravelsMapCard({ trips, variant, empty = false, className }: Tra
   const visible = list.slice(0, shown);
   const overflow = list.slice(shown);
   const card = cn(
-    // `isolate`: the chips and Globe pill below sit at z-[500]
+    // `isolate`: the chips and Globe pill below sit at z-map-overlay
     // to clear the map's panes; without a stacking context on the card that
     // 500 leaks into the page root and paints over the z-50 dialog layer
     // (the Welcome dialog on /trips — spec 2026-10-01 §C).
     "relative isolate overflow-hidden border-2 border-border bg-map-fill",
-    "h-[190px] rounded-[22px] shadow-hard-2 md:h-full md:min-h-0 md:rounded-[24px] md:shadow-hard-3",
+    "h-[190px] rounded-lg shadow-hard-2 md:h-full md:min-h-0 md:rounded-xl md:shadow-hard-3",
     className,
   );
   const body = (
@@ -157,11 +157,11 @@ export function TravelsMapCard({ trips, variant, empty = false, className }: Tra
           <TravelMapLoader trips={trips} filterTripId={filter} variant={variant} onFail={() => setFailed(true)} />
         </MapBoundary>
       )}
-      <div className="pointer-events-none absolute left-3.5 right-3.5 top-3.5 z-[500] flex items-center gap-2 md:left-4 md:right-4 md:top-4">
+      <div className="pointer-events-none absolute left-3.5 right-3.5 top-3.5 z-map-overlay flex items-center gap-2 md:left-4 md:right-4 md:top-4">
         <span
           ref={titleRef}
           data-measure="chip"
-          className="shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-card px-3 py-0.5 font-display text-[16px] font-extrabold text-foreground md:px-3.5 md:py-[3px] md:text-[20px]"
+          className="shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-card px-3 py-0.5 font-display text-body font-extrabold text-foreground md:px-3.5 md:py-1 md:text-section"
         >
           Your travels
         </span>
@@ -209,17 +209,17 @@ export function TravelsMapCard({ trips, variant, empty = false, className }: Tra
         </div>
       ) : null}
       {empty ? (
-        <div className="pointer-events-none absolute inset-0 z-[500] grid place-items-center">
+        <div className="pointer-events-none absolute inset-0 z-map-overlay grid place-items-center">
           {mobile ? (
-            <span className="whitespace-nowrap rounded-[12px] border-2 border-border bg-card px-3 py-1.5 text-[13px] font-bold text-foreground">
+            <span className="whitespace-nowrap rounded-sm border-2 border-border bg-card px-3 py-1.5 text-meta font-bold text-foreground">
               Pins appear as you add stops
             </span>
           ) : (
-            <div className="flex items-center gap-3 whitespace-nowrap rounded-[16px] border-2 border-border bg-card px-[18px] py-3.5 shadow-hard-1">
+            <div className="flex items-center gap-3 whitespace-nowrap rounded-md border-2 border-border bg-card px-gutter py-3.5 shadow-hard-1">
               <span aria-hidden="true" className="size-[26px] rounded-full border-2 border-dashed border-border" />
               <span className="flex flex-col">
-                <span className="text-[15px] font-bold text-foreground">Your map fills in as you go</span>
-                <span className="text-[13px] text-muted-foreground">Every stop you add gets a pin</span>
+                <span className="text-body font-bold text-foreground">Your map fills in as you go</span>
+                <span className="text-meta text-muted-foreground">Every stop you add gets a pin</span>
               </span>
             </div>
           )}
@@ -228,14 +228,14 @@ export function TravelsMapCard({ trips, variant, empty = false, className }: Tra
       {!mobile ? (
         <Link
           href="/globe"
-          className="absolute bottom-4 right-4 z-[500] shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-card px-3.5 py-1.5 text-[13px] font-bold text-foreground shadow-hard-1"
+          className="absolute bottom-4 right-4 z-map-overlay shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-card px-3.5 py-1.5 text-meta font-bold text-foreground shadow-hard-1"
         >
           Open Globe →
         </Link>
       ) : (
         <span
           aria-hidden="true"
-          className="absolute bottom-3.5 right-3.5 z-[500] shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-card px-3 py-1 text-[12px] font-bold text-foreground"
+          className="absolute bottom-3.5 right-3.5 z-map-overlay shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-card px-3 py-1 text-meta font-bold text-foreground"
         >
           Globe →
         </span>

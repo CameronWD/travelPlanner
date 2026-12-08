@@ -81,7 +81,7 @@ export function TripCarousel({ children }: { children: React.ReactNode }) {
 }
 
 const ARROW =
-  "grid size-11 shrink-0 place-items-center rounded-[12px] border-2 bg-card transition-colors " +
+  "grid size-11 shrink-0 place-items-center rounded-sm border-2 bg-card transition-colors " +
   "enabled:border-border enabled:text-foreground enabled:shadow-hard-1 " +
   "disabled:border-border-soft disabled:text-muted-foreground disabled:shadow-none " +
   "focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -123,7 +123,7 @@ export function CarouselTrack({ children, className }: { children: React.ReactNo
         if (e.key === "ArrowLeft") { e.preventDefault(); scrollByCard(-1); }
       }}
       className={cn(
-        "flex snap-x snap-mandatory gap-[18px] overflow-x-auto overflow-y-hidden pb-1.5 [scroll-padding-left:0] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "flex snap-x snap-mandatory gap-gutter overflow-x-auto overflow-y-hidden pb-1.5 [scroll-padding-left:0] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         "focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-ring",
         className,
       )}

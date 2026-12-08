@@ -13,7 +13,7 @@ export function RefundTag({
   const text = refundTagText(cost, format);
   if (!text) return null;
   return (
-    <span data-refund-tag className={cn("text-xs font-semibold", cost.refundedAt != null ? "text-teal-text" : "text-muted-foreground", className)}>
+    <span data-refund-tag className={cn("text-meta font-semibold", cost.refundedAt != null ? "text-teal-text" : "text-muted-foreground", className)}>
       {text}
     </span>
   );

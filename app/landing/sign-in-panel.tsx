@@ -106,7 +106,7 @@ export function SignInPanelProvider({
             }
           }}
         >
-          <DialogTitle className="pr-12 text-[26px]">{COPY[shown].title}</DialogTitle>
+          <DialogTitle className="pr-12 text-page">{COPY[shown].title}</DialogTitle>
           <DialogDescription>{COPY[shown].line}</DialogDescription>
           <div className="mt-2">{controls}</div>
         </DialogContent>
@@ -131,7 +131,7 @@ export function LandingActions({ size, align = "start" }: { size: "md" | "lg"; a
       {/* One line even at 393px; centred under the phone hero (LANDING.md §2.1). */}
       <div
         className={cn(
-          "flex items-center gap-x-1.5 whitespace-nowrap text-[13px] font-medium text-muted-foreground",
+          "flex items-center gap-x-1.5 whitespace-nowrap text-meta font-semibold text-muted-foreground",
           align === "center" && "justify-center",
         )}
       >

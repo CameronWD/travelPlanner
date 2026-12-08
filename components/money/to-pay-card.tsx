@@ -31,7 +31,7 @@ export function ToPayCard({
       aria-labelledby="to-pay-heading"
       data-slot="to-pay"
       className={cn(
-        "flex min-h-0 flex-col rounded-xl border-2 border-border bg-card p-[18px] text-card-foreground shadow-hard-3 lg:px-[22px] lg:py-5",
+        "flex min-h-0 flex-col rounded-xl border-2 border-border bg-card p-gutter text-card-foreground shadow-hard-3 lg:px-5 lg:py-5",
         className,
       )}
       style={style}

@@ -7,11 +7,11 @@ import { cn } from "@/lib/cn";
 export function FlowProgressMobile({ step, onBack, disabled }: { step: Step; onBack: () => void; disabled: boolean }) {
   const first = step === 1;
   return (
-    <div className="flex h-14 shrink-0 items-center gap-3 px-[18px] md:hidden">
-      <button type="button" onClick={onBack} disabled={disabled} aria-label={first ? "Close" : "Previous step"} className="pressable grid size-11 shrink-0 place-items-center rounded-[14px] border-2 border-border bg-card shadow-hard-1">
+    <div className="flex h-14 shrink-0 items-center gap-3 px-gutter md:hidden">
+      <button type="button" onClick={onBack} disabled={disabled} aria-label={first ? "Close" : "Previous step"} className="pressable grid size-11 shrink-0 place-items-center rounded-md border-2 border-border bg-card shadow-hard-1">
         {first ? <X aria-hidden="true" className="size-5" /> : <ArrowLeft aria-hidden="true" className="size-5" />}
       </button>
-      <div role="progressbar" aria-label="New trip progress" aria-valuemin={1} aria-valuemax={4} aria-valuenow={step} className="grid flex-1 grid-cols-4 gap-[5px]">
+      <div role="progressbar" aria-label="New trip progress" aria-valuemin={1} aria-valuemax={4} aria-valuenow={step} className="grid flex-1 grid-cols-4 gap-1">
         {[1, 2, 3, 4].map((n) => (
           <span
             key={n}
@@ -21,13 +21,13 @@ export function FlowProgressMobile({ step, onBack, disabled }: { step: Step; onB
             <span
               data-segment-fill
               aria-hidden="true"
-              className="absolute inset-0 origin-left rounded-full bg-foreground transition-transform duration-[var(--dur-slow)] ease-pop"
+              className="absolute inset-0 origin-left rounded-full bg-foreground transition-transform duration-slow ease-pop"
               style={{ transform: `scaleX(${n < step ? 1 : 0})` }}
             />
           </span>
         ))}
       </div>
-      <span className="shrink-0 whitespace-nowrap text-[13px] font-bold tabular-nums text-muted-foreground">{step} of 4</span>
+      <span className="shrink-0 whitespace-nowrap text-meta font-bold tabular-nums text-muted-foreground">{step} of 4</span>
     </div>
   );
 }

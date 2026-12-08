@@ -14,6 +14,7 @@ import {
   ResponsiveMenuItem,
   ResponsiveMenuTrigger,
 } from "@/components/ui/responsive-menu";
+import { DURATION } from "@/lib/motion";
 
 const TONE: Record<DueTone, string> = {
   overdue: "text-coral-text",
@@ -70,17 +71,17 @@ export function ToPayRowView({
 
   const label = (
     <>
-      <p className="truncate text-sm font-bold">
+      <p className="truncate text-body font-bold">
         <span
           className={cn(
-            "bg-[linear-gradient(currentColor,currentColor)] bg-[position:0_55%] bg-no-repeat transition-[background-size] duration-[var(--dur-base)] ease-pop",
+            "bg-[linear-gradient(currentColor,currentColor)] bg-[position:0_55%] bg-no-repeat transition-[background-size] duration-base ease-pop",
             row.paid ? "bg-[length:100%_2px] text-muted-foreground" : "bg-[length:0%_2px]",
           )}
         >
           {row.label}
         </span>
       </p>
-      {row.dueLine ? <p className={cn("text-xs font-semibold", TONE[row.dueTone])}>{row.dueLine}</p> : null}
+      {row.dueLine ? <p className={cn("text-meta font-semibold", TONE[row.dueTone])}>{row.dueLine}</p> : null}
       {row.refund ? (
         <RefundTag
           cost={{
@@ -100,7 +101,7 @@ export function ToPayRowView({
     <LayoutMotion>
       <m.li
         layout="position"
-        transition={{ duration: 0.32, ease: EASE_POP }}
+        transition={{ duration: DURATION.slow, ease: EASE_POP }}
         aria-label={row.label}
         aria-busy={pending || undefined}
         onAnimationEnd={onRiseInEnd ? (e) => e.target === e.currentTarget && onRiseInEnd() : undefined}
@@ -118,7 +119,7 @@ export function ToPayRowView({
           <span
             data-testid="to-pay-box"
             className={cn(
-              "grid size-[26px] place-items-center rounded-[7px] border-2 md:size-6",
+              "grid size-[26px] place-items-center rounded-sm border-2 md:size-6",
               row.paid ? "border-teal-text bg-teal-text text-background" : "border-border",
               row.legacy && "border-dashed",
             )}
@@ -136,11 +137,11 @@ export function ToPayRowView({
         )}
 
         <div className="shrink-0 text-right">
-          <p className="text-[15px] font-extrabold tabular-nums">
+          <p className="text-body font-extrabold tabular-nums">
             {row.homeMinor != null ? formatMoneyWhole(row.homeMinor, homeCurrency) : formatMoneyWhole(row.originalMinor, shown)}
           </p>
           {row.foreign && row.homeMinor != null ? (
-            <p className="text-[11px] font-semibold tabular-nums text-muted-foreground">{formatMoneyWhole(row.originalMinor, shown)}</p>
+            <p className="text-caption font-semibold tabular-nums text-muted-foreground">{formatMoneyWhole(row.originalMinor, shown)}</p>
           ) : null}
         </div>
 

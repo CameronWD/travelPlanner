@@ -59,19 +59,19 @@ export function RecentlyDeleted({ trips, now }: RecentlyDeletedProps) {
   const current = now ?? new Date();
 
   return (
-    <section aria-labelledby="recently-deleted-heading" className="mr-[18px] md:mr-10">
-      <h2 id="recently-deleted-heading" className="text-[13px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
+    <section aria-labelledby="recently-deleted-heading" className="mr-gutter md:mr-10">
+      <h2 id="recently-deleted-heading" className="text-meta font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
         Recently deleted
       </h2>
       <ul className="mt-2 flex flex-col gap-2">
         {trips.map((trip) => (
           <li
             key={trip.id}
-            className="island flex items-center justify-between gap-3 rounded-[16px] border-2 border-border bg-card px-4 py-3 shadow-hard-1"
+            className="island flex items-center justify-between gap-3 rounded-md border-2 border-border bg-card px-4 py-3 shadow-hard-1"
           >
             <div className="min-w-0 flex-1">
               <p className="min-w-0 truncate font-extrabold">{trip.name}</p>
-              <p className="text-[12px] font-semibold text-muted-foreground">{daysText(trip.deletedAt, current)}</p>
+              <p className="text-meta font-semibold text-muted-foreground">{daysText(trip.deletedAt, current)}</p>
             </div>
             <RestoreButton trip={trip} />
           </li>

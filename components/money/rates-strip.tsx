@@ -49,12 +49,12 @@ export function RatesStrip({
       style={style}
     >
       <div className="flex items-center justify-between gap-3">
-        <h2 id={headingId} className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-extrabold uppercase tracking-[0.08em] text-on-accent">
+        <h2 id={headingId} className="inline-flex items-center gap-1 whitespace-nowrap text-label text-on-accent">
           Rates <ArrowRight className="size-3" aria-hidden="true" />
           <span className="sr-only">to</span> {homeCurrency}
         </h2>
         <div className="flex items-center gap-1">
-          {shownNote ? <p className="text-xs font-semibold text-on-accent-muted">{shownNote}</p> : null}
+          {shownNote ? <p className="text-meta font-semibold text-on-accent-muted">{shownNote}</p> : null}
           <RatesRefreshButton
             tripId={tripId}
             homeCurrency={homeCurrency}
@@ -72,7 +72,7 @@ export function RatesStrip({
       </ul>
       <CollapsibleLine>
         {missingLine ? (
-          <p key="missing" className="pt-2.5 text-[13px] font-semibold">
+          <p key="missing" className="pt-2.5 text-meta font-semibold">
             {missingLine}
           </p>
         ) : null}

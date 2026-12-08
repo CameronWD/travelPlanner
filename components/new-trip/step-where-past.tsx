@@ -8,6 +8,8 @@ import { CurrencyRow } from "@/components/ui/currency-row";
 import { StepActions, ContinueButton } from "./step-actions";
 import type { StepProps } from "./step-props";
 
+const HERO_HEADING_MD = "md:text-[64px]";
+
 export function StepWherePast({ draft, dispatch, errors, attempt, formRef, onNext, onBack, pending }: StepProps) {
   const headingId = React.useId();
   const [text, setText] = React.useState("");
@@ -34,10 +36,10 @@ export function StepWherePast({ draft, dispatch, errors, attempt, formRef, onNex
       className="flex flex-1 flex-col"
     >
       <fieldset disabled={pending} className="contents">
-        <h2 id={headingId} tabIndex={-1} className="font-display text-[44px] font-extrabold leading-[.95] tracking-[-0.04em] outline-none md:text-[64px]">
+        <h2 id={headingId} tabIndex={-1} className={`font-display text-display font-extrabold leading-[.95] tracking-[-0.04em] outline-none ${HERO_HEADING_MD}`}>
           Where did you stop?
         </h2>
-        <p className="mt-2 text-[15px] font-medium text-muted-foreground">Add the places you stayed. You can skip this and add them later.</p>
+        <p className="mt-2 text-body font-semibold text-muted-foreground">Add the places you stayed. You can skip this and add them later.</p>
 
         <div
           className="mt-6"
@@ -65,7 +67,7 @@ export function StepWherePast({ draft, dispatch, errors, attempt, formRef, onNex
         {draft.stops.length ? (
           <ul aria-label="Places" className="mt-4 flex flex-wrap gap-2">
             {draft.stops.map((s, i) => (
-              <li key={`${s.name}|${i}`} className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-border bg-card pl-3.5 pr-1 text-[15px] font-bold">
+              <li key={`${s.name}|${i}`} className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-border bg-card pl-3.5 pr-1 text-body font-bold">
                 <MapPin aria-hidden="true" className="size-4" />
                 {s.name}
                 <button
@@ -81,7 +83,7 @@ export function StepWherePast({ draft, dispatch, errors, attempt, formRef, onNex
           </ul>
         ) : null}
 
-        {errors.home ? <p key={attempt} role="alert" className="mt-3 text-[15px] font-bold text-coral-text">{errors.home}</p> : null}
+        {errors.home ? <p key={attempt} role="alert" className="mt-3 text-body font-bold text-coral-text">{errors.home}</p> : null}
 
         <div className="mt-6">
           <CurrencyRow value={draft.homeCurrency} onChange={(code) => dispatch({ type: "set-currency", code })} note="Costs in other currencies convert to this." />
@@ -92,7 +94,7 @@ export function StepWherePast({ draft, dispatch, errors, attempt, formRef, onNex
           onBack={onBack}
           secondary={
             draft.stops.length === 0 ? (
-              <Button type="button" variant="outline" className="pressable h-14 px-6 text-[17px]" onClick={onNext}>
+              <Button type="button" variant="outline" className="pressable h-14 px-6 text-title" onClick={onNext}>
                 Skip
               </Button>
             ) : null

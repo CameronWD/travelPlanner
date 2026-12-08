@@ -86,7 +86,7 @@ export function PaidConfirm({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm font-medium">Paid how much?</p>
+      <p className="text-body font-semibold">Paid how much?</p>
 
       <Field label="You paid" error={error ?? undefined}>
         <MoneyInput

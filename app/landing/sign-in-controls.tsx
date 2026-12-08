@@ -14,7 +14,7 @@ import { EmailSignInForm } from "./email-sign-in";
  */
 function Divider() {
   return (
-    <div className="my-1.5 flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
+    <div className="my-1.5 flex items-center gap-2 text-meta font-semibold text-muted-foreground">
       <span className="flex-1 border-t-2 border-dotted border-border-soft" />
       or
       <span className="flex-1 border-t-2 border-dotted border-border-soft" />
@@ -43,7 +43,7 @@ export function SignInControls({
       {googleConfigured && <GoogleSignInButton variant={google} className={googleClassName} callbackUrl={callbackUrl} />}
 
       {!anyConfigured && (
-        <p className="text-center text-sm text-muted-foreground">
+        <p className="text-center text-body text-muted-foreground">
           No sign-in method is configured yet. Add Google OAuth credentials or Resend sign-in link credentials (or enable dev login in development) to continue.
         </p>
       )}
@@ -62,7 +62,7 @@ export function SignInControls({
         </>
       )}
 
-      <p className="text-center text-[13px] font-medium text-muted-foreground">
+      <p className="text-center text-meta font-semibold text-muted-foreground">
         Apple sign-in is on the way.
       </p>
     </div>

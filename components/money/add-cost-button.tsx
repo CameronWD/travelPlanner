@@ -25,7 +25,7 @@ export function AddCostButton({ tripId, homeCurrency, variant, defaults }: AddCo
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="pressable inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-border bg-foreground px-[18px] text-sm font-extrabold text-background shadow-cta"
+          className="pressable inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-border bg-foreground px-gutter text-body font-extrabold text-background shadow-pop shadow-pop-coral"
         >
           <Plus className="size-4" strokeWidth={3} aria-hidden="true" />
           Add a cost
@@ -35,7 +35,7 @@ export function AddCostButton({ tripId, homeCurrency, variant, defaults }: AddCo
           type="button"
           aria-label="Add a cost"
           onClick={() => setOpen(true)}
-          className="pressable grid size-11 place-items-center rounded-full border-2 border-border bg-foreground text-background shadow-[3px_3px_0_hsl(var(--coral))]"
+          className="pressable grid size-11 place-items-center rounded-full border-2 border-border bg-foreground text-background shadow-pop shadow-pop-coral"
         >
           <Plus className="size-5" strokeWidth={3} aria-hidden="true" />
         </button>

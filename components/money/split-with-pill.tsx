@@ -18,7 +18,7 @@ export function SplitWithPill({ slug, members, className }: SplitWithPillProps) 
     <Link
       href={tripPath(slug, "/settings#travellers")}
       aria-label={`Split with ${members.length}`}
-      className={cn("pressable inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-border bg-card pl-4 pr-1.5 text-sm font-extrabold text-card-foreground", className)}
+      className={cn("pressable inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-border bg-card pl-4 pr-1.5 text-body font-extrabold text-card-foreground", className)}
     >
       Split with {members.length}
       <span className="flex -space-x-2">

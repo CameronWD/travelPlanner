@@ -13,6 +13,10 @@ import { cardBigNumber } from "@/lib/trips/trip-status";
 import { formatDateRangeCompact, formatNights, nightsBetween } from "@/lib/dates";
 import { previewModel, type PreviewInput, type PreviewModel } from "./preview-model";
 import { cn } from "@/lib/cn";
+import { DURATION } from "@/lib/motion";
+
+const HERO_NUMBER = "text-[72px]";
+const HERO_NUMBER_MD = "md:text-[84px]";
 
 const EASE_POP: [number, number, number, number] = [0.2, 0.8, 0.2, 1];
 
@@ -28,7 +32,7 @@ function CountUp({ value }: { value: number }) {
   React.useEffect(() => {
     if (first) void Promise.resolve().then(() => setFirst(false));
   }, [first]);
-  const mv = useTween(value, { from: 0, duration: first ? 0.6 : 0.32, skip: reduce, ease: EASE_POP });
+  const mv = useTween(value, { from: 0, duration: first ? 0.6 : DURATION.slow, skip: reduce, ease: EASE_POP });
   const text = useTransform(mv, (v) => String(Math.round(v)));
   return <m.span data-count-up className="tabular-nums">{text}</m.span>;
 }
@@ -49,9 +53,9 @@ function BottomContent({ bottom }: { bottom: PreviewModel["bottom"] }) {
     <BigNumberBlock
       big={bottom.big}
       valueNode={<CountUp value={Number(bottom.big.value)} />}
-      numberClass="text-[72px] leading-[0.85] tracking-[-0.06em] md:text-[84px]"
+      numberClass={`${HERO_NUMBER} leading-[0.85] tracking-[-0.06em] ${HERO_NUMBER_MD}`}
       // The label lands 100ms after the 600ms count (MOTION N7).
-      unitClass="text-[18px] leading-[1.02] md:text-[22px] tp-fade-in [animation-delay:700ms] [animation-fill-mode:backwards] motion-reduce:[animation-delay:0s]"
+      unitClass="text-title leading-[1.02] md:text-section tp-fade-in [animation-delay:700ms] [animation-fill-mode:backwards] motion-reduce:[animation-delay:0s]"
     />
   );
 }
@@ -59,7 +63,7 @@ function BottomContent({ bottom }: { bottom: PreviewModel["bottom"] }) {
 function Bottom({ bottom }: { bottom: PreviewModel["bottom"] }) {
   return (
     <AnimatePresence mode="wait" initial={false}>
-      <m.div key={bottom.kind} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
+      <m.div key={bottom.kind} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: DURATION.exit } }}>
         <BottomContent bottom={bottom} />
       </m.div>
     </AnimatePresence>
@@ -125,7 +129,7 @@ function Title({ m: model }: { m: PreviewModel }) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        transition={{ duration: 0.12 }}
+        transition={{ duration: DURATION.fast }}
         className={cn(model.placeholder && "text-foreground/40")}
       >
         {model.title}
@@ -141,10 +145,10 @@ export function TripPreview({ coverUrl, className, thunkKey, ...input }: Preview
   useThunk(root, thunkKey);
   return (
     <div ref={root} data-testid="trip-preview" aria-hidden="true" inert className={cn("w-[420px] shrink-0 origin-center scale-100 @max-[480px]:scale-[0.85] @max-[400px]:scale-[0.75] @max-[320px]:scale-[0.6] @max-[250px]:scale-[0.5]", className)}>
-      <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-foreground">On your trips page</p>
+      <p className="text-label text-foreground">On your trips page</p>
       <div className="mt-3">
         <TripCardHeroView
-          className="md:w-[420px] md:shadow-hard-4 md:group-data-[lifted]/lift:shadow-hard-5"
+          className="md:w-[420px] md:shadow-hard-4 md:group-data-[lifted]/lift:shadow-hard-4"
           pill={<StatusPill kind={model.pill.kind} label={model.pill.label} />}
           dateLine={model.dateLine ?? undefined}
           name={<Title m={model} />}
@@ -159,7 +163,7 @@ export function TripPreview({ coverUrl, className, thunkKey, ...input }: Preview
               <div data-theme="light" className="light size-full">
                 {/* Stamp ↔ photo cross-fade (MOTION N11). */}
                 <AnimatePresence mode="wait" initial={false}>
-                  <m.div key={coverUrl ?? "stamp"} className="size-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+                  <m.div key={coverUrl ?? "stamp"} className="size-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: DURATION.base }}>
                     {coverUrl ? <Cover m={model} coverUrl={coverUrl} size="hero" /> : <PreviewStamp m={model} />}
                   </m.div>
                 </AnimatePresence>
@@ -168,7 +172,7 @@ export function TripPreview({ coverUrl, className, thunkKey, ...input }: Preview
           }
         />
       </div>
-      <p className="mt-3 text-sm font-semibold text-muted-foreground">{model.caption}</p>
+      <p className="mt-3 text-body font-semibold text-muted-foreground">{model.caption}</p>
     </div>
   );
 }
@@ -179,13 +183,13 @@ export function TripPreviewMini(input: PreviewInput) {
   // Its stamp is the small one, so it takes the small card's word; the full name would spill out of the ring.
   const m = { ...hero, stamp: { ...hero.stamp, place: stampPlace({ stops: [], name: (input.stampName ?? input.name).trim(), size: "small" }) || "TRIP" } };
   return (
-    <div data-testid="trip-preview-mini" aria-hidden="true" className="island mx-auto mt-8 flex w-[250px] -rotate-2 gap-3 rounded-[18px] border-2 border-border bg-coral p-3.5 shadow-hard-2 md:hidden">
+    <div data-testid="trip-preview-mini" aria-hidden="true" className="island mx-auto mt-8 flex w-[250px] -rotate-2 gap-3 rounded-lg border-2 border-border bg-coral p-3.5 shadow-hard-2 md:hidden">
       <div className="flex min-w-0 flex-1 flex-col">
         <StatusPill kind={m.pill.kind} label={m.pill.label} className="self-start" />
-        <p className={cn("mt-2 font-display text-[20px] font-extrabold leading-[1.05] [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden", m.placeholder && "text-foreground/40")}>{m.title}</p>
+        <p className={cn("mt-2 font-display text-section font-extrabold leading-[1.05] [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden", m.placeholder && "text-foreground/40")}>{m.title}</p>
       </div>
-      <div className="w-[70px] shrink-0 rotate-[5deg] self-center rounded-[8px] border-2 border-border bg-card p-[4px] pb-[12px]">
-        <div className="aspect-[3/4] overflow-hidden rounded-[3px] border-2 border-border">
+      <div className="w-[70px] shrink-0 rotate-[5deg] self-center rounded-sm border-2 border-border bg-card p-1 pb-3">
+        <div className="aspect-[3/4] overflow-hidden rounded-full border-2 border-border">
           <Cover m={m} size="small" />
         </div>
       </div>
@@ -197,15 +201,15 @@ export function TripPreviewMini(input: PreviewInput) {
 export function CountdownStrip({ startDate, endDate, today }: { startDate: string; endDate: string; today: string }) {
   const big = cardBigNumber({ kind: "up-next", startDate, endDate, today });
   return (
-    <div data-testid="countdown-strip" className="island mt-3 flex items-center gap-3 rounded-2xl border-2 border-border bg-coral px-4 py-2.5 text-on-accent md:hidden">
-      <span className="font-display text-4xl font-extrabold leading-none tabular-nums">{big.value}</span>
+    <div data-testid="countdown-strip" className="island mt-3 flex items-center gap-3 rounded-xl border-2 border-border bg-coral px-4 py-2.5 text-on-accent md:hidden">
+      <span className="font-display text-display font-extrabold leading-none tabular-nums">{big.value}</span>
       {big.unit ? (
-        <span className="flex flex-col text-[13px] font-extrabold leading-tight">
+        <span className="flex flex-col text-meta font-extrabold leading-tight">
           <span>{big.unit[0]}</span>
           <span>{big.unit[1]}</span>
         </span>
       ) : null}
-      <span className="ml-auto flex flex-col text-right text-[13px] font-extrabold leading-tight tabular-nums">
+      <span className="ml-auto flex flex-col text-right text-meta font-extrabold leading-tight tabular-nums">
         <span>{formatDateRangeCompact(startDate, endDate)}</span>
         <span>{formatNights(nightsBetween(startDate, endDate))}</span>
       </span>

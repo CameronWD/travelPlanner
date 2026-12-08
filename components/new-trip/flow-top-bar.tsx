@@ -37,13 +37,13 @@ export function FlowTopBar({ labels, step, disabled, onGo, onCancel }: {
           const n = (i + 1) as Step;
           const state = n < step ? "done" : n === step ? "current" : "upcoming";
           const pill = cn(
-            "inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-border pl-1.5 pr-3.5 text-sm font-bold text-foreground",
+            "inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-2 border-border pl-1.5 pr-3.5 text-body font-bold text-foreground",
             state === "done" && "pressable bg-card",
-            state === "current" && "island bg-coral shadow-hard-1 transition-[background-color,box-shadow] duration-[var(--dur-base)]",
+            state === "current" && "island bg-coral shadow-hard-1 transition-[background-color,box-shadow] duration-base",
             state === "upcoming" && "bg-transparent",
           );
           const dot = cn(
-            "grid size-[22px] shrink-0 place-items-center rounded-full text-xs font-extrabold",
+            "grid size-[22px] shrink-0 place-items-center rounded-full text-meta font-extrabold",
             state === "done" && "tp-pop bg-foreground text-background",
             state === "current" && "border-2 border-border bg-card",
             state === "upcoming" && "border-2 border-border",
@@ -69,7 +69,7 @@ export function FlowTopBar({ labels, step, disabled, onGo, onCancel }: {
           );
         })}
       </ol>
-      <button type="button" onClick={onCancel} disabled={disabled} className="pressable inline-flex h-11 items-center gap-1.5 justify-self-end whitespace-nowrap rounded-full border-2 border-border bg-card px-4 text-[15px] font-extrabold text-foreground disabled:opacity-45">
+      <button type="button" onClick={onCancel} disabled={disabled} className="pressable inline-flex h-11 items-center gap-1.5 justify-self-end whitespace-nowrap rounded-full border-2 border-border bg-card px-4 text-body font-extrabold text-foreground disabled:opacity-45">
         <X aria-hidden="true" className="size-4" />
         Cancel
       </button>

@@ -13,9 +13,12 @@ import { CountdownStrip } from "./trip-preview";
 import { AutoHeight } from "./auto-height";
 import type { StepProps } from "./step-props";
 import { cn } from "@/lib/cn";
+import { DURATION } from "@/lib/motion";
+
+const HERO_HEADING_MD = "md:text-[64px]";
 
 // The shared pill (below) is the active fill and ring, so the item itself stays clear.
-const MODE_ITEM = "h-10 px-4 text-[15px] font-bold data-[state=on]:border-transparent data-[state=on]:bg-transparent data-[state=on]:text-primary-foreground";
+const MODE_ITEM = "h-10 px-4 text-body font-bold data-[state=on]:border-transparent data-[state=on]:bg-transparent data-[state=on]:text-primary-foreground";
 const EASE_POP = [0.2, 0.8, 0.2, 1] as const;
 
 function ModeLabel({ on, children }: { on: boolean; children: React.ReactNode }) {
@@ -28,7 +31,7 @@ function ModeLabel({ on, children }: { on: boolean; children: React.ReactNode })
             layoutId="date-mode"
             aria-hidden="true"
             className="absolute -inset-0.5 rounded-full border-2 border-border bg-primary"
-            transition={{ duration: 0.18, ease: EASE_POP }}
+            transition={{ duration: DURATION.base, ease: EASE_POP }}
           />
         </LayoutMotion>
       ) : null}
@@ -50,7 +53,7 @@ export function StepWhen({ draft, dispatch, errors, attempt, formRef, onNext, on
   return (
     <form ref={formRef} aria-labelledby={headingId} noValidate onSubmit={(e) => { e.preventDefault(); onNext(); }} className="flex flex-1 flex-col">
       <fieldset disabled={pending} className="contents">
-        <h2 ref={headingRef} id={headingId} tabIndex={-1} className="font-display text-[44px] font-extrabold leading-[.95] tracking-[-0.04em] outline-none md:text-[64px]">
+        <h2 ref={headingRef} id={headingId} tabIndex={-1} className={`font-display text-display font-extrabold leading-[.95] tracking-[-0.04em] outline-none ${HERO_HEADING_MD}`}>
           {draft.past ? "When did you go?" : "When are you going?"}
         </h2>
 
@@ -87,8 +90,8 @@ export function StepWhen({ draft, dispatch, errors, attempt, formRef, onNext, on
               <m.div
                 key={exact ? "exact" : draft.dateMode}
                 initial={{ opacity: 0 }}
-                animate={{ opacity: 1, transition: { duration: 0.18 } }}
-                exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                animate={{ opacity: 1, transition: { duration: DURATION.base } }}
+                exit={{ opacity: 0, transition: { duration: DURATION.exit } }}
               >
                 {exact ? (
                   <>
@@ -107,7 +110,7 @@ export function StepWhen({ draft, dispatch, errors, attempt, formRef, onNext, on
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: "auto", opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.32, ease: EASE_POP }}
+                          transition={{ duration: DURATION.slow, ease: EASE_POP }}
                           className="overflow-hidden md:hidden"
                         >
                           <CountdownStrip startDate={complete.start} endDate={complete.end} today={today} />
@@ -126,7 +129,7 @@ export function StepWhen({ draft, dispatch, errors, attempt, formRef, onNext, on
                             aria-pressed={on}
                             aria-label={formatMonthYear(`${ym}-01`)}
                             onClick={() => dispatch({ type: "set-rough-month", ym: on ? undefined : ym })}
-                            className={cn("pressable h-12 w-full whitespace-nowrap rounded-full border-2 border-border text-[15px] font-bold", on ? "bg-foreground text-background" : "bg-card text-foreground")}
+                            className={cn("pressable h-12 w-full whitespace-nowrap rounded-full border-2 border-border text-body font-bold", on ? "bg-foreground text-background" : "bg-card text-foreground")}
                           >
                             {roughMonthChip(ym, today)}
                           </button>
@@ -135,12 +138,12 @@ export function StepWhen({ draft, dispatch, errors, attempt, formRef, onNext, on
                     })}
                   </ul>
                 ) : (
-                  <p className="text-[17px] font-semibold text-foreground/80">No problem. Add dates when you’ve picked your stops.</p>
+                  <p className="text-title font-semibold text-foreground/80">No problem. Add dates when you’ve picked your stops.</p>
                 )}
               </m.div>
             </AnimatePresence>
           </AutoHeight>
-          {errors.dates ? <p key={attempt} role="alert" className="mt-3 text-[15px] font-bold text-coral-text">{errors.dates}</p> : null}
+          {errors.dates ? <p key={attempt} role="alert" className="mt-3 text-body font-bold text-coral-text">{errors.dates}</p> : null}
         </div>
 
         <StepActions showBack onBack={onBack} primary={<ContinueButton />} hint={complete ? whenLine(draft, today) : null} />

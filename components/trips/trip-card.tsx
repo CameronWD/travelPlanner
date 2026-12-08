@@ -7,6 +7,10 @@ import { StatusPill } from "@/components/trips/status-pill";
 import { HUE_CLASSES } from "@/lib/hues";
 import { cn } from "@/lib/cn";
 import type { TripCardModel } from "@/lib/trips/trip-views";
+import { TRIP_CARD_SIZE } from "@/components/trips/trip-card-geometry";
+
+const HERO_NUMBER = "text-[48px]";
+const HERO_NUMBER_MD = "md:text-[56px]";
 
 export type { TripCardModel };
 
@@ -28,8 +32,8 @@ export function BigNumberBlock({ big, numberClass, unitClass, valueNode }: { big
     // in") ignores numberClass/unitClass and uses its own fixed sizes.
     return (
       <div className="flex flex-col">
-        <span className="font-display text-[15px] font-extrabold leading-none md:text-[17px]">{big.lead}</span>
-        <span className="mt-1 font-display text-[34px] font-extrabold leading-[0.95] tracking-[-0.03em] md:text-[40px]">{big.value}</span>
+        <span className="font-display text-body font-extrabold leading-none md:text-title">{big.lead}</span>
+        <span className="mt-1 font-display text-display font-extrabold leading-[0.95] tracking-[-0.03em] md:text-display">{big.value}</span>
       </div>
     );
   }
@@ -49,8 +53,9 @@ export function TripCard({ model }: { model: TripCardModel }) {
   return (
     <article
       className={cn(
-        "relative flex h-[250px] w-[220px] shrink-0 snap-start flex-col overflow-hidden rounded-[22px] border-2 border-border p-[18px] shadow-hard-2",
-        "md:h-[280px] md:w-[300px] md:rounded-[24px] md:p-5 md:shadow-hard-3",
+        "relative flex shrink-0 snap-start flex-col overflow-hidden rounded-lg border-2 border-border p-gutter shadow-hard-2",
+        TRIP_CARD_SIZE.standard,
+        "md:rounded-xl md:p-5 md:shadow-hard-3",
         kind === "done" ? "bg-canvas" : "bg-card",
       )}
     >
@@ -62,21 +67,21 @@ export function TripCard({ model }: { model: TripCardModel }) {
         aria-hidden="true"
         className={cn("pointer-events-none absolute inset-x-0 top-0 h-1.5 md:hidden", HUE_CLASSES[model.cover.hue].fill)}
       />
-      <div className="pointer-events-none absolute right-[18px] top-[22px] hidden md:block">
+      <div className="pointer-events-none absolute right-gutter top-5 hidden md:block">
         <div className="pointer-events-auto">
           <TripCover {...model.cover} size="small" index={model.index} />
         </div>
       </div>
       <StatusPill kind={kind} className="self-start" />
       <div className="mt-auto">
-        <BigNumberBlock big={model.big} numberClass="text-[48px] leading-[0.85] tracking-[-0.05em] md:text-[56px]" unitClass="text-[14px] leading-[1.02] md:text-[16px]" />
-        <h2 className="mt-3 truncate font-display text-[20px] font-extrabold leading-[1.1] md:text-[22px]">{model.name}</h2>
+        <BigNumberBlock big={model.big} numberClass={`${HERO_NUMBER} leading-[0.85] tracking-[-0.05em] ${HERO_NUMBER_MD}`} unitClass="text-body leading-[1.02] md:text-body" />
+        <h2 className="mt-3 truncate font-display text-section font-extrabold leading-[1.1] md:text-section">{model.name}</h2>
         {kind === "idea" ? (
-          <Link href={tripPath(model.ref, "/settings")} className="relative z-10 mt-1 inline-block text-[13px] font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring md:text-sm">
+          <Link href={tripPath(model.ref, "/settings")} className="relative z-10 mt-1 inline-block text-meta font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring md:text-body">
             {model.dateLine}
           </Link>
         ) : (
-          <p className="mt-1 text-[13px] font-semibold text-foreground md:text-sm">{model.dateLine}</p>
+          <p className="mt-1 text-meta font-semibold text-foreground md:text-body">{model.dateLine}</p>
         )}
       </div>
     </article>

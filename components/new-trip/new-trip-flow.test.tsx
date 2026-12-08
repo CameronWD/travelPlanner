@@ -479,7 +479,7 @@ describe("NewTripFlow — create motion (MOTION N13, spec C5)", () => {
       const lift = screen.getByTestId("trip-preview").parentElement!;
       await waitFor(() => expect(lift).toHaveAttribute("data-lifted"));
       expect(lift.className).toMatch(/\bgroup\/lift\b/);
-      expect(screen.getByTestId("trip-preview").querySelector("article")!.className).toMatch(/md:group-data-\[lifted\]\/lift:shadow-hard-5/);
+      expect(screen.getByTestId("trip-preview").querySelector("article")!.className).toMatch(/md:group-data-\[lifted\]\/lift:shadow-hard-4/);
       await waitFor(() => expect(push).toHaveBeenCalledWith("/trips/kyoto"));
       expect(lift.style.transform).toMatch(/scale\(1\.04\)/);
     } finally {

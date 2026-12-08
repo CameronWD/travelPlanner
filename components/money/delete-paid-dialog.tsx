@@ -116,7 +116,7 @@ function DeletePaidBody({
       </DialogHeader>
 
       {!sharedCurrency && (
-        <ul className="text-sm text-muted-foreground">
+        <ul className="text-body text-muted-foreground">
           {costs.map((c) => (
             <li key={c.id}>
               {c.label}: {formatMoney(c.paidMinor, c.currency)}
@@ -139,8 +139,8 @@ function DeletePaidBody({
               className="mt-1 size-4 shrink-0 accent-primary"
             />
             <span className="flex flex-col">
-              <span className="text-sm font-medium">{choice.label}</span>
-              <span className="text-xs text-muted-foreground">{choice.hint}</span>
+              <span className="text-body font-semibold">{choice.label}</span>
+              <span className="text-meta text-muted-foreground">{choice.hint}</span>
             </span>
           </label>
         ))}
@@ -167,7 +167,7 @@ function DeletePaidBody({
                   invalid={Boolean(problem)}
                   className="min-w-0 flex-1"
                 />
-                <span className="flex h-12 w-20 shrink-0 items-center justify-center rounded-md border border-input bg-muted text-sm text-muted-foreground sm:w-24">
+                <span className="flex h-12 w-20 shrink-0 items-center justify-center rounded-md border border-input bg-muted text-body text-muted-foreground sm:w-24">
                   {cost.currency}
                 </span>
               </div>
@@ -179,10 +179,10 @@ function DeletePaidBody({
             </Field>
           )}
           {!single && (
-            <p className="text-xs text-muted-foreground">Leave an amount empty if nothing came back on it.</p>
+            <p className="text-meta text-muted-foreground">Leave an amount empty if nothing came back on it.</p>
           )}
           {alertText && (
-            <p role="alert" className="text-sm font-medium text-destructive">
+            <p role="alert" className="text-body font-semibold text-destructive">
               {alertText}
             </p>
           )}

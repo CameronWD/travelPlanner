@@ -6,6 +6,9 @@ import { formatMoney } from "@/lib/money/money";
 import { formatMoneyParts } from "@/lib/money/format-parts";
 import { useMoneyEntrance } from "./money-entrance";
 import { useTween } from "./use-tween";
+import { DURATION } from "@/lib/motion";
+
+const HERO_NUMBER = "text-[56px] lg:text-[72px] xl:text-[88px]";
 
 /**
  * The Cost tile's total (MOTION.md M2, M9): counts 0→total over 700ms with
@@ -35,7 +38,7 @@ export function MoneyCountUp({
   const [first, setFirst] = React.useState(true);
 
   const skip = reduce || (entrance !== "play" && first);
-  const duration = first ? 0.7 : 0.32;
+  const duration = first ? DURATION.countUp : DURATION.slow;
 
   const mv = useTween(minor, { from: 0, duration, skip, restartOn: entrance === "play", ease: [0.2, 0.8, 0.2, 1] });
   const whole = useTransform(mv, (v) => formatMoneyParts(Math.round(v), currency).whole);
@@ -53,12 +56,12 @@ export function MoneyCountUp({
   return (
     <>
       <span className="sr-only">{formatMoney(minor, currency)}</span>
-      <span className="inline-grid text-[56px] lg:text-[72px] xl:text-[88px]">
+      <span className={`inline-grid ${HERO_NUMBER}`}>
         <m.span aria-hidden="true" data-count-whole className="col-start-1 row-start-1">{whole}</m.span>
         <span aria-hidden="true" data-count-sizer={finalWhole} className="invisible col-start-1 row-start-1 after:content-[attr(data-count-sizer)]" />
       </span>
       {hasFraction ? (
-        <m.span aria-hidden="true" data-testid="cost-tile-fraction" className="text-[20px] tracking-[-0.02em] lg:text-[28px]">
+        <m.span aria-hidden="true" data-testid="cost-tile-fraction" className="text-section tracking-[-0.02em] lg:text-page">
           {fraction}
         </m.span>
       ) : null}

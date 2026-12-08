@@ -7,6 +7,7 @@ import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle } from 
 import { RatesPanel, displayRate, formatRate, type RateEntry } from "@/components/trip/rates-panel";
 import { cn } from "@/lib/cn";
 import { useTween } from "./use-tween";
+import { DURATION } from "@/lib/motion";
 
 export function rateFigureFontSize(n: number): string {
   return `clamp(9px, calc(100cqw / ${Number((n * 0.62).toFixed(2))}), 17px)`;
@@ -47,13 +48,13 @@ export function RateCell({ tripId, homeCurrency, entry }: { tripId: string; home
           type="button"
           aria-label={label}
           className={cn(
-            "pressable flex min-h-11 w-full min-w-0 flex-col items-start rounded-[12px] border-2 border-border px-2.5 py-2 text-left text-card-foreground",
+            "pressable flex min-h-11 w-full min-w-0 flex-col items-start rounded-sm border-2 border-border px-2.5 py-2 text-left text-card-foreground",
             missing ? "border-dashed bg-background" : "bg-card",
             justSet && "tp-pop motion-reduce:animate-none",
           )}
           onAnimationEnd={() => setJustSet(false)}
         >
-          <span className="text-[13px] font-extrabold">{shown?.inverted ? `1 ${shown.from} =` : entry.currency}</span>
+          <span className="text-meta font-extrabold">{shown?.inverted ? `1 ${shown.from} =` : entry.currency}</span>
           <span className="@container w-full min-w-0">
             <span className="flex flex-wrap items-baseline gap-x-1">
               <m.span
@@ -63,7 +64,7 @@ export function RateCell({ tripId, homeCurrency, entry }: { tripId: string; home
               >
                 {shown ? figureText : "Set rate"}
               </m.span>
-              {shown?.inverted ? <span className="text-[12px] font-bold text-muted-foreground">{shown.to}</span> : null}
+              {shown?.inverted ? <span className="text-meta font-bold text-muted-foreground">{shown.to}</span> : null}
               {stale ? <RefreshCw className="size-3.5 text-sun-text" aria-hidden="true" /> : null}
             </span>
           </span>
@@ -86,7 +87,7 @@ export function CollapsibleLine({ children }: { children: React.ReactNode }) {
   return (
     <AnimatePresence>
       {children ? (
-        <m.div key="line" initial={false} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.18 }} className="overflow-hidden">
+        <m.div key="line" initial={false} exit={{ height: 0, opacity: 0 }} transition={{ duration: DURATION.exit }} className="overflow-hidden">
           {children}
         </m.div>
       ) : null}

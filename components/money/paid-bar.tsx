@@ -8,6 +8,7 @@ import { formatMoneyWhole } from "@/lib/money/format-parts";
 import { paidPct } from "@/lib/money/summary-lines";
 import { useMoneyEntrance } from "./money-entrance";
 import { useTween, useTweenThenSpring } from "./use-tween";
+import { DURATION } from "@/lib/motion";
 
 /**
  * The Cost tile's paid bar (MONEY.md §3; motion MOTION.md M3–M4). On the
@@ -60,7 +61,7 @@ export function PaidBar({
   const fillMv = useTweenThenSpring(pct / 100, {
     skip: fillSkip,
     restartOn: phase === "play",
-    duration: 0.7,
+    duration: DURATION.countUp,
     delay: 0.12,
     ease: [0.2, 0.8, 0.2, 1],
     springStiffness: 300,
@@ -68,7 +69,7 @@ export function PaidBar({
   });
   const pctMv = useTween(pct, {
     from: 0,
-    duration: first ? 0.7 : 0.32,
+    duration: first ? DURATION.countUp : DURATION.slow,
     delay: first ? 0.12 : undefined,
     // Matches the fill's own tween exactly on the mount's first fill-in
     // (MOTION.md M3: "the label counts up with it") — without this the
@@ -78,8 +79,8 @@ export function PaidBar({
     skip: fillSkip,
     restartOn: phase === "play",
   });
-  const paidMv = useTween(paidMinor, { duration: 0.32, skip: reduce || first });
-  const toGoMv = useTween(toGo, { duration: 0.32, skip: reduce || first });
+  const paidMv = useTween(paidMinor, { duration: DURATION.slow, skip: reduce || first });
+  const toGoMv = useTween(toGo, { duration: DURATION.slow, skip: reduce || first });
 
   // Each combines its own leading/trailing static text into the transform's
   // output (rather than nesting a motion.span for just the number inside a
@@ -110,7 +111,7 @@ export function PaidBar({
       >
         <m.div data-slot="paid-fill" className="h-full w-full origin-left bg-on-accent" style={{ scaleX: fillMv }} />
       </div>
-      <div className="flex justify-between gap-3 text-sm font-bold tabular-nums">
+      <div className="flex justify-between gap-3 text-body font-bold tabular-nums">
         <span>
           <m.span>{paidText}</m.span>
           <m.span className="hidden md:inline">{pctText}</m.span>

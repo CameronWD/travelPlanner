@@ -4,11 +4,13 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 
+const HERO_HEADING = "text-[64px]";
+
 /** Empty hero polaroid: dashed inner box reading "+ Cover / photo" (desktop) or "+ Photo" (mobile). Decorative. */
 function EmptyPolaroid({ mobile }: { mobile: boolean }) {
   return (
-    <div aria-hidden="true" className={cn("shrink-0 border-2 border-border bg-card", mobile ? "w-[86px] rounded-[8px] p-[5px] pb-[14px] shadow-hard-1 rotate-[5deg]" : "mr-3 w-[150px] self-center rounded-[10px] p-[7px] pb-[24px] shadow-hard-2 rotate-[4deg]")}>
-      <div className="grid aspect-[3/4] place-items-center rounded-[4px] border-2 border-dashed border-border bg-background text-center text-[12px] font-bold leading-tight text-foreground">
+    <div aria-hidden="true" className={cn("shrink-0 border-2 border-border bg-card", mobile ? "w-[86px] rounded-sm p-1 pb-3.5 shadow-hard-1 rotate-[5deg]" : "mr-3 w-[150px] self-center rounded-sm p-2 pb-6 shadow-hard-2 rotate-[4deg]")}>
+      <div className="grid aspect-[3/4] place-items-center rounded-full border-2 border-dashed border-border bg-background text-center text-meta font-bold leading-tight text-foreground">
         {mobile ? "+ Photo" : <>+ Cover<br />photo</>}
       </div>
     </div>
@@ -32,27 +34,27 @@ export function FirstTripCard({ variant }: { variant: "desktop" | "mobile" }) {
       aria-label="First trip"
       className={cn(
         "island relative flex overflow-hidden border-2 border-border bg-coral",
-        mobile ? "flex-col rounded-[22px] p-[18px] shadow-hard-2" : "gap-6 rounded-[24px] p-6 shadow-hard-3",
+        mobile ? "flex-col rounded-lg p-gutter shadow-hard-2" : "gap-6 rounded-xl p-6 shadow-hard-3",
       )}
     >
-      {mobile ? <div className="absolute right-[18px] top-[18px]"><EmptyPolaroid mobile /></div> : null}
+      {mobile ? <div className="absolute right-gutter top-gutter"><EmptyPolaroid mobile /></div> : null}
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="self-start whitespace-nowrap shrink-0 rounded-full border-2 border-border bg-card px-2.5 py-[3px] text-[11px] font-extrabold tracking-[0.08em]">FIRST TRIP</span>
-        <h2 className={cn("font-display font-extrabold leading-[0.9] tracking-[-0.04em]", mobile ? "mt-14 text-[44px]" : "mt-auto text-[64px]")}>
+        <span className="self-start whitespace-nowrap shrink-0 rounded-full border-2 border-border bg-card px-2.5 py-1 text-caption font-extrabold tracking-[0.08em]">FIRST TRIP</span>
+        <h2 className={cn("font-display font-extrabold leading-[0.9] tracking-[-0.04em]", mobile ? "mt-14 text-display" : `mt-auto ${HERO_HEADING}`)}>
           Where to <br />first?
         </h2>
-        <form onSubmit={onSubmit} className={cn("flex", mobile ? "mt-4 flex-col gap-2.5" : "mt-[18px] items-center gap-2.5")}>
+        <form onSubmit={onSubmit} className={cn("flex", mobile ? "mt-4 flex-col gap-2.5" : "mt-gutter items-center gap-2.5")}>
           <input
             aria-label="Trip name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Name it, e.g. Japan in spring"
-            className={cn("h-12 rounded-[14px] border-2 border-border bg-card px-3.5 text-[15px] text-foreground placeholder:text-muted-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring", mobile ? "w-full" : "min-w-0 flex-1")}
+            className={cn("h-12 rounded-md border-2 border-border bg-card px-3.5 text-body text-foreground placeholder:text-muted-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring", mobile ? "w-full" : "min-w-0 flex-1")}
           />
           <button
             type="submit"
             disabled={!ready}
-            className={cn("h-12 shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-primary px-5 text-[15px] font-extrabold text-primary-foreground shadow-[4px_4px_0_hsl(var(--sun))] disabled:opacity-60 disabled:shadow-none", mobile && "w-full")}
+            className={cn("h-12 shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-primary px-5 text-body font-extrabold text-primary-foreground shadow-pop shadow-pop-sun disabled:opacity-60 disabled:shadow-none", mobile && "w-full")}
           >
             Start planning
           </button>

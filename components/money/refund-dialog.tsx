@@ -98,14 +98,14 @@ export function RefundDialog({ cost, receiving, onClose }: { cost: RefundDialogC
                 disabled={submitting}
                 className="min-w-0 flex-1"
               />
-              <span className="flex h-12 w-20 shrink-0 items-center justify-center rounded-md border border-input bg-muted text-sm text-muted-foreground sm:w-24">
+              <span className="flex h-12 w-20 shrink-0 items-center justify-center rounded-md border border-input bg-muted text-body text-muted-foreground sm:w-24">
                 {currency}
               </span>
             </div>
           </Field>
 
           <div role="radiogroup" aria-labelledby={groupId} className="flex flex-col gap-2">
-            <p id={groupId} className="text-sm font-semibold">
+            <p id={groupId} className="text-body font-semibold">
               Has it arrived?
             </p>
             <div className="flex gap-4">
@@ -113,7 +113,7 @@ export function RefundDialog({ cost, receiving, onClose }: { cost: RefundDialogC
                 { label: "Expected", value: false },
                 { label: "Received", value: true },
               ].map((o) => (
-                <label key={o.label} className="flex min-h-11 items-center gap-2 text-sm font-medium">
+                <label key={o.label} className="flex min-h-11 items-center gap-2 text-body font-semibold">
                   <input
                     type="radio"
                     name={groupId}

@@ -44,9 +44,9 @@ describe("StepCover", () => {
     expect(zone.className).toMatch(/\btransition-transform\b/);
     expect(zone.className).toMatch(/-rotate-3 .*ease-bounce/);
     fireEvent.dragOver(zone);
-    expect(zone.className).toMatch(/rotate-0 scale-\[1\.03\] duration-\[var\(--dur-base\)\] ease-pop/);
+    expect(zone.className).toMatch(/rotate-0 scale-\[1\.03\] duration-base ease-pop/);
     fireEvent.dragLeave(zone);
-    expect(zone.className).toMatch(/duration-\[var\(--dur-slow\)\] ease-bounce/);
+    expect(zone.className).toMatch(/duration-slow ease-bounce/);
   });
 
   it("the chosen photo fades in inside the frame", () => {

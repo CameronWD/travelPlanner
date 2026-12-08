@@ -3,6 +3,9 @@ import { SignInControls } from "./sign-in-controls";
 import { SignInPanelProvider, LandingActions } from "./sign-in-panel";
 import { CollageCards, PhoneSampleCards } from "./sample-cards";
 
+const HERO_HEADLINE = "text-[88px]";
+const HERO_HEADLINE_MOBILE = "text-[50px]";
+
 /**
  * The Landing (CONTEXT.md "Landing"; spec 2026-09-29 collage): the signed-out
  * page at "/". Two trees from the kit, one displayed per breakpoint — the
@@ -49,10 +52,10 @@ export function Landing({
           <section className="flex flex-col px-12 py-8">
             <Logo size={30} />
             <div className="flex flex-1 flex-col justify-center py-10">
-              <h1 className="max-w-[640px] font-display text-[88px] font-extrabold leading-[0.92] tracking-[-0.05em]">
+              <h1 className={`max-w-[640px] font-display ${HERO_HEADLINE} font-extrabold leading-[0.92] tracking-[-0.05em]`}>
                 Your whole trip, in one place<span className="text-coral" aria-hidden="true">.</span>
               </h1>
-              <p className="mt-[22px] max-w-[480px] text-[19px] font-semibold leading-[1.45]">
+              <p className="mt-5 max-w-[480px] text-title font-semibold leading-[1.45]">
                 Stops, trains, beds and budget. On your own or together.
               </p>
               <div className="mt-7">
@@ -71,10 +74,10 @@ export function Landing({
             <Logo size={26} />
           </div>
           <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center">
-            <h1 className="pt-7 font-display text-[50px] font-extrabold leading-[0.95] tracking-[-0.05em] text-balance">
+            <h1 className={`pt-7 font-display ${HERO_HEADLINE_MOBILE} font-extrabold leading-[0.95] tracking-[-0.05em] text-balance`}>
               Your whole trip, in one place<span className="text-coral" aria-hidden="true">.</span>
             </h1>
-            <p className="mt-3.5 max-w-[310px] text-[15px] font-semibold leading-[1.4] text-balance">
+            <p className="mt-3.5 max-w-[310px] text-body font-semibold leading-[1.4] text-balance">
               Stops, trains, beds and budget. On your own or together.
             </p>
             <div className="mt-5 self-stretch">

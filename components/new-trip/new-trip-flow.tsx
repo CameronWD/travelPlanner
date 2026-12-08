@@ -22,6 +22,7 @@ import { StepCover } from "./step-cover";
 import { TripPreview } from "./trip-preview";
 import { useDebouncedValue } from "./use-debounced-value";
 import type { StepProps } from "./step-props";
+import { DURATION } from "@/lib/motion";
 
 export interface NewTripFlowProps {
   past: boolean;
@@ -44,8 +45,8 @@ const TRIP_HOME = /^\/trips\/[^/?#]+$/;
 type Dir = 1 | -1;
 const SLIDE = {
   enter: (d: Dir) => ({ x: d > 0 ? "100%" : "-100%" }),
-  center: { x: 0, transition: { duration: 0.32, ease: EASE_POP } },
-  exit: (d: Dir) => ({ x: d > 0 ? "-100%" : "100%", transition: { duration: 0.2, ease: EASE_EXIT } }),
+  center: { x: 0, transition: { duration: DURATION.slow, ease: EASE_POP } },
+  exit: (d: Dir) => ({ x: d > 0 ? "-100%" : "100%", transition: { duration: DURATION.exit, ease: EASE_EXIT } }),
 };
 const FADE = {
   enter: { opacity: 0 },
@@ -296,7 +297,7 @@ function FlowBody({ past, firstTrip, displayName, initialName, initialStep, from
       <FlowTopBar labels={labels} step={draft.step} disabled={pending} onGo={(s) => goTo(s)} onCancel={requestLeave} />
       <FlowProgressMobile step={draft.step} onBack={back} disabled={pending} />
       <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <main className="relative flex min-h-0 flex-col overflow-y-auto overflow-x-hidden px-5 pt-[22px] md:px-10 md:pb-12 md:pt-14 xl:pl-24 xl:pr-20">
+        <main className="relative flex min-h-0 flex-col overflow-y-auto overflow-x-hidden px-5 pt-5 md:px-10 md:pb-12 md:pt-14 xl:pl-24 xl:pr-20">
           <div className="tp-rise-in flex flex-1 flex-col">
             <AnimatePresence mode="wait" initial={false} custom={dir}>
               <m.div

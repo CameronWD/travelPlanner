@@ -67,7 +67,7 @@ export function CoverPhotoImage({ url, alt, focalX, focalY, sizes, fit = "cover"
       data-testid="cover-photo"
       onLoad={() => setLoaded(true)}
       onError={() => setFailed(true)}
-      className={cn(fit === "contain" ? "object-contain" : "object-cover", "transition-opacity duration-200", loaded ? "opacity-100" : "opacity-0")}
+      className={cn(fit === "contain" ? "object-contain" : "object-cover", "transition-opacity duration-base", loaded ? "opacity-100" : "opacity-0")}
       style={fit === "contain" ? undefined : { objectPosition: `${(focalX ?? 0.5) * 100}% ${(focalY ?? 0.5) * 100}%` }}
     />
   );

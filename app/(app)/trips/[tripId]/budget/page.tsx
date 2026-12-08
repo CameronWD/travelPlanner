@@ -45,13 +45,13 @@ export const metadata: Metadata = { title: "Money" };
 // fixed first row — the tile sizes to itself (its settlement box may wrap
 // under the amount) and Where it goes grows to every category.
 export const MONEY_PAGE_CLASS = "flex flex-col gap-3.5 md:gap-5";
-const GRID_BASE = "grid grid-cols-1 gap-3.5 lg:grid-cols-12 lg:gap-[18px]";
+const GRID_BASE = "grid grid-cols-1 gap-3.5 lg:grid-cols-12 lg:gap-gutter";
 export const MONEY_DESKTOP_GRID_CLASS = `${GRID_BASE} lg:grid-rows-[auto_1fr]`;
 /** Kept as an alias: a fork's tile sizes itself like every other row now. */
 export const MONEY_DESKTOP_GRID_FORK_CLASS = MONEY_DESKTOP_GRID_CLASS;
 const SPAN = {
   tile: "lg:col-span-8 lg:row-start-1",
-  right: "flex flex-col gap-3.5 lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1 lg:gap-[18px]",
+  right: "flex flex-col gap-3.5 lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1 lg:gap-gutter",
   where: "lg:col-span-8 lg:row-start-2 lg:self-start",
   full: "lg:col-span-12",
 };
@@ -304,20 +304,20 @@ export default async function BudgetPage({
       <div className={MONEY_PAGE_CLASS}>
         {header(meta, costDefaults)}
         {banner}
-        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12 lg:gap-[18px]">
+        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12 lg:gap-gutter">
           <section
             aria-labelledby="nothing-costed"
             className="flex flex-col items-start gap-3 rounded-xl border-2 border-border bg-coral p-6 text-on-accent shadow-hard-3 lg:col-span-8"
           >
-            <h2 id="nothing-costed" className="font-display text-[28px] font-extrabold tracking-[-0.02em]">
+            <h2 id="nothing-costed" className="font-display text-page font-extrabold tracking-[-0.02em]">
               Nothing costed yet
             </h2>
-            <p className="max-w-[46ch] text-[15px] font-semibold">
+            <p className="max-w-[46ch] text-body font-semibold">
               Costs show up here as you add flights, stays and things to do.
             </p>
             {!activeFork && <AddCostButton tripId={tripId} homeCurrency={homeCurrency} variant="pill" defaults={costDefaults} />}
           </section>
-          <div className="grid min-h-32 place-items-center rounded-xl border-2 border-dashed border-border-soft p-6 text-center text-[15px] font-semibold text-muted-foreground lg:col-span-4">
+          <div className="grid min-h-32 place-items-center rounded-xl border-2 border-dashed border-border-soft p-6 text-center text-body font-semibold text-muted-foreground lg:col-span-4">
             Due dates will line up here
           </div>
         </div>

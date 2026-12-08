@@ -5,6 +5,7 @@ import { AnimatePresence, m } from "motion/react";
 import { cn } from "@/lib/cn";
 import { HUE_CLASSES } from "@/lib/hues";
 import type { BarSegment, BreakdownBy } from "@/lib/money/breakdown";
+import { DURATION } from "@/lib/motion";
 
 const EASE_POP: [number, number, number, number] = [0.2, 0.8, 0.2, 1];
 
@@ -28,7 +29,7 @@ export function StackedBar({
         data-slot="stacked-bar"
         aria-hidden="true"
         exit={{ opacity: 0 }}
-        transition={{ duration: 0.12 }}
+        transition={{ duration: DURATION.fast }}
         className={cn("flex h-[22px] overflow-hidden rounded-full border-2 border-border md:h-[26px]", className)}
       >
         {segments.map((s, i) => (
@@ -39,7 +40,7 @@ export function StackedBar({
             style={{ width: `${Math.round(s.fraction * 1000) / 10}%` }}
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
-            transition={{ duration: 0.32, delay: i * 0.04, ease: EASE_POP }}
+            transition={{ duration: DURATION.slow, delay: i * 0.04, ease: EASE_POP }}
           />
         ))}
       </m.div>
@@ -61,7 +62,7 @@ export function FadeSwap({ swapKey, className, children }: { swapKey: string; cl
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        transition={{ duration: 0.12 }}
+        transition={{ duration: DURATION.fast }}
       >
         {children}
       </m.div>

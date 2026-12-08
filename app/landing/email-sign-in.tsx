@@ -61,7 +61,7 @@ export function EmailSignInForm({ callbackUrl }: { callbackUrl: string }) {
   if (status === "sent") {
     return (
       <div className="flex flex-col gap-3" role="status">
-        <p className="text-sm font-semibold leading-snug">{SENT}</p>
+        <p className="text-body font-semibold leading-snug">{SENT}</p>
         <Button
           type="button"
           variant="secondary"
@@ -98,7 +98,7 @@ export function EmailSignInForm({ callbackUrl }: { callbackUrl: string }) {
         aria-describedby={status === "failed" ? `${id}-error` : undefined}
       />
       {status === "failed" && (
-        <p id={`${id}-error`} className="text-[13px] font-medium text-destructive">
+        <p id={`${id}-error`} className="text-meta font-semibold text-destructive">
           {FAILED}
         </p>
       )}
