@@ -38,10 +38,18 @@ export function sortedByStart<T extends { startDate: string | null; sortOrder?: 
 }
 
 export function chapterForDate<T extends ChapterLike>(dateISO: string, chapters: readonly T[]): T | null {
-  for (const c of sortedByStart(chapters)) {
-    if (c.startDate && c.endDate && isDateWithin(dateISO, c.startDate, c.endDate)) return c;
+  let best: T | null = null;
+  for (const c of chapters) {
+    if (!c.startDate || !c.endDate || !isDateWithin(dateISO, c.startDate, c.endDate)) continue;
+    if (!best || laterClaim(c, best)) best = c;
   }
-  return null;
+  return best;
+}
+
+function laterClaim(a: ChapterLike, b: ChapterLike): boolean {
+  if (a.startDate !== b.startDate) return a.startDate! > b.startDate!;
+  if (a.endDate !== b.endDate) return a.endDate! > b.endDate!;
+  return a.id > b.id;
 }
 
 export function chapterForStop<T extends ChapterLike>(stop: StopLike, chapters: readonly T[]): T | null {
@@ -59,6 +67,8 @@ export function chaptersOverlap(
 ): boolean {
   // A rough (date-less) chapter occupies no calendar range, so it can't overlap.
   if (!a.startDate || !a.endDate || !b.startDate || !b.endDate) return false;
+  if (a.endDate === b.startDate && a.startDate < b.startDate) return false;
+  if (b.endDate === a.startDate && b.startDate < a.startDate) return false;
   return a.startDate <= b.endDate && b.startDate <= a.endDate;
 }
 

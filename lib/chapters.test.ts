@@ -39,8 +39,8 @@ describe("chapterForDate / chapterForStop", () => {
 });
 
 describe("chaptersOverlap", () => {
-  it("detects overlap on a shared boundary day", () => {
-    expect(chaptersOverlap({ startDate: "2026-06-26", endDate: "2026-07-03" }, { startDate: "2026-07-03", endDate: "2026-07-07" })).toBe(true);
+  it("treats two Chapters sharing exactly the seam day as touching, not overlapping", () => {
+    expect(chaptersOverlap({ startDate: "2026-06-26", endDate: "2026-07-03" }, { startDate: "2026-07-03", endDate: "2026-07-07" })).toBe(false);
   });
   it("is false for a clean gap", () => {
     expect(chaptersOverlap(FINLAND, { startDate: "2026-07-04", endDate: "2026-07-07" })).toBe(false);
@@ -167,5 +167,44 @@ describe("spanContributors", () => {
   it("ignores rough (undated) stops — they don't define a span", () => {
     const rough = stop("x", null, null, "italy");
     expect(spanContributors(italy, [rough], chapters)).toEqual([]);
+  });
+});
+
+describe("seam day", () => {
+  const lapland: ChapterLike = { id: "lapland", name: "Lapland", colour: "sky", startDate: "2026-12-07", endDate: "2026-12-11" };
+  const bavaria: ChapterLike = { id: "bavaria", name: "Bavaria", colour: "amber", startDate: "2026-12-11", endDate: "2026-12-15" };
+  const seamStop = (id: string, arriveDate: string, departDate: string): StopLike => ({ id, arriveDate, departDate, country: null, sortOrder: 0 });
+
+  it("resolves the seam day to the Chapter that starts later, in either input order", () => {
+    expect(chapterForDate("2026-12-11", [lapland, bavaria])?.id).toBe("bavaria");
+    expect(chapterForDate("2026-12-11", [bavaria, lapland])?.id).toBe("bavaria");
+    expect(chapterForDate("2026-12-10", [lapland, bavaria])?.id).toBe("lapland");
+  });
+  it("places a Stop arriving on the seam day in the later Chapter", () => {
+    expect(chapterForStop(seamStop("x", "2026-12-11", "2026-12-13"), [lapland, bavaria])?.id).toBe("bavaria");
+  });
+  it("groups Stops across the seam", () => {
+    const groups = groupStopsByChapter(
+      [seamStop("a", "2026-12-07", "2026-12-09"), seamStop("b", "2026-12-09", "2026-12-11"), seamStop("c", "2026-12-11", "2026-12-13")],
+      [lapland, bavaria],
+    );
+    expect(groups.map((g) => [g.chapter?.id, g.stops.length])).toEqual([["lapland", 2], ["bavaria", 1]]);
+  });
+  it("does not count touching Chapters as overlapping, but any other intersection is", () => {
+    expect(chaptersOverlap(lapland, bavaria)).toBe(false);
+    expect(chaptersOverlap(bavaria, lapland)).toBe(false);
+    expect(chaptersOverlap(lapland, { startDate: "2026-12-10", endDate: "2026-12-15" })).toBe(true);
+    expect(chaptersOverlap({ startDate: "2026-12-11", endDate: "2026-12-11" }, bavaria)).toBe(true);
+    expect(chaptersOverlap(lapland, { startDate: null, endDate: null })).toBe(false);
+  });
+  it("breaks ties by latest start, then latest end, then greatest id, whatever the input order", () => {
+    const oneDay: ChapterLike = { id: "bavaria", name: "Bavaria", colour: "amber", startDate: "2026-12-11", endDate: "2026-12-11" };
+    const tyrol: ChapterLike = { id: "tyrol", name: "Tyrol", colour: "rose", startDate: "2026-12-11", endDate: "2026-12-15" };
+    const all = [lapland, oneDay, tyrol];
+    const orders = [all, [...all].reverse(), [tyrol, lapland, oneDay], [oneDay, tyrol, lapland]];
+    for (const order of orders) expect(chapterForDate("2026-12-11", order)?.id).toBe("tyrol");
+    const twin: ChapterLike = { ...tyrol, id: "umbria" };
+    expect(chapterForDate("2026-12-11", [tyrol, twin])?.id).toBe("umbria");
+    expect(chapterForDate("2026-12-11", [twin, tyrol])?.id).toBe("umbria");
   });
 });

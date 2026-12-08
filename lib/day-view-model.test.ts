@@ -316,6 +316,14 @@ describe("buildDayModel (card 3.M)", () => {
     expect(withDayMapHops(m.dayMap, r, "2026-12-13", new Map()).hops?.[0].fromId).toBe("a-corbeau");
   });
 
+  it("a seam day belongs to the Chapter arrived in", () => {
+    const chapters = [
+      { id: "lapland", name: "Lapland", colour: "sky", startDate: "2026-12-07", endDate: "2026-12-11", sortOrder: 0 },
+      { id: "bavaria", name: "Bavaria", colour: "amber", startDate: "2026-12-11", endDate: "2026-12-15", sortOrder: 1 },
+    ];
+    expect(buildDayModel(rows({ chapters }), "2026-12-11").chapter?.id).toBe("bavaria");
+  });
+
   it("a Trip with Chapters off has no Chapter", () => {
     expect(buildDayModel(rows({ chapters: [] }), "2026-12-11").chapter).toBeNull();
   });

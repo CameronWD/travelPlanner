@@ -1266,3 +1266,31 @@ describe("withPaidRates", () => {
     expect(convertCostToHome(c, "GBP")).toEqual({ costHome: 850, paidHome: 500 });
   });
 });
+
+describe("buildBudget — seam day", () => {
+  const lapland = { id: "lapland", name: "Lapland", colour: "sky", startDate: "2026-12-07", endDate: "2026-12-11" };
+  const bavaria = { id: "bavaria", name: "Bavaria", colour: "amber", startDate: "2026-12-11", endDate: "2026-12-15" };
+  const input = (itemDate: string): BuildBudgetInput => ({
+    homeCurrency: "AUD",
+    costs: [makeCost({ id: "c1", costMinor: 1000, currency: "AUD", ownerType: "ITEM", ownerId: "i1", label: null })],
+    stops: [],
+    items: [{ id: "i1", stopId: null, category: "SIGHTSEEING", date: itemDate }],
+    accommodations: [],
+    transports: [],
+    tripStart: "2026-12-07",
+    tripEnd: "2026-12-15",
+    chapters: [lapland, bavaria],
+  });
+
+  it("rolls an item dated on the seam day up under the later Chapter", () => {
+    const result = buildBudget(input("2026-12-11"));
+    expect(result.byChapter.find((c) => c.chapterId === "bavaria")!.costTotalMinor).toBe(1000);
+    expect(result.byChapter.find((c) => c.chapterId === "lapland")!.costTotalMinor).toBe(0);
+  });
+
+  it("rolls an item dated before the first Chapter up as Ungrouped", () => {
+    const result = buildBudget(input("2026-12-05"));
+    expect(result.chapterReconciliation.ungrouped.costTotalMinor).toBe(1000);
+    expect(result.byChapter.every((c) => c.costTotalMinor === 0)).toBe(true);
+  });
+});
