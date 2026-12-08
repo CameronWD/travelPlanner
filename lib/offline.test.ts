@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cacheStrategyFor, isNextStaticAsset, isApiRoute, isAttachmentRoute, isCoverRoute, tripOfflinePaths, MAX_WARM_DAYS, MAX_WARM_ATTACHMENT_BYTES, MAX_WARM_TRIP_BYTES, warmDayDates, isWarmFresh, isConstrainedConnection, WARM_FRESH_MS, isRouterRequest, cacheStoreFor, cacheNames, CACHE_ENTRY_LIMITS, evictionCount, staleCacheNames, isPinnedCacheEntry, nextBuildMeta, META_CACHE_NAME, storableResponse, isServableCacheHit, asksForBytes, OFFLINE_BYTES_PARAM, warmUrlFor, fileCacheKey, fullSizeFileUrl, pickOfflineStart, isCachedTripHome, lastTripMessagePath, LAST_TRIP_PATH, NAVIGATION_TIMEOUT_MS, SAVED_COPY_HEADER, SAVED_COPY_MESSAGE, isServerFailure, savedCopyResponse, savedCopyMessage, assetUrlsIn, WAS_SAVED_COPY_MESSAGE, SAVED_COPY_RECORD_TTL_MS, SAVED_COPY_RECORD_LIMIT, withSavedCopyRecord, withoutSavedCopyRecord, wasSavedCopy, wasSavedCopyQueryPath, shouldStoreResponse, queryFallbackPath, cacheKeyFor, signOutCacheNames, isLaunchPage, PRECACHED_PATHS, LAUNCH_HANDOVER_PATH, answersSavedCopyFirst, opensSavedTripFirst, refusesSavedCopy } from './offline';
+import { cacheStrategyFor, isNextStaticAsset, isApiRoute, isAttachmentRoute, isCoverRoute, tripOfflinePaths, MAX_WARM_DAYS, MAX_WARM_ATTACHMENT_BYTES, MAX_WARM_TRIP_BYTES, warmDayDates, isWarmFresh, isConstrainedConnection, WARM_FRESH_MS, isRouterRequest, cacheStoreFor, cacheNames, CACHE_ENTRY_LIMITS, evictionCount, staleCacheNames, isPinnedCacheEntry, nextBuildMeta, META_CACHE_NAME, storableResponse, isServableCacheHit, asksForBytes, OFFLINE_BYTES_PARAM, warmUrlFor, fileCacheKey, fullSizeFileUrl, pickOfflineStart, isCachedTripHome, lastTripMessagePath, LAST_TRIP_PATH, NAVIGATION_TIMEOUT_MS, SAVED_COPY_HEADER, SAVED_COPY_MESSAGE, isServerFailure, savedCopyResponse, savedCopyMessage, assetUrlsIn, WAS_SAVED_COPY_MESSAGE, SAVED_COPY_RECORD_TTL_MS, SAVED_COPY_RECORD_LIMIT, withSavedCopyRecord, withoutSavedCopyRecord, wasSavedCopy, wasSavedCopyQueryPath, shouldStoreResponse, queryFallbackPath, cacheKeyFor, signOutCacheNames, isLaunchPage, PRECACHED_PATHS, LAUNCH_HANDOVER_PATH, answersSavedCopyFirst, refusesSavedCopy, LAUNCH_TARGET_PATH, launchTargetAt, launchTargetAfter } from './offline';
 import { RESERVED_TRIP_SLUGS } from './trip-slug';
 
 // ---------------------------------------------------------------------------
@@ -848,12 +848,27 @@ describe('Trip home answers from its saved copy first (ADR 0083)', () => {
     expect(answersSavedCopyFirst('/trips/a', '', true)).toBe(false);
   });
 
-  it('/ opens the saved Trip home at once only when the offline start is a Trip home', () => {
-    expect(opensSavedTripFirst('/', '', '/trips/a')).toBe(true);
-    expect(opensSavedTripFirst('/', '', '/trips')).toBe(false);
-    expect(opensSavedTripFirst('/', '', null)).toBe(false);
-    expect(opensSavedTripFirst('/', '?x=1', '/trips/a')).toBe(false);
-    expect(opensSavedTripFirst('/trips/b', '', '/trips/a')).toBe(false);
+});
+
+describe('the launch target: where the server last sent `/` (ADR 0083)', () => {
+  it('lives beside the last Trip in the meta store', () => {
+    expect(LAUNCH_TARGET_PATH).toBe('/__teepee/launch-target');
+  });
+
+  it('is a Trip home with no query, and nothing anywhere else', () => {
+    expect(launchTargetAt('https://x.test/trips/a')).toBe('/trips/a');
+    expect(launchTargetAt('https://x.test/trips')).toBeNull();
+    expect(launchTargetAt('https://x.test/trips/new')).toBeNull();
+    expect(launchTargetAt('https://x.test/trips/a/day/2026-12-07')).toBeNull();
+    expect(launchTargetAt('https://x.test/trips/a?x=1')).toBeNull();
+    expect(launchTargetAt('https://x.test/')).toBeNull();
+  });
+
+  it('a followed `/` names it where it landed; a failed one says nothing', () => {
+    expect(launchTargetAfter({ ok: true, url: 'https://x.test/trips/a' })).toBe('/trips/a');
+    expect(launchTargetAfter({ ok: true, url: 'https://x.test/trips' })).toBeNull();
+    expect(launchTargetAfter({ ok: true, url: 'https://x.test/' })).toBeNull();
+    expect(launchTargetAfter({ ok: false, url: 'https://x.test/trips/a' })).toBeUndefined();
   });
 });
 

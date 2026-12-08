@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { fullSizeFileUrl, META_CACHE_NAME, BUILD_META_PATH, LAST_TRIP_PATH, NAVIGATION_TIMEOUT_MS, SAVED_COPY_HEADER, SAVED_COPY_MESSAGE, WAS_SAVED_COPY_MESSAGE, SAVED_COPY_RECORD_TTL_MS, SAVED_COPY_RECORD_LIMIT } from "../lib/offline";
+import { fullSizeFileUrl, META_CACHE_NAME, BUILD_META_PATH, LAST_TRIP_PATH, LAUNCH_TARGET_PATH, NAVIGATION_TIMEOUT_MS, SAVED_COPY_HEADER, SAVED_COPY_MESSAGE, WAS_SAVED_COPY_MESSAGE, SAVED_COPY_RECORD_TTL_MS, SAVED_COPY_RECORD_LIMIT } from "../lib/offline";
 import { RESERVED_TRIP_SLUGS } from "../lib/trip-slug";
 
 /**
@@ -443,6 +443,7 @@ describe("offline cache mirror of lib/offline.ts", () => {
     expect(SW_SOURCE).toContain(`const META_CACHE_NAME = '${META_CACHE_NAME}';`);
     expect(SW_SOURCE).toContain(`const BUILD_META_PATH = '${BUILD_META_PATH}';`);
     expect(SW_SOURCE).toContain(`const LAST_TRIP_PATH = '${LAST_TRIP_PATH}';`);
+    expect(SW_SOURCE).toContain(`const LAUNCH_TARGET_PATH = '${LAUNCH_TARGET_PATH}';`);
   });
 
   it("picks the offline start exactly as lib/offline.ts does (spec 2026-11-17 §A1)", () => {
@@ -478,7 +479,9 @@ describe("offline cache mirror of lib/offline.ts", () => {
   it("answers Trip home from its saved copy first exactly as lib/offline.ts does (ADR 0083)", () => {
     expect(SW_SOURCE).toContain("function answersSavedCopyFirst(pathname, search, justSavedCopy) {\n  return search === '' && !justSavedCopy && isCachedTripHome(pathname);\n}");
     expect(SW_SOURCE).toContain("function refusesSavedCopy(response) {\n  return response.type === 'opaqueredirect' || response.redirected || (response.status >= 300 && response.status < 500);\n}");
-    expect(SW_SOURCE).toContain("function opensSavedTripFirst(pathname, search, start) {\n  return pathname === LAUNCH_HANDOVER_PATH && search === '' && start !== null && isCachedTripHome(start);\n}");
+    expect(SW_SOURCE).toContain("function launchTargetAt(url) {\n  const { pathname, search } = new URL(url);\n  return search === '' && isCachedTripHome(pathname) ? pathname : null;\n}");
+    expect(SW_SOURCE).toContain("function launchTargetAfter(response) {\n  return response.ok ? launchTargetAt(response.url) : undefined;\n}");
+    expect(SW_SOURCE).not.toContain("opensSavedTripFirst");
     expect(SW_SOURCE).toContain("return data.type === WAS_SAVED_COPY_MESSAGE && typeof data.url === 'string' ? data.url : null;");
   });
 });
@@ -1342,7 +1345,9 @@ describe("public/sw.js — Trip home answers from its saved copy at once (ADR 00
 
   function slowNetwork() {
     const pending: { url: string; resolve: (r: Response) => void }[] = [];
-    const fetchMock = vi.fn((req: { url: string }) => new Promise<Response>((resolve) => pending.push({ url: req.url, resolve })));
+    const fetchMock = vi.fn(
+      (req: { url: string } | string) => new Promise<Response>((resolve) => pending.push({ url: typeof req === "string" ? req : req.url, resolve })),
+    );
     globalThis.fetch = fetchMock as never;
     return {
       fetchMock,
@@ -1589,21 +1594,41 @@ describe("public/sw.js — Trip home answers from its saved copy at once (ADR 00
     expect(response.headers.get("Location")).toBe(HOME);
   });
 
-  it("/ with a saved last Trip home redirects to it at once, and the Trip home it lands on is the saved copy, refreshed behind it", async () => {
+  const ROOT = "https://teepee.example/";
+
+  async function launchTarget(c: ReturnType<typeof fakeCaches>) {
+    const hit = await (await c.api.open(META_CACHE_NAME)).match(LAUNCH_TARGET_PATH);
+    return hit ? hit.text() : null;
+  }
+
+  async function setLaunchTarget(c: ReturnType<typeof fakeCaches>, path: string) {
+    await (await c.api.open(META_CACHE_NAME)).put(LAUNCH_TARGET_PATH, new Response(path));
+  }
+
+  function landedAt(url: string, body: string, status = 200) {
+    const res = new Response(body, { status });
+    Object.defineProperty(res, "url", { value: url });
+    Object.defineProperty(res, "redirected", { value: url !== ROOT });
+    return res;
+  }
+
+  it("/ with a launch target whose Home is saved redirects to it at once, and that Home is the saved copy with no second fetch", async () => {
     const c = matchingCaches();
     await savePages(c, { "/trips/a": "a-home", "/trips/b": "b-home" });
+    await setLaunchTarget(c, "/trips/a");
     const network = slowNetwork();
     const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
     const postMessage = withClient(getClient);
-    await dispatch("message", { data: { type: "LAST_TRIP", path: "/trips/a" } });
+    await dispatch("message", { data: { type: "LAST_TRIP", path: "/trips/b" } });
 
-    const landing = open(dispatch, navigation("https://teepee.example/"));
+    const landing = open(dispatch, navigation(ROOT));
     await vi.advanceTimersByTimeAsync(0);
     const redirect = landing.settled();
     expect(redirect).toBeDefined();
     expect(redirect!.status).toBe(302);
     expect(redirect!.headers.get("Location")).toBe(HOME);
     expect(network.fetchMock).toHaveBeenCalledTimes(1);
+    expect(network.fetchMock).toHaveBeenCalledWith(ROOT, { redirect: "follow" });
 
     const home = open(dispatch, navigation(HOME));
     await vi.advanceTimersByTimeAsync(0);
@@ -1612,12 +1637,180 @@ describe("public/sw.js — Trip home answers from its saved copy at once (ADR 00
     expect(await response!.text()).toBe("a-home");
     expect(response!.headers.get(SAVED_COPY_HEADER)).toBe("1");
     expect(postMessage).toHaveBeenCalledWith({ type: SAVED_COPY_MESSAGE, url: HOME });
+    expect(network.fetchMock).toHaveBeenCalledTimes(1);
 
-    network.land("https://teepee.example/", new Response("landing"));
-    network.land(HOME, new Response("fresh-a"));
+    network.land(ROOT, landedAt(HOME, "fresh-a"));
     await settle(landing.waits);
-    await settle(home.waits);
     expect(await stored(c, HOME)).toBe("fresh-a");
+    expect(c.stores.get("teepee-pages-v1")!.bodies.get(HOME)!.redirected).toBe(false);
+    expect(c.stores.get("teepee-pages-v1")!.bodies.has(ROOT)).toBe(false);
+    expect(await launchTarget(c)).toBe("/trips/a");
+    expect(await lastTrip(c)).toBe("/trips/a");
+  });
+
+  it("a followed / that lands on another Trip home records that one and keeps its page", async () => {
+    const c = matchingCaches();
+    await savePages(c, { "/trips/a": "a-home" });
+    await setLaunchTarget(c, "/trips/a");
+    const network = slowNetwork();
+    const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+    withClient(getClient);
+
+    const landing = open(dispatch, navigation(ROOT));
+    await landing.answered;
+    network.land(ROOT, landedAt("https://teepee.example/trips/b", "fresh-b"));
+    await settle(landing.waits);
+
+    expect(await launchTarget(c)).toBe("/trips/b");
+    expect(await stored(c, "https://teepee.example/trips/b")).toBe("fresh-b");
+  });
+
+  for (const [name, landing] of [
+    ["the Trips list", () => landedAt("https://teepee.example/trips", "trips")],
+    ["the Landing", () => landedAt(ROOT, "landing")],
+  ] as const) {
+    it(`a followed / that lands on ${name} clears the launch target`, async () => {
+      const c = matchingCaches();
+      await savePages(c, { "/trips/a": "a-home" });
+      await setLaunchTarget(c, "/trips/a");
+      const network = slowNetwork();
+      const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+      withClient(getClient);
+
+      const nav = open(dispatch, navigation(ROOT));
+      await nav.answered;
+      network.land(ROOT, landing());
+      await settle(nav.waits);
+
+      expect(await launchTarget(c)).toBeNull();
+      expect(await stored(c, HOME)).toBe("a-home");
+    });
+  }
+
+  it("a followed / that answers 5xx or fails keeps the launch target", async () => {
+    const c = matchingCaches();
+    await savePages(c, { "/trips/a": "a-home" });
+    await setLaunchTarget(c, "/trips/a");
+    const network = slowNetwork();
+    const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+    withClient(getClient);
+
+    const down = open(dispatch, navigation(ROOT));
+    await down.answered;
+    network.land(ROOT, landedAt(HOME, "down", 503));
+    await settle(down.waits);
+    expect(await launchTarget(c)).toBe("/trips/a");
+    expect(await stored(c, HOME)).toBe("a-home");
+
+    globalThis.fetch = vi.fn().mockRejectedValue(new TypeError("network lost"));
+    const lost = open(dispatch, navigation(ROOT));
+    await lost.answered;
+    await expect(settle(lost.waits)).resolves.toBeUndefined();
+    expect(await launchTarget(c)).toBe("/trips/a");
+  });
+
+  it("/ with a saved last Trip home but no launch target still races the network (ADR 0077)", async () => {
+    const c = matchingCaches();
+    await savePages(c, { "/trips/a": "a-home" });
+    const network = slowNetwork();
+    const { dispatch } = loadServiceWorker({ caches: c.api });
+    await dispatch("message", { data: { type: "LAST_TRIP", path: "/trips/a" } });
+
+    const landing = open(dispatch, navigation(ROOT));
+    await vi.advanceTimersByTimeAsync(NAVIGATION_TIMEOUT_MS - 1);
+    expect(landing.settled()).toBeUndefined();
+    network.land(ROOT, new Response("landing"));
+
+    expect(await (await landing.answered).text()).toBe("landing");
+  });
+
+  it("/ with a launch target whose Home is not saved still races the network", async () => {
+    const c = matchingCaches();
+    await setLaunchTarget(c, "/trips/a");
+    const network = slowNetwork();
+    const { dispatch } = loadServiceWorker({ caches: c.api });
+
+    const landing = open(dispatch, navigation(ROOT));
+    await vi.advanceTimersByTimeAsync(NAVIGATION_TIMEOUT_MS * 3);
+    expect(landing.settled()).toBeUndefined();
+    network.land(ROOT, new Response("landing"));
+
+    expect(await (await landing.answered).text()).toBe("landing");
+  });
+
+  it("/ answered by the network with a redirect records the Trip home the browser follows it to", async () => {
+    const c = matchingCaches();
+    const network = slowNetwork();
+    const { dispatch } = loadServiceWorker({ caches: c.api });
+
+    const landing = open(dispatch, navigation(ROOT));
+    await vi.advanceTimersByTimeAsync(0);
+    network.land(ROOT, opaqueRedirect());
+    expect((await landing.answered).type).toBe("opaqueredirect");
+
+    const home = open(dispatch, navigation(HOME));
+    await vi.advanceTimersByTimeAsync(0);
+    network.land(HOME, new Response("fresh-a"));
+    await home.answered;
+    await settle(home.waits);
+
+    expect(await launchTarget(c)).toBe("/trips/a");
+  });
+
+  it("/ answered by the network with a redirect to the Trips list clears the launch target", async () => {
+    const c = matchingCaches();
+    await setLaunchTarget(c, "/trips/a");
+    const network = slowNetwork();
+    const { dispatch } = loadServiceWorker({ caches: c.api });
+
+    const landing = open(dispatch, navigation(ROOT));
+    await vi.advanceTimersByTimeAsync(0);
+    network.land(ROOT, opaqueRedirect());
+    await landing.answered;
+
+    const trips = open(dispatch, navigation("https://teepee.example/trips"));
+    await vi.advanceTimersByTimeAsync(0);
+    network.land("https://teepee.example/trips", new Response("trips"));
+    await trips.answered;
+    await settle(trips.waits);
+
+    expect(await launchTarget(c)).toBeNull();
+  });
+
+  it("the worker's own redirect from a slow / records nothing", async () => {
+    const c = matchingCaches();
+    await savePages(c, { "/trips/a": "a-home" });
+    const network = slowNetwork();
+    const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+    withClient(getClient);
+    await dispatch("message", { data: { type: "LAST_TRIP", path: "/trips/a" } });
+
+    const landing = open(dispatch, navigation(ROOT));
+    await vi.advanceTimersByTimeAsync(NAVIGATION_TIMEOUT_MS);
+    expect((await landing.answered).headers.get("Location")).toBe(HOME);
+    network.land(ROOT, opaqueRedirect());
+
+    const home = open(dispatch, navigation(HOME));
+    expect(await (await home.answered).text()).toBe("a-home");
+    await settle(home.waits);
+
+    expect(await launchTarget(c)).toBeNull();
+  });
+
+  it("a refusal behind a saved Trip home drops it as the launch target too", async () => {
+    const c = matchingCaches();
+    await savePages(c, { "/trips/a": "a-home" });
+    await setLaunchTarget(c, "/trips/a");
+    const network = slowNetwork();
+    const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+    withClient(getClient);
+
+    const nav = open(dispatch, navigation(HOME));
+    await nav.answered;
+    network.land(HOME, new Response("gone", { status: 404 }));
+    await settle(nav.waits);
+
+    expect(await launchTarget(c)).toBeNull();
   });
 
   it("/ with no saved Trip home still races the network", async () => {
@@ -1633,10 +1826,11 @@ describe("public/sw.js — Trip home answers from its saved copy at once (ADR 00
     expect(await (await landing.answered).text()).toBe("landing");
   });
 
-  it("/ whose only saved Trip home is a redirected entry still races the network", async () => {
+  it("/ whose launch target is saved only as a redirected entry still races the network", async () => {
     const c = matchingCaches();
     const pages = await c.api.open("teepee-pages-v1");
     await pages.put(new Request(HOME), redirectedResponse("stale"));
+    await setLaunchTarget(c, "/trips/a");
     const network = slowNetwork();
     const { dispatch } = loadServiceWorker({ caches: c.api });
 
@@ -1800,6 +1994,7 @@ describe("public/sw.js — sign-out keeps the offline page", () => {
     const meta = await c.api.open(META_CACHE_NAME);
     await meta.put(BUILD_META_PATH, new Response(JSON.stringify({ build: "b1", previous: "b0" })));
     await meta.put(LAST_TRIP_PATH, new Response("/trips/a"));
+    await meta.put(LAUNCH_TARGET_PATH, new Response("/trips/a"));
     return c;
   }
 
@@ -2035,7 +2230,7 @@ describe("public/sw.js — only a cache fallback is marked for a request that is
 
 describe("public/sw.js — the redirect to a saved page (R1-8)", () => {
   it("has no unused flag, and keys a cached file exactly as lib/offline.ts does", () => {
-    expect(SW_SOURCE).toContain("function redirectToSavedTrip(path, refresh = false) {");
+    expect(SW_SOURCE).toContain("function redirectToSavedTrip(path) {");
     expect(SW_SOURCE).not.toContain("redirect.savedCopy");
     expect(SW_SOURCE).toContain("function cacheKeyFor(request) {\n  if (cacheStoreFor(request.url) !== 'files') return request;\n  const key = fileCacheKey(request.url);\n  return key === request.url ? request : key;\n}");
   });

@@ -20,9 +20,9 @@
  * redirects to the saved Trip, and a navigation that adds a query to a saved
  * page redirects to the plain path, which is then answered from its saved copy.
  *
- * Trip home (ADR 0083): a navigation to a saved Trip home, and to `/` when a
- * saved Trip home would open, is answered from the saved copy at once while the
- * network fetch refreshes the cache behind it.
+ * Trip home (ADR 0083): a navigation to a saved Trip home, and to `/` when the
+ * Trip home the server last sent `/` to is saved, is answered from the saved
+ * copy at once while the network fetch refreshes the cache behind it.
  *
  * Stores (spec 2026-10-06 §T), oldest entries trimmed past each cap:
  *   - static  teepee-static-<build>  /_next/static/*, /offline.html, /launch.html   cap 300
@@ -60,8 +60,9 @@ const CACHE_ENTRY_LIMITS = { static: 300, pages: 400, files: null };
 // build's static store for pages Saved for offline under it.
 const META_CACHE_NAME = 'teepee-meta-v1';
 const BUILD_META_PATH = '/__teepee/build-meta';
-// Mirrors LAST_TRIP_PATH in lib/offline.ts.
+// Mirrors LAST_TRIP_PATH and LAUNCH_TARGET_PATH in lib/offline.ts.
 const LAST_TRIP_PATH = '/__teepee/last-trip';
+const LAUNCH_TARGET_PATH = '/__teepee/launch-target';
 
 // App shell resources to precache on install. Only truly public assets —
 // NEVER '/', which redirects to the authenticated app. Mirrors PRECACHED_PATHS in lib/offline.ts.
@@ -314,7 +315,7 @@ function pickOfflineStart(cachedUrls, lastTripPath) {
   return cachedUrls.includes('/trips') ? '/trips' : null;
 }
 
-// Mirrors answersSavedCopyFirst(), refusesSavedCopy() and opensSavedTripFirst() in lib/offline.ts (ADR 0083).
+// Mirrors answersSavedCopyFirst(), refusesSavedCopy(), launchTargetAt() and launchTargetAfter() in lib/offline.ts (ADR 0083).
 function answersSavedCopyFirst(pathname, search, justSavedCopy) {
   return search === '' && !justSavedCopy && isCachedTripHome(pathname);
 }
@@ -323,8 +324,13 @@ function refusesSavedCopy(response) {
   return response.type === 'opaqueredirect' || response.redirected || (response.status >= 300 && response.status < 500);
 }
 
-function opensSavedTripFirst(pathname, search, start) {
-  return pathname === LAUNCH_HANDOVER_PATH && search === '' && start !== null && isCachedTripHome(start);
+function launchTargetAt(url) {
+  const { pathname, search } = new URL(url);
+  return search === '' && isCachedTripHome(pathname) ? pathname : null;
+}
+
+function launchTargetAfter(response) {
+  return response.ok ? launchTargetAt(response.url) : undefined;
 }
 
 function lastTripMessagePath(data) {
@@ -423,6 +429,7 @@ async function clearPrivateCaches() {
   await Promise.all(signOutCacheNames(names, BUILD_ID).map((name) => caches.delete(name)));
   const meta = await caches.open(META_CACHE_NAME);
   await meta.delete(LAST_TRIP_PATH);
+  await meta.delete(LAUNCH_TARGET_PATH);
   const statics = await caches.open(CACHE_NAMES.static);
   const keys = await statics.keys();
   await Promise.all(keys.filter((key) => !isPinnedCacheEntry(key.url)).map((key) => statics.delete(key)));
@@ -612,8 +619,9 @@ async function networkFirst(event) {
     const { pathname, search } = new URL(request.url);
     const justSavedCopy = wasSavedCopy(savedCopyRecords, pathname, Date.now());
     savedCopyRecords = withoutSavedCopyRecord(savedCopyRecords, pathname);
+    if (takeLaunchHop()) event.waitUntil(recordLaunchTarget(launchTargetAt(request.url)).catch(() => {}));
     const redirect = takeOfflineRedirect(request.url);
-    if (redirect && !redirect.refresh) {
+    if (redirect) {
       const cached = await servableCached(request);
       if (cached) return announceSavedCopy(event, cached);
     }
@@ -625,17 +633,19 @@ async function networkFirst(event) {
       }
     }
     if (pathname === LAUNCH_HANDOVER_PATH && !search) {
-      const start = await offlineStart().catch(() => null);
-      if (opensSavedTripFirst(pathname, search, start)) {
-        event.waitUntil(fetchAndKeep(event).catch(() => {}));
-        return redirectToSavedTrip(start, true);
+      const target = await savedLaunchTarget().catch(() => null);
+      if (target) {
+        event.waitUntil(followLaunch(request.url).catch(() => {}));
+        return redirectToSavedTrip(target);
       }
     }
   }
 
   const network = fetchAndKeep(event);
   try {
-    return await (request.mode === 'navigate' ? navigationAnswer(event, network) : network);
+    const response = await (request.mode === 'navigate' ? navigationAnswer(event, network) : network);
+    if (isLaunch(request) && response.type === 'opaqueredirect') launchHopAt = Date.now();
+    return response;
   } catch (err) {
     console.warn('[SW] network-first fetch failed, falling back to cache:', err);
     return offlineResponse(event);
@@ -654,8 +664,56 @@ async function forgetSavedHome(path) {
   const pages = await caches.open(CACHE_NAMES.pages);
   await pages.delete(new URL(path, self.location.origin).href);
   const meta = await caches.open(META_CACHE_NAME);
-  const last = await meta.match(LAST_TRIP_PATH);
-  if (last && (await last.text()) === path) await meta.delete(LAST_TRIP_PATH);
+  for (const key of [LAST_TRIP_PATH, LAUNCH_TARGET_PATH]) {
+    const hit = await meta.match(key);
+    if (hit && (await hit.text()) === path) await meta.delete(key);
+  }
+}
+
+function isLaunch(request) {
+  const { pathname, search } = new URL(request.url);
+  return request.mode === 'navigate' && pathname === LAUNCH_HANDOVER_PATH && !search;
+}
+
+async function savedLaunchTarget() {
+  const meta = await caches.open(META_CACHE_NAME);
+  const hit = await meta.match(LAUNCH_TARGET_PATH);
+  if (!hit) return null;
+  const target = await hit.text();
+  const pages = await caches.open(CACHE_NAMES.pages);
+  const home = await pages.match(target);
+  return home && isServableCacheHit('navigate', home) ? target : null;
+}
+
+async function recordLaunchTarget(path) {
+  const meta = await caches.open(META_CACHE_NAME);
+  if (path) await meta.put(LAUNCH_TARGET_PATH, new Response(path, { headers: { 'Content-Type': 'text/plain' } }));
+  else await meta.delete(LAUNCH_TARGET_PATH);
+}
+
+// Followed, unlike the navigation's own fetch, so where the server sent `/`
+// can be read; the Trip home it lands on is kept as that page's copy.
+async function followLaunch(url) {
+  const response = await fetch(url, { redirect: 'follow' });
+  const target = launchTargetAfter(response);
+  if (target === undefined) return;
+  await recordLaunchTarget(target);
+  if (!target) return;
+  const pages = await caches.open(CACHE_NAMES.pages);
+  await pages.put(new URL(target, self.location.origin).href, storableResponse(response));
+  await trimCache('pages');
+  await recordLastTrip(target);
+}
+
+// A navigation's redirect hides its Location from the worker, but the browser
+// follows it with the next navigation: when `/`'s own answer was a redirect,
+// that next navigation is where the server sent `/`. In memory only.
+let launchHopAt = null;
+
+function takeLaunchHop() {
+  const at = launchHopAt;
+  launchHopAt = null;
+  return at !== null && Date.now() - at < OFFLINE_REDIRECT_TTL_MS;
 }
 
 function keep(event, response) {
@@ -725,9 +783,8 @@ async function recordLastTrip(path) {
 // The offline redirect from `/` was decided a moment ago with the network
 // down or slow, so the navigation that follows it reads the cache without
 // asking the network again, and is marked as the saved copy. A redirect made
-// at once (ADR 0083) never asked about the Trip home, so its follow-up still
-// refreshes that copy behind it. In memory only: a restarted worker just asks
-// the network.
+// at once (ADR 0083) is followed the same way: the followed `/` refreshes that
+// copy behind it. In memory only: a restarted worker just asks the network.
 const OFFLINE_REDIRECT_TTL_MS = 10000;
 let offlineRedirect = null;
 
@@ -738,8 +795,8 @@ function takeOfflineRedirect(url) {
   return marker;
 }
 
-function redirectToSavedTrip(path, refresh = false) {
-  offlineRedirect = { path, at: Date.now(), refresh };
+function redirectToSavedTrip(path) {
+  offlineRedirect = { path, at: Date.now() };
   return Response.redirect(new URL(path, self.location.origin).href, 302);
 }
 

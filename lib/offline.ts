@@ -580,6 +580,11 @@ export const BUILD_META_PATH = '/__teepee/build-meta';
 // offline launch at `/` opens it. Mirrored in sw.js.
 export const LAST_TRIP_PATH = '/__teepee/last-trip';
 
+// ADR 0083: the Trip home the server last sent `/` to. `/` opens a saved Trip
+// home at once only towards it, never towards a Trip the server would not pick.
+// Mirrored in sw.js.
+export const LAUNCH_TARGET_PATH = '/__teepee/launch-target';
+
 export function isCachedTripHome(path: string): boolean {
   const match = /^\/trips\/([^/?#]+)$/.exec(path);
   return match !== null && !RESERVED_TRIP_SLUGS.has(match[1]);
@@ -593,7 +598,7 @@ export function pickOfflineStart(cachedUrls: string[], lastTripPath: string | nu
   return cachedUrls.includes('/trips') ? '/trips' : null;
 }
 
-// ADR 0083: Trip home, and `/` when it would open a saved Trip home, are answered
+// ADR 0083: Trip home, and `/` when its launch target is saved, are answered
 // from the saved copy at once while the network refreshes the cache behind it;
 // every other navigation keeps ADR 0077's race. A Trip home it answered from the
 // copy a moment ago races too: a failed refresh reloads the page, and the copy
@@ -609,8 +614,15 @@ export function refusesSavedCopy(response: { status: number; type: string; redir
   return response.type === 'opaqueredirect' || response.redirected || (response.status >= 300 && response.status < 500);
 }
 
-export function opensSavedTripFirst(pathname: string, search: string, start: string | null): boolean {
-  return pathname === LAUNCH_HANDOVER_PATH && search === '' && start !== null && isCachedTripHome(start);
+export function launchTargetAt(url: string): string | null {
+  const { pathname, search } = new URL(url);
+  return search === '' && isCachedTripHome(pathname) ? pathname : null;
+}
+
+// Where a followed `/` landed: a Trip home is the target, anywhere else clears
+// it; a failed answer says nothing about it.
+export function launchTargetAfter(response: { ok: boolean; url: string }): string | null | undefined {
+  return response.ok ? launchTargetAt(response.url) : undefined;
 }
 
 export function lastTripMessagePath(data: unknown): string | null {
