@@ -254,7 +254,7 @@ export const CommandResults = React.forwardRef<HTMLDivElement, CommandResultsPro
           <div key={group.id} role="group" aria-label={group.label}>
             <div
               aria-hidden="true"
-              className="px-2 pb-1 pt-2 text-meta font-semibold uppercase tracking-wider text-muted-foreground"
+              className="px-2 pb-1 pt-2 text-label text-muted-foreground"
             >
               {group.label}
             </div>

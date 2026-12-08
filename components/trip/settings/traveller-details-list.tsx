@@ -68,7 +68,7 @@ export function TravellerDetailsList({ tripId, rows, currentUserId }: { tripId: 
                 <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-body">
                   {lines.map(([label, value]) => (
                     <React.Fragment key={label}>
-                      <dt className="text-meta font-semibold uppercase tracking-[0.06em] text-muted-foreground">{label}</dt>
+                      <dt className="text-label text-muted-foreground">{label}</dt>
                       <dd className="whitespace-pre-wrap break-words">{value}</dd>
                     </React.Fragment>
                   ))}

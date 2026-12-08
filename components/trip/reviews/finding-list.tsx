@@ -45,10 +45,10 @@ export function FindingList({ open, dealtWith, actionable }: { open: FindingGrou
     <div className="flex flex-col gap-5">
       {open.length > 0 ? (
         <section className="flex flex-col gap-5">
-          <h3 className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">To deal with ({openCount})</h3>
+          <h3 className="text-label text-muted-foreground">To deal with ({openCount})</h3>
           {open.map((g) => (
             <section key={g.severity} className="flex flex-col gap-2">
-              <h4 className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">
+              <h4 className="text-label text-muted-foreground">
                 {g.heading} ({g.cards.length})
               </h4>
               <ul role="list" className="flex flex-col gap-2">
@@ -67,7 +67,7 @@ export function FindingList({ open, dealtWith, actionable }: { open: FindingGrou
       ) : null}
       {dealtWith.length > 0 ? (
         <details className="group flex flex-col gap-2">
-          <summary className="cursor-pointer text-meta font-semibold uppercase tracking-wide text-muted-foreground">
+          <summary className="cursor-pointer text-label text-muted-foreground">
             Dealt with ({dealtWith.length})
           </summary>
           <ul role="list" className="mt-2 flex flex-col gap-2">
@@ -156,7 +156,7 @@ function FindingItem({ card, actionable }: { card: FindingCard; actionable: bool
         <Icon className={cn("mt-0.5 size-4 shrink-0", sev.iconClass)} aria-hidden="true" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">{card.categoryLabel}</span>
+            <span className="text-label text-muted-foreground">{card.categoryLabel}</span>
             <Badge variant={BADGE[state]}>{stateLabel}</Badge>
           </div>
           <p className="max-w-reading font-semibold leading-snug text-foreground">{card.title}</p>

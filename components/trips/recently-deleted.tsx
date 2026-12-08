@@ -60,7 +60,7 @@ export function RecentlyDeleted({ trips, now }: RecentlyDeletedProps) {
 
   return (
     <section aria-labelledby="recently-deleted-heading" className="mr-gutter md:mr-10">
-      <h2 id="recently-deleted-heading" className="text-meta font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
+      <h2 id="recently-deleted-heading" className="text-label text-muted-foreground">
         Recently deleted
       </h2>
       <ul className="mt-2 flex flex-col gap-2">

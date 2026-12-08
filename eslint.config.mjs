@@ -1,8 +1,8 @@
+import { createRequire } from "node:module";
 import path from "node:path";
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
-import { DESIGN_EXEMPT } from "./scripts/design-exempt.ts";
 
 // ── Import boundaries (spec 2026-10-14 card 3.N, Q8, Q14) ──────────────────
 // ESLint never merges a rule's options across blocks: for each file the LAST
@@ -10,6 +10,8 @@ import { DESIGN_EXEMPT } from "./scripts/design-exempt.ts";
 // outright. So every block below lists ALL the restrictions for its files,
 // built from the shared pieces, and blocks run broad → narrow. Pinned by
 // eslint.config.test.ts, which lints probe snippets through this file.
+
+const DESIGN_EXEMPT = createRequire(import.meta.url)("./scripts/design-exempt.json");
 
 const TESTS = ["**/*.test.ts", "**/*.test.tsx"];
 
