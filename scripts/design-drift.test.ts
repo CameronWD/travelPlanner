@@ -17,6 +17,14 @@ describe("scanSource", () => {
     expect(hits.every((h) => h.line === 2 && h.file === "components/x.tsx")).toBe(true);
   });
 
+  it("counts arbitrary shadows even when they read a token colour", () => {
+    const hits = scanSource("a.tsx", '<b className="hover:shadow-[5px_5px_0_hsl(var(--coral))] shadow-[2px_2px_0_currentColor]" />');
+    expect(hits.map((h) => [h.kind, h.raw])).toEqual([
+      ["arbitrary-shadow", "shadow-[5px_5px_0_hsl(var(--coral))]"],
+      ["arbitrary-shadow", "shadow-[2px_2px_0_currentColor]"],
+    ]);
+  });
+
   it("flags pixel lengths in inline style objects", () => {
     expect(kinds(scanSource("a.tsx", "<div style={{ width: 12 }} />"))).toEqual(["inline-style-px"]);
     expect(kinds(scanSource("a.tsx", '<div style={{ marginTop: "8px" }} />'))).toEqual(["inline-style-px"]);

@@ -80,10 +80,10 @@ function isMotionLiteral(key: string, n: number): boolean {
 }
 
 function classifyArbitrary(prefix: string, value: string): DriftKind | null {
+  if (prefix === "shadow" || prefix === "drop-shadow") return "arbitrary-shadow";
   if (/var\(|^url\(|currentColor|transparent|^inherit$/i.test(value)) return null;
   if (prefix === "duration" || prefix === "delay") return "duration-ms";
   if (prefix === "z") return "arbitrary-z";
-  if (prefix === "shadow" || prefix === "drop-shadow") return "arbitrary-shadow";
   if (prefix === "rounded" || prefix.startsWith("rounded-")) return "arbitrary-radius";
   if (prefix === "text") {
     if (COLOR_VALUE.test(value)) return "arbitrary-color";

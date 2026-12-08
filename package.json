@@ -23,6 +23,7 @@
     "splash:generate": "tsx scripts/generate-startup-images.ts",
     "audit:contrast": "tsx scripts/contrast-audit.ts",
     "audit:drift": "tsx scripts/design-drift.ts",
+    "design:codemod": "tsx scripts/design-codemod.ts",
     "audit:layout": "tsx scripts/layout-audit.ts",
     "audit:layout:crops": "tsx scripts/layout-audit/crops.ts",
     "audit:nav": "tsx scripts/nav-audit.ts",
