@@ -382,7 +382,7 @@ or compose `calc(var(--tp-tab-bar-h) + …)`.
 
 ## State tables
 
-Each cell names the classes or tokens in the component source. Line numbers are in the file named in the heading. "Global focus ring" is the base-layer rule at `app/globals.css:889` (`outline: 3px solid hsl(var(--ring)); outline-offset: 3px` on `:focus-visible`, zero specificity through `:where`). "Press physics" is the `pressable` utility at `app/globals.css:603-609`: on hover (pointer devices) `translate(-1px, -1px)`, on `:active` `translate(2px, 2px)` plus `shadow-pressed`, both on `--dur-fast` with `--ease-pop`. A dash means the component has no such state.
+Each cell names the classes or tokens in the component source. Line numbers are in the file named in the heading. "Global focus ring" is the base-layer rule at `app/globals.css:889` (`outline: 3px solid hsl(var(--ring)); outline-offset: 3px` on `:focus-visible`, zero specificity through `:where`). "Press physics" is the `pressable` utility at `app/globals.css:603-609`: on hover (pointer devices) `translate(-1px, -1px)`, on `:active` `translate(2px, 2px)` plus `shadow-pressed`, both on `--dur-fast` with `--ease-pop`. "none" means the component has no such state.
 
 ### Button (`components/ui/button.tsx`)
 
@@ -444,7 +444,7 @@ These patterns were assessed and intentionally **not** unified. They are not gap
 | dnd-kit drag-reorder | `itinerary-manager` | Single consumer; ADR 0014/0021 logic is highly specific to the stop-reorder domain. |
 | `CardCostSection` | Varies per card | Each card's cost display is over-fit to its own layout; a shared component would require too many flags. |
 | Relative-time display | `activity-feed`, `reminder-card` | 2 consumers with different formatting granularity (seconds vs. days). |
-| Card container shell (`CardShell`) | 8 card components | 5+ divergent card families (rounded-2xl/p-5/Link; shadcn Card; py-4; bg-muted/30; bg-card/60+shadow-soft). A pure ≥3-card shell isn't achievable without structural flags — leaky abstraction. Task 19 decision. |
+| Card container shell (`CardShell`) | 8 card components | Historical (Task 19, pre-Playground): the card families then diverged too much for a shell without flags. `Card` now has `tone`, `radius`, `shadow`, `dashed` and `interactive` variants (`components/ui/card.tsx`), so a separate `CardShell` is not needed; hand-built copies should become `<Card>` calls (ADR 0084). |
 | Action guard + revalidate wrapper | `server/actions/` | Revalidate path-sets are too divergent across actions; the only ≥3 shared set is file-local to `forks.ts`. Task 20 decision. |
 
 ### ActionResult outliers (left on their original shapes)

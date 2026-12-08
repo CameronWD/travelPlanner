@@ -12,7 +12,7 @@ disagreed between CSS and `lib/motion.ts`, and raw `z-[500]`, `z-[60]` and
 still described HSL colours, a serif display font, `shadow-soft` and `size-8`
 icon buttons that the code no longer had (D-13).
 
-`design_handoff/playground/tokens.json` held some of the values and nothing
+`design_handoff/playground-2/tokens.json` held some of the values and nothing
 checked it against `app/globals.css`. A second copy that nothing checks is a
 copy that is wrong within a month. The 2027 native port needs one correct spec
 to build from.
