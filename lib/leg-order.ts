@@ -36,6 +36,7 @@ export interface BookendGaps<T> {
   head: T[];
   bySlot: Map<string, T[]>;
   inbound: T[];
+  bookendIds: Set<string>;
 }
 
 export function planBookendGaps<T extends PlanLeg>({
@@ -54,12 +55,13 @@ export function planBookendGaps<T extends PlanLeg>({
 
   // A Leg that only touches Home belongs to its bookend's gap whatever its
   // anchor says: a drive added from Stop 1's day is still the trip out.
-  const slotOf = (t: T) => {
+  const bookendSlotOf = (t: T) => {
     const stopless = !t.fromStopId && !t.toStopId;
     if ((stopless && t.depIsHome) || out.includes(t)) return HEAD_SLOT;
     if ((stopless && t.arrIsHome) || back.includes(t)) return tail;
-    return resolveTransportSlot(t, orderedStops);
+    return null;
   };
+  const slotOf = (t: T) => bookendSlotOf(t) ?? resolveTransportSlot(t, orderedStops);
 
   const bySlot = new Map<string, T[]>();
   for (const t of legs) {
@@ -80,7 +82,8 @@ export function planBookendGaps<T extends PlanLeg>({
   const tailJoins = hasReturnBookend && back.length > 0;
   const outbound = orderLegsInGap([...outDrawn, ...(headJoins ? take(HEAD_SLOT) : [])]);
   const inbound = orderLegsInGap([...(tailJoins ? take(tail) : []), ...backDrawn]);
-  return { outbound, head: take(HEAD_SLOT), bySlot, inbound };
+  const bookendIds = new Set(legs.filter((t) => bookendSlotOf(t) !== null).map((t) => t.id));
+  return { outbound, head: take(HEAD_SLOT), bySlot, inbound, bookendIds };
 }
 
 export function orderPlanLegs<T extends PlanLeg>(

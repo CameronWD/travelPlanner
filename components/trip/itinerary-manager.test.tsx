@@ -1914,6 +1914,22 @@ describe("Position in plan from the plan editor (spec 2026-10-04 §D)", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: /position in plan/i })).toBeNull();
   });
+
+  it("a drive from Home to the airport has no Position in plan picker — the outbound gap holds it whatever its anchor", async () => {
+    const user = userEvent.setup();
+    renderPlan(
+      <ItineraryManager
+        {...baseProps}
+        initialStops={[PARIS(), ROME()]}
+        initialTransports={[...legs(), makeTransport({ id: "drive", mode: "CAR", depIsHome: true, arrPlace: "Sydney Airport", anchorStopId: "s2", sortOrder: 2 })]}
+        homeBaseName="Sydney"
+        roundTrip={false}
+      />,
+    );
+    await user.click(desktop().getByRole("button", { name: /^Drive from Sydney/ }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /position in plan/i })).toBeNull();
+  });
 });
 
 // ---------------------------------------------------------------------------

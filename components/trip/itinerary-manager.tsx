@@ -1293,18 +1293,10 @@ export function ItineraryManager({
     ready ? { label: readyGapLabel(ready), onAdd: () => setAddTransportDefaults({ ready }) } : undefined;
   const gapOut = readyGap(readyLegs?.out);
   const gapHome = readyGap(readyLegs?.home);
-  // The journey legs a bookend draws: the edit dialog offers them no Position.
-  const bookendLegIds = React.useMemo(() => {
-    const legs = [
-      ...(hasHomeBase ? outboundJourney : outboundJourney.slice(-1)),
-      ...(hasReturnBookend ? returnJourney : returnJourney.slice(0, 1)),
-    ];
-    return new Set(legs.map((t) => t.id));
-  }, [outboundJourney, returnJourney, hasHomeBase, hasReturnBookend]);
-
   // Each bookend's gap also holds the legs that only touch Home or sit in its
   // slot (a drive to the airport that no journey chains): one stack, in time order.
-  const { outbound: outboundLegs, head: headLegs, bySlot: legsBySlot, inbound: returnLegs } = React.useMemo(
+  // bookendLegIds sit where their bookend puts them, so the edit dialog offers them no Position.
+  const { outbound: outboundLegs, head: headLegs, bySlot: legsBySlot, inbound: returnLegs, bookendIds: bookendLegIds } = React.useMemo(
     () => planBookendGaps({ legs: transports, orderedStops: stops, hasHomeBase, hasReturnBookend }),
     [transports, stops, hasHomeBase, hasReturnBookend],
   );

@@ -121,6 +121,12 @@ describe("the bookend gaps of Christmas in Europe 2026 (feedback cmx4fehl9000108
     expect(ids(gaps.bySlot.get("dps") ?? [])).toEqual(["toParis"]);
   });
 
+  it("names every Leg whose gap it fixes whatever its anchor, and no other", () => {
+    const legs = [va83, toParis, toRome, toDoha, toBne, driveOut("paris"), driveHome("dps")];
+    expect([...planBookendGaps({ legs, orderedStops: stops, ...roundTrip }).bookendIds].sort()).toEqual(["driveHome", "driveOut", "toBne", "toDoha", "va83"]);
+    expect([...planBookendGaps({ legs: [toParis, driveHome("dps")], orderedStops: stops, hasHomeBase: true, hasReturnBookend: false }).bookendIds]).toEqual(["driveHome"]);
+  });
+
   it.each([
     ["a round trip from Home", roundTrip],
     ["a one-way trip from Home", { hasHomeBase: true, hasReturnBookend: false }],
