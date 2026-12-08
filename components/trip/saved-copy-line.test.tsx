@@ -4,8 +4,15 @@ import { renderToString } from "react-dom/server";
 
 let mockPathname: string | null = "/";
 vi.mock("next/navigation", () => ({ usePathname: () => mockPathname }));
+const requestTripRefresh = vi.fn();
+vi.mock("@/lib/trip-refresh", () => ({ requestTripRefresh: () => requestTripRefresh() }));
 
-const props = { tripRef: "munich", startDate: "2026-12-08", endDate: "2026-12-14", renderedToday: "2026-12-10", zone: "Europe/Berlin" };
+const RENDERED_AT = Date.parse("2026-12-10T11:00:00Z");
+const props = { tripRef: "munich", startDate: "2026-12-08", endDate: "2026-12-14", renderedToday: "2026-12-10", zone: "Europe/Berlin", renderedAt: RENDERED_AT };
+
+function setOnline(online: boolean) {
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(online);
+}
 
 async function load() {
   vi.resetModules();
@@ -39,6 +46,9 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
+  requestTripRefresh.mockClear();
+  window.history.replaceState(null, "", "/");
 });
 
 describe("SavedCopyLine", () => {
@@ -131,6 +141,7 @@ describe("SavedCopyLine", () => {
 
   it("the saved-copy flag belongs to its path: a soft navigation to another page clears the line", async () => {
     vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));
+    setOnline(false);
     const worker = stubWorker(null);
     mockPathname = "/trips/x";
     const SavedCopyLine = await load();
@@ -145,6 +156,7 @@ describe("SavedCopyLine", () => {
 
   it("a saved copy of Trip A does not mark Trip B opened later in the same document", async () => {
     vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));
+    setOnline(false);
     const worker = stubWorker(null);
     mockPathname = "/trips/a";
     const SavedCopyLine = await load();
@@ -185,5 +197,69 @@ describe("SavedCopyLine", () => {
     mockPathname = "/trips/munich/budget";
     rerender(<SavedCopyLine {...props} />);
     expect(screen.getByRole("link", { name: "Open today" })).toHaveAttribute("href", "/trips/munich/day/2026-12-12");
+  });
+
+  it("a newer server render drops the saved-copy flag", async () => {
+    vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));
+    stubWorker(true);
+    mockPathname = "/trips/munich/budget";
+    window.history.replaceState(null, "", mockPathname);
+    const SavedCopyLine = await load();
+    const { rerender, container } = render(<SavedCopyLine {...props} />);
+    expect(await screen.findByText("Saved copy. Reload when you're back online")).toBeInTheDocument();
+
+    rerender(<SavedCopyLine {...props} renderedAt={Date.now()} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("an instant Home answer", () => {
+  const HOME_RENDERED_AT = Date.parse("2026-12-10T11:00:00Z");
+
+  async function loadBoth() {
+    const SavedCopyLine = await load();
+    const { HomeFreshness } = await import("./home/home-freshness");
+    return function Both({ layoutAt, pageAt }: { layoutAt: number; pageAt: number }) {
+      return (
+        <>
+          <SavedCopyLine {...props} renderedAt={layoutAt} />
+          <HomeFreshness renderedAt={pageAt} />
+        </>
+      );
+    };
+  }
+
+  beforeEach(() => {
+    vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));
+    mockPathname = "/trips/munich";
+    window.history.replaceState(null, "", mockPathname);
+    sessionStorage.clear();
+  });
+
+  it("online, says only Updating…, and clears when the fresh render lands", async () => {
+    setOnline(true);
+    stubWorker(true);
+    const Both = await loadBoth();
+    const { rerender } = render(<Both layoutAt={HOME_RENDERED_AT} pageAt={HOME_RENDERED_AT} />);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(screen.getAllByRole("status").map((s) => s.textContent)).toEqual(["Updating…"]);
+    expect(requestTripRefresh).toHaveBeenCalledTimes(1);
+
+    const now = Date.now();
+    rerender(<Both layoutAt={now} pageAt={now} />);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("offline, says it is the saved copy", async () => {
+    setOnline(false);
+    stubWorker(true);
+    const Both = await loadBoth();
+    render(<Both layoutAt={HOME_RENDERED_AT} pageAt={HOME_RENDERED_AT} />);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(screen.getAllByRole("status").map((s) => s.textContent)).toEqual(["Saved copy. Reload when you're back online"]);
   });
 });

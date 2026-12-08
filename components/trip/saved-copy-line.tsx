@@ -1,8 +1,8 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { WAS_SAVED_COPY_MESSAGE } from "@/lib/offline";
+import { isCachedTripHome, WAS_SAVED_COPY_MESSAGE } from "@/lib/offline";
 import { savedCopyMessagePath, savedCopyAnswer, savedCopyLineContent, savedCopyState } from "@/lib/saved-copy";
 
 // The path the worker answered with a saved copy: a later page the router
@@ -74,17 +74,27 @@ export function SavedCopyLine({
   endDate,
   renderedToday,
   zone,
+  renderedAt,
 }: {
   tripRef: string;
   startDate: string | null;
   endDate: string | null;
   renderedToday: string;
   zone: string;
+  renderedAt: number;
 }) {
   const pathname = usePathname();
+  const seenRender = useRef(renderedAt);
+  useEffect(() => {
+    if (seenRender.current === renderedAt) return;
+    seenRender.current = renderedAt;
+    setSavedCopyPath(null);
+  }, [renderedAt]);
   const deviceToday = useSyncExternalStore(
     subscribe,
     () => {
+      // Online on Trip home, HomeFreshness's line speaks for the copy (ADR 0083).
+      if (navigator.onLine && isCachedTripHome(pathname)) return NOT_STALE;
       const state = savedCopyState({ renderedToday, zone, now: new Date(), servedAsSavedCopy: savedCopyPath === pathname });
       return state.stale ? state.deviceToday : NOT_STALE;
     },

@@ -178,6 +178,7 @@ export default async function TripLayout({
                 endDate={trip.endDate}
                 renderedToday={today}
                 zone={tripZone}
+                renderedAt={new Date().getTime()}
               />
               {/* ── Trip header ── (lg:hidden on Home only — see TripHeaderFrame) */}
               <TripHeaderFrame>
