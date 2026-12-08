@@ -45,6 +45,7 @@ import { ReviewHomeLine } from "@/components/trip/home/review-home-line";
 import { NextStepsList } from "@/components/trip/home/next-steps-list";
 import { loadHomeNextSteps } from "@/lib/home-next-steps-loader";
 import { loadTravellingHome } from "@/lib/travelling-home-loader";
+import { HomeFreshness } from "@/components/trip/home/home-freshness";
 import { HomeSectionSkeleton } from "@/components/trip/home/home-section-skeleton";
 
 export default async function TripHomePage({
@@ -313,6 +314,7 @@ export default async function TripHomePage({
   return (
     <>
       <span hidden data-trip-phase={phase} />
+      <HomeFreshness renderedAt={new Date().getTime()} />
       <WhatsNewBanner className={cn("mb-6", phase === "travelling" && "max-lg:hidden")} />
       <div className={`${HOME_STACK} lg:hidden`}>{phoneTree}</div>
       {phase === "travelling" ? (
