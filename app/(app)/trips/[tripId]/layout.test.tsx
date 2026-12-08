@@ -99,6 +99,7 @@ vi.mock("@/lib/fork-reads", () => ({
 }));
 vi.mock("@/server/actions/forks", () => ({}));
 vi.mock("@/components/trip/trip-refresher", () => ({ TripRefresher: () => null }));
+vi.mock("@/components/trip/home-preloader", () => ({ HomePreloader: () => null }));
 vi.mock("@/components/trip/mobile-tab-bar", () => ({ MobileTabBar: () => null }));
 vi.mock("@/components/trip/notification-bell", () => ({
   NotificationBell: ({ className }: { className?: string }) => <div data-testid="bell" className={className} />,

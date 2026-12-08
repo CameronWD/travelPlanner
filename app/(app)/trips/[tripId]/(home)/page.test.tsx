@@ -88,6 +88,7 @@ vi.mock("@/components/trips/cover-photo-image", () => ({
 }));
 vi.mock("@/components/trip/trip-nav", () => ({ TripNav: () => null }));
 vi.mock("@/components/trip/trip-refresher", () => ({ TripRefresher: () => null }));
+vi.mock("@/components/trip/home-preloader", () => ({ HomePreloader: () => null }));
 vi.mock("@/components/trip/mobile-tab-bar", () => ({ MobileTabBar: () => null }));
 vi.mock("@/components/trip/notification-bell", () => ({ NotificationBell: () => null }));
 vi.mock("@/components/trip/fork-switcher", () => ({ ForkSwitcher: () => null }));
