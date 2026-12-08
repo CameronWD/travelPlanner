@@ -140,7 +140,8 @@ vi.mock("@/lib/time-display", async (importOriginal) => ({
 vi.mock("@/lib/plan-scope", () => ({ WISHLIST_IDEA_WHERE: {}, THINGS_TO_DO_WHERE: {}, REAL_PLAN: { forkId: null } }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("next/link", () => ({ useLinkStatus: () => ({ pending: false }), default: ({ children }: { children: React.ReactNode }) => children }));
-vi.mock("@/components/ui/empty-state", () => ({ EmptyState: () => null }));
+const emptyStateMock = vi.hoisted(() => vi.fn<(props: { title: string }) => null>(() => null));
+vi.mock("@/components/ui/empty-state", () => ({ EmptyState: emptyStateMock }));
 vi.mock("@/components/trip/timeline", () => ({ Timeline: (p: TimelineProps) => timelineMock(p) }));
 vi.mock("@/components/trip/day-map-panel", () => ({
   DayMapPanel: ({ mountWhen }: { mountWhen?: unknown }) => <div data-testid="day-map-tile" data-mount-when={String(mountWhen)} />,
@@ -578,6 +579,15 @@ function toDom(tree: unknown): HTMLElement {
   return div;
 }
 
+const { prerender } = await import("react-dom/static");
+
+async function toSettledDom(tree: unknown): Promise<HTMLElement> {
+  const { prelude } = await prerender(tree as React.ReactElement);
+  const div = document.createElement("div");
+  div.innerHTML = await new Response(prelude).text();
+  return div;
+}
+
 /** The nearest ancestor (or self) that is a kit Card: 2px outline + hard shadow. */
 function closestKitCard(el: Element | null): HTMLElement | null {
   let node = el as HTMLElement | null;
@@ -658,7 +668,7 @@ describe("PhaseTravelling Playground kit restyle (Task 10b)", () => {
   it("puts the day's modules in a kit Card, headings in order", async () => {
     pinClockInsideStay();
     pickDayPlanMock.mockReturnValue({ ...EMPTY_DAY, stop: { id: "stop-1", name: "Munich", country: "Germany" } });
-    const dom = toDom(await PhaseTravelling({ tripId: "trip-1" }));
+    const dom = await toSettledDom(await PhaseTravelling({ tripId: "trip-1" }));
 
     const headings = [...dom.querySelectorAll("h2, h3")].map((h) => h.textContent?.trim());
     expect(headings).toEqual(["Today, Mon 5 Jan 2026", "Today’s plan"]);
@@ -671,10 +681,8 @@ describe("PhaseTravelling Playground kit restyle (Task 10b)", () => {
   });
 
   it("renders the kit empty treatment when nothing is planned today", async () => {
-    const tree = await PhaseTravelling({ tripId: "trip-1" });
-    const empty = findElementByType(tree, EmptyState);
-    expect(empty).not.toBeNull();
-    expect(empty!.props.title).toBe("Nothing planned");
+    await toSettledDom(await PhaseTravelling({ tripId: "trip-1" }));
+    expect(emptyStateMock.mock.calls.at(-1)?.[0].title).toBe("Nothing planned");
   });
 
   it("also uses the kit empty treatment for a day that exists but has nothing on it", async () => {
@@ -682,8 +690,8 @@ describe("PhaseTravelling Playground kit restyle (Task 10b)", () => {
       ...EMPTY_DAY, stop: { id: "stop-1", name: "Munich", country: "Germany" },
       timedItems: [], untimedItems: [], transportEntries: [], accommodationEntries: [],
     });
-    const tree = await PhaseTravelling({ tripId: "trip-1" });
-    expect(findElementByType(tree, EmptyState)?.props.title).toBe("Nothing planned");
+    await toSettledDom(await PhaseTravelling({ tripId: "trip-1" }));
+    expect(emptyStateMock.mock.calls.at(-1)?.[0].title).toBe("Nothing planned");
   });
 
   it("never frames money per person", async () => {
@@ -726,7 +734,7 @@ describe("PhaseTravelling Next steps slot", () => {
   });
 
   it("renders Next steps in the phone column, after the Today view's lead sections", async () => {
-    const dom = toDom(
+    const dom = await toSettledDom(
       await PhaseTravelling({ tripId: "trip-1", nextSteps: React.createElement("div", { "data-testid": "next-steps" }) }),
     );
     const marker = dom.querySelector('[data-testid="next-steps"]');
@@ -878,7 +886,7 @@ describe("PhaseTravelling passes the real today to the Timeline", () => {
   });
 
   it.each(["phone", "desktop"] as const)("before the trip (%s), the Timeline's todayISO is the real today, not day one, so nothing reads 'today'", async (layout) => {
-    toDom(await PhaseTravelling({ tripId: "trip-1", layout }));
+    await toSettledDom(await PhaseTravelling({ tripId: "trip-1", layout }));
     expect(timelineMock).toHaveBeenCalled();
     for (const [props] of timelineMock.mock.calls) {
       expect(props.day.dateISO).toBe("2999-01-01");
@@ -927,7 +935,7 @@ describe("PhaseTravelling gives Today's plan an editor (spec D1)", () => {
 
   it("while Travelling the phone Timeline gets an editor that reads first, knows the Stop names and holds only visible Costs", async () => {
     await fixture("2026-01-01", "2026-01-10", "2026-01-05");
-    toDom(await PhaseTravelling({ tripId: "trip-1", layout: "phone" }));
+    await toSettledDom(await PhaseTravelling({ tripId: "trip-1", layout: "phone" }));
     const editor = timelineMock.mock.calls.at(-1)![0].editor!;
     expect(editor.readFirst).toBe(true);
     expect(editor.transports.t1).toMatchObject({ fromStopName: "Munich", toStopName: "Vienna" });
@@ -1122,7 +1130,7 @@ describe("PhaseTravelling — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
       { id: "c-hidden", costMinor: 5000, paidMinor: 0, currency: "GBP", rateToHome: null, paidAt: null, dueDate: "2026-01-08", ownerType: "ITEM", ownerId: "i-secret", label: "Dinner deposit", category: "FOOD", settlement: null },
       { id: "c-seen", costMinor: 1000, paidMinor: 0, currency: "GBP", rateToHome: null, paidAt: null, dueDate: "2026-01-08", ownerType: "OTHER", ownerId: null, label: "Deposit", category: "OTHER", settlement: null },
     ]);
-    await PhaseTravelling({ tripId: "trip-1", userId: "u-viewer" });
+    await toSettledDom(await PhaseTravelling({ tripId: "trip-1", userId: "u-viewer" }));
     expect(vi.mocked(buildSpendSoFar).mock.calls[0][0].costs.map((c) => c.id)).toEqual(["c-hidden", "c-seen"]);
   });
 
@@ -1144,7 +1152,7 @@ describe("PhaseTravelling — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
     ]);
 
     const { renderToStaticMarkup } = await import("react-dom/server");
-    const phone = renderToStaticMarkup((await PhaseTravelling({ tripId: "trip-1", userId: "u-viewer" })) as React.ReactElement);
+    const phone = (await toSettledDom(await PhaseTravelling({ tripId: "trip-1", userId: "u-viewer" }))).innerHTML;
     expect(phone).toContain("Reveal the surprise in Paris?");
     expect(phone.indexOf("Reveal the surprise in Paris?")).toBeLessThan(phone.indexOf("Today’s plan"));
     const desktop = renderToStaticMarkup(
@@ -1470,7 +1478,7 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
 
   it("leads with the day line, Now / next, the two cards, today's plan, Next steps, then quick actions", async () => {
     buildItineraryMock.mockReturnValue(DEPARTURE);
-    const dom = toDom(
+    const dom = await toSettledDom(
       await PhaseTravelling({
         tripId: "trip-1",
         nextSteps: React.createElement("div", { "data-testid": "next-steps" }),
@@ -1499,7 +1507,28 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     expect(findAllByType(freeForm, React.Suspense).some((b) => (b.props.fallback as { type?: unknown })?.type === HomeSectionSkeleton && findElementByType(b.props.children, DayIdeas) !== null)).toBe(true);
 
     const pending = toDom(await PhaseTravelling({ tripId: "trip-1", nextSteps: new Promise<React.ReactNode>(() => {}) }));
-    for (const id of ["day-line", "now-next", "todays-plan", "home-section-skeleton"]) expect(section(pending, id)).not.toBeNull();
+    for (const id of ["day-line", "now-next", "home-section-skeleton"]) expect(section(pending, id)).not.toBeNull();
+  });
+
+  it("paints the lead while the extras are still loading, then streams today's plan and Journal & Snacks in", async () => {
+    const { loadHopModes } = await import("@/lib/hop-modes");
+    let release!: (v: Awaited<ReturnType<typeof loadHopModes>>) => void;
+    vi.mocked(loadHopModes).mockReturnValueOnce(new Promise((resolve) => { release = resolve; }));
+    countSnacksWaitingMock.mockResolvedValue(1);
+    const tree = await PhaseTravelling({ tripId: "trip-1", userId: "me", nextSteps: React.createElement("div", { "data-testid": "next-steps" }) });
+
+    const pending = toDom(tree);
+    for (const id of ["day-line", "now-next", "tonight-compact-card"]) expect(section(pending, id)).not.toBeNull();
+    expect(section(pending, "todays-plan")).toBeNull();
+    expect(section(pending, "todays-journal-snacks")).toBeNull();
+    const ids = [...pending.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid")!);
+    const skeletons = ids.slice(ids.indexOf("tonight-compact-card"), ids.indexOf("next-steps")).filter((id) => id === "home-section-skeleton");
+    expect(skeletons).toHaveLength(2);
+
+    release(new Map());
+    const settled = await toSettledDom(tree);
+    expect(section(settled, "todays-plan")).not.toBeNull();
+    expect(section(settled, "todays-journal-snacks")).not.toBeNull();
   });
 
   it("drops Where you are, the quick links and the journal from the phone tree", async () => {
@@ -1512,19 +1541,14 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
   });
 
   it("the phone Today view has the Journal & Snacks block after Today's plan", async () => {
-    const { HomeSectionSkeleton } = await import("./home-section-skeleton");
-    const { TodaysJournalSnacks } = await import("./todays-journal-snacks");
     countSnacksWaitingMock.mockResolvedValue(2);
-    const tree = await PhaseTravelling({ tripId: "trip-1", userId: "me", nextSteps: React.createElement("div", { "data-testid": "next-steps" }) });
-    const dom = toDom(tree);
+    const dom = await toSettledDom(await PhaseTravelling({ tripId: "trip-1", userId: "me", nextSteps: React.createElement("div", { "data-testid": "next-steps" }) }));
     const ids = [...dom.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid")!);
     expect(ids.filter((id) => ["todays-plan", "todays-journal-snacks", "next-steps"].includes(id))).toEqual(["todays-plan", "todays-journal-snacks", "next-steps"]);
     expect(section(dom, "todays-snacks")).toBeNull();
     expect(todaysJournalSnacksMock).toHaveBeenLastCalledWith(
       expect.objectContaining({ tripId: "trip-1", slug: "trip-1", userId: "me", date: "2026-01-05", waiting: 2, stopOptions: expect.any(Array) }),
     );
-    const boundary = findAllByType(tree, React.Suspense).find((b) => findElementByType(b.props.children, TodaysJournalSnacks) !== null);
-    expect((boundary?.props.fallback as { type?: unknown })?.type).toBe(HomeSectionSkeleton);
   });
 
   it("shows no Journal & Snacks block on the phone without a userId", async () => {

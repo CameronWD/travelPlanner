@@ -7,7 +7,15 @@ import { tripPath } from "@/lib/trip-path";
 import { countdownFor, type Countdown } from "@/lib/countdown";
 import { phaseLabel } from "@/lib/trip-phase";
 import { homeStats } from "@/lib/home-stats";
-import { loadTravellingHome, type DatedTravellingHome } from "@/lib/travelling-home-loader";
+import {
+  loadTravellingExtras,
+  loadTravellingHome,
+  loadTravellingLead,
+  withoutInternals,
+  type TravellingExtras,
+  type TravellingLeadView,
+  type DatedTravellingHome,
+} from "@/lib/travelling-home-loader";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Card } from "@/components/ui/card";
 import { Timeline } from "@/components/trip/timeline";
@@ -62,11 +70,19 @@ export async function PhaseTravelling({
   /** Desktop only: the Trip's cover for the countdown tile's polaroid. */
   cover?: CountdownTileProps["cover"];
 }) {
-  const model = await loadTravellingHome(tripId, userId ?? null);
+  const viewer = userId ?? null;
+  const extras = loadTravellingExtras(tripId, viewer);
   const slug = await tripSlugFor(tripId);
 
+  if (layout === "desktop") {
+    const model = await loadTravellingHome(tripId, viewer);
+    if (model.kind === "dated") return <TravellingDesktop tripId={tripId} tripSlug={slug} model={model} cover={cover} nextSteps={await nextSteps} />;
+  }
+
+  const lead = await loadTravellingLead(tripId, viewer);
+
   // A date-less trip has no calendar to anchor "today" against.
-  if (model.kind === "no-dates") {
+  if (lead.kind === "no-dates") {
     return (
       <div className={HOME_STACK}>
         <EmptyState
@@ -80,8 +96,7 @@ export async function PhaseTravelling({
     );
   }
 
-  if (layout === "desktop") return <TravellingDesktop tripId={tripId} tripSlug={slug} model={model} cover={cover} nextSteps={await nextSteps} />;
-
+  const model = withoutInternals(lead);
   const {
     startDate,
     today,
@@ -93,9 +108,7 @@ export async function PhaseTravelling({
     dayNum,
     totalDays,
     todaysDayTitle,
-    dayPlan,
     editor,
-    hasEntries,
     attachmentsByTarget,
     nextTransportCard: nextTransportTile,
     tonightCard,
@@ -103,7 +116,6 @@ export async function PhaseTravelling({
     nowNext,
     localMode,
     effectiveStop,
-    itemDirections,
     freeForm,
     thingsToDo,
     wishlistIdeas,
@@ -200,35 +212,13 @@ export async function PhaseTravelling({
         </div>
       )}
 
-      <Card className="p-3.5 lg:p-5" data-testid="todays-plan">
-        <h3 className="font-display text-lg font-extrabold leading-tight tracking-[-0.03em] text-foreground">
-          Today’s plan
-        </h3>
-        <div className="mt-2.5">
-          {dayPlan && hasEntries ? (
-            <Timeline day={dayPlan} variant="day" itemDirections={itemDirections} attachmentsByTarget={attachmentsByTarget} editor={editor} todayISO={today} hops={{ tripId, view: model.hopsView }} />
-          ) : (
-            <EmptyState
-              icon={CalendarDays}
-              tone="sun"
-              title="Nothing planned"
-              description="Nothing is scheduled for this day yet."
-              className="py-5"
-            />
-          )}
-        </div>
-      </Card>
+      <Suspense fallback={<HomeSectionSkeleton />}>
+        <TodaysPlanSection tripId={tripId} model={model} extras={extras} />
+      </Suspense>
 
-      {model.todaysSnacks && userId ? (
+      {userId ? (
         <Suspense fallback={<HomeSectionSkeleton />}>
-          <TodaysJournalSnacks
-            tripId={tripId}
-            slug={slug}
-            userId={userId}
-            date={effectiveDate}
-            stopOptions={model.todaysSnacks.stopOptions}
-            waiting={model.todaysSnacks.waiting}
-          />
+          <JournalSnacksSection tripId={tripId} slug={slug} userId={userId} date={effectiveDate} extras={extras} />
         </Suspense>
       ) : null}
 
@@ -256,6 +246,65 @@ export async function PhaseTravelling({
   );
 }
 
+async function TodaysPlanSection({
+  tripId,
+  model: { dayPlan, hasEntries, itemDirections, attachmentsByTarget, editor, today },
+  extras,
+}: {
+  tripId: string;
+  model: TravellingLeadView;
+  extras: Promise<TravellingExtras | null>;
+}) {
+  const { hopsView } = (await extras)!;
+  return (
+    <Card className="p-3.5 lg:p-5" data-testid="todays-plan">
+      <h3 className="font-display text-lg font-extrabold leading-tight tracking-[-0.03em] text-foreground">
+        Today’s plan
+      </h3>
+      <div className="mt-2.5">
+        {dayPlan && hasEntries ? (
+          <Timeline day={dayPlan} variant="day" itemDirections={itemDirections} attachmentsByTarget={attachmentsByTarget} editor={editor} todayISO={today} hops={{ tripId, view: hopsView }} />
+        ) : (
+          <EmptyState
+            icon={CalendarDays}
+            tone="sun"
+            title="Nothing planned"
+            description="Nothing is scheduled for this day yet."
+            className="py-5"
+          />
+        )}
+      </div>
+    </Card>
+  );
+}
+
+async function JournalSnacksSection({
+  tripId,
+  slug,
+  userId,
+  date,
+  extras,
+}: {
+  tripId: string;
+  slug: string;
+  userId: string;
+  date: string;
+  extras: Promise<TravellingExtras | null>;
+}) {
+  const { todaysSnacks } = (await extras)!;
+  if (!todaysSnacks) return null;
+  return (
+    <TodaysJournalSnacks
+      tripId={tripId}
+      slug={slug}
+      userId={userId}
+      date={date}
+      stopOptions={todaysSnacks.stopOptions}
+      waiting={todaysSnacks.waiting}
+    />
+  );
+}
+
 function awaitable(node: ReactNode | Promise<ReactNode>) {
   return node instanceof Promise ? <Awaited node={node} /> : node;
 }
@@ -268,7 +317,7 @@ async function Awaited({ node }: { node: Promise<ReactNode> }) {
 // Desktop (lg+) — spec D
 // ---------------------------------------------------------------------------
 
-function whatsAroundFor(tripId: string, model: DatedTravellingHome) {
+function whatsAroundFor(tripId: string, model: TravellingLeadView) {
   if (!model.trip.whatsAroundEnabled || (model.nearbyStarts.length === 0 && !model.isWithinTrip)) return null;
   return (
     <WhatsAroundSheet
@@ -406,7 +455,7 @@ function TravellingDesktop({
  * nudges them to reveal it on the Stop's arrive date or the Item's day"),
  * above the day's plan. Nothing renders when there is nothing to reveal.
  */
-function RevealNudges({ nudges }: { nudges: DatedTravellingHome["revealNudges"] }) {
+function RevealNudges({ nudges }: { nudges: TravellingLeadView["revealNudges"] }) {
   if (nudges.length === 0) return null;
   return (
     <Card className="p-3.5 lg:p-5" data-testid="reveal-nudges">

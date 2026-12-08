@@ -305,14 +305,19 @@ async function loadTravellingExtrasUncached(tripId: string, userId: string | nul
 export const loadTravellingExtras = cache(loadTravellingExtrasUncached);
 
 export type TravellingExtras = NonNullable<Awaited<ReturnType<typeof loadTravellingExtrasUncached>>>;
-export type DatedTravellingHome = Omit<DatedTravellingLead, "forExtras"> & TravellingExtras;
+export type TravellingLeadView = Omit<DatedTravellingLead, "forExtras">;
+export type DatedTravellingHome = TravellingLeadView & TravellingExtras;
+
+export function withoutInternals(lead: DatedTravellingLead): TravellingLeadView {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- forExtras holds unmasked Surprise rows; it never reaches the browser
+  const { forExtras, ...shown } = lead;
+  return shown;
+}
 
 export const loadTravellingHome = cache(async (tripId: string, userId: string | null): Promise<{ kind: "no-dates" } | DatedTravellingHome> => {
   const [lead, extras] = await Promise.all([loadTravellingLead(tripId, userId), loadTravellingExtras(tripId, userId)]);
   if (lead.kind === "no-dates" || !extras) return { kind: "no-dates" };
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the lead's rows never join the model
-  const { forExtras, ...shown } = lead;
-  return { ...shown, ...extras };
+  return { ...withoutInternals(lead), ...extras };
 });
 
 function buildTransportLabel(transport: {
