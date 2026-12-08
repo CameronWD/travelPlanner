@@ -1665,27 +1665,41 @@ describe("public/sw.js — Trip home answers from its saved copy at once (ADR 00
     expect(await stored(c, "https://teepee.example/trips/b")).toBe("fresh-b");
   });
 
-  for (const [name, landing] of [
-    ["the Trips list", () => landedAt("https://teepee.example/trips", "trips")],
-    ["the Landing", () => landedAt(ROOT, "landing")],
-  ] as const) {
-    it(`a followed / that lands on ${name} clears the launch target`, async () => {
-      const c = matchingCaches();
-      await savePages(c, { "/trips/a": "a-home" });
-      await setLaunchTarget(c, "/trips/a");
-      const network = slowNetwork();
-      const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
-      withClient(getClient);
+  it("a followed / that lands on the Trips list clears the launch target and keeps the Home", async () => {
+    const c = matchingCaches();
+    await savePages(c, { "/trips/a": "a-home" });
+    await setLaunchTarget(c, "/trips/a");
+    const network = slowNetwork();
+    const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+    withClient(getClient);
 
-      const nav = open(dispatch, navigation(ROOT));
-      await nav.answered;
-      network.land(ROOT, landing());
-      await settle(nav.waits);
+    const nav = open(dispatch, navigation(ROOT));
+    await nav.answered;
+    network.land(ROOT, landedAt("https://teepee.example/trips", "trips"));
+    await settle(nav.waits);
 
-      expect(await launchTarget(c)).toBeNull();
-      expect(await stored(c, HOME)).toBe("a-home");
-    });
-  }
+    expect(await launchTarget(c)).toBeNull();
+    expect(await stored(c, HOME)).toBe("a-home");
+  });
+
+  it("a followed / that lands on the Landing drops the Home it opened, its last Trip and the launch target", async () => {
+    const c = matchingCaches();
+    await savePages(c, { "/trips/a": "a-home" });
+    await setLaunchTarget(c, "/trips/a");
+    const network = slowNetwork();
+    const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+    withClient(getClient);
+    await dispatch("message", { data: { type: "LAST_TRIP", path: "/trips/a" } });
+
+    const nav = open(dispatch, navigation(ROOT));
+    expect((await nav.answered).headers.get("Location")).toBe(HOME);
+    network.land(ROOT, landedAt(ROOT, "landing"));
+    await settle(nav.waits);
+
+    expect(await launchTarget(c)).toBeNull();
+    expect(c.stores.get("teepee-pages-v1")!.bodies.has(HOME)).toBe(false);
+    expect(await lastTrip(c)).toBeNull();
+  });
 
   it("a followed / that answers 5xx or fails keeps the launch target", async () => {
     const c = matchingCaches();

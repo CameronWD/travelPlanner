@@ -635,7 +635,7 @@ async function networkFirst(event) {
     if (pathname === LAUNCH_HANDOVER_PATH && !search) {
       const target = await savedLaunchTarget().catch(() => null);
       if (target) {
-        event.waitUntil(followLaunch(request.url).catch(() => {}));
+        event.waitUntil(followLaunch(request.url, target).catch(() => {}));
         return redirectToSavedTrip(target);
       }
     }
@@ -692,11 +692,13 @@ async function recordLaunchTarget(path) {
 }
 
 // Followed, unlike the navigation's own fetch, so where the server sent `/`
-// can be read; the Trip home it lands on is kept as that page's copy.
-async function followLaunch(url) {
+// can be read; the Trip home it lands on is kept as that page's copy. Landing
+// on `/` itself means signed out: the Home just opened is refused.
+async function followLaunch(url, opened) {
   const response = await fetch(url, { redirect: 'follow' });
   const target = launchTargetAfter(response);
   if (target === undefined) return;
+  if (new URL(response.url).pathname === LAUNCH_HANDOVER_PATH) await forgetSavedHome(opened);
   await recordLaunchTarget(target);
   if (!target) return;
   const pages = await caches.open(CACHE_NAMES.pages);
@@ -784,7 +786,8 @@ async function recordLastTrip(path) {
 // down or slow, so the navigation that follows it reads the cache without
 // asking the network again, and is marked as the saved copy. A redirect made
 // at once (ADR 0083) is followed the same way: the followed `/` refreshes that
-// copy behind it. In memory only: a restarted worker just asks the network.
+// copy behind it, or drops it when signed out. In memory only: a restarted
+// worker just asks the network.
 const OFFLINE_REDIRECT_TTL_MS = 10000;
 let offlineRedirect = null;
 
