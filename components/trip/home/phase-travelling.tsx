@@ -7,6 +7,7 @@ import { tripPath } from "@/lib/trip-path";
 import { countdownFor, type Countdown } from "@/lib/countdown";
 import { phaseLabel } from "@/lib/trip-phase";
 import { homeStats } from "@/lib/home-stats";
+import { tripSpan } from "@/lib/trip-span";
 import {
   loadTravellingExtras,
   loadTravellingHome,
@@ -373,8 +374,7 @@ function TravellingDesktop({
           cover={cover}
           tripId={tripId}
           stats={homeStats({
-            startDate: model.trip.startDate,
-            endDate: model.trip.endDate,
+            span: tripSpan(model.trip, []),
             stops: model.glance.stops,
             chaptersEnabled: model.trip.chaptersEnabled,
             chapterCount: model.glance.chapterCount,

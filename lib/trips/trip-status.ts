@@ -6,6 +6,7 @@
 import { computeTripPhase, compareForTripList, type TripPhase } from "@/lib/trip-phase";
 import { countdownFor } from "@/lib/countdown";
 import { formatDateRangeCompact, formatMonthYear, daysBetween } from "@/lib/dates";
+import { formatTripSpan, type TripSpan } from "@/lib/trip-span";
 import { formatRoughMonth } from "@/lib/rough-month";
 
 export type TripCardKind = "up-next" | "on-the-road" | "planning" | "idea" | "done";
@@ -97,20 +98,22 @@ function stops(n: number): string {
   return n === 1 ? "1 stop" : `${n} stops`;
 }
 
-export function cardDateLine({ kind, startDate, endDate, stopCount, currentStop }: {
+export function cardDateLine({ kind, startDate, endDate, stopCount, currentStop, span }: {
   kind: TripCardKind; startDate: string | null; endDate: string | null; stopCount: number; currentStop?: string | null;
+  span?: TripSpan | null;
 }): string {
   if (kind === "idea" || !startDate) return "Add dates";
-  const end = endDate ?? startDate;
+  const dateRange = (): string =>
+    span ? formatTripSpan(span, formatDateRangeCompact) : formatDateRangeCompact(startDate, endDate ?? startDate);
   if (kind === "on-the-road") {
     // The card's big number already says "n / of m / days" (cardBigNumber);
     // the caption adds what it doesn't: where they are, else when (LA-219).
-    return currentStop ? `Now in ${currentStop}` : formatDateRangeCompact(startDate, end);
+    return currentStop ? `Now in ${currentStop}` : dateRange();
   }
   if (kind === "done") {
     return `${formatMonthYear(startDate).replace(/^(\w{3})\w* /, "$1 ")} · ${stops(stopCount)}`;
   }
-  const range = formatDateRangeCompact(startDate, end);
+  const range = dateRange();
   return kind === "up-next" ? `${range} · ${stops(stopCount)}` : range;
 }
 

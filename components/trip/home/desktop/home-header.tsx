@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { tripPath } from "@/lib/trip-path";
 import { formatDateRange } from "@/lib/dates";
+import { formatTripSpan, type TripSpan } from "@/lib/trip-span";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { NotificationBell, type RecentActivity } from "@/components/trip/notification-bell";
 import { ShareTripButton } from "@/components/trip/share-chooser";
@@ -15,18 +16,14 @@ import { TripSwitcherFromContext } from "@/components/shell/trip-switcher";
  * at-a-glance row (lib/home-stats.ts), not here.
  */
 export function homeMetaLine({
-  startDate,
-  endDate,
+  span,
   currency,
 }: {
-  startDate: string | null;
-  endDate: string | null;
+  span: TripSpan | null;
   currency: string;
 }): string | null {
   const parts: string[] = [];
-  if (startDate && endDate) {
-    parts.push(formatDateRange(startDate, endDate));
-  }
+  if (span) parts.push(formatTripSpan(span, formatDateRange));
   if (currency) parts.push(currency);
   return parts.length > 0 ? parts.join(" · ") : null;
 }

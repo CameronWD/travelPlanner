@@ -24,12 +24,18 @@ const { HomeHeader, homeMetaLine } = await import("@/components/trip/home/deskto
 describe("homeMetaLine", () => {
   it("joins dates and currency", () => {
     expect(
-      homeMetaLine({ startDate: "2026-12-04", endDate: "2027-01-08", currency: "AUD" }),
+      homeMetaLine({ span: { start: "2026-12-04", end: "2027-01-08", rough: false }, currency: "AUD" }),
     ).toBe("4 Dec 2026 – 8 Jan 2027 · AUD");
   });
 
+  it("marks a rough span", () => {
+    expect(
+      homeMetaLine({ span: { start: "2027-04-10", end: "2027-04-16", rough: true }, currency: "EUR" }),
+    ).toBe("10–16 Apr 2027 · rough · EUR");
+  });
+
   it("drops dates for a date-less trip", () => {
-    expect(homeMetaLine({ startDate: null, endDate: null, currency: "EUR" })).toBe("EUR");
+    expect(homeMetaLine({ span: null, currency: "EUR" })).toBe("EUR");
   });
 });
 

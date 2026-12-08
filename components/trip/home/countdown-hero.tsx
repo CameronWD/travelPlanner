@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatDateRange } from "@/lib/dates";
+import { formatTripSpan, type TripSpan } from "@/lib/trip-span";
 import { currencySymbol } from "@/lib/money/money";
 import type { PhaseDescription } from "@/lib/trip-phase";
 import { CoverPhotoImage } from "@/components/trips/cover-photo-image";
@@ -14,9 +15,8 @@ export interface PhoneCoverPhoto {
 
 interface CountdownHeroProps {
   description: PhaseDescription;
-  startDate: string | null;
-  endDate: string | null;
-  /** Trip length in nights: daysBetween(startDate, endDate). */
+  span: TripSpan | null;
+  /** Trip length in nights: nightsBetween(span.start, span.end). */
   nights: number;
   /** Total stops on the plan (dated + rough). */
   stopCount: number;
@@ -31,15 +31,14 @@ interface CountdownHeroProps {
 /** Bold-Modular solid coral countdown block at the top of Home (planning / final-prep). */
 export function CountdownHero({
   description,
-  startDate,
-  endDate,
+  span,
   nights,
   stopCount,
   homeCurrency,
   urgent,
   phoneCover,
 }: CountdownHeroProps) {
-  const range = startDate && endDate ? formatDateRange(startDate, endDate) : null;
+  const range = span ? formatTripSpan(span, formatDateRange) : null;
   const symbol = currencySymbol(homeCurrency);
   const currencyPill = symbol && symbol !== homeCurrency ? `${homeCurrency} ${symbol}` : homeCurrency;
   const ariaCountdown = description.countdownUnit

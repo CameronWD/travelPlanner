@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { daysBetween } from "@/lib/dates";
+import { nightsBetween } from "@/lib/dates";
+import { tripSpan } from "@/lib/trip-span";
 import { tripSlugFor } from "@/lib/trip-slug-read";
 import { tripPath } from "@/lib/trip-path";
 import { describePhase, type TripPhase } from "@/lib/trip-phase";
@@ -85,14 +86,14 @@ export async function PhasePlanning({
   if (!trip.startDate) return <>{nextSteps}</>;
 
   const slug = await tripSlugFor(tripId);
-  const startDate = trip.startDate!;
-  const endDate = trip.endDate ?? startDate;
   const homeCurrency = trip.homeCurrency;
 
   // One query path for the Home's planning data (lib/desktop-home-loader.ts),
   // shared with the desktop Home tiles on the same request.
   const { datedStops, planStops, datedChapters, budget } =
     await loadHomePlanningData(tripId, today, phase, trip, userId);
+
+  const span = tripSpan(trip, planStops);
 
   // ---------------------------------------------------------------------------
   // Derive phase description for the hero
@@ -127,9 +128,8 @@ export async function PhasePlanning({
     <CountdownHero
       key="hero"
       description={description}
-      startDate={trip.startDate}
-      endDate={trip.endDate}
-      nights={daysBetween(startDate, endDate)}
+      span={span}
+      nights={span ? nightsBetween(span.start, span.end) : 0}
       stopCount={planStops.length}
       homeCurrency={homeCurrency}
       urgent={phase === "final-prep"}
@@ -178,7 +178,7 @@ export async function PhasePlanning({
         key="route"
         icon={Route}
         tone="teal"
-        title="No stops yet"
+        title={planStops.length === 0 ? "No stops yet" : planStops.length === 1 ? "1 stop" : `${planStops.length} stops`}
         description={
           planStops.length === 0
             ? "Add the first place. The route fills in as you go."

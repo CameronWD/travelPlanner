@@ -1,4 +1,5 @@
 import { nightsBetween } from "@/lib/dates";
+import type { TripSpan } from "@/lib/trip-span";
 
 export interface HomeStat {
   label: string;
@@ -12,16 +13,15 @@ export interface HomeStat {
  * idea gets an empty array and no row. Pure.
  */
 export function homeStats(i: {
-  startDate: string | null;
-  endDate: string | null;
+  span: TripSpan | null;
   stops: { countryCode: string | null }[];
   chaptersEnabled: boolean;
   chapterCount: number;
 }): HomeStat[] {
   const out: HomeStat[] = [];
   const one = (n: number, s: string, p: string) => ({ label: n === 1 ? s : p, value: String(n) });
-  if (i.startDate && i.endDate) {
-    const nights = nightsBetween(i.startDate, i.endDate);
+  if (i.span) {
+    const nights = nightsBetween(i.span.start, i.span.end);
     if (nights > 0) out.push(one(nights, "Night", "Nights"));
   }
   if (i.stops.length > 0) out.push(one(i.stops.length, "Stop", "Stops"));

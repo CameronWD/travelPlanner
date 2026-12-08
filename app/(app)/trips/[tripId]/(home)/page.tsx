@@ -23,6 +23,7 @@ import { readMemberTrips } from "@/lib/membership-reads";
 import { orderPlanStops } from "@/lib/plan-order";
 import { nightsBetween } from "@/lib/dates";
 import { homeStats } from "@/lib/home-stats";
+import { tripSpan } from "@/lib/trip-span";
 import type { HomeTripInput } from "@/lib/desktop-home-loader";
 import { isTripOwnerOrAdmin } from "@/lib/access";
 import { TRAVELLER_SELECT, travellerFirstName, type TravellerLike } from "@/lib/traveller";
@@ -398,13 +399,12 @@ async function renderDesktopHome({
       }
     : null;
 
-  const header = (unreadCount: number, recent: Awaited<ReturnType<typeof readRecentActivity>>) => (
+  const header = (unreadCount: number, recent: Awaited<ReturnType<typeof readRecentActivity>>, span: ReturnType<typeof tripSpan>) => (
     <HomeHeader
       firstName={travellerFirstName(me)}
       tripName={trip.name}
       metaLine={homeMetaLine({
-        startDate: trip.startDate,
-        endDate: trip.endDate,
+        span,
         currency: trip.homeCurrency,
       })}
       unreadCount={unreadCount}
@@ -430,7 +430,7 @@ async function renderDesktopHome({
     ]);
     return (
       <div data-testid="desktop-home" className="hidden flex-col gap-5 lg:flex">
-        {header(unreadCount, recent)}
+        {header(unreadCount, recent, tripSpan(trip, []))}
         {phase === "travelling" ? (
           <PhaseTravelling tripId={tripId} userId={userId} layout="desktop" cover={cover} nextSteps={nextStepsEl} />
         ) : (
@@ -463,6 +463,7 @@ async function renderDesktopHome({
   ]);
 
   const planStops = planningData.planStops;
+  const span = tripSpan(trip, planStops);
   // A Home departure has no fromStop of its own (CONTEXT.md "Home base"): its
   // zone is the Trip's own `homeTimezone` when set, else the usual fallback.
   const zone =
@@ -487,7 +488,7 @@ async function renderDesktopHome({
 
   return (
     <div data-testid="desktop-home" className="hidden flex-col gap-5 lg:flex">
-      {header(unreadCount, recent)}
+      {header(unreadCount, recent, span)}
       <DesktopHomeGrid
         hasCover={hasCover}
         countdown={
@@ -500,8 +501,7 @@ async function renderDesktopHome({
               cover={cover}
               tripId={tripId}
               stats={homeStats({
-                startDate: trip.startDate,
-                endDate: trip.endDate,
+                span,
                 stops: planStops,
                 chaptersEnabled: trip.chaptersEnabled,
                 chapterCount: planningData.datedChapters.length + planningData.undatedChapterCount,

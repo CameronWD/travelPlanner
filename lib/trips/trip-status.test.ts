@@ -90,6 +90,7 @@ describe("cardDateLine", () => {
     expect(cardDateLine({ kind: "on-the-road", startDate: "2026-09-23", endDate: "2026-10-27", stopCount: 11, currentStop: "Paris" })).toBe("Now in Paris");
     expect(cardDateLine({ kind: "on-the-road", startDate: "2026-09-23", endDate: "2026-10-27", stopCount: 11 })).toBe("23 Sep – 27 Oct");
     expect(cardDateLine({ kind: "planning", startDate: "2027-04-23", endDate: "2027-05-03", stopCount: 4 })).toBe("23 Apr – 3 May");
+    expect(cardDateLine({ kind: "up-next", startDate: "2027-04-10", endDate: null, stopCount: 3, span: { start: "2027-04-10", end: "2027-04-16", rough: true } })).toBe("10–16 Apr · rough · 3 stops");
     expect(cardDateLine({ kind: "idea", startDate: null, endDate: null, stopCount: 0 })).toBe("Add dates");
     expect(cardDateLine({ kind: "done", startDate: "2025-03-01", endDate: "2025-03-10", stopCount: 4 })).toBe("Mar 2025 · 4 stops");
     expect(cardDateLine({ kind: "done", startDate: "2025-03-01", endDate: "2025-03-10", stopCount: 1 })).toBe("Mar 2025 · 1 stop");

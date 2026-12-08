@@ -5,6 +5,8 @@ import { cn } from "@/lib/cn";
 import { requireTripAccess } from "@/lib/guards";
 import { tripPath } from "@/lib/trip-path";
 import { formatDateRange, formatDateRangeShort } from "@/lib/dates";
+import { formatTripSpan, tripSpan } from "@/lib/trip-span";
+import { REAL_PLAN } from "@/lib/plan-scope";
 import { tripTitle } from "@/lib/page-title";
 import { orderPlanStops } from "@/lib/plan-order";
 import { currentTripTimezone, todayISOInZone } from "@/lib/tz";
@@ -125,14 +127,16 @@ export default async function TripLayout({
   const canShowForkSwitcher = showForkSwitcher(trip.forksEnabled, tripPhase);
 
   // A date-less trip shows a placeholder instead of a range.
-  const dateRange =
-    trip.startDate && trip.endDate
-      ? formatDateRange(trip.startDate, trip.endDate)
-      : "No dates yet";
-  const dateRangeShort =
-    trip.startDate && trip.endDate
-      ? formatDateRangeShort(trip.startDate, trip.endDate)
-      : "No dates yet";
+  const roughStops =
+    trip.startDate && !trip.endDate
+      ? await db.stop.findMany({
+          where: { tripId, ...REAL_PLAN },
+          select: { id: true, arriveDate: true, departDate: true, nights: true, pinned: true, sortOrder: true },
+        })
+      : [];
+  const span = tripSpan(trip, roughStops);
+  const dateRange = span ? formatTripSpan(span, formatDateRange) : "No dates yet";
+  const dateRangeShort = span ? formatTripSpan(span, formatDateRangeShort) : "No dates yet";
 
   // Byte-identical to the <img src> Home and the Trips list render
   // (app/(app)/trips/[tripId]/(home)/page.tsx, lib/trips/trips-page-loader.ts): the

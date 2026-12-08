@@ -63,7 +63,11 @@ vi.mock("@/lib/db", () => ({
 }));
 vi.mock("@/lib/trip-slug-read", () => ({ tripSlugFor: async (id: string) => id }));
 // formatDayLabel: Still to book's subtitles (lib/still-to-book.ts) read it.
-vi.mock("@/lib/dates", () => ({ daysBetween: vi.fn(), formatDayLabel: vi.fn((s: string) => s) }));
+vi.mock("@/lib/dates", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/dates")>()),
+  daysBetween: vi.fn(),
+  formatDayLabel: vi.fn((s: string) => s),
+}));
 vi.mock("@/lib/trip-phase", () => ({ describePhase: vi.fn() }));
 vi.mock("@/lib/flags", () => ({ detectFlags: vi.fn() }));
 vi.mock("@/lib/money/budget", () => ({ buildBudget: buildBudgetMock, applyFxRatesToCosts: vi.fn((i: { costs: unknown[] }) => i.costs) }));
@@ -114,6 +118,8 @@ const { PLANNING_DESKTOP_GRID_CLASS, PhasePlanning } = await import("./phase-pla
 const { AnimatedItem } = await import("@/components/ui/animated-list");
 const { RouteMapTile } = await import("@/components/trip/home/desktop/route-map-tile");
 const { MapFallback } = await import("@/components/trip/route-map-fallback");
+const { CountdownHero } = await import("@/components/trip/home/countdown-hero");
+const { EmptyState } = await import("@/components/ui/empty-state");
 
 // Server components aren't run through a renderer here (see file-header note),
 // so a mocked child is never actually invoked. To assert its props without
@@ -979,5 +985,58 @@ describe("PhasePlanning — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
     vi.mocked(buildNextSteps).mockClear();
     await run("u-other");
     expect(vi.mocked(buildNextSteps).mock.calls[0][0].nudges.surprisesToReveal).toEqual([]);
+  });
+});
+
+describe("PhasePlanning start-dated Trip with only rough Stops", () => {
+  const roughTrip = {
+    id: "trip-1",
+    name: "Alpine Road Loop",
+    startDate: "2027-04-10",
+    endDate: null,
+    homeCurrency: "GBP",
+    drivingWindingFactor: 1.3,
+    drivingAvgSpeedKph: 80,
+    homeName: null,
+    homeLat: null,
+    homeLng: null,
+    homeCountryCode: null,
+    homeTimezone: null,
+    roundTrip: false,
+    chaptersEnabled: false,
+  };
+  const roughStop = (id: string, sortOrder: number) => ({
+    id, name: id, country: null, countryCode: null, lat: null, lng: null, timezone: null,
+    arriveDate: null, departDate: null, nights: 3, pinned: false, sortOrder,
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    stopFindManyMock.mockResolvedValue([roughStop("a", 0), roughStop("b", 1)]);
+    stopCountMock.mockResolvedValue(0);
+    transportFindManyMock.mockResolvedValue([]);
+    accommodationFindManyMock.mockResolvedValue([]);
+    itemFindManyMock.mockResolvedValue([]);
+    costFindManyMock.mockResolvedValue([]);
+    exchangeRateFindManyMock.mockResolvedValue([]);
+    chapterFindManyMock.mockResolvedValue([]);
+    chapterCountMock.mockResolvedValue(0);
+    checklistItemCountMock.mockResolvedValue(0);
+    buildBudgetMock.mockReturnValue({ grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 } });
+  });
+
+  async function renderRough() {
+    return PhasePlanning({ tripId: "trip-1", userId: "u-viewer", trip: roughTrip, today: "2027-01-05", phase: "planning" });
+  }
+
+  it("gives the hero the rough span and its nights", async () => {
+    const hero = findElementByType(await renderRough(), CountdownHero);
+    expect(hero!.props.nights).toBe(6);
+    expect(hero!.props.span).toEqual({ start: "2027-04-10", end: "2027-04-16", rough: true });
+  });
+
+  it("titles the route panel by the Stop count, not 'No stops yet'", async () => {
+    const empty = findElementByType(await renderRough(), EmptyState);
+    expect(empty!.props.title).toBe("2 stops");
   });
 });

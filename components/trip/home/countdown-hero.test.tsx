@@ -32,7 +32,7 @@ describe("CountdownHero", () => {
     ["2026-11-05", "29", "sleeps to go"],
   ])("from %s reads %s %s, never days", (today, n, unit) => {
     const description = describePhase({ startDate: "2026-12-04", endDate: "2027-01-08", today });
-    render(<CountdownHero description={description} startDate="2026-12-04" endDate="2027-01-08" nights={35} stopCount={3} homeCurrency="JPY" />);
+    render(<CountdownHero description={description} span={{ start: "2026-12-04", end: "2027-01-08", rough: false }} nights={35} stopCount={3} homeCurrency="JPY" />);
     expect(screen.getByLabelText(`${n} ${unit}`)).toBeInTheDocument();
     expect(screen.queryByText(/days to go/i)).toBeNull();
   });
@@ -41,8 +41,7 @@ describe("CountdownHero", () => {
     render(
       <CountdownHero
         description={planning}
-        startDate="2026-07-20"
-        endDate="2026-07-30"
+        span={{ start: "2026-07-20", end: "2026-07-30", rough: false }}
         nights={11}
         stopCount={3}
         homeCurrency="JPY"
@@ -59,7 +58,7 @@ describe("CountdownHero", () => {
   });
 
   it("reads the unit on one line and leaves the chips room", () => {
-    render(<CountdownHero description={planning} startDate="2026-07-20" endDate="2026-07-30" nights={11} stopCount={3} homeCurrency="JPY" />);
+    render(<CountdownHero description={planning} span={{ start: "2026-07-20", end: "2026-07-30", rough: false }} nights={11} stopCount={3} homeCurrency="JPY" />);
     const unit = screen.getByText("sleeps to go");
     expect(unit).toHaveClass("whitespace-nowrap");
     expect(unit).not.toHaveClass("whitespace-pre-line");
@@ -70,8 +69,7 @@ describe("CountdownHero", () => {
     render(
       <CountdownHero
         description={{ ...planning, phase: "final-prep", label: "Final prep" }}
-        startDate="2026-07-20"
-        endDate="2026-07-30"
+        span={{ start: "2026-07-20", end: "2026-07-30", rough: false }}
         nights={11}
         stopCount={3}
         homeCurrency="JPY"
@@ -85,8 +83,7 @@ describe("CountdownHero", () => {
     render(
       <CountdownHero
         description={planning}
-        startDate="2026-07-20"
-        endDate="2026-07-21"
+        span={{ start: "2026-07-20", end: "2026-07-21", rough: false }}
         nights={1}
         stopCount={1}
         homeCurrency="JPY"
@@ -100,8 +97,7 @@ describe("CountdownHero", () => {
     render(
       <CountdownHero
         description={planning}
-        startDate="2026-07-20"
-        endDate="2026-07-30"
+        span={{ start: "2026-07-20", end: "2026-07-30", rough: false }}
         nights={11}
         stopCount={3}
         homeCurrency="JPY"
@@ -115,8 +111,7 @@ describe("CountdownHero", () => {
     render(
       <CountdownHero
         description={planning}
-        startDate="2026-07-20"
-        endDate="2026-07-30"
+        span={{ start: "2026-07-20", end: "2026-07-30", rough: false }}
         nights={11}
         stopCount={3}
         homeCurrency="JPY"
@@ -133,8 +128,7 @@ describe("CountdownHero", () => {
     render(
       <CountdownHero
         description={planning}
-        startDate="2026-07-20"
-        endDate="2026-07-30"
+        span={{ start: "2026-07-20", end: "2026-07-30", rough: false }}
         nights={11}
         stopCount={3}
         homeCurrency="JPY"
@@ -152,8 +146,7 @@ describe("CountdownHero", () => {
       render(
         <CountdownHero
           description={planning}
-          startDate="2026-07-20"
-          endDate="2026-07-30"
+          span={{ start: "2026-07-20", end: "2026-07-30", rough: false }}
           nights={11}
           stopCount={3}
           homeCurrency="JPY"

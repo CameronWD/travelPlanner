@@ -18,6 +18,7 @@ import { loadHomeNextSteps } from "@/lib/home-next-steps-loader";
 import type { TravelStats } from "@/lib/travel-stats";
 import { assignTripHues } from "@/lib/trips/trip-colour";
 import { roughMonthStamp } from "@/lib/rough-month";
+import { tripSpan } from "@/lib/trip-span";
 import type { SketchStop } from "@/lib/trips/route-sketch";
 import {
   orderForCarousel, cardKind, cardBigNumber, cardDateLine, countUpcomingAndDone, type CardTrip,
@@ -61,7 +62,7 @@ export async function loadTripsPage(userId: string, today?: string): Promise<Tri
             stops: {
               where: REAL_PLAN,
               orderBy: { sortOrder: "asc" },
-              select: { id: true, name: true, lat: true, lng: true, arriveDate: true, departDate: true, nights: true, sortOrder: true, timezone: true, countryCode: true },
+              select: { id: true, name: true, lat: true, lng: true, arriveDate: true, departDate: true, nights: true, pinned: true, sortOrder: true, timezone: true, countryCode: true },
             },
             transports: { where: REAL_PLAN, orderBy: { sortOrder: "asc" }, select: { fromStopId: true, toStopId: true, depAt: true, arrAt: true } },
           },
@@ -121,7 +122,7 @@ export async function loadTripsPage(userId: string, today?: string): Promise<Tri
       name: t.name,
       kind,
       big,
-      dateLine: cardDateLine({ kind, startDate: t.startDate, endDate: t.endDate, stopCount: t.stops.length, currentStop }),
+      dateLine: cardDateLine({ kind, startDate: t.startDate, endDate: t.endDate, stopCount: t.stops.length, currentStop, span: tripSpan(t, t.stops) }),
       href: tripPath(ref),
       index: isHeroCard ? 0 : standardIndex++,
       nextStep: isHeroCard ? firstNextStep : null,

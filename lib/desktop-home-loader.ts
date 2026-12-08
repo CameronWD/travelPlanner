@@ -120,6 +120,7 @@ interface HomePlanStop {
   arriveDate: string | null;
   departDate: string | null;
   nights: number | null;
+  pinned: boolean;
 }
 
 interface HomeChapter {
@@ -298,7 +299,7 @@ async function load(
   const planStops: HomePlanStop[] = orderPlanStops(
     allStopsRaw.map((s) => ({
       id: s.id, name: s.name, sortOrder: s.sortOrder, lat: s.lat, lng: s.lng, countryCode: s.countryCode,
-      arriveDate: s.arriveDate, departDate: s.departDate, nights: s.nights,
+      arriveDate: s.arriveDate, departDate: s.departDate, nights: s.nights, pinned: s.pinned,
     })),
   );
   const datedChapters: HomeChapter[] = datedChaptersRaw.map((c) => ({
