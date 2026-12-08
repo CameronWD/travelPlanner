@@ -17,7 +17,7 @@ import { DURATION } from "@/lib/motion";
 
 /** MOTION.md P7: a scheduled idea's chip shrinks and fades out. */
 const EASE_EXIT: [number, number, number, number] = [0.4, 0, 1, 1];
-const CHIP_EXIT_TRANSITION = { duration: DURATION.base, ease: EASE_EXIT };
+const CHIP_EXIT_TRANSITION = { duration: DURATION.exit, ease: EASE_EXIT };
 
 /**
  * Width and height of `ref`'s element, live via ResizeObserver. 0 and 0 on the

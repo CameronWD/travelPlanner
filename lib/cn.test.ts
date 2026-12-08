@@ -43,4 +43,11 @@ describe('cn', () => {
     expect(cn('px-gutter', 'px-4')).toBe('px-4')
     expect(cn('-mx-gutter', '-mx-4')).toBe('-mx-4')
   })
+
+  it('keeps text-label beside colours, leading and sizes', () => {
+    expect(cn('text-label', 'text-on-accent')).toBe('text-label text-on-accent')
+    expect(cn('text-label', 'text-inherit')).toBe('text-label text-inherit')
+    expect(cn('leading-tight', 'text-label')).toBe('leading-tight text-label')
+    expect(cn('text-label', 'text-meta')).toBe('text-label text-meta')
+  })
 })

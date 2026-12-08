@@ -17,6 +17,7 @@ import { Badge, badgeVariants } from "@/components/ui/badge";
 import { useTripHref } from "@/components/trip/use-trip-href";
 
 const MAX_MARKERS = 3;
+const MICRO_STOP_NAME = "text-[7px]";
 
 type Marker = { key: string; mode: TransportMode } | { key: string; stay: "Check-in" | "Check-out" };
 
@@ -269,7 +270,7 @@ export function MonthGrid({
               {day?.stop && (
                 // One line, ellipsis, never a break inside a word (LA-125): the cell is
                 // a dense grid, so the name clamps and the title carries the rest.
-                <span title={day.stop.name} className="mt-1 shrink-0 truncate text-caption font-extrabold uppercase leading-tight sm:mt-2 sm:tracking-[0.08em] lg:hidden">
+                <span title={day.stop.name} className={cn(MICRO_STOP_NAME, "mt-1 shrink-0 truncate font-extrabold uppercase leading-tight sm:mt-2 sm:text-caption sm:tracking-[0.08em] lg:hidden")}>
                   {day.stop.name}
                 </span>
               )}

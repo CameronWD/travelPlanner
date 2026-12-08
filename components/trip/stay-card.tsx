@@ -30,7 +30,7 @@ export function StayCard({
         className="flex items-center gap-2 bg-lilac px-4 py-1.5 text-on-accent"
       >
         <Icon className="size-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
-        <Label className="text-label leading-[inherit] text-inherit [font-family:inherit]">{label}</Label>
+        <Label className="text-label font-bold leading-[inherit] text-inherit [font-family:inherit]">{label}</Label>
       </div>
       <div data-slot="stay-body" className="flex flex-col gap-1 bg-hue-lilac/15 px-4 py-3 text-foreground">
         <div className="font-display text-section font-extrabold leading-tight">{name}</div>
