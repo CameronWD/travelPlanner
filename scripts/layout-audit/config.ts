@@ -218,6 +218,16 @@ export type RunSet = (typeof ALL_SETS)[number];
  * writes to the demo trip (and puts it back) and so must be named. */
 export const DEFAULT_SETS: readonly RunSet[] = ALL_SETS.filter((s) => s !== "action");
 
+export function parseProfiles(raw: string | undefined): string[] | undefined {
+  const ids = (raw ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (ids.length === 0) return undefined;
+  for (const id of ids) profileFor(id);
+  return ids;
+}
+
 /** LAYOUT_AUDIT_SETS: a comma list of RunSet names; unset or blank =
  * DEFAULT_SETS. Throws on an unknown name, so a typo can't silently run
  * nothing. */
@@ -266,6 +276,8 @@ const PAIR_PROFILES = ["iphone17-pwa", "mbp14"];
 const OVERLAY_PROFILES = ["iphone17-browser", "iphone17-pwa", "iphone12-browser", "mbp14"];
 const OVERLAY_KEYBOARD_PROFILES = ["iphone17-browser", "iphone12-browser", "iphone17-pwa"];
 const PRINT_PROFILE = "794";
+
+export const PAID_HOST_PATTERN = /^https?:\/\/([^/?#:]*\.)?(googleapis\.com|gstatic\.com|maps\.google\.com|nominatim\.openstreetmap\.org|anthropic\.com)(:\d+)?([/?#]|$)/;
 
 /** The routes whose loading state is captured (set "loading"). */
 export const LOADING_ROUTE_LABELS = [
@@ -341,12 +353,17 @@ export function buildCaptureMatrix(input: {
   overlays: OverlayMeta[];
   phaseTripsAvailable: Exclude<TripKey, "deep" | "empty" | "none">[];
   sets?: ReadonlySet<string>;
+  profiles?: readonly string[];
 }): CaptureSpec[] {
   const specs: CaptureSpec[] = [];
+  const deepProfiles = input.profiles ?? DEEP_PROFILES;
+  const pairProfiles = input.profiles ?? PAIR_PROFILES;
+  const overlayProfiles = input.profiles ?? OVERLAY_PROFILES;
+  const keyboardProfiles = input.profiles?.filter((id) => profileFor(id).kind === "phone") ?? OVERLAY_KEYBOARD_PROFILES;
   const printRoute = ROUTES.find((r) => r.sub === "/print");
 
   for (const route of ROUTES) {
-    for (const profile of DEEP_PROFILES) {
+    for (const profile of deepProfiles) {
       specs.push(makeCapture({ set: "deep", route, trip: tripForRoute(route, "deep"), profile, theme: "light" }));
     }
   }
@@ -354,7 +371,7 @@ export function buildCaptureMatrix(input: {
   const phaseRoutes = ROUTES.filter((r) => r.phaseSensitive);
   for (const route of phaseRoutes) {
     for (const trip of input.phaseTripsAvailable) {
-      for (const profile of PAIR_PROFILES) {
+      for (const profile of pairProfiles) {
         specs.push(makeCapture({ set: "phase", route, trip, profile, theme: "light" }));
       }
     }
@@ -362,13 +379,13 @@ export function buildCaptureMatrix(input: {
 
   const emptyRoutes = ROUTES.filter((r) => r.tripScoped && r.sub !== "/print" && r.label !== "day-checkin");
   for (const route of emptyRoutes) {
-    for (const profile of PAIR_PROFILES) {
+    for (const profile of pairProfiles) {
       specs.push(makeCapture({ set: "empty", route, trip: "empty", profile, theme: "light" }));
     }
   }
 
   for (const route of ROUTES) {
-    for (const profile of PAIR_PROFILES) {
+    for (const profile of pairProfiles) {
       specs.push(makeCapture({ set: "dark", route, trip: tripForRoute(route, "deep"), profile, theme: "dark" }));
     }
   }
@@ -381,11 +398,11 @@ export function buildCaptureMatrix(input: {
 
   for (const overlay of input.overlays) {
     const fits = (id: string) => overlay.only === undefined || profileFor(id).kind === overlay.only;
-    for (const profile of OVERLAY_PROFILES.filter(fits)) {
+    for (const profile of overlayProfiles.filter(fits)) {
       specs.push(makeCapture({ set: "overlay", route: OVERLAY_ROUTE, trip: "deep", profile, theme: "light", overlay: overlay.id }));
     }
     if (overlay.form) {
-      for (const profile of OVERLAY_KEYBOARD_PROFILES.filter(fits)) {
+      for (const profile of keyboardProfiles.filter(fits)) {
         specs.push(
           makeCapture({ set: "overlay", route: OVERLAY_ROUTE, trip: "deep", profile, theme: "light", overlay: overlay.id, keyboard: true }),
         );
@@ -396,7 +413,7 @@ export function buildCaptureMatrix(input: {
   for (const label of LOADING_ROUTE_LABELS) {
     const route = ROUTES.find((r) => r.label === label);
     if (!route) continue;
-    for (const profile of PAIR_PROFILES) {
+    for (const profile of pairProfiles) {
       specs.push(makeCapture({ set: "loading", route, trip: tripForRoute(route, "deep"), profile, theme: "light" }));
     }
   }

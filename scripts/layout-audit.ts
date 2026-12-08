@@ -86,6 +86,14 @@
  *                             when named here. A database with no demo cast
  *                             runs without "phase,empty"; the demo database
  *                             then runs just those.
+ *   LAYOUT_AUDIT_PROFILES     Comma list of device profile ids (e.g.
+ *                             "iphone17-pwa,1440"). Every capture set runs
+ *                             on exactly these, instead of its own list;
+ *                             /print keeps its A4 profile. Unset: each set
+ *                             uses its own profiles. An unknown id is an
+ *                             error. Every browser context blocks the paid
+ *                             hosts (Google Maps and fonts, Nominatim,
+ *                             Anthropic), whatever this is set to.
  *   LAYOUT_AUDIT_DEEP_TRIP    The deep trip's name as /trips shows it.
  *                             Default "EU Christmas 2026" (the demo seed),
  *                             whose Phase is then verified; any other
@@ -254,6 +262,8 @@ import {
   assertLocalBaseUrl,
   buildCaptureMatrix,
   CLS_ROUTE_LABELS,
+  PAID_HOST_PATTERN,
+  parseProfiles,
   parseSets,
   profileFor,
   resolveOutDir,
@@ -335,6 +345,7 @@ interface Setup {
 /** What the environment asks of this run, beyond where to point it. */
 interface RunOptions {
   sets: Set<RunSet>;
+  profiles?: string[];
   /** LAYOUT_AUDIT_DEEP_TRIP: the deep trip's name on /trips. */
   deepTripName?: string;
   /** LAYOUT_AUDIT_DAY: the deep trip's `day` date, instead of a derived one. */
@@ -354,16 +365,21 @@ async function gotoPage(page: Page, url: string): Promise<void> {
   }
 }
 
+async function blockPaidHosts(context: BrowserContext): Promise<BrowserContext> {
+  await context.route(PAID_HOST_PATTERN, (r) => r.abort());
+  return context;
+}
+
 async function newBootContext(browser: Browser, authStatePath: string): Promise<BrowserContext> {
   if (!fs.existsSync(authStatePath)) {
     console.log(`auth: no storageState at ${authStatePath} — signing in fresh`);
-    return browser.newContext();
+    return blockPaidHosts(await browser.newContext());
   }
   try {
-    return await browser.newContext({ storageState: authStatePath });
+    return await blockPaidHosts(await browser.newContext({ storageState: authStatePath }));
   } catch (err) {
     console.log(`auth: unreadable storageState at ${authStatePath} (${errorText(err)}) — signing in fresh`);
-    return browser.newContext();
+    return blockPaidHosts(await browser.newContext());
   }
 }
 
@@ -766,7 +782,7 @@ async function nextDayPathOf(chromium: Browser, baseUrl: string, authStatePath: 
   const tripId = setup.tripIds.deep;
   const date = setup.dayDates.deep;
   if (!tripId || !date) return undefined;
-  const context = await chromium.newContext({ storageState: authStatePath });
+  const context = await blockPaidHosts(await chromium.newContext({ storageState: authStatePath }));
   try {
     const dates = await deriveDayDates(await context.newPage(), baseUrl, tripId);
     const at = dates.indexOf(date);
@@ -804,6 +820,7 @@ async function audit(
       overlays: OVERLAYS.map(({ id, only: o, form }) => ({ id, only: o, form })),
       phaseTripsAvailable,
       sets,
+      profiles: options.profiles,
     });
     specs = filterCaptures(matrix, only);
     // The action set clears up the day's leftovers even when item-add is filtered out.
@@ -848,7 +865,7 @@ async function audit(
     let context: BrowserContext | undefined;
     try {
       const browser = await launch(group.profile.engine);
-      context = await browser.newContext(contextOptions(group.profile, group.theme, group.auth ? authStatePath : undefined));
+      context = await blockPaidHosts(await browser.newContext(contextOptions(group.profile, group.theme, group.auth ? authStatePath : undefined)));
       let page = await context.newPage();
       for (const { index, spec, plan } of group.items) {
         const rec = recordFor(spec, plan, setup);
@@ -892,10 +909,12 @@ async function audit(
     for (const auth of [true, false]) {
       const mine = targets.filter((t) => t.route.auth === auth);
       if (mine.length === 0) continue;
-      const context = await chromium.newContext({
-        viewport: { width: 2560, height: RESIZE_HEIGHT },
-        storageState: auth ? authStatePath : undefined,
-      });
+      const context = await blockPaidHosts(
+        await chromium.newContext({
+          viewport: { width: 2560, height: RESIZE_HEIGHT },
+          storageState: auth ? authStatePath : undefined,
+        }),
+      );
       try {
         for (const { route, path: routePath } of mine) {
           const page = await context.newPage();
@@ -940,7 +959,7 @@ async function audit(
     for (const profileId of SHIFT_PROFILE_IDS) {
       const wanted = targets.filter(({ route }) => matchesOnly(`cls/${route.label}/${profileId}`, only));
       if (wanted.length === 0) continue;
-      const context = await chromium.newContext(contextOptions(profileFor(profileId), "light", authStatePath));
+      const context = await blockPaidHosts(await chromium.newContext(contextOptions(profileFor(profileId), "light", authStatePath)));
       try {
         for (const { route, path: routePath } of wanted) {
           const result = await measureCls(context, `${baseUrl}${routePath}`, route.label, routePath, profileId);
@@ -984,7 +1003,7 @@ async function audit(
     for (const profileId of SHIFT_PROFILE_IDS) {
       const wanted = runnable.filter(({ pair }) => matchesOnly(switchId(pair, profileId), only));
       if (wanted.length === 0) continue;
-      const context = await chromium.newContext(contextOptions(profileFor(profileId), "light", authStatePath));
+      const context = await blockPaidHosts(await chromium.newContext(contextOptions(profileFor(profileId), "light", authStatePath)));
       try {
         for (const { pair, from, to } of wanted) {
           const meta = { from: pair.from, to: pair.to, profile: profileId };
@@ -1022,7 +1041,7 @@ async function audit(
       console.log(
         `[action] NOTE: a run interrupted into another out dir may have left a ticked checklist item or a changed vote on the demo trip; this run cannot see it. \`npm run db:seed:demo\` restores the demo trip.`,
       );
-      const recoverContext = await chromium.newContext(contextOptions(profileFor("1440"), "light", authStatePath));
+      const recoverContext = await blockPaidHosts(await chromium.newContext(contextOptions(profileFor("1440"), "light", authStatePath)));
       try {
         const recovered = await recoverActions(recoverContext, { journal, budgetUrl: pathOf("budget"), dayUrl: pathOf("day") });
         for (const line of recovered.done) console.log(`[action] recover: ${line}`);
@@ -1035,7 +1054,7 @@ async function audit(
       for (const profileId of SHIFT_PROFILE_IDS) {
         const wanted = flows.filter((f) => matchesOnly(actionId(f, profileId), only));
         if (wanted.length === 0) continue;
-        const context = await chromium.newContext(contextOptions(profileFor(profileId), "light", authStatePath));
+        const context = await blockPaidHosts(await chromium.newContext(contextOptions(profileFor(profileId), "light", authStatePath)));
         try {
           for (const flow of wanted) {
             const route = ROUTES.find((r) => r.label === flow.routeLabel)!;
@@ -1143,6 +1162,7 @@ async function main(): Promise<void> {
     }
     options = {
       sets: parseSets(process.env.LAYOUT_AUDIT_SETS),
+      profiles: parseProfiles(process.env.LAYOUT_AUDIT_PROFILES),
       deepTripName: process.env.LAYOUT_AUDIT_DEEP_TRIP?.trim() || undefined,
       dayDate: day,
       checkinDate: checkin,

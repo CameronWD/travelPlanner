@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PROFILES, profileFor, parseSets, assertLocalBaseUrl, assertOutsideRepo, resolveOutDir, buildCaptureMatrix, ROUTES, LOADING_ROUTE_LABELS, CLS_ROUTE_LABELS, SHIFT_PROFILE_IDS } from "./config";
+import { PROFILES, profileFor, parseSets, parseProfiles, PAID_HOST_PATTERN, assertLocalBaseUrl, assertOutsideRepo, resolveOutDir, buildCaptureMatrix, ROUTES, LOADING_ROUTE_LABELS, CLS_ROUTE_LABELS, SHIFT_PROFILE_IDS } from "./config";
 
 describe("device profiles", () => {
   it("phones run in WebKit at DPR 3, mobile and touch, with an iPhone user agent", () => {
@@ -151,4 +151,53 @@ describe("cold-load shift coverage", () => {
     expect(CLS_ROUTE_LABELS.filter((l) => !labels.has(l))).toEqual([]);
   });
   it("measures on the installed phone and a desktop", () => expect(SHIFT_PROFILE_IDS).toEqual(["iphone17-pwa", "1440"]));
+});
+
+describe("parseProfiles", () => {
+  it("unset or blank means no override", () => {
+    expect(parseProfiles(undefined)).toBeUndefined();
+    expect(parseProfiles("  ")).toBeUndefined();
+  });
+  it("trims and splits on commas", () => expect(parseProfiles("iphone17-pwa, 1440")).toEqual(["iphone17-pwa", "1440"]));
+  it("throws on an unknown profile", () => expect(() => parseProfiles("iphone99")).toThrow(/unknown device profile/));
+});
+
+describe("buildCaptureMatrix profiles override", () => {
+  const base = { overlays: [], phaseTripsAvailable: ["travelling" as const], sets: new Set(["deep", "phase", "empty"]) };
+  it("runs every set on exactly the given profiles", () => {
+    const m = buildCaptureMatrix({ ...base, profiles: ["iphone17-pwa", "1440"] });
+    expect(m.every((s) => ["iphone17-pwa", "1440"].includes(s.profile))).toBe(true);
+    for (const set of ["deep", "phase", "empty"]) {
+      const ids = new Set(m.filter((s) => s.set === set).map((s) => s.profile));
+      expect([...ids].sort()).toEqual(["1440", "iphone17-pwa"]);
+    }
+  });
+  it("keeps the default profiles without an override", () => {
+    const profiles = new Set(buildCaptureMatrix(base).filter((s) => s.set === "deep").map((s) => s.profile));
+    expect(profiles.has("mbp14")).toBe(true);
+    expect(profiles.has("iphone12-pwa")).toBe(true);
+  });
+  it("builds keyboard variants only for phone profiles in the list", () => {
+    const m = buildCaptureMatrix({
+      overlays: [{ id: "stop-add", form: true }],
+      phaseTripsAvailable: [],
+      sets: new Set(["overlay"]),
+      profiles: ["iphone17-pwa", "1440"],
+    });
+    expect(m.filter((s) => s.keyboard).map((s) => s.profile)).toEqual(["iphone17-pwa"]);
+    expect(m.filter((s) => !s.keyboard).map((s) => s.profile)).toEqual(["iphone17-pwa", "1440"]);
+  });
+});
+
+describe("PAID_HOST_PATTERN", () => {
+  it.each([
+    "https://maps.googleapis.com/maps/api/js?key=",
+    "https://fonts.gstatic.com/x",
+    "https://maps.google.com/maps",
+    "https://nominatim.openstreetmap.org/search",
+    "https://api.anthropic.com/v1/messages",
+  ])("matches %s", (url) => expect(PAID_HOST_PATTERN.test(url)).toBe(true));
+  it.each(["http://localhost:3000/api/fx", "http://localhost:3000/?u=https://maps.googleapis.com/"])("does not match %s", (url) =>
+    expect(PAID_HOST_PATTERN.test(url)).toBe(false),
+  );
 });
