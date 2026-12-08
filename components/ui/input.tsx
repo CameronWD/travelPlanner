@@ -3,7 +3,7 @@ import { useFieldControl } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 
 export const INPUT_FRAME_CLASS = "rounded-md border-2 border-input bg-card";
-export const INPUT_TEXT_CLASS = "text-base font-semibold text-foreground sm:text-[15px]";
+export const INPUT_TEXT_CLASS = "text-body font-semibold text-foreground";
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   /** Visually mark the field as invalid and wire aria-invalid. */
@@ -35,9 +35,9 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, inval
         "flex w-full px-4",
         INPUT_FRAME_CLASS,
         INPUT_TEXT_CLASS,
-        inputSize === "l" ? "h-14 sm:text-[17px]" : "h-12",
-        "placeholder:font-medium placeholder:text-muted-foreground",
-        "transition-[transform,box-shadow] duration-[var(--dur-fast)] ease-pop",
+        inputSize === "l" ? "h-14 text-title" : "h-12",
+        "placeholder:font-semibold placeholder:text-muted-foreground",
+        "transition-[transform,box-shadow] duration-fast ease-pop",
         // Offset 0, not 2: with the 2px lift a 3px ring at offset 2 reached
         // 5px past the box and over the label 6px above it (Feedback
         // cmumcjr3i000304l08xwwegwg). The lift and shadow are the focus cue;
@@ -45,10 +45,10 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, inval
         "focus-visible:-translate-x-0.5 focus-visible:-translate-y-0.5 focus-visible:border-border focus-visible:shadow-hard-2 focus-visible:outline-[3px] focus-visible:outline-offset-0 focus-visible:outline-ring",
         "disabled:cursor-not-allowed disabled:opacity-45",
         "aria-[invalid=true]:border-destructive aria-[invalid=true]:focus-visible:outline-destructive motion-safe:aria-[invalid=true]:tp-wiggle",
-        "file:border-0 file:bg-transparent file:text-sm file:font-bold",
+        "file:border-0 file:bg-transparent file:text-body file:font-bold",
         // iOS Safari gives these inputs a minimum width of their own unless appearance is none.
         native &&
-          "min-w-0 appearance-none text-left [&::-webkit-date-and-time-value]:min-h-[1.5em] [&::-webkit-date-and-time-value]:text-left data-[empty]:font-medium data-[empty]:text-muted-foreground",
+          "min-w-0 appearance-none text-left [&::-webkit-date-and-time-value]:min-h-[1.5em] [&::-webkit-date-and-time-value]:text-left data-[empty]:font-semibold data-[empty]:text-muted-foreground",
         className,
       )}
     />

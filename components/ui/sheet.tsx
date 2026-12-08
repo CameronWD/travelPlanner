@@ -58,7 +58,7 @@ const SheetOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-foreground/40 backdrop-blur-sm",
+      "fixed inset-0 z-50 bg-scrim backdrop-blur-sm",
       "data-[state=open]:tp-fade-in-sheet data-[state=closed]:tp-fade-out",
       className,
     )}
@@ -73,7 +73,7 @@ const sheetVariants = cva(
     variants: {
       side: {
         bottom:
-          "inset-x-0 bottom-0 max-h-[90dvh] overflow-hidden supports-[overflow:clip]:overflow-clip rounded-t-2xl border-t-2 data-[state=open]:tp-slide-up data-[state=closed]:tp-slide-down",
+          "inset-x-0 bottom-0 max-h-[90dvh] overflow-hidden supports-[overflow:clip]:overflow-clip rounded-t-xl border-t-2 data-[state=open]:tp-slide-up data-[state=closed]:tp-slide-down",
         right:
           "inset-y-0 right-0 h-full w-[calc(100%-2rem)] max-w-sm overflow-hidden supports-[overflow:clip]:overflow-clip border-l-2 data-[state=open]:tp-slide-in-right data-[state=closed]:tp-slide-out-right",
         left: "inset-y-0 left-0 h-full w-[calc(100%-2rem)] max-w-sm overflow-hidden supports-[overflow:clip]:overflow-clip border-r-2 data-[state=open]:tp-slide-in-left data-[state=closed]:tp-slide-out-left",
@@ -81,8 +81,8 @@ const sheetVariants = cva(
         // (LA-023 mobile). md+: the floating card beside a usable page, sized
         // to content; its cap keeps the FP-13 16rem floor on short windows.
         docked:
-          "gap-4 p-6 inset-x-0 bottom-0 h-auto max-h-[90dvh] w-full rounded-t-2xl border-t-2 data-[state=open]:tp-slide-up data-[state=closed]:tp-slide-down " +
-          "md:inset-auto md:bottom-4 md:right-4 md:h-auto md:max-h-[min(37.5rem,max(16rem,calc(100vh-4rem)))] md:w-[560px] md:max-w-[calc(100vw-2rem)] md:rounded-2xl md:border-2 md:shadow-hard-5",
+          "gap-4 p-6 inset-x-0 bottom-0 h-auto max-h-[90dvh] w-full rounded-t-xl border-t-2 data-[state=open]:tp-slide-up data-[state=closed]:tp-slide-down " +
+          "md:inset-auto md:bottom-4 md:right-4 md:h-auto md:max-h-[min(37.5rem,max(16rem,calc(100vh-4rem)))] md:w-[560px] md:max-w-[calc(100vw-2rem)] md:rounded-xl md:border-2 md:shadow-hard-4",
       },
     },
     defaultVariants: {
@@ -98,7 +98,7 @@ interface SheetContentProps
   /** Suppresses the dimming backdrop. Off by default — every existing caller keeps its overlay. */
   hideOverlay?: boolean;
   /**
-   * Classes for the backdrop. The overlay is `bg-foreground/40
+   * Classes for the backdrop. The overlay is `bg-scrim
    * backdrop-blur-sm` for everyone; a caller that wants the dim without the
    * full-viewport blur had no way to say so — `hideOverlay` is all or nothing
    * (FP-06). tailwind-merge resolves conflicts in the caller's favour, so
@@ -235,7 +235,7 @@ const SheetTitle = React.forwardRef<
   <DialogPrimitive.Title
     ref={ref}
     className={cn(
-      "font-display text-2xl font-extrabold leading-tight tracking-[-0.03em]",
+      "font-display text-section font-extrabold leading-tight tracking-[-0.03em]",
       className,
     )}
     {...props}
@@ -249,7 +249,7 @@ const SheetDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn("text-[13px] font-medium text-muted-foreground", className)}
+    className={cn("text-meta font-semibold text-muted-foreground", className)}
     {...props}
   />
 ));

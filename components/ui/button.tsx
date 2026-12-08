@@ -12,11 +12,11 @@ import { cn } from "@/lib/cn";
  * plus `accent` and `dashed` variants.
  */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap border-2 border-border font-extrabold outline-none transition-[transform,box-shadow,background-color,color] duration-[var(--dur-fast)] ease-pop disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap border-2 border-border font-extrabold outline-none transition-[transform,box-shadow,background-color,color] duration-fast ease-pop disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        primary: "pressable bg-primary text-primary-foreground shadow-cta hover:shadow-[5px_5px_0_hsl(var(--coral))]",
+        primary: "pressable bg-primary text-primary-foreground shadow-pop shadow-pop-coral hover:shadow-pop",
         secondary: "pressable bg-card text-foreground shadow-hard-1 hover:shadow-hard-2",
         accent: "pressable bg-coral text-on-accent shadow-hard-1 hover:shadow-hard-2",
         outline: "bg-transparent text-foreground hover:bg-muted",
@@ -25,10 +25,11 @@ const buttonVariants = cva(
         destructive: "pressable bg-destructive text-destructive-foreground shadow-hard-1",
       },
       size: {
-        sm: "h-9 px-3.5 text-[13px] [&_svg]:size-4",
-        md: "h-11 px-[18px] text-[13px] [&_svg]:size-4",
-        lg: "h-[52px] px-[22px] text-[15px] [&_svg]:size-5",
+        sm: "h-9 px-3.5 text-meta [&_svg]:size-4",
+        md: "h-11 px-4.5 text-meta [&_svg]:size-4",
+        lg: "h-13 px-5.5 text-body [&_svg]:size-5",
         icon: "size-11 rounded-md [&_svg]:size-5",
+        "icon-sm": "size-8 rounded-md before:absolute before:-inset-1.5 before:content-[''] [&_svg]:size-4",
       },
       shape: {
         default: "rounded-full",
@@ -78,7 +79,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(
           buttonVariants({ variant, size, shape }),
           "relative",
-          size === "icon" && "rounded-md",
+          (size === "icon" || size === "icon-sm") && "rounded-md",
           inertWhenAsChild && "pointer-events-none opacity-45",
           className,
         )}

@@ -39,7 +39,7 @@ describe("Button", () => {
     expect(screen.getByRole("button")).toHaveClass("h-9");
 
     rerender(<Button size="lg">Large</Button>);
-    expect(screen.getByRole("button")).toHaveClass("h-[52px]");
+    expect(screen.getByRole("button")).toHaveClass("h-13");
 
     rerender(<Button size="icon">Icon</Button>);
     expect(screen.getByRole("button")).toHaveClass("size-11");
@@ -146,5 +146,19 @@ describe("Button", () => {
     const link = screen.getByRole("link", { name: "Go" });
     expect(link.querySelector("span")).toBeNull();
     expect(screen.queryByTestId("button-spinner")).toBeNull();
+  });
+
+  it("icon is size-11", () => {
+    render(<Button size="icon" aria-label="x" />);
+    expect(screen.getByRole("button", { name: "x" }).className).toContain("size-11");
+  });
+
+  it("icon-sm is size-8 with a 44px hit area (32 + 2 * 6)", () => {
+    render(<Button size="icon-sm" aria-label="y" />);
+    const cls = screen.getByRole("button", { name: "y" }).className.split(/\s+/);
+    expect(cls).toContain("size-8");
+    expect(cls).toContain("relative");
+    expect(cls).toContain("before:absolute");
+    expect(cls).toContain("before:-inset-1.5");
   });
 });

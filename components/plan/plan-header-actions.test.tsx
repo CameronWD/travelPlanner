@@ -54,7 +54,7 @@ describe("PlanHeaderActions", () => {
   it("Add a stop is the ink primary and calls addStop", async () => {
     const { actions } = setup(<PlanHeaderActions tripId="t1" chaptersEnabled aiConfigured />);
     const add = screen.getByRole("button", { name: "Add a stop" });
-    expect(add.className).toContain("shadow-cta");
+    expect(add.className).toContain("shadow-pop");
     await userEvent.click(add);
     expect(actions.addStop).toHaveBeenCalledTimes(1);
   });

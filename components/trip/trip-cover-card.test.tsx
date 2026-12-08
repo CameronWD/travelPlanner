@@ -3,10 +3,10 @@ import { render, screen } from "@testing-library/react";
 import { TripCoverCard } from "./trip-cover-card";
 
 describe("TripCoverCard", () => {
-  it("is a 2xl card that clips its child", () => {
+  it("is an xl card that clips its child", () => {
     const { container } = render(<TripCoverCard className="h-10"><span>x</span></TripCoverCard>);
     expect(container.firstElementChild!.className).toContain("overflow-hidden");
-    expect(container.firstElementChild!.className).toContain("rounded-2xl");
+    expect(container.firstElementChild!.className).toContain("rounded-xl");
   });
 
   it("gives the cover the kit Card shape — 2px border, hard shadow", () => {

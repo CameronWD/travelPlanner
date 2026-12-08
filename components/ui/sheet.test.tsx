@@ -154,7 +154,7 @@ describe("Sheet", () => {
     expect(document.querySelector(".backdrop-blur-none")).not.toBeNull();
     expect(document.querySelector(".backdrop-blur-sm")).toBeNull();
     // The dim itself is untouched.
-    expect(document.querySelector(".bg-foreground\\/40")).not.toBeNull();
+    expect(document.querySelector(".bg-scrim")).not.toBeNull();
   });
 
   it("LA-023: docked feedback sheet sizes to content on desktop", () => {
@@ -192,13 +192,13 @@ describe("Sheet", () => {
     // the phone filled (the Feedback panel) says so on its own className.
     const classes = sheetVariants({ side: "docked" }).split(/\s+/);
     expect(classes).toEqual(
-      expect.arrayContaining(["inset-x-0", "bottom-0", "h-auto", "max-h-[90dvh]", "rounded-t-2xl", "border-t-2"]),
+      expect.arrayContaining(["inset-x-0", "bottom-0", "h-auto", "max-h-[90dvh]", "rounded-t-xl", "border-t-2"]),
     );
     expect(classes).not.toContain("inset-0");
     expect(classes).not.toContain("h-full");
     // Desktop card stays as Task 10 left it.
     expect(classes).toEqual(
-      expect.arrayContaining(["md:inset-auto", "md:bottom-4", "md:right-4", "md:h-auto", "md:rounded-2xl", "md:border-2"]),
+      expect.arrayContaining(["md:inset-auto", "md:bottom-4", "md:right-4", "md:h-auto", "md:rounded-xl", "md:border-2"]),
     );
   });
 

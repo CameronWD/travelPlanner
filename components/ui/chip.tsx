@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
  * Renders a <button> (aria-pressed when `selected` is set). For static labels use <Badge>.
  */
 const chipVariants = cva(
-  "inline-flex min-h-7 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-border font-extrabold leading-tight transition-[transform,box-shadow] duration-[var(--dur-fast)] ease-pop [&_svg]:size-3.5 [&_svg]:shrink-0 disabled:opacity-45",
+  "inline-flex min-h-7 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-border font-extrabold leading-tight transition-[transform,box-shadow] duration-fast ease-pop [&_svg]:size-3.5 [&_svg]:shrink-0 disabled:opacity-45",
   {
     variants: {
       tone: {
@@ -20,7 +20,7 @@ const chipVariants = cva(
         lilac: "bg-lilac text-on-accent",
         ink: "bg-primary text-primary-foreground",
       },
-      size: { s: "px-2 py-0.5 text-[10px]", m: "px-2.5 py-1 text-[11px]", l: "px-3.5 py-2 text-xs" },
+      size: { s: "px-2 py-0.5 text-caption", m: "px-2.5 py-1 text-caption", l: "px-3.5 py-2 text-meta" },
       dashed: { true: "border-dashed border-border-soft bg-transparent text-muted-foreground", false: "" },
       /** Kit chips are 28px; on a coarse pointer the hit area grows to 44px (ADR 0029). */
       touch: { true: "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-2 pointer-coarse:after:content-['']", false: "" },

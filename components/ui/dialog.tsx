@@ -74,7 +74,7 @@ const DialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
-    className={cn("fixed inset-0 z-50 bg-[hsl(30_4%_11%/0.35)]", "data-[state=open]:tp-fade-in-sheet data-[state=closed]:tp-fade-out", className)}
+    className={cn("fixed inset-0 z-50 bg-scrim", "data-[state=open]:tp-fade-in-sheet data-[state=closed]:tp-fade-out", className)}
     {...props}
   />
 ));
@@ -322,7 +322,7 @@ const DialogSheet = React.forwardRef<
       aria-labelledby={confirmId}
       className="flex flex-col gap-3 rounded-xl border-2 border-border bg-sun/25 p-3.5"
     >
-      <p id={confirmId} className="text-sm font-bold">Discard changes?</p>
+      <p id={confirmId} className="text-body font-bold">Discard changes?</p>
       <div className="flex gap-2">
         <Button type="button" size="sm" autoFocus onClick={() => setConfirming(false)}>
           Keep editing
@@ -396,14 +396,14 @@ const DialogSheet = React.forwardRef<
           // included — can ever scroll the frame itself (spec 2026-10-04 §G).
           // overflow-hidden stays as the fallback for browsers without clip.
           "fixed z-50 flex flex-col overflow-hidden supports-[overflow:clip]:overflow-clip border-2 border-border bg-background text-foreground",
-          "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-2xl border-b-0",
+          "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-xl border-b-0",
           // Opened from inside another sheet, the phone sheet covers it rather
           // than sitting short over it. Not while the keyboard is up: a
           // min-height beats the inline max-height that fits it above the keys.
           !bare && (cover === "always" || (cover && depth > 0)) && !keyboard && "max-sm:min-h-[90dvh]",
           // The phone bottom sheet's slide stays plain CSS either way.
           "data-[state=open]:tp-slide-up data-[state=closed]:tp-slide-down",
-          "sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-[calc(100%-2rem)] sm:max-h-[85vh] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border-b-2 sm:shadow-hard-5",
+          "sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-[calc(100%-2rem)] sm:max-h-[85vh] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border-b-2 sm:shadow-hard-4",
           // After the base geometry so cn()/tailwind-merge lets `full`'s
           // sm:w / sm:max-h win over sm:w-[calc(100%-2rem)] / sm:max-h-[85vh].
           SIZE_CLASS[size],
@@ -513,8 +513,8 @@ function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
           // a 2px rule in the border colour and a soft downward shadow show
           // content is passing beneath. Shadows, not a border, so the header
           // never changes height; all non-inset, so the fade interpolates.
-          "transition-shadow duration-[var(--dur-base)] motion-reduce:transition-none",
-          "group-data-[scrolled]/dialog-body:shadow-[0_2px_0_var(--color-border),0_10px_16px_-10px_hsl(var(--shadow-ink)/0.3)]",
+          "transition-shadow duration-base motion-reduce:transition-none",
+          "group-data-[scrolled]/dialog-body:shadow-hard-1",
           className,
         )}
         {...props}
@@ -547,8 +547,8 @@ function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
       data-slot="dialog-footer"
       className={cn(
         "sm:sticky sm:bottom-0 sm:z-10 -mx-[18px] mt-2 bg-background px-[18px] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6",
-        "transition-shadow duration-[var(--dur-base)] motion-reduce:transition-none",
-        "sm:group-data-[more-below]/dialog-body:shadow-[0_-2px_0_var(--color-border),0_-10px_16px_-10px_hsl(var(--shadow-ink)/0.3)]",
+        "transition-shadow duration-base motion-reduce:transition-none",
+        "sm:group-data-[more-below]/dialog-body:shadow-hard-1",
         "group-data-[keyboard=open]/dialog:pb-3",
         "flex flex-row flex-wrap gap-2 [&>*]:flex-1 [&>*]:min-w-[8rem] [&>*]:whitespace-normal sm:justify-end sm:[&>*]:flex-initial",
         className,
@@ -563,7 +563,7 @@ const DialogTitle = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
 >(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title ref={ref} className={cn("font-display text-2xl font-extrabold leading-tight tracking-[-0.03em]", className)} {...props} />
+  <DialogPrimitive.Title ref={ref} className={cn("font-display text-section font-extrabold leading-tight tracking-[-0.03em]", className)} {...props} />
 ));
 DialogTitle.displayName = DialogPrimitive.Title.displayName;
 
@@ -574,7 +574,7 @@ const DialogDescription = React.forwardRef<
   <DialogPrimitive.Description
     ref={ref}
     // Hidden in the phone keyboard's compact header (spec 2026-10-11-phone-keyboard-sheets).
-    className={cn("text-[13px] font-medium text-muted-foreground max-sm:group-data-[keyboard=open]/dialog:hidden", className)}
+    className={cn("text-meta font-semibold text-muted-foreground max-sm:group-data-[keyboard=open]/dialog:hidden", className)}
     {...props}
   />
 ));

@@ -2,6 +2,8 @@ import { Card } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { cn } from "@/lib/cn";
 
+const HERO_NUMBER = "text-[56px]";
+
 interface StatCardProps {
   label: string;
   value: React.ReactNode;
@@ -18,9 +20,9 @@ function StatCard({ label, value, sub, tone = "sun", progress, big, className }:
   return (
     <Card tone={tone} className={cn("p-3.5", className)}>
       <div className="text-label">{label}</div>
-      <div className={cn("mt-1 whitespace-nowrap font-display font-extrabold", big ? "text-[56px] leading-[0.9] tracking-[-0.05em]" : "text-[26px] leading-[1.1] tracking-[-0.03em]")}>{value}</div>
+      <div className={cn("mt-1 whitespace-nowrap font-display font-extrabold", big ? `${HERO_NUMBER} leading-[0.9] tracking-[-0.05em]` : "text-page leading-[1.1] tracking-[-0.03em]")}>{value}</div>
       {progress != null ? <ProgressBar value={progress} label={label} className="mt-2" /> : null}
-      {sub ? <div className="mt-1.5 text-xs font-semibold">{sub}</div> : null}
+      {sub ? <div className="mt-1.5 text-meta font-semibold">{sub}</div> : null}
     </Card>
   );
 }

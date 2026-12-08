@@ -29,12 +29,12 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         {...props}
         aria-invalid={ariaInvalid}
         className={cn(
-          "flex min-h-24 w-full rounded-md border-2 border-input bg-card px-3 py-2 text-base text-foreground transition-[transform,box-shadow] duration-[var(--dur-fast)] ease-pop sm:text-sm",
+          "flex min-h-24 w-full rounded-md border-2 border-input bg-card px-3 py-2 text-body text-foreground transition-[transform,box-shadow] duration-fast ease-pop",
           "placeholder:text-muted-foreground",
           "focus-visible:-translate-x-0.5 focus-visible:-translate-y-0.5 focus-visible:border-border focus-visible:shadow-hard-2 focus-visible:outline-[3px] focus-visible:outline-offset-0 focus-visible:outline-ring",
           "disabled:cursor-not-allowed disabled:opacity-50",
           "aria-[invalid=true]:border-destructive aria-[invalid=true]:focus-visible:outline-destructive",
-          autoGrow && "min-h-12 resize-none overflow-hidden px-4 py-2.5 font-semibold sm:text-[15px]",
+          autoGrow && "min-h-12 resize-none overflow-hidden px-4 py-2.5 font-semibold",
           className,
         )}
       />

@@ -27,11 +27,11 @@ describe("Badge status variants", () => {
 });
 
 describe("Badge size", () => {
-  it("is 10px below lg and 12px with more padding from lg up", () => {
+  it("is caption below lg and meta with more padding from lg up", () => {
     render(<Badge>Size</Badge>);
     const cls = screen.getByText("Size").className;
-    expect(cls).toMatch(/(^|\s)text-\[10px\](\s|$)/);
-    expect(cls).toMatch(/(^|\s)lg:text-xs(\s|$)/);
+    expect(cls).toMatch(/(^|\s)text-caption(\s|$)/);
+    expect(cls).toMatch(/(^|\s)lg:text-meta(\s|$)/);
     expect(cls).toMatch(/(^|\s)lg:px-2\.5(\s|$)/);
   });
 });

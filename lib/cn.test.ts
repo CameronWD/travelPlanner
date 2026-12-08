@@ -20,4 +20,14 @@ describe('cn', () => {
   it('merges conflicting background colors', () => {
     expect(cn('bg-red-500', 'bg-blue-500')).toBe('bg-blue-500')
   })
+
+  it('keeps token font sizes alongside text colours and merges them with each other', () => {
+    expect(cn('text-body', 'text-foreground')).toBe('text-body text-foreground')
+    expect(cn('text-caption', 'text-meta')).toBe('text-meta')
+  })
+
+  it('keeps shadow-pop with its hue and lets a later shadow step win', () => {
+    expect(cn('shadow-pop', 'shadow-pop-sun')).toBe('shadow-pop shadow-pop-sun')
+    expect(cn('shadow-hard-2', 'shadow-pop')).toBe('shadow-pop')
+  })
 })

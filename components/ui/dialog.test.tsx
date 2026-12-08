@@ -151,8 +151,8 @@ describe("Dialog", () => {
     await user.click(screen.getByRole("button", { name: "Open dialog" }));
     const content = await screen.findByRole("dialog");
 
-    expect(content.className).toContain("rounded-t-2xl");
-    expect(content.className).toContain("sm:rounded-2xl");
+    expect(content.className).toContain("rounded-t-xl");
+    expect(content.className).toContain("sm:rounded-xl");
   });
 
   it("caps the sheet height so a tall form scrolls within it", () => {
@@ -327,9 +327,9 @@ describe("Dialog scroll containment (spec 2026-10-04 §G)", () => {
 
 describe("Scroll-aware edges (spec 2026-10-04 §G)", () => {
   const FOOTER_EDGE =
-    "sm:group-data-[more-below]/dialog-body:shadow-[0_-2px_0_var(--color-border),0_-10px_16px_-10px_hsl(var(--shadow-ink)/0.3)]";
+    "sm:group-data-[more-below]/dialog-body:shadow-hard-1";
   const HEADER_EDGE =
-    "group-data-[scrolled]/dialog-body:shadow-[0_2px_0_var(--color-border),0_10px_16px_-10px_hsl(var(--shadow-ink)/0.3)]";
+    "group-data-[scrolled]/dialog-body:shadow-hard-1";
 
   function renderTall() {
     render(
@@ -396,7 +396,7 @@ describe("Scroll-aware edges (spec 2026-10-04 §G)", () => {
     for (const edge of [header, footer]) {
       const classes = edge.className.split(/\s+/);
       expect(classes).toContain("transition-shadow");
-      expect(classes).toContain("duration-[var(--dur-base)]");
+      expect(classes).toContain("duration-base");
       expect(classes).toContain("motion-reduce:transition-none");
     }
   });

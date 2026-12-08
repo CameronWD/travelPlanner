@@ -28,8 +28,8 @@ const cardVariants = cva("relative rounded-lg border-2 border-border text-card-f
       "hue-indigo": "island bg-hue-indigo text-on-accent",
       "hue-stone": "island bg-hue-stone text-on-accent",
     },
-    shadow: { 0: "", 1: "shadow-hard-1", 2: "shadow-hard-2", 3: "shadow-hard-3", 4: "shadow-hard-4", 5: "shadow-hard-5" },
-    radius: { md: "rounded-md", lg: "rounded-lg", xl: "rounded-xl", "2xl": "rounded-2xl" },
+    shadow: { 0: "", 1: "shadow-hard-1", 2: "shadow-hard-2", 3: "shadow-hard-3", 4: "shadow-hard-4", 5: "shadow-hard-4" },
+    radius: { md: "rounded-md", lg: "rounded-lg", xl: "rounded-xl", "2xl": "rounded-xl" },
     dashed: { true: "border-dashed border-border-soft bg-transparent shadow-none", false: "" },
     interactive: { true: "pressable cursor-pointer hover:shadow-hard-3", false: "" },
   },
@@ -57,7 +57,7 @@ const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDiv
 CardHeader.displayName = "CardHeader";
 
 const CardTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTMLHeadingElement>>(({ className, ...props }, ref) => (
-  <h3 ref={ref} className={cn("font-display text-lg font-extrabold leading-tight tracking-[-0.03em]", className)} {...props} />
+  <h3 ref={ref} className={cn("font-display text-title font-extrabold leading-tight tracking-[-0.03em]", className)} {...props} />
 ));
 CardTitle.displayName = "CardTitle";
 
