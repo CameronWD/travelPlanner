@@ -33,7 +33,7 @@ export function RateCell({ tripId, homeCurrency, entry }: { tripId: string; home
   const shown = missing ? null : displayRate({ currency: entry.currency, rate: entry.rate! }, homeCurrency);
   const reduce = useReducedMotion() === true;
   const figureValue = shown ? (shown.inverted ? 1 / entry.rate! : entry.rate!) : 0;
-  const mv = useTween(figureValue, { duration: 0.4, skip: reduce });
+  const mv = useTween(figureValue, { duration: DURATION.slow, skip: reduce });
   const figureText = useTransform(mv, (v) => formatRate(v));
   const label = shown
     ? shown.inverted

@@ -147,7 +147,7 @@ function FlowBody({ past, firstTrip, displayName, initialName, initialStep, from
     const el = liftScope.current;
     if (reduce || !el || !window.matchMedia("(min-width: 768px)").matches) return;
     el.setAttribute("data-lifted", "");
-    await animateLift(el, { scale: 1.04, y: -6 }, { duration: 0.24, ease: EASE_BOUNCE });
+    await animateLift(el, { scale: 1.04, y: -6 }, { duration: DURATION.base, ease: EASE_BOUNCE });
   }
 
   React.useEffect(() => () => { if (coverUrlRef.current) URL.revokeObjectURL(coverUrlRef.current); }, []);

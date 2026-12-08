@@ -10,7 +10,7 @@ const HERO_HEADING = "text-[64px]";
 function EmptyPolaroid({ mobile }: { mobile: boolean }) {
   return (
     <div aria-hidden="true" className={cn("shrink-0 border-2 border-border bg-card", mobile ? "w-[86px] rounded-sm p-1 pb-3.5 shadow-hard-1 rotate-[5deg]" : "mr-3 w-[150px] self-center rounded-sm p-2 pb-6 shadow-hard-2 rotate-[4deg]")}>
-      <div className="grid aspect-[3/4] place-items-center rounded-full border-2 border-dashed border-border bg-background text-center text-meta font-bold leading-tight text-foreground">
+      <div className="grid aspect-[3/4] place-items-center rounded-sm border-2 border-dashed border-border bg-background text-center text-meta font-bold leading-tight text-foreground">
         {mobile ? "+ Photo" : <>+ Cover<br />photo</>}
       </div>
     </div>

@@ -17,6 +17,7 @@ import { DURATION } from "@/lib/motion";
 
 const HERO_NUMBER = "text-[72px]";
 const HERO_NUMBER_MD = "md:text-[84px]";
+const FIRST_COUNT_DURATION = 0.6;
 
 const EASE_POP: [number, number, number, number] = [0.2, 0.8, 0.2, 1];
 
@@ -32,7 +33,7 @@ function CountUp({ value }: { value: number }) {
   React.useEffect(() => {
     if (first) void Promise.resolve().then(() => setFirst(false));
   }, [first]);
-  const mv = useTween(value, { from: 0, duration: first ? 0.6 : DURATION.slow, skip: reduce, ease: EASE_POP });
+  const mv = useTween(value, { from: 0, duration: first ? FIRST_COUNT_DURATION : DURATION.slow, skip: reduce, ease: EASE_POP });
   const text = useTransform(mv, (v) => String(Math.round(v)));
   return <m.span data-count-up className="tabular-nums">{text}</m.span>;
 }
@@ -148,7 +149,7 @@ export function TripPreview({ coverUrl, className, thunkKey, ...input }: Preview
       <p className="text-label text-foreground">On your trips page</p>
       <div className="mt-3">
         <TripCardHeroView
-          className="md:w-[420px] md:shadow-hard-4 md:group-data-[lifted]/lift:shadow-hard-4"
+          className="md:w-[420px] md:shadow-hard-3 md:group-data-[lifted]/lift:shadow-hard-4"
           pill={<StatusPill kind={model.pill.kind} label={model.pill.label} />}
           dateLine={model.dateLine ?? undefined}
           name={<Title m={model} />}
@@ -189,7 +190,7 @@ export function TripPreviewMini(input: PreviewInput) {
         <p className={cn("mt-2 font-display text-section font-extrabold leading-[1.05] [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden", m.placeholder && "text-foreground/40")}>{m.title}</p>
       </div>
       <div className="w-[70px] shrink-0 rotate-[5deg] self-center rounded-sm border-2 border-border bg-card p-1 pb-3">
-        <div className="aspect-[3/4] overflow-hidden rounded-full border-2 border-border">
+        <div className="aspect-[3/4] overflow-hidden rounded-sm border-2 border-border">
           <Cover m={m} size="small" />
         </div>
       </div>
