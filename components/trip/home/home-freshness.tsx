@@ -8,9 +8,28 @@ const GIVE_UP_AFTER_MS = 15_000;
 
 const noopSubscribe = () => () => {};
 
+// A failed refresh reloads the page; a reload into the same copy must not ask
+// again, or a refusing server loops. Per tab, keyed on the render's stamp.
+const ASKED_KEY = "teepee:home-refresh-asked";
+
+function askedBefore(renderedAt: number): boolean {
+  try {
+    return sessionStorage.getItem(ASKED_KEY) === String(renderedAt);
+  } catch {
+    return false;
+  }
+}
+
+function rememberAsked(renderedAt: number) {
+  try {
+    sessionStorage.setItem(ASKED_KEY, String(renderedAt));
+  } catch {}
+}
+
 export function HomeFreshness({ renderedAt }: { renderedAt: number }) {
   const [failedFor, setFailedFor] = useState<number | null>(null);
   const requestedFor = useRef<number | null>(null);
+  const reloadedFor = useRef<number | null>(null);
   const stale = useSyncExternalStore(
     noopSubscribe,
     () => Date.now() - renderedAt > STALE_AFTER_MS,
@@ -23,10 +42,17 @@ export function HomeFreshness({ renderedAt }: { renderedAt: number }) {
   );
 
   useEffect(() => {
-    if (!stale || requestedFor.current === renderedAt) return;
-    requestedFor.current = renderedAt;
-    requestTripRefresh();
-    const timer = setTimeout(() => setFailedFor(renderedAt), GIVE_UP_AFTER_MS);
+    if (!stale) return;
+    if (requestedFor.current !== renderedAt) {
+      requestedFor.current = renderedAt;
+      if (askedBefore(renderedAt)) {
+        reloadedFor.current = renderedAt;
+      } else {
+        rememberAsked(renderedAt);
+        requestTripRefresh();
+      }
+    }
+    const timer = setTimeout(() => setFailedFor(renderedAt), reloadedFor.current === renderedAt ? 0 : GIVE_UP_AFTER_MS);
     return () => clearTimeout(timer);
   }, [stale, renderedAt]);
 

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { StrictMode } from "react";
 import { render, screen, act } from "@testing-library/react";
 
 const requestTripRefresh = vi.fn();
@@ -12,6 +13,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
   requestTripRefresh.mockClear();
+  sessionStorage.clear();
 });
 afterEach(() => vi.useRealTimers());
 
@@ -47,5 +49,37 @@ describe("HomeFreshness", () => {
     const { rerender } = render(<HomeFreshness renderedAt={NOW - 60_000} />);
     rerender(<HomeFreshness renderedAt={NOW - 60_000} />);
     expect(requestTripRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up after 15 s under Strict Mode, still asking once", () => {
+    render(
+      <StrictMode>
+        <HomeFreshness renderedAt={NOW - 60_000} />
+      </StrictMode>,
+    );
+    act(() => {
+      vi.advanceTimersByTime(15_000);
+    });
+    expect(requestTripRefresh).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status").textContent).toBe("Couldn't update just now. Showing the copy you had.");
+  });
+
+  it("a reload into the copy it already asked to refresh says so instead of asking again", () => {
+    const first = render(<HomeFreshness renderedAt={NOW - 60_000} />);
+    first.unmount();
+
+    render(<HomeFreshness renderedAt={NOW - 60_000} />);
+    act(() => {
+      vi.advanceTimersByTime(0);
+    });
+    expect(requestTripRefresh).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status").textContent).toBe("Couldn't update just now. Showing the copy you had.");
+  });
+
+  it("a different old copy still asks", () => {
+    render(<HomeFreshness renderedAt={NOW - 60_000} />).unmount();
+    render(<HomeFreshness renderedAt={NOW - 90_000} />);
+    expect(requestTripRefresh).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("status").textContent).toBe("Updating…");
   });
 });
