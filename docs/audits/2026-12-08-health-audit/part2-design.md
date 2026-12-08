@@ -84,7 +84,6 @@ Findings:
   space.
   - A What's new card sits above the hero.
   - The cover polaroid is a flat blue gradient.
-  - The yellow "Spend so far" card is about half empty.
   - The right column under Day map is empty beside Next steps.
   - "Today's journal" is a full-width card that holds one small button.
   - A full-width black "Add a snack" bar sits at the foot of the page.
@@ -126,9 +125,6 @@ Findings:
 - **P2-09 · broken · phone · Past.** The map-fallback route list is cut off
   after the fifth Stop, which hides "Devonport (return)".
   - Path: `shots/phase/home/past/iphone17-pwa-light-part2.png`.
-- **P2-10 · nit · desktop · Past.** The "That's a wrap" card has an empty
-  band under its text.
-  - Path: `shots/phase/home/past/1440-light-fold.png`.
 - **P2-11 · rough · desktop · Final prep, Travelling, empty.** The rail cuts
   off its last item ("Reviews") when the trip name wraps to two lines.
   - Paths: `shots/phase/home/final-prep/1440-light-fold.png`,
@@ -411,6 +407,9 @@ Findings:
 - **P2-44 · rough · both · Travelling.** The page still leads with the
   cover-photo picker on Day 3.
   - Path: `shots/deep/settings/deep/iphone17-pwa-light-fold.png`.
+  - **Earlier audit:** G2 (decided: cover photo moved above the Trip details
+    form), reopened for Travelling only. G2 suits a trip being set up; mid-trip
+    the cover is the least likely thing to change.
 - **P2-45 · rough · both.** Travellers appear twice in one card: first as a
   list, then again in the contacts section.
   - Path: `shots/deep/settings/deep/1440-light-fold.png`.
@@ -586,8 +585,10 @@ Findings:
   - Paths: `shots/empty/home/empty/iphone17-pwa-light-fold.png`,
     `shots/empty/home/empty/iphone17-pwa-light-part1.png`.
 - **P2-62 · nit · desktop.** The short hero and the Trip cost card beside it
-  are different heights.
+  are different heights. H4 decided that Home's desktop cards keep even
+  heights in a row, so this looks like an H4 regression on the empty trip.
   - Path: `shots/empty/home/empty/1440-light-fold.png`.
+  - **Earlier audit:** H4 (decided), possible regression.
 - **P2-63 · nit · desktop.** Each empty state is a full-width dashed box
   with a small stack in the middle. Across the empty trip, most of every
   screen is frame.
@@ -662,13 +663,15 @@ Findings:
 
 4. **Half-empty cards and columns on desktop.** Desktop has many boxes with
    little inside them:
-   - yellow money cards (Spend so far, Trip cost "Nothing due", Tally);
+   - yellow money cards with nothing to say (Trip cost "Nothing due",
+     Tally);
    - the right column under Day map;
    - the "Add an idea" box;
    - full-width empty states around small centred stacks;
    - full-width cards holding one button.
 
-   See P2-03, P2-07, P2-13, P2-56 and P2-63.
+   See P2-03, P2-07, P2-13, P2-56 and P2-63. Blank space at the foot of a
+   Home card in an even-height row is not counted: H4 accepted it.
 
 5. **Phone and desktop say different things.** The two profiles disagree on
    the same trip:
