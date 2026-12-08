@@ -1,6 +1,8 @@
+import path from "node:path";
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import { DESIGN_EXEMPT } from "./scripts/design-exempt.ts";
 
 // ── Import boundaries (spec 2026-10-14 card 3.N, Q8, Q14) ──────────────────
 // ESLint never merges a rule's options across blocks: for each file the LAST
@@ -34,6 +36,13 @@ const I = {
 
 const TRIP_LINK = "Build internal Trip links with tripPath() from lib/trip-path.ts (ADR 0064).";
 const ACTING_DYNAMIC = "lib/mcp/acting-traveller is reachable only from its four allowlisted importers.";
+/** Both the string literal and each chunk of a template literal that matches `re`. */
+const classMatch = (re, message) => [
+  { selector: `Literal[value=/${re}/]`, message },
+  { selector: `TemplateElement[value.raw=/${re}/]`, message },
+];
+const SCALE_NOTE = "Hero sizes (48px and up) and micro sizes (under 10px) live in a named constant with `// eslint-disable-next-line no-restricted-syntax -- <hero|micro> size outside the scale`.";
+
 const S = {
   actingDynamic: [
     { selector: `ImportExpression[source.value=/${ACTING.replaceAll("/", "\\/")}/]`, message: ACTING_DYNAMIC },
@@ -69,6 +78,16 @@ const S = {
   ],
   noUseServer: [
     { selector: "ExpressionStatement[directive='use server']", message: "lib/mcp/acting-traveller.ts must never be \"use server\": runAsTraveller would become a callable action." },
+  ],
+  // The aligned design scales (design-foundations batch B). The global coarse-pointer rule in app/globals.css handles iOS input zoom, so there is no input override.
+  design: [
+    ...classMatch("text-\\[\\d", `Use a type token: text-caption, text-meta, text-body, text-title, text-section, text-page or text-display. ${SCALE_NOTE}`),
+    ...classMatch("rounded-\\[(?!inherit\\])", "Use a radius token: rounded-sm, rounded-md, rounded-lg, rounded-xl or rounded-full."),
+    ...classMatch("shadow-\\[", "Use shadow-hard-1 to shadow-hard-4, shadow-pressed, or shadow-pop with a hue (shadow-pop-coral, -sun, -teal, -ink, -current)."),
+    ...classMatch("z-\\[\\d", "Use z-sticky, z-overlay, z-progress or z-map-overlay."),
+    ...classMatch("\\bfont-(medium|light|thin|black)\\b", "Use font-semibold, font-bold or font-extrabold (font-normal only as a reset)."),
+    ...classMatch("\\btext-(xs|sm|base|lg|xl|[234]xl)\\b", "Use a type token: text-caption, text-meta, text-body, text-title, text-section, text-page or text-display."),
+    ...classMatch("\\brounded-(2xl|3xl)\\b", "Use rounded-xl (the largest radius token)."),
   ],
   // A UTC calendar date is formatISODate (lib/dates.ts) — one spelling (spec 3.P).
   isoDay: [
@@ -166,13 +185,23 @@ const rules = (imports, syntax) => ({
 /** One file that must import something: its folder's zone, plus the extra check. */
 const mustImport = (name, file, extra) => {
   const z = zoneOf(file);
-  return { name: `boundaries/${name}:${file}`, files: [glob(file)], ignores: TESTS, rules: rules(z.imports, [...z.syntax, ...extra]) };
+  const design = DESIGN_FILES.some((g) => path.posix.matchesGlob(file, g)) ? S.design : [];
+  return { name: `boundaries/${name}:${file}`, files: [glob(file)], ignores: TESTS, rules: rules(z.imports, [...z.syntax, ...extra, ...design]) };
 };
+
+const DESIGN_FILES = ["app/**/*.tsx", "components/**/*.tsx"];
+// app/global-error.tsx renders without globals.css and styles itself inline (ADR 0060).
+const DESIGN_IGNORES = [...TESTS, ...DESIGN_EXEMPT, "app/global-error.tsx"];
+const designScales = ["app", "components"].map((dir) => {
+  const z = zoneOf(`${dir}/probe.tsx`);
+  return { name: `design/scales:${dir}`, files: [`${dir}/**/*.tsx`], ignores: DESIGN_IGNORES, rules: rules(z.imports, [...z.syntax, ...S.design]) };
+});
 
 const REAL_PLAN_FILE = "lib/mcp/real-plan.ts";
 
 const boundaries = [
   ...ZONES.map((z) => ({ name: `boundaries/${z.name}`, files: z.files, ignores: TESTS, rules: rules(z.imports, z.syntax) })),
+  ...designScales,
   ...SURPRISE_VISIBILITY_READERS.map((f) => mustImport("surprise-visibility", f, S.mustImportVisibility)),
   ...SURPRISE_GUARD_READERS.map((f) => mustImport("surprise-guard", f, S.mustImportGuard)),
   mustImport("real-plan", REAL_PLAN_FILE, S.mustUseRowAccess),

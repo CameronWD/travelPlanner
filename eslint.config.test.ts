@@ -106,6 +106,46 @@ const CASES: [string, string, string, boolean][] = [
   ["a test reaches across layers", "lib/probe.test.ts", 'import { db } from "@/lib/db";\nimport { runAsTraveller } from "@/lib/mcp/acting-traveller";\nimport { createStop } from "@/server/actions/stops";', false],
 ];
 
+const jsx = (cls: string) => `export const a = <div className=${cls} />;`;
+
+// [what, file, code, reported?]
+const DESIGN_CASES: [string, string, string, boolean][] = [
+  ["an arbitrary text size", "components/probe.tsx", jsx('"text-[13px]"'), true],
+  ["an arbitrary text size in app", "app/probe.tsx", jsx('"text-[13px]"'), true],
+  ["rounded-2xl in a ternary", "components/probe.tsx", 'export const c = (open: boolean) => cn(open ? "rounded-2xl" : "");', true],
+  ["an arbitrary shadow in a template literal", "components/probe.tsx", "export const a = <div className={`p-2 ${x} shadow-[1px_1px_0_red]`} />;", true],
+  ["an arbitrary radius", "components/probe.tsx", jsx('"rounded-[7px]"'), true],
+  ["an arbitrary z-index", "components/probe.tsx", jsx('"z-[60]"'), true],
+  ["font-medium", "components/probe.tsx", jsx('"font-medium"'), true],
+  ["font-light after a variant", "components/probe.tsx", jsx('"md:font-light"'), true],
+  ["text-sm", "components/probe.tsx", jsx('"text-sm"'), true],
+  ["text-3xl", "app/probe.tsx", jsx('"text-3xl"'), true],
+  ["rounded-3xl", "components/probe.tsx", jsx('"rounded-3xl"'), true],
+  ["a type token", "components/probe.tsx", jsx('"text-caption"'), false],
+  ["rounded-full", "components/probe.tsx", jsx('"rounded-full"'), false],
+  ["the focus-overlay idiom rounded-[inherit]", "components/probe.tsx", jsx('"rounded-[inherit]"'), false],
+  ["arbitrary spacing", "components/probe.tsx", jsx('"pb-[env(safe-area-inset-bottom)]"'), false],
+  ["font-semibold", "components/probe.tsx", jsx('"font-semibold"'), false],
+  ["an exempt file", "app/landing/sample-cards.tsx", jsx('"text-[13px] rounded-2xl shadow-[1px_1px_0_red] font-medium"'), false],
+  ["an exempt folder", "components/weather/probe.tsx", jsx('"text-[13px]"'), false],
+  ["a test", "components/probe.test.tsx", jsx('"text-[13px]"'), false],
+  ["app/global-error.tsx", "app/global-error.tsx", jsx('"text-sm"'), false],
+  ["a ts file", "components/probe.ts", 'export const a = "text-[13px]";', false],
+  ["a named constant with the disable comment", "components/probe.tsx", '// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale\nexport const HERO = "text-[88px]";', false],
+  ["the design rule on a mustImport file", "app/(app)/trips/[tripId]/files/page.tsx", `${VIS}\n${jsx('"text-sm"')}`, true],
+];
+
+describe("design scales (eslint.config.mjs, design-foundations batch B)", { timeout: 30_000 }, () => {
+  it.each(DESIGN_CASES)("%s", async (_what, file, code, expected) => {
+    expect(await reports(file, code)).toBe(expected);
+  });
+
+  it("keeps the import boundaries on a file the design rule also covers", async () => {
+    expect(await reports("components/probe.tsx", 'import { db } from "@/lib/db";')).toBe(true);
+    expect(await reports("app/probe.tsx", 'import { TRANSPORT_MODES } from "@/lib/enums";')).toBe(true);
+  });
+});
+
 describe("import boundaries (eslint.config.mjs, card 3.N)", { timeout: 30_000 }, () => {
   it.each(CASES)("%s", async (_what, file, code, expected) => {
     expect(await reports(file, code)).toBe(expected);

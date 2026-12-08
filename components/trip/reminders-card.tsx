@@ -364,7 +364,7 @@ export function RemindersCard({ tripId, reminders, today, about, dismissed }: Re
   const earlier = shown.filter((r) => r.past).sort((a, b) => b.date.localeCompare(a.date));
 
   return (
-    <Card radius="2xl" shadow={3} className="flex flex-col gap-3 p-4">
+    <Card radius="xl" shadow={3} className="flex flex-col gap-3 p-4">
       {/* Header */}
       <div className="flex items-center gap-2">
         <Bell className="size-5 shrink-0 text-primary" aria-hidden="true" />

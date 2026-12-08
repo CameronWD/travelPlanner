@@ -22,6 +22,7 @@ type Shadow = { offsetX: string; offsetY: string; blur: string; spread: string; 
 type ShadowToken = { $value: Shadow; $extensions?: { dark?: { color: string } } };
 
 const cssVarOf = (ref: string) => `--${ref.replace(/^\{color\.(light|dark)\./, "").replace(/\}$/, "")}`;
+const popOffset = () => `${tokens.shadow.pop.$value.offsetX} ${tokens.shadow.pop.$value.offsetY} 0`;
 const shadowCss = (s: Shadow, color: string) => `${s.offsetX} ${s.offsetY} ${s.blur === "0px" ? "0" : s.blur} hsl(var(${color}))`;
 
 function hslToHex(channels: string): string {
@@ -91,13 +92,15 @@ describe("design/tokens.json mirrors app/globals.css", () => {
     const pop = tokens.shadow.pop;
     expect(light()["--shadow-pop"]).toBe(shadowCss(pop.$value, "--shadow-pop-hue"));
     expect(light()["--shadow-pop-hue"]).toBe(`var(${cssVarOf(pop.$value.color)})`);
-    expect(decls(utility("shadow-pop"))["box-shadow"]).toBe("4px 4px 0 var(--shadow-pop-color, hsl(var(--shadow-pop-hue)))");
+    expect(decls(utility("shadow-pop"))["box-shadow"]).toBe(`${popOffset()} var(--shadow-pop-color, hsl(var(--shadow-pop-hue)))`);
     expect(light()["--shadow-pop-ink"]).toBe("var(--shadow-ink)");
     expect(dark()["--shadow-pop-ink"]).toBe("var(--border)");
     expect(decls(utility("shadow-pop-current"))).toEqual({ "--shadow-pop-color": "currentColor" });
     for (const hue of POP_HUES.filter((h) => h !== "current")) {
       const want = hue === "ink" ? "var(--shadow-pop-ink)" : `var(--${hue})`;
-      expect(decls(utility(`shadow-pop-${hue}`))["--shadow-pop-hue"], hue).toBe(want);
+      const d = decls(utility(`shadow-pop-${hue}`));
+      expect(d["--shadow-pop-hue"], hue).toBe(want);
+      expect(d["--shadow-pop-color"], hue).toBe("initial");
     }
   });
 
@@ -180,7 +183,7 @@ describe("compiled with Tailwind", () => {
   it("emits shadow-pop as a plain box-shadow, untouched by Tailwind's shadow colour", async () => {
     const css = await build(["shadow-pop", "shadow-pop-sun"]);
     const pop = block(css, "  .shadow-pop");
-    expect(pop).toContain("box-shadow: 4px 4px 0 var(--shadow-pop-color, hsl(var(--shadow-pop-hue)))");
+    expect(pop).toContain(`box-shadow: ${popOffset()} var(--shadow-pop-color, hsl(var(--shadow-pop-hue)))`);
     expect(pop).not.toContain("--tw-shadow-color");
     expect(block(css, "  .shadow-pop-sun")).toContain("--shadow-pop-hue: var(--sun)");
   });
@@ -194,9 +197,8 @@ describe("compiled with Tailwind", () => {
   });
 
   it("sets the page body to 15px and .text-label to the caption size", async () => {
-    const css = await build([]);
-    expect(block(css, "  :root, :host")).toContain("--text-body: 15px");
-    expect(block(css, "  :root, :host")).toContain("--text-caption: 11px");
+    const css = await build(TYPE.map((n) => `text-${n}`));
+    for (const name of TYPE) expect(block(css, "  :root, :host"), name).toContain(`--text-${name}: ${tokens.type[name].$value.fontSize}`);
     expect(block(css, "  body")).toContain("font-size: var(--text-body)");
     expect(block(css, "  .text-label")).toContain("font-size: var(--text-caption)");
     expect(block(css, "  .text-label")).toContain("letter-spacing: 0.08em");

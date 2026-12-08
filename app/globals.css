@@ -187,17 +187,12 @@
   --shadow-2: 4px 4px 0 hsl(var(--shadow-ink));
   --shadow-3: 5px 5px 0 hsl(var(--shadow-ink));
   --shadow-4: 6px 6px 0 hsl(var(--shadow-ink));
-  --shadow-5: 8px 8px 0 hsl(var(--shadow-ink));
   --shadow-pressed: 1px 1px 0 hsl(var(--shadow-ink));
-  --shadow-cta: 4px 4px 0 hsl(var(--coral));
   /* The shadow-pop utility re-reads the hue on its own element, so shadow-pop-<hue> can change it per use. */
   --shadow-pop-hue: var(--coral);
   --shadow-pop-ink: var(--shadow-ink);
   --shadow-pop: 4px 4px 0 hsl(var(--shadow-pop-hue));
   --scrim: 30 4% 11% / 0.35;
-  /* Legacy names → hard shadows, so existing shadow-soft usages restyle for free */
-  --shadow-soft: var(--shadow-2);
-  --shadow-soft-lg: var(--shadow-4);
 
   /* Motion */
   --dur-fast: 120ms;
@@ -314,7 +309,6 @@
   --shadow-2: 4px 4px 0 hsl(var(--border));
   --shadow-3: 5px 5px 0 hsl(var(--border));
   --shadow-4: 6px 6px 0 hsl(var(--border));
-  --shadow-5: 8px 8px 0 hsl(var(--border));
   --shadow-pressed: 1px 1px 0 hsl(var(--border));
   --shadow-pop-ink: var(--border);
   --scrim: 40 13% 5% / 0.6;
@@ -474,7 +468,6 @@
   --font-display: var(--font-display-google), ui-sans-serif, system-ui, sans-serif;
 
   --radius-xl: 24px; /* hero cards */
-  --radius-2xl: calc(var(--radius) + 0.5rem); /* 28 sheets, frames */
   --radius-lg: 20px; /* cards */
   --radius-md: 14px; /* inputs, tabs */
   --radius-sm: 10px; /* tiles */
@@ -485,11 +478,7 @@
   --shadow-hard-2: var(--shadow-2);
   --shadow-hard-3: var(--shadow-3);
   --shadow-hard-4: var(--shadow-4);
-  --shadow-hard-5: var(--shadow-5);
   --shadow-pressed: var(--shadow-pressed);
-  --shadow-cta: var(--shadow-cta);
-  --shadow-soft: var(--shadow-soft);
-  --shadow-soft-lg: var(--shadow-soft-lg);
 
   --ease-pop: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -590,10 +579,10 @@
 
 /* Not in @theme: Tailwind's shadow-* would wrap the hue in --tw-shadow-color. */
 @utility shadow-pop { box-shadow: 4px 4px 0 var(--shadow-pop-color, hsl(var(--shadow-pop-hue))); }
-@utility shadow-pop-coral { --shadow-pop-hue: var(--coral); }
-@utility shadow-pop-sun { --shadow-pop-hue: var(--sun); }
-@utility shadow-pop-teal { --shadow-pop-hue: var(--teal); }
-@utility shadow-pop-ink { --shadow-pop-hue: var(--shadow-pop-ink); }
+@utility shadow-pop-coral { --shadow-pop-color: initial; --shadow-pop-hue: var(--coral); }
+@utility shadow-pop-sun { --shadow-pop-color: initial; --shadow-pop-hue: var(--sun); }
+@utility shadow-pop-teal { --shadow-pop-color: initial; --shadow-pop-hue: var(--teal); }
+@utility shadow-pop-ink { --shadow-pop-color: initial; --shadow-pop-hue: var(--shadow-pop-ink); }
 @utility shadow-pop-current { --shadow-pop-color: currentColor; }
 
 /* Directional scroll-edge cues (dialog header and footer), not elevation: a 2px rule plus a soft fade on one side only. */
@@ -765,7 +754,7 @@
 .tp-reveal:not([data-revealed]):not([data-reveal-armed]) { animation: tp-unhide 0s 3s forwards; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   [data-slot="share-polaroid"] { transition: transform var(--dur-base) var(--ease-bounce), rotate var(--dur-base) var(--ease-bounce), box-shadow var(--dur-base) var(--ease-bounce); }
-  [data-slot="share-polaroid"]:hover { transform: translateY(-4px); rotate: 0deg; box-shadow: var(--shadow-hard-5); }
+  [data-slot="share-polaroid"]:hover { transform: translateY(-4px); rotate: 0deg; box-shadow: var(--shadow-hard-4); }
 }
 @media (prefers-reduced-motion: reduce) {
   .tp-reveal[data-revealed], .tp-tag-drop { animation-delay: 0s !important; }

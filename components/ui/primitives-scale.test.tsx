@@ -35,7 +35,7 @@ describe("primitives carry no raw values", () => {
         <Badge>d</Badge>
         <Input aria-label="i" inputSize="l" />
         <Textarea aria-label="t" autoGrow />
-        <Card shadow={5} radius="2xl">e</Card>
+        <Card shadow={4} radius="xl">e</Card>
         <StatCard label="l" value="1" />
       </div>,
     );
