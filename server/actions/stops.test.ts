@@ -3780,6 +3780,45 @@ describe("recomputeChapterSpans: direct helper invocation", () => {
   });
 });
 
+describe("recomputeChapterSpans: adjacent Chapters share the seam day", () => {
+  const stops = [
+    { id: "a1", chapterId: null, arriveDate: "2026-12-07", departDate: "2026-12-09" },
+    { id: "a2", chapterId: null, arriveDate: "2026-12-09", departDate: "2026-12-11" },
+    { id: "b1", chapterId: null, arriveDate: "2026-12-11", departDate: "2026-12-13" },
+    { id: "b2", chapterId: "chB", arriveDate: "2026-12-13", departDate: "2026-12-15" },
+  ];
+  const bands = [
+    { id: "chA", startDate: "2026-12-07", endDate: "2026-12-11" },
+    { id: "chB", startDate: "2026-12-11", endDate: "2026-12-15" },
+  ];
+  const run = async () => {
+    chapterFindManyMock.mockResolvedValue(bands);
+    stopFindManyMock.mockResolvedValue(stops);
+    chapterUpdateMock.mockResolvedValue({});
+    const fakeTx = {
+      chapter: { findMany: chapterFindManyMock, update: chapterUpdateMock },
+      stop: { findMany: stopFindManyMock },
+    };
+    await recomputeChapterSpans(fakeTx as never, "trip-1", null);
+  };
+
+  it("keeps A ending on the seam day and counts the seam-arrival Stop toward B", async () => {
+    await run();
+    expect(chapterUpdateMock).toHaveBeenCalledWith({ where: { id: "chA" }, data: { startDate: "2026-12-07", endDate: "2026-12-11" } });
+    expect(chapterUpdateMock).toHaveBeenCalledWith({ where: { id: "chB" }, data: { startDate: "2026-12-11", endDate: "2026-12-15" } });
+  });
+
+  it("is stable when run again on its own result", async () => {
+    await run();
+    const first = chapterUpdateMock.mock.calls.map((c) => c[0]);
+    chapterUpdateMock.mockClear();
+    bands[0] = { id: "chA", ...first.find((c) => c.where.id === "chA").data };
+    bands[1] = { id: "chB", ...first.find((c) => c.where.id === "chB").data };
+    await run();
+    expect(chapterUpdateMock.mock.calls.map((c) => c[0])).toEqual(first);
+  });
+});
+
 describe("Task 11: updateStop (scheduled path) recomputes chapter band atomically", () => {
   it("calls recomputeChapterSpans (chapter.update via tx) when dates change", async () => {
     // Stop belongs to chapter "ch-it"; trip is "trip-1".

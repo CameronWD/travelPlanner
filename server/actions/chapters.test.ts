@@ -268,6 +268,19 @@ describe("createChapter", () => {
     if (!r.success) expect(r.errors.startDate?.[0]).toMatch(/overlap/i);
     expect(chapterCreateMock).not.toHaveBeenCalled();
   });
+  it("accepts a chapter whose start touches an existing chapter's end (shared seam day)", async () => {
+    chapterFindManyMock.mockResolvedValue([{ id: "x", startDate: "2026-07-01", endDate: "2026-07-10" }]);
+    const r = await createChapter("trip-1", VALID);
+    expect(r.success).toBe(true);
+    expect(chapterCreateMock).toHaveBeenCalled();
+  });
+  it("refuses a chapter sharing two days with an existing one", async () => {
+    chapterFindManyMock.mockResolvedValue([{ id: "x", startDate: "2026-07-01", endDate: "2026-07-11" }]);
+    const r = await createChapter("trip-1", VALID);
+    expect(r.success).toBe(false);
+    if (!r.success) expect(r.errors.startDate?.[0]).toBe("Chapters cannot overlap another chapter's dates");
+    expect(chapterCreateMock).not.toHaveBeenCalled();
+  });
   it("rejects invalid input", async () => {
     const r = await createChapter("trip-1", { ...VALID, name: "" });
     expect(r.success).toBe(false);
@@ -313,6 +326,15 @@ describe("updateChapter", () => {
       .mockResolvedValueOnce({ id: "c1", tripId: "trip-1" }) // requireChapterAccess
       .mockResolvedValueOnce({ id: "c1", tripId: "trip-1", name: "Old Name", colour: "rose", startDate: "2026-07-01", endDate: "2026-07-05" }); // auditedUpdate before-read
     chapterFindManyMock.mockResolvedValue([{ id: "c1", startDate: "2026-07-01", endDate: "2026-07-05" }]);
+    const r = await updateChapter("c1", VALID);
+    expect(r.success).toBe(true);
+    expect(chapterUpdateMock).toHaveBeenCalled();
+  });
+  it("accepts moving a start onto a sibling's end (shared seam day)", async () => {
+    chapterFindUniqueMock
+      .mockResolvedValueOnce({ id: "c1", tripId: "trip-1" })
+      .mockResolvedValueOnce({ id: "c1", tripId: "trip-1", name: "Old Name", colour: "rose", startDate: "2026-07-12", endDate: "2026-07-18" });
+    chapterFindManyMock.mockResolvedValue([{ id: "other", startDate: "2026-07-01", endDate: "2026-07-10" }]);
     const r = await updateChapter("c1", VALID);
     expect(r.success).toBe(true);
     expect(chapterUpdateMock).toHaveBeenCalled();

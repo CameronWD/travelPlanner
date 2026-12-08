@@ -1114,11 +1114,7 @@ export async function firmUpTrip(tripId: string, anchorDate?: string, forkId?: P
     grownTo = await growTripEndTx(db, tripId, plan);
   }
 
-  // Recompute each chapter's band from its now-dated stops, then trim seams so
-  // adjacent chapters don't share a boundary day. flowDates hands off
-  // arrive == previous depart, and chaptersOverlap (lib/chapters.ts) is inclusive,
-  // so untrimmed bands would falsely "overlap" and block a later add/edit-chapter.
-  // Mirrors the seam trim in suggestChapters.
+  // Recompute each chapter's band from its now-dated stops.
   const chapterSpans: { id: string; start: string; end: string }[] = [];
   const chapterIds = [...new Set(stops.map((s) => s.chapterId).filter((c): c is string => Boolean(c)))];
   for (const chId of chapterIds) {
@@ -1132,14 +1128,6 @@ export async function firmUpTrip(tripId: string, anchorDate?: string, forkId?: P
       if (d.departDate > end) end = d.departDate;
     }
     chapterSpans.push({ id: chId, start, end });
-  }
-  chapterSpans.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
-  for (let i = 0; i < chapterSpans.length - 1; i++) {
-    const next = chapterSpans[i + 1];
-    if (chapterSpans[i].end >= next.start) {
-      const trimmed = addDays(next.start, -1);
-      chapterSpans[i].end = trimmed < chapterSpans[i].start ? chapterSpans[i].start : trimmed;
-    }
   }
   for (const span of chapterSpans) {
     // ARCH-TEN-5: scoped to this Trip and plan, same shape as firmUpSegment —
