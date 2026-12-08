@@ -27,6 +27,11 @@ const NAMED_SHADOW: Record<string, string[]> = {
   soft: ["shadow-hard-2"],
   "soft-lg": ["shadow-hard-2"],
   cta: ["shadow-pop", "shadow-pop-coral"],
+  sm: ["shadow-hard-1"],
+  md: ["shadow-hard-2"],
+  lg: ["shadow-hard-3"],
+  xl: ["shadow-hard-4"],
+  "2xl": ["shadow-hard-4"],
 };
 const NAMED_DURATION = /^duration-(\d+)$/;
 const Z: Record<string, string> = { "500": "z-map-overlay", "60": "z-progress", "1": "z-sticky" };
@@ -225,6 +230,7 @@ function mapBare(util: string): Mapped {
     return null;
   }
 
+  if (util === "shadow") return { out: ["shadow-hard-1"], kind: "shadow" };
   const shadow = /^shadow-(.+)$/.exec(util);
   if (shadow && NAMED_SHADOW[shadow[1]]) return { out: NAMED_SHADOW[shadow[1]], kind: "shadow" };
 
