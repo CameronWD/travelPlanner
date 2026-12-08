@@ -64,16 +64,25 @@ describe("HomeFreshness", () => {
     expect(screen.getByRole("status").textContent).toBe("Couldn't update just now. Showing the copy you had.");
   });
 
-  it("a reload into the copy it already asked to refresh says so instead of asking again", () => {
+  it("a reload into the copy it already asked to refresh says so instead of asking again", async () => {
     const first = render(<HomeFreshness renderedAt={NOW - 60_000} />);
     first.unmount();
 
-    render(<HomeFreshness renderedAt={NOW - 60_000} />);
+    vi.resetModules();
+    const { HomeFreshness: Reloaded } = await import("./home-freshness");
+    render(<Reloaded renderedAt={NOW - 60_000} />);
     act(() => {
       vi.advanceTimersByTime(0);
     });
     expect(requestTripRefresh).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("status").textContent).toBe("Couldn't update just now. Showing the copy you had.");
+  });
+
+  it("returning to Home in the same page still asks again", () => {
+    render(<HomeFreshness renderedAt={NOW - 60_000} />).unmount();
+    render(<HomeFreshness renderedAt={NOW - 60_000} />);
+    expect(requestTripRefresh).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("status").textContent).toBe("Updating…");
   });
 
   it("a different old copy still asks", () => {

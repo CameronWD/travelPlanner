@@ -9,8 +9,10 @@ const GIVE_UP_AFTER_MS = 15_000;
 const noopSubscribe = () => () => {};
 
 // A failed refresh reloads the page; a reload into the same copy must not ask
-// again, or a refusing server loops. Per tab, keyed on the render's stamp.
+// again, or a refusing server loops. Per tab, keyed on the render's stamp, and
+// read only on a page's first ask: going back to Home in the app asks again.
 const ASKED_KEY = "teepee:home-refresh-asked";
+let firstAskInPage = true;
 
 function askedBefore(renderedAt: number): boolean {
   try {
@@ -45,7 +47,9 @@ export function HomeFreshness({ renderedAt }: { renderedAt: number }) {
     if (!stale) return;
     if (requestedFor.current !== renderedAt) {
       requestedFor.current = renderedAt;
-      if (askedBefore(renderedAt)) {
+      const reloaded = firstAskInPage && askedBefore(renderedAt);
+      firstAskInPage = false;
+      if (reloaded) {
         reloadedFor.current = renderedAt;
       } else {
         rememberAsked(renderedAt);
