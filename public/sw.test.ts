@@ -473,6 +473,11 @@ describe("offline cache mirror of lib/offline.ts", () => {
     expect(SW_SOURCE).toContain("function withoutSavedCopyRecord(records, path) {\n  return records.filter((r) => r.path !== path);\n}");
     expect(SW_SOURCE).toContain("function wasSavedCopy(records, path, now) {\n  return records.some((r) => r.path === path && now - r.at < SAVED_COPY_RECORD_TTL_MS);\n}");
     expect(SW_SOURCE).toContain("function wasSavedCopyQueryPath(data)");
+  });
+
+  it("answers Trip home from its saved copy first exactly as lib/offline.ts does (ADR 0083)", () => {
+    expect(SW_SOURCE).toContain("function answersSavedCopyFirst(pathname, search) {\n  return search === '' && isCachedTripHome(pathname);\n}");
+    expect(SW_SOURCE).toContain("function opensSavedTripFirst(pathname, search, start) {\n  return pathname === LAUNCH_HANDOVER_PATH && search === '' && start !== null && isCachedTripHome(start);\n}");
     expect(SW_SOURCE).toContain("return data.type === WAS_SAVED_COPY_MESSAGE && typeof data.url === 'string' ? data.url : null;");
   });
 });
@@ -833,16 +838,16 @@ describe("public/sw.js — opening the app offline (spec A1)", () => {
 
   it("the navigation that follows the offline redirect reads the cache without asking the network again", async () => {
     const c = matchingCaches();
-    await savePages(c, { "/trips/a": "trip-home" });
+    await savePages(c, { "/trips": "trips-list" });
     goOffline();
     const { dispatch } = loadServiceWorker({ caches: c.api });
 
     await navigate(dispatch, "https://teepee.example/");
-    const response = await navigate(dispatch, "https://teepee.example/trips/a");
+    const response = await navigate(dispatch, "https://teepee.example/trips");
 
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
-    expect(await response.text()).toBe("trip-home");
-    await navigate(dispatch, "https://teepee.example/trips/a");
+    expect(await response.text()).toBe("trips-list");
+    await navigate(dispatch, "https://teepee.example/trips");
     expect(globalThis.fetch).toHaveBeenCalledTimes(2);
   });
 
@@ -1163,38 +1168,40 @@ describe("public/sw.js — a slow network falls back to the saved copy (spec A5)
     expect(response.headers.get(SAVED_COPY_HEADER)).toBeNull();
   });
 
-  it("a slow navigation to / opens the saved Trip, and the page it lands on is the saved copy at once", async () => {
+  it("a slow navigation to / with only the Trips list saved opens it after 4s, and the page it lands on is the saved copy at once", async () => {
     const c = matchingCaches();
-    await savePages(c, { "/trips/a": "trip-home" });
+    await savePages(c, { "/trips": "trips-list" });
     const network = slowNetwork();
     const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
     const postMessage = withClient(getClient);
 
     const landing = open(dispatch, navigation("https://teepee.example/"));
-    await vi.advanceTimersByTimeAsync(NAVIGATION_TIMEOUT_MS);
+    await vi.advanceTimersByTimeAsync(NAVIGATION_TIMEOUT_MS - 1);
+    expect(landing.settled()).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
     const redirect = await landing.answered;
     expect(redirect.status).toBe(302);
-    expect(redirect.headers.get("Location")).toBe("https://teepee.example/trips/a");
+    expect(redirect.headers.get("Location")).toBe("https://teepee.example/trips");
 
-    const home = open(dispatch, navigation("https://teepee.example/trips/a"));
-    const response = await home.answered;
-    await settle(home.waits);
+    const list = open(dispatch, navigation("https://teepee.example/trips"));
+    const response = await list.answered;
+    await settle(list.waits);
 
     expect(network.fetchMock).toHaveBeenCalledTimes(1);
-    expect(await response.text()).toBe("trip-home");
+    expect(await response.text()).toBe("trips-list");
     expect(response.headers.get(SAVED_COPY_HEADER)).toBe("1");
-    expect(postMessage).toHaveBeenCalledWith({ type: SAVED_COPY_MESSAGE, url: "https://teepee.example/trips/a" });
+    expect(postMessage).toHaveBeenCalledWith({ type: SAVED_COPY_MESSAGE, url: "https://teepee.example/trips" });
   });
 
-  it("a slow / that the network answers in time leaves the next Trip Home navigation to the network", async () => {
+  it("a / that the network answers in time leaves the next Trips list navigation to the network", async () => {
     const c = matchingCaches();
-    await savePages(c, { "/trips/a": "trip-home" });
+    await savePages(c, { "/trips": "trips-list" });
     const fetchMock = vi.fn().mockResolvedValue(new Response("fresh"));
     globalThis.fetch = fetchMock;
     const { dispatch } = loadServiceWorker({ caches: c.api });
 
     await open(dispatch, navigation("https://teepee.example/")).answered;
-    const response = await open(dispatch, navigation("https://teepee.example/trips/a")).answered;
+    const response = await open(dispatch, navigation("https://teepee.example/trips")).answered;
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(await response.text()).toBe("fresh");
@@ -1311,6 +1318,240 @@ describe("public/sw.js — a slow network falls back to the saved copy (spec A5)
   it("ignores a WAS_SAVED_COPY message with no port", () => {
     const { dispatch } = loadServiceWorker({ caches: matchingCaches().api });
     expect(() => dispatch("message", { data: { type: WAS_SAVED_COPY_MESSAGE, url: "/x" } })).not.toThrow();
+  });
+});
+
+describe("public/sw.js — Trip home answers from its saved copy at once (ADR 0083)", () => {
+  const navigation = (url: string) => ({ url, method: "GET", mode: "navigate", headers: new Headers() });
+  const HOME = "https://teepee.example/trips/a";
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function savePages(c: ReturnType<typeof fakeCaches>, pages: Record<string, string>) {
+    const store = await c.api.open("teepee-pages-v1");
+    for (const [path, body] of Object.entries(pages)) {
+      await store.put(new Request(`https://teepee.example${path}`), new Response(body));
+    }
+  }
+
+  function slowNetwork() {
+    const pending: { url: string; resolve: (r: Response) => void }[] = [];
+    const fetchMock = vi.fn((req: { url: string }) => new Promise<Response>((resolve) => pending.push({ url: req.url, resolve })));
+    globalThis.fetch = fetchMock as never;
+    return {
+      fetchMock,
+      land: (url: string, response: Response) => {
+        const at = pending.findIndex((p) => p.url === url);
+        pending.splice(at, 1)[0].resolve(response);
+      },
+    };
+  }
+
+  function open(dispatch: (type: string, event: Record<string, unknown>) => Promise<unknown>, request: unknown) {
+    let answered: Promise<Response> | undefined;
+    let settled: Response | undefined;
+    const waits: Promise<unknown>[] = [];
+    dispatch("fetch", {
+      request,
+      resultingClientId: "client-1",
+      respondWith: (p: Promise<Response>) => {
+        answered = p;
+      },
+      waitUntil: (p: Promise<unknown>) => {
+        waits.push(p);
+      },
+    });
+    answered!.then((r) => {
+      settled = r;
+    });
+    return { answered: answered!, settled: () => settled, waits };
+  }
+
+  async function settle(waits: Promise<unknown>[]) {
+    let seen = -1;
+    while (seen !== waits.length) {
+      seen = waits.length;
+      await Promise.all(waits);
+    }
+  }
+
+  function withClient(getClient: ReturnType<typeof vi.fn>) {
+    const postMessage = vi.fn();
+    getClient.mockResolvedValue({ postMessage });
+    return postMessage;
+  }
+
+  function ask(dispatch: (type: string, event: Record<string, unknown>) => Promise<unknown>, url: string) {
+    const postMessage = vi.fn();
+    dispatch("message", { data: { type: WAS_SAVED_COPY_MESSAGE, url }, ports: [{ postMessage }] });
+    return postMessage;
+  }
+
+  const stored = (c: ReturnType<typeof fakeCaches>, url: string) => c.stores.get("teepee-pages-v1")!.bodies.get(url)!.clone().text();
+
+  it("a Trip home with a saved copy is answered from it at once, marked, and the fetch still refreshes the cache", async () => {
+    const c = matchingCaches();
+    await savePages(c, { "/trips/a": "saved-home" });
+    const network = slowNetwork();
+    const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+    const postMessage = withClient(getClient);
+
+    const nav = open(dispatch, navigation(HOME));
+    await vi.advanceTimersByTimeAsync(0);
+    const response = nav.settled();
+
+    expect(response).toBeDefined();
+    expect(await response!.text()).toBe("saved-home");
+    expect(response!.headers.get(SAVED_COPY_HEADER)).toBe("1");
+    expect(network.fetchMock).toHaveBeenCalledTimes(1);
+    expect(postMessage).toHaveBeenCalledWith({ type: SAVED_COPY_MESSAGE, url: HOME });
+    expect(ask(dispatch, "/trips/a")).toHaveBeenCalledWith({ savedCopy: true });
+
+    network.land(HOME, new Response("fresh-home"));
+    await settle(nav.waits);
+    expect(await stored(c, HOME)).toBe("fresh-home");
+    const last = await (await c.api.open(META_CACHE_NAME)).match(LAST_TRIP_PATH);
+    expect(await last!.text()).toBe("/trips/a");
+  });
+
+  it("a background fetch that fails after the saved copy is shown is swallowed", async () => {
+    const c = matchingCaches();
+    await savePages(c, { "/trips/a": "saved-home" });
+    globalThis.fetch = vi.fn().mockRejectedValue(new TypeError("network lost"));
+    const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+    withClient(getClient);
+
+    const nav = open(dispatch, navigation(HOME));
+    expect(await (await nav.answered).text()).toBe("saved-home");
+    await expect(settle(nav.waits)).resolves.toBeUndefined();
+    expect(await stored(c, HOME)).toBe("saved-home");
+  });
+
+  it("a Trip home with no saved copy waits for the network as before", async () => {
+    const c = matchingCaches();
+    const network = slowNetwork();
+    const { dispatch } = loadServiceWorker({ caches: c.api });
+
+    const nav = open(dispatch, navigation(HOME));
+    await vi.advanceTimersByTimeAsync(NAVIGATION_TIMEOUT_MS * 3);
+    expect(nav.settled()).toBeUndefined();
+    network.land(HOME, new Response("fresh-home"));
+
+    const response = await nav.answered;
+    expect(await response.text()).toBe("fresh-home");
+    expect(response.headers.get(SAVED_COPY_HEADER)).toBeNull();
+  });
+
+  it("a redirected cache entry for a Trip home is never served", async () => {
+    const c = matchingCaches();
+    const pages = await c.api.open("teepee-pages-v1");
+    await pages.put(new Request(HOME), redirectedResponse("stale"));
+    const network = slowNetwork();
+    const { dispatch } = loadServiceWorker({ caches: c.api });
+
+    const nav = open(dispatch, navigation(HOME));
+    await vi.advanceTimersByTimeAsync(NAVIGATION_TIMEOUT_MS * 3);
+    expect(nav.settled()).toBeUndefined();
+    network.land(HOME, new Response("fresh-home"));
+
+    expect(await (await nav.answered).text()).toBe("fresh-home");
+  });
+
+  it("a Day page with a saved copy still races the network for 4s", async () => {
+    const c = matchingCaches();
+    const DAY = "https://teepee.example/trips/a/day/2026-12-07";
+    await savePages(c, { "/trips/a/day/2026-12-07": "saved-day" });
+    slowNetwork();
+    const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+    withClient(getClient);
+
+    const nav = open(dispatch, navigation(DAY));
+    await vi.advanceTimersByTimeAsync(NAVIGATION_TIMEOUT_MS - 1);
+    expect(nav.settled()).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(await (await nav.answered).text()).toBe("saved-day");
+  });
+
+  it("a Trip home with a query still races the network for 4s", async () => {
+    const c = matchingCaches();
+    await savePages(c, { "/trips/a": "saved-home" });
+    slowNetwork();
+    const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+    withClient(getClient);
+
+    const nav = open(dispatch, navigation(`${HOME}?tab=x`));
+    await vi.advanceTimersByTimeAsync(NAVIGATION_TIMEOUT_MS - 1);
+    expect(nav.settled()).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+
+    const response = await nav.answered;
+    expect(response.status).toBe(302);
+    expect(response.headers.get("Location")).toBe(HOME);
+  });
+
+  it("/ with a saved last Trip home redirects to it at once, and the Trip home it lands on is the saved copy, refreshed behind it", async () => {
+    const c = matchingCaches();
+    await savePages(c, { "/trips/a": "a-home", "/trips/b": "b-home" });
+    const network = slowNetwork();
+    const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+    const postMessage = withClient(getClient);
+    await dispatch("message", { data: { type: "LAST_TRIP", path: "/trips/a" } });
+
+    const landing = open(dispatch, navigation("https://teepee.example/"));
+    await vi.advanceTimersByTimeAsync(0);
+    const redirect = landing.settled();
+    expect(redirect).toBeDefined();
+    expect(redirect!.status).toBe(302);
+    expect(redirect!.headers.get("Location")).toBe(HOME);
+    expect(network.fetchMock).toHaveBeenCalledTimes(1);
+
+    const home = open(dispatch, navigation(HOME));
+    await vi.advanceTimersByTimeAsync(0);
+    const response = home.settled();
+    expect(response).toBeDefined();
+    expect(await response!.text()).toBe("a-home");
+    expect(response!.headers.get(SAVED_COPY_HEADER)).toBe("1");
+    expect(postMessage).toHaveBeenCalledWith({ type: SAVED_COPY_MESSAGE, url: HOME });
+
+    network.land("https://teepee.example/", new Response("landing"));
+    network.land(HOME, new Response("fresh-a"));
+    await settle(landing.waits);
+    await settle(home.waits);
+    expect(await stored(c, HOME)).toBe("fresh-a");
+  });
+
+  it("/ with no saved Trip home still races the network", async () => {
+    const c = matchingCaches();
+    const network = slowNetwork();
+    const { dispatch } = loadServiceWorker({ caches: c.api });
+
+    const landing = open(dispatch, navigation("https://teepee.example/"));
+    await vi.advanceTimersByTimeAsync(NAVIGATION_TIMEOUT_MS * 3);
+    expect(landing.settled()).toBeUndefined();
+    network.land("https://teepee.example/", new Response("landing"));
+
+    expect(await (await landing.answered).text()).toBe("landing");
+  });
+
+  it("/ whose only saved Trip home is a redirected entry still races the network", async () => {
+    const c = matchingCaches();
+    const pages = await c.api.open("teepee-pages-v1");
+    await pages.put(new Request(HOME), redirectedResponse("stale"));
+    const network = slowNetwork();
+    const { dispatch } = loadServiceWorker({ caches: c.api });
+
+    const landing = open(dispatch, navigation("https://teepee.example/"));
+    await vi.advanceTimersByTimeAsync(NAVIGATION_TIMEOUT_MS * 3);
+    expect(landing.settled()).toBeUndefined();
+    network.land("https://teepee.example/", new Response("landing"));
+
+    expect(await (await landing.answered).text()).toBe("landing");
   });
 });
 
@@ -1700,7 +1941,7 @@ describe("public/sw.js — only a cache fallback is marked for a request that is
 
 describe("public/sw.js — the redirect to a saved page (R1-8)", () => {
   it("has no unused flag, and keys a cached file exactly as lib/offline.ts does", () => {
-    expect(SW_SOURCE).toContain("function redirectToSavedTrip(path) {");
+    expect(SW_SOURCE).toContain("function redirectToSavedTrip(path, refresh = false) {");
     expect(SW_SOURCE).not.toContain("redirect.savedCopy");
     expect(SW_SOURCE).toContain("function cacheKeyFor(request) {\n  if (cacheStoreFor(request.url) !== 'files') return request;\n  const key = fileCacheKey(request.url);\n  return key === request.url ? request : key;\n}");
   });

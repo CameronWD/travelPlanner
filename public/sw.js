@@ -20,6 +20,10 @@
  * redirects to the saved Trip, and a navigation that adds a query to a saved
  * page redirects to the plain path, which is then answered from its saved copy.
  *
+ * Trip home (ADR 0083): a navigation to a saved Trip home, and to `/` when a
+ * saved Trip home would open, is answered from the saved copy at once while the
+ * network fetch refreshes the cache behind it.
+ *
  * Stores (spec 2026-10-06 §T), oldest entries trimmed past each cap:
  *   - static  teepee-static-<build>  /_next/static/*, /offline.html, /launch.html   cap 300
  *   - pages   teepee-pages-v1        navigations / pages              cap 400
@@ -310,6 +314,15 @@ function pickOfflineStart(cachedUrls, lastTripPath) {
   return cachedUrls.includes('/trips') ? '/trips' : null;
 }
 
+// Mirrors answersSavedCopyFirst() and opensSavedTripFirst() in lib/offline.ts (ADR 0083).
+function answersSavedCopyFirst(pathname, search) {
+  return search === '' && isCachedTripHome(pathname);
+}
+
+function opensSavedTripFirst(pathname, search, start) {
+  return pathname === LAUNCH_HANDOVER_PATH && search === '' && start !== null && isCachedTripHome(start);
+}
+
 function lastTripMessagePath(data) {
   if (typeof data !== 'object' || data === null) return null;
   return data.type === 'LAST_TRIP' && typeof data.path === 'string' && isCachedTripHome(data.path) ? data.path : null;
@@ -592,11 +605,26 @@ async function networkFirst(event) {
   const { request } = event;
 
   if (request.mode === 'navigate') {
-    savedCopyRecords = withoutSavedCopyRecord(savedCopyRecords, new URL(request.url).pathname);
+    const { pathname, search } = new URL(request.url);
+    savedCopyRecords = withoutSavedCopyRecord(savedCopyRecords, pathname);
     const redirect = takeOfflineRedirect(request.url);
-    if (redirect) {
+    if (redirect && !redirect.refresh) {
       const cached = await servableCached(request);
       if (cached) return announceSavedCopy(event, cached);
+    }
+    if (answersSavedCopyFirst(pathname, search)) {
+      const cached = await servableCached(request);
+      if (cached) {
+        event.waitUntil(fetchAndKeep(event).catch(() => {}));
+        return announceSavedCopy(event, cached);
+      }
+    }
+    if (pathname === LAUNCH_HANDOVER_PATH && !search) {
+      const start = await offlineStart().catch(() => null);
+      if (opensSavedTripFirst(pathname, search, start)) {
+        event.waitUntil(fetchAndKeep(event).catch(() => {}));
+        return redirectToSavedTrip(start, true);
+      }
     }
   }
 
@@ -677,8 +705,10 @@ async function recordLastTrip(path) {
 
 // The offline redirect from `/` was decided a moment ago with the network
 // down or slow, so the navigation that follows it reads the cache without
-// asking the network again, and is marked as the saved copy. In memory only: a
-// restarted worker just asks the network.
+// asking the network again, and is marked as the saved copy. A redirect made
+// at once (ADR 0083) never asked about the Trip home, so its follow-up still
+// refreshes that copy behind it. In memory only: a restarted worker just asks
+// the network.
 const OFFLINE_REDIRECT_TTL_MS = 10000;
 let offlineRedirect = null;
 
@@ -689,8 +719,8 @@ function takeOfflineRedirect(url) {
   return marker;
 }
 
-function redirectToSavedTrip(path) {
-  offlineRedirect = { path, at: Date.now() };
+function redirectToSavedTrip(path, refresh = false) {
+  offlineRedirect = { path, at: Date.now(), refresh };
   return Response.redirect(new URL(path, self.location.origin).href, 302);
 }
 

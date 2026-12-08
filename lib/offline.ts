@@ -593,6 +593,17 @@ export function pickOfflineStart(cachedUrls: string[], lastTripPath: string | nu
   return cachedUrls.includes('/trips') ? '/trips' : null;
 }
 
+// ADR 0083: Trip home, and `/` when it would open a saved Trip home, are answered
+// from the saved copy at once while the network refreshes the cache behind it;
+// every other navigation keeps ADR 0077's race. Mirrored in sw.js.
+export function answersSavedCopyFirst(pathname: string, search: string): boolean {
+  return search === '' && isCachedTripHome(pathname);
+}
+
+export function opensSavedTripFirst(pathname: string, search: string, start: string | null): boolean {
+  return pathname === LAUNCH_HANDOVER_PATH && search === '' && start !== null && isCachedTripHome(start);
+}
+
 export function lastTripMessagePath(data: unknown): string | null {
   if (typeof data !== 'object' || data === null) return null;
   const { type, path } = data as { type?: unknown; path?: unknown };

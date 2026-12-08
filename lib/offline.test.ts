@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cacheStrategyFor, isNextStaticAsset, isApiRoute, isAttachmentRoute, isCoverRoute, tripOfflinePaths, MAX_WARM_DAYS, MAX_WARM_ATTACHMENT_BYTES, MAX_WARM_TRIP_BYTES, warmDayDates, isWarmFresh, isConstrainedConnection, WARM_FRESH_MS, isRouterRequest, cacheStoreFor, cacheNames, CACHE_ENTRY_LIMITS, evictionCount, staleCacheNames, isPinnedCacheEntry, nextBuildMeta, META_CACHE_NAME, storableResponse, isServableCacheHit, asksForBytes, OFFLINE_BYTES_PARAM, warmUrlFor, fileCacheKey, fullSizeFileUrl, pickOfflineStart, isCachedTripHome, lastTripMessagePath, LAST_TRIP_PATH, NAVIGATION_TIMEOUT_MS, SAVED_COPY_HEADER, SAVED_COPY_MESSAGE, isServerFailure, savedCopyResponse, savedCopyMessage, assetUrlsIn, WAS_SAVED_COPY_MESSAGE, SAVED_COPY_RECORD_TTL_MS, SAVED_COPY_RECORD_LIMIT, withSavedCopyRecord, withoutSavedCopyRecord, wasSavedCopy, wasSavedCopyQueryPath, shouldStoreResponse, queryFallbackPath, cacheKeyFor, signOutCacheNames, isLaunchPage, PRECACHED_PATHS, LAUNCH_HANDOVER_PATH } from './offline';
+import { cacheStrategyFor, isNextStaticAsset, isApiRoute, isAttachmentRoute, isCoverRoute, tripOfflinePaths, MAX_WARM_DAYS, MAX_WARM_ATTACHMENT_BYTES, MAX_WARM_TRIP_BYTES, warmDayDates, isWarmFresh, isConstrainedConnection, WARM_FRESH_MS, isRouterRequest, cacheStoreFor, cacheNames, CACHE_ENTRY_LIMITS, evictionCount, staleCacheNames, isPinnedCacheEntry, nextBuildMeta, META_CACHE_NAME, storableResponse, isServableCacheHit, asksForBytes, OFFLINE_BYTES_PARAM, warmUrlFor, fileCacheKey, fullSizeFileUrl, pickOfflineStart, isCachedTripHome, lastTripMessagePath, LAST_TRIP_PATH, NAVIGATION_TIMEOUT_MS, SAVED_COPY_HEADER, SAVED_COPY_MESSAGE, isServerFailure, savedCopyResponse, savedCopyMessage, assetUrlsIn, WAS_SAVED_COPY_MESSAGE, SAVED_COPY_RECORD_TTL_MS, SAVED_COPY_RECORD_LIMIT, withSavedCopyRecord, withoutSavedCopyRecord, wasSavedCopy, wasSavedCopyQueryPath, shouldStoreResponse, queryFallbackPath, cacheKeyFor, signOutCacheNames, isLaunchPage, PRECACHED_PATHS, LAUNCH_HANDOVER_PATH, answersSavedCopyFirst, opensSavedTripFirst } from './offline';
 import { RESERVED_TRIP_SLUGS } from './trip-slug';
 
 // ---------------------------------------------------------------------------
@@ -830,5 +830,25 @@ describe('fullSizeFileUrl', () => {
   it('is null for a url that is not a small copy, or not an attachment', () => {
     expect(fullSizeFileUrl('https://x.test/api/attachments/p1')).toBeNull();
     expect(fullSizeFileUrl('https://x.test/api/trips/t/cover?size=sm')).toBeNull();
+  });
+});
+
+describe('Trip home answers from its saved copy first (ADR 0083)', () => {
+  it('only a Trip home with no query', () => {
+    expect(answersSavedCopyFirst('/trips/a', '')).toBe(true);
+    expect(answersSavedCopyFirst('/trips/a', '?x=1')).toBe(false);
+    expect(answersSavedCopyFirst('/trips/a/day/2026-12-07', '')).toBe(false);
+    expect(answersSavedCopyFirst('/trips/a/budget', '')).toBe(false);
+    expect(answersSavedCopyFirst('/trips', '')).toBe(false);
+    expect(answersSavedCopyFirst('/trips/new', '')).toBe(false);
+    expect(answersSavedCopyFirst('/', '')).toBe(false);
+  });
+
+  it('/ opens the saved Trip home at once only when the offline start is a Trip home', () => {
+    expect(opensSavedTripFirst('/', '', '/trips/a')).toBe(true);
+    expect(opensSavedTripFirst('/', '', '/trips')).toBe(false);
+    expect(opensSavedTripFirst('/', '', null)).toBe(false);
+    expect(opensSavedTripFirst('/', '?x=1', '/trips/a')).toBe(false);
+    expect(opensSavedTripFirst('/trips/b', '', '/trips/a')).toBe(false);
   });
 });
