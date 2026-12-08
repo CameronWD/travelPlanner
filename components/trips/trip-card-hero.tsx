@@ -6,7 +6,9 @@ import { StretchedLink, BigNumberBlock, type TripCardModel } from "@/components/
 import { cn } from "@/lib/cn";
 import { TRIP_CARD_SIZE } from "@/components/trips/trip-card-geometry";
 
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const HERO_NUMBER = "text-[72px]";
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const HERO_NUMBER_MD = "md:text-[96px]";
 
 export interface TripCardHeroViewProps {

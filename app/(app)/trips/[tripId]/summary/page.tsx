@@ -545,7 +545,7 @@ export default async function SummaryPage({
                       </div>
                     ) : chapters.length > 0 ? (
                       <div className="mb-2 px-1">
-                        <span className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">
+                        <span className="text-label text-muted-foreground">
                           Ungrouped
                         </span>
                       </div>
@@ -724,7 +724,7 @@ export default async function SummaryPage({
                 {/* Category breakdown */}
                 {budget.byCategory.length > 0 && (
                   <div className="w-full">
-                    <div className="mb-2 flex items-baseline justify-between text-meta font-semibold uppercase tracking-wide text-muted-foreground">
+                    <div className="mb-2 flex items-baseline justify-between text-label text-muted-foreground">
                       <p>By category</p>
                       <p>Cost</p>
                     </div>
@@ -778,7 +778,7 @@ function SectionHeading({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <p className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">
+      <p className="text-label text-muted-foreground">
         {label}
       </p>
       <p className="font-mono text-section font-semibold text-foreground">{value}</p>

@@ -15,6 +15,7 @@ import type { StepProps } from "./step-props";
 import { cn } from "@/lib/cn";
 import { DURATION } from "@/lib/motion";
 
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const HERO_HEADING_MD = "md:text-[64px]";
 
 // The shared pill (below) is the active fill and ring, so the item itself stays clear.

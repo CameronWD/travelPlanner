@@ -158,7 +158,7 @@ export function ShareRows({ rows, dense }: { rows: ShareRowModel[]; dense?: bool
 }
 
 export function ShareRow({ row, dense }: { row: ShareRowModel; dense?: boolean }) {
-  if (row.kind === "divider") return <p className="pt-1 text-caption font-extrabold uppercase tracking-[0.08em] text-muted-foreground">{row.title}</p>;
+  if (row.kind === "divider") return <p className="pt-1 text-label text-muted-foreground">{row.title}</p>;
   const Icon = row.kind === "transport" ? MODE_ICONS[row.mode ?? "OTHER"] ?? ArrowRight : null;
   return (
     <div className={cn("grid grid-cols-[44px_12px_minmax(0,1fr)] items-baseline gap-2.5", dense ? "py-1.5" : "py-1")}>

@@ -199,7 +199,7 @@ export function JournalPolaroidCard({
       // straighten the card.
       style={{ "--tp-tilt": `${tilt}deg` } as CSSProperties}
       className={cn(
-        "relative rounded-xl border-2 border-border bg-card shadow-hard-4 [rotate:var(--tp-tilt)]",
+        "relative rounded-xl border-2 border-border bg-card shadow-hard-3 [rotate:var(--tp-tilt)]",
         compact && "lg:w-[160px]",
         fill && "h-full overflow-hidden",
       )}

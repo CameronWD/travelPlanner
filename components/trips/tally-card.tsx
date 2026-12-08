@@ -6,6 +6,7 @@ import type { TravelStats } from "@/lib/travel-stats";
 import { tallyFor, defaultTallyMode, effectiveTallyMode, formatKm, TALLY_MODE_KEY, type TallyMode } from "@/lib/trips/tally";
 import { cn } from "@/lib/cn";
 
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const HERO_NUMBER = "text-[56px]";
 
 function readSaved(): TallyMode | null {

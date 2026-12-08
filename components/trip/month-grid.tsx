@@ -17,6 +17,7 @@ import { Badge, badgeVariants } from "@/components/ui/badge";
 import { useTripHref } from "@/components/trip/use-trip-href";
 
 const MAX_MARKERS = 3;
+// eslint-disable-next-line no-restricted-syntax -- micro size outside the scale
 const MICRO_STOP_NAME = "text-[7px]";
 
 type Marker = { key: string; mode: TransportMode } | { key: string; stay: "Check-in" | "Check-out" };

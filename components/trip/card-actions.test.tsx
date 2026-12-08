@@ -24,11 +24,11 @@ describe("MoreActionsMenu", () => {
     expect(onMoveUp).toHaveBeenCalledOnce();
   });
 
-  it("renders a size-8 trigger with a coarse-pointer touch expander", () => {
+  it("renders a size-8 trigger with a touch expander", () => {
     render(<MoreActionsMenu label="More" items={[{ key: "a", label: "A", onSelect: () => {} }]} />);
     const trigger = screen.getByRole("button", { name: "More" });
     expect(trigger.className).toContain("size-8");
-    expect(trigger.className).toContain("pointer-coarse:after:absolute");
+    expect(trigger.className).toContain("before:absolute");
   });
 
   it("disables items flagged disabled", async () => {

@@ -49,7 +49,7 @@ export function FileMoveDialog({ attachmentId, targets, onDone }: FileMoveDialog
               id={`${id}-target`}
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              className="h-11 rounded-md border-2 border-border bg-card px-3 text-body sm:text-body"
+              className="h-11 rounded-md border-2 border-border bg-card px-3 text-body"
             >
               <option value="" disabled>
                 Choose where it goes

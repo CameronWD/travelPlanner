@@ -802,7 +802,7 @@ const COARSE_PHONE = "(pointer: coarse) and (max-width: 639px)";
 
 /** 32px ghost icon button with a 44px touch hit area — same shape as RowActions. */
 const ROW_ICON_BUTTON =
-  "relative pointer-coarse:max-sm:size-11 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']";
+  "relative pointer-coarse:max-sm:size-11";
 
 // ---------------------------------------------------------------------------
 // Progress — kit "N of M done" + teal ProgressBar

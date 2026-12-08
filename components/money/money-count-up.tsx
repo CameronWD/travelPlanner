@@ -8,6 +8,7 @@ import { useMoneyEntrance } from "./money-entrance";
 import { useTween } from "./use-tween";
 import { DURATION } from "@/lib/motion";
 
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const HERO_NUMBER = "text-[56px] lg:text-[72px] xl:text-[88px]";
 
 /**

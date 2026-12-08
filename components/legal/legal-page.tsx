@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { OnThisPage } from "@/components/ui/on-this-page";
 
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const TITLE_MD = "md:text-[3.5rem]";
 
 /**

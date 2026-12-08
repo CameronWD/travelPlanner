@@ -259,7 +259,7 @@ describe("Checklist", () => {
     );
     for (const name of ["Move up", "Move down", "Edit Item", "Delete Item"]) {
       const btn = screen.getByRole("button", { name });
-      expect(btn.className).toMatch(/pointer-coarse:after:-inset-1\.5/);
+      expect(btn.className).toMatch(/before:-inset-1\.5/);
     }
   });
 

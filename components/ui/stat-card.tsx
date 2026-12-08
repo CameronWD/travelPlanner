@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { cn } from "@/lib/cn";
 
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const HERO_NUMBER = "text-[56px]";
 
 interface StatCardProps {

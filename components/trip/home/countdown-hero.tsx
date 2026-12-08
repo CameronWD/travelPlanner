@@ -6,6 +6,7 @@ import { currencySymbol } from "@/lib/money/money";
 import type { PhaseDescription } from "@/lib/trip-phase";
 import { CoverPhotoImage } from "@/components/trips/cover-photo-image";
 
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const HERO_NUMBER = "text-[88px] lg:text-[120px]";
 
 export interface PhoneCoverPhoto {

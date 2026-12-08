@@ -122,7 +122,7 @@ function NextBlock({ lead, name, dotClass, when, leg }: RightNowNext) {
   const LegIcon = leg ? (MODE_ICONS[leg.mode] ?? MODE_ICONS.OTHER) : null;
   return (
     <div data-slot="right-now-next" className="rounded-xl border-2 border-dashed border-border bg-background p-4">
-      <p className="text-caption font-extrabold uppercase tracking-[0.08em]">{lead}</p>
+      <p className="text-label">{lead}</p>
       <p className="mt-1 flex items-center gap-2 font-display text-section font-extrabold leading-tight">
         <span aria-hidden className={cn("size-3.5 shrink-0 rounded-full border-2 border-border", dotClass)} />
         <span>{name}</span>
@@ -145,14 +145,14 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink 
     <section
       data-slot="right-now"
       aria-labelledby="right-now-heading"
-      className={cn("rounded-xl border-2 border-border bg-card p-5 shadow-hard-4 lg:h-full lg:rounded-xl lg:p-6", next && "lg:flex lg:flex-col")}
+      className={cn("rounded-xl border-2 border-border bg-card p-5 shadow-hard-4 lg:h-full lg:p-6", next && "lg:flex lg:flex-col")}
     >
-      <p className="text-caption font-extrabold uppercase tracking-[0.08em]">Right now</p>
+      <p className="text-label">Right now</p>
       {clock && <ClockLine clock={clock} className="mt-1.5 text-body font-bold" />}
 
       <h2
         id="right-now-heading"
-        className="mt-2 font-display text-display font-extrabold leading-none tracking-[-0.04em] lg:text-display"
+        className="mt-2 font-display text-display font-extrabold leading-none tracking-[-0.04em]"
       >
         {headline(place)}
       </h2>
@@ -223,7 +223,7 @@ export function RightNowPanel({ clock, place, rows, dayTitle, tonight, todayLink
   const heading = place.kind === "stop" ? null : headline(place);
   return (
     <section data-slot="right-now-panel" aria-label="Right now" className="flex flex-col gap-2.5 rounded-xl border-2 border-border bg-card p-3.5">
-      <p className="text-caption font-extrabold uppercase tracking-[0.08em]">Right now</p>
+      <p className="text-label">Right now</p>
       {clock && <ClockLine clock={clock} className="-mt-1 text-body font-bold" />}
       {heading && <h2 className="font-display text-section font-extrabold leading-tight tracking-[-0.03em]">{heading}</h2>}
       {place.kind === "stop" && place.leaving && (

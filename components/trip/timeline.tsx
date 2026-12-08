@@ -302,7 +302,7 @@ function TimeGutter({ time, large }: { time?: string | null; large?: boolean }) 
       className={cn(
         "shrink-0 tabular-nums",
         large
-          ? "w-[46px] text-meta leading-10 font-extrabold text-foreground max-md:w-[38px] max-md:text-meta"
+          ? "w-[46px] text-meta leading-10 font-extrabold text-foreground max-md:w-[38px]"
           : "w-11 text-caption leading-7 font-bold text-muted-foreground",
       )}
     >

@@ -68,7 +68,7 @@ export function GlobeInviteButton({ members }: GlobeInviteButtonProps) {
 
           {members.length > 0 && (
             <div className="flex flex-col gap-2">
-              <p className="text-caption font-extrabold uppercase tracking-[0.08em]">Current members</p>
+              <p className="text-label">Current members</p>
               <ul className="flex flex-col gap-1">
                 {members.map((m) => (
                   <li
@@ -92,7 +92,7 @@ export function GlobeInviteButton({ members }: GlobeInviteButtonProps) {
 
           {members.length < 2 && (
             <div className="flex flex-col gap-3">
-              <p className="text-caption font-extrabold uppercase tracking-[0.08em]">Invite someone</p>
+              <p className="text-label">Invite someone</p>
               {done ? (
                 <p className="text-body text-muted-foreground">
                   Invited. They’ll join when they next sign in.

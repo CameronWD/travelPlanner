@@ -243,7 +243,7 @@ export function StagedUploadTray({
               maxLength={ATTACHMENT_TITLE_MAX}
               value={title}
               disabled={tray.uploading}
-              className={compact ? "h-9 px-3 text-meta sm:text-meta" : undefined}
+              className={compact ? "h-9 px-3 text-meta" : undefined}
               onChange={(e) => tray.setTitle(key, e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") e.preventDefault();

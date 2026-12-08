@@ -11,7 +11,9 @@ import type { StepProps } from "./step-props";
 import { cn } from "@/lib/cn";
 import { DURATION } from "@/lib/motion";
 
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const HERO_HEADING = "text-[52px]";
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const HERO_HEADING_MD = "md:text-[88px]";
 
 export function StepName({ draft, dispatch, errors, attempt, formRef, onNext, today, pending, eyebrow }: StepProps & { eyebrow: string }) {

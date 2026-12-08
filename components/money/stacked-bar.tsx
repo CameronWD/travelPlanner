@@ -5,7 +5,7 @@ import { AnimatePresence, m } from "motion/react";
 import { cn } from "@/lib/cn";
 import { HUE_CLASSES } from "@/lib/hues";
 import type { BarSegment, BreakdownBy } from "@/lib/money/breakdown";
-import { DURATION } from "@/lib/motion";
+import { DURATION, STAGGER_STEP } from "@/lib/motion";
 
 const EASE_POP: [number, number, number, number] = [0.2, 0.8, 0.2, 1];
 
@@ -40,7 +40,7 @@ export function StackedBar({
             style={{ width: `${Math.round(s.fraction * 1000) / 10}%` }}
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
-            transition={{ duration: DURATION.slow, delay: i * 0.04, ease: EASE_POP }}
+            transition={{ duration: DURATION.slow, delay: i * STAGGER_STEP, ease: EASE_POP }}
           />
         ))}
       </m.div>

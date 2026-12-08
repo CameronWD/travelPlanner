@@ -21,7 +21,7 @@ describe("RowActions", () => {
   it("expands the tap target on coarse pointers", () => {
     render(<RowActions onEdit={() => {}} onDelete={() => {}} />);
     for (const btn of screen.getAllByRole("button")) {
-      expect(btn.className).toContain("pointer-coarse:after:-inset-1.5");
+      expect(btn.className).toContain("before:-inset-1.5");
     }
   });
   it("while loading, shows the delete as busy and blocks both buttons", async () => {

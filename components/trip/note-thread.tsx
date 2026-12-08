@@ -208,7 +208,7 @@ export function NoteThread({
   if (inline) {
     return (
       <div className="flex flex-col gap-2">
-        <h4 className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">
+        <h4 className="text-label text-muted-foreground">
           Notes
         </h4>
         <ThreadBody

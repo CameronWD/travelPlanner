@@ -297,8 +297,8 @@ export function CalendarViews({ tripId, days, tripStart, tripEnd, wishlistItems,
                             type="button"
                             variant="ghost"
                             size="icon-sm"
-                            // 32px visual; the coarse-pointer ::after pads the hit area to 44px.
-                            className="relative shrink-0 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
+                            // 32px visual; icon-sm's before: pads the hit area to 44px.
+                            className="relative shrink-0"
                             aria-label={`Schedule ${w.title}`}
                             title="Schedule this item"
                             onClick={(e) => {

@@ -41,7 +41,7 @@ export function MarkerList({ markers, selectedId, onSelect, onEdit, onDelete, de
       {groups.map((group) => (
         <section key={group.country}>
           <div className="mb-1 flex items-center gap-2">
-            <h3 className="text-caption font-extrabold uppercase tracking-[0.08em] text-foreground">{group.country}</h3>
+            <h3 className="text-label text-foreground">{group.country}</h3>
             <span className="text-caption font-bold text-muted-foreground">{group.markers.length}</span>
           </div>
           <ul className="flex flex-col">

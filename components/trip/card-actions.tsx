@@ -49,7 +49,7 @@ export function MoreActionsMenu({
           variant="ghost"
           size="icon-sm"
           className={cn(
-            "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
+            "relative",
             triggerClassName,
           )}
           aria-label={label}

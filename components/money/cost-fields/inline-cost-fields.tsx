@@ -119,7 +119,7 @@ export function InlineCostFields({
           checked={paid}
           onChange={(e) => onPaidChange(e.target.checked)}
           disabled={disabled}
-          className="size-4 rounded-full border-input accent-primary"
+          className="size-4 rounded-sm border-input accent-primary"
         />
         Paid
       </label>

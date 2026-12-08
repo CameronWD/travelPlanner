@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
 
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const HERO_HEADING = "text-[64px]";
 
 /** Empty hero polaroid: dashed inner box reading "+ Cover / photo" (desktop) or "+ Photo" (mobile). Decorative. */

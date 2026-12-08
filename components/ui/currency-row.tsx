@@ -27,7 +27,7 @@ export function CurrencyRow({ value, onChange, note }: CurrencyRowProps) {
 
   return (
     <div>
-      <p className="text-caption font-extrabold uppercase tracking-[0.08em] text-foreground">Show money in</p>
+      <p className="text-label text-foreground">Show money in</p>
       <div className="island mt-2 flex min-h-14 items-center gap-3 rounded-xl border-2 border-border bg-sun px-4 py-2 text-on-accent">
         {/* A new currency pops in as the old one fades out, so the code cross-fades (MOTION N10). */}
         <AnimatePresence mode="popLayout" initial={false}>

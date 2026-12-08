@@ -170,7 +170,7 @@ function ShoppingRow({ entry }: { entry: ShoppingEntry }) {
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="relative pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
+                className="relative"
                 onClick={remove}
                 loading={pending}
                 aria-label="Remove"

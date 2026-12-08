@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "@/lib/cn";
 
+// eslint-disable-next-line no-restricted-syntax -- micro size outside the scale
 const CHIP_TEXT = "text-[9px]";
 
 export interface CoverRouteSnapshotProps {

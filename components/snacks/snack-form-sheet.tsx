@@ -422,7 +422,7 @@ function DaySelect({ value, dates, onChange }: { value: string; dates: readonly 
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-12 w-full appearance-none rounded-md border-2 border-input bg-card pl-3 pr-9 text-body font-semibold text-foreground sm:text-body focus-visible:border-border focus-visible:outline-[3px] focus-visible:outline-offset-0 focus-visible:outline-ring"
+        className="h-12 w-full appearance-none rounded-md border-2 border-input bg-card pl-3 pr-9 text-body font-semibold text-foreground focus-visible:border-border focus-visible:outline-[3px] focus-visible:outline-offset-0 focus-visible:outline-ring"
         {...field}
       >
         {dates.map((d) => (

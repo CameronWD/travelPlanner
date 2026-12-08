@@ -24,6 +24,7 @@ const SIZE_CLASS = {
   40: "size-10",
 } as const;
 
+// eslint-disable-next-line no-restricted-syntax -- micro size outside the scale
 const MICRO_INITIALS = "text-[9px]";
 
 const FALLBACK_TEXT_CLASS = {

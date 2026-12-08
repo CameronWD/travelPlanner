@@ -16,7 +16,7 @@ export function TripsSkeleton() {
       <span role="status" className="sr-only">Loading trips</span>
       <header className="flex items-end gap-4 pr-gutter md:pr-10">
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-display font-extrabold leading-[1.05] tracking-[-0.02em] md:text-display">Your trips</h1>
+          <h1 className="font-display text-display font-extrabold leading-[1.05] tracking-[-0.02em]">Your trips</h1>
           <div className="mt-1.5 hidden h-[1lh] items-center text-body font-semibold md:flex"><Skeleton className="h-3.5 w-36" /></div>
         </div>
         <div aria-hidden="true" className="size-11 shrink-0" />

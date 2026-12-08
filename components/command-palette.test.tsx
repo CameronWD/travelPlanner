@@ -234,12 +234,11 @@ describe("CommandPalette", () => {
   });
 
   describe("Mobile font size", () => {
-    it("keeps the search input at 16px on desktop (text-base sm:text-base, not sm:text-sm)", async () => {
+    it("keeps the search input at 16px on desktop (text-body at every width, not sm:text-sm)", async () => {
       renderPalette();
       const input = await screen.findByRole("textbox", { name: /command search/i });
       const classes = input.className.split(" ");
       expect(classes).toContain("text-body");
-      expect(classes).toContain("sm:text-body");
       expect(classes).not.toContain("sm:text-sm");
     });
   });

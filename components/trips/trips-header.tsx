@@ -16,9 +16,9 @@ export function TripsHeader({ firstName, metaLine, firstRun }: TripsHeaderProps)
     <header className="flex items-end gap-4 pr-gutter md:pr-10">
       <div className="min-w-0 flex-1">
         {firstRun ? (
-          <p className="text-body font-semibold text-muted-foreground md:text-body">Welcome to teepee, {firstName}</p>
+          <p className="text-body font-semibold text-muted-foreground">Welcome to teepee, {firstName}</p>
         ) : null}
-        <h1 className={cn(firstRun && "mt-0.5", "font-display text-display font-extrabold leading-[1.05] tracking-[-0.02em] md:text-display")}>Your trips</h1>
+        <h1 className={cn(firstRun && "mt-0.5", "font-display text-display font-extrabold leading-[1.05] tracking-[-0.02em]")}>Your trips</h1>
         <p className="mt-1.5 hidden text-body font-semibold text-foreground md:block">{metaLine}</p>
       </div>
       {firstRun ? null : (

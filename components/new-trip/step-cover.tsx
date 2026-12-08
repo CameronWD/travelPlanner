@@ -10,6 +10,7 @@ import { whenLine } from "@/lib/new-trip/draft";
 import { StepActions } from "./step-actions";
 import type { StepProps } from "./step-props";
 
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const HERO_HEADING_MD = "md:text-[64px]";
 
 export interface StepCoverProps extends StepProps {

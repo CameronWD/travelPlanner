@@ -6,7 +6,9 @@ export interface ShareTallyProps {
   countries: number;
 }
 
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const HERO_NUMBER = "text-[52px]";
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const HERO_NUMBER_STACKED = "lg:text-[48px]";
 
 const pluralize = (n: number, singular: string, plural: string) => (n === 1 ? singular : plural);

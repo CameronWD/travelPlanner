@@ -8,6 +8,7 @@ import { currencyForCountry } from "@/lib/money/currency-for-country";
 import { StepActions, ContinueButton } from "./step-actions";
 import type { StepProps } from "./step-props";
 
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const HERO_HEADING_MD = "md:text-[64px]";
 
 export function StepFrom({ draft, dispatch, errors, attempt, formRef, onNext, onBack, pending }: StepProps) {

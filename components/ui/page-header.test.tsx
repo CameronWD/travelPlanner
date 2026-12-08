@@ -7,7 +7,7 @@ describe("PageHeader (AUDIT.md §1)", () => {
     render(<PageHeader eyebrow="Christmas in Europe" title="Money" />);
     const h1 = screen.getByRole("heading", { level: 1, name: "Money" });
     expect(screen.getAllByRole("heading")).toHaveLength(1);
-    for (const c of ["font-display", "font-extrabold", "text-display", "md:text-display", "tracking-[-0.02em]"]) {
+    for (const c of ["font-display", "font-extrabold", "text-display", "tracking-[-0.02em]"]) {
       expect(h1.className.split(/\s+/)).toContain(c);
     }
     const eyebrow = screen.getByText("Christmas in Europe");

@@ -31,7 +31,7 @@ export function RowActions({
         <Button
           variant="ghost"
           size="icon-sm"
-          className="relative pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
+          className="relative"
           onClick={onEdit}
           disabled={disabled || loading}
           aria-label={editLabel}
@@ -44,7 +44,7 @@ export function RowActions({
         <Button
           variant="ghost"
           size="icon-sm"
-          className="relative text-destructive hover:bg-destructive/10 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
+          className="relative text-destructive hover:bg-destructive/10"
           onClick={onDelete}
           disabled={disabled || loading || undefined}
           loading={loading}

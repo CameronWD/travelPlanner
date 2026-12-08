@@ -13,7 +13,7 @@ export function Lately({ lately: { yesterday, lastLeg }, dayLinks }: { lately: L
       <div className="mt-3 grid gap-3 lg:grid-cols-[7fr_5fr] lg:gap-6">
         {yesterday && (
           <div data-slot="lately-yesterday" className="rounded-xl border-2 border-border bg-card p-4 shadow-hard-4">
-            <p className="text-caption font-extrabold uppercase tracking-[0.08em]">
+            <p className="text-label">
               {`Yesterday · ${formatDayLabel(yesterday.dateISO)} · ${yesterday.stopName}`}
             </p>
             {yesterday.title && (
@@ -46,7 +46,7 @@ export function Lately({ lately: { yesterday, lastLeg }, dayLinks }: { lately: L
               <Icon aria-hidden className="size-4" />
             </span>
             <div className="min-w-0">
-              <p className="text-caption font-extrabold uppercase tracking-[0.08em]">Last leg</p>
+              <p className="text-label">Last leg</p>
               <p className="text-body font-extrabold">{lastLeg.label}</p>
               <p className="text-meta font-semibold text-muted-foreground">{lastLeg.when}</p>
             </div>

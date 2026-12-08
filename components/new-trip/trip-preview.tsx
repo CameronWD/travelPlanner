@@ -15,7 +15,9 @@ import { previewModel, type PreviewInput, type PreviewModel } from "./preview-mo
 import { cn } from "@/lib/cn";
 import { DURATION } from "@/lib/motion";
 
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const HERO_NUMBER = "text-[72px]";
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const HERO_NUMBER_MD = "md:text-[84px]";
 const FIRST_COUNT_DURATION = 0.6;
 

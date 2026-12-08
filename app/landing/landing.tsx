@@ -3,7 +3,9 @@ import { SignInControls } from "./sign-in-controls";
 import { SignInPanelProvider, LandingActions } from "./sign-in-panel";
 import { CollageCards, PhoneSampleCards } from "./sample-cards";
 
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const HERO_HEADLINE = "text-[88px]";
+// eslint-disable-next-line no-restricted-syntax -- hero size outside the scale
 const HERO_HEADLINE_MOBILE = "text-[50px]";
 
 /**
