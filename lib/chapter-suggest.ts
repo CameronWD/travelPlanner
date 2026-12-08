@@ -239,8 +239,10 @@ export function suggestRoughChapters(
  * Suggest chapters for a Trip's dated stops (see ADR 0008 and ADR 0034). Clean,
  * unique-country blocks become one chapter each; an interleaved stretch becomes
  * a single combined chapter (with substantial edge stays peeled off). Adjacent
- * bands are seam-trimmed so they never share a boundary day — chaptersOverlap
- * is inclusive and stops hand off arrive == previous depart.
+ * bands are seam-trimmed so they never share a boundary day. A shared seam day
+ * is allowed (CONTEXT.md "Chapter"), so this is a choice, not a constraint: a
+ * trimmed band is still valid, and the same trim clips any real overlap that
+ * out-of-order stop dates would produce.
  */
 export function suggestChapters(stops: readonly SuggestStop[]): ChapterRun[] {
   const runs = countryRuns(stops);
