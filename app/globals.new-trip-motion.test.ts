@@ -18,13 +18,13 @@ describe("New trip + Globe arrival motion utilities", () => {
     expect(decls(rule("from", keyframes("tp-bar-drop")))).toEqual({ transform: "translateY(-84px)" });
     expect(decls(rule("from", keyframes("tp-drop-in")))).toEqual({ opacity: "0", transform: "translateY(24px) rotate(-4deg) scale(0.96)" });
     expect(decls(utility("tp-bar-drop"))).toEqual({ animation: "tp-bar-drop var(--dur-slow) var(--ease-pop) both" });
-    expect(decls(utility("tp-drop-in"))).toEqual({ animation: "tp-drop-in 420ms var(--ease-bounce) 120ms both" });
+    expect(decls(utility("tp-drop-in"))).toEqual({ animation: "tp-drop-in var(--dur-slow) var(--ease-bounce) 120ms both" });
     expect(reducedDelayReset()).toContain(".tp-drop-in");
   });
 
   it("defines the stamp thunk and the range band fill (MOTION N6, N8)", () => {
     expect(keyframes("tp-stamp-thunk").nodes?.length).toBeGreaterThan(0);
-    expect(decls(utility("tp-stamp-thunk"))).toEqual({ animation: "tp-stamp-thunk 360ms var(--ease-bounce) both" });
+    expect(decls(utility("tp-stamp-thunk"))).toEqual({ animation: "tp-stamp-thunk var(--dur-slow) var(--ease-bounce) both" });
     expect(decls(rule("from", keyframes("tp-band-fill")))).toEqual({ transform: "scaleX(0)" });
     expect(decls(utility("tp-band-fill"))).toEqual({ animation: "tp-band-fill var(--dur-base) var(--ease-pop) both" });
     expect(reducedDelayReset()).toContain(".tp-band-fill");

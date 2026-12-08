@@ -25,9 +25,9 @@ describe("globals.css view-transition rules (ADR 0063)", () => {
   it("defines the navigation progress utility", () => {
     expect(utility("tp-nav-progress").nodes?.length).toBeGreaterThan(0);
   });
-  it("day heading text crossfades in 150ms, in step with the body (spec 2026-09-29 D4)", () => {
-    expect(decls(rule("::view-transition-old(.day-text)")).animation).toMatch(/^150ms/);
-    expect(decls(rule("::view-transition-new(.day-text)")).animation).toMatch(/^150ms/);
+  it("day heading text crossfades on the base step, in step with the body (spec 2026-09-29 D4)", () => {
+    expect(decls(rule("::view-transition-old(.day-text)")).animation).toMatch(/^var\(--dur-base\)/);
+    expect(decls(rule("::view-transition-new(.day-text)")).animation).toMatch(/^var\(--dur-base\)/);
   });
   it("no day page-turn: below lg the carousel scrolls the body itself (ADR 0065, amended 2026-11-19)", () => {
     expect(mentions("tp-vt-page")).toBe(false);
@@ -36,7 +36,7 @@ describe("globals.css view-transition rules (ADR 0063)", () => {
   it("wide-screen day change: the body crossfades in place in 150ms, no slide (spec 2026-11-18 D2)", () => {
     for (const side of ["old", "new"]) {
       const animation = decls(rule(`::view-transition-${side}(.day-fade)`)).animation;
-      expect(animation).toMatch(/^150ms/);
+      expect(animation).toMatch(/^var\(--dur-base\)/);
       expect(animation).toContain("tp-vt-fade");
       expect(animation).not.toContain("tp-vt-page");
     }

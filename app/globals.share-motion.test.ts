@@ -15,8 +15,8 @@ describe("share motion (MOTION.md S1–S5, S7–S10)", () => {
   it("the removed hero motion is gone", () => {
     for (const name of ["tp-share-polaroid-in", "tp-live-ring", "tp-progress-fill", "data-count-pending"]) expect(mentions(name)).toBe(false);
   });
-  it("hero drop-in is 420ms bounce", () => {
-    expect(decls(utility("tp-share-hero-in")).animation).toContain("420ms var(--ease-bounce)");
+  it("hero drop-in is a slow-step bounce", () => {
+    expect(decls(utility("tp-share-hero-in")).animation).toContain("var(--dur-slow) var(--ease-bounce)");
   });
   it("reduced motion shows unrevealed sections", () => {
     expect(decls(rule(".tp-reveal", reducedMotion())).opacity).toBe("1");
