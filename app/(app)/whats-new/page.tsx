@@ -75,7 +75,7 @@ export default async function WhatsNewPage() {
                 >
                   <h2
                     className={cn(
-                      "text-caption font-bold uppercase leading-tight tracking-[0.08em]",
+                      "text-label leading-tight",
                       lead ? "text-foreground" : "text-muted-foreground",
                     )}
                   >
