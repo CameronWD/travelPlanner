@@ -13,7 +13,7 @@ handoff/
   components/ui/*.tsx    ← restyled existing components + new ones (below)
   public/                ← favicon.svg (adapts to dark tabs), PNGs, maskable PWA icons, push badge
   emails/*.html          ← 4 send-ready transactional emails
-  tokens.json            ← W3C design-tokens export (Figma Tokens / Style Dictionary)
+  (tokens.json moved to design/tokens.json at the repo root, kept in sync with app/globals.css)
 ```
 
 Live references in the design system project:

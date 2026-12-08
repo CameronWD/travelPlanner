@@ -7,9 +7,10 @@ export const DURATION = {
   /** Taps / pops. */
   fast: 0.12,
   /** Standard enter / route transition. */
-  base: 0.2,
-  /** Exit — slightly quicker than enter. */
-  exit: 0.15,
+  base: 0.18,
+  slow: 0.32,
+  /** Exit. */
+  exit: 0.2,
   /** Budget grand-total count-up. */
   countUp: 0.7,
 } as const;
@@ -20,7 +21,7 @@ export const EASE_EMPHASIZED: [number, number, number, number] = [0.32, 0.72, 0,
 export const EASE_OUT: [number, number, number, number] = [0, 0, 0.2, 1];
 
 /** Per-item delay used by mount stagger. */
-export const STAGGER_STEP = 0.03;
+export const STAGGER_STEP = 0.04;
 
 /** Spring for satisfying pops (vote, checklist tick). */
 export const SPRING_POP = {

@@ -190,6 +190,11 @@
   --shadow-5: 8px 8px 0 hsl(var(--shadow-ink));
   --shadow-pressed: 1px 1px 0 hsl(var(--shadow-ink));
   --shadow-cta: 4px 4px 0 hsl(var(--coral));
+  /* The shadow-pop utility re-reads the hue on its own element, so shadow-pop-<hue> can change it per use. */
+  --shadow-pop-hue: var(--coral);
+  --shadow-pop-ink: var(--shadow-ink);
+  --shadow-pop: 4px 4px 0 hsl(var(--shadow-pop-hue));
+  --scrim: 30 4% 11% / 0.35;
   /* Legacy names → hard shadows, so existing shadow-soft usages restyle for free */
   --shadow-soft: var(--shadow-2);
   --shadow-soft-lg: var(--shadow-4);
@@ -199,6 +204,12 @@
   --dur-base: 180ms;
   --dur-slow: 320ms;
   --dur-exit: 200ms;
+  --dur-stagger: 40ms;
+
+  --z-sticky: 1;
+  --z-overlay: 50;
+  --z-progress: 60;
+  --z-map-overlay: 500;
   /* .dark (below) sets color-scheme: dark, so the light-locked surfaces
      (Landing, Share, the New-trip preview paper) must re-set it here. */
   color-scheme: light;
@@ -305,6 +316,8 @@
   --shadow-4: 6px 6px 0 hsl(var(--border));
   --shadow-5: 8px 8px 0 hsl(var(--border));
   --shadow-pressed: 1px 1px 0 hsl(var(--border));
+  --shadow-pop-ink: var(--border);
+  --scrim: 40 13% 5% / 0.6;
 }
 
 /*
@@ -454,16 +467,41 @@
   --color-wx-cloud-storm: hsl(var(--wx-cloud-storm));
   --color-wx-night-track: hsl(var(--wx-night-track));
   --color-wx-night-text: hsl(var(--wx-night-text));
+  --color-scrim: hsl(var(--scrim));
 
   /* Fonts (next/font in app/layout.tsx) */
   --font-sans: var(--font-sans-google), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-display-google), ui-sans-serif, system-ui, sans-serif;
 
-  --radius-xl: calc(var(--radius) + 0.25rem); /* 24 hero cards */
+  --radius-xl: 24px; /* hero cards */
   --radius-2xl: calc(var(--radius) + 0.5rem); /* 28 sheets, frames */
-  --radius-lg: var(--radius);                 /* 20 cards */
-  --radius-md: calc(var(--radius) - 0.375rem); /* 14 inputs, tabs */
-  --radius-sm: calc(var(--radius) - 0.625rem); /* 10 tiles */
+  --radius-lg: 20px; /* cards */
+  --radius-md: 14px; /* inputs, tabs */
+  --radius-sm: 10px; /* tiles */
+
+  --text-caption: 11px;
+  --text-caption--line-height: 1.2;
+  --text-caption--letter-spacing: 0em;
+  --text-meta: 13px;
+  --text-meta--line-height: 1.4;
+  --text-meta--letter-spacing: 0em;
+  --text-body: 15px;
+  --text-body--line-height: 1.4;
+  --text-body--letter-spacing: 0em;
+  --text-title: 17px;
+  --text-title--line-height: 1.2;
+  --text-title--letter-spacing: -0.02em;
+  --text-section: 22px;
+  --text-section--line-height: 1.1;
+  --text-section--letter-spacing: -0.03em;
+  --text-page: 28px;
+  --text-page--line-height: 1.05;
+  --text-page--letter-spacing: -0.03em;
+  --text-display: 40px;
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.02em;
+
+  --spacing-gutter: 18px;
 
   --shadow-hard-1: var(--shadow-1);
   --shadow-hard-2: var(--shadow-2);
@@ -549,6 +587,23 @@
     color: hsl(var(--foreground));
   }
 }
+
+/* Not in @theme: Tailwind's shadow-* would wrap the hue in --tw-shadow-color. */
+@utility shadow-pop { box-shadow: 4px 4px 0 hsl(var(--shadow-pop-hue)); }
+@utility shadow-pop-coral { --shadow-pop-hue: var(--coral); }
+@utility shadow-pop-sun { --shadow-pop-hue: var(--sun); }
+@utility shadow-pop-teal { --shadow-pop-hue: var(--teal); }
+@utility shadow-pop-ink { --shadow-pop-hue: var(--shadow-pop-ink); }
+
+@utility duration-fast { --tw-duration: var(--dur-fast); transition-duration: var(--dur-fast); }
+@utility duration-base { --tw-duration: var(--dur-base); transition-duration: var(--dur-base); }
+@utility duration-slow { --tw-duration: var(--dur-slow); transition-duration: var(--dur-slow); }
+@utility duration-exit { --tw-duration: var(--dur-exit); transition-duration: var(--dur-exit); }
+
+@utility z-sticky { z-index: var(--z-sticky); }
+@utility z-overlay { z-index: var(--z-overlay); }
+@utility z-progress { z-index: var(--z-progress); }
+@utility z-map-overlay { z-index: var(--z-map-overlay); }
 
 /* Press / hover physics for anything with a hard shadow */
 @utility pressable {
@@ -815,8 +870,7 @@
     color: hsl(var(--foreground));
     font-family: var(--font-sans);
     font-weight: 600;
-    font-size: 14px;
-    line-height: 1.4;
+    @apply text-body;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -831,12 +885,11 @@
     letter-spacing: -0.03em;
     text-wrap: balance;
   }
-  .text-display { font-family: var(--font-display); font-weight: 800; font-size: clamp(3rem, 5vw + 1rem, 4.75rem); line-height: 0.9; letter-spacing: -0.05em; }
   h1 { font-size: 2.25rem; line-height: 1; }
   h2 { font-size: 1.875rem; line-height: 1.05; }
   h3 { font-size: 1.5rem; line-height: 1.1; }
   h4 { font-size: 1.125rem; line-height: 1.2; }
-  .text-label { font-size: 11px; font-weight: 700; line-height: 1.2; letter-spacing: 0.08em; text-transform: uppercase; }
+  .text-label { @apply text-caption; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 
   /* Keyboard focus: 3px ring, 3px gap */
   :where(button, a, input, select, textarea, summary, [role="button"], [role="switch"], [role="checkbox"], [role="tab"], [tabindex]:not([tabindex="-1"])):focus-visible {
@@ -863,6 +916,11 @@
   @media (forced-colors: active) {
     :where(button, [role="button"], [role="switch"], [role="checkbox"]) { border: 2px solid ButtonText; }
   }
+}
+
+/* iOS zooms into a focused field under 16px. Unlayered, so it beats every utility. */
+@media (pointer: coarse) {
+  input, textarea, select { font-size: max(16px, 1em); }
 }
 
 /* ── Route motion (ADR 0063, amended by ADR 0065) ────────────────────────

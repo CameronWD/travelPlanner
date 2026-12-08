@@ -1,56 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
-import { Input } from "./input";
-import { Textarea } from "./textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
+import type { Node } from "postcss";
+import { atRules, decls, findRules } from "@/test/helpers/css";
 
-/**
- * iOS Safari auto-zooms the page when a focused control's font-size is <16px.
- * Every text-entry primitive must therefore be text-base (16px) below sm and
- * may only drop to text-sm (14px) from sm up.
- */
-describe("form controls are ≥16px on mobile (iOS zoom guard)", () => {
-  it("Input is text-base on mobile, text-[15px] from sm up", () => {
-    render(<Input aria-label="name" />);
-    const el = screen.getByRole("textbox", { name: "name" });
-    expect(el.className).toContain("text-base");
-    expect(el.className).toContain("sm:text-[15px]");
-    expect(el.className.split(" ")).not.toContain("text-sm");
-  });
+const insideLayer = (node: Node) => {
+  for (let p = node.parent; p; p = p.parent) if (p.type === "atrule" && (p as { name?: string }).name === "layer") return true;
+  return false;
+};
 
-  it("Textarea is text-base on mobile, text-sm from sm up", () => {
-    render(<Textarea aria-label="notes" />);
-    const el = screen.getByRole("textbox", { name: "notes" });
-    expect(el.className).toContain("text-base");
-    expect(el.className).toContain("sm:text-sm");
-  });
-
-  it("SelectTrigger is text-base on mobile, text-sm from sm up", () => {
-    render(
-      <Select>
-        <SelectTrigger aria-label="pick">
-          <SelectValue placeholder="Pick" />
-        </SelectTrigger>
-      </Select>,
-    );
-    const el = screen.getByRole("combobox", { name: "pick" });
-    expect(el.className).toContain("text-base");
-    expect(el.className).toContain("sm:text-sm");
-  });
-
-  it("SelectItem is text-base on mobile, text-sm from sm up", () => {
-    render(
-      <Select open>
-        <SelectTrigger aria-label="pick">
-          <SelectValue placeholder="Pick" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="x">X</SelectItem>
-        </SelectContent>
-      </Select>,
-    );
-    const el = screen.getByRole("option");
-    expect(el.className).toContain("text-base");
-    expect(el.className).toContain("sm:text-sm");
+describe("form controls are ≥16px on coarse pointers (iOS zoom guard)", () => {
+  it("one unlayered rule lifts input, textarea and select to 16px", () => {
+    const coarse = atRules("media", "(pointer: coarse)").filter((m) => !insideLayer(m));
+    const fields = findRules("input", coarse).filter((r) => r.selector.replace(/\s+/g, " ") === "input, textarea, select");
+    expect(fields).toHaveLength(1);
+    expect(decls(fields[0])).toEqual({ "font-size": "max(16px, 1em)" });
   });
 });
