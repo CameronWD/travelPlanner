@@ -804,6 +804,27 @@ describe("SummaryPage — start-dated rough trip", () => {
     expect(screen.getByText("Nights").parentElement).toHaveTextContent("4");
   });
 
+  it("computes no flags for a rough trip, so no Nothing scheduled notes", async () => {
+    const { detectFlags } = await import("@/lib/flags");
+    vi.mocked(detectFlags).mockReturnValue([
+      { id: "empty-day-2026-01-02", severity: "info", message: "Nothing scheduled on 2 Jan" },
+    ] as never);
+    try {
+      readPlanMock.mockResolvedValue(
+        rowsFrom({ trip: trip({ ...BASE_TRIP, startDate: "2026-01-01", endDate: null }), stops: [ROUGH] }),
+      );
+
+      render(await renderSummary());
+
+      expect(screen.getByTestId("flag-list")).toHaveTextContent("");
+      expect(screen.queryByText(/empty-day/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/\d+ notes/)).not.toBeInTheDocument();
+    } finally {
+      vi.mocked(detectFlags).mockReset();
+      vi.mocked(detectFlags).mockReturnValue([]);
+    }
+  });
+
   it("a start-dated trip with no stops stays date-less", async () => {
     readPlanMock.mockResolvedValue(
       rowsFrom({ trip: trip({ ...BASE_TRIP, startDate: "2026-01-01", endDate: null }), stops: [] }),

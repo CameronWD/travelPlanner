@@ -1,9 +1,9 @@
+import type { Route } from "next";
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { CalendarDays } from "lucide-react";
 import { NeedsDatesEmpty } from "./needs-dates-empty";
 
-import type { Route } from "next";
 const fallback = <h3>No dates yet</h3>;
 
 describe("NeedsDatesEmpty", () => {

@@ -276,7 +276,7 @@ export default async function SummaryPage({
   // lib/flags-loader.ts's `flagsFromRows` is the same detectFlags input
   // assembly `get_flags`'s loadFlags uses, run here against rows this page
   // already fetched above and the projection just computed (no new query).
-  const flags = flagsFromRows({
+  const flags = span.rough ? [] : flagsFromRows({
     trip,
     allStops,
     transports: transports as FlagTransport[],
