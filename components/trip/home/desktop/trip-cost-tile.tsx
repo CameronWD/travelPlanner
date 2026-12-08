@@ -31,7 +31,7 @@ export interface TripCostTileProps {
   nextPayment: TripCostNextPayment | null;
 }
 
-const EYEBROW = "text-[11px] font-extrabold uppercase tracking-[0.08em]";
+const EYEBROW = "text-label";
 
 /**
  * Desktop Home "Trip cost" tile (spec 2026-09-27-desktop-home §5, renamed
@@ -57,22 +57,22 @@ export function TripCostTile({
   const totalBlock = (
     <>
       <h2 className={EYEBROW}>Trip cost</h2>
-      <p className="mt-1.5 font-display text-[40px] font-extrabold leading-none tracking-[-0.02em]">{total}</p>
-      <p className="text-sm font-semibold">planned so far</p>
+      <p className="mt-1.5 font-display text-display font-extrabold leading-none tracking-[-0.02em]">{total}</p>
+      <p className="text-body font-semibold">planned so far</p>
     </>
   );
 
   const progress = costed ? (
     <div>
       <ProgressBar value={pct} label="Paid" className="bg-card" />
-      <p className="mt-1.5 text-[13px] font-semibold">
+      <p className="mt-1.5 text-meta font-semibold">
         {formatMoneyAuto(paidTotalMinor, currency)} paid · {pct}%
       </p>
     </div>
   ) : (
     <Link
       href={href}
-      className="pointer-events-auto relative z-10 inline-flex min-h-11 items-center self-start text-sm font-bold underline underline-offset-2"
+      className="pointer-events-auto relative z-10 inline-flex min-h-11 items-center self-start text-body font-bold underline underline-offset-2"
     >
       Add your first cost
     </Link>
@@ -86,7 +86,7 @@ export function TripCostTile({
     : null;
 
   const due = nextPayment ? (
-    <p className="text-[13px] text-on-accent-muted">Due {formatDayLabel(nextPayment.dueDate)}</p>
+    <p className="text-meta text-on-accent-muted">Due {formatDayLabel(nextPayment.dueDate)}</p>
   ) : null;
 
   const link = (
@@ -101,46 +101,46 @@ export function TripCostTile({
     <Card tone="sun" radius="xl" shadow={3} className="relative flex text-on-accent">
       {link}
       {hasCover ? (
-        <div className="pointer-events-none relative z-10 flex min-h-0 min-w-0 flex-1 flex-col p-[22px]">
+        <div className="pointer-events-none relative z-10 flex min-h-0 min-w-0 flex-1 flex-col p-5">
           {totalBlock}
           <div className="mt-3.5">{progress}</div>
           <div className="mt-4 border-t-2 border-border pt-3">
             <p className={EYEBROW}>Next payment</p>
             {nextPayment ? (
               <>
-                <p className="break-words text-[15px] font-bold">{nextAmount?.main}</p>
+                <p className="break-words text-body font-bold">{nextAmount?.main}</p>
                 {nextAmount?.original ? (
-                  <p className="break-words text-xs font-semibold text-on-accent-muted">{nextAmount.original}</p>
+                  <p className="break-words text-meta font-semibold text-on-accent-muted">{nextAmount.original}</p>
                 ) : null}
-                <p className={cn(ROW_NAME_CLASS, "text-sm font-semibold")}>{nextPayment.label}</p>
+                <p className={cn(ROW_NAME_CLASS, "text-body font-semibold")}>{nextPayment.label}</p>
                 {due}
               </>
             ) : (
-              <p className="text-[15px] font-bold">Nothing due</p>
+              <p className="text-body font-bold">Nothing due</p>
             )}
           </div>
         </div>
       ) : (
-        <div className="pointer-events-none relative z-10 grid min-h-0 flex-1 grid-cols-[1.2fr_1fr] gap-6 px-6 py-[22px]">
+        <div className="pointer-events-none relative z-10 grid min-h-0 flex-1 grid-cols-[1.2fr_1fr] gap-6 px-6 py-5">
           <div className="flex min-w-0 flex-col">
             {totalBlock}
             <div className={cn("mt-4", costed ? "pt-3" : "")}>{progress}</div>
           </div>
-          <div className="flex min-w-0 flex-col border-l-2 border-border pl-[22px]">
+          <div className="flex min-w-0 flex-col border-l-2 border-border pl-5">
             <p className={EYEBROW}>Next payment</p>
             {nextPayment ? (
               <>
-                <p className="mt-2 break-words font-display text-[28px] font-extrabold leading-none">
+                <p className="mt-2 break-words font-display text-page font-extrabold leading-none">
                   {nextAmount?.main}
                 </p>
                 {nextAmount?.original ? (
-                  <p className="mt-1 break-words text-xs font-semibold text-on-accent-muted">{nextAmount.original}</p>
+                  <p className="mt-1 break-words text-meta font-semibold text-on-accent-muted">{nextAmount.original}</p>
                 ) : null}
-                <p className={cn(ROW_NAME_CLASS, "flex-none mt-1 text-sm font-semibold")}>{nextPayment.label}</p>
+                <p className={cn(ROW_NAME_CLASS, "flex-none mt-1 text-body font-semibold")}>{nextPayment.label}</p>
                 <div className="mt-2">{due}</div>
               </>
             ) : (
-              <p className="mt-2 text-sm font-semibold">Nothing due</p>
+              <p className="mt-2 text-body font-semibold">Nothing due</p>
             )}
           </div>
         </div>

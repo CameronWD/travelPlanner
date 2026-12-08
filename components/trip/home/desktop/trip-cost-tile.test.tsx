@@ -91,7 +91,7 @@ describe("TripCostTile", () => {
     const original = screen.getByText((t) => t.replace(/\u00a0/g, " ") === "Rp 1,000,000");
     const main = screen.getByText((t) => t.replace(/\u00a0/g, " ").startsWith("$95,000,000,000"));
     expect(original).not.toBe(main);
-    expect(original).toHaveClass("text-xs");
+    expect(original).toHaveClass("text-meta");
     expect(original).not.toHaveClass("truncate");
     expect(main).not.toHaveClass("truncate");
     expect(main).toHaveClass("break-words");

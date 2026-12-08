@@ -129,7 +129,7 @@ export function SearchField({ tripId }: { tripId: string | null }) {
     >
       <div
         data-search-field
-        className="flex h-11 w-full items-center gap-2 rounded-[12px] border-2 border-border bg-card px-3 text-foreground focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background"
+        className="flex h-11 w-full items-center gap-2 rounded-sm border-2 border-border bg-card px-3 text-foreground focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background"
         onMouseDown={(e) => {
           // A press on the icon or padding puts the caret in the input.
           if (e.target !== inputRef.current) {
@@ -162,7 +162,7 @@ export function SearchField({ tripId }: { tripId: string | null }) {
           onFocus={() => setOpen(true)}
           onClick={() => setOpen(true)}
           onKeyDown={handleKeyDown}
-          className="h-full min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+          className="h-full min-w-0 flex-1 bg-transparent text-body text-foreground outline-none placeholder:text-muted-foreground"
         />
       </div>
       {open &&

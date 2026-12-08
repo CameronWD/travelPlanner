@@ -27,9 +27,9 @@ export function NextTransportCard({
           <span className="sr-only">{" · "}</span>
           <span className="sr-only">{meta.label}</span>
         </span>
-        <span className="mt-1 block break-words text-sm font-bold text-foreground">{card.serviceNumber ? `${card.serviceNumber} · ${route}` : route}</span>
+        <span className="mt-1 block break-words text-body font-bold text-foreground">{card.serviceNumber ? `${card.serviceNumber} · ${route}` : route}</span>
         {card.depTimeLabel && (
-          <span className="mt-0.5 block break-words text-[13px] font-semibold text-muted-foreground">
+          <span className="mt-0.5 block break-words text-meta font-semibold text-muted-foreground">
             {`Departs ${card.depTimeLabel}${card.depZone ? ` ${card.depZone}` : ""}`}
           </span>
         )}

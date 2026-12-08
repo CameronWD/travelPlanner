@@ -14,7 +14,7 @@ import { travellerName } from "@/lib/traveller";
 import { cn } from "@/lib/cn";
 import type { TodaysJournalData } from "@/lib/journal-loader";
 
-const PHOTO = "block aspect-square w-full rounded-[3px] border-2 border-border bg-canvas object-cover";
+const PHOTO = "block aspect-square w-full rounded-full border-2 border-border bg-canvas object-cover";
 
 interface Tile {
   key: string;
@@ -95,7 +95,7 @@ export function JournalStrip({
         <button
           type="button"
           onClick={openEditor}
-          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-md border-2 border-dashed border-border-soft px-4 text-sm font-semibold text-muted-foreground transition-colors hover:border-border hover:text-foreground"
+          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-md border-2 border-dashed border-border-soft px-4 text-body font-semibold text-muted-foreground transition-colors hover:border-border hover:text-foreground"
         >
           <Plus className="size-4" aria-hidden="true" />
           Add your photo of the day
@@ -118,10 +118,10 @@ export function JournalStrip({
                 type="button"
                 aria-label={tile.label}
                 onClick={tile.onOpen}
-                className="pressable block w-full rounded-xl border-2 border-border bg-card p-[7px] pb-2.5 text-left shadow-hard-2"
+                className="pressable block w-full rounded-xl border-2 border-border bg-card p-2 pb-2.5 text-left shadow-hard-2"
               >
                 {tile.photo}
-                <span className="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs font-extrabold text-foreground">{tile.caption}</span>
+                <span className="mt-1.5 flex min-w-0 items-center gap-1.5 text-meta font-extrabold text-foreground">{tile.caption}</span>
               </button>
             </div>
           ))}
@@ -145,7 +145,7 @@ export function JournalStrip({
           {viewed ? (
             <>
               <DialogHeader>
-                <DialogTitle className="font-display text-[26px]">{travellerName(viewed.traveller)}’s photo of the day</DialogTitle>
+                <DialogTitle className="font-display text-page">{travellerName(viewed.traveller)}’s photo of the day</DialogTitle>
               </DialogHeader>
               <JournalEntryView
                 body={viewed.body}

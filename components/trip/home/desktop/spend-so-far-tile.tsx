@@ -18,7 +18,7 @@ export interface SpendSoFarTileProps {
   tripElapsedPct: number | null;
 }
 
-const EYEBROW = "text-[11px] font-extrabold uppercase tracking-[0.08em]";
+const EYEBROW = "text-label";
 
 /**
  * Desktop Travelling Home "Spend so far" tile (spec D). Sun card, same
@@ -47,31 +47,31 @@ export function SpendSoFarTile({
         aria-label={`Spend so far: ${paid} paid. Open Money`}
         className="absolute inset-0 z-0 rounded-[inherit] focus-visible:outline-[3px] focus-visible:-outline-offset-4 focus-visible:outline-ring"
       />
-      <div className="pointer-events-none relative z-10 flex min-h-0 flex-1 flex-col px-6 py-[22px]">
+      <div className="pointer-events-none relative z-10 flex min-h-0 flex-1 flex-col px-6 py-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className={EYEBROW}>Spend so far</h2>
         </div>
-        <p className="mt-1.5 font-display text-[40px] font-extrabold leading-none tracking-[-0.02em] tabular-nums">
+        <p className="mt-1.5 font-display text-display font-extrabold leading-none tracking-[-0.02em] tabular-nums">
           {paid}
         </p>
         {noData ? (
           <Link
             href={href}
-            className="pointer-events-auto relative z-10 mt-3 inline-flex min-h-11 items-center self-start text-sm font-bold underline underline-offset-2"
+            className="pointer-events-auto relative z-10 mt-3 inline-flex min-h-11 items-center self-start text-body font-bold underline underline-offset-2"
           >
             Add your first cost
           </Link>
         ) : (
           <>
-            <p className="mt-1 text-sm font-semibold">of {formatMoneyAuto(costTotalMinor, currency)} cost</p>
+            <p className="mt-1 text-body font-semibold">of {formatMoneyAuto(costTotalMinor, currency)} cost</p>
             <div className="mt-4 flex flex-col gap-0.5 border-t-2 border-border pt-3">
               {varianceMinor !== 0 ? (
-                <p className="text-[15px] font-bold">
+                <p className="text-body font-bold">
                   {formatMoneyAuto(Math.abs(varianceMinor), currency)} {varianceMinor > 0 ? "over" : "under"}
                 </p>
               ) : null}
               {tripElapsedPct != null ? (
-                <p className="text-[13px] text-on-accent-muted">≈{tripElapsedPct}% of the trip elapsed</p>
+                <p className="text-meta text-on-accent-muted">≈{tripElapsedPct}% of the trip elapsed</p>
               ) : null}
             </div>
           </>

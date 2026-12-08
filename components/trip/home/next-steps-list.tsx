@@ -57,13 +57,13 @@ function RowBody({ row }: { row: HomeStepRow }) {
     <>
       <span
         aria-hidden="true"
-        className={cn("island grid size-10 shrink-0 place-items-center rounded-[12px] border-2 border-border", TONES[row.tone])}
+        className={cn("island grid size-10 shrink-0 place-items-center rounded-sm border-2 border-border", TONES[row.tone])}
       >
         <Icon className="size-5" strokeWidth={2.5} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col text-left">
-        <span title={row.title} className={cn(ROW_NAME_CLASS, "text-[15px] font-bold leading-snug")}>{row.title}</span>
-        {row.subtitle ? <span className="line-clamp-2 text-[13px] leading-snug text-muted-foreground">{row.subtitle}</span> : null}
+        <span title={row.title} className={cn(ROW_NAME_CLASS, "text-body font-bold leading-snug")}>{row.title}</span>
+        {row.subtitle ? <span className="line-clamp-2 text-meta leading-snug text-muted-foreground">{row.subtitle}</span> : null}
       </span>
       <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
     </>
@@ -103,7 +103,7 @@ function StepRow({
         ) : null}
         {row.fine ? <MarkFineButton tripId={tripId} target={row.fine} /> : null}
       </div>
-      {row.notes ? <div className="pb-2 pl-[54px]"><ReminderNotes notes={row.notes} /></div> : null}
+      {row.notes ? <div className="pb-2 pl-13.5"><ReminderNotes notes={row.notes} /></div> : null}
     </li>
   );
 }
@@ -145,9 +145,9 @@ export function NextStepsList({ tripId, steps, reviewLine }: { tripId: string; s
   const hasMore = reachable < all.length;
 
   return (
-    <Card className="flex min-h-0 flex-col p-4 lg:p-[22px]" aria-labelledby={headingId} data-testid="next-steps">
+    <Card className="flex min-h-0 flex-col p-4 lg:p-5" aria-labelledby={headingId} data-testid="next-steps">
       <div className="flex items-center justify-between gap-2">
-        <h2 id={headingId} className="font-display text-lg font-extrabold leading-tight tracking-[-0.03em] text-foreground lg:text-[22px]">
+        <h2 id={headingId} className="font-display text-title font-extrabold leading-tight tracking-[-0.03em] text-foreground lg:text-section">
           Next steps
           {total > 0 ? <span className="sr-only">, {total}</span> : null}
         </h2>
@@ -160,13 +160,13 @@ export function NextStepsList({ tripId, steps, reviewLine }: { tripId: string; s
           ))}
         </ul>
       ) : (
-        <p className="mt-1.5 text-sm text-muted-foreground">Nothing to sort out right now.</p>
+        <p className="mt-1.5 text-body text-muted-foreground">Nothing to sort out right now.</p>
       )}
       {hasMore ? (
         <button
           type="button"
           onClick={() => setSeeAll(true)}
-          className="mt-1 inline-flex min-h-11 items-center gap-1 self-start text-sm font-bold text-foreground hover:underline"
+          className="mt-1 inline-flex min-h-11 items-center gap-1 self-start text-body font-bold text-foreground hover:underline"
         >
           See all
           <ArrowRight className="size-3.5" aria-hidden="true" />

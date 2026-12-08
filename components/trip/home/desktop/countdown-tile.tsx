@@ -6,6 +6,11 @@ import type { HomeStat } from "@/lib/home-stats";
 import { Card } from "@/components/ui/card";
 import { CountdownPolaroid, AddCoverPhotoButton } from "@/components/trip/home/desktop/countdown-polaroid";
 
+const HERO_WORD = "text-[64px]";
+const HERO_WORD_COMPACT = "text-[48px]";
+const HERO_NUMBER = "text-[132px]";
+const HERO_NUMBER_COMPACT = "text-[96px]";
+
 export interface CountdownTileProps {
   href: Route;
   /** The Phase label from lib/trip-phase phaseLabel — never a hand-written status. */
@@ -60,7 +65,7 @@ export function CountdownTile({ href, status, countdown, firstLeg, cover, tripId
   const isWord = unit === null;
 
   const chip = (
-    <span className="self-start rounded-full border-2 border-border bg-card px-2.5 py-[3px] text-[11px] font-extrabold uppercase tracking-[0.08em] text-foreground">
+    <span className="self-start rounded-full border-2 border-border bg-card px-2.5 py-1 text-label text-foreground">
       {status}
     </span>
   );
@@ -68,7 +73,7 @@ export function CountdownTile({ href, status, countdown, firstLeg, cover, tripId
   const numberRow = (
     <div role="img" aria-label={label}>
       {lead ? (
-        <span className={cn("block font-display font-extrabold leading-none", hasPhoto ? "mb-1.5 text-[28px]" : "mb-1 text-[22px]")}>
+        <span className={cn("block font-display font-extrabold leading-none", hasPhoto ? "mb-1.5 text-page" : "mb-1 text-section")}>
           {lead}
         </span>
       ) : null}
@@ -77,8 +82,8 @@ export function CountdownTile({ href, status, countdown, firstLeg, cover, tripId
           className={cn(
             "font-display font-extrabold",
             isWord
-              ? cn(hasPhoto ? "text-[64px]" : "text-[48px]", "leading-[0.95] tracking-[-0.04em]")
-              : cn(hasPhoto ? "text-[132px]" : "text-[96px]", "leading-[0.85] tracking-[-0.06em]"),
+              ? cn(hasPhoto ? HERO_WORD : HERO_WORD_COMPACT, "leading-[0.95] tracking-[-0.04em]")
+              : cn(hasPhoto ? HERO_NUMBER : HERO_NUMBER_COMPACT, "leading-[0.85] tracking-[-0.06em]"),
           )}
         >
           {value}
@@ -88,7 +93,7 @@ export function CountdownTile({ href, status, countdown, firstLeg, cover, tripId
             className={cn(
               "whitespace-nowrap font-display font-extrabold",
               // Size before leading: tailwind-merge drops a leading-* that precedes a text-* size.
-              hasPhoto ? "text-[32px]" : "text-[26px]",
+              hasPhoto ? "text-display" : "text-page",
               "leading-[1.02]",
             )}
           >
@@ -100,16 +105,16 @@ export function CountdownTile({ href, status, countdown, firstLeg, cover, tripId
   );
 
   const legLine = firstLeg ? (
-    <p className={cn("font-semibold", hasPhoto ? "mt-4 text-[15px]" : "mt-3 text-sm")}>{firstLeg}</p>
+    <p className={cn("font-semibold", hasPhoto ? "mt-4 text-body" : "mt-3 text-body")}>{firstLeg}</p>
   ) : null;
 
   const glance = stats && stats.length > 0 ? stats : null;
   const statItem = (s: HomeStat, padY: "py-2" | "py-1.5") => (
     <li
       key={s.label}
-      className={cn("island flex min-w-[72px] flex-col rounded-[14px] border-2 border-border bg-card px-3 text-foreground", padY)}
+      className={cn("island flex min-w-[72px] flex-col rounded-md border-2 border-border bg-card px-3 text-foreground", padY)}
     >
-      <span className="font-display text-[22px] font-extrabold leading-none tracking-[-0.03em]">{s.value}</span>
+      <span className="font-display text-section font-extrabold leading-none tracking-[-0.03em]">{s.value}</span>
       <span className="text-label mt-1">{s.label}</span>
     </li>
   );
@@ -169,7 +174,7 @@ export function CountdownTile({ href, status, countdown, firstLeg, cover, tripId
           />
         </div>
       ) : (
-        <div className="pointer-events-none relative z-10 flex flex-1 flex-col px-6 py-[22px]">
+        <div className="pointer-events-none relative z-10 flex flex-1 flex-col px-6 py-5">
           <div className="flex items-start justify-between gap-3">
             {chip}
             <AddCoverPhotoButton tripId={tripId} />

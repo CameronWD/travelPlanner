@@ -12,14 +12,14 @@
  */
 
 /** A vertical stack of cards/tiles: `flex flex-col` with the rule's gap. */
-export const HOME_STACK = "flex flex-col gap-3.5 lg:gap-[18px]";
+export const HOME_STACK = "flex flex-col gap-3.5 lg:gap-gutter";
 
 /** Just the gap classes, for a `grid` (or any other) container that needs
  * its own layout classes alongside the rule's gap. */
-export const HOME_GRID_GAP = "gap-3.5 lg:gap-[18px]";
+export const HOME_GRID_GAP = "gap-3.5 lg:gap-gutter";
 
 /** The rule's `lg` value alone, for a grid that only ever renders at `lg`+
  * (e.g. the desktop-only Home grids, which sit under a `hidden …
  * lg:flex` ancestor) — a phone value would never apply there, so there is
  * nothing to pair it with. Still the same 18px, from the same source. */
-export const HOME_GRID_GAP_DESKTOP_ONLY = "gap-[18px]";
+export const HOME_GRID_GAP_DESKTOP_ONLY = "gap-gutter";

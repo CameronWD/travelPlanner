@@ -60,8 +60,8 @@ export function AccountMenuContent({
       }}
     >
       <ResponsiveMenuLabel className="flex flex-col gap-0.5">
-        <span className="text-sm font-medium text-foreground">{travellerName(user)}</span>
-        {user.email ? <span className="text-xs text-muted-foreground">{user.email}</span> : null}
+        <span className="text-body font-semibold text-foreground">{travellerName(user)}</span>
+        {user.email ? <span className="text-meta text-muted-foreground">{user.email}</span> : null}
       </ResponsiveMenuLabel>
 
       <ResponsiveMenuSeparator />

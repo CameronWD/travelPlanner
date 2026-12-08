@@ -26,7 +26,7 @@ export interface TodayTileProps {
   whatsAround?: ReactNode;
 }
 
-const SECTION_HEADING = "text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground";
+const SECTION_HEADING = "text-label text-muted-foreground";
 
 /**
  * Desktop Travelling Home "Today" tile (spec D, row 2): today's plan, the next
@@ -43,23 +43,23 @@ export function TodayTile({ dayHref, dateISO, dayTitle, holidays = [], plan, nex
     <Card radius="xl" shadow={3} className="flex min-h-0 flex-col p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h2 className="font-display text-[26px] font-extrabold leading-none tracking-[-0.03em]">Today</h2>
-          <span className="text-sm font-bold text-muted-foreground">{formatDayLabel(dateISO)}</span>
+          <h2 className="font-display text-page font-extrabold leading-none tracking-[-0.03em]">Today</h2>
+          <span className="text-body font-bold text-muted-foreground">{formatDayLabel(dateISO)}</span>
         </div>
         <div className="flex flex-wrap items-center gap-x-3">
           {whatsAround}
           <Link
             href={dayHref}
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-bold underline-offset-2 hover:underline"
+            className="inline-flex min-h-11 items-center gap-1 text-body font-bold underline-offset-2 hover:underline"
           >
             Full day view
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
         </div>
       </div>
-      {dayTitle ? <p className="mt-1 text-sm font-bold text-muted-foreground">{dayTitle}</p> : null}
+      {dayTitle ? <p className="mt-1 text-body font-bold text-muted-foreground">{dayTitle}</p> : null}
       {holidays.map((line) => (
-        <p key={line} role="note" className="mt-1 flex items-start gap-1.5 text-[13px] font-semibold leading-5 text-muted-foreground">
+        <p key={line} role="note" className="mt-1 flex items-start gap-1.5 text-meta font-semibold leading-5 text-muted-foreground">
           <CalendarHeart aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           {line}
         </p>
@@ -69,7 +69,7 @@ export function TodayTile({ dayHref, dateISO, dayTitle, holidays = [], plan, nex
         <h3 className={SECTION_HEADING}>Today’s plan</h3>
         <div className="mt-2">
           {plan ?? (
-            <p className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+            <p className="flex items-center gap-2 text-body font-semibold text-muted-foreground">
               <CalendarDays className="size-4" aria-hidden="true" />
               Nothing planned
             </p>
@@ -84,12 +84,12 @@ export function TodayTile({ dayHref, dateISO, dayTitle, holidays = [], plan, nex
             <div className="mt-1.5 flex items-start gap-2">
               <ModeIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="text-[15px] font-bold leading-snug">{nextTransport.label}</p>
-                {leaves ? <p className="text-[13px] font-semibold text-muted-foreground">{leaves}</p> : null}
+                <p className="text-body font-bold leading-snug">{nextTransport.label}</p>
+                {leaves ? <p className="text-meta font-semibold text-muted-foreground">{leaves}</p> : null}
               </div>
             </div>
           ) : (
-            <p className="mt-1.5 text-sm font-semibold text-muted-foreground">No more legs booked</p>
+            <p className="mt-1.5 text-body font-semibold text-muted-foreground">No more legs booked</p>
           )}
         </section>
         <section className="min-w-0">
@@ -98,14 +98,14 @@ export function TodayTile({ dayHref, dateISO, dayTitle, holidays = [], plan, nex
             <div className="mt-1.5 flex items-start gap-2">
               <Bed className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="text-[15px] font-bold leading-snug">{tonight.name}</p>
+                <p className="text-body font-bold leading-snug">{tonight.name}</p>
                 {tonight.address ? (
-                  <p className="truncate text-[13px] font-semibold text-muted-foreground">{tonight.address}</p>
+                  <p className="truncate text-meta font-semibold text-muted-foreground">{tonight.address}</p>
                 ) : null}
               </div>
             </div>
           ) : (
-            <p className="mt-1.5 text-sm font-semibold text-muted-foreground">No stay booked</p>
+            <p className="mt-1.5 text-body font-semibold text-muted-foreground">No stay booked</p>
           )}
         </section>
       </div>

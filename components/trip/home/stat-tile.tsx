@@ -24,10 +24,10 @@ export function StatTile({ label, value, sub, tone = "white", href, className }:
   const body = (
     <>
       <div className="text-label">{label}</div>
-      <div className="mt-1 truncate font-display text-[26px] font-extrabold leading-[1.1] tracking-[-0.03em]">
+      <div className="mt-1 truncate font-display text-page font-extrabold leading-[1.1] tracking-[-0.03em]">
         {value}
       </div>
-      {sub ? <div className="mt-auto line-clamp-2 pt-1.5 text-xs font-semibold">{sub}</div> : null}
+      {sub ? <div className="mt-auto line-clamp-2 pt-1.5 text-meta font-semibold">{sub}</div> : null}
     </>
   );
 

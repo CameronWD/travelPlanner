@@ -48,8 +48,8 @@ export function TripMenuItems({ trips, currentId }: { trips: SwitcherTrip[]; cur
             >
               <Dot />
               <span className="flex min-w-0 flex-1 flex-col items-start">
-                <span className="w-full truncate text-sm font-bold">{trip.name}</span>
-                <span className="w-full truncate text-xs text-muted-foreground">{trip.statusLine}</span>
+                <span className="w-full truncate text-body font-bold">{trip.name}</span>
+                <span className="w-full truncate text-meta text-muted-foreground">{trip.statusLine}</span>
               </span>
             </AppLink>
           </DropdownMenuItem>
@@ -92,18 +92,18 @@ export function TripSwitcher({ current, trips, variant = "card" }: TripSwitcherP
       <DropdownMenuTrigger
         aria-label={`Switch trip, currently ${current.name}`}
         className={cn(
-          "flex min-h-11 items-center gap-2 rounded-[14px] border-2 border-border bg-card shadow-hard-1",
+          "flex min-h-11 items-center gap-2 rounded-md border-2 border-border bg-card shadow-hard-1",
           variant === "card" ? "w-full px-3 py-2.5" : "px-2.5 py-1.5",
         )}
       >
         <Dot />
         {variant === "card" ? (
           <span className="flex min-w-0 flex-1 flex-col items-start text-left">
-            <span className="line-clamp-2 w-full break-words text-sm font-bold">{current.name}</span>
-            <span className="w-full truncate text-xs text-muted-foreground">{current.statusLine}</span>
+            <span className="line-clamp-2 w-full break-words text-body font-bold">{current.name}</span>
+            <span className="w-full truncate text-meta text-muted-foreground">{current.statusLine}</span>
           </span>
         ) : (
-          <span className="max-w-40 truncate text-sm font-bold">{current.name}</span>
+          <span className="max-w-40 truncate text-body font-bold">{current.name}</span>
         )}
         <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </DropdownMenuTrigger>

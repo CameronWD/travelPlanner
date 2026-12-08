@@ -50,13 +50,13 @@ export function Sidebar({ user, isAdmin, adminQueue, trip, switcher, counts, tri
   return (
     <aside
       data-testid="sidebar"
-      className="rail sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col gap-1 self-start overflow-hidden border-r-2 border-border bg-rail px-4 py-[22px] xl:flex print:hidden"
+      className="rail sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col gap-1 self-start overflow-hidden border-r-2 border-border bg-rail px-4 py-5 xl:flex print:hidden"
     >
       <div data-rail-scroll className="-mx-4 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-4 pb-1">
         <Link
           href="/trips"
           aria-label="Teepee, go to your trips"
-          className="mb-[18px] ml-1.5 flex w-fit items-center rounded-md"
+          className="mb-gutter ml-1.5 flex w-fit items-center rounded-md"
         >
           <Logo variant="lockup" size={34} />
         </Link>
@@ -80,20 +80,20 @@ export function Sidebar({ user, isAdmin, adminQueue, trip, switcher, counts, tri
  */
 export function SidebarTripPlaceholder({ trip }: { trip?: { id: string; name: string | null } | null }) {
   const cardClass =
-    "flex min-h-11 items-center gap-2.5 rounded-[14px] border-2 border-border bg-card px-3 py-2.5 shadow-hard-1";
+    "flex min-h-11 items-center gap-2.5 rounded-md border-2 border-border bg-card px-3 py-2.5 shadow-hard-1";
   const dot = <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full border-2 border-border bg-coral" />;
   if (!trip) {
     return (
       <Link href="/trips" className={cardClass}>
         {dot}
-        <span className="truncate text-sm font-bold">Choose a trip</span>
+        <span className="truncate text-body font-bold">Choose a trip</span>
       </Link>
     );
   }
   return (
     <div className={cardClass}>
       {dot}
-      {trip.name ? <span className="line-clamp-2 break-words text-sm font-bold">{trip.name}</span> : null}
+      {trip.name ? <span className="line-clamp-2 break-words text-body font-bold">{trip.name}</span> : null}
     </div>
   );
 }
@@ -101,7 +101,7 @@ export function SidebarTripPlaceholder({ trip }: { trip?: { id: string; name: st
 /** The switcher slot while the trip layout is still streaming its name (AppShellRail). */
 export function SidebarTripSkeleton() {
   return (
-    <div data-testid="sidebar-trip-skeleton" aria-hidden="true" className="flex min-h-11 items-center gap-2 rounded-[14px] border-2 border-border bg-card px-3 py-2.5 shadow-hard-1">
+    <div data-testid="sidebar-trip-skeleton" aria-hidden="true" className="flex min-h-11 items-center gap-2 rounded-md border-2 border-border bg-card px-3 py-2.5 shadow-hard-1">
       <span className="size-2.5 shrink-0 rounded-full border-2 border-border bg-coral" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex h-5 items-center"><Skeleton className="h-3.5 w-28" /></span>

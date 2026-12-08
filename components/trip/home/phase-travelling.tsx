@@ -160,9 +160,9 @@ export async function PhaseTravelling({
           <OutboxLine />
         </div>
         {todaysDayTitle && (
-          <p className="text-sm font-bold text-muted-foreground">{todaysDayTitle}</p>
+          <p className="text-body font-bold text-muted-foreground">{todaysDayTitle}</p>
         )}
-        <h2 className="font-display text-[30px] font-extrabold leading-none tracking-[-0.04em] text-foreground lg:text-4xl">
+        <h2 className="font-display text-page font-extrabold leading-none tracking-[-0.04em] text-foreground lg:text-display">
           <span className="sr-only">Today, </span>
           {formatLongDate(effectiveDate)}
         </h2>
@@ -172,7 +172,7 @@ export async function PhaseTravelling({
           </Suspense>
         )}
         {holidays.map((line) => (
-          <p key={line} role="note" className="flex items-start gap-1.5 text-[13px] font-semibold leading-5 text-muted-foreground">
+          <p key={line} role="note" className="flex items-start gap-1.5 text-meta font-semibold leading-5 text-muted-foreground">
             <CalendarHeart aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             {line}
           </p>
@@ -180,12 +180,12 @@ export async function PhaseTravelling({
 
         {/* Out-of-trip notice */}
         {isBeforeTrip && (
-          <p className="mt-1 text-sm font-medium text-muted-foreground">
+          <p className="mt-1 text-body font-semibold text-muted-foreground">
             Your trip starts on {formatLongDate(startDate)}. Here’s day one.
           </p>
         )}
         {isAfterTrip && (
-          <p className="mt-1 text-sm font-medium text-muted-foreground">
+          <p className="mt-1 text-body font-semibold text-muted-foreground">
             Your trip has ended. Looking back at the last day.
           </p>
         )}
@@ -261,7 +261,7 @@ async function TodaysPlanSection({
   const { hopsView } = (await extras)!;
   return (
     <Card className="p-3.5 lg:p-5" data-testid="todays-plan">
-      <h3 className="font-display text-lg font-extrabold leading-tight tracking-[-0.03em] text-foreground">
+      <h3 className="font-display text-title font-extrabold leading-tight tracking-[-0.03em] text-foreground">
         Today’s plan
       </h3>
       <div className="mt-2.5">
@@ -464,7 +464,7 @@ function RevealNudges({ nudges }: { nudges: TravellingLeadView["revealNudges"] }
       <ul className="flex flex-col gap-1.5">
         {nudges.map((n) => (
           <li key={n.id}>
-            <Link href={n.href} className="inline-flex items-center gap-1.5 text-sm font-bold text-foreground hover:underline">
+            <Link href={n.href} className="inline-flex items-center gap-1.5 text-body font-bold text-foreground hover:underline">
               {n.title}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>

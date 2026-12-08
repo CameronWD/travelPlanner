@@ -62,7 +62,7 @@ export function HomeFreshness({ renderedAt }: { renderedAt: number }) {
 
   if (!stale || offline) return null;
   return (
-    <p role="status" className="mb-4 rounded-md border border-border bg-muted px-3 py-2 text-sm text-foreground print:hidden">
+    <p role="status" className="mb-4 rounded-md border border-border bg-muted px-3 py-2 text-body text-foreground print:hidden">
       {failedFor === renderedAt ? "Couldn't update just now. Showing the copy you had." : "Updating…"}
     </p>
   );

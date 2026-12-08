@@ -86,8 +86,8 @@ export default async function AccountPage() {
   }
 
   return (
-    <div className="flex flex-col gap-3 lg:gap-[18px]">
-      <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em] text-foreground lg:text-4xl">
+    <div className="flex flex-col gap-3 lg:gap-gutter">
+      <h1 className="font-display text-page font-extrabold tracking-[-0.03em] text-foreground lg:text-display">
         Account
       </h1>
 
@@ -96,18 +96,18 @@ export default async function AccountPage() {
       {/* Desktop: who you are on the left, what's true of you across Trips on
           the right (Feedback cmumcobiy000104l71fkyacxo — the You card used to
           run the full page width). Phones stack, You first. */}
-      <div data-account-grid className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,22rem)_minmax(0,40rem)] lg:items-start lg:gap-[18px]">
+      <div data-account-grid className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,22rem)_minmax(0,40rem)] lg:items-start lg:gap-gutter">
         {/* ── Left column: You, then (Admins) the Admin queue — the card the
             You tab's dot leads to (spec 2026-10-02 §C). ── */}
-        <div data-account-left className="flex flex-col gap-3 lg:gap-[18px]">
-          <Card role="region" aria-labelledby="account-you" className="p-[18px]">
+        <div data-account-left className="flex flex-col gap-3 lg:gap-gutter">
+          <Card role="region" aria-labelledby="account-you" className="p-gutter">
             <CardTitle id="account-you">You</CardTitle>
             <div className="mt-3.5">
               <ProfileCard user={profileUser} />
             </div>
           </Card>
           {isAdmin ? <AdminQueueCard queue={adminQueue} /> : null}
-          <Card role="region" aria-labelledby="account-details" className="p-[18px]">
+          <Card role="region" aria-labelledby="account-details" className="p-gutter">
             <CardTitle id="account-details">Your details</CardTitle>
             <div className="mt-3.5">
               <TravellerDetailsForm
@@ -117,9 +117,9 @@ export default async function AccountPage() {
           </Card>
         </div>
 
-        <div data-account-right className="flex flex-col gap-3 lg:gap-[18px]">
+        <div data-account-right className="flex flex-col gap-3 lg:gap-gutter">
           {/* ── Devices ── */}
-          <Card role="region" aria-labelledby="account-devices" className="p-[18px]">
+          <Card role="region" aria-labelledby="account-devices" className="p-gutter">
             <CardTitle id="account-devices">Devices</CardTitle>
             <div className="mt-3.5 flex flex-col gap-3">
               <DevicesPanel initial={devices} now={now} />
@@ -134,7 +134,7 @@ export default async function AccountPage() {
 
           {/* ── Connected apps (ADR 0071): the Claude connections this
               Traveller has allowed, each with Disconnect. ── */}
-          <Card role="region" aria-labelledby="account-connected-apps" className="p-[18px]">
+          <Card role="region" aria-labelledby="account-connected-apps" className="p-gutter">
             <CardTitle id="account-connected-apps">Connected apps</CardTitle>
             <div className="mt-3.5">
               <ConnectedAppsPanel initial={connectedApps} now={now} />
@@ -143,7 +143,7 @@ export default async function AccountPage() {
 
           {/* ── Per-trip digest switches — no account-wide mute; each trip's
               own switch is the only control. ── */}
-          <Card role="region" aria-labelledby="account-digests" className="p-[18px]">
+          <Card role="region" aria-labelledby="account-digests" className="p-gutter">
             <CardTitle id="account-digests">Which trips send you a digest</CardTitle>
             <div className="mt-3.5">
               <TripDigestsPanel initial={trips} />

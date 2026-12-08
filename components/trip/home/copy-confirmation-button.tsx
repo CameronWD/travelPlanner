@@ -24,7 +24,7 @@ export function CopyConfirmationButton({ confirmation }: { confirmation: string 
       type="button"
       onClick={copy}
       aria-label={copied ? "Copied" : "Copy confirmation number"}
-      className="inline-grid size-11 shrink-0 place-items-center rounded-[12px] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="inline-grid size-11 shrink-0 place-items-center rounded-sm focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
     </button>

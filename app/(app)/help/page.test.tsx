@@ -30,7 +30,7 @@ describe("global /help page", () => {
     const h1 = screen.getByRole("heading", { level: 1 });
     expect(h1.textContent).toBe("How to use Teepee");
     expect(h1.className).toMatch(/\bfont-extrabold\b/);
-    expect(h1.className).toMatch(/\blg:text-4xl\b/);
+    expect(h1.className).toMatch(/\blg:text-display\b/);
     // The kit's three-up topic grid needs the main column, not a 3xl strip.
     expect(container.innerHTML).not.toContain("max-w-3xl");
   });

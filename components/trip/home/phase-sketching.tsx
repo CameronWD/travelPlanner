@@ -60,12 +60,12 @@ export async function PhaseSketching({
 
   return (
     <div className={`grid grid-cols-1 ${HOME_GRID_GAP} lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start`}>
-      <Card tone="coral" shadow={3} radius="xl" className="flex flex-col p-[18px] lg:p-[22px]">
+      <Card tone="coral" shadow={3} radius="xl" className="flex flex-col p-gutter lg:p-5">
         <Badge caps className="self-start">Sketching</Badge>
-        <h2 className="mt-3.5 font-display text-[34px] font-extrabold leading-none tracking-[-0.04em] text-balance">
+        <h2 className="mt-3.5 font-display text-display font-extrabold leading-none tracking-[-0.04em] text-balance">
           {tripName}
         </h2>
-        <p className="mt-2 text-[13px] font-semibold">
+        <p className="mt-2 text-meta font-semibold">
           {stops.length} place{stops.length === 1 ? "" : "s"} · ~{totalNights} night{totalNights === 1 ? "" : "s"} sketched
         </p>
         <div className="mt-4">
@@ -82,11 +82,11 @@ export async function PhaseSketching({
             const chapter = s.chapterId ? chapterById.get(s.chapterId) : undefined;
             return (
               <li key={s.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5">
-                <span className="min-w-0 break-words font-display text-[15px] font-extrabold tracking-[-0.02em] text-foreground">{s.name}</span>
-                <span className="text-right text-xs font-semibold tabular-nums text-muted-foreground">~{s.nights ?? 0}n</span>
+                <span className="min-w-0 break-words font-display text-body font-extrabold tracking-[-0.02em] text-foreground">{s.name}</span>
+                <span className="text-right text-meta font-semibold tabular-nums text-muted-foreground">~{s.nights ?? 0}n</span>
                 {(s.country || chapter) && (
                   <div className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-                    {s.country && <span className="text-xs font-semibold text-muted-foreground">{s.country}</span>}
+                    {s.country && <span className="text-meta font-semibold text-muted-foreground">{s.country}</span>}
                     {chapter && <ChapterChip name={chapter.name} colour={chapter.colour} />}
                   </div>
                 )}

@@ -27,11 +27,11 @@ export function CountdownPolaroid({ tripId, url, aspect, version, focalX, focalY
     <div
       data-polaroid
       // bg-white, not bg-card: the island re-scopes --card to a translucent paper, which reads pink on coral.
-      className="pointer-events-auto relative mr-[18px] w-[176px] shrink-0 rotate-[4deg] self-center rounded-[10px] border-2 border-border bg-white p-2 pb-[30px] shadow-hard-2"
+      className="pointer-events-auto relative mr-gutter w-[176px] shrink-0 rotate-[4deg] self-center rounded-sm border-2 border-border bg-white p-2 pb-7 shadow-hard-2"
     >
       <div
         className={cn(
-          "relative overflow-hidden rounded-[4px] border-2 border-border bg-muted",
+          "relative overflow-hidden rounded-full border-2 border-border bg-muted",
           landscape ? "aspect-[4/3]" : "aspect-[3/4]",
         )}
       >
@@ -57,7 +57,7 @@ export function CountdownPolaroid({ tripId, url, aspect, version, focalX, focalY
         trigger={
           <button
             type="button"
-            className="absolute inset-0 flex items-end justify-center rounded-[8px] pb-[7px] text-[11px] font-bold text-muted-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="absolute inset-0 flex items-end justify-center rounded-sm pb-2 text-caption font-bold text-muted-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             Change<span className="sr-only"> cover photo</span>
           </button>
@@ -77,7 +77,7 @@ export function AddCoverPhotoButton({ tripId }: { tripId: string }) {
       trigger={
         <button
           type="button"
-          className="pointer-events-auto relative inline-flex items-center whitespace-nowrap rounded-full border-2 border-dashed border-border px-2.5 py-1 text-xs font-bold after:absolute after:inset-x-0 after:-inset-y-[9px] after:content-[''] text-foreground hover:bg-card/40 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="pointer-events-auto relative inline-flex items-center whitespace-nowrap rounded-full border-2 border-dashed border-border px-2.5 py-1 text-meta font-bold after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] text-foreground hover:bg-card/40 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           + Add a photo
         </button>

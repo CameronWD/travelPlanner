@@ -6,6 +6,8 @@ import { currencySymbol } from "@/lib/money/money";
 import type { PhaseDescription } from "@/lib/trip-phase";
 import { CoverPhotoImage } from "@/components/trips/cover-photo-image";
 
+const HERO_NUMBER = "text-[88px] lg:text-[120px]";
+
 export interface PhoneCoverPhoto {
   url: string;
   name: string;
@@ -47,11 +49,11 @@ export function CountdownHero({
 
   const count = (className: string) => (
     <div role="img" aria-label={ariaCountdown} className={className}>
-      <span className="font-display text-[88px] font-extrabold leading-[0.9] tracking-[-0.06em] lg:text-[120px]">
+      <span className={`font-display ${HERO_NUMBER} font-extrabold leading-[0.9] tracking-[-0.06em]`}>
         {description.countdownValue}
       </span>
       {description.countdownUnit && (
-        <span className="whitespace-nowrap font-display text-[22px] font-extrabold leading-[1.05] tracking-[-0.03em] lg:text-[28px]">
+        <span className="whitespace-nowrap font-display text-section font-extrabold leading-[1.05] tracking-[-0.03em] lg:text-page">
           {description.countdownUnit.toLowerCase()}
         </span>
       )}
@@ -79,7 +81,7 @@ export function CountdownHero({
       tone="coral"
       shadow={3}
       radius="xl"
-      className="flex flex-col p-[18px] lg:row-span-2 lg:min-h-0 lg:p-[22px]"
+      className="flex flex-col p-gutter lg:row-span-2 lg:min-h-0 lg:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <Badge caps variant={urgent ? "warning" : undefined}>
@@ -97,9 +99,9 @@ export function CountdownHero({
           {/* bg-white, not bg-card: the island re-scopes --card to a translucent paper, which reads pink on coral. */}
           <div
             data-testid="countdown-cover"
-            className="lg:hidden -my-2 w-24 sm:w-32 shrink-0 self-center rotate-[4deg] rounded-[8px] border-2 border-border bg-white p-1.5 pb-4 shadow-hard-2"
+            className="lg:hidden -my-2 w-24 sm:w-32 shrink-0 self-center rotate-[4deg] rounded-sm border-2 border-border bg-white p-1.5 pb-4 shadow-hard-2"
           >
-            <div className="relative aspect-[3/4] overflow-hidden rounded-[3px] border-2 border-border bg-muted">
+            <div className="relative aspect-[3/4] overflow-hidden rounded-full border-2 border-border bg-muted">
               <CoverPhotoImage
                 url={phoneCover.url}
                 alt={`${phoneCover.name} cover photo`}

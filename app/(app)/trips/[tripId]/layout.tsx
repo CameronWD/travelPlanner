@@ -194,15 +194,15 @@ export default async function TripLayout({
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <h1
                         className={cn(
-                          "font-display text-2xl sm:text-3xl font-semibold leading-tight tracking-tight text-foreground break-words",
+                          "font-display text-section sm:text-page font-semibold leading-tight tracking-tight text-foreground break-words",
                           tripPhase === "sketching" && "max-md:[[data-trip-home]_&]:sr-only",
                         )}
                       >
                         {trip.name}
                       </h1>
-                      <div className="hidden flex-wrap items-center gap-2 text-sm text-muted-foreground sm:flex">
+                      <div className="hidden flex-wrap items-center gap-2 text-body text-muted-foreground sm:flex">
                         <span>{dateRange}</span>
-                        <Badge variant="outline" className="font-mono text-xs">
+                        <Badge variant="outline" className="font-mono text-meta">
                           {trip.homeCurrency}
                         </Badge>
                       </div>
@@ -222,7 +222,7 @@ export default async function TripLayout({
 
                   {/* Phones: dates and the actions share one wrapping line; sm+: contents, so the actions sit right of the name block. */}
                   <div data-trip-header-line className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:contents">
-                    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground sm:hidden">
+                    <div className="flex flex-wrap items-center gap-2 text-body text-muted-foreground sm:hidden">
                       <span>{dateRangeShort}</span>
                     </div>
                     {/* Traveller avatars + fork switcher + notification bell */}
@@ -239,7 +239,7 @@ export default async function TripLayout({
                               <TravellerAvatar key={user.id} traveller={user} size={32} ring className="size-7 sm:size-8" />
                             ))}
                             {trip.members.length > 6 && (
-                              <div className="flex size-7 items-center justify-center rounded-full bg-muted ring-2 ring-background text-xs font-medium text-muted-foreground sm:size-8">
+                              <div className="flex size-7 items-center justify-center rounded-full bg-muted ring-2 ring-background text-meta font-semibold text-muted-foreground sm:size-8">
                                 +{trip.members.length - 6}
                               </div>
                             )}

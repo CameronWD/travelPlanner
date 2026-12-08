@@ -31,7 +31,7 @@ function renderGrid(hasCover: boolean) {
 describe("desktopHomeGridClass", () => {
   it("is a 12-column grid, 18px gaps, a first row of at least 300px with a cover that grows with its content (spec 2026-10-12 W9)", () => {
     const cls = desktopHomeGridClass(true);
-    expect(cls).toContain("grid grid-cols-12 gap-[18px]");
+    expect(cls).toContain("grid grid-cols-12 gap-gutter");
     expect(cls).toContain("grid-rows-[minmax(300px,auto)_1fr]");
     expect(cls).not.toMatch(/grid-rows-\[300px_/);
   });
@@ -91,7 +91,7 @@ describe("TravellingDesktopGrid (spec D)", () => {
 
   it("is the 12-column, 18px-gap grid with a first row of at least 300px under a cover, 200px without, that grows with its tiles (spec 2026-12-02 D1)", () => {
     expect(travellingDesktopGridClass(true)).toBe(TRAVELLING_GRID_CLASS_COVER);
-    expect(TRAVELLING_GRID_CLASS_COVER).toContain("grid grid-cols-12 gap-[18px]");
+    expect(TRAVELLING_GRID_CLASS_COVER).toContain("grid grid-cols-12 gap-gutter");
     expect(TRAVELLING_GRID_CLASS_COVER).toContain("grid-rows-[minmax(300px,auto)_minmax(26rem,auto)_auto]");
     expect(TRAVELLING_GRID_CLASS_NO_COVER).toContain("grid-rows-[minmax(200px,auto)_minmax(26rem,auto)_auto]");
     expect(TRAVELLING_GRID_CLASS_COVER).not.toMatch(/grid-rows-\[\d+px_/);
@@ -165,7 +165,7 @@ describe("PastDesktopGrid (spec D)", () => {
     const slot = (id: string) => screen.getByTestId(id).parentElement as HTMLElement;
     const grid = slot("countdown").parentElement as HTMLElement;
     expect(grid.className).toBe(pastDesktopGridClass(true));
-    expect(pastDesktopGridClass(true)).toContain("grid grid-cols-12 gap-[18px]");
+    expect(pastDesktopGridClass(true)).toContain("grid grid-cols-12 gap-gutter");
     expect(pastDesktopGridClass(true)).toContain("grid-rows-[minmax(300px,auto)_auto_auto]");
     expect(pastDesktopGridClass(false)).toContain("grid-rows-[minmax(200px,auto)_auto_auto]");
     expect(slot("countdown")).toHaveClass("col-span-8");

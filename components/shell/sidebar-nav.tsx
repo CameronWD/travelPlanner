@@ -32,7 +32,7 @@ export interface SidebarNavCounts {
  * client component would risk dragging server-only code into the client
  * bundle. sidebar-nav-counts.tsx imports this constant instead.
  */
-export const COUNT_CLASS = "text-[11px] font-extrabold";
+export const COUNT_CLASS = "text-caption font-extrabold";
 
 /**
  * 42px row; the `before:` overlay grows the hit area 1px above and below to
@@ -41,7 +41,7 @@ export const COUNT_CLASS = "text-[11px] font-extrabold";
  */
 function rowClass(active: boolean) {
   return cn(
-    "relative flex h-[42px] items-center justify-between gap-2 rounded-[12px] border-2 px-3 text-[15px] font-bold text-foreground",
+    "relative flex h-[42px] items-center justify-between gap-2 rounded-sm border-2 px-3 text-body font-bold text-foreground",
     "before:absolute before:inset-x-0 before:-inset-y-px before:content-['']",
     active ? "border-border bg-coral text-on-accent shadow-hard-1" : "border-transparent hover:border-border",
   );
@@ -77,7 +77,7 @@ function Row({ href, label, match, nav, count, icon: Icon }: { href: Route; labe
  * switcher (mt-0); later ones (including "Across trips") get the usual
  * mt-4 gap.
  */
-const EYEBROW = "mx-3 mb-1 mt-4 text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground";
+const EYEBROW = "mx-3 mb-1 mt-4 text-label text-muted-foreground";
 
 /**
  * The sidebar's navigation (≥1280px): thirteen trip rows in three groups

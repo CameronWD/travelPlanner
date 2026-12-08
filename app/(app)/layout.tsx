@@ -178,7 +178,7 @@ export default async function AppLayout({
             <CommandPaletteTrigger />
             <AppLink
               href="/globe"
-              className="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground md:hidden"
+              className="inline-flex min-h-11 items-center rounded-md px-2 text-body font-semibold text-foreground/80 transition-colors hover:text-foreground md:hidden"
             >
               Globe
             </AppLink>

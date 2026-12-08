@@ -271,7 +271,7 @@ describe("NowNextCard Back to stay", () => {
     const parent = links[0].parentElement!;
     for (const link of links) expect(link.parentElement).toBe(parent);
     expect(parent.className.split(/\s+/)).toEqual(expect.arrayContaining(["grid", "grid-flow-col", "auto-cols-fr"]));
-    for (const link of links) expect(link.className.split(/\s+/)).toEqual(expect.arrayContaining(["flex-col", "min-h-14", "text-[13px]"]));
+    for (const link of links) expect(link.className.split(/\s+/)).toEqual(expect.arrayContaining(["flex-col", "min-h-14", "text-meta"]));
   };
 
   it("puts the three buttons in one row of equal tiles, icon above label", () => {

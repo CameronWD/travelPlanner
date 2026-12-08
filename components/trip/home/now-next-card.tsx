@@ -15,7 +15,7 @@ import type { LocalMode } from "@/lib/travel-times/hops";
 import type { NowNext } from "@/lib/now-next";
 
 const ROW = "grid grid-flow-col auto-cols-fr gap-2";
-const TILE = "h-auto min-h-14 flex-col gap-1 whitespace-normal rounded-2xl px-1 py-2 text-center text-[13px] font-bold leading-tight";
+const TILE = "h-auto min-h-14 flex-col gap-1 whitespace-normal rounded-xl px-1 py-2 text-center text-meta font-bold leading-tight";
 
 export function NowNextCard({
   nowNext,
@@ -53,9 +53,9 @@ export function NowNextCard({
     return (
       <Card className="flex flex-col gap-3 p-3.5">
         <div>
-          <p className="text-sm font-bold text-muted-foreground">Nothing else scheduled</p>
+          <p className="text-body font-bold text-muted-foreground">Nothing else scheduled</p>
           {tomorrow && (
-            <p className="mt-1 text-[13px] font-semibold">{tomorrow.routeLabel ? `${tomorrowTime} · ${tomorrow.routeLabel}` : tomorrowTime}</p>
+            <p className="mt-1 text-meta font-semibold">{tomorrow.routeLabel ? `${tomorrowTime} · ${tomorrow.routeLabel}` : tomorrowTime}</p>
           )}
         </div>
         <div className={ROW}>
@@ -109,12 +109,12 @@ export function NowNextCard({
   }
 
   return (
-    <Card tone="coral" shadow={4} radius="xl" className="p-[18px]">
+    <Card tone="coral" shadow={4} radius="xl" className="p-gutter">
       <p className="text-label">{eyebrow}</p>
-      <p className="mt-1.5 font-display text-2xl font-extrabold leading-[1.1] tracking-[-0.03em] text-balance">
+      <p className="mt-1.5 font-display text-section font-extrabold leading-[1.1] tracking-[-0.03em] text-balance">
         {headline}
       </p>
-      {detail && <p className="mt-1 text-[13px] font-semibold">{detail}</p>}
+      {detail && <p className="mt-1 text-meta font-semibold">{detail}</p>}
       <div className={cn("mt-3.5", ROW)}>
         {directions && (
           <Button asChild variant="primary" size="md" className={TILE}>

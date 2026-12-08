@@ -42,12 +42,12 @@ export default async function WhatsNewPage() {
     // One grid for the title and the release columns (I-3): the title block
     // sits in the first column, so at ≥1024 it lines up with the centred
     // cards rather than the shell's left edge. Below lg it's a plain stack.
-    <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,38rem)_14rem] lg:justify-center lg:gap-x-12 lg:gap-y-[18px]">
+    <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,38rem)_14rem] lg:justify-center lg:gap-x-12 lg:gap-y-gutter">
       <div className="flex flex-col gap-1.5 lg:col-start-1">
-        <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em] text-foreground lg:text-4xl">
+        <h1 className="font-display text-page font-extrabold tracking-[-0.03em] text-foreground lg:text-display">
           What’s new
         </h1>
-        <p className="text-[13px] font-medium text-muted-foreground">
+        <p className="text-meta font-semibold text-muted-foreground">
           Changes to Teepee, newest first.
         </p>
       </div>
@@ -71,11 +71,11 @@ export default async function WhatsNewPage() {
                   data-slot="release"
                   tone={lead ? "coral" : "white"}
                   shadow={lead ? 4 : 2}
-                  className="scroll-mt-20 p-[18px] md:scroll-mt-6"
+                  className="scroll-mt-20 p-gutter md:scroll-mt-6"
                 >
                   <h2
                     className={cn(
-                      "text-[11px] font-bold uppercase leading-tight tracking-[0.08em]",
+                      "text-caption font-bold uppercase leading-tight tracking-[0.08em]",
                       lead ? "text-foreground" : "text-muted-foreground",
                     )}
                   >
@@ -86,8 +86,8 @@ export default async function WhatsNewPage() {
                       <li
                         key={note.publishedAt}
                         className={cn(
-                          "flex gap-2 font-medium leading-snug text-foreground",
-                          lead ? "text-[15px]" : "text-[13px]",
+                          "flex gap-2 font-semibold leading-snug text-foreground",
+                          lead ? "text-body" : "text-meta",
                         )}
                       >
                         <span aria-hidden="true" className="select-none font-extrabold">
@@ -113,7 +113,7 @@ export default async function WhatsNewPage() {
                 <li key={group.date}>
                   <a
                     href={`#release-${group.date}`}
-                    className="text-[13px] font-semibold text-muted-foreground underline decoration-transparent underline-offset-2 hover:text-foreground hover:decoration-current"
+                    className="text-meta font-semibold text-muted-foreground underline decoration-transparent underline-offset-2 hover:text-foreground hover:decoration-current"
                   >
                     {formatDate(group.date)}
                   </a>

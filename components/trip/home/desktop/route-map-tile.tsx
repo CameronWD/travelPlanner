@@ -115,7 +115,7 @@ export function RouteMapTile({ stops, tripId, stopCount, mountWhen = true, compa
           action={
             <Link
               href={tripHref("/plan?add=stop")}
-              className="inline-flex min-h-11 items-center rounded-full border-2 border-border bg-primary px-4 text-sm font-bold text-primary-foreground shadow-hard-2"
+              className="inline-flex min-h-11 items-center rounded-full border-2 border-border bg-primary px-4 text-body font-bold text-primary-foreground shadow-hard-2"
             >
               + Add a stop
             </Link>
@@ -158,7 +158,7 @@ export function RouteMapTile({ stops, tripId, stopCount, mountWhen = true, compa
               onClick={() => setView(c.value)}
               className={cn(
                 HIT,
-                "rounded-full border-2 border-border px-3 py-1.5 text-[13px] font-bold shadow-hard-1",
+                "rounded-full border-2 border-border px-3 py-1.5 text-meta font-bold shadow-hard-1",
                 selected ? "bg-primary text-primary-foreground" : "bg-card text-foreground",
               )}
             >
@@ -176,20 +176,20 @@ export function RouteMapTile({ stops, tripId, stopCount, mountWhen = true, compa
               type="button"
               onClick={() => setFocus((f) => ({ id: s.id, seq: (f?.seq ?? 0) + 1 }))}
               aria-label={`Show ${s.name} on the map`}
-              className="flex w-[190px] items-start gap-2.5 rounded-[16px] border-2 border-border bg-card p-3 text-left shadow-hard-1"
+              className="flex w-[190px] items-start gap-2.5 rounded-md border-2 border-border bg-card p-3 text-left shadow-hard-1"
             >
               <span
                 aria-hidden="true"
                 className={cn(
-                  "grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-extrabold",
+                  "grid size-6 shrink-0 place-items-center rounded-full text-caption font-extrabold",
                   HUE_CLASSES[s.stopColour].chip,
                 )}
               >
                 {s.number}
               </span>
               <span className="flex min-w-0 flex-col">
-                <span className="truncate text-sm font-bold">{s.name}</span>
-                <span className="text-xs text-muted-foreground">{s.nextLine}</span>
+                <span className="truncate text-body font-bold">{s.name}</span>
+                <span className="text-meta text-muted-foreground">{s.nextLine}</span>
               </span>
             </button>
           ))}

@@ -78,13 +78,13 @@ export function HomeHeader({
         <div data-slot="home-trip-switcher" className="mb-1 flex xl:hidden">
           <TripSwitcherFromContext tripId={tripId} fallbackName={tripName} variant="pill" />
         </div>
-        <p className="text-[15px] font-medium text-muted-foreground">Hey {firstName}</p>
-        <h1 className="break-words font-display text-[40px] font-extrabold leading-[1.05] tracking-[-0.02em] text-foreground">
+        <p className="text-body font-semibold text-muted-foreground">Hey {firstName}</p>
+        <h1 className="break-words font-display text-display font-extrabold leading-[1.05] tracking-[-0.02em] text-foreground">
           {tripName}
         </h1>
         {metaLine || offline ? (
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            {metaLine ? <p className="text-[15px] font-semibold text-foreground">{metaLine}</p> : null}
+            {metaLine ? <p className="text-body font-semibold text-foreground">{metaLine}</p> : null}
             {offline}
           </div>
         ) : null}
@@ -106,7 +106,7 @@ export function HomeHeader({
                 <TravellerAvatar key={m.id} traveller={m} size={40} ring className="border-2 border-border" />
               ))}
               {extra > 0 ? (
-                <span className="relative grid size-10 place-items-center rounded-full border-2 border-border bg-card ring-2 ring-background text-xs font-extrabold text-foreground">
+                <span className="relative grid size-10 place-items-center rounded-full border-2 border-border bg-card ring-2 ring-background text-meta font-extrabold text-foreground">
                   +{extra}
                 </span>
               ) : null}
@@ -116,7 +116,7 @@ export function HomeHeader({
 
         <Link
           href={tripPath(tripSlug, "/plan?add=stop")}
-          className="inline-flex h-11 items-center whitespace-nowrap rounded-full border-2 border-border bg-primary px-5 text-sm font-extrabold text-primary-foreground shadow-[4px_4px_0_var(--color-coral)] transition-transform hover:-translate-x-px hover:-translate-y-px focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+          className="inline-flex h-11 items-center whitespace-nowrap rounded-full border-2 border-border bg-primary px-5 text-body font-extrabold text-primary-foreground shadow-pop shadow-pop-coral transition-transform hover:-translate-x-px hover:-translate-y-px focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
         >
           + Add a stop
         </Link>

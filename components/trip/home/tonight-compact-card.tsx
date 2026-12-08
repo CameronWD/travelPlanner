@@ -21,8 +21,8 @@ export function TonightCompactCard({
   const body = (
     <>
       <span className="block text-label text-muted-foreground">Tonight</span>
-      <span className="mt-1 line-clamp-2 break-words text-sm font-bold text-foreground" title={card.name}>{card.name}</span>
-      <span className="mt-0.5 block text-[13px] font-semibold text-muted-foreground">{`night ${card.night} of ${card.of}`}</span>
+      <span className="mt-1 line-clamp-2 break-words text-body font-bold text-foreground" title={card.name}>{card.name}</span>
+      <span className="mt-0.5 block text-meta font-semibold text-muted-foreground">{`night ${card.night} of ${card.of}`}</span>
     </>
   );
   return (
@@ -40,15 +40,15 @@ export function TonightCompactCard({
         body
       )}
       {card.confirmation && (
-        <div className="flex items-center gap-1 text-[13px] font-semibold">
+        <div className="flex items-center gap-1 text-meta font-semibold">
           <StayConfirmation value={card.confirmation} />
           <CopyConfirmationButton confirmation={card.confirmation} />
         </div>
       )}
       {card.isCheckInDay && (
         <>
-          {card.address && <p className="break-words text-[13px] font-semibold">{card.address}</p>}
-          {card.checkInTime && <p className="text-[13px] font-semibold">{`Check-in from ${card.checkInTime}`}</p>}
+          {card.address && <p className="break-words text-meta font-semibold">{card.address}</p>}
+          {card.checkInTime && <p className="text-meta font-semibold">{`Check-in from ${card.checkInTime}`}</p>}
           {card.directionsHref && (
             <Button asChild variant="secondary" size="md" className="min-h-11 self-start">
               <UsageAnchor action="directions-back-tapped" href={card.directionsHref} target="_blank" rel="noopener noreferrer">

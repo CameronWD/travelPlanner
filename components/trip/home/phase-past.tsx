@@ -98,7 +98,7 @@ export async function PhasePast({ tripId, userId, trip, nextSteps, layout = "pho
   // StatCard row (teal nights · sun trip cost · lilac paid so far).
   // ---------------------------------------------------------------------------
   const wrapHeading = (
-    <h2 className="font-display text-[30px] font-extrabold leading-none tracking-[-0.04em] text-foreground lg:text-4xl">
+    <h2 className="font-display text-page font-extrabold leading-none tracking-[-0.04em] text-foreground lg:text-display">
       That’s a wrap
     </h2>
   );

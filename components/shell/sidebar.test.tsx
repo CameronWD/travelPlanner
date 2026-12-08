@@ -79,7 +79,7 @@ describe("Sidebar", () => {
   it("is the ≥1280px chrome: hidden below xl, sticky at full height, 248px sun", () => {
     renderSidebar();
     const aside = screen.getByTestId("sidebar");
-    for (const c of ["hidden", "xl:flex", "sticky", "top-0", "h-dvh", "w-[248px]", "rail", "bg-rail", "border-r-2", "border-border", "py-[22px]", "px-4"]) {
+    for (const c of ["hidden", "xl:flex", "sticky", "top-0", "h-dvh", "w-[248px]", "rail", "bg-rail", "border-r-2", "border-border", "py-5", "px-4"]) {
       expect(aside.className.split(/\s+/)).toContain(c);
     }
   });
@@ -127,7 +127,7 @@ describe("Sidebar", () => {
   it("styles rows 42px, radius-12, 15px bold; inactive rows keep a transparent border", () => {
     renderSidebar();
     const home = within(mainNav()).getByRole("link", { name: "Home" });
-    for (const c of ["h-[42px]", "rounded-[12px]", "px-3", "text-[15px]", "font-bold", "border-2", "border-transparent", "hover:border-border"]) {
+    for (const c of ["h-[42px]", "rounded-sm", "px-3", "text-body", "font-bold", "border-2", "border-transparent", "hover:border-border"]) {
       expect(home.className.split(/\s+/)).toContain(c);
     }
     expect(home.parentElement!.className).toContain("py-px");
@@ -212,7 +212,7 @@ describe("Sidebar", () => {
   it("renders the Across trips eyebrow with Trips and Globe", () => {
     renderSidebar();
     const eyebrow = screen.getByText("Across trips");
-    expect(eyebrow.className).toContain("uppercase");
+    expect(eyebrow.className).toContain("text-label");
     const href = (name: string) => within(mainNav()).getByRole("link", { name }).getAttribute("href");
     expect(href("Trips")).toBe("/trips");
     expect(href("Globe")).toBe("/globe");

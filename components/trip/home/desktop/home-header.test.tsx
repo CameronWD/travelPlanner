@@ -66,7 +66,7 @@ describe("HomeHeader", () => {
     renderHeader();
     expect(screen.getByText("Hey Cameron")).toBeInTheDocument();
     const h1 = screen.getByRole("heading", { level: 1, name: "Bali and Europe" });
-    expect(h1.className).toContain("text-[40px]");
+    expect(h1.className).toContain("text-display");
     expect(screen.getByText("4 Dec 2026 – 8 Jan 2027 · AUD")).toBeInTheDocument();
   });
 

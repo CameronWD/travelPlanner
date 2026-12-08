@@ -97,7 +97,7 @@ export function OfflineLine({
   }
 
   return (
-    <p role="status" className={cn("text-xs font-semibold", className)}>
+    <p role="status" className={cn("text-meta font-semibold", className)}>
       {body}
     </p>
   );
