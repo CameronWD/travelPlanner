@@ -37,14 +37,15 @@ people to plan travel together. Two top-level surfaces: a **Globe** (a shared, c
 world map of places you want to go) and **Trips** (each with an itinerary, budget, calendar,
 journal, checklists, files, and more). It's **mobile-first** and **installable** (offline,
 home-screen icon, safe-area insets), works in **light and dark**, and is co-edited in real
-time by trip members. Today's look is "warm & playful": a coral/terracotta primary, a teal
-accent, 1rem radii, a serif display font (Fraunces), and soft warm-tinted shadows.
+time by trip members. Today's look is the Playground system: ink primary actions with a coral accent, 2px
+outlines, hard offset shadows with no blur, a 20px card radius, Bricolage Grotesque for
+display and Plus Jakarta Sans for the body.
 
 ## A2 · What to deliver (the two tiers)
 
-**Architecture, top to bottom:**
+**Architecture, top to bottom** (`app/globals.css` is the source; `design/tokens.json` mirrors it, see [§A3](#a3--design-tokens-current-values)):
 ```
-CSS custom properties        --primary: 12 84% 60%;   (HSL *channels*, no hsl() wrapper)
+CSS custom properties        --primary: 60 4% 11%;   (HSL *channels*, no hsl() wrapper)
    ↓  @theme inline (Tailwind v4)   --color-primary: hsl(var(--primary));
 Tailwind utilities           bg-primary, text-primary, bg-primary/90   (opacity via "/NN")
    ↓  class-variance-authority + cn()
@@ -54,9 +55,9 @@ Component variants           <Button variant="primary">
 **Tier 1 — Foundation (ports back as edits to `globals.css`):**
 - [ ] A value for **every token** in [§A3](#a3--design-tokens-current-values), in **light and dark**.
 - [ ] Font choices + the heading/display type scale ([§A4](#a4--typography)).
-- [ ] Radius, shadow, and spacing scales ([§A5](#a5--layout-spacing-elevation--the-shell)).
-- [ ] A six-hue **category palette**, light + dark ([§A7](#a7--category-colour-system)).
-- [ ] A **dark map tile style** (there is none today — a real gap; see [§C2](#c2--globe--maps)).
+- [ ] Radius, shadow, motion, spacing and z scales ([§A5](#a5--layout-spacing-elevation--the-shell)).
+- [ ] A nine-hue **category palette**, light + dark ([§A7](#a7--category-colour-system)).
+- [ ] A **dark map tile style** if the maps need one (see [§C2](#c2--globe--maps), pre-Playground).
 
 **Tier 2 — Structure (ports back as component rebuilds):**
 - [ ] Redesigned **layouts / card anatomy / navigation** for whichever surfaces you're
@@ -65,118 +66,253 @@ Component variants           <Button variant="primary">
 - [ ] Restyle notes for the **primitives** in [§A6](#a6--ui-primitive-library) (fills, borders, states).
 
 **Format rules that keep the port mechanical:**
-- Colours as **HSL channel triplets** (`36 40% 97%`), not `hsl(...)`, not hex (give hex too if easier). Raw channels are required so opacity utilities (`bg-primary/10`) work.
+- Colours as **HSL channel triplets** (`40 100% 98%`), not `hsl(...)`, not hex (give hex too if easier). Raw channels are required so opacity utilities (`bg-primary/10`) work.
 - **Every token needs light *and* dark.** Dark is first-class and heavily used.
 - Clearly **label Tier-1 vs Tier-2** so we know what's a value change vs a rebuild.
 
 ## A3 · Design tokens (current values)
 
-HSL channels (`H S% L%`). "L / D" = light / dark.
+**`app/globals.css` is the source.** `design/tokens.json` mirrors it for tools and the
+2027 native port, and `design/tokens.test.ts` fails if the two disagree on the hue, scrim,
+type, radius, shadow, duration, easing, spacing and z groups. The colour, border, font and
+breakpoint groups are in the JSON but not checked. Change the CSS first, then the JSON
+(ADR 0084). The tables below are read from the JSON; if one disagrees with it, the JSON wins.
+
+In the CSS, colours are HSL channels (`H S% L%`, no `hsl()` wrapper) so opacity utilities
+(`bg-primary/10`) work. The JSON holds the same colours as hex, rounded from those channels.
+"L / D" = light / dark.
 
 ### Surfaces & text
 | Token | Role | Light | Dark |
 |---|---|---|---|
-| `--background` | app background | `36 40% 97%` | `24 14% 9%` |
-| `--foreground` | default text | `24 14% 15%` | `36 30% 92%` |
-| `--card` / `--card-foreground` | raised surface / text | `0 0% 100%` / `24 14% 15%` | `24 12% 13%` / `36 30% 92%` |
-| `--popover` / `-foreground` | menus, dialogs | `0 0% 100%` / `24 14% 15%` | `24 12% 13%` / `36 30% 92%` |
-| `--muted` / `-foreground` | subtle fill / secondary text | `32 26% 93%` / `28 8% 42%` | `24 10% 18%` / `30 10% 64%` |
-| `--border`, `--input` | borders / input borders | `30 20% 87%` | `24 10% 22%` |
-| `--ring` | focus ring (a11y-critical) | `12 84% 60%` | `12 84% 63%` |
+| `--background` | app background | `#FFFBF3` | `#211F1B` |
+| `--foreground` | default text | `#1D1D1B` | `#EDE6D8` |
+| `--card` | raised surface | `#FFFFFF` | `#2C2924` |
+| `--card-foreground` | text on card | `#1D1D1B` | `#EDE6D8` |
+| `--popover` | menus, dialogs | `#FFFFFF` | `#2C2924` |
+| `--popover-foreground` | text on popover | `#1D1D1B` | `#EDE6D8` |
+| `--muted` | subtle fill | `#EFE9DF` | `#37342E` |
+| `--muted-foreground` | secondary text | `#6B6660` | `#A59D8F` |
+| `--border` | borders and hard-shadow ink (light) | `#1D1D1B` | `#5A554C` |
+| `--border-soft` | dashed and quiet borders | `#C9C4BA` | `#4A463F` |
+| `--input` | input border | `#1D1D1B` | `#827B6E` |
+| `--ring` | focus ring | `#1D1D1B` | `#EDE6D8` |
+| `--canvas` | page canvas behind the app column | `#EFE9DF` | `#181613` |
+| `--shadow-ink` | hard-shadow ink | `#1D1D1B` | `#0D0C0A` |
 
 ### Brand & status (each has a matching `-foreground`)
+
 | Token | Role | Light | Dark |
 |---|---|---|---|
-| `--primary` | **brand / primary actions (coral)** | `12 84% 60%` | `12 84% 63%` |
-| `--secondary` | secondary fills/buttons | `32 32% 92%` | `24 10% 26%` |
-| `--accent` | accent (teal) | `174 60% 38%` | `174 52% 46%` |
-| `--success` | success / confirmed / under-budget | `152 52% 40%` | `152 48% 50%` |
-| `--warning` | caution / offline / soon | `35 92% 52%` | `35 90% 60%` |
-| `--destructive` | delete / errors | `2 75% 55%` | `2 72% 58%` |
-| `--over` | **budget over-spend** (louder than destructive) | `350 78% 50%` | `350 80% 62%` |
+| `--primary` | ink; primary actions | `#1D1D1B` | `#EDE6D8` |
+| `--primary-foreground` | text on primary | `#FFFBF3` | `#211F1B` |
+| `--secondary` | secondary fill | `#FFFFFF` | `#2C2924` |
+| `--secondary-foreground` | text on secondary | `#1D1D1B` | `#EDE6D8` |
+| `--accent` | coral accent | `#FF6B4A` | `#E8866C` |
+| `--accent-foreground` | text on accent | `#1D1D1B` | `#1C1A17` |
+| `--success` | confirmed, under budget | `#5BC0BE` | `#6FB8B4` |
+| `--success-foreground` | text on success | `#1D1D1B` | `#1C1A17` |
+| `--warning` | caution, offline, soon | `#FFD166` | `#E6C57A` |
+| `--warning-foreground` | text on warning | `#1D1D1B` | `#1C1A17` |
+| `--destructive` | errors, delete | `#B8391D` | `#E8866C` |
+| `--destructive-foreground` | text on destructive | `#FFFFFF` | `#1C1A17` |
+| `--over` | budget over-spend | `#B8391D` | `#E8866C` |
+| `--over-foreground` | text on over | `#FFFFFF` | `#1C1A17` |
+| `--coral` | brand fill | `#FF6B4A` | `#E8866C` |
+| `--sun` | brand fill | `#FFD166` | `#E6C57A` |
+| `--teal` | brand fill | `#5BC0BE` | `#6FB8B4` |
+| `--lilac` | brand fill | `#C7A2FF` | `#B5A0E2` |
+| `--coral-text` | coral as text | `#B8391D` | `#E8866C` |
+| `--sun-text` | sun as text | `#80600F` | `#E6C57A` |
+| `--teal-text` | teal as text | `#1C706E` | `#6FB8B4` |
+| `--lilac-text` | lilac as text | `#6D43B8` | `#B5A0E2` |
+| `--on-accent` | text on a brand fill | `#1D1D1B` | `#1C1A17` |
+| `--on-accent-muted` | quieter text on a brand fill | `#302D29` | `#3A362F` |
 
-`--primary-foreground` is white in light / near-dark in dark; other `-foreground`s follow suit.
+### Category hue ramp
 
-### Shape & elevation
-| Token | Role | Value |
+Nine hues, each with a fill, a text colour that passes contrast on paper, and an ink for lines and glyphs. Category colours, map pins (`lib/map/palette.ts`) and `hue-*` Card tones read this ramp.
+
+| Hue | Fill L / D | Text L / D | Ink L / D |
+|---|---|---|---|
+| sky | `#8AD6F5` / `#8BBFD5` | `#1B7898` / `#8BBFD5` | `#176782` / `#8BBFD5` |
+| sun | `#FFD166` / `#E6C57A` | `#80600F` / `#E6C57A` | `#80600F` / `#E6C57A` |
+| leaf | `#A4D869` / `#A2C57C` | `#537B0F` / `#A2C57C` | `#4A6D0D` / `#A2C57C` |
+| lilac | `#C8A3FF` / `#B6A1E2` | `#6D42B8` / `#B6A1E2` | `#623BA5` / `#B6A1E2` |
+| pink | `#FF9EC5` / `#E59EB8` | `#AF5078` / `#E59EB8` | `#9D4369` / `#E59EB8` |
+| teal | `#5ABFBD` / `#6FB8B5` | `#1C6E6D` / `#6FB8B5` | `#2E8A88` / `#6FB8B5` |
+| coral | `#FF6D4D` / `#E8886D` | `#B93A1D` / `#E8886D` | `#B93A1D` / `#E8886D` |
+| indigo | `#8095FF` / `#8293DE` | `#5666D2` / `#8293DE` | `#3E51CC` / `#8293DE` |
+| stone | `#D6CFC2` / `#BCB7AE` | `#7B6C51` / `#BCB7AE` | `#6F6249` / `#BCB7AE` |
+
+### Scrim
+
+One `--scrim`, used by Dialog and Sheet and set for dark so a Sheet never lightens the page.
+
+| Scrim | Light | Dark |
 |---|---|---|
-| `--radius` | base radius (drives the scale) | `1rem` |
-| `--radius-lg / -md / -sm` | `= radius` / `radius−0.35rem` / `radius−0.6rem` | `1rem / 0.65rem / 0.4rem` |
-| `--shadow-soft` | default card shadow (warm-tinted) | `0 1px 2px …/.04, 0 4px 12px …/.06` |
-| `--shadow-soft-lg` | raised/floating | `0 2px 6px …/.06, 0 12px 32px …/.10` |
+| `--scrim` | `#1D1C1B59` | `#0E0D0B99` |
 
-Shadows are warm-tinted (`hsl(24 30% 20% / …)`) in light, near-black + deeper in dark.
 
 ## A4 · Typography
 
-- **Display / headings:** **Fraunces** (variable serif, optical sizing) → `--font-display`; used by `h1`–`h4` and `.text-display` (hero titles).
-- **Body / UI:** **Plus Jakarta Sans** → `--font-sans`; body `line-height: 1.6`.
+- **Display / headings:** Bricolage Grotesque (`--font-display`), weight 800, tracking −0.03em, `text-wrap: balance`.
+- **Body / UI:** Plus Jakarta Sans (`--font-sans`), page default weight 600 at the `body` step.
 
-Current heading scale (weight 600, tight negative tracking, `text-wrap: balance`):
+### Type scale
 
-| Element | Size (clamp) | LH | Tracking |
-|---|---|---|---|
-| `.text-display` | `2.5→4rem` | 1.05 | −0.02em |
-| `h1` | `2→2.75rem` | 1.1 | −0.02em |
-| `h2` | `1.5→2rem` | 1.2 | −0.015em |
-| `h3` | `1.25→1.5rem` | 1.3 | −0.01em |
-| `h4` | `1.125rem` | 1.4 | — |
+Seven named steps. Each token carries its line-height and, where it is not zero, its tracking, so one class sets all three. Use these; the Tailwind defaults (`text-xs` to `text-4xl`) and `text-[Npx]` are banned by lint.
 
-Swapping fonts is fair game (nominate a display + a UI face; say if body should be serif).
+| Class | Size | Line height | Tracking | Use |
+|---|---|---|---|---|
+| `text-caption` | 11px | 1.2 | | chips, badges, `.text-label` |
+| `text-meta` | 13px | 1.4 | | secondary text, Button `sm` and `md` |
+| `text-body` | 15px | 1.4 | | default text, inputs |
+| `text-title` | 17px | 1.2 | −0.02em | card titles |
+| `text-section` | 22px | 1.1 | −0.03em | section headings |
+| `text-page` | 28px | 1.05 | −0.03em | page titles |
+| `text-display` | 40px | 1 | −0.02em | big numbers and hero lines |
+
+Old sizes map onto the steps: 10–11 to caption, 12–13 to meta, 14–16 to body, 17–19 to title, 20–24 to section, 26–30 to page, 32–44 to display.
+
+`.text-label` is the caption step plus weight 700, `0.08em` tracking and uppercase. It is the one eyebrow style. Hand copies of it were folded into the class and took its weight (700; five copies were 800).
+
+`h1` to `h4` in the base layer are separate from the scale: `2.25rem/1`, `1.875rem/1.05`, `1.5rem/1.1` and `1.125rem/1.2`, all weight 800.
+
+### Weight
+
+| Class | Weight | Where |
+|---|---|---|
+| `font-semibold` | 600 | body default, inputs |
+| `font-bold` | 700 | `.text-label`, file inputs |
+| `font-extrabold` | 800 | buttons, chips, headings |
+
+`font-medium`, `font-light`, `font-thin` and `font-black` are banned by lint. `font-normal` stays only as a reset.
+
+### Hero and micro text
+
+Text of 48px or more (hero numbers) and text under 10px (the 7px day names in mini calendars) are not forced onto the scale. Bumping a 7px label to 11px would break the mini grids, and a 56px number has no step. They live as named local constants (for example `HERO_NUMBER` in `components/ui/stat-card.tsx`), each with a per-line `eslint-disable-next-line no-restricted-syntax -- <reason>` so the exception is greppable and has to be justified. The art files in the exemption below are exempt as a whole.
 
 ## A5 · Layout, spacing, elevation & the shell
 
-- **Content column:** centered, `max-width: 64rem` (`max-w-5xl`), padding `1rem`→`1.5rem` (≥sm).
-- **Spacing:** Tailwind 4px scale; sections typically `gap-3`/`gap-6`.
-- **Radii in use:** controls `rounded-md`; sections `rounded-lg`; cards `rounded-xl`→`rounded-2xl`; large/empty containers `rounded-2xl`. (Card radius isn't perfectly uniform today — a redesign can standardise it.)
-- **Icon buttons:** standard `size-8` (32px), expanding to a 44px touch target on coarse pointers.
-- **Top bar** (`app/(app)/layout.tsx`): sticky, `h-14`, translucent (`bg-background/60` + backdrop-blur), bottom border. Holds the 🛖 **TEEPEE** wordmark (Space Grotesk), a command-palette trigger (⌘K), a Globe link, the light/dark toggle, and an avatar dropdown (profile, help, sign out).
-- **Trip shell** adds a trip header (title + date range + currency badge + member avatar stack + fork switcher + notification bell), a horizontal **TripNav** (desktop) and a **fixed bottom tab bar** (mobile; content pads for it + safe-area). Full detail in [§C1](#c1--app-shell--navigation).
+- **Content column:** `max-w-page-wide` (100rem); prose at `max-w-reading` (38em); dialogs at `max-w-dialog` (30rem) or `max-w-dialog-lg` (44rem). See COMPONENTS.md "Page widths".
+- **Top bar** (`app/(app)/layout.tsx`): sticky, translucent, bottom border, with the wordmark, a command-palette trigger, a Globe link, the theme toggle and the avatar menu.
+- **Trip shell** adds a trip header, a horizontal TripNav (desktop) and a fixed bottom tab bar (mobile; content pads for it and the safe area). Detail in [§C1](#c1--app-shell--navigation), which is pre-Playground.
+
+### Radius
+
+| Class | Value | Use |
+|---|---|---|
+| `rounded-sm` | 10px | tiles |
+| `rounded-md` | 14px | inputs, tabs, icon buttons |
+| `rounded-lg` | 20px | cards (`--radius` is `1.25rem`) |
+| `rounded-xl` | 24px | hero cards |
+| `rounded-full` | 999px | pills, dots, buttons |
+
+Borders are 2px (`--border-w`). `rounded-2xl` and `rounded-3xl` are banned; use `rounded-xl`. A 3–4px radius on a pill or dot becomes `rounded-full`; on a rectangle bigger than a chip it becomes `rounded-sm`. A 5–7px radius becomes `rounded-sm`.
+
+### Shadow
+
+Hard offset shadows, no blur. In dark the ink swaps from `--shadow-ink` to `--border`.
+
+| Class | Offset | Use |
+|---|---|---|
+| `shadow-pressed` | 1px 1px | pressed state |
+| `shadow-hard-1` | 3px 3px | chips, small buttons |
+| `shadow-hard-2` | 4px 4px | Card default, field focus |
+| `shadow-hard-3` | 5px 5px | raised or hovered cards |
+| `shadow-hard-4` | 6px 6px | Share page cards, top lift |
+| `shadow-pop` | 4px 4px, coloured | accent shadow; the primary Button's |
+
+`shadow-pop` takes its colour from a hue class: `shadow-pop-coral` (the default), `-sun`, `-teal`, `-ink` (the border colour in dark) or `-current` (currentColor). One offset, many colours. In dark the coral stays coral; only the ink swaps. It is `shadow-pop` and not `shadow-accent` because `--color-accent` exists and Tailwind 4 resolves `shadow-<x>` against colours too.
+
+Soft shadows are gone: `shadow-sm`/`shadow` map to hard-1, `shadow-md` to hard-2, `shadow-lg` to hard-3, `shadow-xl`/`shadow-2xl` to hard-4. `shadow-[…]` is banned. The two Dialog scroll-edge cues (`edge-shadow-b`, `edge-shadow-t`) are edge rules, not elevation, and keep their own utilities.
+
+**The lift rule.** A thing that lifts on hover or focus rests one hard step below its lift step: a Card rests at `hard-2` and lifts to `hard-3`; a Button `secondary` rests at `hard-1` and lifts to `hard-2`. When the lift would pass `hard-4`, the rest drops a step so the delta survives (rest `hard-3`, lift `hard-4`). Where a rest and a hover mapped to the same step, the hover goes up one. Pressed is always `shadow-pressed` with a 2px shift.
+
+### Motion
+
+CSS (`--dur-*`) is the only table; `lib/motion.ts` exports the same values in seconds.
+
+| Token | CSS | `lib/motion.ts` | Use |
+|---|---|---|---|
+| `duration-fast` | 120ms | `DURATION.fast` 0.12 | taps, pops, press physics |
+| `duration-base` | 180ms | `DURATION.base` 0.18 | standard enter, route transition |
+| `duration-slow` | 320ms | `DURATION.slow` 0.32 | sheets, reveals |
+| `duration-exit` | 200ms | `DURATION.exit` 0.2 | exit animations only |
+| `--dur-stagger` | 40ms | `STAGGER_STEP` 0.04 | per-item mount delay |
+
+Easings: `--ease-pop` `cubic-bezier(0.2, 0.8, 0.2, 1)`, `--ease-bounce` `cubic-bezier(0.34, 1.56, 0.64, 1)`, `--ease-exit` `cubic-bezier(0.4, 0, 1, 1)`. `lib/motion.ts` also has `EASE_EMPHASIZED` and `EASE_OUT` for Motion; they are not CSS tokens.
+
+**Tweens snap.** A hand-typed tween of 0.5s or less snaps to the nearest step (0.24 to base, 0.4 to slow). A longer one (0.6s and up) is ambient or art and stays a named constant (`DURATION.countUp` is 0.7). Hand-identified exits use `exit`; `duration-200` becomes `base`, since exit is reserved for exits. Animation delays and reduced-motion fades stay off the scale: the table is durations. Weather loops, the marquee, pulse and navigation progress are exempt. Under `prefers-reduced-motion` the four durations drop to 1ms.
+
+### Spacing
+
+Tailwind's 4px scale, plus one token: `--spacing-gutter` = 18px (`p-gutter`, `gap-gutter`). Other off-scale arbitrary spacing was moved to the nearest Tailwind step. **Safe-area spacing stays arbitrary.** `env(safe-area-inset-*)` and `calc()` values (including `calc(var(--tp-tab-bar-h) + …)`) have no scale equivalent, and lint and the drift baseline allow them.
+
+### Z
+
+| Class | Value | Use |
+|---|---|---|
+| `z-sticky` | 1 | sticky headers within a surface |
+| `z-overlay` | 50 | menus, dialogs, sheets |
+| `z-progress` | 60 | navigation progress bar |
+| `z-map-overlay` | 500 | controls above the map |
+
+`z-sticky` only replaces `z-[1]`. Tailwind's named `z-10` to `z-50` stay allowed, because mapping sticky headers onto `z-sticky` would reorder stacking. `z-[N]` is banned.
+
+### Touch and input zoom
+
+Touch targets are 44px (`tap-target` and `pointer-coarse:` expanders; COMPONENTS.md "Tap targets"). **Inputs are 16px on coarse pointers.** iOS Safari zooms into a focused field under 16px, so one base-layer rule (`app/globals.css:912`) sets `--text-caption`, `--text-meta` and `--text-body` to 16px on `input`, `textarea` and `select`, plus `font-size: max(16px, 1em)` for unclassed controls. Fields at `text-title` and up are left alone. There is no per-input `text-base`.
+
+### Art exemption
+
+Illustration code keeps its own sizes as named local constants: `app/landing/sample-cards.tsx`, `components/trips/polaroid.tsx`, `components/trips/cover-stamp.tsx` and `components/weather/**` (the list in `scripts/design-exempt.json`), plus hero numbers of 48px or more. The Trips card geometry (300×280 and 600×280) is shared as constants that `trips-skeleton.tsx` reads. The Share CSS modules' raw px are out of scope.
+
+### Guards
+
+- **Lint** (`eslint.config.mjs`, group `design`) bans `text-[Npx]`, `rounded-[…]` (except `rounded-[inherit]`), `shadow-[…]`, `z-[N]`, `font-medium|light|thin|black`, `text-xs` to `text-4xl` and `rounded-2xl|3xl` outside the exempt list. The Tailwind default `text-*` and `rounded-*` scales are not removed from the theme, because removing them would unstyle misses silently.
+- **Drift baseline** (`scripts/design-drift.baseline.json`, `npm run audit:drift`): the counts of what is left may only fall. Arbitrary `tracking-[…]` and `leading-[…]` are frozen there, not yet mapped.
 
 ## A6 · UI primitive library
 
-Radix UI + class-variance-authority + lucide-react icons + subtle Framer Motion. Restyling
-these ~20 covers ~140 feature components. Give fills / text / border / radius / shadow +
-hover/active/focus/disabled for each.
+Radix UI + class-variance-authority + lucide-react icons + Motion. Each primitive's states are in COMPONENTS.md "State tables".
 
 **Actions & indicators**
-- **Button** — variants `primary` · `secondary` · `ghost` · `outline` · `destructive`; sizes `sm` (h-9) · `md` (h-11, default) · `lg` (h-12) · `icon` (44²). `rounded-md`, focus ring, `active:scale-.98`, built-in loading spinner.
-- **Badge** — `default` (primary) · `secondary` · `outline` · `accent` · `success` · `warning` · `destructive` · `muted`. `rounded-full`, `text-xs`.
+- **Button** — variants `primary` · `secondary` · `accent` · `outline` · `ghost` · `dashed` · `destructive`; sizes `sm` (h-9) · `md` (h-11, default) · `lg` (h-13) · `icon` (44×44) · `icon-sm` (32×32 with a 44px hit area). Pill by default (`shape`: `default`, `pill`, `square`); the icon sizes are `rounded-md`. 2px border, hard shadow that collapses on press, built-in loading spinner.
+- **Chip** — clickable pill (filters, votes, add). **Badge** — static label.
 
 **Surfaces & overlays**
-- **Card** (`Card/Header/Title/Description/Content/Footer`, `rounded-2xl border shadow-soft`), **Dialog** (Radix; bottom-sheet on mobile / centered on desktop; `bare` & `hideClose` opts), **Sheet** (side/bottom drawer), **Popover**, **DropdownMenu** (items, checkbox/radio items, submenus), **Toast/Toaster/UndoToast**, **Skeleton** (`animate-pulse`), **EmptyState** (dashed card + icon + title + desc + action).
+- **Card** (`Card`, `CardHeader`, `CardTitle`, `CardContent`; `rounded-lg border-2 border-border`, default `shadow-hard-2`; `tone`, `radius`, `shadow`, `dashed` and `interactive` variants), **Dialog** (Radix; bottom sheet on mobile, centred on desktop), **Sheet**, **Popover**, **DropdownMenu**, **ResponsiveMenu**, **Toast/UndoToast**, **Skeleton**, **EmptyState**, **ErrorPanel**.
 
 **Inputs & forms**
-- **Input**, **Textarea**, **Select** (Radix), **Label**, **Field** (label + description + error wiring, `aria-invalid`), **DateField** (native date), **MoneyInput** (amount + currency select → `{amountMinor,currency}`), **Segmented** (Radix toggle-group), **Tabs**, **Avatar** (image + initials fallback).
+- **Input**, **Textarea**, **Select**, **Label**, **Field**, **DateField**, **MoneyInput**, **Segmented**, **Tabs**, **Avatar**, **Stepper**, **Switch**, **Checkbox**.
 
-**Composed (styled from the above, seen everywhere)**
-- **FormDialog** (dialog shell that remounts on `recordId` to reset form state), **ConfirmDialog** (+ `useConfirm`), **RowActions** (edit ✏️ / delete 🗑 ghost icon pair), **SectionHeader** (icon + title + count + action slot), **AnimatedList/AnimatedItem** (staggered enter, reorder), **AnimatedNumber** (count-up), **ThemeToggle**.
+**Composed**
+- **FormDialog**, **ConfirmDialog** (+ `useConfirm`), **RowActions**, **SectionHeader**, **PageHeader**, **StatCard**, **Dock**, **AnimatedList/AnimatedItem**, **AnimatedNumber**, **ThemeToggle**.
 
 ## A7 · Category colour system
 
-Trip items are colour-coded by **category**, using Tailwind's *named palette* (independent of
-brand tokens). Provide six equivalents that stay distinct as a filled pill **and** an 8px dot,
-in light + dark.
+Trip items are colour-coded by **category**. Each category names one hue from the nine-hue ramp in [§A3](#category-hue-ramp) (`lib/categories.ts`, `lib/hues.ts`). The chip and the dot are the hue fill with a 2px border and `text-on-accent`; hue text is `text-hue-<hue>-text`. Map pins read the same ramp through `hueHex` in `lib/map/palette.ts`, which mirrors the CSS values.
 
-| Category | Label | Named hue | Map dot hex |
-|---|---|---|---|
-| `SIGHTSEEING` | Sightseeing | sky | `#0ea5e9` |
-| `FOOD` | Food & Drink | amber | `#f59e0b` |
-| `ACTIVITY` | Activity | emerald | `#10b981` |
-| `NIGHTLIFE` | Nightlife | violet | `#8b5cf6` |
-| `SHOPPING` | Shopping | rose | `#f43f5e` |
-| `OTHER` | Other | stone | `#78716c` |
-
-Pills today: `bg-{hue}-100 text-{hue}-700 border-{hue}-200` (light) / `-950 / -300 / -800` (dark).
-Map markers use the flat hexes above.
+| Category | Label | Hue |
+|---|---|---|
+| `SIGHTSEEING` | Sightseeing | sky |
+| `FOOD` | Food & Drink | sun |
+| `ACTIVITY` | Activity | leaf |
+| `NIGHTLIFE` | Nightlife | lilac |
+| `SHOPPING` | Shopping | pink |
+| `GETTING_AROUND` | Getting around | indigo |
+| `PLACE` | Place | teal |
+| `OTHER` | Other | stone |
 
 ## A8 · Hard constraints
 
 1. **Light AND dark, both fully designed.** Every token needs both.
 2. **Mobile-first PWA.** Phone-first; safe-area insets; the mobile bottom tab bar is a fixture on trip pages; must work installed/offline (read-only when offline).
-3. **Leaflet maps are their own layer.** Tiles/markers/popups/routes are *not* token-driven and need explicit treatment — **including a dark tile style** (none exists today). Maps: Globe, Route (summary), Day, Wishlist. See [§C2](#c2--globe--maps).
+3. **Google maps are their own layer.** Tiles, markers, popups and routes are not token-driven except through `lib/map/palette.ts`, which mirrors the hue ramp as hex. Maps: Globe, Route (summary), Day, Wishlist. See [§C2](#c2--globe--maps), which is pre-Playground.
 4. **Accessibility.** Visible focus ring via `--ring` (keep high-contrast vs `--background`); WCAG AA text contrast (the `warning` badge already skirts it); honour `prefers-reduced-motion` (animations are gated).
-5. **Money & status colours are semantic:** under-budget uses `success`/emerald, over-budget uses `--over` (rose, *not* `destructive`), caution uses `warning`. Amounts are right-aligned `tabular-nums`.
+5. **Money & status colours are semantic:** under-budget uses `success`, over-budget uses `--over`, caution uses `warning`. In the code `--over` and `--destructive` hold the same colour (`#B8391D` light, `#E8866C` dark), so the two read alike today. Whether they should differ is an open design question; the tokens stay separate so that a change is one line. Amounts are right-aligned `tabular-nums`.
 
 ---
 
@@ -199,7 +335,9 @@ What the nouns are and how they nest — so any redesigned layout still presents
 
 ---
 
-# Part C — Screen & component anatomy
+# Part C — Screen & component anatomy (pre-Playground — historical)
+
+> **Historical.** Part C was written before the Playground redesign. Its screen inventory, data and interactions still describe what each surface must carry, but its visual details (Leaflet, soft shadows, `shadow-soft`, serif display, `rounded-2xl` cards, `size-8` icon buttons) do not. Use [Part A](#part-a--foundations) for how things look.
 
 Compact per-surface reference: **what it shows · data it must present · states · interactions · responsive · primitives used.** Use this as the checklist of what any redesign must still carry.
 

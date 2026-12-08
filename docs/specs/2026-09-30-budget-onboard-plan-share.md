@@ -148,7 +148,7 @@ As `SHARE.md`, plus:
 ## Verification before hand-off
 
 Per phase: unit tests named in each handoff doc, updated page tests, the
-`shadow-soft` / `bg-card/40` bans extended to new components, Share privacy
+`shadow-soft` / `bg-card/40` bans extended to new components (note, 2026-12-08: `shadow-soft` no longer exists; soft shadows map onto `shadow-hard-1` to `shadow-hard-4`, see ADR 0084), Share privacy
 regression tests (no `reference`, `confirmation`, `costMinor`, email in the
 HTML). At the end: screenshots at 1440×900 and 390 of every redesigned
 screen, Money not scrolling at 1440×900, and the migration list.

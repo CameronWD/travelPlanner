@@ -37,6 +37,12 @@ structural exceptions (e.g. `cost-editor`, which uses Pencil + X rather than
 Pencil + Trash2, and `stop-card` / `item-card` with interleaved components) were
 assessed and updated or annotated individually.
 
+> **Amended 2026-12-08 (ADR 0084).** Button now has two icon sizes, both with a 44px touch
+> target: `icon` (44px visible, the default) and `icon-sm` (32px visible, with an invisible
+> `before:-inset-1.5` box extending the hit area to 44px). The `className="size-8"` override
+> is gone; the 28px and 40px outliers folded into one of the two sizes. `<RowActions>` uses
+> `icon-sm`. The 32px visible size and the 44px touch target from this decision both stand.
+
 ### 2. Copy voice
 
 | Context | Rule |
@@ -60,6 +66,10 @@ translucent backgrounds (`bg-card/60`), and varying padding. The single shell
 resolves those inconsistencies. The `shadow-soft` utility maps to the warm-tinted
 CSS custom property defined in `app/globals.css`.
 
+> **Amended 2026-12-08 (ADR 0084).** The shell above is the pre-Playground one. `Card`
+> (`components/ui/card.tsx`) now defaults to `rounded-lg`, `border-2` and `shadow-hard-2`,
+> and soft shadows no longer exist. COMPONENTS.md "Card treatment" has the current values.
+
 ### 4. Money / delta tokens — `over` for negative, `success` for positive
 
 | Token | Colour | Semantics |
@@ -72,6 +82,11 @@ CSS custom property defined in `app/globals.css`.
 `destructive` is reserved for error states and destructive actions (delete
 confirmations, form submission errors). The `--over` CSS custom property was added to
 `app/globals.css` in this pass and mapped in the Tailwind v4 `@theme inline` block.
+
+> **Amended 2026-12-08 (ADR 0084).** `--over` is no longer rose. It now holds the same
+> colour as `--destructive` (`#B8391D` light, `#E8866C` dark), so the two read alike. Using
+> `text-over` for over-budget amounts still holds; whether the colours should differ again
+> is open (COMPONENTS.md "Money tokens").
 
 ## Consequences
 
