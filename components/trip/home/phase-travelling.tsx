@@ -72,6 +72,8 @@ export async function PhaseTravelling({
 }) {
   const viewer = userId ?? null;
   const extras = loadTravellingExtras(tripId, viewer);
+  // Some returns below never await it; the sections that do still throw into their boundaries.
+  extras.catch(() => {});
   const slug = await tripSlugFor(tripId);
 
   if (layout === "desktop") {

@@ -45,6 +45,16 @@ const {
   loadTodaysJournalMock: vi.fn().mockResolvedValue({ mine: null, minePhoto: null, others: [] }),
 }));
 
+// Passes through unless a test hands the Phase its own extras promise.
+const extrasOverride = vi.hoisted(() => ({ current: null as null | (() => Promise<never>) }));
+vi.mock("@/lib/travelling-home-loader", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/travelling-home-loader")>();
+  return {
+    ...actual,
+    loadTravellingExtras: (...args: Parameters<typeof actual.loadTravellingExtras>) => (extrasOverride.current ? extrasOverride.current() : actual.loadTravellingExtras(...args)),
+  };
+});
+
 // Surprise (ADR 0051): the loader reads through the visibility loader first;
 // nothing is hidden unless a test says so.
 const { loadSurpriseVisibilityMock } = vi.hoisted(() => ({ loadSurpriseVisibilityMock: vi.fn() }));
@@ -1595,6 +1605,20 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     tripFindUniqueMock.mockResolvedValue({ startDate: null, endDate: null, homeCurrency: "GBP", chaptersEnabled: false });
     const tree = await PhaseTravelling({ tripId: "trip-1" });
     expect(findElementByType(tree, EmptyState)).not.toBeNull();
+  });
+
+  it("extras that fail behind a Home that never shows them leave no unhandled rejection", async () => {
+    tripFindUniqueMock.mockResolvedValue({ startDate: null, endDate: null, homeCurrency: "GBP", chaptersEnabled: false });
+    extrasOverride.current = () => Promise.reject(new Error("rates down"));
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    onTestFinished(() => {
+      extrasOverride.current = null;
+      process.off("unhandledRejection", unhandled);
+    });
+    await PhaseTravelling({ tripId: "trip-1" });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(unhandled).not.toHaveBeenCalled();
   });
 
   it("weather rides under the date, and the Open-Meteo credit is the card's, not a loose line", async () => {
