@@ -12,7 +12,7 @@ audit's ID and is not described again.
 
 ### Totals
 
-The scan reads 294 of the `.tsx`, `.ts` and `.css` files under `app/` and `components/`. It
+The scan reads 648 non-test `.tsx`, `.ts` and `.css` files under `app/` and `components/`, and finds hits in 294 of them. It
 skips tests, `.d.ts` files, CSS custom-property definitions (the tokens themselves),
 comments and SVG path data. Anything that names a token through `var(--…)`, along with
 `currentColor` and `transparent`, does not count as drift.
@@ -45,7 +45,7 @@ They are split here because they need different fixes.
 
 **What the scan does not see.**
 
-- **Shadows.** It counts 0 `arbitrary-shadow` because every arbitrary shadow names a token colour through `var(`, which the controller's rule excludes. There are 22 `shadow-[…]` classes that invent their own geometry. The primitive does it too: Button `primary` hovers to `shadow-[5px_5px_0_hsl(var(--coral))]` (`components/ui/button.tsx:19`), but the only coral shadow token is `--shadow-cta` at 4px. Others include `shadow-[4px_4px_0_hsl(var(--sun))]` (3) and `shadow-[3px_3px_0_hsl(var(--coral))]` (3).
+- **Shadows.** It counts 0 `arbitrary-shadow` because every arbitrary shadow names a token colour through `var(`, which the scan's `var(` rule excludes. There are 22 `shadow-[…]` classes that invent their own geometry. The primitive does it too: Button `primary` hovers to `shadow-[5px_5px_0_hsl(var(--coral))]` (`components/ui/button.tsx:19`), but the only coral shadow token is `--shadow-cta` at 4px. Others include `shadow-[4px_4px_0_hsl(var(--sun))]` (3) and `shadow-[3px_3px_0_hsl(var(--coral))]` (3).
 - **CSS files** are checked only for hex, rgb and durations. The two CSS modules under `app/share/[token]/` (`trip-card.module.css`, `polaroid-photo.module.css`, 708 lines) hold 115 raw `px` values that are not counted.
 - **Generated files.** There are none under `app/` or `components/`.
 
@@ -224,6 +224,8 @@ Not raised again: Help's walkthrough and key cards and the Day Journal card, whi
 23 Nov sweep left alone on purpose ("Not swapped, because nothing would change").
 
 **D-09 · Cards built by hand.**
+
+This is not a re-raise of the "Card container shell (`CardShell`)" row in COMPONENTS.md's "Deliberately left duplicated" table (`COMPONENTS.md:381`). That row declined a shared shell because the card families varied in radius, padding and shadow, and a shell would have needed a flag for each. `Card` now has `radius` and `shadow` variants (`components/ui/card.tsx:31-32`), so most of the copies below need no new component, only variant props.
 
 - `Card` is `rounded-lg border-2 border-border shadow-hard-2` (`components/ui/card.tsx:11,36`) and already has `radius` and `shadow` variants. These rebuild it with an off-step radius or shadow instead:
   - `components/money/refunds-waiting-card.tsx:19`: `rounded-xl … p-[18px] shadow-hard-3` = `<Card radius="xl" shadow={3}>`.
