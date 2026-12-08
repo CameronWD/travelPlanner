@@ -91,15 +91,15 @@ The # is the pattern's number in Part 2, which the fix list cites as "pattern N"
 
 - `chapterForStop` (`lib/chapters.ts:47`) places dated Stops by date, through `chapterForDate`. That check is inclusive at both ends (`lib/dates.ts:260`) and takes the first match.
 - `chapterSpan` (`lib/chapter-span.ts:10-23`) ends each Chapter on its last Stop's departure day, which is the next Chapter's first arrival day.
-- Two writers trim that seam: the suggester (`lib/chapter-suggest.ts:249-254`) and `firmUpTrip` (`server/actions/stops.ts:1116-1142`). The trim does not last. The self-heal, `recomputeChapterSpans` (`server/actions/stop-flow.ts:83-110`), runs `chapterSpan` with no trim after every later Stop write, and so re-widens the band:
+- Two writers trim that seam: the suggester (`lib/chapter-suggest.ts:249-254`) and `firmUpTrip` (`server/actions/stops.ts:1116-1142`). The trim does not last. The self-heal, `recomputeChapterSpans` (`server/actions/stop-flow.ts:83-110`), runs `chapterSpan` with no trim after every later Stop write, and when Chapters are turned on, and so re-widens the band:
   - `createStop`, `updateStop`, `applyStopDates`, `makeStopRough` and `restoreStops` (`server/actions/stops.ts:253,521,839,1210,1589`);
   - `scheduleLoneStopTx` and `reflowSpanTx` (`server/actions/stop-flow.ts:156,256`);
-  - `setChaptersEnabled` (`server/actions/trips.ts:796,799`).
+  - `setChaptersEnabled`, when Chapters are turned on (`server/actions/trips.ts:796,799`).
 
   `firmUpSegment` also writes an untrimmed `chapterSpan` directly (`server/actions/stops.ts:999-1000`). The trim is undone, not missing.
 - Every Stop that arrives on a shared day is therefore placed in the earlier Chapter.
 - A likely second effect, read from the code and not reproduced: `chaptersOverlap` is inclusive too (`lib/chapters.ts:56-63`). `createChapter` and `updateChapter` refuse an overlap through it (`server/actions/chapters.ts:39-54`, called at `:76` and `:124`). `updateChapter` checks the stored dates even when only the name changes, so editing a Chapter whose band was recomputed onto a shared day may be refused as "Chapters cannot overlap". The comment at `server/actions/stops.ts:1117-1120` names this risk.
-- Tests: `chapterSpan` has unit tests (`server/actions/stops.test.ts:3845-3888`), and both trims are tested (`server/actions/firm-up-trip.test.ts:111`, `lib/chapter-suggest.test.ts:184`). Nothing tests that a recompute keeps two adjacent Chapters disjoint (the `recomputeChapterSpans` tests at `stops.test.ts:3721-3781` use one Chapter each), or which Chapter shows a Stop that arrives on a shared day.
+- Tests: `chapterSpan` has unit tests (`server/actions/stops.test.ts:3845-3888`), and both trims are tested (`server/actions/firm-up-trip.test.ts:111`, `lib/chapter-suggest.test.ts:184`). Nothing tests that a recompute keeps two adjacent Chapters disjoint (the `recomputeChapterSpans` tests at `stops.test.ts:3721-3781` use one Chapter each, and the two-Chapter fixture at `:920-923` has no shared day), or which Chapter shows a Stop that arrives on a shared day.
 
 ## Part 3 in one screen: native readiness
 
@@ -136,7 +136,7 @@ labels and do not change when the order does.
 
 | id | what | severity | reach | tag | source | batch | rank |
 |---|---|---|---|---|---|---|---|
-| H-01 | Chapter bands off by one Stop: `chapterSpan` gives adjacent Chapters a shared day, and the inclusive `chapterForDate` puts that day's Stop in the earlier one. Trim (or make exclusive) in `recomputeChapterSpans`/`chapterSpan`, and test a recompute on two adjacent Chapters. | broken | Plan, Jump to, Summary on contiguous trips whose Chapters were recomputed | carries | P2-12 | A | 1 |
+| H-01 | Chapter bands off by one Stop: `chapterSpan` gives adjacent Chapters a shared day, and the inclusive `chapterForDate` puts that day's Stop in the earlier one. Trim (or make exclusive) in every Chapter-span writer: `recomputeChapterSpans`/`chapterSpan`, and `firmUpSegment`'s direct write. Test a recompute on two adjacent Chapters. | broken | Plan, Jump to, Summary on contiguous trips whose Chapters were recomputed | carries | P2-12 | A | 1 |
 | H-11 | Rough-dated trips (start date, no end date) contradict themselves about dates and Stops. The demo case is Alpine: `startDate: "2027-05-01"`, `endDate: null`, every Stop rough (`lib/demo/alpine-trip.ts:39,326-327`). | broken | Planning trips with rough Stops | carries | P2-01 | A | 2 |
 | H-13 | Map failure: one fallback component that takes its content's height, replacing the big tile and the dashed panel. | broken (P2-09) | Home, Summary, Globe, Trips | web-only | pattern 1, D-11 | D | 3 |
 | H-02 | No app API. Write the ADR for the API shape over the existing action functions, reusing the `requireUser` seam; generate coverage from the allowlist test. | high | all 190 operations | carries | N-01, N-02, risk 1 | E | 4 |
@@ -146,8 +146,8 @@ labels and do not change when the order does.
 | H-07 | One serialisable Trip read model (architecture card A). The warmer and Print consume it, and later the native store does. | high | offline, Print, native | carries | N-04, risk 2 | E | 8 |
 | H-06 | Spacing and radius tokens: `--spacing-gutter` (18px), swap the 71 radii that equal a token, choose steps for 12/22/18px, and retire `rounded-3xl` (a second name for 24px). | med | 94 + 149 sites | carries | D-03, D-04 | B | 9 |
 | H-25 | Decide which derived fields the API returns. List what the screens compute for themselves (Phase, Flags, Make it fit, nights, local dates), choose per field whether the API returns it, and pin each with a fixture both sides test against. | med | 156 browser-side `lib` modules; every screen that shows a derived field | carries | N-03, risk 5 | E | 10 |
-| H-12 | Phone and desktop wording and markers disagree ("Firm up" vs "Pick your dates", "Add a place" vs "Add a stop", legend dots vs tiles). | med | Home, Plan, Wishlist | carries | pattern 5 | D | 11 |
-| H-14 | Duplicated information: Journal dates, Travellers in Settings, the Print trip name, empty Activity, More beside the rail. | med | 5 pages | carries | pattern 6 | D | 12 |
+| H-14 | Duplicated information: Journal dates, Travellers in Settings, the Print trip name, empty Activity, More beside the rail. | med | 5 pages | carries | pattern 6 | D | 11 |
+| H-12 | Phone and desktop wording and markers disagree ("Firm up" vs "Pick your dates", "Add a place" vs "Add a stop", legend dots vs tiles). | med | Home, Plan, Wishlist | carries | pattern 5 | D | 12 |
 | H-05 | One motion table: the CSS `--dur-*` values become the only set, and `lib/motion.ts` exports them in seconds. | med | 26 literal durations, 5 importers | carries | D-01 | B | 13 |
 | H-09 | A token sign-in path (bearer plugin or a first-party OAuth client) and a `source` on `runAsTraveller`, so Activity stops saying "via Claude". Check whether offering Google sign-in on iOS brings in Sign in with Apple (App Store guideline 4.8). | med | auth, Activity | carries | risk 3 | E | 14 |
 | H-08 | Add a `channel` column to `PushSubscription` and route `lib/push.ts` through a sender per channel. One migration now. | med | push, Digest, Reminders | carries | N-05, risk 4 | E | 15 |
