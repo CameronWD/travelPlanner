@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cacheStrategyFor, isNextStaticAsset, isApiRoute, isAttachmentRoute, isCoverRoute, tripOfflinePaths, MAX_WARM_DAYS, MAX_WARM_ATTACHMENT_BYTES, MAX_WARM_TRIP_BYTES, warmDayDates, isWarmFresh, isConstrainedConnection, WARM_FRESH_MS, isRouterRequest, cacheStoreFor, cacheNames, CACHE_ENTRY_LIMITS, evictionCount, staleCacheNames, isPinnedCacheEntry, nextBuildMeta, META_CACHE_NAME, storableResponse, isServableCacheHit, asksForBytes, OFFLINE_BYTES_PARAM, warmUrlFor, fileCacheKey, fullSizeFileUrl, pickOfflineStart, isCachedTripHome, lastTripMessagePath, LAST_TRIP_PATH, NAVIGATION_TIMEOUT_MS, SAVED_COPY_HEADER, SAVED_COPY_MESSAGE, isServerFailure, savedCopyResponse, savedCopyMessage, assetUrlsIn, WAS_SAVED_COPY_MESSAGE, SAVED_COPY_RECORD_TTL_MS, SAVED_COPY_RECORD_LIMIT, withSavedCopyRecord, withoutSavedCopyRecord, wasSavedCopy, wasSavedCopyQueryPath, shouldStoreResponse, queryFallbackPath, cacheKeyFor, signOutCacheNames, isLaunchPage, PRECACHED_PATHS, LAUNCH_HANDOVER_PATH, answersSavedCopyFirst, opensSavedTripFirst } from './offline';
+import { cacheStrategyFor, isNextStaticAsset, isApiRoute, isAttachmentRoute, isCoverRoute, tripOfflinePaths, MAX_WARM_DAYS, MAX_WARM_ATTACHMENT_BYTES, MAX_WARM_TRIP_BYTES, warmDayDates, isWarmFresh, isConstrainedConnection, WARM_FRESH_MS, isRouterRequest, cacheStoreFor, cacheNames, CACHE_ENTRY_LIMITS, evictionCount, staleCacheNames, isPinnedCacheEntry, nextBuildMeta, META_CACHE_NAME, storableResponse, isServableCacheHit, asksForBytes, OFFLINE_BYTES_PARAM, warmUrlFor, fileCacheKey, fullSizeFileUrl, pickOfflineStart, isCachedTripHome, lastTripMessagePath, LAST_TRIP_PATH, NAVIGATION_TIMEOUT_MS, SAVED_COPY_HEADER, SAVED_COPY_MESSAGE, isServerFailure, savedCopyResponse, savedCopyMessage, assetUrlsIn, WAS_SAVED_COPY_MESSAGE, SAVED_COPY_RECORD_TTL_MS, SAVED_COPY_RECORD_LIMIT, withSavedCopyRecord, withoutSavedCopyRecord, wasSavedCopy, wasSavedCopyQueryPath, shouldStoreResponse, queryFallbackPath, cacheKeyFor, signOutCacheNames, isLaunchPage, PRECACHED_PATHS, LAUNCH_HANDOVER_PATH, answersSavedCopyFirst, opensSavedTripFirst, refusesSavedCopy } from './offline';
 import { RESERVED_TRIP_SLUGS } from './trip-slug';
 
 // ---------------------------------------------------------------------------
@@ -850,5 +850,23 @@ describe('Trip home answers from its saved copy first (ADR 0083)', () => {
     expect(opensSavedTripFirst('/', '', null)).toBe(false);
     expect(opensSavedTripFirst('/', '?x=1', '/trips/a')).toBe(false);
     expect(opensSavedTripFirst('/trips/b', '', '/trips/a')).toBe(false);
+  });
+});
+
+describe('refusesSavedCopy (ADR 0083)', () => {
+  const answer = (status: number, type = 'basic', redirected = false) => ({ status, type, redirected });
+
+  it('a 4xx, a redirect, or a followed redirect refuses the saved Trip home', () => {
+    expect(refusesSavedCopy(answer(404))).toBe(true);
+    expect(refusesSavedCopy(answer(403))).toBe(true);
+    expect(refusesSavedCopy(answer(302))).toBe(true);
+    expect(refusesSavedCopy(answer(0, 'opaqueredirect'))).toBe(true);
+    expect(refusesSavedCopy(answer(200, 'basic', true))).toBe(true);
+  });
+
+  it('a fresh page or a server failure does not', () => {
+    expect(refusesSavedCopy(answer(200))).toBe(false);
+    expect(refusesSavedCopy(answer(500))).toBe(false);
+    expect(refusesSavedCopy(answer(503))).toBe(false);
   });
 });

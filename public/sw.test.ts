@@ -477,6 +477,7 @@ describe("offline cache mirror of lib/offline.ts", () => {
 
   it("answers Trip home from its saved copy first exactly as lib/offline.ts does (ADR 0083)", () => {
     expect(SW_SOURCE).toContain("function answersSavedCopyFirst(pathname, search) {\n  return search === '' && isCachedTripHome(pathname);\n}");
+    expect(SW_SOURCE).toContain("function refusesSavedCopy(response) {\n  return response.type === 'opaqueredirect' || response.redirected || (response.status >= 300 && response.status < 500);\n}");
     expect(SW_SOURCE).toContain("function opensSavedTripFirst(pathname, search, start) {\n  return pathname === LAUNCH_HANDOVER_PATH && search === '' && start !== null && isCachedTripHome(start);\n}");
     expect(SW_SOURCE).toContain("return data.type === WAS_SAVED_COPY_MESSAGE && typeof data.url === 'string' ? data.url : null;");
   });
@@ -1419,17 +1420,90 @@ describe("public/sw.js — Trip home answers from its saved copy at once (ADR 00
     expect(await last!.text()).toBe("/trips/a");
   });
 
+  function opaqueRedirect() {
+    const res = new Response(null);
+    Object.defineProperty(res, "type", { value: "opaqueredirect" });
+    Object.defineProperty(res, "status", { value: 0 });
+    Object.defineProperty(res, "ok", { value: false });
+    return res;
+  }
+
+  async function lastTrip(c: ReturnType<typeof fakeCaches>) {
+    const hit = await (await c.api.open(META_CACHE_NAME)).match(LAST_TRIP_PATH);
+    return hit ? hit.text() : null;
+  }
+
+  for (const [name, refusal] of [
+    ["a 404", () => new Response("gone", { status: 404 })],
+    ["a sign-in redirect", opaqueRedirect],
+    ["a plain 302", () => new Response(null, { status: 302, headers: { Location: "https://teepee.example/sign-in" } })],
+    ["a followed slug-rename redirect", () => redirectedResponse("renamed-home")],
+  ] as const) {
+    it(`${name} behind a saved Trip home drops the copy and the last Trip`, async () => {
+      const c = matchingCaches();
+      await savePages(c, { "/trips/a": "saved-home" });
+      const network = slowNetwork();
+      const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+      withClient(getClient);
+      await dispatch("message", { data: { type: "LAST_TRIP", path: "/trips/a" } });
+
+      const nav = open(dispatch, navigation(HOME));
+      expect(await (await nav.answered).text()).toBe("saved-home");
+      network.land(HOME, refusal());
+      await settle(nav.waits);
+
+      expect(c.stores.get("teepee-pages-v1")!.bodies.has(HOME)).toBe(false);
+      expect(await lastTrip(c)).toBeNull();
+    });
+  }
+
+  it("a refusal keeps a last Trip that names another Trip home", async () => {
+    const c = matchingCaches();
+    await savePages(c, { "/trips/a": "saved-home", "/trips/b": "b-home" });
+    const network = slowNetwork();
+    const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+    withClient(getClient);
+    await dispatch("message", { data: { type: "LAST_TRIP", path: "/trips/b" } });
+
+    const nav = open(dispatch, navigation(HOME));
+    await nav.answered;
+    network.land(HOME, new Response("gone", { status: 404 }));
+    await settle(nav.waits);
+
+    expect(c.stores.get("teepee-pages-v1")!.bodies.has(HOME)).toBe(false);
+    expect(await lastTrip(c)).toBe("/trips/b");
+  });
+
+  it("a 5xx behind a saved Trip home keeps the copy and the last Trip", async () => {
+    const c = matchingCaches();
+    await savePages(c, { "/trips/a": "saved-home" });
+    const network = slowNetwork();
+    const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+    withClient(getClient);
+    await dispatch("message", { data: { type: "LAST_TRIP", path: "/trips/a" } });
+
+    const nav = open(dispatch, navigation(HOME));
+    await nav.answered;
+    network.land(HOME, new Response("down", { status: 503 }));
+    await settle(nav.waits);
+
+    expect(await stored(c, HOME)).toBe("saved-home");
+    expect(await lastTrip(c)).toBe("/trips/a");
+  });
+
   it("a background fetch that fails after the saved copy is shown is swallowed", async () => {
     const c = matchingCaches();
     await savePages(c, { "/trips/a": "saved-home" });
     globalThis.fetch = vi.fn().mockRejectedValue(new TypeError("network lost"));
     const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
     withClient(getClient);
+    await dispatch("message", { data: { type: "LAST_TRIP", path: "/trips/a" } });
 
     const nav = open(dispatch, navigation(HOME));
     expect(await (await nav.answered).text()).toBe("saved-home");
     await expect(settle(nav.waits)).resolves.toBeUndefined();
     expect(await stored(c, HOME)).toBe("saved-home");
+    expect(await lastTrip(c)).toBe("/trips/a");
   });
 
   it("a Trip home with no saved copy waits for the network as before", async () => {

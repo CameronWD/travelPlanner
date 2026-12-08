@@ -314,9 +314,13 @@ function pickOfflineStart(cachedUrls, lastTripPath) {
   return cachedUrls.includes('/trips') ? '/trips' : null;
 }
 
-// Mirrors answersSavedCopyFirst() and opensSavedTripFirst() in lib/offline.ts (ADR 0083).
+// Mirrors answersSavedCopyFirst(), refusesSavedCopy() and opensSavedTripFirst() in lib/offline.ts (ADR 0083).
 function answersSavedCopyFirst(pathname, search) {
   return search === '' && isCachedTripHome(pathname);
+}
+
+function refusesSavedCopy(response) {
+  return response.type === 'opaqueredirect' || response.redirected || (response.status >= 300 && response.status < 500);
 }
 
 function opensSavedTripFirst(pathname, search, start) {
@@ -615,7 +619,7 @@ async function networkFirst(event) {
     if (answersSavedCopyFirst(pathname, search)) {
       const cached = await servableCached(request);
       if (cached) {
-        event.waitUntil(fetchAndKeep(event).catch(() => {}));
+        event.waitUntil(refreshSavedHome(event, pathname).catch(() => {}));
         return announceSavedCopy(event, cached);
       }
     }
@@ -638,25 +642,39 @@ async function networkFirst(event) {
 }
 
 function fetchAndKeep(event) {
+  return fetch(event.request).then((response) => keep(event, response));
+}
+
+function refreshSavedHome(event, path) {
+  return fetch(event.request).then((response) => (refusesSavedCopy(response) ? forgetSavedHome(path) : keep(event, response)));
+}
+
+async function forgetSavedHome(path) {
+  const pages = await caches.open(CACHE_NAMES.pages);
+  await pages.delete(new URL(path, self.location.origin).href);
+  const meta = await caches.open(META_CACHE_NAME);
+  const last = await meta.match(LAST_TRIP_PATH);
+  if (last && (await last.text()) === path) await meta.delete(LAST_TRIP_PATH);
+}
+
+function keep(event, response) {
   const { request } = event;
-  return fetch(request).then((response) => {
-    if (shouldStoreResponse(asksForBytes(request.url), response)) {
-      const store = cacheStoreFor(request.url);
-      const copy = storableResponse(response.clone());
-      event.waitUntil(
-        caches
-          .open(CACHE_NAMES[store])
-          .then((cache) => cache.put(cacheKeyFor(request), copy))
-          .then(() => trimCache(store))
-          .catch(() => {})
-      );
-      if (request.mode === 'navigate') {
-        const { pathname, search } = new URL(request.url);
-        if (!search && isCachedTripHome(pathname)) recordLastTrip(pathname).catch(() => {});
-      }
+  if (shouldStoreResponse(asksForBytes(request.url), response)) {
+    const store = cacheStoreFor(request.url);
+    const copy = storableResponse(response.clone());
+    event.waitUntil(
+      caches
+        .open(CACHE_NAMES[store])
+        .then((cache) => cache.put(cacheKeyFor(request), copy))
+        .then(() => trimCache(store))
+        .catch(() => {})
+    );
+    if (request.mode === 'navigate') {
+      const { pathname, search } = new URL(request.url);
+      if (!search && isCachedTripHome(pathname)) recordLastTrip(pathname).catch(() => {});
     }
-    return response;
-  });
+  }
+  return response;
 }
 
 // The saved copy is looked up only once the network is slow or failing, so a

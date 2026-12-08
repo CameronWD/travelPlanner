@@ -600,6 +600,13 @@ export function answersSavedCopyFirst(pathname: string, search: string): boolean
   return search === '' && isCachedTripHome(pathname);
 }
 
+// The server's refusal of a Trip home answered at once (deleted, no longer a
+// member, signed out, renamed) drops the saved copy, or it would open forever.
+// A 5xx or a lost network says nothing about the Trip, so the copy stays.
+export function refusesSavedCopy(response: { status: number; type: string; redirected: boolean }): boolean {
+  return response.type === 'opaqueredirect' || response.redirected || (response.status >= 300 && response.status < 500);
+}
+
 export function opensSavedTripFirst(pathname: string, search: string, start: string | null): boolean {
   return pathname === LAUNCH_HANDOVER_PATH && search === '' && start !== null && isCachedTripHome(start);
 }
