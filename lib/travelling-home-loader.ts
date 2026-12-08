@@ -50,7 +50,7 @@ import { nowNext, whereYouAre, type NowNextTimed } from "@/lib/now-next";
 import { addDays } from "@/lib/dates";
 import { directionsBackUrl } from "@/lib/map/maps";
 
-async function loadTravellingHomeUncached(tripId: string, userId: string | null) {
+async function loadTravellingLeadUncached(tripId: string, userId: string | null) {
   // Reminders are NOT read here: the trip Home page reads them once for Next
   // steps in every Phase.
   const read = await readDayRows(tripId, userId, async (ctx) => {
@@ -63,7 +63,10 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
         ? { rows, viewerId: userId, date: effectiveTodayISO(tripToday, ctx.startDate, ctx.endDate) }
         : null;
     });
-    const [costs, exchangeRates, todaysJournal, todaysSnacks, slug] = await Promise.all([
+    const holidayLines = ctx.stopRows.then((rows) =>
+      loadHolidayLines(tripId, [effectiveTodayISO(tripTodayISO(rows, ctx.trip.homeTimezone), ctx.startDate, ctx.endDate)]),
+    );
+    const [costs, slug, holidays, open] = await Promise.all([
       db.cost.findMany({
         where: { tripId, ...REAL_PLAN },
         select: {
@@ -71,24 +74,19 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
           ownerType: true, ownerId: true, label: true, category: true, settlement: true,
         },
       }),
-      db.exchangeRate.findMany({ where: { tripId }, select: { base: true, quote: true, rate: true } }),
-      openDay.then((d) => (d ? loadTodaysJournal(tripId, d.date, d.viewerId) : null)),
-      openDay.then(async (d) => {
-        if (!d) return null;
-        const waiting = await countSnacksWaiting(tripId, d.viewerId);
-        return { waiting, stopOptions: visibleSnackStopOptions(d.date, { stops: d.rows, hiddenStopIds: ctx.visibility.hiddenStopIds }) };
-      }),
       // For the reveal nudges' links; cache()d, so the Phase's own read is free.
       tripSlugFor(tripId),
+      holidayLines,
+      openDay,
     ]);
-    return { costs, exchangeRates, todaysJournal, todaysSnacks, slug };
+    return { costs, slug, holidayLines: holidays, openDay: open };
   });
   if (read === "missing") notFound();
   // A date-less trip has no calendar to anchor "today" against — the Phase
   // renders its empty treatment.
   if (read === "dateless") return { kind: "no-dates" as const };
 
-  const { rows, visibility: v, alongside: { costs, exchangeRates, todaysJournal, todaysSnacks, slug } } = read;
+  const { rows, visibility: v, alongside: { costs, slug, holidayLines, openDay } } = read;
   const { trip, startDate, endDate, stops, items, transports, accommodations, chapters } = rows;
   const base = tripPath(slug);
 
@@ -97,14 +95,6 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
   const today = tripTodayISO(stops, trip.homeTimezone);
   const effectiveDate = effectiveTodayISO(today, startDate, endDate);
   const day = buildDayModel(rows, effectiveDate, { fromHere: effectiveDate === today });
-  const hopModesRead = loadHopModes(tripId);
-  const [hopModes, travel, holidayLines, markedFine] = await Promise.all([
-    hopModesRead,
-    hopModesRead.then((modes) => loadTravelLookupFor({ items, stops, transports, home: homePointOf(trip), hopModes: modes, accommodations })),
-    loadHolidayLines(tripId, [effectiveDate]),
-    loadMarkedFineRows(tripId),
-  ]);
-
   // Placeholders are hidden from this viewer, so never theirs to reveal.
   const revealNudges = userId
     ? surprisesToReveal({ views: v.views, viewerId: userId, today, stops, items }).map((s) => {
@@ -140,10 +130,6 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
       .map(({ e, dateISO }) => Object.assign({}, e, { dateISO }))
       .filter((e) => e.transport.depAt != null && new Date(e.transport.depAt) > now)
       .sort((a, b) => new Date(a.transport.depAt!).getTime() - new Date(b.transport.depAt!).getTime())[0] ?? null;
-
-  // ── Spend so far ──
-  const homeCurrency = trip.homeCurrency;
-  const spend = buildSpendSoFar({ costs: withPaidRates(costs, exchangeRates, homeCurrency).map((c) => ({ ...c, ownerType: c.ownerType as SpendCost["ownerType"] })), homeCurrency, tripStart: startDate, tripEnd: endDate, today: effectiveDate });
 
   // The next departure, resolved for display (TransportCountdown on the
   // phone, the desktop Today tile).
@@ -266,26 +252,68 @@ async function loadTravellingHomeUncached(tripId: string, userId: string | null)
     effectiveStop: here,
     stopLocated: here ?? undefined,
     localMode: here ? effectiveLocalMode(here, transports) : null,
-    spend,
-    homeCurrency,
-    dayMapModel: withDayMapHops(day.dayMap, rows, effectiveDate, travel, hopModes),
-    hopsView: buildDayHopsView({ rows, date: effectiveDate, travel, hopModes, markedFine }),
+    homeCurrency: trip.homeCurrency,
     itemDirections: day.itemDirections,
     freeForm: day.freeForm,
     thingsToDo: day.thingsToDo,
     wishlistIdeas: day.ideasWishlist,
     nearby: day.nearby,
     nearbyStarts: day.nearbyStarts,
-    todaysJournal,
-    todaysSnacks,
     revealNudges,
+    forExtras: { rows, day, costs, openDay, hiddenStopIds: v.hiddenStopIds },
   };
 }
 
-export const loadTravellingHome = cache(loadTravellingHomeUncached);
+export const loadTravellingLead = cache(loadTravellingLeadUncached);
 
-type TravellingHome = Awaited<ReturnType<typeof loadTravellingHomeUncached>>;
-export type DatedTravellingHome = Extract<TravellingHome, { kind: "dated" }>;
+export type DatedTravellingLead = Extract<Awaited<ReturnType<typeof loadTravellingLeadUncached>>, { kind: "dated" }>;
+
+async function loadTravellingExtrasUncached(tripId: string, userId: string | null) {
+  const [lead, exchangeRates, hopModes, markedFine, snacksWaiting] = await Promise.all([
+    loadTravellingLead(tripId, userId),
+    db.exchangeRate.findMany({ where: { tripId }, select: { base: true, quote: true, rate: true } }),
+    loadHopModes(tripId),
+    loadMarkedFineRows(tripId),
+    userId ? countSnacksWaiting(tripId, userId) : null,
+  ]);
+  if (lead.kind === "no-dates") return null;
+
+  const { rows, costs, openDay, hiddenStopIds } = lead.forExtras;
+  const { trip, startDate, endDate, stops, items, transports, accommodations } = rows;
+  const { effectiveDate } = lead;
+  const [travel, todaysJournal] = await Promise.all([
+    loadTravelLookupFor({ items, stops, transports, home: homePointOf(trip), hopModes, accommodations }),
+    openDay ? loadTodaysJournal(tripId, openDay.date, openDay.viewerId) : null,
+  ]);
+  const todaysSnacks =
+    openDay && snacksWaiting !== null
+      ? { waiting: snacksWaiting, stopOptions: visibleSnackStopOptions(openDay.date, { stops: openDay.rows, hiddenStopIds }) }
+      : null;
+
+  const homeCurrency = trip.homeCurrency;
+  const spend = buildSpendSoFar({ costs: withPaidRates(costs, exchangeRates, homeCurrency).map((c) => ({ ...c, ownerType: c.ownerType as SpendCost["ownerType"] })), homeCurrency, tripStart: startDate, tripEnd: endDate, today: effectiveDate });
+
+  return {
+    spend,
+    dayMapModel: withDayMapHops(lead.forExtras.day.dayMap, rows, effectiveDate, travel, hopModes),
+    hopsView: buildDayHopsView({ rows, date: effectiveDate, travel, hopModes, markedFine }),
+    todaysJournal,
+    todaysSnacks,
+  };
+}
+
+export const loadTravellingExtras = cache(loadTravellingExtrasUncached);
+
+export type TravellingExtras = NonNullable<Awaited<ReturnType<typeof loadTravellingExtrasUncached>>>;
+export type DatedTravellingHome = Omit<DatedTravellingLead, "forExtras"> & TravellingExtras;
+
+export const loadTravellingHome = cache(async (tripId: string, userId: string | null): Promise<{ kind: "no-dates" } | DatedTravellingHome> => {
+  const [lead, extras] = await Promise.all([loadTravellingLead(tripId, userId), loadTravellingExtras(tripId, userId)]);
+  if (lead.kind === "no-dates" || !extras) return { kind: "no-dates" };
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the lead's rows never join the model
+  const { forExtras, ...shown } = lead;
+  return { ...shown, ...extras };
+});
 
 function buildTransportLabel(transport: {
   mode: string;

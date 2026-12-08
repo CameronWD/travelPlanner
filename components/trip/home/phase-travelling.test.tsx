@@ -52,6 +52,26 @@ const { loadSurpriseVisibilityMock } = vi.hoisted(() => ({ loadSurpriseVisibilit
 // Records the Timeline's props (it renders nothing here).
 type TimelineProps = { todayISO?: string; day: { dateISO: string }; editor?: { readFirst: boolean; transports: Record<string, { fromStopName?: string | null; toStopName?: string | null }>; items: Record<string, unknown>; costsByOwner: Record<string, unknown> } };
 const { timelineMock } = vi.hoisted(() => ({ timelineMock: vi.fn<(props: TimelineProps) => null>(() => null) }));
+// React's cache() is a no-op outside a server render. This stand-in shares a call still in flight, as one request would, so a test that renders twice still reads afresh.
+vi.mock("react", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react")>()),
+  cache: <A extends unknown[], R>(fn: (...args: A) => R) => {
+    const inFlight = new Map<string, R>();
+    return (...args: A): R => {
+      const key = JSON.stringify(args);
+      const shared = inFlight.get(key);
+      if (shared) return shared;
+      const result = fn(...args);
+      if (result instanceof Promise) {
+        const drop = () => { inFlight.delete(key); };
+        inFlight.set(key, result);
+        result.then(drop, drop);
+      }
+      return result;
+    };
+  },
+}));
+
 vi.mock("@/lib/surprise-visibility", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/surprise-visibility")>();
   loadSurpriseVisibilityMock.mockImplementation(async () => actual.NO_SURPRISES);

@@ -17,7 +17,7 @@
  * rows is masked the same way.
  *
  * `alongside` is the caller's own reads (the Day view's Costs and Journal
- * window; Today's whole Costs, Journal and slug), run in the same wave.
+ * window; Today's whole Costs, slug and holidays), run in the same wave.
  */
 import { db } from "@/lib/db";
 import { THINGS_TO_DO_WHERE, WISHLIST_IDEA_WHERE, REAL_PLAN } from "@/lib/plan-scope";
