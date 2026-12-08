@@ -359,7 +359,7 @@ The earlier standard (`rounded-xl`, `shadow-soft`, `px-4 py-3`, `gap-2.5`) is th
 Use `text-over` (not `text-destructive`) when displaying an over-budget amount — `destructive`
 is reserved for errors and destructive actions.
 
-> **Open question:** `--over` and `--destructive` currently hold the same colour in both themes (`app/globals.css:111-114` light, `:241-244` dark), so the rule "over, not destructive" has no visible difference. The tokens stay separate so a future change is one line. Whether `--over` should be a louder, different colour is a design decision; the colour has not been changed.
+> **Open question:** `--over` and `--destructive` currently hold the same colour in both themes (`app/globals.css:111-114` light, `:240-243` dark), so the rule "over, not destructive" has no visible difference. The tokens stay separate so a future change is one line. Whether `--over` should be a louder, different colour is a design decision; the colour has not been changed.
 
 ### Mobile form-control font size
 
@@ -382,7 +382,7 @@ or compose `calc(var(--tp-tab-bar-h) + …)`.
 
 ## State tables
 
-Each cell names the classes or tokens in the component source. Line numbers are in the file named in the heading. "Global focus ring" is the base-layer rule at `app/globals.css:889` (`outline: 3px solid hsl(var(--ring)); outline-offset: 3px` on `:focus-visible`, zero specificity through `:where`). "Press physics" is the `pressable` utility at `app/globals.css:603-609`: on hover (pointer devices) `translate(-1px, -1px)`, on `:active` `translate(2px, 2px)` plus `shadow-pressed`, both on `--dur-fast` with `--ease-pop`. "none" means the component has no such state.
+Each cell names the classes or tokens in the component source. Line numbers are in the file named in the heading. "Global focus ring" is the base-layer rule at `app/globals.css:888` (`outline: 3px solid hsl(var(--ring)); outline-offset: 3px` on `:focus-visible`, zero specificity through `:where`). "Press physics" is the `pressable` utility at `app/globals.css:602-608`: on hover (pointer devices) `translate(-1px, -1px)`, on `:active` `translate(2px, 2px)` plus `shadow-pressed`, both on `--dur-fast` with `--ease-pop`. "none" means the component has no such state.
 
 ### Button (`components/ui/button.tsx`)
 

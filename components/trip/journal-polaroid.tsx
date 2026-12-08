@@ -2,7 +2,7 @@ import type * as React from "react";
 import { AttachmentLink } from "@/components/trip/attachment-link";
 
 const PHOTO_TARGET_CLASS =
-  "block rounded-full focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring";
+  "block rounded-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring";
 
 export function JournalPolaroid({
   src,
@@ -39,7 +39,7 @@ export function JournalPolaroid({
       loading="lazy"
       decoding="async"
       style={{ maxHeight: cap, maxWidth: `min(100%, ${maxWidth}px)` }}
-      className="block h-auto w-auto max-w-full rounded-full border-2 border-border transition-opacity hover:opacity-80"
+      className="block h-auto w-auto max-w-full rounded-sm border-2 border-border transition-opacity hover:opacity-80"
     />
   );
 

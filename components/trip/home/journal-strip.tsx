@@ -14,7 +14,7 @@ import { travellerName } from "@/lib/traveller";
 import { cn } from "@/lib/cn";
 import type { TodaysJournalData } from "@/lib/journal-loader";
 
-const PHOTO = "block aspect-square w-full rounded-full border-2 border-border bg-canvas object-cover";
+const PHOTO = "block aspect-square w-full rounded-sm border-2 border-border bg-canvas object-cover";
 
 interface Tile {
   key: string;

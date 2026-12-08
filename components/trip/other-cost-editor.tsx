@@ -253,7 +253,7 @@ function OtherCostDialog({
                     }));
                   }}
                   disabled={submitting}
-                  className="size-4 rounded-full border-input accent-primary"
+                  className="size-4 rounded-sm border-input accent-primary"
                 />
                 Paid
               </label>

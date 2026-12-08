@@ -142,7 +142,7 @@ export function WhatsAroundSheet({ tripId, date, dateLabel, stopId, startPoints,
   }
 
   const kindMeta = NEARBY_KINDS.find((k) => k.key === kind)!;
-  const actionClass = "pressable inline-flex h-[34px] shrink-0 items-center justify-center rounded-full border-2 border-border bg-card px-3 text-meta font-extrabold text-foreground shadow-hard-2 disabled:opacity-50";
+  const actionClass = "pressable inline-flex h-[34px] shrink-0 items-center justify-center rounded-full border-2 border-border bg-card px-3 text-meta font-extrabold text-foreground shadow-hard-1 disabled:opacity-50";
 
   return (
     <Sheet open={open} onOpenChange={changeOpen}>

@@ -57,7 +57,6 @@ describe("design/tokens.json mirrors app/globals.css", () => {
     const l = light();
     for (const name of DURATION) expect(l).toHaveProperty(`--dur-${name}`);
     for (const name of Z) expect(l).toHaveProperty(`--z-${name}`);
-    expect(l).toHaveProperty("--shadow-pop");
   });
 
   it("type scale is 11 / 13 / 15 / 17 / 22 / 28 / 40, each with its line-height and any non-zero tracking", () => {
@@ -90,7 +89,6 @@ describe("design/tokens.json mirrors app/globals.css", () => {
 
   it("shadow-pop is one offset whose hue each use picks, coral by default and dark-safe ink", () => {
     const pop = tokens.shadow.pop;
-    expect(light()["--shadow-pop"]).toBe(shadowCss(pop.$value, "--shadow-pop-hue"));
     expect(light()["--shadow-pop-hue"]).toBe(`var(${cssVarOf(pop.$value.color)})`);
     expect(decls(utility("shadow-pop"))["box-shadow"]).toBe(`${popOffset()} var(--shadow-pop-color, hsl(var(--shadow-pop-hue)))`);
     expect(light()["--shadow-pop-ink"]).toBe("var(--shadow-ink)");

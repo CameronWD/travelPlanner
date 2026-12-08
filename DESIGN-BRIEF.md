@@ -177,7 +177,7 @@ Old sizes map onto the steps: 10–11 to caption, 12–13 to meta, 14–16 to bo
 
 `.text-label` is the caption step plus weight 700, `0.08em` tracking and uppercase. It is the one eyebrow style. Hand copies of it were folded into the class and took its weight (700; five copies were 800).
 
-`h1` to `h4` in the base layer are separate from the scale: `2.25rem/1`, `1.875rem/1.05`, `1.5rem/1.1` and `1.125rem/1.2`, all weight 800.
+`h1` to `h4` in the base layer take the type tokens (`h1` is `text-display`, `h2` `text-page`, `h3` `text-section`, `h4` `text-title`), so their size, line-height and tracking come from the scale; the base rule only adds the display font and weight 800.
 
 ### Weight
 
@@ -244,7 +244,7 @@ CSS (`--dur-*`) is the only table; `lib/motion.ts` exports the same values in se
 
 Easings: `--ease-pop` `cubic-bezier(0.2, 0.8, 0.2, 1)`, `--ease-bounce` `cubic-bezier(0.34, 1.56, 0.64, 1)`, `--ease-exit` `cubic-bezier(0.4, 0, 1, 1)`. `lib/motion.ts` also has `EASE_EMPHASIZED` and `EASE_OUT` for Motion; they are not CSS tokens.
 
-**Tweens snap.** A hand-typed tween of 0.5s or less snaps to the nearest step (0.24 to base, 0.4 to slow). A longer one (0.6s and up) is ambient or art and stays a named constant (`DURATION.countUp` is 0.7). Hand-identified exits use `exit`; `duration-200` becomes `base`, since exit is reserved for exits. Animation delays and reduced-motion fades stay off the scale: the table is durations. Weather loops, the marquee, pulse and navigation progress are exempt. Under `prefers-reduced-motion` the four durations drop to 1ms.
+**Tweens snap.** A hand-typed tween of 0.5s or less snaps to the nearest step (0.24 to base, 0.4 to slow). A longer one (0.6s and up) is ambient or art and stays a named constant (`DURATION.countUp` is 0.7). Hand-identified exits use `exit`; `duration-200` becomes `base`, since exit is reserved for exits. Animation delays and reduced-motion fades stay off the scale: the table is durations. Weather loops, the marquee, pulse and navigation progress are exempt, as is the `tp-build-*` logo-draw sequence (chained art with its own staggered delays). Under `prefers-reduced-motion` the four durations drop to 1ms.
 
 ### Spacing
 
@@ -263,7 +263,7 @@ Tailwind's 4px scale, plus one token: `--spacing-gutter` = 18px (`p-gutter`, `ga
 
 ### Touch and input zoom
 
-Touch targets are 44px (`tap-target` and `pointer-coarse:` expanders; COMPONENTS.md "Tap targets"). **Inputs are 16px on coarse pointers.** iOS Safari zooms into a focused field under 16px, so one base-layer rule (`app/globals.css:912`) sets `--text-caption`, `--text-meta` and `--text-body` to 16px on `input`, `textarea` and `select`, plus `font-size: max(16px, 1em)` for unclassed controls. Fields at `text-title` and up are left alone. There is no per-input `text-base`.
+Touch targets are 44px (`tap-target` and `pointer-coarse:` expanders; COMPONENTS.md "Tap targets"). **Inputs are 16px on coarse pointers.** iOS Safari zooms into a focused field under 16px, so one base-layer rule (`app/globals.css:911`) sets `--text-caption`, `--text-meta` and `--text-body` to 16px on `input`, `textarea` and `select`, plus `font-size: max(16px, 1em)` for unclassed controls. Fields at `text-title` and up are left alone. There is no per-input `text-base`.
 
 ### Art exemption
 

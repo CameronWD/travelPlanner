@@ -234,7 +234,7 @@ describe("CommandPalette", () => {
   });
 
   describe("Mobile font size", () => {
-    it("keeps the search input at 16px on desktop (text-body at every width, not sm:text-sm)", async () => {
+    it("uses the text-body token at every width, not sm:text-sm", async () => {
       renderPalette();
       const input = await screen.findByRole("textbox", { name: /command search/i });
       const classes = input.className.split(" ");

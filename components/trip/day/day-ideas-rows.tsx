@@ -56,7 +56,7 @@ export function DayIdeasRows({ date, dateLabel, rows, limit = 3, eyebrow, size }
                 disabled={pending === row.id}
                 aria-busy={pending === row.id || undefined}
                 onClick={() => add(row)}
-                className={cn("pressable inline-flex shrink-0 items-center justify-center rounded-full border-2 border-border bg-card font-extrabold text-foreground shadow-hard-2 disabled:opacity-50", phone ? "size-11 rounded-sm" : "h-[34px] px-3 text-meta")}
+                className={cn("pressable inline-flex shrink-0 items-center justify-center rounded-full border-2 border-border bg-card font-extrabold text-foreground shadow-hard-1 disabled:opacity-50", phone ? "size-11 rounded-sm" : "h-[34px] px-3 text-meta")}
               >
                 {phone ? <Plus className="size-5" aria-hidden="true" /> : "+ Add"}
               </button>

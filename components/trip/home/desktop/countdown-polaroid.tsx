@@ -31,7 +31,7 @@ export function CountdownPolaroid({ tripId, url, aspect, version, focalX, focalY
     >
       <div
         className={cn(
-          "relative overflow-hidden rounded-full border-2 border-border bg-muted",
+          "relative overflow-hidden rounded-sm border-2 border-border bg-muted",
           landscape ? "aspect-[4/3]" : "aspect-[3/4]",
         )}
       >

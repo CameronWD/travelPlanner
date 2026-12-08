@@ -22,13 +22,14 @@ describe("design drift baseline (npm run audit:drift, exempt files excluded)", (
   });
 
   for (const [kind, count] of Object.entries(current)) {
-    it(`${kind} does not rise above its baseline`, () => {
+    it(`${kind} equals its baseline`, () => {
       const allowed = (baseline as Record<string, number>)[kind];
       expect(
         count,
-        `${kind} is ${count}, baseline ${allowed}. Use the tokens in app/globals.css, or add the file to scripts/design-exempt.ts if it is art.`,
-      ).toBeLessThanOrEqual(allowed);
-      if (count < allowed) console.warn(`${kind} fell to ${count} (baseline ${allowed}): lower it in scripts/design-drift.baseline.json`);
+        count > allowed
+          ? `${kind} is ${count}, baseline ${allowed}. Use the tokens in app/globals.css, or add the file to scripts/design-exempt.json if it is art.`
+          : `${kind} fell to ${count} from a baseline of ${allowed}. Lower it to ${count} in scripts/design-drift.baseline.json so the drop cannot grow back.`,
+      ).toBe(allowed);
     });
   }
 });

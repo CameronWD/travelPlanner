@@ -9,7 +9,7 @@ const twMerge = extendTailwindMerge<'shadow-pop-hue' | 'text-label'>({
     theme: { spacing: ['gutter'] },
     classGroups: {
       'font-size': [{ text: ['caption', 'meta', 'body', 'title', 'section', 'page', 'display'] }],
-      shadow: [{ shadow: ['hard-1', 'hard-2', 'hard-3', 'hard-4', 'hard-5', 'pressed', 'pop', 'cta', 'soft', 'soft-lg'] }],
+      shadow: [{ shadow: ['hard-1', 'hard-2', 'hard-3', 'hard-4', 'pressed', 'pop'] }],
       'text-label': ['text-label'],
       'shadow-pop-hue': [{ 'shadow-pop': ['coral', 'sun', 'teal', 'ink', 'current'] }],
       duration: [{ duration: ['fast', 'base', 'slow', 'exit'] }],

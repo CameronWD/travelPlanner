@@ -185,7 +185,7 @@ function PostedPhoto({
           </DialogHeader>
           <div className="flex flex-col items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo.url} alt={photo.filename} className="max-h-[70vh] w-auto max-w-full rounded-full border-2 border-border" />
+            <img src={photo.url} alt={photo.filename} className="max-h-[70vh] w-auto max-w-full rounded-sm border-2 border-border" />
             <div className="flex flex-wrap items-center justify-center gap-3">
               <Button variant="destructive" loading={isRemoving} onClick={handleRemove}>
                 Remove photo

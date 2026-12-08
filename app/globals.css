@@ -191,7 +191,6 @@
   /* The shadow-pop utility re-reads the hue on its own element, so shadow-pop-<hue> can change it per use. */
   --shadow-pop-hue: var(--coral);
   --shadow-pop-ink: var(--shadow-ink);
-  --shadow-pop: 4px 4px 0 hsl(var(--shadow-pop-hue));
   --scrim: 30 4% 11% / 0.35;
 
   /* Motion */
@@ -657,11 +656,11 @@
 @keyframes tp-bar-drop { from { transform: translateY(-84px); } }
 @keyframes tp-drop-in { from { opacity: 0; transform: translateY(24px) rotate(-4deg) scale(0.96); } }
 @utility tp-bar-drop { animation: tp-bar-drop var(--dur-slow) var(--ease-pop) both; }
-@utility tp-drop-in { animation: tp-drop-in 420ms var(--ease-bounce) 120ms both; }
+@utility tp-drop-in { animation: tp-drop-in var(--dur-slow) var(--ease-bounce) 120ms both; }
 /* Relative to the stamp's own -14°: reads as -22° → -12° → -14° (MOTION N6). */
 @keyframes tp-stamp-thunk { 0% { transform: scale(1.35) rotate(-8deg); opacity: 0.4; } 60% { transform: scale(0.92) rotate(2deg); opacity: 1; } 100% { transform: none; opacity: 1; } }
 @keyframes tp-band-fill { from { transform: scaleX(0); } }
-@utility tp-stamp-thunk { animation: tp-stamp-thunk 360ms var(--ease-bounce) both; }
+@utility tp-stamp-thunk { animation: tp-stamp-thunk var(--dur-slow) var(--ease-bounce) both; }
 @utility tp-band-fill { animation: tp-band-fill var(--dur-base) var(--ease-pop) both; }
 
 /* The loading mark builds itself (LogoLoader). Dash values are unitless because the
@@ -701,13 +700,13 @@
   --tp-tilt: 0deg;
   --tp-i: 0;
   transform: rotate(var(--tp-tilt));
-  animation: tp-card-in 420ms var(--ease-bounce) backwards;
+  animation: tp-card-in var(--dur-slow) var(--ease-bounce) backwards;
   animation-delay: var(--tp-delay, calc(var(--tp-i) * 80ms));
   transition: transform var(--dur-fast) var(--ease-pop);
 }
 .tp-card-pop-in {
   --tp-i: 0;
-  animation: tp-zoom-in 320ms var(--ease-bounce) backwards;
+  animation: tp-zoom-in var(--dur-slow) var(--ease-bounce) backwards;
   animation-delay: var(--tp-delay, calc(var(--tp-i) * 80ms));
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -736,8 +735,8 @@
    `backwards` only, so the element's own rest state is where each one lands. */
 @keyframes tp-share-hero-in { from { opacity: 0; transform: translateY(16px) rotate(-1deg); } }
 @keyframes tp-tag-drop { from { opacity: 0; transform: translateY(-8px); } }
-@utility tp-share-hero-in { animation: tp-share-hero-in 420ms var(--ease-bounce) backwards; }
-@utility tp-tag-drop { animation: tp-tag-drop 240ms var(--ease-pop) 200ms backwards; }
+@utility tp-share-hero-in { animation: tp-share-hero-in var(--dur-slow) var(--ease-bounce) backwards; }
+@utility tp-tag-drop { animation: tp-tag-drop var(--dur-base) var(--ease-pop) 200ms backwards; }
 /* ShareReveal (share-reveal.tsx) sets data-revealed once in view and drops
    the class when the rise-in ends. */
 .tp-reveal { opacity: 0; }
@@ -824,7 +823,7 @@
 /* Spec 2026-10-04 §A: the day section a plan lands on flashes its outline —
    visible on a folded day's header as well as an open day. */
 @keyframes tp-day-flash { 0%, 100% { outline-color: transparent; } 40% { outline-color: hsl(var(--coral)); } }
-@utility tp-day-flash { outline: 3px solid transparent; outline-offset: 2px; animation: tp-day-flash 400ms var(--ease-pop); }
+@utility tp-day-flash { outline: 3px solid transparent; outline-offset: 2px; animation: tp-day-flash var(--dur-slow) var(--ease-pop); }
 @media (prefers-reduced-motion: reduce) {
   .tp-stagger { animation-delay: 0s !important; }
 }
@@ -879,10 +878,10 @@
     letter-spacing: -0.03em;
     text-wrap: balance;
   }
-  h1 { font-size: 2.25rem; line-height: 1; }
-  h2 { font-size: 1.875rem; line-height: 1.05; }
-  h3 { font-size: 1.5rem; line-height: 1.1; }
-  h4 { font-size: 1.125rem; line-height: 1.2; }
+  h1 { @apply text-display; }
+  h2 { @apply text-page; }
+  h3 { @apply text-section; }
+  h4 { @apply text-title; }
   .text-label { @apply text-caption; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 
   /* Keyboard focus: 3px ring, 3px gap */
@@ -930,13 +929,13 @@
 /* Wide-screen day change (spec 2026-11-18 D2): the old day fades out as the
    new one fades in, in place, with no slide; the strip's glide is the only
    movement. */
-::view-transition-old(.day-fade) { animation: 150ms ease-in both tp-vt-fade reverse; }
-::view-transition-new(.day-fade) { animation: 150ms ease-out both tp-vt-fade; }
+::view-transition-old(.day-fade) { animation: var(--dur-base) ease-in both tp-vt-fade reverse; }
+::view-transition-new(.day-fade) { animation: var(--dur-base) ease-out both tp-vt-fade; }
 
 /* Day heading text (spec 2026-09-29 D4): the old text fades out as the new
    fades in, in place, in step with the body's crossfade. */
-::view-transition-old(.day-text) { animation: 150ms ease-in both tp-vt-fade reverse; }
-::view-transition-new(.day-text) { animation: 150ms ease-out both tp-vt-fade; }
+::view-transition-old(.day-text) { animation: var(--dur-base) ease-in both tp-vt-fade reverse; }
+::view-transition-new(.day-text) { animation: var(--dur-base) ease-out both tp-vt-fade; }
 
 /* Only the named boundaries animate: without this the browser's default root
    crossfade also fades the header and strip (outside any boundary) on day → day. */

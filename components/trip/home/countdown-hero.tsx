@@ -102,7 +102,7 @@ export function CountdownHero({
             data-testid="countdown-cover"
             className="lg:hidden -my-2 w-24 sm:w-32 shrink-0 self-center rotate-[4deg] rounded-sm border-2 border-border bg-white p-1.5 pb-4 shadow-hard-2"
           >
-            <div className="relative aspect-[3/4] overflow-hidden rounded-full border-2 border-border bg-muted">
+            <div className="relative aspect-[3/4] overflow-hidden rounded-sm border-2 border-border bg-muted">
               <CoverPhotoImage
                 url={phoneCover.url}
                 alt={`${phoneCover.name} cover photo`}

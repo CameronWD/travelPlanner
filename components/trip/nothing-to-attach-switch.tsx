@@ -51,7 +51,7 @@ export function NothingToAttachSwitch({
           checked={value}
           onChange={(e) => toggle(e.target.checked)}
           disabled={pending}
-          className="size-4 rounded-full border-input accent-primary"
+          className="size-4 rounded-sm border-input accent-primary"
         />
         No ticket or file needed
       </label>

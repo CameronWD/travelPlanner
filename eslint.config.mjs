@@ -1,5 +1,4 @@
 import { createRequire } from "node:module";
-import path from "node:path";
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
@@ -38,7 +37,6 @@ const I = {
 
 const TRIP_LINK = "Build internal Trip links with tripPath() from lib/trip-path.ts (ADR 0064).";
 const ACTING_DYNAMIC = "lib/mcp/acting-traveller is reachable only from its four allowlisted importers.";
-/** Both the string literal and each chunk of a template literal that matches `re`. */
 const classMatch = (re, message) => [
   { selector: `Literal[value=/${re}/]`, message },
   { selector: `TemplateElement[value.raw=/${re}/]`, message },
@@ -83,13 +81,17 @@ const S = {
   ],
   // The aligned design scales (design-foundations batch B). The global coarse-pointer rule in app/globals.css handles iOS input zoom, so there is no input override.
   design: [
-    ...classMatch("text-\\[\\d", `Use a type token: text-caption, text-meta, text-body, text-title, text-section, text-page or text-display. ${SCALE_NOTE}`),
-    ...classMatch("rounded-\\[(?!inherit\\])", "Use a radius token: rounded-sm, rounded-md, rounded-lg, rounded-xl or rounded-full."),
+    ...classMatch("text-\\[(?:\\d|\\.\\d|length:|calc|clamp)", `Use a type token: text-caption, text-meta, text-body, text-title, text-section, text-page or text-display. ${SCALE_NOTE}`),
+    ...classMatch("rounded(?:-[trblse]{1,2})?-\\[(?!inherit\\])", "Use a radius token: rounded-sm, rounded-md, rounded-lg, rounded-xl or rounded-full."),
+    ...classMatch("(?<![\\w-])rounded(?:-[trblse]{1,2})?(?![\\w-])", "A bare rounded is Tailwind's 4px default: use rounded-sm, rounded-md, rounded-lg, rounded-xl or rounded-full."),
     ...classMatch("shadow-\\[", "Use shadow-hard-1 to shadow-hard-4, shadow-pressed, or shadow-pop with a hue (shadow-pop-coral, -sun, -teal, -ink, -current)."),
+    ...classMatch("\\bshadow-(?:sm|md|lg|xl|2xl)\\b", "Use shadow-hard-1 to shadow-hard-4, shadow-pressed, or shadow-pop with a hue (shadow-pop-coral, -sun, -teal, -ink, -current)."),
+    ...classMatch("(?<![\\w-])shadow(?![\\w-])", "A bare shadow is Tailwind's soft default: use shadow-hard-1 to shadow-hard-4, shadow-pressed, or shadow-pop with a hue."),
     ...classMatch("z-\\[\\d", "Use z-sticky, z-overlay, z-progress or z-map-overlay."),
     ...classMatch("\\bfont-(medium|light|thin|black)\\b", "Use font-semibold, font-bold or font-extrabold (font-normal only as a reset)."),
     ...classMatch("\\btext-(xs|sm|base|lg|xl|[234]xl)\\b", "Use a type token: text-caption, text-meta, text-body, text-title, text-section, text-page or text-display."),
-    ...classMatch("\\brounded-(2xl|3xl)\\b", "Use rounded-xl (the largest radius token)."),
+    ...classMatch("\\brounded(?:-[trblse]{1,2})?-(?:xs|2xl|3xl|4xl)\\b", "Use rounded-xl (the largest radius token); rounded-xs is below the smallest step."),
+    ...classMatch("\\bduration-\\d", "Use a duration token: duration-fast, duration-base, duration-slow or duration-exit."),
   ],
   // A UTC calendar date is formatISODate (lib/dates.ts) — one spelling (spec 3.P).
   isoDay: [
@@ -161,7 +163,7 @@ const ZONE_DEFS = [
   { name: "acting-lib", files: ["lib/guards.ts", "lib/activity-record.ts"], match: (f) => f === "lib/guards.ts" || f === "lib/activity-record.ts", imports: runAs(LIB_I), syntax: S.tripLinks },
   { name: "acting-run-tool", files: ["lib/mcp/run-tool.ts"], match: (f) => f === "lib/mcp/run-tool.ts", imports: runAs(MCP_I), syntax: S.tripLinks },
   { name: "acting-module", files: ["lib/mcp/acting-traveller.ts"], match: (f) => f === "lib/mcp/acting-traveller.ts", imports: MCP_I.filter((p) => p !== I.acting), syntax: [...S.tripLinks, ...S.noUseServer] },
-  { name: "mcp-route", files: ["app/api/mcp/route.ts"], match: (f) => f === "app/api/mcp/route.ts", imports: [I.enums, I.motion], syntax: [...S.tripLinks, ...S.imageLoader] },
+  { name: "mcp-route", files: ["app/api/mcp/route.ts"], match: (f) => f === "app/api/mcp/route.ts", imports: [I.enums, I.motion], syntax: [...S.tripLinks, ...S.imageLoader, ...S.design] },
   // The Review job reads with no session (spec 2026-10-17 R9): the one importer of the unguarded reads.
   { name: "review-input", files: ["lib/review/input.ts"], match: (f) => f === "lib/review/input.ts", imports: LIB_I, syntax: LIB_S },
 ];
@@ -187,16 +189,17 @@ const rules = (imports, syntax) => ({
 /** One file that must import something: its folder's zone, plus the extra check. */
 const mustImport = (name, file, extra) => {
   const z = zoneOf(file);
-  const design = DESIGN_FILES.some((g) => path.posix.matchesGlob(file, g)) ? S.design : [];
+  const design = DESIGN_FILE.test(file) ? S.design : [];
   return { name: `boundaries/${name}:${file}`, files: [glob(file)], ignores: TESTS, rules: rules(z.imports, [...z.syntax, ...extra, ...design]) };
 };
 
-const DESIGN_FILES = ["app/**/*.tsx", "components/**/*.tsx"];
+const DESIGN_FILE = /^(app|components)\/.*\.(ts|tsx)$/;
 // app/global-error.tsx renders without globals.css and styles itself inline (ADR 0060).
-const DESIGN_IGNORES = [...TESTS, ...DESIGN_EXEMPT, "app/global-error.tsx"];
+// app/api/mcp/route.ts has its own zone block, which carries the design rules itself.
+const DESIGN_IGNORES = [...TESTS, ...DESIGN_EXEMPT, "app/global-error.tsx", "app/api/mcp/route.ts"];
 const designScales = ["app", "components"].map((dir) => {
   const z = zoneOf(`${dir}/probe.tsx`);
-  return { name: `design/scales:${dir}`, files: [`${dir}/**/*.tsx`], ignores: DESIGN_IGNORES, rules: rules(z.imports, [...z.syntax, ...S.design]) };
+  return { name: `design/scales:${dir}`, files: [`${dir}/**/*.{ts,tsx}`], ignores: DESIGN_IGNORES, rules: rules(z.imports, [...z.syntax, ...S.design]) };
 });
 
 const REAL_PLAN_FILE = "lib/mcp/real-plan.ts";
