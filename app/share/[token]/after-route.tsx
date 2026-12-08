@@ -42,15 +42,15 @@ function StopLine({ s, number }: { s: AfterRouteStop; number: number }) {
       <span
         aria-hidden
         className={cn(
-          "flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-border text-xs font-extrabold text-on-accent",
+          "flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-border text-meta font-extrabold text-on-accent",
           HUE_CLASSES[stopHue(s.sortOrder)].fill,
         )}
       >
         {number}
       </span>
       <span className="min-w-0 flex-1 break-words">
-        <span className="font-display text-base font-extrabold">{s.name}</span>
-        <span className="text-sm font-semibold text-muted-foreground"> · {whenLine(s)}</span>
+        <span className="font-display text-body font-extrabold">{s.name}</span>
+        <span className="text-body font-semibold text-muted-foreground"> · {whenLine(s)}</span>
       </span>
     </>
   );
@@ -82,9 +82,9 @@ export function AfterRoute({
     <section
       data-slot="after-route"
       aria-labelledby="route-heading"
-      className="rounded-3xl border-2 border-border bg-card px-4 py-3 shadow-hard-4 lg:px-6"
+      className="rounded-xl border-2 border-border bg-card px-4 py-3 shadow-hard-4 lg:px-6"
     >
-      <h2 id="route-heading" className="py-1 font-display text-[22px] font-extrabold tracking-[-0.03em]">
+      <h2 id="route-heading" className="py-1 font-display text-section font-extrabold tracking-[-0.03em]">
         The route
       </h2>
       <ol className="flex flex-col lg:block lg:columns-2 lg:gap-x-10">
@@ -99,10 +99,10 @@ export function AfterRoute({
                     <StopLine s={s} number={i + 1} />
                     <ChevronDown aria-hidden className="size-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
                   </summary>
-                  <div className="mb-3 overflow-hidden rounded-2xl border-2 border-border bg-background">
+                  <div className="mb-3 overflow-hidden rounded-xl border-2 border-border bg-background">
                     {first && homeOut && <Leg leg={homeOut} />}
                     {s.summary && (
-                      <p className="border-b-2 border-muted px-4 py-2 text-[13px] font-semibold text-muted-foreground">{s.summary}</p>
+                      <p className="border-b-2 border-muted px-4 py-2 text-meta font-semibold text-muted-foreground">{s.summary}</p>
                     )}
                     <ol>
                       {s.days.map((d) => (
@@ -111,13 +111,13 @@ export function AfterRoute({
                           data-testid="share-day"
                           className="grid grid-cols-[minmax(0,1fr)] gap-1 border-b-2 border-muted px-4 py-3 lg:grid-cols-[96px_minmax(0,1fr)] lg:gap-3"
                         >
-                          <p className="text-sm font-extrabold">{formatDayLabel(d.dateISO)}</p>
+                          <p className="text-body font-extrabold">{formatDayLabel(d.dateISO)}</p>
                           <div className="min-w-0">
-                            {d.title && <p className="break-words font-display text-base font-extrabold">{d.title}</p>}
+                            {d.title && <p className="break-words font-display text-body font-extrabold">{d.title}</p>}
                             {d.rows.length ? (
                               <ShareRows rows={d.rows} />
                             ) : (
-                              <p className="text-sm font-medium text-muted-foreground">Free day</p>
+                              <p className="text-body font-semibold text-muted-foreground">Free day</p>
                             )}
                           </div>
                         </li>
@@ -138,8 +138,8 @@ export function AfterRoute({
         {rough.map((r) => (
           <li key={r.id} data-after-rough={r.id} className="flex min-h-[48px] break-inside-avoid items-center gap-3 border-b-2 border-muted py-2 pl-10">
             <span className="min-w-0 flex-1 break-words">
-              <span className="font-display text-base font-extrabold">{r.name}</span>
-              <span className="text-sm font-semibold text-muted-foreground"> · {whenLine({ arriveDate: null, departDate: null, nights: r.nights })}</span>
+              <span className="font-display text-body font-extrabold">{r.name}</span>
+              <span className="text-body font-semibold text-muted-foreground"> · {whenLine({ arriveDate: null, departDate: null, nights: r.nights })}</span>
             </span>
           </li>
         ))}

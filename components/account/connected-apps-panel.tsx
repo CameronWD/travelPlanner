@@ -109,7 +109,7 @@ export function ConnectedAppsPanel({ initial, now }: ConnectedAppsPanelProps) {
             </div>
             {confirming && (
               <div className="flex flex-col gap-2 pl-11">
-                <p className="text-xs font-medium text-foreground">
+                <p className="text-meta font-semibold text-foreground">
                   {app.clientName} will stop working with your trips until you connect it again.
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -141,7 +141,7 @@ export function ConnectedAppsPanel({ initial, now }: ConnectedAppsPanelProps) {
       })}
 
       {message && (
-        <p role="status" aria-live="polite" className="text-xs font-medium text-foreground">
+        <p role="status" aria-live="polite" className="text-meta font-semibold text-foreground">
           {message}
         </p>
       )}

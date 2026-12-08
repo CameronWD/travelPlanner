@@ -57,7 +57,7 @@ export default async function ComparePage({
   // No forks yet — show a helpful empty state so the page is still meaningful.
   if (plans.length <= 1) {
     return (
-      <div className="flex flex-col gap-3 md:gap-[18px]">
+      <div className="flex flex-col gap-3 md:gap-gutter">
         {header}
         <EmptyState
           icon={Copy}
@@ -70,7 +70,7 @@ export default async function ComparePage({
   }
 
   return (
-    <div className="flex flex-col gap-3 md:gap-[18px]">
+    <div className="flex flex-col gap-3 md:gap-gutter">
       {header}
 
       <CompareTable

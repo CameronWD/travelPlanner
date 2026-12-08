@@ -68,19 +68,19 @@ export function GlobeInviteButton({ members }: GlobeInviteButtonProps) {
 
           {members.length > 0 && (
             <div className="flex flex-col gap-2">
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.08em]">Current members</p>
+              <p className="text-caption font-extrabold uppercase tracking-[0.08em]">Current members</p>
               <ul className="flex flex-col gap-1">
                 {members.map((m) => (
                   <li
                     key={m.userId}
-                    className="flex min-h-11 items-center justify-between gap-3 rounded-md border-2 border-border bg-card px-3 py-2 text-sm"
+                    className="flex min-h-11 items-center justify-between gap-3 rounded-md border-2 border-border bg-card px-3 py-2 text-body"
                   >
                     <span className="flex min-w-0 flex-col [overflow-wrap:anywhere]">
                       {m.name && (
                         <span className="font-extrabold">{m.name}</span>
                       )}
                       {m.email && (
-                        <span className="text-xs font-medium text-muted-foreground">{m.email}</span>
+                        <span className="text-meta font-semibold text-muted-foreground">{m.email}</span>
                       )}
                     </span>
                     <Badge className="shrink-0 capitalize">{m.role.toLowerCase()}</Badge>
@@ -92,9 +92,9 @@ export function GlobeInviteButton({ members }: GlobeInviteButtonProps) {
 
           {members.length < 2 && (
             <div className="flex flex-col gap-3">
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.08em]">Invite someone</p>
+              <p className="text-caption font-extrabold uppercase tracking-[0.08em]">Invite someone</p>
               {done ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="text-body text-muted-foreground">
                   Invited. They’ll join when they next sign in.
                 </p>
               ) : (
@@ -110,7 +110,7 @@ export function GlobeInviteButton({ members }: GlobeInviteButtonProps) {
                     }}
                   />
                   {error && (
-                    <p className="text-sm text-destructive">{error}</p>
+                    <p className="text-body text-destructive">{error}</p>
                   )}
                   <Button onClick={submit} loading={pending}>
                     Invite

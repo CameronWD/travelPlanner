@@ -40,7 +40,7 @@ describe("RightNowCard (SHARE.md §4)", () => {
     expect(screen.getByText("RER to Versailles").className).not.toMatch(/tp-strike/);
     expect(screen.getByText("Tonight")).toBeInTheDocument();
     expect(screen.getByText("Hôtel Grands Boulevards")).toBeInTheDocument();
-    expect(container.querySelector("[data-slot='right-now']")!.className).toMatch(/\bshadow-hard-5\b/);
+    expect(container.querySelector("[data-slot='right-now']")!.className).toMatch(/\bshadow-hard-4\b/);
   });
   it("lets a long Tonight name wrap instead of clipping it", () => {
     render(<RightNowCard {...base} tonight="Hôtel des Grands Boulevards et du Faubourg Montmartre" />);

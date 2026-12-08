@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/responsive-menu";
 import { distanceFromAim, scrollToId, whenScrollSettles } from "@/lib/scroll-to";
 import { cn } from "@/lib/cn";
+import { DURATION } from "@/lib/motion";
 import { stopAtProbe } from "./stop-at-probe";
 import { EARLIER_FOLD } from "./route-from-today";
 
@@ -175,16 +176,16 @@ export function foldVariants(t: ReturnType<typeof useMotionTiming>["t"]): Varian
     hidden: (via: OpenVia) => (via === "jump" ? { opacity: 0 } : { height: 0, opacity: 0 }),
     shown: (via: OpenVia) =>
       via === "jump"
-        ? { height: "auto", opacity: 1, transition: t({ height: { duration: 0 }, opacity: { duration: 0.18, ease: EASE_POP } }) }
+        ? { height: "auto", opacity: 1, transition: t({ height: { duration: 0 }, opacity: { duration: DURATION.base, ease: EASE_POP } }) }
         : {
             height: "auto",
             opacity: 1,
-            transition: t({ height: { duration: 0.32, ease: EASE_POP }, opacity: { delay: 0.06, duration: 0.18 } }),
+            transition: t({ height: { duration: DURATION.slow, ease: EASE_POP }, opacity: { delay: 0.06, duration: DURATION.base } }),
           },
     gone: (via: OpenVia) =>
       via === "jump"
         ? { opacity: 0, transition: t({ duration: 0 }, "exit") }
-        : { height: 0, opacity: 0, transition: t({ duration: 0.2, ease: EASE_EXIT }, "exit") },
+        : { height: 0, opacity: 0, transition: t({ duration: DURATION.exit, ease: EASE_EXIT }, "exit") },
   };
 }
 
@@ -201,7 +202,7 @@ function Chevron({ open }: { open: boolean }) {
       className="inline-flex"
       initial={{ rotate: open ? 0 : 180 }}
       animate={{ rotate: open ? 180 : 0 }}
-      transition={t({ duration: 0.18, ease: EASE_POP })}
+      transition={t({ duration: DURATION.base, ease: EASE_POP })}
     >
       <ChevronDown className="size-4" />
     </m.span>
@@ -233,7 +234,7 @@ export function StopBlock({
           key="open"
           {...motionProps}
           data-stop-open={stopId}
-          className="relative overflow-hidden rounded-[22px] border-2 border-border bg-card shadow-hard-4"
+          className="relative overflow-hidden rounded-lg border-2 border-border bg-card shadow-hard-4"
         >
           {open}
         </PresenceDiv>
@@ -243,7 +244,7 @@ export function StopBlock({
           {...motionProps}
           data-stop-folded={stopId}
           className={cn(
-            "grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 overflow-hidden rounded-[18px] border-2 border-border bg-card px-4 py-3 sm:flex sm:gap-3",
+            "grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 overflow-hidden rounded-lg border-2 border-border bg-card px-4 py-3 sm:flex sm:gap-3",
             dashed && "border-dashed",
           )}
         >
@@ -264,7 +265,7 @@ export function StopBlock({
   );
 }
 
-const TOGGLE_PILL = "pressable inline-flex h-9 shrink-0 items-center gap-1 rounded-full border-2 border-border bg-card px-3 text-[13px] font-bold tap-target";
+const TOGGLE_PILL = "pressable inline-flex h-9 shrink-0 items-center gap-1 rounded-full border-2 border-border bg-card px-3 text-meta font-bold tap-target";
 
 /**
  * A run of the route folded behind one row: "Earlier" (the finished Stops, a dashed card in the
@@ -300,8 +301,8 @@ export function RouteFold({
         className={cn(
           "flex items-center gap-3",
           earlier
-            ? "rounded-[18px] border-2 border-dashed border-border bg-card px-4 py-3 text-sm font-bold"
-            : "border-b-2 border-muted px-4 py-2.5 text-[13px] font-bold text-muted-foreground",
+            ? "rounded-lg border-2 border-dashed border-border bg-card px-4 py-3 text-body font-bold"
+            : "border-b-2 border-muted px-4 py-2.5 text-meta font-bold text-muted-foreground",
         )}
       >
         <span className="min-w-0 flex-1 break-words">{label}</span>
@@ -391,7 +392,7 @@ export function StopIndex({
             setActiveId(s.id);
             jumpTo(s.id);
           }}
-          className="pressable relative flex min-h-10 items-start gap-2.5 rounded-xl border-2 border-transparent px-3 py-2.5 text-left text-sm font-bold leading-5 tap-target"
+          className="pressable relative flex min-h-10 items-start gap-2.5 rounded-xl border-2 border-transparent px-3 py-2.5 text-left text-body font-bold leading-5 tap-target"
         >
           {/* MOTION.md S8, as a fade in its own row: a shared layoutId measured on the page drifts off its row while the column is sticky. */}
           <AnimatePresence initial={false}>
@@ -401,14 +402,14 @@ export function StopIndex({
                 data-slot="stop-index-active"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={t({ duration: 0.18, ease: EASE_POP })}
-                className="absolute -inset-[2px] rounded-xl border-2 border-border bg-teal/15"
+                transition={t({ duration: DURATION.base, ease: EASE_POP })}
+                className="absolute -inset-0.5 rounded-xl border-2 border-border bg-teal/15"
               />
             )}
           </AnimatePresence>
           <span aria-hidden className={cn("relative mt-1 size-3 shrink-0 rounded-full border-2 border-border", s.dotClass)} />
           <span className="relative min-w-0 flex-1 overflow-hidden text-ellipsis">{s.name}</span>
-          <span className="relative ml-auto shrink-0 whitespace-nowrap text-xs font-semibold leading-5 tabular-nums text-muted-foreground">
+          <span className="relative ml-auto shrink-0 whitespace-nowrap text-meta font-semibold leading-5 tabular-nums text-muted-foreground">
             {s.dates}
           </span>
         </button>
@@ -428,7 +429,7 @@ export function StopPicker({ stops, className }: { stops: { id: string; name: st
         <ResponsiveMenuTrigger asChild>
           <button
             type="button"
-            className="pressable inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border-2 border-border bg-card px-4 py-1.5 text-left text-sm font-bold"
+            className="pressable inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border-2 border-border bg-card px-4 py-1.5 text-left text-body font-bold"
           >
             <span className="min-w-0">{openName ?? "Stops"}</span>
             <ChevronDown aria-hidden className="size-4 shrink-0" />

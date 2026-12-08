@@ -50,7 +50,7 @@ export function ProposalPreview({ proposal, stops, homeName, homeTimezone }: Pre
   const i = proposal.input;
   return (
     <div className="flex flex-col gap-1">
-      {i.date && <p {...highlightAttrs(proposal.highlight, "date", "text-xs font-semibold text-muted-foreground")}>{formatDayLabel(i.date)}</p>}
+      {i.date && <p {...highlightAttrs(proposal.highlight, "date", "text-meta font-semibold text-muted-foreground")}>{formatDayLabel(i.date)}</p>}
       <ItemCard
         mode="scheduled"
         item={{ id: proposal.clientId, title: i.title, category: i.category, date: i.date, startTime: i.startTime, endTime: i.endTime, address: i.address, endAddress: null, booking: i.booking, bookingStateSet: i.bookingState !== undefined, notes: i.notes, stopId: i.stopId, stopName: i.stopId ? (stops.get(i.stopId)?.name ?? null) : null, slotTime: i.slotTime, arriveByMinutes: i.arriveByMinutes, refundable: i.refundable }}
@@ -76,7 +76,7 @@ export function ProposalCard({ proposal: p, status, error, onConfirm, onEdit, on
   const busy = status === "confirming";
   return (
     <Card dashed radius="xl" shadow={0} data-testid={`proposal-${p.clientId}`} className="flex flex-col gap-3 p-3 pt-5" sticker={<Badge variant="lilac" caps>Preview</Badge>}>
-      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-2 text-meta font-semibold text-muted-foreground">
         <span>{CONFIDENCE_LABEL[p.confidence]}</span>
         {status === "confirmed" && (
           <Badge variant="success">
@@ -86,16 +86,16 @@ export function ProposalCard({ proposal: p, status, error, onConfirm, onEdit, on
         )}
       </div>
       <ProposalPreview proposal={p} {...preview} />
-      {cost && <p {...highlightAttrs(p.highlight, "cost", "text-sm font-semibold")}>{cost}</p>}
-      {p.missing.length > 0 && <p className="text-xs font-semibold text-muted-foreground">Not in the booking: {p.missing.join(", ")}</p>}
+      {cost && <p {...highlightAttrs(p.highlight, "cost", "text-body font-semibold")}>{cost}</p>}
+      {p.missing.length > 0 && <p className="text-meta font-semibold text-muted-foreground">Not in the booking: {p.missing.join(", ")}</p>}
       {p.warnings.map((w) => (
-        <Badge key={w} variant="warning" className="flex w-fit items-center gap-1 whitespace-normal text-xs">
+        <Badge key={w} variant="warning" className="flex w-fit items-center gap-1 whitespace-normal text-meta">
           <AlertTriangle aria-hidden="true" />
           {w}
         </Badge>
       ))}
       {p.doubleCheck.length > 0 && (
-        <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
+        <ul className="flex flex-col gap-1 text-meta text-muted-foreground">
           {p.doubleCheck.map((note) => (
             <li key={note} className="flex items-start gap-1.5">
               <Info className="mt-0.5 size-3.5 shrink-0 text-hue-lilac-text" aria-hidden="true" />
@@ -105,12 +105,12 @@ export function ProposalCard({ proposal: p, status, error, onConfirm, onEdit, on
         </ul>
       )}
       {p.blocked && (
-        <p role="status" className="flex items-center gap-1.5 text-sm font-semibold">
+        <p role="status" className="flex items-center gap-1.5 text-body font-semibold">
           <Ban className="size-4 shrink-0" aria-hidden="true" />
           {p.blocked}
         </p>
       )}
-      {error && <p role="alert" className="text-sm font-semibold text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-body font-semibold text-destructive">{error}</p>}
       {status !== "confirmed" && (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="primary" onClick={onConfirm} disabled={Boolean(p.blocked) || busy} loading={busy}>Confirm</Button>

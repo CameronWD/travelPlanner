@@ -18,7 +18,7 @@ export function OutboxChip({ status, className }: { status: OutboxStatus; classN
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border-2 px-2 py-0.5 text-[10px] font-extrabold leading-tight whitespace-nowrap",
+        "inline-flex items-center rounded-full border-2 px-2 py-0.5 text-caption font-extrabold leading-tight whitespace-nowrap",
         status === "failed" ? "border-destructive text-destructive" : "border-border-soft border-dashed text-muted-foreground",
         className,
       )}

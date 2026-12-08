@@ -13,10 +13,10 @@ export function SnackScoreboard({ token, stage, snacks }: { token: string; stage
   return (
     <section aria-labelledby="snacks-heading" data-testid="share-snacks">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="snacks-heading" className="font-display text-2xl font-extrabold tracking-[-0.03em] lg:text-[28px]">
+        <h2 id="snacks-heading" className="font-display text-section font-extrabold tracking-[-0.03em] lg:text-page">
           Snack scoreboard
         </h2>
-        <span className="shrink-0 rounded-full border-2 border-border bg-sun px-2.5 py-0.5 text-[13px] font-extrabold tabular-nums text-on-accent">
+        <span className="shrink-0 rounded-full border-2 border-border bg-sun px-2.5 py-0.5 text-meta font-extrabold tabular-nums text-on-accent">
           {snacks.length} tried
         </span>
       </div>
@@ -36,7 +36,7 @@ export function SnackScoreboard({ token, stage, snacks }: { token: string; stage
 
       <Link
         href={snacksHref as Route}
-        className="pressable mt-4 inline-flex min-h-11 items-center rounded-full border-2 border-border bg-card px-4 text-[13px] font-bold"
+        className="pressable mt-4 inline-flex min-h-11 items-center rounded-full border-2 border-border bg-card px-4 text-meta font-bold"
       >
         See all {snacks.length}
       </Link>

@@ -38,8 +38,8 @@ const SORTS: { value: SnackSort; label: string; short?: string }[] = [
 const NOT_OPEN = "Snacks open on the first day of the trip.";
 
 const SECTION_CLASS =
-  "flex flex-col gap-3 rounded-[20px] border-2 border-border bg-card p-4 shadow-hard-2 md:rounded-3xl md:px-6 md:py-[22px] md:shadow-hard-3";
-const SECTION_HEADING_CLASS = "font-display text-[22px] font-extrabold tracking-[-0.02em] text-foreground";
+  "flex flex-col gap-3 rounded-lg border-2 border-border bg-card p-4 shadow-hard-2 md:rounded-xl md:px-6 md:py-5 md:shadow-hard-3";
+const SECTION_HEADING_CLASS = "font-display text-section font-extrabold tracking-[-0.02em] text-foreground";
 const LIST_CLASS = "grid gap-2.5 lg:grid-cols-2 lg:items-start";
 
 function countLine(snacks: readonly SnackView[]): string {
@@ -90,7 +90,7 @@ export function SnacksBoard({ tripId, slug, viewerId, eyebrow, trailing, snacks,
             <button
               type="button"
               onClick={() => setAdding(true)}
-              className="pressable inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-border bg-foreground px-[18px] text-sm font-extrabold text-background shadow-cta"
+              className="pressable inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-border bg-foreground px-gutter text-body font-extrabold text-background shadow-pop shadow-pop-coral"
             >
               <Plus className="size-4" strokeWidth={3} aria-hidden="true" />
               Add a snack
@@ -103,7 +103,7 @@ export function SnacksBoard({ tripId, slug, viewerId, eyebrow, trailing, snacks,
               type="button"
               aria-label="Add a snack"
               onClick={() => setAdding(true)}
-              className="pressable grid size-11 place-items-center rounded-full border-2 border-border bg-foreground text-background shadow-[3px_3px_0_hsl(var(--coral))]"
+              className="pressable grid size-11 place-items-center rounded-full border-2 border-border bg-foreground text-background shadow-pop shadow-pop-coral"
             >
               <Plus className="size-5" strokeWidth={3} aria-hidden="true" />
             </button>
@@ -125,7 +125,7 @@ export function SnacksBoard({ tripId, slug, viewerId, eyebrow, trailing, snacks,
         <EmptyState icon={Cookie} tone="sun" title="No snacks yet." description={addDate ? "Add the first thing you try." : NOT_OPEN} />
       ) : (
         <>
-          {addDate ? null : <p className="text-[15px] font-semibold text-muted-foreground">{NOT_OPEN}</p>}
+          {addDate ? null : <p className="text-body font-semibold text-muted-foreground">{NOT_OPEN}</p>}
 
           {waiting.length > 0 ? (
             <section aria-labelledby={waitingId} data-snacks-waiting className={SECTION_CLASS}>
@@ -184,7 +184,7 @@ export function SnacksBoard({ tripId, slug, viewerId, eyebrow, trailing, snacks,
               <div className="flex flex-col gap-5">
                 {byDay(snacks).map(([date, daySnacks]) => (
                   <div key={date} className="flex flex-col gap-2.5">
-                    <h3 className="font-display text-lg font-extrabold leading-tight tracking-[-0.03em] text-foreground">
+                    <h3 className="font-display text-title font-extrabold leading-tight tracking-[-0.03em] text-foreground">
                       <Link
                         href={tripPath(slug, `/day/${date}`)}
                         className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"

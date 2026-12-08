@@ -158,19 +158,19 @@ export function ShareRows({ rows, dense }: { rows: ShareRowModel[]; dense?: bool
 }
 
 export function ShareRow({ row, dense }: { row: ShareRowModel; dense?: boolean }) {
-  if (row.kind === "divider") return <p className="pt-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">{row.title}</p>;
+  if (row.kind === "divider") return <p className="pt-1 text-caption font-extrabold uppercase tracking-[0.08em] text-muted-foreground">{row.title}</p>;
   const Icon = row.kind === "transport" ? MODE_ICONS[row.mode ?? "OTHER"] ?? ArrowRight : null;
   return (
     <div className={cn("grid grid-cols-[44px_12px_minmax(0,1fr)] items-baseline gap-2.5", dense ? "py-1.5" : "py-1")}>
-      <span className="text-[13px] font-bold tabular-nums text-muted-foreground">{row.time}</span>
+      <span className="text-meta font-bold tabular-nums text-muted-foreground">{row.time}</span>
       {row.kind === "item" && (
         <span aria-hidden className={cn("size-3 translate-y-0.5 rounded-full", categoryDotClass(row.category ?? "OTHER"))} />
       )}
       {row.kind === "transport" && Icon && <Icon aria-hidden className="size-3" />}
       {row.kind === "stay" && <BedDouble aria-hidden className="size-3" />}
-      <span className="min-w-0 break-words text-[15px] font-bold">{row.title}</span>
+      <span className="min-w-0 break-words text-body font-bold">{row.title}</span>
       {row.sub && (
-        <span className="col-start-3 break-words text-[13px] font-medium text-muted-foreground">{row.sub}</span>
+        <span className="col-start-3 break-words text-meta font-semibold text-muted-foreground">{row.sub}</span>
       )}
     </div>
   );

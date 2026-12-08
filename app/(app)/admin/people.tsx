@@ -71,7 +71,7 @@ export function PeoplePanel({ initial, now, viewerEmail }: PeoplePanelProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      {people.length === 0 && <p className="text-sm text-muted-foreground">Nobody yet.</p>}
+      {people.length === 0 && <p className="text-body text-muted-foreground">Nobody yet.</p>}
 
       {people.map((person) => {
         const badge = STATUS_BADGE[person.status];
@@ -85,13 +85,13 @@ export function PeoplePanel({ initial, now, viewerEmail }: PeoplePanelProps) {
             className="flex flex-col gap-2 p-3.5 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex min-w-0 flex-col gap-0.5">
-              <span className="truncate text-sm font-medium text-foreground">{person.name ?? person.email}</span>
-              {person.name && <span className="truncate text-xs text-muted-foreground">{person.email}</span>}
+              <span className="truncate text-body font-semibold text-foreground">{person.name ?? person.email}</span>
+              {person.name && <span className="truncate text-meta text-muted-foreground">{person.email}</span>}
               <span>
                 <Badge variant={badge.variant}>{badge.label}</Badge>
               </span>
-              <span className="truncate text-xs text-muted-foreground">{sourceLine(person.source)}</span>
-              <span className="text-xs text-muted-foreground">
+              <span className="truncate text-meta text-muted-foreground">{sourceLine(person.source)}</span>
+              <span className="text-meta text-muted-foreground">
                 {person.joinedAt ? `Joined ${relativeTime(new Date(person.joinedAt), now)}` : <>Joined <span>—</span></>}
                 {" · "}
                 {person.lastSeenAt ? (
@@ -129,7 +129,7 @@ export function PeoplePanel({ initial, now, viewerEmail }: PeoplePanelProps) {
       })}
 
       {message && (
-        <p role="status" aria-live="polite" className="text-xs text-destructive">
+        <p role="status" aria-live="polite" className="text-meta text-destructive">
           {message}
         </p>
       )}

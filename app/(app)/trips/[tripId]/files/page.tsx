@@ -172,7 +172,7 @@ export default async function FilesPage({
   const exceedsWarmCap = totalBytes > MAX_WARM_TRIP_BYTES;
 
   return (
-    <div className="flex flex-col gap-3 sm:gap-[18px]">
+    <div className="flex flex-col gap-3 sm:gap-gutter">
       <PageHeader
         eyebrow={shell?.name}
         title="Files"
@@ -187,7 +187,7 @@ export default async function FilesPage({
       />
 
       {exceedsWarmCap ? (
-        <p className="text-sm text-muted-foreground">Files from the last 200 MB are kept on this device for offline use.</p>
+        <p className="text-body text-muted-foreground">Files from the last 200 MB are kept on this device for offline use.</p>
       ) : null}
 
       <FilesIndex tripId={tripId} tripAttachments={tripAttachments} sections={sections} moveTargets={moveTargets} toAdd={toAdd} stops={stops} today={travelling ? today : null} />

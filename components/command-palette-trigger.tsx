@@ -49,7 +49,7 @@ export function CommandPaletteTrigger() {
         className={cn(
           "hidden sm:flex items-center gap-2",
           "min-w-[220px] rounded-md border bg-muted/60",
-          "px-3 py-1.5 text-sm text-muted-foreground",
+          "px-3 py-1.5 text-body text-muted-foreground",
           "hover:bg-muted/80 transition-colors",
         )}
       >

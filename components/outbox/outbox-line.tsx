@@ -17,7 +17,7 @@ export function OutboxLine({ className }: { className?: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={cn("text-xs font-semibold underline-offset-2 hover:underline", failed > 0 ? "text-destructive" : "text-muted-foreground", className)}
+        className={cn("text-meta font-semibold underline-offset-2 hover:underline", failed > 0 ? "text-destructive" : "text-muted-foreground", className)}
       >
         {failed > 0 ? `${failed} couldn't send` : `${waiting} waiting to send`}
       </button>

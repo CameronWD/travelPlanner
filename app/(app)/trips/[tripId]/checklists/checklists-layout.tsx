@@ -21,7 +21,7 @@ export const CHECKLISTS_TABS_LIST_CLASS = "max-sm:gap-0 pointer-coarse:h-[3.25re
  * Exported for tests.
  */
 export const CHECKLISTS_TAB_CLASS =
-  "relative shrink-0 max-sm:gap-1 max-sm:px-1.5 max-sm:text-[12px] data-[state=active]:bg-teal data-[state=active]:text-on-accent pointer-coarse:h-11 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5 pointer-coarse:after:content-['']";
+  "relative shrink-0 max-sm:gap-1 max-sm:px-1.5 max-sm:text-meta data-[state=active]:bg-teal data-[state=active]:text-on-accent pointer-coarse:h-11 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5 pointer-coarse:after:content-['']";
 
 /** Breakpoint the card grid takes over from the tab strip at (spec §3). */
 const DESKTOP_QUERY = "(min-width: 1024px)";

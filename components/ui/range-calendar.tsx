@@ -87,14 +87,14 @@ export function RangeCalendar({ start, end, onChange, months = 1, disableBefore,
         const weeks = Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
         const titleId = `rc-${ym}`;
         return (
-          <div key={ym} data-month={ym} className={cn("rounded-[20px] border-2 border-border bg-card p-4 shadow-hard-2", idx === 1 && "hidden md:block")}>
+          <div key={ym} data-month={ym} className={cn("rounded-lg border-2 border-border bg-card p-4 shadow-hard-2", idx === 1 && "hidden md:block")}>
             <div className="flex items-center gap-1">
               {idx === 0 ? (
                 <button type="button" aria-label="Previous month" disabled={!canPrev} onClick={() => setFirst(addMonthKey(first, -1))} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-muted disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring">
                   <ChevronLeft aria-hidden="true" className="size-5" />
                 </button>
               ) : null}
-              <h3 id={titleId} className="flex-1 px-1 font-display text-lg font-extrabold">{formatMonthYear(`${ym}-01`)}</h3>
+              <h3 id={titleId} className="flex-1 px-1 font-display text-title font-extrabold">{formatMonthYear(`${ym}-01`)}</h3>
               {/* Phones see only the first card, so it carries its own Next; the second card's is md-only. */}
               {idx === 0 && visible.length > 1 ? (
                 <button type="button" aria-label="Next month" disabled={!canNextPhone} onClick={() => setFirst(addMonthKey(first, 1))} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-muted disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring md:hidden">
@@ -111,7 +111,7 @@ export function RangeCalendar({ start, end, onChange, months = 1, disableBefore,
               <thead>
                 <tr>
                   {WEEKDAYS.map(([initial, full], i) => (
-                    <th key={i} scope="col" abbr={full} className="pb-1 text-[13px] font-bold text-muted-foreground">{initial}</th>
+                    <th key={i} scope="col" abbr={full} className="pb-1 text-meta font-bold text-muted-foreground">{initial}</th>
                   ))}
                 </tr>
               </thead>
@@ -138,7 +138,7 @@ export function RangeCalendar({ start, end, onChange, months = 1, disableBefore,
                             onMouseEnter={() => start && !end && setHover(d)}
                             onKeyDown={(e) => onDayKeyDown(e, d)}
                             className={cn(
-                              "relative grid h-9 w-full place-items-center text-[15px] font-bold tabular-nums md:h-[38px]",
+                              "relative grid h-9 w-full place-items-center text-body font-bold tabular-nums md:h-[38px]",
                               "focus-visible:z-20 focus-visible:outline-[3px] focus-visible:-outline-offset-[3px] focus-visible:outline-ring",
                               disabled ? "cursor-not-allowed text-muted-foreground/50" : "cursor-pointer",
                             )}

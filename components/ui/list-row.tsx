@@ -25,10 +25,10 @@ function ListRow({ tile, tileTone = "lilac", leading, title, sub, trailing, as: 
   const interactive = Comp !== "div";
   return (
     <Comp data-slot="list-row" className={cn("flex min-h-11 w-full items-center gap-2.5 rounded-md text-left", interactive && "cursor-pointer", className)} {...props}>
-      {leading != null ? leading : tile != null ? <span aria-hidden="true" className={cn("grid size-[34px] shrink-0 place-items-center rounded-sm border-2 border-border text-[13px] font-extrabold", TILE[tileTone])}>{tile}</span> : null}
+      {leading != null ? leading : tile != null ? <span aria-hidden="true" className={cn("grid size-[34px] shrink-0 place-items-center rounded-sm border-2 border-border text-meta font-extrabold", TILE[tileTone])}>{tile}</span> : null}
       <span className="min-w-0 flex-1 leading-tight">
         <span className="block">{title}</span>
-        {sub ? <span className="block text-xs font-medium text-muted-foreground">{sub}</span> : null}
+        {sub ? <span className="block text-meta font-semibold text-muted-foreground">{sub}</span> : null}
       </span>
       <span aria-hidden="true" className="flex shrink-0 text-muted-foreground">{trailing ?? (interactive ? <ChevronRight className="size-[18px]" strokeWidth={2.5} /> : null)}</span>
     </Comp>

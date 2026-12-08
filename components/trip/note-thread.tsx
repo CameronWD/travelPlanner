@@ -134,7 +134,7 @@ function ThreadBody({
               {/* Delete — any trip member can tidy up */}
               <Button
                 variant="ghost"
-                size="icon"
+                size="icon-sm"
                 disabled={isPending || (deleteIsPending && deletingId !== note.id) || undefined}
                 loading={deleteIsPending && deletingId === note.id}
                 onClick={() => {
@@ -142,7 +142,7 @@ function ThreadBody({
                   requestDelete(note.id);
                 }}
                 aria-label="Delete note"
-                className="size-8 shrink-0 self-start text-destructive hover:bg-destructive/10"
+                className="shrink-0 self-start text-destructive hover:bg-destructive/10"
               >
                 <Trash2 className="size-4" aria-hidden="true" />
               </Button>

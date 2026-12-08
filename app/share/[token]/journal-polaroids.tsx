@@ -170,7 +170,7 @@ export function JournalPolaroidCard({
         <div className="mt-2 flex items-center gap-1.5">
           <TravellerAvatar traveller={avatarInput(author)} size={24} className="size-[22px]" />
           <span className="sr-only">{author.firstName}</span>
-          <p className="min-w-0 truncate text-xs font-extrabold">
+          <p className="min-w-0 truncate text-meta font-extrabold">
             {dayLabel}
             {place ? ` · ${place}` : ""}
           </p>
@@ -178,14 +178,14 @@ export function JournalPolaroidCard({
         {body.trim() ? (
           <p
             className={cn(
-              "mt-1 whitespace-pre-wrap text-sm font-medium leading-[1.4]",
+              "mt-1 whitespace-pre-wrap text-body font-semibold leading-[1.4]",
               compact ? "line-clamp-2" : top ? "line-clamp-4" : "line-clamp-3",
             )}
           >
             {body}
           </p>
         ) : author.image ? null : (
-          <p data-slot="polaroid-shared-by" className="mt-1 truncate text-sm font-medium leading-[1.4] text-muted-foreground">
+          <p data-slot="polaroid-shared-by" className="mt-1 truncate text-body font-semibold leading-[1.4] text-muted-foreground">
             Shared by {author.firstName}
           </p>
         )}
@@ -208,12 +208,12 @@ export function JournalPolaroidCard({
         <Link
           href={card.href as Route}
           aria-label={`Open ${author.firstName}’s entry for ${dayLabel}`}
-          className="block rounded-xl p-[9px] pb-[14px]"
+          className="block rounded-xl p-2 pb-3.5"
         >
           {content}
         </Link>
       ) : (
-        <div className={cn("block rounded-xl p-[9px] pb-[14px]", fill && "h-full")}>{content}</div>
+        <div className={cn("block rounded-xl p-2 pb-3.5", fill && "h-full")}>{content}</div>
       )}
       <span className="pointer-events-none absolute right-2 top-2">
         <NewTag createdAt={card.createdAt} />
@@ -225,14 +225,14 @@ export function JournalPolaroidCard({
 export function JournalEmpty() {
   return (
     <section aria-labelledby="journal-heading" data-testid="share-journal-empty">
-      <h2 id="journal-heading" className="font-display text-2xl font-extrabold tracking-[-0.03em] lg:text-[28px]">
+      <h2 id="journal-heading" className="font-display text-section font-extrabold tracking-[-0.03em] lg:text-page">
         How it’s going
       </h2>
-      <div className="mt-3 flex items-center gap-3 rounded-2xl border-2 border-dashed border-border bg-card px-4 py-3.5">
+      <div className="mt-3 flex items-center gap-3 rounded-xl border-2 border-dashed border-border bg-card px-4 py-3.5">
         <div aria-hidden className="grid size-11 shrink-0 rotate-[-4deg] place-items-center rounded-md border-2 border-border bg-sun">
           <Camera className="size-5" />
         </div>
-        <p className="text-[15px] font-bold">No photos yet. They’ll show up here.</p>
+        <p className="text-body font-bold">No photos yet. They’ll show up here.</p>
       </div>
     </section>
   );
@@ -249,12 +249,12 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
   return (
     <section aria-labelledby="journal-heading" data-testid="share-journal">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="journal-heading" className="font-display text-2xl font-extrabold tracking-[-0.03em] lg:text-[28px]">
+        <h2 id="journal-heading" className="font-display text-section font-extrabold tracking-[-0.03em] lg:text-page">
           {after ? "How it went" : "How it’s going"}
         </h2>
         <NewCount createdAts={allCards.map((c) => c.createdAt)} />
       </div>
-      {lastEntry && <p className="mt-1 text-sm font-semibold text-muted-foreground">{lastEntry}</p>}
+      {lastEntry && <p className="mt-1 text-body font-semibold text-muted-foreground">{lastEntry}</p>}
       {!after && (
         <Link
           href={pile[0].href as Route}
@@ -300,7 +300,7 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
       </ul>
       <Link
         href={`/share/${p.token}/journey` as Route}
-        className="pressable mt-3 inline-flex min-h-11 items-center gap-1 rounded-full border-2 border-border bg-card px-4 text-[13px] font-bold"
+        className="pressable mt-3 inline-flex min-h-11 items-center gap-1 rounded-full border-2 border-border bg-card px-4 text-meta font-bold"
       >
         {after ? "See the whole journey" : "See the journey so far"}
         <ChevronRight aria-hidden className="size-4" />

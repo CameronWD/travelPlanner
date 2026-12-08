@@ -352,7 +352,7 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
   it("a card's photo sits in a polaroid-photo frame with a square window", () => {
     const { container } = render(show(props()));
     const frame = container.querySelector("ul [data-slot='share-polaroid'] [data-slot='polaroid-photo']")!;
-    expect(frame).toHaveClass("aspect-square", "rounded-[5px]", "border-2");
+    expect(frame).toHaveClass("aspect-square", "rounded-sm", "border-2");
     expect(frame.querySelector("img")).not.toBeNull();
   });
 

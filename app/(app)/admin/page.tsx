@@ -39,7 +39,7 @@ function Section({
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3 border-b-2 border-border pb-2">
-        <h3 id={id} className="flex items-center gap-2 text-lg">
+        <h3 id={id} className="flex items-center gap-2 text-title">
           {title}
           {count ? (
             <>
@@ -48,7 +48,7 @@ function Section({
             </>
           ) : null}
         </h3>
-        <p className="text-xs font-semibold text-muted-foreground">{hint}</p>
+        <p className="text-meta font-semibold text-muted-foreground">{hint}</p>
       </div>
       {children}
     </section>

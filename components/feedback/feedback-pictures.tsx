@@ -155,7 +155,7 @@ export function FeedbackPicturePicker({
         </Button>
         {trailing}
       </div>
-      {line ? <p className="text-xs text-muted-foreground">{line}</p> : null}
+      {line ? <p className="text-meta text-muted-foreground">{line}</p> : null}
     </div>
   );
 }

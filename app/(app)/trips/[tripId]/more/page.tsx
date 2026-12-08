@@ -65,8 +65,8 @@ export default async function TripMorePage({
           <AnimatedItem key={s.segment} as="li" index={i + 1}>
             <Link href={tripPath(slug, `/${s.segment}`)} className="block h-full rounded-lg">
               <Card interactive className="flex h-full flex-col gap-1 p-4">
-                <span className="font-display text-lg font-extrabold tracking-[-0.02em]">{s.label}</span>
-                <span className="text-[13px] font-medium text-muted-foreground">{s.description}</span>
+                <span className="font-display text-title font-extrabold tracking-[-0.02em]">{s.label}</span>
+                <span className="text-meta font-semibold text-muted-foreground">{s.description}</span>
               </Card>
             </Link>
           </AnimatedItem>

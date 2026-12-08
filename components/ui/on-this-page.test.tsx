@@ -64,7 +64,7 @@ describe("OnThisPage", () => {
   it("styles links as 13px muted text that darkens on hover (legal-page style)", () => {
     render(<OnThisPage groups={[{ entries: [{ id: "a", title: "A" }] }]} />);
     const link = screen.getByRole("link", { name: "A" });
-    expect(link.className).toContain("text-[13px]");
+    expect(link.className).toContain("text-meta");
     expect(link.className).toContain("text-muted-foreground");
     expect(link.className).toContain("hover:text-foreground");
   });

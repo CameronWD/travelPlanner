@@ -12,7 +12,7 @@ export function FormError({
   }
 
   return (
-    <p role="alert" id={id} className="text-sm font-medium text-destructive">
+    <p role="alert" id={id} className="text-body font-semibold text-destructive">
       {children}
     </p>
   );

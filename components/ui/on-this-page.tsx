@@ -61,7 +61,7 @@ export function OnThisPage({
           return (
             <li key={group.label ?? `run-${i}`}>
               {group.label ? (
-                <p id={labelId} className="mb-2 text-[13px] font-extrabold text-foreground">
+                <p id={labelId} className="mb-2 text-meta font-extrabold text-foreground">
                   {group.label}
                 </p>
               ) : null}
@@ -70,7 +70,7 @@ export function OnThisPage({
                   <li key={entry.id}>
                     <a
                       href={`#${entry.id}`}
-                      className="text-[13px] font-semibold text-muted-foreground underline decoration-transparent underline-offset-2 hover:text-foreground hover:decoration-current"
+                      className="text-meta font-semibold text-muted-foreground underline decoration-transparent underline-offset-2 hover:text-foreground hover:decoration-current"
                     >
                       {entry.title}
                     </a>

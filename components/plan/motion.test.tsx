@@ -217,7 +217,7 @@ describe("P10 Fit tile state change", () => {
     const { container, rerender } = render(<FitTile {...fitBase} summary={S()} />);
     const first = container.firstElementChild as HTMLElement;
     expect(first.className).toContain("transition-colors");
-    expect(first.className).toContain("duration-[var(--dur-slow)]");
+    expect(first.className).toContain("duration-slow");
     expect(first.className).not.toContain("tp-wiggle");
     rerender(<FitTile {...fitBase} summary={S({ hardEndState: "over", hardEndSlackNights: -2, projectedNights: 37 })} />);
     expect((container.firstElementChild as HTMLElement).className).toContain("tp-wiggle");

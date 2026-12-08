@@ -86,8 +86,8 @@ export function DispatcherHealth({
       <p
         className={
           stale
-            ? "flex items-center gap-2 text-xs font-semibold text-destructive"
-            : "flex items-center gap-2 text-xs font-semibold text-muted-foreground"
+            ? "flex items-center gap-2 text-meta font-semibold text-destructive"
+            : "flex items-center gap-2 text-meta font-semibold text-muted-foreground"
         }
       >
         {/* Status, not identity: the dot uses the status tokens. The text
@@ -104,7 +104,7 @@ export function DispatcherHealth({
         <span>Digest service: {formatLastRun(lastRunAt, now)}</span>
       </p>
       {warning && (
-        <p className="flex items-start gap-2 text-xs font-medium text-destructive">
+        <p className="flex items-start gap-2 text-meta font-semibold text-destructive">
           <TriangleAlert
             className="mt-0.5 size-3.5 shrink-0"
             aria-hidden="true"

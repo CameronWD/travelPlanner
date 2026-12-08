@@ -438,7 +438,7 @@ describe("DayByDay (SHARE.md §7)", () => {
         expect(card).toHaveTextContent("Home");
         expect(card.querySelector("svg")).not.toBeNull();
         expect(card.className).not.toMatch(/border-dashed/);
-        expect(card.className).toMatch(/rounded-\[18px\].*border-2 border-border bg-card px-4/);
+        expect(card.className).toMatch(/rounded-lg.*border-2 border-border bg-card px-4/);
         expect(card.querySelector("span.size-7")!.className).toMatch(/rounded-full border-2 border-border bg-background/);
         expect(card.querySelector("button")).toBeNull();
       }
@@ -671,7 +671,7 @@ describe("Day by day chrome (P26, P28, P30)", () => {
       const { container } = render(<DayByDay stops={stops} initialOpenId="par" />);
       const highlight = container.querySelector("[data-slot='stop-index-active']") as HTMLElement;
       expect(highlight.parentElement).toBe(indexRow(/Paris/));
-      expect(tokens(highlight)).toContain("-inset-[2px]");
+      expect(tokens(highlight)).toContain("-inset-0.5");
       expect(highlight.style.opacity).not.toBe("0");
     });
   });

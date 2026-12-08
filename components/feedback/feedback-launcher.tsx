@@ -702,12 +702,12 @@ export function FeedbackLauncher() {
 
         {entries.length === 0 && hiddenCount === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-            <p className="text-sm text-muted-foreground">{EMPTY_LOG}</p>
+            <p className="text-body text-muted-foreground">{EMPTY_LOG}</p>
           </div>
         ) : (
           <>
             {hiddenCount > 0 ? (
-              <label className="flex min-h-11 shrink-0 items-center gap-2 self-start text-sm font-semibold text-foreground">
+              <label className="flex min-h-11 shrink-0 items-center gap-2 self-start text-body font-semibold text-foreground">
                 <Switch checked={showResolved} onCheckedChange={setShowResolved} />
                 Show resolved ({hiddenCount})
               </label>
@@ -767,9 +767,9 @@ export function FeedbackLauncher() {
                   role="status"
                   aria-live="polite"
                   className={cn(
-                    "text-xs",
+                    "text-meta",
                     body.length >= BODY_MAX
-                      ? "font-medium text-destructive"
+                      ? "font-semibold text-destructive"
                       : "text-muted-foreground",
                   )}
                 >
@@ -825,7 +825,7 @@ function SentEntry({
   return (
     <li className="flex flex-col gap-1">
       <div className="flex items-start gap-2">
-        <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+        <p className="min-w-0 flex-1 text-meta text-muted-foreground">
           {note.authorName} · {whereWritten(note)} ·{" "}
           {relativeTime(new Date(note.authoredAt))}
         </p>
@@ -850,7 +850,7 @@ function SentEntry({
       </div>
       <p
         className={cn(
-          "whitespace-pre-wrap break-words text-sm text-foreground",
+          "whitespace-pre-wrap break-words text-body text-foreground",
           closed && "text-muted-foreground line-through decoration-1",
         )}
       >
@@ -858,7 +858,7 @@ function SentEntry({
       </p>
       <FeedbackPictureStrip pictures={note.pictures} />
       {resolved ? (
-        <p className="mt-1 pl-3 text-xs text-muted-foreground">{resolved}</p>
+        <p className="mt-1 pl-3 text-meta text-muted-foreground">{resolved}</p>
       ) : null}
     </li>
   );
@@ -868,12 +868,12 @@ function PendingEntry({ note }: { note: QueuedFeedbackNote }) {
   return (
     <li className="flex flex-col gap-1">
       <div className="flex items-start gap-2">
-        <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+        <p className="min-w-0 flex-1 text-meta text-muted-foreground">
           {whereWritten(note)} · {relativeTime(new Date(note.authoredAt))}
         </p>
         <Badge variant="muted">Pending</Badge>
       </div>
-      <p className="whitespace-pre-wrap break-words text-sm text-foreground">
+      <p className="whitespace-pre-wrap break-words text-body text-foreground">
         {note.body}
       </p>
     </li>

@@ -72,7 +72,7 @@ export default async function ReviewsPage({
         the content clearing once it's gone. An element that only ever
         mounts while running never announces its own disappearance.
       */}
-      <p role="status" className="flex items-center gap-2 empty:hidden rounded-xl border-2 border-border bg-card px-4 py-3 text-sm font-semibold">
+      <p role="status" className="flex items-center gap-2 empty:hidden rounded-xl border-2 border-border bg-card px-4 py-3 text-body font-semibold">
         {model.running ? (
           <>
             <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />
@@ -86,25 +86,25 @@ export default async function ReviewsPage({
         <section aria-labelledby="shown-review" className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id="shown-review" className="font-display text-xl font-extrabold tracking-[-0.02em]">{shown.heading}</h2>
-              {shown.status === "DONE" ? <span className="text-sm font-semibold text-muted-foreground">{shown.openCount} open</span> : null}
+              <h2 id="shown-review" className="font-display text-section font-extrabold tracking-[-0.02em]">{shown.heading}</h2>
+              {shown.status === "DONE" ? <span className="text-body font-semibold text-muted-foreground">{shown.openCount} open</span> : null}
             </div>
-            <p className="text-[13px] text-muted-foreground">{shown.byLine}</p>
+            <p className="text-meta text-muted-foreground">{shown.byLine}</p>
             {!shown.isLatest ? (
-              <Link href={tripPath(slug, "/reviews")} className="w-fit text-[13px] font-semibold underline underline-offset-2">
+              <Link href={tripPath(slug, "/reviews")} className="w-fit text-meta font-semibold underline underline-offset-2">
                 See the latest Review
               </Link>
             ) : null}
           </div>
           {shown.status === "DONE" ? (
             <>
-              {shown.summary ? <p className="max-w-reading text-sm leading-relaxed text-foreground">{summaryForDisplay(shown.summary)}</p> : null}
+              {shown.summary ? <p className="max-w-reading text-body leading-relaxed text-foreground">{summaryForDisplay(shown.summary)}</p> : null}
               <FindingList open={shown.open} dealtWith={shown.dealtWith} actionable={shown.actionable} />
             </>
           ) : shown.status === "FAILED" ? (
-            <p className="text-sm text-muted-foreground">{shown.failure}</p>
+            <p className="text-body text-muted-foreground">{shown.failure}</p>
           ) : (
-            <p className="text-sm text-muted-foreground">Still running.</p>
+            <p className="text-body text-muted-foreground">Still running.</p>
           )}
         </section>
       ) : model.running ? null : (

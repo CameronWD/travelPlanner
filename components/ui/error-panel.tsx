@@ -46,10 +46,10 @@ function ErrorPanel({ kind = "error", title, description, actions, digest, layou
       <span aria-hidden="true" className={cn("island grid size-16 -rotate-6 place-items-center rounded-lg border-2 border-border shadow-hard-2", p.tone)}>
         <Icon className="size-8" strokeWidth={2.5} />
       </span>
-      <Heading className="mt-2 font-display text-[1.75rem] font-extrabold leading-none tracking-[-0.03em]">{title ?? p.title}</Heading>
-      <p className="max-w-[20rem] text-sm font-medium text-muted-foreground text-pretty">{description ?? p.body}</p>
+      <Heading className="mt-2 font-display text-page font-extrabold leading-none tracking-[-0.03em]">{title ?? p.title}</Heading>
+      <p className="max-w-[20rem] text-body font-semibold text-muted-foreground text-pretty">{description ?? p.body}</p>
       {actions ? <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">{actions}</div> : null}
-      {digest ? <p className="mt-1 font-mono text-[11px] text-muted-foreground">ref {digest}</p> : null}
+      {digest ? <p className="mt-1 font-mono text-caption text-muted-foreground">ref {digest}</p> : null}
     </div>
   );
 }

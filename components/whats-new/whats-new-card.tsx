@@ -52,7 +52,7 @@ export function WhatsNewCard({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-border bg-card p-4 shadow-soft sm:p-5",
+        "rounded-xl border border-border bg-card p-4 shadow-hard-2 sm:p-5",
         floating
           ? "fixed inset-x-3 bottom-[calc(var(--tp-tab-bar-h)+5rem+env(safe-area-inset-bottom))] z-30 max-h-[40dvh] overflow-y-auto overscroll-contain sm:inset-x-auto sm:right-4 sm:w-[380px] md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] print:hidden"
           : "relative",
@@ -70,12 +70,12 @@ export function WhatsNewCard({
 
       <div className="flex items-center gap-2 pr-10">
         <Megaphone className="size-4 shrink-0 text-primary" aria-hidden="true" />
-        <h2 className="font-display text-base font-semibold tracking-tight">
+        <h2 className="font-display text-body font-semibold tracking-tight">
           What’s new
         </h2>
         <span
           aria-hidden="true"
-          className="grid h-5 min-w-5 place-items-center rounded-full border-2 border-border bg-coral px-1 text-[11px] font-extrabold leading-none text-on-accent"
+          className="grid h-5 min-w-5 place-items-center rounded-full border-2 border-border bg-coral px-1 text-caption font-extrabold leading-none text-on-accent"
         >
           {totalUnread}
         </span>
@@ -86,7 +86,7 @@ export function WhatsNewCard({
           // ReleaseNote has no id, and nothing guarantees publishedAt is
           // unique across notes — the index disambiguates a same-timestamp
           // pair so two notes never collide on one React key.
-          <li key={`${note.publishedAt}-${index}`} className="text-sm text-foreground">
+          <li key={`${note.publishedAt}-${index}`} className="text-body text-foreground">
             {note.text}
           </li>
         ))}
@@ -95,7 +95,7 @@ export function WhatsNewCard({
       {overflow > 0 ? (
         <Link
           href="/whats-new"
-          className="mt-3 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
+          className="mt-3 inline-block text-body font-semibold text-primary underline-offset-4 hover:underline"
         >
           and {overflow} more →
         </Link>

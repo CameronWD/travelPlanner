@@ -28,7 +28,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex h-8 min-w-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-2 border-transparent px-3.5 text-[13px] font-extrabold text-muted-foreground transition-colors duration-[var(--dur-fast)]",
+      "inline-flex h-8 min-w-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-2 border-transparent px-3.5 text-meta font-extrabold text-muted-foreground transition-colors duration-fast",
       "hover:text-foreground disabled:pointer-events-none disabled:opacity-45",
       "data-[state=active]:border-border data-[state=active]:bg-primary data-[state=active]:text-primary-foreground",
       "[&_svg]:size-4 [&_svg]:shrink-0",

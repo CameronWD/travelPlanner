@@ -8,8 +8,8 @@ export const BAND_CLASS: Record<ScoreBand, string> = {
 };
 
 const SIZE_CLASS = {
-  sm: "h-6 min-w-7 px-1.5 text-xs",
-  md: "h-8 min-w-10 px-2.5 text-[15px]",
+  sm: "h-6 min-w-7 px-1.5 text-meta",
+  md: "h-8 min-w-10 px-2.5 text-body",
 } as const;
 
 export function formatScore(score: number): string {

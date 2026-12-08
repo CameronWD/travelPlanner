@@ -31,16 +31,16 @@ export function ShareRouteList({ stage, stops, className }: ShareRouteListProps)
     <section
       data-slot="share-route"
       aria-labelledby="route-heading"
-      className={cn("min-w-0 rounded-3xl border-2 border-border bg-card p-5 shadow-hard-4", className)}
+      className={cn("min-w-0 rounded-xl border-2 border-border bg-card p-5 shadow-hard-4", className)}
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2
           id="route-heading"
-          className="font-display text-[22px] font-extrabold leading-tight tracking-[-0.03em]"
+          className="font-display text-section font-extrabold leading-tight tracking-[-0.03em]"
         >
           The route
         </h2>
-        <span className="shrink-0 whitespace-nowrap text-[13px] font-bold tabular-nums">
+        <span className="shrink-0 whitespace-nowrap text-meta font-bold tabular-nums">
           {stage === "during" && `${doneCount} of ${datedCount} done`}
           {stage === "after" && (
             <span className="inline-flex items-center gap-1 text-teal-text">
@@ -72,19 +72,19 @@ export function ShareRouteList({ stage, stops, className }: ShareRouteListProps)
               <span
                 aria-hidden
                 className={cn(
-                  "flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-border text-xs font-extrabold tabular-nums",
+                  "flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-border text-meta font-extrabold tabular-nums",
                   stopDotClass(stop.sortOrder),
                 )}
               >
                 {i + 1}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="break-words font-display text-base font-extrabold sm:truncate">{stop.name}</p>
-                <p className="truncate text-xs font-semibold text-muted-foreground">
+                <p className="break-words font-display text-body font-extrabold sm:truncate">{stop.name}</p>
+                <p className="truncate text-meta font-semibold text-muted-foreground">
                   {[stop.country, formatNights(stop.nights)].filter(Boolean).join(" · ")}
                 </p>
               </div>
-              <span className="shrink-0 whitespace-nowrap text-[13px] font-bold tabular-nums max-sm:basis-full max-sm:pl-10">
+              <span className="shrink-0 whitespace-nowrap text-meta font-bold tabular-nums max-sm:basis-full max-sm:pl-10">
                 {stage === "before" && datesLine(stop)}
                 {stage === "during" && stop.status === "past" && (
                   <span className="inline-flex items-center gap-1 text-teal-text">

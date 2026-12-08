@@ -158,7 +158,7 @@ export default async function SettingsPage({
           {/* ── Trip details ── */}
           <Card>
             <CardHeader className="p-5 pb-0">
-              <CardTitle className="font-display text-base font-bold tracking-tight">Trip details</CardTitle>
+              <CardTitle className="font-display text-body font-bold tracking-tight">Trip details</CardTitle>
             </CardHeader>
             <CardContent className="p-5 pt-3">
               <div className="mb-6">
@@ -196,7 +196,7 @@ export default async function SettingsPage({
           {/* ── Travellers ── */}
           <Card id="travellers" className="scroll-mt-20 md:scroll-mt-6">
             <CardHeader className="p-5 pb-0">
-              <CardTitle className="font-display text-base font-bold tracking-tight">Travellers</CardTitle>
+              <CardTitle className="font-display text-body font-bold tracking-tight">Travellers</CardTitle>
             </CardHeader>
             <CardContent className="p-5 pt-3">
               <InvitePanel
@@ -230,10 +230,10 @@ export default async function SettingsPage({
           {/* ── Calendar feed ── */}
           <Card>
             <CardHeader className="p-5 pb-0">
-              <CardTitle className="font-display text-base font-bold tracking-tight">Calendar feed</CardTitle>
+              <CardTitle className="font-display text-body font-bold tracking-tight">Calendar feed</CardTitle>
             </CardHeader>
             <CardContent className="p-5 pt-3">
-              <p className="text-xs text-muted-foreground max-w-reading">
+              <p className="text-meta text-muted-foreground max-w-reading">
                 Subscribe to this trip in Google, Apple or Outlook Calendar. Updates one-way as you
                 edit the itinerary.
               </p>
@@ -268,10 +268,10 @@ export default async function SettingsPage({
               run it again after more planning. ── */}
           <Card id="offline" className="scroll-mt-20 md:scroll-mt-6">
             <CardHeader className="p-5 pb-0">
-              <CardTitle className="font-display text-base font-bold tracking-tight">Offline</CardTitle>
+              <CardTitle className="font-display text-body font-bold tracking-tight">Offline</CardTitle>
             </CardHeader>
             <CardContent className="p-5 pt-3">
-              <p className="text-xs text-muted-foreground max-w-reading">
+              <p className="text-meta text-muted-foreground max-w-reading">
                 Opening this trip saves its pages, photo and files on this device so you can
                 read them without a connection. Plan changes still need one.
               </p>
@@ -284,7 +284,7 @@ export default async function SettingsPage({
               card because the two are the trip's outward-delivery sections. ── */}
           <Card>
             <CardHeader className="p-5 pb-0">
-              <CardTitle className="font-display text-base font-bold tracking-tight">Digest</CardTitle>
+              <CardTitle className="font-display text-body font-bold tracking-tight">Digest</CardTitle>
             </CardHeader>
             <CardContent className="p-5 pt-3">
               <DigestPanel tripId={tripId} initial={digestSettings} />
@@ -292,7 +292,7 @@ export default async function SettingsPage({
           </Card>
 
           <details className="group">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-extrabold text-muted-foreground hover:text-foreground">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-body font-extrabold text-muted-foreground hover:text-foreground">
               <ChevronRight className="size-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" />
               More settings
             </summary>
@@ -301,7 +301,7 @@ export default async function SettingsPage({
                   the manager below it only shows once chapters are turned on. ── */}
               <Card>
                 <CardHeader className="p-5 pb-0">
-                  <CardTitle className="font-display text-base font-bold tracking-tight">Chapters</CardTitle>
+                  <CardTitle className="font-display text-body font-bold tracking-tight">Chapters</CardTitle>
                 </CardHeader>
                 <CardContent className="p-5 pt-3">
                   <ChaptersSwitch tripId={tripId} enabled={trip.chaptersEnabled} />
@@ -315,7 +315,7 @@ export default async function SettingsPage({
 
               <Card>
                 <CardHeader className="p-5 pb-0">
-                  <CardTitle className="font-display text-base font-bold tracking-tight">What’s around</CardTitle>
+                  <CardTitle className="font-display text-body font-bold tracking-tight">What’s around</CardTitle>
                 </CardHeader>
                 <CardContent className="p-5 pt-3">
                   <WhatsAroundSwitch tripId={tripId} enabled={trip.whatsAroundEnabled} />
@@ -324,7 +324,7 @@ export default async function SettingsPage({
 
               <Card>
                 <CardHeader className="p-5 pb-0">
-                  <CardTitle className="font-display text-base font-bold tracking-tight">Packing lists</CardTitle>
+                  <CardTitle className="font-display text-body font-bold tracking-tight">Packing lists</CardTitle>
                 </CardHeader>
                 <CardContent className="p-5 pt-3">
                   <PackingListsSwitch tripId={tripId} open={trip.packingListsOpen} />
@@ -334,7 +334,7 @@ export default async function SettingsPage({
               {/* ── Driving estimates ── */}
               <Card>
                 <CardHeader className="p-5 pb-0">
-                  <CardTitle className="font-display text-base font-bold tracking-tight">Driving estimates</CardTitle>
+                  <CardTitle className="font-display text-body font-bold tracking-tight">Driving estimates</CardTitle>
                 </CardHeader>
                 <CardContent className="p-5 pt-3">
                   <DrivingEstimatesPanel
@@ -353,7 +353,7 @@ export default async function SettingsPage({
           <div data-slot="settings-slot" className="lg:col-start-2 lg:row-start-3">
             <Card className="bg-destructive/5 border-destructive/30">
               <CardHeader className="p-5 pb-0">
-                <CardTitle className="font-display text-base font-bold tracking-tight text-destructive">Danger zone</CardTitle>
+                <CardTitle className="font-display text-body font-bold tracking-tight text-destructive">Danger zone</CardTitle>
               </CardHeader>
               <CardContent className="p-5 pt-3">
                 <div className="flex flex-wrap gap-2.5">

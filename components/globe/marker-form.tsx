@@ -198,12 +198,12 @@ export function MarkerForm({ open, onOpenChange, marker, prefill, initialQuery, 
 
             {/* Pin-drop geocode hint — shown while background reverse-geocode is resolving */}
             {resolvingPlace && !locationCaption && (
-              <p className="text-xs text-muted-foreground">Finding this place…</p>
+              <p className="text-meta text-muted-foreground">Finding this place…</p>
             )}
 
             {/* Resolved location caption */}
             {locationCaption && (
-              <p className="text-xs text-muted-foreground">{locationCaption}</p>
+              <p className="text-meta text-muted-foreground">{locationCaption}</p>
             )}
           </div>
 
@@ -274,7 +274,7 @@ export function MarkerForm({ open, onOpenChange, marker, prefill, initialQuery, 
               compact
             />
           ) : (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-meta text-muted-foreground">
               Save this marker first, then reopen it to attach files.
             </p>
           )}

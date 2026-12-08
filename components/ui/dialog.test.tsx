@@ -1046,7 +1046,7 @@ describe("phone keyboard (spec 2026-10-11-phone-keyboard-sheets)", () => {
     expect(handle.className).toContain("group-data-[keyboard=open]/dialog:hidden");
     expect(screen.getByText("Day 3 of the trip.").className).toContain("max-sm:group-data-[keyboard=open]/dialog:hidden");
     // The keyboard covers the home indicator: footer and body drop the safe-area inset.
-    expect(body.className).toContain("group-data-[keyboard=open]/dialog:pb-[1.375rem]");
+    expect(body.className).toContain("group-data-[keyboard=open]/dialog:pb-5");
     expect(footer.className).toContain("group-data-[keyboard=open]/dialog:pb-3");
     expect(footer.className).not.toMatch(/-mb-|_0_var\(--color-background\)/);
   });

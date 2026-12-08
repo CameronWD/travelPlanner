@@ -40,12 +40,12 @@ export function SnackCard({ tripId, snack, dates, stopOptionsByDate, layout = "r
   const tile = layout === "tile";
 
   return (
-    <article data-snack className="flex min-w-0 flex-col gap-3 rounded-[14px] border-2 border-border bg-card p-3">
+    <article data-snack className="flex min-w-0 flex-col gap-3 rounded-md border-2 border-border bg-card p-3">
       <div className={cn("flex min-w-0 gap-3", tile ? "flex-col" : "items-start")}>
         <SnackPhoto name={snack.name} photo={snack.photo} tile={tile} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex min-w-0 items-start gap-2">
-            <h3 className="min-w-0 flex-1 break-words pt-1 font-display text-[17px] font-extrabold leading-tight tracking-[-0.02em] text-foreground">
+            <h3 className="min-w-0 flex-1 break-words pt-1 font-display text-title font-extrabold leading-tight tracking-[-0.02em] text-foreground">
               {snack.name}
             </h3>
             {snack.combined !== null ? <ScoreChip score={snack.combined} /> : null}
@@ -55,7 +55,7 @@ export function SnackCard({ tripId, snack, dates, stopOptionsByDate, layout = "r
                   variant="ghost"
                   size="icon"
                   aria-label={`More for ${snack.name}`}
-                  className="-mr-1.5 -mt-1 size-10 shrink-0"
+                  className="-mr-1.5 -mt-1 shrink-0"
                 >
                   <MoreHorizontal aria-hidden="true" />
                 </Button>
@@ -66,7 +66,7 @@ export function SnackCard({ tripId, snack, dates, stopOptionsByDate, layout = "r
             </ResponsiveMenu>
           </div>
           {meta ? (
-            <p data-snack-meta className="min-w-0 break-words text-[13px] font-semibold text-muted-foreground">
+            <p data-snack-meta className="min-w-0 break-words text-meta font-semibold text-muted-foreground">
               {meta}
             </p>
           ) : null}
@@ -236,7 +236,7 @@ export function VerdictArea({
       {hidden.length > 0 ? (
         <ul className="flex flex-col gap-1.5">
           {hidden.map((v) => (
-            <li key={v.author.id} className="flex min-w-0 items-center gap-2 text-[13px] font-semibold text-muted-foreground">
+            <li key={v.author.id} className="flex min-w-0 items-center gap-2 text-meta font-semibold text-muted-foreground">
               <TravellerAvatar traveller={v.author} size={24} />
               <span className="min-w-0 break-words">{v.author.name} has scored this</span>
             </li>
@@ -270,7 +270,7 @@ export function VerdictArea({
 function OtherVerdict({ verdict, onChange }: { verdict: VerdictView; onChange?: () => void }) {
   if (verdict.hidden) {
     return (
-      <li className="flex min-w-0 items-center gap-2 rounded-md bg-muted/60 p-2.5 text-[13px] font-semibold text-muted-foreground">
+      <li className="flex min-w-0 items-center gap-2 rounded-md bg-muted/60 p-2.5 text-meta font-semibold text-muted-foreground">
         <TravellerAvatar traveller={verdict.author} size={24} />
         <span className="min-w-0 break-words">{verdict.author.name} has scored this</span>
       </li>
@@ -310,12 +310,12 @@ function VerdictTile({
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <div className="flex min-w-0 grow basis-auto items-center gap-2">
           {author ? <TravellerAvatar traveller={author} size={24} /> : null}
-          <span className="min-w-0 break-words text-[13px] font-extrabold text-foreground">{name}</span>
+          <span className="min-w-0 break-words text-meta font-extrabold text-foreground">{name}</span>
         </div>
         <ScoreChip score={score} size="sm" />
       </div>
       {status ? <OutboxChip status={status} className="self-start" /> : null}
-      {comment ? <p className="min-w-0 whitespace-pre-line break-words text-sm font-medium text-foreground">{comment}</p> : null}
+      {comment ? <p className="min-w-0 whitespace-pre-line break-words text-body font-semibold text-foreground">{comment}</p> : null}
       {mine && onChange ? (
         <Button type="button" variant="ghost" size="sm" onClick={onChange} className={cn("-ml-2 self-start", SM_HIT)}>
           Change

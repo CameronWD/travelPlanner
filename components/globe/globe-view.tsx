@@ -98,9 +98,9 @@ export function GlobeView({ markers, members, globeId, attachmentsByMarkerId, ar
   const query = filter.query.trim();
 
   return (
-    <div className="flex flex-col gap-4 lg:gap-[18px]">
+    <div className="flex flex-col gap-4 lg:gap-gutter">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-[28px] font-extrabold leading-none tracking-[-0.035em] text-foreground sm:text-4xl">
+        <h1 className="font-display text-page font-extrabold leading-none tracking-[-0.035em] text-foreground sm:text-display">
           Your globe
         </h1>
         <div className="flex items-center gap-2">
@@ -113,15 +113,15 @@ export function GlobeView({ markers, members, globeId, attachmentsByMarkerId, ar
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <Badge variant="lilac" className="min-h-7 px-2.5 py-1 text-[11px] lg:text-[11px]">
+        <Badge variant="lilac" className="min-h-7 px-2.5 py-1 text-caption lg:text-caption">
           {countryCount} {countryCount === 1 ? "country" : "countries"}
         </Badge>
-        <Badge variant="coral" className="min-h-7 px-2.5 py-1 text-[11px] lg:text-[11px]">
+        <Badge variant="coral" className="min-h-7 px-2.5 py-1 text-caption lg:text-caption">
           {markers.length} {markers.length === 1 ? "marker" : "markers"}
         </Badge>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-[18px]">
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-gutter">
         <div className="flex min-w-0 flex-col gap-2 lg:sticky lg:top-6 lg:self-start">
           <div className="h-[260px] w-full lg:h-[calc(100dvh-4.5rem)] lg:min-h-[460px] [&_[data-map-fallback]]:max-h-full [&_[data-map-fallback]]:overflow-y-auto">
             <GlobeMapLoader
@@ -135,10 +135,10 @@ export function GlobeView({ markers, members, globeId, attachmentsByMarkerId, ar
               arrivalPins={arrival?.pins}
             />
           </div>
-          <p className="text-right text-xs font-medium text-muted-foreground">Tap the map to drop a marker</p>
+          <p className="text-right text-meta font-semibold text-muted-foreground">Tap the map to drop a marker</p>
         </div>
 
-        <Card data-testid="globe-panel" className="flex min-w-0 flex-col gap-3 p-3.5 lg:p-[18px]">
+        <Card data-testid="globe-panel" className="flex min-w-0 flex-col gap-3 p-3.5 lg:p-gutter">
           {markers.length === 0 ? (
             // Nothing to filter yet: no filter box to mistake for adding a
             // place (spec 2026-10-05 §H) — one pointer to the two real ways in.

@@ -187,10 +187,10 @@ export function TripCard({ view, name, dates, travellers, photos, journalHref, p
           </div>
         ) : null}
         {departure ? (
-          <div data-slot="share-first-up" className={cn(styles.firstUp, "rounded-2xl border-2 border-border bg-card p-3.5")}>
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.08em]">First up</p>
-            <p className="mt-1.5 font-display text-[22px] font-extrabold leading-none tracking-[-0.03em]">{departure.title}</p>
-            <p className="mt-1.5 text-[15px] font-bold tabular-nums">{departure.when}</p>
+          <div data-slot="share-first-up" className={cn(styles.firstUp, "rounded-xl border-2 border-border bg-card p-3.5")}>
+            <p className="text-caption font-extrabold uppercase tracking-[0.08em]">First up</p>
+            <p className="mt-1.5 font-display text-section font-extrabold leading-none tracking-[-0.03em]">{departure.title}</p>
+            <p className="mt-1.5 text-body font-bold tabular-nums">{departure.when}</p>
           </div>
         ) : null}
         <ContactsRow travellers={travellers} className={styles.contactsRow} />

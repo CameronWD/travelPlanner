@@ -19,7 +19,7 @@ const SORTS: { key: SnackSort; text: string }[] = [
 
 const pillClass = (pressed: boolean) =>
   cn(
-    "pressable inline-flex min-h-10 items-center rounded-full border-2 border-border px-3.5 text-[13px] font-bold",
+    "pressable inline-flex min-h-10 items-center rounded-full border-2 border-border px-3.5 text-meta font-bold",
     pressed ? "bg-foreground text-background" : "bg-card",
   );
 
@@ -51,14 +51,14 @@ export function SnackBoard({ snacks, chips }: { snacks: SnackView[]; chips: Shar
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
-        <h1 className="font-display text-2xl font-extrabold tracking-[-0.03em] lg:text-[28px]">Snack scoreboard</h1>
-        <span className="shrink-0 rounded-full border-2 border-border bg-sun px-2.5 py-0.5 text-[13px] font-extrabold tabular-nums text-on-accent">
+        <h1 className="font-display text-section font-extrabold tracking-[-0.03em] lg:text-page">Snack scoreboard</h1>
+        <span className="shrink-0 rounded-full border-2 border-border bg-sun px-2.5 py-0.5 text-meta font-extrabold tabular-nums text-on-accent">
           {snacks.length} tried
         </span>
       </div>
 
       {snacks.length === 0 ? (
-        <p className="mt-4 text-sm font-semibold text-muted-foreground">No Snacks yet.</p>
+        <p className="mt-4 text-body font-semibold text-muted-foreground">No Snacks yet.</p>
       ) : (
         <>
           {tiles.length > 0 && (
@@ -112,7 +112,7 @@ export function SnackBoard({ snacks, chips }: { snacks: SnackView[]; chips: Shar
 function SnackRow({ snack, open, onToggle }: { snack: SnackView; open: boolean; onToggle: () => void }) {
   const verdicts = snack.verdicts.flatMap((v) => (v.hidden ? [] : [v]));
   return (
-    <li id={`snack-${snack.id}`} data-snack-row={snack.id} className="min-w-0 scroll-mt-20 rounded-2xl border-2 border-border bg-card p-3 shadow-hard-4">
+    <li id={`snack-${snack.id}`} data-snack-row={snack.id} className="min-w-0 scroll-mt-20 rounded-xl border-2 border-border bg-card p-3 shadow-hard-4">
       {snack.photo && open && (
         <div className="flex justify-center">
           <div className="relative mx-auto mb-3 w-fit max-w-full">
@@ -143,10 +143,10 @@ function SnackRow({ snack, open, onToggle }: { snack: SnackView; open: boolean; 
           </button>
         )}
         <div className="min-w-0 flex-1">
-          <h3 className="break-words font-display text-[17px] font-extrabold leading-tight tracking-[-0.02em]">{snack.name}</h3>
-          <p className="mt-0.5 break-words text-[13px] font-semibold text-muted-foreground">{placeLine(snack)}</p>
+          <h3 className="break-words font-display text-title font-extrabold leading-tight tracking-[-0.02em]">{snack.name}</h3>
+          <p className="mt-0.5 break-words text-meta font-semibold text-muted-foreground">{placeLine(snack)}</p>
           {snack.combined === null && (
-            <p className="mt-1.5 inline-flex rounded-full border-2 border-dashed border-border px-2.5 py-0.5 text-xs font-bold text-muted-foreground">
+            <p className="mt-1.5 inline-flex rounded-full border-2 border-dashed border-border px-2.5 py-0.5 text-meta font-bold text-muted-foreground">
               Verdicts pending
             </p>
           )}
@@ -159,8 +159,8 @@ function SnackRow({ snack, open, onToggle }: { snack: SnackView; open: boolean; 
             <li key={v.author.id} className="flex items-start gap-2">
               <TravellerAvatar traveller={v.author} size={24} />
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-extrabold leading-6">{v.author.name}</p>
-                {v.comment.trim() && <p className="whitespace-pre-wrap break-words text-sm font-medium leading-[1.4]">{v.comment}</p>}
+                <p className="text-meta font-extrabold leading-6">{v.author.name}</p>
+                {v.comment.trim() && <p className="whitespace-pre-wrap break-words text-body font-semibold leading-[1.4]">{v.comment}</p>}
               </div>
               <ScoreChip score={v.score} size="sm" />
             </li>

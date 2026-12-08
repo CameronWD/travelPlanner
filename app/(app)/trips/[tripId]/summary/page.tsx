@@ -135,7 +135,7 @@ export default async function SummaryPage({
           <section aria-labelledby="rough-heading-dateless">
             <div className="mb-4 flex items-center gap-2">
               <MapPin className="size-4 text-primary" aria-hidden="true" />
-              <h2 id="rough-heading-dateless" className="font-display text-lg font-semibold text-foreground">
+              <h2 id="rough-heading-dateless" className="font-display text-title font-semibold text-foreground">
                 Stops added so far
               </h2>
             </div>
@@ -148,13 +148,13 @@ export default async function SummaryPage({
                 return (
                   <Card key={stop.id} className="p-5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="min-w-0 break-words font-display text-base font-semibold text-foreground">
+                      <h3 className="min-w-0 break-words font-display text-body font-semibold text-foreground">
                         {stop.name}
                       </h3>
                       {stop.country && (
-                        <span className="text-sm text-muted-foreground">{stop.country}</span>
+                        <span className="text-body text-muted-foreground">{stop.country}</span>
                       )}
-                      <span className="text-sm text-muted-foreground">
+                      <span className="text-body text-muted-foreground">
                         ~{nights} night{nights === 1 ? "" : "s"}
                       </span>
                       {chapter && (
@@ -470,13 +470,13 @@ export default async function SummaryPage({
                 <Card key={stop.id} data-stop-card className="overflow-hidden">
                   <div data-stop-band className={cn("h-1.5", HUE_CLASSES[stopHue(stop.sortOrder)].fill)} />
                   <div className="flex flex-wrap items-center gap-2 p-5">
-                    <h3 className="min-w-0 break-words font-display text-base font-semibold text-foreground">
+                    <h3 className="min-w-0 break-words font-display text-body font-semibold text-foreground">
                       {stop.name}
                     </h3>
                     {stop.country && (
-                      <span className="text-sm text-muted-foreground">{stop.country}</span>
+                      <span className="text-body text-muted-foreground">{stop.country}</span>
                     )}
-                    <span className="text-sm text-muted-foreground">
+                    <span className="text-body text-muted-foreground">
                       ~{nights} night{nights === 1 ? "" : "s"}
                     </span>
                     {chapter && (
@@ -505,13 +505,13 @@ export default async function SummaryPage({
       </section>
 
       {/* ── Stops overview ── */}
-      <Link href={tripSubPath(tripBasePath, "/plan")} className="text-sm font-medium text-primary hover:underline md:hidden">
+      <Link href={tripSubPath(tripBasePath, "/plan")} className="text-body font-semibold text-primary hover:underline md:hidden">
         See the itinerary in Plan
       </Link>
       <section aria-labelledby="stops-heading" className="max-md:hidden">
         <SectionHeading id="stops-heading" icon={Calendar} title="Itinerary at a glance" />
         {stops.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No stops added yet.</p>
+          <p className="text-body text-muted-foreground">No stops added yet.</p>
         ) : (
           <div className="flex flex-col gap-3">
             {(() => {
@@ -530,7 +530,7 @@ export default async function SummaryPage({
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
                         <div className="flex min-w-0 items-center gap-2">
                           <ChapterChip name={chapter.name} colour={chapter.colour} />
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-meta text-muted-foreground">
                             {formatDateRange(chapter.startDate, chapter.endDate)}
                           </span>
                         </div>
@@ -545,7 +545,7 @@ export default async function SummaryPage({
                       </div>
                     ) : chapters.length > 0 ? (
                       <div className="mb-2 px-1">
-                        <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                        <span className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">
                           Ungrouped
                         </span>
                       </div>
@@ -580,19 +580,19 @@ export default async function SummaryPage({
                             <div className="mb-3 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                               <div className="min-w-0 flex-1">
                                 <div className="flex min-w-0 items-start gap-2">
-                                  <StopBadge number={stopNum} sortOrder={stop.sortOrder} rough={false} className="mt-0.5 size-6 shrink-0 rounded-full text-xs" />
+                                  <StopBadge number={stopNum} sortOrder={stop.sortOrder} rough={false} className="mt-0.5 size-6 shrink-0 rounded-full text-meta" />
                                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                                    <h3 className="min-w-0 break-words font-display text-lg font-semibold text-foreground">
+                                    <h3 className="min-w-0 break-words font-display text-title font-semibold text-foreground">
                                       {stop.name}
                                     </h3>
                                     {stop.country && (
-                                      <span className="shrink-0 text-sm text-muted-foreground">
+                                      <span className="shrink-0 text-body text-muted-foreground">
                                         {stop.country}
                                       </span>
                                     )}
                                   </div>
                                 </div>
-                                <p className="mt-0.5 text-sm text-muted-foreground">
+                                <p className="mt-0.5 text-body text-muted-foreground">
                                   {formatDateRange(stop.arriveDate, stop.departDate)}
                                   {" · "}
                                   {nights === 0
@@ -602,17 +602,17 @@ export default async function SummaryPage({
                               </div>
                               {stopBudget && (
                                 <div className="sm:shrink-0 sm:text-right">
-                                  <p className="font-mono text-sm font-semibold text-foreground">
+                                  <p className="font-mono text-body font-semibold text-foreground">
                                     {formatMoney(stopBudget.costTotalMinor, homeCurrency)}
                                   </p>
-                                  <p className="text-xs text-muted-foreground">
+                                  <p className="text-meta text-muted-foreground">
                                     cost
                                     {perNight !== null &&
                                       stopBudget.costTotalMinor > 0 &&
                                       ` · ${formatMoney(perNight, homeCurrency)}/night`}
                                   </p>
                                   {stopBudget.paidTotalMinor > 0 && (
-                                    <p className="text-xs text-muted-foreground">
+                                    <p className="text-meta text-muted-foreground">
                                       paid {formatMoney(stopBudget.paidTotalMinor, homeCurrency)}
                                     </p>
                                   )}
@@ -623,11 +623,11 @@ export default async function SummaryPage({
                             {/* Accommodation: the name wraps; the range sits
                                 on its own line under it on phones (LA-148). */}
                             {accom && (
-                              <div className="mb-2 flex min-w-0 items-start gap-2 text-sm text-muted-foreground">
+                              <div className="mb-2 flex min-w-0 items-start gap-2 text-body text-muted-foreground">
                                 <Home className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                                 <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2">
                                   <span className="min-w-0 break-words">{accom.name}</span>
-                                  <span className="shrink-0 text-xs opacity-60">
+                                  <span className="shrink-0 text-meta opacity-60">
                                     {formatDayRange(accom.checkIn, accom.checkOut)}
                                   </span>
                                 </div>
@@ -636,7 +636,7 @@ export default async function SummaryPage({
 
                             {/* Outbound transport */}
                             {transport && !isLast && (
-                              <div className="mt-3 flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+                              <div className="mt-3 flex min-w-0 items-center gap-2 text-body text-muted-foreground">
                                 <Tile icon={ModeIcon ?? undefined} className={NEUTRAL_TILE} />
                                 <span className="min-w-0 break-words">
                                   {modeLabel(transport.mode)}
@@ -644,7 +644,7 @@ export default async function SummaryPage({
                                   {transport.arrPlace ? ` → ${transport.arrPlace}` : ""}
                                 </span>
                                 {departDay && (
-                                  <Badge variant="outline" className="ml-auto shrink-0 text-xs font-mono">
+                                  <Badge variant="outline" className="ml-auto shrink-0 text-meta font-mono">
                                     {shortDate(departDay)}
                                   </Badge>
                                 )}
@@ -699,7 +699,7 @@ export default async function SummaryPage({
             <SectionHeading id="budget-heading" icon={DollarSign} title="Budget summary" />
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-base font-semibold">
+                <CardTitle className="text-body font-semibold">
                   Total trip cost
                 </CardTitle>
               </CardHeader>
@@ -715,7 +715,7 @@ export default async function SummaryPage({
                   />
                 )}
                 {budget.hasMissingRates && (
-                  <p className="w-full text-xs text-sun-text">
+                  <p className="w-full text-meta text-sun-text">
                     <TriangleAlert className="mr-1 inline size-3.5 align-text-bottom" aria-hidden="true" />
                     Some costs in {budget.missingRates.join(", ")} are excluded
                     (no FX rate available).
@@ -724,7 +724,7 @@ export default async function SummaryPage({
                 {/* Category breakdown */}
                 {budget.byCategory.length > 0 && (
                   <div className="w-full">
-                    <div className="mb-2 flex items-baseline justify-between text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <div className="mb-2 flex items-baseline justify-between text-meta font-semibold uppercase tracking-wide text-muted-foreground">
                       <p>By category</p>
                       <p>Cost</p>
                     </div>
@@ -732,10 +732,10 @@ export default async function SummaryPage({
                       {budget.byCategory.map((bc) => (
                         <div
                           key={bc.category}
-                          className="flex items-center justify-between text-sm"
+                          className="flex items-center justify-between text-body"
                         >
                           <span className="min-w-0 truncate text-muted-foreground">{bc.category}</span>
-                          <span className="shrink-0 font-mono font-medium">
+                          <span className="shrink-0 font-mono font-semibold">
                             {formatMoney(bc.costTotalMinor, homeCurrency)}
                           </span>
                         </div>
@@ -768,7 +768,7 @@ function SectionHeading({
   return (
     <div className="mb-4 flex items-center gap-2">
       <Icon className="size-4 text-primary" aria-hidden="true" />
-      <h2 id={id} className="font-display text-lg font-semibold text-foreground">
+      <h2 id={id} className="font-display text-title font-semibold text-foreground">
         {title}
       </h2>
     </div>
@@ -778,10 +778,10 @@ function SectionHeading({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <p className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">
         {label}
       </p>
-      <p className="font-mono text-2xl font-semibold text-foreground">{value}</p>
+      <p className="font-mono text-section font-semibold text-foreground">{value}</p>
     </div>
   );
 }

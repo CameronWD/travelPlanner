@@ -13,7 +13,7 @@ const menuContentClasses = cn(
 );
 
 const itemClasses = cn(
-  "relative flex cursor-default select-none items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none transition-colors",
+  "relative flex cursor-default select-none items-center gap-2 rounded-md px-2 py-1.5 text-body outline-none transition-colors",
   "focus:bg-accent focus:text-accent-foreground",
   "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
 );
@@ -56,7 +56,7 @@ const DropdownMenuLabel = React.forwardRef<
   <DropdownMenuPrimitive.Label
     ref={ref}
     className={cn(
-      "px-2 py-1.5 text-xs font-medium text-muted-foreground",
+      "px-2 py-1.5 text-meta font-semibold text-muted-foreground",
       inset && "pl-8",
       className,
     )}

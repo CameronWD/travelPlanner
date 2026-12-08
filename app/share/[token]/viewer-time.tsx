@@ -95,5 +95,5 @@ export function ViewerArrival({ instant: iso, placeLocal }: { instant: string; p
   }, [iso, placeLocal]);
 
   if (!text) return null;
-  return <span className="text-[13px] font-medium tabular-nums text-muted-foreground">{text}</span>;
+  return <span className="text-meta font-semibold tabular-nums text-muted-foreground">{text}</span>;
 }

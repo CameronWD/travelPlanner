@@ -111,7 +111,7 @@ export function ErrorReportsPanel({ initial, now }: ErrorReportsPanelProps) {
       )}
 
       {reports.length === 0 && (
-        <p className="text-sm text-muted-foreground">No errors reported.</p>
+        <p className="text-body text-muted-foreground">No errors reported.</p>
       )}
 
       {reports.map((report) => {
@@ -132,19 +132,19 @@ export function ErrorReportsPanel({ initial, now }: ErrorReportsPanelProps) {
                   {report.count} {report.count === 1 ? "occurrence" : "occurrences"}
                 </Badge>
                 {report.route && (
-                  <span className="truncate text-xs text-muted-foreground">
+                  <span className="truncate text-meta text-muted-foreground">
                     {report.route}
                   </span>
                 )}
               </div>
-              <span className="break-words text-sm font-medium text-foreground">
+              <span className="break-words text-body font-semibold text-foreground">
                 {report.message}
               </span>
-              <span className="truncate text-xs text-muted-foreground">
+              <span className="truncate text-meta text-muted-foreground">
                 First {relativeTime(new Date(report.firstSeen), now)} · last{" "}
                 {relativeTime(new Date(report.lastSeen), now)}
               </span>
-              <span className="truncate text-[10px] text-muted-foreground/70">
+              <span className="truncate text-caption text-muted-foreground/70">
                 {report.signature}
                 {report.digest && ` · digest ${report.digest}`}
               </span>
@@ -169,7 +169,7 @@ export function ErrorReportsPanel({ initial, now }: ErrorReportsPanelProps) {
       })}
 
       {message && (
-        <p role="status" aria-live="polite" className="text-xs text-destructive">
+        <p role="status" aria-live="polite" className="text-meta text-destructive">
           {message}
         </p>
       )}

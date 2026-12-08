@@ -24,11 +24,13 @@ const SIZE_CLASS = {
   40: "size-10",
 } as const;
 
+const MICRO_INITIALS = "text-[9px]";
+
 const FALLBACK_TEXT_CLASS = {
-  24: "text-[9px]",
-  32: "text-[11px]",
-  36: "text-xs",
-  40: "text-sm",
+  24: MICRO_INITIALS,
+  32: "text-caption",
+  36: "text-meta",
+  40: "text-body",
 } as const;
 
 export interface TravellerAvatarProps {

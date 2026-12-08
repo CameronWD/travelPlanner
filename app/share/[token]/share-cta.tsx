@@ -21,7 +21,7 @@ export function ShareCta({
     <p
       data-slot="share-cta"
       data-share-cta
-      className="rounded-full border-2 border-border bg-sun/40 px-4 py-2.5 text-center text-[14px] font-bold"
+      className="rounded-full border-2 border-border bg-sun/40 px-4 py-2.5 text-center text-body font-bold"
     >
       Planned with Teepee.{" "}
       <Link href={href} className="inline-flex items-center gap-0.5 text-coral-text underline underline-offset-2">
@@ -37,7 +37,7 @@ export const SHARE_FOOTER_COPY =
 
 export function ShareFooter() {
   return (
-    <footer className="py-4 text-center text-[13px] font-semibold text-muted-foreground">
+    <footer className="py-4 text-center text-meta font-semibold text-muted-foreground">
       {SHARE_FOOTER_COPY}
     </footer>
   );

@@ -245,8 +245,8 @@ describe("Print view — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
     );
 
     const html = await renderPrint();
-    expect(html).toMatch(/<span class="font-mono font-medium">GBP\s100\.00<\/span>/);
-    expect(html).not.toMatch(/<span class="font-mono font-medium">GBP\s40\.00<\/span>/);
+    expect(html).toMatch(/<span class="font-mono font-semibold">GBP\s100\.00<\/span>/);
+    expect(html).not.toMatch(/<span class="font-mono font-semibold">GBP\s40\.00<\/span>/);
     expect(html).toContain("<p>Cost</p>");
   });
 

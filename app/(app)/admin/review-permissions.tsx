@@ -51,7 +51,7 @@ export function ReviewPermissionsPanel({ initial }: { initial: ReviewPermissionV
 
   return (
     <div className="flex flex-col gap-3">
-      {rows.length === 0 && <p className="text-sm text-muted-foreground">No accounts yet.</p>}
+      {rows.length === 0 && <p className="text-body text-muted-foreground">No accounts yet.</p>}
 
       {rows.map((row) => (
         <Card
@@ -61,8 +61,8 @@ export function ReviewPermissionsPanel({ initial }: { initial: ReviewPermissionV
           className="flex flex-col gap-2 p-3.5 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex min-w-0 flex-col">
-            <span className="truncate text-sm font-medium text-foreground">{row.name}</span>
-            <span className="truncate text-xs text-muted-foreground">{row.email}</span>
+            <span className="truncate text-body font-semibold text-foreground">{row.name}</span>
+            <span className="truncate text-meta text-muted-foreground">{row.email}</span>
           </div>
           <Segmented
             type="single"
@@ -84,7 +84,7 @@ export function ReviewPermissionsPanel({ initial }: { initial: ReviewPermissionV
       ))}
 
       {message && (
-        <p role="status" aria-live="polite" className="text-xs text-destructive">
+        <p role="status" aria-live="polite" className="text-meta text-destructive">
           {message}
         </p>
       )}

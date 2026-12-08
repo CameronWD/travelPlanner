@@ -16,7 +16,7 @@ function ProgressBar({ value, label, fill = "bg-primary", size = "m", className,
   return (
     <div role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100} aria-label={label}
       className={cn("overflow-hidden rounded-full border-2 border-border bg-background", size === "s" ? "h-2.5" : size === "l" ? "h-3.5" : "h-3", className)} {...props}>
-      <div className={cn("h-full transition-[width] duration-[var(--dur-slow)] ease-pop", fill)} style={{ width: v + "%" }} />
+      <div className={cn("h-full transition-[width] duration-slow ease-pop", fill)} style={{ width: v + "%" }} />
     </div>
   );
 }

@@ -30,7 +30,7 @@ export function NavigationProgress({ delayMs = NAVIGATION_PROGRESS_DELAY_MS }: {
         data-nav-progress={visible ? "visible" : "hidden"}
         aria-hidden="true"
         hidden={!visible}
-        className="pointer-events-none fixed inset-x-0 top-[env(safe-area-inset-top)] z-[60] h-0.5 overflow-hidden print:hidden"
+        className="pointer-events-none fixed inset-x-0 top-[env(safe-area-inset-top)] z-progress h-0.5 overflow-hidden print:hidden"
       >
         <span className="tp-nav-progress block h-full w-1/3 rounded-full bg-coral" />
       </div>

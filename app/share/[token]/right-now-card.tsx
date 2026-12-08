@@ -110,26 +110,26 @@ function TravelLine({ place, className }: { place: RightNowPlace; className: str
 
 function TodayLink({ link }: { link: { href: string; label: string } }) {
   return (
-    <a href={link.href} className="text-[13px] font-bold underline-offset-2 hover:underline">
+    <a href={link.href} className="text-meta font-bold underline-offset-2 hover:underline">
       {`${link.label} ↓`}
     </a>
   );
 }
 
-const NOTHING_PLANNED = <p className="text-[13px] font-medium text-muted-foreground">Nothing planned today.</p>;
+const NOTHING_PLANNED = <p className="text-meta font-semibold text-muted-foreground">Nothing planned today.</p>;
 
 function NextBlock({ lead, name, dotClass, when, leg }: RightNowNext) {
   const LegIcon = leg ? (MODE_ICONS[leg.mode] ?? MODE_ICONS.OTHER) : null;
   return (
-    <div data-slot="right-now-next" className="rounded-2xl border-2 border-dashed border-border bg-background p-4">
-      <p className="text-[11px] font-extrabold uppercase tracking-[0.08em]">{lead}</p>
-      <p className="mt-1 flex items-center gap-2 font-display text-[22px] font-extrabold leading-tight">
+    <div data-slot="right-now-next" className="rounded-xl border-2 border-dashed border-border bg-background p-4">
+      <p className="text-caption font-extrabold uppercase tracking-[0.08em]">{lead}</p>
+      <p className="mt-1 flex items-center gap-2 font-display text-section font-extrabold leading-tight">
         <span aria-hidden className={cn("size-3.5 shrink-0 rounded-full border-2 border-border", dotClass)} />
         <span>{name}</span>
       </p>
-      <p className="mt-0.5 text-sm font-semibold text-muted-foreground">{when}</p>
+      <p className="mt-0.5 text-body font-semibold text-muted-foreground">{when}</p>
       {leg && LegIcon && (
-        <p className="mt-2 flex items-center gap-1.5 text-sm font-bold">
+        <p className="mt-2 flex items-center gap-1.5 text-body font-bold">
           <LegIcon aria-hidden className="size-4 shrink-0" />
           <span>{leg.when ? `${leg.title} · ${leg.when}` : leg.title}</span>
         </p>
@@ -145,20 +145,20 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink 
     <section
       data-slot="right-now"
       aria-labelledby="right-now-heading"
-      className={cn("rounded-3xl border-2 border-border bg-card p-5 shadow-hard-5 lg:h-full lg:rounded-[28px] lg:p-6", next && "lg:flex lg:flex-col")}
+      className={cn("rounded-xl border-2 border-border bg-card p-5 shadow-hard-4 lg:h-full lg:rounded-xl lg:p-6", next && "lg:flex lg:flex-col")}
     >
-      <p className="text-[11px] font-extrabold uppercase tracking-[0.08em]">Right now</p>
-      {clock && <ClockLine clock={clock} className="mt-1.5 text-[15px] font-bold" />}
+      <p className="text-caption font-extrabold uppercase tracking-[0.08em]">Right now</p>
+      {clock && <ClockLine clock={clock} className="mt-1.5 text-body font-bold" />}
 
       <h2
         id="right-now-heading"
-        className="mt-2 font-display text-[34px] font-extrabold leading-none tracking-[-0.04em] lg:text-[40px]"
+        className="mt-2 font-display text-display font-extrabold leading-none tracking-[-0.04em] lg:text-display"
       >
         {headline(place)}
       </h2>
 
       {place.kind === "stop" && (
-        <p className="mt-1 text-sm font-semibold text-muted-foreground">
+        <p className="mt-1 text-body font-semibold text-muted-foreground">
           {[
             place.country,
             place.leaving ?? `Night ${place.night} of ${place.nights}`,
@@ -171,16 +171,16 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink 
 
       {weather && <div className="mt-3">{weather}</div>}
 
-      <TravelLine place={place} className="mt-1 text-sm font-semibold text-muted-foreground" />
+      <TravelLine place={place} className="mt-1 text-body font-semibold text-muted-foreground" />
 
       {rows !== null && (
-        <div className="mt-4 rounded-2xl border-2 border-border bg-background p-3">
+        <div className="mt-4 rounded-xl border-2 border-border bg-background p-3">
           {rows.length === 0 ? (
             NOTHING_PLANNED
           ) : (
             <>
               {dayTitle && (
-                <p className="font-display text-base font-extrabold">
+                <p className="font-display text-body font-extrabold">
                   {todayLink ? (
                     <a href={todayLink.href} className="underline-offset-2 hover:underline">
                       {dayTitle}
@@ -197,11 +197,11 @@ export function RightNowCard({ clock, place, rows, dayTitle, tonight, todayLink 
       )}
 
       {tonight && (
-        <div className="mt-3 flex items-center gap-2.5 rounded-[14px] border-2 border-border bg-sun px-3.5 py-2.5">
+        <div className="mt-3 flex items-center gap-2.5 rounded-md border-2 border-border bg-sun px-3.5 py-2.5">
           <Moon aria-hidden className="size-4 shrink-0" />
           <div className="min-w-0">
-            <p className="text-xs font-semibold">Tonight</p>
-            <p className="break-words text-sm font-extrabold">{tonight}</p>
+            <p className="text-meta font-semibold">Tonight</p>
+            <p className="break-words text-body font-extrabold">{tonight}</p>
           </div>
         </div>
       )}
@@ -222,23 +222,23 @@ export function RightNowPanel({ clock, place, rows, dayTitle, tonight, todayLink
   const travel = place.kind === "leg" || place.kind === "layover";
   const heading = place.kind === "stop" ? null : headline(place);
   return (
-    <section data-slot="right-now-panel" aria-label="Right now" className="flex flex-col gap-2.5 rounded-2xl border-2 border-border bg-card p-3.5">
-      <p className="text-[11px] font-extrabold uppercase tracking-[0.08em]">Right now</p>
-      {clock && <ClockLine clock={clock} className="-mt-1 text-[15px] font-bold" />}
-      {heading && <h2 className="font-display text-[22px] font-extrabold leading-tight tracking-[-0.03em]">{heading}</h2>}
+    <section data-slot="right-now-panel" aria-label="Right now" className="flex flex-col gap-2.5 rounded-xl border-2 border-border bg-card p-3.5">
+      <p className="text-caption font-extrabold uppercase tracking-[0.08em]">Right now</p>
+      {clock && <ClockLine clock={clock} className="-mt-1 text-body font-bold" />}
+      {heading && <h2 className="font-display text-section font-extrabold leading-tight tracking-[-0.03em]">{heading}</h2>}
       {place.kind === "stop" && place.leaving && (
-        <p data-slot="right-now-sub" className="-mt-1.5 text-sm font-semibold text-muted-foreground">
+        <p data-slot="right-now-sub" className="-mt-1.5 text-body font-semibold text-muted-foreground">
           {place.leaving}
         </p>
       )}
-      <TravelLine place={place} className="-mt-1.5 text-sm font-semibold text-muted-foreground" />
+      <TravelLine place={place} className="-mt-1.5 text-body font-semibold text-muted-foreground" />
       {weather && <div>{weather}</div>}
       {rows !== null &&
         (rows.length === 0 ? (
           NOTHING_PLANNED
         ) : (
           <div>
-            {dayTitle && <p className="font-display text-base font-extrabold">{dayTitle}</p>}
+            {dayTitle && <p className="font-display text-body font-extrabold">{dayTitle}</p>}
             {travel ? (
               <RightNowRows rows={rows} limit={ROW_LIMIT} />
             ) : (
@@ -252,7 +252,7 @@ export function RightNowPanel({ clock, place, rows, dayTitle, tonight, todayLink
           </div>
         ))}
       {tonight && (
-        <p className="break-words text-sm font-semibold">
+        <p className="break-words text-body font-semibold">
           Tonight · <span className="font-extrabold">{tonight}</span>
         </p>
       )}

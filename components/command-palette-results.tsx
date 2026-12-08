@@ -254,12 +254,12 @@ export const CommandResults = React.forwardRef<HTMLDivElement, CommandResultsPro
           <div key={group.id} role="group" aria-label={group.label}>
             <div
               aria-hidden="true"
-              className="px-2 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              className="px-2 pb-1 pt-2 text-meta font-semibold uppercase tracking-wider text-muted-foreground"
             >
               {group.label}
             </div>
             {group.notice && (
-              <div className="flex items-center gap-2 px-2 py-1.5 text-sm text-muted-foreground">
+              <div className="flex items-center gap-2 px-2 py-1.5 text-body text-muted-foreground">
                 {group.notice.offline && <WifiOff className="size-4 shrink-0" aria-hidden />}
                 {group.notice.text}
               </div>
@@ -283,7 +283,7 @@ export const CommandResults = React.forwardRef<HTMLDivElement, CommandResultsPro
                   onClick={() => onSelect(item)}
                   onKeyDown={onOptionKeyDown}
                   className={cn(
-                    "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-foreground",
+                    "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-body text-foreground",
                     "hover:bg-muted focus:bg-muted focus:outline-none data-[active]:bg-muted",
                     "transition-colors",
                   )}
@@ -292,7 +292,7 @@ export const CommandResults = React.forwardRef<HTMLDivElement, CommandResultsPro
                   {item.prefix && <span className="text-muted-foreground">{item.prefix}</span>}
                   <span className={cn(item.hit && "flex-1 truncate")}>{item.label}</span>
                   {item.hit?.sublabel && (
-                    <span className="shrink-0 text-xs text-muted-foreground">{item.hit.sublabel}</span>
+                    <span className="shrink-0 text-meta text-muted-foreground">{item.hit.sublabel}</span>
                   )}
                 </button>
               );
@@ -300,7 +300,7 @@ export const CommandResults = React.forwardRef<HTMLDivElement, CommandResultsPro
           </div>
         ))}
         {groups.length === 0 && (
-          <div className="px-2 py-1.5 text-sm text-muted-foreground">{emptyText}</div>
+          <div className="px-2 py-1.5 text-body text-muted-foreground">{emptyText}</div>
         )}
       </div>
     );

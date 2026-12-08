@@ -321,8 +321,8 @@ function BookingImportBody({ tripId, forkId }: { tripId: string; forkId: string 
       <div role="status" className="flex items-start gap-3">
         <Loader2 className="mt-0.5 size-5 shrink-0 animate-spin text-muted-foreground" aria-hidden="true" />
         <div className="flex flex-col gap-1">
-          <p className="text-sm font-semibold">Reading your booking…</p>
-          <p className="text-xs text-muted-foreground">This usually takes 5 to 20 seconds.</p>
+          <p className="text-body font-semibold">Reading your booking…</p>
+          <p className="text-meta text-muted-foreground">This usually takes 5 to 20 seconds.</p>
         </div>
       </div>
     );
@@ -331,7 +331,7 @@ function BookingImportBody({ tripId, forkId }: { tripId: string; forkId: string 
   if (phase.kind === "failed") {
     return (
       <div className="flex flex-col gap-3">
-        <p role="alert" className="text-sm font-semibold">{phase.message}</p>
+        <p role="alert" className="text-body font-semibold">{phase.message}</p>
         <div className="flex flex-wrap gap-2">
           {phase.retry && (
             <Button variant="primary" size="sm" onClick={() => void read(keptFile.current, text)}>Try again</Button>
@@ -348,8 +348,8 @@ function BookingImportBody({ tripId, forkId }: { tripId: string; forkId: string 
     const stops = previewStopMap(phase.context, proposals.filter((p): p is StopProposal => p.kind === "stop"));
     return (
       <div className="flex flex-col gap-5">
-        {phase.partial && <p role="status" className="text-sm font-semibold">{M.partial}</p>}
-        {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
+        {phase.partial && <p role="status" className="text-body font-semibold">{M.partial}</p>}
+        {notice && <p role="status" className="text-body text-muted-foreground">{notice}</p>}
         {groupProposals(proposals, phase.context).map((g) => (
           <section key={g.key} aria-label={g.title} className="flex flex-col gap-3">
             {g.stop ? (
@@ -366,7 +366,7 @@ function BookingImportBody({ tripId, forkId }: { tripId: string; forkId: string 
                 }
               />
             ) : (
-              <h3 className="font-display text-base font-extrabold">{g.title}</h3>
+              <h3 className="font-display text-body font-extrabold">{g.title}</h3>
             )}
             {g.proposals.map((p) => (
               <ProposalCard
@@ -421,7 +421,7 @@ function BookingImportBody({ tripId, forkId }: { tripId: string; forkId: string 
         className={cn("flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-border p-6 text-center", dragging && "border-hue-lilac bg-hue-lilac/10")}
       >
         <FileUp className="size-6" aria-hidden="true" />
-        <p className="text-sm font-semibold">Drop a PDF, screenshot or booking email here</p>
+        <p className="text-body font-semibold">Drop a PDF, screenshot or booking email here</p>
         <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()}>Choose a file</Button>
         <input
           ref={inputRef}
@@ -443,7 +443,7 @@ function BookingImportBody({ tripId, forkId }: { tripId: string; forkId: string 
           if (text.trim()) void read(null, text);
         }}
       >
-        <label htmlFor="booking-import-text" className="text-sm font-bold">Or paste the booking text</label>
+        <label htmlFor="booking-import-text" className="text-body font-bold">Or paste the booking text</label>
         <Textarea id="booking-import-text" value={text} maxLength={MAX_BOOKING_TEXT_CHARS} onChange={(e) => setText(e.target.value)} className="min-h-[100px]" />
         <DialogFooter className="mt-4">
           <DialogClose asChild>
@@ -475,16 +475,16 @@ function NewStopHeading({
   return (
     <div className="flex flex-col gap-2 rounded-xl border-2 border-dashed border-border-soft p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-display text-base font-extrabold">{title}</h3>
+        <h3 className="font-display text-body font-extrabold">{title}</h3>
         {entry.status === "confirmed" && <Badge variant="success">Added</Badge>}
       </div>
-      <p className="text-xs font-semibold text-muted-foreground">
+      <p className="text-meta font-semibold text-muted-foreground">
         {formatDateRange(arriveDate, departDate)} · {formatNights(nightsBetween(arriveDate, departDate))} · {timezone}
       </p>
       {stop.warnings.map((w) => (
-        <Badge key={w} variant="warning" className="w-fit whitespace-normal text-xs">{w}</Badge>
+        <Badge key={w} variant="warning" className="w-fit whitespace-normal text-meta">{w}</Badge>
       ))}
-      {entry.error && <p role="alert" className="text-sm font-semibold text-destructive">{entry.error}</p>}
+      {entry.error && <p role="alert" className="text-body font-semibold text-destructive">{entry.error}</p>}
       {entry.status !== "confirmed" && (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="primary" onClick={onConfirm} loading={entry.status === "confirming"} disabled={entry.status === "confirming"}>Confirm</Button>

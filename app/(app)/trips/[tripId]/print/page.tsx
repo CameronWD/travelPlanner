@@ -52,7 +52,7 @@ function modeLabel(mode: string) {
 // square corners and no shadows (Task 15: print is a light, tokens-only pass).
 // ---------------------------------------------------------------------------
 
-const PRINT_H2_CLASS = "mb-4 font-display text-2xl font-extrabold tracking-[-0.03em]";
+const PRINT_H2_CLASS = "mb-4 font-display text-section font-extrabold tracking-[-0.03em]";
 
 const PRINT_BLOCK_CLASS =
   "break-inside-avoid rounded-lg border-2 border-border bg-card p-4 print:rounded-none print:border print:border-border-soft print:bg-transparent";
@@ -272,7 +272,7 @@ export default async function PrintPage({
 
         {/* ── Print control bar (hidden in print) ── */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-border-soft pb-4 print:hidden">
-          <p className="text-[13px] font-semibold text-muted-foreground">
+          <p className="text-meta font-semibold text-muted-foreground">
             Print or save this itinerary as a PDF.
           </p>
           <PrintButton />
@@ -280,10 +280,10 @@ export default async function PrintPage({
 
         {/* ── Trip header ── */}
         <div className="border-b-2 border-foreground pb-4">
-          <h1 className="font-display text-4xl font-extrabold leading-tight tracking-[-0.03em] text-foreground">
+          <h1 className="font-display text-display font-extrabold leading-tight tracking-[-0.03em] text-foreground">
             {trip.name}
           </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-4 text-base font-medium text-muted-foreground">
+          <div className="mt-2 flex flex-wrap items-center gap-4 text-body font-semibold text-muted-foreground">
             <span>{formatDateRange(startDate, endDate)}</span>
             <span className="flex items-center gap-1">
               <Moon className="size-4" aria-hidden="true" />
@@ -313,19 +313,19 @@ export default async function PrintPage({
                   <div key={stop.id} className={PRINT_BLOCK_CLASS}>
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex items-start gap-3">
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-foreground font-mono text-sm font-bold">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-foreground font-mono text-body font-bold">
                           {idx + 1}
                         </span>
                         <div>
-                          <h3 className="font-display text-lg font-extrabold tracking-[-0.02em]">
+                          <h3 className="font-display text-title font-extrabold tracking-[-0.02em]">
                             {stop.name}
                             {stop.country && (
-                              <span className="ml-1.5 font-sans text-sm font-normal text-muted-foreground">
+                              <span className="ml-1.5 font-sans text-body font-normal text-muted-foreground">
                                 {stop.country}
                               </span>
                             )}
                           </h3>
-                          <p className="text-sm text-muted-foreground">
+                          <p className="text-body text-muted-foreground">
                             {formatDateRange(stop.arriveDate, stop.departDate)}
                             {" · "}
                             {nights === 0 ? "Same-day" : `${nights} night${nights !== 1 ? "s" : ""}`}
@@ -335,19 +335,19 @@ export default async function PrintPage({
                     </div>
 
                     {accom && (
-                      <div className="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
+                      <div className="mt-2 flex items-start gap-2 text-body text-muted-foreground">
                         <Home className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                         {/* Name over address on phones; one line from sm and on paper (LA-150). */}
                         <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
-                          <span className="font-medium text-foreground">{accom.name}</span>
-                          {accom.address && <span className="text-xs">{accom.address}</span>}
+                          <span className="font-semibold text-foreground">{accom.name}</span>
+                          {accom.address && <span className="text-meta">{accom.address}</span>}
                         </div>
                       </div>
                     )}
 
                     {transport && !isLast && (
-                      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border-2 border-border-soft bg-muted/40 px-3 py-2 text-sm text-muted-foreground print:border print:bg-transparent">
-                        <span className="font-medium">{modeLabel(transport.mode)}</span>
+                      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border-2 border-border-soft bg-muted/40 px-3 py-2 text-body text-muted-foreground print:border print:bg-transparent">
+                        <span className="font-semibold">{modeLabel(transport.mode)}</span>
                         {(transport.depPlace || transport.arrPlace) && (
                           <span className="min-w-0 break-words">
                             {transport.depPlace && `from ${transport.depPlace}`}
@@ -359,7 +359,7 @@ export default async function PrintPage({
                         )}
                         {transport.reference && (
                           /* Its own line under the route on phones; right-aligned on the row from sm (LA-150). */
-                          <span className="basis-full font-mono text-xs sm:ml-auto sm:basis-auto">
+                          <span className="basis-full font-mono text-meta sm:ml-auto sm:basis-auto">
                             Ref: {transport.reference}
                           </span>
                         )}
@@ -387,11 +387,11 @@ export default async function PrintPage({
                 <div key={day.dateISO} className="break-inside-avoid border-t-2 border-border-soft pt-4 print:border-t">
                   {/* Day header */}
                   <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
-                    <h3 className="font-display text-lg font-extrabold tracking-[-0.02em]">
+                    <h3 className="font-display text-title font-extrabold tracking-[-0.02em]">
                       {formatLongDate(day.dateISO)}
                     </h3>
                     {day.stop && (
-                      <span className="text-sm text-muted-foreground">
+                      <span className="text-body text-muted-foreground">
                         {day.stop.name}
                         {day.stop.timezone && (
                           <> · {zoneLabel(day.stop.timezone, day.dateISO)}</>
@@ -401,7 +401,7 @@ export default async function PrintPage({
                   </div>
 
                   {!hasAnything && (
-                    <p className="text-sm text-muted-foreground italic">No activities planned.</p>
+                    <p className="text-body text-muted-foreground italic">No activities planned.</p>
                   )}
 
                   {(() => {
@@ -420,10 +420,10 @@ export default async function PrintPage({
                               return (
                                 <div
                                   key={`${entry.kind}-${a.id}`}
-                                  className="mb-2 flex items-center gap-2 text-sm"
+                                  className="mb-2 flex items-center gap-2 text-body"
                                 >
                                   {time && (
-                                    <span className="font-mono text-xs text-muted-foreground w-11 text-right shrink-0">
+                                    <span className="font-mono text-meta text-muted-foreground w-11 text-right shrink-0">
                                       {time}
                                     </span>
                                   )}
@@ -434,7 +434,7 @@ export default async function PrintPage({
                                   )}
                                   <span>
                                     {entry.kind === "accommodation-checkin" ? "Check-in" : "Check-out"}:{" "}
-                                    <span className="font-medium">{a.name}</span>
+                                    <span className="font-semibold">{a.name}</span>
                                   </span>
                                 </div>
                               );
@@ -449,24 +449,24 @@ export default async function PrintPage({
                               return (
                                 <div
                                   key={`${entry.kind}-${t.id}`}
-                                  className="mb-2 flex items-start gap-2 text-sm"
+                                  className="mb-2 flex items-start gap-2 text-body"
                                 >
-                                  <span className="font-mono text-xs text-muted-foreground w-11 text-right shrink-0 pt-0.5">
+                                  <span className="font-mono text-meta text-muted-foreground w-11 text-right shrink-0 pt-0.5">
                                     {isDep
                                       ? (depEntry?.depTimeLabel ?? "")
                                       : (arrEntry?.arrTimeLabel ?? "")}
                                   </span>
                                   <div>
-                                    <span className="font-medium">
+                                    <span className="font-semibold">
                                       {isDep ? "Departs" : "Arrives"}: {modeLabel(t.mode)}
                                     </span>
                                     {t.reference && (
-                                      <span className="ml-1 font-mono text-xs text-muted-foreground">
+                                      <span className="ml-1 font-mono text-meta text-muted-foreground">
                                         ({t.reference})
                                       </span>
                                     )}
                                     {(t.depPlace || t.arrPlace) && (
-                                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                                      <div className="flex items-center gap-1 text-meta text-muted-foreground">
                                         {t.depPlace && <span>{t.depPlace}</span>}
                                         {t.depPlace && t.arrPlace && (
                                           <ArrowRight className="size-3 shrink-0" aria-hidden="true" />
@@ -484,17 +484,17 @@ export default async function PrintPage({
                                 ? `${item.startTime} – ${item.endTime}`
                                 : item.startTime;
                               return (
-                                <div key={item.id} className="mb-1.5 flex items-start gap-2 text-sm">
-                                  <span className="font-mono text-xs text-muted-foreground w-11 text-right shrink-0 pt-0.5">
+                                <div key={item.id} className="mb-1.5 flex items-start gap-2 text-body">
+                                  <span className="font-mono text-meta text-muted-foreground w-11 text-right shrink-0 pt-0.5">
                                     {item.startTime}
                                   </span>
                                   <div>
-                                    <span className="font-medium">{item.title}</span>
+                                    <span className="font-semibold">{item.title}</span>
                                     {timeLabel && item.endTime && (
-                                      <span className="ml-1 text-xs text-muted-foreground">({timeLabel})</span>
+                                      <span className="ml-1 text-meta text-muted-foreground">({timeLabel})</span>
                                     )}
                                     {item.address && (
-                                      <div className="text-xs text-muted-foreground">{item.address}</div>
+                                      <div className="text-meta text-muted-foreground">{item.address}</div>
                                     )}
                                   </div>
                                 </div>
@@ -511,7 +511,7 @@ export default async function PrintPage({
                             {anytime.map((entry) => (
                               <div
                                 key={entry.item.id}
-                                className="mb-1 flex items-start gap-2 text-sm"
+                                className="mb-1 flex items-start gap-2 text-body"
                               >
                                 <Clock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                                 <span>{entry.item.title}</span>
@@ -538,7 +538,7 @@ export default async function PrintPage({
                 <p className="mb-0.5 text-label text-muted-foreground">
                   {hasActual ? "Paid so far" : "Cost budget"}
                 </p>
-                <p className="font-mono text-2xl font-bold">
+                <p className="font-mono text-section font-bold">
                   {formatMoney(
                     hasActual ? grandTotal.paidTotalMinor : grandTotal.costTotalMinor,
                     homeCurrency,
@@ -550,7 +550,7 @@ export default async function PrintPage({
                   <p className="mb-0.5 text-label text-muted-foreground">
                     Original cost
                   </p>
-                  <p className="font-mono text-2xl font-bold text-muted-foreground">
+                  <p className="font-mono text-section font-bold text-muted-foreground">
                     {formatMoney(grandTotal.costTotalMinor, homeCurrency)}
                   </p>
                 </div>
@@ -566,9 +566,9 @@ export default async function PrintPage({
                 </div>
                 <div className="flex flex-col gap-1.5">
                   {budget.byCategory.map((bc) => (
-                    <div key={bc.category} className="flex items-center justify-between text-sm">
+                    <div key={bc.category} className="flex items-center justify-between text-body">
                       <span className="text-muted-foreground">{bc.category}</span>
-                      <span className="font-mono font-medium">
+                      <span className="font-mono font-semibold">
                         {formatMoney(bc.costTotalMinor, homeCurrency)}
                       </span>
                     </div>
@@ -578,7 +578,7 @@ export default async function PrintPage({
             )}
 
             {budget.hasMissingRates && (
-              <p className="mt-3 text-xs text-sun-text">
+              <p className="mt-3 text-meta text-sun-text">
                 Note: Some costs in {budget.missingRates.join(", ")} are excluded (no FX rate available).
               </p>
             )}
@@ -586,7 +586,7 @@ export default async function PrintPage({
         </section>
 
         {/* ── Print footer ── */}
-        <div className="mt-8 hidden border-t border-border-soft pt-4 text-center text-xs text-muted-foreground print:block">
+        <div className="mt-8 hidden border-t border-border-soft pt-4 text-center text-meta text-muted-foreground print:block">
           Printed from Teepee on {new Date().toLocaleDateString("en-AU", { dateStyle: "long" })}
         </div>
       </div>

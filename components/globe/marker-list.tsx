@@ -41,8 +41,8 @@ export function MarkerList({ markers, selectedId, onSelect, onEdit, onDelete, de
       {groups.map((group) => (
         <section key={group.country}>
           <div className="mb-1 flex items-center gap-2">
-            <h3 className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-foreground">{group.country}</h3>
-            <span className="text-[11px] font-bold text-muted-foreground">{group.markers.length}</span>
+            <h3 className="text-caption font-extrabold uppercase tracking-[0.08em] text-foreground">{group.country}</h3>
+            <span className="text-caption font-bold text-muted-foreground">{group.markers.length}</span>
           </div>
           <ul className="flex flex-col">
             {group.markers.map((mk) => {
@@ -64,7 +64,7 @@ export function MarkerList({ markers, selectedId, onSelect, onEdit, onDelete, de
                         className={cn("size-3.5 shrink-0 rounded-full", categoryAccent(mk.category as Category).dot)}
                       />
                     }
-                    title={<span className="block break-words text-sm font-extrabold text-foreground">{mk.title}</span>}
+                    title={<span className="block break-words text-body font-extrabold text-foreground">{mk.title}</span>}
                     sub={
                       <span className="block break-words">
                         {[mk.city, categoryLabel(mk.category as never), mk.timing].filter(Boolean).join(" · ")}

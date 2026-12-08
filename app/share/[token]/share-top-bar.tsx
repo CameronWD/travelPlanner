@@ -8,7 +8,7 @@ export function ShareTopBar() {
     >
       <Logo size={24} className="lg:hidden" />
       <Logo size={30} className="hidden lg:inline-flex" />
-      <span className="hidden text-sm font-semibold text-on-accent-muted lg:inline">
+      <span className="hidden text-body font-semibold text-on-accent-muted lg:inline">
         You’re viewing a shared trip
       </span>
     </header>

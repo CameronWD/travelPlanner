@@ -189,7 +189,7 @@ function SheetMenuContent({
       <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
       <div
         role="group"
-        className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-[14px] border-2 border-border bg-card"
+        className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-md border-2 border-border bg-card"
       >
         {children}
       </div>
@@ -228,7 +228,7 @@ function SheetMenuItem({
       {...(asChild ? { "aria-disabled": disabled || undefined } : { type: "button" as const, disabled })}
       data-disabled={disabled ? "" : undefined}
       className={cn(
-        "flex min-h-11 w-full items-center gap-3 px-3.5 py-2 text-left text-sm font-bold outline-none",
+        "flex min-h-11 w-full items-center gap-3 px-3.5 py-2 text-left text-body font-bold outline-none",
         "focus-visible:bg-accent focus-visible:text-accent-foreground",
         "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         inset && "pl-8",
@@ -257,7 +257,7 @@ export const ResponsiveMenuLabel = React.forwardRef<HTMLDivElement, ResponsiveMe
   ({ className, inset, asChild: _asChild, ...props }, ref) => {
     const sheetForm = React.useContext(SheetFormContext);
     if (!sheetForm) return <DropdownMenuLabel ref={ref} className={className} inset={inset} asChild={_asChild} {...props} />;
-    return <div ref={ref} className={cn("px-3.5 py-2 text-xs font-medium text-muted-foreground", inset && "pl-8", className)} {...props} />;
+    return <div ref={ref} className={cn("px-3.5 py-2 text-meta font-semibold text-muted-foreground", inset && "pl-8", className)} {...props} />;
   },
 );
 ResponsiveMenuLabel.displayName = "ResponsiveMenuLabel";

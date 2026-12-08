@@ -879,7 +879,7 @@ export default async function SharePage({
         const wideMapImageUrl = spansColumns ? picture({ width: 640, height: 213, margin: 0.12 }) : null;
         const midMapImageUrl = picture({ width: 640, height: 256, margin: 0.12 });
         const frameClassName = cn(
-          "rounded-3xl shadow-hard-4 md:h-auto md:aspect-[5/2] lg:h-auto",
+          "rounded-xl shadow-hard-4 md:h-auto md:aspect-[5/2] lg:h-auto",
           stage === "during" ? "h-[180px]" : "h-[200px]",
           spansColumns ? "lg:aspect-[3/1]" : "lg:aspect-[2/1]",
         );

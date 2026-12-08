@@ -950,7 +950,7 @@ describe("SharePage — stages (SHARE.md §1)", () => {
         const tally = cell(container, "tally")!.querySelector<HTMLElement>("[data-slot='share-tally']")!;
         expect(tally.className.split(/\s+/)).not.toContain("h-full");
         expect(tally.className.split(/\s+/)).toContain("lg:grid-cols-1");
-        expect(tally.querySelector("p")!.className).toContain("text-[30px]");
+        expect(tally.querySelector("p")!.className).toContain("text-page");
         expect(tally.querySelector("p")!.className).not.toContain("text-[52px]");
         expect(tally.firstElementChild!.className).toBe("px-3 py-3 flex flex-col justify-center lg:px-5");
       });

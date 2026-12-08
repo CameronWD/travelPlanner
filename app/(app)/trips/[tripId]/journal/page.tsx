@@ -27,9 +27,9 @@ export const metadata: Metadata = { title: "Journal" };
  * columns from md (each stays well under 80ch). Exported for tests.
  */
 export const JOURNAL_READING_WIDTH_CLASS =
-  "mx-auto flex w-full max-w-3xl flex-col gap-3 md:max-w-none md:flex-row md:gap-[18px]";
+  "mx-auto flex w-full max-w-3xl flex-col gap-3 md:max-w-none md:flex-row md:gap-gutter";
 
-const JOURNAL_COLUMN_CLASS = "flex min-w-0 flex-col gap-3 max-md:empty:hidden md:flex-1 md:gap-[18px]";
+const JOURNAL_COLUMN_CLASS = "flex min-w-0 flex-col gap-3 max-md:empty:hidden md:flex-1 md:gap-gutter";
 
 export default async function JournalPage({
   params,
@@ -157,11 +157,11 @@ export default async function JournalPage({
                   key={date}
                   data-slot="journal-day"
                   shadow={i === 0 ? 3 : 2}
-                  className="flex flex-col gap-3 p-3.5 sm:p-[18px]"
+                  className="flex flex-col gap-3 p-3.5 sm:p-gutter"
                 >
                   {/* Date heading — links to the day view; who wrote, right */}
                   <div className="flex items-start justify-between gap-3">
-                    <h3 className="font-display text-lg font-extrabold leading-tight tracking-[-0.03em] text-foreground">
+                    <h3 className="font-display text-title font-extrabold leading-tight tracking-[-0.03em] text-foreground">
                       <Link
                         href={tripPath(slug, `/day/${date}`)}
                         className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"

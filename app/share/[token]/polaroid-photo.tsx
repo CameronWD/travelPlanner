@@ -27,7 +27,7 @@ export function PolaroidPhoto({
     <div
       data-slot="polaroid-photo"
       data-state={state}
-      className={cn("w-full overflow-hidden rounded-[5px] border-2 border-border bg-muted", styles.frame, className)}
+      className={cn("w-full overflow-hidden rounded-sm border-2 border-border bg-muted", styles.frame, className)}
     >
       {state !== "failed" && (
         // eslint-disable-next-line @next/next/no-img-element

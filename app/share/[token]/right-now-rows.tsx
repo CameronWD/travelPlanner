@@ -12,14 +12,14 @@ export function RightNowRows({ rows, limit, trailing, moreHref }: { rows: Transi
     <>
       {(open ? rows : rows.slice(0, limit)).map(({ day, ...row }) => (
         <Fragment key={row.key}>
-          {day && <p className="pt-1 text-[12px] font-semibold text-muted-foreground">{day}</p>}
+          {day && <p className="pt-1 text-meta font-semibold text-muted-foreground">{day}</p>}
           <ShareRow row={row} dense />
         </Fragment>
       ))}
       {(extra > 0 || trailing) && (
         <div data-slot="right-now-foot" className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           {extra > 0 && moreHref && (
-            <a href={moreHref} className="text-[13px] font-bold underline-offset-2 hover:underline">
+            <a href={moreHref} className="text-meta font-bold underline-offset-2 hover:underline">
               {`+${extra} more today ↓`}
             </a>
           )}
@@ -29,7 +29,7 @@ export function RightNowRows({ rows, limit, trailing, moreHref }: { rows: Transi
               aria-expanded={open}
               aria-label={open ? "Show less for today" : `+${extra} more for today`}
               onClick={() => setOpen((o) => !o)}
-              className="tap-target pressable rounded-md text-[13px] font-bold text-muted-foreground"
+              className="tap-target pressable rounded-md text-meta font-bold text-muted-foreground"
             >
               {open ? "Show less" : `+${extra} more`}
             </button>

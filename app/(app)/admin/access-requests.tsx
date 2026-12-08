@@ -75,7 +75,7 @@ export function AccessRequestsPanel({ initial, now }: AccessRequestsPanelProps) 
   return (
     <div className="flex flex-col gap-3">
       {requests.length === 0 && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body text-muted-foreground">
           No Access requests waiting.
         </p>
       )}
@@ -109,20 +109,20 @@ export function AccessRequestsPanel({ initial, now }: AccessRequestsPanelProps) 
                 className="shrink-0"
               />
               <div className="flex min-w-0 flex-col">
-                <span className="truncate text-sm font-medium text-foreground">
+                <span className="truncate text-body font-semibold text-foreground">
                   {label}
                 </span>
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="truncate text-meta text-muted-foreground">
                   {request.email}
                 </span>
                 {request.invitedTo.map((invite, i) => (
-                  <span key={i} className="truncate text-xs text-muted-foreground">
+                  <span key={i} className="truncate text-meta text-muted-foreground">
                     {request.dismissedEarlier
                       ? `Dismissed earlier. Now invited to ${invite.tripName} by ${invite.ownerName}.`
                       : `Invited to ${invite.tripName} by ${invite.ownerName}`}
                   </span>
                 ))}
-                <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                <span className="flex flex-wrap items-center gap-x-2 text-meta text-muted-foreground">
                   <span>First asked {relativeTime(new Date(request.createdAt), now)}</span>
                   <Badge variant="muted">
                     {request.attempts} {request.attempts === 1 ? "attempt" : "attempts"}
@@ -164,13 +164,13 @@ export function AccessRequestsPanel({ initial, now }: AccessRequestsPanelProps) 
       })}
 
       {notice && (
-        <p role="status" className="text-sm font-semibold text-muted-foreground">
+        <p role="status" className="text-body font-semibold text-muted-foreground">
           {notice}
         </p>
       )}
 
       {message && (
-        <p role="status" aria-live="polite" className="text-xs text-destructive">
+        <p role="status" aria-live="polite" className="text-meta text-destructive">
           {message}
         </p>
       )}

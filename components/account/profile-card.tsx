@@ -224,9 +224,9 @@ export function ProfileCard({ user: initialUser }: ProfileCardProps) {
         />
       </Field>
 
-      {error && <p className="text-xs font-medium text-destructive">{error}</p>}
+      {error && <p className="text-meta font-semibold text-destructive">{error}</p>}
       {message && (
-        <p role="status" aria-live="polite" className="text-xs font-medium text-foreground">
+        <p role="status" aria-live="polite" className="text-meta font-semibold text-foreground">
           {message}
         </p>
       )}

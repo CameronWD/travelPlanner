@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { OnThisPage } from "@/components/ui/on-this-page";
 
+const TITLE_MD = "md:text-[3.5rem]";
+
 /**
  * Server Component. Shared shell for /privacy and /terms (public, unauthenticated — the OAuth
  * consent screen links here). Pages keep their copy; wrap it:
@@ -45,7 +47,7 @@ export function LegalPage({
           {other ? (
             <Link
               href={other.href}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center text-[13px] font-extrabold"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center text-meta font-extrabold"
             >
               {other.label}
             </Link>
@@ -58,9 +60,9 @@ export function LegalPage({
             {updated ? (
               <p className="text-label text-muted-foreground">Updated {updated}</p>
             ) : null}
-            <h1 className="text-[2.75rem] md:text-[3.5rem]">{title}</h1>
+            <h1 className={`text-display ${TITLE_MD}`}>{title}</h1>
             {intro ? (
-              <p className="max-w-[56ch] text-base font-semibold text-muted-foreground text-pretty">
+              <p className="max-w-[56ch] text-body font-semibold text-muted-foreground text-pretty">
                 {intro}
               </p>
             ) : null}
@@ -76,7 +78,7 @@ export function LegalPage({
         <OnThisPage groups={[{ entries: toc }]} />
       </main>
       <footer className="border-t-2 border-border">
-        <nav aria-label="More from Teepee" className="mx-auto flex max-w-page-wide flex-wrap items-center gap-x-6 gap-y-2 px-5 py-6 text-[13px] font-extrabold">
+        <nav aria-label="More from Teepee" className="mx-auto flex max-w-page-wide flex-wrap items-center gap-x-6 gap-y-2 px-5 py-6 text-meta font-extrabold">
           <Link href="/" className="inline-flex min-h-11 items-center">Back to Teepee home</Link>
           {other ? <Link href={other.href} className="inline-flex min-h-11 items-center">{other.label}</Link> : null}
         </nav>
@@ -88,8 +90,8 @@ export function LegalPage({
 export function LegalSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section id={slugify(title)} className="flex scroll-mt-8 flex-col gap-2.5">
-      <h2 className="text-xl">{title}</h2>
-      <div className="flex max-w-reading flex-col gap-3 text-[15px] font-medium leading-relaxed text-foreground [&_a]:font-bold [&_a]:underline [&_li]:ml-5 [&_ul]:list-disc [&_ul]:space-y-1.5">
+      <h2 className="text-section">{title}</h2>
+      <div className="flex max-w-reading flex-col gap-3 text-body font-semibold leading-relaxed text-foreground [&_a]:font-bold [&_a]:underline [&_li]:ml-5 [&_ul]:list-disc [&_ul]:space-y-1.5">
         {children}
       </div>
     </section>

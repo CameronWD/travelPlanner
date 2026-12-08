@@ -49,7 +49,7 @@ export function SnackHighlights({ tripId, viewerId, highlights, dates, stopOptio
             <span
               aria-hidden="true"
               className={cn(
-                "inline-flex self-start rounded-full border-2 border-border px-2.5 py-0.5 font-display text-[13px] font-extrabold tracking-[-0.01em] text-on-accent",
+                "inline-flex self-start rounded-full border-2 border-border px-2.5 py-0.5 font-display text-meta font-extrabold tracking-[-0.01em] text-on-accent",
                 TONE[tone],
               )}
             >

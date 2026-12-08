@@ -47,8 +47,8 @@ export function WelcomeDialog() {
       }}
     >
       <DialogContent>
-        <DialogTitle className="pr-12 text-[26px]">{WELCOME_COPY.title}</DialogTitle>
-        <DialogDescription className="text-[15px] font-medium leading-[1.5] text-foreground">
+        <DialogTitle className="pr-12 text-page">{WELCOME_COPY.title}</DialogTitle>
+        <DialogDescription className="text-body font-semibold leading-[1.5] text-foreground">
           {WELCOME_COPY.body}
         </DialogDescription>
         <DialogFooter>

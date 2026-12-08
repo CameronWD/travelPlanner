@@ -133,6 +133,6 @@ describe("LegalPage", () => {
     );
     const body = container.querySelector(".max-w-reading") as HTMLElement;
     expect(body).toBeTruthy();
-    expect(body.className).toContain("text-[15px]");
+    expect(body.className).toContain("text-body");
   });
 });

@@ -241,7 +241,7 @@ export function DevicesPanel({ initial, now }: DevicesPanelProps) {
                 </Button>
               </div>
               {device.stale && (
-                <p className="flex items-start gap-2 pl-11 text-xs font-medium text-destructive">
+                <p className="flex items-start gap-2 pl-11 text-meta font-semibold text-destructive">
                   <TriangleAlert
                     className="mt-0.5 size-3.5 shrink-0"
                     aria-hidden="true"
@@ -253,7 +253,7 @@ export function DevicesPanel({ initial, now }: DevicesPanelProps) {
                 </p>
               )}
               {device.timezone === null && (
-                <p className="flex items-start gap-2 pl-11 text-xs font-medium text-destructive">
+                <p className="flex items-start gap-2 pl-11 text-meta font-semibold text-destructive">
                   <TriangleAlert
                     className="mt-0.5 size-3.5 shrink-0"
                     aria-hidden="true"
@@ -270,7 +270,7 @@ export function DevicesPanel({ initial, now }: DevicesPanelProps) {
       </div>
 
       {message && (
-        <p role="status" aria-live="polite" className="text-xs font-medium text-foreground">
+        <p role="status" aria-live="polite" className="text-meta font-semibold text-foreground">
           {message}
         </p>
       )}
@@ -299,19 +299,19 @@ export function DevicesPanel({ initial, now }: DevicesPanelProps) {
                 the span's is just "Home" — neither contains "home screen"
                 contiguously. Renders identically; not one word changed.
               */}
-              <p className="text-xs font-medium text-muted-foreground">
+              <p className="text-meta font-semibold text-muted-foreground">
                 iPhone only sends a digest to an installed app. Tap Share,
                 then &ldquo;Add to <span>Home</span> Screen&rdquo;, open
                 Teepee from there, and this will work.
               </p>
             </div>
           ) : local.permission === "denied" ? (
-            <p className="text-xs font-medium text-muted-foreground">
+            <p className="text-meta font-semibold text-muted-foreground">
               This device has blocked digests. Allow them for Teepee in your
               browser or phone settings, then come back.
             </p>
           ) : local.permission === "unsupported" ? (
-            <p className="text-xs font-medium text-muted-foreground">
+            <p className="text-meta font-semibold text-muted-foreground">
               This browser can&rsquo;t receive a digest.
             </p>
           ) : (
@@ -332,7 +332,7 @@ export function DevicesPanel({ initial, now }: DevicesPanelProps) {
                   <BellOff className="size-4" aria-hidden="true" />
                   Digests unavailable
                 </Button>
-                <p className="text-xs font-medium text-muted-foreground">
+                <p className="text-meta font-semibold text-muted-foreground">
                   Digests aren&rsquo;t set up yet. Ask an Admin to add the
                   VAPID keys.
                 </p>
@@ -351,7 +351,7 @@ export function DevicesPanel({ initial, now }: DevicesPanelProps) {
                   Enable on this device
                 </Button>
                 {enableStatus === "error" && (
-                  <p className="text-xs font-medium text-destructive">
+                  <p className="text-meta font-semibold text-destructive">
                     Couldn&rsquo;t enable digests on this device. Try again.
                   </p>
                 )}

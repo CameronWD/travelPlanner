@@ -54,7 +54,7 @@ export function NewTag({ createdAt }: { createdAt: string }) {
   return (
     <span
       data-slot="share-new"
-      className="inline-flex shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-coral px-2 py-px text-[10px] font-extrabold uppercase tracking-[0.08em] text-on-accent"
+      className="inline-flex shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-coral px-2 py-px text-caption font-extrabold uppercase tracking-[0.08em] text-on-accent"
     >
       New
     </span>

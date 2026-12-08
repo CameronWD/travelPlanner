@@ -80,12 +80,12 @@ const Field = React.forwardRef<HTMLDivElement, FieldProps>(
           </Label>
           {children}
           {description && !error ? (
-            <p id={descriptionId} className="text-xs text-muted-foreground">
+            <p id={descriptionId} className="text-meta text-muted-foreground">
               {description}
             </p>
           ) : null}
           {error ? (
-            <p id={errorId} className="text-sm font-medium text-destructive">
+            <p id={errorId} className="text-body font-semibold text-destructive">
               {error}
             </p>
           ) : null}

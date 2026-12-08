@@ -48,7 +48,7 @@ async function askingClient(params: URLSearchParams) {
   return { oauthQuery, name, returnsTo };
 }
 
-const headingClass = "font-display text-2xl font-extrabold leading-tight tracking-[-0.03em]";
+const headingClass = "font-display text-section font-extrabold leading-tight tracking-[-0.03em]";
 
 /**
  * Claude's consent screen (ADR 0071, lib/auth/auth.ts `consentPage`). The OAuth
@@ -74,8 +74,8 @@ export default async function ConnectPage({ searchParams }: { searchParams: Prom
               {asking.name || `An app (returns to ${asking.returnsTo})`} wants to access your trips as{" "}
               {traveller.name || traveller.email}
             </h1>
-            {asking.name && <p className="text-sm font-bold">Returns to {asking.returnsTo}</p>}
-            <p className="text-sm text-muted-foreground">
+            {asking.name && <p className="text-body font-bold">Returns to {asking.returnsTo}</p>}
+            <p className="text-body text-muted-foreground">
               It will see and change exactly what you can. Everything it does shows in Activity, marked via Claude.
             </p>
             <ConsentForm oauthQuery={asking.oauthQuery} />

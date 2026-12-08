@@ -108,7 +108,7 @@ export function DayByDay({
             <div className="flex items-center justify-between gap-3">
               <h2
                 id="route-heading"
-                className="font-display text-2xl font-extrabold tracking-[-0.03em] lg:text-[28px]"
+                className="font-display text-section font-extrabold tracking-[-0.03em] lg:text-page"
               >
                 The route
               </h2>
@@ -265,9 +265,9 @@ function RouteFromTodayList({
       {left && (
         <>
           <StopItem s={left} open={<OpenStop s={left} todayISO={route.todayISO} />} leg={false} gap={false} />
-          <li data-route-today-label className={cn("flex items-center gap-2 pl-[18px] pt-3", !left.legAfter && "pb-3")}>
+          <li data-route-today-label className={cn("flex items-center gap-2 pl-gutter pt-3", !left.legAfter && "pb-3")}>
             <TodayChip className="" />
-            <span className="text-[13px] font-bold text-muted-foreground">{`Leaving ${left.name}`}</span>
+            <span className="text-meta font-bold text-muted-foreground">{`Leaving ${left.name}`}</span>
           </li>
           {left.legAfter && (
             <li>
@@ -305,12 +305,12 @@ function RouteFromTodayList({
 // connector (centre x=32) runs through the centre of the house circle as it does through a Stop's number.
 function HomeCard({ name }: { name: string }) {
   return (
-    <div data-share-home className="flex items-center gap-3 rounded-[18px] border-2 border-border bg-card px-4 py-3">
+    <div data-share-home className="flex items-center gap-3 rounded-lg border-2 border-border bg-card px-4 py-3">
       <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-border bg-background">
         <House className="size-3.5" />
       </span>
-      <span className="min-w-0 truncate font-display text-[17px] font-extrabold leading-tight">{name}</span>
-      <span className="shrink-0 text-[13px] font-semibold text-muted-foreground">Home</span>
+      <span className="min-w-0 truncate font-display text-title font-extrabold leading-tight">{name}</span>
+      <span className="shrink-0 text-meta font-semibold text-muted-foreground">Home</span>
     </div>
   );
 }
@@ -318,12 +318,12 @@ function HomeCard({ name }: { name: string }) {
 function RoughCard({ stop }: { stop: RoughStop }) {
   const sub = [stop.country, stop.nights != null ? formatNights(stop.nights) : null].filter(Boolean).join(" · ");
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[18px] border-2 border-border bg-card px-4 py-3 sm:flex-nowrap">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border-2 border-border bg-card px-4 py-3 sm:flex-nowrap">
       <div className="min-w-0 flex-1">
-        <p className="break-words font-display text-[17px] font-extrabold leading-tight">{stop.name}</p>
-        {sub && <p className="text-[13px] font-semibold text-muted-foreground">{sub}</p>}
+        <p className="break-words font-display text-title font-extrabold leading-tight">{stop.name}</p>
+        {sub && <p className="text-meta font-semibold text-muted-foreground">{sub}</p>}
       </div>
-      <span className="shrink-0 whitespace-nowrap text-[13px] font-bold">Dates to come</span>
+      <span className="shrink-0 whitespace-nowrap text-meta font-bold">Dates to come</span>
     </div>
   );
 }
@@ -336,16 +336,16 @@ function FoldedStop({ s }: { s: DayByDayStop }) {
       <span
         aria-hidden
         className={cn(
-          "flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-border text-xs font-extrabold text-on-accent",
+          "flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-border text-meta font-extrabold text-on-accent",
           HUE_CLASSES[stopHue(s.sortOrder)].fill,
         )}
       >
         {s.number}
       </span>
       <span className="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-col">
-        <span className="min-w-0 overflow-hidden text-ellipsis font-display text-[17px] font-extrabold leading-tight">{s.name}</span>
+        <span className="min-w-0 overflow-hidden text-ellipsis font-display text-title font-extrabold leading-tight">{s.name}</span>
         {s.summary && (
-          <span data-stop-summary className="col-span-2 col-start-2 line-clamp-2 min-w-0 text-[13px] font-semibold text-muted-foreground sm:col-auto">
+          <span data-stop-summary className="col-span-2 col-start-2 line-clamp-2 min-w-0 text-meta font-semibold text-muted-foreground sm:col-auto">
             {s.summary}
           </span>
         )}
@@ -359,17 +359,17 @@ function FoldedStop({ s }: { s: DayByDayStop }) {
             </Link>
           ))}
         {s.status === "past" ? (
-          <span className="inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-bold text-teal-text">
+          <span className="inline-flex items-center gap-1 whitespace-nowrap text-meta font-bold text-teal-text">
             <Check aria-hidden className="size-3.5" />
             Done
           </span>
         ) : (
-          <span className="whitespace-nowrap text-[13px] font-bold tabular-nums">{formatDateRangeCompact(s.arriveDate, s.departDate)}</span>
+          <span className="whitespace-nowrap text-meta font-bold tabular-nums">{formatDateRangeCompact(s.arriveDate, s.departDate)}</span>
         )}
         {s.nights > 0 && (
           <span
             className={cn(
-              "whitespace-nowrap rounded-full border-2 border-border px-2 text-xs font-extrabold tabular-nums text-on-accent",
+              "whitespace-nowrap rounded-full border-2 border-border px-2 text-meta font-extrabold tabular-nums text-on-accent",
               HUE_CLASSES[stopHue(s.sortOrder)].fill,
             )}
           >
@@ -395,12 +395,12 @@ function OpenStop({ s, todayISO = null }: { s: DayByDayStop; todayISO?: string |
           HUE_CLASSES[stopHue(s.sortOrder)].fill,
         )}
       >
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-border bg-card text-xs font-extrabold">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-border bg-card text-meta font-extrabold">
           {s.number}
         </span>
         <div className="flex min-w-0 flex-1 flex-col sm:contents">
-          <h3 className="break-words font-display text-[22px] font-extrabold sm:min-w-0 sm:flex-1">{s.name}</h3>
-          <span className="text-[13px] font-semibold tabular-nums text-muted-foreground sm:shrink-0 sm:whitespace-nowrap sm:font-bold sm:text-foreground">
+          <h3 className="break-words font-display text-section font-extrabold sm:min-w-0 sm:flex-1">{s.name}</h3>
+          <span className="text-meta font-semibold tabular-nums text-muted-foreground sm:shrink-0 sm:whitespace-nowrap sm:font-bold sm:text-foreground">
             {formatDayLabel(s.arriveDate)} – {formatDayLabel(s.departDate)} · {formatNights(s.nights)}
             {s.country ? ` · ${s.country}` : ""}
           </span>
@@ -429,7 +429,7 @@ function OpenStop({ s, todayISO = null }: { s: DayByDayStop; todayISO?: string |
 
 function TodayChip({ className = "mt-1" }: { className?: string }) {
   return (
-    <span className={cn(className, "inline-flex shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-coral px-2 py-px text-[10px] font-extrabold uppercase tracking-[0.08em] text-on-accent")}>
+    <span className={cn(className, "inline-flex shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-coral px-2 py-px text-caption font-extrabold uppercase tracking-[0.08em] text-on-accent")}>
       Today
     </span>
   );
@@ -447,15 +447,15 @@ function DayItem({ d }: { d: DayByDayDay }) {
       )}
     >
       <div className="min-w-0">
-        <p className="break-words text-base font-extrabold">{formatDayLabel(d.dateISO)}</p>
+        <p className="break-words text-body font-extrabold">{formatDayLabel(d.dateISO)}</p>
         {d.isToday && <TodayChip />}
       </div>
       <div className="min-w-0">
-        {d.title && <p className="break-words font-display text-[17px] font-extrabold">{d.title}</p>}
+        {d.title && <p className="break-words font-display text-title font-extrabold">{d.title}</p>}
         {d.rows.length ? (
           <ShareRows rows={d.rows} />
         ) : (
-          !d.travelOnly && <p className="text-sm font-medium text-muted-foreground">Free day</p>
+          !d.travelOnly && <p className="text-body font-semibold text-muted-foreground">Free day</p>
         )}
         {d.polaroids.length > 0 && (
           <div data-slot="share-day-polaroids" className="mt-2 flex flex-nowrap justify-center lg:gap-3">

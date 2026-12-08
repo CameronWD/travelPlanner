@@ -49,7 +49,7 @@ export function SnackFormSheet({ open, onOpenChange, snack, pending, ...rest }: 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined} className="sm:max-w-[560px]">
         <DialogHeader>
-          <DialogTitle className="font-display text-[26px]">{snack || pending ? "Edit snack" : "Add a snack"}</DialogTitle>
+          <DialogTitle className="font-display text-page">{snack || pending ? "Edit snack" : "Add a snack"}</DialogTitle>
         </DialogHeader>
         {/* DialogContent mounts this only while open, so each opening starts from the props. */}
         <SnackForm {...rest} snack={snack} pending={pending} onDone={() => onOpenChange(false)} />
@@ -346,8 +346,8 @@ function SnackForm({
       ) : null}
 
       {snack ? null : (
-        <fieldset className="flex min-w-0 flex-col gap-3 rounded-[14px] border-2 border-border bg-card p-3.5">
-          <legend className="px-1 font-display text-base font-extrabold tracking-[-0.02em]">Your verdict (optional)</legend>
+        <fieldset className="flex min-w-0 flex-col gap-3 rounded-md border-2 border-border bg-card p-3.5">
+          <legend className="px-1 font-display text-body font-extrabold tracking-[-0.02em]">Your verdict (optional)</legend>
           <VerdictButtons value={score} onChange={setScore} disabled={busy} />
           <VerdictComment value={comment} onChange={setComment} disabled={busy} />
         </fieldset>
@@ -403,7 +403,7 @@ function PhotoPicker({
       <label
         htmlFor={id}
         className={cn(
-          "flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-border-soft px-3 text-[13px] font-extrabold text-muted-foreground transition-colors hover:border-border hover:text-foreground",
+          "flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-border-soft px-3 text-meta font-extrabold text-muted-foreground transition-colors hover:border-border hover:text-foreground",
           "peer-focus-visible:outline-[3px] peer-focus-visible:outline-ring peer-disabled:pointer-events-none peer-disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0",
           compact ? "min-h-11" : "min-h-20 flex-col",
         )}
@@ -422,7 +422,7 @@ function DaySelect({ value, dates, onChange }: { value: string; dates: readonly 
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-12 w-full appearance-none rounded-md border-2 border-input bg-card pl-3 pr-9 text-base font-semibold text-foreground sm:text-[15px] focus-visible:border-border focus-visible:outline-[3px] focus-visible:outline-offset-0 focus-visible:outline-ring"
+        className="h-12 w-full appearance-none rounded-md border-2 border-input bg-card pl-3 pr-9 text-body font-semibold text-foreground sm:text-body focus-visible:border-border focus-visible:outline-[3px] focus-visible:outline-offset-0 focus-visible:outline-ring"
         {...field}
       >
         {dates.map((d) => (

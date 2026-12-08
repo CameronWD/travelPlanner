@@ -17,9 +17,9 @@ const EAGER = 3;
 // it instead.
 // A long word steps the name down so it fits a three-across tile whole, as the trip card does; from lg the tile is wide enough for every name at one size.
 const NAME_STEP = {
-  none: "text-[17px] lg:text-xl",
-  "1": "text-[13px] lg:text-xl",
-  "2": "text-[11px] lg:text-xl",
+  none: "text-title lg:text-section",
+  "1": "text-meta lg:text-section",
+  "2": "text-caption lg:text-section",
 };
 
 export function AfterPhotos({ token, groups }: { token: string; groups: PhotoGroup[] }) {
@@ -29,7 +29,7 @@ export function AfterPhotos({ token, groups }: { token: string; groups: PhotoGro
   return (
     <section aria-labelledby="journal-heading" data-testid="share-journal">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="journal-heading" className="font-display text-2xl font-extrabold tracking-[-0.03em] lg:text-[28px]">
+        <h2 id="journal-heading" className="font-display text-section font-extrabold tracking-[-0.03em] lg:text-page">
           How it went
         </h2>
         <NewCount createdAts={photos.map((c) => c.createdAt)} />
@@ -45,7 +45,7 @@ export function AfterPhotos({ token, groups }: { token: string; groups: PhotoGro
                 {g.stopName}
               </p>
               {g.arriveDate && g.departDate && (
-                <p className="text-xs font-bold">{formatDateRangeCompact(g.arriveDate, g.departDate)}</p>
+                <p className="text-meta font-bold">{formatDateRangeCompact(g.arriveDate, g.departDate)}</p>
               )}
             </div>
           </li>,
@@ -74,7 +74,7 @@ export function AfterPhotos({ token, groups }: { token: string; groups: PhotoGro
       </ul>
       <Link
         href={`/share/${token}/journey` as Route}
-        className="pressable mt-3 inline-flex min-h-11 items-center gap-1 rounded-full border-2 border-border bg-card px-4 text-[13px] font-bold"
+        className="pressable mt-3 inline-flex min-h-11 items-center gap-1 rounded-full border-2 border-border bg-card px-4 text-meta font-bold"
       >
         See the whole journey · {photos.length} {photos.length === 1 ? "photo" : "photos"}
         <ChevronRight aria-hidden className="size-4" />

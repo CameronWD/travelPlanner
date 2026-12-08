@@ -582,7 +582,7 @@ describe("Journal page — Playground kit shape (Task 13)", () => {
       expect(dayHeadings(columns[1])).toEqual(["2026-01-02", "2026-01-01"]);
       for (const column of columns) {
         expect(column.classList.contains("md:flex-1")).toBe(true);
-        expect(column.classList.contains("md:gap-[18px]")).toBe(true);
+        expect(column.classList.contains("md:gap-gutter")).toBe(true);
         expect(column.classList.contains("min-w-0")).toBe(true);
       }
       expect(container.querySelectorAll("[data-slot='journal-day']")).toHaveLength(5);

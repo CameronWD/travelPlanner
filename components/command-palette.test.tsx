@@ -238,8 +238,8 @@ describe("CommandPalette", () => {
       renderPalette();
       const input = await screen.findByRole("textbox", { name: /command search/i });
       const classes = input.className.split(" ");
-      expect(classes).toContain("text-base");
-      expect(classes).toContain("sm:text-base");
+      expect(classes).toContain("text-body");
+      expect(classes).toContain("sm:text-body");
       expect(classes).not.toContain("sm:text-sm");
     });
   });

@@ -146,7 +146,7 @@ const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
           <div
             role="group"
             aria-label={currencyLabel}
-            className="flex h-12 w-20 shrink-0 items-center justify-center rounded-md border border-input bg-muted text-sm text-muted-foreground sm:w-24"
+            className="flex h-12 w-20 shrink-0 items-center justify-center rounded-md border border-input bg-muted text-body text-muted-foreground sm:w-24"
           >
             {currencies[0]}
           </div>

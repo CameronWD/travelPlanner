@@ -40,7 +40,7 @@ export function ConsentForm({ oauthQuery }: { oauthQuery: string }) {
         </Button>
       </div>
       {failed && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-body text-destructive">
           That did not go through. Start again from Claude.
         </p>
       )}

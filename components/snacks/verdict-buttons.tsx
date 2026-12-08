@@ -50,7 +50,7 @@ export function VerdictButtons({
               onClick={() => onChange(score)}
               onKeyDown={(e) => onKeyDown(e, score)}
               className={cn(
-                "h-11 min-w-10 rounded-md border-2 font-display text-base font-extrabold tabular-nums transition-[transform,box-shadow,background-color] duration-[var(--dur-fast)] ease-pop",
+                "h-11 min-w-10 rounded-md border-2 font-display text-body font-extrabold tabular-nums transition-[transform,box-shadow,background-color] duration-fast ease-pop",
                 "focus-visible:outline-[3px] focus-visible:outline-offset-1 focus-visible:outline-ring disabled:opacity-45",
                 checked
                   ? cn("-translate-x-px -translate-y-px border-border shadow-hard-1", BAND_CLASS[scoreBand(score)])
@@ -80,7 +80,7 @@ export function VerdictComment({
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
         <Label htmlFor={id}>Comment (optional)</Label>
-        <span id={`${id}-count`} className="text-[11px] font-semibold tabular-nums text-muted-foreground">
+        <span id={`${id}-count`} className="text-caption font-semibold tabular-nums text-muted-foreground">
           {value.length}/{VERDICT_COMMENT_MAX}
         </span>
       </div>

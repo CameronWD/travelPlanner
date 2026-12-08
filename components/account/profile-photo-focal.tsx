@@ -77,7 +77,7 @@ export function ProfilePhotoFocal({ src, focalX, focalY, onPick }: ProfilePhotoF
 
   return (
     <div className="flex flex-col gap-1.5">
-      <p className="text-xs font-semibold text-muted-foreground">
+      <p className="text-meta font-semibold text-muted-foreground">
         Drag or tap the part of your photo to keep in view. The circle shows what people will see.
       </p>
       <button

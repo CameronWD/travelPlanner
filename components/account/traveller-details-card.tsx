@@ -73,8 +73,8 @@ export function TravellerDetailsForm({ initial }: { initial: TravellerDetailsVal
       ) : (
         <Textarea id={`${id}-${key}`} value={values[key]} onChange={set(key)} invalid={Boolean(errors[key])} rows={3} {...extra} />
       )}
-      <p className="text-xs text-muted-foreground">{help}</p>
-      {errors[key] && <p className="text-xs font-medium text-destructive">{errors[key]}</p>}
+      <p className="text-meta text-muted-foreground">{help}</p>
+      {errors[key] && <p className="text-meta font-semibold text-destructive">{errors[key]}</p>}
     </div>
   );
 
@@ -89,7 +89,7 @@ export function TravellerDetailsForm({ initial }: { initial: TravellerDetailsVal
           Save details
         </Button>
         {saved && (
-          <p role="status" className="text-sm font-semibold text-muted-foreground">
+          <p role="status" className="text-body font-semibold text-muted-foreground">
             Saved.
           </p>
         )}

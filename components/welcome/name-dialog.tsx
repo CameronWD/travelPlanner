@@ -80,8 +80,8 @@ export function NameDialog() {
         onPointerDownOutside={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <DialogTitle className="text-[26px]">{NAME_DIALOG_COPY.title}</DialogTitle>
-        <DialogDescription className="text-[15px] font-medium leading-[1.5] text-foreground">
+        <DialogTitle className="text-page">{NAME_DIALOG_COPY.title}</DialogTitle>
+        <DialogDescription className="text-body font-semibold leading-[1.5] text-foreground">
           {NAME_DIALOG_COPY.body}
         </DialogDescription>
         <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-3.5">

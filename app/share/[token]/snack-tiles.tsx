@@ -36,7 +36,7 @@ export function highlightTiles(snacks: SnackView[]): SnackTileModel[] {
       tone: "divisive",
       snack: h.divisive,
       score: (
-        <span className="inline-flex items-center gap-1 text-[13px] font-extrabold">
+        <span className="inline-flex items-center gap-1 text-meta font-extrabold">
           <ScoreChip score={Math.max(...scores)} />
           {" vs "}
           <ScoreChip score={Math.min(...scores)} />
@@ -67,7 +67,7 @@ export function recentTiles(snacks: SnackView[]): SnackTileModel[] {
         snack.combined !== null ? (
           <ScoreChip score={snack.combined} />
         ) : (
-          <span className="inline-flex rounded-full border-2 border-dashed border-border px-2.5 py-0.5 text-xs font-bold text-muted-foreground">
+          <span className="inline-flex rounded-full border-2 border-dashed border-border px-2.5 py-0.5 text-meta font-bold text-muted-foreground">
             Verdicts pending
           </span>
         ),
@@ -79,13 +79,13 @@ export function SnackTile({ tile, href }: { tile: SnackTileModel; href: string }
     <Link
       href={href as Route}
       aria-label={tile.label ? `${tile.label}, ${tile.snack.name}` : tile.snack.name}
-      className="pressable flex h-full w-full flex-col gap-2 rounded-2xl border-2 border-border bg-card p-2.5 text-left shadow-hard-4"
+      className="pressable flex h-full w-full flex-col gap-2 rounded-xl border-2 border-border bg-card p-2.5 text-left shadow-hard-4"
     >
       {tile.label && tile.tone && (
         <span
           aria-hidden
           className={cn(
-            "max-w-full self-start truncate whitespace-nowrap rounded-full border-2 border-border px-2.5 py-0.5 font-display text-[13px] font-extrabold tracking-[-0.01em] text-on-accent",
+            "max-w-full self-start truncate whitespace-nowrap rounded-full border-2 border-border px-2.5 py-0.5 font-display text-meta font-extrabold tracking-[-0.01em] text-on-accent",
             TONE[tile.tone],
           )}
         >
@@ -98,8 +98,8 @@ export function SnackTile({ tile, href }: { tile: SnackTileModel; href: string }
         <SnackPhotoPlaceholder tile />
       )}
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 break-words font-display text-[15px] font-extrabold leading-tight tracking-[-0.02em]">{tile.snack.name}</p>
-        <p className="mt-0.5 truncate text-xs font-semibold text-muted-foreground">{placeLine(tile.snack)}</p>
+        <p className="line-clamp-2 break-words font-display text-body font-extrabold leading-tight tracking-[-0.02em]">{tile.snack.name}</p>
+        <p className="mt-0.5 truncate text-meta font-semibold text-muted-foreground">{placeLine(tile.snack)}</p>
       </div>
       <div className="flex">{tile.score}</div>
     </Link>

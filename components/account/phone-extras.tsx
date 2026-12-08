@@ -7,7 +7,7 @@ import { SignOutButton } from "@/components/ui/sign-out-button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 
-const ROW = "flex min-h-11 items-center justify-between whitespace-nowrap shrink-0 rounded-md px-2 text-sm font-semibold text-foreground hover:bg-muted/50";
+const ROW = "flex min-h-11 items-center justify-between whitespace-nowrap shrink-0 rounded-md px-2 text-body font-semibold text-foreground hover:bg-muted/50";
 
 /**
  * Phones only: what the removed top bar used to carry on trips-level pages
@@ -19,7 +19,7 @@ const ROW = "flex min-h-11 items-center justify-between whitespace-nowrap shrink
  */
 export function PhoneExtras({ isAdmin }: { isAdmin: boolean }) {
   return (
-    <Card role="region" aria-label="Phone shortcuts" className="p-[18px] md:hidden">
+    <Card role="region" aria-label="Phone shortcuts" className="p-gutter md:hidden">
       <CardTitle>Find and settings</CardTitle>
       <div className="mt-3.5 flex flex-col gap-2">
         <SearchField tripId={null} />

@@ -369,8 +369,8 @@ const DialogSheet = React.forwardRef<
         data-slot="dialog-body"
         onFocus={(event) => revealFocusedField(event.currentTarget, event.target as HTMLElement)}
         className={cn(
-          "group/dialog-body relative flex flex-col gap-3.5 overflow-y-auto overflow-x-hidden overscroll-x-none sm:scroll-pb-24 px-[18px] pb-[calc(1.375rem+env(safe-area-inset-bottom))] pt-3.5 sm:px-6 sm:pt-6",
-          "group-data-[keyboard=open]/dialog:pb-[1.375rem]",
+          "group/dialog-body relative flex flex-col gap-3.5 overflow-y-auto overflow-x-hidden overscroll-x-none sm:scroll-pb-24 px-gutter pb-[calc(1.375rem+env(safe-area-inset-bottom))] pt-3.5 sm:px-6 sm:pt-6",
+          "group-data-[keyboard=open]/dialog:pb-5",
           "has-[[data-slot=dialog-footer]]:pb-0",
           size === "full" && "min-h-0 flex-1",
         )}
@@ -507,7 +507,7 @@ function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
           // pl/pr, not px: an `sm:px-6` would re-set the right padding from 640px and
           // put the title back under the Close (LA-131). pr-18 = the 44px Close + its
           // 20px sm inset + 8px of air, so it holds at both tiers.
-          "sticky -top-3.5 z-10 shrink-0 -mx-[18px] mb-1 flex min-h-12 flex-col justify-center gap-1 bg-background py-1.5 pl-[18px] pr-18 text-left sm:-top-6 sm:-mx-6 sm:pl-6",
+          "sticky -top-3.5 z-10 shrink-0 -mx-gutter mb-1 flex min-h-12 flex-col justify-center gap-1 bg-background py-1.5 pl-gutter pr-18 text-left sm:-top-6 sm:-mx-6 sm:pl-6",
           "before:content-[''] before:absolute before:inset-x-0 before:bottom-full before:h-3.5 before:bg-background sm:before:h-6",
           // Scroll-aware edge (spec 2026-10-04 §G): once the body is scrolled,
           // a 2px rule in the border colour and a soft downward shadow show
@@ -546,7 +546,7 @@ function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
     <div
       data-slot="dialog-footer"
       className={cn(
-        "sm:sticky sm:bottom-0 sm:z-10 -mx-[18px] mt-2 bg-background px-[18px] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6",
+        "sm:sticky sm:bottom-0 sm:z-10 -mx-gutter mt-2 bg-background px-gutter pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6",
         "transition-shadow duration-base motion-reduce:transition-none",
         "sm:group-data-[more-below]/dialog-body:edge-shadow-t",
         "group-data-[keyboard=open]/dialog:pb-3",

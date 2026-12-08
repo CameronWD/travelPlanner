@@ -26,13 +26,13 @@ export function AdminQueueCard({ queue }: { queue: AdminQueue }) {
   }
 
   return (
-    <Card role="region" aria-labelledby="account-admin-queue" className="p-[18px]">
+    <Card role="region" aria-labelledby="account-admin-queue" className="p-gutter">
       <CardTitle id="account-admin-queue">Admin queue</CardTitle>
       <div className="mt-3.5 flex flex-col gap-3">
         {adminQueueTotal(queue) === 0 ? (
-          <p className="text-sm text-muted-foreground">Nothing waiting.</p>
+          <p className="text-body text-muted-foreground">Nothing waiting.</p>
         ) : (
-          <ul className="flex flex-col gap-1 text-sm font-semibold text-foreground">
+          <ul className="flex flex-col gap-1 text-body font-semibold text-foreground">
             {lines.map((text) => (
               <li key={text}>{text}</li>
             ))}

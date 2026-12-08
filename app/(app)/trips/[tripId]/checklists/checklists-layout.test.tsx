@@ -88,7 +88,7 @@ describe("Checklists tab classes (LA-052)", () => {
     expect(CHECKLISTS_TAB_CLASS).toContain("pointer-coarse:h-11");
     expect(CHECKLISTS_TAB_CLASS).toContain("max-sm:px-1.5");
     expect(CHECKLISTS_TAB_CLASS).toContain("max-sm:gap-1");
-    expect(CHECKLISTS_TAB_CLASS).toContain("max-sm:text-[12px]");
+    expect(CHECKLISTS_TAB_CLASS).toContain("max-sm:text-meta");
   });
 
   it("tab list grows enough to hold the 44px hit area without clipping", () => {

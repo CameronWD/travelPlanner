@@ -144,7 +144,7 @@ export default async function ChecklistsPage({
               <>
                 Pre-trip
                 {pretripItems.length > 0 && (
-                  <span className="rounded-full border-2 border-border bg-card px-1.5 text-[11px] font-extrabold tabular-nums text-foreground">
+                  <span className="rounded-full border-2 border-border bg-card px-1.5 text-caption font-extrabold tabular-nums text-foreground">
                     {pretripItems.filter((i) => !i.done).length}
                   </span>
                 )}
@@ -169,7 +169,7 @@ export default async function ChecklistsPage({
               <>
                 Packing
                 {packingSections.total > 0 && (
-                  <span className="rounded-full border-2 border-border bg-card px-1.5 text-[11px] font-extrabold tabular-nums text-foreground">
+                  <span className="rounded-full border-2 border-border bg-card px-1.5 text-caption font-extrabold tabular-nums text-foreground">
                     {packingSections.total - packingSections.packed}
                   </span>
                 )}
@@ -195,7 +195,7 @@ export default async function ChecklistsPage({
               <>
                 Shopping
                 {shoppingEntries.length > 0 && (
-                  <span className="rounded-full border-2 border-border bg-card px-1.5 text-[11px] font-extrabold tabular-nums text-foreground">
+                  <span className="rounded-full border-2 border-border bg-card px-1.5 text-caption font-extrabold tabular-nums text-foreground">
                     {shoppingOpen}
                   </span>
                 )}

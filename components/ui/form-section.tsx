@@ -56,10 +56,10 @@ export function FormSection({
       aria-labelledby={titleId}
       className={cn("group/section", className)}
     >
-      <summary className="tap-target flex cursor-pointer list-none items-center gap-1.5 text-sm font-bold [&::-webkit-details-marker]:hidden">
+      <summary className="tap-target flex cursor-pointer list-none items-center gap-1.5 text-body font-bold [&::-webkit-details-marker]:hidden">
         <ChevronRight className="size-4 shrink-0 transition-transform group-open/section:rotate-90" aria-hidden="true" />
         <span id={titleId}>{title}</span>
-        {summary && <span className="ml-1 font-medium text-muted-foreground group-open/section:hidden">{summary}</span>}
+        {summary && <span className="ml-1 font-semibold text-muted-foreground group-open/section:hidden">{summary}</span>}
       </summary>
       <div className="mt-3 flex flex-col gap-4">{children}</div>
     </details>

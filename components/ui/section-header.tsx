@@ -14,9 +14,9 @@ export function SectionHeader({ icon, title, count, action, className }: Section
   return (
     <div className={cn("flex items-center gap-2", className)}>
       {icon}
-      <h3 className="font-display text-base font-semibold text-foreground">{title}</h3>
+      <h3 className="font-display text-body font-semibold text-foreground">{title}</h3>
       {count != null && (
-        <span className="text-xs text-muted-foreground">({count})</span>
+        <span className="text-meta text-muted-foreground">({count})</span>
       )}
       {action != null && <div className="ml-auto">{action}</div>}
     </div>

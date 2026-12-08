@@ -106,9 +106,9 @@ export function GlobeMap({ markers, selectedId, onSelect, onEdit, onDelete, onMa
             onClose={() => setOpenId(null)}
           >
             <div className="min-w-[min(140px,80vw)] max-w-[min(240px,90vw)] leading-normal">
-              <strong className="mb-1.5 block font-display text-sm font-extrabold">{mk.title}</strong>
+              <strong className="mb-1.5 block font-display text-body font-extrabold">{mk.title}</strong>
               {attachCount > 0 ? (
-                <span className="mb-1 block text-xs font-semibold text-muted-foreground">
+                <span className="mb-1 block text-meta font-semibold text-muted-foreground">
                   {attachCount} {attachCount === 1 ? "file" : "files"}
                 </span>
               ) : null}
@@ -116,14 +116,14 @@ export function GlobeMap({ markers, selectedId, onSelect, onEdit, onDelete, onMa
                 <button
                   type="button"
                   onClick={() => onEdit(mk.id)}
-                  className="h-11 cursor-pointer rounded-full border-2 border-border bg-card px-4 text-xs font-extrabold text-foreground shadow-hard-1"
+                  className="h-11 cursor-pointer rounded-full border-2 border-border bg-card px-4 text-meta font-extrabold text-foreground shadow-hard-1"
                 >
                   Edit
                 </button>
                 <button
                   type="button"
                   onClick={() => onDelete(mk.id)}
-                  className="h-11 cursor-pointer rounded-full border-2 border-border bg-destructive px-4 text-xs font-extrabold text-destructive-foreground shadow-hard-1"
+                  className="h-11 cursor-pointer rounded-full border-2 border-border bg-destructive px-4 text-meta font-extrabold text-destructive-foreground shadow-hard-1"
                 >
                   Delete
                 </button>

@@ -20,7 +20,7 @@ export function MarkerFilters({ filter, countries, onChange }: MarkerFiltersProp
     <div className="flex flex-col gap-2.5">
       <div className="relative">
         <Search
-          className="pointer-events-none absolute left-4 top-1/2 z-[1] size-[18px] -translate-y-1/2 text-foreground"
+          className="pointer-events-none absolute left-4 top-1/2 z-sticky size-[18px] -translate-y-1/2 text-foreground"
           strokeWidth={2.5}
           aria-hidden="true"
         />
@@ -37,7 +37,7 @@ export function MarkerFilters({ filter, countries, onChange }: MarkerFiltersProp
         aria-label="Country"
         value={filter.country ?? ""}
         onChange={(e) => onChange({ ...filter, country: e.target.value || null })}
-        className="h-11 w-full rounded-md border-2 border-input bg-card px-3.5 text-base font-semibold text-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-[13px]"
+        className="h-11 w-full rounded-md border-2 border-input bg-card px-3.5 text-body font-semibold text-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-meta"
       >
         <option value="">All countries</option>
         {countries.map((c) => (

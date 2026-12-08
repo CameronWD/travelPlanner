@@ -45,13 +45,13 @@ export function PageHeader({ eyebrow, title, meta, metaOnMobile, actions, mobile
     >
       <div data-slot="page-header-title" className="col-start-1 flex min-w-0 flex-col max-md:contents md:min-w-[14rem] md:flex-1">
         {eyebrow ? (
-          <p className="col-start-1 row-start-1 truncate text-sm font-medium text-muted-foreground max-md:self-center md:text-[15px]" title={eyebrowTitle}>
+          <p className="col-start-1 row-start-1 truncate text-body font-semibold text-muted-foreground max-md:self-center md:text-body" title={eyebrowTitle}>
             {eyebrow}
           </p>
         ) : null}
         <h1
           className={cn(
-            "col-span-2 col-start-1 mt-0.5 font-display text-[32px] font-extrabold leading-[1.05] tracking-[-0.02em] text-foreground [overflow-wrap:normal] md:text-[40px]",
+            "col-span-2 col-start-1 mt-0.5 font-display text-display font-extrabold leading-[1.05] tracking-[-0.02em] text-foreground [overflow-wrap:normal] md:text-display",
             h1Row,
             mobileAction && "max-md:pr-14",
           )}
@@ -59,7 +59,7 @@ export function PageHeader({ eyebrow, title, meta, metaOnMobile, actions, mobile
           {title}
         </h1>
         {meta ? (
-          <p className={cn("col-span-2 mt-1.5 text-[15px] font-semibold text-foreground/80", metaRow, !metaOnMobile && "hidden md:block")}>{meta}</p>
+          <p className={cn("col-span-2 mt-1.5 text-body font-semibold text-foreground/80", metaRow, !metaOnMobile && "hidden md:block")}>{meta}</p>
         ) : null}
       </div>
       {hasSide ? (

@@ -42,7 +42,7 @@ export function OutboxSheet({ open, onOpenChange }: { open: boolean; onOpenChang
             <DialogTitle>Outbox</DialogTitle>
           </DialogHeader>
           {shown.length === 0 ? (
-            <p className="text-sm text-muted-foreground">All sent.</p>
+            <p className="text-body text-muted-foreground">All sent.</p>
           ) : (
             <ul className="flex flex-col gap-3">
               {shown.map((item) => {
@@ -51,14 +51,14 @@ export function OutboxSheet({ open, onOpenChange }: { open: boolean; onOpenChang
                   <li key={item.id} className="flex flex-col gap-1.5 rounded-md border-2 border-border p-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-foreground">{title}</p>
-                        <p className="text-xs text-muted-foreground">{detail}</p>
+                        <p className="truncate text-body font-bold text-foreground">{title}</p>
+                        <p className="text-meta text-muted-foreground">{detail}</p>
                       </div>
                       <OutboxChip status={item.status} />
                     </div>
                     {item.status === "failed" && (
                       <>
-                        {item.error && <p className="text-xs font-semibold text-destructive">{item.error}</p>}
+                        {item.error && <p className="text-meta font-semibold text-destructive">{item.error}</p>}
                         <div className="flex gap-2">
                           <Button size="sm" variant="secondary" onClick={() => void retry(item.id)}>
                             Try again

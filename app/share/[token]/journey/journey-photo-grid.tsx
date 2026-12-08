@@ -89,8 +89,8 @@ export function JourneyPhotoGrid({ groups, dayTitles = {} }: JourneyPhotoGridPro
           <section key={g.key} className="mt-6">
             <h2 className="flex items-baseline gap-2">
               <span aria-hidden className={cn("inline-block size-3.5 shrink-0 translate-y-0.5 rounded-full", HUE_CLASSES[g.hue].dot)} />
-              <span className="font-display text-xl font-extrabold tracking-[-0.02em]">{g.stopName}</span>
-              <span className="text-sm font-semibold text-muted-foreground">
+              <span className="font-display text-section font-extrabold tracking-[-0.02em]">{g.stopName}</span>
+              <span className="text-body font-semibold text-muted-foreground">
                 {g.arriveDate && g.departDate ? `${formatDateRangeCompact(g.arriveDate, g.departDate)} · ` : ""}
                 {plural(g.photos.length, "photo")}
               </span>
@@ -128,7 +128,7 @@ export function JourneyPhotoGrid({ groups, dayTitles = {} }: JourneyPhotoGridPro
                       <span className="absolute right-1 top-1 flex">
                         <NewTag createdAt={card.createdAt} />
                       </span>
-                      <span aria-hidden className="absolute bottom-1 left-1 rounded-sm bg-background/90 px-1 text-[10px] font-extrabold leading-tight">
+                      <span aria-hidden className="absolute bottom-1 left-1 rounded-sm bg-background/90 px-1 text-caption font-extrabold leading-tight">
                         {formatDayMonth(card.dateISO)}
                       </span>
                     </button>
@@ -211,22 +211,22 @@ function OpenPhoto({
       <div className="flex flex-col border-t-2 border-border p-3 lg:w-1/3 lg:border-l-2 lg:border-t-0 lg:p-5">
         <div className="flex items-center gap-2">
           <TravellerAvatar traveller={avatarInput(card.author)} size={32} />
-          <p className="min-w-0 text-sm font-extrabold">
+          <p className="min-w-0 text-body font-extrabold">
             {card.author.firstName}
-            <span className="block text-xs font-semibold text-muted-foreground">
+            <span className="block text-meta font-semibold text-muted-foreground">
               {formatDayLabel(card.dateISO)}
               {title ? ` · ${title}` : ""}
             </span>
           </p>
           <NewTag createdAt={card.createdAt} />
         </div>
-        {card.body && <p className="mt-2 whitespace-pre-wrap text-base font-medium leading-[1.5]">{card.body}</p>}
+        {card.body && <p className="mt-2 whitespace-pre-wrap text-body font-semibold leading-[1.5]">{card.body}</p>}
         <div className="mt-3 flex items-center justify-between gap-2 lg:mt-auto lg:pt-4">
           <Button variant="secondary" size="md" onClick={onPrev ?? undefined} disabled={!onPrev}>
             <ChevronLeft aria-hidden />
             Previous
           </Button>
-          <span aria-hidden className="text-xs font-bold text-muted-foreground">
+          <span aria-hidden className="text-meta font-bold text-muted-foreground">
             {position}
           </span>
           <Button variant="secondary" size="md" onClick={onNext ?? undefined} disabled={!onNext}>

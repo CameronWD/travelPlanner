@@ -43,7 +43,7 @@ export function JourneyStory({ token, stage, groups, dayTitles, currentStop, tal
       >
         <BackButton href={backHref} />
         {currentStop && (
-          <p className="flex min-w-0 items-center gap-2 text-sm font-extrabold">
+          <p className="flex min-w-0 items-center gap-2 text-body font-extrabold">
             <span aria-hidden className={cn("inline-block size-3.5 shrink-0 rounded-full", HUE_CLASSES[currentStop.hue].dot)} />
             <span className="truncate">
               <span className="sr-only">Now in </span>
@@ -53,33 +53,33 @@ export function JourneyStory({ token, stage, groups, dayTitles, currentStop, tal
         )}
       </div>
 
-      <h1 className="mt-5 font-display text-3xl font-extrabold tracking-[-0.03em] lg:text-4xl">
+      <h1 className="mt-5 font-display text-page font-extrabold tracking-[-0.03em] lg:text-display">
         {stage === "after" ? "The whole journey" : "The journey so far"}
       </h1>
 
       {count === 0 ? (
         <div className="mt-4">
-          <p className="text-base font-semibold text-muted-foreground">No photos yet.</p>
+          <p className="text-body font-semibold text-muted-foreground">No photos yet.</p>
           <div className="mt-4">
             <BackButton href={backHref} primary />
           </div>
         </div>
       ) : (
         <>
-          <p className="mt-1 text-sm font-semibold text-muted-foreground">
+          <p className="mt-1 text-body font-semibold text-muted-foreground">
             {plural(count, "photo")} · {stage === "during" ? "newest first" : "from the start"} · tap one to see it large
           </p>
           <JourneyPhotoGrid groups={groups} dayTitles={dayTitles} />
           <section className="mt-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-border bg-card p-4 shadow-hard-4 lg:max-w-[640px]">
             {stage === "after" ? (
-              <div className="text-sm font-bold">
-                <h2 className="font-display text-xl font-extrabold tracking-[-0.02em]">Home again</h2>
+              <div className="text-body font-bold">
+                <h2 className="font-display text-section font-extrabold tracking-[-0.02em]">Home again</h2>
                 <p>
                   {plural(tally.nights, "night")} · {plural(tally.stops, "stop")} · {plural(tally.countries, "country", "countries")}
                 </p>
               </div>
             ) : (
-              <p className="text-sm font-bold">That’s all {plural(count, "photo")}, right back to day one.</p>
+              <p className="text-body font-bold">That’s all {plural(count, "photo")}, right back to day one.</p>
             )}
             <BackButton href={backHref} />
           </section>

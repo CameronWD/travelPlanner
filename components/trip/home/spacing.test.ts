@@ -12,7 +12,7 @@ import { HOME_GRID_GAP, HOME_GRID_GAP_DESKTOP_ONLY, HOME_STACK } from "./spacing
  *
  * Reads the raw source of the four phase components and the trip Home page,
  * and asserts none of them still carries: a bare `gap-3` (12px) or `gap-6`
- * (24px), a `gap-3.5` with no paired `lg:gap-[18px]`, or an `mb-2` on the
+ * (24px), a `gap-3.5` with no paired `lg:gap-gutter`, or an `mb-2` on the
  * cover band — inside a layout container (a `className` whose classes
  * include `flex-col` or `grid`, i.e. a stack/grid arranging cards or tiles).
  *
@@ -33,15 +33,15 @@ const PAGE_FILE = join(__dirname, "..", "..", "..", "app", "(app)", "trips", "[t
 
 describe("spacing.ts — the constants everything else is pinned against", () => {
   it("HOME_STACK is exactly the 14px/18px stack rule", () => {
-    expect(HOME_STACK).toBe("flex flex-col gap-3.5 lg:gap-[18px]");
+    expect(HOME_STACK).toBe("flex flex-col gap-3.5 lg:gap-gutter");
   });
 
   it("HOME_GRID_GAP is exactly the 14px/18px gap pair", () => {
-    expect(HOME_GRID_GAP).toBe("gap-3.5 lg:gap-[18px]");
+    expect(HOME_GRID_GAP).toBe("gap-3.5 lg:gap-gutter");
   });
 
   it("HOME_GRID_GAP_DESKTOP_ONLY is exactly 18px, unpaired (lg-only grids have no phone value to pair with)", () => {
-    expect(HOME_GRID_GAP_DESKTOP_ONLY).toBe("gap-[18px]");
+    expect(HOME_GRID_GAP_DESKTOP_ONLY).toBe("gap-gutter");
   });
 });
 
@@ -101,8 +101,8 @@ function assertOneSpacingRule(classes: string, label: string) {
   expect(tokens, `${label}: bare "gap-6" (24px) in "${classes}"`).not.toContain("gap-6");
   if (tokens.includes("gap-3.5")) {
     expect(
-      tokens.some((t) => t === "lg:gap-[18px]"),
-      `${label}: "gap-3.5" without the paired "lg:gap-[18px]" in "${classes}"`,
+      tokens.some((t) => t === "lg:gap-gutter"),
+      `${label}: "gap-3.5" without the paired "lg:gap-gutter" in "${classes}"`,
     ).toBe(true);
   }
   expect(tokens, `${label}: ad-hoc "mb-2" in "${classes}"`).not.toContain("mb-2");

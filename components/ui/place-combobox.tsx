@@ -8,6 +8,7 @@ import { LayoutMotion } from "@/components/ui/layout-motion";
 import { useFieldControl } from "@/components/ui/field";
 import { INPUT_FRAME_CLASS, INPUT_TEXT_CLASS } from "@/components/ui/input";
 import { cn } from "@/lib/cn";
+import { DURATION } from "@/lib/motion";
 import { PLACE_FIELD_HINT, usePlaceSuggestions, type PlaceKind, type PlaceSuggestion } from "@/components/places/use-place-suggestions";
 import { placesBrowserKey } from "@/lib/map/google-config";
 import type { PickedPlace } from "@/lib/picked-place";
@@ -129,7 +130,7 @@ function PlaceField({ value, onValueChange, onPick, placeholder = "Search a town
         onKeyDown={onKeyDown}
         onFocus={reset}
         onBlur={() => setDismissed(suggestions)}
-        className={cn("h-12 w-full bg-transparent pl-11 pr-4 caret-coral outline-none placeholder:font-medium placeholder:text-muted-foreground focus-visible:outline-[3px] focus-visible:-outline-offset-[3px] focus-visible:outline-ring", INPUT_TEXT_CLASS)}
+        className={cn("h-12 w-full bg-transparent pl-11 pr-4 caret-coral outline-none placeholder:font-semibold placeholder:text-muted-foreground focus-visible:outline-[3px] focus-visible:-outline-offset-[3px] focus-visible:outline-ring", INPUT_TEXT_CLASS)}
       />
       {showList ? (
         <>
@@ -139,7 +140,7 @@ function PlaceField({ value, onValueChange, onPick, placeholder = "Search a town
             aria-label="Places"
             initial={{ height: 0 }}
             animate={{ height: "auto" }}
-            transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
+            transition={{ duration: DURATION.base, ease: [0.2, 0.8, 0.2, 1] }}
             className="overflow-hidden border-t-2 border-border"
           >
             {suggestions.map((s, i) => (
@@ -156,25 +157,25 @@ function PlaceField({ value, onValueChange, onPick, placeholder = "Search a town
                 {/* One highlight that slides to the active row (MOTION N10). */}
                 {i === active ? (
                   <LayoutMotion>
-                    <m.span data-place-hl layoutId={`place-hl-${listId}`} aria-hidden="true" className="absolute inset-0 bg-sun/25" transition={{ duration: 0.18 }} />
+                    <m.span data-place-hl layoutId={`place-hl-${listId}`} aria-hidden="true" className="absolute inset-0 bg-sun/25" transition={{ duration: DURATION.base }} />
                   </LayoutMotion>
                 ) : null}
                 <span aria-hidden="true" className="relative size-3 shrink-0 rounded-full border-2 border-border bg-sun" />
                 <span className="relative min-w-0">
                   <span className="block truncate font-bold">{s.mainText}</span>
-                  {s.secondaryText ? <span className="block truncate text-xs text-muted-foreground">{s.secondaryText}</span> : null}
+                  {s.secondaryText ? <span className="block truncate text-meta text-muted-foreground">{s.secondaryText}</span> : null}
                 </span>
               </li>
             ))}
           </m.ul>
-          <p translate="no" className="border-t-2 border-border px-4 py-1.5 text-right text-[11px] font-semibold text-muted-foreground">Google Maps</p>
+          <p translate="no" className="border-t-2 border-border px-4 py-1.5 text-right text-caption font-semibold text-muted-foreground">Google Maps</p>
         </>
       ) : null}
       {available && status === "empty" && open ? (
-        <p role="status" className="border-t-2 border-border px-4 py-3 text-[13px] font-semibold text-muted-foreground">No places found. Keep typing, or use it as written.</p>
+        <p role="status" className="border-t-2 border-border px-4 py-3 text-meta font-semibold text-muted-foreground">No places found. Keep typing, or use it as written.</p>
       ) : null}
       {available ? null : (
-        <p id={hintId} className="border-t-2 border-border px-4 py-3 text-[13px] font-semibold text-muted-foreground">{unavailableHint}</p>
+        <p id={hintId} className="border-t-2 border-border px-4 py-3 text-meta font-semibold text-muted-foreground">{unavailableHint}</p>
       )}
     </div>
   );
