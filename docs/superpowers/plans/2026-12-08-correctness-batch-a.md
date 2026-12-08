@@ -102,8 +102,9 @@
 
 - [ ] **Step 1: Write the failing and pinning tests.** Use each file's existing harness, whether that is mocked Prisma or the test DB.
   - **`stops.test.ts`, recompute on adjacent Chapters.** Set up:
-    - Chapter A with Stops 7–9 and 9–11.
-    - Chapter B with a Stop 11–13, which has no explicit `chapterId`, plus a Stop 13–15 linked to B.
+    - Stored bands before the call: A = `2026-12-07…2026-12-11`, B = `2026-12-11…2026-12-15`. `recomputeChapterSpans` resolves membership against this snapshot, so seeding B with a null band would test the wrong thing.
+    - Chapter A with Stops 7–9 and 9–11, which are unlinked (`chapterId` null).
+    - A Stop 11–13 with no explicit `chapterId`, which must count toward B, plus a Stop 13–15 linked to B.
 
     After `recomputeChapterSpans`, A is `2026-12-07…2026-12-11` and B is `2026-12-11…2026-12-15`.
   - **`stops.test.ts`, seam-arrival Stop.** Run recompute again on the result. The bands are unchanged, which shows the result is stable.
@@ -128,9 +129,9 @@
   - `components/trip/home/phase-planning.tsx`: the route panel title, and the nights it passes to the hero.
   - `components/trip/home/desktop/home-header.tsx`
   - `lib/home-stats.ts` and its test.
-  - `lib/travel-stats-loader.ts:49` (`dateLabelFor`) and its test.
+  - `lib/trips/trip-status.ts` (`cardDateLine`, the Trips list card's date line, fed by `lib/trips/trips-page-loader.ts`) and its test. Leave `lib/travel-stats-loader.ts` (the Your-travels map label) unchanged.
   - The Home page or loader that feeds these components. Locate it from `phase-planning.tsx`'s props; it needs the Stops' `nights`, `pinned`, `sortOrder`, `arriveDate` and `departDate`.
-- Test: `lib/trip-span.test.ts`, `lib/home-stats.test.ts`, `lib/travel-stats-loader.test.ts`, `components/trip/home/phase-planning.test.tsx`
+- Test: `lib/trip-span.test.ts`, `lib/home-stats.test.ts`, `lib/trips/trip-status.test.ts` (create it if absent), `components/trip/home/phase-planning.test.tsx`
 
 **Interfaces:**
 - Consumes: `computeProjectedEnd(stops: readonly ProjectionStop[], anchorDate: string | null): string | null` and `ProjectionStop`, both from `lib/firm-up.ts`.
@@ -151,13 +152,13 @@
   - **Formatting.** `formatTripSpan({start, end, rough: true}, (a, b) => \`${a}–${b}\`) === "2027-04-10–2027-04-16 · rough"`. With `rough: false` there is no suffix.
 - [ ] **Step 2: Update the existing surface tests.** For each surface below, the Trip has a start date, no end date, and rough Stops totalling 6 nights. Use whatever fixture each test file already builds.
   - **`home-stats.test.ts`.** The stats include `{ label: "Nights", value: "6" }`. A Sketching Trip still has no Nights stat.
-  - **`travel-stats-loader.test.ts`.** `dateLabel` ends with `" · rough"`. A date-less Trip keeps its existing label.
+  - **`trip-status.test.ts`.** `cardDateLine` for an up-next card given a rough span shows the start–projected-end compact range followed by `" · rough"`, then the existing ` · N stops`. It no longer collapses to the start day alone. A Trip with no start keeps `Add dates`.
   - **`phase-planning.test.tsx`.** The hero shows `6 nights`. The route panel title is not `No stops yet` when Stops exist.
     - Read the component to find the title it should show for rough Stops. Reuse the title already used for a dated route, or the Stop count, whichever the component already has. Do not invent new copy.
-- [ ] **Step 3: Confirm the tests fail.** Run `npx vitest run lib/trip-span.test.ts lib/home-stats.test.ts lib/travel-stats-loader.test.ts components/trip/home/phase-planning.test.tsx`.
+- [ ] **Step 3: Confirm the tests fail.** Run `npx vitest run lib/trip-span.test.ts lib/home-stats.test.ts lib/trips/trip-status.test.ts components/trip/home/phase-planning.test.tsx`.
 - [ ] **Step 4: Implement `lib/trip-span.ts` and wire it in.**
   - **Header (`layout.tsx`).** Use `formatTripSpan(span, formatDateRange)` and `formatTripSpan(span, formatDateRangeShort)`, or `"No dates yet"` when the span is null.
-  - **Home surfaces.** The countdown hero, desktop header, `homeStats` and `dateLabelFor` take a `TripSpan | null`, or a range computed from it, instead of raw `startDate`/`endDate` for display.
+  - **Home and Trips surfaces.** The countdown hero, desktop header, `homeStats` and `cardDateLine` take a `TripSpan | null`, or a range computed from it, instead of raw `startDate`/`endDate` for display.
   - **Loaders.** Add the Stop fields each loader needs to its Prisma `select`.
   - **Phase-dependent logic stays put.** Leave `computeTripPhase` and the countdown arithmetic on the raw Trip dates.
 - [ ] **Step 5: Confirm the tests pass.** Rerun the Step 3 command and expect PASS. Then run the task-done tier.
@@ -177,16 +178,17 @@
 
 **Interfaces:**
 - Consumes: `tripSpan` and `formatTripSpan` from Task 3.
-- Produces: `NeedsDatesEmpty({ hasStart: boolean, planHref: string })`.
-  - With `hasStart` true, it renders title `Give your stops dates` and a link `Firm up on Plan` to `planHref`.
+- Produces: `NeedsDatesEmpty({ firmable: boolean, planHref: string })`, where callers pass `firmable = trip.startDate != null && stops.length > 0`.
+  - With `firmable` true, it renders title `Give your stops dates` and a link `Firm up on Plan` to `planHref`.
   - Otherwise it renders the page's existing `No dates yet` empty state unchanged.
 
 - [ ] **Step 1: Write `needs-dates-empty.test.tsx`.**
-  - `hasStart` true shows a heading `Give your stops dates` and a link named `Firm up on Plan` whose `href` is `planHref`.
-  - `hasStart` false shows `No dates yet` and no Firm up link. This covers Sketching Trips.
+  - `firmable` true shows a heading `Give your stops dates` and a link named `Firm up on Plan` whose `href` is `planHref`.
+  - `firmable` false shows `No dates yet` and no Firm up link. This covers Sketching Trips, and a start-dated Trip with zero Stops.
 - [ ] **Step 2: Confirm the test fails.** Run `npx vitest run components/trip/needs-dates-empty.test.tsx`.
 - [ ] **Step 3: Implement `NeedsDatesEmpty` and swap it into each page.**
   - **Budget, Calendar, Day.** Swap it into each page's date gate. The gate condition itself is unchanged.
+  - **Calendar's branch order.** Calendar checks `!hasDates` before `stops.length === 0`. Put the `NeedsDatesEmpty` branch only where `firmable` is true, so a start-dated Trip with zero Stops still reaches the existing `No stops yet` state.
   - **Summary's gate.** Gate on `tripSpan(...) === null` instead of both dates.
   - **Summary's body.** Pass `span.start`/`span.end` where the body used `startDate`/`endDate`: `tripStart`, `tripEnd`, and `totalNights`. Show the range with `formatTripSpan`.
   - **Print and Share pages stay unchanged.**
@@ -207,6 +209,8 @@
   - It holds what itinerary-manager computes inline today: `bookendLegIds`, `legsBySlot`, head and tail joining, all ordered by `orderLegsInGap`.
   - `orderPlanLegs` is re-expressed on it, so the Plan overview and MCP cannot disagree.
   - `T` is bounded the way `orderPlanLegs`'s `T` is.
+  - `orderPlanLegs` gains the two flags as parameters. `lib/mcp/reads/trip-plan.ts` passes the real values from the trip row: `hasHomeBase` is the trip has a Home base, and `hasReturnBookend` is `hasHomeBase && roundTrip && stops.length > 0`, matching itinerary-manager.
+  - Pin today's no-Home-base output: a no-Home-base trip's `orderPlanLegs` result keeps every Leg and keeps the order the current code gives. Write the test against the current code first, before refactoring.
 
 **The note's shape** (Christmas in Europe 2026), which is the reproduction:
 - The Trip has a Home base.
@@ -215,6 +219,7 @@
 - **The drive** is Home → place "Gold Coast Airport (OOL)". It has `depIsHome: true`, no `fromStopId`, no `toStopId`, departs `2026-12-04T04:45:00Z`, and has the highest `sortOrder`, because it was the newest of 17 Legs.
 - **Return end:** Rome Stop → Doha → BNE, then a drive BNE → Home with `arrIsHome: true`, no Stop on either end, and the latest departure.
 
+- [ ] **Step 0: Check how Legs get their anchor.** Read how `anchorStopId` is set when a Leg is created through MCP (`lib/mcp/tools/bookings-write.ts`) and through `server/actions/transport.ts`. The null-anchor path already resolves to `HEAD_SLOT`, joins the outbound journey and sorts correctly, so the anchored variant is the likely real failure. Confirm it from the code, not by elimination.
 - [ ] **Step 1: Reproduce in `lib/leg-order.test.ts`.**
   - **Outbound.** Call `orderPlanLegs` with the outbound legs above and assert `[drive, VA83]` order. Run it once with the drive's `anchorStopId` null and once with `anchorStopId: stop1`. The second variant is the shape a Leg created "after Stop 1" gets.
   - **Return.** Same pattern: assert `[Rome→Doha, Doha→BNE, BNE→Home drive]`, with the drive's anchor both null and `anchorStopId: lastStop`.
