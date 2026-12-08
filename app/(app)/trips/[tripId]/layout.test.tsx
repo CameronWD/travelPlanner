@@ -425,6 +425,30 @@ describe("TripLayout", () => {
   });
 });
 
+describe("TripLayout header range", () => {
+  it("a start-dated rough Trip shows its projected range marked rough, full and short", async () => {
+    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: "2026-03-01", endDate: null });
+    mockDb.stop.findMany.mockResolvedValue([
+      { id: "r1", arriveDate: null, departDate: null, nights: 3, pinned: false, sortOrder: 0 },
+      { id: "r2", arriveDate: null, departDate: null, nights: 2, pinned: false, sortOrder: 1 },
+    ]);
+    await renderLayout();
+    expect(screen.getByText("1–6 Mar 2026 · rough")).toBeInTheDocument();
+    expect(screen.getByText("1 – 6 Mar 2026 · rough")).toBeInTheDocument();
+    expect(screen.queryByText("No dates yet")).toBeNull();
+  });
+
+  it("a Trip with no start still says No dates yet", async () => {
+    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: null, endDate: null });
+    mockDb.stop.findMany.mockResolvedValue([
+      { id: "r1", arriveDate: null, departDate: null, nights: 3, pinned: false, sortOrder: 0 },
+    ]);
+    await renderLayout();
+    expect(screen.getAllByText("No dates yet")).toHaveLength(2);
+    expect(screen.queryByText(/· rough$/)).toBeNull();
+  });
+});
+
 describe("TripLayout — plan variants opt-in", () => {
   // A trip in the planning phase: dates well in the future.
   const PLANNING_TRIP = { ...BASE_TRIP, startDate: "2099-01-01", endDate: "2099-01-10" };
