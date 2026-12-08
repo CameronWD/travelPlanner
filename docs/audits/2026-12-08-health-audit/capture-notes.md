@@ -70,3 +70,21 @@ Opened and correct, signed in, right trip, no error screens:
 - overlay share-trip, iphone17-pwa and 1440 (Share sheet and dialog open over the right trip)
 
 Not opened: phase home folds at 1440, deep home at iphone17-pwa, other overlays. No capture seen that shows an error, sign-in or the wrong trip. Observations only, not reviewed here: the "What's new" card (14) sits above the hero on every Home; the final-prep and past Home heroes render a flat gradient with no image.
+
+## Planning pass
+
+The first run had no Planning-Phase Home (the deep trip drifted to travelling), so a second run covered Alpine Road Loop — Spring 2027 into a separate out dir: `/private/tmp/claude-501/s/136674893323/scratchpad/health-audit-planning/` (not merged with the main dir). Same dev server setup (paid keys blank, localhost DB), same auth state.
+
+```
+LAYOUT_AUDIT_OUT=/private/tmp/claude-501/s/136674893323/scratchpad/health-audit-planning LAYOUT_AUDIT_AUTH_STATE=/private/tmp/claude-501/s/136674893323/scratchpad/auth.json LAYOUT_AUDIT_DEEP_TRIP="Alpine Road Loop — Spring 2027" LAYOUT_AUDIT_SETS=deep LAYOUT_AUDIT_PROFILES=iphone17-pwa,1440 LAYOUT_AUDIT_ONLY="deep/home/,deep/plan/,deep/summary/,deep/today/" npm run audit:layout
+```
+
+Result: 8 of 8 captured (home, plan, summary, today at each profile), 0 skipped, 0 errored, 34 files, 55 auto findings. Trip `alpine-road-loop-spring-2027-15`; manifest records Phase `planning`; no coverage gaps. No paid-host lines in the dev log. In this dir the capture ids still read `deep/...` and mean Alpine, not EU Christmas.
+
+The Planning Phase now has a Home capture, so the earlier Planning gap is closed. Review Alpine from this dir, and do not review EU Christmas as Planning.
+
+Extra sanity results (all the intended page, signed in, no error screen):
+- Alpine home fold, both profiles: PLANNING badge, correct trip. On the phone the header reads "No dates yet" while 1440 shows "20 weeks to go" and the sidebar "20 weeks to go". Observation for Task 5, unverified.
+- EU Christmas (deep, travelling) home fold, phone and 1440: correct.
+- Phase-trip 1440 home folds: sketching (Japan someday), final-prep (Blue Mountains by rail), travelling (Great Ocean Road), past (Spirit of Tassie): all correct trip and Phase badge.
+- Maps show the expected "didn't load" / "isn't available right now" panel (blank keys).
