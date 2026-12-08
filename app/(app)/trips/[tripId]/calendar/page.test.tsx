@@ -132,6 +132,27 @@ describe("CalendarPage — PageHeader + empty states (Task 22, AUDIT.md)", () =>
     expect(screen.queryByTestId("view-switch")).toBeNull();
   });
 
+  it("a start-dated rough trip with stops: Give your stops dates, Firm up on Plan", async () => {
+    readPlanMock.mockResolvedValue(
+      rowsFrom({
+        trip: trip({ id: "t1", slug: "t1", name: "Europe", startDate: "2026-12-01", endDate: null }),
+        stops: [stop({ id: "r1", name: "Rome", country: "Italy", arriveDate: null, departDate: null, nights: 3 })],
+      }),
+    );
+    await renderPage();
+    expect(screen.getByRole("heading", { name: "Give your stops dates" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Firm up on Plan" })).toHaveAttribute("href", "/trips/t1/plan");
+  });
+
+  it("a start-dated trip with no stops keeps No dates yet", async () => {
+    readPlanMock.mockResolvedValue(
+      rowsFrom({ trip: trip({ id: "t1", slug: "t1", name: "Europe", startDate: "2026-12-01", endDate: null }) }),
+    );
+    await renderPage();
+    expect(screen.getByRole("heading", { name: "No dates yet" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Firm up on Plan" })).toBeNull();
+  });
+
   it("dated with no stops: No stops yet (sentence case), Add a stop → the Plan add-stop sheet", async () => {
     readPlanMock.mockResolvedValue(
       rowsFrom({ trip: trip({ id: "t1", slug: "t1", name: "Europe", startDate: "2026-12-01", endDate: "2026-12-20" }) }),

@@ -17,6 +17,7 @@ import type { TransportMode } from "@/lib/enum-values";
 import { formatMoney } from "@/lib/money/money";
 import { perNightMinor } from "@/lib/money/summary-lines";
 import { formatDateRange, formatDayRange, nightsBetween } from "@/lib/dates";
+import { formatTripSpan, tripSpan } from "@/lib/trip-span";
 import { transportTimeDisplay, shortDate } from "@/lib/time-display";
 import { endZones } from "@/lib/leg-zones";
 import { buildBudget, applyFxRatesToCosts } from "@/lib/money/budget";
@@ -120,7 +121,8 @@ export default async function SummaryPage({
   const slug = trip.slug ?? tripId;
 
   // For a date-less trip: still show rough Stops (if any), then the date-less notice.
-  if (!trip.startDate || !trip.endDate) {
+  const span = tripSpan(trip, rows.stops);
+  if (!span) {
     const roughStopsForDateless = rows.stops.filter((s) => s.arriveDate === null);
     // [] already when the chapters toggle is off (lib/plan-reads.ts).
     const datelessChapters = rows.chapters;
@@ -173,7 +175,8 @@ export default async function SummaryPage({
     );
   }
 
-  const { homeCurrency, startDate, endDate } = trip;
+  const { homeCurrency } = trip;
+  const { start: startDate, end: endDate } = span;
 
   // Surprise (ADR 0051): already applied by readPlan — `rows.stops` carries
   // each Stop's shell + Surprise with hidden notes blanked, `rows.items` is
@@ -401,7 +404,13 @@ export default async function SummaryPage({
 
   return (
     <div className="-mr-1.5 flex min-w-0 flex-col gap-8 overflow-x-clip pr-1.5">
-      <PageHeader eyebrow={trip.name} title="Summary" trailing={<TripHeaderTrailing tripId={tripId} slug={slug} />} />
+      <PageHeader
+        eyebrow={trip.name}
+        title="Summary"
+        meta={formatTripSpan(span, formatDateRange)}
+        metaOnMobile
+        trailing={<TripHeaderTrailing tripId={tripId} slug={slug} />}
+      />
 
       {/* ── Header stat bar ── */}
       <div className={SUMMARY_STAT_GRID_CLASS} data-testid="summary-stat-grid">

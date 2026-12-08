@@ -788,3 +788,29 @@ describe("SummaryPage — route map space", () => {
     expect(card.parentElement).toBe(section);
   });
 });
+
+describe("SummaryPage — start-dated rough trip", () => {
+  const ROUGH = stop({ id: "r1", name: "Someday Place", nights: 4, country: "Spain", arriveDate: null, departDate: null, timezone: null });
+
+  it("shows the rough range and nights instead of the date-less notice", async () => {
+    readPlanMock.mockResolvedValue(
+      rowsFrom({ trip: trip({ ...BASE_TRIP, startDate: "2026-01-01", endDate: null }), stops: [ROUGH] }),
+    );
+
+    render(await renderSummary());
+
+    expect(screen.queryByText("No dates yet")).not.toBeInTheDocument();
+    expect(screen.getByText(/· rough$/)).toBeInTheDocument();
+    expect(screen.getByText("Nights").parentElement).toHaveTextContent("4");
+  });
+
+  it("a start-dated trip with no stops stays date-less", async () => {
+    readPlanMock.mockResolvedValue(
+      rowsFrom({ trip: trip({ ...BASE_TRIP, startDate: "2026-01-01", endDate: null }), stops: [] }),
+    );
+
+    render(await renderSummary());
+
+    expect(screen.getByText("No dates yet")).toBeInTheDocument();
+  });
+});

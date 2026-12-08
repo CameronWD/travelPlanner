@@ -10,6 +10,7 @@ import { buildItinerary } from "@/lib/itinerary";
 import { loadDayTitles } from "@/lib/day-titles-loader";
 import { loadHolidayLines } from "@/lib/holidays/trip-days";
 import { readPlan } from "@/lib/plan-reads";
+import { NeedsDatesEmpty } from "@/components/trip/needs-dates-empty";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { CalendarViews, CalendarViewSwitch } from "@/components/trip/calendar-views";
@@ -61,7 +62,17 @@ export default async function CalendarPage({
   // Graceful empty state — no stops, or a date-less trip, means there is no
   // dated calendar to project. Kit copy: states.jsx `Days`.
   let body: React.ReactNode;
-  if (!hasDates) {
+  if (!hasDates && trip.startDate != null && rows.stops.length > 0) {
+    body = (
+      <NeedsDatesEmpty
+        firmable
+        planHref={tripPath(slug, "/plan")}
+        icon={CalendarDays}
+        tone="sun"
+        fallback={null}
+      />
+    );
+  } else if (!hasDates) {
     body = (
       <EmptyState
         icon={CalendarDays}

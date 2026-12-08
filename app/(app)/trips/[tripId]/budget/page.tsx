@@ -6,6 +6,7 @@ import { readPlan, resolvePlanParam } from "@/lib/plan-reads";
 import { tripPath } from "@/lib/trip-path";
 import { chapterForStop } from "@/lib/chapters";
 import { VariantBanner } from "@/components/trip/variant-banner";
+import { NeedsDatesEmpty } from "@/components/trip/needs-dates-empty";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { buildBudgetFromRows } from "@/lib/money/budget-loader";
@@ -102,15 +103,23 @@ export default async function BudgetPage({
       <div className="flex flex-col gap-5">
         {header(`In ${trip.homeCurrency}`)}
         {banner}
-        <EmptyState
+        <NeedsDatesEmpty
+          firmable={trip.startDate != null && planRows.stops.length > 0}
+          planHref={tripPath(slug, "/plan")}
           icon={Wallet}
           tone="teal"
-          title="No dates yet"
-          description="Set your trip’s start and end dates to see where the money goes."
-          action={
-            <Button asChild>
-              <Link href={tripPath(slug, "/settings")}>Set dates</Link>
-            </Button>
+          fallback={
+            <EmptyState
+              icon={Wallet}
+              tone="teal"
+              title="No dates yet"
+              description="Set your trip’s start and end dates to see where the money goes."
+              action={
+                <Button asChild>
+                  <Link href={tripPath(slug, "/settings")}>Set dates</Link>
+                </Button>
+              }
+            />
           }
         />
       </div>

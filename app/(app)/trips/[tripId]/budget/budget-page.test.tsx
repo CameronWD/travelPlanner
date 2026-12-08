@@ -330,6 +330,21 @@ describe("Money page — states (MONEY.md §9)", () => {
     expect(screen.getByRole("link", { name: "Set dates" })).toHaveAttribute("href", "/trips/trip-1/settings");
   });
 
+  it("a start-dated rough trip with stops: Give your stops dates, Firm up on Plan", async () => {
+    scenario.trip = { ...TRIP, startDate: "2026-01-01", endDate: null };
+    scenario.stops = [{ id: "r1", name: "Rome", timezone: null, arriveDate: null, departDate: null, nights: 3, sortOrder: 0, countryCode: "it", notes: null }];
+    await renderPage();
+    expect(screen.getByRole("heading", { name: "Give your stops dates" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Firm up on Plan" })).toHaveAttribute("href", "/trips/trip-1/plan");
+  });
+
+  it("a start-dated trip with no stops keeps No dates yet", async () => {
+    scenario.trip = { ...TRIP, startDate: "2026-01-01", endDate: null };
+    await renderPage();
+    expect(screen.getByText("No dates yet")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Firm up on Plan" })).toBeNull();
+  });
+
   it("no costs: a coral Nothing costed yet tile with Add a cost, and the dashed To pay placeholder", async () => {
     scenario.costs = [];
     await renderPage();
