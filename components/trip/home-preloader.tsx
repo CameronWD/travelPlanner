@@ -7,6 +7,7 @@ import type { PrefetchKind } from "next/dist/client/components/router-reducer/ro
 type FullPrefetch = (href: string, options: { kind: PrefetchKind; onInvalidate: () => void }) => void;
 
 const PRELOAD_EVERY_MS = 5 * 60 * 1000;
+const PRELOAD_AT_MOST_EVERY_MS = 30_000;
 
 function mayPreload() {
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
@@ -23,7 +24,7 @@ export function HomePreloader({ homeHref }: { homeHref: string }) {
     let cancelled = false;
     let lastAt = 0;
     const preload = () => {
-      if (cancelled || !mayPreload()) return;
+      if (cancelled || !mayPreload() || Date.now() - lastAt < PRELOAD_AT_MOST_EVERY_MS) return;
       lastAt = Date.now();
       (router.prefetch as FullPrefetch)(homeHref, { kind: "full" as PrefetchKind, onInvalidate: preload });
     };

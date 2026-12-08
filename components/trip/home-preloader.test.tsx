@@ -59,8 +59,20 @@ describe("HomePreloader", () => {
 
   it("prefetches again when the prefetch is invalidated", () => {
     render(<HomePreloader homeHref={HOME} />);
+    vi.setSystemTime(Date.now() + 30_000);
     act(() => prefetch.mock.calls[0][1].onInvalidate());
     expect(prefetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("skips a preload within 30 s of the last one, however it was asked for", () => {
+    render(<HomePreloader homeHref={HOME} />);
+    const { onInvalidate } = prefetch.mock.calls[0][1];
+    vi.setSystemTime(Date.now() + 29_999);
+    act(() => {
+      onInvalidate();
+      onInvalidate();
+    });
+    expect(prefetch).toHaveBeenCalledTimes(1);
   });
 
   it("does not prefetch when hidden, offline or saving data", () => {
