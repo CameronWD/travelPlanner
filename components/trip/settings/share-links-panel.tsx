@@ -57,7 +57,7 @@ function DialChecks({
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-2">
       {DIALS.map(({ key, label }) => (
-        <label key={key} htmlFor={`${idPrefix}-${key}`} className="flex items-center gap-2 text-sm text-foreground">
+        <label key={key} htmlFor={`${idPrefix}-${key}`} className="flex items-center gap-2 text-body text-foreground">
           <input
             id={`${idPrefix}-${key}`}
             type="checkbox"
@@ -90,12 +90,12 @@ function JournalDial({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2">
-        <label htmlFor={id} className="text-sm text-foreground">
+        <label htmlFor={id} className="text-body text-foreground">
           Include journal
         </label>
         <Switch id={id} checked={checked} onCheckedChange={onChange} />
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-meta text-muted-foreground">
         Each day’s photos and captions, by first name
       </p>
     </div>
@@ -123,12 +123,12 @@ function ContactsDial({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2">
-        <label htmlFor={id} className="text-sm text-foreground">
+        <label htmlFor={id} className="text-body text-foreground">
           Contact details
         </label>
         <Switch id={id} checked={checked && enabled} onCheckedChange={onChange} disabled={!enabled} aria-label="Contact details" />
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-meta text-muted-foreground">
         Each traveller’s phone numbers under their name, only with “Show who’s going” on.
       </p>
     </div>
@@ -153,12 +153,12 @@ function TravellersDial({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2">
-        <label htmlFor={id} className="text-sm text-foreground">
+        <label htmlFor={id} className="text-body text-foreground">
           Show who’s going
         </label>
         <Switch id={id} checked={checked} onCheckedChange={onChange} />
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-meta text-muted-foreground">
         Names and photos of everyone on the trip
       </p>
     </div>
@@ -170,7 +170,7 @@ function CopyUrlBar({ tripName, token }: { tripName: string; token: string }) {
   const origin = useOrigin();
   return (
     <div className="flex items-center gap-2">
-      <span className="min-w-0 flex-1 truncate rounded-[10px] border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
+      <span className="min-w-0 flex-1 truncate rounded-sm border border-border px-3 py-2 font-mono text-meta text-muted-foreground">
         {`${origin}${sharePath(tripName, token)}`}
       </span>
       <Button
@@ -294,11 +294,11 @@ function LinkRow({
   }
 
   return (
-    <li className="rounded-2xl border border-border p-4 space-y-3">
+    <li className="rounded-xl border border-border p-4 space-y-3">
       <div className="flex flex-col gap-2">
         <div className="min-w-0">
-          <p className="truncate font-medium text-foreground">{link.label}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="truncate font-semibold text-foreground">{link.label}</p>
+          <p className="text-meta text-muted-foreground">
             {scopeCaption(link)}
           </p>
         </div>
@@ -335,12 +335,12 @@ function LinkRow({
 
       <CopyUrlBar tripName={tripName} token={link.token} />
 
-      {!editing && error && <p className="text-xs text-destructive">{error}</p>}
+      {!editing && error && <p className="text-meta text-destructive">{error}</p>}
 
       {editing && (
         <div className="space-y-3 rounded-xl bg-muted/30 p-3">
           <div className="flex flex-col gap-1.5">
-            <label htmlFor={`label-${link.id}`} className="text-xs font-medium text-muted-foreground">
+            <label htmlFor={`label-${link.id}`} className="text-meta font-semibold text-muted-foreground">
               Label
             </label>
             <Input
@@ -367,7 +367,7 @@ function LinkRow({
             enabled={scope.showTravellers}
             onChange={(v) => setScope({ ...scope, includeContacts: v })}
           />
-          {error && <p className="text-xs text-destructive">{error}</p>}
+          {error && <p className="text-meta text-destructive">{error}</p>}
           <div className="flex gap-2">
             <Button type="button" size="sm" onClick={handleSave} loading={isPending}>
               Save
@@ -423,7 +423,7 @@ export function ShareLinksPanel({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="font-display text-base font-bold tracking-tight text-foreground">
+        <h3 className="font-display text-body font-bold tracking-tight text-foreground">
           Share links
         </h3>
         <Button type="button" variant="outline" size="sm" onClick={() => setCreating((v) => !v)}>
@@ -432,15 +432,15 @@ export function ShareLinksPanel({
         </Button>
       </div>
 
-      <p className="max-w-reading text-xs text-muted-foreground">
+      <p className="max-w-reading text-meta text-muted-foreground">
         One link per audience: each read-only, each scoped. Costs, notes and
         booking confirmations are never shared, whatever the dials.
       </p>
 
       {creating && (
-        <div className="space-y-3 rounded-2xl border border-border bg-muted/20 p-4">
+        <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-4">
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="new-link-label" className="text-xs font-medium text-muted-foreground">
+            <label htmlFor="new-link-label" className="text-meta font-semibold text-muted-foreground">
               Label
             </label>
             <Input
@@ -468,7 +468,7 @@ export function ShareLinksPanel({
             enabled={newScope.showTravellers}
             onChange={(v) => setNewScope({ ...newScope, includeContacts: v })}
           />
-          {createError && <p className="text-xs text-destructive">{createError}</p>}
+          {createError && <p className="text-meta text-destructive">{createError}</p>}
           <div className="flex gap-2">
             <Button type="button" size="sm" onClick={handleCreate} loading={isPending}>
               Create
@@ -481,7 +481,7 @@ export function ShareLinksPanel({
       )}
 
       {links.length === 0 && !creating ? (
-        <p className="max-w-reading text-xs text-muted-foreground">
+        <p className="max-w-reading text-meta text-muted-foreground">
           No share links yet. Create one to give family or friends a read-only
           view of the itinerary.
         </p>

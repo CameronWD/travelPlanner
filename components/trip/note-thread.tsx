@@ -117,16 +117,16 @@ function ThreadBody({
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-xs font-medium text-foreground">
+                  <span className="text-meta font-semibold text-foreground">
                     {note.author.id === currentUserId
                       ? "You"
                       : travellerName(note.author)}
                   </span>
-                  <span className="shrink-0 text-[10px] text-muted-foreground">
+                  <span className="shrink-0 text-caption text-muted-foreground">
                     {relativeTime(new Date(note.createdAt), now)}
                   </span>
                 </div>
-                <p className="mt-0.5 whitespace-pre-wrap break-words text-xs text-muted-foreground">
+                <p className="mt-0.5 whitespace-pre-wrap break-words text-meta text-muted-foreground">
                   {note.body}
                 </p>
               </div>
@@ -150,7 +150,7 @@ function ThreadBody({
           ))}
         </AnimatedList>
       ) : (
-        <p className="text-xs text-muted-foreground/60 italic">No notes yet.</p>
+        <p className="text-meta text-muted-foreground/60 italic">No notes yet.</p>
       )}
 
       {/* Add note form */}
@@ -161,7 +161,7 @@ function ThreadBody({
           onChange={(e) => setBody(e.target.value)}
           placeholder="Add a note…"
           disabled={isPending}
-          className="min-h-16 resize-none text-xs"
+          className="min-h-16 resize-none text-meta"
           aria-label="Note body"
           maxLength={2000}
           onKeyDown={(e) => {
@@ -170,14 +170,14 @@ function ThreadBody({
             }
           }}
         />
-        {error && <p className="text-xs text-destructive">{error}</p>}
+        {error && <p className="text-meta text-destructive">{error}</p>}
         <Button
           type="submit"
           size="sm"
           variant="primary"
           loading={isPending}
           disabled={!body.trim() || undefined}
-          className="self-end h-7 gap-1.5 px-3 text-xs"
+          className="self-end h-7 gap-1.5 px-3 text-meta"
         >
           <Send className="size-3" aria-hidden="true" />
           Add note
@@ -208,7 +208,7 @@ export function NoteThread({
   if (inline) {
     return (
       <div className="flex flex-col gap-2">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <h4 className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">
           Notes
         </h4>
         <ThreadBody
@@ -228,13 +228,13 @@ export function NoteThread({
         <Button
           variant="ghost"
           size="sm"
-          className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+          className="h-7 gap-1.5 px-2 text-meta text-muted-foreground hover:text-foreground"
           title={notes.length === 0 ? "Notes" : `Notes (${notes.length})`}
           aria-label={notes.length === 0 ? "Notes" : `Notes (${notes.length})`}
         >
           <MessageCircle className="size-3.5" aria-hidden="true" />
           {notes.length > 0 && (
-            <span className="font-medium">{notes.length}</span>
+            <span className="font-semibold">{notes.length}</span>
           )}
         </Button>
       </PopoverTrigger>
@@ -245,7 +245,7 @@ export function NoteThread({
         sideOffset={6}
       >
         <div className="flex flex-col gap-3">
-          <h4 className="text-sm font-semibold text-foreground">Notes</h4>
+          <h4 className="text-body font-semibold text-foreground">Notes</h4>
           <ThreadBody
             tripId={tripId}
             targetType={targetType}

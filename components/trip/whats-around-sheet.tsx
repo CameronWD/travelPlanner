@@ -142,7 +142,7 @@ export function WhatsAroundSheet({ tripId, date, dateLabel, stopId, startPoints,
   }
 
   const kindMeta = NEARBY_KINDS.find((k) => k.key === kind)!;
-  const actionClass = "pressable inline-flex h-[34px] shrink-0 items-center justify-center rounded-full border-2 border-border bg-card px-3 text-[13px] font-extrabold text-foreground shadow-[2px_2px_0_hsl(var(--border))] disabled:opacity-50";
+  const actionClass = "pressable inline-flex h-[34px] shrink-0 items-center justify-center rounded-full border-2 border-border bg-card px-3 text-meta font-extrabold text-foreground shadow-hard-2 disabled:opacity-50";
 
   return (
     <Sheet open={open} onOpenChange={changeOpen}>
@@ -163,7 +163,7 @@ export function WhatsAroundSheet({ tripId, date, dateLabel, stopId, startPoints,
               <Chip selected={startKey === NEAR_ME} tone={startKey === NEAR_ME ? "ink" : "white"} disabled={locating} onClick={nearMe}>Near me</Chip>
             ) : null}
           </div>
-          {locationMessage ? <p role="status" className="text-[13px] font-semibold text-muted-foreground">{locationMessage}</p> : null}
+          {locationMessage ? <p role="status" className="text-meta font-semibold text-muted-foreground">{locationMessage}</p> : null}
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Kind">
             {NEARBY_KINDS.map((k) => (
               <Chip key={k.key} selected={kind === k.key} tone={kind === k.key ? "ink" : "white"} onClick={() => { if (kind === k.key) retryFailed(); setKind(k.key); }}>{k.label}</Chip>
@@ -171,15 +171,15 @@ export function WhatsAroundSheet({ tripId, date, dateLabel, stopId, startPoints,
           </div>
           <div className="min-h-0 overflow-y-auto">
             {!from ? (
-              <p role="status" className="text-[13px] font-semibold text-muted-foreground">Pick a place to look around.</p>
+              <p role="status" className="text-meta font-semibold text-muted-foreground">Pick a place to look around.</p>
             ) : loaded === null ? (
-              <p role="status" className="text-[13px] font-semibold text-muted-foreground">Looking around…</p>
+              <p role="status" className="text-meta font-semibold text-muted-foreground">Looking around…</p>
             ) : loaded.status === "over-cap" ? (
-              <p role="status" className="text-[13px] font-semibold text-muted-foreground">That’s all the looking around for today. Try again tomorrow.</p>
+              <p role="status" className="text-meta font-semibold text-muted-foreground">That’s all the looking around for today. Try again tomorrow.</p>
             ) : loaded.status === "failed" ? (
-              <p role="status" className="text-[13px] font-semibold text-muted-foreground">Couldn’t look around right now. Try again.</p>
+              <p role="status" className="text-meta font-semibold text-muted-foreground">Couldn’t look around right now. Try again.</p>
             ) : loaded.places.length === 0 ? (
-              <p role="status" className="text-[13px] font-semibold text-muted-foreground">Nothing like that nearby.</p>
+              <p role="status" className="text-meta font-semibold text-muted-foreground">Nothing like that nearby.</p>
             ) : (
               <>
                 <ul className="flex flex-col gap-2.5">
@@ -195,14 +195,14 @@ export function WhatsAroundSheet({ tripId, date, dateLabel, stopId, startPoints,
                     const dayDone = added.has(`${p.placeId}|day`);
                     const wishDone = added.has(`${p.placeId}|wishlist`);
                     return (
-                      <li key={p.placeId} className="flex flex-col gap-2 rounded-[16px] border-2 border-border bg-card px-3 py-2.5">
+                      <li key={p.placeId} className="flex flex-col gap-2 rounded-md border-2 border-border bg-card px-3 py-2.5">
                         <span className="min-w-0">
                           {href ? (
-                            <a href={href} target="_blank" rel="noopener noreferrer" className="block truncate text-[15px] font-bold text-foreground underline underline-offset-2">{p.name}</a>
+                            <a href={href} target="_blank" rel="noopener noreferrer" className="block truncate text-body font-bold text-foreground underline underline-offset-2">{p.name}</a>
                           ) : (
-                            <span className="block truncate text-[15px] font-bold text-foreground">{p.name}</span>
+                            <span className="block truncate text-body font-bold text-foreground">{p.name}</span>
                           )}
-                          <span className="block text-[13px] text-muted-foreground">{meta.join(" · ")}</span>
+                          <span className="block text-meta text-muted-foreground">{meta.join(" · ")}</span>
                         </span>
                         <span className="flex gap-2">
                           <button type="button" aria-label={dayDone ? `Added ${p.name} to ${dateLabel}` : `+ Day: add ${p.name} to ${dateLabel}`} disabled={pending !== null || dayDone} aria-busy={pending === `${p.placeId}|day` || undefined} onClick={() => save(p, "day")} className={actionClass}>{dayDone ? "Added" : "+ Day"}</button>
@@ -212,7 +212,7 @@ export function WhatsAroundSheet({ tripId, date, dateLabel, stopId, startPoints,
                     );
                   })}
                 </ul>
-                <p translate="no" className="mt-2 text-right text-[11px] font-semibold text-muted-foreground">Google Maps</p>
+                <p translate="no" className="mt-2 text-right text-caption font-semibold text-muted-foreground">Google Maps</p>
               </>
             )}
           </div>

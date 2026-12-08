@@ -54,10 +54,10 @@ describe("DayIdeasRows", () => {
   it("rows are 16px-radius, tiles 12px (this repo's rounded-xl/2xl are 24/28px)", () => {
     render(<DayIdeasRows tripId="t1" date="2026-12-12" dateLabel="Sat 12 Dec" rows={rows} eyebrow="x" size="desktop" />);
     for (const li of screen.getAllByRole("listitem")) {
-      expect(li.className.split(/\s+/)).toContain("rounded-[16px]");
+      expect(li.className.split(/\s+/)).toContain("rounded-md");
       const tile = li.firstElementChild as HTMLElement;
       expect(tile.getAttribute("aria-hidden")).toBe("true");
-      expect(tile.className.split(/\s+/)).toContain("rounded-[12px]");
+      expect(tile.className.split(/\s+/)).toContain("rounded-sm");
       expect(tile.className).toContain("size-10");
     }
   });

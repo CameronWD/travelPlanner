@@ -86,9 +86,9 @@ function buildLink(flag: Flag, basePath: Route): Route | null {
 // Single flag row
 // ---------------------------------------------------------------------------
 
-const ROW_CONTAINER = "flex items-start gap-3 rounded-xl border px-4 py-3 text-sm transition-colors";
+const ROW_CONTAINER = "flex items-start gap-3 rounded-xl border px-4 py-3 text-body transition-colors";
 const ACTION_CHIP =
-  "tap-target inline-flex shrink-0 items-center rounded-md border-2 border-border bg-card px-2 py-0.5 text-xs font-bold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "tap-target inline-flex shrink-0 items-center rounded-md border-2 border-border bg-card px-2 py-0.5 text-meta font-bold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 function FlagRow({ flag, tripId, tripBasePath }: { flag: Flag; tripId: string; tripBasePath: Route }) {
   const config = SEVERITY_CONFIG[flag.severity];
@@ -150,7 +150,7 @@ function FlagRow({ flag, tripId, tripBasePath }: { flag: Flag; tripId: string; t
 // Day group
 // ---------------------------------------------------------------------------
 
-const SUMMARY_CLASS = "flex cursor-pointer list-none items-center gap-2 text-sm font-medium [&::-webkit-details-marker]:hidden";
+const SUMMARY_CLASS = "flex cursor-pointer list-none items-center gap-2 text-body font-semibold [&::-webkit-details-marker]:hidden";
 
 function count(n: number, one: string, many: string): string | null {
   if (n === 0) return null;
@@ -174,7 +174,7 @@ function DayGroup({
     .filter(Boolean)
     .join(", ");
   return (
-    <details open={group.warnings.length > 0} className="group rounded-2xl border border-border bg-card px-4 py-3 lg:mb-3 lg:break-inside-avoid">
+    <details open={group.warnings.length > 0} className="group rounded-xl border border-border bg-card px-4 py-3 lg:mb-3 lg:break-inside-avoid">
       <summary className={SUMMARY_CLASS}>
         <ChevronRight className="size-4 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" />
         <span className="min-w-0 flex-1">
@@ -185,7 +185,7 @@ function DayGroup({
         {group.dateISO && (
           <Link
             href={tripSubPath(tripBasePath, `/day/${group.dateISO}`)}
-            className="text-xs font-medium text-muted-foreground hover:underline"
+            className="text-meta font-semibold text-muted-foreground hover:underline"
           >
             Open the day
           </Link>
@@ -220,12 +220,12 @@ const NO_LOOKUP: FlagDayLookup = { stopArrive: {}, transportDepart: {} };
 export function FlagList({ flags, tripId, tripBasePath, dayLookup = NO_LOOKUP }: FlagListProps) {
   if (flags.length === 0) {
     return (
-      <div className="flex items-center gap-3 rounded-2xl border border-green-200 bg-green-50 px-4 py-3 dark:border-green-800/50 dark:bg-green-950/20">
+      <div className="flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 dark:border-green-800/50 dark:bg-green-950/20">
         <CheckCircle2
           className="size-5 shrink-0 text-green-600 dark:text-green-400"
           aria-hidden="true"
         />
-        <p className="text-sm font-medium text-green-800 dark:text-green-300">
+        <p className="text-body font-semibold text-green-800 dark:text-green-300">
           No issues spotted. Looks like a well-planned trip!
         </p>
       </div>

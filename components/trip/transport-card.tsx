@@ -86,7 +86,7 @@ export function TransportCard({
   return (
     <div
       className={cn(
-        "flex flex-col gap-2.5 rounded-xl border-[1.5px] border-dashed border-border bg-card px-4 py-3 shadow-soft transition-shadow hover:shadow-soft-lg",
+        "flex flex-col gap-2.5 rounded-xl border-[1.5px] border-dashed border-border bg-card px-4 py-3 shadow-hard-2 transition-shadow hover:shadow-hard-3",
         isPending && "opacity-60 pointer-events-none",
       )}
     >
@@ -106,7 +106,7 @@ export function TransportCard({
             {/* Primary heading: From → To (or mode label when no places) */}
             {(fromLabel || toLabel) ? (
               <div
-                className="flex flex-wrap items-center gap-1 text-sm font-semibold text-foreground"
+                className="flex flex-wrap items-center gap-1 text-body font-semibold text-foreground"
                 data-testid="transport-heading"
               >
                 {fromLabel && <span {...highlightAttrs(highlight, "depPlace")}>{fromLabel}</span>}
@@ -117,7 +117,7 @@ export function TransportCard({
               </div>
             ) : (
               <div
-                className="text-sm font-semibold text-foreground"
+                className="text-body font-semibold text-foreground"
                 data-testid="transport-heading"
               >
                 {meta.label}
@@ -126,7 +126,7 @@ export function TransportCard({
 
             {/* Subline: mode · reference */}
             <div
-              className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground"
+              className="flex flex-wrap items-center gap-1 text-meta text-muted-foreground"
               data-testid="transport-subline"
             >
               {(fromLabel || toLabel) && <span {...highlightAttrs(highlight, "mode")}>{meta.label}</span>}
@@ -139,7 +139,7 @@ export function TransportCard({
               {t.reference && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span {...highlightAttrs(highlight, "reference", "rounded bg-muted px-1.5 py-0.5 font-mono text-muted-foreground")}>
+                  <span {...highlightAttrs(highlight, "reference", "rounded-full bg-muted px-1.5 py-0.5 font-mono text-muted-foreground")}>
                     {t.reference}
                   </span>
                 </>
@@ -168,17 +168,17 @@ export function TransportCard({
 
       {/* Times row */}
       {(td.dep || td.arr || duration || (!duration && t.driveEstimate)) && (
-        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3 text-meta text-muted-foreground">
           {td.dep && (
             <span {...highlightAttrs(highlight, "depAt")}>
-              <span className="font-medium text-foreground/70">dep</span>{" "}
+              <span className="font-semibold text-foreground/70">dep</span>{" "}
               {shortDate(td.dep.dateISO)} {td.dep.time}{" "}
               <abbr title={fromTimezone ?? "Time zone unknown"} className="no-underline text-foreground/60">{td.dep.zone}</abbr>
             </span>
           )}
           {td.arr && (
             <span {...highlightAttrs(highlight, "arrAt")}>
-              <span className="font-medium text-foreground/70">arr</span>{" "}
+              <span className="font-semibold text-foreground/70">arr</span>{" "}
               {td.arr.time}{" "}
               <abbr title={toTimezone ?? "Time zone unknown"} className="no-underline text-foreground/60">{td.arr.zone}</abbr>
               {dayDeltaSuffix(td.dayDelta)}
@@ -205,7 +205,7 @@ export function TransportCard({
 
       {/* Notes */}
       {t.notes && (
-        <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
+        <div className="flex items-start gap-1.5 text-meta text-muted-foreground">
           <StickyNote className="size-3.5 mt-0.5 shrink-0" aria-hidden="true" />
           <p {...highlightAttrs(highlight, "notes", "line-clamp-2")}>{t.notes}</p>
         </div>

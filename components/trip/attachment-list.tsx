@@ -207,12 +207,12 @@ export function AttachmentList({
               <AnimatedItem key={att.id} as="li" className="flex items-center gap-3 px-4 py-2">
                 <MimeIcon mime={att.mime} className="size-5 shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="min-w-0 font-medium text-xs text-foreground" title={attachmentName(att)}><MiddleTruncate text={attachmentName(att)} /></p>
+                  <p className="min-w-0 font-semibold text-meta text-foreground" title={attachmentName(att)}><MiddleTruncate text={attachmentName(att)} /></p>
                   {att.title ? (
-                    <p className="truncate text-[11px] text-muted-foreground">{att.filename}</p>
+                    <p className="truncate text-caption text-muted-foreground">{att.filename}</p>
                   ) : null}
                   {att.owner ? (
-                    <p className="mt-0.5 truncate text-xs font-semibold">
+                    <p className="mt-0.5 truncate text-meta font-semibold">
                       {att.owner.href ? (
                         <Link href={att.owner.href} className="text-foreground underline-offset-2 hover:underline">
                           {att.owner.label}
@@ -223,7 +223,7 @@ export function AttachmentList({
                     </p>
                   ) : null}
                   <div className="mt-0.5 flex items-center gap-2">
-                    <Badge variant="outline" className="text-xs">
+                    <Badge variant="outline" className="text-meta">
                       {mimeLabel(att.mime)}
                     </Badge>
                   </div>
@@ -233,8 +233,8 @@ export function AttachmentList({
                     <Button
                       type="button"
                       variant="ghost"
-                      size="icon"
-                      className={cn("size-8 hover:bg-muted")}
+                      size="icon-sm"
+                      className={cn("hover:bg-muted")}
                       aria-label={`Rename ${attachmentName(att)}`}
                       onClick={() => onRename(att)}
                     >
@@ -245,8 +245,8 @@ export function AttachmentList({
                     <Button
                       type="button"
                       variant="ghost"
-                      size="icon"
-                      className={cn("size-8 hover:bg-muted")}
+                      size="icon-sm"
+                      className={cn("hover:bg-muted")}
                       aria-label={`Move ${attachmentName(att)}`}
                       onClick={() => onMove(att)}
                     >
@@ -267,8 +267,8 @@ export function AttachmentList({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="icon"
-                    className="size-8 text-destructive hover:bg-destructive/10"
+                    size="icon-sm"
+                    className="text-destructive hover:bg-destructive/10"
                     aria-label={`Delete ${attachmentName(att)}`}
                     disabled={isPending && deletingId === att.id}
                     aria-busy={(isPending && deletingId === att.id) || undefined}
@@ -293,7 +293,7 @@ export function AttachmentList({
               htmlFor={inputId}
               {...dropTarget}
               className={cn(
-                "inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border px-4 py-2.5 text-sm text-muted-foreground transition-colors hover:border-primary hover:text-primary",
+                "inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border px-4 py-2.5 text-body text-muted-foreground transition-colors hover:border-primary hover:text-primary",
                 dragging && "border-primary bg-muted text-primary",
                 uploading && "opacity-50",
               )}
@@ -344,10 +344,10 @@ export function AttachmentList({
               ) : (
                 <Paperclip className="size-6" aria-hidden="true" />
               )}
-              <span className="font-display text-base font-extrabold tracking-[-0.02em]">
+              <span className="font-display text-body font-extrabold tracking-[-0.02em]">
                 {uploading ? "Uploading…" : tray.preparing ? "Preparing…" : "Tap or drop files"}
               </span>
-              <span className="text-xs font-semibold text-muted-foreground">
+              <span className="text-meta font-semibold text-muted-foreground">
                 PDF, photos or text, up to 4 MB each
               </span>
             </label>
@@ -366,7 +366,7 @@ export function AttachmentList({
                 data-slot="file-tile"
                 aria-hidden="true"
                 className={cn(
-                  "grid size-10 shrink-0 place-items-center rounded-[10px] border-2 border-border text-[11px] font-extrabold md:size-12",
+                  "grid size-10 shrink-0 place-items-center rounded-sm border-2 border-border text-caption font-extrabold md:size-12",
                   TILE_TONE[att.place?.targetType ?? targetType],
                 )}
               >
@@ -376,7 +376,7 @@ export function AttachmentList({
               <div className="min-w-0 flex-1 md:w-full md:flex-none md:pr-24">
                 {cardLink && att.owner ? (
                   <>
-                    <p className="min-w-0 truncate text-sm font-extrabold text-foreground" title={att.owner.label}>
+                    <p className="min-w-0 truncate text-body font-extrabold text-foreground" title={att.owner.label}>
                       {att.owner.href ? (
                         <Link href={att.owner.href} className="relative z-10 underline-offset-2 hover:underline">
                           {att.owner.label}
@@ -385,7 +385,7 @@ export function AttachmentList({
                         att.owner.label
                       )}
                     </p>
-                    <p className="mt-0.5 min-w-0 text-xs font-semibold text-muted-foreground" title={att.filename}>
+                    <p className="mt-0.5 min-w-0 text-meta font-semibold text-muted-foreground" title={att.filename}>
                       <AttachmentLink
                         href={att.url}
                         mime={att.mime}
@@ -395,7 +395,7 @@ export function AttachmentList({
                         <MiddleTruncate text={att.filename} />
                       </AttachmentLink>
                     </p>
-                    <p className="mt-0.5 break-words text-xs font-semibold text-muted-foreground">
+                    <p className="mt-0.5 break-words text-meta font-semibold text-muted-foreground">
                       {att.title ? `${att.title} · ` : ""}
                       {formatBytes(att.size)}
                       {" · added "}
@@ -404,7 +404,7 @@ export function AttachmentList({
                   </>
                 ) : (
                   <>
-                    <p className="min-w-0 text-sm font-extrabold text-foreground" title={attachmentName(att)}>
+                    <p className="min-w-0 text-body font-extrabold text-foreground" title={attachmentName(att)}>
                       {cardLink ? (
                         <AttachmentLink
                           href={att.url}
@@ -418,14 +418,14 @@ export function AttachmentList({
                         <MiddleTruncate text={attachmentName(att)} />
                       )}
                     </p>
-                    <p className="mt-0.5 break-words text-xs font-semibold text-muted-foreground">
+                    <p className="mt-0.5 break-words text-meta font-semibold text-muted-foreground">
                       {att.title ? `${att.filename} · ` : ""}
                       {formatBytes(att.size)}
                       {" · added "}
                       {formatAddedDate(att.createdAt)}
                     </p>
                     {att.owner ? (
-                      <p className="mt-0.5 truncate text-xs font-semibold" title={att.owner.label}>
+                      <p className="mt-0.5 truncate text-meta font-semibold" title={att.owner.label}>
                         {att.owner.href ? (
                           <Link href={att.owner.href} className="text-foreground underline-offset-2 hover:underline">
                             {att.owner.label}

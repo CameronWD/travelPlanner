@@ -14,7 +14,7 @@ export function DayRouteButtons({ routePoints, className }: { routePoints: DayMa
   ];
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <span className="text-sm font-medium text-muted-foreground">Open today’s route in</span>
+      <span className="text-body font-semibold text-muted-foreground">Open today’s route in</span>
       <div className="flex gap-2">
         {links.map(({ href, label }) =>
           href ? (

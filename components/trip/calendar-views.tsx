@@ -194,7 +194,7 @@ export function CalendarViews({ tripId, days, tripStart, tripEnd, wishlistItems,
       {/* One wrapping row: on a phone the title takes its own line and the
           Segmented + month arrows share the next; from `sm` it is one line. */}
       <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-3", view !== "month" && "max-sm:hidden")}>
-        <h2 className="w-full font-display text-[30px] font-extrabold leading-none tracking-[-0.04em] text-foreground sm:w-auto lg:text-4xl">
+        <h2 className="w-full font-display text-page font-extrabold leading-none tracking-[-0.04em] text-foreground sm:w-auto lg:text-display">
           {view === "month" ? formatMonthYear(monthAnchor) : "Agenda"}
         </h2>
 
@@ -258,7 +258,7 @@ export function CalendarViews({ tripId, days, tripStart, tripEnd, wishlistItems,
                     type="button"
                     aria-expanded={railOpen}
                     onClick={() => setRailOpen((o) => !o)}
-                    className="-mx-1 flex min-h-11 w-[calc(100%+0.5rem)] items-center gap-1.5 rounded-md px-1 text-[13px] font-extrabold text-foreground hover:bg-muted"
+                    className="-mx-1 flex min-h-11 w-[calc(100%+0.5rem)] items-center gap-1.5 rounded-md px-1 text-meta font-extrabold text-foreground hover:bg-muted"
                   >
                     {railOpen ? (
                       <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
@@ -277,7 +277,7 @@ export function CalendarViews({ tripId, days, tripStart, tripEnd, wishlistItems,
                             e.dataTransfer.setData("text/item-id", w.id);
                             e.dataTransfer.effectAllowed = "move";
                           }}
-                          className="flex cursor-grab items-center gap-2 rounded-md border-2 border-border bg-background py-1 pl-2.5 pr-1 text-[13px] font-semibold active:cursor-grabbing"
+                          className="flex cursor-grab items-center gap-2 rounded-md border-2 border-border bg-background py-1 pl-2.5 pr-1 text-meta font-semibold active:cursor-grabbing"
                         >
                           {/* Opens the same schedule dialog as the CalendarCheck action below — the
                               only "view this item" affordance this rail has — so the clamped title
@@ -288,7 +288,7 @@ export function CalendarViews({ tripId, days, tripStart, tripEnd, wishlistItems,
                             // tap-target: invisible ≥44px hit area on coarse pointers (COMPONENTS.md
                             // "Tap targets"). It's centred on this button's own box, so it can't
                             // spread sideways into the CalendarCheck button's separate hit area.
-                            className="tap-target flex min-w-0 flex-1 items-center gap-2 rounded text-left"
+                            className="tap-target flex min-w-0 flex-1 items-center gap-2 rounded-full text-left"
                           >
                             <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-full", categoryDotClass(w.category))} />
                             <span className="min-w-0 flex-1 line-clamp-2">{w.title}</span>
@@ -296,9 +296,9 @@ export function CalendarViews({ tripId, days, tripStart, tripEnd, wishlistItems,
                           <Button
                             type="button"
                             variant="ghost"
-                            size="icon"
+                            size="icon-sm"
                             // 32px visual; the coarse-pointer ::after pads the hit area to 44px.
-                            className="relative size-8 shrink-0 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
+                            className="relative shrink-0 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
                             aria-label={`Schedule ${w.title}`}
                             title="Schedule this item"
                             onClick={(e) => {
@@ -312,7 +312,7 @@ export function CalendarViews({ tripId, days, tripStart, tripEnd, wishlistItems,
                       ))}
                     </ul>
                   )}
-                  <p className="mt-2 text-[11px] font-medium text-muted-foreground lg:text-xs">Drag onto a day to schedule.</p>
+                  <p className="mt-2 text-caption font-semibold text-muted-foreground lg:text-meta">Drag onto a day to schedule.</p>
                 </aside>
               )}
             </div>

@@ -13,10 +13,11 @@ import { TweenNumber } from "./tween-number";
 import { useMotionTiming } from "./use-motion-timing";
 import { SurpriseBadge } from "./surprise-badge";
 import { AddCard } from "./add-card";
+import { DURATION } from "@/lib/motion";
 
 /** MOTION.md P7: a scheduled idea's chip shrinks and fades out. */
 const EASE_EXIT: [number, number, number, number] = [0.4, 0, 1, 1];
-const CHIP_EXIT_TRANSITION = { duration: 0.18, ease: EASE_EXIT };
+const CHIP_EXIT_TRANSITION = { duration: DURATION.base, ease: EASE_EXIT };
 
 /**
  * Width and height of `ref`'s element, live via ResizeObserver. 0 and 0 on the
@@ -92,7 +93,7 @@ export interface IdeasBoxProps {
 }
 
 const FACE_CLASS =
-  "inline-flex h-[26px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-border bg-card px-2.5 text-xs font-bold lg:h-9 lg:gap-2 lg:px-3.5 lg:text-sm";
+  "inline-flex h-[26px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-border bg-card px-2.5 text-meta font-bold lg:h-9 lg:gap-2 lg:px-3.5 lg:text-body";
 const CHIP_CLASS = `tap-target pressable ${FACE_CLASS}`;
 
 /** PLAN.md §4.1 ideas box: chips per unscheduled thing-to-do, each opening the idea (spec 2026-10-02 §D); Pick a day lives inside the opened idea. */
@@ -154,7 +155,7 @@ export function IdeasBox({ ideas, onOpen, onAdd, disabled = false, className }: 
   return (
     <div
       className={cn(
-        "relative flex min-w-0 flex-1 flex-col gap-1.5 overflow-hidden rounded-[14px] border-2 border-dashed border-border px-2.5 py-1.5 lg:border-solid lg:py-2.5 [contain:size]",
+        "relative flex min-w-0 flex-1 flex-col gap-1.5 overflow-hidden rounded-md border-2 border-dashed border-border px-2.5 py-1.5 lg:border-solid lg:py-2.5 [contain:size]",
         ideas.length > 0 ? "min-h-[74px] lg:min-h-[120px]" : "min-h-[42px] lg:min-h-[56px] lg:justify-center",
         className,
       )}
@@ -167,11 +168,11 @@ export function IdeasBox({ ideas, onOpen, onAdd, disabled = false, className }: 
           <TweenNumber
             value={ideas.length}
             format={(v) => `${Math.round(v)} ${Math.round(v) === 1 ? "IDEA" : "IDEAS"}`}
-            durationSec={0.32}
-            className="shrink-0 whitespace-nowrap text-[11px] font-extrabold tracking-[0.08em] tabular-nums"
+            durationSec={DURATION.slow}
+            className="shrink-0 whitespace-nowrap text-caption font-extrabold tracking-[0.08em] tabular-nums"
           />
         )}
-        <button type="button" onClick={onAdd} className="tap-target shrink-0 whitespace-nowrap text-xs font-bold text-coral-text lg:hidden">
+        <button type="button" onClick={onAdd} className="tap-target shrink-0 whitespace-nowrap text-meta font-bold text-coral-text lg:hidden">
           + Add an idea
         </button>
       </div>

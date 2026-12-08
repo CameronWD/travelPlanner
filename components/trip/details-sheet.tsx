@@ -13,7 +13,7 @@ import type { LocalMode } from "@/lib/travel-times/hops";
 import { recordUsageAction } from "@/lib/usage/client";
 import { RefundTag } from "@/components/money/refund-tag";
 
-const LABEL = "text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground";
+const LABEL = "text-label text-muted-foreground";
 
 function Row({ row, label, children }: { row: string; label: string; children: React.ReactNode }) {
   return (
@@ -31,7 +31,7 @@ function DirectionsLink({ href }: { href: string }) {
       target="_blank"
       rel="noopener noreferrer"
       onClick={() => recordUsageAction("directions-tapped")}
-      className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-bold underline underline-offset-2"
+      className="inline-flex min-h-11 items-center gap-1.5 self-start text-body font-bold underline underline-offset-2"
     >
       <Navigation className="size-4 shrink-0" aria-hidden="true" />
       Directions
@@ -87,7 +87,7 @@ export function DetailsSheet({
             {view.times.map((t) => (
               <div key={t.label} className="flex items-baseline gap-3">
                 <dt className={cn(LABEL, "w-20 shrink-0")}>{t.label}</dt>
-                <dd className="text-sm font-semibold tabular-nums">{t.value}</dd>
+                <dd className="text-body font-semibold tabular-nums">{t.value}</dd>
               </div>
             ))}
           </dl>
@@ -100,11 +100,11 @@ export function DetailsSheet({
                 key={f.id}
                 href={f.url}
                 mime={f.mime}
-                className="flex min-h-11 w-full items-center gap-2.5 rounded-xl border-2 border-border bg-card px-3.5 py-2 text-sm font-semibold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="flex min-h-11 w-full items-center gap-2.5 rounded-xl border-2 border-border bg-card px-3.5 py-2 text-body font-semibold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <FileText className="size-4 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 break-words">{attachmentName(f)}</span>
-                {f.filedOn ? <span className="text-xs font-medium text-muted-foreground">on {f.filedOn}</span> : null}
+                {f.filedOn ? <span className="text-meta font-semibold text-muted-foreground">on {f.filedOn}</span> : null}
               </AttachmentLink>
             ))}
           </div>
@@ -112,19 +112,19 @@ export function DetailsSheet({
 
         {view.travelDetails ? (
           <Row row="travel-details" label="Details">
-            <span className="min-w-0 break-words text-sm font-semibold">{view.travelDetails}</span>
+            <span className="min-w-0 break-words text-body font-semibold">{view.travelDetails}</span>
           </Row>
         ) : null}
 
         {reference ? (
           <Row row="reference" label={view.referenceLabel}>
             <div className="flex items-center gap-2">
-              <span className="min-w-0 break-all font-mono text-sm font-semibold">{reference}</span>
+              <span className="min-w-0 break-all font-mono text-body font-semibold">{reference}</span>
               <button
                 type="button"
                 onClick={copyReference}
                 aria-label={copied ? "Copied" : "Copy reference"}
-                className="inline-grid size-11 shrink-0 place-items-center rounded-[12px] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring md:size-8"
+                className="inline-grid size-11 shrink-0 place-items-center rounded-sm focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring md:size-8"
               >
                 {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
               </button>
@@ -137,7 +137,7 @@ export function DetailsSheet({
 
         {view.address && mapHref && destination ? (
           <Row row="address" label="Address">
-            <a href={mapHref} target="_blank" rel="noopener noreferrer" className="self-start text-sm font-semibold underline underline-offset-2">
+            <a href={mapHref} target="_blank" rel="noopener noreferrer" className="self-start text-body font-semibold underline underline-offset-2">
               {view.address}
             </a>
             <DirectionsLink href={directionsFromHereUrl(destination, mode).google} />
@@ -150,13 +150,13 @@ export function DetailsSheet({
 
         {view.notes ? (
           <Row row="notes" label="Notes">
-            <p className="whitespace-pre-line text-sm font-medium">{view.notes}</p>
+            <p className="whitespace-pre-line text-body font-semibold">{view.notes}</p>
           </Row>
         ) : null}
 
         {view.link ? (
           <Row row="link" label="Link">
-            <a href={view.link} target="_blank" rel="noopener noreferrer" className="break-all text-sm font-semibold underline underline-offset-2">
+            <a href={view.link} target="_blank" rel="noopener noreferrer" className="break-all text-body font-semibold underline underline-offset-2">
               {view.link}
             </a>
           </Row>
@@ -164,7 +164,7 @@ export function DetailsSheet({
 
         {view.tryList ? (
           <Row row="try-list" label="Try list">
-            <ul className="flex flex-col gap-1 text-sm font-medium">
+            <ul className="flex flex-col gap-1 text-body font-semibold">
               {view.tryList.map((e) => (
                 <li key={e.id} className="flex items-center gap-2">
                   {e.tried ? (
@@ -182,13 +182,13 @@ export function DetailsSheet({
 
         {view.openingHours ? (
           <Row row="opening-hours" label="Opening hours">
-            <p className="text-sm font-semibold">{view.openingHours}</p>
+            <p className="text-body font-semibold">{view.openingHours}</p>
           </Row>
         ) : null}
 
         {view.cost ? (
           <Row row="cost" label="Cost">
-            <p className="flex flex-wrap items-baseline gap-2 text-sm font-semibold tabular-nums">
+            <p className="flex flex-wrap items-baseline gap-2 text-body font-semibold tabular-nums">
               <span>{view.cost.label}</span>
               <span className={view.cost.paid ? "text-teal-text" : "text-muted-foreground"}>
                 {view.cost.paid ? "Paid" : "Not paid yet"}

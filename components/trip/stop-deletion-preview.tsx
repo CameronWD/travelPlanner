@@ -83,14 +83,14 @@ export interface StopDeletionLossListProps {
 export function StopDeletionLossList({ preview, heading }: StopDeletionLossListProps) {
   return (
     <div>
-      <div className="mb-2 flex items-center gap-2 text-sm font-medium text-destructive">
+      <div className="mb-2 flex items-center gap-2 text-body font-semibold text-destructive">
         <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
         {heading}
       </div>
-      <ul className="space-y-1 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
+      <ul className="space-y-1 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-body">
         {preview.accommodations.map((acc) => (
           <li key={acc.id} className="flex items-start gap-2 min-w-0">
-            <span className="shrink-0 rounded bg-destructive/15 px-1.5 py-0.5 text-xs font-medium text-destructive">
+            <span className="shrink-0 rounded-full bg-destructive/15 px-1.5 py-0.5 text-meta font-semibold text-destructive">
               Accommodation
             </span>
             <span className="min-w-0 break-words text-foreground">
@@ -101,7 +101,7 @@ export function StopDeletionLossList({ preview, heading }: StopDeletionLossListP
         ))}
         {preview.unpaidCosts.map((cost) => (
           <li key={cost.id} className="flex items-start gap-2 min-w-0">
-            <span className="shrink-0 rounded bg-destructive/15 px-1.5 py-0.5 text-xs font-medium text-destructive">
+            <span className="shrink-0 rounded-full bg-destructive/15 px-1.5 py-0.5 text-meta font-semibold text-destructive">
               Unpaid cost
             </span>
             <span className="min-w-0 break-words text-foreground">
@@ -111,7 +111,7 @@ export function StopDeletionLossList({ preview, heading }: StopDeletionLossListP
         ))}
         {preview.attachmentCount > 0 && (
           <li className="flex items-start gap-2 min-w-0">
-            <span className="shrink-0 rounded bg-destructive/15 px-1.5 py-0.5 text-xs font-medium text-destructive">
+            <span className="shrink-0 rounded-full bg-destructive/15 px-1.5 py-0.5 text-meta font-semibold text-destructive">
               Attachment{preview.attachmentCount === 1 ? "" : "s"}
             </span>
             <span className="min-w-0 break-words text-foreground">
@@ -121,7 +121,7 @@ export function StopDeletionLossList({ preview, heading }: StopDeletionLossListP
         )}
         {preview.noteCount > 0 && (
           <li className="flex items-start gap-2 min-w-0">
-            <span className="shrink-0 rounded bg-destructive/15 px-1.5 py-0.5 text-xs font-medium text-destructive">
+            <span className="shrink-0 rounded-full bg-destructive/15 px-1.5 py-0.5 text-meta font-semibold text-destructive">
               Note{preview.noteCount === 1 ? "" : "s"}
             </span>
             <span className="min-w-0 break-words text-foreground">

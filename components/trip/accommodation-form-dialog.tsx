@@ -350,7 +350,7 @@ function AccommodationForm({
               key={w}
               role="status"
               variant="warning"
-              className="flex w-fit items-center gap-1 text-xs"
+              className="flex w-fit items-center gap-1 text-meta"
             >
               {w}
             </Badge>
@@ -395,7 +395,7 @@ function AccommodationForm({
                 compact
               />
             ) : (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-meta text-muted-foreground">
                 Save this accommodation first, then reopen it to attach files.
               </p>
             )}

@@ -56,16 +56,16 @@ export function JournalCard({
     <section
       data-journal
       aria-labelledby="journal-heading"
-      className={cn("flex flex-col gap-3 rounded-[20px] border-2 border-border bg-card p-4 shadow-hard-2 md:rounded-3xl md:px-6 md:py-[22px] md:shadow-hard-3", className)}
+      className={cn("flex flex-col gap-3 rounded-lg border-2 border-border bg-card p-4 shadow-hard-2 md:rounded-xl md:px-6 md:py-5 md:shadow-hard-3", className)}
     >
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="journal-heading" className="font-display text-[22px] font-extrabold tracking-[-0.02em] text-foreground">
+        <h2 id="journal-heading" className="font-display text-section font-extrabold tracking-[-0.02em] text-foreground">
           Journal
         </h2>
-        {!journal.open ? <span className="text-[13px] font-semibold text-muted-foreground">Opens on the day</span> : null}
+        {!journal.open ? <span className="text-meta font-semibold text-muted-foreground">Opens on the day</span> : null}
       </div>
       {!journal.open ? (
-        <p className="text-sm font-medium text-muted-foreground">Come back on {dateLabel} to add your photo of the day.</p>
+        <p className="text-body font-semibold text-muted-foreground">Come back on {dateLabel} to add your photo of the day.</p>
       ) : null}
       {entries.length > 0 ? (
         <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:gap-x-8">

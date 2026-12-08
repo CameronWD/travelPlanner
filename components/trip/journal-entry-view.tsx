@@ -65,7 +65,7 @@ export function JournalEntryView({
 
   const hasNote = body.trim() !== "";
   const note = (
-    <p className="whitespace-pre-wrap break-words text-[15px] font-medium leading-relaxed text-foreground text-pretty">
+    <p className="whitespace-pre-wrap break-words text-body font-semibold leading-relaxed text-foreground text-pretty">
       {body}
     </p>
   );
@@ -109,12 +109,12 @@ export function JournalEntryView({
     inner = (
       <>
         {body ? note : null}
-        <div className="mt-2.5 flex items-center gap-2 text-xs font-semibold text-muted-foreground">{byline}</div>
+        <div className="mt-2.5 flex items-center gap-2 text-meta font-semibold text-muted-foreground">{byline}</div>
       </>
     );
   }
 
   if (!framed) return <div>{inner}</div>;
 
-  return <Card className="p-3.5 sm:p-[18px]">{inner}</Card>;
+  return <Card className="p-3.5 sm:p-gutter">{inner}</Card>;
 }

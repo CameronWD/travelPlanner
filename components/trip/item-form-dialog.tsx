@@ -361,7 +361,7 @@ function ItemPhotoField({
           </Button>
         )}
       </div>
-      <p className="basis-full text-xs font-semibold text-muted-foreground">
+      <p className="basis-full text-meta font-semibold text-muted-foreground">
         {dragOver ? "Drop to use this photo" : "or drop an image here"}
       </p>
       {error && <FormError>{error}</FormError>}
@@ -780,7 +780,7 @@ function ItemForm({
             disabled={isPending}
           />
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-meta text-muted-foreground">
             Save this item first, then reopen it to add a photo.
           </p>
         )}
@@ -914,10 +914,10 @@ function ItemForm({
         className="sm:col-span-2"
         open={ticketOpenAtStart || Boolean(errors.slotTime || errors.arriveByMinutes || errors.refundable) || undefined}
       >
-        <summary className="tap-target cursor-pointer text-[13px] font-semibold text-muted-foreground">
+        <summary className="tap-target cursor-pointer text-meta font-semibold text-muted-foreground">
           Ticket
           {(slotLabel({ slotTime, arriveByMinutes: arriveBy ? Number(arriveBy) : null }) || refundLabel(refundable)) && (
-            <span className="ml-2 font-medium">
+            <span className="ml-2 font-semibold">
               {[slotLabel({ slotTime, arriveByMinutes: arriveBy ? Number(arriveBy) : null }), refundLabel(refundable)].filter(Boolean).join(" · ")}
             </span>
           )}
@@ -1058,7 +1058,7 @@ function ItemForm({
               onChange={(e) => setHiddenFromShares(e.target.checked)}
               disabled={isPending}
             />
-            <p className="mt-1 pl-8 text-xs text-muted-foreground">
+            <p className="mt-1 pl-8 text-meta text-muted-foreground">
               Still visible to everyone on the trip.
             </p>
           </div>
@@ -1066,7 +1066,7 @@ function ItemForm({
           {/* Surprise for… (CONTEXT.md Surprise) — the ticked Travellers see only that something is planned. */}
           {surpriseOthers && surpriseOthers.length > 0 && (
             <fieldset className="sm:col-span-2">
-              <legend className="text-sm font-semibold">Surprise for…</legend>
+              <legend className="text-body font-semibold">Surprise for…</legend>
               <div className="flex flex-wrap gap-x-4">
                 {surpriseOthers.map((m) => (
                   <Checkbox
@@ -1100,7 +1100,7 @@ function ItemForm({
                 compact
               />
             ) : (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-meta text-muted-foreground">
                 Save this item first, then reopen it to attach files.
               </p>
             )}

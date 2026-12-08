@@ -44,7 +44,7 @@ export function TravellersSheet({
             return (
               <li key={m.id} className="flex gap-3">
                 <TravellerAvatar traveller={m} size={32} className="mt-0.5 shrink-0" />
-                <div className="min-w-0 flex-1 text-sm">
+                <div className="min-w-0 flex-1 text-body">
                   <p className="font-bold text-foreground">{travellerName(m)}</p>
                   <p className="select-text break-words">{d?.mobile || NOT_ADDED}</p>
                   <p className="select-text break-words">Emergency: {emergency || NOT_ADDED}</p>
@@ -53,7 +53,7 @@ export function TravellersSheet({
             );
           })}
         </ul>
-        <Link href={settingsHref} className="text-sm font-semibold underline underline-offset-2">
+        <Link href={settingsHref} className="text-body font-semibold underline underline-offset-2">
           Manage in Settings
         </Link>
       </DialogContent>

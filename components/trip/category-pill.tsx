@@ -27,8 +27,8 @@ export function CategoryPill({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border font-medium",
-        size === "sm" ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-sm",
+        "inline-flex items-center rounded-full border font-semibold",
+        size === "sm" ? "px-2 py-0.5 text-meta" : "px-2.5 py-1 text-body",
         classes.chip,
         className,
       )}

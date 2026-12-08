@@ -260,7 +260,7 @@ function AddItemForm({
         aria-label={addLabel ?? (kind === "PRETRIP" ? "Add a pre-trip task" : "Add a packing item")}
         className={cn(
           cardVariants({ dashed: true }),
-          "flex flex-col gap-3 p-3.5 @min-[700px]:flex-row @min-[700px]:items-end @min-[700px]:p-[18px]",
+          "flex flex-col gap-3 p-3.5 @min-[700px]:flex-row @min-[700px]:items-end @min-[700px]:p-gutter",
         )}
       >
         <div className="flex-1 min-w-0">
@@ -560,7 +560,7 @@ function ChecklistRow({
         {item.kind === "PACKING" && item.buy && (
           <span
             className={cn(
-              "inline-flex shrink-0 items-center gap-1 rounded-full border-2 border-border px-1.5 text-[11px] font-extrabold uppercase tracking-wide",
+              "inline-flex shrink-0 items-center gap-1 rounded-full border-2 border-border px-1.5 text-caption font-extrabold uppercase tracking-wide",
               item.buy === "BOUGHT" ? "bg-teal text-on-accent" : "bg-card text-foreground",
             )}
           >
@@ -570,7 +570,7 @@ function ChecklistRow({
         )}
       </span>
       {showPackedBy && item.done && item.packedBy && (
-        <span className="text-xs font-semibold text-muted-foreground">
+        <span className="text-meta font-semibold text-muted-foreground">
           packed by {travellerName(item.packedBy)}
         </span>
       )}
@@ -578,7 +578,7 @@ function ChecklistRow({
       {showDueDate && status && (
         <span
           className={cn(
-            "inline-flex items-center gap-1 text-xs font-semibold",
+            "inline-flex items-center gap-1 text-meta font-semibold",
             status.variant === "overdue" && "text-destructive",
             status.variant === "soon" && "text-sun-text",
             status.variant === "normal" && "text-muted-foreground",
@@ -617,11 +617,11 @@ function ChecklistRow({
         )}
       >
         {readOnly ? (
-          <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 py-1 text-sm font-semibold leading-snug">
+          <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 py-1 text-body font-semibold leading-snug">
             <span
               aria-hidden="true"
               className={cn(
-                "grid size-6 shrink-0 place-items-center rounded-[6px] border-2 border-input",
+                "grid size-6 shrink-0 place-items-center rounded-sm border-2 border-input",
                 item.done ? "bg-primary text-primary-foreground" : "bg-card",
               )}
             >
@@ -637,7 +637,7 @@ function ChecklistRow({
             checked={item.done}
             onChange={onToggle}
             disabled={pending}
-            className="min-w-0 flex-1 py-1 text-sm font-semibold leading-snug"
+            className="min-w-0 flex-1 py-1 text-body font-semibold leading-snug"
             label={label}
           />
         )}
@@ -663,7 +663,7 @@ function ChecklistRow({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
+                size="icon-sm"
                 className={ROW_ICON_BUTTON}
                 onClick={onNeedToBuy}
                 disabled={pending}
@@ -678,7 +678,7 @@ function ChecklistRow({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
+                  size="icon-sm"
                   className={ROW_ICON_BUTTON}
                   onClick={() => onMove("up")}
                   disabled={pending || isFirst}
@@ -689,7 +689,7 @@ function ChecklistRow({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
+                  size="icon-sm"
                   className={ROW_ICON_BUTTON}
                   onClick={() => onMove("down")}
                   disabled={pending || isLast}
@@ -705,7 +705,7 @@ function ChecklistRow({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="icon"
+                    size="icon-sm"
                     className={ROW_ICON_BUTTON}
                     disabled={pending}
                     loading={pending}
@@ -730,7 +730,7 @@ function ChecklistRow({
                   ref={moreButton}
                   type="button"
                   variant="ghost"
-                  size="icon"
+                  size="icon-sm"
                   className={ROW_ICON_BUTTON}
                   onClick={() => {
                     morePicked.current = false;
@@ -749,8 +749,8 @@ function ChecklistRow({
                       if (!morePicked.current) moreButton.current?.focus();
                     }}
                   >
-                    <SheetTitle className="font-display text-xl leading-tight">{item.text}</SheetTitle>
-                    <div className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-[14px] border-2 border-border bg-card">
+                    <SheetTitle className="font-display text-section leading-tight">{item.text}</SheetTitle>
+                    <div className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-md border-2 border-border bg-card">
                       {[
                         { label: "Move up", icon: ChevronUp, disabled: pending || isFirst, run: () => onMove("up") },
                         { label: "Move down", icon: ChevronDown, disabled: pending || isLast, run: () => onMove("down") },
@@ -768,7 +768,7 @@ function ChecklistRow({
                             run();
                           }}
                           className={cn(
-                            "flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-sm font-bold disabled:opacity-45",
+                            "flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-body font-bold disabled:opacity-45",
                             destructive && "text-coral-text",
                           )}
                         >
@@ -802,7 +802,7 @@ const COARSE_PHONE = "(pointer: coarse) and (max-width: 639px)";
 
 /** 32px ghost icon button with a 44px touch hit area — same shape as RowActions. */
 const ROW_ICON_BUTTON =
-  "relative size-8 pointer-coarse:max-sm:size-11 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']";
+  "relative pointer-coarse:max-sm:size-11 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']";
 
 // ---------------------------------------------------------------------------
 // Progress — kit "N of M done" + teal ProgressBar
@@ -812,7 +812,7 @@ function ChecklistProgress({ done, total }: { done: number; total: number }) {
   const label = `${done} of ${total} done`;
   return (
     <div className="flex flex-col gap-2">
-      <p className="self-end text-xs font-semibold text-muted-foreground">{label}</p>
+      <p className="self-end text-meta font-semibold text-muted-foreground">{label}</p>
       <ProgressBar value={total === 0 ? 0 : (done / total) * 100} label={label} fill="bg-teal" />
     </div>
   );
@@ -932,7 +932,7 @@ export function Checklist({
 
       {/* Items — one kit Card (the kit groups items into several cards;
           we have no groups, see the phase-3 gaps log). */}
-      <Card data-slot="checklist-card" className="p-3.5 sm:p-[18px]">
+      <Card data-slot="checklist-card" className="p-3.5 sm:p-gutter">
       <AnimatedList as="ul" className="flex flex-col">
         {shown.map((item, idx) => (
           <ChecklistRow

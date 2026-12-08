@@ -16,6 +16,7 @@ import { useMotionTiming } from "@/components/plan/use-motion-timing";
 import { Stepper } from "@/components/ui/stepper";
 import { StopBadge } from "@/components/plan/stop-badge";
 import { SurpriseBadge } from "@/components/plan/surprise-badge";
+import { DURATION } from "@/lib/motion";
 
 const EASE_POP: [number, number, number, number] = [0.2, 0.8, 0.2, 1];
 const EASE_EXIT: [number, number, number, number] = [0.4, 0, 1, 1];
@@ -45,7 +46,7 @@ const STOP_ROW_GRID = "grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap
 /** Clicks on these do their own thing and never toggle the row (spec 2026-10-05 §G). */
 const OWN_CLICK = "button, a, input, select, textarea, label, [role='button'], [role='menuitem'], [role='group']";
 
-const CHIP = "inline-flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-border px-2.5 text-xs font-bold";
+const CHIP = "inline-flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-border px-2.5 text-meta font-bold";
 
 /** A stay chip: a button when it can open the stay view, a plain chip otherwise. */
 function StayChip({
@@ -130,7 +131,7 @@ export function StopRow({
       data-stop-id={stop.id}
       aria-busy={isPending || undefined}
       className={cn(
-        "group/row relative flex-none scroll-mt-6 overflow-hidden rounded-[20px] border-2 border-border",
+        "group/row relative flex-none scroll-mt-6 overflow-hidden rounded-lg border-2 border-border",
         rough ? "border-dashed bg-background" : "bg-card shadow-hard-4",
         isPending && "pointer-events-none opacity-60",
       )}
@@ -153,9 +154,9 @@ export function StopRow({
         <div data-testid="stop-row-main" className="flex min-w-0 flex-col gap-2 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:gap-3.5">
           <div className="min-w-0 @min-[640px]:flex-1">
             <div className="flex min-w-0 items-baseline gap-2">
-              <h2 title={stop.name} className="truncate font-display text-2xl font-extrabold tracking-[-0.02em]">{stop.name}</h2>
+              <h2 title={stop.name} className="truncate font-display text-section font-extrabold tracking-[-0.02em]">{stop.name}</h2>
               {stop.country && (
-                <span className="shrink-0 text-[13px] font-semibold text-muted-foreground">{stop.country}</span>
+                <span className="shrink-0 text-meta font-semibold text-muted-foreground">{stop.country}</span>
               )}
               {hasCoords && (
                 <MapLink
@@ -199,7 +200,7 @@ export function StopRow({
               {plansCount > 0 && (
                 <span
                   data-chip
-                  className="inline-flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-border bg-card px-2.5 text-xs font-bold"
+                  className="inline-flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-border bg-card px-2.5 text-meta font-bold"
                 >
                   {plansCount} {plansCount === 1 ? "plan" : "plans"}
                 </span>
@@ -207,24 +208,24 @@ export function StopRow({
               {ideasCount > 0 && (
                 <span
                   data-chip
-                  className="inline-flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-border bg-card px-2.5 text-xs font-bold"
+                  className="inline-flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-border bg-card px-2.5 text-meta font-bold"
                 >
                   {ideasCount} {ideasCount === 1 ? "idea" : "ideas"}
                 </span>
               )}
             </div>
 
-            {stop.notes && <p className="mt-1 line-clamp-2 break-words text-xs text-muted-foreground" title={stop.notes}>{stop.notes}</p>}
+            {stop.notes && <p className="mt-1 line-clamp-2 break-words text-meta text-muted-foreground" title={stop.notes}>{stop.notes}</p>}
           </div>
 
           <div data-testid="stop-row-when" className="flex shrink-0 flex-col items-start gap-1 whitespace-nowrap @min-[640px]:items-end">
             {!rough ? (
               <>
-                <span className="text-sm font-bold">
+                <span className="text-body font-bold">
                   {nights === 0 ? "Same day" : formatStayRange(stop.arriveDate as string, stop.departDate as string)}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="text-[11px] font-semibold text-muted-foreground">
+                  <span className="text-caption font-semibold text-muted-foreground">
                     {tzAbbrev(stop.timezone, stop.arriveDate as string)}
                   </span>
                   {onSetNights ? (
@@ -233,7 +234,7 @@ export function StopRow({
                     nights > 0 && (
                       <span
                         className={cn(
-                          "shrink-0 whitespace-nowrap rounded-full border-2 border-border px-2 text-xs font-extrabold tabular-nums",
+                          "shrink-0 whitespace-nowrap rounded-full border-2 border-border px-2 text-meta font-extrabold tabular-nums",
                           HUE_CLASSES[stopHue(stop.sortOrder)].fill,
                         )}
                       >
@@ -245,11 +246,11 @@ export function StopRow({
               </>
             ) : (
               <>
-                <span className="text-sm font-bold">Rough</span>
+                <span className="text-body font-bold">Rough</span>
                 {onSetNights ? (
                   <Stepper value={stop.nights ?? 1} onChange={onSetNights} min={0} max={366} unit="n" label={`Nights in ${stop.name}`} />
                 ) : (
-                  <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-dashed border-border bg-background px-2 text-xs font-extrabold tabular-nums">
+                  <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-dashed border-border bg-background px-2 text-meta font-extrabold tabular-nums">
                     {formatNights(stop.nights ?? 1, { rough: true })}
                   </span>
                 )}
@@ -262,7 +263,7 @@ export function StopRow({
           <MoreActionsMenu
             label={`More actions for ${stop.name}`}
             groups={menuGroups}
-            triggerClassName="tap-target size-9 rounded-[10px] border-2 border-border bg-card"
+            triggerClassName="tap-target size-9 rounded-sm border-2 border-border bg-card"
           />
           <button
             type="button"
@@ -271,11 +272,11 @@ export function StopRow({
             aria-label={`${open ? "Fold" : "Open"} ${stop.name}`}
             onClick={onToggle}
             className={cn(
-              "tap-target pressable grid size-9 place-items-center rounded-[10px] border-2 bg-card transition-colors duration-[var(--dur-fast)]",
+              "tap-target pressable grid size-9 place-items-center rounded-sm border-2 bg-card transition-colors duration-fast",
               open ? "border-sun" : "border-border",
             )}
           >
-            <ChevronDown className={cn("size-4 transition-transform duration-[var(--dur-base)]", open && "rotate-180")} />
+            <ChevronDown className={cn("size-4 transition-transform duration-base", open && "rotate-180")} />
           </button>
         </div>
       </div>
@@ -292,9 +293,9 @@ export function StopRow({
             animate={{
               height: "auto",
               opacity: 1,
-              transition: t({ height: { duration: 0.32, ease: EASE_POP }, opacity: { delay: 0.06, duration: 0.18 } }),
+              transition: t({ height: { duration: DURATION.slow, ease: EASE_POP }, opacity: { delay: 0.06, duration: DURATION.base } }),
             }}
-            exit={{ height: 0, opacity: 0, transition: t({ duration: 0.2, ease: EASE_EXIT }, "exit") }}
+            exit={{ height: 0, opacity: 0, transition: t({ duration: DURATION.exit, ease: EASE_EXIT }, "exit") }}
             className="overflow-hidden"
           >
             {children}

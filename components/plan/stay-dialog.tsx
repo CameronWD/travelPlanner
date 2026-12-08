@@ -45,7 +45,7 @@ export interface StayDialogProps {
 }
 
 const CHIP =
-  "tap-target inline-flex h-[30px] shrink-0 items-center whitespace-nowrap rounded-full border-2 border-border px-3 text-xs font-bold focus-visible:outline-[3px] focus-visible:outline-ring";
+  "tap-target inline-flex h-[30px] shrink-0 items-center whitespace-nowrap rounded-full border-2 border-border px-3 text-meta font-bold focus-visible:outline-[3px] focus-visible:outline-ring";
 
 /** "Tue 15 Dec · 15:00", or just the day when no time is set. */
 function when(date: string, time?: string | null): string {
@@ -55,8 +55,8 @@ function when(date: string, time?: string | null): string {
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] font-semibold text-muted-foreground">{label}</dt>
-      <dd className="text-sm font-bold text-foreground">{children}</dd>
+      <dt className="text-caption font-semibold text-muted-foreground">{label}</dt>
+      <dd className="text-body font-bold text-foreground">{children}</dd>
     </div>
   );
 }
@@ -94,13 +94,13 @@ function StayDetail({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 id={headingId} className="flex items-center gap-2 font-display text-xl font-extrabold leading-tight">
+          <h3 id={headingId} className="flex items-center gap-2 font-display text-section font-extrabold leading-tight">
             <BedDouble className="size-5 shrink-0" aria-hidden="true" />
             <span className="truncate">{a.name}</span>
           </h3>
           {/* Address-gated like the stay panel (FB-09 tracks coordinates-only stays). */}
           {a.address && (
-            <p className="mt-1 flex min-w-0 items-center gap-1 text-sm text-foreground/80">
+            <p className="mt-1 flex min-w-0 items-center gap-1 text-body text-foreground/80">
               <span className="truncate">{a.address}</span>
               <MapLink lat={a.lat} lng={a.lng} address={a.address} label={a.name} placeId={a.placeId} className="text-foreground/80" />
             </p>
@@ -143,14 +143,14 @@ function StayDetail({
 
       {a.notes && (
         <div>
-          <h4 className="text-[11px] font-semibold text-muted-foreground">Notes</h4>
-          <p className="whitespace-pre-line text-sm">{a.notes}</p>
+          <h4 className="text-caption font-semibold text-muted-foreground">Notes</h4>
+          <p className="whitespace-pre-line text-body">{a.notes}</p>
         </div>
       )}
 
       {files.length > 0 && (
         <div>
-          <h4 className="text-[11px] font-semibold text-muted-foreground">Attachments</h4>
+          <h4 className="text-caption font-semibold text-muted-foreground">Attachments</h4>
           <AttachmentLinks attachments={files} />
         </div>
       )}
@@ -255,9 +255,9 @@ export function StayDialog({
         ) : (
           <div
             data-testid="stay-empty"
-            className="flex flex-col items-start gap-3 rounded-[14px] border-2 border-dashed border-border bg-coral/20 px-4 py-3"
+            className="flex flex-col items-start gap-3 rounded-md border-2 border-dashed border-border bg-coral/20 px-4 py-3"
           >
-            <p className="font-display text-base font-extrabold">No bed yet</p>
+            <p className="font-display text-body font-extrabold">No bed yet</p>
             {onAdd && (
               <Button variant="primary" size="md" onClick={onAdd} autoFocus>
                 + Add a stay

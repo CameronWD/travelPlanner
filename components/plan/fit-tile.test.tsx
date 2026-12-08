@@ -80,7 +80,7 @@ describe("FitStrip (PLAN.md §7.1)", () => {
     const onOpenMap = vi.fn();
     const { container } = render(<FitStrip summary={S()} showSummary onOpenMap={onOpenMap} />);
     expect(container.firstElementChild!.className).toContain("bg-teal");
-    expect(screen.getByText("2").className).toContain("text-[30px]");
+    expect(screen.getByText("2").className).toContain("text-page");
     await userEvent.click(screen.getByRole("button", { name: /Map/ }));
     expect(onOpenMap).toHaveBeenCalled();
   });

@@ -140,10 +140,10 @@ export function InvitePanel({
             <li key={m.userId} className="flex items-center gap-3 py-1.5">
               <TravellerAvatar traveller={m.user} size={36} />
               <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-medium text-foreground">
+                <span className="truncate text-body font-semibold text-foreground">
                   {label}
                 </span>
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="truncate text-meta text-muted-foreground">
                   {m.role === "owner" ? "Owner" : "Traveller"}
                 </span>
               </div>
@@ -151,8 +151,8 @@ export function InvitePanel({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
-                  className="tap-target size-8 text-destructive hover:bg-destructive/5"
+                  size="icon-sm"
+                  className="tap-target text-destructive hover:bg-destructive/5"
                   onClick={() => handleRemove(m)}
                   loading={removingUserId === m.userId}
                   aria-label={`Remove ${label} from this trip`}
@@ -176,10 +176,10 @@ export function InvitePanel({
               >
                 <Mail className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                  <span className="block truncate text-sm text-foreground">
+                  <span className="block truncate text-body text-foreground">
                     {invite.email}
                   </span>
-                  <span className="block text-xs text-muted-foreground">
+                  <span className="block text-meta text-muted-foreground">
                     If they don’t have a spot yet, they’ll wait on the waiting list until they’re let in.
                   </span>
                 </div>
@@ -187,8 +187,8 @@ export function InvitePanel({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
-                  className="tap-target size-8"
+                  size="icon-sm"
+                  className="tap-target "
                   onClick={() => handleCancel(invite.id)}
                   disabled={cancelPending}
                   loading={cancelPending && cancelingId === invite.id}
@@ -205,8 +205,8 @@ export function InvitePanel({
       {/* Invite form (owner or admin) — an Invite grants full membership, ADR 0052 */}
       {canInvite && (
         <div>
-          <h4 className="mb-1 text-sm font-medium text-foreground">Add a traveller by email</h4>
-          <p className="mb-3 max-w-reading text-xs text-muted-foreground">
+          <h4 className="mb-1 text-body font-semibold text-foreground">Add a traveller by email</h4>
+          <p className="mb-3 max-w-reading text-meta text-muted-foreground">
             No email is sent. An Invite is created here, and it turns into access the next time that
             person signs in with the matching email address, once they have a spot.
           </p>
@@ -237,7 +237,7 @@ export function InvitePanel({
             </Button>
           </form>
           {inviteSuccess && (
-            <p role="status" className="mt-2 text-sm text-teal-text">
+            <p role="status" className="mt-2 text-body text-teal-text">
               Invite created. No email was sent. They’ll join the next time they sign in, once they have a spot.
             </p>
           )}
@@ -249,7 +249,7 @@ export function InvitePanel({
           rather than pointed at a hand-over feature that does not exist. */}
       <div className="border-t border-border pt-4">
         {viewerIsOwner ? (
-          <p className="max-w-reading text-xs text-muted-foreground">
+          <p className="max-w-reading text-meta text-muted-foreground">
             As the owner, you can’t leave this trip. The owner role can’t be transferred
             to another traveller yet.
           </p>

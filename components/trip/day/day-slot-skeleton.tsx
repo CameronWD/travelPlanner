@@ -5,10 +5,10 @@ export function DaySlotSkeleton() {
       data-day-slot-skeleton
       role="status"
       aria-label="Loading day"
-      className="grid grid-cols-1 gap-3.5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-[18px]"
+      className="grid grid-cols-1 gap-3.5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-gutter"
     >
-      <div className="tp-pulse h-72 rounded-[20px] border-2 border-border bg-card shadow-hard-2 md:rounded-3xl md:shadow-hard-3" />
-      <div className="tp-pulse order-first h-[140px] rounded-[20px] border-2 border-border bg-card shadow-hard-2 md:order-none md:h-[236px] md:rounded-3xl md:shadow-hard-3" />
+      <div className="tp-pulse h-72 rounded-lg border-2 border-border bg-card shadow-hard-2 md:rounded-xl md:shadow-hard-3" />
+      <div className="tp-pulse order-first h-[140px] rounded-lg border-2 border-border bg-card shadow-hard-2 md:order-none md:h-[236px] md:rounded-xl md:shadow-hard-3" />
     </div>
   );
 }

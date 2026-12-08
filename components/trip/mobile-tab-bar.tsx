@@ -80,7 +80,7 @@ export function MobileTabBar({ tripId, phase }: { tripId: string; phase?: TripPh
           // "a route behind this trigger is current" signal instead.
           aria-label={sheetActiveItem ? `More trip sections, ${sheetActiveItem.label} selected` : undefined}
           className={cn(
-            "relative flex h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 truncate rounded-md text-xs transition-colors duration-[var(--dur-fast)]",
+            "relative flex h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 truncate rounded-md text-meta transition-colors duration-fast",
             active ? "font-extrabold text-on-accent" : "font-semibold text-muted-foreground",
           )}
         >
@@ -98,21 +98,21 @@ export function MobileTabBar({ tripId, phase }: { tripId: string; phase?: TripPh
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="bottom" hideClose>
           <div className="flex items-center gap-3">
-            <SheetTitle className="min-w-0 flex-1 font-display text-[28px] leading-none">More</SheetTitle>
+            <SheetTitle className="min-w-0 flex-1 font-display text-page leading-none">More</SheetTitle>
             <DialogClose className="grid size-11 shrink-0 place-items-center rounded-sm border-2 border-border bg-card text-foreground">
               <X className="size-5" strokeWidth={2.5} aria-hidden="true" />
               <span className="sr-only">Close</span>
             </DialogClose>
           </div>
           <SheetDescription className="sr-only">Jump to a trip section</SheetDescription>
-          <div role="group" aria-label="Trip sections" className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-[14px] border-2 border-border bg-card">
+          <div role="group" aria-label="Trip sections" className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-md border-2 border-border bg-card">
             <button
               type="button"
               onClick={() => {
                 setOpen(false);
                 openFeedback(moreRef.current);
               }}
-              className="flex min-h-12 w-full items-center px-3.5 text-left text-sm font-bold"
+              className="flex min-h-12 w-full items-center px-3.5 text-left text-body font-bold"
             >
               Feedback
             </button>
@@ -126,7 +126,7 @@ export function MobileTabBar({ tripId, phase }: { tripId: string; phase?: TripPh
                 }}
                 aria-current={isNavActive(item.href, realPathname, base) ? "page" : undefined}
                 data-pending={pendingPathname != null && isNavActive(item.href, pendingPathname, base) ? "true" : undefined}
-                className="flex min-h-12 w-full items-center px-3.5 text-left text-sm font-bold aria-[current=page]:bg-muted"
+                className="flex min-h-12 w-full items-center px-3.5 text-left text-body font-bold aria-[current=page]:bg-muted"
               >
                 {item.label}
               </AppLink>
@@ -139,7 +139,7 @@ export function MobileTabBar({ tripId, phase }: { tripId: string; phase?: TripPh
                   setOpen(false);
                   window.dispatchEvent(new Event(OPEN_SHARE_EVENT));
                 }}
-                className="flex min-h-12 w-full items-center px-3.5 text-left text-sm font-bold aria-[current=page]:bg-muted"
+                className="flex min-h-12 w-full items-center px-3.5 text-left text-body font-bold aria-[current=page]:bg-muted"
               >
                 Share
               </button>

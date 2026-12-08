@@ -103,13 +103,13 @@ export function SavedCopyLine({
   if (deviceToday === NOT_STALE) return null;
   const { text, linkText, href } = savedCopyLineContent({ tripRef, startDate, endDate, renderedToday, deviceToday });
   return (
-    <p role="status" className="mb-4 rounded-md border border-border bg-muted px-3 py-2 text-sm text-foreground print:hidden">
+    <p role="status" className="mb-4 rounded-md border border-border bg-muted px-3 py-2 text-body text-foreground print:hidden">
       {text}
       {linkText && href ? (
         <>
           {" "}
           {/* A plain link on purpose: the layout's `today` only refreshes on a full page load. */}
-          <a href={href} className="font-medium underline underline-offset-2">
+          <a href={href} className="font-semibold underline underline-offset-2">
             {linkText}
           </a>
         </>

@@ -143,7 +143,7 @@ export function Timeline({
         className="py-5"
       />
     ) : (
-      <p className="text-[13px] font-medium text-muted-foreground">Nothing planned.</p>
+      <p className="text-meta font-semibold text-muted-foreground">Nothing planned.</p>
     );
   }
 
@@ -219,10 +219,10 @@ export function Timeline({
       {/* Untimed items, grouped by Category */}
       {anytime.length > 0 && (
         <div className={cn("flex flex-col border-t-2 border-border-soft pt-2.5 first:border-t-0 first:pt-0", !large && "border-dotted")}>
-          {entries.length > 0 && <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">Any time</p>}
+          {entries.length > 0 && <p className="text-label text-muted-foreground">Any time</p>}
           {groupByCategory(anytime.map((e) => e.item)).map((group) => (
             <div key={group.category} className="flex flex-col pt-4 first-of-type:pt-1 [&>h4+*]:border-t-0 [&>h4+*]:pt-1.5">
-              <h4 className="text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+              <h4 className="text-label text-muted-foreground">
                 {group.label}
               </h4>
               {group.items.map((it) => (
@@ -302,8 +302,8 @@ function TimeGutter({ time, large }: { time?: string | null; large?: boolean }) 
       className={cn(
         "shrink-0 tabular-nums",
         large
-          ? "w-[46px] text-[13px] leading-10 font-extrabold text-foreground max-md:w-[38px] max-md:text-xs"
-          : "w-11 text-[11px] leading-7 font-bold text-muted-foreground",
+          ? "w-[46px] text-meta leading-10 font-extrabold text-foreground max-md:w-[38px] max-md:text-meta"
+          : "w-11 text-caption leading-7 font-bold text-muted-foreground",
       )}
     >
       {time ?? ""}
@@ -433,7 +433,7 @@ function TransportRow({
 
   return (
     <DayRow large={large} alignTop={large} time={gutterTime} tile={<Tile large={large} icon={Icon} className={large ? TRANSPORT_TILE_LARGE : NEUTRAL_TILE} />}>
-      <div className={cn("flex min-w-0 flex-wrap items-center gap-1.5 text-sm leading-tight", large ? "min-h-10 max-md:min-h-8" : "min-h-7")}>
+      <div className={cn("flex min-w-0 flex-wrap items-center gap-1.5 text-body leading-tight", large ? "min-h-10 max-md:min-h-8" : "min-h-7")}>
         <EntryTitle
           editor={editor}
           target={tx ? { kind: "transport", transport: tx } : undefined}
@@ -444,32 +444,32 @@ function TransportRow({
           </span>
         </EntryTitle>
         {t.reference && (
-          <span className="rounded-full border-2 border-border bg-card px-1.5 text-[10px] font-extrabold leading-4 text-foreground lg:text-xs">
+          <span className="rounded-full border-2 border-border bg-card px-1.5 text-caption font-extrabold leading-4 text-foreground lg:text-meta">
             {t.reference}
           </span>
         )}
         <BookingStateBadge state={t.bookingState} bookBy={t.bookBy} compact />
         {sameDayLabels && (
-          <span className="text-xs font-medium tabular-nums text-muted-foreground">
+          <span className="text-meta font-semibold tabular-nums text-muted-foreground">
             {sameDayLabels.dep} → {sameDayLabels.arr}
           </span>
         )}
       </div>
       {(fromLabel || toLabel) && (
-        <div className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-medium text-muted-foreground">
+        <div className="mt-0.5 flex min-w-0 items-center gap-1 text-meta font-semibold text-muted-foreground">
           {fromLabel && <span className="min-w-0 break-words">{fromLabel}</span>}
           {fromLabel && toLabel && <ArrowRight className="size-3 shrink-0" aria-hidden="true" />}
           {toLabel && <span className="min-w-0 break-words">{toLabel}</span>}
         </div>
       )}
       {isDep && travelDetails && (
-        <p data-travel-details className="mt-0.5 text-xs font-medium text-muted-foreground break-words">{travelDetails}</p>
+        <p data-travel-details className="mt-0.5 text-meta font-semibold text-muted-foreground break-words">{travelDetails}</p>
       )}
       {isDep && depEntry && !depEntry.arrivesSameDay && depEntry.arrivalDateISO && (
-        <p className="mt-0.5 text-xs font-medium text-sun-text">Arrives {formatDayLabel(depEntry.arrivalDateISO)}</p>
+        <p className="mt-0.5 text-meta font-semibold text-sun-text">Arrives {formatDayLabel(depEntry.arrivalDateISO)}</p>
       )}
       {entry.connection && (
-        <p data-connection className="mt-0.5 text-xs font-medium text-muted-foreground break-words">{entry.connection}</p>
+        <p data-connection className="mt-0.5 text-meta font-semibold text-muted-foreground break-words">{entry.connection}</p>
       )}
       <AttachmentLinks attachments={attachments} />
     </DayRow>
@@ -580,9 +580,9 @@ function AccomCheckinRow({
       className="block"
     >
       {large ? (
-        <span className="block min-w-0 break-words text-sm font-semibold leading-tight text-foreground">Check in · {a.name}</span>
+        <span className="block min-w-0 break-words text-body font-semibold leading-tight text-foreground">Check in · {a.name}</span>
       ) : (
-        <span className="block break-words py-1 text-sm font-semibold leading-5 text-foreground">Check-in: {a.name}</span>
+        <span className="block break-words py-1 text-body font-semibold leading-5 text-foreground">Check-in: {a.name}</span>
       )}
     </EntryTitle>
   );
@@ -590,7 +590,7 @@ function AccomCheckinRow({
   const details = (
     <>
       {!large && a.confirmation && (
-        <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-muted-foreground">
+        <p className="mt-0.5 flex items-center gap-1 text-meta font-semibold text-muted-foreground">
           <Hash className="size-3 shrink-0" aria-hidden="true" />
           {a.confirmation}
         </p>
@@ -631,9 +631,9 @@ function AccomCheckoutRow({
         className="block"
       >
         {large ? (
-          <span className="block min-w-0 break-words text-sm font-semibold leading-tight text-foreground">Check out · {a.name}</span>
+          <span className="block min-w-0 break-words text-body font-semibold leading-tight text-foreground">Check out · {a.name}</span>
         ) : (
-          <span className="block break-words py-1 text-sm font-semibold leading-5 text-foreground">Check-out: {a.name}</span>
+          <span className="block break-words py-1 text-body font-semibold leading-5 text-foreground">Check-out: {a.name}</span>
         )}
       </EntryTitle>
       <AttachmentLinks attachments={attachments} />
@@ -676,7 +676,7 @@ function DayItemBody({
           attachments={attachments}
           className="flex-1"
         >
-          <span className="min-w-0 flex-1 break-words text-sm font-semibold leading-tight text-foreground">
+          <span className="min-w-0 flex-1 break-words text-body font-semibold leading-tight text-foreground">
             {item.title}
           </span>
         </EntryTitle>
@@ -692,7 +692,7 @@ function DayItemBody({
           />
         )}
       </div>
-      <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-muted-foreground">
+      <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-meta font-semibold text-muted-foreground">
         <CategoryPill category={item.category as Category} size="sm" />
         {timeLabel && <span className="tabular-nums">{timeLabel}</span>}
         <SlotFacts item={item} />

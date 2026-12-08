@@ -22,7 +22,7 @@ export function WishlistIdeaRow({ tripId, idea, nearLabel, votes, currentUserId,
   const meta = CATEGORIES_BY_VALUE.get(idea.category);
   const Icon = meta ? CATEGORY_ICON[meta.icon] : undefined;
   return (
-    <div className="flex flex-col gap-2.5 rounded-[16px] border-2 border-border bg-card px-3 py-2.5">
+    <div className="flex flex-col gap-2.5 rounded-md border-2 border-border bg-card px-3 py-2.5">
       <button
         type="button"
         aria-label={`Open ${idea.title}`}
@@ -31,13 +31,13 @@ export function WishlistIdeaRow({ tripId, idea, nearLabel, votes, currentUserId,
       >
         <span
           aria-hidden="true"
-          className={cn("grid size-10 shrink-0 place-items-center rounded-[12px] border-2 border-border", categoryClasses(idea.category).fill, "text-on-accent")}
+          className={cn("grid size-10 shrink-0 place-items-center rounded-sm border-2 border-border", categoryClasses(idea.category).fill, "text-on-accent")}
         >
           {Icon ? <Icon className="size-[18px]" strokeWidth={2.5} /> : <span className="size-2.5 rounded-full bg-current" />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-bold text-foreground">{idea.title}</span>
-          {nearLabel ? <span className="block truncate text-[13px] text-muted-foreground">{nearLabel}</span> : null}
+          <span className="block truncate text-body font-bold text-foreground">{idea.title}</span>
+          {nearLabel ? <span className="block truncate text-meta text-muted-foreground">{nearLabel}</span> : null}
         </span>
       </button>
       {currentUserId && <VoteControl tripId={tripId} itemId={idea.id} votes={votes} currentUserId={currentUserId} />}

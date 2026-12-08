@@ -89,7 +89,7 @@ export function dayChrome(day: DayViewData, s: DaySlotShared) {
   const prevHref = day.prevDate ? tripPath(s.slug, `/day/${day.prevDate}`) : null;
   const nextHref = day.nextDate ? tripPath(s.slug, `/day/${day.nextDate}`) : null;
   const addButton = day.surprise?.whole ? null : (
-    <DayAddMenu key={day.date} {...addProps(day, s)} label="Add to this day" variant="primary" size="md" className="h-11 whitespace-nowrap rounded-full px-5 text-sm font-extrabold" />
+    <DayAddMenu key={day.date} {...addProps(day, s)} label="Add to this day" variant="primary" size="md" className="h-11 whitespace-nowrap rounded-full px-5 text-body font-extrabold" />
   );
   return (
     <DayHeader
@@ -123,9 +123,9 @@ function DayBody({ day, shared }: { day: DayViewData; shared: DaySlotShared }) {
   const shown = day.date === shared.shownDate;
   const tonightOnTop = day.phase === "travelling" && day.tonight != null;
   return (
-    <div data-day-body className="flex flex-col gap-3.5 lg:gap-[18px]">
+    <div data-day-body className="flex flex-col gap-3.5 lg:gap-gutter">
       {phoneWeather ? <div className="md:hidden">{phoneWeather}</div> : null}
-      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-[18px]">
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-gutter">
         {tonightOnTop && phoneTonight ? <div data-slot="tonight" className="md:hidden">{phoneTonight}</div> : null}
         <div className="md:hidden">
           <DayPlanCard data={day} size="phone" shown={shown} />
@@ -133,7 +133,7 @@ function DayBody({ day, shared }: { day: DayViewData; shared: DaySlotShared }) {
         <div className="hidden md:block">
           <DayPlanCard data={day} size="desktop" shown={shown} />
         </div>
-        <div data-day-side className="flex flex-col gap-3.5 lg:sticky lg:top-6 lg:self-start lg:gap-[18px] lg:data-tall:static">
+        <div data-day-side className="flex flex-col gap-3.5 lg:sticky lg:top-6 lg:self-start lg:gap-gutter lg:data-tall:static">
           {desktopWeather ? <div className="hidden md:block">{desktopWeather}</div> : null}
           {!tonightOnTop && phoneTonight ? <div data-slot="tonight" className="md:hidden">{phoneTonight}</div> : null}
           {desktopTonight ? <div data-slot="tonight" className="hidden md:block">{desktopTonight}</div> : null}

@@ -36,15 +36,15 @@ export function StopActionsSheet({
         <div className="flex items-center gap-3">
           <div
             className={cn(
-              "grid size-11 shrink-0 place-items-center rounded-xl border-2 border-border font-display text-lg font-extrabold",
+              "grid size-11 shrink-0 place-items-center rounded-xl border-2 border-border font-display text-title font-extrabold",
               rough ? "border-dashed bg-muted" : HUE_CLASSES[hue].fill,
             )}
           >
             {number}
           </div>
           <div className="min-w-0 flex-1">
-            <SheetTitle className="font-display text-[28px] leading-none">{name}</SheetTitle>
-            {meta && <p className="text-xs font-semibold text-muted-foreground">{meta}</p>}
+            <SheetTitle className="font-display text-page leading-none">{name}</SheetTitle>
+            {meta && <p className="text-meta font-semibold text-muted-foreground">{meta}</p>}
           </div>
         </div>
         {groups.map((group, i) => (
@@ -52,7 +52,7 @@ export function StopActionsSheet({
             key={i}
             role="group"
             aria-label={`Actions ${i + 1}`}
-            className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-[14px] border-2 border-border bg-card"
+            className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-md border-2 border-border bg-card"
           >
             {group.map((item) => (
               <button
@@ -64,14 +64,14 @@ export function StopActionsSheet({
                   item.onSelect();
                 }}
                 className={cn(
-                  "flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-sm font-bold disabled:opacity-45",
+                  "flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-body font-bold disabled:opacity-45",
                   item.destructive && "text-coral-text",
                 )}
               >
                 {item.icon}
                 <span className="flex-1">{item.label}</span>
                 {item.hint && (
-                  <span className="max-w-[40%] text-right text-xs font-semibold text-muted-foreground">
+                  <span className="max-w-[40%] text-right text-meta font-semibold text-muted-foreground">
                     {item.hint}
                   </span>
                 )}

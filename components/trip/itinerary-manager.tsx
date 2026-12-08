@@ -106,6 +106,7 @@ import {
   sortableKeyboardCoordinates,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { DURATION } from "@/lib/motion";
 
 // Spec 2026-10-06 §P: the ten open-on-demand dialogs load when first opened,
 // not with the Plan. Each mounts only while open (see the Dialogs block).
@@ -1807,7 +1808,7 @@ export function ItineraryManager({
         data-testid="plan-mobile-list"
         // MOTION.md P12: the list behind the full-screen stop sheet scales back.
         data-sheet-open={sheetStop ? "" : undefined}
-        className="flex origin-top flex-col transition-transform duration-[var(--dur-slow)] data-[sheet-open]:scale-[0.97] lg:hidden"
+        className="flex origin-top flex-col transition-transform duration-slow data-[sheet-open]:scale-[0.97] lg:hidden"
       >
         <DndContext
           // A fixed id: dnd-kit's fallback is a module-global counter, which drifts between server and client.
@@ -1819,9 +1820,9 @@ export function ItineraryManager({
           onDragEnd={handleDragEnd}
         >
           {hasRoughStops && (
-            <div className="mb-3 flex min-h-14 items-center gap-2.5 rounded-[14px] border-2 border-dashed border-border bg-sun/30 px-3.5 py-2">
+            <div className="mb-3 flex min-h-14 items-center gap-2.5 rounded-md border-2 border-dashed border-border bg-sun/30 px-3.5 py-2">
               <CalendarClock className="size-4" aria-hidden />
-              <p className="flex-1 text-[13px] font-semibold">Some stops don’t have dates yet.</p>
+              <p className="flex-1 text-meta font-semibold">Some stops don’t have dates yet.</p>
               <Button
                 variant="primary"
                 size="sm"
@@ -1952,18 +1953,18 @@ export function ItineraryManager({
                 onDragEnd={handleDragEnd}
               >
                 {/* MOTION.md P6: the dragged plan lifts, tilted, while its row stays as a dashed placeholder. */}
-                <DragOverlay dropAnimation={{ duration: 180, easing: "cubic-bezier(.2,.8,.2,1)" }}>
+                <DragOverlay dropAnimation={{ duration: DURATION.base * 1000, easing: "cubic-bezier(.2,.8,.2,1)" }}>
                   {activeDrag?.type === "item" ? (
-                    <div className="rotate-[-1deg] rounded-xl border-2 border-border bg-card px-3.5 py-2 text-sm font-bold shadow-hard-4">
+                    <div className="rotate-[-1deg] rounded-xl border-2 border-border bg-card px-3.5 py-2 text-body font-bold shadow-hard-4">
                       {activeDrag.title}
                     </div>
                   ) : null}
                 </DragOverlay>
                 {/* Firm up survives the redesign as a slim row whenever rough stops exist. */}
                 {hasRoughStops && (
-                  <div className="mb-3 flex min-h-14 items-center gap-2.5 rounded-[14px] border-2 border-dashed border-border bg-sun/30 px-3.5 py-2">
+                  <div className="mb-3 flex min-h-14 items-center gap-2.5 rounded-md border-2 border-dashed border-border bg-sun/30 px-3.5 py-2">
                     <CalendarClock className="size-4" aria-hidden />
-                    <p className="flex-1 text-[13px] font-semibold">Some stops don’t have dates yet.</p>
+                    <p className="flex-1 text-meta font-semibold">Some stops don’t have dates yet.</p>
                     <Button
                       variant="primary"
                       size="sm"
@@ -2480,7 +2481,7 @@ export function ItineraryManager({
                 focusMain();
               }}
             >
-              <SheetTitle className="font-display text-[28px] leading-none">Assign “{assigningStop.name}” to a Chapter</SheetTitle>
+              <SheetTitle className="font-display text-page leading-none">Assign “{assigningStop.name}” to a Chapter</SheetTitle>
               <div className="flex flex-col gap-2">
                 {planChapters.map((c) => (
                   <Button key={c.id} variant="ghost" className="min-h-11 justify-start"

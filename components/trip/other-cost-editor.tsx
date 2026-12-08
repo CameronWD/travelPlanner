@@ -239,7 +239,7 @@ function OtherCostDialog({
                 disabled={submitting}
               />
 
-              <label className="flex items-center gap-2 text-sm font-medium">
+              <label className="flex items-center gap-2 text-body font-semibold">
                 <input
                   type="checkbox"
                   checked={form.paid}
@@ -253,7 +253,7 @@ function OtherCostDialog({
                     }));
                   }}
                   disabled={submitting}
-                  className="size-4 rounded border-input accent-primary"
+                  className="size-4 rounded-full border-input accent-primary"
                 />
                 Paid
               </label>

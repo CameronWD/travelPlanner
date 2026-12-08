@@ -16,7 +16,7 @@ export function StopBadge({
   return (
     <span
       className={cn(
-        "grid size-10 place-items-center rounded-xl border-2 border-border font-display text-lg font-extrabold text-on-accent",
+        "grid size-10 place-items-center rounded-xl border-2 border-border font-display text-title font-extrabold text-on-accent",
         rough ? "border-dashed bg-muted text-foreground" : HUE_CLASSES[stopHue(sortOrder)].fill,
         className,
       )}

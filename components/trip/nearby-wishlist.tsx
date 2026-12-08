@@ -44,7 +44,7 @@ export function NearbyWishlist({
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-label={open ? "Collapse nearby wishlist items" : "Expand nearby wishlist items"}
-          className="flex min-h-11 items-center gap-2 rounded-md text-[13px] font-extrabold text-foreground transition-colors hover:text-muted-foreground"
+          className="flex min-h-11 items-center gap-2 rounded-md text-meta font-extrabold text-foreground transition-colors hover:text-muted-foreground"
         >
           {open ? (
             <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
@@ -74,10 +74,10 @@ export function NearbyWishlist({
                     href={tripHref("/wishlist")}
                     className="min-w-0 flex-1 transition-colors hover:text-muted-foreground"
                   >
-                    <span className="block truncate text-[13px] font-extrabold text-foreground">
+                    <span className="block truncate text-meta font-extrabold text-foreground">
                       {item.title}
                     </span>
-                    <span className="text-xs font-semibold text-muted-foreground">
+                    <span className="text-meta font-semibold text-muted-foreground">
                       {distanceLabel}
                     </span>
                   </Link>
@@ -125,7 +125,7 @@ export function NearbyWishlist({
           <div className="mt-3 border-t-2 border-border-soft pt-3">
             <Link
               href={tripHref("/wishlist")}
-              className="inline-flex min-h-11 items-center text-xs font-extrabold text-muted-foreground transition-colors hover:text-foreground"
+              className="inline-flex min-h-11 items-center text-meta font-extrabold text-muted-foreground transition-colors hover:text-foreground"
             >
               See full wishlist
             </Link>

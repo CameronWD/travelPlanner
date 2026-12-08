@@ -13,7 +13,7 @@ export function Tile({ icon: I, className, large }: { icon: LucideIcon | undefin
       className={cn(
         "grid shrink-0 place-items-center border-2 border-border",
         // Explicit 12px: this repo's rounded-xl is 24px (a circle at 40px).
-        large ? "size-10 rounded-[12px] max-md:size-8 max-md:rounded-[10px]" : "size-7 rounded-sm",
+        large ? "size-10 rounded-sm max-md:size-8 max-md:rounded-sm" : "size-7 rounded-sm",
         className,
       )}
     >

@@ -105,7 +105,7 @@ function RenameDialogForm({
           disabled={isPending}
         />
         {error && (
-          <p className="mt-2 text-sm text-destructive" role="alert">
+          <p className="mt-2 text-body text-destructive" role="alert">
             {error}
           </p>
         )}
@@ -180,7 +180,7 @@ function CreateVariantForm({
           aria-label="What-if plan name"
           disabled={isPending}
         />
-        {error && <p className="mt-2 text-sm text-destructive" role="alert">{error}</p>}
+        {error && <p className="mt-2 text-body text-destructive" role="alert">{error}</p>}
       </div>
       <DialogFooter>
         <DialogClose asChild><Button variant="outline" type="button">Cancel</Button></DialogClose>
@@ -209,7 +209,7 @@ function DiscardDialog({ forkName, open, onOpenChange, onConfirm, isPending }: D
         <DialogHeader>
           <DialogTitle>Discard &ldquo;{forkName}&rdquo;?</DialogTitle>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground py-2">
+        <p className="text-body text-muted-foreground py-2">
           This will permanently delete this what-if plan and all its plan data. This cannot be undone.
         </p>
         <DialogFooter>
@@ -302,7 +302,7 @@ export function ForkSwitcher({ tripId, forks, phase }: ForkSwitcherProps) {
           <Button
             variant="outline"
             size="sm"
-            className="gap-1.5 font-medium"
+            className="gap-1.5 font-semibold"
             aria-label={`Active plan: ${activeLabel}. Open plan switcher`}
           >
             <GitBranch className="size-3.5 shrink-0" aria-hidden="true" />
@@ -320,7 +320,7 @@ export function ForkSwitcher({ tripId, forks, phase }: ForkSwitcherProps) {
             {activeForkId === null && (
               <Check className="size-4 shrink-0" aria-hidden="true" />
             )}
-            <span className={activeForkId === null ? "pl-0 font-medium" : "pl-6"}>
+            <span className={activeForkId === null ? "pl-0 font-semibold" : "pl-6"}>
               Real plan
             </span>
           </DropdownMenuItem>
@@ -335,7 +335,7 @@ export function ForkSwitcher({ tripId, forks, phase }: ForkSwitcherProps) {
               {activeForkId === fork.id && (
                 <Check className="size-4 shrink-0" aria-hidden="true" />
               )}
-              <span className={activeForkId === fork.id ? "font-medium min-w-0 flex-1 break-words" : "min-w-0 flex-1 break-words pl-6"}>
+              <span className={activeForkId === fork.id ? "font-semibold min-w-0 flex-1 break-words" : "min-w-0 flex-1 break-words pl-6"}>
                 {fork.name}
               </span>
               {/* Rename + duplicate + discard actions for this fork */}
@@ -347,8 +347,8 @@ export function ForkSwitcher({ tripId, forks, phase }: ForkSwitcherProps) {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
-                  className="tap-target size-8"
+                  size="icon-sm"
+                  className="tap-target "
                   aria-label={`Rename ${fork.name}`}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -360,8 +360,8 @@ export function ForkSwitcher({ tripId, forks, phase }: ForkSwitcherProps) {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
-                  className="tap-target size-8"
+                  size="icon-sm"
+                  className="tap-target "
                   aria-label={`Duplicate ${fork.name}`}
                   disabled={atCap}
                   onClick={(e) => { e.stopPropagation(); setCreateTarget({ mode: "duplicate", source: fork }); }}
@@ -371,8 +371,8 @@ export function ForkSwitcher({ tripId, forks, phase }: ForkSwitcherProps) {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
-                  className="tap-target size-8 text-destructive hover:bg-destructive/10"
+                  size="icon-sm"
+                  className="tap-target text-destructive hover:bg-destructive/10"
                   aria-label={`Discard ${fork.name}`}
                   onClick={(e) => {
                     e.stopPropagation();

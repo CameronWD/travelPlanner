@@ -173,7 +173,7 @@ export function DigestPanel({ tripId, initial }: DigestPanelProps) {
         <div className="min-w-0">
           <label
             htmlFor={switchId}
-            className="text-sm font-medium text-foreground"
+            className="text-body font-semibold text-foreground"
           >
             Your digest for this trip
           </label>
@@ -188,9 +188,9 @@ export function DigestPanel({ tripId, initial }: DigestPanelProps) {
         />
       </div>
 
-      {saveError && <p className="text-xs text-destructive">{saveError}</p>}
+      {saveError && <p className="text-meta text-destructive">{saveError}</p>}
 
-      <p className="max-w-reading text-xs text-muted-foreground">
+      <p className="max-w-reading text-meta text-muted-foreground">
         One push in the evening, carrying whatever is true that day: a payment
         due, checklist items falling due, that day&rsquo;s reminders, and
         tomorrow&rsquo;s plan once tomorrow falls inside the trip. On a travel
@@ -205,26 +205,26 @@ export function DigestPanel({ tripId, initial }: DigestPanelProps) {
       {localResolved &&
         (deviceCount === 0 ? (
           <div className="flex flex-col gap-2">
-            <p className="text-xs text-muted-foreground">
+            <p className="text-meta text-muted-foreground">
               No device is set up yet, so there&rsquo;s nowhere to send this.
             </p>
             <Link
               href="/account"
-              className="self-start text-xs font-medium text-foreground underline underline-offset-2"
+              className="self-start text-meta font-semibold text-foreground underline underline-offset-2"
             >
               Manage devices
             </Link>
           </div>
         ) : myDevice ? (
           <div className="flex flex-col gap-1.5">
-            <p className="flex items-center gap-2 text-sm text-foreground">
+            <p className="flex items-center gap-2 text-body text-foreground">
               <Smartphone className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className="truncate">
                 This device will receive it{storedZone ? ` · ${storedZone}` : ""}
               </span>
             </p>
             {myDevice.timezone === null && (
-              <p className="flex items-start gap-2 text-xs text-destructive">
+              <p className="flex items-start gap-2 text-meta text-destructive">
                 <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                 <span>
                   This device recorded no timezone, so there is no local 8pm to
@@ -235,7 +235,7 @@ export function DigestPanel({ tripId, initial }: DigestPanelProps) {
               </p>
             )}
             {zoneIsUnserved && (
-              <p className="flex items-start gap-2 text-xs text-destructive">
+              <p className="flex items-start gap-2 text-meta text-destructive">
                 <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                 <span>
                   Nothing is scheduled to reach {storedZone}. Teepee dispatches at a few
@@ -248,7 +248,7 @@ export function DigestPanel({ tripId, initial }: DigestPanelProps) {
               </p>
             )}
             {zoneIsStale && (
-              <p className="flex items-start gap-2 text-xs text-destructive">
+              <p className="flex items-start gap-2 text-meta text-destructive">
                 <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                 <span>
                   You are in {liveZone}, but the digest is still scheduled against{" "}
@@ -269,25 +269,25 @@ export function DigestPanel({ tripId, initial }: DigestPanelProps) {
           // claim the dispatcher cannot back up is exactly what let the
           // 2026-09-17 test send report success while nothing arrived.
           <div className="flex flex-col gap-2">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-body text-muted-foreground">
               This device isn&rsquo;t confirmed yet. Reload this page, or
               check Manage devices to see what&rsquo;s on file.
             </p>
             <Link
               href="/account"
-              className="self-start text-xs font-medium text-foreground underline underline-offset-2"
+              className="self-start text-meta font-semibold text-foreground underline underline-offset-2"
             >
               Manage devices
             </Link>
           </div>
         ) : (
           <div className="flex flex-col gap-2">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-body text-muted-foreground">
               This device isn&rsquo;t set up to receive your digest.
             </p>
             <Link
               href="/account"
-              className="self-start text-xs font-medium text-foreground underline underline-offset-2"
+              className="self-start text-meta font-semibold text-foreground underline underline-offset-2"
             >
               Manage devices
             </Link>
@@ -320,14 +320,14 @@ export function DigestPanel({ tripId, initial }: DigestPanelProps) {
             ? `Sent a test to ${devices}. There’s nothing to report today, so your real digest would stay silent.`
             : `Sent today’s digest to ${devices}.`;
           return (
-            <p className="text-xs text-foreground">
+            <p className="text-meta text-foreground">
               <span>{headline}</span>{" "}
               <span className="text-muted-foreground">
                 If it doesn&rsquo;t arrive, that device may have lost
                 permission. Check{" "}
                 <Link
                   href="/account"
-                  className="font-medium text-foreground underline underline-offset-2"
+                  className="font-semibold text-foreground underline underline-offset-2"
                 >
                   Devices
                 </Link>{" "}
@@ -337,16 +337,16 @@ export function DigestPanel({ tripId, initial }: DigestPanelProps) {
           );
         })()}
         {testResult?.success === false && (
-          <p className="text-xs text-destructive">{formError(testResult) ?? "The test digest could not be sent."}</p>
+          <p className="text-meta text-destructive">{formError(testResult) ?? "The test digest could not be sent."}</p>
         )}
       </div>
 
       {/* ── Why silence is not breakage ── */}
-      <p className="max-w-reading text-xs text-muted-foreground">
+      <p className="max-w-reading text-meta text-muted-foreground">
         A digest is only sent when there is something to say. On a day with no
         payment due, no checklist item, no reminder and nothing coming up, you
         get nothing at all. That is working correctly, not a delivery failure.
-        Use <span className="font-medium text-foreground">Send me a test</span>{" "}
+        Use <span className="font-semibold text-foreground">Send me a test</span>{" "}
         if you want to check the pipe rather than wait.
       </p>
     </div>

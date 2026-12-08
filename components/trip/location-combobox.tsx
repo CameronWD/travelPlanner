@@ -145,7 +145,7 @@ function LocationOptions({ query, setQuery, filteredStops, homeBaseName, disable
         <li>
           <button
             type="button"
-            className="w-full rounded px-3 py-2 text-left text-sm hover:bg-muted text-muted-foreground"
+            className="w-full rounded-full px-3 py-2 text-left text-body hover:bg-muted text-muted-foreground"
             onClick={() => select({ kind: "none" })}
           >
             None
@@ -157,7 +157,7 @@ function LocationOptions({ query, setQuery, filteredStops, homeBaseName, disable
           <li>
             <button
               type="button"
-              className="w-full rounded px-3 py-2 text-left text-sm hover:bg-muted"
+              className="w-full rounded-full px-3 py-2 text-left text-body hover:bg-muted"
               onClick={() => select({ kind: "home" })}
             >
               🏠 {homeBaseName}
@@ -170,7 +170,7 @@ function LocationOptions({ query, setQuery, filteredStops, homeBaseName, disable
           <li key={stop.id}>
             <button
               type="button"
-              className="w-full rounded px-3 py-2 text-left text-sm hover:bg-muted"
+              className="w-full rounded-full px-3 py-2 text-left text-body hover:bg-muted"
               onClick={() => select({ kind: "stop", stopId: stop.id, name: stop.name })}
             >
               {stop.name}
@@ -191,17 +191,17 @@ function LocationOptions({ query, setQuery, filteredStops, homeBaseName, disable
           <ul aria-label="Places" className="flex flex-col gap-0.5 rounded-lg border border-border bg-card p-1 max-h-48 overflow-y-auto">
             {suggestions.map((s) => (
               <li key={s.id}>
-                <button type="button" className="w-full rounded px-3 py-2 text-left text-sm hover:bg-muted" onClick={() => void choose(s.id)}>
+                <button type="button" className="w-full rounded-full px-3 py-2 text-left text-body hover:bg-muted" onClick={() => void choose(s.id)}>
                   <span className="block truncate font-bold">{s.mainText}</span>
-                  {s.secondaryText ? <span className="block truncate text-xs text-muted-foreground">{s.secondaryText}</span> : null}
+                  {s.secondaryText ? <span className="block truncate text-meta text-muted-foreground">{s.secondaryText}</span> : null}
                 </button>
               </li>
             ))}
           </ul>
-          <p translate="no" className="text-right text-[11px] font-semibold text-muted-foreground">Google Maps</p>
+          <p translate="no" className="text-right text-caption font-semibold text-muted-foreground">Google Maps</p>
         </>
       )}
-      {available ? null : <p className="text-[13px] font-semibold text-muted-foreground">{PLACE_FIELD_HINT}</p>}
+      {available ? null : <p className="text-meta font-semibold text-muted-foreground">{PLACE_FIELD_HINT}</p>}
     </div>
   );
 }

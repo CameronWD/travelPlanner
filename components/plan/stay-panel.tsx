@@ -38,7 +38,7 @@ export interface StayPanelProps {
   onAdd(): void;
 }
 
-const ADD_CLASS = "tap-target shrink-0 lg:hidden whitespace-nowrap text-xs font-bold text-coral-text";
+const ADD_CLASS = "tap-target shrink-0 lg:hidden whitespace-nowrap text-meta font-bold text-coral-text";
 
 /** The first non-blank line of an Accommodation's notes. */
 function firstLine(notes: string | null | undefined): string | null {
@@ -119,16 +119,16 @@ function StayBlock({
   return (
     <li
       data-testid="stay-block"
-      className="relative min-w-0 lg:rounded-3xl has-[button:focus-visible]:outline-[3px] has-[button:focus-visible]:outline-ring"
+      className="relative min-w-0 lg:rounded-xl has-[button:focus-visible]:outline-[3px] has-[button:focus-visible]:outline-ring"
     >
       <div
         data-testid="stay-phone"
-        className="flex min-w-0 flex-col gap-0.5 rounded-xl border-2 border-border bg-background px-2.5 py-2 text-xs text-foreground/80 hover:bg-teal/10 lg:hidden"
+        className="flex min-w-0 flex-col gap-0.5 rounded-xl border-2 border-border bg-background px-2.5 py-2 text-meta text-foreground/80 hover:bg-teal/10 lg:hidden"
       >
         <button
           type="button"
           onClick={() => onOpen(a.id)}
-          className="truncate text-left text-[13px] font-bold text-foreground after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none"
+          className="truncate text-left text-meta font-bold text-foreground after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none"
         >
           {a.name}
         </button>
@@ -162,7 +162,7 @@ function StayBlock({
           <button
             type="button"
             onClick={() => onOpen(a.id)}
-            className="block max-w-full truncate text-left after:absolute after:inset-0 after:rounded-3xl after:content-[''] focus-visible:outline-none"
+            className="block max-w-full truncate text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none"
           >
             {a.name}
           </button>
@@ -171,12 +171,12 @@ function StayBlock({
         <div className="@container">
           <div className="grid gap-3 @lg:grid-cols-3">
             <StayField heading="When">
-              <p className="text-sm font-semibold">{stayWindowLabel(a)}</p>
-              <p className="text-sm text-foreground/80">{nightsLabel}</p>
+              <p className="text-body font-semibold">{stayWindowLabel(a)}</p>
+              <p className="text-body text-foreground/80">{nightsLabel}</p>
             </StayField>
             {a.address && (
               <StayField heading="Where">
-                <p className="flex min-w-0 items-start gap-1.5 text-sm">
+                <p className="flex min-w-0 items-start gap-1.5 text-body">
                   <span className="min-w-0 line-clamp-2 break-words" title={a.address}>{a.address}</span>
                   <StayMapLink a={a} className="relative z-10 shrink-0 text-foreground/80" />
                 </p>
@@ -186,13 +186,13 @@ function StayBlock({
               <StayField heading="Booking">
                 {a.confirmation && <StayConfirmation value={a.confirmation} />}
                 {a.bookingState === "TO_BOOK" && <StayToBook a={a} />}
-                {cost && <StayCost cost={cost} paid={paid} className="text-sm" />}
+                {cost && <StayCost cost={cost} paid={paid} className="text-body" />}
               </StayField>
             )}
           </div>
         </div>
         {hasMore && (
-          <div data-testid="stay-card-more" className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground/70">
+          <div data-testid="stay-card-more" className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-foreground/70">
             {note && <StayNote note={note} />}
             {files > 0 && <StayFiles count={files} />}
             {a.needsConfirmation && <StayMarker id={a.id} />}
@@ -206,7 +206,7 @@ function StayBlock({
 function StayField({ heading, children }: { heading: string; children: React.ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <h4 className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-foreground/60">{heading}</h4>
+      <h4 className="text-label text-foreground/60">{heading}</h4>
       {children}
     </div>
   );
@@ -216,7 +216,7 @@ function CoverageLine({ coverage, onAdd }: { coverage: Exclude<StayCoverage, { k
   const addLabel = coverage.kind === "covered" || coverage.kind === "partial" ? "Add another place" : "Add a stay";
   return (
     <>
-      <p data-testid="stay-coverage" className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-semibold">
+      <p data-testid="stay-coverage" className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-meta font-semibold">
         <span
           className={cn(
             coverage.kind === "covered" && "text-teal-text",
@@ -251,12 +251,12 @@ export function StayPanel({ stop, accommodations, homeCurrency, onOpen, onAdd }:
       aria-labelledby={headingId}
       data-testid="stay-panel"
       className={cn(
-        "flex min-w-0 flex-col gap-2 rounded-[14px] border-2 border-border bg-card px-3 py-2.5",
+        "flex min-w-0 flex-col gap-2 rounded-md border-2 border-border bg-card px-3 py-2.5",
         (rough || coverage.kind === "none") && "border-dashed",
         coverage.kind === "none" && "bg-coral/20",
       )}
     >
-      <h3 id={headingId} className="flex items-center gap-1.5 font-display text-base font-extrabold leading-tight">
+      <h3 id={headingId} className="flex items-center gap-1.5 font-display text-body font-extrabold leading-tight">
         <BedDouble className="size-4 shrink-0" aria-hidden="true" />
         Where you&rsquo;re staying
       </h3>
@@ -268,7 +268,7 @@ export function StayPanel({ stop, accommodations, homeCurrency, onOpen, onAdd }:
         </ul>
       )}
       {rough ? (
-        <p className="text-[13px] font-bold text-muted-foreground">Needs dates first</p>
+        <p className="text-meta font-bold text-muted-foreground">Needs dates first</p>
       ) : (
         <CoverageLine coverage={coverage} onAdd={onAdd} />
       )}

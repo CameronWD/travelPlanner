@@ -123,7 +123,7 @@ describe("DayAddMenu (spec 2026-10-13 D5)", () => {
       expect(plus.className).toContain("size-11");
       expect(plus.className).toContain("rounded-full");
       expect(plus.className).toContain("bg-foreground");
-      expect(plus.className).toContain("shadow-cta");
+      expect(plus.className).toContain("shadow-pop");
       expect(plus.className).toContain("pressable");
       expect(plus.className).not.toContain("size-9");
       expect(plus).toHaveTextContent("");

@@ -57,7 +57,7 @@ export function DangerZone({ tripId, tripName }: DangerZoneProps) {
   return (
     <div>
       {error && (
-        <p className="mb-3 text-sm font-medium text-destructive">{error}</p>
+        <p className="mb-3 text-body font-semibold text-destructive">{error}</p>
       )}
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogTrigger asChild>

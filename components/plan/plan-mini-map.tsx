@@ -53,10 +53,10 @@ export function PlanMapButton({ stops, home, legPaths }: PlanMapButtonProps) {
         ref={buttonRef}
         type="button"
         onClick={() => setOpen(true)}
-        className="pressable flex w-full items-center gap-2.5 rounded-[22px] border-2 border-border bg-card px-3.5 py-3 text-left shadow-hard-4"
+        className="pressable flex w-full items-center gap-2.5 rounded-lg border-2 border-border bg-card px-3.5 py-3 text-left shadow-hard-4"
       >
         <MapIcon className="size-5 shrink-0" aria-hidden="true" />
-        <span className="flex-1 font-display text-base font-extrabold">Route map</span>
+        <span className="flex-1 font-display text-body font-extrabold">Route map</span>
         <Maximize2 className="size-4 shrink-0" aria-hidden="true" />
       </button>
       <PlanMapDialog open={open} onOpenChange={setOpen} stops={stops} home={home} legPaths={legPaths} />

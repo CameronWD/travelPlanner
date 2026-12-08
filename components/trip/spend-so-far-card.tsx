@@ -37,10 +37,10 @@ export function SpendSoFarCard({ spend, homeCurrency, compact = false }: SpendSo
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-label text-muted-foreground">Paid so far</h3>
         </div>
-        <p className="mt-1 font-display text-[26px] font-extrabold leading-[1.1] tracking-[-0.03em] tabular-nums text-foreground">
+        <p className="mt-1 font-display text-page font-extrabold leading-[1.1] tracking-[-0.03em] tabular-nums text-foreground">
           {paid}
         </p>
-        <p className="mt-0.5 text-xs font-semibold text-muted-foreground">
+        <p className="mt-0.5 text-meta font-semibold text-muted-foreground">
           of {est} cost{abs ? ` · ${abs} ${direction}` : ""}
         </p>
       </Card>
@@ -60,21 +60,21 @@ export function SpendSoFarCard({ spend, homeCurrency, compact = false }: SpendSo
         <div className="flex flex-col gap-3">
           {/* Cost total */}
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm text-muted-foreground min-w-0 truncate">Cost total</span>
-            <span className="tabular-nums font-medium">
+            <span className="text-body text-muted-foreground min-w-0 truncate">Cost total</span>
+            <span className="tabular-nums font-semibold">
               {formatMoney(costTotalMinor, homeCurrency)}
             </span>
           </div>
 
           {/* Paid so far with variance chip */}
           <div className="flex items-start justify-between gap-2">
-            <span className="text-sm font-medium min-w-0 truncate">Paid so far</span>
+            <span className="text-body font-semibold min-w-0 truncate">Paid so far</span>
             <div className="flex flex-col items-end gap-0.5">
               <span className="tabular-nums font-semibold">
                 {formatMoney(paidSoFarMinor, homeCurrency)}
               </span>
               {varianceMinor !== 0 && (
-                <div className="flex items-center gap-1 text-sm">
+                <div className="flex items-center gap-1 text-body">
                   {isOver ? (
                     <TrendingUp
                       className="size-3.5 text-over"
@@ -102,15 +102,15 @@ export function SpendSoFarCard({ spend, homeCurrency, compact = false }: SpendSo
 
           {/* Cost remaining */}
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm text-muted-foreground min-w-0 truncate">Cost remaining</span>
-            <span className="tabular-nums font-medium">
+            <span className="text-body text-muted-foreground min-w-0 truncate">Cost remaining</span>
+            <span className="tabular-nums font-semibold">
               {formatMoney(costRemainingMinor, homeCurrency)}
             </span>
           </div>
 
           {/* Trip elapsed footer */}
           {tripElapsedPct != null && (
-            <p className="mt-1 text-xs text-muted-foreground border-t border-border pt-2">
+            <p className="mt-1 text-meta text-muted-foreground border-t border-border pt-2">
               ≈{tripElapsedPct}% of the trip elapsed
             </p>
           )}

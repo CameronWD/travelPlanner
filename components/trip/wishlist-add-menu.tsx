@@ -79,7 +79,7 @@ export function WishlistAddMenu({
       <button
         type="button"
         aria-label="Add an idea"
-        className={cn("pressable grid size-11 place-items-center rounded-full border-2 border-border bg-foreground text-background shadow-cta", className)}
+        className={cn("pressable grid size-11 place-items-center rounded-full border-2 border-border bg-foreground text-background shadow-pop shadow-pop-coral", className)}
       >
         <Plus className="size-5" aria-hidden="true" />
       </button>
@@ -91,7 +91,7 @@ export function WishlistAddMenu({
       </Button>
     );
 
-  const rowClass = "flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-sm font-bold";
+  const rowClass = "flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-body font-bold";
 
   return (
     <>
@@ -111,8 +111,8 @@ export function WishlistAddMenu({
               if (picked.current) e.preventDefault();
             }}
           >
-            <SheetTitle className="font-display text-[28px] leading-none">Add an idea</SheetTitle>
-            <div role="group" aria-label="How to add it" className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-[14px] border-2 border-border bg-card">
+            <SheetTitle className="font-display text-page leading-none">Add an idea</SheetTitle>
+            <div role="group" aria-label="How to add it" className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-md border-2 border-border bg-card">
               {choices.map(({ label, icon: ChoiceIcon, open }) => (
                 <button
                   key={label}

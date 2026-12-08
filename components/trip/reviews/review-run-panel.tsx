@@ -106,7 +106,7 @@ export function ReviewRunPanel({ tripId, state, fallbackTimeZone }: ReviewRunPan
           Deep Review
         </Button>
       </div>
-      <p className="text-[13px] font-medium text-muted-foreground">{hint}</p>
+      <p className="text-meta font-semibold text-muted-foreground">{hint}</p>
       {dialog}
     </section>
   );

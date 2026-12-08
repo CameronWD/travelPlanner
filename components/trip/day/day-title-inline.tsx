@@ -33,7 +33,7 @@ export function DayTitleInline({ stopId, date, title }: { stopId: string | null;
           onKeyDown={ed.onKeyDown}
           placeholder="Sintra day trip"
           maxLength={DAY_TITLE_MAX_LENGTH}
-          className="h-6 w-full max-w-xs rounded-md border-2 border-input bg-card px-2 py-0 text-center text-sm leading-none font-semibold text-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="h-6 w-full max-w-xs rounded-md border-2 border-input bg-card px-2 py-0 text-center text-body leading-none font-semibold text-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
         />
       </>
     );
@@ -45,7 +45,7 @@ export function DayTitleInline({ stopId, date, title }: { stopId: string | null;
         type="button"
         onClick={ed.startEditing}
         aria-label={`Edit the day title, ${title}`}
-        className="tap-target max-w-full truncate rounded px-1 text-sm font-bold leading-5 text-muted-foreground hover:text-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="tap-target max-w-full truncate rounded-full px-1 text-body font-bold leading-5 text-muted-foreground hover:text-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <span>{title}</span>
       </button>
@@ -56,7 +56,7 @@ export function DayTitleInline({ stopId, date, title }: { stopId: string | null;
     <button
       type="button"
       onClick={ed.startEditing}
-      className="tap-target rounded px-1 text-sm font-semibold leading-5 text-muted-foreground hover:text-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="tap-target rounded-full px-1 text-body font-semibold leading-5 text-muted-foreground hover:text-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       Add a title
     </button>

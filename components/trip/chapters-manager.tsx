@@ -76,7 +76,7 @@ export function ChaptersManager({ tripId, chapters }: ChaptersManagerProps) {
   return (
     <div className="flex flex-col gap-4">
       {error && (
-        <p className="text-sm font-medium text-destructive">{error}</p>
+        <p className="text-body font-semibold text-destructive">{error}</p>
       )}
       {hasChapters ? (
         <div className="flex flex-col gap-2">
@@ -93,7 +93,7 @@ export function ChaptersManager({ tripId, chapters }: ChaptersManagerProps) {
                 {/* Left: chip + date range */}
                 <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
                   <ChapterChip name={chapter.name} colour={chapter.colour} />
-                  <span className="text-sm text-muted-foreground">
+                  <span className="text-body text-muted-foreground">
                     {chapter.startDate && chapter.endDate
                       ? formatDateRange(chapter.startDate, chapter.endDate)
                       : "No dates"}

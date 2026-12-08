@@ -30,14 +30,14 @@ export function ReminderList({ reminders, onAdd }: { reminders: ReminderItem[]; 
   const earlier = reminders.filter((r) => r.past);
 
   const row = (r: ReminderItem) => (
-    <li key={r.id} className={r.past || r.dismissed ? "flex flex-col text-sm opacity-60" : "flex flex-col text-sm"}>
+    <li key={r.id} className={r.past || r.dismissed ? "flex flex-col text-body opacity-60" : "flex flex-col text-body"}>
       <div className="flex items-center gap-2">
         <Bell className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="min-w-0 flex-1 break-words text-foreground">{r.title}</span>
-        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{formatDayLabel(r.date)}</span>
+        <span className="shrink-0 text-meta tabular-nums text-muted-foreground">{formatDayLabel(r.date)}</span>
         {r.dismissed && (
           <>
-            <span className="shrink-0 text-xs font-bold text-muted-foreground">Dismissed</span>
+            <span className="shrink-0 text-meta font-bold text-muted-foreground">Dismissed</span>
             <Button
               type="button"
               variant="ghost"
@@ -58,8 +58,8 @@ export function ReminderList({ reminders, onAdd }: { reminders: ReminderItem[]; 
         <Button
           type="button"
           variant="ghost"
-          size="icon"
-          className="size-7 shrink-0"
+          size="icon-sm"
+          className="shrink-0"
           aria-label={`Edit reminder: ${r.title}`}
           onClick={() => setEditing(r)}
         >
@@ -79,7 +79,7 @@ export function ReminderList({ reminders, onAdd }: { reminders: ReminderItem[]; 
       )}
       {earlier.length > 0 && (
         <div className="flex flex-col gap-1">
-          <h4 className="text-xs font-extrabold text-muted-foreground">Earlier</h4>
+          <h4 className="text-meta font-extrabold text-muted-foreground">Earlier</h4>
           <ul aria-label="Earlier reminders" className="flex flex-col gap-1">
             {earlier.map(row)}
           </ul>

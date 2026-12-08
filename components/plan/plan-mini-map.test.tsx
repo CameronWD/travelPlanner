@@ -44,7 +44,7 @@ describe("PlanMapButton (spec 2026-10-04 §C)", () => {
   it("is a compact Route map button card — the rail draws no map", () => {
     renderButton();
     const button = screen.getByRole("button", { name: "Route map" });
-    expect(button.className).toMatch(/rounded-\[22px\]/);
+    expect(button.className).toMatch(/rounded-lg/);
     expect(button.className).toMatch(/shadow-hard-4/);
     expect(screen.queryByTestId("map")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();

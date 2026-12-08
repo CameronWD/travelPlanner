@@ -118,7 +118,7 @@ export function AddFromGlobeDialog({
         </DialogHeader>
 
         {markers.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-body text-muted-foreground">
             Your Globe has no markers yet.
           </p>
         ) : (
@@ -144,18 +144,18 @@ export function AddFromGlobeDialog({
                       className="flex items-center justify-between gap-3 rounded-md border-2 border-border bg-background py-1.5 pl-3 pr-1.5"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-extrabold text-foreground">
+                        <p className="truncate text-meta font-extrabold text-foreground">
                           {marker.title}
                         </p>
                         {(marker.city ?? marker.country) && (
-                          <p className="text-xs font-semibold text-muted-foreground">
+                          <p className="text-meta font-semibold text-muted-foreground">
                             {[marker.city, marker.country].filter(Boolean).join(", ")}
                           </p>
                         )}
                       </div>
 
                       {isAdded ? (
-                        <span className="mr-1.5 inline-flex shrink-0 items-center gap-1 rounded-full border-2 border-border bg-success px-2 py-0.5 text-[10px] font-extrabold leading-tight text-success-foreground">
+                        <span className="mr-1.5 inline-flex shrink-0 items-center gap-1 rounded-full border-2 border-border bg-success px-2 py-0.5 text-caption font-extrabold leading-tight text-success-foreground">
                           <Check className="size-3" aria-hidden="true" />
                           Added
                         </span>

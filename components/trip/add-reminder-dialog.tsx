@@ -78,7 +78,7 @@ export function AboutSelect({
       onChange={(e) => onChange(e.target.value)}
       disabled={disabled}
       aria-label="About"
-      className="flex h-12 w-full rounded-md border-2 border-input bg-card px-4 text-base font-semibold text-foreground sm:text-[15px]"
+      className="flex h-12 w-full rounded-md border-2 border-input bg-card px-4 text-body font-semibold text-foreground sm:text-body"
     >
       <option value="">The whole trip</option>
       {about.stops.length > 0 && (

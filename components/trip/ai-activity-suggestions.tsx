@@ -102,7 +102,7 @@ export function AiActivitySuggestions({
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="flex min-h-11 items-center gap-1 text-xs font-extrabold text-muted-foreground hover:text-foreground"
+            className="flex min-h-11 items-center gap-1 text-meta font-extrabold text-muted-foreground hover:text-foreground"
             aria-label={expanded ? "Collapse suggestions" : "Expand suggestions"}
           >
             {expanded ? (
@@ -116,7 +116,7 @@ export function AiActivitySuggestions({
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 rounded-md border-2 border-destructive bg-destructive/10 px-3 py-2 text-[13px] font-semibold text-foreground">
+        <div className="flex items-center gap-2 rounded-md border-2 border-destructive bg-destructive/10 px-3 py-2 text-meta font-semibold text-foreground">
           <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
           {error}
         </div>
@@ -124,7 +124,7 @@ export function AiActivitySuggestions({
 
       {hasSuggestions && expanded && (
         <div className="flex flex-col gap-1.5 rounded-lg border-2 border-border bg-hue-lilac/25 p-3 shadow-hard-2">
-          <p className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-foreground">
+          <p className="mb-1 text-label text-foreground">
             AI suggestions for {stopName}
           </p>
           <ul className="flex flex-col gap-2">
@@ -134,17 +134,17 @@ export function AiActivitySuggestions({
                 <li
                   key={s.title}
                   className={cn(
-                    "flex items-start justify-between gap-3 rounded-md border-2 border-border bg-card px-3 py-2.5 text-sm",
+                    "flex items-start justify-between gap-3 rounded-md border-2 border-border bg-card px-3 py-2.5 text-body",
                     added && "opacity-60",
                   )}
                 >
                   <div className="flex flex-col gap-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[13px] font-extrabold leading-snug">{s.title}</span>
+                      <span className="text-meta font-extrabold leading-snug">{s.title}</span>
                       <CategoryPill category={s.category} size="sm" />
                     </div>
                     {s.note && (
-                      <p className="text-xs text-muted-foreground leading-snug">
+                      <p className="text-meta text-muted-foreground leading-snug">
                         {s.note}
                       </p>
                     )}

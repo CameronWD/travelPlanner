@@ -12,7 +12,7 @@ export function AddCard({ label, className, type = "button", ...props }: AddCard
       type={type}
       {...props}
       className={cn(
-        "tap-target hidden min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-border px-3.5 text-[13px] font-bold text-coral-text hover:bg-muted/50 focus-visible:outline-[3px] focus-visible:outline-ring lg:flex",
+        "tap-target hidden min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-border px-3.5 text-meta font-bold text-coral-text hover:bg-muted/50 focus-visible:outline-[3px] focus-visible:outline-ring lg:flex",
         className,
       )}
     >

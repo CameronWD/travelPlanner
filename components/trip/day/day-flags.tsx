@@ -4,7 +4,7 @@ import type { DayFlag } from "@/lib/day-view-loader";
 
 export function DayFlagLine({ flag }: { flag: DayFlag }) {
   return (
-    <div data-slot="day-flag" className="island flex items-start gap-2 rounded-xl bg-sun px-3 py-2 text-[13px] font-semibold">
+    <div data-slot="day-flag" className="island flex items-start gap-2 rounded-xl bg-sun px-3 py-2 text-meta font-semibold">
       <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={2.5} aria-label="Warning" />
       <p className="min-w-0 flex-1 break-words">{flag.message}</p>
     </div>

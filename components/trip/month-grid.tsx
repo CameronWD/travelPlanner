@@ -125,7 +125,7 @@ export function MonthGrid({
       {/* Weekday header — kit micro/label type; the tiles carry the full date for assistive tech. */}
       <div
         aria-hidden="true"
-        className="grid grid-cols-7 gap-1 px-0.5 text-center text-[10px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground sm:gap-2 sm:text-left sm:text-[11px] lg:text-xs"
+        className="grid grid-cols-7 gap-1 px-0.5 text-center text-label text-muted-foreground sm:gap-2 sm:text-left lg:text-meta"
       >
         {MONTH_GRID_WEEKDAYS.map((wd) => (
           <span key={wd}>
@@ -145,7 +145,7 @@ export function MonthGrid({
               aria-hidden="true"
               style={{ gridRow: weekIdx + 1, gridColumn: `${band.startCol + 1} / span ${band.span}` }}
               className={cn(
-                "pointer-events-none z-10 mx-1 mt-1 hidden min-w-0 self-start truncate rounded-sm px-2 py-0.5 text-[10px] font-extrabold uppercase leading-tight tracking-[0.08em] lg:block lg:text-xs",
+                "pointer-events-none z-10 mx-1 mt-1 hidden min-w-0 self-start truncate rounded-sm px-2 py-0.5 text-label leading-tight lg:block lg:text-meta",
                 HUE_CLASSES[stopHue(sortOrderByStop.get(band.stopId) ?? 0)].chip,
               )}
             >
@@ -165,7 +165,7 @@ export function MonthGrid({
           }
 
           const dayNum = parseISODate(cell.dateISO).getUTCDate();
-          const numberClass = "font-display text-xs font-extrabold leading-none sm:text-lg";
+          const numberClass = "font-display text-meta font-extrabold leading-none sm:text-title";
 
           if (!inWindow(cell.dateISO)) {
             // In the month, outside the trip: the kit's soft-outlined, muted tile.
@@ -247,7 +247,7 @@ export function MonthGrid({
               {...dropProps}
               className={cn(
                 tile,
-                "border-border transition-[transform,box-shadow] duration-[var(--dur-fast)] ease-pop hover:shadow-hard-1",
+                "border-border transition-[transform,box-shadow] duration-fast ease-pop hover:shadow-hard-1",
                 day?.stop
                   ? cn(stopPillClass(day.stop.sortOrder), stopBandBorderClass(day.stop.sortOrder), "border-l-4 sm:border-l-8 lg:pt-9")
                   : "bg-card text-foreground xl:pt-2.5",
@@ -261,7 +261,7 @@ export function MonthGrid({
                 <span className="hidden min-w-0 flex-wrap items-center justify-end gap-0.5 sm:flex lg:flex-nowrap lg:overflow-hidden">
                   {markers.map((marker, i) => <MarkerIcon key={marker.key} marker={marker} over={i >= MAX_MARKERS ? "lg:hidden" : ""} />)}
                   {markers.length > MAX_MARKERS && (
-                    <span className="hidden shrink-0 text-[10px] font-bold leading-none lg:inline-flex lg:text-xs">+{markers.length - MAX_MARKERS}</span>
+                    <span className="hidden shrink-0 text-caption font-bold leading-none lg:inline-flex lg:text-meta">+{markers.length - MAX_MARKERS}</span>
                   )}
                 </span>
               </span>
@@ -269,27 +269,27 @@ export function MonthGrid({
               {day?.stop && (
                 // One line, ellipsis, never a break inside a word (LA-125): the cell is
                 // a dense grid, so the name clamps and the title carries the rest.
-                <span title={day.stop.name} className="mt-1 shrink-0 truncate text-[7px] font-extrabold uppercase leading-tight sm:mt-2 sm:text-[10px] sm:tracking-[0.08em] lg:hidden">
+                <span title={day.stop.name} className="mt-1 shrink-0 truncate text-caption font-extrabold uppercase leading-tight sm:mt-2 sm:tracking-[0.08em] lg:hidden">
                   {day.stop.name}
                 </span>
               )}
               {day?.stop?.country && (
-                <span title={day.stop.country} className="hidden shrink-0 truncate text-[11px] font-medium leading-tight lg:block lg:text-xs">{day.stop.country}</span>
+                <span title={day.stop.country} className="hidden shrink-0 truncate text-caption font-semibold leading-tight lg:block lg:text-meta">{day.stop.country}</span>
               )}
               {dayTitles?.[cell.dateISO]?.title && (
-                <span className="mt-0.5 hidden shrink-0 truncate text-[10px] font-bold leading-tight sm:block">
+                <span className="mt-0.5 hidden shrink-0 truncate text-caption font-bold leading-tight sm:block">
                   {dayTitles[cell.dateISO].title}
                 </span>
               )}
               {things.shown.length > 0 && (
                 <ul data-day-things className="mt-1 hidden min-w-0 flex-col gap-0.5 lg:flex">
                   {things.shown.map((t) => (
-                    <li key={t.id} title={t.label} aria-label={t.label} className="truncate text-[11px] font-medium leading-tight lg:text-xs">
+                    <li key={t.id} title={t.label} aria-label={t.label} className="truncate text-caption font-semibold leading-tight lg:text-meta">
                       {t.time && <span className="hidden @min-[96px]:inline">{t.time} </span>}
                       {t.title}
                     </li>
                   ))}
-                  {things.more > 0 && <li className="text-[11px] font-bold leading-tight text-muted-foreground lg:text-xs">+{things.more} more</li>}
+                  {things.more > 0 && <li className="text-caption font-bold leading-tight text-muted-foreground lg:text-meta">+{things.more} more</li>}
                 </ul>
               )}
               {itemCount > 0 && (
@@ -325,16 +325,16 @@ export function MonthGrid({
       {/* Marker key: what the top-right tile glyphs mean — Check-in/Check-out
           are constant, Transport modes only when seen this month. */}
       <ul aria-label="Markers" className="flex flex-wrap gap-3">
-        <li className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        <li className="flex items-center gap-1.5 text-meta font-semibold text-muted-foreground">
           <BedDouble className="size-3.5 shrink-0" aria-hidden="true" />
           Check-in
         </li>
-        <li className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        <li className="flex items-center gap-1.5 text-meta font-semibold text-muted-foreground">
           <DoorOpen className="size-3.5 shrink-0" aria-hidden="true" />
           Check-out
         </li>
         {modesInMonth.map((m) => (
-          <li key={m.value} className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+          <li key={m.value} className="flex items-center gap-1.5 text-meta font-semibold text-muted-foreground">
             <m.icon className="size-3.5 shrink-0" aria-hidden="true" />
             {m.label}
           </li>

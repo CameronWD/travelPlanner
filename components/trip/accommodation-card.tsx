@@ -85,7 +85,7 @@ export function AccommodationCard({
         "flex flex-col gap-2.5 px-4 py-3",
         embedded
           ? "rounded-none border-0 bg-transparent"
-          : "rounded-xl border border-border bg-hue-leaf/25 shadow-soft transition-shadow hover:shadow-soft-lg",
+          : "rounded-xl border border-border bg-hue-leaf/25 shadow-hard-2 transition-shadow hover:shadow-hard-3",
         isPending && "opacity-60 pointer-events-none",
       )}
     >
@@ -97,11 +97,11 @@ export function AccommodationCard({
         />
         <div className="flex flex-1 items-start justify-between gap-3 min-w-0">
           <div className="min-w-0">
-            <h4 {...highlightAttrs(highlight, "name", "font-display text-base font-semibold leading-tight text-foreground truncate")}>
+            <h4 {...highlightAttrs(highlight, "name", "font-display text-body font-semibold leading-tight text-foreground truncate")}>
               {a.name}
             </h4>
             {a.address && (
-              <div className="mt-0.5 flex items-center gap-1 text-xs text-foreground/80">
+              <div className="mt-0.5 flex items-center gap-1 text-meta text-foreground/80">
                 {/* No decorative pin here: MapLink below renders the real one,
                     and help-legend.tsx teaches that glyph as "has a location"
                     (HG-02/HG-10). This MapLink call always has a real address
@@ -132,7 +132,7 @@ export function AccommodationCard({
       </div>
 
       {/* Dates + nights */}
-      <div className="flex flex-wrap items-center gap-3 text-xs text-foreground/80">
+      <div className="flex flex-wrap items-center gap-3 text-meta text-foreground/80">
         <div className="flex items-center gap-1.5">
           <Calendar className="size-3.5 shrink-0" aria-hidden="true" />
           <span {...highlightAttrs(highlight, ["checkIn", "checkOut"])}>{dateRange}</span>
@@ -151,7 +151,7 @@ export function AccommodationCard({
 
       {/* Confirmation */}
       {a.confirmation && (
-        <div className="flex items-center gap-1.5 text-xs text-foreground/80">
+        <div className="flex items-center gap-1.5 text-meta text-foreground/80">
           <Hash className="size-3 shrink-0" aria-hidden="true" />
           <span {...highlightAttrs(highlight, "confirmation", "font-mono")}>{a.confirmation}</span>
           <span className="font-semibold text-foreground">· Confirmed</span>
@@ -160,7 +160,7 @@ export function AccommodationCard({
 
       {/* Notes */}
       {a.notes && (
-        <div className="flex items-start gap-1.5 text-xs text-foreground/80">
+        <div className="flex items-start gap-1.5 text-meta text-foreground/80">
           <StickyNote className="size-3.5 mt-0.5 shrink-0" aria-hidden="true" />
           <p className="line-clamp-2">{a.notes}</p>
         </div>
@@ -173,7 +173,7 @@ export function AccommodationCard({
             <Badge
               key={w}
               variant="warning"
-              className="flex w-fit items-center gap-1 text-xs"
+              className="flex w-fit items-center gap-1 text-meta"
             >
               <AlertTriangle className="size-3" aria-hidden="true" />
               {w}

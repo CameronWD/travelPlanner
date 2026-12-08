@@ -33,7 +33,7 @@ function OpenInMaps({ point }: { point: DayMapPoint }) {
   const apple = appleMapsUrl({ lat: point.lat, lng: point.lng, label: point.label });
   if (!google && !apple) return null;
   return (
-    <span className="flex flex-wrap gap-2 text-xs">
+    <span className="flex flex-wrap gap-2 text-meta">
       {google && <a href={google} target="_blank" rel="noopener noreferrer" className={linkClass}>Google Maps</a>}
       {apple && <a href={apple} target="_blank" rel="noopener noreferrer" className={linkClass}>Apple Maps</a>}
     </span>
@@ -43,7 +43,7 @@ function OpenInMaps({ point }: { point: DayMapPoint }) {
 function TimeFromPrevious({ point, prev, hops }: { point: DayMapPoint; prev: DayMapPoint | undefined; hops: DayMapHop[] | undefined }) {
   const hop = point.kind === "item" && prev ? hops?.find((h) => h.toId === point.id) : undefined;
   if (!hop || !prev || hop.minutes == null || hop.mode == null) return null;
-  return <span className="text-xs">{travelPhrase({ minutes: hop.minutes, mode: hop.mode, estimated: hop.estimated })} from {prev.label}</span>;
+  return <span className="text-meta">{travelPhrase({ minutes: hop.minutes, mode: hop.mode, estimated: hop.estimated })} from {prev.label}</span>;
 }
 
 function DirectionsFromPrevious({ point, prev }: { point: DayMapPoint; prev: DayMapPoint | undefined }) {
@@ -52,7 +52,7 @@ function DirectionsFromPrevious({ point, prev }: { point: DayMapPoint; prev: Day
   const apple = appleDirectionsUrl([prev, point]);
   if (!google && !apple) return null;
   return (
-    <span className="flex flex-wrap gap-2 text-xs">
+    <span className="flex flex-wrap gap-2 text-meta">
       <span className="text-muted-foreground">Directions from previous:</span>
       {google && <a href={google} target="_blank" rel="noopener noreferrer" className={linkClass}>Google</a>}
       {apple && <a href={apple} target="_blank" rel="noopener noreferrer" className={linkClass}>Apple</a>}
@@ -64,8 +64,6 @@ function FitDay({ points }: { points: { lat: number; lng: number }[] }) {
   useFitBounds(points, { padding: 40 });
   return null;
 }
-
-const ROUTE_COLOR = "#2563eb";
 
 function categoryHex(point: DayMapPoint, dark: boolean): string {
   return hueHex(categoryMeta((point.category ?? "OTHER") as Category).hue, dark);
@@ -90,7 +88,8 @@ function ItemWalks({ points, dark }: { points: DayMapPoint[]; dark: boolean }) {
   );
 }
 
-function DayRoute({ routePoints, hops }: { routePoints: DayMapPoint[]; hops: DayMapHop[] | undefined }) {
+function DayRoute({ routePoints, hops, dark }: { routePoints: DayMapPoint[]; hops: DayMapHop[] | undefined; dark: boolean }) {
+  const routeColor = hueHex("indigo", dark);
   const path = useMemo(() => routePoints.map((p) => ({ lat: p.lat, lng: p.lng })), [routePoints]);
   const legs = useMemo(() => {
     if (!hops) return null;
@@ -102,14 +101,14 @@ function DayRoute({ routePoints, hops }: { routePoints: DayMapPoint[]; hops: Day
       return from && to ? [{ key: `${h.fromId}>${h.toId}`, path: [from, to], polyline: h.polyline }] : [];
     });
   }, [hops, routePoints]);
-  if (!legs) return <MapPolyline path={path} color={ROUTE_COLOR} weight={3} opacity={0.7} dashed />;
+  if (!legs) return <MapPolyline path={path} color={routeColor} weight={3} opacity={0.7} dashed />;
   return (
     <>
       {legs.map((leg) =>
         leg.polyline ? (
-          <MapPolyline key={leg.key} encodedPath={leg.polyline} color={ROUTE_COLOR} weight={4} opacity={0.85} />
+          <MapPolyline key={leg.key} encodedPath={leg.polyline} color={routeColor} weight={4} opacity={0.85} />
         ) : (
-          <MapPolyline key={leg.key} path={leg.path} color={ROUTE_COLOR} weight={3} opacity={0.7} dashed />
+          <MapPolyline key={leg.key} path={leg.path} color={routeColor} weight={3} opacity={0.7} dashed />
         ),
       )}
     </>
@@ -120,7 +119,7 @@ function DayPointList({ points }: { points: DayMapPoint[] }) {
   return (
     <ol className="flex flex-col gap-2">
       {points.map((point) => (
-        <li key={`${point.kind}:${point.id}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+        <li key={`${point.kind}:${point.id}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-body">
           <span className="font-bold">{point.label}</span>
           <OpenInMaps point={point} />
         </li>
@@ -152,10 +151,10 @@ export function DayMap({ tripId, model, highlightId, fill = false }: { tripId: s
         dark={isDark}
         fallback={<MapUnavailable><DayPointList points={points} /></MapUnavailable>}
         style={fill ? undefined : { height: 360 }}
-        className={fill ? "min-h-[240px] w-full flex-1 overflow-hidden rounded-lg border border-border shadow-sm" : "w-full rounded-2xl overflow-hidden border border-border shadow-sm"}
+        className={fill ? "min-h-[240px] w-full flex-1 overflow-hidden rounded-lg border border-border shadow-hard-1" : "w-full rounded-xl overflow-hidden border border-border shadow-hard-1"}
       >
         <FitDay points={points.flatMap((p) => (p.end ? [p, p.end] : [p]))} />
-        {routePoints.length >= 2 && <DayRoute routePoints={routePoints} hops={model.hops} />}
+        {routePoints.length >= 2 && <DayRoute routePoints={routePoints} hops={model.hops} dark={isDark} />}
         <ItemWalks points={points} dark={isDark} />
         {points.map((point) =>
           point.kind === "item" && point.end ? (
@@ -180,7 +179,7 @@ export function DayMap({ tripId, model, highlightId, fill = false }: { tripId: s
               onClose={() => setOpenKey(null)}
             >
               <div className="flex min-w-[min(160px,80vw)] max-w-[min(260px,90vw)] flex-col gap-1 leading-normal">
-                <strong className="text-sm">{point.label}</strong>
+                <strong className="text-body">{point.label}</strong>
                 <OpenInMaps point={point} />
                 <TimeFromPrevious point={point} prev={perItemPrev[point.id]} hops={model.hops} />
                 <DirectionsFromPrevious point={point} prev={perItemPrev[point.id]} />

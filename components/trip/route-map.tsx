@@ -90,7 +90,7 @@ function herePinHtml(n: number, sortOrder: number, dark: boolean, desktop: boole
   const pin = pinHtml({ variant: "stop", fill: stopFill(sortOrder, dark), label: String(n), dark, size });
   const tagEnter = enter ? " tp-tag-drop" : "";
   const pinEnter = enter ? " tp-pin-pop" : "";
-  return `<div class="relative"><span class="absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-border bg-coral px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.08em] text-on-accent${tagEnter}" data-here-tag>They're here</span><div class="rounded-full shadow-[0_0_0_6px_hsl(var(--coral)/0.35)]${pinEnter}">${pin}</div></div>`;
+  return `<div class="relative"><span class="absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-border bg-coral px-2 py-0.5 text-label text-on-accent${tagEnter}" data-here-tag>They're here</span><div class="rounded-full ring-6 ring-coral/35${pinEnter}">${pin}</div></div>`;
 }
 
 // Same "home" pin (ink rounded square, "H") the Day map uses for the stay.
@@ -163,7 +163,7 @@ function FitRoute({ points }: { points: Point[] }) {
   return null;
 }
 
-const popupText = "block text-xs font-medium text-muted-foreground";
+const popupText = "block text-meta font-semibold text-muted-foreground";
 
 // ---------------------------------------------------------------------------
 // Map component
@@ -268,8 +268,8 @@ export function RouteMap({ stops, height = 360, home = null, showReturn = false,
               onClose={() => setOpenId(null)}
             >
               <div className="min-w-[min(140px,80vw)] max-w-[min(240px,90vw)] leading-normal">
-                <strong className="block font-display text-sm font-extrabold">{stop.name}</strong>
-                {stop.chapterName && <span className="block text-xs font-semibold text-muted-foreground">{stop.chapterName}</span>}
+                <strong className="block font-display text-body font-extrabold">{stop.name}</strong>
+                {stop.chapterName && <span className="block text-meta font-semibold text-muted-foreground">{stop.chapterName}</span>}
                 <span className={popupText}>{formatDateRange(stop.arriveDate, stop.departDate)}</span>
               </div>
             </HtmlPin>
@@ -285,7 +285,7 @@ export function RouteMap({ stops, height = 360, home = null, showReturn = false,
             onClose={() => setOpenId(null)}
           >
             <div className="min-w-[min(120px,80vw)] max-w-[min(200px,90vw)] leading-normal">
-              <strong className="block font-display text-sm font-extrabold">{home.name}</strong>
+              <strong className="block font-display text-body font-extrabold">{home.name}</strong>
               <span className={popupText}>Home base</span>
             </div>
           </HtmlPin>

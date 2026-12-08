@@ -48,8 +48,8 @@ function Body({ file, onOpenChange, onSaved }: Omit<FileTitleDialogProps, "file"
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-title`}>Title</Label>
         <Input id={`${id}-title`} value={value} maxLength={120} onChange={(e) => setValue(e.target.value)} autoFocus />
-        <p className="text-xs text-muted-foreground">Leave empty to show the filename.</p>
-        {error && <p className="text-xs font-medium text-destructive">{error}</p>}
+        <p className="text-meta text-muted-foreground">Leave empty to show the filename.</p>
+        {error && <p className="text-meta font-semibold text-destructive">{error}</p>}
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" size="md" onClick={() => onOpenChange(false)}>

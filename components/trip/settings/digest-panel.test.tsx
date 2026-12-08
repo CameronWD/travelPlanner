@@ -197,7 +197,7 @@ describe("DigestPanel", () => {
 
     const line = await screen.findByText("No device is set up yet, so there’s nowhere to send this.");
     expect(line).toBeInTheDocument();
-    expect(line.className).toContain("text-xs");
+    expect(line.className).toContain("text-meta");
     const link = screen.getByRole("link", { name: /manage devices/i });
     expect(link).toHaveAttribute("href", "/account");
   });

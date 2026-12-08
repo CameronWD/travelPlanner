@@ -273,7 +273,7 @@ export function TripDetailsForm({ tripId, defaultValues }: TripDetailsFormProps)
           strike={false}
           defaultChecked={defaultValues.roundTrip ?? true}
           disabled={isPending}
-          className="text-sm"
+          className="text-body"
           label="Nudge me to book a flight home from the last stop."
         />
       </Field>
@@ -281,7 +281,7 @@ export function TripDetailsForm({ tripId, defaultValues }: TripDetailsFormProps)
       {!WHAT_IF_PLANS_HIDDEN && (
         <div className="space-y-1.5">
           <div className="flex min-h-11 items-center justify-between gap-3">
-            <label htmlFor="forksEnabled" className="min-w-0 flex-1 text-sm font-semibold text-foreground">
+            <label htmlFor="forksEnabled" className="min-w-0 flex-1 text-body font-semibold text-foreground">
               What-if plans
             </label>
             <Switch
@@ -293,10 +293,10 @@ export function TripDetailsForm({ tripId, defaultValues }: TripDetailsFormProps)
               className="disabled:opacity-45"
             />
           </div>
-          <p id="forksEnabled-description" className="text-xs text-muted-foreground">
+          <p id="forksEnabled-description" className="text-meta text-muted-foreground">
             Keep what-if plans beside the real plan. Off by default.
           </p>
-          {forksError && <p className="text-xs text-destructive">{forksError}</p>}
+          {forksError && <p className="text-meta text-destructive">{forksError}</p>}
         </div>
       )}
 
@@ -305,7 +305,7 @@ export function TripDetailsForm({ tripId, defaultValues }: TripDetailsFormProps)
           Save changes
         </Button>
         {saved && (
-          <span className="flex items-center gap-1.5 text-sm text-teal-text">
+          <span className="flex items-center gap-1.5 text-body text-teal-text">
             <CheckCircle2 className="size-4" aria-hidden="true" />
             Saved!
           </span>

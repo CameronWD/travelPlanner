@@ -43,7 +43,7 @@ export function RouteMapPreview({
     <span
       data-slot="map-off-frame"
       className={cn(
-        "rounded-full border-2 border-border bg-card px-2.5 py-0.5 text-xs font-extrabold",
+        "rounded-full border-2 border-border bg-card px-2.5 py-0.5 text-meta font-extrabold",
         focusChip ? "shrink-0" : "absolute top-3 left-3 max-w-[45%] truncate",
       )}
     >
@@ -68,7 +68,7 @@ export function RouteMapPreview({
         <div className="absolute top-3 right-32 left-3 flex items-center gap-1.5">
           <span
             data-slot="map-focus"
-            className="min-w-0 truncate rounded-full border-2 border-border bg-foreground px-2.5 py-0.5 text-xs font-extrabold text-background"
+            className="min-w-0 truncate rounded-full border-2 border-border bg-foreground px-2.5 py-0.5 text-meta font-extrabold text-background"
           >
             {focusChip}
           </span>

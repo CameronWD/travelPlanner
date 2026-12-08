@@ -121,8 +121,8 @@ export function CardActionCluster({
       {onEdit && (
         <Button
           variant="ghost"
-          size="icon"
-          className="relative size-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
+          size="icon-sm"
+          className="relative pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
           disabled={isPending}
           onClick={onEdit}
           aria-label={editLabel}
@@ -134,8 +134,8 @@ export function CardActionCluster({
       {onDelete && (
         <Button
           variant="ghost"
-          size="icon"
-          className="hidden sm:inline-flex relative size-8 text-destructive hover:bg-destructive/10 hover:text-destructive pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
+          size="icon-sm"
+          className="hidden sm:inline-flex relative text-destructive hover:bg-destructive/10 hover:text-destructive pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
           disabled={isPending}
           loading={isPending}
           onClick={onDelete}

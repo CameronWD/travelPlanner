@@ -7,7 +7,7 @@ describe("ChapterDivider (PLAN.md §1.3)", () => {
   it("an upper-cased pill in the chapter colour, a rule, and the summary", () => {
     const { container } = render(<ChapterDivider name="Italy" colour="rose" summary="2 stops · 15–27 Dec" actions={<button>Firm up</button>} />);
     const pill = screen.getByText("Italy");
-    expect(pill.className).toContain("uppercase");
+    expect(pill.className).toContain("text-label");
     expect(pill.className).toContain(hueClasses("rose").fill);
     expect(container.querySelector("[data-rule]")!.className).toContain("bg-muted");
     expect(screen.getByText("2 stops · 15–27 Dec")).toBeInTheDocument();

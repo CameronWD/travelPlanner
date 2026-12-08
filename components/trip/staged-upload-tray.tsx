@@ -211,24 +211,24 @@ export function StagedUploadTray({
 
   return (
     <div className="space-y-2 rounded-xl border border-border bg-card p-3">
-      <p className={cn("font-bold text-foreground", compact ? "text-xs" : "text-sm")}>Ready to add</p>
+      <p className={cn("font-bold text-foreground", compact ? "text-meta" : "text-body")}>Ready to add</p>
       <ul className="space-y-2">
         {tray.staged.map(({ key, file, title, error, uploadError }) => (
           <li key={key} className="space-y-1.5">
             <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1">
-                <p className={cn("truncate font-semibold text-foreground", compact ? "text-xs" : "text-sm")}>
+                <p className={cn("truncate font-semibold text-foreground", compact ? "text-meta" : "text-body")}>
                   {file.name}
                 </p>
-                <p className={cn("text-muted-foreground", compact ? "text-[11px]" : "text-xs")}>
+                <p className={cn("text-muted-foreground", compact ? "text-caption" : "text-meta")}>
                   {mimeLabel(file.type)} · {formatBytes(file.size)}
                 </p>
               </div>
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="size-8 shrink-0 hover:bg-muted"
+                size="icon-sm"
+                className="shrink-0 hover:bg-muted"
                 aria-label={`Remove ${file.name}`}
                 disabled={tray.uploading}
                 onClick={() => tray.remove(key)}
@@ -243,7 +243,7 @@ export function StagedUploadTray({
               maxLength={ATTACHMENT_TITLE_MAX}
               value={title}
               disabled={tray.uploading}
-              className={compact ? "h-9 px-3 text-xs sm:text-xs" : undefined}
+              className={compact ? "h-9 px-3 text-meta sm:text-meta" : undefined}
               onChange={(e) => tray.setTitle(key, e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") e.preventDefault();
@@ -252,7 +252,7 @@ export function StagedUploadTray({
             {error ?? uploadError ? (
               <p
                 role="alert"
-                className="rounded-md border-2 border-destructive bg-card px-3 py-2 text-sm font-medium text-foreground"
+                className="rounded-md border-2 border-destructive bg-card px-3 py-2 text-body font-semibold text-foreground"
               >
                 {error ?? uploadError}
               </p>

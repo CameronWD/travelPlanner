@@ -21,14 +21,14 @@ export function ChapterDivider({ name, colour, summary, dragHandle, actions }: C
       {dragHandle}
       <span
         className={cn(
-          "shrink-0 whitespace-nowrap rounded-full border-2 border-border px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-on-accent",
+          "shrink-0 whitespace-nowrap rounded-full border-2 border-border px-2.5 py-0.5 text-label text-on-accent",
           hueClasses(colour).fill,
         )}
       >
         {name}
       </span>
       <span data-rule className="h-0.5 flex-1 bg-muted" />
-      <span className="shrink-0 whitespace-nowrap text-xs font-bold text-muted-foreground">{summary}</span>
+      <span className="shrink-0 whitespace-nowrap text-meta font-bold text-muted-foreground">{summary}</span>
       {actions}
     </div>
   );

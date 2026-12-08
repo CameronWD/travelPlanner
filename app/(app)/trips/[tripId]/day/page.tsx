@@ -120,7 +120,7 @@ export default async function DayPage({ params, searchParams }: { params: Promis
   const nextHref = d.nextDate ? tripPath(slug, `/day/${d.nextDate}`) : null;
 
   return (
-    <div className="flex flex-col gap-3.5 lg:gap-[18px]">
+    <div className="flex flex-col gap-3.5 lg:gap-gutter">
       <DayCarouselFrame
         panels={panels}
         shownDate={d.date}

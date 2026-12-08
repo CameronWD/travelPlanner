@@ -38,12 +38,12 @@ describe("MobileStopRow (PLAN.md §7.1)", () => {
     expect(row).toHaveAttribute("id", "m-stop-par");
     expect(row).toHaveAttribute("data-mobile-stop-id", "par");
     expect(row.className).toMatch(/min-h-16/);
-    expect(row.className).toMatch(/rounded-\[18px\]/);
+    expect(row.className).toMatch(/rounded-lg/);
     expect(row.className).toMatch(/border-2/);
     expect(row.className).toMatch(/shadow-hard-3/);
 
     expect(screen.getByText("1")).toBeInTheDocument();
-    expect(screen.getByText("Paris").className).toMatch(/text-\[19px\]/);
+    expect(screen.getByText("Paris").className).toMatch(/text-title/);
     expect(screen.getByText(/The Hoxton · 9 plans/)).toBeInTheDocument();
     expect(container.querySelector("svg")).toBeTruthy();
     expect(screen.getByText(`10${PLAN_RANGE_DASH}15 Dec`, { normalizer: (t) => t })).toBeInTheDocument();
@@ -53,8 +53,8 @@ describe("MobileStopRow (PLAN.md §7.1)", () => {
   it("the number badge is the shared StopBadge at 36px, in the Stop's own colour, dashed and grey when rough", () => {
     const { unmount } = renderRow();
     const dated = screen.getByText("1");
-    expect(dated).toHaveClass("grid", "size-9", "shrink-0", "rounded-xl", "border-2", "font-display", "text-base", "font-extrabold", "text-on-accent", "bg-hue-sky");
-    expect(dated).not.toHaveClass("size-10", "text-lg");
+    expect(dated).toHaveClass("grid", "size-9", "shrink-0", "rounded-xl", "border-2", "font-display", "text-body", "font-extrabold", "text-on-accent", "bg-hue-sky");
+    expect(dated).not.toHaveClass("size-10", "text-title");
     unmount();
     renderRow({ stop: ROUGH, number: 2 });
     expect(screen.getByText("2")).toHaveClass("size-9", "border-dashed", "bg-muted", "text-foreground");
@@ -94,7 +94,7 @@ describe("MobileStopRow (PLAN.md §7.1)", () => {
     expect(row.className).not.toMatch(/shadow-hard-3/);
     expect(row).toHaveAttribute("aria-roledescription", "sortable");
     expect(screen.queryByText("Drag to reorder")).not.toBeInTheDocument();
-    expect(row.querySelectorAll("span.truncate.text-xs")).toHaveLength(0);
+    expect(row.querySelectorAll("span.truncate.text-meta")).toHaveLength(0);
     expect(screen.getByText("Rough")).toBeInTheDocument();
     expect(screen.getByText("~5n")).toBeInTheDocument();
     expect(container).toBeTruthy();

@@ -10,9 +10,11 @@ import { HardEndDateControl } from "@/components/trip/hard-end-date-control";
 import { MakeItFit } from "@/components/trip/make-it-fit";
 import type { FitStop } from "@/lib/make-it-fit";
 import { TweenNumber } from "./tween-number";
+import { DURATION } from "@/lib/motion";
 
 /** tp-wiggle's length plus headroom: clears the class if animationend never fires (the rail is display:none below lg). */
 const WIGGLE_MS = 400;
+const FIT_HERO_XL = "xl:text-5xl";
 
 const TONE: Record<FitTone, string> = {
   teal: "bg-teal text-on-accent",
@@ -84,7 +86,7 @@ export function FitTile({ tripId, summary, startDate, fitStops, isOwner }: FitTi
       aria-label="Fit"
       onAnimationEnd={(e) => e.target === e.currentTarget && setWiggle(false)}
       className={cn(
-        "rounded-[22px] border-2 border-border p-3.5 shadow-hard-4 transition-colors duration-[var(--dur-slow)]",
+        "rounded-lg border-2 border-border p-3.5 shadow-hard-4 transition-colors duration-slow",
         TONE[m.tone],
         wiggle && "tp-wiggle",
       )}
@@ -92,13 +94,13 @@ export function FitTile({ tripId, summary, startDate, fitStops, isOwner }: FitTi
       {/* Wraps rather than clips: the pill and "Home by …" don't share a line in the 280px rail. */}
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         {m.pill && (
-          <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-card px-2.5 py-0.5 text-[11px] font-extrabold tracking-[0.08em] text-foreground">
+          <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-card px-2.5 py-0.5 text-caption font-extrabold tracking-[0.08em] text-foreground">
             {m.pill}
           </span>
         )}
         {summary.deadline?.kind === "return-leg" ? (
           // ADR 0068: the booked leg answers "when am I home" — no Home-by control while it rules.
-          <span data-deadline="return-leg" className="inline-flex items-center px-3 text-sm font-semibold">
+          <span data-deadline="return-leg" className="inline-flex items-center px-3 text-body font-semibold">
             {deadlineLabel(summary.deadline)}
           </span>
         ) : summary.deadline ? (
@@ -117,10 +119,10 @@ export function FitTile({ tripId, summary, startDate, fitStops, isOwner }: FitTi
             <TweenNumber
               value={m.big}
               format={(v) => String(Math.round(v))}
-              durationSec={0.32}
-              className="font-display text-[40px] font-extrabold leading-none tabular-nums xl:text-5xl"
+              durationSec={DURATION.slow}
+              className={cn("font-display text-display font-extrabold leading-none tabular-nums", FIT_HERO_XL)}
             />
-            <span role="status" aria-live="polite" className="text-[15px] font-extrabold leading-tight">
+            <span role="status" aria-live="polite" className="text-body font-extrabold leading-tight">
               <WordsBreak words={m.words} />
             </span>
           </>
@@ -132,7 +134,7 @@ export function FitTile({ tripId, summary, startDate, fitStops, isOwner }: FitTi
             </span>
           </>
         ) : (
-          <span role="status" aria-live="polite" className="text-[15px] font-extrabold leading-tight">
+          <span role="status" aria-live="polite" className="text-body font-extrabold leading-tight">
             {m.words}
           </span>
         )}
@@ -147,7 +149,7 @@ export function FitTile({ tripId, summary, startDate, fitStops, isOwner }: FitTi
       {m.bar && <FitBar bar={m.bar} />}
 
       {m.bar && (
-        <div className="mt-1.5 flex justify-between text-xs font-bold">
+        <div className="mt-1.5 flex justify-between text-meta font-bold">
           <span>{m.legendLeft}</span>
           {m.legendRight && <span>{m.legendRight}</span>}
         </div>
@@ -173,11 +175,11 @@ export function FitStrip({ summary, showSummary, onOpenMap }: FitStripProps) {
     ) : null;
   }
   return (
-    <div className={cn("flex items-center gap-2.5 rounded-2xl border-2 border-border px-3.5 py-2.5", TONE[m.tone])}>
+    <div className={cn("flex items-center gap-2.5 rounded-xl border-2 border-border px-3.5 py-2.5", TONE[m.tone])}>
       {m.big !== null && (
-        <span className="font-display text-[30px] font-extrabold leading-none tabular-nums">{m.big}</span>
+        <span className="font-display text-page font-extrabold leading-none tabular-nums">{m.big}</span>
       )}
-      <span role="status" aria-live="polite" className="text-sm font-extrabold leading-tight">
+      <span role="status" aria-live="polite" className="text-body font-extrabold leading-tight">
         {m.words}
       </span>
       <div className="flex-1">{m.bar && <FitStripBar bar={m.bar} />}</div>
@@ -188,7 +190,7 @@ export function FitStrip({ summary, showSummary, onOpenMap }: FitStripProps) {
 
 function MapButton({ onOpenMap }: { onOpenMap: () => void }) {
   return (
-    <button type="button" className="tap-target inline-flex shrink-0 items-center gap-1 text-sm font-extrabold" onClick={onOpenMap}>
+    <button type="button" className="tap-target inline-flex shrink-0 items-center gap-1 text-body font-extrabold" onClick={onOpenMap}>
       Map <Maximize2 className="size-3.5" aria-hidden />
     </button>
   );

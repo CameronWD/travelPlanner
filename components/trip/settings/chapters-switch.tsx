@@ -41,10 +41,10 @@ export function ChaptersSwitch({ tripId, enabled }: { tripId: string; enabled: b
   return (
     <div className="flex items-start justify-between gap-4">
       <div>
-        <label htmlFor="chapters-enabled" className="text-sm font-bold text-foreground">
+        <label htmlFor="chapters-enabled" className="text-body font-bold text-foreground">
           Group this trip into chapters
         </label>
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-meta text-muted-foreground">
           Name stretches of the trip, like “the Italy chapter”. Turning this
           off hides them; nothing is deleted.
         </p>

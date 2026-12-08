@@ -33,17 +33,17 @@ export function HomeBaseBookend({ tripId, name, variant, dateISO, anchorId, gap 
       id={id}
       href={tripHref("/settings")}
       aria-label={`Home base: ${name}, edit in trip settings`}
-      className="pressable flex h-11 scroll-mt-6 items-center gap-2.5 rounded-[14px] border-2 border-dashed border-border bg-background px-3.5"
+      className="pressable flex h-11 scroll-mt-6 items-center gap-2.5 rounded-md border-2 border-dashed border-border bg-background px-3.5"
     >
       <House className="size-4" aria-hidden />
-      <span className="text-sm font-bold">{name}</span>
-      <span className="text-[13px] font-semibold text-muted-foreground">{meta}</span>
+      <span className="text-body font-bold">{name}</span>
+      <span className="text-meta font-semibold text-muted-foreground">{meta}</span>
     </Link>
   );
   if (!gap) return home;
   const gapRow = (
-    <div className="flex h-11 items-center gap-2.5 rounded-[14px] border-2 border-dashed border-border bg-background pl-3.5 pr-1">
-      <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-muted-foreground">{gap.label}</span>
+    <div className="flex h-11 items-center gap-2.5 rounded-md border-2 border-dashed border-border bg-background pl-3.5 pr-1">
+      <span className="min-w-0 flex-1 truncate text-meta font-semibold text-muted-foreground">{gap.label}</span>
       <Button type="button" size="sm" variant="secondary" aria-label={`Add ${gap.label}`} onClick={gap.onAdd}>
         Add
       </Button>

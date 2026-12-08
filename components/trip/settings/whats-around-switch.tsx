@@ -29,10 +29,10 @@ export function WhatsAroundSwitch({ tripId, enabled }: { tripId: string; enabled
   return (
     <div className="flex items-start justify-between gap-4">
       <div>
-        <label htmlFor="whats-around-enabled" className="text-sm font-bold text-foreground">
+        <label htmlFor="whats-around-enabled" className="text-body font-bold text-foreground">
           Show What’s around
         </label>
-        <p className="text-[13px] text-muted-foreground">Show places near where you’re staying, from Google Maps.</p>
+        <p className="text-meta text-muted-foreground">Show places near where you’re staying, from Google Maps.</p>
       </div>
       <Switch id="whats-around-enabled" checked={checked} onCheckedChange={handleToggle} disabled={isPending} />
     </div>

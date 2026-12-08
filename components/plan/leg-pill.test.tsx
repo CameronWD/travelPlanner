@@ -27,7 +27,7 @@ describe("LegRow / LegPill (PLAN.md §2)", () => {
     const pill = screen.getByRole("button", { name: FLIGHT.accessibleName });
     expect(pill).toHaveAttribute("data-travel-row");
     expect(pill.className).toContain("bg-sun/30");
-    expect(pill.className).toContain("rounded-2xl");
+    expect(pill.className).toContain("rounded-xl");
     expect(pill.className).toContain("tap-target");
     expect(pill.querySelector(".bg-sun")).toBeNull();
     expect(screen.getByText("Tue 15 Dec 10:05").className).toContain("tabular-nums");
@@ -74,7 +74,7 @@ describe("LegRow / LegPill (PLAN.md §2)", () => {
     expect(screen.getByText("Add").className).toContain("text-coral-text");
   });
 
-  it("compact: 28px, text-xs; the missing one reads + Add transport", () => {
+  it("compact: 28px, text-meta; the missing one reads + Add transport", () => {
     render(<LegPill label={MISSING} onClick={vi.fn()} compact />);
     const pill = screen.getByRole("button", { name: "Add transport from Rome to Florence" });
     expect(pill.className).toContain("h-7");
@@ -245,17 +245,17 @@ describe("LegRow — metro line (spec 2026-10-05 §F)", () => {
     expect(dot.className).toContain("size-8");
     expect(dot.className).toContain("ring-background");
     expect(dot.className).toContain("top-1/2");
-    expect(dot.className).toContain("left-[-36px]");
+    expect(dot.className).toContain("-left-9");
     expect(dot.querySelector("svg")).not.toBeNull();
     expect(stub.className).toContain("bg-border");
     expect(stub.className).toContain("w-5");
-    expect(container.querySelector("[data-leg-stack]")!.className).toContain("ml-[35px]");
+    expect(container.querySelector("[data-leg-stack]")!.className).toContain("ml-9");
     expect(screen.getByRole("button", { name: FLIGHT.accessibleName }).querySelector("svg.lucide-plane")).toBeNull();
     rerender(<LegRow kind="legs" compact><LegPill label={FLIGHT} onClick={vi.fn()} compact /></LegRow>);
     const cdot = container.querySelector("[data-station-dot]") as HTMLElement;
     expect(cdot.className).toContain("size-7");
-    expect(cdot.className).toContain("left-[-32px]");
-    expect(container.querySelector("[data-leg-stack]")!.className).toContain("ml-[31px]");
+    expect(cdot.className).toContain("-left-8");
+    expect(container.querySelector("[data-leg-stack]")!.className).toContain("ml-8");
     expect(container.querySelector("[data-station-stub]")!.className).toContain("w-[18px]");
   });
 
@@ -296,10 +296,10 @@ describe("LegPill Booking state (spec 2026-10-17 R2)", () => {
     render(<LegPill label={FLIGHT} onClick={vi.fn()} bookingState="TO_BOOK" bookBy="2027-05-01" />);
     expect(screen.getByRole("button")).toHaveTextContent("Book by 1 May");
   });
-  it("the To book badge is text-xs, like the time beside it", () => {
+  it("the To book badge is text-meta, like the time beside it", () => {
     render(<LegPill label={FLIGHT} onClick={vi.fn()} bookingState="TO_BOOK" bookBy="2027-05-01" />);
     const badge = screen.getByText("Book by 1 May");
-    expect(badge).toHaveClass("text-xs");
+    expect(badge).toHaveClass("text-meta");
     expect(badge).not.toHaveClass("text-[10px]");
   });
   it("a To book leg with no book-by date says To book", () => {
@@ -366,7 +366,7 @@ describe("LegCard", () => {
     const card = document.querySelectorAll("[data-travel-row]")[1] as HTMLElement;
     expect(card.tagName).toBe("DIV");
     expect(screen.getAllByRole("button")).toHaveLength(1);
-    for (const c of ["bg-sun/30", "rounded-2xl", "shadow-[3px_3px_0_hsl(var(--sun))]"]) {
+    for (const c of ["bg-sun/30", "rounded-xl", "shadow-pop", "shadow-pop-sun"]) {
       expect(pill.className).toContain(c);
       expect(card.className).toContain(c);
     }

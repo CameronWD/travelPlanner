@@ -59,7 +59,7 @@ export function TonightCard({
   if (!tonight) {
     return (
       <StayCard data-slot="tonight-card" className={shell} label="Tonight" icon={Bed} name="No bed yet">
-        <Link href={planHref} className="inline-flex min-h-11 items-center self-start text-[13px] font-bold underline underline-offset-2 md:min-h-0">
+        <Link href={planHref} className="inline-flex min-h-11 items-center self-start text-meta font-bold underline underline-offset-2 md:min-h-0">
           + Add a stay
         </Link>
       </StayCard>
@@ -90,7 +90,7 @@ export function TonightCard({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((o) => !o)}
-          className="pressable flex w-full items-center justify-between gap-3 rounded-2xl text-left focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="pressable flex w-full items-center justify-between gap-3 rounded-xl text-left focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span className="min-w-0">
             <span className="flex min-w-0 items-center gap-2">
@@ -102,10 +102,10 @@ export function TonightCard({
                 </>
               ) : null}
             </span>
-            <span className="block font-sans text-[13px] font-semibold leading-snug">{`Night ${tonight.nightOf.night} of ${tonight.nightOf.of} · check-out ${formatDayLabel(tonight.checkOut)}`}</span>
+            <span className="block font-sans text-meta font-semibold leading-snug">{`Night ${tonight.nightOf.night} of ${tonight.nightOf.of} · check-out ${formatDayLabel(tonight.checkOut)}`}</span>
           </span>
           <ChevronDown
-            className={cn("size-5 shrink-0 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")}
+            className={cn("size-5 shrink-0 transition-transform duration-base motion-reduce:transition-none", open && "rotate-180")}
             strokeWidth={2.5}
             aria-hidden="true"
           />
@@ -113,7 +113,7 @@ export function TonightCard({
       }
     >
       {open ? (
-        <div id={panelId} data-slot="tonight-details" className="mt-2 flex flex-col gap-1.5 border-t-2 border-border/30 pt-2.5 text-[13px] font-semibold">
+        <div id={panelId} data-slot="tonight-details" className="mt-2 flex flex-col gap-1.5 border-t-2 border-border/30 pt-2.5 text-meta font-semibold">
           {tonight.address && mapHref ? (
             <a href={mapHref} target="_blank" rel="noreferrer" className="self-start underline underline-offset-2">
               {tonight.address}
@@ -127,7 +127,7 @@ export function TonightCard({
                 type="button"
                 onClick={copyConfirmation}
                 aria-label={copied ? "Copied" : "Copy confirmation number"}
-                className="inline-grid size-11 place-items-center rounded-[12px] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring md:size-8"
+                className="inline-grid size-11 place-items-center rounded-sm focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring md:size-8"
               >
                 {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
               </button>
@@ -135,7 +135,7 @@ export function TonightCard({
           ) : null}
           {tonight.checkInTime ? <p>{`Check-in ${tonight.checkInTime}`}</p> : null}
           {tonight.checkOutTime ? <p>{`Check-out ${tonight.checkOutTime}`}</p> : null}
-          {tonight.notes ? <p className="whitespace-pre-line font-medium">{tonight.notes}</p> : null}
+          {tonight.notes ? <p className="whitespace-pre-line font-semibold">{tonight.notes}</p> : null}
           <Link href={planHref} className="inline-flex min-h-11 items-center self-start font-bold underline underline-offset-2 md:min-h-0">
             Edit in plan
           </Link>
@@ -162,7 +162,7 @@ function TonightTop({
     : null;
   const directions = directionsBackUrl(tonight, null);
   const details = (
-    <div id={panelId} data-slot="tonight-details" className="flex flex-col gap-1.5 text-[13px] font-semibold">
+    <div id={panelId} data-slot="tonight-details" className="flex flex-col gap-1.5 text-meta font-semibold">
       {tonight.address && mapHref ? (
         <a href={mapHref} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center self-start underline underline-offset-2">
           {tonight.address}
@@ -177,7 +177,7 @@ function TonightTop({
           <CopyConfirmationButton confirmation={tonight.confirmation} />
         </div>
       ) : null}
-      {tonight.notes ? <p className="whitespace-pre-line font-medium">{tonight.notes}</p> : null}
+      {tonight.notes ? <p className="whitespace-pre-line font-semibold">{tonight.notes}</p> : null}
       {directions ? (
         <Button asChild variant="secondary" size="md" className="min-h-11 self-start">
           <UsageAnchor action="directions-back-tapped" href={directions} target="_blank" rel="noopener noreferrer">
@@ -212,20 +212,20 @@ function TonightTop({
     <div
       data-slot="tonight-card"
       data-testid="tonight-card"
-      className="overflow-hidden rounded-2xl border-2 border-border bg-hue-lilac/15 text-foreground shadow-hard-2"
+      className="overflow-hidden rounded-xl border-2 border-border bg-hue-lilac/15 text-foreground shadow-hard-2"
     >
       <button
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
-        className="pressable flex min-h-11 w-full min-w-0 items-center gap-2 px-3 text-left text-sm font-semibold focus-visible:outline-[3px] focus-visible:-outline-offset-4 focus-visible:outline-ring"
+        className="pressable flex min-h-11 w-full min-w-0 items-center gap-2 px-3 text-left text-body font-semibold focus-visible:outline-[3px] focus-visible:-outline-offset-4 focus-visible:outline-ring"
       >
         <Bed className="size-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
         <span className="min-w-0 truncate" title={tonight.name}>{`Tonight: ${tonight.name}`}</span>{" "}
         <span className="shrink-0 whitespace-nowrap">{`· night ${tonight.nightOf.night} of ${tonight.nightOf.of}`}</span>
         <ChevronDown
-          className={cn("ml-auto size-5 shrink-0 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-180")}
+          className={cn("ml-auto size-5 shrink-0 transition-transform duration-base motion-reduce:transition-none", open && "rotate-180")}
           strokeWidth={2.5}
           aria-hidden="true"
         />

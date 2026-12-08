@@ -350,7 +350,7 @@ describe("RouteMap progress (SHARE.md §5)", () => {
     render(<RouteMap stops={THREE} progress={{ stage: "during", currentStopId: "s2" }} />);
     const here = pinHtmls().filter((h) => h.includes("They're here"));
     expect(here).toHaveLength(1);
-    expect(here[0]).toContain("shadow-[0_0_0_6px_hsl(var(--coral)/0.35)]");
+    expect(here[0]).toContain("ring-6 ring-coral/35");
     expect(here[0]).toContain("tp-pin-pop");
     expect(here[0]).toContain("tp-tag-drop");
   });

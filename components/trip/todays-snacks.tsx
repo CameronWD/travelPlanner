@@ -22,7 +22,7 @@ export function TodaysSnacks({ tripId, slug, date, stopOptions, waiting }: Today
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="pressable inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-2 border-border bg-foreground px-[18px] text-sm font-extrabold text-background shadow-cta"
+        className="pressable inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-2 border-border bg-foreground px-gutter text-body font-extrabold text-background shadow-pop shadow-pop-coral"
       >
         <Plus className="size-4" strokeWidth={3} aria-hidden="true" />
         Add a snack
@@ -30,7 +30,7 @@ export function TodaysSnacks({ tripId, slug, date, stopOptions, waiting }: Today
       {waiting > 0 ? (
         <Link
           href={tripPath(slug, "/snacks")}
-          className="inline-flex min-h-11 items-center text-sm font-bold text-foreground underline-offset-2 hover:underline"
+          className="inline-flex min-h-11 items-center text-body font-bold text-foreground underline-offset-2 hover:underline"
         >
           {waiting} waiting on you
         </Link>

@@ -27,6 +27,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { SurpriseBadge } from "./surprise-badge";
 import { BookingStateBadge } from "@/components/trip/booking-state-badge";
 import type { ThingToDo } from "./types";
+import { DURATION } from "@/lib/motion";
 
 /** dnd-kit draggable id prefix for a scheduled Item row (the plan page's drag handler reads the row's `data`, never its id). */
 const ITEM_DRAG_PREFIX = "item:";
@@ -144,7 +145,7 @@ function DayTitle({ stopId, dateISO, dayTitle }: DayTitleProps) {
           onBlur={() => void ed.save()}
           onKeyDown={ed.onKeyDown}
           maxLength={DAY_TITLE_MAX_LENGTH}
-          className="min-w-0 flex-1 bg-transparent font-display text-[22px] font-extrabold outline-none"
+          className="min-w-0 flex-1 bg-transparent font-display text-section font-extrabold outline-none"
         />
       </>
     );
@@ -156,7 +157,7 @@ function DayTitle({ stopId, dateISO, dayTitle }: DayTitleProps) {
         type="button"
         onClick={ed.startEditing}
         aria-label={`Edit the day title, ${dayTitle}`}
-        className="tap-target inline-flex min-w-0 items-center gap-1.5 font-display text-[22px] font-extrabold"
+        className="tap-target inline-flex min-w-0 items-center gap-1.5 font-display text-section font-extrabold"
       >
         <span
           key={popKey}
@@ -175,7 +176,7 @@ function DayTitle({ stopId, dateISO, dayTitle }: DayTitleProps) {
       type="button"
       onClick={ed.startEditing}
       aria-label="Add a title"
-      className="tap-target inline-flex min-w-0 items-center gap-1.5 font-display text-[22px] font-extrabold"
+      className="tap-target inline-flex min-w-0 items-center gap-1.5 font-display text-section font-extrabold"
     >
       <span className="text-on-accent/70">Add a title</span>
       <Pencil className="size-4" aria-hidden />
@@ -251,13 +252,13 @@ function DayRow({ stopId, dateISO, item, costs, homeCurrency, owner, attached, i
           <GripVertical className="size-3.5" />
         </button>
       )}
-      <span className={cn("text-[13px] font-extrabold tabular-nums", !item.startTime && "text-muted-foreground")}>
+      <span className={cn("text-meta font-extrabold tabular-nums", !item.startTime && "text-muted-foreground")}>
         {item.startTime ?? "—"}
       </span>
       <span className={cn("size-[11px] rounded-full border border-border", categoryDotClass(item.category))} aria-hidden />
       {placeholder ? (
         <span className="flex min-w-0 items-baseline gap-2">
-          <span title={item.title} className="min-w-0 truncate text-sm font-bold">{item.title}</span>
+          <span title={item.title} className="min-w-0 truncate text-body font-bold">{item.title}</span>
         </span>
       ) : (
         <button
@@ -266,13 +267,13 @@ function DayRow({ stopId, dateISO, item, costs, homeCurrency, owner, attached, i
           onClick={() => onEditItem(item)}
           className="tap-target flex min-w-0 items-baseline gap-2 text-left"
         >
-          <span title={item.title} className="min-w-0 truncate text-sm font-bold">{item.title}</span>
+          <span title={item.title} className="min-w-0 truncate text-body font-bold">{item.title}</span>
           {owner && (
-            <span data-owner className="shrink-0 text-xs text-muted-foreground">
+            <span data-owner className="shrink-0 text-meta text-muted-foreground">
               · {owner}
             </span>
           )}
-          <span className="min-w-0 flex-1 basis-0 truncate text-xs text-muted-foreground">
+          <span className="min-w-0 flex-1 basis-0 truncate text-meta text-muted-foreground">
             {[slotLabel(item), item.address ?? item.notes?.split("\n")[0]].filter(Boolean).join(" · ")}
           </span>
         </button>
@@ -281,13 +282,13 @@ function DayRow({ stopId, dateISO, item, costs, homeCurrency, owner, attached, i
         {attached && !placeholder && <AttachedClip />}
         {item.surprise && <SurpriseBadge view={item.surprise} size="sm" className="shrink-0 whitespace-nowrap" />}
         {item.bookingState === "BOOKED" && (
-          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-border bg-teal/15 px-2 text-xs font-bold">
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-2 border-border bg-teal/15 px-2 text-meta font-bold">
             Booked <Check className="size-3" />
           </span>
         )}
-        {refundLabel(item.refundable) && <span className="shrink-0 whitespace-nowrap text-xs font-bold">{refundLabel(item.refundable)}</span>}
-        <BookingStateBadge state={item.bookingState} bookBy={item.bookBy} compact className="text-xs" />
-        {rowCost && <span className="shrink-0 whitespace-nowrap text-xs font-bold tabular-nums">{rowCost}</span>}
+        {refundLabel(item.refundable) && <span className="shrink-0 whitespace-nowrap text-meta font-bold">{refundLabel(item.refundable)}</span>}
+        <BookingStateBadge state={item.bookingState} bookBy={item.bookBy} compact className="text-meta" />
+        {rowCost && <span className="shrink-0 whitespace-nowrap text-meta font-bold tabular-nums">{rowCost}</span>}
         {item.photoUrl && <ItemPhotoThumb src={item.photoUrl} alt={item.title} />}
         {item.hiddenFromShares && (
           <span role="img" aria-label="Hidden from shares" className="shrink-0 text-muted-foreground">
@@ -426,7 +427,7 @@ export function DaySection({
       data-over={planOver || undefined}
       data-flash={flash || undefined}
       className={cn(
-        "overflow-hidden rounded-2xl border-2 border-border bg-card shadow-hard-3 outline-offset-2",
+        "overflow-hidden rounded-xl border-2 border-border bg-card shadow-hard-3 outline-offset-2",
         // P6: a plan held over the day outlines it (folded or open); the day it lands on flashes.
         "data-[over]:outline-3 data-[over]:outline-coral data-[flash]:tp-day-flash",
       )}
@@ -447,21 +448,21 @@ export function DaySection({
           aria-expanded={!collapsed}
           aria-controls={collapsed ? undefined : bodyId}
           onClick={() => onCollapsedChange(!collapsed)}
-          className="tap-target inline-flex items-center gap-1 text-[11px] font-extrabold tracking-[0.08em]"
+          className="tap-target inline-flex items-center gap-1 text-caption font-extrabold tracking-[0.08em]"
         >
           <ChevronDown
             aria-hidden
-            className={cn("size-4 transition-transform duration-[var(--dur-base)]", collapsed && "-rotate-90")}
+            className={cn("size-4 transition-transform duration-base", collapsed && "-rotate-90")}
           />
           {formatDayLabel(dateISO).toUpperCase()}
         </button>
         <DayTitle stopId={stopId} dateISO={dateISO} dayTitle={dayTitle} />
-        <span className="min-w-0 truncate text-xs font-semibold text-on-accent-muted">{summary}</span>
+        <span className="min-w-0 truncate text-meta font-semibold text-on-accent-muted">{summary}</span>
         {!collapsed && (
           <div className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap">
             <Link
               href={tripHref(`/day/${dateISO}`)}
-              className="tap-target pressable inline-flex h-9 items-center gap-1 rounded-full border-2 border-border bg-card px-3 text-[13px] font-extrabold"
+              className="tap-target pressable inline-flex h-9 items-center gap-1 rounded-full border-2 border-border bg-card px-3 text-meta font-extrabold"
             >
               Open day <ChevronRight className="size-4" aria-hidden />
             </Link>
@@ -483,13 +484,13 @@ export function DaySection({
             animate={{
               height: "auto",
               opacity: 1,
-              transition: t({ height: { duration: 0.32, ease: EASE_POP }, opacity: { delay: 0.06, duration: 0.18 } }),
+              transition: t({ height: { duration: DURATION.slow, ease: EASE_POP }, opacity: { delay: 0.06, duration: DURATION.base } }),
             }}
-            exit={{ height: 0, opacity: 0, transition: hydrating ? REDUCED_EXIT : t({ duration: 0.2, ease: EASE_EXIT }, "exit") }}
+            exit={{ height: 0, opacity: 0, transition: hydrating ? REDUCED_EXIT : t({ duration: DURATION.exit, ease: EASE_EXIT }, "exit") }}
             className="overflow-hidden"
           >
             {rows.length === 0 ? (
-              <div className="flex flex-wrap items-center gap-2 px-3.5 py-3 text-sm">
+              <div className="flex flex-wrap items-center gap-2 px-3.5 py-3 text-body">
                 <span>Nothing planned yet</span>
                 <button type="button" className="tap-target font-bold text-coral-text lg:hidden" onClick={() => onAdd(dateISO)}>
                   + Add to {shortDayLabel(dateISO)}
@@ -521,10 +522,10 @@ export function DaySection({
                 ))}
                 <div className="hidden px-3.5 pb-1 pt-2 lg:block">{addCard}</div>
                 <div className="flex items-center justify-between px-3.5 py-2">
-                  <button type="button" className="tap-target text-[13px] font-bold text-coral-text lg:hidden" onClick={() => onAdd(dateISO)}>
+                  <button type="button" className="tap-target text-meta font-bold text-coral-text lg:hidden" onClick={() => onAdd(dateISO)}>
                     + Add to {shortDayLabel(dateISO)}
                   </button>
-                  {showDragHint && <span className="text-[13px] text-on-accent-muted">Drag a plan onto another day to move it</span>}
+                  {showDragHint && <span className="text-meta text-on-accent-muted">Drag a plan onto another day to move it</span>}
                 </div>
               </>
             )}

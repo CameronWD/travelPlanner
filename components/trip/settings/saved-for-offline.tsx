@@ -66,11 +66,11 @@ export function SavedForOffline({ tripId }: { tripId: string }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-col gap-0.5">
-        <p role="status" className="text-sm font-medium text-foreground">
+        <p role="status" className="text-body font-semibold text-foreground">
           {label}
         </p>
         {!controlled && (
-          <p className="text-xs text-muted-foreground">Offline saving needs the installed app.</p>
+          <p className="text-meta text-muted-foreground">Offline saving needs the installed app.</p>
         )}
       </div>
       <Button

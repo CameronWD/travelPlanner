@@ -121,7 +121,7 @@ export function VoteControl({
                 : undefined
             }
             // The ≥44px touch hit area comes from SegmentedItem itself.
-            className={cn("rounded-full px-2.5 text-xs", ACTIVE_CLASS[level])}
+            className={cn("rounded-full px-2.5 text-meta", ACTIVE_CLASS[level])}
             onClick={() => {
               // Handle clicking the currently-active item (Radix won't fire onValueChange
               // when the same value is selected, so we handle clear here)
@@ -158,7 +158,7 @@ export function VoteControl({
           key={vote.userId}
           // Kit chip (2px ink outline, 800 weight). Neutral ink so it reads on
           // white, sun and success cards alike; the level is carried by the word.
-          className="inline-flex min-h-7 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-border bg-card py-0.5 pl-0.5 pr-2 text-[11px] font-extrabold leading-tight text-foreground"
+          className="inline-flex min-h-7 items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-border bg-card py-0.5 pl-0.5 pr-2 text-caption font-extrabold leading-tight text-foreground"
           title={`${travellerName(vote.user)}: ${LEVEL_LABEL[vote.level]}`}
         >
           <TravellerAvatar traveller={vote.user} size={24} className="size-4 shrink-0" />

@@ -47,9 +47,9 @@ export function MoreActionsMenu({
       <ResponsiveMenuTrigger asChild>
         <Button
           variant="ghost"
-          size="icon"
+          size="icon-sm"
           className={cn(
-            "relative size-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
+            "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
             triggerClassName,
           )}
           aria-label={label}
@@ -73,7 +73,7 @@ export function MoreActionsMenu({
                 <span className="flex flex-col">
                   <span>{item.label}</span>
                   {item.hint && (
-                    <span className="text-xs text-muted-foreground font-normal">{item.hint}</span>
+                    <span className="text-meta text-muted-foreground font-normal">{item.hint}</span>
                   )}
                 </span>
               </ResponsiveMenuItem>

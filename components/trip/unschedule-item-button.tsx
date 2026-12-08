@@ -64,7 +64,7 @@ export function UnscheduleItemButton({
     <Button
       variant="ghost"
       size="sm"
-      className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+      className="h-7 gap-1.5 px-2 text-meta text-muted-foreground hover:text-foreground"
       loading={unschedule.pending}
       onClick={() => void unschedule.run(itemId)}
       title="Unschedule"

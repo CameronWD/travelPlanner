@@ -40,22 +40,22 @@ export function MobileStopRow({ stop, number, stay, plansCount, isPending, onOpe
       onClick={onOpen}
       {...dragProps}
       className={cn(
-        "pressable flex min-h-16 w-full scroll-mt-6 items-center gap-3 rounded-[18px] border-2 border-border px-3 py-2.5 text-left",
+        "pressable flex min-h-16 w-full scroll-mt-6 items-center gap-3 rounded-lg border-2 border-border px-3 py-2.5 text-left",
         rough ? "border-dashed bg-background" : "bg-card shadow-hard-3",
         isPending && "pointer-events-none opacity-60",
       )}
     >
-      <StopBadge number={number} sortOrder={stop.sortOrder} rough={rough} className="size-9 shrink-0 text-base" />
+      <StopBadge number={number} sortOrder={stop.sortOrder} rough={rough} className="size-9 shrink-0 text-body" />
 
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-display text-[19px] font-extrabold">{stop.name}</span>
+        <span className="block truncate font-display text-title font-extrabold">{stop.name}</span>
         {isToday && (
-          <span className="mb-0.5 inline-flex h-5 items-center rounded-full border-2 border-border bg-sun px-2 text-[11px] font-bold">Today</span>
+          <span className="mb-0.5 inline-flex h-5 items-center rounded-full border-2 border-border bg-sun px-2 text-caption font-bold">Today</span>
         )}
         {summary !== null && summary !== "" && (
           <span
             className={cn(
-              "block truncate text-xs font-semibold",
+              "block truncate text-meta font-semibold",
               stay?.kind === "none" ? "text-coral-text" : "text-muted-foreground",
             )}
           >
@@ -66,14 +66,14 @@ export function MobileStopRow({ stop, number, stay, plansCount, isPending, onOpe
       </span>
 
       <span className="flex min-w-[4.5rem] max-w-[40%] shrink-0 flex-col items-end gap-1">
-        <span className="max-w-full truncate text-sm font-extrabold tabular-nums">
+        <span className="max-w-full truncate text-body font-extrabold tabular-nums">
           {rough ? "Rough" : nights === 0 ? "Same day" : planDateRange(stop.arriveDate as string, stop.departDate as string)}
         </span>
         {/* The desktop row (stop-row.tsx) hides the nights pill on a same-day stop; so does this one (LA-187). */}
         {(rough || nights > 0) && (
           <span
             className={cn(
-              "max-w-full shrink-0 whitespace-nowrap rounded-full border-2 px-2 text-xs font-extrabold tabular-nums",
+              "max-w-full shrink-0 whitespace-nowrap rounded-full border-2 px-2 text-meta font-extrabold tabular-nums",
               rough ? "border-dashed border-border bg-background" : cn("border-border", HUE_CLASSES[stopHue(stop.sortOrder)].fill),
             )}
           >

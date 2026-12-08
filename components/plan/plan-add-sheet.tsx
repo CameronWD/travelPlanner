@@ -8,7 +8,7 @@ import { DragSheetContent } from "./drag-sheet-content";
 import { usePlanBody } from "./plan-body";
 import { useReturnFocusAfterPick } from "@/components/ui/use-return-focus";
 
-const ROW = "flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-sm font-bold";
+const ROW = "flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-body font-bold";
 
 export function PlanAddSheet({
   tripId,
@@ -48,7 +48,7 @@ export function PlanAddSheet({
             ref={trigger}
             type="button"
             aria-label="Add to the plan"
-            className="pressable grid size-11 place-items-center rounded-full border-2 border-border bg-foreground text-background shadow-cta"
+            className="pressable grid size-11 place-items-center rounded-full border-2 border-border bg-foreground text-background shadow-pop shadow-pop-coral"
           >
             <Plus className="size-5" aria-hidden="true" />
           </button>
@@ -60,8 +60,8 @@ export function PlanAddSheet({
             if (picked.current) e.preventDefault();
           }}
         >
-          <SheetTitle className="font-display text-[28px] leading-none">Add to the plan</SheetTitle>
-          <div role="group" aria-label="What to add" className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-[14px] border-2 border-border bg-card">
+          <SheetTitle className="font-display text-page leading-none">Add to the plan</SheetTitle>
+          <div role="group" aria-label="What to add" className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-md border-2 border-border bg-card">
             <button type="button" onClick={() => pick(actions.addStop)} className={ROW}>
               <MapPin className="size-4" aria-hidden="true" />
               Add a stop

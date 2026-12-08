@@ -27,7 +27,7 @@ export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; s
   const empty = !data.hasEntries && data.ideas.rows.length === 0;
   const allowNearMe = data.phase === "travelling" && data.isToday;
   const restSurprise = surprise && !surprise.whole ? (
-    <p data-slot="day-surprise-rest" className="text-sm font-semibold text-muted-foreground">
+    <p data-slot="day-surprise-rest" className="text-body font-semibold text-muted-foreground">
       The rest of today is a surprise, planned by {surprise.plannedByName}.
     </p>
   ) : null;
@@ -46,16 +46,16 @@ export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; s
       aria-labelledby={`day-plan-heading-${size}`}
       className={cn(
         "flex flex-col gap-3.5 border-2 border-border bg-card",
-        phone ? "rounded-[20px] p-4 shadow-hard-2" : "rounded-3xl px-6 py-[22px] shadow-hard-3",
+        phone ? "rounded-lg p-4 shadow-hard-2" : "rounded-xl px-6 py-5 shadow-hard-3",
       )}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id={`day-plan-heading-${size}`} className="font-display text-[22px] font-extrabold tracking-[-0.02em] text-foreground">
+        <h2 id={`day-plan-heading-${size}`} className="font-display text-section font-extrabold tracking-[-0.02em] text-foreground">
           Day plan
         </h2>
         <div className="ml-auto flex items-center gap-3">
           {data.hasEntries ? <DayMapButton tripId={data.tripId} model={data.dayMap} size={size} shown={shown} /> : null}
-          {empty || (whole && !data.hasEntries) ? null : <span className="text-right text-[13px] font-semibold text-muted-foreground">{planCountLabel(data.planCount)}</span>}
+          {empty || (whole && !data.hasEntries) ? null : <span className="text-right text-meta font-semibold text-muted-foreground">{planCountLabel(data.planCount)}</span>}
         </div>
       </div>
       {whole && surprise ? <SurpriseShell view={{ plannerName: surprise.plannedByName, forNames: [], youAreSurprised: true }} /> : null}
@@ -64,7 +64,7 @@ export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; s
         // An empty day is a small block, not a tall empty card (spec 2026-09-29 D5):
         // the line and the add action centred, sized by their own content.
         <div data-slot="day-plan-empty" className="flex flex-col items-center gap-3.5 py-2 text-center">
-          <p className="text-sm font-semibold text-muted-foreground">Nothing planned</p>
+          <p className="text-body font-semibold text-muted-foreground">Nothing planned</p>
           {restSurprise}
         </div>
       ) : (

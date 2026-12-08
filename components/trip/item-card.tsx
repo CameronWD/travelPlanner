@@ -116,7 +116,7 @@ export function ItemCard({
       tone={placed || !wishlist ? "white" : tone}
       shadow={bare ? 0 : undefined}
       className={cn(
-        "group flex min-w-0 flex-col gap-2.5 p-3.5 sm:p-[18px]",
+        "group flex min-w-0 flex-col gap-2.5 p-3.5 sm:p-gutter",
         wishlist && "h-full sm:min-h-[170px]",
         // Status, not identity: the kit's teal "in plan" card, on --success.
         placed && "island bg-success",
@@ -138,7 +138,7 @@ export function ItemCard({
             {placed && (
               <span
                 data-testid={`placed-marker-${item.id}`}
-                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border-2 border-border bg-card px-2 py-0.5 text-[10px] font-extrabold leading-tight text-foreground lg:px-2.5 lg:text-xs"
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border-2 border-border bg-card px-2 py-0.5 text-caption font-extrabold leading-tight text-foreground lg:px-2.5 lg:text-meta"
               >
                 <Check className="size-3 shrink-0" strokeWidth={3} aria-hidden="true" />
                 in this plan
@@ -150,11 +150,11 @@ export function ItemCard({
           </div>
         ) : (
           <div className="min-w-0 flex-1">
-            <h4 {...highlightAttrs(highlight, "title", "truncate font-display text-[15px] font-extrabold leading-tight text-foreground")}>
+            <h4 {...highlightAttrs(highlight, "title", "truncate font-display text-body font-extrabold leading-tight text-foreground")}>
               {item.title}
             </h4>
             {item.stopName && (
-              <p className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+              <p className="mt-0.5 flex items-center gap-1 text-meta font-semibold text-muted-foreground">
                 <span className="truncate">{item.stopName}</span>
               </p>
             )}
@@ -185,8 +185,8 @@ export function ItemCard({
               {onEdit && (
                 <Button
                   variant="ghost"
-                  size="icon"
-                  className="size-8"
+                  size="icon-sm"
+                  className=""
                   disabled={isPending}
                   onClick={() => onEdit(item)}
                   aria-label={`Edit ${item.title}`}
@@ -198,8 +198,8 @@ export function ItemCard({
               {onDelete && (
                 <Button
                   variant="ghost"
-                  size="icon"
-                  className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  size="icon-sm"
+                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                   disabled={isPending}
                   onClick={() => onDelete(item.id)}
                   aria-label={`Delete ${item.title}`}
@@ -219,7 +219,7 @@ export function ItemCard({
           {item.photoUrl && <ItemPhotoThumb src={item.photoUrl} alt={item.title} />}
           <div className="min-w-0 flex-1">
             {!bare && (
-              <h4 {...highlightAttrs(highlight, "title", "break-words font-display text-[17px] font-extrabold leading-[1.15] tracking-[-0.03em] text-foreground sm:text-[22px]")}>
+              <h4 {...highlightAttrs(highlight, "title", "break-words font-display text-title font-extrabold leading-[1.15] tracking-[-0.03em] text-foreground sm:text-section")}>
                 {item.title}
               </h4>
             )}
@@ -227,12 +227,12 @@ export function ItemCard({
                 any) carries MapLink, the real one, and help-legend.tsx teaches
                 that glyph as "has a location" (HG-02/HG-10). */}
             {item.stopName && (
-              <p className="mt-1 truncate text-[13px] font-semibold text-muted-foreground">
+              <p className="mt-1 truncate text-meta font-semibold text-muted-foreground">
                 {item.stopName}
               </p>
             )}
             {(item.slotTime || item.refundable === false) && (
-              <p className="mt-1 flex flex-wrap gap-x-2 text-xs font-semibold text-muted-foreground">
+              <p className="mt-1 flex flex-wrap gap-x-2 text-meta font-semibold text-muted-foreground">
                 <SlotFacts item={item} highlight={highlight} />
               </p>
             )}
@@ -248,7 +248,7 @@ export function ItemCard({
           </span>
 
           {timeLabel && (
-            <span {...highlightAttrs(highlight, "startTime", "flex items-center gap-1 text-xs text-muted-foreground")}>
+            <span {...highlightAttrs(highlight, "startTime", "flex items-center gap-1 text-meta text-muted-foreground")}>
               <Clock className="size-3 shrink-0" aria-hidden="true" />
               {timeLabel}
             </span>
@@ -261,7 +261,7 @@ export function ItemCard({
 
       {/* Address / link / booking affordances */}
       {(item.address || item.link || item.booking) && (
-        <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3 text-meta font-semibold text-muted-foreground">
           {item.address && (
             <span className="flex items-center gap-1">
               <span {...highlightAttrs(highlight, "address", cn(!expanded && "truncate max-w-[18ch]"))}>{item.address}</span>
@@ -291,7 +291,7 @@ export function ItemCard({
 
       {/* Notes snippet */}
       {item.notes && (
-        <div className="flex items-start gap-1.5 text-xs font-medium text-muted-foreground">
+        <div className="flex items-start gap-1.5 text-meta font-semibold text-muted-foreground">
           <StickyNote
             className="mt-0.5 size-3.5 shrink-0"
             aria-hidden="true"

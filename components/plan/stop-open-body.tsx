@@ -191,7 +191,7 @@ export function StopOpenBody({
       )}
 
       {links.length > 0 && (
-        <div data-testid="stop-extras-links" className="flex flex-wrap items-center gap-x-2 text-[13px] text-muted-foreground">
+        <div data-testid="stop-extras-links" className="flex flex-wrap items-center gap-x-2 text-meta text-muted-foreground">
           {links.map((link, i) => (
             <React.Fragment key={link.kind}>
               {i > 0 && <span aria-hidden="true">·</span>}

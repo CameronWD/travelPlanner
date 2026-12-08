@@ -161,7 +161,7 @@ function AddReminderForm({
           type="button"
           aria-label="Add Reminder"
           onClick={() => ((phone ?? window.matchMedia(PHONE).matches) ? setDialogOpen(true) : setOpen(true))}
-          className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-extrabold text-foreground underline-offset-2 hover:underline"
+          className="inline-flex min-h-11 items-center gap-1.5 self-start text-body font-extrabold text-foreground underline-offset-2 hover:underline"
         >
           <Plus className="size-4" aria-hidden="true" />
           Add Reminder
@@ -208,7 +208,7 @@ function AddReminderForm({
         rows={2}
       />
       {hasAbout(about) && <AboutSelect about={about} value={pick} onChange={setPick} />}
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p className="text-meta text-destructive">{error}</p>}
       <div className="flex gap-2">
         <Button type="submit" size="sm" loading={isPending}>
           Save
@@ -248,17 +248,17 @@ function ReminderRow({
     <li
       className={`flex min-w-0 flex-col gap-y-1 py-2 md:grid md:grid-cols-[minmax(0,auto)_1fr_auto_auto] md:items-start md:gap-x-3 md:gap-y-0 [&_p]:max-w-prose${reminder.past ? " opacity-60" : ""}`}
     >
-      <p className="break-words text-sm font-medium text-foreground md:min-w-0 md:col-start-1 md:row-start-1">{reminder.title}</p>
+      <p className="break-words text-body font-semibold text-foreground md:min-w-0 md:col-start-1 md:row-start-1">{reminder.title}</p>
       <div data-reminder-foot className="flex flex-wrap items-center gap-x-1.5 gap-y-1 md:contents">
         {about && (
-          <span title={about} className="inline-block max-w-full truncate rounded-full border-2 border-border bg-card px-2 py-0.5 text-[10px] font-extrabold text-muted-foreground md:col-start-2 md:row-start-1 md:-ml-1.5 md:self-center md:justify-self-start">
+          <span title={about} className="inline-block max-w-full truncate rounded-full border-2 border-border bg-card px-2 py-0.5 text-caption font-extrabold text-muted-foreground md:col-start-2 md:row-start-1 md:-ml-1.5 md:self-center md:justify-self-start">
             {about}
           </span>
         )}
-        <p className="text-xs text-muted-foreground md:col-span-2 md:col-start-1 md:row-start-2 md:mt-0.5">
+        <p className="text-meta text-muted-foreground md:col-span-2 md:col-start-1 md:row-start-2 md:mt-0.5">
           {relative && (
             <>
-              <span className="font-medium">{relative}</span>
+              <span className="font-semibold">{relative}</span>
               <span className="mx-1 opacity-50">·</span>
             </>
           )}
@@ -368,7 +368,7 @@ export function RemindersCard({ tripId, reminders, today, about, dismissed }: Re
       {/* Header */}
       <div className="flex items-center gap-2">
         <Bell className="size-5 shrink-0 text-primary" aria-hidden="true" />
-        <h2 className="font-display text-lg font-extrabold">
+        <h2 className="font-display text-title font-extrabold">
           Reminders
         </h2>
       </div>
@@ -381,14 +381,14 @@ export function RemindersCard({ tripId, reminders, today, about, dismissed }: Re
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground italic">
+        <p className="text-body text-muted-foreground italic">
           No upcoming reminders.
         </p>
       )}
 
       {earlier.length > 0 && (
         <details className="group">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-xs font-extrabold text-muted-foreground hover:text-foreground">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-meta font-extrabold text-muted-foreground hover:text-foreground">
             <ChevronRight className="size-3 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" />
             Earlier ({earlier.length})
           </summary>
@@ -402,17 +402,17 @@ export function RemindersCard({ tripId, reminders, today, about, dismissed }: Re
 
       {stillDismissed.length > 0 && (
         <details className="group">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-xs font-extrabold text-muted-foreground hover:text-foreground">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-meta font-extrabold text-muted-foreground hover:text-foreground">
             <ChevronRight className="size-3 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" />
             Dismissed ({stillDismissed.length})
           </summary>
           <ul className="divide-y-2 divide-muted" aria-label="Dismissed reminders">
             {stillDismissed.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-3 py-2">
-                <p className="min-w-0 max-w-prose flex-1 break-words text-sm text-muted-foreground">
+                <p className="min-w-0 max-w-prose flex-1 break-words text-body text-muted-foreground">
                   {r.title}
                   <span className="mx-1 opacity-50">·</span>
-                  <span className="text-xs">{formatWhen(r.date, today).absolute}</span>
+                  <span className="text-meta">{formatWhen(r.date, today).absolute}</span>
                 </p>
                 <Button
                   variant="outline"

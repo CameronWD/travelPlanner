@@ -19,7 +19,7 @@ export function AttachmentPopover(props: {
         <Button
           variant="ghost"
           size="sm"
-          className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+          className="h-7 gap-1.5 px-2 text-meta text-muted-foreground hover:text-foreground"
           aria-label={
             props.attachments.length
               ? `Attachments (${props.attachments.length})`
@@ -28,7 +28,7 @@ export function AttachmentPopover(props: {
         >
           <Paperclip className="size-3.5" aria-hidden="true" />
           {props.attachments.length > 0 && (
-            <span className="font-medium">{props.attachments.length}</span>
+            <span className="font-semibold">{props.attachments.length}</span>
           )}
         </Button>
       </PopoverTrigger>

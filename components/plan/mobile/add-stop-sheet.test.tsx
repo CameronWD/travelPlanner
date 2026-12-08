@@ -124,7 +124,7 @@ describe("AddStopSheet (PLAN.md §7.4)", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Roughly" }));
     const stepper = screen.getByRole("group", { name: "Nights" });
     expect(stepper.className).toContain("[&_button]:size-11");
-    expect(stepper.className).toContain("[&_[aria-live]]:text-[34px]");
+    expect(stepper.className).toContain("[&_[aria-live]]:text-display");
     await userEvent.click(screen.getByRole("button", { name: "Increase Nights" }));
     await userEvent.click(screen.getByRole("button", { name: "Increase Nights" }));
     expect(screen.getByText(`Lands on Tue 22${PLAN_RANGE_DASH}Sun 27 Dec. 0 nights spare after this.`, { normalizer: (t) => t })).toBeInTheDocument();

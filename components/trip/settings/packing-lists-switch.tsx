@@ -29,10 +29,10 @@ export function PackingListsSwitch({ tripId, open }: { tripId: string; open: boo
   return (
     <div className="flex items-start justify-between gap-4">
       <div>
-        <label htmlFor="packing-lists-open" className="text-sm font-bold text-foreground">
+        <label htmlFor="packing-lists-open" className="text-body font-bold text-foreground">
           Open packing lists
         </label>
-        <p className="text-[13px] text-muted-foreground">See each other’s packing lists and add to them. Only the owner of a list can tick it off.</p>
+        <p className="text-meta text-muted-foreground">See each other’s packing lists and add to them. Only the owner of a list can tick it off.</p>
       </div>
       <Switch id="packing-lists-open" checked={checked} onCheckedChange={handleToggle} disabled={isPending} />
     </div>

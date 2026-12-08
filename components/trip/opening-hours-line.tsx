@@ -27,7 +27,7 @@ export function OpeningHoursLine({
       data-testid="opening-hours-line"
       data-closed={line.closed ? "true" : undefined}
       className={cn(
-        "inline-flex items-center gap-1 text-xs",
+        "inline-flex items-center gap-1 text-meta",
         line.closed ? "font-extrabold text-foreground" : "font-semibold text-muted-foreground",
         className,
       )}

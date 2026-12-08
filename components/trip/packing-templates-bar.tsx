@@ -76,7 +76,7 @@ function SaveTemplateForm({
 
   return (
     <form onSubmit={handleSave} className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">
+      <p className="text-body text-muted-foreground">
         Saves your packing items and the Shared ones as a reusable template you
         can apply to future trips.
       </p>
@@ -166,7 +166,7 @@ function DeleteTemplateDialog({
         <DialogHeader>
           <DialogTitle>Delete Template</DialogTitle>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body text-muted-foreground">
           Are you sure you want to delete{" "}
           <strong className="text-foreground">{template?.name}</strong>? This
           cannot be undone.
@@ -231,7 +231,7 @@ export function PackingTemplatesBar({
       <div
         className={cn(
           cardVariants({ dashed: true }),
-          "flex flex-wrap items-center gap-2 p-3.5 sm:p-[18px]",
+          "flex flex-wrap items-center gap-2 p-3.5 sm:p-gutter",
         )}
       >
         <span className="text-label mr-1 w-full text-muted-foreground sm:w-auto">
@@ -261,7 +261,7 @@ export function PackingTemplatesBar({
                     onSelect={() => handleApply(t.id)}
                   >
                     <span className="flex-1 truncate">{t.name}</span>
-                    <span className="ml-2 shrink-0 text-xs text-muted-foreground">
+                    <span className="ml-2 shrink-0 text-meta text-muted-foreground">
                       {t.itemCount} item{t.itemCount !== 1 ? "s" : ""}
                     </span>
                   </ResponsiveMenuItem>
@@ -289,7 +289,7 @@ export function PackingTemplatesBar({
         </Button>
 
         {templates.length === 0 && (
-          <span className="text-xs font-semibold text-muted-foreground">
+          <span className="text-meta font-semibold text-muted-foreground">
             No templates yet. Save your packing list to reuse it on future trips.
           </span>
         )}

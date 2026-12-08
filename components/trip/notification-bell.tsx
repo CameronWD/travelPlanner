@@ -110,7 +110,7 @@ export function NotificationBell({ tripId, unreadCount, recent, className, place
           {displayCount !== null && (
             <span
               aria-hidden="true"
-              className={cn("absolute grid h-5 min-w-5 place-items-center rounded-full border-2 border-border bg-coral px-1 text-[11px] font-extrabold leading-none text-on-accent motion-safe:tp-pop", inTopBar ? "-right-1.5 -top-1.5" : "-right-2 -top-2")}
+              className={cn("absolute grid h-5 min-w-5 place-items-center rounded-full border-2 border-border bg-coral px-1 text-caption font-extrabold leading-none text-on-accent motion-safe:tp-pop", inTopBar ? "-right-1.5 -top-1.5" : "-right-2 -top-2")}
             >
               {displayCount}
             </span>
@@ -125,27 +125,27 @@ export function NotificationBell({ tripId, unreadCount, recent, className, place
         className="w-[calc(100vw-2rem)] overflow-hidden rounded-xl border-2 border-border bg-background p-0 shadow-hard-4 sm:w-[22rem]"
       >
         <div className="flex items-center justify-between gap-3 px-4 pb-2.5 pt-4">
-          <p className="font-display text-xl font-extrabold tracking-[-0.03em]">Notifications</p>
+          <p className="font-display text-section font-extrabold tracking-[-0.03em]">Notifications</p>
           <button
             type="button"
             onClick={handleMarkAllRead}
             disabled={isPending || shownUnread === 0}
             aria-busy={isPending || undefined}
-            className="grid h-11 place-items-center rounded-full px-3 text-[13px] font-bold text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:bg-transparent"
+            className="grid h-11 place-items-center rounded-full px-3 text-meta font-bold text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:bg-transparent"
           >
             {shownUnread === 0 ? "All caught up ✓" : "Mark all read"}
           </button>
         </div>
         {failed && (
-          <p role="alert" className="px-4 pb-2 text-[13px] font-semibold text-destructive">
+          <p role="alert" className="px-4 pb-2 text-meta font-semibold text-destructive">
             Couldn&apos;t mark as read. Try again.
           </p>
         )}
 
         {recent.length === 0 ? (
           <div className="flex flex-col items-center gap-1 border-t border-border-soft px-4 py-8 text-center">
-            <p className="font-display text-base font-extrabold">All quiet</p>
-            <p className="text-[13px] font-medium text-muted-foreground">
+            <p className="font-display text-body font-extrabold">All quiet</p>
+            <p className="text-meta font-semibold text-muted-foreground">
               Changes your people make show up here.
             </p>
           </div>
@@ -176,7 +176,7 @@ export function NotificationBell({ tripId, unreadCount, recent, className, place
                   )}
                 >
                   <TravellerAvatar traveller={item.actor} size={32} className="shrink-0" />
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-[13px]">
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-meta">
                     <span className={cn("text-foreground", unread ? "font-extrabold" : "font-semibold")}>
                       {travellerName(item.actor)}{" "}
                       <span className="font-semibold">
@@ -194,7 +194,7 @@ export function NotificationBell({ tripId, unreadCount, recent, className, place
                         </>
                       )}
                     </span>
-                    <span className="text-xs font-medium text-muted-foreground">
+                    <span className="text-meta font-semibold text-muted-foreground">
                       {relativeTime(new Date(item.createdAt))}
                     </span>
                   </div>
@@ -212,7 +212,7 @@ export function NotificationBell({ tripId, unreadCount, recent, className, place
 
         <Link
           href={tripHref("/activity")}
-          className="flex h-12 items-center justify-center border-t-2 border-border text-[13px] font-extrabold text-foreground hover:bg-muted"
+          className="flex h-12 items-center justify-center border-t-2 border-border text-meta font-extrabold text-foreground hover:bg-muted"
         >
           See all activity
         </Link>

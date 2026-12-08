@@ -30,18 +30,18 @@ export function DayMapPanel({
   return (
     <Card radius="xl" shadow={3} className="flex h-full min-h-0 flex-col p-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-display text-lg font-extrabold leading-tight tracking-[-0.03em]">
+        <h2 className="flex items-center gap-2 font-display text-title font-extrabold leading-tight tracking-[-0.03em]">
           <Map className="size-[18px] shrink-0" aria-hidden="true" />
           Day map
         </h2>
         {openHref && model.points.length > 0 ? (
-          <Link href={openHref} className="text-[13px] font-extrabold text-primary hover:underline">
+          <Link href={openHref} className="text-meta font-extrabold text-primary hover:underline">
             Open
           </Link>
         ) : null}
       </div>
       {model.points.length === 0 ? (
-        <p className="mt-3 text-sm font-semibold text-muted-foreground">Nothing to map today</p>
+        <p className="mt-3 text-body font-semibold text-muted-foreground">Nothing to map today</p>
       ) : (
         <div className="mt-3 min-h-0 flex-1">{showTile ? <DayMap tripId={tripId} model={model} /> : null}</div>
       )}

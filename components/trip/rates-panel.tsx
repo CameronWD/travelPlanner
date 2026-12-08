@@ -66,7 +66,7 @@ export function displayRate(
 export function SourceBadge({ source }: { source: RateEntry["source"]; stale?: boolean }) {
   if (source === "manual") {
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-medium text-hue-lilac-text">
+      <span className="inline-flex items-center gap-1 text-meta font-semibold text-hue-lilac-text">
         <Lock className="size-3" aria-hidden="true" />
         Manual
       </span>
@@ -74,7 +74,7 @@ export function SourceBadge({ source }: { source: RateEntry["source"]; stale?: b
   }
   if (source === "fetched") {
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-medium text-teal-text">
+      <span className="inline-flex items-center gap-1 text-meta font-semibold text-teal-text">
         <CheckCircle2 className="size-3" aria-hidden="true" />
         Live
       </span>
@@ -85,14 +85,14 @@ export function SourceBadge({ source }: { source: RateEntry["source"]; stale?: b
   // being labelled stale if there is any prop mismatch.
   if (source === "stale") {
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-medium text-sun-text">
+      <span className="inline-flex items-center gap-1 text-meta font-semibold text-sun-text">
         <Clock className="size-3" aria-hidden="true" />
         Stale
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+    <span className="inline-flex items-center gap-1 text-meta font-semibold text-muted-foreground">
       <AlertCircle className="size-3" aria-hidden="true" />
       No rate
     </span>
@@ -159,7 +159,7 @@ function RateRow({
     <div className="flex flex-col gap-2 rounded-lg border border-border/60 px-3 py-2.5 bg-card">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <span className="font-mono text-sm font-semibold">
+          <span className="font-mono text-body font-semibold">
             {shown?.inverted ? `${shown.from}/${shown.to}` : `${entry.currency}/${homeCurrency}`}
           </span>
           <SourceBadge source={entry.source} />
@@ -167,19 +167,19 @@ function RateRow({
 
         <div className="flex items-center gap-1.5">
           {shown ? (
-            <span className="min-w-0 max-w-full truncate font-mono text-sm tabular-nums">
+            <span className="min-w-0 max-w-full truncate font-mono text-body tabular-nums">
               {shown.figure}
             </span>
           ) : (
-            <span className="text-xs text-muted-foreground italic">—</span>
+            <span className="text-meta text-muted-foreground italic">—</span>
           )}
 
           {/* Manual lock indicator & clear button */}
           {entry.source === "manual" && (
             <Button
               variant="ghost"
-              size="icon"
-              className="size-7 text-muted-foreground hover:text-destructive"
+              size="icon-sm"
+              className="text-muted-foreground hover:text-destructive"
               title="Clear manual rate"
               aria-label={`Clear manual rate for ${entry.currency}`}
               onClick={handleClearManual}
@@ -195,7 +195,7 @@ function RateRow({
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 px-2 text-xs text-muted-foreground"
+              className="h-7 px-2 text-meta text-muted-foreground"
               onClick={() => {
                 setRateInput(initialInput);
                 setEditStart(initialInput);
@@ -227,10 +227,10 @@ function RateRow({
                 placeholder="0.0000"
                 disabled={saving}
                 invalid={Boolean(error)}
-                className="font-mono text-sm"
+                className="font-mono text-body"
                 aria-label={inverted ? `Exchange rate: 1 ${homeCurrency} to ${entry.currency}` : `Exchange rate: 1 ${entry.currency} to ${homeCurrency}`}
               />
-              <span className="text-sm text-muted-foreground shrink-0">{inverted ? entry.currency : homeCurrency}</span>
+              <span className="text-body text-muted-foreground shrink-0">{inverted ? entry.currency : homeCurrency}</span>
             </div>
           </Field>
           <div className="flex gap-2">
@@ -277,7 +277,7 @@ export function RatesPanel({ tripId, homeCurrency, rates }: RatesPanelProps) {
 
   if (rates.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="text-body text-muted-foreground">
         No foreign currencies on this trip. All costs are in {homeCurrency}.
       </p>
     );
@@ -286,7 +286,7 @@ export function RatesPanel({ tripId, homeCurrency, rates }: RatesPanelProps) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body text-muted-foreground">
           Rates are relative to your home currency ({homeCurrency}).
           Lock a rate manually to freeze it against auto-refresh.
         </p>

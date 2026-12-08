@@ -70,7 +70,7 @@ function EntryLayout({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <span className="font-display text-base font-extrabold tracking-[-0.02em] text-foreground">{dateLabel}</span>
+        <span className="font-display text-body font-extrabold tracking-[-0.02em] text-foreground">{dateLabel}</span>
         {status}
       </div>
       <div className="@container min-w-0">
@@ -85,7 +85,7 @@ function EntryLayout({
 
 function CaptionStatus({ label, length }: { label?: string; length: number }) {
   return (
-    <p role="status" aria-live="polite" className="text-[11px] font-medium text-teal-text">
+    <p role="status" aria-live="polite" className="text-caption font-semibold text-teal-text">
       {label ? `${label} · ` : null}
       <span className={length > JOURNAL_NOTE_MAX ? "text-destructive" : undefined}>
         {length} / {JOURNAL_NOTE_MAX}
@@ -132,7 +132,7 @@ function HiddenSwitch({
   return (
     <div className="flex flex-col gap-1.5 pt-1">
       <div className="flex items-center gap-2">
-        <label htmlFor={id} className="text-xs font-semibold text-muted-foreground">
+        <label htmlFor={id} className="text-meta font-semibold text-muted-foreground">
           Keep off share links
         </label>
         <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
@@ -185,7 +185,7 @@ function PostedPhoto({
           </DialogHeader>
           <div className="flex flex-col items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo.url} alt={photo.filename} className="max-h-[70vh] w-auto max-w-full rounded-[3px] border-2 border-border" />
+            <img src={photo.url} alt={photo.filename} className="max-h-[70vh] w-auto max-w-full rounded-full border-2 border-border" />
             <div className="flex flex-wrap items-center justify-center gap-3">
               <Button variant="destructive" loading={isRemoving} onClick={handleRemove}>
                 Remove photo
@@ -193,7 +193,7 @@ function PostedPhoto({
               <AttachmentLink
                 href={photo.url}
                 mime={photo.mime}
-                className="rounded-sm text-sm font-semibold text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+                className="rounded-sm text-body font-semibold text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
               >
                 Open full size
               </AttachmentLink>
@@ -358,7 +358,7 @@ function PostedEntry({
         <CaptionField value={body} onChange={setBody} />
 
         {overCap ? (
-          <p className="text-xs font-semibold text-destructive">Shorten to under {JOURNAL_NOTE_MAX} to edit</p>
+          <p className="text-meta font-semibold text-destructive">Shorten to under {JOURNAL_NOTE_MAX} to edit</p>
         ) : null}
 
         <FormError>{saveError ?? undefined}</FormError>
@@ -539,7 +539,7 @@ function DraftEntry({
             {picker}
             <label
               htmlFor={inputId}
-              className="inline-flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-border-soft px-4 text-sm font-semibold text-muted-foreground transition-colors hover:border-border hover:text-foreground"
+              className="inline-flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-border-soft px-4 text-body font-semibold text-muted-foreground transition-colors hover:border-border hover:text-foreground"
             >
               <Plus className="size-4" aria-hidden="true" />
               <span>Add your photo of the day</span>
@@ -717,7 +717,7 @@ function WaitingEntry({
               onCheckedChange={(hidden) => onEditChange({ ...edit, hidden })}
             />
             {locked ? (
-              <p className="text-xs font-semibold text-muted-foreground">
+              <p className="text-meta font-semibold text-muted-foreground">
                 Sending now. You can save your change once it’s posted.
               </p>
             ) : null}
@@ -743,7 +743,7 @@ function WaitingEntry({
         ) : (
           <>
             {item.caption ? (
-              <p className="whitespace-pre-wrap break-words text-[15px] font-medium leading-relaxed text-foreground text-pretty">
+              <p className="whitespace-pre-wrap break-words text-body font-semibold leading-relaxed text-foreground text-pretty">
                 {item.caption}
               </p>
             ) : null}

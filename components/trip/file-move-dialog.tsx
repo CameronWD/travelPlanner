@@ -49,7 +49,7 @@ export function FileMoveDialog({ attachmentId, targets, onDone }: FileMoveDialog
               id={`${id}-target`}
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              className="h-11 rounded-md border-2 border-border bg-card px-3 text-base sm:text-sm"
+              className="h-11 rounded-md border-2 border-border bg-card px-3 text-body sm:text-body"
             >
               <option value="" disabled>
                 Choose where it goes
@@ -64,7 +64,7 @@ export function FileMoveDialog({ attachmentId, targets, onDone }: FileMoveDialog
                 </optgroup>
               ))}
             </select>
-            {error && <p className="text-xs font-medium text-destructive">{error}</p>}
+            {error && <p className="text-meta font-semibold text-destructive">{error}</p>}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" size="md" onClick={onDone}>

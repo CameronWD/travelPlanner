@@ -92,7 +92,7 @@ export function DayHeader({
               <TravellerAvatar key={m.id} traveller={m} size={40} ring className="border-2 border-border" />
             ))}
             {extra > 0 ? (
-              <span className="relative grid size-10 place-items-center rounded-full border-2 border-border bg-card ring-2 ring-background text-xs font-extrabold text-foreground">
+              <span className="relative grid size-10 place-items-center rounded-full border-2 border-border bg-card ring-2 ring-background text-meta font-extrabold text-foreground">
                 +{extra}
               </span>
             ) : null}
@@ -143,13 +143,13 @@ export function DayHeader({
             <DayArrow href={prevHref} label={prevLabel} dir="prev" />
           </div>
           <div data-slot="day-title-block" className="flex min-w-0 flex-col items-center text-center md:shrink-0">
-            <span data-slot="day-heading-ghost" aria-hidden="true" className="invisible hidden h-0 select-none overflow-hidden whitespace-nowrap font-display text-[40px] font-extrabold tracking-[-0.02em] md:block">
+            <span data-slot="day-heading-ghost" aria-hidden="true" className="invisible hidden h-0 select-none overflow-hidden whitespace-nowrap font-display text-display font-extrabold tracking-[-0.02em] md:block">
               {WIDEST_HEADING}
             </span>
             {/* A day change keeps this header mounted, so the text crossfades as an update. */}
             <ViewTransition {...DAY_TEXT_TRANSITION} update={DAY_TEXT_TRANSITION.enter}>
               <div data-slot="day-heading-text" className="flex w-full min-w-0 flex-col items-center">
-                <p className="h-4 w-0 min-w-full truncate text-[10px] font-extrabold uppercase leading-4 tracking-[0.08em] text-muted-foreground md:text-[11px]">
+                <p className="h-4 w-0 min-w-full truncate text-label leading-4 text-muted-foreground">
                   {isToday ? (
                     <>
                       <span data-slot="day-today-mark" className="text-coral-text">Today</span>
@@ -158,10 +158,10 @@ export function DayHeader({
                   ) : null}
                   {eyebrow}
                 </p>
-                <div data-slot="day-title-line" className="flex h-5 w-0 min-w-full items-center justify-center text-sm font-bold leading-5 text-muted-foreground">{dayTitle}</div>
-                <h1 className="font-display md:whitespace-nowrap text-[30px] font-extrabold leading-none tracking-[-0.02em] text-foreground md:text-[40px]">{heading}</h1>
-                <p data-slot="day-sub-line" className="mt-1 hidden min-h-5 w-0 min-w-full text-balance text-center text-[15px] font-semibold leading-5 text-foreground md:block">{subLine}</p>
-                <p data-slot="day-sub-line" className="mt-1 min-h-5 w-0 min-w-full text-balance text-center text-[13px] font-semibold leading-5 text-foreground md:hidden">{subLineCompact}</p>
+                <div data-slot="day-title-line" className="flex h-5 w-0 min-w-full items-center justify-center text-body font-bold leading-5 text-muted-foreground">{dayTitle}</div>
+                <h1 className="font-display md:whitespace-nowrap text-page font-extrabold leading-none tracking-[-0.02em] text-foreground md:text-display">{heading}</h1>
+                <p data-slot="day-sub-line" className="mt-1 hidden min-h-5 w-0 min-w-full text-balance text-center text-body font-semibold leading-5 text-foreground md:block">{subLine}</p>
+                <p data-slot="day-sub-line" className="mt-1 min-h-5 w-0 min-w-full text-balance text-center text-meta font-semibold leading-5 text-foreground md:hidden">{subLineCompact}</p>
               </div>
             </ViewTransition>
           </div>
@@ -174,7 +174,7 @@ export function DayHeader({
         </div>
       </header>
       {holidays.map((line) => (
-        <p key={line} role="note" className="flex items-center justify-center gap-1.5 text-center text-[13px] font-semibold leading-5 text-muted-foreground">
+        <p key={line} role="note" className="flex items-center justify-center gap-1.5 text-center text-meta font-semibold leading-5 text-muted-foreground">
           <CalendarHeart aria-hidden="true" className="size-4 shrink-0" />
           {line}
         </p>

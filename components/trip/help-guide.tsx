@@ -125,7 +125,7 @@ function Go({
     <a
       href={href}
       className={cn(
-        weight ? "[font-weight:inherit]" : "font-medium",
+        weight ? "[font-weight:inherit]" : "font-semibold",
         "text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary",
       )}
     >
@@ -145,7 +145,7 @@ function SiteLink({ href, children }: { href: "/globe" | "/account" | "/trips" |
   return (
     <Link
       href={href}
-      className="font-medium text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
+      className="font-semibold text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
     >
       {children}
     </Link>
@@ -240,10 +240,10 @@ function Section({
           <TileIcon className="size-4" strokeWidth={2.5} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <Title className="font-display text-base font-bold leading-tight text-foreground">
+          <Title className="font-display text-body font-bold leading-tight text-foreground">
             {section.title}
           </Title>
-          <span className="text-[13px] font-medium leading-snug text-muted-foreground">
+          <span className="text-meta font-semibold leading-snug text-muted-foreground">
             {section.blurb}
           </span>
         </span>
@@ -254,7 +254,7 @@ function Section({
         />
       </summary>
       <div className="mt-3.5 border-t-2 border-border-soft pt-3.5">
-        <div className="flex max-w-reading flex-col gap-3 text-sm leading-relaxed text-foreground">
+        <div className="flex max-w-reading flex-col gap-3 text-body leading-relaxed text-foreground">
           {children}
         </div>
       </div>
@@ -273,7 +273,7 @@ function sectionById(id: string): HelpSection {
 const LIST_CLASS = "flex flex-col gap-2 pl-5";
 
 /** Group-heading type: the kit's h3 (24/800, tight). */
-const GROUP_HEADING = "font-display text-2xl font-extrabold leading-tight tracking-[-0.03em] text-foreground";
+const GROUP_HEADING = "font-display text-section font-extrabold leading-tight tracking-[-0.03em] text-foreground";
 /** The kit's topic grid: one column on phone, three-up on desktop. Cards in a
  *  row share its height. Print is one column: HELP_PRINT_STYLE opens bodies
  *  without setting [open], so open:col-span-full can't widen them there.
@@ -404,9 +404,9 @@ export function HelpGuide({
           again; without script, the :target rules above still open it. */}
       <nav
         aria-label="Contents"
-        className="help-print-hide rounded-lg border-2 border-border bg-background p-[18px] text-card-foreground shadow-hard-2 xl:hidden"
+        className="help-print-hide rounded-lg border-2 border-border bg-background p-gutter text-card-foreground shadow-hard-2 xl:hidden"
       >
-        <Group className="mb-3.5 font-display text-lg font-extrabold leading-tight tracking-[-0.03em] text-foreground">
+        <Group className="mb-3.5 font-display text-title font-extrabold leading-tight tracking-[-0.03em] text-foreground">
           What&rsquo;s in here
         </Group>
         {/* gap-y-4: chips are 28px with a 44px ::after (8px spill each side),
@@ -418,7 +418,7 @@ export function HelpGuide({
               <li key={entry.id}>
                 <a
                   href={`#${entry.id}`}
-                  className="relative inline-flex min-h-7 items-center rounded-full border-2 border-border bg-card px-2.5 py-1 text-[11px] font-extrabold leading-tight text-foreground transition-[transform,box-shadow] duration-[var(--dur-fast)] ease-pop after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 hover:-translate-x-px hover:-translate-y-px hover:shadow-hard-1 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  className="relative inline-flex min-h-7 items-center rounded-full border-2 border-border bg-card px-2.5 py-1 text-caption font-extrabold leading-tight text-foreground transition-[transform,box-shadow] duration-fast ease-pop after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 hover:-translate-x-px hover:-translate-y-px hover:shadow-hard-1 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   {entry.title}
                 </a>
@@ -432,7 +432,7 @@ export function HelpGuide({
         <Group id="help-what-heading" className={cn("mb-3.5", GROUP_HEADING)}>
           {sectionById("what-teepee-is").title}
         </Group>
-        <p className="max-w-reading text-[15px] font-medium leading-relaxed text-foreground">
+        <p className="max-w-reading text-body font-semibold leading-relaxed text-foreground">
           Teepee is a place to plan a trip with the people going on it. It
           starts as a rough idea, a name and a month, and grows
           into the days you&rsquo;re away: where you&rsquo;re staying, what
@@ -446,7 +446,7 @@ export function HelpGuide({
         <Group id="help-walk-heading" className={cn("mb-3.5", GROUP_HEADING)}>
           {sectionById("the-life-of-one-trip").title}
         </Group>
-        <div className="rounded-lg border-2 border-border bg-card p-[18px] text-card-foreground shadow-hard-2">
+        <div className="rounded-lg border-2 border-border bg-card p-gutter text-card-foreground shadow-hard-2">
           <ol aria-label="The life of one trip" className="flex max-w-reading flex-col gap-3">
             {lifeOfOneTrip(tripId).map((s, i) => {
               const Icon = s.icon;
@@ -465,15 +465,15 @@ export function HelpGuide({
                     >
                       <Icon className="size-5" strokeWidth={2.5} />
                     </span>
-                    <span className="absolute -right-2 -top-2 grid size-5 place-items-center rounded-full border-2 border-border bg-card font-display text-[11px] font-extrabold text-foreground">
+                    <span className="absolute -right-2 -top-2 grid size-5 place-items-center rounded-full border-2 border-border bg-card font-display text-caption font-extrabold text-foreground">
                       {i + 1}
                     </span>
                   </span>
                   <span className="flex min-w-0 flex-col">
-                    <span data-slot="walk-title" className="font-display text-base font-extrabold tracking-[-0.02em]">
+                    <span data-slot="walk-title" className="font-display text-body font-extrabold tracking-[-0.02em]">
                       {s.title}
                     </span>
-                    <span className="text-sm text-muted-foreground">{s.body}</span>
+                    <span className="text-body text-muted-foreground">{s.body}</span>
                   </span>
                 </li>
               );
@@ -487,7 +487,7 @@ export function HelpGuide({
         <Group id="help-legend-heading" className={cn("mb-3.5", GROUP_HEADING)}>
           What the buttons mean
         </Group>
-        <div className="rounded-lg border-2 border-border bg-card p-[18px] text-card-foreground shadow-hard-2">
+        <div className="rounded-lg border-2 border-border bg-card p-gutter text-card-foreground shadow-hard-2">
           <HelpLegend headingLevel={level + 1 as 3 | 4} />
         </div>
       </section>
@@ -1367,7 +1367,7 @@ export function HelpGuide({
         <Group id="help-advanced-heading" className={GROUP_HEADING}>
           {HELP_GROUP_LABELS.advanced}
         </Group>
-        <p className="mb-3.5 mt-1 text-[13px] font-medium text-muted-foreground">
+        <p className="mb-3.5 mt-1 text-meta font-semibold text-muted-foreground">
           None of this is needed to plan a trip. Come back when you&rsquo;re
           curious.
         </p>
@@ -1711,7 +1711,7 @@ export function HelpGuide({
             <p>
               A trip&rsquo;s address reads like its name: Autumn in Kyoto lives
               at{" "}
-              <span className="font-mono text-[13px]">/trips/autumn-in-kyoto</span>
+              <span className="font-mono text-meta">/trips/autumn-in-kyoto</span>
               , with its screens and days hanging off that. Copy a link from the
               address bar on any screen, down to a single day, and it says where
               it goes.

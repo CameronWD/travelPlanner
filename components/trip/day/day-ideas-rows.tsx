@@ -36,19 +36,19 @@ export function DayIdeasRows({ date, dateLabel, rows, limit = 3, eyebrow, size }
   }
   return (
     <div className="flex flex-col gap-2.5">
-      {eyebrow ? <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">{eyebrow}</p> : null}
+      {eyebrow ? <p className="text-label text-muted-foreground">{eyebrow}</p> : null}
       <ul className="flex flex-col gap-2.5">
         {shown.map((row) => {
           const meta = CATEGORIES_BY_VALUE.get(row.category);
           const Icon = meta ? CATEGORY_ICON[meta.icon] : undefined;
           return (
-            <li key={row.id} className="flex items-center gap-3 rounded-[16px] border-2 border-border bg-card px-3 py-2.5">
-              <span aria-hidden="true" className={cn("grid size-10 shrink-0 place-items-center rounded-[12px] border-2 border-border", categoryClasses(row.category).fill, "text-on-accent")}>
+            <li key={row.id} className="flex items-center gap-3 rounded-md border-2 border-border bg-card px-3 py-2.5">
+              <span aria-hidden="true" className={cn("grid size-10 shrink-0 place-items-center rounded-sm border-2 border-border", categoryClasses(row.category).fill, "text-on-accent")}>
                 {Icon ? <Icon className="size-[18px]" strokeWidth={2.5} /> : <span className="size-2.5 rounded-full bg-current" />}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-bold text-foreground">{row.title}</span>
-                {row.hint ? <span className="block truncate text-[13px] text-muted-foreground">{row.hint}</span> : null}
+                <span className="block truncate text-body font-bold text-foreground">{row.title}</span>
+                {row.hint ? <span className="block truncate text-meta text-muted-foreground">{row.hint}</span> : null}
               </span>
               <button
                 type="button"
@@ -56,7 +56,7 @@ export function DayIdeasRows({ date, dateLabel, rows, limit = 3, eyebrow, size }
                 disabled={pending === row.id}
                 aria-busy={pending === row.id || undefined}
                 onClick={() => add(row)}
-                className={cn("pressable inline-flex shrink-0 items-center justify-center rounded-full border-2 border-border bg-card font-extrabold text-foreground shadow-[2px_2px_0_hsl(var(--border))] disabled:opacity-50", phone ? "size-11 rounded-[12px]" : "h-[34px] px-3 text-[13px]")}
+                className={cn("pressable inline-flex shrink-0 items-center justify-center rounded-full border-2 border-border bg-card font-extrabold text-foreground shadow-hard-2 disabled:opacity-50", phone ? "size-11 rounded-sm" : "h-[34px] px-3 text-meta")}
               >
                 {phone ? <Plus className="size-5" aria-hidden="true" /> : "+ Add"}
               </button>
@@ -65,7 +65,7 @@ export function DayIdeasRows({ date, dateLabel, rows, limit = 3, eyebrow, size }
         })}
       </ul>
       {more > 0 ? (
-        <button type="button" onClick={() => setExpanded(true)} className="self-start text-[13px] font-bold text-foreground underline underline-offset-2">
+        <button type="button" onClick={() => setExpanded(true)} className="self-start text-meta font-bold text-foreground underline underline-offset-2">
           See all ({more} more)
         </button>
       ) : null}

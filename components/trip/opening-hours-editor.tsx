@@ -59,7 +59,7 @@ function WeeklyGrid({
           );
         return (
           <div key={d} data-testid={`hours-row-${d}`} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="w-9 text-[13px] font-bold">{name.slice(0, 3)}</span>
+            <span className="w-9 text-meta font-bold">{name.slice(0, 3)}</span>
             <select
               aria-label={name}
               value={state}
@@ -69,7 +69,7 @@ function WeeklyGrid({
                 setDay(d, v === "unset" ? undefined : v === "closed" ? [] : [[...FIRST_SPAN]]);
               }}
               className={cn(
-                "h-9 rounded-md border-2 border-input bg-card px-2 text-[13px] font-semibold text-foreground",
+                "h-9 rounded-md border-2 border-input bg-card px-2 text-meta font-semibold text-foreground",
                 "disabled:cursor-not-allowed disabled:opacity-45",
               )}
             >
@@ -193,9 +193,9 @@ export function OpeningHoursEditor({
       open={open}
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
-      <summary className="tap-target flex cursor-pointer flex-wrap items-baseline gap-x-2 text-sm">
+      <summary className="tap-target flex cursor-pointer flex-wrap items-baseline gap-x-2 text-body">
         <span className="font-semibold">Opening hours</span>
-        <span className="text-xs font-semibold text-muted-foreground">{value ? openingHoursSummary(value) : "Not set"}</span>
+        <span className="text-meta font-semibold text-muted-foreground">{value ? openingHoursSummary(value) : "Not set"}</span>
       </summary>
       <div className="mt-3 flex flex-col gap-4">
         {value === null ? (
@@ -212,11 +212,11 @@ export function OpeningHoursEditor({
         ) : (
           <>
             <WeeklyGrid label="Usual hours" week={value.week} disabled={disabled} onChange={(week) => onChange({ ...value, week })} />
-            <p className="text-xs text-muted-foreground">Open past midnight? Use 18:00–24:00, then 00:00–02:00 on the next day.</p>
+            <p className="text-meta text-muted-foreground">Open past midnight? Use 18:00–24:00, then 00:00–02:00 on the next day.</p>
 
             <section className="flex flex-col gap-2">
-              <h4 className="text-[13px] font-bold">Seasons</h4>
-              <p className="text-xs text-muted-foreground">
+              <h4 className="text-meta font-bold">Seasons</h4>
+              <p className="text-meta text-muted-foreground">
                 Dates with different hours, such as winter. They repeat every year (month and day only) and replace the usual hours.
               </p>
               {value.seasons.map((season, i) => {
@@ -279,9 +279,9 @@ export function OpeningHoursEditor({
             </section>
 
             <section className="flex flex-col gap-2">
-              <h4 className="text-[13px] font-bold">Closed dates</h4>
+              <h4 className="text-meta font-bold">Closed dates</h4>
               {value.closed.length > 0 && (
-                <p id={CLOSED_DATE_HINT_ID} className="text-xs text-muted-foreground">
+                <p id={CLOSED_DATE_HINT_ID} className="text-meta text-muted-foreground">
                   2027-12-25 for one date, or 12-25 for every year.
                 </p>
               )}
@@ -322,7 +322,7 @@ export function OpeningHoursEditor({
               </Button>
             </section>
 
-            {value.source && <p className="text-xs text-muted-foreground">From {value.source}</p>}
+            {value.source && <p className="text-meta text-muted-foreground">From {value.source}</p>}
 
             <Button
               type="button"

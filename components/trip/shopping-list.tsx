@@ -62,7 +62,7 @@ function AddShoppingItemForm({ tripId }: { tripId: string }) {
     <form
       onSubmit={handleSubmit}
       aria-label="Add a shopping item"
-      className={cn(cardVariants({ dashed: true }), "flex flex-col gap-3 p-3.5 sm:flex-row sm:items-end sm:p-[18px]")}
+      className={cn(cardVariants({ dashed: true }), "flex flex-col gap-3 p-3.5 sm:flex-row sm:items-end sm:p-gutter")}
     >
       <div className="flex-1 min-w-0">
         <Field label="New item" error={error}>
@@ -141,12 +141,12 @@ function ShoppingRow({ entry }: { entry: ShoppingEntry }) {
           checked={bought}
           onChange={toggle}
           disabled={pending}
-          className="min-w-0 flex-1 py-1 text-sm font-semibold leading-snug"
+          className="min-w-0 flex-1 py-1 text-body font-semibold leading-snug"
           label={
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="break-words">{entry.text}</span>
               {entry.source === "packing" && (
-                <span className="text-xs font-semibold text-muted-foreground">from Packing</span>
+                <span className="text-meta font-semibold text-muted-foreground">from Packing</span>
               )}
             </span>
           }
@@ -169,8 +169,8 @@ function ShoppingRow({ entry }: { entry: ShoppingEntry }) {
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="relative size-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
+                size="icon-sm"
+                className="relative pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']"
                 onClick={remove}
                 loading={pending}
                 aria-label="Remove"
@@ -214,7 +214,7 @@ export function ShoppingList({ tripId, entries }: { tripId: string; entries: Sho
 
   return (
     <div className="flex flex-col gap-4">
-      <Card data-slot="shopping-card" className="p-3.5 sm:p-[18px]">
+      <Card data-slot="shopping-card" className="p-3.5 sm:p-gutter">
         <AnimatedList as="ul" className="flex flex-col">
           {entries.map((entry) => (
             <ShoppingRow key={entry.id} entry={entry} />

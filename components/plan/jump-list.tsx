@@ -81,7 +81,7 @@ export function activeStopId(
 }
 
 const ROW_CLASS =
-  "tap-target flex h-9 w-full items-center gap-2.5 rounded-[10px] border-2 border-transparent px-2 text-left text-sm font-semibold";
+  "tap-target flex h-9 w-full items-center gap-2.5 rounded-sm border-2 border-transparent px-2 text-left text-body font-semibold";
 
 /**
  * The Plan page's restyled Jump list (PLAN.md §6.1, §6.3 — replaces
@@ -128,15 +128,15 @@ export function JumpList({ stops, chapters, homeBase }: JumpListProps) {
   const rows = buildRows(stops, chapters);
 
   return (
-    <nav aria-label="Jump to" className="flex min-h-0 flex-col gap-2 rounded-[22px] border-2 border-border bg-card p-3 shadow-hard-4">
-      <h2 className="px-2 text-[11px] font-extrabold tracking-[0.08em]">JUMP TO</h2>
+    <nav aria-label="Jump to" className="flex min-h-0 flex-col gap-2 rounded-lg border-2 border-border bg-card p-3 shadow-hard-4">
+      <h2 className="px-2 text-caption font-extrabold tracking-[0.08em]">JUMP TO</h2>
       <ul className="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
         {homeBase && (
           <li>
             <button type="button" className={ROW_CLASS} onClick={() => jumpToHomeBase("home-base-top")}>
               <House className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">{homeBase.name}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">Home base</span>
+              <span className="shrink-0 text-meta text-muted-foreground">Home base</span>
             </button>
           </li>
         )}
@@ -146,7 +146,7 @@ export function JumpList({ stops, chapters, homeBase }: JumpListProps) {
           return (
             <React.Fragment key={stop.id}>
               {chapterHeading && (
-                <li className="px-2 pb-0.5 pt-2 text-[10px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
+                <li className="px-2 pb-0.5 pt-2 text-label text-muted-foreground">
                   {chapterHeading}
                 </li>
               )}
@@ -165,7 +165,7 @@ export function JumpList({ stops, chapters, homeBase }: JumpListProps) {
                     aria-hidden="true"
                   />
                   <span className="min-w-0 flex-1 truncate">{stop.name}</span>
-                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{stop.dateLabel}</span>
+                  <span className="shrink-0 text-meta tabular-nums text-muted-foreground">{stop.dateLabel}</span>
                 </button>
               </li>
             </React.Fragment>
@@ -177,7 +177,7 @@ export function JumpList({ stops, chapters, homeBase }: JumpListProps) {
             <button type="button" className={ROW_CLASS} onClick={() => jumpToHomeBase("home-base-bottom")}>
               <House className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">{homeBase.name}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">Home base</span>
+              <span className="shrink-0 text-meta text-muted-foreground">Home base</span>
             </button>
           </li>
         )}

@@ -6,7 +6,7 @@ import { toastRefused, toastRejected } from "@/components/ui/action-failure";
 import { markFlagFine, unmarkFlagFine } from "@/server/actions/flag-dismissals";
 
 const CHIP =
-  "tap-target inline-flex shrink-0 items-center rounded-md border-2 border-border bg-card px-2 py-0.5 text-xs font-bold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50";
+  "tap-target inline-flex shrink-0 items-center rounded-md border-2 border-border bg-card px-2 py-0.5 text-meta font-bold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50";
 
 function useFlagAction(action: () => ReturnType<typeof markFlagFine>, failure: string) {
   const [isPending, startTransition] = React.useTransition();
@@ -57,10 +57,10 @@ export function UndoFineButton({ tripId, flagId }: { tripId: string; flagId: str
 
 function MarkedFineRow({ tripId, entry }: { tripId: string; entry: MarkedFineEntry }) {
   return (
-    <div className="flex items-start gap-2 text-[13px] font-medium">
+    <div className="flex items-start gap-2 text-meta font-semibold">
       <div className="min-w-0 flex-1">
         <p>{entry.message}</p>
-        <p className="text-xs text-muted-foreground">Marked fine by {entry.markedByName}</p>
+        <p className="text-meta text-muted-foreground">Marked fine by {entry.markedByName}</p>
       </div>
       <UndoFineButton tripId={tripId} flagId={entry.flagId} />
     </div>
@@ -76,7 +76,7 @@ export function MarkedFineList({ tripId, entries }: { tripId: string; entries: M
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="tap-target flex items-center gap-1 self-start rounded text-xs font-bold text-muted-foreground hover:text-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="tap-target flex items-center gap-1 self-start rounded-full text-meta font-bold text-muted-foreground hover:text-foreground focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <ChevronRight className={`size-3.5 transition-transform ${open ? "rotate-90" : ""}`} strokeWidth={2.5} aria-hidden />
         {entries.length} marked fine

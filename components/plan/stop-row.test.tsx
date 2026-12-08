@@ -28,7 +28,7 @@ describe("StopRow (PLAN.md §3)", () => {
     expect(card).toHaveAttribute("data-stop-id", "r");
     expect(card.className).toMatch(/scroll-mt-6/);
     expect(card.className).toMatch(/flex-none/);
-    expect(card.className).toMatch(/rounded-\[20px\]/);
+    expect(card.className).toMatch(/rounded-lg/);
     expect(card.className).toMatch(/shadow-hard-4/);
   });
 
@@ -85,7 +85,7 @@ describe("StopRow (PLAN.md §3)", () => {
     renderRow({ open: true });
     const more = screen.getByRole("button", { name: "More actions for Rome" });
     const fold = screen.getByRole("button", { name: "Fold Rome" });
-    for (const c of ["size-9", "rounded-[10px]", "border-2", "bg-card"]) {
+    for (const c of ["size-9", "rounded-sm", "border-2", "bg-card"]) {
       expect(more.className).toContain(c);
       expect(fold.className).toContain(c);
     }

@@ -412,8 +412,8 @@ export function CostEditor({
               <div className="flex shrink-0 items-center gap-2">
                 <Button
                   variant="ghost"
-                  size="icon"
-                  className="tap-target size-8"
+                  size="icon-sm"
+                  className="tap-target "
                   onClick={() => {
                     setErrors({});
                     setEditingCost(cost);
@@ -425,8 +425,8 @@ export function CostEditor({
                 </Button>
                 <Button
                   variant="ghost"
-                  size="icon"
-                  className="tap-target size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  size="icon-sm"
+                  className="tap-target text-destructive hover:bg-destructive/10 hover:text-destructive"
                   onClick={() => handleDelete(cost.id)}
                   loading={pendingDeleteId === cost.id}
                   aria-label="Delete Cost"

@@ -37,7 +37,7 @@ export function ActivityFeed({ activities }: ActivityFeedProps) {
   }
 
   return (
-    <Card data-slot="activity-card" className="p-3.5 sm:p-[22px]">
+    <Card data-slot="activity-card" className="p-3.5 sm:p-5">
       <ul className="flex flex-col">
         {activities.map((activity) => {
           const actorName = travellerName(activity.actor);
@@ -100,10 +100,10 @@ export function ActivityFeed({ activities }: ActivityFeedProps) {
           return (
             <li
               key={activity.id}
-              className="border-t border-border-soft py-[5px] first:border-t-0"
+              className="border-t border-border-soft py-1 first:border-t-0"
             >
               <ListRow
-                className="gap-3 text-sm font-medium text-foreground [overflow-wrap:anywhere]"
+                className="gap-3 text-body font-semibold text-foreground [overflow-wrap:anywhere]"
                 leading={<TravellerAvatar traveller={activity.actor} size={32} />}
                 title={
                   <>
@@ -114,7 +114,7 @@ export function ActivityFeed({ activities }: ActivityFeedProps) {
                         <span className="text-muted-foreground">{via}</span>
                       </>
                     )}
-                    <time {...timeProps} aria-hidden="true" className="ml-2 hidden whitespace-nowrap text-xs font-semibold text-muted-foreground md:inline">
+                    <time {...timeProps} aria-hidden="true" className="ml-2 hidden whitespace-nowrap text-meta font-semibold text-muted-foreground md:inline">
                       {when}
                     </time>
                     <span className="sr-only">, {when}</span>
@@ -122,7 +122,7 @@ export function ActivityFeed({ activities }: ActivityFeedProps) {
                 }
                 sub={sub}
                 trailing={
-                  <time {...timeProps} className="text-xs font-semibold md:hidden">
+                  <time {...timeProps} className="text-meta font-semibold md:hidden">
                     {when}
                   </time>
                 }

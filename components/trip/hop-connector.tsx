@@ -22,7 +22,7 @@ export function HopConnector({ tripId, model, large }: { tripId: string; model: 
       <div className="flex min-w-0 flex-1 flex-col justify-center py-1">
         {warning ? (
           <Card tone="sun" className="flex min-w-0 max-w-full flex-col gap-2 px-3 py-2.5">
-            <div className="flex items-start gap-2 text-[13px] font-semibold">
+            <div className="flex items-start gap-2 text-meta font-semibold">
               {warning.severity === "warning" ? (
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" strokeWidth={2.5} aria-label="Warning" />
               ) : (
@@ -40,7 +40,7 @@ export function HopConnector({ tripId, model, large }: { tripId: string; model: 
             {model.noHop ? null : chooser ? <HopModeChooser {...chooser} pill={label} /> : <span className={HOP_PILL}><span className={HOP_PILL_TEXT}>{label}</span></span>}
             {markedFine ? (
               <>
-                <span className="text-xs text-muted-foreground">Marked fine by {markedFine.markedByName}</span>
+                <span className="text-meta text-muted-foreground">Marked fine by {markedFine.markedByName}</span>
                 <UndoFineButton tripId={tripId} flagId={markedFine.flagId} />
               </>
             ) : null}

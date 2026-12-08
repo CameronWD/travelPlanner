@@ -106,14 +106,14 @@ export function TryListEditor({
 
   return (
     <details className="rounded-xl border-2 border-border-soft px-3 py-2" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className="tap-target flex cursor-pointer flex-wrap items-baseline gap-x-2 text-sm">
+      <summary className="tap-target flex cursor-pointer flex-wrap items-baseline gap-x-2 text-body">
         <span className="font-semibold">Try list</span>
-        <span className="text-xs font-semibold text-muted-foreground">
+        <span className="text-meta font-semibold text-muted-foreground">
           {count === 0 ? "Not set" : count === 1 ? "1 thing" : `${count} things`}
         </span>
       </summary>
       <div className="mt-3 flex flex-col gap-2">
-        <p className="text-xs text-muted-foreground">Things to try, see or buy there. Tick them off on the day.</p>
+        <p className="text-meta text-muted-foreground">Things to try, see or buy there. Tick them off on the day.</p>
         {value.length > 0 && (
           <ol ref={listRef} className="flex flex-col gap-1.5">
             {value.map((entry, i) => {
@@ -134,7 +134,7 @@ export function TryListEditor({
                     disabled={disabled}
                     className="min-w-0 flex-1"
                   />
-                  {entry.tried && <span id={triedId} className="shrink-0 text-xs font-semibold text-muted-foreground">Tried</span>}
+                  {entry.tried && <span id={triedId} className="shrink-0 text-meta font-semibold text-muted-foreground">Tried</span>}
                   <Button type="button" variant="ghost" size="icon" aria-label={`Move ${name} up`} data-try-key={entry.key} data-move="up" disabled={disabled || i === 0} onClick={() => move(i, -1)}>
                     <ChevronUp aria-hidden="true" />
                   </Button>
@@ -170,7 +170,7 @@ export function TryListEditor({
             Add
           </Button>
         </div>
-        {full && <p className="text-xs text-muted-foreground">A Try list holds up to {MAX_TRY_ENTRIES} things.</p>}
+        {full && <p className="text-meta text-muted-foreground">A Try list holds up to {MAX_TRY_ENTRIES} things.</p>}
         {error && <FormError>{error}</FormError>}
       </div>
     </details>

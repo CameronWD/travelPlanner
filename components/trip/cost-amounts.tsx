@@ -24,7 +24,7 @@ export function CostAmounts({
   return (
     <div
       className={
-        "flex shrink-0 items-center gap-2 sm:gap-4 tabular-nums text-sm" +
+        "flex shrink-0 items-center gap-2 sm:gap-4 tabular-nums text-body" +
         (className ? ` ${className}` : "")
       }
     >

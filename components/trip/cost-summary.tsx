@@ -57,7 +57,7 @@ export function CostSummary({ cost, homeCurrency, className }: CostSummaryProps)
   return (
     <div
       className={cn(
-        "flex items-center gap-2 text-xs text-muted-foreground",
+        "flex items-center gap-2 text-meta text-muted-foreground",
         className,
       )}
     >
@@ -67,7 +67,7 @@ export function CostSummary({ cost, homeCurrency, className }: CostSummaryProps)
         <span
           className={cn(
             "flex items-center gap-0.5",
-            isPaid ? "text-teal-text" : "font-medium text-foreground",
+            isPaid ? "text-teal-text" : "font-semibold text-foreground",
           )}
         >
           {isPaid && (

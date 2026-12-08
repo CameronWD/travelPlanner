@@ -32,11 +32,11 @@ export function TryListTicks({ itemId, itemTitle, list }: { itemId: string; item
 
   return (
     <div data-slot="try-list" className="mt-1.5">
-      <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted-foreground">Try list · {triedLabel(shown)}</p>
+      <p className="text-label text-muted-foreground">Try list · {triedLabel(shown)}</p>
       <ul aria-label={`Try list for ${itemTitle}`} className="flex flex-col">
         {shown.map((e) => (
           <li key={e.id}>
-            <Checkbox label={e.text} checked={e.tried} onChange={(ev) => tick(e.id, ev.target.checked)} className="text-sm" />
+            <Checkbox label={e.text} checked={e.tried} onChange={(ev) => tick(e.id, ev.target.checked)} className="text-body" />
           </li>
         ))}
       </ul>

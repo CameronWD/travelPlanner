@@ -38,17 +38,17 @@ const SEVERITY = {
  */
 export function FindingList({ open, dealtWith, actionable }: { open: FindingGroup[]; dealtWith: FindingCard[]; actionable: boolean }) {
   if (open.length === 0 && dealtWith.length === 0) {
-    return <p className="text-sm text-muted-foreground">Nothing to flag. This Review found no problems.</p>;
+    return <p className="text-body text-muted-foreground">Nothing to flag. This Review found no problems.</p>;
   }
   const openCount = open.reduce((n, g) => n + g.cards.length, 0);
   return (
     <div className="flex flex-col gap-5">
       {open.length > 0 ? (
         <section className="flex flex-col gap-5">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">To deal with ({openCount})</h3>
+          <h3 className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">To deal with ({openCount})</h3>
           {open.map((g) => (
             <section key={g.severity} className="flex flex-col gap-2">
-              <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h4 className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">
                 {g.heading} ({g.cards.length})
               </h4>
               <ul role="list" className="flex flex-col gap-2">
@@ -63,11 +63,11 @@ export function FindingList({ open, dealtWith, actionable }: { open: FindingGrou
           ))}
         </section>
       ) : dealtWith.length > 0 ? (
-        <p className="text-sm text-muted-foreground">All dealt with.</p>
+        <p className="text-body text-muted-foreground">All dealt with.</p>
       ) : null}
       {dealtWith.length > 0 ? (
         <details className="group flex flex-col gap-2">
-          <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <summary className="cursor-pointer text-meta font-semibold uppercase tracking-wide text-muted-foreground">
             Dealt with ({dealtWith.length})
           </summary>
           <ul role="list" className="mt-2 flex flex-col gap-2">
@@ -150,22 +150,22 @@ function FindingItem({ card, actionable }: { card: FindingCard; actionable: bool
   const showUndo = (state === "APPLIED" || state === "DISMISSED") && card.canUndo;
 
   return (
-    <li className={cn("flex flex-col overflow-hidden rounded-xl border-2 border-border bg-card text-sm", state !== "OPEN" && "opacity-80")}>
+    <li className={cn("flex flex-col overflow-hidden rounded-xl border-2 border-border bg-card text-body", state !== "OPEN" && "opacity-80")}>
       <span aria-hidden="true" data-slot="finding-band" className={cn("h-2 border-b-2 border-border", sev.band)} />
       <div className="flex items-start gap-3 px-4 py-3">
         <Icon className={cn("mt-0.5 size-4 shrink-0", sev.iconClass)} aria-hidden="true" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{card.categoryLabel}</span>
+            <span className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">{card.categoryLabel}</span>
             <Badge variant={BADGE[state]}>{stateLabel}</Badge>
           </div>
           <p className="max-w-reading font-semibold leading-snug text-foreground">{card.title}</p>
           <p className="max-w-reading leading-snug text-foreground">{card.detail}</p>
           {state === "OPEN" && card.fix ? (
-            <p className="max-w-reading text-[13px] text-muted-foreground">Suggested fix: {card.fix.label}</p>
+            <p className="max-w-reading text-meta text-muted-foreground">Suggested fix: {card.fix.label}</p>
           ) : null}
           {card.source ? (
-            <a href={card.source.href} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-1 text-xs text-muted-foreground underline underline-offset-2">
+            <a href={card.source.href} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-1 text-meta text-muted-foreground underline underline-offset-2">
               Source: {card.source.host}
               <ExternalLink className="size-3" aria-hidden="true" />
             </a>

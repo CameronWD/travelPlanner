@@ -51,7 +51,7 @@ export interface AddStopSheetProps {
 
 type Mode = "exact" | "rough";
 
-const LABEL = "text-[11px] font-extrabold tracking-[0.08em] text-muted-foreground";
+const LABEL = "text-caption font-extrabold tracking-[0.08em] text-muted-foreground";
 
 /** PLAN.md §7.4 Add a stop: a bottom sheet on phones (full height minus 118px), a 560px dialog from sm. */
 export function AddStopSheet({ open, onOpenChange, ...rest }: AddStopSheetProps) {
@@ -59,7 +59,7 @@ export function AddStopSheet({ open, onOpenChange, ...rest }: AddStopSheetProps)
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent keyboardOnOpen aria-describedby={undefined} className="sm:max-w-[560px] max-sm:h-[calc(100dvh-118px)]">
         <DialogHeader>
-          <DialogTitle className="font-display text-[26px]">Add a Stop</DialogTitle>
+          <DialogTitle className="font-display text-page">Add a Stop</DialogTitle>
         </DialogHeader>
         {/* Mounted only while open, so each opening starts fresh and RangeCalendar's
             client-only "today" never reaches the server render. */}
@@ -165,7 +165,7 @@ function AddStopForm({ tripId, forkId, stops, hardEndDate, chapters = [], tripSt
 
       <p className={LABEL}>HOW LONG</p>
       {loneOnDatedTrip ? (
-        <p className="text-[13px] font-semibold text-muted-foreground">Your only Stop takes the Trip’s dates. Add a second Stop to split them.</p>
+        <p className="text-meta font-semibold text-muted-foreground">Your only Stop takes the Trip’s dates. Add a second Stop to split them.</p>
       ) : (
         <Segmented type="single" tone="ink" value={mode} onValueChange={(v) => v && setMode(v as Mode)} aria-label="How long" className="grid grid-cols-2">
           <SegmentedItem value="exact">Exact dates</SegmentedItem>
@@ -174,7 +174,7 @@ function AddStopForm({ tripId, forkId, stops, hardEndDate, chapters = [], tripSt
       )}
       {mode === "rough" ? (
         // §7.4 asks for 44px −/+ and a 34px number; Stepper's defaults are 36px/18px.
-        <Stepper value={nights} onChange={setNights} min={1} max={60} unit="nights" label="Nights" className="self-start [&_button]:size-11 [&_[aria-live]]:text-[34px]" />
+        <Stepper value={nights} onChange={setNights} min={1} max={60} unit="nights" label="Nights" className="self-start [&_button]:size-11 [&_[aria-live]]:text-display" />
       ) : (
         <RangeCalendar start={range.start} end={range.end} onChange={setRange} months={1} disableBefore={tripStartDate} />
       )}
@@ -182,7 +182,7 @@ function AddStopForm({ tripId, forkId, stops, hardEndDate, chapters = [], tripSt
       {stops.length > 0 && mode === "exact" && (
         <>
           <p className={LABEL}>GOES AFTER</p>
-          <p data-testid="goes-after" className="text-sm font-bold">
+          <p data-testid="goes-after" className="text-body font-bold">
             {placement ? (preceding ? `Goes after ${preceding.name}` : "Goes first") : "Pick dates to place it."}
             {placement && <span className="font-semibold text-muted-foreground"> · set by its dates</span>}
           </p>
@@ -211,7 +211,7 @@ function AddStopForm({ tripId, forkId, stops, hardEndDate, chapters = [], tripSt
       )}
 
       {consequence && (
-        <p aria-live="polite" className={cn("text-[13px] font-semibold", consequence.over && "text-coral-text")}>
+        <p aria-live="polite" className={cn("text-meta font-semibold", consequence.over && "text-coral-text")}>
           {consequence.text}
         </p>
       )}

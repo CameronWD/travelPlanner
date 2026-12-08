@@ -84,8 +84,8 @@ export function DayIdeas({
 
   return (
     <Card className="p-4">
-      <h3 className="font-display text-lg font-extrabold leading-tight tracking-[-0.03em] text-foreground">Day ideas</h3>
-      <p className="mt-0.5 text-xs font-semibold text-muted-foreground">
+      <h3 className="font-display text-title font-extrabold leading-tight tracking-[-0.03em] text-foreground">Day ideas</h3>
+      <p className="mt-0.5 text-meta font-semibold text-muted-foreground">
         Nothing planned today: some ideas from your own lists
       </p>
 
@@ -105,7 +105,7 @@ export function DayIdeas({
                     className={cn("size-2 shrink-0 rounded-full", categoryDotClass(thing.category))}
                     aria-hidden="true"
                   />
-                  <span className="truncate text-[13px] font-extrabold text-foreground">
+                  <span className="truncate text-meta font-extrabold text-foreground">
                     {thing.title}
                   </span>
                 </div>
@@ -151,16 +151,16 @@ export function DayIdeas({
                     aria-hidden="true"
                   />
                   <div className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-extrabold text-foreground">
+                    <span className="block truncate text-meta font-extrabold text-foreground">
                       {idea.title}
                     </span>
                     {idea.reason === "nearby" && idea.distanceKm != null && (
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-meta text-muted-foreground">
                         {distanceLabel(idea.distanceKm)}
                       </span>
                     )}
                     {idea.reason === "country" && (
-                      <span className="text-xs text-muted-foreground">same country</span>
+                      <span className="text-meta text-muted-foreground">same country</span>
                     )}
                   </div>
                 </div>
@@ -186,7 +186,7 @@ export function DayIdeas({
       <div className="mt-3 border-t-2 border-border-soft pt-3">
         <Link
           href={tripHref("/wishlist")}
-          className="inline-flex min-h-11 items-center text-xs font-extrabold text-muted-foreground transition-colors hover:text-foreground"
+          className="inline-flex min-h-11 items-center text-meta font-extrabold text-muted-foreground transition-colors hover:text-foreground"
         >
           See full wishlist
         </Link>

@@ -86,7 +86,7 @@ export function FilesIndex({
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 pt-2">
             <h3 className={FILES_SECTION_HEADER_CLASS}>Booking confirmations to add</h3>
-            <span className="text-xs font-semibold tabular-nums text-muted-foreground">{toAdd.length}</span>
+            <span className="text-meta font-semibold tabular-nums text-muted-foreground">{toAdd.length}</span>
             <span aria-hidden="true" className="h-px flex-1 bg-border-soft" />
           </div>
           <ul className="flex flex-col divide-y-2 divide-border-soft rounded-xl border-2 border-border bg-card px-3">
@@ -97,7 +97,7 @@ export function FilesIndex({
                   href={row.href}
                   tile={<Paperclip className="size-4" strokeWidth={2.5} />}
                   tileTone="sun"
-                  title={<span className="line-clamp-2 break-words text-sm font-bold">{row.label}</span>}
+                  title={<span className="line-clamp-2 break-words text-body font-bold">{row.label}</span>}
                   sub={CONFIRMATION_KIND_LABEL[row.kind]}
                 />
               </li>
@@ -110,7 +110,7 @@ export function FilesIndex({
     <div key={g.key} className="flex flex-col gap-3">
       <div className="flex items-center gap-2 pt-2">
         <h3 className={FILES_SECTION_HEADER_CLASS}>{g.heading}</h3>
-        <span className="text-xs font-semibold tabular-nums text-muted-foreground">{g.files.length}</span>
+        <span className="text-meta font-semibold tabular-nums text-muted-foreground">{g.files.length}</span>
         <span aria-hidden="true" className="h-px flex-1 bg-border-soft" />
       </div>
       <AttachmentList tripId={tripId} targetType="TRIP" attachments={g.files} showUpload={false} cardLink onRename={setRenaming} onMove={setMoving} />
@@ -123,14 +123,14 @@ export function FilesIndex({
 
       {all.length > 0 ? (
         <div className="flex flex-col gap-2">
-          <label className="flex h-11 items-center gap-2 rounded-[12px] border-2 border-border bg-card px-3">
+          <label className="flex h-11 items-center gap-2 rounded-sm border-2 border-border bg-card px-3">
             <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
             <input
               aria-label="Search files"
               placeholder="Search files"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="min-w-0 flex-1 bg-transparent text-[15px] font-semibold outline-none"
+              className="min-w-0 flex-1 bg-transparent text-body font-semibold outline-none"
             />
           </label>
           <div className="flex flex-wrap gap-2">
@@ -144,14 +144,14 @@ export function FilesIndex({
 
       {soon.map(groupBlock)}
 
-      {filtering && shown.length === 0 ? <p className="text-sm text-muted-foreground">No files match.</p> : null}
+      {filtering && shown.length === 0 ? <p className="text-body text-muted-foreground">No files match.</p> : null}
 
       {filtering && !wholeTrip ? null : (
         <div className="flex flex-col gap-3">
           {all.length > 0 ? (
             <div className="flex items-center gap-2 pt-2">
               <h3 className={FILES_SECTION_HEADER_CLASS}>Whole trip</h3>
-              <span className="text-xs font-semibold tabular-nums text-muted-foreground">{wholeTrip?.files.length ?? 0}</span>
+              <span className="text-meta font-semibold tabular-nums text-muted-foreground">{wholeTrip?.files.length ?? 0}</span>
               <span aria-hidden="true" className="h-px flex-1 bg-border-soft" />
             </div>
           ) : null}

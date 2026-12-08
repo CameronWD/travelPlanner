@@ -300,7 +300,7 @@ describe("ShareLinksPanel", () => {
     render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[]} />);
     expect(screen.getByText(/One link per audience/).className).toContain("max-w-reading");
     expect(screen.getByText(/No share links yet/).className).toContain("max-w-reading");
-    expect(screen.getByText(/No share links yet/).className).toContain("text-xs");
+    expect(screen.getByText(/No share links yet/).className).toContain("text-meta");
   });
 });
 

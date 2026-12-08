@@ -87,7 +87,7 @@ describe("StopSheet (PLAN.md §7.2)", () => {
   it("the header badge is the shared StopBadge at 44px, in the Stop's own colour", () => {
     renderSheet();
     const badge = within(screen.getByRole("dialog", { name: "Paris" })).getByText("2");
-    expect(badge).toHaveClass("grid", "size-11", "shrink-0", "rounded-xl", "border-2", "font-display", "text-lg", "font-extrabold", "text-on-accent", "bg-hue-sun");
+    expect(badge).toHaveClass("grid", "size-11", "shrink-0", "rounded-xl", "border-2", "font-display", "text-title", "font-extrabold", "text-on-accent", "bg-hue-sun");
     expect(badge).not.toHaveClass("size-10");
   });
 
@@ -191,7 +191,7 @@ describe("StopSheet day rows", () => {
     const section = screen.getByTestId(`sheet-day-${day}`);
     expect(within(section).getAllByText("Any time")).toHaveLength(1);
     expect(within(section).getByText("Any time").className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["text-[11px]", "font-extrabold", "uppercase", "tracking-[0.08em]", "text-muted-foreground"]),
+      expect.arrayContaining(["text-label", "text-muted-foreground"]),
     );
     const text = section.textContent!;
     expect(text.indexOf("Dinner")).toBeLessThan(text.indexOf("Any time"));

@@ -212,7 +212,7 @@ describe("IdeasBox idea chips are larger on desktop", () => {
   it("a chip grows from lg and keeps its phone size", () => {
     render(<IdeasBox ideas={IDEAS} onOpen={vi.fn()} onAdd={vi.fn()} />);
     const chip = screen.getByRole("button", { name: "Open Musée d'Orsay" });
-    for (const c of ["lg:h-9", "lg:px-3.5", "lg:text-sm", "lg:gap-2", "h-[26px]", "px-2.5", "text-xs"]) expect(chip.className).toContain(c);
+    for (const c of ["lg:h-9", "lg:px-3.5", "lg:text-body", "lg:gap-2", "h-[26px]", "px-2.5", "text-meta"]) expect(chip.className).toContain(c);
     expect(chip.querySelector("span.truncate")?.className).toContain("lg:max-w-[16rem]");
     expect(chip.querySelector("span[aria-hidden='true']")?.className).toContain("lg:size-[11px]");
   });
@@ -295,7 +295,7 @@ describe("IdeasBox, Surprise ideas (CONTEXT.md Surprise)", () => {
     expect(screen.getByRole("button", { name: "+ Add an idea" }).className).toContain("lg:hidden");
     const card = screen.getByRole("button", { name: "Add an idea" });
     expect(card.className).toContain("border-dashed");
-    const box = card.closest("[class*='rounded-[14px]']") as HTMLElement;
+    const box = card.closest("[class*='rounded-md']") as HTMLElement;
     expect(box.className).toContain("border-dashed");
     expect(box.className).toContain("lg:border-solid");
     await userEvent.click(card);

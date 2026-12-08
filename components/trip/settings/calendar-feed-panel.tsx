@@ -140,7 +140,7 @@ export function CalendarFeedPanel({
       <>
         {dialog}
         <div className="flex flex-col gap-3">
-          <p className="max-w-reading text-xs text-muted-foreground">
+          <p className="max-w-reading text-meta text-muted-foreground">
             No calendar feed active. Create one to subscribe in Google, Apple or Outlook Calendar.
           </p>
           <div>
@@ -160,17 +160,17 @@ export function CalendarFeedPanel({
     <div className="space-y-5">
       <div className="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2">
         <LinkIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <span className="flex-1 truncate font-mono text-sm text-foreground">{httpsUrl}</span>
+        <span className="flex-1 truncate font-mono text-body text-foreground">{httpsUrl}</span>
       </div>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-medium text-foreground">Include in feed</legend>
+        <legend className="text-body font-semibold text-foreground">Include in feed</legend>
         {([
           ["includeTransport", "Transport"],
           ["includeAccommodation", "Accommodation"],
           ["includeActivities", "Activities"],
         ] as const).map(([key, label]) => (
-          <label key={key} className="flex items-center gap-2 text-sm text-muted-foreground">
+          <label key={key} className="flex items-center gap-2 text-body text-muted-foreground">
             <input
               type="checkbox"
               className="size-4 accent-primary"
@@ -184,12 +184,12 @@ export function CalendarFeedPanel({
       </fieldset>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-medium text-foreground">Alarms</legend>
+        <legend className="text-body font-semibold text-foreground">Alarms</legend>
         {([
           ["alarmTransport", "Alarm before departures"],
           ["alarmCheckOut", "Alarm on check-out mornings"],
         ] as const).map(([key, label]) => (
-          <label key={key} className="flex items-center gap-2 text-sm text-muted-foreground">
+          <label key={key} className="flex items-center gap-2 text-body text-muted-foreground">
             <input
               type="checkbox"
               className="size-4 accent-primary"
@@ -200,10 +200,10 @@ export function CalendarFeedPanel({
             {label}
           </label>
         ))}
-        <p className="mt-2 max-w-reading text-xs text-muted-foreground">
-          <strong className="font-medium text-foreground">On iPhone, do this once:</strong>{" "}
+        <p className="mt-2 max-w-reading text-meta text-muted-foreground">
+          <strong className="font-semibold text-foreground">On iPhone, do this once:</strong>{" "}
           Settings → Apps → Calendar → Accounts → Subscribed Calendars → this trip →
-          turn <strong className="font-medium text-foreground">Remove Alerts</strong> off.
+          turn <strong className="font-semibold text-foreground">Remove Alerts</strong> off.
           iOS strips alarms from subscribed calendars by default, and nothing tells you
           it has.
         </p>
@@ -249,7 +249,7 @@ export function CalendarFeedPanel({
         </div>
       </div>
 
-      <p className="max-w-reading text-xs text-muted-foreground">
+      <p className="max-w-reading text-meta text-muted-foreground">
         One-way: your itinerary publishes to this feed. Calendar apps refresh on their own
         schedule (often several hours), so changes are not instant. Regenerating invalidates the
         old URL immediately.

@@ -61,7 +61,7 @@ export function DayAddMenu({ tripId, slug, date, stop, stopOptions, homeCurrency
           "grid place-items-center rounded-full bg-foreground text-background",
           placement === "top-bar"
             ? "relative size-9 after:absolute after:-inset-1 after:content-['']"
-            : "pressable size-11 border-2 border-border shadow-cta",
+            : "pressable size-11 border-2 border-border shadow-pop shadow-pop-coral",
           className,
         )}
       >
@@ -78,7 +78,7 @@ export function DayAddMenu({ tripId, slug, date, stop, stopOptions, homeCurrency
     setSheetOpen(false);
     setWhich(next);
   };
-  const rowClass = "flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-sm font-bold";
+  const rowClass = "flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-body font-bold";
   return (
     <>
       {wide === false ? (
@@ -100,8 +100,8 @@ export function DayAddMenu({ tripId, slug, date, stop, stopOptions, homeCurrency
               if (picked.current) e.preventDefault();
             }}
           >
-            <SheetTitle className="font-display text-[28px] leading-none">{label}</SheetTitle>
-            <div role="group" aria-label="What to add" className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-[14px] border-2 border-border bg-card">
+            <SheetTitle className="font-display text-page leading-none">{label}</SheetTitle>
+            <div role="group" aria-label="What to add" className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-md border-2 border-border bg-card">
               <button type="button" onClick={() => pick("item")} className={rowClass}>
                 Something to do
               </button>

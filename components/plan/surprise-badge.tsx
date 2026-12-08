@@ -22,8 +22,8 @@ export function SurpriseBadge({ view, size = "md", className }: SurpriseBadgePro
       aria-label={line}
       title={line}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border-2 border-border bg-coral/15 px-2 text-xs font-bold",
-        size === "sm" && "text-[11px]",
+        "inline-flex items-center gap-1 rounded-full border-2 border-border bg-coral/15 px-2 text-meta font-bold",
+        size === "sm" && "text-caption",
         className,
       )}
     >
@@ -40,7 +40,7 @@ export function SurpriseBadge({ view, size = "md", className }: SurpriseBadgePro
  */
 export function SurpriseShell({ view }: { view: Pick<SurpriseView, "youAreSurprised" | "plannerName" | "forNames"> }) {
   return (
-    <div data-testid="surprise-shell" className="rounded-2xl border-2 border-dashed border-border p-6 text-center text-muted-foreground">
+    <div data-testid="surprise-shell" className="rounded-xl border-2 border-dashed border-border p-6 text-center text-muted-foreground">
       <Gift className="mx-auto size-6" aria-hidden />
       <p className="mt-2 font-semibold">{surpriseLine(view)}</p>
     </div>

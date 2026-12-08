@@ -6,7 +6,7 @@ import { toastRefused, toastRejected } from "@/components/ui/action-failure";
 import { setTransportArrival } from "@/server/actions/transport";
 
 const CHIP =
-  "tap-target inline-flex shrink-0 items-center rounded-md border-2 border-border bg-card px-2 py-0.5 text-xs font-bold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50";
+  "tap-target inline-flex shrink-0 items-center rounded-md border-2 border-border bg-card px-2 py-0.5 text-meta font-bold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50";
 
 export function SetArrivalButton({ tripId, rearrive }: { tripId: string; rearrive: { transportId: string; arrAt: string; label: string } }) {
   const router = useRouter();

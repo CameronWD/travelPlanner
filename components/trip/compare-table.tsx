@@ -186,7 +186,7 @@ function RouteRow({ stop }: { stop: RouteDiffStop }) {
       data-testid="route-row"
       data-change={stop.kind}
       className={cn(
-        "flex items-baseline justify-between gap-2 rounded-[10px] border-2 px-2.5 py-2 text-[13px]",
+        "flex items-baseline justify-between gap-2 rounded-sm border-2 px-2.5 py-2 text-meta",
         changed ? "border-border bg-card" : "border-transparent",
         stop.kind === "dropped" && "line-through",
       )}
@@ -196,7 +196,7 @@ function RouteRow({ stop }: { stop: RouteDiffStop }) {
           {CHANGE_PREFIX[stop.kind] && <span aria-hidden="true">{CHANGE_PREFIX[stop.kind]}</span>}
           {stop.name}
         </b>
-        {stop.country && <span className="ml-1.5 text-xs font-semibold text-muted-foreground">{stop.country}</span>}
+        {stop.country && <span className="ml-1.5 text-meta font-semibold text-muted-foreground">{stop.country}</span>}
         {sr && <span className="sr-only"> ({sr})</span>}
       </span>
       {nights && <span className="shrink-0 font-semibold">{nights}</span>}
@@ -220,15 +220,15 @@ function RouteSection({ realPlan, plan }: { realPlan: ComparisonPlan; plan: Comp
           ))}
         </ul>
       ) : (
-        <p className="px-2.5 text-[13px] font-semibold text-muted-foreground">No stops yet</p>
+        <p className="px-2.5 text-meta font-semibold text-muted-foreground">No stops yet</p>
       )}
       {diff?.legChanges.map((l, i) => (
-        <p key={`leg-${i}`} className="mt-1.5 px-2.5 text-xs font-semibold text-muted-foreground">
+        <p key={`leg-${i}`} className="mt-1.5 px-2.5 text-meta font-semibold text-muted-foreground">
           {l.fromName}→{l.toName}: {l.fromMode.toLowerCase()} → {l.toMode.toLowerCase()}
         </p>
       ))}
       {isReal && plan.metrics.countries.length > 0 && (
-        <p className="mt-1.5 px-2.5 text-xs font-semibold text-muted-foreground">
+        <p className="mt-1.5 px-2.5 text-meta font-semibold text-muted-foreground">
           {plan.metrics.countries.join(" · ")}
         </p>
       )}
@@ -305,7 +305,7 @@ const METRIC_ROWS: { id: MetricRowId; label: string; wide?: boolean }[] = [
   { id: "projected-end", label: "Projected end", wide: true },
 ];
 
-const VALUE_CLASS = "font-display text-lg font-extrabold leading-tight tracking-[-0.02em] whitespace-nowrap tabular-nums";
+const VALUE_CLASS = "font-display text-title font-extrabold leading-tight tracking-[-0.02em] whitespace-nowrap tabular-nums";
 
 export function CompareTable({ trip, plans: savedPlans, isOwner = true }: CompareTableProps) {
   const [promoteOpenFor, setPromoteOpenFor] = React.useState<string | null>(null);
@@ -425,7 +425,7 @@ export function CompareTable({ trip, plans: savedPlans, isOwner = true }: Compar
       {/* One tree at every width: stacked cards on phones, the kit's two columns from md. */}
       <div
         data-slot="compare-grid"
-        className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 md:gap-[18px] xl:grid-cols-3 md:[&>*:last-child:nth-child(odd)]:col-span-2 xl:[&>*:last-child:nth-child(odd)]:col-span-1"
+        className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 md:gap-gutter xl:grid-cols-3 md:[&>*:last-child:nth-child(odd)]:col-span-2 xl:[&>*:last-child:nth-child(odd)]:col-span-1"
       >
         {plans.map((plan, planIndex) => {
           const isReal = planIndex === 0;
@@ -440,7 +440,7 @@ export function CompareTable({ trip, plans: savedPlans, isOwner = true }: Compar
               className="min-w-0 p-3.5 md:p-5"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <h3 className="min-w-0 font-display text-[22px] font-extrabold leading-tight tracking-[-0.03em]">
+                <h3 className="min-w-0 font-display text-section font-extrabold leading-tight tracking-[-0.03em]">
                   {plan.name}
                 </h3>
                 <div className="flex h-7 shrink-0 items-center gap-1">
@@ -473,7 +473,7 @@ export function CompareTable({ trip, plans: savedPlans, isOwner = true }: Compar
 
               {!isReal && (
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
-                  <p className="min-w-0 text-xs font-semibold text-muted-foreground">{diffSummary}</p>
+                  <p className="min-w-0 text-meta font-semibold text-muted-foreground">{diffSummary}</p>
                   {isOwner && (
                     <Button onClick={() => setPromoteOpenFor(plan.forkId)} aria-label={`Make ${plan.name} the real plan`}>
                       Make this the real plan

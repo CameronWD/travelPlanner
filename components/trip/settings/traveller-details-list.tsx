@@ -39,8 +39,8 @@ function TravelNumberField({ tripId, initial }: { tripId: string; initial: strin
           Save
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">The number you’ll have on this trip: an eSIM or local SIM.</p>
-      {saved && <p role="status" className="text-xs font-semibold text-muted-foreground">Saved.</p>}
+      <p className="text-meta text-muted-foreground">The number you’ll have on this trip: an eSIM or local SIM.</p>
+      {saved && <p role="status" className="text-meta font-semibold text-muted-foreground">Saved.</p>}
     </form>
   );
 }
@@ -61,14 +61,14 @@ export function TravellerDetailsList({ tripId, rows, currentUserId }: { tripId: 
           <li key={row.userId} aria-label={name} className="flex gap-3">
             <TravellerAvatar traveller={row.user} size={32} className="mt-0.5 shrink-0" />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-foreground">{name}</p>
+              <p className="text-body font-bold text-foreground">{name}</p>
               {lines.length === 0 && !(mine && row.travelNumber) ? (
-                <p className="text-xs text-muted-foreground">No details yet</p>
+                <p className="text-meta text-muted-foreground">No details yet</p>
               ) : (
-                <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
+                <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-body">
                   {lines.map(([label, value]) => (
                     <React.Fragment key={label}>
-                      <dt className="text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">{label}</dt>
+                      <dt className="text-meta font-semibold uppercase tracking-[0.06em] text-muted-foreground">{label}</dt>
                       <dd className="whitespace-pre-wrap break-words">{value}</dd>
                     </React.Fragment>
                   ))}
@@ -77,7 +77,7 @@ export function TravellerDetailsList({ tripId, rows, currentUserId }: { tripId: 
               {mine && (
                 <>
                   <TravelNumberField tripId={tripId} initial={row.travelNumber} />
-                  <Link href="/account" className="mt-2 inline-block text-xs font-semibold underline-offset-2 hover:underline">
+                  <Link href="/account" className="mt-2 inline-block text-meta font-semibold underline-offset-2 hover:underline">
                     Edit on Account
                   </Link>
                 </>

@@ -12,7 +12,7 @@ export function JournalEditorSheet({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined} className="sm:max-w-[560px]">
         <DialogHeader>
-          <DialogTitle className="font-display text-[26px]">Your photo of the day</DialogTitle>
+          <DialogTitle className="font-display text-page">Your photo of the day</DialogTitle>
         </DialogHeader>
         <JournalEditor {...editor} framed={false} onPosted={() => onOpenChange(false)} />
       </DialogContent>

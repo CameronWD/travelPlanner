@@ -1127,12 +1127,12 @@ describe("Timeline — Day view rows (size=\"large\")", () => {
     const row = container.querySelector("[data-timeline-row]")!;
     const tile = row.querySelector("[data-testid='timeline-tile']")!;
     expect(tile.className).toContain("size-10");
-    expect(tile.className).toContain("rounded-[12px]");
+    expect(tile.className).toContain("rounded-sm");
     expect(row.className).toContain("items-center");
     expect(tile.querySelector("svg")!.getAttribute("class")).toContain("size-[18px]");
     const gutter = row.firstElementChild!;
     expect(gutter.className).toContain("w-[46px]");
-    expect(gutter.className).toContain("text-[13px]");
+    expect(gutter.className).toContain("text-meta");
     expect(gutter.className).toContain("font-extrabold");
     expect(row.className).not.toMatch(/\bborder-dotted\b/);
     expect(row.className).toContain("border-t-2");
@@ -1519,8 +1519,7 @@ describe("Timeline — Any time label", () => {
     );
     const label = screen.getAllByText("Any time");
     expect(label).toHaveLength(1);
-    expect(label[0].className).toContain("uppercase");
-    expect(label[0].className).toContain("tracking-[0.08em]");
+    expect(label[0].className).toContain("text-label");
     const text = container.textContent!;
     expect(text.indexOf("Dinner")).toBeLessThan(text.indexOf("Any time"));
     expect(text.indexOf("Any time")).toBeLessThan(text.indexOf("Morning wander"));

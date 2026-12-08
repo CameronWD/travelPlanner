@@ -19,6 +19,7 @@ import { buildStopDays, ownerMarker, type StopDayItem } from "@/lib/stop-days";
 import type { StopCardStop, ThingToDo } from "@/components/plan/types";
 import { stopSheetMeta } from "./stop-sheet-meta";
 import { SurpriseBadge, SurpriseShell } from "@/components/plan/surprise-badge";
+import { DURATION } from "@/lib/motion";
 
 export { stopSheetMeta } from "./stop-sheet-meta";
 
@@ -66,7 +67,7 @@ export function pickTopDay(blocks: readonly { day: string; bottom: number }[], s
  * "on" fill is cleared so only the pill shows.
  */
 const TAB_ITEM =
-  "isolate transition-colors delay-[90ms] duration-[90ms] motion-reduce:delay-0 data-[state=on]:bg-transparent data-[state=on]:text-primary-foreground";
+  "isolate transition-colors delay-[90ms] duration-fast motion-reduce:delay-0 data-[state=on]:bg-transparent data-[state=on]:text-primary-foreground";
 
 function TabPill({ stopId }: { stopId: string }) {
   return (
@@ -76,7 +77,7 @@ function TabPill({ stopId }: { stopId: string }) {
         layoutId={`stop-tab-pill-${stopId}`}
         aria-hidden="true"
         className="absolute inset-0 -z-10 rounded-full bg-primary"
-        transition={{ duration: 0.18 }}
+        transition={{ duration: DURATION.base }}
       />
     </LayoutMotion>
   );
@@ -104,11 +105,11 @@ function DayDot({ category }: { category: string }) {
 }
 
 function AnyTime() {
-  return <p className="pt-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">Any time</p>;
+  return <p className="pt-1 text-label text-muted-foreground">Any time</p>;
 }
 
 function NeedsDates() {
-  return <p className="py-6 text-center text-[13px] font-semibold text-muted-foreground">Needs dates first</p>;
+  return <p className="py-6 text-center text-meta font-semibold text-muted-foreground">Needs dates first</p>;
 }
 
 /** The full-screen mobile stop sheet (PLAN.md §7.2), opened by `?stop=<id>`. */
@@ -172,7 +173,7 @@ export function StopSheet({
               </button>
               <StopBadge number={number} sortOrder={stop.sortOrder} rough={rough} className="size-11 shrink-0" />
               <div className="min-w-0 flex-1">
-                <DialogPrimitive.Title className="truncate font-display text-[28px] font-extrabold leading-none">
+                <DialogPrimitive.Title className="truncate font-display text-page font-extrabold leading-none">
                   {stop.name}
                 </DialogPrimitive.Title>
               </div>
@@ -188,7 +189,7 @@ export function StopSheet({
                 </button>
               )}
             </div>
-            <p className="mt-2 text-balance text-xs font-semibold text-muted-foreground">{stopSheetMeta(stop)}</p>
+            <p className="mt-2 text-balance text-meta font-semibold text-muted-foreground">{stopSheetMeta(stop)}</p>
             {onSetNights && !surprised && rough && (
               <Stepper
                 value={stop.nights ?? 1}
@@ -239,7 +240,7 @@ export function StopSheet({
             {!surprised && tab === "days" &&
               (rough ? (
                 <div className="flex flex-col items-center gap-3 py-6">
-                  <p className="text-[13px] font-semibold text-muted-foreground">Needs dates first</p>
+                  <p className="text-meta font-semibold text-muted-foreground">Needs dates first</p>
                   <Button variant="primary" size="md" onClick={onEditDates} disabled={isPending}>
                     Give it dates
                   </Button>
@@ -254,9 +255,9 @@ export function StopSheet({
                   return (
                     <section key={d} data-testid={`sheet-day-${d}`} data-day={d} className="border-b-2 border-muted py-3">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-extrabold">{label}</span>
-                        {tag && <span className="text-xs font-semibold text-muted-foreground">{tag}</span>}
-                        {slot.title && <span className="min-w-0 truncate text-xs font-bold">{slot.title}</span>}
+                        <span className="text-body font-extrabold">{label}</span>
+                        {tag && <span className="text-meta font-semibold text-muted-foreground">{tag}</span>}
+                        {slot.title && <span className="min-w-0 truncate text-meta font-bold">{slot.title}</span>}
                         <button
                           type="button"
                           aria-label={`Add a plan to ${label}`}
@@ -267,7 +268,7 @@ export function StopSheet({
                         </button>
                       </div>
                       {items.length === 0 ? (
-                        <p className="text-[13px] text-muted-foreground">Free day. Tap + or pick an idea.</p>
+                        <p className="text-meta text-muted-foreground">Free day. Tap + or pick an idea.</p>
                       ) : (
                         items.map((it, i) => {
                           const owner = ownerMarker(it, stop.id, stopNames);
@@ -276,8 +277,8 @@ export function StopSheet({
                             return (
                               <React.Fragment key={it.id}>
                               {i > 0 && i === firstUntimed && <AnyTime />}
-                              <div className="flex min-h-11 w-full items-center gap-3 text-sm">
-                                <span className="w-12 shrink-0 text-xs font-bold tabular-nums">{it.startTime ?? ""}</span>
+                              <div className="flex min-h-11 w-full items-center gap-3 text-body">
+                                <span className="w-12 shrink-0 text-meta font-bold tabular-nums">{it.startTime ?? ""}</span>
                                 <DayDot category={it.category} />
                                 <span className="flex min-w-0 flex-1 items-center gap-1.5">
                                   <span className="min-w-0 truncate font-semibold">{it.title}</span>
@@ -295,15 +296,15 @@ export function StopSheet({
                               type="button"
                               aria-label={`${`${it.startTime ?? ""} ${it.title}`.trim()}${owner ? ` (${owner})` : ""}`}
                               onClick={() => onEditItem(it)}
-                              className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left text-sm"
+                              className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left text-body"
                             >
-                              <span className="w-12 shrink-0 text-xs font-bold tabular-nums">{it.startTime ?? ""}</span>
+                              <span className="w-12 shrink-0 text-meta font-bold tabular-nums">{it.startTime ?? ""}</span>
                               <DayDot category={it.category} />
                               <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
                                 <span className="min-w-0 truncate font-semibold">{it.title}</span>
                                 {/* ADR 0049 rule 3: on a Changeover day, the Stop whose Budget line this plan counts toward. */}
                                 {owner && (
-                                  <span data-owner className="shrink-0 text-xs text-muted-foreground">
+                                  <span data-owner className="shrink-0 text-meta text-muted-foreground">
                                     · {owner}
                                   </span>
                                 )}
@@ -339,13 +340,13 @@ export function StopSheet({
 
             {!surprised && tab === "ideas" &&
               (ideas.length === 0 ? (
-                <p className="py-6 text-center text-[13px] font-semibold text-muted-foreground">No ideas yet</p>
+                <p className="py-6 text-center text-meta font-semibold text-muted-foreground">No ideas yet</p>
               ) : (
                 ideas.map((idea) =>
                   idea.surprise?.youAreSurprised ? (
                     <div key={idea.id} className="flex min-h-[52px] w-full items-center gap-3 border-b-2 border-muted">
                       <span className={cn("size-[9px] shrink-0 rounded-full", categoryDotClass(idea.category))} aria-hidden />
-                      <span className="min-w-0 truncate text-sm font-semibold">{idea.title}</span>
+                      <span className="min-w-0 truncate text-body font-semibold">{idea.title}</span>
                       <SurpriseBadge view={idea.surprise} size="sm" className="shrink-0" />
                     </div>
                   ) : (
@@ -357,7 +358,7 @@ export function StopSheet({
                       className="tap-target flex min-h-[52px] w-full items-center gap-3 border-b-2 border-muted text-left"
                     >
                       <span className={cn("size-[9px] shrink-0 rounded-full", categoryDotClass(idea.category))} aria-hidden />
-                      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{idea.title}</span>
+                      <span className="min-w-0 flex-1 truncate text-body font-semibold">{idea.title}</span>
                       <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                     </button>
                   ),

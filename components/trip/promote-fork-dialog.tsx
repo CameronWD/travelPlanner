@@ -68,14 +68,14 @@ function DeltaSummary({
 
   if (parts.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="text-body text-muted-foreground">
         This what-if plan is identical to the current plan. No metric changes.
       </p>
     );
   }
 
   return (
-    <ul className="list-disc pl-5 text-sm text-muted-foreground space-y-0.5">
+    <ul className="list-disc pl-5 text-body text-muted-foreground space-y-0.5">
       {parts.map((part) => (
         <li key={part}>{part}</li>
       ))}
@@ -210,21 +210,21 @@ function PromoteForkDialogInner({
 
       {/* Delta summary */}
       <div>
-        <p className="mb-2 text-sm font-medium">Changes vs current plan:</p>
+        <p className="mb-2 text-body font-semibold">Changes vs current plan:</p>
         <DeltaSummary deltas={preview!.deltas} homeCurrency={homeCurrency} />
       </div>
 
       {/* Loss list — only when non-empty */}
       {hasLosses && (
         <div>
-          <div className="mb-2 flex items-center gap-2 text-sm font-medium text-destructive">
+          <div className="mb-2 flex items-center gap-2 text-body font-semibold text-destructive">
             <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
             Booked and paid things in your current plan will be removed:
           </div>
           <ul className="space-y-1 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3">
             {lossList.map((item, idx) => (
-              <li key={idx} className="flex items-start gap-2 min-w-0 text-sm">
-                <span className="shrink-0 rounded bg-destructive/15 px-1.5 py-0.5 text-xs font-medium text-destructive">
+              <li key={idx} className="flex items-start gap-2 min-w-0 text-body">
+                <span className="shrink-0 rounded-full bg-destructive/15 px-1.5 py-0.5 text-meta font-semibold text-destructive">
                   {KIND_LABELS[item.kind]}
                 </span>
                 <span className="min-w-0 text-foreground [overflow-wrap:anywhere]">{item.label}</span>

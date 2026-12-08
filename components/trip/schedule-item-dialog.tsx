@@ -66,9 +66,9 @@ export function ScheduleItemDialog({
       title="Schedule Item"
       recordId={itemId}
     >
-      <p className="text-sm text-muted-foreground">
+      <p className="text-body text-muted-foreground">
         Pick a date for{" "}
-        <span className="font-medium text-foreground">{itemTitle}</span>.
+        <span className="font-semibold text-foreground">{itemTitle}</span>.
       </p>
       <ScheduleForm
         itemId={itemId}
@@ -97,7 +97,7 @@ interface ScheduleFormProps {
   onSaved?: () => void;
 }
 
-const LINK_CLASS = "tap-target self-start text-[13px] font-bold text-coral-text";
+const LINK_CLASS = "tap-target self-start text-meta font-bold text-coral-text";
 
 function ScheduleForm({
   itemId,
@@ -171,7 +171,7 @@ function ScheduleForm({
         <div className="flex flex-col gap-3">
           {roughStop && onAddToThingsToDo ? (
             <div className="flex flex-col items-start gap-1.5">
-              <p className="text-sm text-muted-foreground">{roughStop.name} has no dates yet.</p>
+              <p className="text-body text-muted-foreground">{roughStop.name} has no dates yet.</p>
               <Button
                 type="button"
                 variant="secondary"
@@ -186,7 +186,7 @@ function ScheduleForm({
           ) : null}
 
           {!dayOptions.near && !roughStop && dayOptions.stays.length > 0 ? (
-            <p className="text-sm text-muted-foreground">Not near any stop. Pick any day.</p>
+            <p className="text-body text-muted-foreground">Not near any stop. Pick any day.</p>
           ) : null}
 
           {dayOptions.stays.map((stay) => (
@@ -196,7 +196,7 @@ function ScheduleForm({
               aria-label={`${stay.stopName}, ${formatDayRange(stay.days[0], stay.days[stay.days.length - 1])}`}
               className="flex flex-wrap items-center gap-1.5"
             >
-              <span className="mr-1 text-[13px] font-extrabold text-foreground">{stay.stopName}</span>
+              <span className="mr-1 text-meta font-extrabold text-foreground">{stay.stopName}</span>
               {stay.days.map((d) => (
                 <Chip
                   key={d}

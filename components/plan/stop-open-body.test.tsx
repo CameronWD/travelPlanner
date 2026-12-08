@@ -121,7 +121,7 @@ describe("StopOpenBody (PLAN.md §4, §5; spec D2; spec 2026-10-04 §A)", () => 
     const props = baseProps();
     wrap(<StopOpenBody {...props} />);
     const row = screen.getByTestId("stop-extras-links");
-    expect(row.className).toContain("text-[13px]");
+    expect(row.className).toContain("text-meta");
     await userEvent.click(within(row).getByRole("button", { name: "3 notes" }));
     expect(props.onOpenExtras).toHaveBeenCalledWith("notes");
     await userEvent.click(within(row).getByRole("button", { name: "2 files" }));

@@ -27,7 +27,7 @@ function WishlistItemList({ items, onSelect }: WishlistMapProps) {
   return (
     <ol className="flex flex-col gap-2">
       {items.map((item) => (
-        <li key={item.id} className="text-sm">
+        <li key={item.id} className="text-body">
           <button type="button" onClick={() => onSelect(item.id)} className="text-left font-bold hover:underline">
             {item.title}
           </button>
@@ -80,7 +80,7 @@ export function WishlistMap({ items, onSelect }: WishlistMapProps) {
           onClose={() => setOpenId(null)}
         >
           <div className="min-w-[min(140px,80vw)] max-w-[min(240px,90vw)] leading-normal">
-            <strong className="text-sm">{item.title}</strong>
+            <strong className="text-body">{item.title}</strong>
           </div>
         </HtmlPin>
       ))}

@@ -95,11 +95,11 @@ export function ShareChooserMount({ tripId, tripName }: { tripId: string; tripNa
     else focusMain();
   }
 
-  const row = "pressable flex min-h-11 w-full items-center gap-2.5 rounded-md border-2 border-border bg-card px-3 text-left text-sm font-bold";
+  const row = "pressable flex min-h-11 w-full items-center gap-2.5 rounded-md border-2 border-border bg-card px-3 text-left text-body font-bold";
 
   const list =
     links === null ? (
-      <p className="text-sm text-muted-foreground">Loading…</p>
+      <p className="text-body text-muted-foreground">Loading…</p>
     ) : (
       <ul className="flex flex-col gap-2">
         {links.map((link) => (
@@ -129,8 +129,8 @@ export function ShareChooserMount({ tripId, tripName }: { tripId: string; tripNa
           onDismiss={() => setOpen(false)}
           onCloseAutoFocus={restoreFocus}
         >
-          <SheetTitle className="font-display text-[28px] leading-none">Share</SheetTitle>
-          <p className="text-sm text-muted-foreground">Each share link is made for one audience.</p>
+          <SheetTitle className="font-display text-page leading-none">Share</SheetTitle>
+          <p className="text-body text-muted-foreground">Each share link is made for one audience.</p>
           {list}
         </DragSheetContent>
       </Sheet>

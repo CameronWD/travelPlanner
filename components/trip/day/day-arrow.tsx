@@ -10,8 +10,8 @@ import { recordUsageDayChange } from "@/lib/usage/client";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const ARROW =
-  "pressable inline-grid size-11 shrink-0 place-items-center rounded-[12px] border-2 border-border bg-card text-foreground shadow-hard-1 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring";
-const ARROW_OFF = "inline-grid size-11 shrink-0 place-items-center rounded-[12px] border-2 border-border bg-card text-foreground opacity-40";
+  "pressable inline-grid size-11 shrink-0 place-items-center rounded-sm border-2 border-border bg-card text-foreground shadow-hard-1 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring";
+const ARROW_OFF = "inline-grid size-11 shrink-0 place-items-center rounded-sm border-2 border-border bg-card text-foreground opacity-40";
 
 /**
  * 44px prev/next day arrow — a real link (works without JS); 40% and inert at

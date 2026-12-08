@@ -45,18 +45,18 @@ export function NothingToAttachSwitch({
 
   return (
     <div className={cn("flex flex-col gap-1", className)}>
-      <label className="flex items-center gap-2 text-sm font-medium">
+      <label className="flex items-center gap-2 text-body font-semibold">
         <input
           type="checkbox"
           checked={value}
           onChange={(e) => toggle(e.target.checked)}
           disabled={pending}
-          className="size-4 rounded border-input accent-primary"
+          className="size-4 rounded-full border-input accent-primary"
         />
         No ticket or file needed
       </label>
       {error && (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-meta text-destructive">
           {error}
         </p>
       )}

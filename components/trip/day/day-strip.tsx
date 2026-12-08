@@ -278,7 +278,7 @@ export function DayStrip({ tripId, dates, line, size }: { tripId: string; dates:
                 if (carousel?.goTo(href)) e.preventDefault();
               }}
               className={cn(
-                "relative isolate flex shrink-0 flex-col items-center justify-center rounded-[14px] border-2 border-border text-foreground",
+                "relative isolate flex shrink-0 flex-col items-center justify-center rounded-md border-2 border-border text-foreground",
                 // Below lg the 200ms colour fade matches the highlight layer's fade,
                 // and only on the day becoming lit: a day losing the highlight
                 // switches off at once, so a run of swipes never leaves two days
@@ -286,7 +286,7 @@ export function DayStrip({ tripId, dates, line, size }: { tripId: string; dates:
                 // fill lights at once (ADR 0063) and the strip's glide is the only
                 // movement.
                 isLit(d.iso)
-                  ? phone ? "transition-colors duration-200 ease-out" : "max-lg:transition-colors max-lg:duration-200 max-lg:ease-out"
+                  ? phone ? "transition-colors duration-base ease-out" : "max-lg:transition-colors max-lg:duration-base max-lg:ease-out"
                   : "transition-none",
                 "motion-reduce:transition-none",
                 phone ? "h-[58px] w-12 snap-center" : "h-[62px] w-14 snap-start",
@@ -307,12 +307,12 @@ export function DayStrip({ tripId, dates, line, size }: { tripId: string; dates:
                 data-strip-highlight
                 aria-hidden="true"
                 className={cn(
-                  "island pointer-events-none absolute -inset-0.5 -z-10 rounded-[14px] border-2 border-border bg-coral shadow-hard-1 motion-reduce:transition-none lg:hidden",
-                  isLit(d.iso) ? "opacity-100 transition-opacity duration-200 ease-out" : "opacity-0 transition-none",
+                  "island pointer-events-none absolute -inset-0.5 -z-10 rounded-md border-2 border-border bg-coral shadow-hard-1 motion-reduce:transition-none lg:hidden",
+                  isLit(d.iso) ? "opacity-100 transition-opacity duration-base ease-out" : "opacity-0 transition-none",
                 )}
               />
-              <span className="text-[11px] font-bold leading-none">{WEEKDAY[dt.getUTCDay()]}</span>
-              <span className="mt-0.5 font-display text-[20px] font-extrabold leading-none">{dt.getUTCDate()}</span>
+              <span className="text-caption font-bold leading-none">{WEEKDAY[dt.getUTCDay()]}</span>
+              <span className="mt-0.5 font-display text-section font-extrabold leading-none">{dt.getUTCDate()}</span>
               <span className="mt-1 flex h-1.5 gap-1">
                 {Array.from({ length: dots }, (_, i) => <span key={i} data-dot className="size-1.5 rounded-full bg-current" />)}
               </span>
@@ -338,26 +338,26 @@ export function DayStrip({ tripId, dates, line, size }: { tripId: string; dates:
                   <>
                     {/* The Home base, by name, styled like a Stop's dot (never "Home" — CONTEXT.md). */}
                     <span data-home-dot className="size-2 shrink-0 rounded-full border border-border bg-muted-foreground" />
-                    <span className="truncate text-xs font-bold text-foreground">{line.homeStart}</span>
+                    <span className="truncate text-meta font-bold text-foreground">{line.homeStart}</span>
                   </>
                 ) : null}
                 {s.kind === "stop" ? (
                   <>
                     <span className={cn("size-2 shrink-0 rounded-full border border-border", stopDotClass(s.hueIndex))} />
-                    <span className="truncate text-xs font-bold text-foreground">{s.name}</span>
+                    <span className="truncate text-meta font-bold text-foreground">{s.name}</span>
                     <span className="h-0.5 min-w-2 flex-1 rounded-full bg-border-soft" />
                   </>
                 ) : (
                   <>
                     {Icon ? <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}
-                    {s.label ? <span className="truncate text-xs font-bold text-muted-foreground">{s.label}</span> : null}
+                    {s.label ? <span className="truncate text-meta font-bold text-muted-foreground">{s.label}</span> : null}
                     <span data-line-dashed className="h-0 min-w-2 flex-1 border-t-2 border-dashed border-border-soft" />
                   </>
                 )}
                 {last && line.homeEnd ? (
                   <>
                     <span data-home-dot className="size-2 shrink-0 rounded-full border border-border bg-muted-foreground" />
-                    <span className="truncate text-xs font-bold text-foreground">{line.homeEnd}</span>
+                    <span className="truncate text-meta font-bold text-foreground">{line.homeEnd}</span>
                   </>
                 ) : null}
               </div>
@@ -426,7 +426,7 @@ export function DayStrip({ tripId, dates, line, size }: { tripId: string; dates:
           ref={centreFrame}
           data-strip-centre
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-0 hidden h-[62px] w-14 -translate-x-1/2 rounded-[14px] border-2 border-border shadow-hard-1 transition-opacity duration-150 motion-reduce:transition-none data-away:opacity-0 data-off-centre:opacity-0 lg:block"
+          className="pointer-events-none absolute left-1/2 top-0 hidden h-[62px] w-14 -translate-x-1/2 rounded-md border-2 border-border shadow-hard-1 transition-opacity duration-fast motion-reduce:transition-none data-away:opacity-0 data-off-centre:opacity-0 lg:block"
         />
       </div>
     </div>

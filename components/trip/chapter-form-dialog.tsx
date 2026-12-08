@@ -198,7 +198,7 @@ function ChapterForm({
       </Field>
 
       {/* Set dates now toggle */}
-      <label className="flex items-center gap-2 text-sm font-medium text-foreground">
+      <label className="flex items-center gap-2 text-body font-semibold text-foreground">
         <input
           type="checkbox"
           className="size-4 accent-primary"
@@ -209,7 +209,7 @@ function ChapterForm({
         Set dates now
       </label>
       {hadDates && !setDatesNow && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className="text-body text-muted-foreground">
           {CHAPTER_DATES_OFF_WARNING}
         </p>
       )}

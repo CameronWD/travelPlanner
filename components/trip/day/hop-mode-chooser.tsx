@@ -9,7 +9,7 @@ import { setHopMode } from "@/server/actions/hop-modes";
 import type { HopModeChoice } from "@/lib/travel-times/hops";
 
 // Wraps to two lines at most and never outgrows its column; a long "from …" name ends in an ellipsis.
-export const HOP_PILL = "inline-flex min-w-0 max-w-full items-center rounded-[12px] bg-muted px-2.5 py-0.5 text-left text-xs font-bold text-muted-foreground";
+export const HOP_PILL = "inline-flex min-w-0 max-w-full items-center rounded-sm bg-muted px-2.5 py-0.5 text-left text-meta font-bold text-muted-foreground";
 export const HOP_PILL_TEXT = "line-clamp-2 min-w-0 break-words";
 
 const HOP_MODE_LABEL: Record<HopModeChoice, string> = { WALK: "Walk", TRANSIT: "Public transport", DRIVE: "Drive" };
@@ -50,7 +50,7 @@ export function HopModeChooser({ fromItemId, toItemId, mode, modeSetByHand, pill
         aria-busy={isPending || undefined}
         aria-label={`${pill ? `${pill}. ` : ""}How this hop is travelled: ${current ? HOP_MODE_LABEL[current] : "Automatic"}`}
         className={cn(
-          "tap-target inline-flex items-center gap-1 text-xs font-bold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50",
+          "tap-target inline-flex items-center gap-1 text-meta font-bold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50",
           pill ? HOP_PILL : "shrink-0 rounded-md border-2 border-border bg-card px-2 py-0.5",
         )}
       >

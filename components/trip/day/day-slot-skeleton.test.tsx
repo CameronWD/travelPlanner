@@ -17,6 +17,6 @@ describe("DaySlotSkeleton", () => {
   });
   it("the plan shape takes the larger radius from md", () => {
     render(<DaySlotSkeleton />);
-    expect(screen.getByRole("status").children[0].className).toContain("md:rounded-3xl");
+    expect(screen.getByRole("status").children[0].className).toContain("md:rounded-xl");
   });
 });

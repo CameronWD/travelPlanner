@@ -23,17 +23,17 @@ export function StayCard({
   return (
     <div
       {...rest}
-      className={cn("overflow-hidden rounded-3xl border-2 border-border bg-background shadow-hard-2", className)}
+      className={cn("overflow-hidden rounded-xl border-2 border-border bg-background shadow-hard-2", className)}
     >
       <div
         data-slot="stay-band"
         className="flex items-center gap-2 bg-lilac px-4 py-1.5 text-on-accent"
       >
         <Icon className="size-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
-        <Label className="text-[11px] font-extrabold uppercase leading-[inherit] tracking-[0.08em] text-inherit [font-family:inherit]">{label}</Label>
+        <Label className="text-label leading-[inherit] text-inherit [font-family:inherit]">{label}</Label>
       </div>
       <div data-slot="stay-body" className="flex flex-col gap-1 bg-hue-lilac/15 px-4 py-3 text-foreground">
-        <div className="font-display text-[20px] font-extrabold leading-tight">{name}</div>
+        <div className="font-display text-section font-extrabold leading-tight">{name}</div>
         {children}
       </div>
     </div>
@@ -41,5 +41,5 @@ export function StayCard({
 }
 
 export function StayConfirmation({ value }: { value: string }) {
-  return <span className="block min-w-0 break-all font-mono text-[13px] font-semibold">{value}</span>;
+  return <span className="block min-w-0 break-all font-mono text-meta font-semibold">{value}</span>;
 }

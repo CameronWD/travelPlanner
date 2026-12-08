@@ -41,7 +41,7 @@ export function LegRow({ kind, compact, children, changeovers, fill }: LegRowPro
       <span
         data-connector
         aria-hidden
-        className={cn("shrink-0 border-l-2 border-border", compact ? "ml-5" : "ml-[26px]", kind !== "legs" && "border-dashed")}
+        className={cn("shrink-0 border-l-2 border-border", compact ? "ml-5" : "ml-6", kind !== "legs" && "border-dashed")}
       />
       {stations.length > 0 ? (
         <div
@@ -51,7 +51,7 @@ export function LegRow({ kind, compact, children, changeovers, fill }: LegRowPro
             legs && (spread ? "gap-14" : "gap-3"),
             // Room for the marker: the row starts 53px (compact) / 63px from the
             // left, so the stack margin is 53 - 22 = 31px / 63 - 28 = 35px.
-            legs ? (compact ? "ml-[31px] py-4" : "ml-[35px] py-5") : cn("gap-1.5 py-2", compact ? "ml-3" : "ml-[18px]"),
+            legs ? (compact ? "ml-8 py-4" : "ml-9 py-5") : cn("gap-1.5 py-2", compact ? "ml-3" : "ml-gutter"),
             fill && "md:flex-1 md:items-stretch",
           )}
         >
@@ -90,14 +90,14 @@ export function LegRow({ kind, compact, children, changeovers, fill }: LegRowPro
                           <span
                             data-station-stub
                             aria-hidden
-                            className={cn("absolute top-1/2 h-0.5 -translate-y-1/2 bg-border", compact ? "left-[-18px] w-[18px]" : "left-[-20px] w-5")}
+                            className={cn("absolute top-1/2 h-0.5 -translate-y-1/2 bg-border", compact ? "-left-gutter w-[18px]" : "-left-5 w-5")}
                           />
                           <span
                             data-station-dot
                             aria-hidden
                             className={cn(
                               "island absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-lg bg-sun text-on-accent ring-2 ring-background",
-                              compact ? "left-[-32px] size-7" : "left-[-36px] size-8",
+                              compact ? "-left-8 size-7" : "-left-9 size-8",
                             )}
                           >
                             {Icon ? <Icon className="size-4" /> : null}
@@ -111,7 +111,7 @@ export function LegRow({ kind, compact, children, changeovers, fill }: LegRowPro
                       <button
                         type="button"
                         onClick={onSetArrival}
-                        className="tap-target pressable mt-1 rounded-md px-1 text-xs font-bold text-sun-text underline underline-offset-2 [@media(pointer:coarse)]:mt-4"
+                        className="tap-target pressable mt-1 rounded-md px-1 text-meta font-bold text-sun-text underline underline-offset-2 [@media(pointer:coarse)]:mt-4"
                       >
                         {rearrive.label}
                       </button>
@@ -131,19 +131,19 @@ function JourneyJoin({ label, compact, wrap }: { label: string; compact?: boolea
   // pt clears the card above's offset shadow; the row then holds the pill with
   // 6px above and below it.
   return (
-    <div className={cn("w-full min-w-0", compact ? "pt-[3px]" : "pt-1")}>
+    <div className={cn("w-full min-w-0", compact ? "pt-1" : "pt-1")}>
       <div className={cn("relative flex min-w-0 items-center", wrap ? "min-h-9" : "h-9")}>
         <span
           data-layover-stub
           aria-hidden
-          className={cn("absolute top-1/2 h-0.5 -translate-y-1/2 bg-border", compact ? "left-[-22px] w-[22px]" : "left-[-24px] w-6")}
+          className={cn("absolute top-1/2 h-0.5 -translate-y-1/2 bg-border", compact ? "-left-5 w-[22px]" : "-left-6 w-6")}
         />
         <span
           data-layover-dot
           aria-hidden
           className={cn(
             "absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-border bg-background text-foreground ring-2 ring-background",
-            compact ? "left-[-32px] size-5" : "left-[-36px] size-6",
+            compact ? "-left-8 size-5" : "-left-9 size-6",
           )}
         >
           <Clock className={compact ? "size-3" : "size-3.5"} />
@@ -152,7 +152,7 @@ function JourneyJoin({ label, compact, wrap }: { label: string; compact?: boolea
           data-changeover
           title={label}
           className={cn(
-            "relative min-w-0 max-w-full cursor-default rounded-full border-2 border-border bg-background px-2.5 py-0.5 text-xs font-bold text-foreground",
+            "relative min-w-0 max-w-full cursor-default rounded-full border-2 border-border bg-background px-2.5 py-0.5 text-meta font-bold text-foreground",
             wrap ? "break-words" : "truncate",
           )}
         >
@@ -189,7 +189,7 @@ export function LegPill({ label, onClick, compact, bookingState, bookBy, attache
         onClick={onClick}
         className={cn(
           "group tap-target pressable inline-flex min-w-0 max-w-full items-center gap-2 whitespace-nowrap rounded-full border-2 border-dashed border-border bg-background font-bold max-md:w-full max-md:justify-start",
-          compact ? "h-7 px-2.5 text-xs" : "h-[34px] px-3 text-[13px]",
+          compact ? "h-7 px-2.5 text-meta" : "h-[34px] px-3 text-meta",
         )}
       >
         {compact ? (
@@ -201,7 +201,7 @@ export function LegPill({ label, onClick, compact, bookingState, bookBy, attache
           <>
             <span>{label.label}</span>
             {/* MOTION.md P8 (optional): the Add label nudges on hover; no dash animation. */}
-            <span className="inline-block text-coral-text transition-transform duration-[var(--dur-fast)] group-hover:translate-x-0.5">{label.sub}</span>
+            <span className="inline-block text-coral-text transition-transform duration-fast group-hover:translate-x-0.5">{label.sub}</span>
           </>
         )}
       </button>
@@ -217,8 +217,8 @@ export function LegPill({ label, onClick, compact, bookingState, bookBy, attache
         "group tap-target pressable",
         TRAVEL_ROW_BASE,
         compact
-          ? "px-4 py-3 shadow-[3px_3px_0_hsl(var(--sun))] active:shadow-[1px_1px_0_hsl(var(--sun))]!"
-          : "px-5 py-3.5 shadow-[4px_4px_0_hsl(var(--sun))] active:shadow-[1px_1px_0_hsl(var(--sun))]!",
+          ? "px-4 py-3 shadow-pop shadow-pop-sun active:shadow-pressed!"
+          : "px-5 py-3.5 shadow-pop shadow-pop-sun active:shadow-pressed!",
       )}
     >
       <TravelRowText label={label} compact={compact} bookingState={bookingState} bookBy={bookBy} attached={attached} />
@@ -226,7 +226,7 @@ export function LegPill({ label, onClick, compact, bookingState, bookBy, attache
   );
 }
 
-const TRAVEL_ROW_BASE = "flex min-w-0 max-w-full items-start gap-2.5 rounded-2xl border-2 border-border bg-sun/30 dark:bg-sun/15 text-left max-md:w-full";
+const TRAVEL_ROW_BASE = "flex min-w-0 max-w-full items-start gap-2.5 rounded-xl border-2 border-border bg-sun/30 dark:bg-sun/15 text-left max-md:w-full";
 
 function TravelRowText({
   label,
@@ -246,14 +246,14 @@ function TravelRowText({
   const when = [label.sub, label.arrival].filter(Boolean).join(" ");
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span className={cn("flex min-w-0 items-center gap-2 font-bold", compact ? "text-xs" : "text-[13px]")}>
+      <span className={cn("flex min-w-0 items-center gap-2 font-bold", compact ? "text-meta" : "text-meta")}>
         <span className="min-w-0 truncate">{label.label}</span>
         {attached ? <Paperclip className="size-3.5 shrink-0 text-muted-foreground" aria-hidden /> : null}
-        <BookingStateBadge state={bookingState} bookBy={bookBy} compact hidden className="ml-auto text-xs" />
+        <BookingStateBadge state={bookingState} bookBy={bookBy} compact hidden className="ml-auto text-meta" />
       </span>
-      {when ? <span data-travel-line="when" className="text-xs font-semibold tabular-nums text-foreground">{when}</span> : null}
-      {label.drive ? <span data-travel-line="drive" className={cn("text-xs tabular-nums", label.drive.tooShort ? "font-bold text-sun-text" : "font-medium text-muted-foreground")}>{label.drive.text}</span> : null}
-      {label.detail ? <span data-travel-line="detail" className="break-words text-xs font-medium text-muted-foreground">
+      {when ? <span data-travel-line="when" className="text-meta font-semibold tabular-nums text-foreground">{when}</span> : null}
+      {label.drive ? <span data-travel-line="drive" className={cn("text-meta tabular-nums", label.drive.tooShort ? "font-bold text-sun-text" : "font-semibold text-muted-foreground")}>{label.drive.text}</span> : null}
+      {label.detail ? <span data-travel-line="detail" className="break-words text-meta font-semibold text-muted-foreground">
           {(() => {
             const parts = label.detail.split(" · ");
             return parts.map((part, i) => (
@@ -264,7 +264,7 @@ function TravelRowText({
             ));
           })()}
         </span> : null}
-      {footer ? <span data-travel-line="footer" className="break-words text-xs font-medium text-muted-foreground">{footer}</span> : null}
+      {footer ? <span data-travel-line="footer" className="break-words text-meta font-semibold text-muted-foreground">{footer}</span> : null}
     </span>
   );
 }
@@ -274,7 +274,7 @@ export function LegCard({ label, compact, footer }: { label: LegLabel; compact?:
   return (
     <div
       data-travel-row
-      className={cn(TRAVEL_ROW_BASE, compact ? "px-4 py-3 shadow-[3px_3px_0_hsl(var(--sun))]" : "px-5 py-3.5 shadow-[4px_4px_0_hsl(var(--sun))]")}
+      className={cn(TRAVEL_ROW_BASE, compact ? "px-4 py-3 shadow-pop shadow-pop-sun" : "px-5 py-3.5 shadow-pop shadow-pop-sun")}
     >
       <TravelRowText label={label} compact={compact} footer={footer} />
     </div>

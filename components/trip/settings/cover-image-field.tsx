@@ -133,13 +133,13 @@ export function CoverImageField({ tripId, hasCover, coverVersion, focalX, focalY
         )}
       </div>
       {fileName ? (
-        <p className="mt-1.5 truncate text-xs font-semibold text-muted-foreground" title={fileName}>
+        <p className="mt-1.5 truncate text-meta font-semibold text-muted-foreground" title={fileName}>
           {isPending ? `Uploading ${fileName}…` : fileName}
         </p>
       ) : null}
       {hasCover && (
         <div className="mt-3">
-          <p className="mb-1.5 text-xs font-semibold text-muted-foreground">
+          <p className="mb-1.5 text-meta font-semibold text-muted-foreground">
             Tap the part of the photo to keep in view when it’s cropped.
           </p>
           <button

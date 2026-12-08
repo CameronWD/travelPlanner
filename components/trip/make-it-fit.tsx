@@ -84,7 +84,7 @@ export function MakeItFit({
       <Button
         variant="outline"
         size="sm"
-        className="h-7 text-xs"
+        className="h-7 text-meta"
         onClick={() => setOpen(true)}
       >
         <Sparkles className="size-3.5" aria-hidden="true" />
@@ -219,7 +219,7 @@ function MakeItFitDialog({
             {projectedEnd ? (
               <>
                 Ends {formatLongDate(projectedEnd)} ·{" "}
-                <span className="font-medium text-destructive">
+                <span className="font-semibold text-destructive">
                   {over} night{over === 1 ? "" : "s"} past
                 </span>{" "}
                 {deadlineRef}.
@@ -238,14 +238,14 @@ function MakeItFitDialog({
             section is hidden, not the whole dialog. */}
         <div className={cn("grid gap-6", isOwner && "sm:grid-cols-2")}>
           <section aria-label="Trim plan" className="flex flex-col gap-3">
-            <h3 className="flex items-center gap-2 text-sm font-semibold">
+            <h3 className="flex items-center gap-2 text-body font-semibold">
               <Scissors className="size-4" aria-hidden="true" /> Trim nights
             </h3>
             <ul className="flex flex-col gap-2">
               {flex.map((f) => (
                 <li
                   key={f.id}
-                  className="flex items-center justify-between gap-2 text-sm"
+                  className="flex items-center justify-between gap-2 text-body"
                 >
                   <span className="truncate">{f.name}</span>
                   <span className="flex items-center gap-1 text-muted-foreground">
@@ -269,7 +269,7 @@ function MakeItFitDialog({
                 </li>
               ))}
             </ul>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-meta text-muted-foreground">
               {sim.projectedEnd ? (
                 <>
                   Ends {formatLongDate(sim.projectedEnd)}
@@ -278,7 +278,7 @@ function MakeItFitDialog({
               ) : null}
             </p>
             {!initialPlan.fits && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-meta text-muted-foreground">
                 {deadline?.kind === "return-leg"
                   ? `Trimming alone won’t get you to your ${deadlineNoun(deadline)}: drop a stop, unpin one, or move the booking.`
                   : "Trimming alone won’t reach your hard end date: drop a stop, unpin one, or move the date."}
@@ -297,25 +297,25 @@ function MakeItFitDialog({
 
           {isOwner && (
           <section aria-label="Drop a stop" className="flex flex-col gap-3">
-            <h3 className="flex items-center gap-2 text-sm font-semibold">
+            <h3 className="flex items-center gap-2 text-body font-semibold">
               <Trash2 className="size-4" aria-hidden="true" /> Or drop a stop
             </h3>
             <ul className="flex flex-col gap-2">
               {dropCandidates.map((c) => (
                 <li
                   key={c.id}
-                  className="flex items-center justify-between gap-2 text-sm"
+                  className="flex items-center justify-between gap-2 text-body"
                 >
                   <span className="flex flex-col">
                     <span className="truncate">
                       {c.name}{" "}
                       {c.recommended && (
-                        <span className="text-xs text-primary">
+                        <span className="text-meta text-primary">
                           · recommended
                         </span>
                       )}
                     </span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-meta text-muted-foreground">
                       {c.resultingEnd
                         ? `ends ${formatLongDate(c.resultingEnd)}${c.fits ? " · fits ✓" : ""}`
                         : ""}
@@ -385,7 +385,7 @@ function DropConfirmDialog({ stopId, stopName, onCancel, onConfirm }: DropConfir
             {!ready && " Loading what else this would remove…"}
           </DialogDescription>
         </DialogHeader>
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p className="text-body text-destructive">{error}</p>}
         {hasLosses && preview && (
           <StopDeletionLossList preview={preview} heading="Dropping this stop will also destroy:" />
         )}

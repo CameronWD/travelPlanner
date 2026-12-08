@@ -85,13 +85,13 @@ export function DayMapDialog({
             <ol aria-label="Today’s places" className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-1.5">
               {rows.map(({ point, time }) => (
                 <li key={`${point.kind}:${point.id}`} className="flex flex-col gap-1">
-                  {time ? <p className="px-3 text-xs font-semibold text-muted-foreground">{time}</p> : null}
+                  {time ? <p className="px-3 text-meta font-semibold text-muted-foreground">{time}</p> : null}
                   <button
                     type="button"
                     onClick={() => setHighlightId(point.id)}
                     aria-pressed={highlightId === point.id}
                     className={cn(
-                      "flex min-h-11 w-full items-center gap-2.5 rounded-md border-2 border-border px-3 text-left text-sm font-bold transition-colors hover:bg-muted",
+                      "flex min-h-11 w-full items-center gap-2.5 rounded-md border-2 border-border px-3 text-left text-body font-bold transition-colors hover:bg-muted",
                       highlightId === point.id && "bg-muted",
                     )}
                   >

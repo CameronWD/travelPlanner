@@ -196,7 +196,7 @@ export function WishlistBoard({
     const grid = (
         <AnimatedList
           as="ul"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-[18px] xl:grid-cols-3"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-gutter xl:grid-cols-3"
         >
           {ideas.map((item, i) => (
             <AnimatedItem key={item.id} as="li" className="min-w-0">
@@ -337,7 +337,7 @@ export function WishlistBoard({
         <div className="flex flex-col gap-4">
           <WishlistMapLoader items={mapItems} onSelect={handleMapSelect} />
           {unlocatedCount > 0 && (
-            <p className="text-[13px] font-semibold text-muted-foreground">
+            <p className="text-meta font-semibold text-muted-foreground">
               {unlocatedCount} not on the map. Add a location.
             </p>
           )}
@@ -350,23 +350,23 @@ export function WishlistBoard({
             .filter((g) => g.key !== "not-for-us")
             .map((group) => (
               <section key={group.key} aria-label={group.heading} className="flex flex-col gap-3">
-                <h2 className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">{group.heading}</h2>
+                <h2 className="text-label text-muted-foreground">{group.heading}</h2>
                 {renderIdeas(group.ideas)}
               </section>
             ))}
           {wide !== false && (
-            <div className={cn("grid-cols-2 gap-[18px] xl:grid-cols-3", wide ? "grid" : "hidden md:grid")}>
+            <div className={cn("grid-cols-2 gap-gutter xl:grid-cols-3", wide ? "grid" : "hidden md:grid")}>
               <AddItemButton
                 {...addProps}
                 variant="dashed"
                 size="md"
-                className="size-full min-h-[170px] rounded-lg text-[15px]"
+                className="size-full min-h-[170px] rounded-lg text-body"
               />
             </div>
           )}
           {notForUs && (
             <details>
-              <summary className="cursor-pointer text-[11px] font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
+              <summary className="cursor-pointer text-label text-muted-foreground">
                 {notForUs.heading} ({notForUs.ideas.length})
               </summary>
               <div className="mt-3">{renderIdeas(notForUs.ideas)}</div>

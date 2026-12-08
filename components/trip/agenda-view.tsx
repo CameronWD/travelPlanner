@@ -76,15 +76,15 @@ export function AgendaView({ tripId, days, todayISO: today, dayTitles, stopNames
               )}
             >
               <span className="flex min-w-0 items-center gap-x-2">
-                <span className="shrink-0 whitespace-nowrap font-display text-sm font-extrabold">{formatLongDate(day.dateISO)}</span>
+                <span className="shrink-0 whitespace-nowrap font-display text-body font-extrabold">{formatLongDate(day.dateISO)}</span>
                 {day.stop && (
-                  <span className={cn("min-w-0 max-w-[45%] shrink-0 truncate whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", stopPillClass(day.stop.sortOrder))}>
+                  <span className={cn("min-w-0 max-w-[45%] shrink-0 truncate whitespace-nowrap rounded-full px-2 py-0.5 text-meta font-semibold", stopPillClass(day.stop.sortOrder))}>
                     {day.stop.name}
                   </span>
                 )}
-                {line && <span className="min-w-0 flex-1 truncate whitespace-nowrap text-[13px] text-muted-foreground">{line}</span>}
+                {line && <span className="min-w-0 flex-1 truncate whitespace-nowrap text-meta text-muted-foreground">{line}</span>}
               </span>
-              {title && <span className="truncate text-[13px] font-bold text-foreground">{title}</span>}
+              {title && <span className="truncate text-meta font-bold text-foreground">{title}</span>}
             </Link>
           </li>
         );

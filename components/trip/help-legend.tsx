@@ -43,7 +43,7 @@ export interface LegendEntry {
 /** A non-interactive replica of a ghost icon button. */
 function IconSpecimen({ children }: { children: React.ReactNode }) {
   return (
-    <Button variant="ghost" size="icon" className="size-8" tabIndex={-1}>
+    <Button variant="ghost" size="icon-sm" className="" tabIndex={-1}>
       {children}
     </Button>
   );
@@ -82,8 +82,8 @@ export const LEGEND_ENTRIES: readonly LegendEntry[] = [
     specimen: (
       <Button
         variant="ghost"
-        size="icon"
-        className="size-8 text-destructive"
+        size="icon-sm"
+        className="text-destructive"
         tabIndex={-1}
       >
         <Trash2 className="size-4" />
@@ -110,9 +110,9 @@ export const LEGEND_ENTRIES: readonly LegendEntry[] = [
     // Either way the NUMBER is the actual signal, so the specimen carries one.
     group: "marker",
     specimen: (
-      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      <span className="flex items-center gap-1.5 text-meta text-muted-foreground">
         <Paperclip className="size-3.5" />
-        <span className="font-medium">2</span>
+        <span className="font-semibold">2</span>
       </span>
     ),
     meaning:
@@ -155,7 +155,7 @@ function Row({
       >
         {specimen}
       </span>
-      <span className="text-sm text-foreground">{meaning}</span>
+      <span className="text-body text-foreground">{meaning}</span>
     </li>
   );
 }
@@ -177,7 +177,7 @@ function LegendRows({ group }: { group: LegendGroup }) {
 
 /** Kit h4 type (18/800, tight) for each block of the key. */
 const BLOCK_HEADING =
-  "mb-3 font-display text-lg font-extrabold leading-tight tracking-[-0.03em] text-foreground";
+  "mb-3 font-display text-title font-extrabold leading-tight tracking-[-0.03em] text-foreground";
 
 export function HelpLegend({
   headingLevel = 3,
@@ -247,7 +247,7 @@ export function HelpLegend({
       {/* ── Desktop sidebar ── */}
       <div>
         <H className={BLOCK_HEADING}>The list down the side (on a bigger screen)</H>
-        <p className="mb-2 text-sm text-muted-foreground">
+        <p className="mb-2 text-body text-muted-foreground">
           Every section of the trip, in three groups: <strong>Plan it</strong>,{" "}
           <strong>Keep</strong>, then Settings and Help. Under{" "}
           <strong>Across trips</strong> are your Trips list and the Globe.

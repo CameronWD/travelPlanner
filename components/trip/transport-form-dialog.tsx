@@ -68,6 +68,7 @@ import {
   transportDetailFields,
   type TransportDetailKey,
 } from "@/lib/transport-details";
+import { DURATION } from "@/lib/motion";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -892,7 +893,7 @@ function TransportForm({
       </div>
       {/* Only when the leg actually touches Home base (final review F4). */}
       {homeBaseName == null && settingsHref && (fromValue.kind === "home" || toValue.kind === "home") && (
-        <p className="text-[13px] font-semibold text-muted-foreground sm:col-span-2">
+        <p className="text-meta font-semibold text-muted-foreground sm:col-span-2">
           No Home base yet. Set one in{" "}
           <AppLink href={settingsHref} className="underline">
             Trip settings
@@ -912,7 +913,7 @@ function TransportForm({
           <div data-testid="leg-context" className="flex items-center gap-2">
             <span
               className={cn(
-                "whitespace-nowrap shrink-0 rounded-full border-2 border-border px-2.5 text-xs font-extrabold",
+                "whitespace-nowrap shrink-0 rounded-full border-2 border-border px-2.5 text-meta font-extrabold",
                 HUE_CLASSES[stopHue(fromStopRecord?.sortOrder ?? 0)].fill,
               )}
             >
@@ -921,14 +922,14 @@ function TransportForm({
             <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
             <span
               className={cn(
-                "whitespace-nowrap shrink-0 rounded-full border-2 border-border px-2.5 text-xs font-extrabold",
+                "whitespace-nowrap shrink-0 rounded-full border-2 border-border px-2.5 text-meta font-extrabold",
                 HUE_CLASSES[stopHue(toStopRecord?.sortOrder ?? 0)].fill,
               )}
             >
               {toName}
             </span>
             {contextDate && (
-              <span className="ml-auto text-xs font-semibold text-muted-foreground">
+              <span className="ml-auto text-meta font-semibold text-muted-foreground">
                 {formatDayLabel(contextDate)}
               </span>
             )}
@@ -953,7 +954,7 @@ function TransportForm({
                     setSelectedAt((n) => n + 1);
                   }}
                   className={cn(
-                    "pressable flex h-[52px] items-center justify-center gap-2 rounded-[14px] border-2 border-border text-sm font-extrabold",
+                    "pressable flex h-[52px] items-center justify-center gap-2 rounded-md border-2 border-border text-body font-extrabold",
                     selected ? "bg-coral text-on-accent shadow-hard-1" : "bg-card",
                   )}
                 >
@@ -969,7 +970,7 @@ function TransportForm({
             })}
           </div>
           {errors.mode?.[0] && (
-            <p className="mt-1.5 text-sm font-medium text-destructive">{errors.mode?.[0]}</p>
+            <p className="mt-1.5 text-body font-semibold text-destructive">{errors.mode?.[0]}</p>
           )}
         </div>
 
@@ -979,7 +980,7 @@ function TransportForm({
               itself. */}
           {!isEdit && defaultFromStopId && defaultToStopId ? (
             <details open={hasStopError}>
-              <summary className="tap-target cursor-pointer text-[13px] font-semibold text-muted-foreground">
+              <summary className="tap-target cursor-pointer text-meta font-semibold text-muted-foreground">
                 Change the stops
               </summary>
               <div className="mt-2">{stopsCombo}</div>
@@ -995,15 +996,15 @@ function TransportForm({
               <PresenceDiv
                 key="times"
                 initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1, transition: timing({ duration: 0.18 }) }}
-                exit={{ height: 0, opacity: 0, transition: timing({ duration: 0.18 }, "exit") }}
+                animate={{ height: "auto", opacity: 1, transition: timing({ duration: DURATION.base }) }}
+                exit={{ height: 0, opacity: 0, transition: timing({ duration: DURATION.exit }, "exit") }}
                 className="overflow-hidden"
               >
                 {/* A native datetime-local value is ~190px wide; two half-width boxes
                     clip it on a 360–390 phone (LA-120), so they stack until 430px. */}
                 <div className="grid grid-cols-1 gap-2 min-[430px]:grid-cols-2">
-                  <div className="rounded-[14px] border-2 border-border bg-card px-3 py-2">
-                    <label htmlFor="transport-dep-at" className="block text-[11px] font-semibold text-muted-foreground">
+                  <div className="rounded-md border-2 border-border bg-card px-3 py-2">
+                    <label htmlFor="transport-dep-at" className="block text-caption font-semibold text-muted-foreground">
                       Leaves {fromName}
                     </label>
                     <Input
@@ -1013,14 +1014,14 @@ function TransportForm({
                       onChange={(e) => setDepAt(e.target.value)}
                       disabled={isPending}
                       invalid={Boolean(errors.depAt?.[0])}
-                      className="h-auto border-0 bg-transparent p-0 text-[17px] font-extrabold tabular-nums shadow-none focus-visible:translate-x-0 focus-visible:translate-y-0 focus-visible:shadow-none"
+                      className="h-auto border-0 bg-transparent p-0 text-title font-extrabold tabular-nums shadow-none focus-visible:translate-x-0 focus-visible:translate-y-0 focus-visible:shadow-none"
                     />
                     {errors.depAt?.[0] && (
-                      <p className="mt-1 text-xs font-medium text-destructive">{errors.depAt?.[0]}</p>
+                      <p className="mt-1 text-meta font-semibold text-destructive">{errors.depAt?.[0]}</p>
                     )}
                   </div>
-                  <div className="rounded-[14px] border-2 border-border bg-card px-3 py-2">
-                    <label htmlFor="transport-arr-at" className="block text-[11px] font-semibold text-muted-foreground">
+                  <div className="rounded-md border-2 border-border bg-card px-3 py-2">
+                    <label htmlFor="transport-arr-at" className="block text-caption font-semibold text-muted-foreground">
                       Arrives {toName}
                     </label>
                     <Input
@@ -1030,10 +1031,10 @@ function TransportForm({
                       onChange={(e) => setArrAt(e.target.value)}
                       disabled={isPending}
                       invalid={Boolean(errors.arrAt?.[0])}
-                      className="h-auto border-0 bg-transparent p-0 text-[17px] font-extrabold tabular-nums shadow-none focus-visible:translate-x-0 focus-visible:translate-y-0 focus-visible:shadow-none"
+                      className="h-auto border-0 bg-transparent p-0 text-title font-extrabold tabular-nums shadow-none focus-visible:translate-x-0 focus-visible:translate-y-0 focus-visible:shadow-none"
                     />
                     {errors.arrAt?.[0] && (
-                      <p className="mt-1 text-xs font-medium text-destructive">{errors.arrAt?.[0]}</p>
+                      <p className="mt-1 text-meta font-semibold text-destructive">{errors.arrAt?.[0]}</p>
                     )}
                   </div>
                 </div>
@@ -1044,12 +1045,12 @@ function TransportForm({
                     className={cn("mt-2 flex flex-col items-start gap-1", drivePending && (depAt ? "min-h-11" : "min-h-5"))}
                   >
                     {fit && (
-                      <p className="text-[13px] font-semibold leading-5 tabular-nums text-muted-foreground">{formDriveLine(fit)}</p>
+                      <p className="text-meta font-semibold leading-5 tabular-nums text-muted-foreground">{formDriveLine(fit)}</p>
                     )}
                     {fit?.arriveAt && suggestedArrAt && suggestedArrAt !== arrAt && (
                       <button
                         type="button"
-                        className="tap-target text-[13px] font-bold leading-5 text-coral-text"
+                        className="tap-target text-meta font-bold leading-5 text-coral-text"
                         onClick={() => setArrAt(suggestedArrAt)}
                         disabled={isPending}
                       >
@@ -1062,7 +1063,7 @@ function TransportForm({
             )}
           </AnimatePresence>
           {!showLeavesArrives && (
-            <div className="tp-rise-in flex items-center justify-between gap-2 rounded-[14px] border-2 border-border bg-card px-3 py-2 text-sm text-muted-foreground">
+            <div className="tp-rise-in flex items-center justify-between gap-2 rounded-md border-2 border-border bg-card px-3 py-2 text-body text-muted-foreground">
               <span>
                 {transport?.driveEstimate
                   ? `${transport.driveEstimate.estimated ? "~" : ""}${formatDuration(transport.driveEstimate.minutes)} · ${transport.driveEstimate.roadKm} km${transport.driveEstimate.estimated ? " (estimated)" : ""}`
@@ -1070,7 +1071,7 @@ function TransportForm({
               </span>
               <button
                 type="button"
-                className="tap-target text-sm font-bold text-coral-text"
+                className="tap-target text-body font-bold text-coral-text"
                 onClick={() => setShowTimes(true)}
               >
                 Add times
@@ -1109,8 +1110,8 @@ function TransportForm({
                   { id: "transport-land-at", label: stopover.land, value: landAt, set: setLandAt, error: errors.layoverLandAt?.[0], errorId: landErrorId },
                   { id: "transport-leave-at", label: "Leave", value: leaveAt, set: setLeaveAt, error: errors.layoverLeaveAt?.[0], errorId: leaveErrorId },
                 ] as const).map((f) => (
-                  <div key={f.id} className="rounded-[14px] border-2 border-border bg-card px-3 py-2">
-                    <label htmlFor={f.id} className="block text-[11px] font-semibold text-muted-foreground">
+                  <div key={f.id} className="rounded-md border-2 border-border bg-card px-3 py-2">
+                    <label htmlFor={f.id} className="block text-caption font-semibold text-muted-foreground">
                       {f.label}
                       <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>
                     </label>
@@ -1124,10 +1125,10 @@ function TransportForm({
                       aria-required
                       invalid={Boolean(f.error)}
                       aria-describedby={f.error ? f.errorId : undefined}
-                      className="h-auto border-0 bg-transparent p-0 text-[17px] font-extrabold tabular-nums shadow-none focus-visible:translate-x-0 focus-visible:translate-y-0 focus-visible:shadow-none"
+                      className="h-auto border-0 bg-transparent p-0 text-title font-extrabold tabular-nums shadow-none focus-visible:translate-x-0 focus-visible:translate-y-0 focus-visible:shadow-none"
                     />
                     {f.error && (
-                      <p id={f.errorId} className="mt-1 text-xs font-medium text-destructive">{f.error}</p>
+                      <p id={f.errorId} className="mt-1 text-meta font-semibold text-destructive">{f.error}</p>
                     )}
                   </div>
                 ))}
@@ -1140,7 +1141,7 @@ function TransportForm({
             <Badge
               role="status"
               variant="warning"
-              className="flex w-fit items-center gap-1 text-xs"
+              className="flex w-fit items-center gap-1 text-meta"
             >
               Departure is on or after arrival. Double-check these times.
             </Badge>
@@ -1177,7 +1178,7 @@ function TransportForm({
                         disabled={isPending}
                       />
                     </Field>
-                    <p className="text-xs text-muted-foreground sm:col-span-2">{stopover.stays}</p>
+                    <p className="text-meta text-muted-foreground sm:col-span-2">{stopover.stays}</p>
                   </>
                 )}
               </React.Fragment>
@@ -1206,10 +1207,10 @@ function TransportForm({
           </FormSection>
         ) : (
           <div className="flex items-center justify-between">
-            <span className="text-sm font-bold">Cost</span>
+            <span className="text-body font-bold">Cost</span>
             <button
               type="button"
-              className="tap-target text-sm font-bold text-coral-text"
+              className="tap-target text-body font-bold text-coral-text"
               onClick={() => setShowCost(true)}
             >
               + Add cost
@@ -1267,7 +1268,7 @@ function TransportForm({
                 <AttachmentLinks attachments={partnerFiles ?? []} />
               </>
             ) : (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-meta text-muted-foreground">
                 Save this transport first, then reopen it to attach files.
               </p>
             )}

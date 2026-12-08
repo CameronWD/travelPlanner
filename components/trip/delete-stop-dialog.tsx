@@ -81,7 +81,7 @@ function DeleteStopDialogInner({ stopId, stopName, onClose }: InnerProps) {
           <DialogTitle>Delete “{stopName}”?</DialogTitle>
           <DialogDescription>This can&rsquo;t be undone.</DialogDescription>
         </DialogHeader>
-        <p className="text-sm text-destructive">{fetchError}</p>
+        <p className="text-body text-destructive">{fetchError}</p>
         <DialogFooter key="footer">
           <DialogClose asChild>
             <Button variant="outline" disabled={isPending}>

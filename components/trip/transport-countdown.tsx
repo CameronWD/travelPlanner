@@ -46,21 +46,21 @@ export function TransportCountdown({ depAt, depTimeLabel, depZone, label, attach
   // Kit shared/onthego.jsx "Up next": coral island Card, chip + big title +
   // "Leaves" time. Coral is the kit's primary accent here, not a status.
   return (
-    <Card tone="coral" shadow={4} radius="xl" className="p-[18px] lg:p-6">
+    <Card tone="coral" shadow={4} radius="xl" className="p-gutter lg:p-6">
       <Badge caps className="max-w-full self-start whitespace-normal">
         <Timer aria-hidden="true" />
         Next departure{countdown}
       </Badge>
-      <p className="mt-3.5 font-display text-[28px] font-extrabold leading-[1.05] tracking-[-0.04em] text-balance lg:text-4xl">
+      <p className="mt-3.5 font-display text-page font-extrabold leading-[1.05] tracking-[-0.04em] text-balance lg:text-display">
         {label}
       </p>
       {depTimeLabel && (
         <div className="mt-3">
           <div className="text-label">Leaves</div>
-          <div className="font-display text-3xl font-extrabold leading-none tracking-[-0.04em] tabular-nums">
+          <div className="font-display text-page font-extrabold leading-none tracking-[-0.04em] tabular-nums">
             {depTimeLabel}
           </div>
-          {depZone && <div className="mt-1 text-xs font-semibold">{depZone}</div>}
+          {depZone && <div className="mt-1 text-meta font-semibold">{depZone}</div>}
         </div>
       )}
       {attachments && attachments.length > 0 && (
@@ -70,7 +70,7 @@ export function TransportCountdown({ depAt, depTimeLabel, depZone, label, attach
               key={a.id}
               href={a.url}
               mime={a.mime}
-              className="inline-flex min-h-11 max-w-full min-w-0 items-center gap-1.5 rounded-full border-2 border-border bg-card px-3.5 text-sm font-extrabold text-foreground"
+              className="inline-flex min-h-11 max-w-full min-w-0 items-center gap-1.5 rounded-full border-2 border-border bg-card px-3.5 text-body font-extrabold text-foreground"
             >
               <Paperclip aria-hidden="true" className="size-4 shrink-0" />
               <span className="min-w-0 [overflow-wrap:anywhere]">{attachmentName(a)}</span>

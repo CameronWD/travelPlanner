@@ -472,7 +472,7 @@ describe("DaySection Booking state (spec 2026-10-17 R2)", () => {
   it("the To book pill is as large as the cost and Booked pills beside it", () => {
     renderDay({ items: [{ ...ITEMS[0], bookingState: "TO_BOOK" as const, bookBy: "2026-12-01" }] });
     const pill = screen.getByText(/^Book by/);
-    expect(pill).toHaveClass("text-xs");
+    expect(pill).toHaveClass("text-meta");
     expect(pill).not.toHaveClass("text-[10px]");
   });
 });

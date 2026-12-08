@@ -72,8 +72,8 @@ export function PackingList({
                 aria-hidden="true"
               />
               <TravellerAvatar traveller={traveller} size={24} />
-              <h3 className="font-display text-base font-semibold text-foreground">{name}</h3>
-              <span className="text-xs text-muted-foreground">({items.length})</span>
+              <h3 className="font-display text-body font-semibold text-foreground">{name}</h3>
+              <span className="text-meta text-muted-foreground">({items.length})</span>
             </summary>
             <div className="mt-3">
               <Checklist
