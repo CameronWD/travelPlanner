@@ -26,8 +26,21 @@ describe('cn', () => {
     expect(cn('text-caption', 'text-meta')).toBe('text-meta')
   })
 
-  it('keeps shadow-pop with its hue and lets a later shadow step win', () => {
-    expect(cn('shadow-pop', 'shadow-pop-sun')).toBe('shadow-pop shadow-pop-sun')
+  it('treats token font sizes and arbitrary sizes as one group, in either order', () => {
+    expect(cn('text-[13px]', 'text-meta')).toBe('text-meta')
+    expect(cn('text-meta', 'text-[13px]')).toBe('text-[13px]')
+  })
+
+  it('treats shadow-pop-coral and shadow-pop as separate groups, in either order', () => {
+    expect(cn('shadow-pop-coral', 'shadow-pop')).toBe('shadow-pop-coral shadow-pop')
+    expect(cn('shadow-pop', 'shadow-pop-coral')).toBe('shadow-pop shadow-pop-coral')
     expect(cn('shadow-hard-2', 'shadow-pop')).toBe('shadow-pop')
+  })
+
+  it('knows the gutter spacing', () => {
+    expect(cn('p-4', 'p-gutter')).toBe('p-gutter')
+    expect(cn('p-gutter', 'p-4')).toBe('p-4')
+    expect(cn('px-gutter', 'px-4')).toBe('px-4')
+    expect(cn('-mx-gutter', '-mx-4')).toBe('-mx-4')
   })
 })

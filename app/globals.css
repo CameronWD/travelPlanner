@@ -596,6 +596,10 @@
 @utility shadow-pop-ink { --shadow-pop-hue: var(--shadow-pop-ink); }
 @utility shadow-pop-current { --shadow-pop-color: currentColor; }
 
+/* Directional scroll-edge cues (dialog header and footer), not elevation: a 2px rule plus a soft fade on one side only. */
+@utility edge-shadow-b { box-shadow: 0 2px 0 var(--color-border), 0 10px 16px -10px hsl(var(--shadow-ink) / 0.3); }
+@utility edge-shadow-t { box-shadow: 0 -2px 0 var(--color-border), 0 -10px 16px -10px hsl(var(--shadow-ink) / 0.3); }
+
 @utility duration-fast { --tw-duration: var(--dur-fast); transition-duration: var(--dur-fast); }
 @utility duration-base { --tw-duration: var(--dur-base); transition-duration: var(--dur-base); }
 @utility duration-slow { --tw-duration: var(--dur-slow); transition-duration: var(--dur-slow); }

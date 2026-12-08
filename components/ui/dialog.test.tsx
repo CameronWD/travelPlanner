@@ -327,9 +327,9 @@ describe("Dialog scroll containment (spec 2026-10-04 §G)", () => {
 
 describe("Scroll-aware edges (spec 2026-10-04 §G)", () => {
   const FOOTER_EDGE =
-    "sm:group-data-[more-below]/dialog-body:shadow-hard-1";
+    "sm:group-data-[more-below]/dialog-body:edge-shadow-t";
   const HEADER_EDGE =
-    "group-data-[scrolled]/dialog-body:shadow-hard-1";
+    "group-data-[scrolled]/dialog-body:edge-shadow-b";
 
   function renderTall() {
     render(

@@ -511,10 +511,10 @@ function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
           "before:content-[''] before:absolute before:inset-x-0 before:bottom-full before:h-3.5 before:bg-background sm:before:h-6",
           // Scroll-aware edge (spec 2026-10-04 §G): once the body is scrolled,
           // a 2px rule in the border colour and a soft downward shadow show
-          // content is passing beneath. Shadows, not a border, so the header
+          // content is passing beneath (edge-shadow-b). Shadows, not a border, so the header
           // never changes height; all non-inset, so the fade interpolates.
           "transition-shadow duration-base motion-reduce:transition-none",
-          "group-data-[scrolled]/dialog-body:shadow-hard-1",
+          "group-data-[scrolled]/dialog-body:edge-shadow-b",
           className,
         )}
         {...props}
@@ -548,7 +548,7 @@ function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
       className={cn(
         "sm:sticky sm:bottom-0 sm:z-10 -mx-[18px] mt-2 bg-background px-[18px] pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6",
         "transition-shadow duration-base motion-reduce:transition-none",
-        "sm:group-data-[more-below]/dialog-body:shadow-hard-1",
+        "sm:group-data-[more-below]/dialog-body:edge-shadow-t",
         "group-data-[keyboard=open]/dialog:pb-3",
         "flex flex-row flex-wrap gap-2 [&>*]:flex-1 [&>*]:min-w-[8rem] [&>*]:whitespace-normal sm:justify-end sm:[&>*]:flex-initial",
         className,

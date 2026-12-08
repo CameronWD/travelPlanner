@@ -16,7 +16,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "pressable bg-primary text-primary-foreground shadow-pop shadow-pop-coral hover:shadow-pop",
+        primary: "pressable bg-primary text-primary-foreground shadow-pop shadow-pop-coral",
         secondary: "pressable bg-card text-foreground shadow-hard-1 hover:shadow-hard-2",
         accent: "pressable bg-coral text-on-accent shadow-hard-1 hover:shadow-hard-2",
         outline: "bg-transparent text-foreground hover:bg-muted",
