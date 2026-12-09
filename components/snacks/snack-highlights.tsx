@@ -21,7 +21,9 @@ export function SnackHighlights({ tripId, viewerId, highlights, dates, stopOptio
   const tiles: { key: string; label: string; tone: keyof typeof TONE; snack: SnackView }[] = [
     { key: "best", label: "Best so far", tone: "best", snack: highlights.best },
     { key: "worst", label: "Worst so far", tone: "worst", snack: highlights.worst },
-    { key: "divisive", label: "Most divisive", tone: "divisive", snack: highlights.divisive },
+    ...(highlights.divisive
+      ? [{ key: "divisive", label: "Most divisive", tone: "divisive" as const, snack: highlights.divisive }]
+      : []),
     ...highlights.favourites.map(({ person, snack }) => ({
       key: `favourite-${person.id}`,
       label: person.id === viewerId ? "Your favourite" : `${person.name}'s favourite`,

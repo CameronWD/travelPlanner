@@ -26,23 +26,28 @@ export interface SnackTileModel {
 export function highlightTiles(snacks: SnackView[]): SnackTileModel[] {
   const h = snackHighlights(snacks);
   if (!h) return [];
-  const scores = shownScores(h.divisive);
+  const divisive = h.divisive;
+  const scores = divisive ? shownScores(divisive) : [];
   return [
     { key: "best", label: "Best", tone: "best", snack: h.best, score: <ScoreChip score={h.best.combined!} /> },
     { key: "worst", label: "Worst", tone: "worst", snack: h.worst, score: <ScoreChip score={h.worst.combined!} /> },
-    {
-      key: "divisive",
-      label: "Most divisive",
-      tone: "divisive",
-      snack: h.divisive,
-      score: (
-        <span className="inline-flex items-center gap-1 text-meta font-extrabold">
-          <ScoreChip score={Math.max(...scores)} />
-          {" vs "}
-          <ScoreChip score={Math.min(...scores)} />
-        </span>
-      ),
-    },
+    ...(divisive
+      ? [
+          {
+            key: "divisive",
+            label: "Most divisive",
+            tone: "divisive" as const,
+            snack: divisive,
+            score: (
+              <span className="inline-flex items-center gap-1 text-meta font-extrabold">
+                <ScoreChip score={Math.max(...scores)} />
+                {" vs "}
+                <ScoreChip score={Math.min(...scores)} />
+              </span>
+            ),
+          },
+        ]
+      : []),
     ...h.favourites
       .filter((f) => f.snack.id !== h.best.id)
       .map(({ person, snack, score }) => ({

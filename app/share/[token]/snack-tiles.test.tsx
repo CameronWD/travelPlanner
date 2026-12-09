@@ -49,6 +49,25 @@ const three = () => [
 const renderTile = (tile: ReturnType<typeof highlightTiles>[number]) =>
   render(<SnackTile tile={tile} href={`/share/tok/snacks#snack-${tile.snack.id}`} />);
 
+describe("highlightTiles with no divisive Snack", () => {
+  it("shows Best and Worst and no Most divisive tile", () => {
+    const one = (name: string, score: number) =>
+      snack({
+        name,
+        verdicts: [
+          { author: ana, mine: false, hidden: false as const, score, comment: "" },
+          { author: ben, mine: false, hidden: false as const, score: null, comment: "" },
+        ],
+        qualifies: true,
+        combined: score,
+        spread: null,
+      });
+    const tiles = highlightTiles([one("Pretzel", 9), one("Herring", 2), one("Durian", 5)]);
+    expect(tiles.map((t) => t.label)).toEqual(expect.arrayContaining(["Best", "Worst"]));
+    expect(tiles.map((t) => t.key)).not.toContain("divisive");
+  });
+});
+
 describe("highlightTiles", () => {
   it("returns Best, Worst and Most divisive with two Snacks' worth of scores shown", () => {
     const tiles = highlightTiles(three());

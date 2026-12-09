@@ -363,7 +363,7 @@ describe("snackHighlights", () => {
     const h = snackHighlights([best, worst, divisive]);
     expect(h?.best.id).toBe(best.id);
     expect(h?.worst.id).toBe(worst.id);
-    expect(h?.divisive.id).toBe(divisive.id);
+    expect(h?.divisive?.id).toBe(divisive.id);
   });
 
   it("never uses a Snack the viewer has not scored", () => {
@@ -377,7 +377,7 @@ describe("snackHighlights", () => {
     const h = snackHighlights([hiddenNine, a, b, c]);
     expect(h?.best.id).toBe(a.id);
     expect(h?.worst.id).toBe(c.id);
-    expect(h?.divisive.id).not.toBe(hiddenNine.id);
+    expect(h?.divisive?.id).not.toBe(hiddenNine.id);
     expect(JSON.stringify(h)).not.toContain(hiddenNine.id);
   });
 
@@ -436,7 +436,7 @@ describe("snackHighlights", () => {
     const h = snackHighlights([nobody, best, mid, worst]);
     expect(h?.best.id).toBe(best.id);
     expect(h?.worst.id).toBe(worst.id);
-    expect(h?.divisive.id).toBe(worst.id);
+    expect(h?.divisive?.id).toBe(worst.id);
     expect(JSON.stringify(h)).not.toContain(nobody.id);
   });
 
@@ -446,9 +446,13 @@ describe("snackHighlights", () => {
     expect(snackHighlights([nobody(), scored(8, 1), scored(4, 2)])).toBeNull();
   });
 
-  it("is null when no qualifying Snack has a spread to be divisive", () => {
+  it("keeps best and worst with no divisive when no qualifying Snack has a spread", () => {
     const one = (combined: number) => snack({ qualifies: true, combined, spread: null });
-    expect(snackHighlights([one(7), one(5), one(3)])).toBeNull();
+    const [high, mid, low] = [one(7), one(5), one(3)];
+    const h = snackHighlights([high, mid, low]);
+    expect(h?.best.id).toBe(high.id);
+    expect(h?.worst.id).toBe(low.id);
+    expect(h?.divisive).toBeNull();
   });
 
   it("never makes a Didn't have it a favourite", () => {

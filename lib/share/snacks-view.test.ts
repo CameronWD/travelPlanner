@@ -91,7 +91,7 @@ describe("shareSnackViews", () => {
     expect(h).not.toBeNull();
     expect(h!.best.id).toBe("1");
     expect(h!.worst.id).toBe("2");
-    expect(h!.divisive.id).toBe("3");
+    expect(h!.divisive?.id).toBe("3");
     expect(h!.favourites).toHaveLength(3);
   });
 });

@@ -35,6 +35,30 @@ function snack(id: string, name: string, mine: number, theirs: number, createdAt
 }
 
 describe("SnackHighlights", () => {
+  it("has no Most divisive tile when no Snack has a spread", () => {
+    const only = (id: string, name: string, mine: number, createdAt: string): SnackView => ({
+      ...snack(id, name, mine, 0, createdAt),
+      ...viewVerdicts(
+        [
+          { author: ME, score: mine, comment: "" },
+          { author: XANNI, score: null, comment: "" },
+        ],
+        ME.id,
+      ),
+    });
+    const highlights = snackHighlights([
+      only("a", "Lebkuchen", 9, "2026-12-03T10:00:00.000Z"),
+      only("b", "Pretzel", 3, "2026-12-04T10:00:00.000Z"),
+      only("c", "Currywurst", 6, "2026-12-05T10:00:00.000Z"),
+    ])!;
+    render(
+      <SnackHighlights tripId="t1" viewerId={ME.id} highlights={highlights} dates={["2026-12-05"]} stopOptionsByDate={{ "2026-12-05": [] }} />,
+    );
+    expect(within(screen.getByRole("group", { name: "Best so far" })).getByTestId("snack")).toHaveTextContent("Lebkuchen");
+    expect(within(screen.getByRole("group", { name: "Worst so far" })).getByTestId("snack")).toHaveTextContent("Pretzel");
+    expect(screen.queryByRole("group", { name: "Most divisive" })).toBeNull();
+  });
+
   it("names best, worst, most divisive and each Traveller's favourite", () => {
     const highlights = snackHighlights([
       snack("a", "Lebkuchen", 9, 8, "2026-12-03T10:00:00.000Z"),

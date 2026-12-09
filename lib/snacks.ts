@@ -185,20 +185,20 @@ export function sortSnacks(
 export interface SnackHighlights {
   best: SnackView;
   worst: SnackView;
-  divisive: SnackView;
+  divisive: SnackView | null;
   favourites: { person: SnackPerson; snack: SnackView; score: number }[];
 }
 
 export const HIGHLIGHTS_MIN = 3;
 
-/** null until HIGHLIGHTS_MIN qualifying Snacks have a combined score, or while none has a spread. Ties go to the more recent Snack. One favourite per person with a visible score on a qualifying Snack, viewer first. */
+/** null until HIGHLIGHTS_MIN qualifying Snacks have a combined score; divisive is null while none has a spread. Ties go to the more recent Snack. One favourite per person with a visible score on a qualifying Snack, viewer first. */
 export function snackHighlights(
   snacks: readonly SnackView[],
 ): SnackHighlights | null {
   const qualifying = snacks.filter((s) => s.qualifies && s.combined !== null);
   if (qualifying.length < HIGHLIGHTS_MIN) return null;
-  const divisive = sortSnacks(qualifying, "divisive")[0];
-  if (divisive.spread === null) return null;
+  const widest = sortSnacks(qualifying, "divisive")[0];
+  const divisive = widest.spread === null ? null : widest;
   const pick = (sort: Exclude<SnackSort, "newest">) =>
     sortSnacks(qualifying, sort)[0];
 
