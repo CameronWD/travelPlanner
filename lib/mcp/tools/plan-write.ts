@@ -49,6 +49,7 @@ import {
   setTryList,
   tickTryEntry,
   setItemSkipped,
+  canSkipItem,
 } from "@/server/actions/items";
 import { openingHoursSchema } from "@/lib/validations/opening-hours";
 import { tryListInputSchema } from "@/lib/validations/try-list";
@@ -150,7 +151,7 @@ const itemPatchShape = {
   arriveByMinutes: arriveByMinutesSchema.nullable().optional().describe(`${ARRIVE_BY_DESCRIPTION} null clears it.`),
   // Not nullable: UNKNOWN (mapped to null in the handler) is how a patch clears it, back to not known.
   refundable: describedRefundable.optional(),
-  skipped: z.boolean().optional().describe("Mark a thing on today or an earlier day as Skipped — it did not happen. false un-skips."),
+  skipped: z.boolean().optional().describe("Mark a thing on today or an earlier day as Skipped: it did not happen. false un-skips."),
   ...bookingPatchShape,
 };
 
@@ -198,6 +199,10 @@ export function registerPlanWriteTools(server: McpServer): void {
           const update = () => updateItem(itemId, bookingPatchFrom({ ...patch, endAddress: endsAt, refundable: refundableFromMcp(refundable) }));
           if (skipped === undefined) return update();
           if (Object.keys(patch).length > 0 || refundable !== undefined || endsAt !== undefined) {
+            if (skipped) {
+              const skippable = await canSkipItem(itemId, { date: patch.date, stopId: patch.stopId });
+              if (!skippable.success) return skippable;
+            }
             const updated = await update();
             if (!updated.success) return updated;
           }

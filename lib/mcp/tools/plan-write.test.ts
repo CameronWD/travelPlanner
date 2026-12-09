@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
+  canSkipItem,
   createItem,
   updateItem,
   deleteItem,
@@ -43,6 +44,7 @@ const {
   setTryList: vi.fn(),
   tickTryEntry: vi.fn(),
   setItemSkipped: vi.fn(),
+  canSkipItem: vi.fn(),
   setVote: vi.fn(),
   clearVote: vi.fn(),
   setDayTitle: vi.fn(),
@@ -76,6 +78,7 @@ vi.mock("@/server/actions/items", () => ({
   setTryList,
   tickTryEntry,
   setItemSkipped,
+  canSkipItem,
 }));
 vi.mock("@/server/actions/votes", () => ({ setVote, clearVote }));
 vi.mock("@/server/actions/day-titles", () => ({ setDayTitle }));
@@ -169,6 +172,7 @@ describe("plan write tools", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     requireTripAccess.mockResolvedValue({ user: { id: "u1" }, membership: {} });
+    canSkipItem.mockResolvedValue({ success: true });
     // Real-plan pre-check default: every id names a real-plan row on TRIP_ID.
     itemFindUnique.mockResolvedValue(itemRow());
     chapterFindUnique.mockResolvedValue(chapterRow());
@@ -358,6 +362,17 @@ describe("plan write tools", () => {
       expect(updateItem).toHaveBeenCalledWith(ITEM_ID, expect.objectContaining({ notes: "rained off" }));
       expect(updateItem.mock.calls[0][1]).not.toHaveProperty("skipped");
       expect(updateItem.mock.invocationCallOrder[0]).toBeLessThan(setItemSkipped.mock.invocationCallOrder[0]);
+    });
+
+    it("skipping a thing whose day, once moved, is still to come writes nothing", async () => {
+      canSkipItem.mockResolvedValue({ success: false, errors: { _: ["Only a day that has come can be skipped."] } });
+      const c = await connectTestClient();
+      const r = await c.callTool({ name: "update_thing_to_do", arguments: { itemId: ITEM_ID, date: "2099-01-01", notes: "later", skipped: true } });
+      expect(r.isError).toBe(true);
+      expect(JSON.stringify(r.content)).toContain("Only a day that has come can be skipped.");
+      expect(canSkipItem).toHaveBeenCalledWith(ITEM_ID, { date: "2099-01-01", stopId: undefined });
+      expect(updateItem).not.toHaveBeenCalled();
+      expect(setItemSkipped).not.toHaveBeenCalled();
     });
 
     it("a failed update leaves skipped unset", async () => {

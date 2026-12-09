@@ -1266,9 +1266,19 @@ async function itemTodayISO(item: { tripId: string; stopId: string | null }): Pr
   return tripTodayISO(trip?.stops ?? [], trip?.homeTimezone);
 }
 
+async function refusesSkip(item: { tripId: string; date: string | null; stopId: string | null }, skipped: boolean): Promise<boolean> {
+  return !item.date || (skipped && item.date > (await itemTodayISO(item)));
+}
+
+export async function canSkipItem(itemId: string, at: { date?: string; stopId?: string } = {}): Promise<ActionResult> {
+  const item = await requireItemAccess(itemId);
+  const moved = { tripId: item.tripId, date: at.date ?? item.date, stopId: at.stopId ?? item.stopId };
+  return (await refusesSkip(moved, true)) ? formFail(NOT_YET_SKIPPABLE) : { success: true };
+}
+
 export async function setItemSkipped(itemId: string, skipped: boolean): Promise<ActionResult> {
   const item = await requireItemAccess(itemId);
-  if (!item.date || (skipped && item.date > (await itemTodayISO(item)))) return formFail(NOT_YET_SKIPPABLE);
+  if (await refusesSkip(item, skipped)) return formFail(NOT_YET_SKIPPABLE);
 
   const before = await db.item.findUnique({ where: { id: itemId } });
   const after = await db.item.update({ where: { id: itemId }, data: { skipped } });
