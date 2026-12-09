@@ -911,19 +911,25 @@ describe("SharePage — stages (SHARE.md §1)", () => {
       });
 
       it("on a leaving day the block names the next Stop and when, without the leg the Stop line already gives (T5-M1)", async () => {
-        shareFindFirstMock.mockResolvedValue({ ...share({ startDate: addDays(T, -3), endDate: addDays(T, 4) }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
-        stopFindManyMock.mockResolvedValue([
-          { ...STOPS[0], arriveDate: addDays(T, -3), departDate: T },
-          { ...STOPS[1], arriveDate: T, departDate: addDays(T, 4) },
-        ]);
-        transportFindManyMock.mockResolvedValue([{ ...flight, depAt: at(1, "09:00"), arrAt: at(1, "10:30"), sortOrder: 0 }]);
-        const { container } = await renderPage();
-        expect(cell(container, "right-now")).toHaveTextContent(/In Munich.*Leaving \w+day/);
-        const block = nextBlock(container)!;
-        expect(within(block).getByText("London")).toBeInTheDocument();
-        expect(within(block).getByText("Arriving today")).toBeInTheDocument();
-        expect(block).not.toHaveTextContent(/Flight/);
-        expect(block.querySelector("svg")).toBeNull();
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date(at(0, "06:00")));
+        try {
+          shareFindFirstMock.mockResolvedValue({ ...share({ startDate: addDays(T, -3), endDate: addDays(T, 4) }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+          stopFindManyMock.mockResolvedValue([
+            { ...STOPS[0], arriveDate: addDays(T, -3), departDate: T },
+            { ...STOPS[1], arriveDate: T, departDate: addDays(T, 4) },
+          ]);
+          transportFindManyMock.mockResolvedValue([{ ...flight, depAt: at(1, "09:00"), arrAt: at(1, "10:30"), sortOrder: 0 }]);
+          const { container } = await renderPage();
+          expect(cell(container, "right-now")).toHaveTextContent(/In Munich.*Leaving \w+day/);
+          const block = nextBlock(container)!;
+          expect(within(block).getByText("London")).toBeInTheDocument();
+          expect(within(block).getByText("Arriving today")).toBeInTheDocument();
+          expect(block).not.toHaveTextContent(/Flight/);
+          expect(block.querySelector("svg")).toBeNull();
+        } finally {
+          vi.useRealTimers();
+        }
       });
 
       it.each(["before", "after"] as const)("%s: no next block", async (stage) => {
