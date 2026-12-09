@@ -214,8 +214,9 @@ describe("DayPlanCard — the day's warnings", () => {
 });
 
 describe("DayPlanCard on a day of only Skipped Items", () => {
+  const idea = { id: "x", title: "Market", category: "SHOPPING", hint: null, pool: "todo" as const };
   it("shows the struck rows (Timeline) and the Day ideas together", () => {
-    render(<DayPlanCard data={data({ hasEntries: true, freeForm: true, ideas: { rows: [{ id: "x" }], all: [{ id: "x" }], eyebrow: "Around Lisbon" } as unknown as DayViewData["ideas"] })} size="desktop" />);
+    render(<DayPlanCard data={data({ hasEntries: true, freeForm: true, ideas: { rows: [idea], all: [idea], more: 0, eyebrow: "Around Lisbon" } })} size="desktop" />);
     expect(screen.getByTestId("timeline")).toBeInTheDocument();
     expect(screen.getByTestId("day-ideas")).toBeInTheDocument();
   });
