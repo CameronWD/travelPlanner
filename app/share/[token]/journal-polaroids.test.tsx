@@ -470,6 +470,13 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
       expect(screen.getByRole("link", { name: "See the journey so far" })).toBeInTheDocument();
     });
 
+    it("every pile photo loads eagerly", () => {
+      const { container } = render(show(pileOf(3)));
+      const imgs = [...container.querySelectorAll("[data-slot='share-journal-pile'] img")];
+      expect(imgs).toHaveLength(3);
+      for (const img of imgs) expect(img).not.toHaveAttribute("loading");
+    });
+
     it("lets the cards behind the pile show", () => {
       const { container } = render(show(pileOf(3)));
       const pile = container.querySelector("[data-slot='share-journal-pile']") as HTMLElement;

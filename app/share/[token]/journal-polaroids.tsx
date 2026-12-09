@@ -271,7 +271,7 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
                 i === 2 && "absolute inset-0 z-10 translate-x-9 translate-y-2 rotate-[8deg]",
               )}
             >
-              <JournalPolaroidCard card={i === 0 ? card : { ...card, tilt: 0 }} eager={i === 0} asLink={false} fill={i > 0} top={i === 0} />
+              <JournalPolaroidCard card={i === 0 ? card : { ...card, tilt: 0 }} eager asLink={false} fill={i > 0} top={i === 0} />
             </div>
           ))}
         </Link>
