@@ -538,8 +538,12 @@ describe("DaySection Skipped Items", () => {
 
   it("hides the To book badge on a Skipped Item but keeps Booked as history", () => {
     const opera = skippedItems[2];
-    renderDay({ items: [{ ...opera, bookingState: "TO_BOOK" as const, bookBy: "2026-12-01" }] });
-    expect(screen.queryByText("To book")).toBeNull();
+    const toBook = { ...opera, bookingState: "TO_BOOK" as const, bookBy: "2026-12-01" };
+    renderDay({ items: [toBook] });
+    expect(screen.queryByText(/Book by/)).toBeNull();
+    cleanup();
+    renderDay({ items: [{ ...toBook, skipped: false }] });
+    expect(screen.getByText(/Book by/)).toBeInTheDocument();
     cleanup();
     renderDay({ items: [opera] });
     expect(screen.getAllByText(/^Booked/).length).toBeGreaterThan(0);

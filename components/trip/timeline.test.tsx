@@ -1698,10 +1698,10 @@ describe("Timeline: hop connectors", () => {
 });
 
 describe("Timeline — a Skipped Item (CONTEXT.md Skipped)", () => {
-  const dayWith = (skipped: boolean): DayPlan => ({
+  const dayWith = (skipped: boolean, booking: object = {}): DayPlan => ({
     dateISO: "2025-07-01",
     stop: { id: "stop-1", name: "Tokyo", timezone: "Asia/Tokyo", arriveDate: "2025-07-01", departDate: "2025-07-03", sortOrder: 0 },
-    timedItems: [{ kind: "item", item: { id: "k1", title: "Sumo", category: "OTHER", date: "2025-07-01", startTime: "19:00", skipped } }],
+    timedItems: [{ kind: "item", item: { id: "k1", title: "Sumo", category: "OTHER", date: "2025-07-01", startTime: "19:00", skipped, ...booking } }],
     untimedItems: [],
     transportEntries: [],
     accommodationEntries: [],
@@ -1713,6 +1713,15 @@ describe("Timeline — a Skipped Item (CONTEXT.md Skipped)", () => {
     expect(title).toHaveClass("line-through", "text-muted-foreground");
     expect(title).not.toHaveClass("text-foreground");
     expect(title).toHaveTextContent("Sumo (skipped)");
+  });
+
+  it("hides Book by on a Skipped To-book Item, and shows it on one that is not skipped", () => {
+    const toBook = { bookingState: "TO_BOOK", bookBy: "2025-06-20" };
+    const { unmount } = render(<Timeline day={dayWith(true, toBook)} variant="day" />);
+    expect(screen.queryByText(/Book by/)).toBeNull();
+    unmount();
+    render(<Timeline day={dayWith(false, toBook)} variant="day" />);
+    expect(screen.getByText(/Book by/)).toBeInTheDocument();
   });
 
   it("leaves a plan that happened alone", () => {
