@@ -77,7 +77,7 @@ when there are no entries beyond the pile. Desktop unchanged.
   Worst or Divisive).
 - Shown beside the other Travellers' scores wherever they are shown — in-app
   Snacks page and highlights, share tiles — never silently dropped.
-- Works through the Outbox like any Verdict, and through the MCP Verdict tool.
+- Works through the Outbox like any Verdict. (There is no MCP Verdict tool; none is added.)
 - Schema change: a Verdict's score becomes optional, with a flag (or
   equivalent) for Didn't have it. Migration needed.
 
@@ -98,6 +98,8 @@ when there are no entries beyond the pile. Desktop unchanged.
     up to (its "recent"/right-now content).
   - **Not today** — moves off its day: back to its Stop's things to do, or to
     another day the Traveller picks within the Stop.
+    A placed Wishlist copy taken back is removed and its idea stays on the
+    Wishlist — the existing unschedule behaviour.
 - Not offered on future days, nor to a Traveller **surprised** by the Item.
 - Both are **Activity** (recorded, notify the partner) and have Undo like
   other Item moves.
