@@ -50,7 +50,7 @@ function PersonScores({ snack }: { snack: SnackView }) {
       {snack.verdicts.flatMap((v) =>
         v.hidden ? [] : [
           <span key={v.author.id} className="inline-flex items-center gap-1.5">
-            <TravellerAvatar traveller={v.author} size={24} className="size-[22px]" />
+            <TravellerAvatar traveller={v.author} size={24} />
             <span className="sr-only">{v.author.name}</span>
             <VerdictChip score={v.score} size="sm" />
           </span>,

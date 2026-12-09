@@ -38,9 +38,9 @@ const items: OutboxItem[] = [
 
 let store: OutboxStore;
 
-async function mount() {
+async function mount(list: OutboxItem[] = items) {
   store = createMemoryOutboxStore();
-  for (const item of items) await store.put(item);
+  for (const item of list) await store.put(item);
   await act(async () => {
     render(
       <OutboxProvider userId="u1" tripId="t1" store={store}>
@@ -57,6 +57,17 @@ beforeEach(() => {
 });
 
 describe("OutboxSheet", () => {
+  it("a Didn't have it Verdict says so, never a score", async () => {
+    await mount([
+      { ...BASE, kind: "verdict", id: "v1", createdAt: 3, status: "waiting", snackId: "sn1", score: null, comment: "" },
+      { ...BASE, kind: "verdict", id: "v2", createdAt: 4, status: "waiting", snackId: "sn2", score: 7, comment: "" },
+    ]);
+    const [missed, scored] = within(screen.getByRole("dialog")).getAllByRole("listitem");
+    expect(missed).toHaveTextContent("Your Verdict: Didn't have it");
+    expect(missed).not.toHaveTextContent("null");
+    expect(scored).toHaveTextContent("Your Verdict: 7/10");
+  });
+
   it("lists items with Try again and Discard on failed ones", async () => {
     await mount();
     const sheet = screen.getByRole("dialog");

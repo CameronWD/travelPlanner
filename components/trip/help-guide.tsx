@@ -1243,7 +1243,11 @@ export function HelpGuide({
               anything you ate or drank. Add one to any day that has arrived,
               with a photo if you like, from More &rarr; Snacks or the Today view. Each
               of you gives it a Verdict: a score out of 10 and an optional
-              comment. You only see the other Traveller&rsquo;s Verdict once
+              comment, or{" "}
+              <strong className="font-semibold">Didn&rsquo;t have it</strong> if
+              you were there but didn&rsquo;t try it. That one carries no score
+              and stays out of the Snack&rsquo;s combined score, and you can
+              swap it for a score later. You only see the other Traveller&rsquo;s Verdict once
               you&rsquo;ve given your own.
             </p>
           </Section>
