@@ -669,6 +669,13 @@ describe("flagPackedDays", () => {
     ];
     expect(flagPackedDays(items)).toHaveLength(0); // only 6 timed → not packed
   });
+
+  it("does not count a Skipped Item: 7 timed with 1 Skipped is not packed", () => {
+    const items: FlagItem[] = Array.from({ length: 7 }, (_, i) =>
+      makeItem({ id: `i${i}`, date: "2026-07-02", startTime: "09:00", skipped: i === 0 }),
+    );
+    expect(flagPackedDays(items)).toHaveLength(0);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -821,6 +828,14 @@ describe("flagTightConnections", () => {
     const items: FlagItem[] = [
       makeItem({ id: "a", date: "2026-07-02", startTime: "10:00", endTime: "12:00", lat: 48.860, lng: 2.337 }),
       makeItem({ id: "b", date: "2026-07-02", startTime: "12:20", endTime: "13:00", lat: 48.8618, lng: 2.337 }),
+    ];
+    expect(flagTightConnections(items, [], OPTS)).toHaveLength(0);
+  });
+
+  it("no flag when the only tight pair involves a Skipped Item", () => {
+    const items: FlagItem[] = [
+      makeItem({ id: "a", date: "2026-07-02", startTime: "10:00", endTime: "12:00", lat: 48.860, lng: 2.337 }),
+      makeItem({ id: "b", date: "2026-07-02", startTime: "12:10", endTime: "13:00", lat: 48.8780, lng: 2.337, skipped: true }),
     ];
     expect(flagTightConnections(items, [], OPTS)).toHaveLength(0);
   });
