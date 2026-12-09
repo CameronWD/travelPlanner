@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { nightsBetween } from "@/lib/dates";
+import { formatNights, nightsBetween } from "@/lib/dates";
 import { stopHue } from "@/lib/stop-colours";
 import { HUE_CLASSES } from "@/lib/hues";
 import { planDateRange, type StayStatus } from "@/lib/plan/plan-model";
@@ -77,7 +77,7 @@ export function MobileStopRow({ stop, number, stay, plansCount, isPending, onOpe
               rough ? "border-dashed border-border bg-background" : cn("border-border", HUE_CLASSES[stopHue(stop.sortOrder)].fill),
             )}
           >
-            {rough ? `~${stop.nights ?? 1}n` : `${nights}n`}
+            {formatNights(rough ? (stop.nights ?? 1) : nights, { rough })}
           </span>
         )}
       </span>

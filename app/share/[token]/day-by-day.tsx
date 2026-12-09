@@ -373,7 +373,7 @@ function FoldedStop({ s }: { s: DayByDayStop }) {
               HUE_CLASSES[stopHue(s.sortOrder)].fill,
             )}
           >
-            {`${s.nights}n`}
+            {formatNights(s.nights)}
           </span>
         )}
       </span>
