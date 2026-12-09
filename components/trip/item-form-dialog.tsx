@@ -52,6 +52,7 @@ import type { ProposedItemInput } from "@/lib/booking-import/types";
 import type { ItemInput } from "@/lib/validations/item";
 import { useDraftReporter } from "@/components/ui/use-draft-reporter";
 import { AttachmentList, type AttachmentView } from "@/components/trip/attachment-list";
+import { DidntDoChoice, type DidntDo } from "@/components/trip/didnt-do";
 import { ItemPhotoThumb } from "@/components/trip/item-photo-thumb";
 import { ReminderList } from "@/components/trip/reminder-list";
 import type { ReminderItem } from "@/lib/reminder-about";
@@ -131,6 +132,8 @@ export interface ItemFormDialogProps {
   onSubmitOverride?: (input: ProposedItemInput) => Promise<ActionResult>;
   /** Proposal mode: a live preview card shown at the top of the form. */
   preview?: React.ReactNode;
+  /** Edit mode: offers Didn't do it (Skipped / Not today / Un-skip) in the footer. */
+  didntDo?: DidntDo;
 }
 
 // ---------------------------------------------------------------------------
@@ -400,6 +403,7 @@ export function ItemFormDialog({
   onDraftChange,
   onSubmitOverride,
   preview,
+  didntDo,
 }: ItemFormDialogProps) {
   return (
     <FormDialog
@@ -431,6 +435,7 @@ export function ItemFormDialog({
         onDraftChange={onDraftChange}
         onSubmitOverride={onSubmitOverride}
         preview={preview}
+        didntDo={didntDo}
       />
     </FormDialog>
   );
@@ -522,6 +527,7 @@ interface ItemFormProps {
   onDraftChange?: (input: ProposedItemInput) => void;
   onSubmitOverride?: (input: ProposedItemInput) => Promise<ActionResult>;
   preview?: React.ReactNode;
+  didntDo?: DidntDo;
 }
 
 function ItemForm({
@@ -546,6 +552,7 @@ function ItemForm({
   onDraftChange,
   onSubmitOverride,
   preview,
+  didntDo,
 }: ItemFormProps) {
   const isEdit = Boolean(item);
   // Booking import (Proposal mode) seeds a new Item only; a saved one always wins.
@@ -1135,6 +1142,7 @@ function ItemForm({
             Delete
           </Button>
         )}
+        {isEdit && didntDo && <DidntDoChoice didntDo={didntDo} onMoved={onClose} />}
         <DialogClose asChild>
           <Button variant="outline" type="button" disabled={isPending || deleting}>
             Cancel

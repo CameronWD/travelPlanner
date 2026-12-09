@@ -10,7 +10,11 @@ vi.mock("@/server/actions/items", () => ({
   createItem: vi.fn().mockResolvedValue({ success: true }),
   updateItem: vi.fn().mockResolvedValue({ success: true }),
   deleteItem: vi.fn().mockResolvedValue({ success: true }),
+  setItemSkipped: vi.fn().mockResolvedValue({ success: true }),
+  rescheduleItem: vi.fn().mockResolvedValue({ success: true }),
+  unscheduleItem: vi.fn().mockResolvedValue({ success: true, mode: "unslotted" }),
 }));
+vi.mock("@/components/ui/undo-toast", () => ({ toastWithUndo: vi.fn(() => "t1") }));
 const mock = await vi.hoisted(async () => (await import("@/test/google-maps-mock")).createGoogleMapsMock());
 vi.mock("@vis.gl/react-google-maps", () => mock.module);
 vi.mock("@/server/actions/venue-details", () => ({ venueDetailsForPick: vi.fn().mockResolvedValue(null) }));
@@ -35,7 +39,7 @@ vi.mock("@/components/ui/use-toast", async (importOriginal) => ({
   toast: vi.fn(),
 }));
 import { toast } from "@/components/ui/use-toast";
-import { createItem, updateItem, deleteItem } from "@/server/actions/items";
+import { createItem, updateItem, deleteItem, unscheduleItem } from "@/server/actions/items";
 import { venueDetailsForPick } from "@/server/actions/venue-details";
 import { setItemPhoto, removeItemPhoto } from "@/server/actions/item-photo";
 import { deleteAttachment } from "@/server/actions/attachments";
@@ -2247,5 +2251,25 @@ describe("ItemFormDialog: the sections never change what a save sends (Task 12)"
         },
       ]
     `);
+  });
+});
+
+describe("ItemFormDialog: Didn't do it", () => {
+  it("Not today, then Back to things to do, closes the form", async () => {
+    const onOpenChange = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ItemFormDialog
+        {...baseProps}
+        onOpenChange={onOpenChange}
+        item={existingItem}
+        didntDo={{ itemId: existingItem.id, itemTitle: existingItem.title, date: "2026-12-08", startTime: null, endTime: null, hadStop: false, skipped: false, laterDays: [] }}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Didn't do it" }));
+    await user.click(screen.getByText("Not today"));
+    await user.click(screen.getByText("Back to things to do"));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(unscheduleItem).toHaveBeenCalledWith(existingItem.id);
   });
 });

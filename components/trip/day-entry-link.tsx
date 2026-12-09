@@ -31,7 +31,7 @@ function itemToday(stop: DayEntryEditor["stops"][number] | undefined, editor: Da
   return tripTodayISO(stops, editor.homeTimezone);
 }
 
-function didntDoFor(item: ItemCardItem, editor: DayEntryEditor): DidntDo | undefined {
+export function didntDoFor(item: ItemCardItem, editor: DayEntryEditor): DidntDo | undefined {
   if (!item.date || item.surprise?.youAreSurprised) return undefined;
   const stop = editor.stops.find((s) => s.id === item.stopId);
   const today = itemToday(stop, editor);
@@ -82,12 +82,17 @@ interface DayEntryLinkProps {
 export function DayEntryLink({ target, editor, attachments, className, children }: DayEntryLinkProps) {
   const [open, setOpen] = React.useState(false);
   const [sheetOpen, setSheetOpen] = React.useState(false);
+  const [formFromSheet, setFormFromSheet] = React.useState(false);
   const ownerId =
     target.kind === "item" ? target.item.id : target.kind === "transport" ? target.transport.id : target.accommodation.id;
   const costs = editor.costsByOwner[ownerId] ?? [];
 
   // Decided at tap time, not render, so the server and first client render agree.
-  const onTap = () => (editor.readFirst && isPhoneViewport() ? setSheetOpen(true) : setOpen(true));
+  const onTap = () => {
+    setFormFromSheet(false);
+    if (editor.readFirst && isPhoneViewport()) setSheetOpen(true);
+    else setOpen(true);
+  };
   const view = sheetOpen
     ? target.kind === "item"
       ? itemDetails(target.item, { ...editor, attachments, costs })
@@ -116,6 +121,7 @@ export function DayEntryLink({ target, editor, attachments, className, children 
           onOpenChange={setSheetOpen}
           onEdit={() => {
             setSheetOpen(false);
+            setFormFromSheet(true);
             setOpen(true);
           }}
           mode={editor.localMode ?? null}
@@ -134,6 +140,7 @@ export function DayEntryLink({ target, editor, attachments, className, children 
           costs={costs}
           attachments={attachments}
           forkId={null}
+          didntDo={formFromSheet ? undefined : didntDoFor(target.item, editor)}
         />
       )}
       {open && target.kind === "transport" && (
