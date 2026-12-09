@@ -33,7 +33,7 @@
 
 Tasks in one wave touch disjoint files and may run in parallel.
 
-- **Wave 1:** Tasks 1, 2, 3, 4, 5, 6
+- **Wave 1:** Tasks 1, 2, 3, 4, 5, 6 (Task 5 edits `transport-form-dialog.test.tsx`; Task 2 must not)
 - **Wave 2:** Task 7 (needs 6), Task 9 (needs 6 done, for the schema file)
 - **Wave 3:** Task 8 (needs 6, 7), Task 10 (needs 2, 9)
 
@@ -47,14 +47,13 @@ Tasks in one wave touch disjoint files and may run in parallel.
 - [ ] **Step 2: Run, see it fail.**
 - [ ] **Step 3: Implement.** Add `[overflow-x:clip] [overflow-clip-margin:0.75rem] lg:[overflow-x:visible]` to the area div. Not `overflow-hidden` (would make a scroll container and cut the `-1rem` top bleed). If the repo's class-ban lint rejects arbitrary properties, use the nearest allowed equivalent and say so in the report.
 - [ ] **Step 4: Run, pass. Task-done check.**
-- [ ] **Step 5: Real-layout check.** `npm run dev` with Maps/Anthropic keys blanked (see memory: no paid APIs locally), then a throwaway Playwright script in the scratchpad at 390×844: open a Day view, dispatch a horizontal scroll on the body scroller to 40% of a panel, and assert `document.documentElement.scrollWidth === 390`. Report the measured number before and after the change (`git stash` for before). Don't commit the script.
-- [ ] **Step 6: Commit** `fix(day): the day heading clips sideways so a swipe never widens the page`.
+- [ ] **Step 5: Commit** `fix(day): the day heading clips sideways so a swipe never widens the page`.
 
 ### Task 2: A leg's own files first, then "Rest of this booking"
 
 `Resolves-Feedback: cmx9r9mha000008ig17fx4yt8`
 
-**Files:** Modify `components/trip/attachment-links.tsx`, `components/trip/details-sheet.tsx:96-109`. Tests: `components/trip/attachment-links.test.tsx`, `components/trip/details-sheet.test.tsx`; update expectations in `components/trip/transport-form-dialog.test.tsx:2016-2021`, `components/trip/itinerary-manager.test.tsx:4246-4256` (link names lose the " on X" suffix only if the leg label moves out of the link — keep the leg label inside each link's accessible name so those tests keep passing unchanged where possible).
+**Files:** Modify `components/trip/attachment-links.tsx`, `components/trip/details-sheet.tsx:96-109`. Tests: `components/trip/attachment-links.test.tsx`, `components/trip/details-sheet.test.tsx`; `components/trip/transport-form-dialog.test.tsx:2016-2021` and `components/trip/itinerary-manager.test.tsx:4246-4256` must keep passing unchanged.
 
 **Interfaces:** Produces `splitBookingFiles<A extends { filedOn?: string | null }>(files: readonly A[]): { own: A[]; partner: A[] }` in `lib/booking-files.ts` (test in `lib/booking-files.test.ts`). Data producers (`filesForLeg`, plan page, day-view-model) unchanged.
 
@@ -63,7 +62,7 @@ Tasks in one wave touch disjoint files and may run in parallel.
   - `AttachmentLinks`: given `[own.pdf, {pass.pdf, filedOn:"BKK → MUC"}]`, the own link comes before a heading with text exactly `Rest of this booking`, and `pass.pdf` sits under it with `BKK → MUC` visible beside it. Given partner files only: no empty own list (`queryAllByRole("list")` length 1), heading present. Given own only: no heading.
   - `DetailsSheet`: same three cases on `view.files`.
 - [ ] **Step 2: Run, fail.**
-- [ ] **Step 3: Implement** with `splitBookingFiles` in both renderers. The heading is the quieter meta style already used for sub-labels in each file (`text-meta font-semibold text-muted-foreground`); each partner file shows its leg (`filedOn`) as muted text, no "on " prefix. `TransportFormDialog` already renders partner files through `AttachmentLinks`, so it gets the heading for free — check its test still reads right.
+- [ ] **Step 3: Implement** with `splitBookingFiles` in both renderers. The heading is the quieter meta style already used for sub-labels in each file (`text-meta font-semibold text-muted-foreground`); each partner file shows its leg (`filedOn`) as muted text; the word "on " before it stays as `sr-only` text so every existing accessible name (`"eticket.pdf on Denpasar → Bangkok"` etc.) is unchanged — do not edit `transport-form-dialog.test.tsx` or `itinerary-manager.test.tsx` (Task 5 owns the former this wave). `TransportFormDialog` already renders partner files through `AttachmentLinks`, so it gets the heading for free — check its test still reads right.
 - [ ] **Step 4: Run all five test files, pass. Task-done check.**
 - [ ] **Step 5: Commit** `fix(files): a leg lists its own files, then the rest of its booking apart`.
 
@@ -126,7 +125,7 @@ Tasks in one wave touch disjoint files and may run in parallel.
   - `snackHighlights` with three qualifying Snacks where one is all-null: it is never best/worst/divisive; with only all-null snacks qualifying → behaves as too few.
   - outbox server: `didntHaveIt=1` without score upserts `score: null`; no score and no flag on an existing Snack still deletes the verdict (unchanged); `sendOutboxVerdict` with `didntHaveIt=1` writes null; with `score=7` writes 7 (old items).
   - `send.ts`: a verdict item with `score: null` puts `didntHaveIt=1` and no `score`.
-- [ ] **Step 2: Fail. Step 3: Implement**; migration SQL `ALTER TABLE "SnackVerdict" ALTER COLUMN "score" DROP NOT NULL;`; `npx prisma generate`. Remove the combined/spread duplicate in `snacks-view.ts` by calling a shared `combinedOf(scores: readonly (number|null)[]): { combined: number | null; spread: number | null }` exported from `lib/snacks.ts`.
+- [ ] **Step 2: Fail. Step 3: Implement** (no raw SQL reads `SnackVerdict.score` — checked; re-grep `queryRaw|executeRaw` if you add any); migration SQL `ALTER TABLE "SnackVerdict" ALTER COLUMN "score" DROP NOT NULL;`; `npx prisma generate`. Remove the combined/spread duplicate in `snacks-view.ts` by calling a shared `combinedOf(scores: readonly (number|null)[]): { combined: number | null; spread: number | null }` exported from `lib/snacks.ts`.
 - [ ] **Step 4: Pass. Fix every `tsc` error your type change causes in UI files with the minimum to compile** (e.g. `ScoreChip score={x!}` → render nothing for null for now); Task 7/8 do the real UI. **Task-done check. Commit** `feat(snacks): a Verdict can be Didn't have it, a score of none`.
 
 ### Task 7: Didn't have it — in-app UI
@@ -195,4 +194,10 @@ Behaviour:
 
 ## Branch finish (main session)
 
-`npm test` + `npm run build` + `npm run test:integration` if the local DB is up; screenshots of the share strip, per-person snack tiles, Didn't have it picker, Didn't do it sheet and the files group at phone width for Cam before merge.
+`npm test` + `npm run build` + `npm run test:integration` if the local DB is up.
+
+Day-heading real-layout check (moved out of Task 1 so it never runs against other agents' half-written files): after all waves land, from a scratch `git worktree add` (or the finished tree with nothing in flight), `npm run dev` with Maps/Anthropic keys blanked, then a throwaway Playwright **WebKit** script with `devices["iPhone 14"]`: open a Day view, scroll the body scroller to 40% of a panel, read `document.documentElement.scrollWidth`. Precondition: with the Task 1 classes temporarily removed it must exceed the viewport width (else the diagnosis is unconfirmed — report it); with them it equals the viewport width. Also screenshot at `md` to see whether WebKit honours `overflow-clip-margin` by the arrows.
+
+Deploy: both migrations are additive (`Item.skipped` defaulted; `SnackVerdict.score` loses NOT NULL, which old code never meets until new code writes a null) and run via `prisma migrate deploy` in the production Vercel build (`vercel.json`). No manual step.
+
+Screenshots of the share strip, per-person snack tiles, Didn't have it picker, Didn't do it sheet and the files group at phone width for Cam before merge.
