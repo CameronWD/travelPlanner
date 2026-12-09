@@ -21,3 +21,9 @@ It stays in the day's list, struck through, and that list is the place to un-ski
 
 ## Out of scope
 Share (already excludes Skipped); MCP (already exposes skipped); Now / next (already excludes Skipped).
+
+## 3. Follow-ups (Cam, 2026-12-09, after final review)
+1. **Plan page**: a day's header ("N plans · N booked · N to book", components/plan/day-section.tsx `daySummary`) leaves Skipped Items out of every count. A Skipped Item's row on the Plan page is struck through like the Day view's (title struck, sr-only " (skipped)").
+2. **Warnings**: the packed-day and tight-connection Flags ignore Skipped Items, so a skip can clear a warning.
+3. **Day ideas**: a day whose Items are all Skipped counts as having nothing scheduled (free-form), so it offers Day ideas, and the struck rows stay visible.
+4. **Print**: a Skipped Item prints struck through with "(skipped)" beside it.
