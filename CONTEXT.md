@@ -199,7 +199,7 @@ An advisory assistant offered when the Trip's **projected end** runs past the **
 _Avoid_: Optimise, auto-plan, rebalance (it never acts on its own); "flexible" just means not **Pinned**
 
 **Skipped**:
-Said of two things that did not happen: a scheduled **Item** that did not happen on its day (below), and a Traveller's **Verdict** on a **Snack** they did not have (see **Verdict**). For an Item: a scheduled **Item** that did not happen on its day, marked so by a **Traveller** from that day onward (never ahead of it). It stays on its day, shown struck through, so the record is honest, and is left out of what a **Share link** says the Travellers have been up to; un-skipping restores it. Everything else on a day that has passed is taken to have happened — there is no "done". Distinct from **Not today**, which moves the Item off its day: back to its **Stop**'s things to do, or onto another day.
+Said of two things that did not happen: a scheduled **Item** that did not happen on its day (below), and a Traveller's **Verdict** on a **Snack** they did not have (see **Verdict**). For an Item: a scheduled **Item** that did not happen on its day, marked so by a **Traveller** from that day onward (never ahead of it). It stays in its day's list, shown struck through, so the record is honest, but it no longer counts as part of the day: it is left out of the day's count of things, its map, its route, and what a **Share link** says the Travellers have been up to; un-skipping restores it. Everything else on a day that has passed is taken to have happened — there is no "done". Distinct from **Not today**, which moves the Item off its day: back to its **Stop**'s things to do, or onto another day.
 _Avoid_: Cancelled, missed, deleted, done/undone
 
 **Today view**:
