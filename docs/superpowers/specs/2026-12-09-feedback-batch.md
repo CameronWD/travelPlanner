@@ -122,3 +122,7 @@ Test-only; no app change.
 
 Each item's commit carries `Resolves-Feedback: <id>` where it has one. No
 `feedback:resolve` until Cam confirms the deploy.
+
+## 12. Verdict layout alignment (added 2026-12-09 after phone screenshots)
+
+Every Verdict row reads the same: avatar and name on the left, the score or Skipped chip on the right of the same line, and Change aligned under the avatar. The picker's Skipped is a full-width 11th choice shaped like the number buttons. On share tiles every avatar and chip pair is centred on one line with even spacing, and the Skipped chip is the same height as a score chip.
