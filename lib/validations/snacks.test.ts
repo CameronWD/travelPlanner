@@ -22,7 +22,7 @@ describe("verdictSchema", () => {
   it.each([1, 10])("accepts the score %s", (score) => {
     expect(verdictSchema.safeParse({ score, comment: "" }).success).toBe(true);
   });
-  it("accepts Didn't have it, a score of none", () => {
+  it("accepts Skipped, a score of none", () => {
     expect(verdictSchema.safeParse({ score: null, comment: "" })).toMatchObject({ success: true, data: { score: null } });
   });
   it("accepts a 200-character comment and refuses 201", () => {

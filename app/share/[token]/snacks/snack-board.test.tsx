@@ -108,12 +108,12 @@ describe("SnackBoard", () => {
     expect(within(verdicts).getByText("10")).toBeTruthy();
   });
 
-  it("shows a Didn't have it for a null score and no combined number on a row", () => {
+  it("shows a Skipped for a null score and no combined number on a row", () => {
     const sn = snack("n", "Odd", MUNICH, [4, 8], "2026-12-06T10:00:00.000Z");
     sn.verdicts = [sn.verdicts[0], { ...sn.verdicts[1], score: null } as SnackView["verdicts"][number]];
     renderBoard([sn]);
     const verdicts = within(list()).getByRole("list", { name: "Verdicts on Odd" });
-    expect(within(verdicts).getByText("Didn't have it")).toBeTruthy();
+    expect(within(verdicts).getByText("Skipped")).toBeTruthy();
     expect(within(list()).queryByRole("img", { name: "Score 6" })).toBeNull();
     expect(within(list()).getAllByRole("img", { name: /^Score/ })).toHaveLength(1);
   });

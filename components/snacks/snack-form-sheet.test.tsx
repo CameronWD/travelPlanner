@@ -157,11 +157,11 @@ describe("SnackFormSheet", () => {
     expect(item.photo!.id).not.toBe(item.id);
   });
 
-  it("adds a Snack with Didn't have it as the verdict", async () => {
+  it("adds a Snack with Skipped as the verdict", async () => {
     const user = userEvent.setup();
     const { onOpenChange } = renderAdd();
     await user.type(screen.getByRole("textbox", { name: "Name" }), "Glühwein");
-    await user.click(screen.getByRole("button", { name: "Didn't have it" }));
+    await user.click(screen.getByRole("button", { name: "Skipped" }));
     await user.click(screen.getByRole("button", { name: "Add snack" }));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(enqueued()).toMatchObject({ snack: { name: "Glühwein" }, verdict: { score: null, comment: "" } });
@@ -249,12 +249,12 @@ describe("SnackFormSheet", () => {
     expect(outbox.update.mock.invocationCallOrder[0]).toBeLessThan(outbox.retry.mock.invocationCallOrder[0]);
   });
 
-  it("keeps a waiting Snack's Didn't have it when saved again", async () => {
+  it("keeps a waiting Snack's Skipped when saved again", async () => {
     const didnt: SnackItem = { ...WAITING, verdict: { score: null, comment: "" } };
     outbox.items = [didnt];
     const user = userEvent.setup();
     const { onOpenChange } = renderAdd({ pending: didnt });
-    expect(screen.getByRole("button", { name: "Didn't have it" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Skipped" })).toHaveAttribute("aria-pressed", "true");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(outbox.update).toHaveBeenCalledWith(expect.objectContaining({ id: didnt.id, verdict: { score: null, comment: "" } }));

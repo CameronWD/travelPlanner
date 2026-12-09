@@ -126,7 +126,7 @@ describe("recentTiles", () => {
     expect(screen.queryByRole("img", { name: "Score 7" })).toBeNull();
   });
 
-  it("a Didn't have it shows as that, beside the other Traveller's score", () => {
+  it("a Skipped shows as that, beside the other Traveller's score", () => {
     const sn = snack({ name: "Odd one" });
     sn.verdicts = [
       { author: ben, mine: false, hidden: false, score: 9, comment: "" },
@@ -134,7 +134,7 @@ describe("recentTiles", () => {
     ];
     const [tile] = recentTiles([sn]);
     renderTile(tile);
-    expect(personScores()).toEqual(["Ben:9", "Ana:Didn't have it"]);
+    expect(personScores()).toEqual(["Ben:9", "Ana:Skipped"]);
     expect(screen.queryByRole("img", { name: "Score 9" })).not.toBeNull();
   });
 });

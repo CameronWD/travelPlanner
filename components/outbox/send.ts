@@ -11,7 +11,7 @@ function appendPhoto(fd: FormData, photo: OutboxPhoto) {
 }
 
 function appendVerdict(fd: FormData, verdict: { score: number | null; comment: string }) {
-  if (verdict.score === null) fd.set("didntHaveIt", "1");
+  if (verdict.score === null) fd.set("skipped", "1");
   else fd.set("score", String(verdict.score));
   fd.set("comment", verdict.comment);
 }

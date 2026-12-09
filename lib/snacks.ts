@@ -52,7 +52,7 @@ export interface RawVerdict {
   comment: string;
 }
 
-/** Didn't have it (a null score) is left out of both. */
+/** Skipped (a null score) is left out of both. */
 export function combinedOf(scores: readonly (number | null)[]): Pick<SnackView, "combined" | "spread"> {
   const given = scores.filter((s): s is number => s !== null);
   return {

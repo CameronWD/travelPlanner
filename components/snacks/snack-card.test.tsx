@@ -302,17 +302,17 @@ describe("SnackCard", () => {
     expect(screen.queryByRole("button", { name: "Give verdict" })).not.toBeInTheDocument();
   });
 
-  it("gives Didn't have it in place of a score", async () => {
+  it("gives Skipped in place of a score", async () => {
     const user = userEvent.setup();
     renderCard(makeSnack([]));
     expect(screen.getByRole("button", { name: "Give verdict" })).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Didn't have it" }));
+    await user.click(screen.getByRole("button", { name: "Skipped" }));
     await user.click(screen.getByRole("button", { name: "Give verdict" }));
     await waitFor(() => expect(outbox.enqueue).toHaveBeenCalledTimes(1));
     expect(outbox.enqueue.mock.calls[0][0]).toMatchObject({ kind: "verdict", id: "verdict-u1-s1", snackId: "s1", score: null, comment: "" });
   });
 
-  it("shows a Traveller's Didn't have it beside the other's score", () => {
+  it("shows a Traveller's Skipped beside the other's score", () => {
     renderCard(
       makeSnack([
         { author: ME, score: 8, comment: "" },
@@ -322,10 +322,10 @@ describe("SnackCard", () => {
     const list = screen.getByRole("list", { name: "Verdicts" });
     expect(within(list).getByLabelText("Score 8")).toBeInTheDocument();
     const xanni = within(list).getByText("Xanni").closest("li")!;
-    expect(within(xanni).getByText("Didn't have it")).toBeInTheDocument();
+    expect(within(xanni).getByText("Skipped")).toBeInTheDocument();
   });
 
-  it("shows the other's score beside my Didn't have it", () => {
+  it("shows the other's score beside my Skipped", () => {
     renderCard(
       makeSnack([
         { author: ME, score: null, comment: "" },
@@ -333,35 +333,35 @@ describe("SnackCard", () => {
       ]),
     );
     const list = screen.getByRole("list", { name: "Verdicts" });
-    expect(within(list).getByText("Didn't have it")).toBeInTheDocument();
+    expect(within(list).getByText("Skipped")).toBeInTheDocument();
     expect(within(list).getByLabelText("Score 9")).toBeInTheDocument();
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
   });
 
-  it("shows a waiting Didn't have it", () => {
+  it("shows a waiting Skipped", () => {
     outbox.items = [waitingVerdictItem(null)];
     renderCard(makeSnack([]));
-    expect(within(screen.getByRole("list", { name: "Verdicts" })).getByText("Didn't have it")).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Verdicts" })).getByText("Skipped")).toBeInTheDocument();
     expect(screen.getByText("Waiting for signal")).toBeInTheDocument();
   });
 
-  it("changes Didn't have it to a score", async () => {
+  it("changes Skipped to a score", async () => {
     const user = userEvent.setup();
     renderCard(makeSnack([{ author: ME, score: null, comment: "" }]));
     await user.click(screen.getByRole("button", { name: "Change" }));
-    expect(screen.getByRole("button", { name: "Didn't have it" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Skipped" })).toHaveAttribute("aria-pressed", "true");
     await user.click(screen.getByRole("radio", { name: "6" }));
-    expect(screen.getByRole("button", { name: "Didn't have it" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Skipped" })).toHaveAttribute("aria-pressed", "false");
     await user.click(screen.getByRole("button", { name: "Update verdict" }));
     await waitFor(() => expect(outbox.enqueue).toHaveBeenCalledWith(expect.objectContaining({ id: "verdict-u1-s1", score: 6 })));
   });
 
-  it("changes a score to Didn't have it", async () => {
+  it("changes a score to Skipped", async () => {
     outbox.items = [waitingVerdictItem(5)];
     const user = userEvent.setup();
     renderCard(makeSnack([]));
     await user.click(screen.getByRole("button", { name: "Change" }));
-    await user.click(screen.getByRole("button", { name: "Didn't have it" }));
+    await user.click(screen.getByRole("button", { name: "Skipped" }));
     await user.click(screen.getByRole("button", { name: "Update verdict" }));
     await waitFor(() => expect(outbox.update).toHaveBeenCalledWith({ ...waitingVerdictItem(5), score: null }));
   });

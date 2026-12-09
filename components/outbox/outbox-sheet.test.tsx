@@ -57,13 +57,13 @@ beforeEach(() => {
 });
 
 describe("OutboxSheet", () => {
-  it("a Didn't have it Verdict says so, never a score", async () => {
+  it("a Skipped Verdict says so, never a score", async () => {
     await mount([
       { ...BASE, kind: "verdict", id: "v1", createdAt: 3, status: "waiting", snackId: "sn1", score: null, comment: "" },
       { ...BASE, kind: "verdict", id: "v2", createdAt: 4, status: "waiting", snackId: "sn2", score: 7, comment: "" },
     ]);
     const [missed, scored] = within(screen.getByRole("dialog")).getAllByRole("listitem");
-    expect(missed).toHaveTextContent("Your Verdict: Didn't have it");
+    expect(missed).toHaveTextContent("Your Verdict: Skipped");
     expect(missed).not.toHaveTextContent("null");
     expect(scored).toHaveTextContent("Your Verdict: 7/10");
   });

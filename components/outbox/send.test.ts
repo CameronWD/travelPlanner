@@ -41,11 +41,11 @@ describe("sendOutboxItem", () => {
     expect(await sendOutboxItem(item)).toEqual({ ok: false, retry: false, message: "That snack is gone." });
   });
 
-  it("sends Didn't have it as a flag and no score", async () => {
+  it("sends Skipped as a flag and no score", async () => {
     sendOutboxVerdict.mockResolvedValue({ success: true });
     await sendOutboxItem({ ...item, score: null, comment: "" });
     const fd = sendOutboxVerdict.mock.calls[0][0] as FormData;
-    expect(fd.get("didntHaveIt")).toBe("1");
+    expect(fd.get("skipped")).toBe("1");
     expect(fd.has("score")).toBe(false);
   });
 
@@ -54,10 +54,10 @@ describe("sendOutboxItem", () => {
     await sendOutboxItem(item);
     const fd = sendOutboxVerdict.mock.calls[0][0] as FormData;
     expect(fd.get("score")).toBe("7");
-    expect(fd.has("didntHaveIt")).toBe(false);
+    expect(fd.has("skipped")).toBe(false);
   });
 
-  it("sends a new Snack's Didn't have it as a flag and no score", async () => {
+  it("sends a new Snack's Skipped as a flag and no score", async () => {
     sendOutboxSnack.mockReset().mockResolvedValue({ success: true });
     const snackItem: OutboxItem = {
       kind: "snack",
@@ -75,7 +75,7 @@ describe("sendOutboxItem", () => {
     };
     await sendOutboxItem(snackItem);
     const fd = sendOutboxSnack.mock.calls[0][0] as FormData;
-    expect(fd.get("didntHaveIt")).toBe("1");
+    expect(fd.get("skipped")).toBe("1");
     expect(fd.has("score")).toBe(false);
   });
 });

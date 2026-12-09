@@ -53,7 +53,7 @@ describe("shareSnackViews", () => {
     expect(shareSnackChips(views, stops)).toEqual([{ key: "s1", label: "Rome", count: 1 }]);
   });
 
-  it("counts Didn't have it as given and leaves it out of the combined score", () => {
+  it("counts Skipped as given and leaves it out of the combined score", () => {
     const [open] = shareSnackViews([snack("1", "2026-12-01", [7, null])], ctx(["u1", "u2"]));
     expect(open.qualifies).toBe(true);
     expect(open.verdicts.map((v) => !v.hidden && v.score)).toEqual([7, null]);

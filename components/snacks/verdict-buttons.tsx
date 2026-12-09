@@ -6,18 +6,18 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/cn";
 import { scoreBand } from "@/lib/snacks";
 import { VERDICT_COMMENT_MAX } from "@/lib/snack-limits";
-import { BAND_CLASS, DIDNT_HAVE_IT } from "@/components/snacks/score-chip";
+import { BAND_CLASS, SKIPPED_VERDICT } from "@/components/snacks/score-chip";
 
 const SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
-export type VerdictPick = number | "didnt-have-it";
+export type VerdictPick = number | "skipped";
 
 export function pickOf(verdict: { score: number | null } | null | undefined): VerdictPick | null {
-  return verdict ? (verdict.score ?? "didnt-have-it") : null;
+  return verdict ? (verdict.score ?? "skipped") : null;
 }
 
 export function scoreOf(pick: VerdictPick): number | null {
-  return pick === "didnt-have-it" ? null : pick;
+  return pick === "skipped" ? null : pick;
 }
 
 export function VerdictButtons({
@@ -31,7 +31,7 @@ export function VerdictButtons({
 }) {
   const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
   const focusable = typeof value === "number" ? value : 1;
-  const didnt = value === "didnt-have-it";
+  const didnt = value === "skipped";
 
   function onKeyDown(e: React.KeyboardEvent<HTMLButtonElement>, score: number) {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -77,7 +77,7 @@ export function VerdictButtons({
         type="button"
         aria-pressed={didnt}
         disabled={disabled}
-        onClick={() => onChange("didnt-have-it")}
+        onClick={() => onChange("skipped")}
         className={cn(
           "h-11 self-start rounded-full border-2 border-dashed px-4 font-display text-meta font-extrabold transition-[transform,box-shadow,background-color] duration-fast ease-pop",
           "focus-visible:outline-[3px] focus-visible:outline-offset-1 focus-visible:outline-ring disabled:opacity-45",
@@ -86,7 +86,7 @@ export function VerdictButtons({
             : "border-border-soft bg-card text-muted-foreground hover:border-border active:translate-x-px active:translate-y-px",
         )}
       >
-        {DIDNT_HAVE_IT}
+        {SKIPPED_VERDICT}
       </button>
     </div>
   );

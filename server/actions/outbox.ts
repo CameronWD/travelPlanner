@@ -47,9 +47,9 @@ function text(fd: FormData, key: string): string {
   return typeof value === "string" ? value : "";
 }
 
-// Didn't have it is sent as a flag with no score; an item queued before it existed has only a score.
+// Skipped is sent as a flag with no score; an item queued before it existed has only a score.
 function formScore(fd: FormData): number | null {
-  return text(fd, "didntHaveIt") === "1" ? null : Number(text(fd, "score"));
+  return text(fd, "skipped") === "1" ? null : Number(text(fd, "score"));
 }
 
 type AcceptedPhoto = { refusal: string } | { file: File; small: Buffer | null };
@@ -137,7 +137,7 @@ export async function sendOutboxSnack(fd: FormData): Promise<ActionResult> {
   const stamp = existing?.createdAt ?? new Date();
 
   let verdict: { score: number | null; comment: string } | null = null;
-  if (text(fd, "score") || text(fd, "didntHaveIt") === "1") {
+  if (text(fd, "score") || text(fd, "skipped") === "1") {
     const parsed = verdictSchema.safeParse({ score: formScore(fd), comment: text(fd, "comment") });
     if (!parsed.success) return refuseFailure(validationResult(parsed.error));
     verdict = parsed.data;

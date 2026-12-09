@@ -135,8 +135,8 @@ describe("viewVerdicts", () => {
   });
 });
 
-describe("viewVerdicts with Didn't have it", () => {
-  it("leaves Didn't have it out of the combined score and the spread", () => {
+describe("viewVerdicts with Skipped", () => {
+  it("leaves Skipped out of the combined score and the spread", () => {
     const v = viewVerdicts(
       [
         { author: xanni, score: 7, comment: "" },
@@ -177,7 +177,7 @@ describe("viewVerdicts with Didn't have it", () => {
     expect(v).toMatchObject({ combined: 6.5, spread: 5 });
   });
 
-  it("hides another Traveller's Didn't have it until the viewer has given a Verdict", () => {
+  it("hides another Traveller's Skipped until the viewer has given a Verdict", () => {
     const v = viewVerdicts([{ author: xanni, score: null, comment: "skipped it" }], "cam");
     expect(v.verdicts).toStrictEqual([{ author: xanni, mine: false, hidden: true }]);
     expect(JSON.stringify(v)).not.toContain("skipped it");
@@ -339,7 +339,7 @@ describe("sortSnacks", () => {
   });
 });
 
-describe("sortSnacks with Didn't have it", () => {
+describe("sortSnacks with Skipped", () => {
   it("never ranks a Snack with no combined score as best or worst, nor one with no spread as divisive", () => {
     const nobody = snack({ qualifies: true, combined: null, spread: null, createdAt: "2026-12-09T10:00:00.000Z" });
     const oneScore = snack({ qualifies: true, combined: 2, spread: null, createdAt: "2026-12-08T10:00:00.000Z" });
@@ -455,7 +455,7 @@ describe("snackHighlights", () => {
     expect(h?.divisive).toBeNull();
   });
 
-  it("never makes a Didn't have it a favourite", () => {
+  it("never makes a Skipped a favourite", () => {
     const make = (n: number, camScore: number | null) =>
       scored(7, 1, {
         createdAt: `2026-12-0${n}T10:00:00.000Z`,

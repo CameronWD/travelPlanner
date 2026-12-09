@@ -262,7 +262,7 @@ describe("saveVerdict", () => {
     });
   });
 
-  it("upserts Didn't have it as a score of none", async () => {
+  it("upserts Skipped as a score of none", async () => {
     expect(await saveVerdict(TRIP, "snack-1", { score: null, comment: "" })).toEqual({ success: true });
     expect(m.verdictUpsert).toHaveBeenCalledWith({
       where: { snackId_authorId: { snackId: "snack-1", authorId: "cam" } },

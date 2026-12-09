@@ -23,20 +23,20 @@ describe("VerdictButtons", () => {
     expect(screen.getAllByRole("radio").filter((r) => r.getAttribute("aria-checked") === "true")).toHaveLength(1);
   });
 
-  it("offers Didn't have it after 10, outside the scores, and reports it", async () => {
+  it("offers Skipped after 10, outside the scores, and reports it", async () => {
     const onChange = vi.fn();
     render(<VerdictButtons value={null} onChange={onChange} />);
     expect(screen.getAllByRole("radio")).toHaveLength(10);
-    const didnt = screen.getByRole("button", { name: "Didn't have it" });
+    const didnt = screen.getByRole("button", { name: "Skipped" });
     expect(didnt).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("radio", { name: "10" }).compareDocumentPosition(didnt) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await userEvent.click(didnt);
-    expect(onChange).toHaveBeenCalledWith("didnt-have-it");
+    expect(onChange).toHaveBeenCalledWith("skipped");
   });
 
-  it("shows Didn't have it pressed with no score checked, and keeps 1 reachable by keyboard", () => {
-    render(<VerdictButtons value="didnt-have-it" onChange={() => {}} />);
-    expect(screen.getByRole("button", { name: "Didn't have it" })).toHaveAttribute("aria-pressed", "true");
+  it("shows Skipped pressed with no score checked, and keeps 1 reachable by keyboard", () => {
+    render(<VerdictButtons value="skipped" onChange={() => {}} />);
+    expect(screen.getByRole("button", { name: "Skipped" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getAllByRole("radio").filter((r) => r.getAttribute("aria-checked") === "true")).toHaveLength(0);
     expect(screen.getByRole("radio", { name: "1" })).toHaveAttribute("tabindex", "0");
   });
@@ -50,6 +50,6 @@ describe("VerdictButtons", () => {
     expect(screen.getByRole("radio", { name: "10" })).toHaveFocus();
     await userEvent.keyboard("{End}");
     expect(onChange).toHaveBeenLastCalledWith(10);
-    expect(onChange).not.toHaveBeenCalledWith("didnt-have-it");
+    expect(onChange).not.toHaveBeenCalledWith("skipped");
   });
 });

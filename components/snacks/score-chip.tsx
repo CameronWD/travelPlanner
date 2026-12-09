@@ -12,7 +12,7 @@ const SIZE_CLASS = {
   md: "h-8 min-w-10 px-2.5 text-body",
 } as const;
 
-export const DIDNT_HAVE_IT = "Didn't have it";
+export const SKIPPED_VERDICT = "Skipped";
 
 export function formatScore(score: number): string {
   return Number.isInteger(score) ? String(score) : score.toFixed(1);
@@ -47,7 +47,7 @@ export function VerdictChip({ score, size = "md" }: { score: number | null; size
         SIZE_CLASS[size],
       )}
     >
-      {DIDNT_HAVE_IT}
+      {SKIPPED_VERDICT}
     </span>
   );
 }

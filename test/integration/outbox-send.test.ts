@@ -37,7 +37,7 @@ function webp(bytes = 64): File {
 
 const png = () => new File([Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3])], "day.png", { type: "image/png" });
 
-function snackForm(o: { id: string; photoId?: string; score?: number; didntHaveIt?: boolean; comment?: string; name?: string; where?: string }) {
+function snackForm(o: { id: string; photoId?: string; score?: number; skipped?: boolean; comment?: string; name?: string; where?: string }) {
   const fd = new FormData();
   fd.set("tripId", TRIP_ID);
   fd.set("userId", session.userId!);
@@ -54,8 +54,8 @@ function snackForm(o: { id: string; photoId?: string; score?: number; didntHaveI
     fd.set("score", String(o.score));
     fd.set("comment", o.comment ?? "");
   }
-  if (o.didntHaveIt) {
-    fd.set("didntHaveIt", "1");
+  if (o.skipped) {
+    fd.set("skipped", "1");
     fd.set("comment", o.comment ?? "");
   }
   return fd;
@@ -81,7 +81,7 @@ function verdictForm(snackId: string, score: number | null) {
   fd.set("userId", session.userId!);
   fd.set("id", newClientId());
   fd.set("snackId", snackId);
-  if (score === null) fd.set("didntHaveIt", "1");
+  if (score === null) fd.set("skipped", "1");
   else fd.set("score", String(score));
   fd.set("comment", "");
   return fd;
@@ -275,21 +275,21 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
     expect(verdicts).toEqual([{ authorId: B, score: 9 }]);
   });
 
-  it("creates a Snack with Didn't have it as a score of none", async () => {
+  it("creates a Snack with Skipped as a score of none", async () => {
     const id = newClientId();
-    expect(await sendOutboxSnack(snackForm({ id, didntHaveIt: true }))).toEqual({ success: true });
+    expect(await sendOutboxSnack(snackForm({ id, skipped: true }))).toEqual({ success: true });
     const verdicts = await db.snackVerdict.findMany({ where: { snackId: id }, select: { authorId: true, score: true } });
     expect(verdicts).toEqual([{ authorId: A, score: null }]);
   });
 
-  it("a replay of my own Snack with neither a score nor Didn't have it still drops my Verdict", async () => {
+  it("a replay of my own Snack with neither a score nor Skipped still drops my Verdict", async () => {
     const id = newClientId();
     expect(await sendOutboxSnack(snackForm({ id, score: 8 }))).toEqual({ success: true });
     expect(await sendOutboxSnack(snackForm({ id }))).toEqual({ success: true });
     expect(await db.snackVerdict.count({ where: { snackId: id } })).toBe(0);
   });
 
-  it("sends Didn't have it on a sent Snack, and an old queued score still sends as a score", async () => {
+  it("sends Skipped on a sent Snack, and an old queued score still sends as a score", async () => {
     const snackId = newClientId();
     expect(await sendOutboxSnack(snackForm({ id: snackId }))).toEqual({ success: true });
     session.userId = B;
