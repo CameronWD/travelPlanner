@@ -199,7 +199,7 @@ An advisory assistant offered when the Trip's **projected end** runs past the **
 _Avoid_: Optimise, auto-plan, rebalance (it never acts on its own); "flexible" just means not **Pinned**
 
 **Skipped**:
-A scheduled **Item** that did not happen on its day, marked so by a **Traveller** from that day onward (never ahead of it). It stays on its day, shown struck through, so the record is honest, and is left out of what a **Share link** says the Travellers have been up to; un-skipping restores it. Everything else on a day that has passed is taken to have happened — there is no "done". Distinct from **Not today**, which moves the Item off its day: back to its **Stop**'s things to do, or onto another day.
+Said of two things that did not happen: a scheduled **Item** that did not happen on its day (below), and a Traveller's **Verdict** on a **Snack** they did not have (see **Verdict**). For an Item: a scheduled **Item** that did not happen on its day, marked so by a **Traveller** from that day onward (never ahead of it). It stays on its day, shown struck through, so the record is honest, and is left out of what a **Share link** says the Travellers have been up to; un-skipping restores it. Everything else on a day that has passed is taken to have happened — there is no "done". Distinct from **Not today**, which moves the Item off its day: back to its **Stop**'s things to do, or onto another day.
 _Avoid_: Cancelled, missed, deleted, done/undone
 
 **Today view**:
@@ -287,7 +287,7 @@ The **Snack**s and **Journal entries** a **Traveller** has saved on their own ph
 _Avoid_: Queue, upload queue, drafts, pending
 
 **Verdict**:
-One **Traveller**'s take on a **Snack**: a score out of 10 and an optional short comment — or **Didn't have it**, for a Traveller who was there but did not eat or drink it. Didn't have it carries no score, is left out of the Snack's combined score, and is shown beside the other Travellers' scores wherever they appear, never silently dropped; it can later be changed to a score. Each Traveller gives a Snack at most one Verdict, and a Snack may have none yet. A Traveller sees that another has given a Verdict, but not its score or comment, until they have given their own. On a **Share link** the same rule holds for everyone: a Snack appears there, with each Traveller's score, only once every Traveller has given a Verdict.
+One **Traveller**'s take on a **Snack**: a score out of 10 and an optional short comment — or **Skipped**, for a Traveller who was there but did not eat or drink it. A Skipped Verdict carries no score, is left out of the Snack's combined score, and is shown beside the other Travellers' scores wherever they appear, never silently dropped; it can later be changed to a score. Each Traveller gives a Snack at most one Verdict, and a Snack may have none yet. A Traveller sees that another has given a Verdict, but not its score or comment, until they have given their own. On a **Share link** the same rule holds for everyone: a Snack appears there, with each Traveller's score, only once every Traveller has given a Verdict.
 _Avoid_: Review (that is the AI-assisted check of a Trip), rating, Vote (that is interest in a Wishlist idea)
 
 **Try list**:

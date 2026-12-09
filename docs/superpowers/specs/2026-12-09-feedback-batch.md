@@ -66,7 +66,7 @@ when there are no entries beyond the pile. Desktop unchanged.
 - "Verdicts pending" tiles therefore no longer appear on share.
 - In-app Snacks unchanged.
 
-## 7. Snacks: Didn't have it (`cmxfu4c6j000207l369lrb5n0`)
+## 7. Snacks: Skipped (was "Didn't have it"; renamed 2026-12-09 at Cam's request) (`cmxfu4c6j000207l369lrb5n0`)
 
 - Where a Traveller gives a Verdict, they can instead choose **Didn't have
   it**; they can later change it to a score, or a score to Didn't have it.
