@@ -78,8 +78,8 @@ vi.mock("@/server/actions/items", () => ({
   setTryList,
   tickTryEntry,
   setItemSkipped,
-  canSkipItem,
 }));
+vi.mock("@/lib/item-skip", () => ({ canSkipItem }));
 vi.mock("@/server/actions/votes", () => ({ setVote, clearVote }));
 vi.mock("@/server/actions/day-titles", () => ({ setDayTitle }));
 vi.mock("@/server/actions/hop-modes", () => ({ setHopMode }));

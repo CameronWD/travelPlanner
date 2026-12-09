@@ -253,7 +253,6 @@ import {
   setTryList,
   tickTryEntry,
   setItemSkipped,
-  canSkipItem,
 } from "./items";
 import { serializeOpeningHours } from "@/lib/validations/opening-hours";
 import { serializeTryList } from "@/lib/validations/try-list";
@@ -3544,7 +3543,7 @@ describe("setItemSkipped", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     // 23:30 UTC on the 3rd is already the 4th in Paris.
     vi.setSystemTime(new Date("2026-07-03T23:30:00Z"));
-    stopFindUniqueMock.mockResolvedValue({ timezone: "Europe/Paris" });
+    stopFindFirstMock.mockResolvedValue({ timezone: "Europe/Paris" });
   });
   afterEach(() => vi.useRealTimers());
 
@@ -3572,7 +3571,7 @@ describe("setItemSkipped", () => {
     itemUpdateMock.mockResolvedValue(fullRow({ date: "2026-07-04", skipped: true }));
 
     expect(await setItemSkipped("item-1", true)).toEqual({ success: true });
-    expect(stopFindUniqueMock).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "stop-1" } }));
+    expect(stopFindFirstMock).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "stop-1", tripId: "trip-1" } }));
   });
 
   it("un-skips", async () => {
@@ -3635,14 +3634,6 @@ describe("setItemSkipped", () => {
     await expect(setItemSkipped("item-1", true)).rejects.toThrow("NEXT_NOT_FOUND");
 
     expect(requireOutsideSurpriseMock).toHaveBeenCalledWith("user-1", { itemId: "item-1" });
-    expect(itemUpdateMock).not.toHaveBeenCalled();
-  });
-
-  it("canSkipItem judges the day the Item is about to move to, and writes nothing", async () => {
-    itemFindUniqueMock.mockResolvedValueOnce(guardRow()).mockResolvedValueOnce(guardRow({ date: "2026-07-09" }));
-
-    expect(await canSkipItem("item-1", { date: "2026-07-05" })).toEqual({ success: false, errors: { _: ["Only a day that has come can be skipped."] } });
-    expect(await canSkipItem("item-1", { date: "2026-07-04" })).toEqual({ success: true });
     expect(itemUpdateMock).not.toHaveBeenCalled();
   });
 });

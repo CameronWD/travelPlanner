@@ -49,8 +49,8 @@ import {
   setTryList,
   tickTryEntry,
   setItemSkipped,
-  canSkipItem,
 } from "@/server/actions/items";
+import { canSkipItem } from "@/lib/item-skip";
 import { openingHoursSchema } from "@/lib/validations/opening-hours";
 import { tryListInputSchema } from "@/lib/validations/try-list";
 import { setVote, clearVote } from "@/server/actions/votes";
