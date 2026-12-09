@@ -279,7 +279,7 @@ describe("SnackCard", () => {
     await waitFor(() => expect(deleteVerdict).toHaveBeenCalledWith("t1", "s1"));
   });
 
-  it("labels the button Update verdict when changing one, and keeps a Traveller's name, avatar and chip on one line", async () => {
+  it("labels the button Update verdict when changing one, and puts the chip and Change under the name", async () => {
     const user = userEvent.setup();
     renderCard(
       makeSnack([
@@ -289,11 +289,18 @@ describe("SnackCard", () => {
     );
     const name = screen.getByText("Xanni");
     expect(name).toHaveClass("min-w-0", "truncate");
-    const row = name.parentElement!;
-    expect(row).toHaveClass("min-w-0", "items-center");
-    expect(row).not.toHaveClass("flex-wrap");
-    expect(row.children).toHaveLength(3);
-    expect(within(row).getByText("7")).toBeInTheDocument();
+    expect(name).not.toHaveClass("flex-1");
+    const nameLine = name.parentElement!;
+    expect(nameLine.children).toHaveLength(2);
+    expect(within(nameLine).queryByText("7")).not.toBeInTheDocument();
+    const chipLine = nameLine.nextElementSibling as HTMLElement;
+    expect(chipLine).toHaveClass("flex", "items-center", "pl-8");
+    expect(chipLine).not.toHaveClass("flex-wrap");
+    expect(within(chipLine).getByText("7")).toBeInTheDocument();
+    expect(within(chipLine).queryByRole("button", { name: "Change" })).not.toBeInTheDocument();
+    const myChipLine = screen.getByRole("button", { name: "Change" }).parentElement!;
+    expect(myChipLine).toHaveClass("flex", "items-center", "pl-8");
+    expect(within(myChipLine).getByText("6")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Change" }));
     expect(screen.getByRole("button", { name: "Update verdict" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Give verdict" })).not.toBeInTheDocument();

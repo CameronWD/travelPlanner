@@ -310,16 +310,18 @@ function VerdictTile({
     <li className="flex min-w-0 flex-col gap-1.5 rounded-md bg-muted/60 p-2.5">
       <div className="flex min-w-0 items-center gap-2">
         {author ? <TravellerAvatar traveller={author} size={24} className="shrink-0" /> : null}
-        <span className="min-w-0 flex-1 truncate text-meta font-extrabold text-foreground">{name}</span>
+        <span className="min-w-0 truncate text-meta font-extrabold text-foreground">{name}</span>
+      </div>
+      <div className={cn("flex min-w-0 items-center gap-2", author && "pl-8")}>
         <VerdictChip score={score} size="sm" />
+        {mine && onChange ? (
+          <Button type="button" variant="ghost" size="sm" onClick={onChange} className={SM_HIT}>
+            Change
+          </Button>
+        ) : null}
       </div>
       {status ? <OutboxChip status={status} className="self-start" /> : null}
       {comment ? <p className="min-w-0 whitespace-pre-line break-words text-body font-semibold text-foreground">{comment}</p> : null}
-      {mine && onChange ? (
-        <Button type="button" variant="ghost" size="sm" onClick={onChange} className={cn("-ml-4 self-start", SM_HIT)}>
-          Change
-        </Button>
-      ) : null}
     </li>
   );
 }
