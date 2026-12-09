@@ -1696,3 +1696,28 @@ describe("Timeline: hop connectors", () => {
     expect(connectors[2].nextElementSibling).toHaveTextContent("Tour");
   });
 });
+
+describe("Timeline — a Skipped Item (CONTEXT.md Skipped)", () => {
+  const dayWith = (skipped: boolean): DayPlan => ({
+    dateISO: "2025-07-01",
+    stop: { id: "stop-1", name: "Tokyo", timezone: "Asia/Tokyo", arriveDate: "2025-07-01", departDate: "2025-07-03", sortOrder: 0 },
+    timedItems: [{ kind: "item", item: { id: "k1", title: "Sumo", category: "OTHER", date: "2025-07-01", startTime: "19:00", skipped } }],
+    untimedItems: [],
+    transportEntries: [],
+    accommodationEntries: [],
+  });
+
+  it("strikes the title through, muted, and says it was skipped", () => {
+    render(<Timeline day={dayWith(true)} variant="day" />);
+    const title = screen.getByText(/^Sumo/);
+    expect(title).toHaveClass("line-through", "text-muted-foreground");
+    expect(title).not.toHaveClass("text-foreground");
+    expect(title).toHaveTextContent("Sumo (skipped)");
+  });
+
+  it("leaves a plan that happened alone", () => {
+    render(<Timeline day={dayWith(false)} variant="day" />);
+    expect(screen.getByText("Sumo")).not.toHaveClass("line-through");
+    expect(screen.queryByText(/\(skipped\)/)).toBeNull();
+  });
+});

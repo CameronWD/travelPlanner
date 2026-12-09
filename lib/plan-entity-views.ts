@@ -54,6 +54,8 @@ export interface ItemCardItem {
   photoUrl?: string | null;
   /** CONTEXT.md "Surprise" — the live Surprise this Item is; null/absent = none. */
   surprise?: SurpriseView | null;
+  /** CONTEXT.md "Skipped"; absent on rows that don't read it. */
+  skipped?: boolean;
 }
 
 export interface TransportCardTransport extends TransportDetails {
@@ -135,7 +137,7 @@ export interface StopOption {
 /** Everything the three edit dialogs need, built once by the day page and looked up by entity id. */
 export interface DayEntryEditor {
   tripId: string;
-  stops: (StopOption & { timezone?: string | null })[];
+  stops: (StopOption & { timezone?: string | null; departDate?: string | null })[];
   homeCurrency?: string;
   homeBaseName?: string | null;
   homeTimezone?: string | null;

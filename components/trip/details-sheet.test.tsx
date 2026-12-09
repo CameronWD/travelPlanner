@@ -4,6 +4,7 @@ import { DetailsSheet } from "./details-sheet";
 import type { DetailsView } from "@/lib/details-view";
 import { directionsFromHereUrl } from "@/lib/map/maps";
 vi.mock("@/lib/usage/client", () => ({ recordUsageAction: vi.fn() }));
+vi.mock("@/server/actions/items", () => ({ setItemSkipped: vi.fn(), rescheduleItem: vi.fn(), unscheduleItem: vi.fn(), scheduleItem: vi.fn() }));
 import { recordUsageAction } from "@/lib/usage/client";
 
 const full: DetailsView = {
@@ -205,5 +206,20 @@ describe("DetailsSheet Directions is recorded", () => {
     fireEvent.click(within(dialog).getByRole("link", { name: "Directions" }));
     expect(recordUsageAction).toHaveBeenCalledTimes(1);
     expect(recordUsageAction).toHaveBeenCalledWith("directions-tapped");
+  });
+});
+
+describe("DetailsSheet, Didn't do it", () => {
+  const didntDo = { itemId: "i1", itemTitle: "Tower", date: "2026-12-09", startTime: null, endTime: null, hadStop: true, skipped: false, laterDays: [] };
+
+  it("sits beside Edit in the footer", () => {
+    render(<DetailsSheet view={bare} open onOpenChange={() => {}} onEdit={vi.fn()} mode={null} didntDo={didntDo} />);
+    const footer = screen.getByRole("dialog").querySelector('[data-row="edit"]') as HTMLElement;
+    expect(within(footer).getAllByRole("button").map((b) => b.textContent)).toEqual(["Didn't do it", "Edit"]);
+  });
+
+  it("is absent without it", () => {
+    render(<DetailsSheet view={bare} open onOpenChange={() => {}} onEdit={vi.fn()} mode={null} />);
+    expect(screen.queryByRole("button", { name: "Didn't do it" })).toBeNull();
   });
 });

@@ -13,6 +13,7 @@ import { directionsFromHereUrl, mapsUrl } from "@/lib/map/maps";
 import type { LocalMode } from "@/lib/travel-times/hops";
 import { recordUsageAction } from "@/lib/usage/client";
 import { RefundTag } from "@/components/money/refund-tag";
+import { DidntDoChoice, type DidntDo } from "@/components/trip/didnt-do";
 
 const LABEL = "text-label text-muted-foreground";
 
@@ -61,6 +62,7 @@ export function DetailsSheet({
   onEdit,
   mode,
   canEdit = true,
+  didntDo,
 }: {
   view: DetailsView;
   open: boolean;
@@ -68,6 +70,7 @@ export function DetailsSheet({
   onEdit: () => void;
   mode: LocalMode | null;
   canEdit?: boolean;
+  didntDo?: DidntDo;
 }) {
   const [copied, setCopied] = React.useState(false);
   const copiedTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -211,6 +214,7 @@ export function DetailsSheet({
 
         {canEdit ? (
           <DialogFooter data-row="edit">
+            {didntDo ? <DidntDoChoice didntDo={didntDo} onMoved={() => onOpenChange(false)} /> : null}
             <Button type="button" variant="secondary" onClick={onEdit}>
               Edit
             </Button>

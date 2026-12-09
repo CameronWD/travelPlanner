@@ -10,6 +10,11 @@ import { isPhoneViewport } from "@/lib/viewport";
 import { isConnection } from "@/lib/connections";
 import { accommodationDetails, itemDetails, transportDetails } from "@/lib/details-view";
 import type { AttachmentView } from "@/components/trip/attachment-list";
+import type { DidntDo } from "@/components/trip/didnt-do";
+import { enumerateTripDays } from "@/lib/itinerary";
+import { formatDayLabel } from "@/lib/dates";
+import { todayISOInZone } from "@/lib/tz";
+import { tripTodayISO } from "@/lib/trip-today";
 import type {
   DayEntryEditor,
   ItemCardItem,
@@ -18,6 +23,38 @@ import type {
 } from "@/lib/plan-entity-views";
 
 export type { DayEntryEditor };
+
+// CONTEXT.md Skipped: "today" is read as setItemSkipped reads it, so the offer and the server agree.
+function itemToday(stop: DayEntryEditor["stops"][number] | undefined, editor: DayEntryEditor): string {
+  if (stop?.timezone) return todayISOInZone(stop.timezone);
+  const stops = editor.stops.map((s, i) => ({ id: s.id, sortOrder: i, arriveDate: s.arriveDate ?? null, departDate: s.departDate ?? null, timezone: s.timezone ?? null }));
+  return tripTodayISO(stops, editor.homeTimezone);
+}
+
+function didntDoFor(item: ItemCardItem, editor: DayEntryEditor): DidntDo | undefined {
+  if (!item.date || item.surprise?.youAreSurprised) return undefined;
+  const stop = editor.stops.find((s) => s.id === item.stopId);
+  const today = itemToday(stop, editor);
+  const skipped = item.skipped ?? false;
+  if (!skipped && item.date > today) return undefined;
+  const from = item.date;
+  const laterDays =
+    stop?.arriveDate && stop.departDate
+      ? enumerateTripDays(stop.arriveDate, stop.departDate)
+          .filter((iso) => iso > from && iso >= today)
+          .map((iso) => ({ iso, label: formatDayLabel(iso) }))
+      : [];
+  return {
+    itemId: item.id,
+    itemTitle: item.title,
+    date: item.date,
+    startTime: item.startTime ?? null,
+    endTime: item.endTime ?? null,
+    hadStop: item.stopId != null,
+    skipped,
+    laterDays,
+  };
+}
 
 export type DayEntryTarget =
   | { kind: "item"; item: ItemCardItem }
@@ -83,6 +120,7 @@ export function DayEntryLink({ target, editor, attachments, className, children 
           }}
           mode={editor.localMode ?? null}
           canEdit={!(target.kind === "item" && target.item.surprise?.youAreSurprised)}
+          didntDo={target.kind === "item" ? didntDoFor(target.item, editor) : undefined}
         />
       )}
       {open && target.kind === "item" && (

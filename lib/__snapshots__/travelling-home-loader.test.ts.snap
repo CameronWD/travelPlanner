@@ -311,6 +311,7 @@ exports[`the travelling Home loader > loadTravellingHome keeps its whole model 1
     "stops": [
       {
         "arriveDate": "2026-12-06",
+        "departDate": "2026-12-10",
         "id": "s-paris",
         "lat": 48.8566,
         "lng": 2.3522,
@@ -319,6 +320,7 @@ exports[`the travelling Home loader > loadTravellingHome keeps its whole model 1
       },
       {
         "arriveDate": "2026-12-10",
+        "departDate": "2026-12-13",
         "id": "s-stras",
         "lat": 48.57,
         "lng": 7.75,
