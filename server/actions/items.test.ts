@@ -252,6 +252,7 @@ import {
   setOpeningHours,
   setTryList,
   tickTryEntry,
+  setItemSkipped,
 } from "./items";
 import { serializeOpeningHours } from "@/lib/validations/opening-hours";
 import { serializeTryList } from "@/lib/validations/try-list";
@@ -1004,6 +1005,7 @@ describe("scheduleItem", () => {
         stopId: null,
         startTime: "10:00",
         endTime: "12:00",
+        skipped: false,
       },
     });
   });
@@ -1199,7 +1201,7 @@ describe("unscheduleItem", () => {
     const result = await unscheduleItem("direct-1");
 
     expect(result).toMatchObject({ success: true, mode: "unslotted", sourceItemId: null });
-    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "direct-1" }, data: { date: null } });
+    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "direct-1" }, data: { date: null, skipped: false } });
     expect(itemDeleteMock).not.toHaveBeenCalled();
   });
 
@@ -1468,7 +1470,7 @@ describe("scheduleItem copy-in placement", () => {
     itemUpdateMock.mockResolvedValue({});
     const result = await unscheduleItem("placed-direct");
     expect(result).toMatchObject({ success: true, mode: "unslotted", sourceItemId: null });
-    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "placed-direct" }, data: { date: null } });
+    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "placed-direct" }, data: { date: null, skipped: false } });
     expect(itemDeleteMock).not.toHaveBeenCalled();
   });
 });
@@ -2810,7 +2812,7 @@ describe("scheduleItem: Slot time (R3)", () => {
     itemFindUniqueMock.mockResolvedValueOnce({ id: "placed-1", tripId: "trip-1" }).mockResolvedValueOnce(placed);
     itemUpdateMock.mockResolvedValue({ ...placed, date: "2027-06-02", startTime: "19:50" });
     await scheduleItem("placed-1", { date: "2027-06-02" }, null);
-    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "placed-1" }, data: { date: "2027-06-02", stopId: null, startTime: "19:50", endTime: null } });
+    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "placed-1" }, data: { date: "2027-06-02", stopId: null, startTime: "19:50", endTime: null, skipped: false } });
   });
   it("an in-place move that names a slot writes it", async () => {
     const placed = { ...idea, id: "placed-1", date: "2027-06-01", stopId: null, startTime: null };
@@ -2818,7 +2820,7 @@ describe("scheduleItem: Slot time (R3)", () => {
     itemUpdateMock.mockResolvedValue(placed);
     await scheduleItem("placed-1", { date: "2027-06-02", slotTime: "18:00", arriveByMinutes: 30 }, null);
     expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "placed-1" }, data: {
-      date: "2027-06-02", stopId: null, startTime: "17:30", endTime: null, slotTime: "18:00", arriveByMinutes: 30,
+      date: "2027-06-02", stopId: null, startTime: "17:30", endTime: null, slotTime: "18:00", arriveByMinutes: 30, skipped: false,
     } });
   });
   it("refuses a malformed slot or an out-of-range margin", async () => {
@@ -3526,5 +3528,146 @@ describe("the inline Cost on a thing to do: paid currency", () => {
 
     expect(result.success).toBe(true);
     expect(costUpdateMock.mock.calls[0][0].data).toMatchObject({ paidCurrency: "AUD" });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Skipped (CONTEXT.md Skipped)
+// ---------------------------------------------------------------------------
+
+describe("setItemSkipped", () => {
+  const guardRow = (over: Record<string, unknown> = {}) => ({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1", date: "2026-07-03", ...over });
+  const fullRow = (over: Record<string, unknown> = {}) => ({ ...guardRow(), title: "Louvre", category: "SIGHTSEEING", skipped: false, ...over });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 23:30 UTC on the 3rd is already the 4th in Paris.
+    vi.setSystemTime(new Date("2026-07-03T23:30:00Z"));
+    stopFindUniqueMock.mockResolvedValue({ timezone: "Europe/Paris" });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("marks an Item on a day that has come as Skipped and records it as Activity", async () => {
+    itemFindUniqueMock.mockResolvedValueOnce(guardRow()).mockResolvedValueOnce(fullRow());
+    itemUpdateMock.mockResolvedValue(fullRow({ skipped: true }));
+
+    const result = await setItemSkipped("item-1", true);
+
+    expect(result).toEqual({ success: true });
+    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "item-1" }, data: { skipped: true } });
+    expect(recordActivity).toHaveBeenCalledWith(
+      expect.objectContaining({
+        verb: "UPDATED",
+        entityType: "ITEM",
+        entityId: "item-1",
+        changes: [expect.objectContaining({ field: "skipped", from: "No", to: "Yes" })],
+      }),
+    );
+    expect(revalidateTripMock).toHaveBeenCalledWith("trip-1", "plan");
+  });
+
+  it("reads today in the Item's Stop's own zone: the Paris day just begun can be skipped", async () => {
+    itemFindUniqueMock.mockResolvedValueOnce(guardRow({ date: "2026-07-04" })).mockResolvedValueOnce(fullRow({ date: "2026-07-04" }));
+    itemUpdateMock.mockResolvedValue(fullRow({ date: "2026-07-04", skipped: true }));
+
+    expect(await setItemSkipped("item-1", true)).toEqual({ success: true });
+    expect(stopFindUniqueMock).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "stop-1" } }));
+  });
+
+  it("un-skips", async () => {
+    itemFindUniqueMock.mockResolvedValueOnce(guardRow()).mockResolvedValueOnce(fullRow({ skipped: true }));
+    itemUpdateMock.mockResolvedValue(fullRow({ skipped: false }));
+
+    expect(await setItemSkipped("item-1", false)).toEqual({ success: true });
+    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "item-1" }, data: { skipped: false } });
+  });
+
+  it("refuses a day that has not come yet, and writes nothing", async () => {
+    itemFindUniqueMock.mockResolvedValueOnce(guardRow({ date: "2026-07-05" }));
+
+    const result = await setItemSkipped("item-1", true);
+
+    expect(result).toEqual({ success: false, errors: { _: ["Only a day that has come can be skipped."] } });
+    expect(itemUpdateMock).not.toHaveBeenCalled();
+    expect(recordActivity).not.toHaveBeenCalled();
+  });
+
+  it("refuses an Item with no day", async () => {
+    itemFindUniqueMock.mockResolvedValueOnce(guardRow({ date: null }));
+
+    const result = await setItemSkipped("item-1", true);
+
+    expect(result).toEqual({ success: false, errors: { _: ["Only a day that has come can be skipped."] } });
+    expect(itemUpdateMock).not.toHaveBeenCalled();
+  });
+
+  it("with no Stop, reads the Trip's own today", async () => {
+    itemFindUniqueMock.mockResolvedValueOnce(guardRow({ stopId: null, date: "2026-07-04" }));
+    tripFindUniqueMock.mockResolvedValue({ homeTimezone: null, stops: [] });
+
+    const result = await setItemSkipped("item-1", true);
+
+    // No dated Stop and no Home zone: the Trip's today is UTC's, still the 3rd.
+    expect(result).toEqual({ success: false, errors: { _: ["Only a day that has come can be skipped."] } });
+    expect(tripFindUniqueMock).toHaveBeenCalled();
+  });
+
+  it("refuses a Traveller surprised by the Item before anything is read or written", async () => {
+    itemFindUniqueMock.mockResolvedValueOnce(guardRow());
+    requireOutsideSurpriseMock.mockRejectedValue(new Error("NEXT_NOT_FOUND"));
+
+    await expect(setItemSkipped("item-1", true)).rejects.toThrow("NEXT_NOT_FOUND");
+
+    expect(requireOutsideSurpriseMock).toHaveBeenCalledWith("user-1", { itemId: "item-1" });
+    expect(itemUpdateMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("a Skipped Item moved off its day is no longer Skipped", () => {
+  it("rescheduleItem clears it", async () => {
+    itemFindUniqueMock
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, stopId: null, date: "2026-07-03" })
+      .mockResolvedValueOnce({ id: "item-1", title: "Louvre", date: "2026-07-03", skipped: true });
+    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: "2026-07-10" });
+    stopFindManyMock.mockResolvedValue([]);
+    itemUpdateMock.mockResolvedValue({ id: "item-1", title: "Louvre", date: "2026-07-04", skipped: false });
+
+    await rescheduleItem("item-1", "2026-07-04");
+
+    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "item-1" }, data: { date: "2026-07-04", stopId: null, skipped: false } });
+  });
+
+  it("scheduleItem onto another day clears it; a time change on the same day keeps it", async () => {
+    const row = { id: "item-1", tripId: "trip-1", forkId: null, stopId: null, date: "2026-07-03", title: "Louvre", category: "SIGHTSEEING", startTime: null, endTime: null, skipped: true };
+    itemFindUniqueMock.mockResolvedValue(row);
+    itemUpdateMock.mockResolvedValue(row);
+
+    await scheduleItem("item-1", { date: "2026-07-04" }, null);
+    expect(itemUpdateMock).toHaveBeenLastCalledWith(expect.objectContaining({ data: expect.objectContaining({ date: "2026-07-04", skipped: false }) }));
+
+    await scheduleItem("item-1", { date: "2026-07-03", startTime: "10:00" }, null);
+    expect(itemUpdateMock.mock.lastCall![0].data).not.toHaveProperty("skipped");
+  });
+
+  it("unscheduleItem back to things to do clears it", async () => {
+    itemFindUniqueMock
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" })
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", sourceItemId: null, date: "2026-07-03", stopId: "stop-1", title: "Louvre", skipped: true });
+
+    await unscheduleItem("item-1");
+
+    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "item-1" }, data: { date: null, skipped: false } });
+  });
+
+  it("updateItem onto another day clears it; an edit that keeps the day keeps it", async () => {
+    const row = { id: "item-1", tripId: "trip-1", forkId: null, stopId: null, title: "Louvre", category: "SIGHTSEEING", date: "2026-07-03", startTime: null, endTime: null, address: null, link: null, booking: null, notes: null, hiddenFromShares: false, bookingState: "NONE", bookingStateSet: false, bookBy: null, skipped: true };
+    itemFindUniqueMock.mockResolvedValue(row);
+    itemUpdateMock.mockResolvedValue(row);
+
+    await updateItem("item-1", { date: "2026-07-05" });
+    expect(itemUpdateMock).toHaveBeenLastCalledWith(expect.objectContaining({ data: expect.objectContaining({ date: "2026-07-05", skipped: false }) }));
+
+    await updateItem("item-1", { notes: "x" });
+    expect(itemUpdateMock.mock.lastCall![0].data).not.toHaveProperty("skipped");
   });
 });

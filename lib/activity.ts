@@ -265,6 +265,7 @@ const FIELD_SPECS: Record<ActivityEntityType, FieldSpec[]> = {
     { key: "bookBy", label: "Book by", format: (v) => dateFormat(v) },
     { key: "openingHours", label: "Opening hours", format: (v) => openingHoursFormat(v) },
     { key: "tryList", label: "Try list", format: (v) => tryListFormat(v), same: sameTryList },
+    { key: "skipped", label: "Skipped", format: (v) => (v === true ? "Yes" : "No") },
   ],
   TRANSPORT: [
     {

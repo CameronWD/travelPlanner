@@ -11,6 +11,7 @@ const {
   setOpeningHours,
   setTryList,
   tickTryEntry,
+  setItemSkipped,
   setVote,
   clearVote,
   setDayTitle,
@@ -41,6 +42,7 @@ const {
   setOpeningHours: vi.fn(),
   setTryList: vi.fn(),
   tickTryEntry: vi.fn(),
+  setItemSkipped: vi.fn(),
   setVote: vi.fn(),
   clearVote: vi.fn(),
   setDayTitle: vi.fn(),
@@ -73,6 +75,7 @@ vi.mock("@/server/actions/items", () => ({
   setOpeningHours,
   setTryList,
   tickTryEntry,
+  setItemSkipped,
 }));
 vi.mock("@/server/actions/votes", () => ({ setVote, clearVote }));
 vi.mock("@/server/actions/day-titles", () => ({ setDayTitle }));
@@ -326,6 +329,43 @@ describe("plan write tools", () => {
       const c = await connectTestClient();
       const r = await c.callTool({ name: "update_thing_to_do", arguments: { itemId: ITEM_ID, title: "x" } });
       expect(r.isError).toBe(true);
+    });
+  });
+
+  describe("skipped (CONTEXT.md Skipped)", () => {
+    it("update_thing_to_do with skipped sets it through setItemSkipped, not updateItem", async () => {
+      setItemSkipped.mockResolvedValue({ success: true });
+      const c = await connectTestClient();
+      const r = await c.callTool({ name: "update_thing_to_do", arguments: { itemId: ITEM_ID, skipped: true } });
+      expect(r.isError).toBeFalsy();
+      expect(setItemSkipped).toHaveBeenCalledWith(ITEM_ID, true);
+      expect(updateItem).not.toHaveBeenCalled();
+    });
+
+    it("a thing on a day still to come returns the refusal", async () => {
+      setItemSkipped.mockResolvedValue({ success: false, errors: { _: ["Only a day that has come can be skipped."] } });
+      const c = await connectTestClient();
+      const r = await c.callTool({ name: "update_thing_to_do", arguments: { itemId: ITEM_ID, skipped: true } });
+      expect(r.isError).toBe(true);
+      expect(JSON.stringify(r.content)).toContain("Only a day that has come can be skipped.");
+    });
+
+    it("with other fields, updates them first, then sets skipped on the day they leave it on", async () => {
+      updateItem.mockResolvedValue({ success: true });
+      setItemSkipped.mockResolvedValue({ success: true });
+      const c = await connectTestClient();
+      await c.callTool({ name: "update_thing_to_do", arguments: { itemId: ITEM_ID, notes: "rained off", skipped: true } });
+      expect(updateItem).toHaveBeenCalledWith(ITEM_ID, expect.objectContaining({ notes: "rained off" }));
+      expect(updateItem.mock.calls[0][1]).not.toHaveProperty("skipped");
+      expect(updateItem.mock.invocationCallOrder[0]).toBeLessThan(setItemSkipped.mock.invocationCallOrder[0]);
+    });
+
+    it("a failed update leaves skipped unset", async () => {
+      updateItem.mockResolvedValue({ success: false, errors: { title: ["Title is required"] } });
+      const c = await connectTestClient();
+      const r = await c.callTool({ name: "update_thing_to_do", arguments: { itemId: ITEM_ID, title: "x", skipped: true } });
+      expect(r.isError).toBe(true);
+      expect(setItemSkipped).not.toHaveBeenCalled();
     });
   });
 

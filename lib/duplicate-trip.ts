@@ -81,6 +81,7 @@ interface DuplicateSourceItem {
   surprisePlannerId?: string | null;
   surpriseForIds?: string | null;
   surpriseRevealedAt?: Date | null;
+  skipped?: boolean;
 }
 
 interface DuplicateSourceTransport extends TransportDetails {
@@ -150,6 +151,7 @@ export interface DuplicatePlan {
       address: string | null; link: string | null; notes: string | null; sortOrder: number;
       openingHours: string | null;
       tryList: string | null;
+      skipped: boolean;
       hiddenFromShares: boolean;
       surprisePlannerId: string | null; surpriseForIds: string | null; surpriseRevealedAt: Date | null;
     };
@@ -245,6 +247,7 @@ export function buildDuplicatePlan(source: DuplicateSource, newName: string, dup
         notes: it.notes,
         openingHours: it.openingHours ?? null,
         tryList: serializeTryList(untickAll(parseTryList(it.tryList))),
+        skipped: false,
         sortOrder: idx,
         hiddenFromShares: it.hiddenFromShares ?? false,
         surprisePlannerId: it.surprisePlannerId ?? null,

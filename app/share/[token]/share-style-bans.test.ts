@@ -81,13 +81,14 @@ describe("share motion client components are covered by the bans (Task 16)", () 
   });
 });
 
-describe("nothing on the share pages is struck through (spec S1)", () => {
+describe("nothing on the share pages is struck through but a Skipped plan (spec S1, CONTEXT.md Skipped)", () => {
+  const SKIPPED_STRIKE = 'row.skipped && "line-through text-muted-foreground"';
   const all = (dir: string): string[] =>
     readdirSync(dir).flatMap((f) => {
       const p = join(dir, f);
       return statSync(p).isDirectory() ? all(p) : /\.tsx?$/.test(f) && !/\.test\./.test(f) ? [p] : [];
     });
   it.each(all(join(process.cwd(), "app/share")))("%s has no tp-strike and no line-through", (file) => {
-    expect(readFileSync(file, "utf8")).not.toMatch(/tp-strike|line-through/);
+    expect(readFileSync(file, "utf8").replace(SKIPPED_STRIKE, "")).not.toMatch(/tp-strike|line-through/);
   });
 });

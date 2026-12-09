@@ -884,6 +884,8 @@ model Item {
   sourceItemId     String?
   sourceMarkerId   String?
   hiddenFromShares Boolean   @default(false) // CONTEXT.md "Share link" — never leaves via a share link (ADR 0051 floor); still fully visible to every Traveller
+  // CONTEXT.md "Skipped": did not happen on its day. Cleared whenever the date moves; never shared by the item family.
+  skipped          Boolean   @default(false)
 
   // CONTEXT.md "Surprise" (spec 2026-10-12-tc-12). Null plannerId = not a
   // Surprise. forIds is a JSON array of User ids (schema convention: JSON as

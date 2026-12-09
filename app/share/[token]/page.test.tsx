@@ -3152,7 +3152,7 @@ describe("SharePage — the recent slot (spec R2)", () => {
   const ENTRY = { date: "2026-12-15", authorId: "u1", body: "Bonjour", createdAt: new Date("2026-12-15T18:00:00Z"), author: MEMBER.user, photoId: "ph-1", photo: { createdAt: new Date("2026-12-15T18:00:00Z") } };
   const BARE = { includeAccommodation: false, includeTransport: false, includeDailyPlans: false, includeJournal: false, showTravellers: false, includeContacts: false };
 
-  const at = async (nowISO: string, over: Record<string, unknown> = {}, entries: unknown[] = []) => {
+  const at = async (nowISO: string, over: Record<string, unknown> = {}, entries: unknown[] = [], items?: unknown[]) => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(nowISO));
     shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-13", endDate: "2026-12-22" }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false, ...over });
@@ -3160,7 +3160,7 @@ describe("SharePage — the recent slot (spec R2)", () => {
     transportFindManyMock.mockResolvedValue([IN, TRAIN, EUROSTAR]);
     accommodationFindManyMock.mockResolvedValue([]);
     dayTitleFindManyMock.mockResolvedValue([{ stopId: "par", dayIndex: 0, title: "Montmartre" }]);
-    itemFindManyMock.mockResolvedValue([plan("p1", "Sacré-Cœur"), plan("p2", "Moulin Rouge"), plan("p3", "Bouillon Pigalle"), plan("p4", "Fourth plan"), plan("t1", "Louvre", "2026-12-16")]);
+    itemFindManyMock.mockResolvedValue(items ?? [plan("p1", "Sacré-Cœur"), plan("p2", "Moulin Rouge"), plan("p3", "Bouillon Pigalle"), plan("p4", "Fourth plan"), plan("t1", "Louvre", "2026-12-16")]);
     journalEntryFindManyMock.mockResolvedValue(entries);
     return renderPage();
   };
@@ -3198,6 +3198,40 @@ describe("SharePage — the recent slot (spec R2)", () => {
     expect(leg).toHaveTextContent("Train Frankfurt to Paris");
     expect(leg).toHaveTextContent("arrived Tue 15 Dec 10:37");
     expect(slot).not.toHaveTextContent("London");
+  });
+
+  describe("a Skipped plan (CONTEXT.md Skipped)", () => {
+    const skippedPlans = [
+      { ...plan("p1", "Sacré-Cœur"), skipped: true },
+      plan("p2", "Moulin Rouge"), plan("p3", "Bouillon Pigalle"), plan("p4", "Fourth plan"),
+      { ...plan("t1", "Louvre", "2026-12-16"), skipped: true },
+      { ...plan("t2", "Musée d'Orsay", "2026-12-16"), startTime: "14:00" },
+    ];
+    // Following a day link leaves its hash behind, which would open that day for the tests after.
+    afterEach(() => window.history.replaceState(null, "", window.location.pathname));
+
+    it("is read off the share link's plans", async () => {
+      await at("2026-12-16T09:00:00Z", {}, [], skippedPlans);
+      expect(itemFindManyMock).toHaveBeenCalledWith(expect.objectContaining({ select: expect.objectContaining({ skipped: true }) }));
+    });
+
+    it("is left out of Lately and Right now, while Day by day still lists it, struck through", async () => {
+      const { container } = await at("2026-12-16T09:00:00Z", {}, [], skippedPlans);
+      const slot = recent(container)!;
+      expect(slot).not.toHaveTextContent("Sacré-Cœur");
+      for (const t of ["Moulin Rouge", "Bouillon Pigalle", "Fourth plan"]) expect(slot).toHaveTextContent(t);
+
+      expect(rightNowCard().getByText("Musée d'Orsay")).toBeInTheDocument();
+      expect(rightNowCard().queryByText("Louvre")).toBeNull();
+      expect(rightNowPanel().queryByText("Louvre")).toBeNull();
+
+      const today = container.querySelector<HTMLElement>("#share-day-2026-12-16")!;
+      expect(within(today).getByText("Louvre")).toHaveClass("line-through", "text-muted-foreground");
+      expect(within(slot).queryByRole("link", { name: "All of yesterday" })).toBeNull();
+      fireEvent.click(within(slot).getByRole("link", { name: "Montmartre" }));
+      const yesterday = container.querySelector<HTMLElement>("#share-day-2026-12-15")!;
+      expect(within(yesterday).getByText("Sacré-Cœur")).toHaveClass("line-through", "text-muted-foreground");
+    });
   });
 
   it("Lately's link to yesterday opens the earlier days the route folds away (R2 with R3)", async () => {

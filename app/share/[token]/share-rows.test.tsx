@@ -208,3 +208,23 @@ describe("buildShareRows moved check-in (P18, from the placement rule)", () => {
     });
   });
 });
+
+describe("a Skipped Item (CONTEXT.md Skipped)", () => {
+  const skippedDay = {
+    ...day,
+    timedItems: [{ kind: "item", item: { id: "i1", title: "Palace + gardens", category: "SIGHTSEEING", startTime: "09:30", skipped: true } }],
+    untimedItems: [{ kind: "item", item: { id: "i3", title: "Free wander", category: "OTHER", startTime: null, skipped: true } }],
+  } as unknown as DayPlan;
+
+  it("keeps its row, marked skipped, timed or any time", () => {
+    const rows = buildShareRows(skippedDay, { withAddress: false }).filter((r) => r.kind === "item");
+    expect(rows.map((r) => [r.title, r.skipped])).toEqual([["Palace + gardens", true], ["Free wander", true]]);
+    expect(buildShareRows(day, { withAddress: false }).some((r) => r.skipped)).toBe(false);
+  });
+
+  it("renders struck through and muted", () => {
+    const [row] = buildShareRows(skippedDay, { withAddress: false });
+    render(<ShareRow row={row} />);
+    expect(screen.getByText("Palace + gardens")).toHaveClass("line-through", "text-muted-foreground");
+  });
+});

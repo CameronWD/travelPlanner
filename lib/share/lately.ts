@@ -4,6 +4,7 @@ import { sharePlaceName } from "./place-name";
 export interface LatelyRow {
   kind: string;
   sub: string | null;
+  skipped?: boolean;
 }
 
 export interface LatelyDayInput<R extends LatelyRow> {
@@ -71,7 +72,7 @@ export function buildLately<R extends LatelyRow>(i: {
   if (yesterdayISO < i.startDate) return null;
 
   const day = i.dailyPlans ? i.days.find((d) => d.dateISO === yesterdayISO) : undefined;
-  const items = (day?.rows ?? []).filter((r) => r.kind === "item");
+  const items = (day?.rows ?? []).filter((r) => r.kind === "item" && !r.skipped);
   const plans = items.slice(0, MAX_PLANS).map((r) => ({ ...r, sub: null }));
   const yesterday =
     day && (day.title || plans.length > 0)

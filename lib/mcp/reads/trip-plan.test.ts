@@ -257,6 +257,7 @@ describe("loadTripPlanForMcp", () => {
           refundable: "UNKNOWN",
           openingHours: null,
           tryList: null,
+          skipped: false,
           nothingToAttach: false,
           needsBookingConfirmation: false,
           owningStop: { id: "stopA", name: "Tokyo" },
@@ -870,7 +871,7 @@ describe("loadTripPlanForMcp", () => {
         {
           id: "item-a-dinner", title: "Surprise", category: "OTHER", startTime: "19:00", endTime: null,
           address: null, endsAt: null, link: null, booking: null, notes: null, bookingState: "NONE", bookBy: null,
-          slotTime: null, arriveByMinutes: null, refundable: "UNKNOWN", openingHours: null, tryList: null,
+          slotTime: null, arriveByMinutes: null, refundable: "UNKNOWN", openingHours: null, tryList: null, skipped: false,
           nothingToAttach: false, needsBookingConfirmation: false,
           owningStop: { id: "stopA", name: "Tokyo" }, files: [],
           surprise: { plannedBy: "Cam", for: ["Sam"], youAreSurprised: true },

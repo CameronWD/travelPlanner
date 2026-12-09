@@ -14,7 +14,7 @@ const KYOTO = { id: "kyoto", name: "Kyoto" };
 const SURPRISE = { plannedBy: "Cam", for: ["Xanni"], youAreSurprised: true };
 const dayItem = {
   address: null, endsAt: null, link: null, booking: null, notes: null, bookingState: "NONE" as const, bookBy: null, nothingToAttach: false, needsBookingConfirmation: false,
-  slotTime: null, arriveByMinutes: null, refundable: "UNKNOWN" as const, openingHours: null, tryList: null,
+  slotTime: null, arriveByMinutes: null, refundable: "UNKNOWN" as const, openingHours: null, tryList: null, skipped: false,
   owningStop: KYOTO, files: [], surprise: null,
 };
 

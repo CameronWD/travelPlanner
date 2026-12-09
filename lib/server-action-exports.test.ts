@@ -115,6 +115,7 @@ const ALLOWLIST: Record<string, string[]> = {
     "placeIdeaAtStop",
     "rescheduleItem",
     "scheduleItem",
+    "setItemSkipped",
     "setOpeningHours",
     "setTryList",
     "tickTryEntry",

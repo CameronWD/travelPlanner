@@ -82,7 +82,7 @@ describe("buildDuplicatePlan", () => {
       date: null, startTime: null, endTime: null, booking: null,
       lat: 41.89, lng: 12.49, countryCode: "it", placeId: null, businessStatus: null, statusCheckedAt: null, endAddress: null, endLat: null, endLng: null, endPlaceId: null, address: "Rome", link: "x", notes: "n",
       sortOrder: 0, hiddenFromShares: true,
-      openingHours: null, tryList: null,
+      openingHours: null, tryList: null, skipped: false,
       surprisePlannerId: null, surpriseForIds: null, surpriseRevealedAt: null,
     });
   });
@@ -152,6 +152,11 @@ describe("buildDuplicatePlan", () => {
 
   // Review fix (Task 9): a hidden Item stays hidden in the duplicate;
   // a source item without the field (pre-migration-shaped row) copies as false.
+  it("never carries Skipped: every copied thing to do starts not Skipped", () => {
+    const plan = buildDuplicatePlan({ ...SOURCE, items: [{ ...SOURCE.items[0], skipped: true }] }, "x", "me");
+    expect(plan.items[0].data.skipped).toBe(false);
+  });
+
   it("carries hiddenFromShares into the duplicate; a missing one copies as false", () => {
     const plan = buildDuplicatePlan(SOURCE, "x", "me");
     expect(plan.items[0].data.hiddenFromShares).toBe(true); // Colosseum

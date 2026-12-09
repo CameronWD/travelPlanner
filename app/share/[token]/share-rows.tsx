@@ -42,6 +42,7 @@ export interface ShareRowModel {
   category: string | null;
   /** kind "transport" only. */
   mode: string | null;
+  skipped?: boolean;
 }
 
 /**
@@ -70,6 +71,7 @@ export function buildShareRows(
           kind: "item",
           category: item.category,
           mode: null,
+          ...(item.skipped && { skipped: true }),
         };
       }
       case "transport-departure": {
@@ -136,6 +138,7 @@ export function buildShareRows(
     kind: "item",
     category: entry.item.category,
     mode: null,
+    ...(entry.item.skipped && { skipped: true }),
   }));
 
   const divider: ShareRowModel[] = anytimeDivider && anytimeRows.length
@@ -168,7 +171,7 @@ export function ShareRow({ row, dense }: { row: ShareRowModel; dense?: boolean }
       )}
       {row.kind === "transport" && Icon && <Icon aria-hidden className="size-3" />}
       {row.kind === "stay" && <BedDouble aria-hidden className="size-3" />}
-      <span className="min-w-0 break-words text-body font-bold">{row.title}</span>
+      <span className={cn("min-w-0 break-words text-body font-bold", row.skipped && "line-through text-muted-foreground")}>{row.title}</span>
       {row.sub && (
         <span className="col-start-3 break-words text-meta font-semibold text-muted-foreground">{row.sub}</span>
       )}

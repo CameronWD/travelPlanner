@@ -124,3 +124,12 @@ describe("buildLately (spec R2)", () => {
     expect(buildLately({ ...base, days: titled, legs: [] })!.yesterday).toEqual({ dateISO: "2026-12-15", stopName: "Paris", title: "Rest day", plans: [], more: 0 });
   });
 });
+
+describe("buildLately leaves Skipped plans out (CONTEXT.md Skipped)", () => {
+  it("counts and lists only what happened", () => {
+    const days = DAYS.map((d) => (d.dateISO === "2026-12-15" ? { ...d, rows: d.rows.map((r) => (r.key === "p1" ? { ...r, skipped: true } : r)) } : d));
+    const l = buildLately({ ...base, days })!;
+    expect(l.yesterday!.plans.map((p) => p.key)).toEqual(["p2", "p3", "p4"]);
+    expect(l.yesterday!.more).toBe(0);
+  });
+});

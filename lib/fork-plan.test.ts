@@ -219,3 +219,9 @@ it("a What-if plan's Cost carries no paid currency", () => {
   expect(plan.costs[0].data.paidCurrency).toBeNull();
   expect(plan.costs[0].data.paidMinor).toBeNull();
 });
+
+it("carries Skipped into the variant; a missing one copies as false", () => {
+  const skipped = buildForkPlan({ ...source, items: [{ ...source.items[0], skipped: true }] });
+  expect(skipped.items[0].data.skipped).toBe(true);
+  expect(buildForkPlan(source).items[0].data.skipped).toBe(false);
+});

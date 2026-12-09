@@ -48,6 +48,7 @@ import {
   setOpeningHours,
   setTryList,
   tickTryEntry,
+  setItemSkipped,
 } from "@/server/actions/items";
 import { openingHoursSchema } from "@/lib/validations/opening-hours";
 import { tryListInputSchema } from "@/lib/validations/try-list";
@@ -149,6 +150,7 @@ const itemPatchShape = {
   arriveByMinutes: arriveByMinutesSchema.nullable().optional().describe(`${ARRIVE_BY_DESCRIPTION} null clears it.`),
   // Not nullable: UNKNOWN (mapped to null in the handler) is how a patch clears it, back to not known.
   refundable: describedRefundable.optional(),
+  skipped: z.boolean().optional().describe("Mark a thing on today or an earlier day as Skipped — it did not happen. false un-skips."),
   ...bookingPatchShape,
 };
 
@@ -185,7 +187,7 @@ export function registerPlanWriteTools(server: McpServer): void {
         "A null startTime clears it too, letting a slot (if set) default it again. Moving the slot never moves a start time that is already set.",
       inputSchema: { itemId: z.string(), ...itemPatchShape },
     },
-    ({ itemId, refundable, endsAt, ...patch }) =>
+    ({ itemId, refundable, endsAt, skipped, ...patch }) =>
       runWrite(
         "update_thing_to_do",
         async () => {
@@ -193,7 +195,13 @@ export function registerPlanWriteTools(server: McpServer): void {
             ["item", itemId],
             ["stop", patch.stopId],
           ]);
-          return updateItem(itemId, bookingPatchFrom({ ...patch, endAddress: endsAt, refundable: refundableFromMcp(refundable) }));
+          const update = () => updateItem(itemId, bookingPatchFrom({ ...patch, endAddress: endsAt, refundable: refundableFromMcp(refundable) }));
+          if (skipped === undefined) return update();
+          if (Object.keys(patch).length > 0 || refundable !== undefined || endsAt !== undefined) {
+            const updated = await update();
+            if (!updated.success) return updated;
+          }
+          return setItemSkipped(itemId, skipped);
         },
         async () => ({ item: await loadItemForMcp(itemId) }),
       ),

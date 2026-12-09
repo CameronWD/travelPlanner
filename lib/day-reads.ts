@@ -79,7 +79,7 @@ export async function readDayRows<X>(
         id: true, title: true, category: true, date: true, startTime: true, endTime: true, sortOrder: true, stopId: true,
         lat: true, lng: true, placeId: true, endAddress: true, endLat: true, endLng: true, endPlaceId: true, address: true, link: true, booking: true, notes: true, hiddenFromShares: true, photoAttachmentId: true,
         slotTime: true, arriveByMinutes: true, refundable: true, openingHours: true, tryList: true,
-        bookingState: true, bookingStateSet: true, nothingToAttach: true, bookBy: true,
+        bookingState: true, bookingStateSet: true, nothingToAttach: true, bookBy: true, skipped: true,
       },
     }),
     db.transport.findMany({

@@ -131,6 +131,7 @@ export interface McpDayItem {
   openingHours: OpeningHours | null;
   /** CONTEXT.md "Try list": [{ id, text, tried }] in order, the same shape set_try_list takes; null = none. */
   tryList: TryList | null;
+  skipped: boolean;
   /**
    * The Stop this thing is owned by: the one whose Budget line its Cost
    * counts against. On a Changeover day the thing is listed under both
@@ -302,7 +303,7 @@ export const MCP_THING_TO_DO_SELECT = {
   openingHours: true, tryList: true, nothingToAttach: true,
 } as const;
 
-export const MCP_DATED_ITEM_SELECT = { ...MCP_THING_TO_DO_SELECT, date: true } as const;
+export const MCP_DATED_ITEM_SELECT = { ...MCP_THING_TO_DO_SELECT, date: true, skipped: true } as const;
 
 export const MCP_TRANSPORT_SELECT = {
   id: true, mode: true, fromStopId: true, toStopId: true, depIsHome: true, arrIsHome: true, depTimezone: true, arrTimezone: true,
@@ -348,6 +349,7 @@ export interface McpItemRow {
   openingHours: string | null;
   /** The stored column: a JSON string, or null. Parse at the row edge with `withTryList`/`parseTryList` before building a shape. */
   tryList: string | null;
+  skipped?: boolean;
 }
 
 export interface McpTransportRow {
@@ -435,6 +437,7 @@ export function toMcpDayItem(i: Omit<StopDayItem, "bookingStateSet">, filesFor: 
     bookingState: i.bookingState ?? "NONE", bookBy: i.bookBy ?? null, ...mcpSlot(i),
     openingHours: i.openingHours ?? null,
     tryList: i.tryList ?? null,
+    skipped: i.skipped ?? false,
     nothingToAttach: i.nothingToAttach ?? false, needsBookingConfirmation: needsConfirmation.has(i.id),
     owningStop: owningStopRef(i.stopId, stopNameById),
     files: filesFor("ITEM", i.id), surprise: toMcpSurprise(i.surprise),
