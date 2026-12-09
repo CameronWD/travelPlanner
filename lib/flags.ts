@@ -1526,7 +1526,7 @@ export function detectFlags({
   stops,
   transports,
   accommodations,
-  items,
+  items: allItems,
   tripStart,
   tripEnd,
   roughStopCount,
@@ -1550,6 +1550,7 @@ export function detectFlags({
   hopModes,
   readyLegs,
 }: DetectFlagsInput): Flag[] {
+  const items = allItems.filter(countsTowardDay);
   const hidden = new Set(hiddenStopIds ?? []);
   const hiddenStops = stops.filter((s) => hidden.has(s.id));
   const insideVisible = stops.filter((s) => !hidden.has(s.id));

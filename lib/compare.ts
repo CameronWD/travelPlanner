@@ -102,6 +102,7 @@ interface CompareItem {
   bookBy?: string | null;
   businessStatus?: string | null;
   statusCheckedAt?: Date | string | null;
+  skipped?: boolean | null;
 }
 
 interface CompareTrip {
@@ -382,6 +383,7 @@ export function computePlanMetrics(input: PlanMetricsInput): PlanMetrics {
     bookBy: i.bookBy ?? null,
     businessStatus: i.businessStatus ?? null,
     statusCheckedAt: i.statusCheckedAt ?? null,
+    skipped: i.skipped ?? null,
   }));
 
   // Determine tripStart and tripEnd for flag detection from scheduled stops.

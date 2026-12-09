@@ -240,6 +240,7 @@ async function load(
         arriveByMinutes: true,
         businessStatus: true,
         statusCheckedAt: true,
+        skipped: true,
       },
     }),
     db.cost.findMany({

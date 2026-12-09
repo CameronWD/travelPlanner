@@ -79,6 +79,12 @@ describe("loadHomePlanningData", () => {
     expect(out.steps.some((s) => s.source === "flag")).toBe(true);
   });
 
+  it("selects skipped on Items so Skipped ones raise no nudge", async () => {
+    loadTravelLookupFor.mockResolvedValue(new Map());
+    await loadHomePlanningData("trip-1", "2026-12-05", "planning", TRIP, "u1");
+    expect(db.item.findMany.mock.calls[0][0].select).toEqual(expect.objectContaining({ skipped: true }));
+  });
+
   it("D19: a failed travel lookup still returns the load, with every non-Flag step and no Flag step", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     loadTravelLookupFor.mockRejectedValue(new Error("travel times unreachable"));
