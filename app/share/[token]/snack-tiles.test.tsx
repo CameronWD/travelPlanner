@@ -46,6 +46,9 @@ const three = () => [
   snack({ name: "Durian", scores: [9, 2] }),
 ];
 
+const personScores = () =>
+  Array.from(screen.getByTestId("person-scores").children).map((c) => `${c.querySelector(".sr-only")!.textContent}:${c.lastElementChild!.textContent}`);
+
 const renderTile = (tile: ReturnType<typeof highlightTiles>[number]) =>
   render(<SnackTile tile={tile} href={`/share/tok/snacks#snack-${tile.snack.id}`} />);
 
@@ -69,15 +72,24 @@ describe("highlightTiles with no divisive Snack", () => {
 });
 
 describe("highlightTiles", () => {
-  it("returns Best, Worst and Most divisive with two Snacks' worth of scores shown", () => {
+  it("picks Best and Worst by combined score though no one person's order matches", () => {
+    const tiles = highlightTiles([
+      snack({ name: "A", scores: [10, 2] }),
+      snack({ name: "B", scores: [6, 7] }),
+      snack({ name: "C", scores: [4, 5] }),
+    ]);
+    expect(tiles.map((t) => [t.label, t.snack.name]).slice(0, 2)).toEqual([["Best", "B"], ["Worst", "C"]]);
+    renderTile(tiles[0]);
+    expect(personScores()).toEqual(["Ana:6", "Ben:7"]);
+  });
+
+  it("returns Best, Worst and Most divisive", () => {
     const tiles = highlightTiles(three());
     expect(tiles.map((t) => [t.label, t.snack.name])).toEqual([
       ["Best", "Pretzel"],
       ["Worst", "Herring"],
       ["Most divisive", "Durian"],
     ]);
-    const { container } = render(<>{tiles[2].score}</>);
-    expect(container).toHaveTextContent("9 vs 2");
   });
 
   it("returns none with fewer than three Snacks all in", () => {
@@ -105,18 +117,25 @@ describe("recentTiles", () => {
     expect(recentTiles([snack({ scores: [5, 5] }), snack()])).toHaveLength(2);
   });
 
-  it("a recent tile without every Verdict shows Verdicts pending, never a score", () => {
-    const [tile] = recentTiles([snack({ name: "Pending one" })]);
-    renderTile(tile);
-    expect(screen.getByText("Verdicts pending")).toBeInTheDocument();
-    expect(screen.queryByRole("img", { name: /Score/ })).toBeNull();
-  });
-
-  it("a recent tile with a combined score shows the score chip, not pending", () => {
+  it("a recent tile shows each Traveller's score in order and no combined number", () => {
     const [tile] = recentTiles([snack({ name: "Done one", scores: [8, 6] })]);
     renderTile(tile);
-    expect(screen.getByRole("img", { name: "Score 7" })).toBeInTheDocument();
-    expect(screen.queryByText("Verdicts pending")).toBeNull();
+    const scores = screen.getByTestId("person-scores");
+    expect(personScores()).toEqual(["Ana:8", "Ben:6"]);
+    expect(within(scores).getAllByRole("img", { name: /^Score/ }).map((e) => e.getAttribute("aria-label"))).toEqual(["Score 8", "Score 6"]);
+    expect(screen.queryByRole("img", { name: "Score 7" })).toBeNull();
+  });
+
+  it("a Didn't have it shows as that, beside the other Traveller's score", () => {
+    const sn = snack({ name: "Odd one" });
+    sn.verdicts = [
+      { author: ben, mine: false, hidden: false, score: 9, comment: "" },
+      { author: ana, mine: false, hidden: false, score: null, comment: "" },
+    ];
+    const [tile] = recentTiles([sn]);
+    renderTile(tile);
+    expect(personScores()).toEqual(["Ben:9", "Ana:Didn't have it"]);
+    expect(screen.queryByRole("img", { name: "Score 9" })).not.toBeNull();
   });
 });
 

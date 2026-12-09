@@ -3,7 +3,7 @@
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
-import { ScoreChip } from "@/components/snacks/score-chip";
+import { VerdictChip } from "@/components/snacks/score-chip";
 import { cn } from "@/lib/cn";
 import { sortSnacks, type SnackSort, type SnackView } from "@/lib/snacks";
 import type { ShareSnackChip } from "@/lib/share/snacks-view";
@@ -145,13 +145,7 @@ function SnackRow({ snack, open, onToggle }: { snack: SnackView; open: boolean; 
         <div className="min-w-0 flex-1">
           <h3 className="break-words font-display text-title font-extrabold leading-tight tracking-[-0.02em]">{snack.name}</h3>
           <p className="mt-0.5 break-words text-meta font-semibold text-muted-foreground">{placeLine(snack)}</p>
-          {snack.combined === null && (
-            <p className="mt-1.5 inline-flex rounded-full border-2 border-dashed border-border px-2.5 py-0.5 text-meta font-bold text-muted-foreground">
-              Verdicts pending
-            </p>
-          )}
         </div>
-        {snack.combined !== null && <ScoreChip score={snack.combined} />}
       </div>
       {verdicts.length > 0 && (
         <ul aria-label={`Verdicts on ${snack.name}`} className="mt-3 grid gap-2.5 border-t-2 border-dashed border-border pt-3">
@@ -162,7 +156,7 @@ function SnackRow({ snack, open, onToggle }: { snack: SnackView; open: boolean; 
                 <p className="text-meta font-extrabold leading-6">{v.author.name}</p>
                 {v.comment.trim() && <p className="whitespace-pre-wrap break-words text-body font-semibold leading-[1.4]">{v.comment}</p>}
               </div>
-              {v.score !== null && <ScoreChip score={v.score} size="sm" />}
+              <VerdictChip score={v.score} size="sm" />
             </li>
           ))}
         </ul>

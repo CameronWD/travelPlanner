@@ -57,6 +57,13 @@ describe("SnackScoreboard", () => {
     expect(links.map((l) => l.getAttribute("aria-label"))).toEqual(["Snack 6", "Snack 5", "Snack 4", "Snack 3"]);
   });
 
+  it("each tile shows every Traveller's score and no combined number", () => {
+    renderBoard([snack({ name: "Pretzel", scores: [8, 6] })]);
+    const tile = within(screen.getByRole("list", { name: "Latest" })).getByRole("link");
+    expect(within(tile).getAllByRole("img", { name: /^Score/ }).map((e) => e.getAttribute("aria-label"))).toEqual(["Score 8", "Score 6"]);
+    expect(within(tile).queryByRole("img", { name: "Score 7" })).toBeNull();
+  });
+
   it("after the trip shows the highlights", () => {
     renderBoard(
       [

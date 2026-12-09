@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { ScoreChip } from "@/components/snacks/score-chip";
+import { VerdictChip } from "@/components/snacks/score-chip";
+import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { SnackPhotoPlaceholder } from "@/components/snacks/snack-photo-placeholder";
 import { cn } from "@/lib/cn";
 import { snackHighlights, sortSnacks, type SnackView } from "@/lib/snacks";
@@ -11,8 +11,6 @@ const TONE = { best: "bg-teal", worst: "bg-coral", divisive: "bg-lilac", favouri
 
 const RECENT_COUNT = 4;
 
-const shownScores = (s: SnackView) => s.verdicts.flatMap((v) => (v.hidden || v.score === null ? [] : [v.score]));
-
 export const placeLine = (s: SnackView) => [s.stop?.name ?? "On the way", s.where.trim()].filter(Boolean).join(" · ");
 
 export interface SnackTileModel {
@@ -20,42 +18,22 @@ export interface SnackTileModel {
   label: string | null;
   tone: keyof typeof TONE | null;
   snack: SnackView;
-  score: ReactNode;
 }
 
 export function highlightTiles(snacks: SnackView[]): SnackTileModel[] {
   const h = snackHighlights(snacks);
   if (!h) return [];
-  const divisive = h.divisive;
-  const scores = divisive ? shownScores(divisive) : [];
   return [
-    { key: "best", label: "Best", tone: "best", snack: h.best, score: <ScoreChip score={h.best.combined!} /> },
-    { key: "worst", label: "Worst", tone: "worst", snack: h.worst, score: <ScoreChip score={h.worst.combined!} /> },
-    ...(divisive
-      ? [
-          {
-            key: "divisive",
-            label: "Most divisive",
-            tone: "divisive" as const,
-            snack: divisive,
-            score: (
-              <span className="inline-flex items-center gap-1 text-meta font-extrabold">
-                <ScoreChip score={Math.max(...scores)} />
-                {" vs "}
-                <ScoreChip score={Math.min(...scores)} />
-              </span>
-            ),
-          },
-        ]
-      : []),
+    { key: "best", label: "Best", tone: "best", snack: h.best },
+    { key: "worst", label: "Worst", tone: "worst", snack: h.worst },
+    ...(h.divisive ? [{ key: "divisive", label: "Most divisive", tone: "divisive" as const, snack: h.divisive }] : []),
     ...h.favourites
       .filter((f) => f.snack.id !== h.best.id)
-      .map(({ person, snack, score }) => ({
+      .map(({ person, snack }) => ({
         key: `favourite-${person.id}`,
         label: `${person.name}'s favourite`,
         tone: "favourite" as const,
         snack,
-        score: <ScoreChip score={score} />,
       })),
   ];
 }
@@ -63,20 +41,23 @@ export function highlightTiles(snacks: SnackView[]): SnackTileModel[] {
 export function recentTiles(snacks: SnackView[]): SnackTileModel[] {
   return sortSnacks(snacks, "newest")
     .slice(0, RECENT_COUNT)
-    .map((snack) => ({
-      key: snack.id,
-      label: null,
-      tone: null,
-      snack,
-      score:
-        snack.combined !== null ? (
-          <ScoreChip score={snack.combined} />
-        ) : (
-          <span className="inline-flex rounded-full border-2 border-dashed border-border px-2.5 py-0.5 text-meta font-bold text-muted-foreground">
-            Verdicts pending
-          </span>
-        ),
-    }));
+    .map((snack) => ({ key: snack.id, label: null, tone: null, snack }));
+}
+
+function PersonScores({ snack }: { snack: SnackView }) {
+  return (
+    <div data-testid="person-scores" className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+      {snack.verdicts.flatMap((v) =>
+        v.hidden ? [] : [
+          <span key={v.author.id} className="inline-flex items-center gap-1.5">
+            <TravellerAvatar traveller={v.author} size={24} className="size-[22px]" />
+            <span className="sr-only">{v.author.name}</span>
+            <VerdictChip score={v.score} size="sm" />
+          </span>,
+        ],
+      )}
+    </div>
+  );
 }
 
 export function SnackTile({ tile, href }: { tile: SnackTileModel; href: string }) {
@@ -106,7 +87,7 @@ export function SnackTile({ tile, href }: { tile: SnackTileModel; href: string }
         <p className="line-clamp-2 break-words font-display text-body font-extrabold leading-tight tracking-[-0.02em]">{tile.snack.name}</p>
         <p className="mt-0.5 truncate text-meta font-semibold text-muted-foreground">{placeLine(tile.snack)}</p>
       </div>
-      <div className="flex">{tile.score}</div>
+      <PersonScores snack={tile.snack} />
     </Link>
   );
 }
