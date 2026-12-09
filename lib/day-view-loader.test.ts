@@ -617,9 +617,16 @@ describe("getDays — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
     expect(all.planCount).toBe(0);
     expect(day11(all)).toBe(0);
     expect(all.hasEntries).toBe(true);
-    surprised();
-    const withPlaceholder = await loadDay("2026-12-14");
-    expect(withPlaceholder.planCount).toBeGreaterThan(0);
+  });
+
+  it("a day whose only Item is a Surprise placeholder counts it once in the plan and the strip", async () => {
+    setup({ items: [] });
+    loadSurpriseVisibilityMock.mockResolvedValue(
+      hiddenVisibility({ viewerId: VIEWER, hiddenStopIds: [], placeholders: [placeholderItem({ id: "i-only", stopId: STRASBOURG.id, date: "2026-12-12", startTime: "19:30" })] }),
+    );
+    const d = await loadDay("2026-12-12");
+    expect(d.planCount).toBe(1);
+    expect(d.strip.dates.find((s) => s.iso === "2026-12-12")?.count).toBe(1);
   });
 
   it("a real-plan placeholder shows on its day titled Surprise, counts in the strip, and real Items carry their badge", async () => {

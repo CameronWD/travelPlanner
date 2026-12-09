@@ -550,3 +550,21 @@ describe("Ends at on the Day map", () => {
     expect(withDayMapHops(model, hopRows(walk), "2026-01-02", new Map([[key, { status: "OK" as const, minutes: 20, distanceM: 1500, polyline: "abc" }]])).points).toEqual([]);
   });
 });
+
+describe("withDayMapHops — a Skipped Item (CONTEXT.md Skipped)", () => {
+  it("resolves the A to C hop with its travel time when B is Skipped", () => {
+    const at = (id: string, startTime: string, lng: number, sortOrder: number) => ({ id, title: id, lat: 48.58, lng, startTime, sortOrder });
+    const [a, b, c] = [at("A", "09:00", 7.75, 0), at("B", "11:00", 7.77, 1), at("C", "14:00", 7.8, 2)];
+    const model = buildDayMapModel({ date: "2026-01-02", items: [a, c], transports: [] });
+    const rows = {
+      items: [a, { ...b, skipped: true }, c].map((i) => ({ ...i, date: "2026-01-02", stopId: "s1" })),
+      stops: [{ id: "s1", localTravelMode: "WALK", timezone: "UTC", lat: 48.58, lng: 7.75 }],
+      transports: [],
+      accommodations: [],
+      trip: { drivingWindingFactor: 1.3, drivingAvgSpeedKph: 60 },
+    };
+    const hops = withDayMapHops(model, rows, "2026-01-02", new Map()).hops!;
+    expect(hops.map((h) => [h.fromId, h.toId])).toEqual([["A", "C"]]);
+    expect(hops[0].minutes).not.toBeNull();
+  });
+});

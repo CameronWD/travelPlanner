@@ -275,7 +275,7 @@ describe("buildDayModel (card 3.M)", () => {
     const m = buildDayModel(rows({ items: [item({ id: "A", date: "2026-12-11", startTime: "09:00", lat: 48.58, lng: 7.75, skipped: true })], accommodations: [] }), "2026-12-11");
     expect(m.hasEntries).toBe(true);
     expect(m.dayPlan!.timedItems.map((e) => e.item.id)).toEqual(["A"]);
-    expect(m.dayMap.points.filter((p) => p.id === "A")).toEqual([]);
+    expect(m.dayMap.points.filter((p) => p.kind === "item")).toHaveLength(0);
     expect(Object.keys(m.itemDirections)).toEqual([]);
   });
 
