@@ -177,7 +177,7 @@ export interface FlagItem {
   bookBy?: string | null;
   businessStatus?: string | null;
   statusCheckedAt?: Date | string | null;
-  /** CONTEXT.md "Skipped": left out of the packed-day and tight-connection counts. */
+  /** CONTEXT.md "Skipped": a Skipped Item raises no Flag. */
   skipped?: boolean | null;
 }
 

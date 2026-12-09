@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DndContext, KeyboardSensor, useDndContext, useSensor, useSensors, type CollisionDetection } from "@dnd-kit/core";
 
@@ -534,5 +534,14 @@ describe("DaySection Skipped Items", () => {
     expect(title.className).toContain("line-through");
     expect(within(title).getByText("(skipped)").className).toContain("sr-only");
     expect(screen.getByText("Picnic", { selector: "span[title]" }).className).not.toContain("line-through");
+  });
+
+  it("hides the To book badge on a Skipped Item but keeps Booked as history", () => {
+    const opera = skippedItems[2];
+    renderDay({ items: [{ ...opera, bookingState: "TO_BOOK" as const, bookBy: "2026-12-01" }] });
+    expect(screen.queryByText("To book")).toBeNull();
+    cleanup();
+    renderDay({ items: [opera] });
+    expect(screen.getAllByText(/^Booked/).length).toBeGreaterThan(0);
   });
 });

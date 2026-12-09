@@ -294,7 +294,7 @@ function DayRow({ stopId, dateISO, item, costs, homeCurrency, owner, attached, i
           </span>
         )}
         {refundLabel(item.refundable) && <span className="shrink-0 whitespace-nowrap text-meta font-bold">{refundLabel(item.refundable)}</span>}
-        <BookingStateBadge state={item.bookingState} bookBy={item.bookBy} compact className="text-meta" />
+        {!(struck && item.bookingState === "TO_BOOK") && <BookingStateBadge state={item.bookingState} bookBy={item.bookBy} compact className="text-meta" />}
         {rowCost && <span className="shrink-0 whitespace-nowrap text-meta font-bold tabular-nums">{rowCost}</span>}
         {item.photoUrl && <ItemPhotoThumb src={item.photoUrl} alt={item.title} />}
         {item.hiddenFromShares && (

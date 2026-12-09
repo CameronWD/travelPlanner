@@ -586,7 +586,7 @@ const PREVIEW_ACCOMMODATION_SELECT = { id: true, stopId: true, name: true, check
 const PREVIEW_ITEM_SELECT = {
   id: true, stopId: true, date: true, startTime: true, endTime: true, sortOrder: true, lat: true, lng: true, endLat: true, endLng: true, category: true,
   title: true, openingHours: true, slotTime: true, arriveByMinutes: true, bookingState: true, bookBy: true,
-  businessStatus: true, statusCheckedAt: true,
+  businessStatus: true, statusCheckedAt: true, skipped: true,
 } as const;
 
 /**

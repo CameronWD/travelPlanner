@@ -85,6 +85,16 @@ describe("loadHomePlanningData", () => {
     expect(db.item.findMany.mock.calls[0][0].select).toEqual(expect.objectContaining({ skipped: true }));
   });
 
+  it("Still to book leaves out a Skipped To-book Item", async () => {
+    loadTravelLookupFor.mockResolvedValue(new Map());
+    const item = (id: string, skipped: boolean) => ({
+      id, stopId: "s1", date: "2026-12-05", title: id, category: "SIGHTSEEING", bookingState: "TO_BOOK", bookBy: "2026-12-01", skipped,
+    });
+    db.item.findMany.mockResolvedValue([item("kept", false), item("dropped", true)]);
+    const out = await loadHomePlanningData("trip-1", "2026-12-05", "planning", TRIP, "u1");
+    expect(out.stillToBook.map((r) => r.id)).toEqual(["kept"]);
+  });
+
   it("D19: a failed travel lookup still returns the load, with every non-Flag step and no Flag step", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     loadTravelLookupFor.mockRejectedValue(new Error("travel times unreachable"));
