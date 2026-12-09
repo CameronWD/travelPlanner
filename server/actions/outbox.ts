@@ -47,6 +47,11 @@ function text(fd: FormData, key: string): string {
   return typeof value === "string" ? value : "";
 }
 
+// Didn't have it is sent as a flag with no score; an item queued before it existed has only a score.
+function formScore(fd: FormData): number | null {
+  return text(fd, "didntHaveIt") === "1" ? null : Number(text(fd, "score"));
+}
+
 type AcceptedPhoto = { refusal: string } | { file: File; small: Buffer | null };
 
 async function acceptPhoto(fd: FormData, tripId: string, kind: "Snack" | "Journal"): Promise<AcceptedPhoto> {
@@ -131,10 +136,9 @@ export async function sendOutboxSnack(fd: FormData): Promise<ActionResult> {
   // Everything the Outbox writes for this Snack carries its creation time, so an online change shows as a later one.
   const stamp = existing?.createdAt ?? new Date();
 
-  let verdict: { score: number; comment: string } | null = null;
-  const score = text(fd, "score");
-  if (score) {
-    const parsed = verdictSchema.safeParse({ score: Number(score), comment: text(fd, "comment") });
+  let verdict: { score: number | null; comment: string } | null = null;
+  if (text(fd, "score") || text(fd, "didntHaveIt") === "1") {
+    const parsed = verdictSchema.safeParse({ score: formScore(fd), comment: text(fd, "comment") });
     if (!parsed.success) return refuseFailure(validationResult(parsed.error));
     verdict = parsed.data;
   }
@@ -302,7 +306,7 @@ export async function sendOutboxVerdict(fd: FormData): Promise<ActionResult> {
   const who = await sender(fd);
   if ("refusal" in who) return who.refusal;
   const result = await writeVerdict(tripId, text(fd, "snackId"), who.user.id, {
-    score: Number(text(fd, "score")),
+    score: formScore(fd),
     comment: text(fd, "comment"),
   });
   return result.success ? ok() : refuseFailure(result);

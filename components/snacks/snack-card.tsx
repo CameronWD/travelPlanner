@@ -300,7 +300,7 @@ function VerdictTile({
   mine: boolean;
   name: string;
   author?: SnackPerson;
-  score: number;
+  score: number | null;
   comment: string;
   status?: OutboxStatus;
   onChange?: () => void;
@@ -312,7 +312,7 @@ function VerdictTile({
           {author ? <TravellerAvatar traveller={author} size={24} /> : null}
           <span className="min-w-0 break-words text-meta font-extrabold text-foreground">{name}</span>
         </div>
-        <ScoreChip score={score} size="sm" />
+        {score !== null && <ScoreChip score={score} size="sm" />}
       </div>
       {status ? <OutboxChip status={status} className="self-start" /> : null}
       {comment ? <p className="min-w-0 whitespace-pre-line break-words text-body font-semibold text-foreground">{comment}</p> : null}

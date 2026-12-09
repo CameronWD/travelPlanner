@@ -7,6 +7,7 @@ import {
   snackStopOptions,
   sortSnacks,
   viewVerdicts,
+  combinedOf,
   type SnackPerson,
   type SnackView,
   type StopSpan,
@@ -131,6 +132,65 @@ describe("viewVerdicts", () => {
     }
     expect(JSON.stringify(v)).not.toContain("tasty");
     expect(JSON.stringify(v)).not.toContain("grim");
+  });
+});
+
+describe("viewVerdicts with Didn't have it", () => {
+  it("leaves Didn't have it out of the combined score and the spread", () => {
+    const v = viewVerdicts(
+      [
+        { author: xanni, score: 7, comment: "" },
+        { author: cam, score: null, comment: "" },
+      ],
+      "cam",
+    );
+    expect(v).toMatchObject({
+      myVerdict: { score: null, comment: "" },
+      waitingOnMe: false,
+      qualifies: true,
+      combined: 7,
+      spread: null,
+    });
+    expect(v.verdicts).toContainEqual({ author: cam, mine: true, hidden: false, score: null, comment: "" });
+  });
+
+  it("has no combined score when nobody had it", () => {
+    const v = viewVerdicts(
+      [
+        { author: xanni, score: null, comment: "" },
+        { author: cam, score: null, comment: "" },
+      ],
+      "cam",
+    );
+    expect(v).toMatchObject({ qualifies: true, combined: null, spread: null });
+  });
+
+  it("averages and spreads only the scores", () => {
+    const v = viewVerdicts(
+      [
+        { author: xanni, score: 4, comment: "" },
+        { author: bea, score: 9, comment: "" },
+        { author: cam, score: null, comment: "" },
+      ],
+      "cam",
+    );
+    expect(v).toMatchObject({ combined: 6.5, spread: 5 });
+  });
+
+  it("hides another Traveller's Didn't have it until the viewer has given a Verdict", () => {
+    const v = viewVerdicts([{ author: xanni, score: null, comment: "skipped it" }], "cam");
+    expect(v.verdicts).toStrictEqual([{ author: xanni, mine: false, hidden: true }]);
+    expect(JSON.stringify(v)).not.toContain("skipped it");
+    expect(v).toMatchObject({ myVerdict: null, waitingOnMe: true, combined: null, spread: null });
+  });
+});
+
+describe("combinedOf", () => {
+  it("is the mean of the scores to 1 dp and their spread, ignoring nulls", () => {
+    expect(combinedOf([7, 7, 8])).toEqual({ combined: 7.3, spread: 1 });
+    expect(combinedOf([7, null])).toEqual({ combined: 7, spread: null });
+    expect(combinedOf([null, null])).toEqual({ combined: null, spread: null });
+    expect(combinedOf([])).toEqual({ combined: null, spread: null });
   });
 });
 
@@ -279,6 +339,18 @@ describe("sortSnacks", () => {
   });
 });
 
+describe("sortSnacks with Didn't have it", () => {
+  it("never ranks a Snack with no combined score as best or worst, nor one with no spread as divisive", () => {
+    const nobody = snack({ qualifies: true, combined: null, spread: null, createdAt: "2026-12-09T10:00:00.000Z" });
+    const oneScore = snack({ qualifies: true, combined: 2, spread: null, createdAt: "2026-12-08T10:00:00.000Z" });
+    const a = scored(8, 1, { createdAt: "2026-12-01T10:00:00.000Z" });
+    const b = scored(3, 4, { createdAt: "2026-12-02T10:00:00.000Z" });
+    expect(sortSnacks([nobody, a, b], "worst").map((s) => s.id)).toEqual([b.id, a.id, nobody.id]);
+    expect(sortSnacks([nobody, a, b], "best").map((s) => s.id)).toEqual([a.id, b.id, nobody.id]);
+    expect(sortSnacks([nobody, oneScore, a, b], "divisive").map((s) => s.id)).toEqual([b.id, a.id, nobody.id, oneScore.id]);
+  });
+});
+
 describe("snackHighlights", () => {
   it("returns null with two qualifying Snacks", () => {
     expect(snackHighlights([scored(8, 1), scored(5, 2)])).toBeNull();
@@ -345,6 +417,53 @@ describe("snackHighlights", () => {
       "bea",
       "cam",
     ]);
+  });
+
+  it("never names a Snack nobody had as best, worst or divisive", () => {
+    const nobody = snack({
+      qualifies: true,
+      combined: null,
+      spread: null,
+      createdAt: "2026-12-09T10:00:00.000Z",
+      verdicts: [
+        { author: xanni, mine: false, hidden: false, score: null, comment: "" },
+        { author: cam, mine: true, hidden: false, score: null, comment: "" },
+      ],
+    });
+    const best = scored(9, 1);
+    const mid = scored(5, 0);
+    const worst = scored(2, 3);
+    const h = snackHighlights([nobody, best, mid, worst]);
+    expect(h?.best.id).toBe(best.id);
+    expect(h?.worst.id).toBe(worst.id);
+    expect(h?.divisive.id).toBe(worst.id);
+    expect(JSON.stringify(h)).not.toContain(nobody.id);
+  });
+
+  it("counts a Snack nobody had towards too few", () => {
+    const nobody = () => snack({ qualifies: true, combined: null, spread: null });
+    expect(snackHighlights([nobody(), nobody(), nobody()])).toBeNull();
+    expect(snackHighlights([nobody(), scored(8, 1), scored(4, 2)])).toBeNull();
+  });
+
+  it("is null when no qualifying Snack has a spread to be divisive", () => {
+    const one = (combined: number) => snack({ qualifies: true, combined, spread: null });
+    expect(snackHighlights([one(7), one(5), one(3)])).toBeNull();
+  });
+
+  it("never makes a Didn't have it a favourite", () => {
+    const make = (n: number, camScore: number | null) =>
+      scored(7, 1, {
+        createdAt: `2026-12-0${n}T10:00:00.000Z`,
+        verdicts: [
+          { author: cam, mine: true, hidden: false, score: camScore, comment: "" },
+          visible(xanni, 6 + n, false),
+        ],
+      });
+    const h = snackHighlights([make(1, null), make(2, 4), make(3, null)]);
+    expect(h?.favourites.find((f) => f.person.id === "cam")).toMatchObject({ score: 4 });
+    const none = snackHighlights([make(1, null), make(2, null), make(3, null)]);
+    expect(none?.favourites.map((f) => f.person.id)).toEqual(["xanni"]);
   });
 
   it("returns null for a solo Traveller however many Snacks they score", () => {

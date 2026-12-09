@@ -9,7 +9,7 @@ export async function writeVerdict(
   tripId: string,
   snackId: string,
   authorId: string,
-  input: { score: number; comment: string },
+  input: { score: number | null; comment: string },
 ): Promise<ActionResult> {
   const parsed = verdictSchema.safeParse(input);
   if (!parsed.success) return validationResult(parsed.error);

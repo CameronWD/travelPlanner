@@ -11,7 +11,7 @@ const TONE = { best: "bg-teal", worst: "bg-coral", divisive: "bg-lilac", favouri
 
 const RECENT_COUNT = 4;
 
-const shownScores = (s: SnackView) => s.verdicts.flatMap((v) => (v.hidden ? [] : [v.score]));
+const shownScores = (s: SnackView) => s.verdicts.flatMap((v) => (v.hidden || v.score === null ? [] : [v.score]));
 
 export const placeLine = (s: SnackView) => [s.stop?.name ?? "On the way", s.where.trim()].filter(Boolean).join(" · ");
 

@@ -1245,7 +1245,7 @@ model SnackVerdict {
   id       String @id @default(cuid())
   snackId  String
   authorId String
-  score    Int
+  score    Int?
   comment  String @default("")
 
   snack  Snack @relation(fields: [snackId], references: [id], onDelete: Cascade)

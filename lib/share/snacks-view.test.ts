@@ -7,7 +7,7 @@ const stops: StopSpan[] = [
   { id: "s2", name: "Florence", arriveDate: "2026-12-03", departDate: "2026-12-05", sortOrder: 2 },
 ];
 const person = (id: string) => ({ id, name: `Name ${id}`, image: null });
-const snack = (id: string, date: string, scores: number[], extra: Partial<ShareSnackRaw> = {}): ShareSnackRaw => ({
+const snack = (id: string, date: string, scores: (number | null)[], extra: Partial<ShareSnackRaw> = {}): ShareSnackRaw => ({
   id,
   date,
   name: `Snack ${id}`,
@@ -45,6 +45,18 @@ describe("shareSnackViews", () => {
     expect(open.waitingOnMe).toBe(false);
     expect(open.stopOptions).toEqual([]);
     expect(open.addedBy).toBeNull();
+  });
+
+  it("counts Didn't have it as given and leaves it out of the combined score", () => {
+    const [open] = shareSnackViews([snack("1", "2026-12-01", [7, null])], ctx(["u1", "u2"]));
+    expect(open.qualifies).toBe(true);
+    expect(open.verdicts.map((v) => !v.hidden && v.score)).toEqual([7, null]);
+    expect(open.combined).toBe(7);
+    expect(open.spread).toBeNull();
+    const [nobody] = shareSnackViews([snack("1", "2026-12-01", [null, null])], ctx(["u1", "u2"]));
+    expect(nobody.qualifies).toBe(true);
+    expect(nobody.combined).toBeNull();
+    expect(nobody.spread).toBeNull();
   });
 
   it("is never all in with no members", () => {

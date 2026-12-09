@@ -162,7 +162,7 @@ function SnackRow({ snack, open, onToggle }: { snack: SnackView; open: boolean; 
                 <p className="text-meta font-extrabold leading-6">{v.author.name}</p>
                 {v.comment.trim() && <p className="whitespace-pre-wrap break-words text-body font-semibold leading-[1.4]">{v.comment}</p>}
               </div>
-              <ScoreChip score={v.score} size="sm" />
+              {v.score !== null && <ScoreChip score={v.score} size="sm" />}
             </li>
           ))}
         </ul>

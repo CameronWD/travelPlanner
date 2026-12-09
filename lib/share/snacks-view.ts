@@ -1,4 +1,4 @@
-import { snackStop, type SnackPerson, type SnackView, type StopSpan } from "@/lib/snacks";
+import { combinedOf, snackStop, type SnackPerson, type SnackView, type StopSpan } from "@/lib/snacks";
 
 export interface ShareSnackRaw {
   id: string;
@@ -8,7 +8,7 @@ export interface ShareSnackRaw {
   stopId: string | null;
   createdAt: string;
   photoId: string | null;
-  verdicts: { author: SnackPerson; score: number; comment: string }[];
+  verdicts: { author: SnackPerson; score: number | null; comment: string }[];
 }
 
 export function shareSnackViews(
@@ -23,7 +23,6 @@ export function shareSnackViews(
 
     const given = new Set(r.verdicts.map((v) => v.author.id));
     const allIn = ctx.memberIds.length > 0 && ctx.memberIds.every((id) => given.has(id));
-    const scores = r.verdicts.map((v) => v.score);
     const photoUrl = r.photoId ? `/share/${ctx.token}/journal-photo/${r.photoId}` : null;
 
     views.push({
@@ -40,8 +39,7 @@ export function shareSnackViews(
       myVerdict: null,
       waitingOnMe: false,
       qualifies: allIn,
-      combined: allIn ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null,
-      spread: allIn ? Math.max(...scores) - Math.min(...scores) : null,
+      ...(allIn ? combinedOf(r.verdicts.map((v) => v.score)) : { combined: null, spread: null }),
     });
   }
   return views;

@@ -12,6 +12,6 @@ export const snackSchema = z.object({
 });
 
 export const verdictSchema = z.object({
-  score: z.number().int().min(1).max(10),
+  score: z.number().int().min(1).max(10).nullable(),
   comment: z.string().trim().max(VERDICT_COMMENT_MAX),
 });
