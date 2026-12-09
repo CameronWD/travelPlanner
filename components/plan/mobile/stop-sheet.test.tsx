@@ -106,6 +106,15 @@ describe("StopSheet (PLAN.md §7.2)", () => {
   });
 });
 
+describe("StopSheet Skipped Items", () => {
+  it("strikes a Skipped Item's title through and says it is skipped", () => {
+    renderSheet({ dayItems: [ITEMS[0], { ...ITEMS[1], skipped: true }] });
+    const row = screen.getByRole("button", { name: "10:00 Louvre (skipped)" });
+    expect(within(row).getByText("Louvre").className).toContain("line-through");
+    expect(within(screen.getByRole("button", { name: "15:00 Check in" })).getByText("Check in").className).not.toContain("line-through");
+  });
+});
+
 describe("pickTopDay", () => {
   // Scroller top at 120 (below the sheet's header and tabs); 200px day blocks.
   const at = (scrolled: number) =>

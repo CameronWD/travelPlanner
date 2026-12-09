@@ -10,6 +10,7 @@ import { Segmented, SegmentedItem } from "@/components/ui/segmented";
 import { categoryDotClass } from "@/components/trip/category-dot";
 import { CATEGORIES } from "@/lib/categories";
 import { cn } from "@/lib/cn";
+import { countsTowardDay } from "@/lib/itinerary";
 import { formatDayLabel } from "@/lib/dates";
 import { Stepper } from "@/components/ui/stepper";
 import { StopBadge } from "@/components/plan/stop-badge";
@@ -294,14 +295,14 @@ export function StopSheet({
                             <div className="flex items-center gap-1.5">
                             <button
                               type="button"
-                              aria-label={`${`${it.startTime ?? ""} ${it.title}`.trim()}${owner ? ` (${owner})` : ""}`}
+                              aria-label={`${`${it.startTime ?? ""} ${it.title}`.trim()}${owner ? ` (${owner})` : ""}${countsTowardDay(it) ? "" : " (skipped)"}`}
                               onClick={() => onEditItem(it)}
                               className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left text-body"
                             >
                               <span className="w-12 shrink-0 text-meta font-bold tabular-nums">{it.startTime ?? ""}</span>
                               <DayDot category={it.category} />
                               <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-                                <span className="min-w-0 truncate font-semibold">{it.title}</span>
+                                <span className={cn("min-w-0 truncate font-semibold", !countsTowardDay(it) && "text-muted-foreground line-through")}>{it.title}</span>
                                 {/* ADR 0049 rule 3: on a Changeover day, the Stop whose Budget line this plan counts toward. */}
                                 {owner && (
                                   <span data-owner className="shrink-0 text-meta text-muted-foreground">

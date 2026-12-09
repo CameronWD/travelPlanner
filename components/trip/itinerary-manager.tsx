@@ -8,6 +8,7 @@ import { Plus, CalendarClock, GripVertical, MapPin, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button";
 import { toastRefused, toastRejected } from "@/components/ui/action-failure";
 import { cn } from "@/lib/cn";
+import { countsTowardDay } from "@/lib/itinerary";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { StopCardStop, ThingToDo } from "@/components/plan/types";
 import { toItemCardItem } from "@/components/plan/types";
@@ -1624,7 +1625,7 @@ export function ItineraryManager({
                 bodyId={`stop-body-${stop.id}`}
                 stay={surprised ? null : stay}
                 // Owned items only, so a changeover day's plans don't count twice.
-                plansCount={items.filter((it) => it.stopId === stop.id).length}
+                plansCount={items.filter((it) => it.stopId === stop.id && countsTowardDay(it)).length}
                 ideasCount={ideas.length}
                 isPending={isPending}
                 dragHandle={surprised ? undefined : dragHandle}
@@ -1768,7 +1769,7 @@ export function ItineraryManager({
     const items = dayItemsByStopId?.get(stop.id) ?? [];
     const stay = stayStatus(stop, stop.accommodations);
     // Owned items only, so a changeover day's plans don't count twice.
-    const plansCount = items.filter((it) => it.stopId === stop.id).length;
+    const plansCount = items.filter((it) => it.stopId === stop.id && countsTowardDay(it)).length;
 
     return (
       <React.Fragment key={stop.id}>
