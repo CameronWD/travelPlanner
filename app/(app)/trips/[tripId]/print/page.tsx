@@ -161,6 +161,7 @@ export default async function PrintPage({
       link: item.link,
       booking: item.booking,
       surprise: item.surprise,
+      skipped: item.skipped,
     })),
     transports: transports.map((t) => ({
       id: t.id,
@@ -489,7 +490,8 @@ export default async function PrintPage({
                                     {item.startTime}
                                   </span>
                                   <div>
-                                    <span className="font-semibold">{item.title}</span>
+                                    <span className={cn("font-semibold", item.skipped && "text-muted-foreground line-through")}>{item.title}</span>
+                                    {item.skipped && <span className="ml-1 text-meta text-muted-foreground">(skipped)</span>}
                                     {timeLabel && item.endTime && (
                                       <span className="ml-1 text-meta text-muted-foreground">({timeLabel})</span>
                                     )}
@@ -514,7 +516,8 @@ export default async function PrintPage({
                                 className="mb-1 flex items-start gap-2 text-body"
                               >
                                 <Clock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                                <span>{entry.item.title}</span>
+                                <span className={cn(entry.item.skipped && "text-muted-foreground line-through")}>{entry.item.title}</span>
+                                {entry.item.skipped && <span className="text-meta text-muted-foreground">(skipped)</span>}
                               </div>
                             ))}
                           </div>
