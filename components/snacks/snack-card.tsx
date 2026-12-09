@@ -311,10 +311,10 @@ function VerdictTile({
       <div className={cn("grid min-w-0 items-center gap-x-2 gap-y-1.5", author ? "grid-cols-[auto_minmax(0,1fr)]" : "grid-cols-1")}>
         {author ? <TravellerAvatar traveller={author} size={24} className="shrink-0" /> : null}
         <span className="min-w-0 truncate text-meta font-extrabold text-foreground">{name}</span>
-        <div className={cn("flex min-h-9 min-w-0 items-center gap-2", author && "col-start-2")}>
+        <div className="col-span-full flex min-h-9 min-w-0 items-center gap-2">
           <VerdictChip score={score} size="sm" />
           {mine && onChange ? (
-            <Button type="button" variant="ghost" size="sm" onClick={onChange} className={cn("shrink-0 px-1", SM_HIT)}>
+            <Button type="button" variant="ghost" size="sm" onClick={onChange} className={cn("-mr-1.5 ml-auto shrink-0 px-1", SM_HIT)}>
               Change
             </Button>
           ) : null}

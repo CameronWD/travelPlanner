@@ -292,12 +292,12 @@ describe("SnackCard", () => {
     expect(name).not.toHaveClass("flex-1");
     const chipLine = name.nextElementSibling as HTMLElement;
     expect(name.parentElement).toHaveClass("grid", "grid-cols-[auto_minmax(0,1fr)]");
-    expect(chipLine).toHaveClass("flex", "items-center", "min-h-9", "col-start-2");
+    expect(chipLine).toHaveClass("flex", "items-center", "min-h-9", "col-span-full");
     expect(chipLine).not.toHaveClass("flex-wrap");
     expect(within(chipLine).getByText("7")).toBeInTheDocument();
     expect(within(chipLine).queryByRole("button", { name: "Change" })).not.toBeInTheDocument();
     const myChipLine = screen.getByRole("button", { name: "Change" }).parentElement!;
-    expect(myChipLine).toHaveClass("flex", "items-center", "min-h-9", "col-start-2");
+    expect(myChipLine).toHaveClass("flex", "items-center", "min-h-9", "col-span-full");
     expect(within(myChipLine).getByText("6")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Change" }));
     expect(screen.getByRole("button", { name: "Update verdict" })).toBeInTheDocument();
