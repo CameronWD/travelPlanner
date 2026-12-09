@@ -263,8 +263,9 @@ export default async function SharePage({
       ? db.item.findMany({
           // hiddenFromShares: false whatever the dials say (ADR 0051 floor) —
           // an Item marked hidden never reaches the public page, even when
-          // includeDailyPlans is on.
-          where: { tripId, ...REAL_PLAN, hiddenFromShares: false, ...v.where.item },
+          // includeDailyPlans is on. A Skipped Item did not happen, so no
+          // share surface tells of it (CONTEXT.md Skipped).
+          where: { tripId, ...REAL_PLAN, hiddenFromShares: false, skipped: false, ...v.where.item },
           orderBy: [{ date: "asc" }, { sortOrder: "asc" }],
           select: {
             id: true,
@@ -275,7 +276,6 @@ export default async function SharePage({
             endTime: true,
             stopId: true,
             address: true,
-            skipped: true,
             // link, booking, notes intentionally omitted
           },
         })
@@ -342,7 +342,6 @@ export default async function SharePage({
       endTime: item.endTime,
       stopId: item.stopId,
       address: item.address,
-      skipped: "skipped" in item && item.skipped,
     })),
     transports: transports.map((t) => ({
       id: t.id,
@@ -602,7 +601,7 @@ export default async function SharePage({
         now,
       )
     : scope.includeDailyPlans && todayPlan
-      ? buildShareRows(todayPlan, { withAddress: false, stopNames }).filter((r) => !r.skipped)
+      ? buildShareRows(todayPlan, { withAddress: false, stopNames })
       : null;
 
   // ── Journal ──
@@ -654,7 +653,7 @@ export default async function SharePage({
       thumbs: stopThumbs(days.flatMap((d) => d.polaroids)),
       summary: stopSummary({
         stays: accommodations.filter((a) => a.stopId === s.id),
-        plans: days.reduce((n, d) => n + d.rows.filter((r) => r.kind === "item" && !r.skipped).length, 0),
+        plans: days.reduce((n, d) => n + d.rows.filter((r) => r.kind === "item").length, 0),
         includeAccommodation: scope.includeAccommodation,
         includeDailyPlans: scope.includeDailyPlans,
         country: s.country,

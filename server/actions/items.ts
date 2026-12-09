@@ -1268,7 +1268,7 @@ async function itemTodayISO(item: { tripId: string; stopId: string | null }): Pr
 
 export async function setItemSkipped(itemId: string, skipped: boolean): Promise<ActionResult> {
   const item = await requireItemAccess(itemId);
-  if (!item.date || item.date > (await itemTodayISO(item))) return formFail(NOT_YET_SKIPPABLE);
+  if (!item.date || (skipped && item.date > (await itemTodayISO(item)))) return formFail(NOT_YET_SKIPPABLE);
 
   const before = await db.item.findUnique({ where: { id: itemId } });
   const after = await db.item.update({ where: { id: itemId }, data: { skipped } });

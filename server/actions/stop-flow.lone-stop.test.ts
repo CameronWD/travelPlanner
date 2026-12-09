@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { scheduleLoneStopTx } from "./stop-flow";
+import { scheduleLoneStopTx, shiftStopPayloadTx } from "./stop-flow";
 
 vi.mock("./stop-flow", async (orig) => {
   const mod = await orig<typeof import("./stop-flow")>();
@@ -108,7 +108,7 @@ describe("scheduleLoneStopTx (ADR 0073)", () => {
       accommodations: [{ id: "a1", checkIn: "2026-11-04", checkOut: "2026-11-06" }],
     });
     await expect(scheduleLoneStopTx(t.client, "trip1", null, "follow")).resolves.toBe(true);
-    expect(t.itemUpdate).toHaveBeenCalledWith({ where: { id: "i1" }, data: { date: "2026-11-11" } });
+    expect(t.itemUpdate).toHaveBeenCalledWith({ where: { id: "i1" }, data: { date: "2026-11-11", skipped: false } });
     expect(t.accommodationUpdate).toHaveBeenCalledWith({
       where: { id: "a1" },
       data: { checkIn: "2026-11-10", checkOut: "2026-11-12" },
@@ -120,5 +120,19 @@ describe("scheduleLoneStopTx (ADR 0073)", () => {
     await scheduleLoneStopTx(t.client, "trip1", null, "fill");
     expect(t.itemUpdate).not.toHaveBeenCalled();
     expect(t.accommodationUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe("shiftStopPayloadTx and Skipped (CONTEXT.md Skipped)", () => {
+  it("a ripple that moves an Item's day clears Skipped; a re-file that keeps its day leaves it", async () => {
+    const t = tx({
+      trip: null,
+      stops: [{ ...rough, id: "s2", arriveDate: "2026-11-04", departDate: "2026-11-08", timezone: null }],
+      items: [{ id: "moved", date: "2026-11-05", stopId: "s1" }, { id: "kept", date: "2026-11-07", stopId: "s1" }],
+    });
+    await shiftStopPayloadTx(t.client, { id: "s1", arriveDate: "2026-11-04" }, "2026-11-04", "2026-11-06");
+    await shiftStopPayloadTx(t.client, { id: "s1", arriveDate: "2026-11-04" }, "2026-11-05", "2026-11-07");
+    expect(t.itemUpdate).toHaveBeenCalledWith({ where: { id: "kept" }, data: { date: "2026-11-07", stopId: "s2" } });
+    expect(t.itemUpdate).toHaveBeenCalledWith({ where: { id: "moved" }, data: { date: "2026-11-06", skipped: false } });
   });
 });

@@ -3582,6 +3582,21 @@ describe("setItemSkipped", () => {
     expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "item-1" }, data: { skipped: false } });
   });
 
+  it("un-skips even on a day still to come (a Stop ripple can carry a Skipped Item there)", async () => {
+    itemFindUniqueMock.mockResolvedValueOnce(guardRow({ date: "2026-07-09" })).mockResolvedValueOnce(fullRow({ date: "2026-07-09", skipped: true }));
+    itemUpdateMock.mockResolvedValue(fullRow({ date: "2026-07-09", skipped: false }));
+
+    expect(await setItemSkipped("item-1", false)).toEqual({ success: true });
+    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "item-1" }, data: { skipped: false } });
+  });
+
+  it("refuses to un-skip an Item with no day", async () => {
+    itemFindUniqueMock.mockResolvedValueOnce(guardRow({ date: null }));
+
+    expect(await setItemSkipped("item-1", false)).toEqual({ success: false, errors: { _: ["Only a day that has come can be skipped."] } });
+    expect(itemUpdateMock).not.toHaveBeenCalled();
+  });
+
   it("refuses a day that has not come yet, and writes nothing", async () => {
     itemFindUniqueMock.mockResolvedValueOnce(guardRow({ date: "2026-07-05" }));
 
