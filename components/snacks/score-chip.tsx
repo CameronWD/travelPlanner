@@ -45,6 +45,7 @@ export function VerdictChip({ score, size = "md" }: { score: number | null; size
       className={cn(
         "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full border-2 border-dashed border-border-soft font-display font-extrabold leading-none text-muted-foreground",
         SIZE_CLASS[size],
+        size === "sm" && "px-2",
       )}
     >
       {SKIPPED_VERDICT}

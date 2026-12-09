@@ -79,7 +79,7 @@ export function VerdictButtons({
         disabled={disabled}
         onClick={() => onChange("skipped")}
         className={cn(
-          "h-11 self-start rounded-full border-2 border-dashed px-4 font-display text-meta font-extrabold transition-[transform,box-shadow,background-color] duration-fast ease-pop",
+          "h-11 w-full rounded-md border-2 border-dashed px-4 font-display text-body font-extrabold transition-[transform,box-shadow,background-color] duration-fast ease-pop",
           "focus-visible:outline-[3px] focus-visible:outline-offset-1 focus-visible:outline-ring disabled:opacity-45",
           didnt
             ? "-translate-x-px -translate-y-px border-solid border-border bg-muted text-foreground shadow-hard-1"
