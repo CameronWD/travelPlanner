@@ -210,7 +210,7 @@ export async function shiftStopPayloadTx(
       where: { id: s.id },
       // `stopId` is written only on a re-file, so a plain date shift keeps the
       // Item on its current Stop's Budget line exactly as before.
-      data: { date: s.date, ...(s.stopId ? { stopId: s.stopId } : {}) },
+      data: { date: s.date, ...(s.stopId ? { stopId: s.stopId } : {}), ...(s.date !== s.prevDate && { skipped: false }) },
     });
   }
   for (const s of accShifts) {

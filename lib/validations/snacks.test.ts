@@ -22,6 +22,9 @@ describe("verdictSchema", () => {
   it.each([1, 10])("accepts the score %s", (score) => {
     expect(verdictSchema.safeParse({ score, comment: "" }).success).toBe(true);
   });
+  it("accepts Skipped, a score of none", () => {
+    expect(verdictSchema.safeParse({ score: null, comment: "" })).toMatchObject({ success: true, data: { score: null } });
+  });
   it("accepts a 200-character comment and refuses 201", () => {
     expect(verdictSchema.safeParse({ score: 5, comment: "a".repeat(200) }).success).toBe(true);
     expect(verdictSchema.safeParse({ score: 5, comment: "a".repeat(201) }).success).toBe(false);

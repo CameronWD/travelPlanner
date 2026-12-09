@@ -50,7 +50,7 @@ function snack(
 const sn1 = snack("sn1", "Pretzel", MUNICH, [2, 10], "2026-12-01T10:00:00.000Z");
 const sn2 = snack("sn2", "Strudel", VIENNA, [9, 9], "2026-12-02T10:00:00.000Z");
 const sn3 = snack("sn3", "Goulash", VIENNA, [3, 5], "2026-12-03T10:00:00.000Z");
-const sn4 = snack("sn4", "Mystery", MUNICH, null, "2026-12-04T10:00:00.000Z");
+const sn4 = snack("sn4", "Mystery", MUNICH, [7, 8], "2026-12-04T10:00:00.000Z");
 const snacks = [sn1, sn2, sn3, sn4];
 const chips: ShareSnackChip[] = [
   { key: "s1", label: "Munich", count: 2 },
@@ -83,13 +83,12 @@ describe("SnackBoard", () => {
     expect(rowNames()).toEqual(["Mystery", "Goulash", "Strudel", "Pretzel"]);
   });
 
-  it("Best ranks all-in Snacks by combined score with pending last", () => {
+  it("Best ranks Snacks by combined score", () => {
     renderBoard();
     const sort = within(screen.getByRole("group", { name: "Sort" }));
     fireEvent.click(sort.getByRole("button", { name: "Best" }));
     expect(sort.getByRole("button", { name: "Best" }).getAttribute("aria-pressed")).toBe("true");
-    expect(rowNames()).toEqual(["Strudel", "Pretzel", "Goulash", "Mystery"]);
-    expect(screen.getByText("Verdicts pending")).toBeTruthy();
+    expect(rowNames()).toEqual(["Strudel", "Mystery", "Pretzel", "Goulash"]);
   });
 
   it("filters by a Stop chip", () => {
@@ -107,6 +106,16 @@ describe("SnackBoard", () => {
     expect(within(verdicts).getByText("Flaky and buttery")).toBeTruthy();
     expect(within(verdicts).getByText("2")).toBeTruthy();
     expect(within(verdicts).getByText("10")).toBeTruthy();
+  });
+
+  it("shows a Skipped for a null score and no combined number on a row", () => {
+    const sn = snack("n", "Odd", MUNICH, [4, 8], "2026-12-06T10:00:00.000Z");
+    sn.verdicts = [sn.verdicts[0], { ...sn.verdicts[1], score: null } as SnackView["verdicts"][number]];
+    renderBoard([sn]);
+    const verdicts = within(list()).getByRole("list", { name: "Verdicts on Odd" });
+    expect(within(verdicts).getByText("Skipped")).toBeTruthy();
+    expect(within(list()).queryByRole("img", { name: "Score 6" })).toBeNull();
+    expect(within(list()).getAllByRole("img", { name: /^Score/ })).toHaveLength(1);
   });
 
   it("places a Gap-day Snack On the way", () => {

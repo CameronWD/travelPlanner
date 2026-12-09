@@ -176,7 +176,7 @@ interface DayItemRow {
   sortOrder: number; stopId: string | null; lat: number | null; lng: number | null; placeId: string | null; address: string | null;
   endAddress: string | null; endLat: number | null; endLng: number | null; endPlaceId: string | null;
   link: string | null; booking: string | null; notes: string | null; hiddenFromShares: boolean;
-  photoAttachmentId: string | null; surprise: SurpriseView | null;
+  photoAttachmentId: string | null; surprise: SurpriseView | null; skipped: boolean;
   /** CONTEXT.md "Booking state" — as stored (the effective state). */
   bookingState: BookingState; bookingStateSet: boolean; nothingToAttach?: boolean; bookBy: string | null;
   /** CONTEXT.md "Slot time" — the ticket's time, how early to be there, and whether it can be refunded. */
@@ -319,7 +319,7 @@ function deriveTrip(rows: DayRows): TripDerived {
         hiddenFromShares: i.hiddenFromShares, photoUrl: itemPhotoUrl(i, attachmentsById), surprise: i.surprise,
         bookingState: i.bookingState, bookingStateSet: i.bookingStateSet, nothingToAttach: i.nothingToAttach, bookBy: i.bookBy,
         slotTime: i.slotTime, arriveByMinutes: i.arriveByMinutes, refundable: i.refundable,
-        openingHours: i.openingHours, tryList: i.tryList,
+        openingHours: i.openingHours, tryList: i.tryList, skipped: i.skipped,
       })),
       transports: rows.transports.map((t) => ({
         id: t.id, mode: t.mode as TransportMode, fromStopId: t.fromStopId, toStopId: t.toStopId,
@@ -439,7 +439,7 @@ export function buildEditorBase(tripId: string, rows: DayRows, costs: CostRow[])
   const attachmentsById = new Map(rows.attachments.map((a) => [a.id, { url: a.url }]));
   return {
     tripId,
-    stops: stops.map((s) => ({ id: s.id, name: s.name, timezone: s.timezone, arriveDate: s.arriveDate, lat: s.lat, lng: s.lng })),
+    stops: stops.map((s) => ({ id: s.id, name: s.name, timezone: s.timezone, arriveDate: s.arriveDate, departDate: s.departDate, lat: s.lat, lng: s.lng })),
     homeCurrency: trip.homeCurrency,
     homeBaseName: trip.homeName,
     homeTimezone: trip.homeTimezone,

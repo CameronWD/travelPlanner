@@ -10,6 +10,12 @@ function appendPhoto(fd: FormData, photo: OutboxPhoto) {
   if (photo.small) fd.set("small", new File([photo.small], "small.webp", { type: "image/webp" }));
 }
 
+function appendVerdict(fd: FormData, verdict: { score: number | null; comment: string }) {
+  if (verdict.score === null) fd.set("skipped", "1");
+  else fd.set("score", String(verdict.score));
+  fd.set("comment", verdict.comment);
+}
+
 function formFor(item: OutboxItem): FormData {
   const fd = new FormData();
   fd.set("tripId", item.tripId);
@@ -36,10 +42,7 @@ async function dispatch(item: OutboxItem): Promise<ActionResult> {
       fd.set("where", item.snack.where);
       fd.set("stopId", item.snack.stopId ?? "");
       if (item.photo) appendPhoto(fd, item.photo);
-      if (item.verdict) {
-        fd.set("score", String(item.verdict.score));
-        fd.set("comment", item.verdict.comment);
-      }
+      if (item.verdict) appendVerdict(fd, item.verdict);
       return sendOutboxSnack(fd);
     }
     case "journal": {
@@ -53,8 +56,7 @@ async function dispatch(item: OutboxItem): Promise<ActionResult> {
     case "verdict": {
       const fd = formFor(item);
       fd.set("snackId", item.snackId);
-      fd.set("score", String(item.score));
-      fd.set("comment", item.comment);
+      appendVerdict(fd, item);
       return sendOutboxVerdict(fd);
     }
   }

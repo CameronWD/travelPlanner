@@ -47,7 +47,7 @@ describe("MobileStopRow (PLAN.md §7.1)", () => {
     expect(screen.getByText(/The Hoxton · 9 plans/)).toBeInTheDocument();
     expect(container.querySelector("svg")).toBeTruthy();
     expect(screen.getByText(`10${PLAN_RANGE_DASH}15 Dec`, { normalizer: (t) => t })).toBeInTheDocument();
-    expect(screen.getByText("5n")).toBeInTheDocument();
+    expect(screen.getByText("5 nights")).toBeInTheDocument();
   });
 
   it("the number badge is the shared StopBadge at 36px, in the Stop's own colour, dashed and grey when rough", () => {
@@ -81,7 +81,7 @@ describe("MobileStopRow (PLAN.md §7.1)", () => {
     expect(screen.getByText("No bed yet · 1 plan")).toBeInTheDocument();
   });
 
-  it("a rough row: dashed, no card background/shadow, no subtitle, Rough + ~5n, dragProps spread", () => {
+  it("a rough row: dashed, no card background/shadow, no subtitle, Rough + ~5 nights, dragProps spread", () => {
     const { container } = renderRow({
       stop: ROUGH,
       stay: null,
@@ -96,7 +96,7 @@ describe("MobileStopRow (PLAN.md §7.1)", () => {
     expect(screen.queryByText("Drag to reorder")).not.toBeInTheDocument();
     expect(row.querySelectorAll("span.truncate.text-meta")).toHaveLength(0);
     expect(screen.getByText("Rough")).toBeInTheDocument();
-    expect(screen.getByText("~5n")).toBeInTheDocument();
+    expect(screen.getByText("~5 nights")).toBeInTheDocument();
     expect(container).toBeTruthy();
   });
 
@@ -112,11 +112,16 @@ describe("MobileStopRow (PLAN.md §7.1)", () => {
     expect(container.innerHTML).not.toMatch(/shadow-soft|border-border\/70|bg-card\/40/);
   });
 
-  it("a same-day stop reads 'Same day' with no '0n' pill, like the desktop row (LA-187)", () => {
+  it("a one-night stay reads '1 night'", () => {
+    renderRow({ stop: { ...DATED, id: "one", name: "Lyon", arriveDate: "2026-10-11", departDate: "2026-10-12" } });
+    expect(screen.getByText("1 night")).toBeInTheDocument();
+  });
+
+  it("a same-day stop reads 'Same day' with no 0 nights pill, like the desktop row (LA-187)", () => {
     renderRow({ stop: { ...DATED, id: "apo", name: "Apollo Bay", arriveDate: "2026-10-11", departDate: "2026-10-11" } });
     expect(screen.getByText("Same day")).toBeInTheDocument();
     expect(screen.queryByText("11–11 Oct")).not.toBeInTheDocument();
-    expect(screen.queryByText("0n")).not.toBeInTheDocument();
+    expect(screen.queryByText("0 nights")).not.toBeInTheDocument();
     // A normal stay is untouched.
     expect(screen.queryByText(`10${PLAN_RANGE_DASH}15 Dec`, { normalizer: (t) => t })).not.toBeInTheDocument();
   });

@@ -79,7 +79,7 @@ export async function readDayRows<X>(
         id: true, title: true, category: true, date: true, startTime: true, endTime: true, sortOrder: true, stopId: true,
         lat: true, lng: true, placeId: true, endAddress: true, endLat: true, endLng: true, endPlaceId: true, address: true, link: true, booking: true, notes: true, hiddenFromShares: true, photoAttachmentId: true,
         slotTime: true, arriveByMinutes: true, refundable: true, openingHours: true, tryList: true,
-        bookingState: true, bookingStateSet: true, nothingToAttach: true, bookBy: true,
+        bookingState: true, bookingStateSet: true, nothingToAttach: true, bookBy: true, skipped: true,
       },
     }),
     db.transport.findMany({
@@ -143,7 +143,7 @@ export async function readDayRows<X>(
       booking: p.booking, notes: p.notes, hiddenFromShares: p.hiddenFromShares, photoAttachmentId: p.photoAttachmentId,
       slotTime: p.slotTime, arriveByMinutes: p.arriveByMinutes, refundable: p.refundable, openingHours: p.openingHours, tryList: p.tryList,
       bookingState: p.bookingState, bookingStateSet: p.bookingStateSet, nothingToAttach: p.nothingToAttach, bookBy: p.bookBy,
-      surprise: p.surprise,
+      surprise: p.surprise, skipped: false,
     })),
   ];
 

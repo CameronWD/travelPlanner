@@ -166,6 +166,7 @@ interface ForkSourceItem {
   openingHours?: string | null;
   /** CONTEXT.md "Try list" (R6) — copied as stored, ticks included. */
   tryList?: string | null;
+  skipped?: boolean;
 }
 
 interface ForkSourceCost {
@@ -324,6 +325,7 @@ export interface ForkPlan {
       refundable: boolean | null;
       openingHours: string | null;
       tryList: string | null;
+      skipped: boolean;
     };
   }>;
   costs: Array<{
@@ -409,6 +411,7 @@ export function buildForkPlan(source: ForkSource): ForkPlan {
         slotTime: it.slotTime ?? null, arriveByMinutes: it.arriveByMinutes ?? null, refundable: it.refundable ?? null,
         openingHours: it.openingHours ?? null,
         tryList: it.tryList ?? null,
+        skipped: it.skipped ?? false,
       },
     })),
     costs: source.costs.map((c) => ({

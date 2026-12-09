@@ -68,6 +68,7 @@ export interface ItineraryItem {
   openingHours?: OpeningHours | null;
   /** CONTEXT.md "Try list": things to try there, ticked on the day; null/absent = none. */
   tryList?: TryList | null;
+  skipped?: boolean;
 }
 
 export interface ItineraryTransport extends TransportDetails {

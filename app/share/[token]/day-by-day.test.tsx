@@ -99,7 +99,7 @@ describe("DayByDay (SHARE.md §7)", () => {
     expect(marker.className).toMatch(/size-7/);
     expect(marker.className).toMatch(/bg-hue-/);
     expect(within(folded).getByText("Ritz +1 · 3 plans")).toBeInTheDocument();
-    expect(within(folded).getByText("5n").className).toMatch(/bg-hue-/);
+    expect(within(folded).getByText("5 nights").className).toMatch(/bg-hue-/);
     expect(within(folded).getAllByText(/5–10 Dec/).length).toBeGreaterThan(0);
   });
 
@@ -117,7 +117,7 @@ describe("DayByDay (SHARE.md §7)", () => {
     const tokens = name.className.split(/\s+/);
     for (const banned of ["truncate", "break-words", "break-all", "[overflow-wrap:anywhere]"]) expect(tokens).not.toContain(banned);
     expect(tokens).toContain("min-w-0");
-    expect(within(folded).getByText("5n")).toBeInTheDocument();
+    expect(within(folded).getByText("5 nights")).toBeInTheDocument();
   });
 
   it("a folded Stop stacks on a phone: the summary may wrap, and the dates and chip share one row", () => {
@@ -126,7 +126,7 @@ describe("DayByDay (SHARE.md §7)", () => {
     const summary = within(folded).getByText("Ritz +1 · 3 plans");
     expect(summary.className.split(/\s+/)).not.toContain("truncate");
     const dates = within(folded).getByText(/5–10 Dec/);
-    expect(dates.parentElement).toBe(within(folded).getByText("5n").parentElement);
+    expect(dates.parentElement).toBe(within(folded).getByText("5 nights").parentElement);
     expect(folded.className).toMatch(/\bgrid\b/);
     expect(folded.className).toMatch(/sm:flex/);
   });

@@ -6,12 +6,14 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "@/components/ui/button";
 import { AttachmentLink } from "@/components/trip/attachment-link";
 import { attachmentName } from "@/lib/attachment-name";
+import { splitBookingFiles } from "@/lib/booking-files";
 import { cn } from "@/lib/cn";
 import type { DetailsView } from "@/lib/details-view";
 import { directionsFromHereUrl, mapsUrl } from "@/lib/map/maps";
 import type { LocalMode } from "@/lib/travel-times/hops";
 import { recordUsageAction } from "@/lib/usage/client";
 import { RefundTag } from "@/components/money/refund-tag";
+import { DidntDoChoice, type DidntDo } from "@/components/trip/didnt-do";
 
 const LABEL = "text-label text-muted-foreground";
 
@@ -21,6 +23,20 @@ function Row({ row, label, children }: { row: string; label: string; children: R
       <h3 className={LABEL}>{label}</h3>
       {children}
     </section>
+  );
+}
+
+function FileLink({ file: f }: { file: DetailsView["files"][number] }) {
+  return (
+    <AttachmentLink
+      href={f.url}
+      mime={f.mime}
+      className="flex min-h-11 w-full items-center gap-2.5 rounded-xl border-2 border-border bg-card px-3.5 py-2 text-body font-semibold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      <FileText className="size-4 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 break-words">{attachmentName(f)}</span>
+      {f.filedOn ? <span className="text-meta font-semibold text-muted-foreground"><span className="sr-only">on </span>{f.filedOn}</span> : null}
+    </AttachmentLink>
   );
 }
 
@@ -46,6 +62,7 @@ export function DetailsSheet({
   onEdit,
   mode,
   canEdit = true,
+  didntDo,
 }: {
   view: DetailsView;
   open: boolean;
@@ -53,6 +70,7 @@ export function DetailsSheet({
   onEdit: () => void;
   mode: LocalMode | null;
   canEdit?: boolean;
+  didntDo?: DidntDo;
 }) {
   const [copied, setCopied] = React.useState(false);
   const copiedTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -69,6 +87,7 @@ export function DetailsSheet({
     });
   }
 
+  const { own, partner } = splitBookingFiles(view.files);
   const destination = view.place ?? (view.address ? { address: view.address } : null);
   const mapHref = view.address
     ? mapsUrl({ lat: view.place?.lat, lng: view.place?.lng, address: view.address, label: view.title })
@@ -95,18 +114,13 @@ export function DetailsSheet({
 
         {view.files.length > 0 ? (
           <div data-row="files" className="flex flex-col gap-2">
-            {view.files.map((f) => (
-              <AttachmentLink
-                key={f.id}
-                href={f.url}
-                mime={f.mime}
-                className="flex min-h-11 w-full items-center gap-2.5 rounded-xl border-2 border-border bg-card px-3.5 py-2 text-body font-semibold focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                <FileText className="size-4 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 break-words">{attachmentName(f)}</span>
-                {f.filedOn ? <span className="text-meta font-semibold text-muted-foreground">on {f.filedOn}</span> : null}
-              </AttachmentLink>
-            ))}
+            {own.map((f) => <FileLink key={f.id} file={f} />)}
+            {partner.length > 0 ? (
+              <>
+                <p className="text-meta font-semibold text-muted-foreground">Rest of this booking</p>
+                {partner.map((f) => <FileLink key={f.id} file={f} />)}
+              </>
+            ) : null}
           </div>
         ) : null}
 
@@ -200,6 +214,7 @@ export function DetailsSheet({
 
         {canEdit ? (
           <DialogFooter data-row="edit">
+            {didntDo ? <DidntDoChoice didntDo={didntDo} onMoved={() => onOpenChange(false)} /> : null}
             <Button type="button" variant="secondary" onClick={onEdit}>
               Edit
             </Button>

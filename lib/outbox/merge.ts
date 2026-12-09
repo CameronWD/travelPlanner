@@ -18,7 +18,7 @@ export function waitingVerdict(
   items: OutboxItem[],
   snackId: string,
   serverIds: ReadonlySet<string> = NONE,
-): { score: number; comment: string; status: OutboxStatus } | null {
+): { score: number | null; comment: string; status: OutboxStatus } | null {
   const shown = items.filter((item) => !serverIds.has(item.id));
   const standalone = shown.find((item) => item.kind === "verdict" && item.snackId === snackId);
   if (standalone?.kind === "verdict") return { score: standalone.score, comment: standalone.comment, status: standalone.status };

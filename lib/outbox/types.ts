@@ -25,10 +25,10 @@ export type OutboxItem =
       kind: "snack";
       snack: { date: string; name: string; where: string; stopId: string | null };
       photo: OutboxPhoto | null;
-      verdict: { score: number; comment: string } | null;
+      verdict: { score: number | null; comment: string } | null;
     })
   | (Base & { kind: "journal"; date: string; caption: string; hiddenFromShares: boolean; photo: OutboxPhoto })
-  | (Base & { kind: "verdict"; snackId: string; score: number; comment: string });
+  | (Base & { kind: "verdict"; snackId: string; score: number | null; comment: string });
 
 export type SendResult = { ok: true } | { ok: false; retry: false; message: string };
 

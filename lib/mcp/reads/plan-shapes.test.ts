@@ -10,6 +10,7 @@ import {
   toMcpItem,
   toMcpTransport,
   withPlaceholders,
+  MCP_DATED_ITEM_SELECT,
   type McpItemRow,
   type McpStopRow,
 } from "./plan-shapes";
@@ -181,7 +182,7 @@ describe("toMcpItem / toMcpTransport", () => {
       booking: null, notes: null, files: [], surprise: null, date: "2027-06-02", stopId: "s1",
       bookingState: "NONE", bookBy: null, slotTime: null, arriveByMinutes: null, refundable: "UNKNOWN",
       openingHours: null, tryList: null, owningStop: { id: "s1", name: "Porto" },
-      nothingToAttach: false, needsBookingConfirmation: false,
+      nothingToAttach: false, needsBookingConfirmation: false, skipped: false,
     });
   });
 
@@ -292,5 +293,30 @@ describe("Try list (CONTEXT.md Try list)", () => {
     expect(toMcpItem(datedItem({ id: "i1", date: "2027-06-02", tryList: JSON.stringify(list) }), noFiles, new Map(), none).tryList).toEqual(list);
     const out = withPlaceholders([], { placeholderItems: [placeholder()], views: { stops: new Map(), items: new Map() } });
     expect(out[0].tryList).toBeNull();
+  });
+});
+
+describe("Skipped in the Claude reads (CONTEXT.md Skipped)", () => {
+  it("a dated thing's read selects it", () => {
+    expect(MCP_DATED_ITEM_SELECT).toHaveProperty("skipped", true);
+  });
+
+  it("a dated thing reads skipped as stored; a day item without the column reads false", () => {
+    expect(toMcpItem(datedItem({ id: "i1", date: "2027-06-02", skipped: true }), noFiles, new Map(), none).skipped).toBe(true);
+    const { stops } = buildMcpStops({
+      stops: [stop()],
+      thingsToDo: [],
+      datedItems: [datedItem({ id: "d1", date: "2027-06-02", skipped: true }), datedItem({ id: "d2", date: "2027-06-02" })],
+      dayTitles: new Map(), hiddenStopIds: new Set(), itemView: () => null, filesFor: noFiles, needsConfirmation: none,
+      stopNameById: new Map(),
+      planTransports: [],
+    });
+    const day = stops[0].days.find((d) => d.date === "2027-06-02")!;
+    expect(day.items.map((i) => [i.id, i.skipped])).toEqual([["d1", true], ["d2", false]]);
+  });
+
+  it("a hidden Surprise's placeholder never reads as Skipped", () => {
+    const out = withPlaceholders([], { placeholderItems: [placeholder()], views: { stops: new Map(), items: new Map() } });
+    expect(toMcpItem(out[0], noFiles, new Map(), none).skipped).toBe(false);
   });
 });

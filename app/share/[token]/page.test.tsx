@@ -389,6 +389,11 @@ describe("SharePage — public guarantees", () => {
     );
   });
 
+  it("excludes a Skipped Item at the query (CONTEXT.md Skipped)", async () => {
+    await renderPage();
+    expect(itemFindManyMock).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ skipped: false }) }));
+  });
+
   // LA-134: no NBSP tether gluing the year to the word before it.
   it("renders the trip name as plain text with spaces (W4, LA-134)", async () => {
     shareFindFirstMock.mockResolvedValue(share({ name: "EU Christmas 2026" }));
@@ -911,19 +916,25 @@ describe("SharePage — stages (SHARE.md §1)", () => {
       });
 
       it("on a leaving day the block names the next Stop and when, without the leg the Stop line already gives (T5-M1)", async () => {
-        shareFindFirstMock.mockResolvedValue({ ...share({ startDate: addDays(T, -3), endDate: addDays(T, 4) }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
-        stopFindManyMock.mockResolvedValue([
-          { ...STOPS[0], arriveDate: addDays(T, -3), departDate: T },
-          { ...STOPS[1], arriveDate: T, departDate: addDays(T, 4) },
-        ]);
-        transportFindManyMock.mockResolvedValue([{ ...flight, depAt: at(1, "09:00"), arrAt: at(1, "10:30"), sortOrder: 0 }]);
-        const { container } = await renderPage();
-        expect(cell(container, "right-now")).toHaveTextContent(/In Munich.*Leaving \w+day/);
-        const block = nextBlock(container)!;
-        expect(within(block).getByText("London")).toBeInTheDocument();
-        expect(within(block).getByText("Arriving today")).toBeInTheDocument();
-        expect(block).not.toHaveTextContent(/Flight/);
-        expect(block.querySelector("svg")).toBeNull();
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date(at(0, "06:00")));
+        try {
+          shareFindFirstMock.mockResolvedValue({ ...share({ startDate: addDays(T, -3), endDate: addDays(T, 4) }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false });
+          stopFindManyMock.mockResolvedValue([
+            { ...STOPS[0], arriveDate: addDays(T, -3), departDate: T },
+            { ...STOPS[1], arriveDate: T, departDate: addDays(T, 4) },
+          ]);
+          transportFindManyMock.mockResolvedValue([{ ...flight, depAt: at(1, "09:00"), arrAt: at(1, "10:30"), sortOrder: 0 }]);
+          const { container } = await renderPage();
+          expect(cell(container, "right-now")).toHaveTextContent(/In Munich.*Leaving \w+day/);
+          const block = nextBlock(container)!;
+          expect(within(block).getByText("London")).toBeInTheDocument();
+          expect(within(block).getByText("Arriving today")).toBeInTheDocument();
+          expect(block).not.toHaveTextContent(/Flight/);
+          expect(block.querySelector("svg")).toBeNull();
+        } finally {
+          vi.useRealTimers();
+        }
       });
 
       it.each(["before", "after"] as const)("%s: no next block", async (stage) => {
@@ -3146,7 +3157,7 @@ describe("SharePage — the recent slot (spec R2)", () => {
   const ENTRY = { date: "2026-12-15", authorId: "u1", body: "Bonjour", createdAt: new Date("2026-12-15T18:00:00Z"), author: MEMBER.user, photoId: "ph-1", photo: { createdAt: new Date("2026-12-15T18:00:00Z") } };
   const BARE = { includeAccommodation: false, includeTransport: false, includeDailyPlans: false, includeJournal: false, showTravellers: false, includeContacts: false };
 
-  const at = async (nowISO: string, over: Record<string, unknown> = {}, entries: unknown[] = []) => {
+  const at = async (nowISO: string, over: Record<string, unknown> = {}, entries: unknown[] = [], items?: Array<Record<string, unknown> & { skipped?: boolean }>) => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(nowISO));
     shareFindFirstMock.mockResolvedValue({ ...share({ startDate: "2026-12-13", endDate: "2026-12-22" }), id: "link-1", includeJournal: false, showTravellers: false, includeContacts: false, ...over });
@@ -3154,7 +3165,8 @@ describe("SharePage — the recent slot (spec R2)", () => {
     transportFindManyMock.mockResolvedValue([IN, TRAIN, EUROSTAR]);
     accommodationFindManyMock.mockResolvedValue([]);
     dayTitleFindManyMock.mockResolvedValue([{ stopId: "par", dayIndex: 0, title: "Montmartre" }]);
-    itemFindManyMock.mockResolvedValue([plan("p1", "Sacré-Cœur"), plan("p2", "Moulin Rouge"), plan("p3", "Bouillon Pigalle"), plan("p4", "Fourth plan"), plan("t1", "Louvre", "2026-12-16")]);
+    if (items) itemFindManyMock.mockImplementation(async (a: { where: { skipped?: boolean } }) => items.filter((i) => a.where.skipped !== false || !i.skipped));
+    else itemFindManyMock.mockResolvedValue([plan("p1", "Sacré-Cœur"), plan("p2", "Moulin Rouge"), plan("p3", "Bouillon Pigalle"), plan("p4", "Fourth plan"), plan("t1", "Louvre", "2026-12-16")]);
     journalEntryFindManyMock.mockResolvedValue(entries);
     return renderPage();
   };
@@ -3192,6 +3204,19 @@ describe("SharePage — the recent slot (spec R2)", () => {
     expect(leg).toHaveTextContent("Train Frankfurt to Paris");
     expect(leg).toHaveTextContent("arrived Tue 15 Dec 10:37");
     expect(slot).not.toHaveTextContent("London");
+  });
+
+  it("a Skipped plan appears in no section: not Lately, Right now, Day by day or a count (CONTEXT.md Skipped)", async () => {
+    const { container } = await at("2026-12-16T09:00:00Z", {}, [], [
+      { ...plan("p1", "Sacré-Cœur"), skipped: true },
+      plan("p2", "Moulin Rouge"),
+      { ...plan("t1", "Louvre", "2026-12-16"), skipped: true },
+      { ...plan("t2", "Musée d'Orsay", "2026-12-16"), startTime: "14:00" },
+    ]);
+    expect(recent(container)).toHaveTextContent("Moulin Rouge");
+    expect(rightNowCard().getByText("Musée d'Orsay")).toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/Sacré-Cœur|Louvre/);
+    expect(container.innerHTML).not.toMatch(/line-through/);
   });
 
   it("Lately's link to yesterday opens the earlier days the route folds away (R2 with R3)", async () => {

@@ -1946,7 +1946,7 @@ describe("setStopDates", () => {
     if (result.success) {
       expect(result.payload?.items[0]).toEqual({ id: "item-1", date: "2026-06-04", prevDate: "2026-06-02" });
     }
-    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "item-1" }, data: { date: "2026-06-04" } });
+    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "item-1" }, data: { date: "2026-06-04", skipped: false } });
   });
 
   it("flags an overlap with the preceding stop instead of moving it", async () => {
@@ -3262,7 +3262,7 @@ describe("shiftStopPayloadTx", () => {
     );
 
     // Item shifted to preserve its offset from the new arrive date.
-    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "i1" }, data: { date: "2026-06-11" } });
+    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "i1" }, data: { date: "2026-06-11", skipped: false } });
     // Accommodation shifted by the +9 day arrive delta.
     expect(accommodationUpdateMock).toHaveBeenCalledWith({
       where: { id: "a1" },
@@ -3369,7 +3369,7 @@ describe("shiftStopPayloadTx", () => {
       "2026-05-13",
     );
 
-    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "dinner" }, data: { date: null } });
+    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "dinner" }, data: { date: null, skipped: false } });
     expect(result.items).toEqual([{ id: "dinner", date: null, prevDate: "2026-05-10" }]);
   });
 });
@@ -3555,7 +3555,7 @@ describe("firmUpTrip", () => {
 
     expect(result.success).toBe(true);
     // Paris moved 4 days later (07-01 -> 07-05); its item keeps its day-0 offset.
-    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "item-1" }, data: { date: "2026-07-05" } });
+    expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "item-1" }, data: { date: "2026-07-05", skipped: false } });
     expect(accommodationUpdateMock).toHaveBeenCalledWith({
       where: { id: "acc-1" },
       data: { checkIn: "2026-07-05", checkOut: "2026-07-07" },

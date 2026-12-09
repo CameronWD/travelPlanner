@@ -102,7 +102,7 @@ describe("rescheduleItem", () => {
     expect(result.success).toBe(true);
     expect(itemUpdateMock).toHaveBeenCalledWith({
       where: { id: ITEM_ID },
-      data: { date: "2026-07-15", stopId: "stop-rome" },
+      data: { date: "2026-07-15", stopId: "stop-rome", skipped: false },
     });
   });
 
@@ -111,7 +111,7 @@ describe("rescheduleItem", () => {
     await rescheduleItem(ITEM_ID, "2026-07-25"); // after both stops, still in trip window
     expect(itemUpdateMock).toHaveBeenCalledWith({
       where: { id: ITEM_ID },
-      data: { date: "2026-07-25", stopId: null },
+      data: { date: "2026-07-25", stopId: null, skipped: false },
     });
   });
 
@@ -125,7 +125,7 @@ describe("rescheduleItem", () => {
     await rescheduleItem(ITEM_ID, "2026-07-10");
     expect(itemUpdateMock).toHaveBeenCalledWith({
       where: { id: ITEM_ID },
-      data: { date: "2026-07-10", stopId: "stop-paris" },
+      data: { date: "2026-07-10", stopId: "stop-paris", skipped: false },
     });
   });
 

@@ -50,6 +50,7 @@ export interface StopDayItem {
   openingHours?: OpeningHours | null;
   /** CONTEXT.md "Try list": things to try there, shared by an idea and its copies; null/absent = none. */
   tryList?: TryList | null;
+  skipped?: boolean;
   notes?: string | null;
   stopId?: string | null;
   /** CONTEXT.md "Share link" — never leaves via a share link (ADR 0051 floor); still fully visible to every Traveller. */

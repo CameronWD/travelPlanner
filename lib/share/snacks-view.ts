@@ -1,4 +1,4 @@
-import { snackStop, type SnackPerson, type SnackView, type StopSpan } from "@/lib/snacks";
+import { combinedOf, snackStop, type SnackPerson, type SnackView, type StopSpan } from "@/lib/snacks";
 
 export interface ShareSnackRaw {
   id: string;
@@ -8,7 +8,7 @@ export interface ShareSnackRaw {
   stopId: string | null;
   createdAt: string;
   photoId: string | null;
-  verdicts: { author: SnackPerson; score: number; comment: string }[];
+  verdicts: { author: SnackPerson; score: number | null; comment: string }[];
 }
 
 export function shareSnackViews(
@@ -22,8 +22,9 @@ export function shareSnackViews(
     if ((chosen && hidden.has(chosen.id)) || (r.stopId && hidden.has(r.stopId))) continue;
 
     const given = new Set(r.verdicts.map((v) => v.author.id));
-    const allIn = ctx.memberIds.length > 0 && ctx.memberIds.every((id) => given.has(id));
-    const scores = r.verdicts.map((v) => v.score);
+    if (ctx.memberIds.length === 0 || !ctx.memberIds.every((id) => given.has(id))) continue;
+    const order = new Map(ctx.memberIds.map((id, i) => [id, i]));
+    const verdicts = [...r.verdicts].sort((a, b) => (order.get(a.author.id) ?? Infinity) - (order.get(b.author.id) ?? Infinity));
     const photoUrl = r.photoId ? `/share/${ctx.token}/journal-photo/${r.photoId}` : null;
 
     views.push({
@@ -36,12 +37,11 @@ export function shareSnackViews(
       photo: r.photoId ? { id: r.photoId, url: photoUrl!, smallUrl: `${photoUrl}?size=sm` } : null,
       addedBy: null,
       createdAt: r.createdAt,
-      verdicts: allIn ? r.verdicts.map((v) => ({ author: v.author, mine: false, hidden: false, score: v.score, comment: v.comment })) : [],
+      verdicts: verdicts.map((v) => ({ author: v.author, mine: false, hidden: false, score: v.score, comment: v.comment })),
       myVerdict: null,
       waitingOnMe: false,
-      qualifies: allIn,
-      combined: allIn ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null,
-      spread: allIn ? Math.max(...scores) - Math.min(...scores) : null,
+      qualifies: true,
+      ...combinedOf(verdicts.map((v) => v.score)),
     });
   }
   return views;

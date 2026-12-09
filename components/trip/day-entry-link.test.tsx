@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("@/components/trip/item-form-dialog", () => ({
@@ -18,7 +18,21 @@ vi.mock("@/components/trip/accommodation-form-dialog", () => ({
     p.open ? <div data-testid="accommodation-dialog">{p.accommodation?.id}:{p.stopDateRange.arriveDate}</div> : null,
 }));
 
+const setItemSkipped = vi.fn();
+const rescheduleItem = vi.fn();
+const unscheduleItem = vi.fn();
+const scheduleItem = vi.fn();
+vi.mock("@/server/actions/items", () => ({
+  setItemSkipped: (...a: unknown[]) => setItemSkipped(...a),
+  rescheduleItem: (...a: unknown[]) => rescheduleItem(...a),
+  unscheduleItem: (...a: unknown[]) => unscheduleItem(...a),
+  scheduleItem: (...a: unknown[]) => scheduleItem(...a),
+}));
+vi.mock("@/components/ui/undo-toast", () => ({ toastWithUndo: vi.fn(() => "t1") }));
+vi.mock("@/components/ui/use-toast", () => ({ toast: vi.fn() }));
+
 import { DayEntryLink, type DayEntryEditor } from "./day-entry-link";
+import { toastWithUndo } from "@/components/ui/undo-toast";
 
 const editor: DayEntryEditor = {
   tripId: "t1", stops: [{ id: "s1", name: "Munich", arriveDate: "2026-12-08" }], homeCurrency: "AUD", homeBaseName: null,
@@ -170,5 +184,139 @@ describe("DayEntryLink on the road (readFirst)", () => {
     render(<DayEntryLink editor={road} attachments={[]} target={{ kind: "item", item }}>Tower</DayEntryLink>);
     await user.click(screen.getByRole("button", { name: "Tower" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("Tower");
+  });
+});
+
+describe("Didn't do it, in the details sheet on a phone", () => {
+  const trip: DayEntryEditor = {
+    ...editor,
+    readFirst: true,
+    stops: [{ id: "s1", name: "Munich", arriveDate: "2026-12-08", departDate: "2026-12-12", timezone: "Europe/Berlin" }],
+  };
+  const base = { id: "i1", bookingStateSet: false, endAddress: null, title: "Tower", category: "SIGHTSEEING", stopId: "s1", startTime: "10:00", endTime: null } as const;
+
+  beforeEach(() => {
+    setViewport(true);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-09T12:00:00Z"));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    vi.clearAllMocks();
+    setItemSkipped.mockResolvedValue({ success: true });
+    rescheduleItem.mockResolvedValue({ success: true });
+    unscheduleItem.mockResolvedValue({ success: true, mode: "unslotted" });
+  });
+
+  async function openSheet(item: Record<string, unknown>, ed: DayEntryEditor = trip) {
+    const user = userEvent.setup();
+    render(
+      <DayEntryLink editor={ed} attachments={[]} target={{ kind: "item", item: { ...base, ...item } }}>
+        Tower
+      </DayEntryLink>,
+    );
+    await user.click(screen.getByRole("button", { name: "Tower" }));
+    return user;
+  }
+
+  it("is offered for today's Item", async () => {
+    await openSheet({ date: "2026-12-09" });
+    expect(screen.getByRole("button", { name: "Didn't do it" })).toBeInTheDocument();
+  });
+
+  it("is offered for yesterday's Item", async () => {
+    await openSheet({ date: "2026-12-08" });
+    expect(screen.getByRole("button", { name: "Didn't do it" })).toBeInTheDocument();
+  });
+
+  it("is not offered for tomorrow's Item", async () => {
+    await openSheet({ date: "2026-12-10" });
+    expect(screen.queryByRole("button", { name: "Didn't do it" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Un-skip" })).toBeNull();
+  });
+
+  it("is not offered to a Traveller the Item surprises", async () => {
+    const surprise = { plannerId: "p", plannerName: "Pat", forIds: ["v"], forNames: ["Viv"], youAreSurprised: true };
+    await openSheet({ date: "2026-12-09", surprise });
+    expect(screen.queryByRole("button", { name: "Didn't do it" })).toBeNull();
+  });
+
+  it("is not offered for an Item with no day", async () => {
+    await openSheet({ date: null });
+    expect(screen.queryByRole("button", { name: "Didn't do it" })).toBeNull();
+  });
+
+  it("Skipped marks the Item skipped, and the toast's Undo un-skips it", async () => {
+    const user = await openSheet({ date: "2026-12-09" });
+    await user.click(screen.getByRole("button", { name: "Didn't do it" }));
+    await user.click(screen.getByRole("button", { name: "Skipped" }));
+    expect(setItemSkipped).toHaveBeenCalledWith("i1", true);
+    await waitFor(() => expect(toastWithUndo).toHaveBeenCalledTimes(1));
+    const toast = vi.mocked(toastWithUndo).mock.calls[0][0];
+    expect(toast.title).toBe("Skipped");
+    expect(screen.getByRole("button", { name: "Un-skip" })).toBeInTheDocument();
+    toast.onUndo();
+    await waitFor(() => expect(setItemSkipped).toHaveBeenLastCalledWith("i1", false));
+  });
+
+  it("a skipped Item offers Un-skip in place of Didn't do it", async () => {
+    const user = await openSheet({ date: "2026-12-09", skipped: true });
+    expect(screen.queryByRole("button", { name: "Didn't do it" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Un-skip" }));
+    expect(setItemSkipped).toHaveBeenCalledWith("i1", false);
+    await waitFor(() => expect(vi.mocked(toastWithUndo).mock.calls[0][0].title).toBe("Un-skipped"));
+  });
+
+  it("a skipped Item on a later day still offers Un-skip", async () => {
+    await openSheet({ date: "2026-12-11", skipped: true });
+    expect(screen.getByRole("button", { name: "Un-skip" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Didn't do it" })).toBeNull();
+  });
+
+  it("Not today lists Back to things to do and the Stop's later days only", async () => {
+    const user = await openSheet({ date: "2026-12-09" });
+    await user.click(screen.getByRole("button", { name: "Didn't do it" }));
+    await user.click(screen.getByRole("button", { name: "Not today" }));
+    const menu = screen.getByRole("dialog", { name: "Didn't do it" });
+    expect(within(within(menu).getByRole("group")).getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Back to things to do",
+      "Thu 10 Dec",
+      "Fri 11 Dec",
+      "Sat 12 Dec",
+    ]);
+  });
+
+  it("from an earlier day, the later days start at today", async () => {
+    const user = await openSheet({ date: "2026-12-08" });
+    await user.click(screen.getByRole("button", { name: "Didn't do it" }));
+    await user.click(screen.getByRole("button", { name: "Not today" }));
+    const menu = screen.getByRole("dialog", { name: "Didn't do it" });
+    expect(within(within(menu).getByRole("group")).getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Back to things to do",
+      "Wed 9 Dec",
+      "Thu 10 Dec",
+      "Fri 11 Dec",
+      "Sat 12 Dec",
+    ]);
+  });
+
+  it("picking a later day moves the Item there, and Undo moves it back", async () => {
+    const user = await openSheet({ date: "2026-12-09" });
+    await user.click(screen.getByRole("button", { name: "Didn't do it" }));
+    await user.click(screen.getByRole("button", { name: "Not today" }));
+    await user.click(screen.getByRole("button", { name: "Fri 11 Dec" }));
+    expect(rescheduleItem).toHaveBeenCalledWith("i1", "2026-12-11");
+    await waitFor(() => expect(toastWithUndo).toHaveBeenCalledTimes(1));
+    vi.mocked(toastWithUndo).mock.calls[0][0].onUndo();
+    await waitFor(() => expect(rescheduleItem).toHaveBeenLastCalledWith("i1", "2026-12-09"));
+  });
+
+  it("Back to things to do unschedules the Item", async () => {
+    const user = await openSheet({ date: "2026-12-09" });
+    await user.click(screen.getByRole("button", { name: "Didn't do it" }));
+    await user.click(screen.getByRole("button", { name: "Not today" }));
+    await user.click(screen.getByRole("button", { name: "Back to things to do" }));
+    expect(unscheduleItem).toHaveBeenCalledWith("i1");
+    await waitFor(() => expect(vi.mocked(toastWithUndo).mock.calls[0][0].title).toBe("Moved to things to do"));
   });
 });

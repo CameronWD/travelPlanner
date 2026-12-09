@@ -6,21 +6,32 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/cn";
 import { scoreBand } from "@/lib/snacks";
 import { VERDICT_COMMENT_MAX } from "@/lib/snack-limits";
-import { BAND_CLASS } from "@/components/snacks/score-chip";
+import { BAND_CLASS, SKIPPED_VERDICT } from "@/components/snacks/score-chip";
 
 const SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+
+export type VerdictPick = number | "skipped";
+
+export function pickOf(verdict: { score: number | null } | null | undefined): VerdictPick | null {
+  return verdict ? (verdict.score ?? "skipped") : null;
+}
+
+export function scoreOf(pick: VerdictPick): number | null {
+  return pick === "skipped" ? null : pick;
+}
 
 export function VerdictButtons({
   value,
   onChange,
   disabled = false,
 }: {
-  value: number | null;
-  onChange: (score: number) => void;
+  value: VerdictPick | null;
+  onChange: (pick: VerdictPick) => void;
   disabled?: boolean;
 }) {
   const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
-  const focusable = value ?? 1;
+  const focusable = typeof value === "number" ? value : 1;
+  const didnt = value === "skipped";
 
   function onKeyDown(e: React.KeyboardEvent<HTMLButtonElement>, score: number) {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -32,7 +43,7 @@ export function VerdictButtons({
   }
 
   return (
-    <div className="@container">
+    <div className="@container flex flex-col gap-2">
       <div role="radiogroup" aria-label="Score out of 10" aria-disabled={disabled || undefined} className="grid grid-cols-5 gap-2 @[30rem]:grid-cols-10">
         {SCORES.map((score) => {
           const checked = value === score;
@@ -62,6 +73,21 @@ export function VerdictButtons({
           );
         })}
       </div>
+      <button
+        type="button"
+        aria-pressed={didnt}
+        disabled={disabled}
+        onClick={() => onChange("skipped")}
+        className={cn(
+          "h-11 w-full rounded-md border-2 border-dashed px-4 font-display text-body font-extrabold transition-[transform,box-shadow,background-color] duration-fast ease-pop",
+          "focus-visible:outline-[3px] focus-visible:outline-offset-1 focus-visible:outline-ring disabled:opacity-45",
+          didnt
+            ? "-translate-x-px -translate-y-px border-solid border-border bg-muted text-foreground shadow-hard-1"
+            : "border-border-soft bg-card text-muted-foreground hover:border-border active:translate-x-px active:translate-y-px",
+        )}
+      >
+        {SKIPPED_VERDICT}
+      </button>
     </div>
   );
 }

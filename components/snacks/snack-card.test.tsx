@@ -63,7 +63,7 @@ function renderCard(snack: SnackView) {
   return render(withOutbox(snack));
 }
 
-function waitingVerdictItem(score: number, overrides: Partial<Extract<OutboxItem, { kind: "verdict" }>> = {}): OutboxItem {
+function waitingVerdictItem(score: number | null, overrides: Partial<Extract<OutboxItem, { kind: "verdict" }>> = {}): OutboxItem {
   return {
     kind: "verdict",
     id: "verdict-u1-s1",
@@ -279,7 +279,7 @@ describe("SnackCard", () => {
     await waitFor(() => expect(deleteVerdict).toHaveBeenCalledWith("t1", "s1"));
   });
 
-  it("labels the button Update verdict when changing one, and lets a Traveller's name wrap", async () => {
+  it("labels the button Update verdict when changing one, and puts the chip and Change under the name", async () => {
     const user = userEvent.setup();
     renderCard(
       makeSnack([
@@ -288,18 +288,84 @@ describe("SnackCard", () => {
       ]),
     );
     const name = screen.getByText("Xanni");
-    expect(name).toHaveClass("min-w-0", "break-words");
-    expect(name).not.toHaveClass("flex-1", "truncate");
-    const group = name.parentElement!;
-    expect(group).toHaveClass("grow", "basis-auto", "min-w-0");
-    expect(group.parentElement).toHaveClass("flex-wrap");
-    expect(group.children).toHaveLength(2);
-    expect(group.parentElement!.children).toHaveLength(2);
-    expect(within(group).queryByText("7")).not.toBeInTheDocument();
-    expect(within(group.parentElement!).getByText("7")).toBeInTheDocument();
+    expect(name).toHaveClass("min-w-0", "truncate");
+    expect(name).not.toHaveClass("flex-1");
+    const chipLine = name.nextElementSibling as HTMLElement;
+    expect(name.parentElement).toHaveClass("grid", "grid-cols-[auto_minmax(0,1fr)]");
+    expect(chipLine).toHaveClass("flex", "items-center", "min-h-9", "col-span-full");
+    expect(chipLine).not.toHaveClass("flex-wrap");
+    expect(within(chipLine).getByText("7")).toBeInTheDocument();
+    expect(within(chipLine).queryByRole("button", { name: "Change" })).not.toBeInTheDocument();
+    const myChipLine = screen.getByRole("button", { name: "Change" }).parentElement!;
+    expect(myChipLine).toHaveClass("flex", "items-center", "min-h-9", "col-span-full");
+    expect(within(myChipLine).getByText("6")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Change" }));
     expect(screen.getByRole("button", { name: "Update verdict" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Give verdict" })).not.toBeInTheDocument();
+  });
+
+  it("gives Skipped in place of a score", async () => {
+    const user = userEvent.setup();
+    renderCard(makeSnack([]));
+    expect(screen.getByRole("button", { name: "Give verdict" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Skipped" }));
+    await user.click(screen.getByRole("button", { name: "Give verdict" }));
+    await waitFor(() => expect(outbox.enqueue).toHaveBeenCalledTimes(1));
+    expect(outbox.enqueue.mock.calls[0][0]).toMatchObject({ kind: "verdict", id: "verdict-u1-s1", snackId: "s1", score: null, comment: "" });
+  });
+
+  it("shows a Traveller's Skipped beside the other's score", () => {
+    renderCard(
+      makeSnack([
+        { author: ME, score: 8, comment: "" },
+        { author: XANNI, score: null, comment: "" },
+      ]),
+    );
+    const list = screen.getByRole("list", { name: "Verdicts" });
+    expect(within(list).getByLabelText("Score 8")).toBeInTheDocument();
+    const xanni = within(list).getByText("Xanni").closest("li")!;
+    expect(within(xanni).getByText("Skipped")).toBeInTheDocument();
+  });
+
+  it("shows the other's score beside my Skipped", () => {
+    renderCard(
+      makeSnack([
+        { author: ME, score: null, comment: "" },
+        { author: XANNI, score: 9, comment: "" },
+      ]),
+    );
+    const list = screen.getByRole("list", { name: "Verdicts" });
+    expect(within(list).getByText("Skipped")).toBeInTheDocument();
+    expect(within(list).getByLabelText("Score 9")).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+  });
+
+  it("shows a waiting Skipped", () => {
+    outbox.items = [waitingVerdictItem(null)];
+    renderCard(makeSnack([]));
+    expect(within(screen.getByRole("list", { name: "Verdicts" })).getByText("Skipped")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for signal")).toBeInTheDocument();
+  });
+
+  it("changes Skipped to a score", async () => {
+    const user = userEvent.setup();
+    renderCard(makeSnack([{ author: ME, score: null, comment: "" }]));
+    await user.click(screen.getByRole("button", { name: "Change" }));
+    expect(screen.getByRole("button", { name: "Skipped" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("radio", { name: "6" }));
+    expect(screen.getByRole("button", { name: "Skipped" })).toHaveAttribute("aria-pressed", "false");
+    await user.click(screen.getByRole("button", { name: "Update verdict" }));
+    await waitFor(() => expect(outbox.enqueue).toHaveBeenCalledWith(expect.objectContaining({ id: "verdict-u1-s1", score: 6 })));
+  });
+
+  it("changes a score to Skipped", async () => {
+    outbox.items = [waitingVerdictItem(5)];
+    const user = userEvent.setup();
+    renderCard(makeSnack([]));
+    await user.click(screen.getByRole("button", { name: "Change" }));
+    await user.click(screen.getByRole("button", { name: "Skipped" }));
+    await user.click(screen.getByRole("button", { name: "Update verdict" }));
+    await waitFor(() => expect(outbox.update).toHaveBeenCalledWith({ ...waitingVerdictItem(5), score: null }));
   });
 
   it("shows where and Stop together, and neither when both are missing", () => {

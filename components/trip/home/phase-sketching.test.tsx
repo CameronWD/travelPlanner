@@ -107,10 +107,10 @@ describe("PhaseSketching Playground kit restyle (Task 10b)", () => {
     const route = div.querySelectorAll("h3")[0].closest("div.border-2")!;
     expect(route.className).toMatch(/\bshadow-hard-\d\b/);
     expect(route.textContent).toContain("Rome");
-    expect(route.textContent).toContain("~3n");
+    expect(route.textContent).toContain("~3 nights");
     const row = route.querySelector("li")!;
     expect(row.className).toContain("grid");
-    expect(row.querySelector("span.text-right")!.textContent).toBe("~3n");
+    expect(row.querySelector("span.text-right")!.textContent).toBe("~3 nights");
     expect(div.innerHTML).not.toMatch(/rounded-2xl border border-border|shadow-soft/);
     expect(div.textContent).not.toMatch(/per person|each owes|split/i);
   });

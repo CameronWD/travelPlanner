@@ -107,7 +107,7 @@ const stopRow = (o: Partial<DayRows["stops"][number]> & { id: string; name: stri
 const itemRow = (o: Partial<DayRows["items"][number]> & { id: string; date: string }) => ({
   title: `Item ${o.id}`, category: "SIGHTSEEING", startTime: null, endTime: null, sortOrder: 0, stopId: "s-stras",
   lat: null, lng: null, placeId: null, address: null, endAddress: null, endLat: null, endLng: null, endPlaceId: null, link: null, booking: null, bookingState: "NONE" as const, bookingStateSet: false,
-  bookBy: null, slotTime: null, arriveByMinutes: null, refundable: null, openingHours: null, tryList: null, notes: null, hiddenFromShares: false, photoAttachmentId: null, surprise: null, ...o,
+  bookBy: null, slotTime: null, arriveByMinutes: null, refundable: null, openingHours: null, tryList: null, notes: null, hiddenFromShares: false, photoAttachmentId: null, surprise: null, skipped: false, ...o,
 });
 
 function dayRows(): DayRows {
@@ -152,7 +152,9 @@ const COST = {
 
 describe("the travelling Home loader", () => {
   let wave: Promise<void>;
+  let tweakRows: (rows: DayRows) => DayRows;
   beforeEach(() => {
+    tweakRows = (rows) => rows;
     vi.clearAllMocks();
     for (const store of m.cacheStores) store.clear();
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -160,7 +162,7 @@ describe("the travelling Home loader", () => {
     wave = Promise.resolve();
     m.readDayRows.mockImplementation(async (tripId: string, viewerId: string | null, alongside: (ctx: DayReadContext) => Promise<unknown>) => {
       await wave;
-      const rows = dayRows();
+      const rows = tweakRows(dayRows());
       const visibility = { ...NO_SURPRISES, viewerId };
       const ctx: DayReadContext = { tripId, trip: rows.trip, startDate: rows.startDate, endDate: rows.endDate, visibility, stopRows: Promise.resolve(rows.stops) };
       return { rows, visibility, alongside: await alongside(ctx) };
@@ -179,6 +181,17 @@ describe("the travelling Home loader", () => {
 
   it("loadTravellingHome keeps its whole model", async () => {
     expect(await loadTravellingHome("trip-1", "u-1")).toMatchSnapshot();
+  });
+
+  it("a Skipped Item is never Now / next (CONTEXT.md Skipped)", async () => {
+    tweakRows = (rows) => ({
+      ...rows,
+      transports: [],
+      items: rows.items.map((i) => (i.id === "i-photo" ? { ...i, startTime: "15:00", skipped: true } : i)),
+    });
+    const lead = await loadTravellingLead("trip-1", "u-1");
+    expect(lead).toMatchObject({ kind: "dated", nowNext: expect.anything() });
+    expect(JSON.stringify((lead as Extract<typeof lead, { kind: "dated" }>).nowNext)).not.toContain("i-photo");
   });
 
   it("is no-dates for a date-less Trip", async () => {

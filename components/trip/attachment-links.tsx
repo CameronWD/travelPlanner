@@ -2,18 +2,36 @@ import { Paperclip } from "lucide-react";
 import { AttachmentLink } from "@/components/trip/attachment-link";
 import type { AttachmentView } from "@/components/trip/attachment-list";
 import { attachmentName } from "@/lib/attachment-name";
+import { splitBookingFiles } from "@/lib/booking-files";
+
+function FileList({ files }: { files: AttachmentView[] }) {
+  return (
+    <ul className="flex flex-col">
+      {files.map((a) => (
+        <li key={a.id}>
+          <AttachmentLink href={a.url} mime={a.mime}
+            className="inline-flex w-full items-center gap-1 pointer-coarse:min-h-8 text-meta text-muted-foreground hover:text-foreground underline">
+            <Paperclip className="size-3" aria-hidden="true" />{attachmentName(a)}
+            {a.filedOn ? <>{" "}<span className="sr-only">on </span><span className="text-muted-foreground/80">{a.filedOn}</span></> : null}
+          </AttachmentLink>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export function AttachmentLinks({ attachments }: { attachments: AttachmentView[] }) {
   if (!attachments.length) return null;
+  const { own, partner } = splitBookingFiles(attachments);
   return (
     <div className="mt-1 flex flex-col">
-      {attachments.map((a) => (
-        <AttachmentLink key={a.id} href={a.url} mime={a.mime}
-          className="inline-flex w-full items-center gap-1 pointer-coarse:min-h-8 text-meta text-muted-foreground hover:text-foreground underline">
-          <Paperclip className="size-3" aria-hidden="true" />{attachmentName(a)}
-          {a.filedOn ? <>{" "}<span className="text-muted-foreground/80">on {a.filedOn}</span></> : null}
-        </AttachmentLink>
-      ))}
+      {own.length ? <FileList files={own} /> : null}
+      {partner.length ? (
+        <>
+          <p className={own.length ? "mt-1.5 text-meta font-semibold text-muted-foreground" : "text-meta font-semibold text-muted-foreground"}>Rest of this booking</p>
+          <FileList files={partner} />
+        </>
+      ) : null}
     </div>
   );
 }

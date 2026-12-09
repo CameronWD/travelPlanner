@@ -61,7 +61,7 @@ export async function deleteSnack(tripId: string, snackId: string): Promise<Acti
 export async function saveVerdict(
   tripId: string,
   snackId: string,
-  input: { score: number; comment: string },
+  input: { score: number | null; comment: string },
 ): Promise<ActionResult> {
   const { user } = await requireTripAccess(tripId);
   return writeVerdict(tripId, snackId, user.id, input);

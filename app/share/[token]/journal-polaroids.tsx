@@ -238,6 +238,8 @@ export function JournalEmpty() {
   );
 }
 
+const STRIP_SIZE = 4;
+
 export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProps & { cards: JournalCard[] }) {
   if (allCards.length === 0) return null;
 
@@ -245,6 +247,8 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
   const cards = after ? allCards : latestJournalCards(allCards);
   const lastEntry = lastEntryLabel(allCards, p.now, p.timeZone);
   const pile = latestJournalCards(cards, 3);
+  const strip = after ? [] : latestJournalCards(allCards, allCards.length).slice(3, 3 + STRIP_SIZE);
+  const stripMore = allCards.length - 3 - strip.length;
 
   return (
     <section aria-labelledby="journal-heading" data-testid="share-journal">
@@ -271,7 +275,29 @@ export function JournalPolaroids({ cards: allCards, ...p }: JournalPolaroidsProp
                 i === 2 && "absolute inset-0 z-10 translate-x-9 translate-y-2 rotate-[8deg]",
               )}
             >
-              <JournalPolaroidCard card={i === 0 ? card : { ...card, tilt: 0 }} eager={i === 0} asLink={false} fill={i > 0} top={i === 0} />
+              <JournalPolaroidCard card={i === 0 ? card : { ...card, tilt: 0 }} eager asLink={false} fill={i > 0} top={i === 0} />
+            </div>
+          ))}
+        </Link>
+      )}
+      {strip.length > 0 && (
+        <Link
+          href={`/share/${p.token}/journey` as Route}
+          aria-label="See more of the journey"
+          data-slot="share-journal-strip"
+          className="mb-3 grid grid-cols-4 gap-2 lg:hidden"
+        >
+          {strip.map((card, i) => (
+            <div key={card.key} className="relative">
+              <PolaroidPhoto src={card.thumbUrl} alt="" eager={false} className="aspect-square" />
+              {i === STRIP_SIZE - 1 && stripMore > 0 && (
+                <span
+                  data-slot="share-journal-strip-more"
+                  className="absolute inset-0 grid place-items-center rounded-sm bg-foreground/60 text-body font-extrabold text-background"
+                >
+                  +{stripMore}
+                </span>
+              )}
             </div>
           ))}
         </Link>

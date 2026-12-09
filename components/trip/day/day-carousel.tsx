@@ -831,7 +831,7 @@ function DayHeadingTrack({ carousel, view, panels, desktop, header }: { carousel
   const viewAt = panels.findIndex((p) => p.iso === view);
   return (
     // Full-bleed as the body's scroller is, so the heading moves as far as the body does.
-    <div ref={area} data-day-heading-area className="-mx-4 sm:-mx-6 md:mx-0">
+    <div ref={area} data-day-heading-area className="-mx-4 sm:-mx-6 md:mx-0 [overflow-x:clip] [overflow-clip-margin:0.75rem] lg:[overflow-x:visible]">
       <div ref={track} data-day-heading-track className="relative">
         {[view, ...(neighbour ? [neighbour] : [])].map((iso) => {
           const away = iso !== view;

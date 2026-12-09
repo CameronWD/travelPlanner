@@ -173,12 +173,13 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
   const located = (p: { lat: number | null; lng: number | null } | undefined) =>
     p?.lat != null && p.lng != null ? { lat: p.lat, lng: p.lng } : null;
   const todays: NowNextTimed[] = [
-    ...(day.dayPlan?.timedItems ?? []).map(({ item }) => {
+    ...(day.dayPlan?.timedItems ?? []).flatMap(({ item }) => {
+      if (item.skipped) return [];
       const row = itemById.get(item.id);
-      return {
+      return [{
         type: "item" as const, id: item.id, title: item.title, date: item.date!, time: item.startTime!,
         stopId: item.stopId ?? null, place: located(row), address: item.address ?? null,
-      };
+      }];
     }),
     ...(day.dayPlan?.accommodationEntries ?? []).flatMap(({ kind, accommodation: a }) => {
       const checkIn = kind === "accommodation-checkin";
@@ -193,7 +194,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
   const tomorrowISO = addDays(effectiveDate, 1);
   const tomorrows: NowNextTimed[] = [
     ...items.flatMap((i) =>
-      i.date === tomorrowISO && i.startTime
+      i.date === tomorrowISO && i.startTime && !i.skipped
         ? [{ type: "item" as const, id: i.id, title: i.title, date: i.date, time: i.startTime, stopId: i.stopId ?? null, place: located(i), address: i.address ?? null }]
         : [],
     ),

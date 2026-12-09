@@ -263,8 +263,9 @@ export default async function SharePage({
       ? db.item.findMany({
           // hiddenFromShares: false whatever the dials say (ADR 0051 floor) —
           // an Item marked hidden never reaches the public page, even when
-          // includeDailyPlans is on.
-          where: { tripId, ...REAL_PLAN, hiddenFromShares: false, ...v.where.item },
+          // includeDailyPlans is on. A Skipped Item did not happen, so no
+          // share surface tells of it (CONTEXT.md Skipped).
+          where: { tripId, ...REAL_PLAN, hiddenFromShares: false, skipped: false, ...v.where.item },
           orderBy: [{ date: "asc" }, { sortOrder: "asc" }],
           select: {
             id: true,

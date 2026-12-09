@@ -19,7 +19,7 @@ export type VerdictView =
       author: SnackPerson;
       mine: boolean;
       hidden: false;
-      score: number;
+      score: number | null;
       comment: string;
     };
 
@@ -39,7 +39,7 @@ export interface SnackView {
   addedBy: SnackPerson | null;
   createdAt: string;
   verdicts: VerdictView[];
-  myVerdict: { score: number; comment: string } | null;
+  myVerdict: { score: number | null; comment: string } | null;
   waitingOnMe: boolean;
   qualifies: boolean;
   combined: number | null;
@@ -48,8 +48,17 @@ export interface SnackView {
 
 export interface RawVerdict {
   author: SnackPerson;
-  score: number;
+  score: number | null;
   comment: string;
+}
+
+/** Skipped (a null score) is left out of both. */
+export function combinedOf(scores: readonly (number | null)[]): Pick<SnackView, "combined" | "spread"> {
+  const given = scores.filter((s): s is number => s !== null);
+  return {
+    combined: given.length > 0 ? Math.round((given.reduce((a, b) => a + b, 0) / given.length) * 10) / 10 : null,
+    spread: given.length >= 2 ? Math.max(...given) - Math.min(...given) : null,
+  };
 }
 
 /** The only place a Verdict is masked. Hidden entries carry no score or comment key at all. */
@@ -73,7 +82,6 @@ export function viewVerdicts(
     };
   });
   const qualifies = mineRaw !== null && raw.length >= 2;
-  const scores = raw.map((v) => v.score);
   return {
     verdicts,
     myVerdict: mineRaw
@@ -81,11 +89,7 @@ export function viewVerdicts(
       : null,
     waitingOnMe: mineRaw === null,
     qualifies,
-    combined: qualifies
-      ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) /
-        10
-      : null,
-    spread: qualifies ? Math.max(...scores) - Math.min(...scores) : null,
+    ...(qualifies ? combinedOf(raw.map((v) => v.score)) : { combined: null, spread: null }),
   };
 }
 
@@ -161,37 +165,40 @@ export type SnackSort = "newest" | "best" | "worst" | "divisive";
 const byNewest = (a: SnackView, b: SnackView) =>
   b.createdAt.localeCompare(a.createdAt);
 
-/** newest: createdAt desc. Others: qualifying Snacks first by the measure, ties to the more recent; non-qualifying after, newest first. */
+const measureOf = (s: SnackView, sort: Exclude<SnackSort, "newest">) =>
+  s.qualifies ? (sort === "divisive" ? s.spread : s.combined) : null;
+
+/** newest: createdAt desc. Others: qualifying Snacks with the measure first, ties to the more recent; the rest after, newest first. */
 export function sortSnacks(
   snacks: readonly SnackView[],
   sort: SnackSort,
 ): SnackView[] {
   if (sort === "newest") return [...snacks].sort(byNewest);
-  const measure = (s: SnackView) =>
-    sort === "divisive" ? (s.spread ?? 0) : (s.combined ?? 0);
   const direction = sort === "worst" ? 1 : -1;
-  const qualifying = snacks
-    .filter((s) => s.qualifies)
-    .sort((a, b) => direction * (measure(a) - measure(b)) || byNewest(a, b));
-  const rest = snacks.filter((s) => !s.qualifies).sort(byNewest);
-  return [...qualifying, ...rest];
+  const ranked = snacks
+    .filter((s) => measureOf(s, sort) !== null)
+    .sort((a, b) => direction * (measureOf(a, sort)! - measureOf(b, sort)!) || byNewest(a, b));
+  const rest = snacks.filter((s) => measureOf(s, sort) === null).sort(byNewest);
+  return [...ranked, ...rest];
 }
 
 export interface SnackHighlights {
   best: SnackView;
   worst: SnackView;
-  divisive: SnackView;
+  divisive: SnackView | null;
   favourites: { person: SnackPerson; snack: SnackView; score: number }[];
 }
 
 export const HIGHLIGHTS_MIN = 3;
 
-/** null until HIGHLIGHTS_MIN Snacks qualify. Ties go to the more recent Snack. One favourite per person with a visible Verdict on a qualifying Snack, viewer first. */
+/** null until HIGHLIGHTS_MIN qualifying Snacks have a combined score; divisive is null while none has a spread. Ties go to the more recent Snack. One favourite per person with a visible score on a qualifying Snack, viewer first. */
 export function snackHighlights(
   snacks: readonly SnackView[],
 ): SnackHighlights | null {
-  const qualifying = snacks.filter((s) => s.qualifies);
+  const qualifying = snacks.filter((s) => s.qualifies && s.combined !== null);
   if (qualifying.length < HIGHLIGHTS_MIN) return null;
+  const widest = sortSnacks(qualifying, "divisive")[0];
+  const divisive = widest.spread === null ? null : widest;
   const pick = (sort: Exclude<SnackSort, "newest">) =>
     sortSnacks(qualifying, sort)[0];
 
@@ -201,7 +208,7 @@ export function snackHighlights(
   >();
   for (const snack of qualifying) {
     for (const v of snack.verdicts) {
-      if (v.hidden) continue;
+      if (v.hidden || v.score === null) continue;
       const current = favourites.get(v.author.id);
       const better =
         !current ||
@@ -222,7 +229,7 @@ export function snackHighlights(
   return {
     best: pick("best"),
     worst: pick("worst"),
-    divisive: pick("divisive"),
+    divisive,
     favourites: [...favourites.values()]
       .sort(
         (a, b) =>

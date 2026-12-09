@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Route } from "lucide-react";
+import { formatNights } from "@/lib/dates";
 import { readSketchingPlan } from "@/lib/sketch-reads";
 import { tripSlugFor } from "@/lib/trip-slug-read";
 import { tripPath } from "@/lib/trip-path";
@@ -83,7 +84,7 @@ export async function PhaseSketching({
             return (
               <li key={s.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5">
                 <span className="min-w-0 break-words font-display text-body font-extrabold tracking-[-0.02em] text-foreground">{s.name}</span>
-                <span className="text-right text-meta font-semibold tabular-nums text-muted-foreground">~{s.nights ?? 0}n</span>
+                <span className="text-right text-meta font-semibold tabular-nums text-muted-foreground">{formatNights(s.nights ?? 0, { rough: true })}</span>
                 {(s.country || chapter) && (
                   <div className="col-span-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                     {s.country && <span className="text-meta font-semibold text-muted-foreground">{s.country}</span>}

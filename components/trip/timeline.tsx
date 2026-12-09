@@ -676,8 +676,14 @@ function DayItemBody({
           attachments={attachments}
           className="flex-1"
         >
-          <span className="min-w-0 flex-1 break-words text-body font-semibold leading-tight text-foreground">
+          <span
+            className={cn(
+              "min-w-0 flex-1 break-words text-body font-semibold leading-tight",
+              item.skipped ? "text-muted-foreground line-through" : "text-foreground",
+            )}
+          >
             {item.title}
+            {item.skipped && <span className="sr-only"> (skipped)</span>}
           </span>
         </EntryTitle>
         <DirectionsLink directions={directions} label={item.title} />

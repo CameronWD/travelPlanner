@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useOutbox } from "@/components/outbox/outbox-context";
 import { OutboxChip } from "@/components/outbox/outbox-chip";
+import { SKIPPED_VERDICT } from "@/components/snacks/score-chip";
 import { formatDayLabel } from "@/lib/dates";
 import type { OutboxItem } from "@/lib/outbox/types";
 
@@ -15,7 +16,7 @@ function describe(item: OutboxItem): { title: string; detail: string } {
     case "journal":
       return { title: item.caption || "Photo of the day", detail: `Journal · ${formatDayLabel(item.date)}` };
     case "verdict":
-      return { title: `Your Verdict: ${item.score}/10`, detail: "Verdict" };
+      return { title: `Your Verdict: ${item.score === null ? SKIPPED_VERDICT : `${item.score}/10`}`, detail: "Verdict" };
   }
 }
 

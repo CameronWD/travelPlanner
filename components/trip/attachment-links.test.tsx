@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { it, expect } from "vitest";
+import { it, expect, describe } from "vitest";
 import { within } from "@testing-library/react";
 import { AttachmentLinks } from "@/components/trip/attachment-links";
 
@@ -26,7 +26,7 @@ it("shows a titled file by its title", () => {
 
 it("stacks attachments one per line with no gap between them", () => {
   render(<AttachmentLinks attachments={[att, { ...att, id: "a2", filename: "tickets.pdf", url: "/api/attachments/a2" }]} />);
-  const wrapper = screen.getByRole("link", { name: /boarding\.pdf/i }).parentElement!;
+  const wrapper = screen.getByRole("link", { name: /boarding\.pdf/i }).closest("ul")!;
   expect(wrapper.className).toMatch(/flex-col/);
   expect(wrapper.className).not.toMatch(/gap-/);
 });
@@ -46,6 +46,31 @@ it("labels a booking partner's file with the Transport it is filed on, and opens
   render(<AttachmentLinks attachments={[att, { ...att, id: "a2", filename: "eticket.pdf", url: "/api/attachments/a2", filedOn: "Denpasar → Bangkok" }]} />);
   const partner = screen.getByRole("link", { name: "eticket.pdf on Denpasar → Bangkok" });
   expect(partner).toHaveAttribute("href", "/api/attachments/a2");
-  expect(within(partner).getByText("on Denpasar → Bangkok").className).toMatch(/text-muted-foreground/);
+  expect(within(partner).getByText("Denpasar → Bangkok").className).toMatch(/text-muted-foreground/);
   expect(screen.getByRole("link", { name: "boarding.pdf" })).toBeInTheDocument();
+});
+
+describe("a Connection leg's files", () => {
+  const partner = { ...att, id: "pass", filename: "pass.pdf", url: "/api/attachments/pass", filedOn: "BKK → MUC" };
+
+  it("lists its own files first, then the rest of the booking under a heading with each file's leg", () => {
+    render(<AttachmentLinks attachments={[partner, att]} />);
+    const heading = screen.getByText("Rest of this booking");
+    const own = screen.getByRole("link", { name: "boarding.pdf" });
+    const other = screen.getByRole("link", { name: "pass.pdf on BKK → MUC" });
+    expect(own.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(heading.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(other).getByText("BKK → MUC")).toBeVisible();
+  });
+
+  it("shows only the heading group when the leg has no files of its own", () => {
+    render(<AttachmentLinks attachments={[partner]} />);
+    expect(screen.getByText("Rest of this booking")).toBeInTheDocument();
+    expect(screen.queryAllByRole("list")).toHaveLength(1);
+  });
+
+  it("has no heading when every file is its own", () => {
+    render(<AttachmentLinks attachments={[att]} />);
+    expect(screen.queryByText("Rest of this booking")).toBeNull();
+  });
 });

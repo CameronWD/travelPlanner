@@ -29,7 +29,7 @@ export async function loadShareSnacks(
         },
       },
     }),
-    db.tripMember.findMany({ where: { tripId }, select: { userId: true } }),
+    db.tripMember.findMany({ where: { tripId }, orderBy: { createdAt: "asc" }, select: { userId: true } }),
     db.stop.findMany({
       where: { tripId, ...REAL_PLAN, arriveDate: { not: null } },
       orderBy: { sortOrder: "asc" },

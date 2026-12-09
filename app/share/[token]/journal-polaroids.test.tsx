@@ -470,6 +470,69 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
       expect(screen.getByRole("link", { name: "See the journey so far" })).toBeInTheDocument();
     });
 
+    it("every pile photo loads eagerly", () => {
+      const { container } = render(show(pileOf(3)));
+      const imgs = [...container.querySelectorAll("[data-slot='share-journal-pile'] img")];
+      expect(imgs).toHaveLength(3);
+      for (const img of imgs) expect(img).not.toHaveAttribute("loading");
+    });
+
+    describe("the strip of more photos", () => {
+      const strip = (c: HTMLElement) => c.querySelector("[data-slot='share-journal-strip']") as HTMLElement | null;
+
+      it("is not shown for three entries or fewer", () => {
+        const { container } = render(show(pileOf(3)));
+        expect(strip(container)).toBeNull();
+      });
+
+      it("is not shown after the trip", () => {
+        const { container } = render(show(pileOf(8, "after")));
+        expect(strip(container)).toBeNull();
+      });
+
+      it("with five entries, shows the two after the pile, no count", () => {
+        const p = pileOf(5);
+        const { container } = render(show(p));
+        const el = strip(container)!;
+        const imgs = [...el.querySelectorAll("img")];
+        expect(imgs.map((i) => i.getAttribute("src"))).toEqual(buildJournalCards(p).slice(3).map((c) => c.thumbUrl));
+        expect(el.textContent).not.toContain("+");
+      });
+
+      it("with seven entries, shows four, none dimmed, no count", () => {
+        const { container } = render(show(pileOf(7)));
+        const el = strip(container)!;
+        expect(el.querySelectorAll("img")).toHaveLength(4);
+        expect(el.querySelector("[data-slot='share-journal-strip-more']")).toBeNull();
+        expect(el.textContent).not.toContain("+");
+      });
+
+      it("with twelve entries, shows four and counts the other five over the last", () => {
+        const { container } = render(show(pileOf(12)));
+        const el = strip(container)!;
+        expect(el.querySelectorAll("img")).toHaveLength(4);
+        expect(el.textContent).toContain("+5");
+        expect(el.querySelectorAll("[data-slot='share-journal-strip-more']")).toHaveLength(1);
+      });
+
+      it("is one phone-only link to the journey with empty-alt lazy thumbs, between the pile and the button", () => {
+        const { container } = render(show(pileOf(6)));
+        const el = strip(container)!;
+        expect(el.tagName).toBe("A");
+        expect(el).toHaveAttribute("href", "/share/tok/journey");
+        expect(el).toHaveAttribute("aria-label", "See more of the journey");
+        expect(el.className).toContain("lg:hidden");
+        for (const img of el.querySelectorAll("img")) {
+          expect(img).toHaveAttribute("alt", "");
+          expect(img).toHaveAttribute("loading", "lazy");
+        }
+        const pile = container.querySelector("[data-slot='share-journal-pile']")!;
+        const button = screen.getByRole("link", { name: "See the journey so far" });
+        expect(pile.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(el.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      });
+    });
+
     it("lets the cards behind the pile show", () => {
       const { container } = render(show(pileOf(3)));
       const pile = container.querySelector("[data-slot='share-journal-pile']") as HTMLElement;

@@ -15,6 +15,7 @@ import { requireOutsideSurprise, type SurpriseRoot } from "@/lib/surprise-guard"
 import { stampForMoveInto, stampSurpriseActivity, withSurpriseStamp } from "@/lib/surprise-stamp";
 import { entityLabel } from "@/lib/activity";
 import { planScope, REAL_PLAN, type PlanId } from "@/lib/plan-scope";
+import { NOT_YET_SKIPPABLE, refusesSkip } from "@/lib/item-skip";
 import { resolveRateForTrip, persistRate } from "@/lib/money/fx";
 import { getUserGlobe } from "@/lib/globe";
 import { markerToWishlistItemData } from "@/lib/marker-to-item";
@@ -513,6 +514,7 @@ export async function updateItem(
     arriveByMinutes: data.arriveByMinutes ?? null,
     refundable: data.refundable ?? null,
     ...booking,
+    ...((data.date ?? null) !== before.date && { skipped: false }),
   };
 
   // The Item row's update is recorded as soon as it lands; the inline Cost
@@ -1049,6 +1051,7 @@ export async function scheduleItem(
       endTime: endTime ?? null,
       ...(slotTime !== undefined && { slotTime }),
       ...(arriveByMinutes !== undefined && { arriveByMinutes }),
+      ...(date !== fullItem.date && { skipped: false }),
     },
   }));
 
@@ -1167,7 +1170,7 @@ export async function unscheduleItem(itemId: string): Promise<UnscheduleResult> 
     });
     mode = "placement-removed";
   } else {
-    await db.item.update({ where: { id: itemId }, data: { date: null } });
+    await db.item.update({ where: { id: itemId }, data: { date: null, skipped: false } });
     mode = "unslotted";
   }
 
@@ -1232,7 +1235,23 @@ export async function rescheduleItem(
   const moveStamp = owningStopId !== (item.stopId ?? null) ? await stampForMoveInto("ITEM", item, stopSurprise) : null;
 
   const before = await db.item.findUnique({ where: { id: itemId } });
-  const after = await withSurpriseStamp(moveStamp, (c) => c.item.update({ where: { id: itemId }, data: { date: targetDateISO, stopId: owningStopId } }));
+  const after = await withSurpriseStamp(moveStamp, (c) => c.item.update({ where: { id: itemId }, data: { date: targetDateISO, stopId: owningStopId, ...(targetDateISO !== item.date && { skipped: false }) } }));
+  await recordUpdate("ITEM", { tripId: item.tripId, plan: item.forkId ?? null, entityId: itemId, before, after });
+
+  revalidateTrip(item.tripId, "plan");
+  return { success: true };
+}
+
+// ---------------------------------------------------------------------------
+// Skipped (CONTEXT.md Skipped)
+// ---------------------------------------------------------------------------
+
+export async function setItemSkipped(itemId: string, skipped: boolean): Promise<ActionResult> {
+  const item = await requireItemAccess(itemId);
+  if (await refusesSkip(item, skipped)) return formFail(NOT_YET_SKIPPABLE);
+
+  const before = await db.item.findUnique({ where: { id: itemId } });
+  const after = await db.item.update({ where: { id: itemId }, data: { skipped } });
   await recordUpdate("ITEM", { tripId: item.tripId, plan: item.forkId ?? null, entityId: itemId, before, after });
 
   revalidateTrip(item.tripId, "plan");

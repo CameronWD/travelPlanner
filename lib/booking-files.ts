@@ -4,6 +4,10 @@ import { TRANSPORT_MODE_META } from "@/lib/transport";
 
 export interface SharedFile<A> { attachment: A; filedOn: string | null }
 
+export function splitBookingFiles<A extends { filedOn?: string | null }>(files: readonly A[]): { own: A[]; partner: A[] } {
+  return { own: files.filter((f) => !f.filedOn), partner: files.filter((f) => f.filedOn) };
+}
+
 export function filesForLeg<A, T extends ConnectionLeg>(
   leg: T, legs: readonly T[], ownFiles: (id: string) => readonly A[], labelOf: (leg: T) => string,
 ): SharedFile<A>[] {

@@ -14,7 +14,7 @@ import { formError, toastRejected } from "@/components/ui/action-failure";
 import { toast } from "@/components/ui/use-toast";
 import { useOutbox } from "@/components/outbox/outbox-context";
 import { BlobImage } from "@/components/outbox/blob-image";
-import { VerdictButtons, VerdictComment } from "@/components/snacks/verdict-buttons";
+import { VerdictButtons, VerdictComment, pickOf, scoreOf, type VerdictPick } from "@/components/snacks/verdict-buttons";
 import { SM_HIT } from "@/components/ui/touch-target";
 import { cn } from "@/lib/cn";
 import { formatLongDate } from "@/lib/dates";
@@ -110,7 +110,7 @@ function SnackForm({
   const [file, setFile] = React.useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
   const [removePhoto, setRemovePhoto] = React.useState(false);
-  const [score, setScore] = React.useState<number | null>(pending?.verdict?.score ?? null);
+  const [pick, setPick] = React.useState<VerdictPick | null>(pickOf(pending?.verdict));
   const [comment, setComment] = React.useState(pending?.verdict?.comment ?? "");
   const [errors, setErrors] = React.useState<FieldErrors>({});
   const [notice, setNotice] = React.useState<string | null>(null);
@@ -119,7 +119,7 @@ function SnackForm({
   const { confirm, dialog } = useConfirm();
   const ids = React.useId();
   const busy = saving || deleting || locked;
-  useDialogDirty({ name, where, day, stopId, file: file?.name ?? null, removePhoto, score, comment });
+  useDialogDirty({ name, where, day, stopId, file: file?.name ?? null, removePhoto, pick, comment });
 
   const previewRef = React.useRef<string | null>(null);
   React.useEffect(
@@ -202,7 +202,7 @@ function SnackForm({
       const fields = {
         snack: { date: day, name, where, stopId },
         photo,
-        verdict: score === null ? null : { score, comment },
+        verdict: pick === null ? null : { score: scoreOf(pick), comment },
       };
       try {
         if (live) {
@@ -348,7 +348,7 @@ function SnackForm({
       {snack ? null : (
         <fieldset className="flex min-w-0 flex-col gap-3 rounded-md border-2 border-border bg-card p-3.5">
           <legend className="px-1 font-display text-body font-extrabold tracking-[-0.02em]">Your verdict (optional)</legend>
-          <VerdictButtons value={score} onChange={setScore} disabled={busy} />
+          <VerdictButtons value={pick} onChange={setPick} disabled={busy} />
           <VerdictComment value={comment} onChange={setComment} disabled={busy} />
         </fieldset>
       )}

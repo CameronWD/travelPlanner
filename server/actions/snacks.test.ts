@@ -262,6 +262,15 @@ describe("saveVerdict", () => {
     });
   });
 
+  it("upserts Skipped as a score of none", async () => {
+    expect(await saveVerdict(TRIP, "snack-1", { score: null, comment: "" })).toEqual({ success: true });
+    expect(m.verdictUpsert).toHaveBeenCalledWith({
+      where: { snackId_authorId: { snackId: "snack-1", authorId: "cam" } },
+      create: { snackId: "snack-1", authorId: "cam", score: null, comment: "" },
+      update: { score: null, comment: "" },
+    });
+  });
+
   it("refuses a score of 0 or 11", async () => {
     for (const score of [0, 11]) {
       const result = await saveVerdict(TRIP, "snack-1", { score, comment: "" });

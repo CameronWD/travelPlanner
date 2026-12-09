@@ -43,12 +43,13 @@ describe("loadShareSnacks", () => {
   it("queries the Trip's members from TripMember and the Surprise visibility as the anonymous viewer", async () => {
     await loadShareSnacks("t1", "tok", { showPhoto: true });
     expect(m.memberFindMany.mock.calls[0][0].where).toEqual({ tripId: "t1" });
+    expect(m.memberFindMany.mock.calls[0][0].orderBy).toEqual({ createdAt: "asc" });
     expect(m.visibility).toHaveBeenCalledWith("t1", null);
     expect(m.snackFindMany.mock.calls[0][0].where).toEqual({ tripId: "t1" });
   });
 
   it("takes only the latest SNACK attachment of each Snack as its photo", async () => {
-    m.snackFindMany.mockResolvedValue([row("a", [])]);
+    m.snackFindMany.mockResolvedValue([row("a", [user("u1"), user("u2")])]);
     m.attachmentFindMany.mockResolvedValue([
       { id: "new", targetId: "a" },
       { id: "old", targetId: "a" },
@@ -77,7 +78,7 @@ describe("loadShareSnacks", () => {
   });
 
   it("returns chips alongside the Snacks", async () => {
-    m.snackFindMany.mockResolvedValue([row("a", [])]);
+    m.snackFindMany.mockResolvedValue([row("a", [user("u1"), user("u2")])]);
     const { chips } = await loadShareSnacks("t1", "tok", { showPhoto: false });
     expect(chips).toEqual([{ key: "s1", label: "Rome", count: 1 }]);
   });
