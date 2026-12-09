@@ -275,6 +275,7 @@ describe("buildDayModel (card 3.M)", () => {
     const m = buildDayModel(rows({ items: [item({ id: "A", date: "2026-12-11", startTime: "09:00", lat: 48.58, lng: 7.75, skipped: true })], accommodations: [] }), "2026-12-11");
     expect(m.hasEntries).toBe(true);
     expect(m.freeForm).toBe(true);
+    expect(m.allSkipped).toBe(true);
     expect(m.dayPlan!.timedItems.map((e) => e.item.id)).toEqual(["A"]);
     expect(m.dayMap.points.filter((p) => p.kind === "item")).toHaveLength(0);
     expect(Object.keys(m.itemDirections)).toEqual([]);
@@ -283,6 +284,7 @@ describe("buildDayModel (card 3.M)", () => {
   it("a free-form day with a Stop: that Stop's things to do and its Wishlist ideas", () => {
     const m = buildDayModel(rows(), "2026-12-12");
     expect(m.freeForm).toBe(true);
+    expect(m.allSkipped).toBe(false);
     expect(m.hasEntries).toBe(false);
     expect(m.thingsToDo).toEqual([{ id: "t-market", title: "Christkindelsmärik", category: "SHOPPING", startTime: "17:00", endTime: null }]);
     expect(m.ideasWishlist.map((w) => w.id)).toEqual(["w-near", "w-cc"]);

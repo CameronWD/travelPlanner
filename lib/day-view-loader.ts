@@ -119,6 +119,7 @@ export interface DayViewData {
   ordered: OrderedDay;
   hasEntries: boolean;
   freeForm: boolean;
+  allSkipped: boolean;
   planCount: number;
   editor: DayEntryEditor;
   itemDirections: Record<string, ItemDirections>;
@@ -322,7 +323,7 @@ function projectDayView(
   day: { viewerId: string; journalEntries: WindowExtras["journalEntries"]; snacks: SnackView[]; snackStops: SnackStopContext; holidayLines: Map<string, string[]>; stayFilesTargets: ReadonlySet<string | null> },
 ): DayViewData {
   const { trip, startDate, endDate } = rows;
-  const { date, dayPlan, dayStop, freeForm, hasEntries, tonight: bed } = model;
+  const { date, dayPlan, dayStop, freeForm, allSkipped, hasEntries, tonight: bed } = model;
   const { stopById, today } = shared;
   const { holidayLines } = day;
 
@@ -474,6 +475,7 @@ function projectDayView(
     ordered,
     hasEntries,
     freeForm,
+    allSkipped,
     planCount: [...ordered.entries, ...ordered.anytime].filter((e) => e.kind !== "item" || countsTowardDay(e.item)).length,
     editor,
     itemDirections: model.itemDirections,
