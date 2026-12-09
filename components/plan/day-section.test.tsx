@@ -514,3 +514,25 @@ describe("DaySection add card (spec P1)", () => {
     expect(screen.getByRole("button", { name: "Add to Fri 11" })).toBeInTheDocument();
   });
 });
+
+describe("DaySection Skipped Items", () => {
+  const skippedItems = [
+    ITEMS[0],
+    ITEMS[2],
+    { id: "s", bookingStateSet: true, title: "Opera", category: "SIGHTSEEING", date: "2026-12-11", startTime: "20:00", bookingState: "BOOKED" as const, skipped: true },
+  ];
+
+  it("leaves a Skipped Item out of the day's plan counts", () => {
+    renderDay({ items: skippedItems, costsById: new Map() });
+    expect(screen.getByText("2 plans")).toBeTruthy();
+    expect(screen.queryByText(/booked/)).toBeNull();
+  });
+
+  it("strikes a Skipped Item's row through and says so to a screen reader", () => {
+    renderDay({ items: skippedItems });
+    const title = screen.getByText("Opera", { selector: "span[title]" });
+    expect(title.className).toContain("line-through");
+    expect(within(title).getByText("(skipped)").className).toContain("sr-only");
+    expect(screen.getByText("Picnic", { selector: "span[title]" }).className).not.toContain("line-through");
+  });
+});

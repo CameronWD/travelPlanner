@@ -16,6 +16,7 @@ import { refundLabel, slotLabel } from "@/lib/slot-time";
 import { formatMoney, sumMinorToHome } from "@/lib/money/money";
 import { formatDayLabel } from "@/lib/dates";
 import { plural } from "@/lib/plural";
+import { countsTowardDay } from "@/lib/itinerary";
 import type { CostRow } from "@/server/actions/costs";
 import { shownCost } from "@/lib/money/cost-row";
 import { shownRateLookup, stayCostLabel } from "@/lib/plan/plan-model";
@@ -89,10 +90,12 @@ function shortDayLabel(dateISO: string): string {
 }
 
 function daySummary(items: StopDayItem[], costsById: Map<string, CostRow[]> | undefined, homeCurrency: string | undefined): string {
-  const booked = items.filter((i) => i.bookingState === "BOOKED").length;
-  const toBook = items.filter((i) => i.bookingState === "TO_BOOK").length;
+  const counted = items.filter(countsTowardDay);
+  const booked = counted.filter((i) => i.bookingState === "BOOKED").length;
+  const toBook = counted.filter((i) => i.bookingState === "TO_BOOK").length;
+  // A Skipped Item's costs still count: the money was spent whether or not it happened.
   const costs = items.flatMap((i) => costsById?.get(i.id) ?? []);
-  const parts = [plural(items.length, "plan")];
+  const parts = [plural(counted.length, "plan")];
   if (booked > 0) parts.push(`${booked} booked`);
   if (toBook > 0) parts.push(`${toBook} to book`);
   if (costs.length > 0 && homeCurrency) {
@@ -225,6 +228,7 @@ function DayRow({ stopId, dateISO, item, costs, homeCurrency, owner, attached, i
     },
   });
   const rowCost = stayCostLabel(costs, homeCurrency);
+  const struck = !countsTowardDay(item);
 
   return (
     <div
@@ -267,7 +271,10 @@ function DayRow({ stopId, dateISO, item, costs, homeCurrency, owner, attached, i
           onClick={() => onEditItem(item)}
           className="tap-target flex min-w-0 items-baseline gap-2 text-left"
         >
-          <span title={item.title} className="min-w-0 truncate text-body font-bold">{item.title}</span>
+          <span title={item.title} className={cn("min-w-0 truncate text-body font-bold", struck && "text-muted-foreground line-through")}>
+            {item.title}
+            {struck && <span className="sr-only"> (skipped)</span>}
+          </span>
           {owner && (
             <span data-owner className="shrink-0 text-meta text-muted-foreground">
               · {owner}
