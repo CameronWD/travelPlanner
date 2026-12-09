@@ -93,6 +93,32 @@ describe("DetailsSheet", () => {
     expect(link).toHaveAttribute("href", "/api/attachments/f2");
   });
 
+  describe("files of a Connection", () => {
+    const own = full.files[0]!;
+    const partner = { ...own, id: "f2", title: "eTicket", url: "/api/attachments/f2", filedOn: "DPS → BKK" };
+
+    it("lists its own file before the rest of the booking, with the partner's leg shown", () => {
+      const dialog = renderSheet({ ...full, files: [partner, own] });
+      const heading = within(dialog).getByText("Rest of this booking");
+      const ownLink = within(dialog).getByRole("link", { name: /Boarding pass/ });
+      const other = within(dialog).getByRole("link", { name: "eTicket on DPS → BKK" });
+      expect(ownLink.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(heading.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(within(other).getByText("DPS → BKK").className).not.toMatch(/sr-only/);
+    });
+
+    it("shows only the heading group when the leg has no files of its own", () => {
+      const dialog = renderSheet({ ...full, files: [partner] });
+      expect(within(dialog).getByText("Rest of this booking")).toBeInTheDocument();
+      expect(dialog.querySelector('[data-row="files"]')!.firstElementChild).toBe(within(dialog).getByText("Rest of this booking"));
+    });
+
+    it("has no heading when every file is its own", () => {
+      const dialog = renderSheet(full);
+      expect(within(dialog).queryByText("Rest of this booking")).toBeNull();
+    });
+  });
+
   it("the address opens in maps, and Directions start from here in the Local travel mode", () => {
     const dialog = renderSheet(full);
     expect(within(dialog).getByRole("link", { name: "Marienplatz 1" }).getAttribute("href")).toContain("google.com/maps");

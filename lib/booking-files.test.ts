@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { bookingLegLabel, filesForLeg } from "./booking-files";
+import { bookingLegLabel, filesForLeg, splitBookingFiles } from "./booking-files";
 import type { ConnectionLeg } from "./connections";
 
 const dps: ConnectionLeg = {
@@ -63,5 +63,14 @@ describe("bookingLegLabel", () => {
 
   it("names the route of a leg with no time yet", () => {
     expect(bookingLegLabel({ ...doh, mode: "TRAIN", depPlace: "Doha", arrPlace: null, depAt: null, arrAt: null }, stops)).toBe("Doha → London");
+  });
+});
+
+describe("splitBookingFiles", () => {
+  it("splits on filedOn and keeps order", () => {
+    const files = [{ id: "a" }, { id: "b", filedOn: "BKK → MUC" }, { id: "c", filedOn: null }, { id: "d", filedOn: "DPS → BKK" }];
+    const { own, partner } = splitBookingFiles(files);
+    expect(own.map((f) => f.id)).toEqual(["a", "c"]);
+    expect(partner.map((f) => f.id)).toEqual(["b", "d"]);
   });
 });
