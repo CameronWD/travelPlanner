@@ -141,6 +141,14 @@ afterEach(async () => {
 });
 
 describe("DayCarousel", () => {
+  it("the heading area clips sideways overflow below lg", () => {
+    const { container } = mount();
+    const area = container.querySelector("[data-day-heading-area]") as HTMLElement;
+    expect(area.className).toContain("[overflow-x:clip]");
+    expect(area.className).toContain("[overflow-clip-margin:0.75rem]");
+    expect(area.className).toContain("lg:[overflow-x:visible]");
+  });
+
   it("positions each panel so absolutely placed hidden inputs stay clipped inside it", () => {
     const withInput = week().map((p) => ({ ...p, content: <input type="file" className="sr-only" aria-label={`photo ${p.iso}`} /> }));
     const { container } = mount({ panels: withInput });
