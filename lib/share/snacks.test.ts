@@ -48,7 +48,7 @@ describe("loadShareSnacks", () => {
   });
 
   it("takes only the latest SNACK attachment of each Snack as its photo", async () => {
-    m.snackFindMany.mockResolvedValue([row("a", [])]);
+    m.snackFindMany.mockResolvedValue([row("a", [user("u1"), user("u2")])]);
     m.attachmentFindMany.mockResolvedValue([
       { id: "new", targetId: "a" },
       { id: "old", targetId: "a" },
@@ -77,7 +77,7 @@ describe("loadShareSnacks", () => {
   });
 
   it("returns chips alongside the Snacks", async () => {
-    m.snackFindMany.mockResolvedValue([row("a", [])]);
+    m.snackFindMany.mockResolvedValue([row("a", [user("u1"), user("u2")])]);
     const { chips } = await loadShareSnacks("t1", "tok", { showPhoto: false });
     expect(chips).toEqual([{ key: "s1", label: "Rome", count: 1 }]);
   });

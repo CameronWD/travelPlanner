@@ -21,20 +21,13 @@ const snack = (id: string, date: string, scores: (number | null)[], extra: Parti
 const ctx = (memberIds: string[], hiddenStopIds: string[] = []) => ({ token: "tok", memberIds, stops, hiddenStopIds });
 
 describe("shareSnackViews", () => {
-  it("shows no Verdict, score, comment or author while one is missing", () => {
-    const [view] = shareSnackViews([snack("1", "2026-12-01", [9])], ctx(["u1", "u2"]));
-    expect(view.verdicts).toEqual([]);
-    expect(view.qualifies).toBe(false);
-    expect(view.combined).toBeNull();
-    expect(view.spread).toBeNull();
-    const json = JSON.stringify(view);
-    expect(json).not.toContain("secret");
-    expect(json).not.toContain("Name u1");
+  it("leaves out a Snack until every member has answered, so it carries no Verdict, score or comment", () => {
+    expect(shareSnackViews([snack("1", "2026-12-01", [9])], ctx(["u1", "u2"]))).toEqual([]);
+    expect(shareSnackViews([snack("1", "2026-12-01", [7, 7])], ctx(["u1", "u2", "u3"]))).toEqual([]);
+    expect(shareSnackViews([snack("1", "2026-12-01", [])], ctx(["u1"]))).toEqual([]);
   });
 
-  it("stays pending with 2 of 3 and opens with 3 of 3", () => {
-    const [pending] = shareSnackViews([snack("1", "2026-12-01", [7, 7])], ctx(["u1", "u2", "u3"]));
-    expect(pending.verdicts).toEqual([]);
+  it("includes a Snack once all three have answered", () => {
     const [open] = shareSnackViews([snack("1", "2026-12-01", [7, 7, 8])], ctx(["u1", "u2", "u3"]));
     expect(open.verdicts).toHaveLength(3);
     expect(open.verdicts.every((v) => !v.hidden && !v.mine)).toBe(true);
@@ -45,6 +38,19 @@ describe("shareSnackViews", () => {
     expect(open.waitingOnMe).toBe(false);
     expect(open.stopOptions).toEqual([]);
     expect(open.addedBy).toBeNull();
+  });
+
+  it("returns each Snack's Verdicts in member order", () => {
+    const [view] = shareSnackViews([snack("1", "2026-12-01", [7, 8])], ctx(["u2", "u1"]));
+    expect(view.verdicts.map((v) => v.author.id)).toEqual(["u2", "u1"]);
+  });
+
+  it("counts chips only over included Snacks", () => {
+    const views = shareSnackViews(
+      [snack("1", "2026-12-01", [7, 7]), snack("2", "2026-12-01", [7])],
+      ctx(["u1", "u2"]),
+    );
+    expect(shareSnackChips(views, stops)).toEqual([{ key: "s1", label: "Rome", count: 1 }]);
   });
 
   it("counts Didn't have it as given and leaves it out of the combined score", () => {
@@ -60,25 +66,24 @@ describe("shareSnackViews", () => {
   });
 
   it("is never all in with no members", () => {
-    const [view] = shareSnackViews([snack("1", "2026-12-01", [7, 7])], ctx([]));
-    expect(view.verdicts).toEqual([]);
+    expect(shareSnackViews([snack("1", "2026-12-01", [7, 7])], ctx([]))).toEqual([]);
   });
 
   it("drops a Snack whose stored Stop is hidden even when the day resolves to a visible Stop", () => {
-    const views = shareSnackViews([snack("1", "2026-12-01", [], { stopId: "s2" })], ctx(["u1"], ["s2"]));
+    const views = shareSnackViews([snack("1", "2026-12-01", [5], { stopId: "s2" })], ctx(["u1"], ["s2"]));
     expect(views).toEqual([]);
   });
 
   it("drops a Snack on a hidden Stop, keeps one on a Changeover day whose chosen Stop is visible", () => {
-    const hidden = shareSnackViews([snack("1", "2026-12-01", [])], ctx(["u1"], ["s1"]));
+    const hidden = shareSnackViews([snack("1", "2026-12-01", [5])], ctx(["u1"], ["s1"]));
     expect(hidden).toEqual([]);
-    const changeover = shareSnackViews([snack("1", "2026-12-03", [], { stopId: "s2" })], ctx(["u1"], ["s1"]));
+    const changeover = shareSnackViews([snack("1", "2026-12-03", [5], { stopId: "s2" })], ctx(["u1"], ["s1"]));
     expect(changeover).toHaveLength(1);
     expect(changeover[0].stop).toEqual({ id: "s2", name: "Florence" });
   });
 
   it("gives a photo the Share route urls", () => {
-    const [view] = shareSnackViews([snack("1", "2026-12-01", [], { photoId: "a1" })], ctx(["u1"]));
+    const [view] = shareSnackViews([snack("1", "2026-12-01", [5], { photoId: "a1" })], ctx(["u1"]));
     expect(view.photo).toEqual({ id: "a1", url: "/share/tok/journal-photo/a1", smallUrl: "/share/tok/journal-photo/a1?size=sm" });
   });
 
@@ -99,7 +104,7 @@ describe("shareSnackViews", () => {
 describe("shareSnackChips", () => {
   it("counts per Stop in sortOrder with On the way last for Gap days", () => {
     const views = shareSnackViews(
-      [snack("1", "2026-12-04", []), snack("2", "2026-12-01", []), snack("3", "2026-12-20", []), snack("4", "2026-12-02", [])],
+      [snack("1", "2026-12-04", [5]), snack("2", "2026-12-01", [5]), snack("3", "2026-12-20", [5]), snack("4", "2026-12-02", [5])],
       ctx(["u1"]),
     );
     expect(views.find((v) => v.id === "3")!.stop).toBeNull();
@@ -111,7 +116,7 @@ describe("shareSnackChips", () => {
   });
 
   it("has no chip for a Stop without Snacks or for a missing On the way", () => {
-    const views = shareSnackViews([snack("1", "2026-12-04", [])], ctx(["u1"]));
+    const views = shareSnackViews([snack("1", "2026-12-04", [5])], ctx(["u1"]));
     expect(shareSnackChips(views, stops)).toEqual([{ key: "s2", label: "Florence", count: 1 }]);
   });
 });
