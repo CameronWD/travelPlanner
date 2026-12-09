@@ -20,8 +20,8 @@ vi.mock("@/components/trip/timeline", () => ({
     return <div data-testid="timeline" />;
   },
 }));
-vi.mock("@/components/trip/day/day-ideas-rows", () => ({ DayIdeasRows: () => null }));
-vi.mock("@/components/trip/nearby-wishlist", () => ({ NearbyWishlist: () => null }));
+vi.mock("@/components/trip/day/day-ideas-rows", () => ({ DayIdeasRows: () => <div data-testid="day-ideas" /> }));
+vi.mock("@/components/trip/nearby-wishlist", () => ({ NearbyWishlist: () => <div data-testid="nearby" /> }));
 vi.mock("@/components/trip/day/day-map-dialog", () => ({
   DayMapButton: ({ model, size }: { model: { points: unknown[] }; size: string }) =>
     model.points.length > 0 ? <button data-size={size}>Day map</button> : null,
@@ -210,5 +210,28 @@ describe("DayPlanCard — the day's warnings", () => {
     const { container } = render(<DayPlanCard data={data()} size="desktop" />);
     expect(container.querySelector("[data-slot=day-flags]")).toBeNull();
     expect(container.querySelector("[data-slot=day-flag]")).toBeNull();
+  });
+});
+
+describe("DayPlanCard on a day of only Skipped Items", () => {
+  const idea = { id: "x", title: "Market", category: "SHOPPING", hint: null, pool: "todo" as const };
+  it("shows the struck rows (Timeline) and the Day ideas together", () => {
+    render(<DayPlanCard data={data({ hasEntries: true, freeForm: true, allSkipped: true, ideas: { rows: [idea], all: [idea], more: 0, eyebrow: "Around Lisbon" } })} size="desktop" />);
+    expect(screen.getByTestId("timeline")).toBeInTheDocument();
+    expect(screen.getByTestId("day-ideas")).toBeInTheDocument();
+    expect(screen.queryByTestId("nearby")).toBeNull();
+  });
+
+  it("a travel-only day (free-form, has entries, no Items) shows no ideas block", () => {
+    render(<DayPlanCard data={data({ hasEntries: true, freeForm: true, allSkipped: false, ideas: { rows: [idea], all: [idea], more: 0, eyebrow: "Around Lisbon" } })} size="desktop" />);
+    expect(screen.getByTestId("timeline")).toBeInTheDocument();
+    expect(screen.queryByTestId("day-ideas")).toBeNull();
+    expect(screen.getByTestId("nearby")).toBeInTheDocument();
+  });
+
+  it("a planned day shows no ideas block", () => {
+    render(<DayPlanCard data={data()} size="desktop" />);
+    expect(screen.getByTestId("timeline")).toBeInTheDocument();
+    expect(screen.queryByTestId("day-ideas")).toBeNull();
   });
 });

@@ -711,7 +711,7 @@ function DayItemBody({
           </span>
         )}
         {item.surprise && <SurpriseBadge view={item.surprise} size="sm" className="shrink-0 text-foreground" />}
-        <BookingStateBadge state={item.bookingState} bookBy={item.bookBy} compact />
+        {!(item.skipped && item.bookingState === "TO_BOOK") && <BookingStateBadge state={item.bookingState} bookBy={item.bookBy} compact />}
       </div>
       {item.photoUrl && (
         <div className="mt-1.5">

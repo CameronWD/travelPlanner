@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { formatLongDate } from "@/lib/dates";
-import type { DayPlan, TransportDepartureEntry } from "@/lib/itinerary";
+import { countsTowardDay, type DayPlan, type TransportDepartureEntry } from "@/lib/itinerary";
 import { TRANSPORT_MODE_META } from "@/lib/transport";
 import type { TransportMode } from "@/lib/enum-values";
 import { stopPillClass } from "@/lib/stop-colours";
@@ -28,7 +28,7 @@ export interface AgendaViewProps {
 function countLine(day: DayPlan): string {
   const items = [...day.timedItems, ...day.untimedItems]
     .map((e) => e.item)
-    .filter((item) => !item.surprise?.youAreSurprised);
+    .filter((item) => !item.surprise?.youAreSurprised && countsTowardDay(item));
   if (items.length === 0) return "";
   const booked = items.filter((item) => item.bookingState === "BOOKED").length;
   const things = `${items.length} ${items.length === 1 ? "thing" : "things"}`;

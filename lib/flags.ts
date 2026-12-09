@@ -7,6 +7,7 @@
  * and returns a list of Flag objects describing potential issues.
  */
 
+import { countsTowardDay } from "@/lib/itinerary";
 import { tightFlagId, tightFlagItems } from "@/lib/tight-flag-id";
 import { nightsBetween, isDateWithin, addDays, daysBetween, formatLongDate, formatISODate, formatDayLabel, parseISODate } from "@/lib/dates";
 import { uncoveredNights } from "@/lib/accommodation-coverage";
@@ -176,6 +177,8 @@ export interface FlagItem {
   bookBy?: string | null;
   businessStatus?: string | null;
   statusCheckedAt?: Date | string | null;
+  /** CONTEXT.md "Skipped": a Skipped Item raises no Flag. */
+  skipped?: boolean | null;
 }
 
 export interface DetectFlagsInput {
@@ -574,6 +577,7 @@ export const LONG_DRIVE_DAY_THRESHOLD_MIN = 300; // 5 hours
 export function flagPackedDays(items: FlagItem[]): Flag[] {
   const countByDate = new Map<string, number>();
   for (const item of items) {
+    if (!countsTowardDay(item)) continue;
     if (!item.date || !item.startTime) continue; // timed items only
     countByDate.set(item.date, (countByDate.get(item.date) ?? 0) + 1);
   }
@@ -892,6 +896,7 @@ export function flagTightConnections(
     (FlagItem & { lat: number; lng: number; startTime: string; endTime: string })[]
   >();
   for (const it of items) {
+    if (!countsTowardDay(it)) continue;
     if (!it.date || !it.startTime || !it.endTime || !Number.isFinite(it.lat) || !Number.isFinite(it.lng)) continue;
     const arr = byDate.get(it.date) ?? [];
     arr.push(
@@ -1521,7 +1526,7 @@ export function detectFlags({
   stops,
   transports,
   accommodations,
-  items,
+  items: allItems,
   tripStart,
   tripEnd,
   roughStopCount,
@@ -1545,6 +1550,7 @@ export function detectFlags({
   hopModes,
   readyLegs,
 }: DetectFlagsInput): Flag[] {
+  const items = allItems.filter(countsTowardDay);
   const hidden = new Set(hiddenStopIds ?? []);
   const hiddenStops = stops.filter((s) => hidden.has(s.id));
   const insideVisible = stops.filter((s) => !hidden.has(s.id));

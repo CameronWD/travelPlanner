@@ -50,6 +50,7 @@ import { orderPlanStops } from "@/lib/plan-order";
 import { buildCostLabelMap } from "@/lib/money/cost-labels";
 import { buildUpcomingPayments, type UpcomingPayment } from "@/lib/money/upcoming-payments";
 import { loadBookingConfirmationsToAdd, type BookingConfirmationToAdd } from "@/lib/booking-confirmations-loader";
+import { countsTowardDay } from "@/lib/itinerary";
 import { buildStillToBook, type StillToBookRow } from "@/lib/still-to-book";
 import { resolveEndpointZones } from "@/lib/time-display";
 import { endZones } from "@/lib/leg-zones";
@@ -240,6 +241,7 @@ async function load(
         arriveByMinutes: true,
         businessStatus: true,
         statusCheckedAt: true,
+        skipped: true,
       },
     }),
     db.cost.findMany({
@@ -361,7 +363,7 @@ async function load(
   const stillToBook = buildStillToBook(
     [
       ...itemRows
-        .filter((i) => i.bookingState === "TO_BOOK" && (i.stopId || i.date))
+        .filter((i) => i.bookingState === "TO_BOOK" && (i.stopId || i.date) && countsTowardDay(i))
         .map((i) => ({ kind: "ITEM" as const, id: i.id, label: i.title, bookingState: "TO_BOOK" as const, bookBy: i.bookBy, date: i.date, stopId: i.stopId })),
       ...transports
         .filter((t) => t.bookingState === "TO_BOOK")

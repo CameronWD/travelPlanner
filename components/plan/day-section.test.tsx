@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DndContext, KeyboardSensor, useDndContext, useSensor, useSensors, type CollisionDetection } from "@dnd-kit/core";
 
@@ -512,5 +512,40 @@ describe("DaySection add card (spec P1)", () => {
     renderDay({ items: [] });
     expect(screen.getByRole("button", { name: "+ Add to Fri 11" }).className).toContain("lg:hidden");
     expect(screen.getByRole("button", { name: "Add to Fri 11" })).toBeInTheDocument();
+  });
+});
+
+describe("DaySection Skipped Items", () => {
+  const skippedItems = [
+    ITEMS[0],
+    ITEMS[2],
+    { id: "s", bookingStateSet: true, title: "Opera", category: "SIGHTSEEING", date: "2026-12-11", startTime: "20:00", bookingState: "BOOKED" as const, skipped: true },
+  ];
+
+  it("leaves a Skipped Item out of the day's plan counts", () => {
+    renderDay({ items: skippedItems, costsById: new Map() });
+    expect(screen.getByText("2 plans")).toBeTruthy();
+    expect(screen.queryByText(/booked/)).toBeNull();
+  });
+
+  it("strikes a Skipped Item's row through and says so to a screen reader", () => {
+    renderDay({ items: skippedItems });
+    const title = screen.getByText("Opera", { selector: "span[title]" });
+    expect(title.className).toContain("line-through");
+    expect(within(title).getByText("(skipped)").className).toContain("sr-only");
+    expect(screen.getByText("Picnic", { selector: "span[title]" }).className).not.toContain("line-through");
+  });
+
+  it("hides the To book badge on a Skipped Item but keeps Booked as history", () => {
+    const opera = skippedItems[2];
+    const toBook = { ...opera, bookingState: "TO_BOOK" as const, bookBy: "2026-12-01" };
+    renderDay({ items: [toBook] });
+    expect(screen.queryByText(/Book by/)).toBeNull();
+    cleanup();
+    renderDay({ items: [{ ...toBook, skipped: false }] });
+    expect(screen.getByText(/Book by/)).toBeInTheDocument();
+    cleanup();
+    renderDay({ items: [opera] });
+    expect(screen.getAllByText(/^Booked/).length).toBeGreaterThan(0);
   });
 });

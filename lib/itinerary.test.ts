@@ -1079,6 +1079,15 @@ describe("isFreeFormDay", () => {
     expect(isFreeFormDay(day)).toBe(true);
   });
 
+  it("is true when every item on the day is Skipped, false once one still counts", () => {
+    const day = (items: ItineraryItem[]) =>
+      buildItinerary({ ...BASE, items, transports: [], accommodations: [] }).find((d) => d.dateISO === "2026-07-05")!;
+    const skippedTimed = makeItem({ id: "s1", date: "2026-07-05", startTime: "09:00", skipped: true });
+    const skippedUntimed = makeItem({ id: "s2", date: "2026-07-05", startTime: null, skipped: true });
+    expect(isFreeFormDay(day([skippedTimed, skippedUntimed]))).toBe(true);
+    expect(isFreeFormDay(day([skippedTimed, makeItem({ id: "k", date: "2026-07-05", startTime: null })]))).toBe(false);
+  });
+
   it("is false when a timed or untimed item exists", () => {
     const plansTimed = buildItinerary({
       ...BASE,

@@ -172,6 +172,7 @@ function fixture(over: Partial<DayViewData> = {}): DayViewData {
     ordered: { entries: [], anytime: [] } as unknown as DayViewData["ordered"],
     hasEntries: false,
     freeForm: true,
+    allSkipped: false,
     planCount: 0,
     editor: {} as DayViewData["editor"],
     itemDirections: {},

@@ -134,6 +134,7 @@ vi.mock("@/lib/itinerary", async (importOriginal) => {
     pickDayPlan: pickDayPlanMock,
     isFreeFormDay: isFreeFormDayMock,
     dayHasEntries: actual.dayHasEntries,
+    countsTowardDay: actual.countsTowardDay,
     stopForDate: actual.stopForDate,
   };
 });

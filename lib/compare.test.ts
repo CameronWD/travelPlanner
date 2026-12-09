@@ -369,6 +369,15 @@ describe("flagCounts", () => {
     expect(withRow.flagCounts).toEqual(plain.flagCounts);
   });
 
+  it("a Skipped Item raises no Flag: 7 timed Items with 1 Skipped is not a busy day", () => {
+    const stop = makeStop("tokyo", { arriveDate: "2026-07-01", departDate: "2026-07-03" });
+    const at = (n: number, skipped: boolean) => ({
+      id: `i${n}`, stopId: "tokyo", date: "2026-07-02", startTime: `${String(8 + n).padStart(2, "0")}:00`, endTime: `${String(8 + n).padStart(2, "0")}:30`, sortOrder: n, lat: null, lng: null, category: "SIGHTSEEING", skipped,
+    });
+    const make = (skip: boolean) => computePlanMetrics({ ...emptyInput(), stops: [stop], items: Array.from({ length: 7 }, (_, n) => at(n, skip && n === 0)) }).flagCounts;
+    expect(make(false).info).toBe(make(true).info + 1);
+  });
+
   it("leaves a Marked fine Flag out of the counts (spec 2026-11-18 T5)", () => {
     const stop = makeStop("tokyo", { timezone: "Asia/Tokyo", arriveDate: "2026-07-01", departDate: "2026-07-03", lat: 35.71477, lng: 139.79666 });
     const at = (id: string, lat: number, start: string, end: string) => ({

@@ -44,6 +44,14 @@ describe("MonthGrid — location hero", () => {
     expect(screen.getByText(/2 things/)).toBeInTheDocument();
   });
 
+  it("leaves a Skipped Item out of the things count", () => {
+    const day = dayPlan("2026-07-14", 2);
+    (day.timedItems[1].item as { skipped?: boolean }).skipped = true;
+    render(<MonthGrid tripId="t1" monthAnchorISO="2026-07-01" days={[day]} tripStart="2026-07-14" tripEnd="2026-07-14" />);
+    expect(screen.getByText(/1 thing\b/)).toBeInTheDocument();
+    expect(screen.queryByText(/2 things/)).not.toBeInTheDocument();
+  });
+
   it("shows no location on a gap day", () => {
     render(
       <MonthGrid tripId="t1" monthAnchorISO="2026-07-01" days={[]} tripStart="2026-07-14" tripEnd="2026-07-14" />,

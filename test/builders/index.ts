@@ -57,7 +57,7 @@ export type ItemRow = {
   tryList: string | null;
   notes: string | null; lat: number | null; lng: number | null; placeId: string | null;
   endAddress: string | null; endLat: number | null; endLng: number | null; endPlaceId: string | null; businessStatus: string | null; statusCheckedAt: Date | null; countryCode: string | null;
-  hiddenFromShares: boolean; sortOrder: number; photoAttachmentId: string | null; sourceItemId: string | null;
+  hiddenFromShares: boolean; sortOrder: number; photoAttachmentId: string | null; sourceItemId: string | null; skipped: boolean;
   surprisePlannerId: string | null; surpriseRevealedAt: Date | null; createdAt: Date; updatedAt: Date;
 };
 export type CostRow = {
@@ -118,7 +118,7 @@ export function item(o: Partial<ItemRow> = {}): ItemRow {
     openingHours: null, tryList: null,
     notes: null, lat: null, lng: null, placeId: null, endAddress: null, endLat: null, endLng: null, endPlaceId: null, businessStatus: null, statusCheckedAt: null, countryCode: null,
     hiddenFromShares: false, sortOrder: 0, photoAttachmentId: null,
-    sourceItemId: null, surprisePlannerId: null, surpriseRevealedAt: null, createdAt: NOW, updatedAt: NOW, ...o,
+    sourceItemId: null, skipped: false, surprisePlannerId: null, surpriseRevealedAt: null, createdAt: NOW, updatedAt: NOW, ...o,
   };
 }
 export function cost(o: Partial<CostRow> = {}): CostRow {

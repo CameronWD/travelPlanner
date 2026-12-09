@@ -191,7 +191,7 @@ const traveller = (id: string, name: string) => ({ id, name, image: null, displa
 
 type Where = Record<string, unknown>;
 
-function setup(opts: { today?: string; transports?: unknown[]; thingsToDo?: unknown[]; journal?: unknown[]; snacks?: unknown[]; stayFiles?: unknown[] } = {}) {
+function setup(opts: { today?: string; transports?: unknown[]; thingsToDo?: unknown[]; journal?: unknown[]; snacks?: unknown[]; stayFiles?: unknown[]; items?: unknown[] } = {}) {
   tripTodayISOMock.mockReturnValue(opts.today ?? "2026-09-27");
   todayISOInZoneMock.mockReturnValue(opts.today ?? "2026-09-27");
   tripFindUniqueMock.mockResolvedValue(TRIP);
@@ -199,7 +199,7 @@ function setup(opts: { today?: string; transports?: unknown[]; thingsToDo?: unkn
   itemFindManyMock.mockImplementation(async ({ where }: { where: Where }) => {
     if (where.date === null && where.stopId === null) return WISHLIST;
     if (where.date === null && typeof where.stopId === "object" && where.stopId !== null) return opts.thingsToDo ?? THINGS_TO_DO;
-    return DATED_ITEMS;
+    return opts.items ?? DATED_ITEMS;
   });
   transportFindManyMock.mockResolvedValue(opts.transports ?? []);
   accommodationFindManyMock.mockResolvedValue([HOTEL]);
@@ -402,6 +402,7 @@ describe("getDays — one day", () => {
   it("a planned day (Items on it) shows no Day ideas, though its Stop has things to do and Wishlist ideas", async () => {
     const d = await loadDay("2026-12-11");
     expect(d.freeForm).toBe(false);
+    expect(d.allSkipped).toBe(false);
     expect(d.stop?.id).toBe(STRASBOURG.id);
     expect(d.ideas).toEqual({ rows: [], all: [], more: 0, eyebrow: null });
   });
@@ -603,6 +604,30 @@ describe("getDays — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
     expect(tripWideAttachments[0]).toMatchObject(MARKER_WHERE.attachment);
     expect(whereOf(costFindManyMock)[0]).toMatchObject(MARKER_WHERE.cost);
     expect(whereOf(dayTitleFindManyMock)[0]).toMatchObject(MARKER_WHERE.dayTitle);
+  });
+
+  it("the day plan count and the strip leave Skipped Items out, and a placeholder still counts", async () => {
+    const day11 = (d: Awaited<ReturnType<typeof loadDay>>) => d.strip.dates.find((s) => s.iso === "2026-12-11")?.count;
+    setup({ items: DATED_ITEMS.map((i, n) => ({ ...i, skipped: n === 0 })) });
+    const some = await loadDay("2026-12-11");
+    expect(some.planCount).toBe(2);
+    expect(day11(some)).toBe(2);
+    expect([...some.plan.timedItems, ...some.plan.untimedItems]).toHaveLength(3);
+    setup({ items: DATED_ITEMS.map((i) => ({ ...i, skipped: true })) });
+    const all = await loadDay("2026-12-11");
+    expect(all.planCount).toBe(0);
+    expect(day11(all)).toBe(0);
+    expect(all.hasEntries).toBe(true);
+  });
+
+  it("a day whose only Item is a Surprise placeholder counts it once in the plan and the strip", async () => {
+    setup({ items: [] });
+    loadSurpriseVisibilityMock.mockResolvedValue(
+      hiddenVisibility({ viewerId: VIEWER, hiddenStopIds: [], placeholders: [placeholderItem({ id: "i-only", stopId: STRASBOURG.id, date: "2026-12-12", startTime: "19:30" })] }),
+    );
+    const d = await loadDay("2026-12-12");
+    expect(d.planCount).toBe(1);
+    expect(d.strip.dates.find((s) => s.iso === "2026-12-12")?.count).toBe(1);
   });
 
   it("a real-plan placeholder shows on its day titled Surprise, counts in the strip, and real Items carry their badge", async () => {

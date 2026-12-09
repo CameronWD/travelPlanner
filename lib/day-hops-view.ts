@@ -1,3 +1,4 @@
+import { countsTowardDay } from "@/lib/itinerary";
 import { resolvedPlanHops, resolvedStartHop } from "@/lib/day-map";
 import { flagDisplayMessage, flagTightConnections, type Flag } from "@/lib/flags";
 import { applyMarkedFine, type MarkedFineRow } from "@/lib/flag-dismissals";
@@ -47,7 +48,7 @@ export interface DayHopsViewInput {
 
 export function buildDayHopsView({ rows, date, travel, hopModes, markedFine: markedFineRows }: DayHopsViewInput): DayHopsView {
   const { trip, items, stops, transports, accommodations } = rows;
-  const dayItems = items.filter((it) => it.date === date);
+  const dayItems = items.filter((it) => it.date === date && countsTowardDay(it));
 
   const tight = applyMarkedFine(
     flagTightConnections(

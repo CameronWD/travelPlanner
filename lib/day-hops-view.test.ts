@@ -47,6 +47,17 @@ describe("buildDayHopsView", () => {
     expect(start[0]).toMatchObject({ start: true, fromItemId: "a1", toItemId: "a", fromTitle: "Hotel", toTitle: "Item a" });
   });
 
+  it("names no Skipped Item: no hop, warning or start hop touches it", () => {
+    const skipped = (it: ReturnType<typeof item>) => ({ ...it, skipped: true });
+    const view = buildDayHopsView(input([skipped(three[0]), skipped(three[1]), three[2]] as never));
+    expect(view.hops.filter((h) => !h.start)).toEqual([]);
+    expect(view.hops.filter((h) => h.start).map((h) => h.toItemId)).toEqual(["c"]);
+    expect(view.feasibility).toEqual([]);
+    const mid = buildDayHopsView(input([three[0], skipped(three[1]), three[2]] as never));
+    expect(mid.hops.filter((h) => !h.start).map((h) => [h.fromItemId, h.toItemId])).toEqual([["a", "c"]]);
+    expect(JSON.stringify(mid)).not.toContain("Item b");
+  });
+
   it("lists a tight pair in feasibility with its between", () => {
     const { feasibility, markedFine } = buildDayHopsView(input(three));
     expect(markedFine).toEqual([]);

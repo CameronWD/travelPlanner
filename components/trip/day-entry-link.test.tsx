@@ -3,7 +3,13 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("@/components/trip/item-form-dialog", () => ({
-  ItemFormDialog: (p: { open: boolean; item?: { id: string } }) => (p.open ? <div data-testid="item-dialog">{p.item?.id}</div> : null),
+  ItemFormDialog: (p: { open: boolean; item?: { id: string }; didntDo?: { skipped: boolean } }) =>
+    p.open ? (
+      <div data-testid="item-dialog">
+        {p.item?.id}
+        {p.didntDo && <button type="button">{p.didntDo.skipped ? "Un-skip" : "Didn't do it"}</button>}
+      </div>
+    ) : null,
 }));
 vi.mock("@/components/trip/transport-form-dialog", () => ({
   TransportFormDialog: (p: { open: boolean; transport?: { id: string }; attachments?: Array<{ id: string }>; partnerFiles?: Array<{ id: string }>; inConnection?: boolean }) =>
@@ -318,5 +324,61 @@ describe("Didn't do it, in the details sheet on a phone", () => {
     await user.click(screen.getByRole("button", { name: "Back to things to do" }));
     expect(unscheduleItem).toHaveBeenCalledWith("i1");
     await waitFor(() => expect(vi.mocked(toastWithUndo).mock.calls[0][0].title).toBe("Moved to things to do"));
+  });
+});
+
+describe("Didn't do it, in the Item form on desktop", () => {
+  const trip: DayEntryEditor = {
+    ...editor,
+    readFirst: true,
+    stops: [{ id: "s1", name: "Munich", arriveDate: "2026-12-08", departDate: "2026-12-12", timezone: "Europe/Berlin" }],
+  };
+  const base = { id: "i1", bookingStateSet: false, endAddress: null, title: "Tower", category: "SIGHTSEEING", stopId: "s1", startTime: "10:00", endTime: null } as const;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-09T12:00:00Z"));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+  });
+
+  async function openForm(item: Record<string, unknown>, phone = false) {
+    setViewport(phone);
+    const user = userEvent.setup();
+    render(
+      <DayEntryLink editor={trip} attachments={[]} target={{ kind: "item", item: { ...base, ...item } }}>
+        Tower
+      </DayEntryLink>,
+    );
+    await user.click(screen.getByRole("button", { name: "Tower" }));
+    return user;
+  }
+
+  it("on desktop the edit form offers Didn't do it for a past Item", async () => {
+    await openForm({ date: "2026-12-08" });
+    expect(within(screen.getByTestId("item-dialog")).getByRole("button", { name: "Didn't do it" })).toBeInTheDocument();
+  });
+
+  it("a Skipped Item's desktop form offers Un-skip", async () => {
+    await openForm({ date: "2026-12-08", skipped: true });
+    const form = within(screen.getByTestId("item-dialog"));
+    expect(form.getByRole("button", { name: "Un-skip" })).toBeInTheDocument();
+    expect(form.queryByRole("button", { name: "Didn't do it" })).toBeNull();
+  });
+
+  it("a future Item's desktop form offers neither", async () => {
+    await openForm({ date: "2026-12-11" });
+    const form = within(screen.getByTestId("item-dialog"));
+    expect(form.queryByRole("button", { name: "Didn't do it" })).toBeNull();
+    expect(form.queryByRole("button", { name: "Un-skip" })).toBeNull();
+  });
+
+  it("Edit from the phone sheet does not repeat Didn't do it in the form", async () => {
+    const user = await openForm({ date: "2026-12-08" }, true);
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    const form = within(screen.getByTestId("item-dialog"));
+    expect(form.queryByRole("button", { name: "Didn't do it" })).toBeNull();
+    expect(form.queryByRole("button", { name: "Un-skip" })).toBeNull();
   });
 });

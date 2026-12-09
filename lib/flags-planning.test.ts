@@ -322,3 +322,34 @@ describe("flagStillToBookSoon (Still to book close to the day, info)", () => {
     expect(flags.map((f) => f.id).filter((id) => id.startsWith("still-to-book-"))).toEqual(["still-to-book-a-nbg"]);
   });
 });
+
+describe("detectFlags: a Skipped Item raises no Flag (CONTEXT.md Skipped)", () => {
+  const nbg = stop({ id: "nbg", arriveDate: "2026-12-06", departDate: "2026-12-10" });
+  const day = hours({ week: everyDay([["10:00", "18:00"]]) });
+  const run = (items: FlagItem[]) =>
+    detectFlags({ stops: [nbg], transports: [], accommodations: [], items, tripStart: "2026-12-06", tripEnd: "2026-12-10", today: "2026-12-01", travel: new Map() })
+      .map((f) => f.id);
+  const closedDay = hours({ week: { ...everyDay([["09:00", "18:00"]]), tue: [] } });
+
+  const cases: [string, string, FlagItem[]][] = [
+    ["overlap", "overlap", [
+      item({ id: "a", startTime: "10:00", endTime: "12:00" }),
+      item({ id: "b", startTime: "11:00", endTime: "13:00" }),
+    ]],
+    ["closed on the day", "item-closed-a", [item({ id: "a", openingHours: closedDay })]],
+    ["before opening", "item-before-open-a", [item({ id: "a", openingHours: day, startTime: "09:00" })]],
+    ["late for the slot", "item-late-slot-a", [item({ id: "a", slotTime: "12:00", arriveByMinutes: 15, startTime: "11:50" })]],
+    ["book by", "book-by-soon-a", [item({ id: "a", bookingState: "TO_BOOK", bookBy: "2026-12-04" })]],
+  ];
+
+  it.each(cases)("%s", (_name, flagPart, items) => {
+    expect(run(items).some((id) => id.includes(flagPart))).toBe(true);
+    expect(run(items.map((i) => ({ ...i, skipped: i.id === "a" }))).some((id) => id.includes(flagPart))).toBe(false);
+  });
+
+  it("an all-Skipped day is an empty day", () => {
+    const only = item({ id: "a", date: "2026-12-07" });
+    expect(run([only]).includes("empty-day-2026-12-07")).toBe(false);
+    expect(run([{ ...only, skipped: true }]).includes("empty-day-2026-12-07")).toBe(true);
+  });
+});

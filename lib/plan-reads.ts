@@ -152,6 +152,7 @@ const PLAN_ITEM_SELECT = {
   photoAttachmentId: true,
   sortOrder: true,
   sourceItemId: true,
+  skipped: true,
 } as const;
 
 /** The one Cost selection (union of the private copies it replaces: the Budget/Plan/Home copies carry `dueDate`). */

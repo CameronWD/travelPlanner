@@ -3284,6 +3284,25 @@ describe("ADR 0049 rule 3: the owning-Stop marker (spec 2026-10-04 §I)", () => 
   });
 });
 
+describe("Stop chips leave a Skipped Item out of the plans count", () => {
+  const mk = (id: string, skipped: boolean) => ({ id, bookingStateSet: false, title: id, category: "FOOD", date: "2026-12-11", startTime: "10:00", endTime: null, stopId: "par", skipped });
+  const items = new Map([["par", [mk("one", false), mk("two", true)]]]);
+
+  it("desktop: the Stop's chip reads 1 plan", () => {
+    renderPlan(<ItineraryManager {...baseProps} initialStops={[PARIS, ROME]} dayItemsByStopId={items} />);
+    const chips = [...desktop().getByRole("heading", { name: "Paris" }).closest("article")!.querySelectorAll("[data-chip]")].map((c) => c.textContent);
+    expect(chips).toContain("1 plan");
+    expect(chips).not.toContain("2 plans");
+  });
+
+  it("phone: the Stop row summary reads 1 plan", () => {
+    setMatchMedia((q) => q === "(min-width: 640px)");
+    renderPlan(<ItineraryManager {...baseProps} initialStops={[PARIS, ROME]} dayItemsByStopId={items} />);
+    expect(screen.queryByText(/2 plans/)).toBeNull();
+    expect(screen.getByText(/\b1 plan\b/)).toBeInTheDocument();
+  });
+});
+
 describe("metro-line legs (spec 2026-10-05 §F)", () => {
   const legA = makeTransport({ id: "leg-a", bookingStateSet: false, mode: "TRAIN", fromStopId: "par", anchorStopId: "par", arrPlace: "Milano Centrale", sortOrder: 0 });
   const legB = makeTransport({ id: "leg-b", bookingStateSet: false, mode: "TRAIN", toStopId: "rom", anchorStopId: "par", depPlace: "Milano Centrale", sortOrder: 1 });

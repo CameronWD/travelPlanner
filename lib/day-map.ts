@@ -9,6 +9,7 @@
  * No React, no Prisma, no network — fully unit-testable.
  */
 
+import { countsTowardDay } from "@/lib/itinerary";
 import { googleDirectionsUrl, appleDirectionsUrl, directionsFromHereUrl } from "@/lib/map/maps";
 import type { LocalMode } from "@/lib/travel-times/hops";
 import { dayStartHop, type StartAccommodationRow } from "@/lib/travel-times/day-start";
@@ -320,7 +321,7 @@ function withItemRoutes(points: DayMapPoint[], lookup: TravelLookup): DayMapPoin
 export function withDayMapHops(
   dayMap: DayMapModel,
   rows: {
-    items: HopItemRow[];
+    items: (HopItemRow & { skipped?: boolean })[];
     stops: HopStopRow[];
     transports: (HopTransportRow & { id: string })[];
     accommodations: StartAccommodationRow[];
@@ -334,7 +335,7 @@ export function withDayMapHops(
     ...dayMap,
     points: withItemRoutes(dayMap.points, lookup),
     hops: dayMapHops(dayMap, {
-      dayItems: rows.items.filter((it) => it.date === date),
+      dayItems: rows.items.filter((it) => it.date === date && countsTowardDay(it)),
       stops: rows.stops,
       transports: rows.transports,
       lookup,
