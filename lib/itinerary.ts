@@ -659,6 +659,11 @@ export function dayHasEntries(day: DayPlan): boolean {
   );
 }
 
+/** CONTEXT.md "Skipped": a Skipped Item stays in its day's list but is not counted, mapped or routed. */
+export function countsTowardDay(item: { skipped?: boolean | null }): boolean {
+  return !item.skipped;
+}
+
 /** No scheduled Items on this day — the Day ideas trigger (CONTEXT.md "free-form"). */
 export function isFreeFormDay(day: DayPlan): boolean {
   return day.timedItems.length === 0 && day.untimedItems.length === 0;

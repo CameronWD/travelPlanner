@@ -19,7 +19,7 @@ import { db } from "@/lib/db";
 import { addDays, daysBetween, formatDayLabel } from "@/lib/dates";
 import { instantToZonedTime } from "@/lib/tz";
 import { tripTodayISO } from "@/lib/trip-today";
-import { orderDayEntries, type DayPlan, type OrderedDay } from "@/lib/itinerary";
+import { countsTowardDay, orderDayEntries, type DayPlan, type OrderedDay } from "@/lib/itinerary";
 import { withDayMapHops, type DayMapModel, type ItemDirections } from "@/lib/day-map";
 import type { NearbyResult } from "@/lib/nearby";
 import { buildDayHopsView, type DayHopEntry, type DayHopWarning, type DayMarkedFine } from "@/lib/day-hops-view";
@@ -286,7 +286,7 @@ function shareAcrossDays(
   const stopById = new Map(stops.map((s) => [s.id, s]));
   // The strip's dots count what the day shows: the dated Items already read, placeholders included.
   const itemsByDate = new Map<string, number>();
-  for (const it of items) if (it.date) itemsByDate.set(it.date, (itemsByDate.get(it.date) ?? 0) + 1);
+  for (const it of items) if (it.date && countsTowardDay(it)) itemsByDate.set(it.date, (itemsByDate.get(it.date) ?? 0) + 1);
   const windowDates = tripDays(rows.startDate, rows.endDate);
   const editorBase = buildEditorBase(tripId, rows, costs);
   return {
@@ -474,7 +474,7 @@ function projectDayView(
     ordered,
     hasEntries,
     freeForm,
-    planCount: ordered.entries.length + ordered.anytime.length,
+    planCount: [...ordered.entries, ...ordered.anytime].filter((e) => e.kind !== "item" || countsTowardDay(e.item)).length,
     editor,
     itemDirections: model.itemDirections,
     dayMap: withDayMapHops(model.dayMap, rows, date, shared.travel, shared.hopModes),

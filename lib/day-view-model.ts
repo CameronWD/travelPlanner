@@ -2,7 +2,7 @@ import { FORECAST_WINDOW_DAYS } from "@/lib/weather";
 import { addDays, dayNumberInTrip, daysBetween, formatDayLabel, formatLongDate, nightsBetween } from "@/lib/dates";
 import type { BookingState, TransportMode } from "@/lib/enum-values";
 import { findOutboundLeg, findReturnLeg } from "@/lib/home-base";
-import { buildItinerary, pickDayPlan, isFreeFormDay, dayHasEntries, type DayPlan } from "@/lib/itinerary";
+import { buildItinerary, pickDayPlan, isFreeFormDay, dayHasEntries, countsTowardDay, type DayPlan } from "@/lib/itinerary";
 import { buildDayMapModel, buildItemDirections, type DayMapModel } from "@/lib/day-map";
 import { nearbyWishlistItems, dayIdeasWishlist, type NearbyResult, type DayIdeaResult } from "@/lib/nearby";
 import { byHopOrder, effectiveLocalMode, hopStopsById, toHopItem, toPlanTransport } from "@/lib/travel-times/hops";
@@ -372,7 +372,7 @@ export function buildDayModel(rows: DayRows, date: string, opts?: { fromHere: bo
   const start = woke ? { id: woke.id, name: woke.name, lat: woke.lat, lng: woke.lng, address: woke.address, placeId: woke.placeId } : null;
 
   const dayItems = rows.items
-    .filter((i) => i.date === date)
+    .filter((i) => i.date === date && countsTowardDay(i))
     .map((i) => ({ id: i.id, title: i.title, lat: i.lat, lng: i.lng, placeId: i.placeId, address: i.address, startTime: i.startTime, sortOrder: i.sortOrder, category: i.category, endLat: i.endLat, endLng: i.endLng }));
   const legIds = new Set((dayPlan?.transportEntries ?? []).map((e) => e.transport.id));
   const dayMap = buildDayMapModel({

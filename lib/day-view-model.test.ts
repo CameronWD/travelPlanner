@@ -258,6 +258,27 @@ describe("buildDayModel (card 3.M)", () => {
     expect(planned.find((i) => i.id === "i-secret")).toMatchObject({ title: "Surprise", surprise: SURPRISED });
   });
 
+  it("a Skipped Item is left off the day map and its route, but stays in the day plan", () => {
+    const at = (id: string, startTime: string, lat: number, o: object = {}) => item({ id, date: "2026-12-11", startTime, lat, lng: 7.75, ...o });
+    const m = buildDayModel(rows({ items: [at("A", "09:00", 48.58), at("B", "11:00", 48.59, { skipped: true }), at("C", "14:00", 48.6)], accommodations: [] }), "2026-12-11");
+    const pinIds = m.dayMap.points.map((p) => p.id);
+    expect(pinIds).toContain("A");
+    expect(pinIds).toContain("C");
+    expect(pinIds).not.toContain("B");
+    expect(m.dayMap.routePoints.map((p) => p.id)).toEqual(["A", "C"]);
+    expect(m.dayMap.perItemPrev["C"]?.id).toBe("A");
+    expect(Object.keys(m.itemDirections)).not.toContain("B");
+    expect(m.dayPlan!.timedItems.map((e) => e.item.id)).toEqual(["A", "B", "C"]);
+  });
+
+  it("a day of only Skipped Items keeps its list but maps nothing", () => {
+    const m = buildDayModel(rows({ items: [item({ id: "A", date: "2026-12-11", startTime: "09:00", lat: 48.58, lng: 7.75, skipped: true })], accommodations: [] }), "2026-12-11");
+    expect(m.hasEntries).toBe(true);
+    expect(m.dayPlan!.timedItems.map((e) => e.item.id)).toEqual(["A"]);
+    expect(m.dayMap.points.filter((p) => p.id === "A")).toEqual([]);
+    expect(Object.keys(m.itemDirections)).toEqual([]);
+  });
+
   it("a free-form day with a Stop: that Stop's things to do and its Wishlist ideas", () => {
     const m = buildDayModel(rows(), "2026-12-12");
     expect(m.freeForm).toBe(true);

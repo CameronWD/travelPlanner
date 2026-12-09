@@ -78,6 +78,15 @@ describe("AgendaView — one line a day", () => {
     expect(screen.queryByText(/booked/)).not.toBeInTheDocument();
   });
 
+  it("the count skips a Skipped Item", () => {
+    const day = makeDayPlan("2026-07-13", {
+      timedItems: [untimed("a"), untimed("gone", { skipped: true, bookingState: "BOOKED" })] as unknown as DayPlan["timedItems"],
+    });
+    render(<AgendaView tripId="t1" days={[day]} todayISO={TODAY} />);
+    expect(screen.getByText("1 thing")).toBeInTheDocument();
+    expect(screen.queryByText(/booked/)).not.toBeInTheDocument();
+  });
+
   it("a travel day shows its first departure instead of a count", () => {
     const day = makeDayPlan("2026-07-13", {
       untimedItems: [untimed("a")] as unknown as DayPlan["untimedItems"],

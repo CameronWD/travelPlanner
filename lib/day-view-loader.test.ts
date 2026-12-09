@@ -191,7 +191,7 @@ const traveller = (id: string, name: string) => ({ id, name, image: null, displa
 
 type Where = Record<string, unknown>;
 
-function setup(opts: { today?: string; transports?: unknown[]; thingsToDo?: unknown[]; journal?: unknown[]; snacks?: unknown[]; stayFiles?: unknown[] } = {}) {
+function setup(opts: { today?: string; transports?: unknown[]; thingsToDo?: unknown[]; journal?: unknown[]; snacks?: unknown[]; stayFiles?: unknown[]; items?: unknown[] } = {}) {
   tripTodayISOMock.mockReturnValue(opts.today ?? "2026-09-27");
   todayISOInZoneMock.mockReturnValue(opts.today ?? "2026-09-27");
   tripFindUniqueMock.mockResolvedValue(TRIP);
@@ -199,7 +199,7 @@ function setup(opts: { today?: string; transports?: unknown[]; thingsToDo?: unkn
   itemFindManyMock.mockImplementation(async ({ where }: { where: Where }) => {
     if (where.date === null && where.stopId === null) return WISHLIST;
     if (where.date === null && typeof where.stopId === "object" && where.stopId !== null) return opts.thingsToDo ?? THINGS_TO_DO;
-    return DATED_ITEMS;
+    return opts.items ?? DATED_ITEMS;
   });
   transportFindManyMock.mockResolvedValue(opts.transports ?? []);
   accommodationFindManyMock.mockResolvedValue([HOTEL]);
@@ -603,6 +603,23 @@ describe("getDays — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
     expect(tripWideAttachments[0]).toMatchObject(MARKER_WHERE.attachment);
     expect(whereOf(costFindManyMock)[0]).toMatchObject(MARKER_WHERE.cost);
     expect(whereOf(dayTitleFindManyMock)[0]).toMatchObject(MARKER_WHERE.dayTitle);
+  });
+
+  it("the day plan count and the strip leave Skipped Items out, and a placeholder still counts", async () => {
+    const day11 = (d: Awaited<ReturnType<typeof loadDay>>) => d.strip.dates.find((s) => s.iso === "2026-12-11")?.count;
+    setup({ items: DATED_ITEMS.map((i, n) => ({ ...i, skipped: n === 0 })) });
+    const some = await loadDay("2026-12-11");
+    expect(some.planCount).toBe(2);
+    expect(day11(some)).toBe(2);
+    expect([...some.plan.timedItems, ...some.plan.untimedItems]).toHaveLength(3);
+    setup({ items: DATED_ITEMS.map((i) => ({ ...i, skipped: true })) });
+    const all = await loadDay("2026-12-11");
+    expect(all.planCount).toBe(0);
+    expect(day11(all)).toBe(0);
+    expect(all.hasEntries).toBe(true);
+    surprised();
+    const withPlaceholder = await loadDay("2026-12-14");
+    expect(withPlaceholder.planCount).toBeGreaterThan(0);
   });
 
   it("a real-plan placeholder shows on its day titled Surprise, counts in the strip, and real Items carry their badge", async () => {

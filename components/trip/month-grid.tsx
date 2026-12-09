@@ -8,7 +8,7 @@ import { buildMonthGrid, MONTH_GRID_WEEKDAYS } from "@/lib/month-grid";
 import { formatLongDate, monthKey, parseISODate } from "@/lib/dates";
 import { TRANSPORT_MODE_META, TRANSPORT_MODE_LIST } from "@/lib/transport";
 import type { TransportMode } from "@/lib/enum-values";
-import type { DayPlan } from "@/lib/itinerary";
+import { countsTowardDay, type DayPlan } from "@/lib/itinerary";
 import { PACKED_DAY_THRESHOLD } from "@/lib/flags";
 import { stopBandBorderClass, stopHue, stopPillClass } from "@/lib/stop-colours";
 import { HUE_CLASSES } from "@/lib/hues";
@@ -179,7 +179,7 @@ export function MonthGrid({
           }
 
           const day = byDate.get(cell.dateISO);
-          const visible = (entries: DayPlan["timedItems"]) => entries.filter((e) => !e.item.surprise?.youAreSurprised);
+          const visible = (entries: DayPlan["timedItems"]) => entries.filter((e) => !e.item.surprise?.youAreSurprised && countsTowardDay(e.item));
           const timed = visible(day?.timedItems ?? []);
           const untimed = visible(day?.untimedItems ?? []);
           const itemCount = timed.length + untimed.length;
