@@ -135,7 +135,7 @@ describe("buildDayModel (card 3.M)", () => {
   const item = (o: Partial<DayRows["items"][number]> & { id: string; date: string }) => ({
     title: `Item ${o.id}`, category: "SIGHTSEEING", startTime: null, endTime: null, sortOrder: 0, stopId: "s-stras",
     lat: null, lng: null, placeId: null, address: null, endAddress: null, endLat: null, endLng: null, endPlaceId: null, link: null, booking: null, bookingState: "NONE" as const, bookingStateSet: false,
-    bookBy: null, slotTime: null, arriveByMinutes: null, refundable: null, openingHours: null, tryList: null, notes: null, hiddenFromShares: false, photoAttachmentId: null, surprise: null, ...o,
+    bookBy: null, slotTime: null, arriveByMinutes: null, refundable: null, openingHours: null, tryList: null, notes: null, hiddenFromShares: false, photoAttachmentId: null, surprise: null, skipped: false, ...o,
   });
   const SURPRISED = { plannerId: "u-pat", plannerName: "Pat", forIds: ["u-viv"], forNames: ["Viv"], youAreSurprised: true };
   const HOTEL = {
@@ -182,6 +182,13 @@ describe("buildDayModel (card 3.M)", () => {
     expect(entry.item).toMatchObject({ bookingState: "TO_BOOK", bookBy: "2026-11-20" });
     const checkin = buildDayModel(r, "2026-12-10").dayPlan!.accommodationEntries.find((e) => e.kind === "accommodation-checkin")!;
     expect(checkin.accommodation).toMatchObject({ bookingState: "TO_BOOK" });
+  });
+
+  it("a Skipped Item reaches the day's itinerary entry still Skipped (CONTEXT.md Skipped)", () => {
+    const m = buildDayModel(rows({ items: [item({ id: "i-rained", date: "2026-12-11", skipped: true }), item({ id: "i-done", date: "2026-12-11" })] }), "2026-12-11");
+    const byId = (id: string) => m.dayPlan!.untimedItems.find((e) => e.item.id === id)!.item;
+    expect(byId("i-rained").skipped).toBe(true);
+    expect(byId("i-done").skipped).toBe(false);
   });
 
   it("a day's Transport carries its Travel details to the Timeline", () => {
