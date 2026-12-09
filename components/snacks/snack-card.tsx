@@ -9,12 +9,12 @@ import { FormError } from "@/components/ui/form-error";
 import { TravellerAvatar } from "@/components/ui/traveller-avatar";
 import { NOTHING_CHANGED, formError, toastRejected } from "@/components/ui/action-failure";
 import { SnackPhotoPlaceholder, photoFrame } from "@/components/snacks/snack-photo-placeholder";
-import { ScoreChip } from "@/components/snacks/score-chip";
+import { ScoreChip, VerdictChip } from "@/components/snacks/score-chip";
 import { SnackFormSheet } from "@/components/snacks/snack-form-sheet";
 import { NOT_KEPT_ON_PHONE, snackOfflineMessage } from "@/components/snacks/snack-offline";
 import { useOutbox } from "@/components/outbox/outbox-context";
 import { OutboxChip } from "@/components/outbox/outbox-chip";
-import { VerdictButtons, VerdictComment } from "@/components/snacks/verdict-buttons";
+import { VerdictButtons, VerdictComment, pickOf, scoreOf, type VerdictPick } from "@/components/snacks/verdict-buttons";
 import { SM_HIT } from "@/components/ui/touch-target";
 import { cn } from "@/lib/cn";
 import type { FieldErrors } from "@/lib/action-result";
@@ -128,7 +128,7 @@ export function VerdictArea({
   const target = carrier ?? verdictItem;
   const locked = target?.status === "sending";
   const [editing, setEditing] = React.useState(false);
-  const [score, setScore] = React.useState<number | null>(mine?.score ?? null);
+  const [pick, setPick] = React.useState<VerdictPick | null>(pickOf(mine));
   const [comment, setComment] = React.useState(mine?.comment ?? "");
   const [errors, setErrors] = React.useState<FieldErrors>({});
   const [notice, setNotice] = React.useState<string | null>(null);
@@ -139,7 +139,7 @@ export function VerdictArea({
   const formLevel = notice ?? formError(errors) ?? (Object.keys(errors).length > 0 && !fieldKeyed ? NOTHING_CHANGED : undefined);
 
   function startChange() {
-    setScore(mine?.score ?? null);
+    setPick(pickOf(mine));
     setComment(mine?.comment ?? "");
     setErrors({});
     setNotice(null);
@@ -147,7 +147,8 @@ export function VerdictArea({
   }
 
   function give() {
-    if (score === null) return;
+    if (pick === null) return;
+    const score = scoreOf(pick);
     setErrors({});
     setNotice(null);
     startSaving(async () => {
@@ -197,7 +198,7 @@ export function VerdictArea({
           }
         }
         setEditing(false);
-        setScore(null);
+        setPick(null);
         setComment("");
       } catch {
         toastRejected();
@@ -243,13 +244,13 @@ export function VerdictArea({
           ))}
         </ul>
       ) : null}
-      <VerdictButtons value={score} onChange={setScore} disabled={busy} />
+      <VerdictButtons value={pick} onChange={setPick} disabled={busy} />
       <FormError>{errors.score?.[0]}</FormError>
       <VerdictComment value={comment} onChange={setComment} disabled={busy} />
       <FormError>{errors.comment?.[0]}</FormError>
       <FormError>{formLevel}</FormError>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="secondary" onClick={give} loading={saving} disabled={busy || score === null}>
+        <Button type="button" variant="secondary" onClick={give} loading={saving} disabled={busy || pick === null}>
           {editing ? "Update verdict" : "Give verdict"}
         </Button>
         {editing ? (
@@ -312,7 +313,7 @@ function VerdictTile({
           {author ? <TravellerAvatar traveller={author} size={24} /> : null}
           <span className="min-w-0 break-words text-meta font-extrabold text-foreground">{name}</span>
         </div>
-        {score !== null && <ScoreChip score={score} size="sm" />}
+        <VerdictChip score={score} size="sm" />
       </div>
       {status ? <OutboxChip status={status} className="self-start" /> : null}
       {comment ? <p className="min-w-0 whitespace-pre-line break-words text-body font-semibold text-foreground">{comment}</p> : null}
