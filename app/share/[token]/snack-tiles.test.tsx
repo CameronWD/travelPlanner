@@ -140,6 +140,18 @@ describe("recentTiles", () => {
 });
 
 describe("SnackTile", () => {
+  it("keeps each sr-only name inside a positioned element within the tile so the page cannot scroll sideways", () => {
+    const { container } = renderTile(recentTiles([snack({ scores: [9, 4] })])[0]!);
+    const tile = container.firstElementChild!;
+    const names = tile.querySelectorAll(".sr-only");
+    expect(names.length).toBe(2);
+    names.forEach((n) => {
+      const box = n.closest(".relative");
+      expect(box).not.toBeNull();
+      expect(tile.contains(box)).toBe(true);
+    });
+  });
+
   it("is a link to href, labelled with label and name", () => {
     const [best] = highlightTiles(three());
     renderTile(best);

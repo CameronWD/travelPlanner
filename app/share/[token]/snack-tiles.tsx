@@ -46,7 +46,7 @@ export function recentTiles(snacks: SnackView[]): SnackTileModel[] {
 
 function PersonScores({ snack }: { snack: SnackView }) {
   return (
-    <div data-testid="person-scores" className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+    <div data-testid="person-scores" className="relative flex flex-wrap items-center gap-x-3 gap-y-1.5">
       {snack.verdicts.flatMap((v) =>
         v.hidden ? [] : [
           <span key={v.author.id} className="inline-flex items-center gap-1.5">
