@@ -84,6 +84,16 @@ export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; s
                 itemFlags={data.itemFlags}
               />
               <NearbyWishlist tripId={data.tripId} date={data.date} items={data.nearby} />
+              {data.ideas.all.length > 0 ? (
+                <DayIdeasRows
+                  tripId={data.tripId}
+                  date={data.date}
+                  dateLabel={dateLabel}
+                  rows={data.ideas.all}
+                  eyebrow={data.ideas.eyebrow}
+                  size={size}
+                />
+              ) : null}
             </>
           ) : (
             <DayIdeasRows
