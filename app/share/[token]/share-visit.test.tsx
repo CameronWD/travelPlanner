@@ -149,12 +149,10 @@ describe("ShareRefresh", () => {
     setVisibility("visible");
   });
 
-  it("refreshes every 300s while visible", () => {
+  it("does not refresh on a timer while the tab stays visible", () => {
     render(<ShareRefresh />);
-    act(() => void vi.advanceTimersByTime(299_000));
+    act(() => void vi.advanceTimersByTime(10 * 60_000));
     expect(refresh).not.toHaveBeenCalled();
-    act(() => void vi.advanceTimersByTime(1_000));
-    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it("never refreshes while hidden", () => {
@@ -170,6 +168,15 @@ describe("ShareRefresh", () => {
     act(() => void document.dispatchEvent(new Event("visibilitychange")));
     expect(refresh).not.toHaveBeenCalled();
     act(() => void vi.advanceTimersByTime(31_000));
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("two returns within 60s refresh once", () => {
+    render(<ShareRefresh />);
+    act(() => void vi.advanceTimersByTime(61_000));
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    act(() => void vi.advanceTimersByTime(20_000));
     act(() => void document.dispatchEvent(new Event("visibilitychange")));
     expect(refresh).toHaveBeenCalledTimes(1);
   });
