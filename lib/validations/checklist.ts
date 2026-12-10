@@ -54,6 +54,7 @@ export const checklistItemUpdateSchema = z.object({
   assignedToId: z
     .string()
     .trim()
+    .nullable()
     .optional()
     .transform((v) => (v === undefined ? undefined : v === "" ? null : v)),
 });

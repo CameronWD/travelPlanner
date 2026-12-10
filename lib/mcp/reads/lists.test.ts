@@ -21,10 +21,10 @@ vi.mock("@/lib/surprise-visibility", async (importOriginal) => {
 
 import { NO_SURPRISES } from "@/lib/surprise-visibility";
 import { hiddenVisibility, MARKER_WHERE } from "@/test/helpers/surprise-visibility";
-import { loadChecklistItemForMcp, loadChecklistOfItemForMcp, loadVotesForMcp, loadWishlistIdeaForMcp } from "./lists";
+import { toChecklistView, loadChecklistItemForMcp, loadChecklistOfItemForMcp, loadVotesForMcp, loadWishlistIdeaForMcp } from "./lists";
 
 const cam = { id: "u1", name: "Cam", displayName: null, email: null, image: null };
-const ci = (id: string, sortOrder: number) => ({ id, kind: "PACKING", text: id, done: false, dueDate: null, sortOrder, buy: null, ownerId: null, owner: null, packedBy: null });
+const ci = (id: string, sortOrder: number) => ({ id, kind: "PACKING", text: id, done: false, dueDate: null, sortOrder, buy: null, ownerId: null, owner: null, packedBy: null, assignedTo: null });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -36,9 +36,14 @@ beforeEach(() => {
 });
 
 describe("Checklist readers", () => {
+  it("toChecklistView gives a PRETRIP item its assignee and a PACKING item none", () => {
+    expect(toChecklistView({ ...ci("a", 0), kind: "PRETRIP", assignedTo: cam }).assignedTo).toEqual({ id: "u1", name: "Cam" });
+    expect(toChecklistView({ ...ci("b", 0), kind: "PACKING", assignedTo: cam }).assignedTo).toBeNull();
+  });
+
   it("loadChecklistItemForMcp reads one item in get_checklists' shape, plus its list", async () => {
     m.checklistFindUnique.mockResolvedValue({ ...ci("ci-1", 0), buy: "NEEDED" });
-    expect(await loadChecklistItemForMcp("ci-1")).toEqual({ id: "ci-1", text: "ci-1", done: false, dueDate: null, buyState: "NEEDED", owner: null, packedBy: null, kind: "PACKING" });
+    expect(await loadChecklistItemForMcp("ci-1")).toEqual({ id: "ci-1", text: "ci-1", done: false, dueDate: null, buyState: "NEEDED", owner: null, packedBy: null, assignedTo: null, kind: "PACKING" });
     expect(m.requireRowAccess).toHaveBeenCalledWith("checklistItem", "ci-1");
   });
 
