@@ -234,7 +234,6 @@ export interface DayModel {
   dayPlan: DayPlan | null;
   hasEntries: boolean;
   freeForm: boolean;
-  /** The day has Items and every one is Skipped — it shows Day ideas under its struck rows. */
   /** The Stop row behind `dayPlan.stop` (the arriving one on a Changeover day); null on a gap day. */
   dayStop: DayStopRow | null;
   dayTitle: { title: string; stopId: string } | null;
