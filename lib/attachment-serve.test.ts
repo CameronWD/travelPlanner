@@ -77,12 +77,20 @@ describe("serveAttachment", () => {
     });
     afterEach(() => vi.useRealTimers());
 
-    it("adds Vercel-CDN-Cache-Control with the same max-age as the browser's to the 302", async () => {
+    it("caps the CDN and browser max-age at an hour, with nothing private, when midnight is further off", async () => {
       presignDownloadMock.mockResolvedValue("https://signed.example/photo.jpg");
       const res = await serveAttachment(attachment(), { cdnCache: true });
       expect(res.status).toBe(302);
-      expect(res.headers.get("Cache-Control")).toBe("private, max-age=36000");
-      expect(res.headers.get("Vercel-CDN-Cache-Control")).toBe("max-age=36000");
+      expect(res.headers.get("Cache-Control")).toBe("max-age=3600");
+      expect(res.headers.get("Vercel-CDN-Cache-Control")).toBe("max-age=3600");
+    });
+
+    it("never goes past UTC midnight when less than an hour is left", async () => {
+      vi.setSystemTime(new Date("2026-12-06T23:30:00Z"));
+      presignDownloadMock.mockResolvedValue("https://signed.example/photo.jpg");
+      const res = await serveAttachment(attachment(), { cdnCache: true });
+      expect(res.headers.get("Cache-Control")).toBe("max-age=1800");
+      expect(res.headers.get("Vercel-CDN-Cache-Control")).toBe("max-age=1800");
     });
 
     it("leaves it off the 302 without the option", async () => {
