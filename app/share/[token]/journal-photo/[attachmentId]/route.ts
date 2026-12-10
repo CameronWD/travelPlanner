@@ -4,7 +4,7 @@ import { findShareLink } from "@/lib/share/lookup";
 import { canWriteJournal } from "@/lib/journal-window";
 import { loadJournalWindow } from "@/lib/journal-window-loader";
 import { serveAttachment } from "@/lib/attachment-serve";
-import { loadShareSnacks } from "@/lib/share/snacks";
+import { shareShowsSnackPhoto } from "@/lib/share/snacks";
 
 /**
  * GET /share/:token/journal-photo/:attachmentId
@@ -32,8 +32,8 @@ import { loadShareSnacks } from "@/lib/share/snacks";
  *
  * A SNACK photo 404s unless the link has `includeJournal` on, it is an image
  * of THAT trip, and it is the current photo of a Snack the Share page shows
- * (`loadShareSnacks`: a Snack inside a live Surprise, or a replaced older
- * photo, never matches). The Journal checks 3 and 4 do not apply to it.
+ * (`shareShowsSnackPhoto`, which looks up only that Snack: a Snack inside a
+ * live Surprise, or a replaced older photo, never matches). The Journal checks 3 and 4 do not apply to it.
  *
  * Every 404 is `Cache-Control: no-store` so a browser never heuristically
  * caches "not found" for a token that later gets a fresh photo, or a link
@@ -87,8 +87,7 @@ export async function GET(
   const served = small ? { ...attachment, storageKey: small, mime: "image/webp" } : attachment;
 
   if (attachment.targetType === "SNACK") {
-    const { snacks } = await loadShareSnacks(tripId, token, { showPhoto: false });
-    if (!snacks.some((s) => s.photo?.id === attachment.id)) return notFoundResponse();
+    if (!(await shareShowsSnackPhoto(tripId, attachment.id, attachment.targetId))) return notFoundResponse();
     return serveAttachment(served);
   }
 

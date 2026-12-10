@@ -2,19 +2,18 @@ import { db } from "@/lib/db";
 import { REAL_PLAN } from "@/lib/plan-scope";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
-import type { SnackView } from "@/lib/snacks";
+import type { SnackView, StopSpan } from "@/lib/snacks";
 import { shareTraveller } from "./share-traveller";
 import { shareSnackChips, shareSnackViews, type ShareSnackChip } from "./snacks-view";
 
-/** Callers have already resolved `token` to `tripId` and checked the link's includeJournal. */
-export async function loadShareSnacks(
+async function loadShareSnackViews(
   tripId: string,
   token: string,
-  opts: { showPhoto: boolean },
-): Promise<{ snacks: SnackView[]; chips: ShareSnackChip[] }> {
+  opts: { showPhoto: boolean; snackId?: string },
+): Promise<{ snacks: SnackView[]; stops: StopSpan[] }> {
   const [rows, members, stops, visibility] = await Promise.all([
     db.snack.findMany({
-      where: { tripId },
+      where: { tripId, ...(opts.snackId && { id: opts.snackId }) },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       select: {
         id: true,
@@ -67,5 +66,20 @@ export async function loadShareSnacks(
     { token, memberIds: members.map((m) => m.userId), stops, hiddenStopIds: visibility.hiddenStopIds },
   );
 
+  return { snacks, stops };
+}
+
+/** Callers have already resolved `token` to `tripId` and checked the link's includeJournal. */
+export async function loadShareSnacks(
+  tripId: string,
+  token: string,
+  opts: { showPhoto: boolean },
+): Promise<{ snacks: SnackView[]; chips: ShareSnackChip[] }> {
+  const { snacks, stops } = await loadShareSnackViews(tripId, token, opts);
   return { snacks, chips: shareSnackChips(snacks, stops) };
+}
+
+export async function shareShowsSnackPhoto(tripId: string, attachmentId: string, snackId: string): Promise<boolean> {
+  const { snacks } = await loadShareSnackViews(tripId, "", { showPhoto: false, snackId });
+  return snacks[0]?.photo?.id === attachmentId;
 }
