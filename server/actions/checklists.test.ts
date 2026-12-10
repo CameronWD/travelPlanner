@@ -252,6 +252,17 @@ describe("addChecklistItem", () => {
     expect(checklistItemCreateMock).not.toHaveBeenCalled();
   });
 
+  it("addChecklistItem refuses an assignee on a PACKING item", async () => {
+    const result = await addChecklistItem("trip-1", {
+      ...VALID_PRETRIP_INPUT,
+      kind: "PACKING",
+      assignedToId: "user-2",
+    });
+
+    expect(result.success).toBe(false);
+    expect(checklistItemCreateMock).not.toHaveBeenCalled();
+  });
+
   it("accepts assignedToId that is a trip member", async () => {
     tripMemberFindUniqueMock.mockResolvedValue({ userId: "user-2" });
     checklistItemFindFirstMock.mockResolvedValue(null);
@@ -791,6 +802,20 @@ describe("updateChecklistItem", () => {
       select: { text: true, dueDate: true, assignedTo: { select: TRAVELLER_SELECT } },
     });
     expect(revalidateTripMock).toHaveBeenCalledWith("trip-1", "lists");
+  });
+
+  it("updateChecklistItem refuses an assignee on a PACKING item", async () => {
+    checklistItemFindUniqueMock.mockResolvedValue({
+      id: "ci-1",
+      tripId: "trip-1",
+      kind: "PACKING",
+      ownerId: null,
+    });
+
+    const result = await updateChecklistItem("ci-1", { assignedToId: "user-2" });
+
+    expect(result.success).toBe(false);
+    expect(checklistItemUpdateMock).not.toHaveBeenCalled();
   });
 
   it("rejects assignedToId that is not a trip member", async () => {
