@@ -216,17 +216,24 @@ describe("DayPlanCard — the day's warnings", () => {
 describe("DayPlanCard on a day of only Skipped Items", () => {
   const idea = { id: "x", title: "Market", category: "SHOPPING", hint: null, pool: "todo" as const };
   it("shows the struck rows (Timeline) and the Day ideas together", () => {
-    render(<DayPlanCard data={data({ hasEntries: true, freeForm: true, allSkipped: true, ideas: { rows: [idea], all: [idea], more: 0, eyebrow: "Around Lisbon" } })} size="desktop" />);
+    render(<DayPlanCard data={data({ hasEntries: true, freeForm: true, ideas: { rows: [idea], all: [idea], more: 0, eyebrow: "Around Lisbon" } })} size="desktop" />);
     expect(screen.getByTestId("timeline")).toBeInTheDocument();
     expect(screen.getByTestId("day-ideas")).toBeInTheDocument();
     expect(screen.queryByTestId("nearby")).toBeNull();
   });
 
-  it("a travel-only day (free-form, has entries, no Items) shows no ideas block", () => {
-    render(<DayPlanCard data={data({ hasEntries: true, freeForm: true, allSkipped: false, ideas: { rows: [idea], all: [idea], more: 0, eyebrow: "Around Lisbon" } })} size="desktop" />);
+  it("a travel-only day (free-form, has entries, no Items) shows the Day ideas and no Nearby Wishlist", () => {
+    render(<DayPlanCard data={data({ hasEntries: true, freeForm: true, ideas: { rows: [idea], all: [idea], more: 0, eyebrow: "Around Lisbon" } })} size="desktop" />);
+    expect(screen.getByTestId("timeline")).toBeInTheDocument();
+    expect(screen.getByTestId("day-ideas")).toBeInTheDocument();
+    expect(screen.queryByTestId("nearby")).toBeNull();
+  });
+
+  it("a free-form day with no Day ideas (no day Stop) shows neither block", () => {
+    render(<DayPlanCard data={data({ hasEntries: true, freeForm: true, ideas: { rows: [], all: [], more: 0, eyebrow: null } })} size="desktop" />);
     expect(screen.getByTestId("timeline")).toBeInTheDocument();
     expect(screen.queryByTestId("day-ideas")).toBeNull();
-    expect(screen.getByTestId("nearby")).toBeInTheDocument();
+    expect(screen.queryByTestId("nearby")).toBeNull();
   });
 
   it("a planned day shows no ideas block", () => {

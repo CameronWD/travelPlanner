@@ -83,8 +83,8 @@ export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; s
                 hops={{ tripId: data.tripId, view: { hops: data.hops, feasibility: data.feasibility, markedFine: data.markedFine } }}
                 itemFlags={data.itemFlags}
               />
-              {data.allSkipped ? null : <NearbyWishlist tripId={data.tripId} date={data.date} items={data.nearby} />}
-              {data.allSkipped && data.ideas.all.length > 0 ? (
+              {data.freeForm ? null : <NearbyWishlist tripId={data.tripId} date={data.date} items={data.nearby} />}
+              {data.freeForm && data.ideas.all.length > 0 ? (
                 <DayIdeasRows
                   tripId={data.tripId}
                   date={data.date}
