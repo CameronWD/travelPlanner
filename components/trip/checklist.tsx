@@ -237,7 +237,7 @@ function AddItemForm({
         if (result.success) {
           setText("");
           setDueDate("");
-          setAssignedToId("");
+          setAssignedToId(defaultAssigneeId ?? "");
         } else {
           const firstError = Object.values(result.errors)[0]?.[0];
           setError(firstError ?? "Couldn’t add that item. Try again.");
@@ -975,34 +975,34 @@ export function Checklist({
         </p>
       ) : (
         <>
-      {/* Progress */}
-      <ChecklistProgress done={doneCount} total={filtered.length} />
+          {/* Progress */}
+          <ChecklistProgress done={doneCount} total={filtered.length} />
 
-      {/* Items — one kit Card (the kit groups items into several cards;
-          we have no groups, see the phase-3 gaps log). */}
-      <Card data-slot="checklist-card" className="p-3.5 sm:p-gutter">
-      <AnimatedList as="ul" className="flex flex-col">
-        {filtered.map((item, idx) => (
-          <ChecklistRow
-            key={item.id}
-            item={item}
-            isFirst={idx === 0}
-            isLast={idx === filtered.length - 1}
-            canReorder={activeFilter === "all"}
-            onToggle={() => toggleItem(item)}
-            onNeedToBuy={() => needToBuy(item)}
-            onMove={(direction) => moveItem(item, direction)}
-            members={members}
-            showDueDate={showDueDate}
-            showAssignee={showAssignee}
-            today={today}
-            readOnly={readOnly}
-            showPackedBy={showPackedBy}
-            moveTargets={moveTargets}
-          />
-        ))}
-      </AnimatedList>
-      </Card>
+          {/* Items — one kit Card (the kit groups items into several cards;
+              we have no groups, see the phase-3 gaps log). */}
+          <Card data-slot="checklist-card" className="p-3.5 sm:p-gutter">
+          <AnimatedList as="ul" className="flex flex-col">
+            {filtered.map((item, idx) => (
+              <ChecklistRow
+                key={item.id}
+                item={item}
+                isFirst={idx === 0}
+                isLast={idx === filtered.length - 1}
+                canReorder={activeFilter === "all"}
+                onToggle={() => toggleItem(item)}
+                onNeedToBuy={() => needToBuy(item)}
+                onMove={(direction) => moveItem(item, direction)}
+                members={members}
+                showDueDate={showDueDate}
+                showAssignee={showAssignee}
+                today={today}
+                readOnly={readOnly}
+                showPackedBy={showPackedBy}
+                moveTargets={moveTargets}
+              />
+            ))}
+          </AnimatedList>
+          </Card>
         </>
       )}
 

@@ -787,6 +787,21 @@ describe("Checklist assignee filter", () => {
     );
   });
 
+  it("a second add while filtered by a Traveller keeps them as the assignee", async () => {
+    const user = userEvent.setup();
+    renderList(mixed);
+    await user.click(within(filterGroup()!).getByRole("button", { name: "Xanthia" }));
+    for (const text of ["Pack charger", "Buy adapter"]) {
+      await user.type(screen.getByPlaceholderText(/book airport taxi/i), text);
+      await user.click(screen.getByRole("button", { name: /add/i }));
+      await waitFor(() =>
+        expect(addChecklistItem).toHaveBeenCalledWith("trip-1", expect.objectContaining({ text })),
+      );
+    }
+    expect(addChecklistItem).toHaveBeenNthCalledWith(1, "trip-1", expect.objectContaining({ assignedToId: "u2" }));
+    expect(addChecklistItem).toHaveBeenNthCalledWith(2, "trip-1", expect.objectContaining({ assignedToId: "u2" }));
+  });
+
   it("a filter matching nothing says so", async () => {
     const user = userEvent.setup();
     renderList([row("a", "Book taxi", cam), row("b", "Buy insurance", xanthia)]);
