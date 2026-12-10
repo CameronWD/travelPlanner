@@ -19,6 +19,8 @@ import { getStorage } from "@/lib/storage";
 import { rendersInline } from "@/lib/attachment-display";
 import { presignWindow } from "@/lib/presign-window";
 
+const CDN_MAX_AGE_SECONDS = 3600;
+
 export const PHOTO_OBJECT_CACHE_CONTROL = "private, max-age=86400, immutable";
 
 export interface ServableAttachment {
@@ -39,6 +41,13 @@ export interface ServeAttachmentOptions {
    * same-origin, because the worker cannot keep a redirect to storage.
    */
   bytes?: boolean;
+  /**
+   * Also let Vercel's CDN keep the presigned 302 for up to an hour, never past
+   * UTC midnight (`Vercel-CDN-Cache-Control`), and drop `private` so the CDN
+   * is allowed to. Only for a bearer-URL route: a CDN hit skips the route's
+   * access checks for up to an hour.
+   */
+  cdnCache?: boolean;
 }
 
 /**
@@ -89,7 +98,7 @@ export async function serveAttachment(
 
   // Preferred path: 302 to a presigned URL so the bytes never pass through
   // this function.
-  const { signingDate, expiresIn, redirectCacheControl } = presignWindow(new Date());
+  const { signingDate, expiresIn, redirectCacheControl, maxAgeSeconds } = presignWindow(new Date());
   const presignedUrl = await storage.presignDownload(attachment.storageKey, {
     expiresIn,
     signingDate,
@@ -98,10 +107,13 @@ export async function serveAttachment(
     cacheControl,
   });
   if (presignedUrl) {
-    return NextResponse.redirect(presignedUrl, {
-      status: 302,
-      headers: { "Cache-Control": redirectCacheControl },
-    });
+    const redirectHeaders: Record<string, string> = { "Cache-Control": redirectCacheControl };
+    if (opts?.cdnCache) {
+      const seconds = Math.min(CDN_MAX_AGE_SECONDS, maxAgeSeconds);
+      redirectHeaders["Cache-Control"] = `max-age=${seconds}`;
+      redirectHeaders["Vercel-CDN-Cache-Control"] = `max-age=${seconds}`;
+    }
+    return NextResponse.redirect(presignedUrl, { status: 302, headers: redirectHeaders });
   }
 
   // Fallback (local disk): read the bytes and stream them ourselves.

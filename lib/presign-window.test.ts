@@ -9,6 +9,13 @@ describe("presignWindow", () => {
     expect(w.redirectCacheControl).toBe(`private, max-age=${9 * 3600 + 36 * 60 + 15}`);
   });
 
+  it("exposes the seconds to the next UTC midnight, the same number as the redirect's max-age", () => {
+    const w = presignWindow(new Date("2026-12-06T14:23:45.678Z"));
+    expect(w.maxAgeSeconds).toBe(9 * 3600 + 36 * 60 + 15);
+    expect(w.redirectCacheControl).toBe(`private, max-age=${w.maxAgeSeconds}`);
+    expect(presignWindow(new Date("2026-12-06T23:59:59.900Z")).maxAgeSeconds).toBe(1);
+  });
+
   it("never caches the redirect for less than a second", () => {
     expect(presignWindow(new Date("2026-12-06T23:59:59.900Z")).redirectCacheControl).toBe(
       "private, max-age=1",

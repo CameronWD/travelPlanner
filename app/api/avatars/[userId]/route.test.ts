@@ -78,6 +78,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.clearAllMocks();
 });
 
@@ -99,6 +100,8 @@ describe("GET /api/avatars/:userId", () => {
   });
 
   it("302s to a presigned URL when the requester shares a Trip with the target", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-06T14:00:00Z"));
     tripMemberFindFirstMock.mockResolvedValue({ id: "tm1" });
     storagePresignMock.mockResolvedValueOnce(
       "https://acc.r2.cloudflarestorage.com/bucket/users/target-1/uid-avatar.png?X-Amz-Signature=sig",
@@ -108,7 +111,12 @@ describe("GET /api/avatars/:userId", () => {
 
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toContain("X-Amz-Signature=sig");
-    expect(res.headers.get("Cache-Control")).toBe("private, max-age=240");
+    expect(res.headers.get("Cache-Control")).toBe("private, max-age=36000");
+    expect(res.headers.get("Vercel-CDN-Cache-Control")).toBeNull();
+    expect(storagePresignMock).toHaveBeenCalledWith(
+      "users/target-1/uid-avatar.png",
+      expect.objectContaining({ expiresIn: 172800, signingDate: new Date("2026-12-06T00:00:00Z") }),
+    );
     expect(storageReadMock).not.toHaveBeenCalled();
     expect(tripMemberFindFirstMock).toHaveBeenCalledWith(
       expect.objectContaining({

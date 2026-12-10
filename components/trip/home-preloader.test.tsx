@@ -40,7 +40,7 @@ describe("HomePreloader", () => {
   it("prefetches Home in full when mounted off Home", () => {
     render(<HomePreloader homeHref={HOME} />);
     expect(prefetch).toHaveBeenCalledTimes(1);
-    expect(prefetch).toHaveBeenCalledWith(HOME, { kind: "full", onInvalidate: expect.any(Function) });
+    expect(prefetch).toHaveBeenCalledWith(HOME, { kind: "full" });
   });
 
   it("does not prefetch while on Home", () => {
@@ -57,22 +57,9 @@ describe("HomePreloader", () => {
     expect(prefetch).toHaveBeenCalledTimes(1);
   });
 
-  it("prefetches again when the prefetch is invalidated", () => {
+  it("passes no onInvalidate, so an edit does not trigger another preload", () => {
     render(<HomePreloader homeHref={HOME} />);
-    vi.setSystemTime(Date.now() + 30_000);
-    act(() => prefetch.mock.calls[0][1].onInvalidate());
-    expect(prefetch).toHaveBeenCalledTimes(2);
-  });
-
-  it("skips a preload within 30 s of the last one, however it was asked for", () => {
-    render(<HomePreloader homeHref={HOME} />);
-    const { onInvalidate } = prefetch.mock.calls[0][1];
-    vi.setSystemTime(Date.now() + 29_999);
-    act(() => {
-      onInvalidate();
-      onInvalidate();
-    });
-    expect(prefetch).toHaveBeenCalledTimes(1);
+    expect(prefetch.mock.calls[0][1]).not.toHaveProperty("onInvalidate");
   });
 
   it("does not prefetch when hidden, offline or saving data", () => {
@@ -118,9 +105,7 @@ describe("HomePreloader", () => {
 
   it("stops after unmount", () => {
     const { unmount } = render(<HomePreloader homeHref={HOME} />);
-    const { onInvalidate } = prefetch.mock.calls[0][1];
     unmount();
-    onInvalidate();
     vi.advanceTimersByTime(FIVE_MIN);
     expect(prefetch).toHaveBeenCalledTimes(1);
   });

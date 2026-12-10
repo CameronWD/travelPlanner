@@ -70,7 +70,6 @@ export function NewCount({ createdAts }: { createdAts: string[] }) {
 }
 
 const REFRESH_MIN_GAP_MS = 60_000;
-const REFRESH_EVERY_MS = 300_000;
 
 export function ShareRefresh() {
   const router = useRouter();
@@ -83,12 +82,8 @@ export function ShareRefresh() {
     const onVisible = () => {
       if (document.visibilityState === "visible" && Date.now() - last >= REFRESH_MIN_GAP_MS) refresh();
     };
-    const id = setInterval(() => {
-      if (document.visibilityState === "visible") refresh();
-    }, REFRESH_EVERY_MS);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
-      clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [router]);

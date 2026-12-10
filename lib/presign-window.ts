@@ -5,6 +5,7 @@ export function presignWindow(now: Date): {
   signingDate: Date;
   expiresIn: number;
   redirectCacheControl: string;
+  maxAgeSeconds: number;
 } {
   const signingDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const secondsToMidnight = Math.max(
@@ -15,5 +16,6 @@ export function presignWindow(now: Date): {
     signingDate,
     expiresIn: PRESIGN_VALID_SECONDS,
     redirectCacheControl: `private, max-age=${secondsToMidnight}`,
+    maxAgeSeconds: secondsToMidnight,
   };
 }

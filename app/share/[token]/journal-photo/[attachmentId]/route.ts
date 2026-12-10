@@ -4,14 +4,14 @@ import { findShareLink } from "@/lib/share/lookup";
 import { canWriteJournal } from "@/lib/journal-window";
 import { loadJournalWindow } from "@/lib/journal-window-loader";
 import { serveAttachment } from "@/lib/attachment-serve";
-import { loadShareSnacks } from "@/lib/share/snacks";
+import { shareShowsSnackPhoto } from "@/lib/share/snacks";
 
 /**
  * GET /share/:token/journal-photo/:attachmentId
  *
  * Share-link-scoped serve route for a Journal photo (spec L / ADR 0051
- * amendment) or a Snack photo. Deliberately NO auth — Share links are public bearer URLs, the
- * same trust model as the rest of `app/share/[token]`. Never imports a
+ * amendment) or a Snack photo. Deliberately NO auth — Share links are public
+ * bearer URLs, the same trust model as the rest of `app/share/[token]`. Never imports a
  * server action (every export of a "use server" module is a publicly
  * callable endpoint on its own, with no path-derived scoping) — only plain
  * lib modules, so this route does its own scoping start to finish.
@@ -32,8 +32,12 @@ import { loadShareSnacks } from "@/lib/share/snacks";
  *
  * A SNACK photo 404s unless the link has `includeJournal` on, it is an image
  * of THAT trip, and it is the current photo of a Snack the Share page shows
- * (`loadShareSnacks`: a Snack inside a live Surprise, or a replaced older
- * photo, never matches). The Journal checks 3 and 4 do not apply to it.
+ * (`shareShowsSnackPhoto`, which looks up only that Snack: a Snack inside a
+ * live Surprise, or a replaced older photo, never matches). The Journal
+ * checks 3 and 4 do not apply to it.
+ *
+ * The 302 is CDN-cached for up to an hour (spec 2026-12-10 P1), so checks 1-4
+ * and the Snack rule run only on a CDN miss.
  *
  * Every 404 is `Cache-Control: no-store` so a browser never heuristically
  * caches "not found" for a token that later gets a fresh photo, or a link
@@ -87,9 +91,8 @@ export async function GET(
   const served = small ? { ...attachment, storageKey: small, mime: "image/webp" } : attachment;
 
   if (attachment.targetType === "SNACK") {
-    const { snacks } = await loadShareSnacks(tripId, token, { showPhoto: false });
-    if (!snacks.some((s) => s.photo?.id === attachment.id)) return notFoundResponse();
-    return serveAttachment(served);
+    if (!(await shareShowsSnackPhoto(tripId, attachment.id, attachment.targetId))) return notFoundResponse();
+    return serveAttachment(served, { cdnCache: true });
   }
 
   // 3. The day has arrived (canWriteJournal IS the "day has arrived" check).
@@ -106,5 +109,5 @@ export async function GET(
   });
   if (!entry) return notFoundResponse();
 
-  return serveAttachment(served);
+  return serveAttachment(served, { cdnCache: true });
 }

@@ -18,14 +18,14 @@ const {
   journalEntryFindFirstMock,
   loadJournalWindowMock,
   serveAttachmentMock,
-  loadShareSnacksMock,
+  shareShowsSnackPhotoMock,
 } = vi.hoisted(() => ({
   shareFindFirstMock: vi.fn(),
   attachmentFindUniqueMock: vi.fn(),
   journalEntryFindFirstMock: vi.fn(),
   loadJournalWindowMock: vi.fn(),
   serveAttachmentMock: vi.fn(),
-  loadShareSnacksMock: vi.fn(),
+  shareShowsSnackPhotoMock: vi.fn(),
 }));
 
 vi.mock("@/lib/db", () => ({
@@ -42,7 +42,7 @@ vi.mock("@/lib/attachment-serve", () => ({
   serveAttachment: serveAttachmentMock,
 }));
 vi.mock("@/lib/share/snacks", () => ({
-  loadShareSnacks: loadShareSnacksMock,
+  shareShowsSnackPhoto: shareShowsSnackPhotoMock,
 }));
 
 import { GET } from "./route";
@@ -109,7 +109,7 @@ beforeEach(() => {
   journalEntries(entry());
   loadJournalWindowMock.mockResolvedValue(WINDOW);
   serveAttachmentMock.mockResolvedValue(new Response(null, { status: 302 }));
-  loadShareSnacksMock.mockResolvedValue({ snacks: [], chips: [] });
+  shareShowsSnackPhotoMock.mockResolvedValue(false);
 });
 
 describe("GET /share/:token/journal-photo/:attachmentId", () => {
@@ -197,6 +197,7 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
     expect(res.status).toBe(302);
     expect(serveAttachmentMock).toHaveBeenCalledWith(
       expect.objectContaining({ id: ATTACHMENT_ID, storageKey: "trips/trip-1/photo.jpg" }),
+      { cdnCache: true },
     );
   });
 
@@ -204,6 +205,7 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
     await callGET("?size=sm");
     expect(serveAttachmentMock).toHaveBeenCalledWith(
       expect.objectContaining({ storageKey: "trips/trip-1/photo.jpg-sm", mime: "image/webp" }),
+      { cdnCache: true },
     );
   });
 
@@ -212,6 +214,7 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
     await callGET("?size=sm");
     expect(serveAttachmentMock).toHaveBeenCalledWith(
       expect.objectContaining({ storageKey: "trips/trip-1/photo.jpg", mime: "image/jpeg" }),
+      { cdnCache: true },
     );
   });
 
@@ -219,6 +222,7 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
     await callGET();
     expect(serveAttachmentMock).toHaveBeenCalledWith(
       expect.objectContaining({ storageKey: "trips/trip-1/photo.jpg" }),
+      { cdnCache: true },
     );
   });
 
@@ -243,22 +247,19 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
   describe("Snack photos", () => {
     const snackAttachment = (over: Partial<Record<string, unknown>> = {}) =>
       attachment({ targetType: "SNACK", targetId: "snack-1", storageKey: "trips/trip-1/snack.jpg", smallKey: "trips/trip-1/snack.jpg-sm", ...over });
-    const snackWithPhoto = (photoId: string) => ({
-      id: "snack-1",
-      photo: { id: photoId, url: "u", smallUrl: "s" },
-    });
 
     beforeEach(() => {
       attachmentFindUniqueMock.mockResolvedValue(snackAttachment());
-      loadShareSnacksMock.mockResolvedValue({ snacks: [snackWithPhoto(ATTACHMENT_ID)], chips: [] });
+      shareShowsSnackPhotoMock.mockResolvedValue(true);
     });
 
-    it("serves a visible Snack's photo, loading Snacks without photo URLs", async () => {
+    it("serves a visible Snack's current photo, checking only that Snack", async () => {
       const res = await callGET();
       expect(res.status).toBe(302);
-      expect(loadShareSnacksMock).toHaveBeenCalledWith(TRIP_ID, TOKEN, { showPhoto: false });
+      expect(shareShowsSnackPhotoMock).toHaveBeenCalledWith(TRIP_ID, ATTACHMENT_ID, "snack-1");
       expect(serveAttachmentMock).toHaveBeenCalledWith(
         expect.objectContaining({ id: ATTACHMENT_ID, storageKey: "trips/trip-1/snack.jpg" }),
+        { cdnCache: true },
       );
       expect(loadJournalWindowMock).not.toHaveBeenCalled();
     });
@@ -267,6 +268,7 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
       await callGET("?size=sm");
       expect(serveAttachmentMock).toHaveBeenCalledWith(
         expect.objectContaining({ storageKey: "trips/trip-1/snack.jpg-sm", mime: "image/webp" }),
+        { cdnCache: true },
       );
     });
 
@@ -278,8 +280,8 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
       expect(serveAttachmentMock).not.toHaveBeenCalled();
     });
 
-    it("404s for a Snack inside a live Surprise (not in the loaded Snacks)", async () => {
-      loadShareSnacksMock.mockResolvedValue({ snacks: [], chips: [] });
+    it("404s when the Snack is not shown on the Share page", async () => {
+      shareShowsSnackPhotoMock.mockResolvedValue(false);
       const res = await callGET();
       expect(res.status).toBe(404);
       expect(res.headers.get("Cache-Control")).toBe("no-store");
@@ -287,7 +289,7 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
     });
 
     it("404s for an older, replaced photo of a Snack", async () => {
-      loadShareSnacksMock.mockResolvedValue({ snacks: [snackWithPhoto("newer-att")], chips: [] });
+      shareShowsSnackPhotoMock.mockResolvedValue(false);
       const res = await callGET();
       expect(res.status).toBe(404);
       expect(res.headers.get("Cache-Control")).toBe("no-store");

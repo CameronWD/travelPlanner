@@ -13,9 +13,7 @@
 
 import { NextResponse } from "next/server";
 import { getStorage } from "@/lib/storage";
-import { PRESIGNED_REDIRECT_CACHE_CONTROL } from "@/lib/presign-redirect";
-
-const PRESIGN_EXPIRY_SECONDS = 300;
+import { presignWindow } from "@/lib/presign-window";
 
 /** Extension → response Content-Type, matched to server/actions/profile.ts's `extensionFor`. */
 function profilePhotoContentType(key: string): string {
@@ -47,8 +45,10 @@ export async function serveProfilePhoto(
   // Preferred path: 302 to a presigned URL so the bytes never pass
   // through this function.
   const storage = getStorage();
+  const { signingDate, expiresIn, redirectCacheControl } = presignWindow(new Date());
   const presignedUrl = await storage.presignDownload(photoKey, {
-    expiresIn: PRESIGN_EXPIRY_SECONDS,
+    expiresIn,
+    signingDate,
     contentType: profilePhotoContentType(photoKey),
     contentDisposition: disposition,
     cacheControl: opts.cacheControl,
@@ -56,8 +56,7 @@ export async function serveProfilePhoto(
   if (presignedUrl) {
     return NextResponse.redirect(presignedUrl, {
       status: 302,
-      // Reusable for 240s of the presign's 300s (lib/presign-redirect.ts).
-      headers: { "Cache-Control": PRESIGNED_REDIRECT_CACHE_CONTROL },
+      headers: { "Cache-Control": redirectCacheControl },
     });
   }
 

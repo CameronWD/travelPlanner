@@ -17,7 +17,7 @@ vi.mock("@/lib/db", () => ({
 }));
 vi.mock("@/lib/surprise-visibility", () => ({ loadSurpriseVisibility: m.visibility }));
 
-import { loadShareSnacks } from "./snacks";
+import { loadShareSnacks, shareShowsSnackPhoto } from "./snacks";
 
 const user = (id: string, extra = {}) => ({ id, name: `N${id}`, image: null, displayName: null, photoKey: null, photoUpdatedAt: null, photoFocalX: null, photoFocalY: null, ...extra });
 const row = (id: string, authors: ReturnType<typeof user>[]) => ({
@@ -81,5 +81,42 @@ describe("loadShareSnacks", () => {
     m.snackFindMany.mockResolvedValue([row("a", [user("u1"), user("u2")])]);
     const { chips } = await loadShareSnacks("t1", "tok", { showPhoto: false });
     expect(chips).toEqual([{ key: "s1", label: "Rome", count: 1 }]);
+  });
+});
+
+describe("shareShowsSnackPhoto", () => {
+  const answered = () => row("a", [user("u1"), user("u2")]);
+  beforeEach(() => {
+    m.snackFindMany.mockResolvedValue([answered()]);
+    m.attachmentFindMany.mockResolvedValue([{ id: "new", targetId: "a" }, { id: "old", targetId: "a" }]);
+  });
+
+  it("looks up only that Snack", async () => {
+    await shareShowsSnackPhoto("t1", "new", "a");
+    expect(m.snackFindMany.mock.calls[0][0].where).toEqual({ tripId: "t1", id: "a" });
+  });
+
+  it("is true for a shown Snack's newest photo", async () => {
+    expect(await shareShowsSnackPhoto("t1", "new", "a")).toBe(true);
+  });
+
+  it("is false for a replaced older photo", async () => {
+    expect(await shareShowsSnackPhoto("t1", "old", "a")).toBe(false);
+  });
+
+  it("is false until every Traveller has answered", async () => {
+    m.snackFindMany.mockResolvedValue([row("a", [user("u1")])]);
+    expect(await shareShowsSnackPhoto("t1", "new", "a")).toBe(false);
+  });
+
+  it("is false for a Snack inside a live Surprise", async () => {
+    m.visibility.mockResolvedValue({ hiddenStopIds: ["s1"] });
+    m.snackFindMany.mockResolvedValue([{ ...answered(), stopId: "s1" }]);
+    expect(await shareShowsSnackPhoto("t1", "new", "a")).toBe(false);
+  });
+
+  it("is false when the Snack is not on this Trip", async () => {
+    m.snackFindMany.mockResolvedValue([]);
+    expect(await shareShowsSnackPhoto("t1", "new", "a")).toBe(false);
   });
 });

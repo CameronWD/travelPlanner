@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
 
-type FullPrefetch = (href: string, options: { kind: PrefetchKind; onInvalidate: () => void }) => void;
+type FullPrefetch = (href: string, options: { kind: PrefetchKind }) => void;
 
 const PRELOAD_EVERY_MS = 5 * 60 * 1000;
 const PRELOAD_AT_MOST_EVERY_MS = 30_000;
@@ -26,7 +26,7 @@ export function HomePreloader({ homeHref }: { homeHref: string }) {
     const preload = () => {
       if (cancelled || !mayPreload() || Date.now() - lastAt < PRELOAD_AT_MOST_EVERY_MS) return;
       lastAt = Date.now();
-      (router.prefetch as FullPrefetch)(homeHref, { kind: "full" as PrefetchKind, onInvalidate: preload });
+      (router.prefetch as FullPrefetch)(homeHref, { kind: "full" as PrefetchKind });
     };
     const onVisible = () => {
       if (Date.now() - lastAt > PRELOAD_EVERY_MS) preload();
