@@ -253,6 +253,9 @@ describe("addChecklistItem", () => {
   });
 
   it("addChecklistItem refuses an assignee on a PACKING item", async () => {
+    tripMemberFindUniqueMock.mockResolvedValue({ userId: "user-2" });
+    checklistItemCreateMock.mockResolvedValue({ id: "ci-1" });
+
     const result = await addChecklistItem("trip-1", {
       ...VALID_PRETRIP_INPUT,
       kind: "PACKING",
