@@ -56,3 +56,5 @@ Trip home only (`/trips/<trip>`, every Phase, phone and desktop):
   to open the app can briefly see the previous Traveller's saved Home at once
   (before, only on a slow network). It is dropped as soon as the server
   refuses it.
+
+**Amendment 2026-12-10:** the Home preloader no longer re-preloads after an edit invalidates Home (spec 2026-12-10 P5), so tapping Home within 5 minutes of an edit renders fresh — accepted to cut CPU.
