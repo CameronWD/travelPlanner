@@ -408,14 +408,14 @@ describe("Print view — Skipped Items (CONTEXT.md \"Skipped\")", () => {
     vi.clearAllMocks();
   });
 
-  it("prints a Skipped Item struck through with (skipped) as visible text, timed and untimed", async () => {
+  it("prints a Skipped Item struck through with · skipped as visible text, timed and untimed", async () => {
     const { item: itemRow } = await import("@/test/builders");
     readPlanMock.mockResolvedValue(
       rowsFrom({
         trip: trip({ id: "trip-1", name: "Europe", startDate: "2026-01-01", endDate: "2026-01-05", homeCurrency: "GBP" }),
         stops: [stop({ id: "s1", name: "Rome", country: "Italy", timezone: "Europe/Rome", arriveDate: "2026-01-01", departDate: "2026-01-05", sortOrder: 0 })],
         items: [
-          itemRow({ id: "i-timed", title: "Colosseum", date: "2026-01-02", startTime: "10:00", stopId: "s1", skipped: true }),
+          itemRow({ id: "i-timed", title: "Colosseum", date: "2026-01-02", startTime: "10:00", endTime: "11:00", stopId: "s1", skipped: true }),
           itemRow({ id: "i-any", title: "Gelato crawl", date: "2026-01-02", startTime: null, stopId: "s1", skipped: true }),
           itemRow({ id: "i-ok", title: "Forum", date: "2026-01-02", startTime: "14:00", stopId: "s1" }),
         ],
@@ -423,10 +423,11 @@ describe("Print view — Skipped Items (CONTEXT.md \"Skipped\")", () => {
     );
 
     const html = await renderPrint();
-    expect(html).toMatch(/line-through[^>]*>Colosseum<\/span><span[^>]*>\(skipped\)/);
-    expect(html).toMatch(/line-through[^>]*>Gelato crawl<\/span><span[^>]*>\(skipped\)/);
+    expect(html).toMatch(/>Colosseum<\/span>[\s\S]*\(10:00 – 11:00\)[\s\S]*· skipped/);
+    expect(html).toMatch(/>Gelato crawl<\/span><span[^>]*>· skipped/);
     expect(html).not.toMatch(/line-through[^>]*>Forum</);
-    expect(html.match(/\(skipped\)/g)).toHaveLength(2);
+    expect(html).not.toContain("(skipped)");
+    expect(html.match(/· skipped/g)).toHaveLength(2);
     expect(html).not.toContain("sr-only\"> (skipped)");
   });
 });
