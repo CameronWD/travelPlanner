@@ -491,10 +491,10 @@ export default async function PrintPage({
                                   </span>
                                   <div>
                                     <span className={cn("font-semibold", item.skipped && "text-muted-foreground line-through")}>{item.title}</span>
-                                    {item.skipped && <span className="ml-1 text-meta text-muted-foreground">(skipped)</span>}
                                     {timeLabel && item.endTime && (
                                       <span className="ml-1 text-meta text-muted-foreground">({timeLabel})</span>
                                     )}
+                                    {item.skipped && <span className="ml-1 whitespace-nowrap text-meta text-muted-foreground">· skipped</span>}
                                     {item.address && (
                                       <div className="text-meta text-muted-foreground">{item.address}</div>
                                     )}
@@ -517,7 +517,7 @@ export default async function PrintPage({
                               >
                                 <Clock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                                 <span className={cn(entry.item.skipped && "text-muted-foreground line-through")}>{entry.item.title}</span>
-                                {entry.item.skipped && <span className="text-meta text-muted-foreground">(skipped)</span>}
+                                {entry.item.skipped && <span className="whitespace-nowrap text-meta text-muted-foreground">· skipped</span>}
                               </div>
                             ))}
                           </div>

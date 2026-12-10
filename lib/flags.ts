@@ -313,6 +313,7 @@ export function flagEmptyDays(
   tripEnd: string,
   /** The Trip's Home base timezone (spec 2026-10-14) — a Home-flagged end lands on this zone's calendar date instead of its Stop fallback. */
   homeTimezone?: string | null,
+  today?: string | null,
 ): Flag[] {
   // Collect all days that have at least one event.
   const activeDays = new Set<string>();
@@ -355,7 +356,7 @@ export function flagEmptyDays(
 
   // Walk every day in the trip and collect empty ones
   const flags: Flag[] = [];
-  let current = tripStart;
+  let current = today && today > tripStart ? today : tripStart;
   while (current <= tripEnd) {
     if (!activeDays.has(current)) {
       flags.push({
@@ -1575,7 +1576,7 @@ export function detectFlags({
   };
   return [
     ...flagStopsWithoutAccommodation(insideVisible, accommodations),
-    ...outsideHidden(flagEmptyDays(stops, transports, accommodations, items, tripStart, tripEnd, homeTimezone)),
+    ...outsideHidden(flagEmptyDays(stops, transports, accommodations, items, tripStart, tripEnd, homeTimezone, today)),
     ...flagTransportDateMismatches(stops, transports),
     ...flagVeryShortStays(stops),
     ...flagRouteBacktracking(stops),

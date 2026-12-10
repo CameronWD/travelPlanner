@@ -234,8 +234,6 @@ export interface DayModel {
   dayPlan: DayPlan | null;
   hasEntries: boolean;
   freeForm: boolean;
-  /** The day has Items and every one is Skipped — it shows Day ideas under its struck rows. */
-  allSkipped: boolean;
   /** The Stop row behind `dayPlan.stop` (the arriving one on a Changeover day); null on a gap day. */
   dayStop: DayStopRow | null;
   dayTitle: { title: string; stopId: string } | null;
@@ -359,7 +357,6 @@ export function buildDayModel(rows: DayRows, date: string, opts?: { fromHere: bo
   const dayPlan = pickDayPlan(trip.itinerary, date);
   const dayStop = rows.stops.find((s) => s.id === dayPlan?.stop?.id) ?? null;
   const freeForm = dayPlan ? isFreeFormDay(dayPlan) : false;
-  const allSkipped = dayPlan ? freeForm && dayPlan.timedItems.length + dayPlan.untimedItems.length > 0 : false;
 
   const accommodations = rows.accommodations.filter((a) => a.checkIn <= date && a.checkOut >= date);
   const tonight = accommodations.find((a) => a.checkOut > date) ?? null;
@@ -406,7 +403,6 @@ export function buildDayModel(rows: DayRows, date: string, opts?: { fromHere: bo
     dayPlan,
     hasEntries: dayPlan != null && dayHasEntries(dayPlan),
     freeForm,
-    allSkipped,
     dayStop,
     dayTitle: trip.titles.get(date) ?? null,
     chapter: chapterForDate(date, rows.chapters),

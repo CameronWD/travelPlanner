@@ -29,22 +29,25 @@ export const CHECKLIST_VIEW_SELECT = {
   ownerId: true,
   owner: { select: TRAVELLER_SELECT },
   packedBy: { select: TRAVELLER_SELECT },
+  assignedTo: { select: TRAVELLER_SELECT },
 } as const;
 type ChecklistRow = {
   id: string; kind: string; text: string; done: boolean; dueDate: string | null; sortOrder: number; buy: string | null;
-  owner: TravellerLike | null; packedBy: TravellerLike | null;
+  owner: TravellerLike | null; packedBy: TravellerLike | null; assignedTo: TravellerLike | null;
 };
 
 /** One Checklist item as get_checklists lists it. */
 export interface McpChecklistItem {
   id: string; text: string; done: boolean; dueDate: string | null; buyState: string | null;
   owner: { id: string; name: string } | null; packedBy: string | null;
+  assignedTo: { id: string; name: string } | null;
 }
 
 export const toChecklistView = (i: ChecklistRow): McpChecklistItem => ({
   id: i.id, text: i.text, done: i.done, dueDate: i.dueDate, buyState: i.buy,
   owner: i.kind === "PACKING" && i.owner ? { id: i.owner.id, name: travellerName(i.owner) } : null,
   packedBy: i.kind === "PACKING" && i.packedBy ? travellerName(i.packedBy) : null,
+  assignedTo: i.kind === "PRETRIP" && i.assignedTo ? { id: i.assignedTo.id, name: travellerName(i.assignedTo) } : null,
 });
 
 /** One list in get_checklists' order. Callers have checked access. */

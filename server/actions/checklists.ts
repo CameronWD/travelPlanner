@@ -120,6 +120,10 @@ export async function addChecklistItem(
 
   const data = parsed.data;
 
+  if (data.assignedToId && data.kind !== "PRETRIP") {
+    return formFail("Only Pre-trip items can be assigned.");
+  }
+
   let ownerId: string | null = null;
   if (data.kind === "PACKING") {
     ownerId = toOwnerId(data.owner ?? user.id);
@@ -206,6 +210,10 @@ export async function updateChecklistItem(
   }
 
   const data = parsed.data;
+
+  if (data.assignedToId && item.kind !== "PRETRIP") {
+    return formFail("Only Pre-trip items can be assigned.");
+  }
 
   // Validate assignedToId is a trip member
   if (data.assignedToId) {

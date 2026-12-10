@@ -43,10 +43,6 @@
  * clear, which `updateChecklistItem` maps from `""`). This tool exposes
  * that clear as `dueDate: null` instead of an empty string — more natural
  * for a tool caller — and forwards `""` to the action when it sees it.
- * `assignedToId` is deliberately not part of this tool's surface: it isn't
- * part of the brief's field list, and `get_checklists` (reads.ts) doesn't
- * return an assignee for an item either, so there would be no way for
- * Claude to see what it set or read back a member id to set it with.
  *
  * `add_shopping_item`: a standalone Shopping entry (CONTEXT.md "Shopping
  * list" — a thing to buy that is not also a Packing item, e.g. flight
@@ -104,6 +100,17 @@ import { aboutCount } from "@/lib/reminder-about";
 const addableChecklistKind = z
   .enum(["PRETRIP", "PACKING"])
   .describe(describeValues("Which list.", CHECKLIST_KIND_MEANING, ["PRETRIP", "PACKING"] as const));
+
+const ASSIGNED_TO = z
+  .string()
+  .describe(
+    "Pre-trip only: the Traveller's user id this task is assigned to (who will sort it). Omit for Anyone; on update, null hands it back to Anyone. Packing items use whose instead.",
+  );
+
+const ONLY_PRETRIP_ASSIGNED = {
+  success: false as const,
+  errors: { _: ["Packing items use whose, not assignedTo"] },
+};
 
 /** Spec F8: a Reminder is about one thing at most — refused before any lookup. */
 const ONE_ABOUT = {
@@ -205,12 +212,13 @@ export function registerListWriteTools(server: McpServer): void {
     {
       title: "Add checklist item",
       description:
-        "Adds a tickable task to a trip's Pre-trip checklist or Packing list. Use add_shopping_item for a standalone Shopping list entry instead.",
+        "Adds a tickable task to a trip's Pre-trip checklist or Packing list. A Pre-trip task can be assigned to one Traveller with assignedTo. Use add_shopping_item for a standalone Shopping list entry instead.",
       inputSchema: {
         tripId: z.string(),
         kind: addableChecklistKind,
         text: z.string().trim().min(1),
         dueDate: isoDate.optional(),
+        assignedTo: ASSIGNED_TO.optional(),
         whose: z
           .union([z.literal("me"), z.literal("shared"), z.string()])
           .optional()
@@ -219,10 +227,17 @@ export function registerListWriteTools(server: McpServer): void {
           ),
       },
     },
-    ({ tripId, whose, ...rest }) =>
+    ({ tripId, whose, assignedTo, ...rest }) =>
       runWrite(
         "add_checklist_item",
-        () => addChecklistItem(tripId, { ...rest, ...(whose && whose !== "me" ? { owner: whose === "shared" ? "SHARED" : whose } : {}) }),
+        async () => {
+          if (assignedTo && rest.kind !== "PRETRIP") return ONLY_PRETRIP_ASSIGNED;
+          return addChecklistItem(tripId, {
+            ...rest,
+            ...(assignedTo ? { assignedToId: assignedTo } : {}),
+            ...(whose && whose !== "me" ? { owner: whose === "shared" ? "SHARED" : whose } : {}),
+          });
+        },
         async (done) => ({ checklistItem: await loadChecklistItemForMcp(done.id) }),
       ),
   );
@@ -248,20 +263,22 @@ export function registerListWriteTools(server: McpServer): void {
     {
       title: "Update checklist item",
       description:
-        "Changes only the fields you pass; fields you omit keep their current value. Pass dueDate null to clear it.",
+        "Changes only the fields you pass; fields you omit keep their current value. Pass dueDate null to clear it. A Pre-trip task can be reassigned with assignedTo; null hands it back to Anyone.",
       inputSchema: {
         itemId: z.string(),
         text: z.string().trim().min(1).optional(),
         dueDate: isoDate.nullable().optional(),
+        assignedTo: ASSIGNED_TO.nullable().optional(),
       },
     },
-    ({ itemId, text, dueDate }) =>
+    ({ itemId, text, dueDate, assignedTo }) =>
       runWrite(
         "update_checklist_item",
         () =>
           updateChecklistItem(itemId, {
             ...(text !== undefined ? { text } : {}),
             ...(dueDate !== undefined ? { dueDate: dueDate ?? "" } : {}),
+            ...(assignedTo !== undefined ? { assignedToId: assignedTo } : {}),
           }),
         async () => ({ checklistItem: await loadChecklistItemForMcp(itemId) }),
       ),

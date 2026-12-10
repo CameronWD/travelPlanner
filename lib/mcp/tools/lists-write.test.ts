@@ -304,6 +304,20 @@ describe("reminder and checklist write tools", () => {
     expect(addChecklistItem).toHaveBeenCalledWith(TRIP_ID, { kind: "PRETRIP", text: "Buy insurance" });
   });
 
+  it("add_checklist_item forwards assignedTo as assignedToId on a PRETRIP item", async () => {
+    addChecklistItem.mockResolvedValue({ success: true });
+    const c = await connectTestClient();
+    await c.callTool({ name: "add_checklist_item", arguments: { tripId: TRIP_ID, kind: "PRETRIP", text: "Get eSIM", assignedTo: "u2" } });
+    expect(addChecklistItem).toHaveBeenCalledWith(TRIP_ID, { kind: "PRETRIP", text: "Get eSIM", assignedToId: "u2" });
+  });
+
+  it("add_checklist_item refuses assignedTo on a PACKING item", async () => {
+    const c = await connectTestClient();
+    const r = await c.callTool({ name: "add_checklist_item", arguments: { tripId: TRIP_ID, kind: "PACKING", text: "Tent", assignedTo: "u2" } });
+    expect(addChecklistItem).not.toHaveBeenCalled();
+    expect((r.content as { text: string }[])[0].text).toContain("Packing items use whose, not assignedTo");
+  });
+
   it("add_checklist_item whose: shared adds with owner SHARED", async () => {
     addChecklistItem.mockResolvedValue({ success: true });
     const c = await connectTestClient();
@@ -355,6 +369,13 @@ describe("reminder and checklist write tools", () => {
       const c = await connectTestClient();
       await c.callTool({ name: "update_checklist_item", arguments: { itemId: ITEM_ID, text: "New text" } });
       expect(updateChecklistItem).toHaveBeenCalledWith(ITEM_ID, { text: "New text" });
+    });
+
+    it("assignedTo null clears the assignee", async () => {
+      updateChecklistItem.mockResolvedValue({ success: true });
+      const c = await connectTestClient();
+      await c.callTool({ name: "update_checklist_item", arguments: { itemId: ITEM_ID, assignedTo: null } });
+      expect(updateChecklistItem).toHaveBeenCalledWith(ITEM_ID, { assignedToId: null });
     });
 
     it("dueDate null clears it (forwarded as empty string to the action)", async () => {

@@ -222,6 +222,21 @@ describe("flagEmptyDays", () => {
   const tripStart = "2026-07-01";
   const tripEnd = "2026-07-03";
 
+  it("flagEmptyDays raises nothing for a day before today", () => {
+    const flags = flagEmptyDays([], [], [], [], "2026-01-01", "2026-01-03", null, "2026-01-02");
+    expect(flags.map((f) => f.date)).toEqual(["2026-01-02", "2026-01-03"]);
+  });
+
+  it("flagEmptyDays still flags an empty today", () => {
+    const flags = flagEmptyDays([], [], [], [], "2026-01-01", "2026-01-03", null, "2026-01-03");
+    expect(flags.map((f) => f.date)).toEqual(["2026-01-03"]);
+  });
+
+  it("flagEmptyDays with no today flags every empty day", () => {
+    const flags = flagEmptyDays([], [], [], [], "2026-01-01", "2026-01-03", null, null);
+    expect(flags).toHaveLength(3);
+  });
+
   it("fires an info flag for each day with nothing scheduled", () => {
     const flags = flagEmptyDays([], [], [], [], tripStart, tripEnd);
     expect(flags).toHaveLength(3);

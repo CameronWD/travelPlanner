@@ -547,9 +547,9 @@ describe("read tools", () => {
     const c = await connectTestClient();
     const r = await c.callTool({ name: "get_checklists", arguments: { tripId: TRIP_ID } });
     expect(JSON.parse((r.content as { text: string }[])[0].text)).toEqual({
-      pretrip: [{ id: "c1", text: "Book flights", done: true, dueDate: "2026-01-01", buyState: null, owner: null, packedBy: null }],
-      packing: [{ id: "c2", text: "Socks", done: false, dueDate: null, buyState: null, owner: null, packedBy: null }],
-      shopping: [{ id: "c3", text: "Sunscreen", done: false, dueDate: null, buyState: "NEEDED", owner: null, packedBy: null }],
+      pretrip: [{ id: "c1", text: "Book flights", done: true, dueDate: "2026-01-01", buyState: null, owner: null, packedBy: null, assignedTo: null }],
+      packing: [{ id: "c2", text: "Socks", done: false, dueDate: null, buyState: null, owner: null, packedBy: null, assignedTo: null }],
+      shopping: [{ id: "c3", text: "Sunscreen", done: false, dueDate: null, buyState: "NEEDED", owner: null, packedBy: null, assignedTo: null }],
       templates: [{ id: "t1", name: "Beach", itemCount: 5 }],
     });
   });
@@ -558,8 +558,8 @@ describe("read tools", () => {
     loadPackingViewer.mockResolvedValue({ userId: "u1", open: false });
     const traveller = (id: string, name: string) => ({ id, name, image: null });
     checklistItemFindMany.mockResolvedValue([
-      { id: "p1", kind: "PACKING", text: "Tent", done: true, dueDate: null, sortOrder: 0, buy: null, ownerId: null, owner: null, packedBy: traveller("u2", "Sam") },
-      { id: "p2", kind: "PACKING", text: "Hat", done: false, dueDate: null, sortOrder: 1, buy: null, ownerId: "u1", owner: traveller("u1", "Cam"), packedBy: null },
+      { id: "p1", kind: "PACKING", text: "Tent", done: true, dueDate: null, sortOrder: 0, buy: null, ownerId: null, owner: null, packedBy: traveller("u2", "Sam"), assignedTo: null },
+      { id: "p2", kind: "PACKING", text: "Hat", done: false, dueDate: null, sortOrder: 1, buy: null, ownerId: "u1", owner: traveller("u1", "Cam"), packedBy: null, assignedTo: null },
     ]);
     listTemplates.mockResolvedValue([]);
     const c = await connectTestClient();
@@ -570,8 +570,8 @@ describe("read tools", () => {
       OR: [{ kind: { not: "PACKING" } }, { ownerId: null }, { ownerId: "u1" }],
     });
     expect(JSON.parse((r.content as { text: string }[])[0].text).packing).toEqual([
-      { id: "p1", text: "Tent", done: true, dueDate: null, buyState: null, owner: null, packedBy: "Sam" },
-      { id: "p2", text: "Hat", done: false, dueDate: null, buyState: null, owner: { id: "u1", name: "Cam" }, packedBy: null },
+      { id: "p1", text: "Tent", done: true, dueDate: null, buyState: null, owner: null, packedBy: "Sam", assignedTo: null },
+      { id: "p2", text: "Hat", done: false, dueDate: null, buyState: null, owner: { id: "u1", name: "Cam" }, packedBy: null, assignedTo: null },
     ]);
   });
 

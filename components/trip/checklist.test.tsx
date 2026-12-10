@@ -701,3 +701,137 @@ describe("Checklist edit dialog: closing with changes", () => {
     expect(screen.queryByText("Discard changes?")).toBeNull();
   });
 });
+
+describe("Checklist assignee filter", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const cam = { id: "u1", name: "Cam", image: null };
+  const xanthia = { id: "u2", name: "Xanthia", image: null };
+  const people = [cam, xanthia];
+  const row = (id: string, text: string, assignedTo: typeof cam | null, done = false): ChecklistItemRow => ({
+    id,
+    kind: "PRETRIP",
+    text,
+    done,
+    dueDate: null,
+    sortOrder: 0,
+    assignedTo,
+    buy: null,
+  });
+  const mixed = [
+    row("a", "Book taxi", cam),
+    row("b", "Buy insurance", xanthia),
+    row("c", "Print passes", null),
+    row("d", "Renew passport", xanthia, true),
+  ];
+  const filterGroup = () => screen.queryByRole("group", { name: "Filter by who it's assigned to" });
+  const renderList = (items: ChecklistItemRow[], members = people) =>
+    render(<Checklist tripId="trip-1" kind="PRETRIP" items={items} members={members} showDueDate={false} showAssignee />);
+
+  it("shows assignee filter chips only when a Pre-trip item is assigned and there are two Travellers", () => {
+    const one = renderList(mixed, [cam]);
+    expect(filterGroup()).not.toBeInTheDocument();
+    one.unmount();
+
+    const none = renderList([row("c", "Print passes", null)]);
+    expect(filterGroup()).not.toBeInTheDocument();
+    none.unmount();
+
+    renderList(mixed);
+    const group = filterGroup()!;
+    expect(group).toBeInTheDocument();
+    expect(within(group).getAllByRole("button").map((b) => b.textContent)).toEqual(["All", "Cam", "Xanthia", "Anyone"]);
+  });
+
+  it("filtering by a Traveller shows only their items and counts only them", async () => {
+    const user = userEvent.setup();
+    renderList(mixed);
+    await user.click(within(filterGroup()!).getByRole("button", { name: "Xanthia" }));
+    expect(screen.getByText("Buy insurance")).toBeInTheDocument();
+    expect(screen.getByText("Renew passport")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Book taxi")).not.toBeInTheDocument());
+    expect(screen.queryByText("Print passes")).not.toBeInTheDocument();
+    expect(screen.getAllByText("1 of 2 done").length).toBeGreaterThan(0);
+    expect(within(filterGroup()!).getByRole("button", { name: "Xanthia" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("Anyone shows only unassigned items", async () => {
+    const user = userEvent.setup();
+    renderList(mixed);
+    await user.click(within(filterGroup()!).getByRole("button", { name: "Anyone" }));
+    expect(screen.getByText("Print passes")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Book taxi")).not.toBeInTheDocument());
+    expect(screen.queryByText("Buy insurance")).not.toBeInTheDocument();
+  });
+
+  it("reorder controls are hidden while filtered", async () => {
+    const user = userEvent.setup();
+    renderList(mixed);
+    expect(screen.getAllByRole("button", { name: "Move up" }).length).toBeGreaterThan(0);
+    await user.click(within(filterGroup()!).getByRole("button", { name: "Xanthia" }));
+    await waitFor(() => expect(screen.queryAllByRole("button", { name: "Move up" })).toHaveLength(0));
+    expect(screen.queryAllByRole("button", { name: "Move down" })).toHaveLength(0);
+    await user.click(within(filterGroup()!).getByRole("button", { name: "All" }));
+    expect(screen.getAllByRole("button", { name: "Move up" }).length).toBeGreaterThan(0);
+  });
+
+  it("adding while filtered by a Traveller defaults the assignee to them", async () => {
+    const user = userEvent.setup();
+    renderList(mixed);
+    await user.click(within(filterGroup()!).getByRole("button", { name: "Xanthia" }));
+    await user.type(screen.getByPlaceholderText(/book airport taxi/i), "Pack charger");
+    await user.click(screen.getByRole("button", { name: /add/i }));
+    expect(addChecklistItem).toHaveBeenCalledWith(
+      "trip-1",
+      expect.objectContaining({ text: "Pack charger", assignedToId: "u2" }),
+    );
+  });
+
+  it("a second add while filtered by a Traveller keeps them as the assignee", async () => {
+    const user = userEvent.setup();
+    renderList(mixed);
+    await user.click(within(filterGroup()!).getByRole("button", { name: "Xanthia" }));
+    for (const text of ["Pack charger", "Buy adapter"]) {
+      await user.type(screen.getByPlaceholderText(/book airport taxi/i), text);
+      await user.click(screen.getByRole("button", { name: /add/i }));
+      await waitFor(() =>
+        expect(addChecklistItem).toHaveBeenCalledWith("trip-1", expect.objectContaining({ text })),
+      );
+    }
+    expect(addChecklistItem).toHaveBeenNthCalledWith(1, "trip-1", expect.objectContaining({ assignedToId: "u2" }));
+    expect(addChecklistItem).toHaveBeenNthCalledWith(2, "trip-1", expect.objectContaining({ assignedToId: "u2" }));
+  });
+
+  it("a filter matching nothing says so", async () => {
+    const user = userEvent.setup();
+    renderList([row("a", "Book taxi", cam), row("b", "Buy insurance", xanthia)]);
+    await user.click(within(filterGroup()!).getByRole("button", { name: "Anyone" }));
+    expect(screen.getByText("Nothing for Anyone")).toBeInTheDocument();
+    expect(screen.queryByText(/of \d+ done/)).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/book airport taxi/i)).toBeInTheDocument();
+  });
+
+  it("the filter falls back to All when no item is assigned any more", async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderList(mixed);
+    await user.click(within(filterGroup()!).getByRole("button", { name: "Xanthia" }));
+    const unassigned = mixed.map((i) => ({ ...i, assignedTo: null }));
+    rerender(
+      <Checklist tripId="trip-1" kind="PRETRIP" items={unassigned} members={people} showDueDate={false} showAssignee />,
+    );
+    expect(filterGroup()).not.toBeInTheDocument();
+    expect(screen.getByText("Book taxi")).toBeInTheDocument();
+    expect(screen.getByText("Print passes")).toBeInTheDocument();
+  });
+
+  it("ticking while filtered keeps the row and moves the progress", async () => {
+    const user = userEvent.setup();
+    vi.mocked(toggleChecklistItem).mockImplementationOnce(() => new Promise(() => {}) as never);
+    renderList(mixed);
+    await user.click(within(filterGroup()!).getByRole("button", { name: "Xanthia" }));
+    await user.click(screen.getByRole("checkbox", { name: "Buy insurance" }));
+    expect(toggleChecklistItem).toHaveBeenCalledWith("b", true);
+    expect(screen.getByText("Buy insurance")).toBeInTheDocument();
+    expect(screen.getAllByText("2 of 2 done").length).toBeGreaterThan(0);
+  });
+});

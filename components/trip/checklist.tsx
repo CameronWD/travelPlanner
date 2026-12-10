@@ -97,6 +97,8 @@ export interface ChecklistItemRow {
   packedBy?: TravellerLike | null;
 }
 
+type AssigneeFilter = "all" | "anyone" | string;
+
 type OptimisticChange =
   | { kind: "done"; id: string; done: boolean }
   | { kind: "buy"; id: string }
@@ -197,6 +199,7 @@ function AddItemForm({
   members,
   showDueDate,
   showAssignee,
+  defaultAssigneeId,
   owner,
   addLabel,
 }: {
@@ -205,13 +208,14 @@ function AddItemForm({
   members?: ChecklistMember[];
   showDueDate?: boolean;
   showAssignee?: boolean;
+  defaultAssigneeId?: string;
   owner?: PackingOwnerRef;
   addLabel?: string;
 }) {
   const [pending, startTransition] = useTransition();
   const [text, setText] = React.useState("");
   const [dueDate, setDueDate] = React.useState("");
-  const [assignedToId, setAssignedToId] = React.useState("");
+  const [assignedToId, setAssignedToId] = React.useState(defaultAssigneeId ?? "");
   const [error, setError] = React.useState("");
 
   function handleSubmit(e: React.FormEvent) {
@@ -233,7 +237,7 @@ function AddItemForm({
         if (result.success) {
           setText("");
           setDueDate("");
-          setAssignedToId("");
+          setAssignedToId(defaultAssigneeId ?? "");
         } else {
           const firstError = Object.values(result.errors)[0]?.[0];
           setError(firstError ?? "Couldn’t add that item. Try again.");
@@ -502,6 +506,7 @@ function ChecklistRow({
   onToggle,
   onNeedToBuy,
   onMove,
+  canReorder = true,
   readOnly,
   showPackedBy,
   moveTargets,
@@ -516,6 +521,7 @@ function ChecklistRow({
   onToggle: () => void;
   onNeedToBuy: () => void;
   onMove: (direction: "up" | "down") => void;
+  canReorder?: boolean;
   readOnly?: boolean;
   showPackedBy?: boolean;
   moveTargets?: ChecklistMoveTarget[];
@@ -673,7 +679,7 @@ function ChecklistRow({
                 <ShoppingBasket className="size-4" aria-hidden="true" />
               </Button>
             )}
-            {!coarsePhone && (
+            {!coarsePhone && canReorder && (
               <>
                 <Button
                   type="button"
@@ -752,8 +758,12 @@ function ChecklistRow({
                     <SheetTitle className="font-display text-section leading-tight">{item.text}</SheetTitle>
                     <div className="flex flex-col divide-y-2 divide-muted overflow-hidden rounded-md border-2 border-border bg-card">
                       {[
-                        { label: "Move up", icon: ChevronUp, disabled: pending || isFirst, run: () => onMove("up") },
-                        { label: "Move down", icon: ChevronDown, disabled: pending || isLast, run: () => onMove("down") },
+                        ...(canReorder
+                          ? [
+                              { label: "Move up", icon: ChevronUp, disabled: pending || isFirst, run: () => onMove("up") },
+                              { label: "Move down", icon: ChevronDown, disabled: pending || isLast, run: () => onMove("down") },
+                            ]
+                          : []),
                         { label: "Edit", icon: Pencil, disabled: pending, run: () => setEditOpen(true) },
                         { label: "Delete", icon: Trash2, disabled: pending, run: () => requestDelete(item.id), destructive: true },
                       ].map(({ label: rowLabel, icon: Icon, disabled, run, destructive }) => (
@@ -856,7 +866,16 @@ export function Checklist({
     [next[from], next[to]] = [next[to], next[from]];
     return next;
   });
-  const doneCount = shown.filter((i) => i.done).length;
+  const [assigneeFilter, setAssigneeFilter] = React.useState<AssigneeFilter>("all");
+  const showFilter =
+    kind === "PRETRIP" && showAssignee && (members?.length ?? 0) >= 2 && items.some((i) => i.assignedTo);
+  const activeFilter = showFilter ? assigneeFilter : "all";
+  const filtered =
+    activeFilter === "all"
+      ? shown
+      : shown.filter((i) => (activeFilter === "anyone" ? !i.assignedTo : i.assignedTo?.id === activeFilter));
+  const doneCount = filtered.filter((i) => i.done).length;
+  const filterMember = members?.find((m) => m.id === activeFilter);
 
   function toggleItem(item: ChecklistItemRow) {
     React.startTransition(async () => {
@@ -927,36 +946,70 @@ export function Checklist({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Progress */}
-      <ChecklistProgress done={doneCount} total={shown.length} />
+      {showFilter && (
+        <div role="group" aria-label="Filter by who it's assigned to" className="flex flex-wrap gap-2">
+          {[
+            { value: "all", label: "All" },
+            ...(members ?? []).map((m) => ({ value: m.id, label: travellerName(m) })),
+            { value: "anyone", label: "Anyone" },
+          ].map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={activeFilter === value}
+              onClick={() => setAssigneeFilter(value)}
+              className={cn(
+                "inline-flex min-h-8 items-center rounded-full border-2 border-border px-3 text-meta font-extrabold transition-colors duration-fast pointer-coarse:min-h-11",
+                activeFilter === value ? "bg-teal text-on-accent" : "bg-card text-muted-foreground",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {/* Items — one kit Card (the kit groups items into several cards;
-          we have no groups, see the phase-3 gaps log). */}
-      <Card data-slot="checklist-card" className="p-3.5 sm:p-gutter">
-      <AnimatedList as="ul" className="flex flex-col">
-        {shown.map((item, idx) => (
-          <ChecklistRow
-            key={item.id}
-            item={item}
-            isFirst={idx === 0}
-            isLast={idx === shown.length - 1}
-            onToggle={() => toggleItem(item)}
-            onNeedToBuy={() => needToBuy(item)}
-            onMove={(direction) => moveItem(item, direction)}
-            members={members}
-            showDueDate={showDueDate}
-            showAssignee={showAssignee}
-            today={today}
-            readOnly={readOnly}
-            showPackedBy={showPackedBy}
-            moveTargets={moveTargets}
-          />
-        ))}
-      </AnimatedList>
-      </Card>
+      {filtered.length === 0 ? (
+        <p className="text-body font-semibold text-muted-foreground">
+          {filterMember ? `Nothing assigned to ${travellerName(filterMember)}` : "Nothing for Anyone"}
+        </p>
+      ) : (
+        <>
+          {/* Progress */}
+          <ChecklistProgress done={doneCount} total={filtered.length} />
+
+          {/* Items — one kit Card (the kit groups items into several cards;
+              we have no groups, see the phase-3 gaps log). */}
+          <Card data-slot="checklist-card" className="p-3.5 sm:p-gutter">
+          <AnimatedList as="ul" className="flex flex-col">
+            {filtered.map((item, idx) => (
+              <ChecklistRow
+                key={item.id}
+                item={item}
+                isFirst={idx === 0}
+                isLast={idx === filtered.length - 1}
+                canReorder={activeFilter === "all"}
+                onToggle={() => toggleItem(item)}
+                onNeedToBuy={() => needToBuy(item)}
+                onMove={(direction) => moveItem(item, direction)}
+                members={members}
+                showDueDate={showDueDate}
+                showAssignee={showAssignee}
+                today={today}
+                readOnly={readOnly}
+                showPackedBy={showPackedBy}
+                moveTargets={moveTargets}
+              />
+            ))}
+          </AnimatedList>
+          </Card>
+        </>
+      )}
 
       {/* Add form */}
       <AddItemForm
+        key={filterMember?.id ?? ""}
+        defaultAssigneeId={filterMember?.id}
         tripId={tripId}
         kind={kind}
         members={members}

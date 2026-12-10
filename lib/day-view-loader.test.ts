@@ -402,7 +402,6 @@ describe("getDays — one day", () => {
   it("a planned day (Items on it) shows no Day ideas, though its Stop has things to do and Wishlist ideas", async () => {
     const d = await loadDay("2026-12-11");
     expect(d.freeForm).toBe(false);
-    expect(d.allSkipped).toBe(false);
     expect(d.stop?.id).toBe(STRASBOURG.id);
     expect(d.ideas).toEqual({ rows: [], all: [], more: 0, eyebrow: null });
   });
