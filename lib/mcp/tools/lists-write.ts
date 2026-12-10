@@ -263,7 +263,7 @@ export function registerListWriteTools(server: McpServer): void {
     {
       title: "Update checklist item",
       description:
-        "Changes only the fields you pass; fields you omit keep their current value. Pass dueDate null to clear it.",
+        "Changes only the fields you pass; fields you omit keep their current value. Pass dueDate null to clear it. A Pre-trip task can be reassigned with assignedTo; null hands it back to Anyone.",
       inputSchema: {
         itemId: z.string(),
         text: z.string().trim().min(1).optional(),

@@ -48,7 +48,7 @@ export const SETTLEMENT_MEANING: Record<CostSettlement, string> = {
 
 /** What each Checklist kind means, for add_checklist_item's kind field. */
 export const CHECKLIST_KIND_MEANING: Record<ChecklistKind, string> = {
-  PRETRIP: "pre-trip task: visas, insurance, eSIM, bookings to make. May have a due date",
+  PRETRIP: "pre-trip task: visas, insurance, eSIM, bookings to make. May have a due date and an assignee",
   PACKING: "something to pack",
   SHOPPING: "something to buy before the trip",
 };
