@@ -70,6 +70,48 @@ describe("serveAttachment", () => {
     });
   });
 
+  describe("cdnCache (Vercel's CDN keeps the redirect)", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-06T14:00:00Z"));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("adds Vercel-CDN-Cache-Control with the same max-age as the browser's to the 302", async () => {
+      presignDownloadMock.mockResolvedValue("https://signed.example/photo.jpg");
+      const res = await serveAttachment(attachment(), { cdnCache: true });
+      expect(res.status).toBe(302);
+      expect(res.headers.get("Cache-Control")).toBe("private, max-age=36000");
+      expect(res.headers.get("Vercel-CDN-Cache-Control")).toBe("max-age=36000");
+    });
+
+    it("leaves it off the 302 without the option", async () => {
+      presignDownloadMock.mockResolvedValue("https://signed.example/photo.jpg");
+      const res = await serveAttachment(attachment());
+      expect(res.headers.get("Vercel-CDN-Cache-Control")).toBeNull();
+    });
+
+    it("leaves it off a 404 for a missing storage key, which stays no-store", async () => {
+      const res = await serveAttachment({ ...attachment(), storageKey: null }, { cdnCache: true });
+      expect(res.status).toBe(404);
+      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      expect(res.headers.get("Vercel-CDN-Cache-Control")).toBeNull();
+    });
+
+    it("leaves it off the local-disk 200 and a not-in-storage 404", async () => {
+      presignDownloadMock.mockResolvedValue(null);
+      readMock.mockResolvedValueOnce(Buffer.from("bytes"));
+      const ok = await serveAttachment(attachment(), { cdnCache: true });
+      expect(ok.status).toBe(200);
+      expect(ok.headers.get("Vercel-CDN-Cache-Control")).toBeNull();
+      readMock.mockResolvedValueOnce(null);
+      const missing = await serveAttachment(attachment(), { cdnCache: true });
+      expect(missing.status).toBe(404);
+      expect(missing.headers.get("Cache-Control")).toBe("no-store");
+      expect(missing.headers.get("Vercel-CDN-Cache-Control")).toBeNull();
+    });
+  });
+
   it("passes an overridden cacheControl through to the presign call", async () => {
     presignDownloadMock.mockResolvedValue("https://signed.example/photo.jpg");
     await serveAttachment(attachment(), { cacheControl: "private, max-age=300" });

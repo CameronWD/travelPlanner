@@ -3,7 +3,7 @@ import { COVER_SMALL_MAX_WIDTH } from "@/lib/cover";
 import { db } from "@/lib/db";
 import { requireTripAccess, requireUser } from "@/lib/guards";
 import { OFFLINE_BYTES_PARAM } from "@/lib/offline";
-import { PRESIGNED_REDIRECT_CACHE_CONTROL } from "@/lib/presign-redirect";
+import { presignWindow } from "@/lib/presign-window";
 import { getStorage } from "@/lib/storage";
 
 /**
@@ -27,8 +27,6 @@ import { getStorage } from "@/lib/storage";
  * redirect to storage.
  */
 
-/** See PRESIGN_EXPIRY_SECONDS in app/api/attachments/[id]/route.ts. */
-const PRESIGN_EXPIRY_SECONDS = 300;
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ tripId: string }> },
@@ -83,16 +81,17 @@ export async function GET(
   }
 
   // 4. Preferred path: 302 to a presigned URL (header values are signed).
+  const { signingDate, expiresIn, redirectCacheControl } = presignWindow(new Date());
   const presignedUrl = await storage.presignDownload(key, {
-    expiresIn: PRESIGN_EXPIRY_SECONDS,
+    expiresIn,
+    signingDate,
     contentType: mime,
     cacheControl: "private, max-age=300",
   });
   if (presignedUrl) {
     return NextResponse.redirect(presignedUrl, {
       status: 302,
-      // Reusable for 240s of the presign's 300s (lib/presign-redirect.ts).
-      headers: { "Cache-Control": PRESIGNED_REDIRECT_CACHE_CONTROL },
+      headers: { "Cache-Control": redirectCacheControl },
     });
   }
 

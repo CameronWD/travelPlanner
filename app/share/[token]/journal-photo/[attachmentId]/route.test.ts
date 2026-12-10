@@ -197,6 +197,7 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
     expect(res.status).toBe(302);
     expect(serveAttachmentMock).toHaveBeenCalledWith(
       expect.objectContaining({ id: ATTACHMENT_ID, storageKey: "trips/trip-1/photo.jpg" }),
+      { cdnCache: true },
     );
   });
 
@@ -204,6 +205,7 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
     await callGET("?size=sm");
     expect(serveAttachmentMock).toHaveBeenCalledWith(
       expect.objectContaining({ storageKey: "trips/trip-1/photo.jpg-sm", mime: "image/webp" }),
+      { cdnCache: true },
     );
   });
 
@@ -212,6 +214,7 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
     await callGET("?size=sm");
     expect(serveAttachmentMock).toHaveBeenCalledWith(
       expect.objectContaining({ storageKey: "trips/trip-1/photo.jpg", mime: "image/jpeg" }),
+      { cdnCache: true },
     );
   });
 
@@ -219,6 +222,7 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
     await callGET();
     expect(serveAttachmentMock).toHaveBeenCalledWith(
       expect.objectContaining({ storageKey: "trips/trip-1/photo.jpg" }),
+      { cdnCache: true },
     );
   });
 
@@ -255,6 +259,7 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
       expect(shareShowsSnackPhotoMock).toHaveBeenCalledWith(TRIP_ID, ATTACHMENT_ID, "snack-1");
       expect(serveAttachmentMock).toHaveBeenCalledWith(
         expect.objectContaining({ id: ATTACHMENT_ID, storageKey: "trips/trip-1/snack.jpg" }),
+        { cdnCache: true },
       );
       expect(loadJournalWindowMock).not.toHaveBeenCalled();
     });
@@ -263,6 +268,7 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
       await callGET("?size=sm");
       expect(serveAttachmentMock).toHaveBeenCalledWith(
         expect.objectContaining({ storageKey: "trips/trip-1/snack.jpg-sm", mime: "image/webp" }),
+        { cdnCache: true },
       );
     });
 

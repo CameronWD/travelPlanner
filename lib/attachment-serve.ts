@@ -39,6 +39,13 @@ export interface ServeAttachmentOptions {
    * same-origin, because the worker cannot keep a redirect to storage.
    */
   bytes?: boolean;
+  /**
+   * Also let Vercel's CDN keep the presigned 302 until the next UTC midnight
+   * (`Vercel-CDN-Cache-Control`). Only for a bearer-URL route whose access
+   * check is the URL itself: the CDN would otherwise answer a later request
+   * without running the route's check.
+   */
+  cdnCache?: boolean;
 }
 
 /**
@@ -89,7 +96,7 @@ export async function serveAttachment(
 
   // Preferred path: 302 to a presigned URL so the bytes never pass through
   // this function.
-  const { signingDate, expiresIn, redirectCacheControl } = presignWindow(new Date());
+  const { signingDate, expiresIn, redirectCacheControl, maxAgeSeconds } = presignWindow(new Date());
   const presignedUrl = await storage.presignDownload(attachment.storageKey, {
     expiresIn,
     signingDate,
@@ -98,10 +105,9 @@ export async function serveAttachment(
     cacheControl,
   });
   if (presignedUrl) {
-    return NextResponse.redirect(presignedUrl, {
-      status: 302,
-      headers: { "Cache-Control": redirectCacheControl },
-    });
+    const redirectHeaders: Record<string, string> = { "Cache-Control": redirectCacheControl };
+    if (opts?.cdnCache) redirectHeaders["Vercel-CDN-Cache-Control"] = `max-age=${maxAgeSeconds}`;
+    return NextResponse.redirect(presignedUrl, { status: 302, headers: redirectHeaders });
   }
 
   // Fallback (local disk): read the bytes and stream them ourselves.

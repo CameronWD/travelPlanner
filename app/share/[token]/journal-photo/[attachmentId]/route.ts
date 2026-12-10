@@ -88,7 +88,7 @@ export async function GET(
 
   if (attachment.targetType === "SNACK") {
     if (!(await shareShowsSnackPhoto(tripId, attachment.id, attachment.targetId))) return notFoundResponse();
-    return serveAttachment(served);
+    return serveAttachment(served, { cdnCache: true });
   }
 
   // 3. The day has arrived (canWriteJournal IS the "day has arrived" check).
@@ -105,5 +105,5 @@ export async function GET(
   });
   if (!entry) return notFoundResponse();
 
-  return serveAttachment(served);
+  return serveAttachment(served, { cdnCache: true });
 }
