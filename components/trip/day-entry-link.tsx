@@ -2,9 +2,8 @@
 
 import * as React from "react";
 import { cn } from "@/lib/cn";
-import { ItemFormDialog } from "@/components/trip/item-form-dialog";
-import { TransportFormDialog } from "@/components/trip/transport-form-dialog";
-import { AccommodationFormDialog } from "@/components/trip/accommodation-form-dialog";
+import { usePreloadWhenIdle } from "@/components/ui/lazy-loader";
+import { AccommodationFormDialog, EDIT_DIALOGS, ItemFormDialog, TransportFormDialog } from "@/components/trip/edit-dialogs";
 import { DetailsSheet } from "@/components/trip/details-sheet";
 import { isPhoneViewport } from "@/lib/viewport";
 import { isConnection } from "@/lib/connections";
@@ -80,6 +79,7 @@ interface DayEntryLinkProps {
  * plan, so every dialog gets forkId null.
  */
 export function DayEntryLink({ target, editor, attachments, className, children }: DayEntryLinkProps) {
+  usePreloadWhenIdle(EDIT_DIALOGS);
   const [open, setOpen] = React.useState(false);
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const [formFromSheet, setFormFromSheet] = React.useState(false);

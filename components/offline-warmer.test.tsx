@@ -4,6 +4,23 @@ import { OfflineWarmer } from "./offline-warmer";
 import { currentBuildId, getStatus, requestWarm, resetOfflineStatus, subscribe } from "@/lib/offline-status";
 import { WARM_REQUEST_HEADER } from "@/lib/offline";
 
+const dialogs = vi.hoisted(() => ({ loaded: [] as string[], failItem: false }));
+
+function mockDialogs() {
+  vi.doMock("@/components/trip/item-form-dialog", () => {
+    if (dialogs.failItem) throw new Error("chunk missing");
+    dialogs.loaded.push("item-form-dialog");
+    return { ItemFormDialog: () => null };
+  });
+  vi.doMock("@/components/trip/transport-form-dialog", () => { dialogs.loaded.push("transport-form-dialog"); return { TransportFormDialog: () => null }; });
+  vi.doMock("@/components/trip/accommodation-form-dialog", () => { dialogs.loaded.push("accommodation-form-dialog"); return { AccommodationFormDialog: () => null }; });
+}
+
+vi.mock("next/dynamic", () => ({ default: () => () => null }));
+vi.mock("@/components/trip/item-form-dialog", () => ({ ItemFormDialog: () => null }));
+vi.mock("@/components/trip/transport-form-dialog", () => ({ TransportFormDialog: () => null }));
+vi.mock("@/components/trip/accommodation-form-dialog", () => ({ AccommodationFormDialog: () => null }));
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -861,6 +878,65 @@ describe("OfflineWarmer", () => {
       await new Promise((r) => setTimeout(r, 0));
       act(() => requestWarm("t1"));
       await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/a", { cache: "no-store" }));
+    });
+  });
+
+  describe("the edit dialogs, which no page's HTML lists", () => {
+    const ALL = ["accommodation-form-dialog", "item-form-dialog", "transport-form-dialog"];
+    let warmer: typeof import("./offline-warmer");
+    let status: typeof import("@/lib/offline-status");
+
+    beforeEach(async () => {
+      vi.resetModules();
+      dialogs.loaded.length = 0;
+      dialogs.failItem = false;
+      mockDialogs();
+      warmer = await import("./offline-warmer");
+      status = await import("@/lib/offline-status");
+    });
+
+    it("are fetched after a warm that saved the pages", async () => {
+      stubNavigator({ onLine: true, hasController: true });
+      render(<warmer.OfflineWarmer tripId="t1" paths={["/trips/t1", "/trips/t1/plan"]} changeStamp={null} />);
+      await vi.waitFor(() => expect(status.getStatus("t1").savedAt).toEqual(expect.any(Number)));
+      await vi.waitFor(() => expect([...dialogs.loaded].sort()).toEqual(ALL));
+    });
+
+    it("are not fetched by a warm that lost a page", async () => {
+      stubNavigator({ onLine: true, hasController: true });
+      fetchMock.mockImplementation(async (url: string) => new Response("", { status: url === "/b" ? 500 : 200 }));
+      render(<warmer.OfflineWarmer tripId="t1" paths={["/a", "/b"]} changeStamp={null} />);
+      await vi.waitFor(() => expect(status.getStatus("t1")).toMatchObject({ total: 2, pagesFailed: true }));
+      await new Promise((r) => setTimeout(r, 20));
+      expect(dialogs.loaded).toEqual([]);
+    });
+
+    it("are fetched by Save again on a Save-Data connection", async () => {
+      stubNavigator({ onLine: true, hasController: true });
+      stubConnection({ saveData: true });
+      render(<warmer.OfflineWarmer tripId="t1" paths={["/a"]} changeStamp={null} />);
+      await new Promise((r) => setTimeout(r, 0));
+      act(() => status.requestWarm("t1"));
+      await vi.waitFor(() => expect([...dialogs.loaded].sort()).toEqual(ALL));
+    });
+
+    it("are not fetched, and nothing else is, by the automatic warm on a Save-Data connection", async () => {
+      stubNavigator({ onLine: true, hasController: true });
+      stubConnection({ saveData: true });
+      render(<warmer.OfflineWarmer tripId="t1" paths={["/a"]} changeStamp={null} />);
+      await new Promise((r) => setTimeout(r, 20));
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(dialogs.loaded).toEqual([]);
+    });
+
+    it("a dialog that fails to load leaves the warm a successful save", async () => {
+      stubNavigator({ onLine: true, hasController: true });
+      dialogs.failItem = true;
+      render(<warmer.OfflineWarmer tripId="t1" paths={["/a", "/b"]} changeStamp={null} />);
+      await vi.waitFor(() => expect([...dialogs.loaded].sort()).toEqual(["accommodation-form-dialog", "transport-form-dialog"]));
+      await new Promise((r) => setTimeout(r, 20));
+      expect(status.getStatus("t1")).toMatchObject({ state: "saved", total: 2, saved: 2, pagesFailed: false, savedAt: expect.any(Number) });
+      expect(window.localStorage.getItem("teepee.offline.savedAt.t1")).not.toBeNull();
     });
   });
 });

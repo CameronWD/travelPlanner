@@ -8,8 +8,8 @@ import { DragSheetContent } from "@/components/plan/drag-sheet-content";
 import { useMediaQuery } from "@/components/ui/use-media-query";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SnackFormSheet } from "@/components/snacks/snack-form-sheet";
-import { ItemFormDialog } from "@/components/trip/item-form-dialog";
-import { TransportFormDialog } from "@/components/trip/transport-form-dialog";
+import { usePreloadWhenIdle } from "@/components/ui/lazy-loader";
+import { EDIT_DIALOGS, ItemFormDialog, TransportFormDialog } from "@/components/trip/edit-dialogs";
 import { HOME_ENDPOINT } from "@/components/trip/transport-endpoints";
 import { dayTransportDefaults } from "@/lib/day-transport-defaults";
 import { cn } from "@/lib/cn";
@@ -41,7 +41,9 @@ export type DayAddMenuProps = {
  * the departure date set; A snack, once the day has arrived, opens the Snack sheet.
  */
 export function DayAddMenu({ tripId, slug, date, stop, stopOptions, homeCurrency, homeBaseName, homeTimezone, snack, label, variant, size, className, placement }: DayAddMenuProps) {
+  usePreloadWhenIdle(EDIT_DIALOGS);
   const [which, setWhich] = React.useState<"item" | "transport" | "snack" | null>(null);
+  const [itemOpens, setItemOpens] = React.useState(0);
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const picked = React.useRef(false);
   const wide = useMediaQuery("(min-width: 768px)");
@@ -73,10 +75,14 @@ export function DayAddMenu({ tripId, slug, date, stop, stopOptions, homeCurrency
         {label}
       </Button>
     );
+  const openForm = (next: "item" | "transport" | "snack") => {
+    if (next === "item") setItemOpens((n) => n + 1);
+    setWhich(next);
+  };
   const pick = (next: "item" | "transport" | "snack") => {
     picked.current = true;
     setSheetOpen(false);
-    setWhich(next);
+    openForm(next);
   };
   const rowClass = "flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-body font-bold";
   return (
@@ -124,25 +130,30 @@ export function DayAddMenu({ tripId, slug, date, stop, stopOptions, homeCurrency
         >
           <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
           <DropdownMenuContent align="start">
-            <DropdownMenuItem onSelect={() => setWhich("item")}>Something to do</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setWhich("transport")}>A flight, train or drive</DropdownMenuItem>
-            {snack.open ? <DropdownMenuItem onSelect={() => setWhich("snack")}>A snack</DropdownMenuItem> : null}
+            <DropdownMenuItem onSelect={() => openForm("item")}>Something to do</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => openForm("transport")}>A flight, train or drive</DropdownMenuItem>
+            {snack.open ? <DropdownMenuItem onSelect={() => openForm("snack")}>A snack</DropdownMenuItem> : null}
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      <ItemFormDialog
-        tripId={tripId}
-        stops={stopOptions}
-        tripStartDate={date}
-        defaultUnscheduled={false}
-        defaultDate={date}
-        defaultStopId={stop?.id ?? null}
-        open={which === "item"}
-        onOpenChange={(o) => {
-          if (!o) closeForm();
-        }}
-        homeCurrency={homeCurrency}
-      />
+      {/* Mounted from its first open and kept while closed so it animates out; a fresh
+          instance per open, so one whose code failed to load asks for it again. */}
+      {itemOpens > 0 && (
+        <ItemFormDialog
+          key={itemOpens}
+          tripId={tripId}
+          stops={stopOptions}
+          tripStartDate={date}
+          defaultUnscheduled={false}
+          defaultDate={date}
+          defaultStopId={stop?.id ?? null}
+          open={which === "item"}
+          onOpenChange={(o) => {
+            if (!o) closeForm();
+          }}
+          homeCurrency={homeCurrency}
+        />
+      )}
       <SnackFormSheet
         tripId={tripId}
         open={which === "snack"}

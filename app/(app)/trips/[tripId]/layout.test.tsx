@@ -108,8 +108,8 @@ vi.mock("@/components/trip/share-chooser", () => ({
   ShareChooserMount: () => null,
   ShareTripButton: ({ className }: { className?: string }) => <div data-testid="share" className={className} />,
 }));
-vi.mock("@/components/trip/fork-switcher", () => ({
-  ForkSwitcher: () => <div data-testid="fork-switcher" />,
+vi.mock("@/components/trip/fork-switcher-lazy", () => ({
+  ForkSwitcherLazy:() => <div data-testid="fork-switcher" />,
 }));
 vi.mock("@/components/offline-warmer", () => ({
   OfflineWarmer: ({ tripId, paths }: { tripId: string; paths: string[] }) => (

@@ -10,8 +10,8 @@ vi.mock("@/lib/trip-shell-reads", () => ({
   readForks: vi.fn(async () => [{ id: "f1", name: "B", sortOrder: 0 }]),
 }));
 vi.mock("@/lib/trip-today", () => ({ tripTodayISO: () => today.current }));
-vi.mock("@/components/trip/fork-switcher", () => ({
-  ForkSwitcher: ({ forks }: { forks: unknown[] }) => <div data-testid="fork-switcher" data-count={forks.length} />,
+vi.mock("@/components/trip/fork-switcher-lazy", () => ({
+  ForkSwitcherLazy:({ forks }: { forks: unknown[] }) => <div data-testid="fork-switcher" data-count={forks.length} />,
 }));
 vi.mock("@/components/trip/share-chooser", () => ({ ShareTripButton: () => <button aria-label="Share" /> }));
 vi.mock("@/components/trip/notification-bell", () => ({

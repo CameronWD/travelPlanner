@@ -1,0 +1,36 @@
+{
+  "at": "2026-12-11T12:51:42.953Z",
+  "routes": [
+    {
+      "route": "/trips/[tripId]",
+      "bytes": 1368485,
+      "chunks": 41
+    },
+    {
+      "route": "/trips/[tripId]/day",
+      "bytes": 1306288,
+      "chunks": 39
+    },
+    {
+      "route": "/trips/[tripId]/plan",
+      "bytes": 1711622,
+      "chunks": 45
+    },
+    {
+      "route": "/trips/[tripId]/calendar",
+      "bytes": 1153037,
+      "chunks": 35
+    },
+    {
+      "route": "/trips",
+      "bytes": 1088816,
+      "chunks": 30
+    },
+    {
+      "route": "/share/[token]",
+      "bytes": 894579,
+      "chunks": 24
+    }
+  ],
+  "shellBytes": 1014409
+}

@@ -56,6 +56,6 @@ describe("Timeline rows while Travelling on a phone", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Tower" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("Tower");
-    expect(screen.queryByTestId("item-dialog")).toBeNull();
+    await expect(screen.findByTestId("item-dialog", undefined, { timeout: 300 })).rejects.toThrow();
   });
 });

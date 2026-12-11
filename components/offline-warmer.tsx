@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { beginWarm, cancelWarm, currentBuildId, finishWarm, getStatus, markPagesStale, recordFileShortfall, subscribe, takeWarmRequest } from "@/lib/offline-status";
+import { EDIT_DIALOGS } from "@/components/trip/edit-dialogs";
 import { assetUrlsIn, isAttachmentRoute, isCachedTripHome, isConstrainedConnection, isCoverRoute, isWarmFresh, SAVED_COPY_HEADER, STALE_WARM_DELAY_MS, WARM_REQUEST_HEADER, warmUrlFor, type ConnectionHint } from "@/lib/offline";
 
 const FILE_STORED_WAITS_MS = [0, 250, 750];
@@ -51,6 +52,9 @@ function hasController(): boolean {
  * saved pages one edit behind: it marks them stale and, STALE_WARM_DELAY_MS
  * after the latest change, re-warms them. That run is automatic, not "Save
  * again", so a connection that asks to save data still skips it.
+ *
+ * A run that saves the pages also fetches the Item, Transport and
+ * Accommodation edit dialogs' code, which no page's HTML lists.
  *
  * Progress goes to lib/offline-status.ts so the Trip's Settings row can show
  * it.
@@ -199,8 +203,10 @@ export function OfflineWarmer({ tripId, paths, changeStamp }: { tripId: string; 
       if (cancelled) return;
       // Only a run that warmed the pages counts as a save (its timestamp is
       // what the 6-hour skip reads). A run of files alone still reports one it lost.
-      if (warmPages) finishWarm(tripId, { total, saved: savedCount, pagesFailed });
-      else recordFileShortfall(tripId, { total, saved: savedCount });
+      if (warmPages) {
+        if (pagesFailed === 0) for (const dialog of EDIT_DIALOGS) dialog.preload();
+        finishWarm(tripId, { total, saved: savedCount, pagesFailed });
+      } else recordFileShortfall(tripId, { total, saved: savedCount });
     };
     // Defer to idle so it never competes with the page the user is viewing.
     const ric = (window as unknown as { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
