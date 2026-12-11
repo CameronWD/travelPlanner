@@ -77,7 +77,16 @@ The rule now:
 - Constraints: ADR 0016, ADR 0043, ADR 0077, ADR 0083.
 
 ## Batch 5 — Cold starts
-Not diagnosed. Local build traces: the share photo redirect 22 MB, the avatar redirect 24 MB, Day 49 MB; Prisma's query compiler (4.6 MB WebAssembly as base64), Next's runtime and the AWS S3 SDK are common. Loading them costs about 130ms CPU on a laptop against 829ms per cold start in production, so the cost must be timed on a Vercel preview deploy before anything is cut. Candidates: sign URLs without the S3 SDK; keep photo routes from importing app code; a smaller Prisma compiler build if this version has one; the proxy's three sequential lookups. Needs Cam's OK to push.
+Diagnosed 2026-12-11 (laptop, production build). A cold start is 360–450ms of CPU locally against 800–1,000ms on Vercel: Next's own boot about 140ms, the app's module code 120–200ms, Prisma's query compiler about 37ms at the first query, the AWS S3 SDK about 72ms at the first signed URL (both already lazy). Importing `lib/auth/auth.ts` also makes Better Auth's OAuth provider look up, and insert if missing, one `OauthResource` row per MCP resource address, in sequence, before any session read; `/share/[token]` imports it by accident (`mergePlanItems` → `lib/plan-reads` → `lib/trip-shell-reads` → `lib/activity-reads` → `lib/guards`).
+
+**A preview deployment uses the production database, and every deployment has its own URL in that list. So a preview writes those rows the first time any auth-importing route is opened, and Vercel's post-deploy check opens `/`.** Batch 5 is therefore built and tested locally; previews are measured only on the two share photo routes, which import no auth; a push needs Cam's OK each time.
+
+Built in this batch (Cam, 2026-12-11):
+1. **Timing marks.** `lib/perf/cold.ts` records uptime and CPU at named points of a cold start. Off in production. With `PERF_COLD=1` it logs each mark; on a Vercel preview the two share photo routes return the marks once per instance in a `Server-Timing` header.
+2. **The Share page imports no auth.** `mergePlanItems` moves to a pure module; a test walks the static imports of the Share page and both share photo routes and fails if `lib/auth/auth.ts` or `lib/guards.ts` is reachable.
+3. **R2 URLs are signed without the S3 SDK.** `lib/r2-presign.ts` signs a GET with `node:crypto`; a test proves it `===` the SDK's `getSignedUrl` across keys, options and dates. The R2 driver uses it; the S3 driver keeps the SDK. Uploads, deletes, reads and copies still use the SDK.
+
+Not in this batch, each needing its own decision: a lean session-only auth path for ordinary pages (security-critical); registering only stable MCP resource addresses; Prisma's smaller compiler build; route handlers avoiding React's `cache`.
 
 ## Batch 6 — Share photos: long CDN window, purged on the event
 - Verify first, on a preview deploy: a route handler's 302 can carry cache tags and a purge by tag removes it from Vercel's CDN.
