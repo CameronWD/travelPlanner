@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-11T09:24:26.230Z",
+  "at": "2026-12-11T09:58:22.569Z",
   "baseUrl": "http://localhost:3000",
   "results": [
     {
@@ -8,8 +8,8 @@
       "ok": true,
       "queries": 41,
       "repeated": 0,
-      "dbMs": 1006,
-      "serverMs": 284,
+      "dbMs": 913,
+      "serverMs": 254,
       "unstable": false
     },
     {
@@ -18,8 +18,8 @@
       "ok": true,
       "queries": 41,
       "repeated": 0,
-      "dbMs": 1155,
-      "serverMs": 275,
+      "dbMs": 837,
+      "serverMs": 244,
       "unstable": false
     },
     {
@@ -28,8 +28,8 @@
       "ok": true,
       "queries": 31,
       "repeated": 0,
-      "dbMs": 917,
-      "serverMs": 232,
+      "dbMs": 542,
+      "serverMs": 193,
       "unstable": false
     },
     {
@@ -38,8 +38,8 @@
       "ok": true,
       "queries": 32,
       "repeated": 0,
-      "dbMs": 869,
-      "serverMs": 222,
+      "dbMs": 724,
+      "serverMs": 185,
       "unstable": false
     },
     {
@@ -48,8 +48,8 @@
       "ok": true,
       "queries": 34,
       "repeated": 0,
-      "dbMs": 1140,
-      "serverMs": 258,
+      "dbMs": 709,
+      "serverMs": 227,
       "unstable": false
     },
     {
@@ -58,8 +58,8 @@
       "ok": true,
       "queries": 33,
       "repeated": 0,
-      "dbMs": 803,
-      "serverMs": 238,
+      "dbMs": 661,
+      "serverMs": 214,
       "unstable": false
     },
     {
@@ -68,8 +68,8 @@
       "ok": true,
       "queries": 41,
       "repeated": 0,
-      "dbMs": 1017,
-      "serverMs": 228,
+      "dbMs": 777,
+      "serverMs": 202,
       "unstable": false
     },
     {
@@ -78,8 +78,8 @@
       "ok": true,
       "queries": 22,
       "repeated": 0,
-      "dbMs": 331,
-      "serverMs": 205,
+      "dbMs": 275,
+      "serverMs": 176,
       "unstable": false
     },
     {
@@ -88,8 +88,8 @@
       "ok": true,
       "queries": 24,
       "repeated": 0,
-      "dbMs": 422,
-      "serverMs": 213,
+      "dbMs": 334,
+      "serverMs": 178,
       "unstable": false
     },
     {
@@ -98,8 +98,8 @@
       "ok": true,
       "queries": 35,
       "repeated": 0,
-      "dbMs": 531,
-      "serverMs": 287,
+      "dbMs": 437,
+      "serverMs": 284,
       "unstable": false
     }
   ]

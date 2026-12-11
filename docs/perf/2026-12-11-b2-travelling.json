@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-11T09:24:02.007Z",
+  "at": "2026-12-11T09:57:41.234Z",
   "baseUrl": "http://localhost:3000",
   "results": [
     {
@@ -8,8 +8,8 @@
       "ok": true,
       "queries": 66,
       "repeated": 1,
-      "dbMs": 1863,
-      "serverMs": 644,
+      "dbMs": 1757,
+      "serverMs": 635,
       "unstable": false
     },
     {
@@ -18,8 +18,8 @@
       "ok": true,
       "queries": 50,
       "repeated": 1,
-      "dbMs": 2697,
-      "serverMs": 1629,
+      "dbMs": 2715,
+      "serverMs": 1621,
       "unstable": false
     },
     {
@@ -28,8 +28,8 @@
       "ok": true,
       "queries": 53,
       "repeated": 0,
-      "dbMs": 1556,
-      "serverMs": 392,
+      "dbMs": 1463,
+      "serverMs": 369,
       "unstable": false
     },
     {
@@ -38,8 +38,8 @@
       "ok": true,
       "queries": 36,
       "repeated": 0,
-      "dbMs": 971,
-      "serverMs": 339,
+      "dbMs": 871,
+      "serverMs": 309,
       "unstable": false
     },
     {
@@ -48,8 +48,8 @@
       "ok": true,
       "queries": 43,
       "repeated": 1,
-      "dbMs": 906,
-      "serverMs": 282,
+      "dbMs": 799,
+      "serverMs": 246,
       "unstable": false
     },
     {
@@ -58,8 +58,8 @@
       "ok": true,
       "queries": 37,
       "repeated": 0,
-      "dbMs": 2124,
-      "serverMs": 572,
+      "dbMs": 1770,
+      "serverMs": 550,
       "unstable": false
     },
     {
@@ -68,8 +68,8 @@
       "ok": true,
       "queries": 39,
       "repeated": 0,
-      "dbMs": 888,
-      "serverMs": 311,
+      "dbMs": 787,
+      "serverMs": 282,
       "unstable": false
     },
     {
@@ -78,8 +78,8 @@
       "ok": true,
       "queries": 49,
       "repeated": 0,
-      "dbMs": 1117,
-      "serverMs": 329,
+      "dbMs": 818,
+      "serverMs": 302,
       "unstable": false
     },
     {
@@ -88,8 +88,8 @@
       "ok": true,
       "queries": 29,
       "repeated": 0,
-      "dbMs": 2119,
-      "serverMs": 519,
+      "dbMs": 1979,
+      "serverMs": 498,
       "unstable": false
     },
     {
@@ -98,8 +98,8 @@
       "ok": true,
       "queries": 31,
       "repeated": 0,
-      "dbMs": 502,
-      "serverMs": 275,
+      "dbMs": 589,
+      "serverMs": 247,
       "unstable": false
     },
     {
@@ -108,8 +108,8 @@
       "ok": true,
       "queries": 35,
       "repeated": 0,
-      "dbMs": 532,
-      "serverMs": 290,
+      "dbMs": 489,
+      "serverMs": 280,
       "unstable": false
     },
     {
@@ -118,8 +118,8 @@
       "ok": true,
       "queries": 14,
       "repeated": 0,
-      "dbMs": 149,
-      "serverMs": 549,
+      "dbMs": 153,
+      "serverMs": 552,
       "unstable": false
     },
     {
@@ -128,8 +128,8 @@
       "ok": true,
       "queries": 2,
       "repeated": 0,
-      "dbMs": 3,
-      "serverMs": 18,
+      "dbMs": 4,
+      "serverMs": 16,
       "unstable": false
     },
     {
@@ -139,7 +139,7 @@
       "queries": 4,
       "repeated": 0,
       "dbMs": 6,
-      "serverMs": 17,
+      "serverMs": 15,
       "unstable": false
     }
   ]
