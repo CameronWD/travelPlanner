@@ -1,7 +1,7 @@
 import { it, expect, vi, beforeEach, afterEach, describe } from "vitest";
 import { render, act } from "@testing-library/react";
 import { OfflineWarmer } from "./offline-warmer";
-import { currentBuildId, getStatus, requestWarm, resetOfflineStatus, subscribe } from "@/lib/offline-status";
+import { currentBuildId, getStatus, getWarmMarks, requestWarm, resetOfflineStatus, subscribe } from "@/lib/offline-status";
 import { WARM_REQUEST_HEADER } from "@/lib/offline";
 
 const dialogs = vi.hoisted(() => ({ loaded: [] as string[], failItem: false }));
@@ -444,7 +444,7 @@ describe("OfflineWarmer", () => {
     it("Save again on a dead connection keeps the count whole and the earlier save time", async () => {
       stubNavigator({ onLine: true, hasController: true });
       vi.stubGlobal("caches", { match: vi.fn(async () => new Response("")) });
-      const earlier = Date.now() - 7 * 60 * 60_000;
+      const earlier = Date.now() - 25 * 60 * 60_000;
       markSaved("t1", earlier);
       fetchMock.mockImplementation(async () => olderCopy());
       render(<OfflineWarmer tripId="t1" paths={["/a", "/b", "/api/attachments/a1"]} changeStamp={null} />);
@@ -658,7 +658,7 @@ describe("OfflineWarmer", () => {
       expect(getStatus("t1")).toMatchObject({ state: "saved", savedAt });
     });
 
-    it("warms the pages anyway when the save is fresh but the pages are gone from the cache (spec 2026-10-06 §T)", async () => {
+    it("fetches the pages gone from the cache when the save is fresh, without moving the save time (spec 2026-10-06 §T)", async () => {
       // A new worker's activate, sign-out's CLEAR_CACHE or browser eviction
       // can empty the cache while localStorage still says "saved an hour ago".
       stubNavigator({ onLine: true, hasController: true });
@@ -669,15 +669,25 @@ describe("OfflineWarmer", () => {
 
       render(<OfflineWarmer tripId="t1" paths={["/trips/t1", "/trips/t1/plan"]} changeStamp={null} />);
 
-      await vi.waitFor(() => expect(getStatus("t1").savedAt).toBeGreaterThan(savedAt));
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/trips/t1/plan", { cache: "no-store" }));
+      await vi.waitFor(() => expect(getStatus("t1").state).toBe("saved"));
       expect(matchMock).toHaveBeenCalledWith("/trips/t1");
       expect(fetchMock).toHaveBeenCalledWith("/trips/t1", { cache: "no-store" });
-      expect(fetchMock).toHaveBeenCalledWith("/trips/t1/plan", { cache: "no-store" });
+      expect(getStatus("t1").savedAt).toBe(savedAt);
     });
 
-    it("does not fetch the pages when the save is fresh and the first page is cached", async () => {
+    it("fetches only the one page missing from the cache when nothing changed", async () => {
       stubNavigator({ onLine: true, hasController: true });
-      vi.stubGlobal("caches", { match: vi.fn(async (p: string) => (p === "/trips/t1" ? new Response("") : undefined)) });
+      vi.stubGlobal("caches", { match: vi.fn(async (p: string) => (p === "/trips/t1/summary" ? undefined : new Response(""))) });
+      markSaved("t1", Date.now() - HOUR);
+      render(<OfflineWarmer tripId="t1" paths={["/trips/t1", "/trips/t1/plan", "/trips/t1/summary"]} changeStamp={null} />);
+      await vi.waitFor(() => expect(getStatus("t1").state).toBe("saved"));
+      await vi.waitFor(() => expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(["/trips/t1/summary"]));
+    });
+
+    it("does not fetch the pages when the save is fresh and every page is cached", async () => {
+      stubNavigator({ onLine: true, hasController: true });
+      vi.stubGlobal("caches", { match: vi.fn(async (p: string) => (p.startsWith("/trips/t1") ? new Response("") : undefined)) });
       const savedAt = Date.now() - HOUR;
       markSaved("t1", savedAt);
 
@@ -697,118 +707,241 @@ describe("OfflineWarmer", () => {
       await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/trips/t1/plan", { cache: "no-store" }));
     });
 
-    it("warms the pages when the save is fresh but flagged stale by a change", async () => {
-      stubNavigator({ onLine: true, hasController: true });
-      vi.stubGlobal("caches", { match: vi.fn(async () => new Response("")) });
-      markSaved("t1", Date.now() - HOUR);
-      window.localStorage.setItem("teepee.offline.counts.t1", JSON.stringify({ total: 2, saved: 2, at: Date.now() - HOUR, pagesFailed: false, pagesStale: true }));
-      render(<OfflineWarmer tripId="t1" paths={["/trips/t1", "/trips/t1/plan"]} changeStamp="a" />);
-      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/trips/t1/plan", { cache: "no-store" }));
-      expect(getStatus("t1").pagesStale).toBe(false);
-    });
-
-    describe("a change to the Trip", () => {
-      const PAGES = ["/trips/t1", "/trips/t1/plan"];
+    describe("a change to the Trip (spec 2026-12-11 batch 4)", () => {
+      const TODAY = "2026-12-12";
+      const NOW_SET = ["/trips/t1", "/trips/t1/day/2026-12-12", "/trips/t1/day/2026-12-13", "/trips/t1/plan"];
+      const PAGES = [...NOW_SET, "/trips/t1/summary", "/trips/t1/day/2026-12-14"];
+      const fetched = () => fetchMock.mock.calls.map((c) => c[0]);
+      const fullSave = (ago: number, stamp: string | null) => {
+        const at = Date.now() - ago;
+        markSaved("t1", at);
+        window.localStorage.setItem("teepee.offline.counts.t1", JSON.stringify({ total: PAGES.length, saved: PAGES.length, at, pagesFailed: false }));
+        window.localStorage.setItem("teepee.offline.stamps.t1", JSON.stringify({ savedStamp: stamp, nowStamp: stamp, nowDay: TODAY }));
+        return at;
+      };
       const freshSave = () => {
         stubNavigator({ onLine: true, hasController: true });
         vi.stubGlobal("caches", { match: vi.fn(async () => new Response("")) });
-        markSaved("t1", Date.now() - HOUR);
+        return fullSave(HOUR, "a");
       };
       const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 
       beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }));
       afterEach(() => vi.useRealTimers());
 
-      it("re-saves the pages 30 seconds after it, and not before", async () => {
-        freshSave();
-        const { rerender } = render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" />);
+      it("re-saves Home, Plan, today and tomorrow 30 seconds after it, not before, and leaves the save time", async () => {
+        const savedAt = freshSave();
+        const { rerender } = render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" today={TODAY} />);
         await advance(0);
         expect(fetchMock).not.toHaveBeenCalled();
 
-        rerender(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="b" />);
+        rerender(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="b" today={TODAY} />);
         await advance(29_999);
         expect(fetchMock).not.toHaveBeenCalled();
         await advance(1);
-        expect(fetchMock).toHaveBeenCalledTimes(2);
-        expect(fetchMock).toHaveBeenCalledWith("/trips/t1/plan", { cache: "no-store" });
+        expect(fetched()).toEqual(NOW_SET);
+        expect(getStatus("t1")).toMatchObject({ state: "saved", savedAt, total: PAGES.length, saved: PAGES.length, pagesFailed: false });
+        expect(getWarmMarks("t1")).toEqual({ savedStamp: "a", nowStamp: "b", nowDay: TODAY });
+      });
+
+      it("a second run with the same change fetches nothing", async () => {
+        freshSave();
+        const first = render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="b" today={TODAY} />);
+        await advance(0);
+        expect(fetched()).toEqual(NOW_SET);
+        await advance(60_000);
+        first.unmount();
+        resetOfflineStatus();
+        fetchMock.mockClear();
+
+        render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="b" today={TODAY} />);
+        await advance(60_000);
+        expect(postMessage).toHaveBeenCalled();
+        expect(fetchMock).not.toHaveBeenCalled();
+      });
+
+      it("opening the Trip after a change since the last full save fetches the now set at once", async () => {
+        const savedAt = freshSave();
+        render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="b" today={TODAY} />);
+        await advance(0);
+        expect(fetched()).toEqual(NOW_SET);
+        expect(getStatus("t1").savedAt).toBe(savedAt);
       });
 
       it("a second change 20 seconds later moves the re-save to 30 seconds after it, once", async () => {
         freshSave();
-        const { rerender } = render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" />);
-        rerender(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="b" />);
+        const { rerender } = render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" today={TODAY} />);
+        rerender(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="b" today={TODAY} />);
         await advance(20_000);
-        rerender(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="c" />);
+        rerender(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="c" today={TODAY} />);
         await advance(29_999);
         expect(fetchMock).not.toHaveBeenCalled();
         await advance(1);
-        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(fetched()).toEqual(NOW_SET);
         await advance(60_000);
-        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(fetched()).toEqual(NOW_SET);
       });
 
-      it("a change that also adds a path saves the pages once, not again 30 seconds later", async () => {
+      it("a change that also adds a path saves the now set once, not again 30 seconds later", async () => {
         freshSave();
-        const { rerender } = render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" />);
-        rerender(<OfflineWarmer tripId="t1" paths={[...PAGES, "/api/attachments/new"]} changeStamp="b" />);
+        const { rerender } = render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" today={TODAY} />);
+        rerender(<OfflineWarmer tripId="t1" paths={[...PAGES, "/api/attachments/new"]} changeStamp="b" today={TODAY} />);
         await advance(0);
-        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(fetched()).toEqual(NOW_SET);
         await advance(60_000);
-        expect(fetchMock).toHaveBeenCalledTimes(2);
-        expect(getStatus("t1").pagesStale).toBe(false);
+        expect(fetched()).toEqual(NOW_SET);
+        expect(postMessage).toHaveBeenCalledTimes(2);
+        expect(getWarmMarks("t1").nowStamp).toBe("b");
       });
 
-      it("a run already going when the change lands leaves the Trip stale, across a reload", async () => {
-        stubNavigator({ onLine: true, hasController: true });
-        markSaved("t1", Date.now() - 7 * HOUR);
+      it("a change that lands while a run is going is picked up by the next run", async () => {
+        freshSave();
         let release!: () => void;
         fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => { release = () => r(new Response("", { status: 200 })); }));
-        const { rerender } = render(<OfflineWarmer tripId="t1" paths={["/trips/t1"]} changeStamp="a" />);
+        const { rerender } = render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="b" today={TODAY} />);
         await advance(0);
         expect(getStatus("t1").state).toBe("saving");
-        rerender(<OfflineWarmer tripId="t1" paths={["/trips/t1"]} changeStamp="b" />);
+        rerender(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="c" today={TODAY} />);
         release();
         await advance(0);
-        expect(getStatus("t1")).toMatchObject({ state: "saved", pagesStale: true });
+        expect(getStatus("t1").state).toBe("saved");
+        expect(getWarmMarks("t1").nowStamp).toBe("b");
         resetOfflineStatus();
-        expect(getStatus("t1").pagesStale).toBe(true);
+        expect(getWarmMarks("t1").nowStamp).toBe("b");
+        fetchMock.mockClear();
+
+        await advance(30_000);
+        expect(fetched()).toEqual(NOW_SET);
+        expect(getWarmMarks("t1").nowStamp).toBe("c");
+      });
+
+      it("a page lost by a partial run is retried by the next run, and the save time stays", async () => {
+        const savedAt = freshSave();
+        fetchMock.mockImplementation(async (url: string) => new Response("", { status: url === "/trips/t1/plan" ? 500 : 200 }));
+        const first = render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="b" today={TODAY} />);
+        await advance(0);
+        expect(fetched()).toEqual(NOW_SET);
+        expect(getStatus("t1")).toMatchObject({ state: "saved", savedAt, pagesFailed: true, total: PAGES.length, saved: PAGES.length - 1 });
+        expect(getWarmMarks("t1").nowStamp).toBe("a");
+        first.unmount();
+        resetOfflineStatus();
+        fetchMock.mockClear();
+        fetchMock.mockImplementation(async () => new Response(""));
+
+        render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="b" today={TODAY} />);
+        await advance(0);
+        expect(fetched()).toEqual(PAGES);
+        expect(getStatus("t1")).toMatchObject({ pagesFailed: false, saved: PAGES.length });
+        expect(getStatus("t1").savedAt).toBeGreaterThan(savedAt);
+      });
+
+      it("the Trip's day rolling over fetches the new today and tomorrow", async () => {
+        freshSave();
+        const paths = ["/trips/t1", "/trips/t1/day/2026-12-13", "/trips/t1/day/2026-12-14", "/trips/t1/plan", "/trips/t1/summary", "/trips/t1/day/2026-12-12"];
+        render(<OfflineWarmer tripId="t1" paths={paths} changeStamp="a" today="2026-12-13" />);
+        await advance(0);
+        expect(fetched()).toEqual(["/trips/t1", "/trips/t1/day/2026-12-13", "/trips/t1/day/2026-12-14", "/trips/t1/plan"]);
+        expect(getWarmMarks("t1").nowDay).toBe("2026-12-13");
+      });
+
+      it("a status stored by the previous build reads as a change never picked up", async () => {
+        stubNavigator({ onLine: true, hasController: true });
+        vi.stubGlobal("caches", { match: vi.fn(async () => new Response("")) });
+        const savedAt = Date.now() - HOUR;
+        markSaved("t1", savedAt);
+        window.localStorage.setItem("teepee.offline.counts.t1", JSON.stringify({ total: 6, saved: 6, at: savedAt, pagesFailed: false, pagesStale: true }));
+        render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" today={TODAY} />);
+        await advance(0);
+        expect(fetched()).toEqual(NOW_SET);
+        expect(getStatus("t1").savedAt).toBe(savedAt);
       });
 
       it("a Trip switch on the same warmer is not a change", async () => {
         freshSave();
-        stubConnection({ saveData: true });
+        window.localStorage.setItem("teepee.offline.savedAt.t2", String(Date.now() - HOUR));
+        window.localStorage.setItem("teepee.offline.savedBuild.t2", currentBuildId());
+        window.localStorage.setItem("teepee.offline.stamps.t2", JSON.stringify({ savedStamp: "b", nowStamp: "b", nowDay: null }));
         const { rerender } = render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" />);
+        await advance(0);
         rerender(<OfflineWarmer tripId="t2" paths={PAGES} changeStamp="b" />);
+        await advance(0);
+        expect(postMessage).toHaveBeenCalledTimes(2);
         await advance(60_000);
-        expect(getStatus("t2").pagesStale).toBe(false);
-        expect(getStatus("t1").pagesStale).toBe(false);
+        expect(postMessage).toHaveBeenCalledTimes(2);
+        expect(fetchMock).not.toHaveBeenCalled();
       });
 
       it("is not a Save again: a connection that asks to save data still skips it", async () => {
         freshSave();
         stubConnection({ saveData: true });
-        const { rerender } = render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" />);
-        rerender(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="b" />);
+        const { rerender } = render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" today={TODAY} />);
+        rerender(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="b" today={TODAY} />);
         await advance(30_000);
         expect(fetchMock).not.toHaveBeenCalled();
-        expect(getStatus("t1").pagesStale).toBe(true);
+        expect(getWarmMarks("t1").nowStamp).toBe("a");
       });
 
       it("a re-render with the same stamp changes nothing", async () => {
         freshSave();
-        const { rerender } = render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" />);
-        rerender(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" />);
+        const { rerender } = render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" today={TODAY} />);
+        rerender(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" today={TODAY} />);
         await advance(60_000);
         expect(fetchMock).not.toHaveBeenCalled();
-        expect(getStatus("t1").pagesStale).toBe(false);
       });
-    });
 
-    it("warms the pages again once the last save is 6 hours old", async () => {
-      stubNavigator({ onLine: true, hasController: true });
-      markSaved("t1", Date.now() - 7 * HOUR);
-      render(<OfflineWarmer tripId="t1" paths={["/trips/t1/plan"]} changeStamp={null} />);
-      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/trips/t1/plan", { cache: "no-store" }));
+      it("more than 6 hours after the last full save, a change since it re-saves every page and moves the save time", async () => {
+        stubNavigator({ onLine: true, hasController: true });
+        vi.stubGlobal("caches", { match: vi.fn(async () => new Response("")) });
+        const savedAt = fullSave(7 * HOUR, "a");
+        render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="b" today={TODAY} />);
+        await advance(0);
+        expect(fetched()).toEqual(PAGES);
+        expect(getStatus("t1").savedAt).toBeGreaterThan(savedAt);
+        expect(getWarmMarks("t1")).toEqual({ savedStamp: "b", nowStamp: "b", nowDay: TODAY });
+      });
+
+      it("more than 6 hours after the last full save with nothing changed fetches nothing", async () => {
+        stubNavigator({ onLine: true, hasController: true });
+        vi.stubGlobal("caches", { match: vi.fn(async () => new Response("")) });
+        const savedAt = fullSave(7 * HOUR, "a");
+        render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" today={TODAY} />);
+        await advance(0);
+        expect(postMessage).toHaveBeenCalled();
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(getStatus("t1").savedAt).toBe(savedAt);
+      });
+
+      it("more than 24 hours after the last full save re-saves every page, changed or not", async () => {
+        stubNavigator({ onLine: true, hasController: true });
+        vi.stubGlobal("caches", { match: vi.fn(async () => new Response("")) });
+        const savedAt = fullSave(25 * HOUR, "a");
+        render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" today={TODAY} />);
+        await advance(0);
+        expect(fetched()).toEqual(PAGES);
+        expect(getStatus("t1").savedAt).toBeGreaterThan(savedAt);
+      });
+
+      it.each([
+        ["nothing changed, saved an hour ago", HOUR, "a"],
+        ["a change already picked up", HOUR, "b"],
+        ["a change not yet picked up", HOUR, "c"],
+        ["nothing changed, saved 7 hours ago", 7 * HOUR, "a"],
+        ["a change, saved 7 hours ago", 7 * HOUR, "c"],
+        ["saved 25 hours ago", 25 * HOUR, "a"],
+      ])("Save now re-saves every page: %s", async (_state, ago, changeStamp) => {
+        stubNavigator({ onLine: true, hasController: true });
+        vi.stubGlobal("caches", { match: vi.fn(async () => new Response("")) });
+        const savedAt = fullSave(ago, "a");
+        window.localStorage.setItem("teepee.offline.stamps.t1", JSON.stringify({ savedStamp: "a", nowStamp: changeStamp === "b" ? "b" : "a", nowDay: TODAY }));
+        render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp={changeStamp} today={TODAY} />);
+        await advance(0);
+        fetchMock.mockClear();
+
+        act(() => requestWarm("t1"));
+        await advance(0);
+        expect(fetched()).toEqual(PAGES);
+        expect(getStatus("t1").savedAt).toBeGreaterThan(savedAt);
+      });
     });
 
     it("Save again warms the pages even inside the 6 hours", async () => {

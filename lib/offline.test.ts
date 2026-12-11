@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cacheStrategyFor, isNextStaticAsset, isApiRoute, isAttachmentRoute, isCoverRoute, tripOfflinePaths, MAX_WARM_DAYS, MAX_WARM_ATTACHMENT_BYTES, MAX_WARM_TRIP_BYTES, warmDayDates, isWarmFresh, isConstrainedConnection, WARM_FRESH_MS, isRouterRequest, cacheStoreFor, cacheNames, CACHE_ENTRY_LIMITS, evictionCount, staleCacheNames, isPinnedCacheEntry, nextBuildMeta, META_CACHE_NAME, storableResponse, isServableCacheHit, asksForBytes, OFFLINE_BYTES_PARAM, warmUrlFor, fileCacheKey, fullSizeFileUrl, pickOfflineStart, isCachedTripHome, lastTripMessagePath, LAST_TRIP_PATH, NAVIGATION_TIMEOUT_MS, SAVED_COPY_HEADER, SAVED_COPY_MESSAGE, isServerFailure, savedCopyResponse, savedCopyMessage, assetUrlsIn, WAS_SAVED_COPY_MESSAGE, SAVED_COPY_RECORD_TTL_MS, SAVED_COPY_RECORD_LIMIT, withSavedCopyRecord, withoutSavedCopyRecord, wasSavedCopy, wasSavedCopyQueryPath, shouldStoreResponse, queryFallbackPath, cacheKeyFor, signOutCacheNames, isLaunchPage, PRECACHED_PATHS, LAUNCH_HANDOVER_PATH, answersSavedCopyFirst, refusesSavedCopy, LAUNCH_TARGET_PATH, launchTargetAt, launchTargetAfter } from './offline';
+import { cacheStrategyFor, isNextStaticAsset, isApiRoute, isAttachmentRoute, isCoverRoute, tripOfflinePaths, tripNowPaths, MAX_WARM_DAYS, MAX_WARM_ATTACHMENT_BYTES, MAX_WARM_TRIP_BYTES, warmDayDates, isWarmFresh, isConstrainedConnection, WARM_FRESH_MS, isRouterRequest, cacheStoreFor, cacheNames, CACHE_ENTRY_LIMITS, evictionCount, staleCacheNames, isPinnedCacheEntry, nextBuildMeta, META_CACHE_NAME, storableResponse, isServableCacheHit, asksForBytes, OFFLINE_BYTES_PARAM, warmUrlFor, fileCacheKey, fullSizeFileUrl, pickOfflineStart, isCachedTripHome, lastTripMessagePath, LAST_TRIP_PATH, NAVIGATION_TIMEOUT_MS, SAVED_COPY_HEADER, SAVED_COPY_MESSAGE, isServerFailure, savedCopyResponse, savedCopyMessage, assetUrlsIn, WAS_SAVED_COPY_MESSAGE, SAVED_COPY_RECORD_TTL_MS, SAVED_COPY_RECORD_LIMIT, withSavedCopyRecord, withoutSavedCopyRecord, wasSavedCopy, wasSavedCopyQueryPath, shouldStoreResponse, queryFallbackPath, cacheKeyFor, signOutCacheNames, isLaunchPage, PRECACHED_PATHS, LAUNCH_HANDOVER_PATH, answersSavedCopyFirst, refusesSavedCopy, LAUNCH_TARGET_PATH, launchTargetAt, launchTargetAfter } from './offline';
 import { RESERVED_TRIP_SLUGS } from './trip-slug';
 
 // ---------------------------------------------------------------------------
@@ -224,6 +224,31 @@ describe('cacheStrategyFor', () => {
     expect(
       cacheStrategyFor({ method: 'GET', url: `${origin}/signin`, sameOrigin: true })
     ).toBe('network-first');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// tripNowPaths
+// ---------------------------------------------------------------------------
+
+describe('tripNowPaths', () => {
+  it('picks Home, Plan, today and tomorrow out of the warm set, in that order', () => {
+    const paths = tripOfflinePaths('rome', '2026-07-01', '2026-07-05', [{ url: '/api/attachments/a1', size: 1 }], null, { phase: 'travelling', today: '2026-07-03' });
+    expect(tripNowPaths(paths, '2026-07-03')).toEqual(['/trips/rome', '/trips/rome/plan', '/trips/rome/day/2026-07-03', '/trips/rome/day/2026-07-04']);
+  });
+
+  it('leaves out a today or tomorrow the warm set does not hold', () => {
+    const paths = tripOfflinePaths('rome', '2026-07-01', '2026-07-03', [], null, { today: '2026-07-03' });
+    expect(tripNowPaths(paths, '2026-07-03')).toEqual(['/trips/rome', '/trips/rome/plan', '/trips/rome/day/2026-07-03']);
+    expect(tripNowPaths(paths, '2026-08-01')).toEqual(['/trips/rome', '/trips/rome/plan']);
+  });
+
+  it('is Home and Plan with no today', () => {
+    expect(tripNowPaths(tripOfflinePaths('rome', null, null), null)).toEqual(['/trips/rome', '/trips/rome/plan']);
+  });
+
+  it('is empty for a list with no Trip home', () => {
+    expect(tripNowPaths(['/a', '/trips', '/trips/rome/plan'], '2026-07-03')).toEqual([]);
   });
 });
 

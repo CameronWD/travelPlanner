@@ -9,8 +9,14 @@
  * `savedAt` is kept in localStorage per Trip so the row still says "Saved
  * for offline · 2h ago" after a reload, when the in-memory state is gone but
  * the service worker cache is not. It is the spec's "warmedAt" (spec
- * 2026-10-06 §A): only a run that warmed the pages updates it, so the
- * 6-hour skip in the warmer can't keep extending itself.
+ * 2026-10-06 §A): only a FULL save (every page) updates it, so the 6- and
+ * 24-hour clocks in lib/offline-warm-policy.ts can't keep extending
+ * themselves. A partial save (Home, Plan, today and tomorrow after a change,
+ * or pages missing from the cache) leaves it alone.
+ *
+ * The warm marks (`getWarmMarks`) are the change (`changeStamp`) the last
+ * full save picked up, and the change and Trip day the last save of any kind
+ * picked up: what the policy compares to decide whether the now set is due.
  *
  * `savedBuild` is the deploy (NEXT_PUBLIC_BUILD_ID) that save ran under, kept
  * beside `savedAt`. Pages Saved for offline reference that build's CSS/JS
@@ -33,8 +39,6 @@ export interface OfflineStatus {
   ranAt: number | null;
   // The last run lost a page or a page's asset (a file never counts): the next automatic open warms again.
   pagesFailed: boolean;
-  // The Trip changed since its pages were last saved: the next automatic open warms them again.
-  pagesStale: boolean;
   /** Bumped by requestWarm(); the warmer re-runs when it changes. */
   requestId: number;
 }
@@ -45,10 +49,25 @@ export interface WarmResult {
   pagesFailed: number;
 }
 
+/** What a run saw when it started: a change landing mid-run is left for the next one. */
+export interface WarmPick {
+  changeStamp: string | null;
+  today: string | null;
+}
+
+export interface WarmMarks {
+  savedStamp: string | null;
+  nowStamp: string | null;
+  nowDay: string | null;
+}
+
 const STORAGE_PREFIX = "teepee.offline.savedAt.";
 const BUILD_STORAGE_PREFIX = "teepee.offline.savedBuild.";
 const COUNTS_STORAGE_PREFIX = "teepee.offline.counts.";
-const IDLE: OfflineStatus = { state: "idle", savedAt: null, savedBuild: null, total: null, saved: null, ranAt: null, pagesFailed: false, pagesStale: false, requestId: 0 };
+const MARKS_STORAGE_PREFIX = "teepee.offline.stamps.";
+const IDLE: OfflineStatus = { state: "idle", savedAt: null, savedBuild: null, total: null, saved: null, ranAt: null, pagesFailed: false, requestId: 0 };
+const NO_MARKS: WarmMarks = { savedStamp: null, nowStamp: null, nowDay: null };
+const NOT_PICKED: WarmPick = { changeStamp: null, today: null };
 
 /** This deploy's build id (inlined by next.config.ts), "dev" when unset. */
 export function currentBuildId(): string {
@@ -59,11 +78,7 @@ const statuses = new Map<string, OfflineStatus>();
 const listeners = new Set<() => void>();
 /** Per Trip, the requestId the warmer last acted on (see takeWarmRequest). */
 const handledRequests = new Map<string, number>();
-// Which came first, a run's start or the Trip going stale: a run that began
-// before the change holds pre-change pages, so it must not clear the flag.
-let ordinal = 0;
-const warmStarts = new Map<string, number>();
-const staleMarks = new Map<string, number>();
+const marks = new Map<string, WarmMarks>();
 
 function notify() {
   for (const listener of listeners) listener();
@@ -90,26 +105,59 @@ function readSavedBuild(tripId: string): string | null {
   }
 }
 
-function readCounts(tripId: string): Pick<OfflineStatus, "total" | "saved" | "ranAt" | "pagesFailed" | "pagesStale"> {
-  const none = { total: null, saved: null, ranAt: null, pagesFailed: false, pagesStale: false };
+function readCounts(tripId: string): Pick<OfflineStatus, "total" | "saved" | "ranAt" | "pagesFailed"> {
+  const none = { total: null, saved: null, ranAt: null, pagesFailed: false };
   if (typeof window === "undefined") return none;
   try {
     const raw = window.localStorage.getItem(COUNTS_STORAGE_PREFIX + tripId);
     if (!raw) return none;
-    const { total, saved, at, pagesFailed, pagesStale } = JSON.parse(raw) as Record<string, unknown>;
+    const { total, saved, at, pagesFailed } = JSON.parse(raw) as Record<string, unknown>;
     if (typeof total !== "number" || typeof saved !== "number" || typeof at !== "number") return none;
-    return { total, saved, ranAt: at, pagesFailed: pagesFailed === true, pagesStale: pagesStale === true };
+    return { total, saved, ranAt: at, pagesFailed: pagesFailed === true };
   } catch {
     return none;
   }
 }
 
-function writeCounts(tripId: string, total: number, saved: number, at: number, pagesFailed: boolean, pagesStale: boolean) {
+function writeCounts(tripId: string, total: number, saved: number, at: number, pagesFailed: boolean) {
   try {
-    window.localStorage.setItem(COUNTS_STORAGE_PREFIX + tripId, JSON.stringify({ total, saved, at, pagesFailed, pagesStale }));
+    window.localStorage.setItem(COUNTS_STORAGE_PREFIX + tripId, JSON.stringify({ total, saved, at, pagesFailed }));
   } catch {
     // Same as writeSavedAt: the in-memory state still updates.
   }
+}
+
+const stampOrNull = (value: unknown): string | null => (typeof value === "string" ? value : null);
+
+// A save made before these were kept has none: read as null, so a Trip with
+// Activity looks changed since it and the now set is saved on the next open.
+function readMarks(tripId: string): WarmMarks {
+  if (typeof window === "undefined") return NO_MARKS;
+  try {
+    const raw = window.localStorage.getItem(MARKS_STORAGE_PREFIX + tripId);
+    if (!raw) return NO_MARKS;
+    const { savedStamp, nowStamp, nowDay } = JSON.parse(raw) as Record<string, unknown>;
+    return { savedStamp: stampOrNull(savedStamp), nowStamp: stampOrNull(nowStamp), nowDay: stampOrNull(nowDay) };
+  } catch {
+    return NO_MARKS;
+  }
+}
+
+function writeMarks(tripId: string, next: WarmMarks) {
+  marks.set(tripId, next);
+  try {
+    window.localStorage.setItem(MARKS_STORAGE_PREFIX + tripId, JSON.stringify(next));
+  } catch {
+    // Same as writeSavedAt: the in-memory marks still update.
+  }
+}
+
+export function getWarmMarks(tripId: string): WarmMarks {
+  const known = marks.get(tripId);
+  if (known) return known;
+  const read = readMarks(tripId);
+  marks.set(tripId, read);
+  return read;
 }
 
 function writeSavedAt(tripId: string, at: number, build: string) {
@@ -174,54 +222,56 @@ export function isIncomplete(status: OfflineStatus): boolean {
 }
 
 export function beginWarm(tripId: string): void {
-  warmStarts.set(tripId, ++ordinal);
   update(tripId, { state: "saving" });
 }
 
-// A run that lost a page keeps its counts but not a new savedAt, and is
-// flagged so the next automatic open warms the pages again however fresh an
-// older savedAt is. A run that lost only a file is stamped: files are retried
-// on every run by their own cache check, so re-fetching every page would add
+// A full save: every page. A run that lost a page keeps its counts but not a
+// new savedAt or marks, and is flagged so the next automatic open saves every
+// page again. A run that lost only a file is stamped: files are retried on
+// every run by their own cache check, so re-fetching every page would add
 // nothing.
-export function finishWarm(tripId: string, result: WarmResult, at: number = Date.now()): void {
+export function finishWarm(tripId: string, result: WarmResult, at: number = Date.now(), picked: WarmPick = NOT_PICKED): void {
   const pagesFailed = result.pagesFailed > 0;
-  const marked = staleMarks.get(tripId);
-  const changedMidRun = marked !== undefined && (warmStarts.get(tripId) ?? 0) < marked;
-  const pagesStale = changedMidRun && getStatus(tripId).pagesStale;
-  if (!pagesStale) staleMarks.delete(tripId);
-  writeCounts(tripId, result.total, result.saved, at, pagesFailed, pagesStale);
-  const counts = { total: result.total, saved: result.saved, ranAt: at, pagesFailed, pagesStale };
+  writeCounts(tripId, result.total, result.saved, at, pagesFailed);
+  const counts = { total: result.total, saved: result.saved, ranAt: at, pagesFailed };
   if (pagesFailed) {
     update(tripId, { state: "saved", ...counts });
     return;
   }
   const build = currentBuildId();
   writeSavedAt(tripId, at, build);
+  writeMarks(tripId, { savedStamp: picked.changeStamp, nowStamp: picked.changeStamp, nowDay: picked.today });
   update(tripId, { state: "saved", savedAt: at, savedBuild: build, ...counts });
 }
 
-// An edit made to the Trip leaves the saved pages one change behind. Counts
-// are only stored once a run has finished; before that the flag is in memory
-// and the first save warms the pages anyway.
-export function markPagesStale(tripId: string): void {
-  staleMarks.set(tripId, ++ordinal);
-  const current = getStatus(tripId);
-  if (current.total !== null && current.saved !== null && current.ranAt !== null) {
-    writeCounts(tripId, current.total, current.saved, current.ranAt, current.pagesFailed, true);
-  }
-  update(tripId, { pagesStale: true });
+// Counts mean "of everything the last full save counted, how much is held".
+// A run that fetched only some pages (and the files) holds the rest from the
+// last full save, which lost no page or the run would have been full; so what
+// it lost comes off that total, and what it got back is added again.
+function shortfallCounts(current: OfflineStatus, run: { total: number; saved: number }) {
+  const total = current.total ?? run.total;
+  return { total, saved: Math.max(0, total - (run.total - run.saved)) };
 }
 
-// A run inside the fresh window fetches only files. What it lost or got back
-// changes the counts the row reads, never savedAt: the pages were not fetched.
+// A partial save: Home, Plan, today and tomorrow after a change, and pages
+// missing from the cache. It never moves savedAt, savedBuild or the full-save
+// mark, so the six- and 24-hour clocks keep counting from the last full save.
+export function finishPartialWarm(tripId: string, result: WarmResult, picked: WarmPick, at: number = Date.now()): void {
+  const pagesFailed = result.pagesFailed > 0;
+  if (!pagesFailed) writeMarks(tripId, { ...getWarmMarks(tripId), nowStamp: picked.changeStamp, nowDay: picked.today });
+  const { total, saved } = shortfallCounts(getStatus(tripId), result);
+  writeCounts(tripId, total, saved, at, pagesFailed);
+  update(tripId, { state: "saved", total, saved, ranAt: at, pagesFailed });
+}
+
+// A run that fetches only files. What it lost or got back changes the counts
+// the row reads, never savedAt: the pages were not fetched.
 export function recordFileShortfall(tripId: string, files: { total: number; saved: number }, at: number = Date.now()): void {
   const current = getStatus(tripId);
-  const missing = files.total - files.saved;
-  if (current.total === null && missing === 0) return;
-  const total = current.total ?? files.total;
-  const saved = Math.max(0, total - missing);
+  if (current.total === null && files.total === files.saved) return;
+  const { total, saved } = shortfallCounts(current, files);
   if (current.total === total && current.saved === saved) return;
-  writeCounts(tripId, total, saved, at, false, current.pagesStale);
+  writeCounts(tripId, total, saved, at, false);
   update(tripId, { total, saved, ranAt: at });
 }
 
@@ -243,6 +293,7 @@ export function forgetOfflineSaves(): void {
     // Storage blocked: the in-memory state below is still forgotten.
   }
   for (const [tripId, status] of statuses) statuses.set(tripId, { ...IDLE, requestId: status.requestId });
+  marks.clear();
   notify();
 }
 
@@ -250,6 +301,5 @@ export function forgetOfflineSaves(): void {
 export function resetOfflineStatus(): void {
   statuses.clear();
   handledRequests.clear();
-  warmStarts.clear();
-  staleMarks.clear();
+  marks.clear();
 }
