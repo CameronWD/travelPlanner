@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { findShareLink } from "@/lib/share/lookup";
 import { serveProfilePhoto } from "@/lib/avatar-serve";
+import { markCold, withColdTiming } from "@/lib/perf/cold";
+
+markCold("route-module");
 
 /**
  * GET /share/:token/traveller-photo/:userId
@@ -33,7 +36,7 @@ function notFoundResponse() {
   );
 }
 
-export async function GET(
+export const GET = withColdTiming(async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ token: string; userId: string }> },
 ) {
@@ -63,4 +66,4 @@ export async function GET(
   // rotated link (or a dial turned off) should stop working in a viewer's
   // browser soon, not linger behind the private route's hour-long cache.
   return serveProfilePhoto(user.photoKey, { cacheControl: "private, max-age=300" });
-}
+});

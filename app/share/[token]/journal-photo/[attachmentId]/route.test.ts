@@ -312,3 +312,28 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
     });
   });
 });
+
+describe("Server-Timing", () => {
+  const first = async () => {
+    shareFindFirstMock.mockResolvedValue(null);
+    vi.resetModules();
+    const { GET: fresh } = await import("./route");
+    return fresh(req(), { params: Promise.resolve({ token: TOKEN, attachmentId: ATTACHMENT_ID }) });
+  };
+
+  it("is on the first response on a preview", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const header = (await first()).headers.get("Server-Timing");
+    vi.unstubAllEnvs();
+    expect(header).toContain("route-module");
+    expect(header).toContain("handler-end");
+  });
+
+  it("is absent when cold marks are off", async () => {
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("PERF_COLD", "");
+    const res = await first();
+    vi.unstubAllEnvs();
+    expect(res.headers.get("Server-Timing")).toBeNull();
+  });
+});

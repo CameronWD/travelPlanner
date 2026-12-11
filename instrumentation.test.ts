@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { notFound, redirect } from "next/navigation";
 import type { Instrumentation } from "next";
 
-import { onRequestError } from "./instrumentation";
+import { onRequestError, register } from "./instrumentation";
+import { resetColdForTests, takeColdTiming } from "@/lib/perf/cold";
 
 const reportError = vi.fn();
 vi.mock("@/lib/error-sink", () => ({
@@ -92,5 +93,25 @@ describe("onRequestError", () => {
     ).resolves.toBeUndefined();
     expect(logged).toHaveBeenCalled();
     logged.mockRestore();
+  });
+});
+
+describe("register", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetColdForTests();
+  });
+
+  it("records the register mark when cold marks are on", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    resetColdForTests();
+    await register();
+    expect(takeColdTiming()).toMatch(/^register;/);
+  });
+
+  it("records nothing when they are off", async () => {
+    vi.stubEnv("VERCEL_ENV", "");
+    await register();
+    expect(takeColdTiming()).toBeNull();
   });
 });

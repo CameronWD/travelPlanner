@@ -5,6 +5,9 @@ import { canWriteJournal } from "@/lib/journal-window";
 import { loadJournalWindow } from "@/lib/journal-window-loader";
 import { serveAttachment } from "@/lib/attachment-serve";
 import { shareShowsSnackPhoto } from "@/lib/share/snacks";
+import { markCold, withColdTiming } from "@/lib/perf/cold";
+
+markCold("route-module");
 
 /**
  * GET /share/:token/journal-photo/:attachmentId
@@ -50,7 +53,7 @@ function notFoundResponse() {
   );
 }
 
-export async function GET(
+export const GET = withColdTiming(async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ token: string; attachmentId: string }> },
 ) {
@@ -110,4 +113,4 @@ export async function GET(
   if (!entry) return notFoundResponse();
 
   return serveAttachment(served, { cdnCache: true });
-}
+});
