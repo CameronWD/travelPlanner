@@ -17,6 +17,9 @@ import { sendMail } from "@/lib/mail";
 import { devLogin } from "@/lib/auth/dev-login";
 import { mcpAccessToken } from "@/lib/auth/mcp-access";
 import { isAllowedRedirectUri } from "@/lib/mcp/redirect-allowlist";
+import { markCold } from "@/lib/perf/cold";
+
+markCold("auth-module");
 
 /**
  * Sign-in on Better Auth (ADR 0071). Every door registers only when its env

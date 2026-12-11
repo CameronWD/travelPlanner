@@ -42,7 +42,7 @@ import { sharePath } from "@/lib/share/address";
 import { loadShareJournal } from "@/lib/share/journal";
 import { loadShareSnacks } from "@/lib/share/snacks";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
-import { mergePlanItems } from "@/lib/plan-reads";
+import { mergePlanItems } from "@/lib/plan-items-merge";
 import { cardsByDate } from "@/lib/share/journal-view";
 import { shareTraveller } from "@/lib/share/share-traveller";
 import { shareHrefs, shareRefParam } from "@/lib/share/ref";

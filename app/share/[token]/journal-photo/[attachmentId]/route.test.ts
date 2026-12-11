@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 
 // Task 20 (spec L / ADR 0051 amendment): a link-scoped Journal photo route —
@@ -310,5 +310,32 @@ describe("GET /share/:token/journal-photo/:attachmentId", () => {
       expect(res.status).toBe(404);
       expect(serveAttachmentMock).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("Server-Timing", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const first = async () => {
+    shareFindFirstMock.mockResolvedValue(null);
+    vi.resetModules();
+    const { GET: fresh } = await import("./route");
+    return fresh(req(), { params: Promise.resolve({ token: TOKEN, attachmentId: ATTACHMENT_ID }) });
+  };
+
+  it("is on the first response on a preview", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const header = (await first()).headers.get("Server-Timing");
+    expect(header).toContain("route-module");
+    expect(header).toContain("handler-end");
+  });
+
+  it("is absent when cold marks are off", async () => {
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("PERF_COLD", "");
+    const res = await first();
+    expect(res.headers.get("Server-Timing")).toBeNull();
   });
 });
