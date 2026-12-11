@@ -57,6 +57,12 @@ describe("comparePages", () => {
     expect(comparePages([result("a", 40, 100)], [result("a", 40, 125)])[0].worse).toBe(true);
   });
 
+  it("is worse when either side failed", () => {
+    const failed = { ...result("a", 40, 100), ok: false };
+    expect(comparePages([result("a", 40, 100)], [failed])[0].worse).toBe(true);
+    expect(comparePages([failed], [result("a", 40, 100)])[0].worse).toBe(true);
+  });
+
   it("leaves out pages on one side only", () => {
     const rows = comparePages([result("a", 1, 1), result("b", 1, 1)], [result("a", 1, 1), result("c", 1, 1)]);
     expect(rows.map((r) => r.name)).toEqual(["a"]);

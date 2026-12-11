@@ -65,7 +65,7 @@ export function comparePages(
         name: a.name,
         queries: [b.queries, a.queries] as [number, number],
         serverMs: [b.serverMs, a.serverMs] as [number, number],
-        worse: a.queries > b.queries || a.serverMs > b.serverMs * 1.2,
+        worse: !a.ok || !b.ok || a.queries > b.queries || a.serverMs > b.serverMs * 1.2,
       },
     ];
   });
@@ -77,7 +77,7 @@ function pad(rows: string[][]): string {
 }
 
 export function formatTable(results: PageResult[]): string {
-  const rows = [["page", "queries", "repeated", "db ms", "server ms", "notes"]];
+  const rows = [["page", "queries", "repeated", "summed op ms", "server ms", "notes"]];
   for (const r of results) {
     const notes = [r.ok ? "" : `FAILED ${r.note ?? ""}`.trim(), r.unstable ? "unstable" : ""].filter(Boolean).join(", ");
     rows.push([r.name, String(r.queries), String(r.repeated), String(r.dbMs), String(r.serverMs), notes]);

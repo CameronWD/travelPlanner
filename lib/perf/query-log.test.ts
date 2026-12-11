@@ -8,8 +8,8 @@ type Handler = (p: { model?: string; operation: string; args: unknown; query: (a
 function fakeClient() {
   const captured: { handler?: Handler } = {};
   const client = {
-    $extends: vi.fn((ext: { query: { $allModels: { $allOperations: Handler } } }) => {
-      captured.handler = ext.query.$allModels.$allOperations;
+    $extends: vi.fn((ext: { query: { $allOperations: Handler } }) => {
+      captured.handler = ext.query.$allOperations;
       return { extended: true };
     }),
   };
@@ -71,6 +71,14 @@ describe("withQueryLog", () => {
       const [logged] = takeQueryLog();
       expect(logged).toMatchObject({ model: "Trip", operation: "findUnique", key: 'Trip.findUnique:{"where":{"id":"t1"}}' });
       expect(typeof logged.ms).toBe("number");
+    });
+
+    it("records a model-less operation under $raw", async () => {
+      const { client, captured } = fakeClient();
+      withQueryLog(client);
+      await captured.handler!({ operation: "$queryRaw", args: ["select 1"], query: async () => [] });
+      const [logged] = takeQueryLog();
+      expect(logged).toMatchObject({ model: null, operation: "$queryRaw", key: '$raw.$queryRaw:["select 1"]' });
     });
 
     it("records a failing operation and rethrows the same error", async () => {

@@ -12,6 +12,10 @@
  * [--out <file.json>] [--compare <file.json>]. A page whose flag is missing is
  * skipped. This talks HTTP only; it never touches the database.
  *
+ * The query log is global to the dev server process: any other client hitting
+ * the same server during a run (an open browser tab, the service worker)
+ * pollutes the samples.
+ *
  * Exit codes: 0 fine; 1 a page failed or --compare found a worse page; 2 bad
  * arguments or the harness is off.
  */
@@ -85,9 +89,12 @@ function targets(): { run: Target[]; skipped: string[] } {
   return { run, skipped };
 }
 
-async function drain(cookie: string): Promise<Entry[] | null> {
+async function drain(cookie: string, fatalOn404 = true): Promise<Entry[] | null> {
   const res = await fetch(`${baseUrl}/api/dev/perf`, { headers: { cookie } });
-  if (res.status === 404) return null;
+  if (res.status === 404) {
+    if (!fatalOn404) return null;
+    fail("The perf harness went away mid-run (/api/dev/perf answered 404); restart the dev server with PERF_HARNESS=1", 1);
+  }
   if (!res.ok) fail(`/api/dev/perf answered ${res.status}`);
   const body = (await res.json()) as { entries: Entry[] };
   return body.entries.map(({ key, ms }) => ({ key, ms }));
@@ -114,19 +121,29 @@ async function measureOnce(path: string, cookie: string): Promise<RunSample> {
   const res = await fetch(`${baseUrl}${path}`, { redirect: "manual", headers: { cookie } });
   await res.arrayBuffer();
   const ms = performance.now() - start;
-  const entries = (await drain(cookie)) ?? [];
+  const entries = (await drain(cookie))!;
+  let quiet = 0;
+  while (quiet < 2) {
+    await new Promise((r) => setTimeout(r, 50));
+    const more = (await drain(cookie))!;
+    if (more.length === 0) quiet++;
+    else {
+      quiet = 0;
+      entries.push(...more);
+    }
+  }
   return { status: res.status, ms, entries };
 }
 
 async function main() {
-  if ((await drain("")) === null) fail("The perf harness is off: start the dev server with PERF_HARNESS=1");
-  const cookie = await signIn(values.email as string);
+  if ((await drain("", false)) === null) fail("The perf harness is off: start the dev server with PERF_HARNESS=1");
 
   const { run, skipped } = targets();
   for (const s of skipped) console.log(`skipped ${s}`);
 
   const results: PageResult[] = [];
   for (const target of run) {
+    const cookie = await signIn(values.email as string);
     await measureOnce(target.path, cookie);
     const samples: RunSample[] = [];
     for (let i = 0; i < runs; i++) samples.push(await measureOnce(target.path, cookie));

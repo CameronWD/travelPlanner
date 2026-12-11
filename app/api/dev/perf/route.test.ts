@@ -13,6 +13,12 @@ describe("GET /api/dev/perf", () => {
     expect((await GET()).status).toBe(404);
   });
 
+  it("answers 404 in production even with PERF_HARNESS=1", async () => {
+    vi.stubEnv("PERF_HARNESS", "1");
+    vi.stubEnv("NODE_ENV", "production");
+    expect((await GET()).status).toBe(404);
+  });
+
   it("hands over the recorded entries once, uncached", async () => {
     vi.stubEnv("PERF_HARNESS", "1");
     vi.stubEnv("NODE_ENV", "development");

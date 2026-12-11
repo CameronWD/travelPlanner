@@ -32,30 +32,28 @@ export function withQueryLog<T extends object>(client: T): T {
   if (!perfHarnessOn()) return client;
   return (client as unknown as Extendable).$extends({
     query: {
-      $allModels: {
-        async $allOperations({
-          model,
-          operation,
-          args,
-          query,
-        }: {
-          model?: string;
-          operation: string;
-          args: unknown;
-          query: (args: unknown) => Promise<unknown>;
-        }) {
-          const start = performance.now();
-          try {
-            return await query(args);
-          } finally {
-            recordQuery({
-              model: model ?? null,
-              operation,
-              key: `${model}.${operation}:${JSON.stringify(args)}`,
-              ms: performance.now() - start,
-            });
-          }
-        },
+      async $allOperations({
+        model,
+        operation,
+        args,
+        query,
+      }: {
+        model?: string;
+        operation: string;
+        args: unknown;
+        query: (args: unknown) => Promise<unknown>;
+      }) {
+        const start = performance.now();
+        try {
+          return await query(args);
+        } finally {
+          recordQuery({
+            model: model ?? null,
+            operation,
+            key: `${model ?? "$raw"}.${operation}:${JSON.stringify(args)}`,
+            ms: performance.now() - start,
+          });
+        }
       },
     },
   }) as T;
