@@ -55,7 +55,7 @@ describe("DayEntryLink", () => {
     );
     expect(screen.queryByTestId("item-dialog")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Tower" }));
-    expect(screen.getByTestId("item-dialog")).toHaveTextContent("i1");
+    expect(await screen.findByTestId("item-dialog")).toHaveTextContent("i1");
   });
 
   it("opens the Transport dialog for a transport", async () => {
@@ -66,7 +66,7 @@ describe("DayEntryLink", () => {
       </DayEntryLink>,
     );
     await user.click(screen.getByRole("button"));
-    expect(screen.getByTestId("transport-dialog")).toHaveTextContent("tr1");
+    expect(await screen.findByTestId("transport-dialog")).toHaveTextContent("tr1");
   });
 
   it("hands a Transport's dialog its own files to manage and its booking partner's files apart", async () => {
@@ -78,7 +78,7 @@ describe("DayEntryLink", () => {
       </DayEntryLink>,
     );
     await user.click(screen.getByRole("button"));
-    expect(screen.getByTestId("transport-dialog")).toHaveAttribute("data-own", "own");
+    expect(await screen.findByTestId("transport-dialog")).toHaveAttribute("data-own", "own");
     expect(screen.getByTestId("transport-dialog")).toHaveAttribute("data-partner", "eticket");
   });
 
@@ -90,11 +90,11 @@ describe("DayEntryLink", () => {
     const joined = { ...editor, transports: { f1: toBkk, f2: fromBkk, f3: lone } };
     const { unmount } = render(<DayEntryLink editor={joined} attachments={[]} target={{ kind: "transport", transport: fromBkk }}>Second</DayEntryLink>);
     await user.click(screen.getByRole("button"));
-    expect(screen.getByTestId("transport-dialog")).toHaveAttribute("data-in-connection", "true");
+    expect(await screen.findByTestId("transport-dialog")).toHaveAttribute("data-in-connection", "true");
     unmount();
     render(<DayEntryLink editor={joined} attachments={[]} target={{ kind: "transport", transport: lone }}>Lone</DayEntryLink>);
     await user.click(screen.getByRole("button"));
-    expect(screen.getByTestId("transport-dialog")).toHaveAttribute("data-in-connection", "false");
+    expect(await screen.findByTestId("transport-dialog")).toHaveAttribute("data-in-connection", "false");
   });
 
   it("opens the Accommodation dialog with the Stop's date range", async () => {
@@ -113,7 +113,7 @@ describe("DayEntryLink", () => {
       </DayEntryLink>,
     );
     await user.click(screen.getByRole("button"));
-    expect(screen.getByTestId("accommodation-dialog")).toHaveTextContent("a1:2026-12-08");
+    expect(await screen.findByTestId("accommodation-dialog")).toHaveTextContent("a1:2026-12-08");
   });
 });
 
@@ -147,7 +147,7 @@ describe("DayEntryLink on the road (readFirst)", () => {
     await user.click(screen.getByRole("button", { name: "Train" }));
     await user.click(screen.getByRole("button", { name: "Edit" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByTestId("transport-dialog")).toHaveTextContent("tr1");
+    expect(await screen.findByTestId("transport-dialog")).toHaveTextContent("tr1");
   });
 
   it("on desktop opens the form directly", async () => {
@@ -155,7 +155,7 @@ describe("DayEntryLink on the road (readFirst)", () => {
     const user = userEvent.setup();
     render(<DayEntryLink editor={road} attachments={[]} target={{ kind: "item", item }}>Tower</DayEntryLink>);
     await user.click(screen.getByRole("button", { name: "Tower" }));
-    expect(screen.getByTestId("item-dialog")).toBeInTheDocument();
+    expect(await screen.findByTestId("item-dialog")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -163,7 +163,7 @@ describe("DayEntryLink on the road (readFirst)", () => {
     const user = userEvent.setup();
     render(<DayEntryLink editor={{ ...road, readFirst: false }} attachments={[]} target={{ kind: "item", item }}>Tower</DayEntryLink>);
     await user.click(screen.getByRole("button", { name: "Tower" }));
-    expect(screen.getByTestId("item-dialog")).toBeInTheDocument();
+    expect(await screen.findByTestId("item-dialog")).toBeInTheDocument();
   });
 
   it("a Surprise being sprung shows the masked title and no Edit", async () => {
@@ -357,19 +357,19 @@ describe("Didn't do it, in the Item form on desktop", () => {
 
   it("on desktop the edit form offers Didn't do it for a past Item", async () => {
     await openForm({ date: "2026-12-08" });
-    expect(within(screen.getByTestId("item-dialog")).getByRole("button", { name: "Didn't do it" })).toBeInTheDocument();
+    expect(within(await screen.findByTestId("item-dialog")).getByRole("button", { name: "Didn't do it" })).toBeInTheDocument();
   });
 
   it("a Skipped Item's desktop form offers Un-skip", async () => {
     await openForm({ date: "2026-12-08", skipped: true });
-    const form = within(screen.getByTestId("item-dialog"));
+    const form = within(await screen.findByTestId("item-dialog"));
     expect(form.getByRole("button", { name: "Un-skip" })).toBeInTheDocument();
     expect(form.queryByRole("button", { name: "Didn't do it" })).toBeNull();
   });
 
   it("a future Item's desktop form offers neither", async () => {
     await openForm({ date: "2026-12-11" });
-    const form = within(screen.getByTestId("item-dialog"));
+    const form = within(await screen.findByTestId("item-dialog"));
     expect(form.queryByRole("button", { name: "Didn't do it" })).toBeNull();
     expect(form.queryByRole("button", { name: "Un-skip" })).toBeNull();
   });
@@ -377,7 +377,7 @@ describe("Didn't do it, in the Item form on desktop", () => {
   it("Edit from the phone sheet does not repeat Didn't do it in the form", async () => {
     const user = await openForm({ date: "2026-12-08" }, true);
     await user.click(screen.getByRole("button", { name: "Edit" }));
-    const form = within(screen.getByTestId("item-dialog"));
+    const form = within(await screen.findByTestId("item-dialog"));
     expect(form.queryByRole("button", { name: "Didn't do it" })).toBeNull();
     expect(form.queryByRole("button", { name: "Un-skip" })).toBeNull();
   });
