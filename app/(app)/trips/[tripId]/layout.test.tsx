@@ -36,31 +36,31 @@ const mockUsePathname = vi.hoisted(() => vi.fn(() => "/trips/trip-1/plan"));
 vi.mock("next/navigation", () => ({ notFound: vi.fn(), usePathname: () => mockUsePathname(), useSelectedLayoutSegment: () => null }));
 // The md+ rail is AppShellRail in the app layout (ADR 0062, amended
 // 2026-09-29); this layout only publishes the Trip into it. Marker-mock the
-// publisher so what it publishes (id, slug, Days target, switcher, counts) is
-// inspectable here.
+// publisher so what it publishes (id, slug, Days target, switcher, counts
+// stamp) is inspectable here.
 vi.mock("@/components/shell/rail-trip", () => ({
   RailTripPublisher: ({
     id,
     slug,
     daysHref,
     switcher,
-    counts,
+    countsStamp,
+    ...rest
   }: {
     id: string;
     slug: string;
     name: string;
     daysHref: string | null;
     switcher?: React.ReactNode;
-    counts?: { Plan?: React.ReactNode; Wishlist?: React.ReactNode; Money?: React.ReactNode };
+    countsStamp?: number;
   }) => (
     <div
       data-testid="rail-trip"
       data-trip-id={id}
       data-slug={slug}
       data-days-href={daysHref ?? ""}
-      data-has-plan-count={counts?.Plan ? "yes" : "no"}
-      data-has-wishlist-count={counts?.Wishlist ? "yes" : "no"}
-      data-has-money-count={counts?.Money ? "yes" : "no"}
+      data-counts-stamp={countsStamp ?? ""}
+      data-has-counts={"counts" in rest ? "yes" : "no"}
     >
       {switcher}
     </div>
@@ -86,6 +86,12 @@ vi.mock("@/components/shell/trip-switcher", () => ({
   ),
 }));
 vi.mock("@/lib/db", () => ({ db: mockDb }));
+const { loadNavCountsMock, loadMoneyDueCountMock } = vi.hoisted(() => ({
+  loadNavCountsMock: vi.fn(async () => ({ flags: 1, wishlist: 1 })),
+  loadMoneyDueCountMock: vi.fn(async () => 1),
+}));
+vi.mock("@/lib/nav-counts", () => ({ loadNavCounts: loadNavCountsMock }));
+vi.mock("@/lib/money/due-count", () => ({ loadMoneyDueCount: loadMoneyDueCountMock }));
 vi.mock("@/lib/guards", () => ({
   requireTripAccess: requireTripAccessMock,
 }));
@@ -335,12 +341,20 @@ describe("TripLayout", () => {
     expect(within(sidebar).getByTestId("trip-switcher-card")).toHaveAttribute("data-trip-id", "trip-1");
   });
 
-  it("publishes Suspense-wrapped Plan/Wishlist/Money counts for the sidebar (Task 12; Money added Phase 1 Task 7)", async () => {
+  // The sidebar fetches its own counts, and only when it is shown
+  // (components/shell/use-nav-counts.ts); the layout hands it a stamp of this
+  // render to refetch on, and never counts anything itself.
+  it("publishes a counts stamp for the sidebar instead of the counts", async () => {
+    const before = Date.now();
     await renderLayout();
+    const after = Date.now();
     const sidebar = screen.getByTestId("rail-trip");
-    expect(sidebar).toHaveAttribute("data-has-plan-count", "yes");
-    expect(sidebar).toHaveAttribute("data-has-wishlist-count", "yes");
-    expect(sidebar).toHaveAttribute("data-has-money-count", "yes");
+    const stamp = Number(sidebar.getAttribute("data-counts-stamp"));
+    expect(stamp).toBeGreaterThanOrEqual(before);
+    expect(stamp).toBeLessThanOrEqual(after);
+    expect(sidebar).toHaveAttribute("data-has-counts", "no");
+    expect(loadNavCountsMock).not.toHaveBeenCalled();
+    expect(loadMoneyDueCountMock).not.toHaveBeenCalled();
   });
 
   it("puts a pill-variant switcher in the trip header, shown only 768–1279px (md:flex xl:hidden)", async () => {

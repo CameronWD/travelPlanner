@@ -1,8 +1,7 @@
 /**
  * Plan and Wishlist counts for the trip nav (sidebar rows ≥1280px; see
- * docs/specs/2026-09-27-beta-feedback.md §A). Self-contained, so it can be
- * dropped into the nav's own Suspense boundary without any other page having
- * to thread this data down.
+ * docs/specs/2026-09-27-beta-feedback.md §A), served by
+ * app/api/trips/[tripId]/nav-counts/route.ts only while the sidebar is shown.
  *
  * Plan count = number of Flags on the real plan. Reads through
  * `lib/flags-loader.ts`'s `loadFlagRows`/`flagsForRows` — the one place every
@@ -19,9 +18,8 @@
  * matches the Flags list that viewer sees. Stops (their names and dates are
  * outside) and Wishlist ideas (never inside a Surprise) are read whole.
  *
- * Wrapped in React `cache()` so the Plan and Wishlist rows (and anything else
- * that asks in the same request) share one query set; render from inside
- * `<Suspense fallback={null}>` so the nav never waits on it.
+ * Wrapped in React `cache()` so anything that asks in the same render shares
+ * one query set (a no-op in the route handler).
  */
 import { cache } from "react";
 import { db } from "@/lib/db";
@@ -61,8 +59,8 @@ export const loadNavCounts = cache(async (tripId: string): Promise<NavCounts> =>
   }
 });
 
-// D19: this count renders in every trip page's layout, so a failed Flag read
-// or detection counts no Flags rather than taking the page down.
+// D19: a failed Flag read or detection counts no Flags rather than failing
+// the Wishlist and Money counts beside it.
 function flagsFailed(error: unknown): null {
   console.error("Trip nav counts: Flags failed, Plan count shown as 0", error);
   return null;

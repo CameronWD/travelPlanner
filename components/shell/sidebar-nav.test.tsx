@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-import { SidebarNav } from "./sidebar-nav";
+import { COUNT_CLASS, SidebarNav } from "./sidebar-nav";
 import { ShellUserProvider, type ShellUser } from "@/components/shell/shell-user";
 import { EMPTY_ADMIN_QUEUE } from "@/lib/admin-queue";
 
@@ -51,7 +51,17 @@ describe("SidebarNav", () => {
 
   it("shows the Money count beside Money", () => {
     mockUsePathname.mockReturnValue("/trips/t1/budget");
-    render(<SidebarNav tripId="t1" counts={{ Money: <span>6</span> }} />);
-    expect(screen.getByRole("link", { name: /Money/ })).toHaveTextContent("6");
+    render(<SidebarNav tripId="t1" counts={{ Money: 6 }} />);
+    const money = screen.getByRole("link", { name: /Money/ });
+    expect(money).toHaveTextContent("6");
+    expect(within(money).getByText("6")).toHaveClass(COUNT_CLASS);
+  });
+
+  it("shows the Plan and Wishlist counts beside their rows, and no count at 0", () => {
+    mockUsePathname.mockReturnValue("/trips/t1/plan");
+    render(<SidebarNav tripId="t1" counts={{ Plan: 3, Wishlist: 0, Money: 0 }} />);
+    expect(within(screen.getByRole("link", { name: /Plan/ })).getByText("3")).toHaveClass(COUNT_CLASS);
+    expect(screen.getByRole("link", { name: /Wishlist/ })).toHaveTextContent(/^Wishlist$/);
+    expect(screen.getByRole("link", { name: /Money/ })).toHaveTextContent(/^Money$/);
   });
 });
