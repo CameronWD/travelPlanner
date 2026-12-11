@@ -29,6 +29,9 @@ const TRAVELLING_WARM_RADIUS_DAYS = 7;
  */
 export const WARM_FRESH_MS = 6 * 60 * 60 * 1000;
 
+/** Past this long since the last full save, the warm saves every page again, changed or not. */
+export const WARM_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
 /** Past this long since the last save, Home's offline line offers "Save now" beside the time. */
 export const OFFLINE_LINE_STALE_MS = 24 * 60 * 60 * 1000;
 
