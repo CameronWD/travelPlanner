@@ -3,12 +3,12 @@ import { db } from "@/lib/db";
 import { tripSlugFor } from "@/lib/trip-slug-read";
 import { tripPath, tripSubPath } from "@/lib/trip-path";
 import type { TripPhase } from "@/lib/trip-phase";
-import { loadHomePlanningData, type HomePlanningData } from "@/lib/desktop-home-loader";
+import { loadHomePlanningData, type HomePlanningData, type HomeTripInput } from "@/lib/desktop-home-loader";
 import { listRemindersForTrip, type ReminderItem } from "@/lib/reminder-reads";
 import type { NextStep } from "@/lib/next-steps";
 import { buildHomeNextSteps, isBookFlagId, type HomeNextSteps } from "@/lib/home-next-steps";
 
-const TRIP_SELECT = {
+export const TRIP_SELECT = {
   id: true,
   startDate: true,
   endDate: true,
@@ -30,7 +30,8 @@ const TRIP_SELECT = {
 export interface HomeNextStepsPreloaded {
   /** Unused, and needn't be loaded, while Past. */
   planning?: HomePlanningData | Promise<HomePlanningData>;
-  reminders: ReminderItem[];
+  trip?: HomeTripInput;
+  reminders?: ReminderItem[];
 }
 
 function firstStopStep(basePath: string): NextStep {
@@ -59,8 +60,8 @@ function stepsFor(phase: TripPhase, planning: HomePlanningData, basePath: string
   return planning.steps;
 }
 
-async function loadPlanning(tripId: string, today: string, phase: TripPhase, viewerId: string): Promise<HomePlanningData> {
-  const trip = await db.trip.findUniqueOrThrow({ where: { id: tripId }, select: TRIP_SELECT });
+async function loadPlanning(tripId: string, today: string, phase: TripPhase, viewerId: string, known?: HomeTripInput): Promise<HomePlanningData> {
+  const trip = known ?? (await db.trip.findUniqueOrThrow({ where: { id: tripId }, select: TRIP_SELECT }));
   return loadHomePlanningData(tripId, today, phase, trip, viewerId);
 }
 
@@ -74,7 +75,7 @@ async function load(
   const [slug, reminders, planning] = await Promise.all([
     tripSlugFor(tripId),
     preloaded?.reminders ?? listRemindersForTrip(tripId, today),
-    phase === "past" ? null : (preloaded?.planning ?? loadPlanning(tripId, today, phase, viewerId)),
+    phase === "past" ? null : (preloaded?.planning ?? loadPlanning(tripId, today, phase, viewerId, preloaded?.trip)),
   ]);
   const basePath = tripPath(slug);
   return buildHomeNextSteps({

@@ -59,6 +59,7 @@ import { ITEM_HOP_ORDER, homePointOf } from "@/lib/travel-times/hops";
 import { loadHopModes } from "@/lib/hop-modes";
 import { loadMarkedFineRows } from "@/lib/flag-dismissals-read";
 import { loadTravelLookupFor } from "@/lib/travel-times/read";
+import { readExchangeRates } from "@/lib/trip-shell-reads";
 
 const COST_SELECT = {
   id: true,
@@ -138,7 +139,7 @@ export interface HomePlanningData {
   /** Every real-plan Stop (dated + rough), canonical plan order. */
   planStops: HomePlanStop[];
   datedChapters: HomeChapter[];
-  /** Rough (date-less) Chapters — 0 when Chapters are off. */
+  /** Rough (date-less) Chapters — 0 when Chapters are off, and while Travelling (not read). */
   undatedChapterCount: number;
   budget: Pick<BudgetResult, "grandTotal" | "costCount">;
   /** Unpaid costs with a due date, soonest first. */
@@ -159,6 +160,10 @@ async function load(
 ): Promise<HomePlanningData> {
   const homeCurrency = trip.homeCurrency;
   const v = await loadSurpriseVisibility(tripId, viewerId);
+  // While Travelling Home shows no nudges (lib/home-next-steps-loader.ts
+  // stepsFor), so the reads that feed only nudges are skipped and stand in
+  // as "nothing to nudge".
+  const nudgesShown = phase !== "travelling";
 
   // One wave (spec 2026-10-06 §C): every real-plan Stop in ONE read — the
   // dated list, the rough count and plan order all come from it — and the
@@ -252,10 +257,7 @@ async function load(
       orderBy: { createdAt: "asc" },
       select: COST_SELECT,
     }),
-    db.exchangeRate.findMany({
-      where: { tripId },
-      select: { base: true, quote: true, rate: true },
-    }),
+    readExchangeRates(tripId),
     // A disabled trip renders as if it had no chapters (Task 13) — skip both
     // chapter queries entirely rather than fetch-then-discard.
     trip.chaptersEnabled
@@ -265,11 +267,11 @@ async function load(
           select: { id: true, name: true, colour: true, startDate: true, endDate: true },
         })
       : Promise.resolve([]),
-    trip.chaptersEnabled
+    trip.chaptersEnabled && nudgesShown
       ? db.chapter.count({ where: { tripId, ...REAL_PLAN, startDate: null } })
       : Promise.resolve(0),
-    db.checklistItem.count({ where: { tripId, ...packingMineOrSharedWhere(viewerId) } }),
-    db.checklistItem.count({ where: { tripId, kind: "PRETRIP" } }),
+    nudgesShown ? db.checklistItem.count({ where: { tripId, ...packingMineOrSharedWhere(viewerId) } }) : Promise.resolve(1),
+    nudgesShown ? db.checklistItem.count({ where: { tripId, kind: "PRETRIP" } }) : Promise.resolve(1),
     tripSlugFor(tripId),
     loadMarkedFineRows(tripId),
     loadHopModes(tripId),
@@ -407,7 +409,7 @@ async function load(
       hasPackingList: packingCount > 0,
       hasPretripList: pretripCount > 0,
       bookingConfirmationsToAdd: bookingConfirmationsToAdd.length,
-      surprisesToReveal: surprisesToReveal({ views: v.views, viewerId, today, stops: allStopsRaw, items: itemRows }),
+      surprisesToReveal: nudgesShown ? surprisesToReveal({ views: v.views, viewerId, today, stops: allStopsRaw, items: itemRows }) : [],
     };
     // D19: Flags are one part of Home; if their reads or detection fail, Home
     // still loads, with every Next step that needs no Flag.

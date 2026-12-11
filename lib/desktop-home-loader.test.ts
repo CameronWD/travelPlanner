@@ -24,9 +24,13 @@ vi.mock("@/lib/booking-confirmations-loader", () => ({
 vi.mock("@/lib/flag-dismissals-read", () => ({ loadMarkedFineRows: vi.fn(async () => []) }));
 vi.mock("@/lib/hop-modes", () => ({ loadHopModes: vi.fn(async () => new Map()) }));
 vi.mock("@/lib/travel-times/read", () => ({ loadTravelLookupFor }));
+// The exchange rates (lib/trip-shell-reads) and Reminders import the auth
+// guards; nothing here is guarded.
+vi.mock("@/lib/guards", () => ({}));
 
 import { loadBookingConfirmationsToAdd } from "@/lib/booking-confirmations-loader";
-import { loadHomePlanningData, type HomeTripInput } from "./desktop-home-loader";
+import { loadHomePlanningData, type HomePlanningData, type HomeTripInput } from "./desktop-home-loader";
+import { loadHomeNextSteps } from "@/lib/home-next-steps-loader";
 
 const TRIP: HomeTripInput = {
   id: "trip-1",
@@ -132,5 +136,41 @@ describe("loadHomePlanningData", () => {
     );
     expect(out.steps.map((s) => s.id)).not.toContain("nudge-set-dates");
     expect(error).toHaveBeenCalled();
+  });
+
+  describe("while Travelling", () => {
+    const CHAPTERS_TRIP: HomeTripInput = { ...TRIP, chaptersEnabled: true };
+
+    beforeEach(() => {
+      loadTravelLookupFor.mockResolvedValue(new Map());
+      db.chapter.findMany.mockResolvedValue([]);
+      db.chapter.count.mockResolvedValue(2);
+      db.item.findMany.mockResolvedValue([
+        { id: "i-late", stopId: "s1", date: "2026-12-08", title: "Louvre", category: "SIGHTSEEING", bookingState: "TO_BOOK", bookBy: "2026-12-01", skipped: false, nothingToAttach: false, photoAttachmentId: null },
+      ]);
+    });
+
+    it("Travelling: `stepsFor('travelling', …)` output, stillToBook, payments and confirmations equal the ungated load for the same fixture", async () => {
+      const ungated = await loadHomePlanningData("trip-1", "2026-12-05", "planning", CHAPTERS_TRIP, "u1");
+      const gated = await loadHomePlanningData("trip-1", "2026-12-05", "travelling", CHAPTERS_TRIP, "u1");
+
+      expect(ungated.steps.map((s) => s.id)).toEqual(
+        expect.arrayContaining(["nudge-undated-chapters", "nudge-packing", "nudge-pretrip", "nudge-reveal-surprise-s1"]),
+      );
+      const shown = async (planning: HomePlanningData) =>
+        (await loadHomeNextSteps("trip-1", "2026-12-05", "travelling", "u1", { planning, reminders: [] })).all;
+      expect((await shown(ungated)).length).toBeGreaterThan(0);
+      expect(await shown(gated)).toEqual(await shown(ungated));
+      expect(gated.stillToBook).toEqual(ungated.stillToBook);
+      expect(gated.upcomingPayments).toEqual(ungated.upcomingPayments);
+      expect(gated.confirmations).toEqual(ungated.confirmations);
+    });
+
+    it("Travelling reads no checklist counts", async () => {
+      await loadHomePlanningData("trip-1", "2026-12-05", "travelling", CHAPTERS_TRIP, "u1");
+      expect(db.checklistItem.count).not.toHaveBeenCalled();
+      expect(db.chapter.count).not.toHaveBeenCalled();
+      expect(db.chapter.findMany).toHaveBeenCalledTimes(1);
+    });
   });
 });
