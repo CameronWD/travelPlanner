@@ -27,6 +27,7 @@
     "audit:layout": "tsx scripts/layout-audit.ts",
     "audit:layout:crops": "tsx scripts/layout-audit/crops.ts",
     "audit:nav": "tsx scripts/nav-audit.ts",
+    "perf:measure": "tsx scripts/perf-measure.ts",
     "audit:offline": "tsx scripts/offline-audit.ts",
     "audit:share": "tsx --conditions=react-server scripts/share-audit.ts",
     "feedback:pull": "tsx --conditions=react-server scripts/feedback-pull.ts",
