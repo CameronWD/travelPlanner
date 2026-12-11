@@ -120,3 +120,26 @@ describe("shareShowsSnackPhoto", () => {
     expect(await shareShowsSnackPhoto("t1", "new", "a")).toBe(false);
   });
 });
+
+describe("loadShareSnacks with ctx", () => {
+  const stops = [{ id: "s1", name: "Rome", arriveDate: "2026-12-01", departDate: "2026-12-03", sortOrder: 1 }];
+
+  it("reads no Stop and no visibility, and returns the same snacks and chips", async () => {
+    m.snackFindMany.mockResolvedValue([row("a", [user("u1"), user("u2")])]);
+    const without = await loadShareSnacks("t1", "tok", { showPhoto: false });
+    m.stopFindMany.mockClear();
+    m.visibility.mockClear();
+    m.memberFindMany.mockClear();
+    const withCtx = await loadShareSnacks("t1", "tok", { showPhoto: false }, { stops, hiddenStopIds: [] });
+    expect(m.stopFindMany).not.toHaveBeenCalled();
+    expect(m.visibility).not.toHaveBeenCalled();
+    expect(m.memberFindMany).toHaveBeenCalled();
+    expect(withCtx).toEqual(without);
+  });
+
+  it("still hides a Snack inside a Surprise named by ctx", async () => {
+    m.snackFindMany.mockResolvedValue([{ ...row("a", [user("u1"), user("u2")]), stopId: "s1" }]);
+    const { snacks } = await loadShareSnacks("t1", "tok", { showPhoto: false }, { stops, hiddenStopIds: ["s1"] });
+    expect(snacks).toEqual([]);
+  });
+});

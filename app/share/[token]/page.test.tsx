@@ -1095,7 +1095,7 @@ describe("SharePage — stages (SHARE.md §1)", () => {
 
   it("with the Journal on and no Snacks, the scoreboard has no section", async () => {
     const { container } = await renderStage("after", { showTravellers: true });
-    expect(loadShareSnacksMock).toHaveBeenCalledWith("t1", "eu-christmas-tok", { showPhoto: true });
+    expect(loadShareSnacksMock).toHaveBeenCalledWith("t1", "eu-christmas-tok", { showPhoto: true }, { stops: expect.any(Array), hiddenStopIds: expect.any(Array) });
     expect(screen.queryByRole("heading", { name: "Snack scoreboard" })).toBeNull();
     expect(sectionOrder(container)).not.toContain("snacks");
   });

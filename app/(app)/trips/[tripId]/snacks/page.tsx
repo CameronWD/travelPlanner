@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { requireTripAccess } from "@/lib/guards";
 import { readTripShell } from "@/lib/trip-shell-reads";
 import { tripSlugFor } from "@/lib/trip-slug-read";
-import { loadJournalWindow } from "@/lib/journal-window-loader";
+import { journalWindowFromShell } from "@/lib/journal-window-loader";
 import { journalWritableDates } from "@/lib/journal-window";
 import { loadSnacks, readSnackStopContext, visibleSnackStopOptions } from "@/lib/snack-loader";
 import { TripHeaderTrailing } from "@/components/trip/trip-header-trailing";
@@ -18,14 +19,15 @@ export default async function SnacksPage({
   const { tripId } = await params;
   const { user } = await requireTripAccess(tripId);
   const stopContextRead = readSnackStopContext(tripId, user.id);
-  const [shell, slug, window, stopContext, snacks] = await Promise.all([
+  const [shell, slug, stopContext, snacks] = await Promise.all([
     readTripShell(tripId),
     tripSlugFor(tripId),
-    loadJournalWindow(tripId),
     stopContextRead,
     stopContextRead.then((stopContext) => loadSnacks(tripId, user.id, { stopContext })),
   ]);
 
+  if (!shell) notFound();
+  const window = journalWindowFromShell(shell);
   const dates = journalWritableDates(window);
   const stopOptionsByDate = Object.fromEntries(dates.map((date) => [date, visibleSnackStopOptions(date, stopContext)]));
 
