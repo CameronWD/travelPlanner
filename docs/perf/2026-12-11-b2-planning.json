@@ -1,0 +1,106 @@
+{
+  "at": "2026-12-11T09:24:26.230Z",
+  "baseUrl": "http://localhost:3000",
+  "results": [
+    {
+      "name": "Trip home",
+      "path": "/trips/alpine-road-loop-spring-2027-15",
+      "ok": true,
+      "queries": 41,
+      "repeated": 0,
+      "dbMs": 1006,
+      "serverMs": 284,
+      "unstable": false
+    },
+    {
+      "name": "Plan",
+      "path": "/trips/alpine-road-loop-spring-2027-15/plan",
+      "ok": true,
+      "queries": 41,
+      "repeated": 0,
+      "dbMs": 1155,
+      "serverMs": 275,
+      "unstable": false
+    },
+    {
+      "name": "Budget",
+      "path": "/trips/alpine-road-loop-spring-2027-15/budget",
+      "ok": true,
+      "queries": 31,
+      "repeated": 0,
+      "dbMs": 917,
+      "serverMs": 232,
+      "unstable": false
+    },
+    {
+      "name": "Calendar",
+      "path": "/trips/alpine-road-loop-spring-2027-15/calendar",
+      "ok": true,
+      "queries": 32,
+      "repeated": 0,
+      "dbMs": 869,
+      "serverMs": 222,
+      "unstable": false
+    },
+    {
+      "name": "Summary",
+      "path": "/trips/alpine-road-loop-spring-2027-15/summary",
+      "ok": true,
+      "queries": 34,
+      "repeated": 0,
+      "dbMs": 1140,
+      "serverMs": 258,
+      "unstable": false
+    },
+    {
+      "name": "Checklists",
+      "path": "/trips/alpine-road-loop-spring-2027-15/checklists",
+      "ok": true,
+      "queries": 33,
+      "repeated": 0,
+      "dbMs": 803,
+      "serverMs": 238,
+      "unstable": false
+    },
+    {
+      "name": "Files",
+      "path": "/trips/alpine-road-loop-spring-2027-15/files",
+      "ok": true,
+      "queries": 41,
+      "repeated": 0,
+      "dbMs": 1017,
+      "serverMs": 228,
+      "unstable": false
+    },
+    {
+      "name": "Journal",
+      "path": "/trips/alpine-road-loop-spring-2027-15/journal",
+      "ok": true,
+      "queries": 22,
+      "repeated": 0,
+      "dbMs": 331,
+      "serverMs": 205,
+      "unstable": false
+    },
+    {
+      "name": "Snacks",
+      "path": "/trips/alpine-road-loop-spring-2027-15/snacks",
+      "ok": true,
+      "queries": 24,
+      "repeated": 0,
+      "dbMs": 422,
+      "serverMs": 213,
+      "unstable": false
+    },
+    {
+      "name": "Trips",
+      "path": "/trips",
+      "ok": true,
+      "queries": 35,
+      "repeated": 0,
+      "dbMs": 531,
+      "serverMs": 287,
+      "unstable": false
+    }
+  ]
+}
