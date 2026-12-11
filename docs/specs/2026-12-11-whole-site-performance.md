@@ -1,0 +1,88 @@
+# Whole-site performance: speed first, and fit Hobby at trip-level traffic
+
+Date: 2026-12-11
+Why: Pro is switched off in a few weeks, after the current trip. Hobby allows 4h of Active CPU a month (about 8 min/day). The last 7 days averaged about 6.5 min/day; the week before the 12-10 cut it was 13–18. A future trip on Hobby has no room. Cam's ordering: speed a Traveller feels first, then CPU, with fewer database round trips as the means to both.
+
+## Finish line
+- Trip-level traffic costs at most about 4 min of Active CPU a day (half the Hobby allowance).
+- No page or photo route above 1s TTFB at p75 in production.
+
+## Production baseline (Vercel, 7 days to 2026-12-11, production, all in syd1)
+
+| Route | Active CPU | Calls | CPU/call | TTFB p75 |
+|---|---|---|---|---|
+| /trips/[tripId]/day | 10m | 4,506 | 133ms | 66ms |
+| /share/[token]/journal-photo/[attachmentId] | 6m | 1,653 | 228ms | 448ms |
+| /trips/[tripId] | 5m | 1,148 | 282ms | 210ms |
+| /share/[token] | 4m | 498 | 483ms | 2.0s |
+| /trips/[tripId]/plan | 4m | 1,020 | 216ms | 152ms |
+| / | 3m | 379 | 526ms | 3.06s |
+| /api/avatars/[userId] | 2m | 255 | 448ms | 2.13s |
+| /api/usage | 2m | 289 | 362ms | 1.62s |
+| /api/mcp | 2m | 581 | 229ms | 392ms |
+| /share/[token]/traveller-photo/[userId] | 2m | 513 | 276ms | 1.66s |
+
+- Cold starts: 1,745 invocations at 829ms CPU each (about 24 min) against 16,176 hot at 113ms (about 30 min). Peak memory 650–840 MB.
+- Proxy: 12,278 invocations, 6 min CPU.
+- Share photo CDN since the 12-10 deploy: 61 HIT, 194 MISS (24%) over 41 distinct photos.
+- Day: 4,584 GETs, 137 POSTs. 1,426 GETs had Trip home as referrer; most of the rest another Day page. Help was rendered 156 times.
+- Speed Insights per-route numbers need Speed Insights Plus; not bought. Production speed is judged by function TTFB.
+
+Query them again with `vercel metrics` (CLI logged in as the project owner; project linked in `.vercel/`).
+
+## How the work runs (Cam, 2026-12-11)
+- Project branch `perf/2026-12-11`. Each batch is its own branch off it.
+- A batch merges into the project branch only when: its target number improves measurably on the measuring harness; no other measured page gets worse; `npm test`, `npm run build` and `npm run test:integration` pass on the project branch after the merge. A batch that fails is reported and left unmerged.
+- One go covers all batches. Stop and ask before: any push (including preview deploys); running a migration anywhere but the local database; merging to `main` or anything reaching production; changing a behaviour ruled below or a privacy rule in an ADR.
+- New UI is shown to Cam as screenshots before carrying on past it.
+- Batches 4 onward get their own short spec when reached, written against the code as batches 1–3 leave it.
+
+## Batch 1 — Measuring harness
+Dev-only. For a server request, report the number of Prisma queries and the server time, per route, in a form a script can collect for a fixed list of pages against the local database with the screenshot fixtures. Never active in production. Its output is the before/after number every later batch is judged by.
+
+Pages measured: Trip home (Travelling and Planning), Day, Plan, Budget, Calendar, Summary, Checklists, Files, Journal, Snacks, /trips, /share/[token], and the route handlers /api/attachments/[id], /api/avatars/[userId], /share/[token]/journal-photo/[attachmentId], /api/usage.
+
+## Batch 2 — Repeated reads within one request
+Same output, fewer round trips. No behaviour change; existing tests hold it to that.
+- Surprise visibility is loaded once per request per viewer instead of 8–10 times. The first two queries do not depend on the viewer. Paths that write a Surprise and then re-read, and callers that pass `now`, must not see a stale memo (ADR 0072: hidden in the query, viewer-scoped).
+- Day: the second `getDays` call does not repeat the whole-trip reads; only the date-dependent extras run per date set. The trip read and the visibility read run together.
+- `auth()` is resolved once per request.
+- Trip and plan rows are read once per request: Home's own trip read, `loadJournalWindow` on Journal and Snacks, `loadHopModes`, `loadMarkedFineRows`, `getTripProjection`, `loadFlagRows`, booking confirmations.
+- Home while Travelling computes only the Next steps it shows. `/trips` does not run the full Home planning load for one chip.
+- Over-fetch: Day does not load every attachment of the trip; travel times are read without `polyline` where only minutes are used; the share page's snack loader does not re-read visibility and stops; sequential waves that do not depend on each other run together (share route-leg paths, Files, per-member visibility in the travel-times refresh and usage store).
+- No index changes: the hot queries are covered.
+
+## Batch 3 — Renders nobody asked for
+- Day links: from a Day page, prefetch the previous and next day only. From Trip home, prefetch today only. Every other day link loads on tap behind a Day loading skeleton (new UI: screenshots to Cam).
+- Section links: prefetch stays on the main tabs a phone shows; off for the rest.
+- An action that already revalidates is not followed by `router.refresh()` (booking-confirmation marker, nothing-to-attach switch, set-arrival button, itinerary manager arrival, trip-details rename).
+- Marking notifications read clears the dot without re-rendering the layout and page.
+- Sidebar counts are computed only when the sidebar is shown (1280px and wider), not on every trip page render.
+
+## Batch 4 — Offline warm-up downloads only what changed
+- The server keeps a last-changed time per scope per Trip, written in `revalidateTrip` (the scopes in `lib/revalidate.ts`). Needs a migration.
+- Each device remembers the stamps it last warmed with and re-fetches only pages whose scope moved.
+- A `plan` change re-fetches Home, Plan, today and tomorrow at once. The other plan-affected pages and Days are marked stale and fetched by the next 6-hour run.
+- The 6-hour run skips pages whose scopes have not moved since they were saved. A new deploy still re-fetches everything.
+- Accepted trade-off (Cam, 2026-12-11): offline copies of pages other than Home, Plan, today and tomorrow can be up to 6 hours behind a plan edit. Online is unaffected.
+- Constraints: ADR 0016, ADR 0043, ADR 0077.
+
+## Batch 5 — Cold starts
+Not diagnosed. Local build traces: the share photo redirect 22 MB, the avatar redirect 24 MB, Day 49 MB; Prisma's query compiler (4.6 MB WebAssembly as base64), Next's runtime and the AWS S3 SDK are common. Loading them costs about 130ms CPU on a laptop against 829ms per cold start in production, so the cost must be timed on a Vercel preview deploy before anything is cut. Candidates: sign URLs without the S3 SDK; keep photo routes from importing app code; a smaller Prisma compiler build if this version has one; the proxy's three sequential lookups. Needs Cam's OK to push.
+
+## Batch 6 — Share photos: long CDN window, purged on the event
+- Verify first, on a preview deploy: a route handler's 302 can carry cache tags and a purge by tag removes it from Vercel's CDN.
+- If it works: each cached photo is tagged with its share link and its attachment; the window runs to UTC midnight; a revoke or rotate, the Journal dial going off, Keep off Share links, a Snack moving into a Surprise, and a replace or delete purge the tags at once. Exposure after those events drops from up to an hour to seconds. Same for traveller photos on share pages and the link-preview image.
+- If it does not: keep the 1-hour window, rely on batch 5 to make a miss cheap, and return to Cam. The window is not lengthened without a purge.
+- Unchanged: a browser that already loaded a photo keeps its copy until UTC midnight.
+
+## Batch 7 — Browser JavaScript
+`day-entry-link.tsx` loads the Item, Transport and Accommodation form dialogs through the existing `createLazyDialog`. The Feedback launcher and Fork switcher load when first needed.
+
+## Out of scope
+- Page-level CDN caching of `/share` (ADR 0051: a revoked link stops showing at once).
+- Buying Speed Insights Plus.
+- pickem-tracker.
+
+## Checking it worked
+Per batch: harness numbers before and after, in the merge commit message. After Cam deploys the project branch: the same `vercel metrics` queries as the baseline, compared a few days later.
