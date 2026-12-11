@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const { refreshMock } = vi.hoisted(() => ({ refreshMock: vi.fn() }));
@@ -59,6 +59,8 @@ describe("BookingConfirmationMarker", () => {
     await waitFor(() => expect(toastWithUndo).toHaveBeenCalled());
     vi.mocked(toastWithUndo).mock.calls[0][0].onUndo();
     await waitFor(() => expect(setNothingToAttach).toHaveBeenCalledWith("ACCOMMODATION", "a1", false));
+    await vi.mocked(setNothingToAttach).mock.results[1].value;
+    await act(async () => {});
     expect(refreshMock).not.toHaveBeenCalled();
   });
 

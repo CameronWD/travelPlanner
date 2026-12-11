@@ -31,6 +31,11 @@
  * today; pass a day inside the trip's dates),
  * --out <file.json>, --compare <file.json>. BASE_URL defaults to
  * http://localhost:3100; anything non-local is refused.
+ * --taps also times four taps to a Day page (5 fresh contexts each; median ms
+ * to the URL and to the target day's body in view; under `taps` in --out;
+ * never in the totals or the --compare exit code). --shots <dir> (with
+ * --taps) saves PNGs ~120 ms after the click and once the day shows, for the
+ * first Calendar and desktop runs.
  *
  * LOCAL ONLY, BY CONSTRUCTION: this script never imports scripts/load-env.ts
  * (the one that prefers .env.production.local) and tsx reads no .env file, so
@@ -41,18 +46,21 @@
  *
  * Each scenario runs in a fresh browser context with service workers blocked
  * (the offline warmer never runs): goto, network idle, then 3 s of quiet.
- * Paid hosts are aborted. Exit code 0 fine; 1 a page failed to load signed in
- * or --compare found a scenario with more non-asset requests; 2 bad arguments.
+ * Paid hosts are aborted. Exit code 0 fine; 1 a page failed to load signed in,
+ * a --taps scenario succeeded in none of its runs, or --compare found a
+ * scenario with more non-asset requests; 2 bad arguments.
  */
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHmac, randomBytes } from "node:crypto";
 import { parseArgs } from "node:util";
 import { Pool } from "pg";
-import type { BrowserContext } from "playwright";
+import type { Browser, BrowserContext } from "playwright";
 import { resolvePlaywright } from "./lib/audit-browser";
 import { assertLocalBaseUrl, PAID_HOST_PATTERN } from "./layout-audit/config";
 import { classify, summarise, type RequestKind } from "./prefetch-audit/classify";
+import { formatTaps, summariseTaps, type TapResult, type TapRun } from "./prefetch-audit/taps";
+import { runTap, type TapScenario } from "./prefetch-audit/tap-run";
 
 const SESSION_COOKIE = "__Secure-better-auth.session_token";
 const DAY_MS = 86_400_000;
@@ -60,13 +68,21 @@ const QUIET_MS = 3_000;
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 800 };
 const AUDIT_EMAIL = "you@example.com";
+const TAP_RUNS = 5;
 
 type Row = { kind: RequestKind; route: string; count: number };
 type Scenario = { name: string; viewport: { width: number; height: number }; path: string };
 type ScenarioResult = { name: string; viewport: string; path: string; nonAsset: number; rows: Row[] };
 
 const { values } = parseArgs({
-  options: { trip: { type: "string" }, day: { type: "string" }, out: { type: "string" }, compare: { type: "string" } },
+  options: {
+    trip: { type: "string" },
+    day: { type: "string" },
+    out: { type: "string" },
+    compare: { type: "string" },
+    taps: { type: "boolean" },
+    shots: { type: "string" },
+  },
 });
 
 function fail(message: string, code = 2): never {
@@ -83,6 +99,7 @@ function preflight(): { baseUrl: URL; dbUrl: string; secret: string; trip: strin
   if (!values.trip) fail("prefetch-audit: --trip <slug-or-id> is required");
   const day = values.day ?? localToday();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) fail("prefetch-audit: --day must be YYYY-MM-DD");
+  if (values.shots && !values.taps) fail("prefetch-audit: --shots needs --taps");
   const baseUrl = assertLocalBaseUrl(process.env.BASE_URL ?? "http://localhost:3100");
   const dbUrl = process.env.DATABASE_URL;
   if (!dbUrl) fail("prefetch-audit: DATABASE_URL must be set and point at localhost; it writes a session row.");
@@ -180,16 +197,66 @@ function compareScenarios(before: ScenarioResult[], after: ScenarioResult[]): { 
   return { text: lines.join("\n"), worse };
 }
 
+function tapScenarios(trip: string, day: string): TapScenario[] {
+  const home = `/trips/${trip}`;
+  return [
+    { name: "Calendar -> a day", viewport: PHONE, path: `${home}/calendar`, pick: "calendar", shots: true },
+    { name: "Plan Open day", viewport: PHONE, path: `${home}/plan`, pick: "plan", shots: false },
+    { name: "Day next-day chip", viewport: PHONE, path: `${home}/day/${day}`, pick: "strip", shots: false },
+    { name: "Day next arrow 1280x800", viewport: DESKTOP, path: `${home}/day/${day}`, pick: "arrow", shots: true },
+  ];
+}
+
+async function signIn(context: BrowserContext, baseUrl: URL, cookieValue: string): Promise<void> {
+  await context.route(PAID_HOST_PATTERN, (r) => r.abort());
+  await context.addCookies([
+    {
+      name: SESSION_COOKIE,
+      value: cookieValue,
+      domain: baseUrl.hostname,
+      path: "/",
+      secure: true,
+      httpOnly: true,
+      sameSite: "Lax",
+      expires: Math.floor((Date.now() + DAY_MS) / 1000),
+    },
+  ]);
+}
+
+async function runTaps(browser: Browser, baseUrl: URL, cookieValue: string, trip: string, day: string, shotsDir: string | null): Promise<TapResult[]> {
+  const results: TapResult[] = [];
+  for (const s of tapScenarios(trip, day)) {
+    const runs: TapRun[] = [];
+    const failures: string[] = [];
+    for (let n = 0; n < TAP_RUNS; n++) {
+      const context = await browser.newContext({ viewport: s.viewport, serviceWorkers: "block" });
+      try {
+        await signIn(context, baseUrl, cookieValue);
+        runs.push(await runTap(context, baseUrl, s, day, n === 0 && s.shots ? shotsDir : null));
+      } catch (e) {
+        const message = e instanceof Error ? e.message.split("\n")[0] : String(e);
+        failures.push(message);
+        console.error(`FAIL  tap ${s.name} run ${n + 1}: ${message}`);
+      } finally {
+        await context.close();
+      }
+    }
+    results.push(summariseTaps(s.name, `${s.viewport.width}x${s.viewport.height}`, runs, failures));
+  }
+  return results;
+}
+
 async function main(): Promise<number> {
   const { baseUrl, dbUrl, secret, trip, day } = preflight();
-  let baseline: ScenarioResult[] | undefined;
-  if (values.compare) baseline = (JSON.parse(readFileSync(values.compare, "utf8")) as { scenarios: ScenarioResult[] }).scenarios;
+  let baseline: { trip?: string; day?: string; scenarios: ScenarioResult[] } | undefined;
+  if (values.compare) baseline = JSON.parse(readFileSync(values.compare, "utf8")) as { trip?: string; day?: string; scenarios: ScenarioResult[] };
 
   const pool = new Pool({ connectionString: dbUrl });
   const token = randomBytes(24).toString("base64url");
   let inserted = false;
   let browser: Awaited<ReturnType<ReturnType<typeof resolvePlaywright>["chromium"]["launch"]>> | undefined;
   const results: ScenarioResult[] = [];
+  let taps: TapResult[] | undefined;
   let failed = false;
 
   try {
@@ -203,24 +270,13 @@ async function main(): Promise<number> {
     ]);
     inserted = true;
     const signature = createHmac("sha256", secret).update(token).digest("base64");
+    const cookieValue = encodeURIComponent(`${token}.${signature}`);
 
     browser = await resolvePlaywright().chromium.launch();
     for (const s of scenarios(trip, day)) {
       const context = await browser.newContext({ viewport: s.viewport, serviceWorkers: "block" });
       try {
-        await context.route(PAID_HOST_PATTERN, (r) => r.abort());
-        await context.addCookies([
-          {
-            name: SESSION_COOKIE,
-            value: encodeURIComponent(`${token}.${signature}`),
-            domain: baseUrl.hostname,
-            path: "/",
-            secure: true,
-            httpOnly: true,
-            sameSite: "Lax",
-            expires: Math.floor((Date.now() + DAY_MS) / 1000),
-          },
-        ]);
+        await signIn(context, baseUrl, cookieValue);
         const result = await runScenario(context, baseUrl, s);
         results.push(result);
         console.log(formatScenario(result) + "\n");
@@ -231,6 +287,11 @@ async function main(): Promise<number> {
         await context.close();
       }
     }
+    if (values.taps) {
+      if (values.shots) mkdirSync(values.shots, { recursive: true });
+      taps = await runTaps(browser, baseUrl, cookieValue, trip, day, values.shots ?? null);
+      if (taps.some((t) => t.runs.length === 0)) failed = true;
+    }
   } finally {
     await browser?.close().catch(() => {});
     if (inserted) await pool.query('delete from "AuthSession" where token = $1', [token]).catch((e) => console.error(`could not delete the audit AuthSession row: ${e}`));
@@ -239,10 +300,14 @@ async function main(): Promise<number> {
 
   console.log("Totals (non-asset requests)");
   for (const r of results) console.log(`  ${r.name.padEnd(18)} ${r.nonAsset}`);
+  if (taps) console.log("\n" + formatTaps(taps));
 
-  if (values.out) writeFileSync(values.out, JSON.stringify({ at: new Date().toISOString(), baseUrl: baseUrl.origin, trip, day, scenarios: results }, null, 2));
+  if (values.out) writeFileSync(values.out, JSON.stringify({ at: new Date().toISOString(), baseUrl: baseUrl.origin, trip, day, scenarios: results, ...(taps ? { taps } : {}) }, null, 2));
   if (baseline) {
-    const cmp = compareScenarios(baseline, results);
+    if (baseline.trip !== trip || baseline.day !== day) {
+      console.warn(`\nWARNING: the baseline ran with --trip ${baseline.trip} --day ${baseline.day}; this run used --trip ${trip} --day ${day}. The counts may not be comparable.`);
+    }
+    const cmp = compareScenarios(baseline.scenarios, results);
     console.log("\n" + cmp.text);
     if (cmp.worse) failed = true;
   }

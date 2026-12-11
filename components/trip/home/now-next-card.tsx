@@ -31,7 +31,7 @@ export function NowNextCard({
 }) {
   const dayMap = (
     <Button asChild variant="secondary" size="md" className={TILE}>
-      <AppLink href={dayMapHref} pendingClassName="translate-y-px bg-coral shadow-none">
+      <AppLink href={dayMapHref}>
         <Map aria-hidden="true" />
         Day map
       </AppLink>

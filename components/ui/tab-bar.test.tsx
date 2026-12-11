@@ -106,8 +106,13 @@ describe("TabBar", () => {
     spy.mockRestore();
   });
 
-  it("prefetches its tabs (the only links that do)", () => {
+  it("does not prefetch its tabs unless told to", () => {
     render(<TabBar items={items} />);
+    for (const name of ["Home", "Plan"]) expect(screen.getByRole("link", { name })).toHaveAttribute("data-prefetch", "false");
+  });
+
+  it("passes an explicit prefetch to every tab", () => {
+    render(<TabBar items={items} prefetch="auto" />);
     for (const name of ["Home", "Plan"]) expect(screen.getByRole("link", { name })).toHaveAttribute("data-prefetch", "auto");
   });
 });

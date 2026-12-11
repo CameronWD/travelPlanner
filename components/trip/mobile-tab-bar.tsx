@@ -93,7 +93,7 @@ export function MobileTabBar({ tripId, phase }: { tripId: string; phase?: TripPh
 
   return (
     <>
-      <TabBar items={items} aria-label="Trip sections" />
+      <TabBar items={items} aria-label="Trip sections" prefetch="auto" />
 
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="bottom" hideClose>

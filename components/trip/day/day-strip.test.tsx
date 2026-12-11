@@ -75,7 +75,7 @@ describe("DayStrip", () => {
     expect(lit(links[4])).toBe(true);
     expect(lit(links[3])).toBe(false);
   });
-  it("does not prefetch its chips: the carousel already holds the neighbouring days (perf batch 3)", () => {
+  it("does not prefetch its chips: below lg the carousel holds the neighbouring days, from lg a chip fetches on tap (perf batch 3)", () => {
     linkPrefetch.clear();
     render(<DayStrip tripId="t1" dates={dates} line={segments} size="desktop" />);
     expect(linkPrefetch.size).toBe(5);

@@ -106,6 +106,28 @@ describe("useNavCounts", () => {
     expect(result.current).toEqual({});
   });
 
+  it("never shows Trip A's numbers under Trip B when A's response lands after the switch", async () => {
+    const a = deferred();
+    const b = deferred();
+    fetchMock.mockImplementation((url: string) => (url.includes("/tA/") ? a.promise : b.promise));
+    const seen: { trip: string; counts: object }[] = [];
+    const { result, rerender } = renderHook(
+      ({ trip }) => {
+        const counts = useNavCounts(trip, 1);
+        seen.push({ trip, counts });
+        return counts;
+      },
+      { initialProps: { trip: "tA" } },
+    );
+    rerender({ trip: "tB" });
+    await act(async () => b.resolve(new Response(JSON.stringify({ Plan: 2, Wishlist: 2, Money: 2 }))));
+    await waitFor(() => expect(result.current).toEqual({ Plan: 2, Wishlist: 2, Money: 2 }));
+    await act(async () => a.resolve(new Response(JSON.stringify({ Plan: 9, Wishlist: 9, Money: 9 }))));
+    await act(async () => {});
+    expect(seen.filter((r) => r.trip === "tB").some((r) => (r.counts as { Plan?: number }).Plan === 9)).toBe(false);
+    expect(result.current).not.toEqual({ Plan: 9, Wishlist: 9, Money: 9 });
+  });
+
   it("keeps the last numbers, quietly, when a refetch fails", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const { result, rerender } = renderHook(({ stamp }) => useNavCounts("t1", stamp), { initialProps: { stamp: 1 } });

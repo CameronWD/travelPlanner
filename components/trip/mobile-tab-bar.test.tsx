@@ -9,6 +9,16 @@ import { DaysHrefProvider } from "@/components/trip/days-href-context";
 import { ShellUserProvider, type ShellUser } from "@/components/shell/shell-user";
 import { EMPTY_ADMIN_QUEUE } from "@/lib/admin-queue";
 vi.mock("@/lib/usage/client", () => ({ recordUsageAction: vi.fn(), recordUsageMoreRow: vi.fn() }));
+const linkPrefetch = vi.hoisted(() => new Map<string, unknown>());
+vi.mock("next/link", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/link")>();
+  const React = await import("react");
+  const Recording = React.forwardRef<HTMLAnchorElement, React.ComponentProps<typeof actual.default>>(function Recording(props, ref) {
+    linkPrefetch.set(String(props.href), props.prefetch);
+    return <actual.default {...props} ref={ref} />;
+  });
+  return { ...actual, default: Recording };
+});
 import { recordUsageAction, recordUsageMoreRow } from "@/lib/usage/client";
 
 // Use a vi.fn() so individual tests can override the return value per-test.
@@ -260,5 +270,13 @@ describe("MobileTabBar records the More sheet", () => {
     expect(recordUsageAction).toHaveBeenCalledWith("more-row-chosen", "share");
     expect(recordUsageMoreRow).not.toHaveBeenCalled();
     expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it("prefetches its four tabs, the only links that do", () => {
+    linkPrefetch.clear();
+    render(<MobileTabBar tripId="t1" />);
+    for (const name of ["Home", "Plan", "Days", "Money"]) {
+      expect(linkPrefetch.get(screen.getByRole("link", { name }).getAttribute("href")!)).toBe("auto");
+    }
   });
 });

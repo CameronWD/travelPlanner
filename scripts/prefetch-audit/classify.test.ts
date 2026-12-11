@@ -19,6 +19,26 @@ describe("classify", () => {
     expect(loading.kind).toBe("loading-boundary-prefetch");
   });
 
+  it("reads the segment key: /_head is the head, any other a loading boundary", () => {
+    expect(classify({ ...base, headers: { "next-router-prefetch": "1", "next-router-segment-prefetch": "/_head", rsc: "1" } }).kind).toBe("head-prefetch");
+    expect(classify({ ...base, headers: { "next-router-prefetch": "1", "next-router-segment-prefetch": "/trips/abc123/plan/__PAGE__", rsc: "1" } }).kind).toBe(
+      "loading-boundary-prefetch",
+    );
+  });
+
+  it("calls a /_tree request a route-tree prefetch even without a prefetch header", () => {
+    expect(classify({ ...base, headers: { "next-router-segment-prefetch": "/_tree", rsc: "1" } }).kind).toBe("route-tree-prefetch");
+  });
+
+  it("treats any next-router-prefetch value as a prefetch", () => {
+    expect(classify({ ...base, headers: { "next-router-prefetch": "2", rsc: "1" } }).kind).toBe("loading-boundary-prefetch");
+  });
+
+  it("calls a metadata-only request with no prefetch header a head prefetch, not a full one", () => {
+    const tree = encodeURIComponent('["",{"children":["__PAGE__",{},null,"metadata-only"]}]');
+    expect(classify({ ...base, headers: { "next-router-state-tree": tree, rsc: "1" } }).kind).toBe("head-prefetch");
+  });
+
   it("calls an rsc GET with no prefetch header a full prefetch", () => {
     expect(classify({ ...base, headers: { rsc: "1" } }).kind).toBe("full-prefetch");
   });

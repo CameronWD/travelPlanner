@@ -33,3 +33,14 @@ it("does not throw and does not mark when mark-read fails", async () => {
   expect(markTripRead).not.toHaveBeenCalled();
   expect(refreshMock).not.toHaveBeenCalled();
 });
+
+it("tries again when remounted after a failed mark", async () => {
+  (markAllRead as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("offline"));
+  const first = render(<MarkReadOnView tripId="trip-1" />);
+  await waitFor(() => expect(markAllRead).toHaveBeenCalledTimes(1));
+  first.unmount();
+  (markAllRead as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ success: true, readAt: "2026-12-11T02:00:00.000Z" });
+  render(<MarkReadOnView tripId="trip-1" />);
+  await waitFor(() => expect(markTripRead).toHaveBeenCalledWith("trip-1", "2026-12-11T02:00:00.000Z"));
+  expect(markAllRead).toHaveBeenCalledTimes(2);
+});

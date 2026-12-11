@@ -470,7 +470,6 @@ export function DaySection({
             <AppLink
               href={tripHref(`/day/${dateISO}`)}
               className="tap-target pressable inline-flex h-9 items-center gap-1 rounded-full border-2 border-border bg-card px-3 text-meta font-extrabold"
-              pendingClassName="translate-y-px bg-coral shadow-none"
             >
               Open day <ChevronRight className="size-4" aria-hidden />
             </AppLink>

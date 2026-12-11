@@ -114,7 +114,7 @@ function FlagRow({ flag, tripId, tripBasePath }: { flag: Flag; tripId: string; t
           )}
           <div className="flex flex-wrap items-center gap-2">
             {missingLeg && link ? (
-              <AppLink href={link} className={ACTION_CHIP} pendingClassName="translate-y-px bg-coral shadow-none">
+              <AppLink href={link} className={ACTION_CHIP}>
                 {missingLeg.label}
               </AppLink>
             ) : null}

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import type { Route } from "next";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
 
 const begin = vi.hoisted(() => vi.fn());
 vi.mock("next/link", async () => (await import("@/test/app-link-mock")).nextLinkMock);
@@ -110,6 +110,8 @@ describe("FlagList: drive Flags", () => {
     expect(setTransportArrival).toHaveBeenCalledWith("t1", "t1", "2026-12-05T00:12:00.000Z");
     const button = screen.getByRole("button", { name: "Set arrival to 15:16" });
     await waitFor(() => expect(button).not.toBeDisabled());
+    await setTransportArrival.mock.results[0].value;
+    await act(async () => {});
     expect(refresh).not.toHaveBeenCalled();
   });
 

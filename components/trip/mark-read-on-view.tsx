@@ -21,8 +21,8 @@ export function MarkReadOnView({ tripId }: MarkReadOnViewProps) {
         else called.current = false;
       })
       .catch(() => {
-        // Mark-read failed (network/auth). Allow a later render to retry
-        // instead of leaving the unread dots stuck for the session.
+        // Mark-read failed (network/auth). Clear the guard so a Trip change
+        // marks again; a remount starts with a fresh guard anyway.
         called.current = false;
       });
   }, [tripId]);

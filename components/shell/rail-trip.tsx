@@ -9,7 +9,7 @@ export interface RailTrip {
   slug: string;
   name: string;
   daysHref: Route | null;
-  /** When the trip layout rendered; the sidebar refetches its counts when it changes. */
+  // When the trip layout rendered: a new render is when the sidebar's counts can have changed.
   countsStamp?: number;
   switcher?: ReactNode;
 }

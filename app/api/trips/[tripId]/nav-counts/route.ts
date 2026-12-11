@@ -4,13 +4,7 @@ import { loadNavCounts } from "@/lib/nav-counts";
 import { loadMoneyDueCount } from "@/lib/money/due-count";
 import type { SidebarNavCounts } from "@/components/shell/sidebar-nav";
 
-/**
- * GET /api/trips/:tripId/nav-counts
- *
- * The sidebar's Plan, Wishlist and Money counts, asked for by
- * components/shell/use-nav-counts.ts only while the sidebar (≥1280px) is on
- * screen. Counted as the signed-in viewer, so Surprise visibility holds.
- */
+// A route of its own so the counts are read only when the sidebar (≥1280px) asks, never by the trip layout.
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ tripId: string }> },

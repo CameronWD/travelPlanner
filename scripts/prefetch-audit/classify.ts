@@ -35,13 +35,13 @@ export function classify(req: { method: string; url: string; headers: Record<str
   const pathname = new URL(req.url).pathname;
   const get = req.method === "GET";
 
+  if (headers["next-action"] !== undefined) return { kind: "action", route };
   const segment = headers["next-router-segment-prefetch"];
   if (segment === "/_tree") return { kind: "route-tree-prefetch", route };
-  if (headers["next-router-prefetch"] === "1" || segment !== undefined) {
-    const metadataOnly = decodeURIComponent(headers["next-router-state-tree"] ?? "").includes("metadata-only");
+  const metadataOnly = decodeURIComponent(headers["next-router-state-tree"] ?? "").includes("metadata-only");
+  if (headers["next-router-prefetch"] !== undefined || segment !== undefined || metadataOnly) {
     return { kind: metadataOnly || segment === "/_head" ? "head-prefetch" : "loading-boundary-prefetch", route };
   }
-  if (headers["next-action"] !== undefined) return { kind: "action", route };
   if (get && headers["rsc"] === "1") return { kind: "full-prefetch", route };
   if (pathname.startsWith("/api/")) return { kind: "route-handler", route };
   if (pathname.startsWith("/_next/") || ASSET_RESOURCE_TYPES.has(req.resourceType) || STATIC_FILE.test(pathname)) return { kind: "asset", route };

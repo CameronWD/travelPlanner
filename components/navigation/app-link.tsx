@@ -26,7 +26,7 @@ export interface AppLinkProps extends LinkProps {
  * modifier-click, a new tab or a download — so those never leave a pending
  * state behind. A non-string href (UrlObject) is passed through untracked.
  * Prefetch is off unless the caller asks: each prefetch is a server function
- * invocation, so only the phone tab bar opts in (TabBar).
+ * invocation, so only the trip's phone tab bar opts in (MobileTabBar).
  *
  * LinkStatusReporter settles it: next/link's own pending flag goes idle when
  * the navigation's transition ends, which is the only end signal for a
