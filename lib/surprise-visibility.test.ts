@@ -391,6 +391,44 @@ describe("loadSurpriseVisibility once per request per viewer", () => {
     for (const viewer of viewers) separate.push(await loadSurpriseVisibility(TRIP_ID, viewer, { now: NOW }));
     expect(batch).toEqual(separate);
   });
+
+  it("an undefined viewer fails closed like a null viewer on every path", async () => {
+    surpriseFixture();
+    const undef = undefined as unknown as string | null;
+
+    expect(await loadSurpriseVisibility(TRIP_ID, undef, { now: NOW })).toEqual(await loadSurpriseVisibility(TRIP_ID, null, { now: NOW }));
+    const cachedNull = await loadSurpriseVisibility(TRIP_ID, null);
+    expect(cachedNull.hiddenStopIds).toEqual(["stop-1"]);
+    expect(await loadSurpriseVisibility(TRIP_ID, undef)).toEqual(cachedNull);
+    expect(await loadSurpriseVisibilities(TRIP_ID, [undef], { now: NOW })).toEqual([cachedNull]);
+  });
+
+  it("each hidden set reads its own inside, in one request and in a batch", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    stopFindManyMock.mockResolvedValue([
+      liveStopRow({ id: "stop-1", surpriseForIds: '["sam"]' }),
+      liveStopRow({ id: "stop-2", surpriseForIds: '["alex"]' }),
+    ]);
+    const inside: Record<string, { items: string[]; accs: string[] }> = {
+      "stop-1": { items: ["item-in-1"], accs: ["acc-1"] },
+      "stop-2": { items: ["item-in-2"], accs: ["acc-2"] },
+    };
+    const insideOf = (key: "items" | "accs") => async (args: { where: { stopId?: { in: string[] }; surprisePlannerId?: unknown } }) =>
+      "surprisePlannerId" in args.where ? [] : args.where.stopId!.in.flatMap((s) => inside[s]![key].map((id) => ({ id })));
+    itemFindManyMock.mockImplementation(insideOf("items"));
+    accommodationFindManyMock.mockImplementation(insideOf("accs"));
+    const expectOwn = (sam: { hiddenItemIds: string[]; hiddenAccommodationIds: string[] }, alex: typeof sam) => {
+      expect(sam.hiddenItemIds).toEqual(["item-in-1"]);
+      expect(sam.hiddenAccommodationIds).toEqual(["acc-1"]);
+      expect(alex.hiddenItemIds).toEqual(["item-in-2"]);
+      expect(alex.hiddenAccommodationIds).toEqual(["acc-2"]);
+    };
+
+    expectOwn(await loadSurpriseVisibility(TRIP_ID, "sam"), await loadSurpriseVisibility(TRIP_ID, "alex"));
+    const [sam, alex] = await loadSurpriseVisibilities(TRIP_ID, ["sam", "alex"], { now: NOW });
+    expectOwn(sam!, alex!);
+  });
 });
 
 describe("maskSurpriseStops", () => {

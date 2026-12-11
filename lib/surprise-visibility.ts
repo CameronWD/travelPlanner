@@ -307,8 +307,9 @@ export async function loadSurpriseVisibility(
   viewerId: string | null,
   opts: { now?: Date } = {},
 ): Promise<SurpriseVisibility> {
-  if (opts.now) return deriveVisibility(tripId, viewerId, opts.now, uncachedReaders);
-  return forViewer(tripId, viewerId ?? null);
+  const viewer = viewerId ?? null;
+  if (opts.now) return deriveVisibility(tripId, viewer, opts.now, uncachedReaders);
+  return forViewer(tripId, viewer);
 }
 
 export async function loadSurpriseVisibilities(
@@ -317,7 +318,7 @@ export async function loadSurpriseVisibilities(
   opts: { now: Date },
 ): Promise<SurpriseVisibility[]> {
   const readers: Readers = { rows: oncePerCall(readSurpriseRows), members: oncePerCall(readSurpriseMembers), inside: oncePerCall(readInside) };
-  return Promise.all(viewerIds.map((viewerId) => deriveVisibility(tripId, viewerId, opts.now, readers)));
+  return Promise.all(viewerIds.map((viewerId) => deriveVisibility(tripId, viewerId ?? null, opts.now, readers)));
 }
 
 /**

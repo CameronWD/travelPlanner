@@ -16,17 +16,19 @@ vi.mock("@/lib/trip-projection-reads", () => ({ getTripProjection: vi.fn() }));
 const hidden = vi.hoisted(() => ({ byViewer: {} as Record<string, string[]> }));
 vi.mock("@/lib/surprise-visibility", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/surprise-visibility")>();
+  const forViewer = (viewerId: string | null) => {
+    const ids = hidden.byViewer[viewerId ?? "null"] ?? [];
+    return {
+      ...actual.NO_SURPRISES,
+      hiddenItemIds: ids,
+      placeholderItems: ids.map((id) => ({ id, forkId: null, stopId: "tokyo", date: DAY, startTime: "12:30", endTime: "13:30", sortOrder: 0, lat: null, lng: null })),
+      where: { ...actual.NO_SURPRISES.where, item: ids.length ? { id: { notIn: ids } } : {} },
+    };
+  };
   return {
     ...actual,
-    loadSurpriseVisibility: vi.fn(async (_tripId: string, viewerId: string | null) => {
-      const ids = hidden.byViewer[viewerId ?? "null"] ?? [];
-      return {
-        ...actual.NO_SURPRISES,
-        hiddenItemIds: ids,
-        placeholderItems: ids.map((id) => ({ id, forkId: null, stopId: "tokyo", date: DAY, startTime: "12:30", endTime: "13:30", sortOrder: 0, lat: null, lng: null })),
-        where: { ...actual.NO_SURPRISES.where, item: ids.length ? { id: { notIn: ids } } : {} },
-      };
-    }),
+    loadSurpriseVisibility: vi.fn(async (_tripId: string, viewerId: string | null) => forViewer(viewerId)),
+    loadSurpriseVisibilities: vi.fn(async (_tripId: string, viewerIds: (string | null)[]) => viewerIds.map(forViewer)),
   };
 });
 
