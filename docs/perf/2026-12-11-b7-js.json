@@ -1,24 +1,24 @@
 {
-  "at": "2026-12-11T12:30:00.822Z",
+  "at": "2026-12-11T12:51:42.953Z",
   "routes": [
     {
       "route": "/trips/[tripId]",
-      "bytes": 1368166,
+      "bytes": 1368485,
       "chunks": 41
     },
     {
       "route": "/trips/[tripId]/day",
-      "bytes": 1306240,
+      "bytes": 1306288,
       "chunks": 39
     },
     {
       "route": "/trips/[tripId]/plan",
-      "bytes": 1710677,
+      "bytes": 1711622,
       "chunks": 45
     },
     {
       "route": "/trips/[tripId]/calendar",
-      "bytes": 1150704,
+      "bytes": 1153037,
       "chunks": 35
     },
     {
