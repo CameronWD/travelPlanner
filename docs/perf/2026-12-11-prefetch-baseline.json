@@ -1,0 +1,2426 @@
+{
+  "at": "2026-12-11T10:25:26.346Z",
+  "baseUrl": "http://localhost:3100",
+  "trip": "audit-photos-3",
+  "day": "2026-12-11",
+  "scenarios": [
+    {
+      "name": "Trip home",
+      "viewport": "390x844",
+      "path": "/trips/audit-photos-3",
+      "nonAsset": 22,
+      "rows": [
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/globe",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/budget",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/day/:date",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/day/:date?map=1",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/plan",
+          "count": 2
+        },
+        {
+          "kind": "action",
+          "route": "/trips/:trip",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0-wkiy56v2ioj.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/042anbw0tpclv.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/045uwtil7n4h4.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/066-o42pabozj.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/07ozsqxob4j9p.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/08a_g86emtm4a.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0ayjs0ky70xjd.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0kfmjql6_omhb.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0p1nokeb_srtg.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0q904w_n38uzm.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0y501_m4hlwpq.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0yz2_keji4lht.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/11746dym5_e1m.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/12w_mipsoeqvw.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/16u3cobm0na6r.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/17-7s8j9-kqb3.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/18zzze7_v7qnm.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1bcygei7x6r-v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1g4mwqfnqig-6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1gpauz5-grlwz.css",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1kdjeosuyrvvq.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1ni7xtomofx9v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1qk6l21bvtz0m.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1qutgl-b4vwq7.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1x7hado93vx_6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1zyokefv3cw4v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2_pbyhn670dsi.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2-m_3wz6xolip.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/22hhr7lkg_475.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/25ol5qg3ye6oi.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/26wtizxprmoco.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/29m0s3xy3dhnn.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2bu7iygtcf_nx.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2cf9v09gqyxtd.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2deypyzfiy8iy.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2i97sye-6qcvh.css",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2o8jt5f191qk-.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2rp7kf1wtdkl6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2smi2rn34z7dg.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2to8-nu-je22e.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2xf0j4ei7l2x6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2xlzoeq0bpa59.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3516nv78vffqj.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/35o1nk3hoe34v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3o8ycecc2zaq3.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3pu-r0irmwv5r.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/421c_el12128q.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/42a0r489rseyu.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/456qk1ghgraue.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/turbopack-077hmtqrhcoji.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/media/06d33a55ad5ed9fc-s.p.0br57-2k32fwc.woff2",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_vercel/insights/script.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_vercel/speed-insights/script.js",
+          "count": 1
+        },
+        {
+          "kind": "document",
+          "route": "/trips/:trip",
+          "count": 1
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/globe",
+          "count": 1
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips",
+          "count": 1
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/budget",
+          "count": 1
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/day/:date",
+          "count": 1
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/day/:date?map=1",
+          "count": 1
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/plan",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/attachments/cgptr9p9ucwlb9hfgwqyai052?size=sm",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/auth-keepalive",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "Day (today)",
+      "viewport": "390x844",
+      "path": "/trips/audit-photos-3/day/2026-12-11",
+      "nonAsset": 41,
+      "rows": [
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/day/:date",
+          "count": 9
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/day/:date",
+          "count": 6
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/globe",
+          "count": 2
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/globe",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip",
+          "count": 2
+        },
+        {
+          "kind": "action",
+          "route": "/trips/:trip/day/:date",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0-wkiy56v2ioj.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/042anbw0tpclv.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/045uwtil7n4h4.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/066-o42pabozj.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/07ozsqxob4j9p.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/08a_g86emtm4a.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0ayjs0ky70xjd.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0kfmjql6_omhb.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0l5a81d4e_oc-.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0p1nokeb_srtg.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0q904w_n38uzm.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0y501_m4hlwpq.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0yz2_keji4lht.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1_x8j9iygczsg.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/11746dym5_e1m.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/12w_mipsoeqvw.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/16u3cobm0na6r.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/17-7s8j9-kqb3.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/18zzze7_v7qnm.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1bcygei7x6r-v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1g4mwqfnqig-6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1gpauz5-grlwz.css",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1ioodvzke91qb.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1kdjeosuyrvvq.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1ni7xtomofx9v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1qk6l21bvtz0m.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1qutgl-b4vwq7.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1w347lqtrvsmc.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1x7hado93vx_6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1zyokefv3cw4v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2_pbyhn670dsi.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2-m_3wz6xolip.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/22hhr7lkg_475.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/25ol5qg3ye6oi.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/26wtizxprmoco.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/29m0s3xy3dhnn.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2bu7iygtcf_nx.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2cf9v09gqyxtd.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2deypyzfiy8iy.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2i97sye-6qcvh.css",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2o8jt5f191qk-.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2rp7kf1wtdkl6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2smi2rn34z7dg.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2to8-nu-je22e.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2xf0j4ei7l2x6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2xlzoeq0bpa59.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3516nv78vffqj.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/35o1nk3hoe34v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3o8ycecc2zaq3.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3pu-r0irmwv5r.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3y0hr8i23k6k9.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/421c_el12128q.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/42a0r489rseyu.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/456qk1ghgraue.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/turbopack-077hmtqrhcoji.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/media/06d33a55ad5ed9fc-s.p.0br57-2k32fwc.woff2",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_vercel/insights/script.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_vercel/speed-insights/script.js",
+          "count": 1
+        },
+        {
+          "kind": "document",
+          "route": "/trips/:trip/day/:date",
+          "count": 1
+        },
+        {
+          "kind": "full-prefetch",
+          "route": "/trips/:trip",
+          "count": 1
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/budget",
+          "count": 1
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/plan",
+          "count": 1
+        },
+        {
+          "kind": "loading-boundary-prefetch",
+          "route": "/trips/:trip",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/attachments/c06gq8eu49h97luwh8n52l2rw?size=sm",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/attachments/c8vickc7iy6qk2t2bcaqmv9go?size=sm",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/attachments/cgptr9p9ucwlb9hfgwqyai052?size=sm",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/attachments/clpleas9ar3dzxjx8o94fvukz?size=sm",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/attachments/cyebehzek639qhp8gzvxg0q0u?size=sm",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/attachments/cz4aijl02h5l37wzjqswf0o8x?size=sm",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/attachments/shot-jp-4?size=sm",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/auth-keepalive",
+          "count": 1
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/budget",
+          "count": 1
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/plan",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "Plan",
+      "viewport": "390x844",
+      "path": "/trips/audit-photos-3/plan",
+      "nonAsset": 23,
+      "rows": [
+        {
+          "kind": "head-prefetch",
+          "route": "/globe",
+          "count": 2
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips",
+          "count": 2
+        },
+        {
+          "kind": "loading-boundary-prefetch",
+          "route": "/trips/:trip",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/globe",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/budget",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/day/:date",
+          "count": 2
+        },
+        {
+          "kind": "action",
+          "route": "/trips/:trip/plan",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0-wkiy56v2ioj.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/042anbw0tpclv.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/045uwtil7n4h4.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/066-o42pabozj.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/07ozsqxob4j9p.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/08a_g86emtm4a.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0ayjs0ky70xjd.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0jtujbl3beu0s.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0kfmjql6_omhb.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0p1nokeb_srtg.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0q904w_n38uzm.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0roqz6ccaebrx.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0tanmpgahtdqh.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0y501_m4hlwpq.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0yz2_keji4lht.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1_j7ciu6ci1kh.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/11746dym5_e1m.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/12w_mipsoeqvw.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/16u3cobm0na6r.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/17-7s8j9-kqb3.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/17bzh5eke0bd9.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/18zzze7_v7qnm.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1bcygei7x6r-v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1g4mwqfnqig-6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1gpauz5-grlwz.css",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1kdjeosuyrvvq.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1ni7xtomofx9v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1qk6l21bvtz0m.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1qutgl-b4vwq7.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1x7hado93vx_6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1y9zxw2xulmii.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1zyokefv3cw4v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2_pbyhn670dsi.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2-m_3wz6xolip.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/21jn5jw_zj404.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/22hhr7lkg_475.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/25ol5qg3ye6oi.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/26wtizxprmoco.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/29m0s3xy3dhnn.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2bu7iygtcf_nx.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2cf9v09gqyxtd.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2deypyzfiy8iy.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2i97sye-6qcvh.css",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2ls7rk-50y540.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2m4ar26px0uw7.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2npwoh2ramj_a.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2o8jt5f191qk-.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2rp7kf1wtdkl6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2smi2rn34z7dg.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2to8-nu-je22e.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2xf0j4ei7l2x6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2xlzoeq0bpa59.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/309l1chg80x61.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3516nv78vffqj.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/35o1nk3hoe34v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3o8ycecc2zaq3.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3owg6fa2x5681.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3pu-r0irmwv5r.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3u27v4kuzgk9k.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/421c_el12128q.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/42a0r489rseyu.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/456qk1ghgraue.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/turbopack-077hmtqrhcoji.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/media/06d33a55ad5ed9fc-s.p.0br57-2k32fwc.woff2",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_vercel/insights/script.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_vercel/speed-insights/script.js",
+          "count": 1
+        },
+        {
+          "kind": "document",
+          "route": "/trips/:trip/plan",
+          "count": 1
+        },
+        {
+          "kind": "full-prefetch",
+          "route": "/trips/:trip",
+          "count": 1
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/budget",
+          "count": 1
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/day/:date",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/auth-keepalive",
+          "count": 1
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/settings",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "Calendar",
+      "viewport": "390x844",
+      "path": "/trips/audit-photos-3/calendar",
+      "nonAsset": 61,
+      "rows": [
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/day/:date",
+          "count": 24
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/day/:date",
+          "count": 18
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/globe",
+          "count": 2
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/globe",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip",
+          "count": 2
+        },
+        {
+          "kind": "action",
+          "route": "/trips/:trip/calendar",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0-wkiy56v2ioj.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/041f4g78zkdx-.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/042anbw0tpclv.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/045uwtil7n4h4.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/066-o42pabozj.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/07ozsqxob4j9p.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/08a_g86emtm4a.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/09g9-u-8_tf8q.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0ayjs0ky70xjd.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0kfmjql6_omhb.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0p1nokeb_srtg.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0q904w_n38uzm.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0y501_m4hlwpq.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0yz2_keji4lht.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/11746dym5_e1m.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/12w_mipsoeqvw.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/16u3cobm0na6r.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/17-7s8j9-kqb3.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/18zzze7_v7qnm.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1bcygei7x6r-v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1g4mwqfnqig-6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1gpauz5-grlwz.css",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1io4wgu5_qffo.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1kdjeosuyrvvq.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1ni7xtomofx9v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1qk6l21bvtz0m.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1qutgl-b4vwq7.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1x7hado93vx_6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1zyokefv3cw4v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2_pbyhn670dsi.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2-m_3wz6xolip.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/22hhr7lkg_475.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/25ol5qg3ye6oi.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/26wtizxprmoco.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/27r2hwf6h7kxc.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/29m0s3xy3dhnn.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2bu7iygtcf_nx.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2cf9v09gqyxtd.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2deypyzfiy8iy.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2i97sye-6qcvh.css",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2o8jt5f191qk-.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2rp7kf1wtdkl6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2smi2rn34z7dg.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2to8-nu-je22e.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2xf0j4ei7l2x6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2xlzoeq0bpa59.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3516nv78vffqj.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/35o1nk3hoe34v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3o8ycecc2zaq3.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3pu-r0irmwv5r.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/421c_el12128q.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/42a0r489rseyu.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/456qk1ghgraue.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/turbopack-077hmtqrhcoji.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/media/06d33a55ad5ed9fc-s.p.0br57-2k32fwc.woff2",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_vercel/insights/script.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_vercel/speed-insights/script.js",
+          "count": 1
+        },
+        {
+          "kind": "document",
+          "route": "/trips/:trip/calendar",
+          "count": 1
+        },
+        {
+          "kind": "full-prefetch",
+          "route": "/trips/:trip",
+          "count": 1
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/budget",
+          "count": 1
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/plan",
+          "count": 1
+        },
+        {
+          "kind": "loading-boundary-prefetch",
+          "route": "/trips/:trip",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/auth-keepalive",
+          "count": 1
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/budget",
+          "count": 1
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/plan",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "Trips",
+      "viewport": "390x844",
+      "path": "/trips",
+      "nonAsset": 19,
+      "rows": [
+        {
+          "kind": "loading-boundary-prefetch",
+          "route": "/trips/:trip",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip",
+          "count": 2
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0-wkiy56v2ioj.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/042anbw0tpclv.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/045uwtil7n4h4.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/066-o42pabozj.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/07ozsqxob4j9p.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/08a_g86emtm4a.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0ayjs0ky70xjd.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0kfmjql6_omhb.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0p1nokeb_srtg.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0q904w_n38uzm.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0y501_m4hlwpq.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/11746dym5_e1m.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/12w_mipsoeqvw.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/16u3cobm0na6r.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/17-7s8j9-kqb3.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/17o3zgwf4t_yr.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/18zzze7_v7qnm.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1bcygei7x6r-v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1g4mwqfnqig-6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1gpauz5-grlwz.css",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1kdjeosuyrvvq.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1ni7xtomofx9v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1qk6l21bvtz0m.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1qutgl-b4vwq7.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1x7hado93vx_6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1zyokefv3cw4v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2_pbyhn670dsi.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2-m_3wz6xolip.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/22hhr7lkg_475.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/25ol5qg3ye6oi.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/26wtizxprmoco.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/29m0s3xy3dhnn.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2bu7iygtcf_nx.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2cf9v09gqyxtd.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2deypyzfiy8iy.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2i97sye-6qcvh.css",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2o88--8374x_m.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2o8jt5f191qk-.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2rp7kf1wtdkl6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2smi2rn34z7dg.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2to8-nu-je22e.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2xf0j4ei7l2x6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2xlzoeq0bpa59.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3516nv78vffqj.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/35o1nk3hoe34v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/37m5_fo3ss9vi.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3o8ycecc2zaq3.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3pu-r0irmwv5r.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/421c_el12128q.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/42a0r489rseyu.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/44hk7dncinu--.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/456qk1ghgraue.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/turbopack-077hmtqrhcoji.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/media/06d33a55ad5ed9fc-s.p.0br57-2k32fwc.woff2",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_vercel/insights/script.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_vercel/speed-insights/script.js",
+          "count": 1
+        },
+        {
+          "kind": "document",
+          "route": "/trips",
+          "count": 1
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/account",
+          "count": 1
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/globe",
+          "count": 1
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/new",
+          "count": 1
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/whats-new",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/auth-keepalive",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/trips/chdhmjbbvxiii3eby9cfj5izc/route-snapshot?shape=square&p=48.1351%2C11.582%2C1%2C2%3B48.5734%2C7.7521%2C2%2C3%3B50.1109%2C8.6821%2C3%2C4%3B48.8575%2C2.3514%2C4%2C5%3B51.5072%2C-0.1276%2C5%2C6%3B54.5224%2C-6.266%2C6%2C7%3B53.3498%2C-6.2603%2C7%2C8%3B45.8064%2C9.0852%2C8%2C9%3B45.4685%2C9.1824%2C9%2C10%3B41.8967%2C12.4822%2C10%2C11",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/trips/cmqyn5d840006prao6z7nmpdy/route-snapshot?shape=square&p=48.1351%2C11.582%2C2%2C3%3B51.5074%2C-0.1278%2C3%2C4%3B53.3498%2C-6.2603%2C4%2C5%3B48.8566%2C2.3522%2C5%2C6%3B41.9028%2C12.4964%2C6%2C7",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/trips/cmujrj02y000171nk4f4hpke6/cover?v=trips%2Fcmujrj02y000171nk4f4hpke6%2F3015f9cd-74f6-4ba8-8ceb-1c7782a86bfd-cover.webp&w=480",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/trips/cmxebc88n00alfgao5whurm9g/route-snapshot?shape=square&p=35.6762%2C139.6503%2C0%2C1%3B35.0116%2C135.7681%2C1%2C2%3B34.6937%2C135.5023%2C2%2C3%3B35.2327%2C139.1069%2C3%2C4",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/trips/seed-trip-europe-2026/route-snapshot?shape=square&p=51.5074%2C-0.1278%2C0%2C1%3B48.8566%2C2.3522%2C1%2C2%3B41.9028%2C12.4964%2C2%2C3",
+          "count": 1
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/account",
+          "count": 1
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/globe",
+          "count": 1
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/new",
+          "count": 1
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/whats-new",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "Day at 1280x800",
+      "viewport": "1280x800",
+      "path": "/trips/audit-photos-3/day/2026-12-11",
+      "nonAsset": 87,
+      "rows": [
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/day/:date",
+          "count": 17
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/day/:date",
+          "count": 15
+        },
+        {
+          "kind": "full-prefetch",
+          "route": "/trips/:trip",
+          "count": 2
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/account",
+          "count": 2
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips",
+          "count": 2
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/budget",
+          "count": 2
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/calendar",
+          "count": 2
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/checklists",
+          "count": 2
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/files",
+          "count": 2
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/journal",
+          "count": 2
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/plan",
+          "count": 2
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/snacks",
+          "count": 2
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/wishlist",
+          "count": 2
+        },
+        {
+          "kind": "loading-boundary-prefetch",
+          "route": "/trips/:trip",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/account",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/budget",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/calendar",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/checklists",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/files",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/journal",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/plan",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/settings",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/snacks",
+          "count": 2
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/wishlist",
+          "count": 2
+        },
+        {
+          "kind": "action",
+          "route": "/trips/:trip/day/:date",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0-wkiy56v2ioj.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/042anbw0tpclv.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/045uwtil7n4h4.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/066-o42pabozj.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/07ozsqxob4j9p.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/08a_g86emtm4a.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0ayjs0ky70xjd.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0kfmjql6_omhb.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0l5a81d4e_oc-.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0p1nokeb_srtg.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0q904w_n38uzm.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0y501_m4hlwpq.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/0yz2_keji4lht.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1_x8j9iygczsg.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/11746dym5_e1m.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/12w_mipsoeqvw.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/16u3cobm0na6r.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/17-7s8j9-kqb3.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/18zzze7_v7qnm.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1bcygei7x6r-v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1g4mwqfnqig-6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1gpauz5-grlwz.css",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1ioodvzke91qb.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1kdjeosuyrvvq.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1ni7xtomofx9v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1qk6l21bvtz0m.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1qutgl-b4vwq7.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1w347lqtrvsmc.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1x7hado93vx_6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/1zyokefv3cw4v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2_pbyhn670dsi.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2-m_3wz6xolip.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/22hhr7lkg_475.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/25ol5qg3ye6oi.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/26wtizxprmoco.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/29m0s3xy3dhnn.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2bu7iygtcf_nx.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2cf9v09gqyxtd.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2deypyzfiy8iy.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2i97sye-6qcvh.css",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2o8jt5f191qk-.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2rp7kf1wtdkl6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2smi2rn34z7dg.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2to8-nu-je22e.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2xf0j4ei7l2x6.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/2xlzoeq0bpa59.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3516nv78vffqj.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/35o1nk3hoe34v.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3o8ycecc2zaq3.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3pu-r0irmwv5r.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/3y0hr8i23k6k9.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/421c_el12128q.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/42a0r489rseyu.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/456qk1ghgraue.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/chunks/turbopack-077hmtqrhcoji.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/media/06d33a55ad5ed9fc-s.p.0br57-2k32fwc.woff2",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_next/static/media/d8aeca813a9ab546-s.p.18rizl4rsrl42.woff2",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_vercel/insights/script.js",
+          "count": 1
+        },
+        {
+          "kind": "asset",
+          "route": "/_vercel/speed-insights/script.js",
+          "count": 1
+        },
+        {
+          "kind": "document",
+          "route": "/trips/:trip/day/:date",
+          "count": 1
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/day",
+          "count": 1
+        },
+        {
+          "kind": "head-prefetch",
+          "route": "/trips/:trip/settings",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/attachments/cgptr9p9ucwlb9hfgwqyai052?size=sm",
+          "count": 1
+        },
+        {
+          "kind": "route-handler",
+          "route": "/api/auth-keepalive",
+          "count": 1
+        },
+        {
+          "kind": "route-tree-prefetch",
+          "route": "/trips/:trip/day",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}
