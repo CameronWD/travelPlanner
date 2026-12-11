@@ -375,7 +375,7 @@ async function loadFlagRowsUncached(tripId: string, viewerId: string | null, pla
       endLat: null,
       endLng: null,
     }));
-  const travel = await loadTravelLookupFor({ items, stops: allStops, transports, home: homePointOf(trip), hopModes });
+  const travel = await loadTravelLookupFor({ items, stops: allStops, transports, home: homePointOf(trip), hopModes }, new Date(), { polyline: false });
 
   return {
     trip,

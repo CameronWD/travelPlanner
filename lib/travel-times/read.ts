@@ -36,8 +36,9 @@ export function loadTravelLookupFor(
     accommodations?: StartAccommodationRow[];
   },
   now: Date = new Date(),
+  opts: { polyline?: boolean } = {},
 ): Promise<TravelLookup> {
-  return loadTravelTimes([...planTravelKeys(input, now, { purpose: "read" })]);
+  return loadTravelTimes([...planTravelKeys(input, now, { purpose: "read" })], opts);
 }
 
 export async function loadRouteLegPaths(
@@ -63,7 +64,7 @@ export async function loadDriveTimes(tripId: string, hiddenStopIds: readonly str
   const times = new Map<string, DriveTime>();
   if (!trip) return times;
   const home = homePointOf(trip);
-  const lookup = await loadTravelTimes(legPathKeys(stopRows, transports, home));
+  const lookup = await loadTravelTimes(legPathKeys(stopRows, transports, home), { polyline: false });
   const estimateOpts = { windingFactor: trip.drivingWindingFactor, avgSpeedKph: trip.drivingAvgSpeedKph };
   for (const leg of routedLegs(transports.map(toPlanTransport), hopStopsById(stopRows), home)) {
     if (samePoint(leg.from, leg.to)) continue;

@@ -419,7 +419,7 @@ async function load(
         stops: allStopsRaw,
         transports,
       });
-      const travel = await loadTravelLookupFor({ items: itemRows, stops: allStopsRaw, transports, home: homePointOf(trip), hopModes });
+      const travel = await loadTravelLookupFor({ items: itemRows, stops: allStopsRaw, transports, home: homePointOf(trip), hopModes }, new Date(), { polyline: false });
       steps = buildTripNextSteps({
         ...nudgeInput,
         tripBasePath: base,

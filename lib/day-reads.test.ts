@@ -108,7 +108,7 @@ describe("readDayRows (card 3.M)", () => {
     expect(whereOf(db.item.findMany)).toHaveLength(3); // dated, Wishlist ideas, things to do — in that order
     for (const w of whereOf(db.item.findMany)) expect(w).toMatchObject({ tripId: "trip-1", forkId: null, ...MARKER_WHERE.item });
     expect(whereOf(db.accommodation.findMany)[0]).toMatchObject({ forkId: null, ...MARKER_WHERE.accommodation });
-    expect(whereOf(db.attachment.findMany)[0]).toEqual({ tripId: "trip-1", ...MARKER_WHERE.attachment });
+    expect(whereOf(db.attachment.findMany)[0]).toEqual({ tripId: "trip-1", targetType: { in: ["STOP", "ITEM", "TRANSPORT", "ACCOMMODATION"] }, ...MARKER_WHERE.attachment });
     expect(whereOf(db.dayTitle.findMany)[0]).toMatchObject(MARKER_WHERE.dayTitle);
     expect(JSON.stringify(db.stop.findMany.mock.calls[0][0])).not.toContain("surpriseMarker");
     expect(JSON.stringify(db.transport.findMany.mock.calls[0][0])).not.toContain("surpriseMarker");

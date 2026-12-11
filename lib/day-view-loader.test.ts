@@ -269,6 +269,44 @@ describe("getDays — one day", () => {
     expect((await loadDay("2026-12-12")).tonight?.attached).toBe(false);
   });
 
+  it("narrowing leaves attachmentsByTarget and attachmentsById unchanged for every entity on the day", async () => {
+    const file = (id: string, targetType: string, targetId: string | null) => ({
+      id, filename: `${id}.pdf`, title: null, mime: "application/pdf", size: 10, url: `/u/${id}`, uploadedById: VIEWER, createdAt: new Date("2026-12-01T00:00:00Z"), targetType, targetId,
+    });
+    const ALL = [
+      file("ph1", "ITEM", "i1"),
+      file("f-i2", "ITEM", "i2"),
+      file("f-hotel", "ACCOMMODATION", HOTEL.id),
+      file("f-stop", "STOP", STRASBOURG.id),
+      file("f-train", "TRANSPORT", TRAIN.id),
+      file("j1", "JOURNAL", "entry-1"),
+      file("sn1", "SNACK", "snack-1"),
+      file("tr1", "TRIP", null),
+      file("d1", "DAY", "2026-12-11"),
+    ];
+    const items = DATED_ITEMS.map((i) => (i.id === "i1" ? { ...i, photoAttachmentId: "ph1" } : i));
+    const serve = (narrow: boolean) => {
+      setup({ items, transports: [TRAIN] });
+      attachmentFindManyMock.mockImplementation(async ({ where }: { where: { targetType?: string | { in: string[] } } }) => {
+        if (where.targetType === "ACCOMMODATION") return [];
+        const kinds = narrow && typeof where.targetType === "object" ? where.targetType.in : null;
+        return ALL.filter((a) => !kinds || kinds.includes(a.targetType));
+      });
+    };
+
+    serve(false);
+    const full = await loadDay("2026-12-11");
+    serve(true);
+    const narrowed = await loadDay("2026-12-11");
+
+    const planRead = attachmentFindManyMock.mock.calls.map(([a]) => a.where).find((w: Where) => typeof w.targetType === "object");
+    expect(planRead).toMatchObject({ tripId: TRIP_ID, targetType: { in: ["STOP", "ITEM", "TRANSPORT", "ACCOMMODATION"] } });
+    expect(Object.keys(narrowed.attachmentsByTarget).sort()).toEqual(["a-corbeau", "i1", "i2", "s-stras", "tr-colmar"].sort());
+    const entities = ["i1", "i2", "i3", "a-corbeau", "s-stras", "tr-colmar"];
+    for (const id of entities) expect(narrowed.attachmentsByTarget[id] ?? []).toEqual(full.attachmentsByTarget[id] ?? []);
+    expect({ ...narrowed, attachmentsByTarget: null }).toEqual({ ...full, attachmentsByTarget: null });
+  });
+
   it("clamps a date inside the 2-day buffer to the trip range and returns 'out-of-range' beyond it", async () => {
     expect((await loadDay("2026-12-02")).date).toBe("2026-12-04");
     expect((await loadDay("2027-01-10")).date).toBe("2027-01-08");

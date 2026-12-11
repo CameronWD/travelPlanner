@@ -122,7 +122,7 @@ export async function readDayRows<X>(
       select: { id: true, title: true, category: true, lat: true, lng: true, countryCode: true },
     }),
     db.attachment.findMany({
-      where: { tripId, ...v.where.attachment },
+      where: { tripId, targetType: { in: ["STOP", "ITEM", "TRANSPORT", "ACCOMMODATION"] }, ...v.where.attachment },
       orderBy: { createdAt: "asc" },
       select: { id: true, filename: true, title: true, mime: true, size: true, url: true, uploadedById: true, createdAt: true, targetId: true },
     }),

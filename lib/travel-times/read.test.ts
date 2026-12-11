@@ -1,11 +1,23 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockDb } from "@/test/helpers/db-mock";
 import { driveKey, hopKeys, type Pt } from "@/lib/travel-times/hops";
+import { requestCache } from "@/test/helpers/request-cache";
 import { estimateRoadKm, haversineKm } from "@/lib/geo";
 
 vi.mock("@/lib/db", async () => {
   const { mockDb } = await import("@/test/helpers/db-mock");
   return { db: mockDb(["trip", "stop", "item", "transport", "accommodation", "tripMember", "travelTime", "hopMode", "flagDismissal"]) };
+});
+const memo = vi.hoisted(() => ({ on: false }));
+vi.mock("react", async (orig) => {
+  const { requestCache } = await import("@/test/helpers/request-cache");
+  return {
+    ...(await orig<typeof import("react")>()),
+    cache: <F extends (...a: never[]) => unknown>(fn: F) => {
+      const memoised = requestCache.cache(fn);
+      return ((...a: never[]) => (memo.on ? memoised(...a) : fn(...a))) as F;
+    },
+  };
 });
 vi.mock("@/lib/google-fetch", () => ({ hasServerKey: () => true }));
 vi.mock("@/lib/routes", () => ({ computeRoute: vi.fn() }));
@@ -35,6 +47,7 @@ vi.mock("@/lib/surprise-visibility", async (importOriginal) => {
 import { db as realDb } from "@/lib/db";
 import { refreshTripTravelTimes } from "./refresh";
 import { loadDriveTimes } from "./read";
+import { loadTravelTimes } from "./store";
 import { loadFlagRows } from "@/lib/flags-loader";
 
 const db = realDb as unknown as MockDb<"trip" | "stop" | "item" | "transport" | "accommodation" | "tripMember" | "travelTime" | "hopMode">;
@@ -227,5 +240,46 @@ describe("loadDriveTimes", () => {
   it("a drive to a Stop the reader may not see has no entry", async () => {
     serve([drive("t1")]);
     expect((await loadDriveTimes("t1", ["twd"])).size).toBe(0);
+  });
+});
+
+describe("loadTravelTimes", () => {
+  const ROWS = [
+    { key: "k1", status: "OK", minutes: 12, distanceM: 900, polyline: "xyz" },
+    { key: "k2", status: "OK", minutes: 30, distanceM: 2500, polyline: "abc" },
+  ];
+  const serve = () =>
+    db.travelTime.findMany.mockImplementation(async (args) => {
+      const { select } = args as { select: Record<string, true> };
+      return ROWS.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k in select)));
+    });
+
+  afterEach(() => {
+    memo.on = false;
+    requestCache.reset();
+  });
+
+  it("polyline: false omits polyline from the select and resolved minutes are identical", async () => {
+    serve();
+    const full = await loadTravelTimes(["k1", "k2"]);
+    const lean = await loadTravelTimes(["k1", "k2"], { polyline: false });
+    expect(db.travelTime.findMany.mock.calls[0][0]).toMatchObject({ select: { polyline: true } });
+    expect((db.travelTime.findMany.mock.calls[1][0] as { select: object }).select).not.toHaveProperty("polyline");
+    expect([...lean].map(([k, v]) => [k, v.minutes])).toEqual([...full].map(([k, v]) => [k, v.minutes]));
+    expect(full.get("k1")?.polyline).toBe("xyz");
+    expect(lean.get("k1")?.polyline).toBeNull();
+  });
+
+  it("the same keys and flag read the store once; a different flag reads again", async () => {
+    memo.on = true;
+    serve();
+    await loadTravelTimes(["k2", "k1"]);
+    await loadTravelTimes(["k1", "k2", "k1"]);
+    expect(db.travelTime.findMany).toHaveBeenCalledTimes(1);
+    await loadTravelTimes(["k1", "k2"], { polyline: false });
+    expect(db.travelTime.findMany).toHaveBeenCalledTimes(2);
+    await loadTravelTimes(["k1", "k2"], { polyline: false });
+    expect(db.travelTime.findMany).toHaveBeenCalledTimes(2);
+    expect((await loadTravelTimes(["k1", "k2"])).get("k1")?.polyline).toBe("xyz");
   });
 });
