@@ -444,10 +444,11 @@ describe("OfflineWarmer", () => {
     it("Save again on a dead connection keeps the count whole and the earlier save time", async () => {
       stubNavigator({ onLine: true, hasController: true });
       vi.stubGlobal("caches", { match: vi.fn(async () => new Response("")) });
-      const earlier = Date.now() - 25 * 60 * 60_000;
+      const earlier = Date.now() - 60 * 60_000;
       markSaved("t1", earlier);
       fetchMock.mockImplementation(async () => olderCopy());
       render(<OfflineWarmer tripId="t1" paths={["/a", "/b", "/api/attachments/a1"]} changeStamp={null} />);
+      act(() => requestWarm("t1"));
       await vi.waitFor(() => expect(getStatus("t1")).toMatchObject({ total: 3, saved: 3, pagesFailed: true }));
       expect(getStatus("t1").savedAt).toBe(earlier);
       expect(JSON.parse(window.localStorage.getItem("teepee.offline.counts.t1")!)).toMatchObject({ total: 3, saved: 3, pagesFailed: true });
@@ -813,6 +814,62 @@ describe("OfflineWarmer", () => {
         await advance(30_000);
         expect(fetched()).toEqual(NOW_SET);
         expect(getWarmMarks("t1").nowStamp).toBe("c");
+      });
+
+      it("a Save again restarted by a pending change's timer still saves every page", async () => {
+        const savedAt = freshSave();
+        const { rerender } = render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" today={TODAY} />);
+        await advance(0);
+        rerender(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="b" today={TODAY} />);
+        await advance(0);
+        let release!: () => void;
+        fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => { release = () => r(new Response("", { status: 200 })); }));
+
+        act(() => requestWarm("t1"));
+        await advance(0);
+        expect(getStatus("t1").state).toBe("saving");
+        await advance(30_000);
+        release();
+        await advance(0);
+
+        expect(new Set(fetched())).toEqual(new Set(PAGES));
+        expect(getStatus("t1")).toMatchObject({ state: "saved", pagesFailed: false });
+        expect(getStatus("t1").savedAt).toBeGreaterThan(savedAt);
+        expect(getWarmMarks("t1").savedStamp).toBe("b");
+      });
+
+      it("a Save again restarted by the Trip's day rolling over still saves every page", async () => {
+        const savedAt = freshSave();
+        const { rerender } = render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" today={TODAY} />);
+        await advance(0);
+        let release!: () => void;
+        fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => { release = () => r(new Response("", { status: 200 })); }));
+
+        act(() => requestWarm("t1"));
+        await advance(0);
+        expect(getStatus("t1").state).toBe("saving");
+        rerender(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" today="2026-12-13" />);
+        release();
+        await advance(0);
+
+        expect(new Set(fetched())).toEqual(new Set(PAGES));
+        expect(getStatus("t1").savedAt).toBeGreaterThan(savedAt);
+        expect(getWarmMarks("t1").nowDay).toBe("2026-12-13");
+      });
+
+      it("the Trip's day rolling over on an open Trip saves the new today and tomorrow, not the save time", async () => {
+        const savedAt = freshSave();
+        const { rerender } = render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" today={TODAY} />);
+        await advance(0);
+        expect(fetchMock).not.toHaveBeenCalled();
+
+        const rolled = ["/trips/t1", "/trips/t1/day/2026-12-13", "/trips/t1/day/2026-12-14", "/trips/t1/plan", "/trips/t1/summary", "/trips/t1/day/2026-12-12"];
+        rerender(<OfflineWarmer tripId="t1" paths={rolled} changeStamp="a" today="2026-12-13" />);
+        await advance(0);
+
+        expect(fetched()).toEqual(["/trips/t1", "/trips/t1/day/2026-12-13", "/trips/t1/day/2026-12-14", "/trips/t1/plan"]);
+        expect(getStatus("t1").savedAt).toBe(savedAt);
+        expect(getWarmMarks("t1").nowDay).toBe("2026-12-13");
       });
 
       it("a page lost by a partial run is retried by the next run, and the save time stays", async () => {

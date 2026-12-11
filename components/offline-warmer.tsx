@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { beginWarm, cancelWarm, currentBuildId, finishPartialWarm, finishWarm, getStatus, getWarmMarks, recordFileShortfall, subscribe, takeWarmRequest } from "@/lib/offline-status";
+import { beginWarm, cancelWarm, currentBuildId, finishPartialWarm, finishWarm, getStatus, getWarmMarks, recordFileShortfall, returnWarmRequest, subscribe, takeWarmRequest } from "@/lib/offline-status";
 import { EDIT_DIALOGS } from "@/components/trip/edit-dialogs";
 import { assetUrlsIn, isAttachmentRoute, isCachedTripHome, isConstrainedConnection, isCoverRoute, SAVED_COPY_HEADER, STALE_WARM_DELAY_MS, tripNowPaths, WARM_REQUEST_HEADER, warmUrlFor, type ConnectionHint } from "@/lib/offline";
-import { planWarm } from "@/lib/offline-warm-policy";
+import { isFullSave, planWarm } from "@/lib/offline-warm-policy";
 
 const FILE_STORED_WAITS_MS = [0, 250, 750];
 
@@ -98,9 +98,11 @@ export function OfflineWarmer({ tripId, paths, changeStamp, today = null }: { tr
 
     const pathList = pathsKey === "" ? [] : pathsKey.split("\n");
     let cancelled = false;
+    let forced = false;
+    let recorded = false;
     const warm = async () => {
       if (cancelled) return;
-      const forced = takeWarmRequest(tripId);
+      forced = takeWarmRequest(tripId);
       // So a cold launch with no signal opens the Trip last opened.
       const home = pathList.find(isCachedTripHome);
       if (home) worker.postMessage({ type: "LAST_TRIP", path: home });
@@ -119,20 +121,7 @@ export function OfflineWarmer({ tripId, paths, changeStamp, today = null }: { tr
         const u = new URL(p, window.location.origin).toString();
         return !isAttachmentRoute(u) && !isCoverRoute(u);
       });
-      // A new worker's activate (spec 2026-10-06 §T), sign-out's CLEAR_CACHE
-      // or browser eviction can empty the cache while localStorage still says
-      // "saved". With no Cache API to ask, every page counts as missing.
-      const cached = new Set<string>();
-      if (typeof caches !== "undefined") {
-        for (const page of pages) {
-          if (await caches.match(page).catch(() => undefined)) cached.add(page);
-          if (cancelled) return;
-        }
-      }
-      const plan = planWarm({
-        pages,
-        nowSet: tripNowPaths(pages, today),
-        cached,
+      const decision = {
         forced,
         sameBuild,
         pagesFailed: saved.pagesFailed,
@@ -141,7 +130,19 @@ export function OfflineWarmer({ tripId, paths, changeStamp, today = null }: { tr
         ...getWarmMarks(tripId),
         changeStamp: picked.changeStamp,
         today,
-      });
+      };
+      // A new worker's activate (spec 2026-10-06 §T), sign-out's CLEAR_CACHE
+      // or browser eviction can empty the cache while localStorage still says
+      // "saved". With no Cache API to ask, every page counts as missing. A full
+      // save fetches every page anyway, so it does not ask.
+      const cached = new Set<string>();
+      if (!isFullSave(decision) && typeof caches !== "undefined") {
+        for (const page of pages) {
+          if (await caches.match(page).catch(() => undefined)) cached.add(page);
+          if (cancelled) return;
+        }
+      }
+      const plan = planWarm({ ...decision, pages, nowSet: tripNowPaths(pages, today), cached });
       const toFetch = new Set(plan.fetch);
       const warmPages = plan.full || toFetch.size > 0;
       if (warmPages) beginWarm(tripId);
@@ -219,6 +220,7 @@ export function OfflineWarmer({ tripId, paths, changeStamp, today = null }: { tr
         }
       }
       if (cancelled) return;
+      recorded = true;
       // Only a full save moves the save time the policy's clocks read. A run of
       // files alone still reports one it lost.
       if (warmPages) {
@@ -235,6 +237,10 @@ export function OfflineWarmer({ tripId, paths, changeStamp, today = null }: { tr
 
     return () => {
       cancelled = true;
+      // A "Save again" cut short (a change's timer, new paths, the day rolling
+      // over, leaving the Trip) is handed back, so the run that replaces it
+      // saves every page too.
+      if (forced && !recorded) returnWarmRequest(tripId);
       cancelWarm(tripId);
     };
   }, [tripId, pathsKey, requestId, controlled, staleRuns, today]);

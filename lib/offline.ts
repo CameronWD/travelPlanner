@@ -71,13 +71,6 @@ export function warmDayDates(
   return dates;
 }
 
-/** True when the last full warm finished under WARM_FRESH_MS ago. A future timestamp is not fresh. */
-export function isWarmFresh(warmedAt: number | null, now: number): boolean {
-  if (warmedAt === null) return false;
-  const age = now - warmedAt;
-  return age >= 0 && age < WARM_FRESH_MS;
-}
-
 /** The part of the Network Information API the warmer reads (not in TS's DOM lib). */
 export interface ConnectionHint {
   saveData?: boolean;

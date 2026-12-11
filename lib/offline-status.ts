@@ -29,15 +29,15 @@ type OfflineSaveState = "idle" | "saving" | "saved";
 
 export interface OfflineStatus {
   state: OfflineSaveState;
-  /** Epoch ms of the last completed warm; null when none has finished. */
+  /** Epoch ms of the last full save; null when none has finished. */
   savedAt: number | null;
-  /** The build the last completed warm ran under; null when unknown. */
+  /** The build the last full save ran under; null when unknown. */
   savedBuild: string | null;
   total: number | null;
   saved: number | null;
   // When the last run ended, whether or not it saved everything: the row's time for a shortfall.
   ranAt: number | null;
-  // The last run lost a page or a page's asset (a file never counts): the next automatic open warms again.
+  // The last run lost a page or a page's asset (a file never counts): the next automatic open saves every page.
   pagesFailed: boolean;
   /** Bumped by requestWarm(); the warmer re-runs when it changes. */
   requestId: number;
@@ -131,15 +131,15 @@ const stampOrNull = (value: unknown): string | null => (typeof value === "string
 
 // A save made before these were kept has none: read as null, so a Trip with
 // Activity looks changed since it and the now set is saved on the next open.
-function readMarks(tripId: string): WarmMarks {
-  if (typeof window === "undefined") return NO_MARKS;
+function readMarks(tripId: string): WarmMarks | null {
+  if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(MARKS_STORAGE_PREFIX + tripId);
-    if (!raw) return NO_MARKS;
+    if (!raw) return null;
     const { savedStamp, nowStamp, nowDay } = JSON.parse(raw) as Record<string, unknown>;
     return { savedStamp: stampOrNull(savedStamp), nowStamp: stampOrNull(nowStamp), nowDay: stampOrNull(nowDay) };
   } catch {
-    return NO_MARKS;
+    return null;
   }
 }
 
@@ -155,7 +155,7 @@ function writeMarks(tripId: string, next: WarmMarks) {
 export function getWarmMarks(tripId: string): WarmMarks {
   const known = marks.get(tripId);
   if (known) return known;
-  const read = readMarks(tripId);
+  const read = readMarks(tripId) ?? NO_MARKS;
   marks.set(tripId, read);
   return read;
 }
@@ -217,6 +217,11 @@ export function takeWarmRequest(tripId: string): boolean {
   return requestId !== handled;
 }
 
+/** Hands back a request taken by a run that ended before recording, so the next run takes it again. */
+export function returnWarmRequest(tripId: string): void {
+  handledRequests.set(tripId, getStatus(tripId).requestId - 1);
+}
+
 export function isIncomplete(status: OfflineStatus): boolean {
   return status.total !== null && status.saved !== null && status.saved < status.total;
 }
@@ -258,7 +263,8 @@ function shortfallCounts(current: OfflineStatus, run: { total: number; saved: nu
 // mark, so the six- and 24-hour clocks keep counting from the last full save.
 export function finishPartialWarm(tripId: string, result: WarmResult, picked: WarmPick, at: number = Date.now()): void {
   const pagesFailed = result.pagesFailed > 0;
-  if (!pagesFailed) writeMarks(tripId, { ...getWarmMarks(tripId), nowStamp: picked.changeStamp, nowDay: picked.today });
+  // Another tab may have made a full save since this one read the marks: keep its savedStamp.
+  if (!pagesFailed) writeMarks(tripId, { ...(readMarks(tripId) ?? getWarmMarks(tripId)), nowStamp: picked.changeStamp, nowDay: picked.today });
   const { total, saved } = shortfallCounts(getStatus(tripId), result);
   writeCounts(tripId, total, saved, at, pagesFailed);
   update(tripId, { state: "saved", total, saved, ranAt: at, pagesFailed });

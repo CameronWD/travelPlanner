@@ -101,8 +101,11 @@ The rule now (`lib/offline-warm-policy.ts`):
 Accepted trade-off (Cam, 2026-12-11): an offline copy of a page other than
 Trip home, Plan, today and tomorrow can be up to 6 hours behind a recorded
 change, and up to 24 hours behind a change the activity log does not record
-(Snacks, Journal text, exchange rates, reviews, share settings). Online is
-unaffected: pages are always fetched from the server first, every page opened
+(Snacks, Journal text, exchange rates, reviews, share settings). Like the
+six-hour rule before it, those limits are checked only when the warm-up runs
+(the Trip is opened, the tab is returned to, a change arrives, the day rolls
+over, or Save is tapped), so a device that runs none of those keeps its older
+copy longer. Online is unaffected: pages are always fetched from the server first, every page opened
 online refreshes its own saved copy, and "Save again" re-downloads everything.
 No schema change: the change marker is the one the trip layout already sends,
 already filtered by Surprise visibility (ADR 0072).

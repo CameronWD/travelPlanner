@@ -141,6 +141,14 @@ describe("what the last run saved", () => {
     expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "b2", nowDay: "2026-12-13" });
   });
 
+  it("a partial save keeps a full-save mark another tab stored since this one read the marks", () => {
+    finishWarm("t1", DONE, 1_000, { changeStamp: "a1", today: "2026-12-12" });
+    window.localStorage.setItem("teepee.offline.stamps.t1", JSON.stringify({ savedStamp: "c3", nowStamp: "c3", nowDay: "2026-12-12" }));
+    finishPartialWarm("t1", DONE, { changeStamp: "b2", today: "2026-12-12" }, 2_000);
+    expect(JSON.parse(window.localStorage.getItem("teepee.offline.stamps.t1")!)).toEqual({ savedStamp: "c3", nowStamp: "b2", nowDay: "2026-12-12" });
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: "c3", nowStamp: "b2", nowDay: "2026-12-12" });
+  });
+
   it("a partial save that lost a page records the failure against the full count and none of the stamps", () => {
     finishWarm("t1", { total: 30, saved: 30, pagesFailed: 0 }, 1_000, { changeStamp: "a1", today: "2026-12-12" });
     finishPartialWarm("t1", { total: 4, saved: 3, pagesFailed: 1 }, { changeStamp: "b2", today: "2026-12-12" }, 5_000);

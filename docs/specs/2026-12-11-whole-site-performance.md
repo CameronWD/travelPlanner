@@ -72,7 +72,7 @@ The rule now:
 - So a device with nothing changed fetches nothing for up to 24 hours, where it used to re-fetch everything every 6.
 - Any page missing from the device's cache is fetched whenever the warmer runs; today and tomorrow are re-fetched when the Trip's day rolls over.
 - Files and the cover are unchanged.
-- Accepted trade-off (Cam, 2026-12-11): an offline copy of a page other than Trip home, Plan, today and tomorrow can be up to 6 hours behind a recorded change, and up to 24 hours behind a change the activity log does not record (Snacks, Journal text, exchange rates, reviews, share settings). Online is unaffected: pages are always fetched from the server first, every page opened online refreshes its own saved copy, and "Save again" in Settings re-downloads everything at once.
+- Accepted trade-off (Cam, 2026-12-11): an offline copy of a page other than Trip home, Plan, today and tomorrow can be up to 6 hours behind a recorded change, and up to 24 hours behind a change the activity log does not record (Snacks, Journal text, exchange rates, reviews, share settings). Like the six-hour rule always was, those limits are checked only when the warm-up runs (the Trip is opened, the tab is returned to, a change arrives, the day rolls over, or Save is tapped), so a device that runs none of those keeps its older copy longer. Online is unaffected: pages are always fetched from the server first, every page opened online refreshes its own saved copy, and "Save again" in Settings re-downloads everything at once.
 - No schema change. The change marker is the one the layout already sends, which is already filtered by Surprise visibility (ADR 0072), so nothing new reaches a Traveller being surprised.
 - Constraints: ADR 0016, ADR 0043, ADR 0077, ADR 0083.
 

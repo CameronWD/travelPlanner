@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planWarm, type WarmPolicyInput } from "./offline-warm-policy";
+import { isFullSave, planWarm, type WarmPolicyInput } from "./offline-warm-policy";
 import { WARM_MAX_AGE_MS } from "./offline";
 
 const HOUR = 60 * 60 * 1000;
@@ -115,5 +115,36 @@ describe("planWarm", () => {
 
   it("today and tomorrow outside the Trip, changed: Home and Plan", () => {
     expect(planWarm(input({ nowSet: [HOME, PLAN], changeStamp: "b2" }))).toEqual({ fetch: [HOME, PLAN], full: false });
+  });
+});
+
+describe("isFullSave", () => {
+  const full = (overrides: Partial<WarmPolicyInput>) => isFullSave(input(overrides));
+
+  it.each<[string, Partial<WarmPolicyInput>]>([
+    ["Save now", { forced: true }],
+    ["a new build", { sameBuild: false }],
+    ["never saved", { savedAt: null }],
+    ["the last run lost a page", { pagesFailed: true }],
+    ["saved 25 hours ago", { savedAt: NOW - 25 * HOUR }],
+    ["a save time in the future", { savedAt: NOW + HOUR }],
+    ["saved 7 hours ago and changed since", { savedAt: NOW - 7 * HOUR, changeStamp: "b2" }],
+  ])("is true for %s", (_case, overrides) => {
+    expect(full(overrides)).toBe(true);
+  });
+
+  it.each<[string, Partial<WarmPolicyInput>]>([
+    ["nothing changed, saved 1 hour ago", {}],
+    ["changed, saved 1 hour ago", { changeStamp: "b2" }],
+    ["nothing changed, saved 7 hours ago", { savedAt: NOW - 7 * HOUR }],
+    ["the day rolled over", { nowDay: "2026-12-11" }],
+  ])("is false for %s", (_case, overrides) => {
+    expect(full(overrides)).toBe(false);
+  });
+
+  it("agrees with planWarm on every row", () => {
+    for (const overrides of [{}, { forced: true }, { savedAt: NOW - 7 * HOUR, changeStamp: "b2" }, { changeStamp: "b2" }, { savedAt: NOW + HOUR }]) {
+      expect(planWarm(input(overrides)).full).toBe(full(overrides));
+    }
   });
 });
