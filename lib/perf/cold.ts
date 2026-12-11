@@ -1,7 +1,14 @@
 type Mark = { name: string; ms: number; cpu: number };
 
-let marks: Mark[] = [];
-let taken = false;
+type State = { marks: Mark[]; taken: boolean };
+
+const KEY = "__travelPlannerColdTiming";
+
+// instrumentation.ts and the route handlers are bundled separately, so module-level state would not be shared
+function state(): State {
+  const g = globalThis as Record<string, unknown>;
+  return (g[KEY] ??= { marks: [], taken: false }) as State;
+}
 
 export function coldOn(): boolean {
   return (
@@ -14,14 +21,16 @@ export function markCold(name: string): void {
   if (!coldOn()) return;
   const usage = process.cpuUsage();
   const mark = { name, ms: process.uptime() * 1000, cpu: (usage.user + usage.system) / 1000 };
-  marks.push(mark);
+  const st = state();
+  if (!st.taken) st.marks.push(mark);
   if (process.env.PERF_COLD === "1") console.log(`[cold] ${name} ${mark.ms} ${mark.cpu}`);
 }
 
 export function takeColdTiming(): string | null {
-  if (!coldOn() || taken) return null;
-  taken = true;
-  return marks
+  const st = state();
+  if (!coldOn() || st.taken) return null;
+  st.taken = true;
+  return st.marks
     .map((m) => `${m.name};dur=${m.ms.toFixed(1)};desc="cpu ${m.cpu.toFixed(1)}"`)
     .join(", ");
 }
@@ -38,11 +47,11 @@ export function withColdTiming<A extends unknown[]>(
     if (timing === null) return res;
     const headers = new Headers(res.headers);
     headers.set("Server-Timing", timing);
+    headers.set("Vercel-CDN-Cache-Control", "no-store");
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
   };
 }
 
 export function resetColdForTests(): void {
-  marks = [];
-  taken = false;
+  delete (globalThis as Record<string, unknown>)[KEY];
 }

@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const ROOT = path.resolve(__dirname, "../..");
@@ -9,8 +10,6 @@ const ENTRIES = [
   "app/share/[token]/traveller-photo/[userId]/route.ts",
 ];
 const FORBIDDEN = ["lib/auth/auth.ts", "lib/guards.ts"];
-
-const STATEMENT = /(?:^|\n)[ \t]*(import|export)\b([^;'"]*?)(?:\bfrom\s*)?(["'])([^"'\n]+)\3/g;
 
 function resolveSpecifier(from: string, spec: string): string | null {
   const base = spec.startsWith("@/")
@@ -23,22 +22,41 @@ function resolveSpecifier(from: string, spec: string): string | null {
   return candidates.find((c) => /\.tsx?$/.test(c) && existsSync(c)) ?? null;
 }
 
-function isTypeOnly(clause: string): boolean {
-  const c = clause.trim();
-  if (/^type\b/.test(c)) return true;
-  const named = /^\{([\s\S]*)\}$/.exec(c);
-  if (!named) return false;
-  const bindings = named[1].split(",").map((b) => b.trim()).filter(Boolean);
-  return bindings.length > 0 && bindings.every((b) => /^type\b/.test(b));
+function parse(source: string): ts.SourceFile {
+  return ts.createSourceFile("x.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+}
+
+function moduleSpecifiers(source: string): string[] {
+  const out: string[] = [];
+  for (const node of parse(source).statements) {
+    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+      const clause = node.importClause;
+      if (clause?.isTypeOnly) continue;
+      const bindings = clause?.namedBindings;
+      const allNamedTypeOnly =
+        !!clause &&
+        !clause.name &&
+        !!bindings &&
+        ts.isNamedImports(bindings) &&
+        bindings.elements.length > 0 &&
+        bindings.elements.every((e) => e.isTypeOnly);
+      if (allNamedTypeOnly) continue;
+      out.push(node.moduleSpecifier.text);
+    } else if (
+      ts.isExportDeclaration(node) &&
+      !node.isTypeOnly &&
+      node.moduleSpecifier &&
+      ts.isStringLiteral(node.moduleSpecifier)
+    ) {
+      out.push(node.moduleSpecifier.text);
+    }
+  }
+  return out;
 }
 
 function staticImports(file: string): string[] {
-  const src = readFileSync(file, "utf8");
   const out: string[] = [];
-  for (const m of src.matchAll(STATEMENT)) {
-    const [whole, kind, clause, , spec] = m;
-    if (kind === "export" && !/\bfrom\b/.test(whole)) continue;
-    if (isTypeOnly(clause)) continue;
+  for (const spec of moduleSpecifiers(readFileSync(file, "utf8"))) {
     const resolved = resolveSpecifier(file, spec);
     if (resolved) out.push(resolved);
   }
@@ -46,8 +64,13 @@ function staticImports(file: string): string[] {
 }
 
 function isClientFile(file: string): boolean {
-  const src = readFileSync(file, "utf8").replace(/^(\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*/, "");
-  return /^(["'])use client\1/.test(src);
+  const first = parse(readFileSync(file, "utf8")).statements[0];
+  return (
+    !!first &&
+    ts.isExpressionStatement(first) &&
+    ts.isStringLiteral(first.expression) &&
+    first.expression.text === "use client"
+  );
 }
 
 function reach(entry: string): Map<string, string[]> {
@@ -82,5 +105,38 @@ describe("the public Share surface imports no auth", () => {
   it("the walker sees the chain it guards against", () => {
     const chains = reach("lib/plan-reads.ts");
     expect(chains.has(path.join(ROOT, "lib/guards.ts"))).toBe(true);
+  });
+});
+
+describe("moduleSpecifiers", () => {
+  it("finds imports a line-based reader misses", () => {
+    const src = [
+      "import {",
+      "  mergePlanItems, // pure; no db",
+      "  other,",
+      '} from "./commented";',
+      '/* note */ import "./after-block-comment";',
+      'const x = 1; import { y } from "./after-statement";',
+      'export * from "./reexport";',
+      'export { z } from "./named-reexport";',
+    ].join("\n");
+    expect(moduleSpecifiers(src)).toEqual([
+      "./commented",
+      "./after-block-comment",
+      "./after-statement",
+      "./reexport",
+      "./named-reexport",
+    ]);
+  });
+
+  it("skips type-only imports and exports, and dynamic import()", () => {
+    const src = [
+      'import type { A } from "./type-only";',
+      'import { type B, type C } from "./all-type";',
+      'import D, { type E } from "./default-plus-type";',
+      'export type { F } from "./type-export";',
+      'const lazy = () => import("./dynamic");',
+    ].join("\n");
+    expect(moduleSpecifiers(src)).toEqual(["./default-plus-type"]);
   });
 });

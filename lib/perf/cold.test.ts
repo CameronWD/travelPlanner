@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { coldOn, markCold, resetColdForTests, takeColdTiming, withColdTiming } from "./cold";
 
+const COLD_KEY = "__travelPlannerColdTiming";
+
 beforeEach(() => {
   vi.stubEnv("PERF_COLD", "");
   vi.stubEnv("VERCEL_ENV", "");
@@ -73,5 +75,32 @@ describe("cold marks", () => {
     const second = await wrapped();
     expect(second.headers.get("Server-Timing")).toBeNull();
     expect(second.status).toBe(302);
+  });
+
+  it("withColdTiming keeps the CDN from replaying the header", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const wrapped = withColdTiming(async () => new Response("x"));
+    const first = await wrapped();
+    expect(first.headers.get("Vercel-CDN-Cache-Control")).toBe("no-store");
+    const second = await wrapped();
+    expect(second.headers.get("Vercel-CDN-Cache-Control")).toBeNull();
+  });
+
+  it("stops recording once the timing has been taken", () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    markCold("a");
+    takeColdTiming();
+    const stored = () => (globalThis as Record<string, unknown>)[COLD_KEY] as { marks: unknown[] };
+    const before = stored().marks.length;
+    markCold("b");
+    expect(stored().marks.length).toBe(before);
+  });
+
+  it("shares marks across separately loaded copies of the module", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    markCold("from-first");
+    vi.resetModules();
+    const second = await import("./cold");
+    expect(second.takeColdTiming()).toContain("from-first");
   });
 });
