@@ -86,6 +86,8 @@ Built in this batch (Cam, 2026-12-11):
 2. **The Share page imports no auth.** `mergePlanItems` moves to a pure module; a test walks the static imports of the Share page and both share photo routes and fails if `lib/auth/auth.ts` or `lib/guards.ts` is reachable.
 3. **R2 URLs are signed without the S3 SDK.** `lib/r2-presign.ts` signs a GET with `node:crypto`; a test proves it `===` the SDK's `getSignedUrl` across keys, options and dates. The R2 driver uses it; the S3 driver keeps the SDK. Uploads, deletes, reads and copies still use the SDK.
 
+Measured locally (five fresh processes each, medians; `docs/perf/2026-12-11-b5-cold.txt`): the share photo route's first request spends 330ms of CPU in the handler against 425ms, and answers in 212ms against 260ms; the Share page's first request costs 0.80s of CPU against 0.88s and answers in 404ms against 467ms, and no longer loads the auth module. Not yet measured on Vercel.
+
 Not in this batch, each needing its own decision: a lean session-only auth path for ordinary pages (security-critical); registering only stable MCP resource addresses; Prisma's smaller compiler build; route handlers avoiding React's `cache`.
 
 ## Batch 6 — Share photos: long CDN window, purged on the event
