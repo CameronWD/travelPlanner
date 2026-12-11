@@ -115,9 +115,6 @@ vi.mock("@/lib/holidays/trip-days", () => ({ loadHolidayLines: async () => new M
 const { dayWeatherMock } = vi.hoisted(() => ({ dayWeatherMock: vi.fn<(props: unknown) => null>(() => null) }));
 vi.mock("@/components/trip/day/day-weather", () => ({ DayWeather: dayWeatherMock }));
 vi.mock("@/lib/trip-slug-read", () => ({ tripSlugFor: async (id: string) => id }));
-// The loader's exchange rates come through lib/trip-shell-reads, whose activity
-// and fork readers import the auth guards; nothing here is guarded.
-vi.mock("@/lib/guards", () => ({}));
 vi.mock("@/components/trip/home/offline-line", () => ({
   OfflineLine: (p: { variant?: string }) => React.createElement("span", { "data-testid": "offline-line", "data-variant": p.variant ?? "full" }),
 }));

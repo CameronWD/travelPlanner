@@ -24,9 +24,7 @@ vi.mock("@/lib/booking-confirmations-loader", () => ({
 vi.mock("@/lib/flag-dismissals-read", () => ({ loadMarkedFineRows: vi.fn(async () => []) }));
 vi.mock("@/lib/hop-modes", () => ({ loadHopModes: vi.fn(async () => new Map()) }));
 vi.mock("@/lib/travel-times/read", () => ({ loadTravelLookupFor }));
-// The exchange rates (lib/trip-shell-reads) and Reminders import the auth
-// guards; nothing here is guarded.
-vi.mock("@/lib/guards", () => ({}));
+vi.mock("@/lib/reminder-reads", () => ({ listRemindersForTrip: vi.fn(async () => []) }));
 
 import { loadBookingConfirmationsToAdd } from "@/lib/booking-confirmations-loader";
 import { loadHomePlanningData, type HomePlanningData, type HomeTripInput } from "./desktop-home-loader";

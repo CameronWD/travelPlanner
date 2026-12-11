@@ -62,9 +62,6 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 vi.mock("@/lib/trip-slug-read", () => ({ tripSlugFor: async (id: string) => id }));
-// The loader's exchange rates come through lib/trip-shell-reads, whose activity
-// and fork readers import the auth guards; nothing here is guarded.
-vi.mock("@/lib/guards", () => ({}));
 // formatDayLabel: Still to book's subtitles (lib/still-to-book.ts) read it.
 vi.mock("@/lib/dates", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/dates")>()),

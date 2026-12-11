@@ -74,7 +74,3 @@ export const readTripShell = cache((tripId: string) => db.trip.findUnique({ wher
 export const readTripHeader = readTripShell;
 
 export type TripHeader = NonNullable<Awaited<ReturnType<typeof readTripShell>>>;
-
-export const readExchangeRates = cache((tripId: string) =>
-  db.exchangeRate.findMany({ where: { tripId }, select: { base: true, quote: true, rate: true } }),
-);

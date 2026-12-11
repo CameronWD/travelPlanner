@@ -59,7 +59,7 @@ import { ITEM_HOP_ORDER, homePointOf } from "@/lib/travel-times/hops";
 import { loadHopModes } from "@/lib/hop-modes";
 import { loadMarkedFineRows } from "@/lib/flag-dismissals-read";
 import { loadTravelLookupFor } from "@/lib/travel-times/read";
-import { readExchangeRates } from "@/lib/trip-shell-reads";
+import { readExchangeRates } from "@/lib/exchange-rate-reads";
 
 const COST_SELECT = {
   id: true,
