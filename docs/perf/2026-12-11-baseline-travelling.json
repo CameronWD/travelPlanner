@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-11T08:33:09.454Z",
+  "at": "2026-12-11T08:40:38.676Z",
   "baseUrl": "http://localhost:3000",
   "results": [
     {
@@ -8,18 +8,18 @@
       "ok": true,
       "queries": 96,
       "repeated": 23,
-      "dbMs": 2719,
-      "serverMs": 696,
+      "dbMs": 2619,
+      "serverMs": 673,
       "unstable": false
     },
     {
       "name": "Day",
       "path": "/trips/audit-photos-3/day/2026-12-11",
       "ok": true,
-      "queries": 89,
-      "repeated": 40,
-      "dbMs": 4762,
-      "serverMs": 1752,
+      "queries": 91,
+      "repeated": 42,
+      "dbMs": 4535,
+      "serverMs": 1709,
       "unstable": false
     },
     {
@@ -28,8 +28,8 @@
       "ok": true,
       "queries": 63,
       "repeated": 11,
-      "dbMs": 1020,
-      "serverMs": 388,
+      "dbMs": 1161,
+      "serverMs": 377,
       "unstable": false
     },
     {
@@ -38,19 +38,19 @@
       "ok": true,
       "queries": 44,
       "repeated": 8,
-      "dbMs": 985,
-      "serverMs": 332,
+      "dbMs": 888,
+      "serverMs": 320,
       "unstable": false
     },
     {
       "name": "Calendar",
       "path": "/trips/audit-photos-3/calendar",
       "ok": true,
-      "queries": 50,
-      "repeated": 8,
+      "queries": 51,
+      "repeated": 9,
       "dbMs": 1014,
-      "serverMs": 270,
-      "unstable": true
+      "serverMs": 272,
+      "unstable": false
     },
     {
       "name": "Summary",
@@ -58,8 +58,8 @@
       "ok": true,
       "queries": 47,
       "repeated": 11,
-      "dbMs": 1856,
-      "serverMs": 576,
+      "dbMs": 1732,
+      "serverMs": 557,
       "unstable": false
     },
     {
@@ -68,8 +68,8 @@
       "ok": true,
       "queries": 51,
       "repeated": 12,
-      "dbMs": 1253,
-      "serverMs": 316,
+      "dbMs": 1177,
+      "serverMs": 303,
       "unstable": false
     },
     {
@@ -78,8 +78,8 @@
       "ok": true,
       "queries": 71,
       "repeated": 16,
-      "dbMs": 899,
-      "serverMs": 340,
+      "dbMs": 956,
+      "serverMs": 339,
       "unstable": false
     },
     {
@@ -88,8 +88,8 @@
       "ok": true,
       "queries": 36,
       "repeated": 6,
-      "dbMs": 1302,
-      "serverMs": 513,
+      "dbMs": 2110,
+      "serverMs": 500,
       "unstable": false
     },
     {
@@ -98,8 +98,8 @@
       "ok": true,
       "queries": 40,
       "repeated": 8,
-      "dbMs": 699,
-      "serverMs": 268,
+      "dbMs": 850,
+      "serverMs": 258,
       "unstable": false
     },
     {
@@ -108,8 +108,8 @@
       "ok": true,
       "queries": 47,
       "repeated": 4,
-      "dbMs": 619,
-      "serverMs": 311,
+      "dbMs": 618,
+      "serverMs": 305,
       "unstable": false
     },
     {
@@ -118,8 +118,8 @@
       "ok": true,
       "queries": 17,
       "repeated": 2,
-      "dbMs": 225,
-      "serverMs": 562,
+      "dbMs": 209,
+      "serverMs": 552,
       "unstable": false
     },
     {
@@ -128,8 +128,8 @@
       "ok": true,
       "queries": 2,
       "repeated": 0,
-      "dbMs": 5,
-      "serverMs": 18,
+      "dbMs": 4,
+      "serverMs": 17,
       "unstable": false
     },
     {
