@@ -7,7 +7,7 @@
  * dialog open.
  */
 
-import Link from "next/link";
+import { AppLink } from "@/components/navigation/app-link";
 import type { Route } from "next";
 import { Map } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -35,9 +35,9 @@ export function DayMapPanel({
           Day map
         </h2>
         {openHref && model.points.length > 0 ? (
-          <Link href={openHref} className="text-meta font-extrabold text-primary hover:underline">
+          <AppLink href={openHref} className="text-meta font-extrabold text-primary hover:underline">
             Open
-          </Link>
+          </AppLink>
         ) : null}
       </div>
       {model.points.length === 0 ? (

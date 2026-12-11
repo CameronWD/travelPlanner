@@ -54,6 +54,7 @@ export function Sidebar({ user, isAdmin, adminQueue, trip, switcher, counts, tri
     >
       <div data-rail-scroll className="-mx-4 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-4 pb-1">
         <Link
+          prefetch={false}
           href="/trips"
           aria-label="Teepee, go to your trips"
           className="mb-gutter ml-1.5 flex w-fit items-center rounded-md"
@@ -84,7 +85,7 @@ export function SidebarTripPlaceholder({ trip }: { trip?: { id: string; name: st
   const dot = <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full border-2 border-border bg-coral" />;
   if (!trip) {
     return (
-      <Link href="/trips" className={cardClass}>
+      <Link prefetch={false} href="/trips" className={cardClass}>
         {dot}
         <span className="truncate text-body font-bold">Choose a trip</span>
       </Link>

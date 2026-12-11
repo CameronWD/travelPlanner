@@ -26,7 +26,7 @@ export function NeedsDatesEmpty({
       description="Firm up your stops on Plan and this page fills in."
       action={
         <Button asChild>
-          <Link href={planHref}>Firm up on Plan</Link>
+          <Link prefetch={false} href={planHref}>Firm up on Plan</Link>
         </Button>
       }
     />

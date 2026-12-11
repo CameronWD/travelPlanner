@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, fireEvent } from "@testing-library/react";
+
+const begin = vi.hoisted(() => vi.fn());
+vi.mock("next/link", async () => (await import("@/test/app-link-mock")).nextLinkMock);
+vi.mock("@/components/navigation/navigation-pending", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/navigation/navigation-pending")>()),
+  useBeginNavigation: () => begin,
+}));
 
 // journal/page.tsx is an async server component with DB calls.
 // We test the reading-width wrapper via an exported constant, plus (ARCH-DAT-6
@@ -53,22 +60,6 @@ vi.mock("@/components/ui/empty-state", () => ({
       <h3>{title}</h3>
       <p>{description}</p>
     </div>
-  ),
-}));
-// next/link renders a plain <a> in jsdom
-vi.mock("next/link", () => ({
-  useLinkStatus: () => ({ pending: false }),
-  default: ({
-    href,
-    children,
-    ...props
-  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
-    href: string;
-    children?: React.ReactNode;
-  }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
   ),
 }));
 
@@ -674,5 +665,32 @@ describe("Journal page — Playground kit shape (Task 13)", () => {
 
     expect(screen.getByTestId("empty-state")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "No journal entries yet" })).toBeInTheDocument();
+  });
+});
+
+describe("Journal page: a date heading (perf batch 3)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    requireTripAccessMock.mockResolvedValue({ user: { id: "me" }, membership: {} });
+  });
+
+  it("opens the day through AppLink, so the tap is reported, and does not prefetch it", async () => {
+    loadJournalWindowMock.mockReturnValue({ startDate: "2026-01-05", endDate: "2030-01-01", today: "2026-01-05" });
+    journalEntryFindManyMock.mockResolvedValue([
+      {
+        id: "entry-1",
+        date: "2026-01-05",
+        body: "Day one notes",
+        updatedAt: new Date("2026-01-05T20:00:00Z"),
+        authorId: "me",
+        author: { id: "me", name: "Cam", image: null },
+        photo: photoOf("p-entry-1", "me"),
+      },
+    ]);
+    render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
+    const link = within(screen.getByRole("heading", { level: 3, name: "2026-01-05" })).getByRole("link");
+    expect(link).toHaveAttribute("data-prefetch", "false");
+    fireEvent.click(link);
+    expect(begin).toHaveBeenCalledWith("/trips/trip-1/day/2026-01-05");
   });
 });

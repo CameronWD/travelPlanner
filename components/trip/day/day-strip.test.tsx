@@ -9,8 +9,9 @@ import type { StopLine } from "@/lib/day-view-model";
 import { setMatchMedia } from "@/test/setup";
 import { centredScrollLeft, STRIP_CHIP_GAP_PX } from "@/components/trip/day/strip-scroll";
 
+const linkPrefetch = vi.hoisted(() => new Map<string, unknown>());
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-vi.mock("next/link", () => ({ useLinkStatus: () => ({ pending: false }), default: ({ href, children, onNavigate, transitionTypes, scroll, ...rest }: any) => <a href={href} data-transition={Array.isArray(transitionTypes) ? transitionTypes.join(" ") : undefined} data-scroll={String(scroll)} onClick={(e) => { e.preventDefault(); onNavigate?.({ preventDefault() {} }); }} {...rest}>{children}</a> }));
+vi.mock("next/link", () => ({ useLinkStatus: () => ({ pending: false }), default: ({ href, children, onNavigate, transitionTypes, scroll, prefetch, ...rest }: any) => { linkPrefetch.set(href, prefetch); return <a href={href} data-transition={Array.isArray(transitionTypes) ? transitionTypes.join(" ") : undefined} data-scroll={String(scroll)} onClick={(e) => { e.preventDefault(); onNavigate?.({ preventDefault() {} }); }} {...rest}>{children}</a>; } }));
 const usage = vi.hoisted(() => ({ recordUsageDayChange: vi.fn(), recordUsageSwipe: vi.fn() }));
 vi.mock("@/lib/usage/client", () => usage);
 const push = vi.fn();
@@ -74,6 +75,13 @@ describe("DayStrip", () => {
     expect(lit(links[4])).toBe(true);
     expect(lit(links[3])).toBe(false);
   });
+  it("does not prefetch its chips: the carousel already holds the neighbouring days (perf batch 3)", () => {
+    linkPrefetch.clear();
+    render(<DayStrip tripId="t1" dates={dates} line={segments} size="desktop" />);
+    expect(linkPrefetch.size).toBe(5);
+    for (const value of linkPrefetch.values()) expect(value).toBe(false);
+  });
+
   it("shows weekday, date and up to three dots", () => {
     render(<DayStrip tripId="t1" dates={dates} line={segments} size="desktop" />);
     const fri = screen.getByRole("link", { name: /Fri 11 Dec, 3 things planned/ });

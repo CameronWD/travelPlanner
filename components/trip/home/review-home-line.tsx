@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 export function ReviewHomeLine({ text, href, className }: { text: string; href: Route; className?: string }) {
   return (
     <Link
+      prefetch={false}
       href={href}
       className={cn(
         "flex min-h-11 items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2 text-body font-semibold text-foreground hover:bg-muted",

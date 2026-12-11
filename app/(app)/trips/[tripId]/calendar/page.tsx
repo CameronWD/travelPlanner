@@ -81,7 +81,7 @@ export default async function CalendarPage({
         description="Pick when you leave and your stops fill the calendar."
         action={
           <Button asChild>
-            <Link href={tripPath(slug, "/settings")}>
+            <Link prefetch={false} href={tripPath(slug, "/settings")}>
               <CalendarDays aria-hidden="true" />
               Set dates
             </Link>
@@ -100,7 +100,7 @@ export default async function CalendarPage({
           <Button asChild>
             {/* `?add=stop` is the Plan page's existing open-the-add-stop-sheet param
                 (ItineraryManager reads it via useSearchParams and strips it). */}
-            <Link href={tripPath(slug, "/plan?add=stop")}>
+            <Link prefetch={false} href={tripPath(slug, "/plan?add=stop")}>
               <Plus aria-hidden="true" />
               Add a stop
             </Link>

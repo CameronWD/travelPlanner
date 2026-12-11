@@ -144,6 +144,7 @@ function Go({
 function SiteLink({ href, children }: { href: "/globe" | "/account" | "/trips" | "/trips/new"; children: React.ReactNode }) {
   return (
     <Link
+      prefetch={false}
       href={href}
       className="font-semibold text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
     >

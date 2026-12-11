@@ -94,6 +94,7 @@ export function WhatsNewCard({
 
       {overflow > 0 ? (
         <Link
+          prefetch={false}
           href="/whats-new"
           className="mt-3 inline-block text-body font-semibold text-primary underline-offset-4 hover:underline"
         >

@@ -25,10 +25,10 @@ export function VariantBanner({ tripId, variantName }: { tripId: string; variant
       </p>
       <div className="flex shrink-0 items-center gap-2">
         <Button asChild size="sm" variant="outline">
-          <Link href={pathname as Route}>Switch to real plan</Link>
+          <Link prefetch={false} href={pathname as Route}>Switch to real plan</Link>
         </Button>
         <Button asChild size="sm" variant="ghost">
-          <Link href={tripHref("/compare")}>Compare</Link>
+          <Link prefetch={false} href={tripHref("/compare")}>Compare</Link>
         </Button>
       </div>
     </div>

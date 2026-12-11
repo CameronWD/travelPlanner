@@ -464,7 +464,7 @@ function RevealNudges({ nudges }: { nudges: TravellingLeadView["revealNudges"] }
       <ul className="flex flex-col gap-1.5">
         {nudges.map((n) => (
           <li key={n.id}>
-            <Link href={n.href} className="inline-flex items-center gap-1.5 text-body font-bold text-foreground hover:underline">
+            <Link prefetch={false} href={n.href} className="inline-flex items-center gap-1.5 text-body font-bold text-foreground hover:underline">
               {n.title}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>

@@ -227,6 +227,7 @@ export function TravelsMapCard({ trips, variant, empty = false, className }: Tra
       ) : null}
       {!mobile ? (
         <Link
+          prefetch={false}
           href="/globe"
           className="absolute bottom-4 right-4 z-map-overlay shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-card px-3.5 py-1.5 text-meta font-bold text-foreground shadow-hard-1"
         >
@@ -244,7 +245,7 @@ export function TravelsMapCard({ trips, variant, empty = false, className }: Tra
   );
   if (mobile) {
     return (
-      <Link href="/globe" aria-label="Your travels, open the Globe" className={cn(card, "block")}>
+      <Link prefetch={false} href="/globe" aria-label="Your travels, open the Globe" className={cn(card, "block")}>
         {body}
       </Link>
     );

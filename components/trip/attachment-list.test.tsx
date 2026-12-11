@@ -1,5 +1,13 @@
+import type { Route } from "next";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+
+const begin = vi.hoisted(() => vi.fn());
+vi.mock("next/link", async () => (await import("@/test/app-link-mock")).nextLinkMock);
+vi.mock("@/components/navigation/navigation-pending", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/navigation/navigation-pending")>()),
+  useBeginNavigation: () => begin,
+}));
 import userEvent from "@testing-library/user-event";
 import { StrictMode, useState, type FormEvent } from "react";
 
@@ -936,5 +944,17 @@ describe("AttachmentList", () => {
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith({ variant: "destructive", title: "You can’t delete someone else's file." }),
     );
+  });
+});
+
+describe("AttachmentList: an owner on a day (perf batch 3)", () => {
+  it("opens the day through AppLink, so the tap is reported, and does not prefetch it", async () => {
+    begin.mockClear();
+    render(<AttachmentList tripId="trip-1" targetType="TRIP" attachments={[{ ...sampleAttachments[0], owner: { label: "Colosseum", href: "/trips/t1/day/2026-12-05" as Route } }]} />);
+    const link = screen.getByRole("link", { name: "Colosseum" });
+    expect(link).toHaveAttribute("data-prefetch", "false");
+    expect(link.getAttribute("href")).toMatch(/\/day\/\d{4}-\d{2}-\d{2}/);
+    fireEvent.click(link);
+    expect(begin).toHaveBeenCalledWith(link.getAttribute("href"));
   });
 });

@@ -1,7 +1,14 @@
 import { SOMETHING_WENT_WRONG } from "@/components/ui/action-failure";
 import type { Route } from "next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within, fireEvent } from "@testing-library/react";
+
+const begin = vi.hoisted(() => vi.fn());
+vi.mock("next/link", async () => (await import("@/test/app-link-mock")).nextLinkMock);
+vi.mock("@/components/navigation/navigation-pending", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/navigation/navigation-pending")>()),
+  useBeginNavigation: () => begin,
+}));
 import userEvent from "@testing-library/user-event";
 
 const setAttachmentTitle = vi.fn();
@@ -230,5 +237,17 @@ describe("FilesIndex", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(await within(dialog).findByText("Title must be 120 characters or fewer.")).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("FilesIndex: a confirmation row to a day (perf batch 3)", () => {
+  it("opens the day through AppLink, so the tap is reported, and does not prefetch it", async () => {
+    begin.mockClear();
+    renderIndex({ toAdd });
+    const link = screen.getByRole("link", { name: /Louvre/ });
+    expect(link).toHaveAttribute("data-prefetch", "false");
+    expect(link.getAttribute("href")).toMatch(/\/day\/\d{4}-\d{2}-\d{2}/);
+    fireEvent.click(link);
+    expect(begin).toHaveBeenCalledWith(link.getAttribute("href"));
   });
 });

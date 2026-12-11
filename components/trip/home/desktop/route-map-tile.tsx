@@ -114,6 +114,7 @@ export function RouteMapTile({ stops, tripId, stopCount, mountWhen = true, compa
           }
           action={
             <Link
+              prefetch={false}
               href={tripHref("/plan?add=stop")}
               className="inline-flex min-h-11 items-center rounded-full border-2 border-border bg-primary px-4 text-body font-bold text-primary-foreground shadow-hard-2"
             >

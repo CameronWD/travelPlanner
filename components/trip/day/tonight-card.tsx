@@ -59,7 +59,7 @@ export function TonightCard({
   if (!tonight) {
     return (
       <StayCard data-slot="tonight-card" className={shell} label="Tonight" icon={Bed} name="No bed yet">
-        <Link href={planHref} className="inline-flex min-h-11 items-center self-start text-meta font-bold underline underline-offset-2 md:min-h-0">
+        <Link prefetch={false} href={planHref} className="inline-flex min-h-11 items-center self-start text-meta font-bold underline underline-offset-2 md:min-h-0">
           + Add a stay
         </Link>
       </StayCard>
@@ -136,7 +136,7 @@ export function TonightCard({
           {tonight.checkInTime ? <p>{`Check-in ${tonight.checkInTime}`}</p> : null}
           {tonight.checkOutTime ? <p>{`Check-out ${tonight.checkOutTime}`}</p> : null}
           {tonight.notes ? <p className="whitespace-pre-line font-semibold">{tonight.notes}</p> : null}
-          <Link href={planHref} className="inline-flex min-h-11 items-center self-start font-bold underline underline-offset-2 md:min-h-0">
+          <Link prefetch={false} href={planHref} className="inline-flex min-h-11 items-center self-start font-bold underline underline-offset-2 md:min-h-0">
             Edit in plan
           </Link>
         </div>
@@ -187,7 +187,7 @@ function TonightTop({
         </Button>
       ) : null}
       <AttachmentLinks attachments={attachments} />
-      <Link href={planHref} className="inline-flex min-h-11 items-center self-start font-bold underline underline-offset-2">
+      <Link prefetch={false} href={planHref} className="inline-flex min-h-11 items-center self-start font-bold underline underline-offset-2">
         Edit in plan
       </Link>
     </div>

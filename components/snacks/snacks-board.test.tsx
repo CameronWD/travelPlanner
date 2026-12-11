@@ -1,4 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, fireEvent } from "@testing-library/react";
+
+const begin = vi.hoisted(() => vi.fn());
+vi.mock("next/link", async () => (await import("@/test/app-link-mock")).nextLinkMock);
+vi.mock("@/components/navigation/navigation-pending", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/navigation/navigation-pending")>()),
+  useBeginNavigation: () => begin,
+}));
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { viewVerdicts, type RawVerdict, type SnackView } from "@/lib/snacks";
@@ -14,13 +21,6 @@ vi.mock("@/components/snacks/pending-snack-card", () => ({
 }));
 vi.mock("@/components/snacks/snack-form-sheet", () => ({
   SnackFormSheet: ({ open, date }: { open: boolean; date: string }) => (open ? <div role="dialog" data-date={date} /> : null),
-}));
-vi.mock("next/link", () => ({
-  default: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
 }));
 
 import { SnacksBoard, type SnacksBoardProps } from "./snacks-board";
@@ -194,5 +194,17 @@ describe("SnacksBoard", () => {
 
     await user.click(screen.getAllByRole("button", { name: "Add a snack" })[0]);
     expect(screen.getByRole("dialog")).toHaveAttribute("data-date", "2026-12-05");
+  });
+});
+
+describe("SnacksBoard: a day heading (perf batch 3)", () => {
+  it("opens the day through AppLink, so the tap is reported, and does not prefetch it", async () => {
+    begin.mockClear();
+    renderBoard([snack("Pretzel", "2026-12-05", both(4, 5), "2026-12-05T10:00:00.000Z")]);
+    const link = within(within(everySection()).getAllByRole("heading", { level: 3 })[0]).getByRole("link");
+    expect(link).toHaveAttribute("data-prefetch", "false");
+    expect(link.getAttribute("href")).toMatch(/\/day\/\d{4}-\d{2}-\d{2}/);
+    fireEvent.click(link);
+    expect(begin).toHaveBeenCalledWith(link.getAttribute("href"));
   });
 });

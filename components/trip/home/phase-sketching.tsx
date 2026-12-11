@@ -46,7 +46,7 @@ export async function PhaseSketching({
           description="Add the first place. The route fills in as you go."
           action={
             <Button asChild>
-              <Link href={tripPath(slug, "/plan?add=stop")}>+ Add a place</Link>
+              <Link prefetch={false} href={tripPath(slug, "/plan?add=stop")}>+ Add a place</Link>
             </Button>
           }
         />
@@ -71,7 +71,7 @@ export async function PhaseSketching({
         </p>
         <div className="mt-4">
           <Button asChild>
-            <Link href={tripPath(slug, "/plan")}>Firm up →</Link>
+            <Link prefetch={false} href={tripPath(slug, "/plan")}>Firm up →</Link>
           </Button>
         </div>
       </Card>

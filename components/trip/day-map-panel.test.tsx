@@ -1,5 +1,13 @@
+import type { Route } from "next";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
+
+const begin = vi.hoisted(() => vi.fn());
+vi.mock("next/link", async () => (await import("@/test/app-link-mock")).nextLinkMock);
+vi.mock("@/components/navigation/navigation-pending", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/navigation/navigation-pending")>()),
+  useBeginNavigation: () => begin,
+}));
 import { DayMapPanel } from "./day-map-panel";
 import type { DayMapModel } from "@/lib/day-map";
 
@@ -82,5 +90,17 @@ describe("DayMapPanel (desktop Travelling Home tile, spec D)", () => {
     } finally {
       setMatchMedia((q) => q === "(min-width: 640px)");
     }
+  });
+});
+
+describe("DayMapPanel: Open (perf batch 3)", () => {
+  it("opens the day through AppLink, so the tap is reported, and does not prefetch it", async () => {
+    begin.mockClear();
+    render(<DayMapPanel tripId="trip-1" model={nonEmptyModel} openHref={"/trips/t1/day/2026-12-08?map=1" as Route} />);
+    const link = screen.getByRole("link", { name: "Open" });
+    expect(link).toHaveAttribute("data-prefetch", "false");
+    expect(link.getAttribute("href")).toMatch(/\/day\/\d{4}-\d{2}-\d{2}/);
+    fireEvent.click(link);
+    expect(begin).toHaveBeenCalledWith(link.getAttribute("href"));
   });
 });

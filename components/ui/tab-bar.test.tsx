@@ -12,14 +12,16 @@ vi.mock("next/link", () => ({
     onNavigate,
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- stripped so it never reaches the DOM
     transitionTypes: _t,
+    prefetch,
     ...rest
   }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
     href: string;
+    prefetch?: boolean | "auto" | null;
     children?: React.ReactNode;
     onNavigate?: (e: { preventDefault: () => void }) => void;
     transitionTypes?: unknown;
   }) => (
-    <a href={href} onClick={(e) => { e.preventDefault(); onNavigate?.({ preventDefault() {} }); }} {...rest}>{children}</a>
+    <a href={href} data-prefetch={prefetch === undefined ? undefined : String(prefetch)} onClick={(e) => { e.preventDefault(); onNavigate?.({ preventDefault() {} }); }} {...rest}>{children}</a>
   ),
 }));
 
@@ -102,5 +104,10 @@ describe("TabBar", () => {
     expect(screen.getByRole("link", { name: "Days" })).toBeTruthy();
     expect(spy.mock.calls.flat().join(" ")).not.toContain("same key");
     spy.mockRestore();
+  });
+
+  it("prefetches its tabs (the only links that do)", () => {
+    render(<TabBar items={items} />);
+    for (const name of ["Home", "Plan"]) expect(screen.getByRole("link", { name })).toHaveAttribute("data-prefetch", "auto");
   });
 });

@@ -7,7 +7,7 @@
  */
 
 import type { Route } from "next";
-import Link from "next/link";
+import { AppLink } from "@/components/navigation/app-link";
 import { AlertTriangle, Info, CheckCircle2, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { flagDisplayMessage, flagMissingLeg, canMarkFine, type Flag } from "@/lib/flags";
@@ -106,17 +106,17 @@ function FlagRow({ flag, tripId, tripBasePath }: { flag: Flag; tripId: string; t
         {icon}
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
           {link ? (
-            <Link href={link} className={cn(text, "hover:underline")}>
+            <AppLink href={link} className={cn(text, "hover:underline")}>
               {message}
-            </Link>
+            </AppLink>
           ) : (
             <span className={text}>{message}</span>
           )}
           <div className="flex flex-wrap items-center gap-2">
             {missingLeg && link ? (
-              <Link href={link} className={ACTION_CHIP}>
+              <AppLink href={link} className={ACTION_CHIP} pendingClassName="translate-y-px bg-coral shadow-none">
                 {missingLeg.label}
-              </Link>
+              </AppLink>
             ) : null}
             {flag.rearrive ? <SetArrivalButton tripId={tripId} rearrive={flag.rearrive} /> : null}
             {markFine ? (
@@ -138,9 +138,9 @@ function FlagRow({ flag, tripId, tripBasePath }: { flag: Flag; tripId: string; t
     </div>
   );
   return link ? (
-    <Link href={link} className="block">
+    <AppLink href={link} className="block">
       {content}
-    </Link>
+    </AppLink>
   ) : (
     content
   );
@@ -183,12 +183,12 @@ function DayGroup({
       </summary>
       <div className="mt-3 flex flex-col gap-2">
         {group.dateISO && (
-          <Link
+          <AppLink
             href={tripSubPath(tripBasePath, `/day/${group.dateISO}`)}
             className="text-meta font-semibold text-muted-foreground hover:underline"
           >
             Open the day
-          </Link>
+          </AppLink>
         )}
         {group.warnings.map((flag) => (
           <FlagRow key={flag.id} flag={flag} tripId={tripId} tripBasePath={tripBasePath} />

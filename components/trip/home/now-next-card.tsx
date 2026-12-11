@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Route } from "next";
-import Link from "next/link";
+import { AppLink } from "@/components/navigation/app-link";
 import { Bed, Map, Navigation } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,10 +31,10 @@ export function NowNextCard({
 }) {
   const dayMap = (
     <Button asChild variant="secondary" size="md" className={TILE}>
-      <Link href={dayMapHref}>
+      <AppLink href={dayMapHref} pendingClassName="translate-y-px bg-coral shadow-none">
         <Map aria-hidden="true" />
         Day map
-      </Link>
+      </AppLink>
     </Button>
   );
 

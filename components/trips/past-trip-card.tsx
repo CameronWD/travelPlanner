@@ -7,7 +7,7 @@ const PAST_TRIP_HREF = "/trips/new?past=1";
 export function PastTripCard({ variant }: { variant: "desktop" | "mobile" }) {
   if (variant === "mobile") {
     return (
-      <Link href={PAST_TRIP_HREF} className="flex min-h-14 items-center gap-3 rounded-lg border-2 border-border bg-card px-3.5 py-3 shadow-hard-1">
+      <Link prefetch={false} href={PAST_TRIP_HREF} className="flex min-h-14 items-center gap-3 rounded-lg border-2 border-border bg-card px-3.5 py-3 shadow-hard-1">
         <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-sm border-2 border-border bg-teal font-display text-title font-extrabold">+</span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-body font-bold text-foreground">Already been somewhere?</span>
@@ -22,7 +22,7 @@ export function PastTripCard({ variant }: { variant: "desktop" | "mobile" }) {
       <span className="self-start whitespace-nowrap shrink-0 rounded-full border-2 border-border bg-teal px-2.5 py-1 text-caption font-extrabold tracking-[0.08em] text-on-accent">ALREADY BEEN?</span>
       <h2 className="mt-auto font-display text-page font-extrabold leading-[1.05]">Log a past trip</h2>
       <p className="mt-1.5 text-body leading-[1.45] text-foreground">Add where you went and when. It goes on your map and counts toward your tally.</p>
-      <Link href={PAST_TRIP_HREF} className="mt-4 inline-flex h-11 w-fit shrink-0 items-center whitespace-nowrap rounded-full border-2 border-border bg-card px-gutter text-body font-extrabold text-foreground shadow-hard-1">
+      <Link prefetch={false} href={PAST_TRIP_HREF} className="mt-4 inline-flex h-11 w-fit shrink-0 items-center whitespace-nowrap rounded-full border-2 border-border bg-card px-gutter text-body font-extrabold text-foreground shadow-hard-1">
         + Past trip
       </Link>
     </section>

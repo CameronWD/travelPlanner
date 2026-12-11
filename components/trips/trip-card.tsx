@@ -20,6 +20,7 @@ export type { TripCardModel };
 export function StretchedLink({ model, className }: { model: TripCardModel; className?: string }) {
   return (
     <Link
+      prefetch={false}
       href={model.href}
       aria-label={cardAccessibleName(model.name, model.kind, model.big)}
       className={cn("absolute inset-0 z-0 rounded-[inherit] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring", className)}
@@ -79,7 +80,7 @@ export function TripCard({ model }: { model: TripCardModel }) {
         <BigNumberBlock big={model.big} numberClass={`${HERO_NUMBER} leading-[0.85] tracking-[-0.05em] ${HERO_NUMBER_MD}`} unitClass="text-body leading-[1.02]" />
         <h2 className="mt-3 truncate font-display text-section font-extrabold leading-[1.1]">{model.name}</h2>
         {kind === "idea" ? (
-          <Link href={tripPath(model.ref, "/settings")} className="relative z-10 mt-1 inline-block text-meta font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring md:text-body">
+          <Link prefetch={false} href={tripPath(model.ref, "/settings")} className="relative z-10 mt-1 inline-block text-meta font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring md:text-body">
             {model.dateLine}
           </Link>
         ) : (

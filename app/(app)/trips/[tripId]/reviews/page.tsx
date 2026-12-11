@@ -91,7 +91,7 @@ export default async function ReviewsPage({
             </div>
             <p className="text-meta text-muted-foreground">{shown.byLine}</p>
             {!shown.isLatest ? (
-              <Link href={tripPath(slug, "/reviews")} className="w-fit text-meta font-semibold underline underline-offset-2">
+              <Link prefetch={false} href={tripPath(slug, "/reviews")} className="w-fit text-meta font-semibold underline underline-offset-2">
                 See the latest Review
               </Link>
             ) : null}

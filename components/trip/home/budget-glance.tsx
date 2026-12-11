@@ -18,7 +18,7 @@ interface BudgetGlanceProps {
 export function BudgetGlance({ costTotalMinor, paidTotalMinor, homeCurrency, href }: BudgetGlanceProps) {
   const pct = paidPct(paidTotalMinor, costTotalMinor);
   return (
-    <Link href={href} className="block rounded-lg">
+    <Link prefetch={false} href={href} className="block rounded-lg">
       <StatCard
         tone="sun"
         label="Paid so far"

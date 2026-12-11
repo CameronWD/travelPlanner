@@ -214,6 +214,7 @@ export function NotificationBell({ tripId, unreadCount, recent, className, place
         )}
 
         <Link
+          prefetch={false}
           href={tripHref("/activity")}
           className="flex h-12 items-center justify-center border-t-2 border-border text-meta font-extrabold text-foreground hover:bg-muted"
         >

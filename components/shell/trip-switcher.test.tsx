@@ -3,8 +3,8 @@ import { render, screen, within } from "@testing-library/react";
 
 vi.mock("next/link", () => ({
   useLinkStatus: () => ({ pending: false }),
-  default: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; children?: React.ReactNode }) => (
-    <a href={href} {...props}>{children}</a>
+  default: ({ href, children, prefetch, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; children?: React.ReactNode; prefetch?: boolean | "auto" | null }) => (
+    <a href={href} data-prefetch={prefetch === undefined ? undefined : String(prefetch)} {...props}>{children}</a>
   ),
 }));
 // Radix only renders menu content when open; stub so the menu is always inspectable.
@@ -140,5 +140,14 @@ describe("TripSwitcherFromContext", () => {
     const menu = screen.getByTestId("switcher-menu");
     expect(within(menu).getByRole("link", { name: /brand new trip/i })).toHaveAttribute("aria-current", "page");
     expect(within(menu).getByRole("link", { name: /japan spring/i })).not.toHaveAttribute("aria-current");
+  });
+});
+
+describe("TripSwitcher links (perf batch 3)", () => {
+  it("prefetches none of its links", () => {
+    render(<TripSwitcher current={CURRENT} trips={TRIPS} />);
+    const links = within(screen.getByTestId("switcher-menu")).getAllByRole("link");
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(link).toHaveAttribute("data-prefetch", "false");
   });
 });

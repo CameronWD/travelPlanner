@@ -74,7 +74,7 @@ function TabBar({ items, className, "aria-label": ariaLabel = "Main" }: { items:
             return <React.Fragment key={it.label}>{it.render(active)}</React.Fragment>;
           }
           return (
-            <AppLink key={it.label} href={it.href} aria-current={matches(it, pathname) ? "page" : undefined}
+            <AppLink key={it.label} href={it.href} prefetch="auto" aria-current={matches(it, pathname) ? "page" : undefined}
               aria-label={it["aria-label"]}
               data-pending={pendingPathname != null && matches(it, pendingPathname) ? "true" : undefined}
               className={cn("relative flex h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 truncate rounded-md text-meta transition-colors duration-fast", active ? "font-extrabold text-on-accent" : "font-semibold text-muted-foreground")}>

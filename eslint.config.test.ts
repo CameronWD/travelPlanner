@@ -157,6 +157,34 @@ const DESIGN_CASES: [string, string, string, boolean][] = [
   ["the design rule on a mustImport file", "app/(app)/trips/[tripId]/files/page.tsx", `${VIS}\n${jsx('"text-sm"')}`, true],
 ];
 
+const LINK = 'import Link from "next/link";\n';
+const bare = `${LINK}export const a = <Link href="/x">x</Link>;`;
+const off = `${LINK}export const a = <Link href="/x" prefetch={false}>x</Link>;`;
+
+// [what, file, code, reported?]
+const PREFETCH_CASES: [string, string, string, boolean][] = [
+  ["a bare Link in a trip component", "components/trip/probe.tsx", bare, true],
+  ["a Link with prefetch={false}", "components/trip/probe.tsx", off, false],
+  ["a bare Link in the shell", "components/shell/probe.tsx", bare, true],
+  ["a bare Link in an app page", "app/(app)/trips/[tripId]/probe/page.tsx", bare, true],
+  ["a bare as={Link}", "components/trip/probe.tsx", `${LINK}export const a = <Row as={Link} href="/x" />;`, true],
+  ["as={Link} with prefetch={false}", "components/trip/probe.tsx", `${LINK}export const a = <Row as={Link} href="/x" prefetch={false} />;`, false],
+  ["a Link that is not next/link", "components/trip/probe.tsx", 'import { Link } from "lucide-react";\nexport const a = <Link />;', false],
+  ["a bare Link on a mustImport file", "app/(app)/trips/[tripId]/layout.tsx", `${VIS}\n${bare}`, true],
+  ["a design rule still fires in the narrow zone", "components/trip/probe.tsx", jsx('"text-sm"'), true],
+  ["an import boundary still fires in the narrow zone", "components/trip/probe.tsx", 'import { db } from "@/lib/db";', true],
+  ["a share page", "app/share/[token]/probe.tsx", bare, false],
+  ["an (app) error file", "app/(app)/trips/[tripId]/plan/error.tsx", bare, false],
+  ["an (app) not-found file", "app/(app)/not-found.tsx", bare, false],
+  ["a component outside the scope", "components/legal/probe.tsx", bare, false],
+];
+
+describe("prefetch only where asked (eslint.config.mjs, perf batch 3)", { timeout: 30_000 }, () => {
+  it.each(PREFETCH_CASES)("%s", async (_what, file, code, expected) => {
+    expect(await reports(file, code)).toBe(expected);
+  });
+});
+
 describe("design scales (eslint.config.mjs, design-foundations batch B)", { timeout: 30_000 }, () => {
   it.each(DESIGN_CASES)("%s", async (_what, file, code, expected) => {
     expect(await reports(file, code)).toBe(expected);

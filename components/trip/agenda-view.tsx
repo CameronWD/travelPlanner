@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { AppLink } from "@/components/navigation/app-link";
 import { formatLongDate } from "@/lib/dates";
 import { countsTowardDay, type DayPlan, type TransportDepartureEntry } from "@/lib/itinerary";
 import { TRANSPORT_MODE_META } from "@/lib/transport";
@@ -66,7 +66,7 @@ export function AgendaView({ tripId, days, todayISO: today, dayTitles, stopNames
 
         return (
           <li key={day.dateISO}>
-            <Link
+            <AppLink
               href={tripHref(`/day/${day.dateISO}`)}
               id={isToday ? "agenda-today" : undefined}
               aria-current={isToday ? "date" : undefined}
@@ -85,7 +85,7 @@ export function AgendaView({ tripId, days, todayISO: today, dayTitles, stopNames
                 {line && <span className="min-w-0 flex-1 truncate whitespace-nowrap text-meta text-muted-foreground">{line}</span>}
               </span>
               {title && <span className="truncate text-meta font-bold text-foreground">{title}</span>}
-            </Link>
+            </AppLink>
           </li>
         );
       })}

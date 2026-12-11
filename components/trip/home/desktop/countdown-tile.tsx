@@ -154,6 +154,7 @@ export function CountdownTile({ href, status, countdown, firstLeg, cover, tripId
     >
       <h2 className="sr-only">Countdown</h2>
       <Link
+        prefetch={false}
         href={href}
         aria-label={`${label}. Open the Plan`}
         className="absolute inset-0 z-0 rounded-[inherit] focus-visible:outline-[3px] focus-visible:-outline-offset-4 focus-visible:outline-ring"
