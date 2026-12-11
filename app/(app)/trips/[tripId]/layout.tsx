@@ -25,7 +25,7 @@ import { MobileTabBar } from "@/components/trip/mobile-tab-bar";
 import { NotificationBell } from "@/components/trip/notification-bell";
 import { ShareChooserMount, ShareTripButton } from "@/components/trip/share-chooser";
 import { TravellersSheet } from "@/components/trip/travellers-sheet";
-import { ForkSwitcher } from "@/components/trip/fork-switcher";
+import { ForkSwitcherLazy } from "@/components/trip/fork-switcher-lazy";
 import { OfflineWarmer } from "@/components/offline-warmer";
 import { SavedCopyLine } from "@/components/trip/saved-copy-line";
 import { TripRefresher } from "@/components/trip/trip-refresher";
@@ -248,7 +248,7 @@ export default async function TripLayout({
                         </TravellersSheet>
                       )}
                       {canShowForkSwitcher && (
-                        <ForkSwitcher
+                        <ForkSwitcherLazy
                           tripId={tripId}
                           forks={forks}
                           phase={tripPhase}
