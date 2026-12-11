@@ -59,7 +59,7 @@ Amended 2026-12-11 after the prefetch behaviour was checked against Next 16.4.6 
 - An action that already revalidates is not followed by `router.refresh()` (booking-confirmation marker, nothing-to-attach switch, set-arrival button, itinerary manager arrival, trip-details rename). The review-run panel keeps its refresh: its pending state relies on it.
 - Marking notifications read clears every mounted bell through a shared client store, without re-rendering the layout and page. A newer activity brings the dot back.
 - Sidebar counts are fetched by the client from a route handler only when the sidebar is shown (1280px and wider), not computed on every trip-layout render. Accepted: at that width the counts appear one round trip after the page and after each edit; a page saved for offline at that width shows none.
-- Left alone: the Home preloader (ADR 0083), `TripRefresher`, share-page links.
+- Left alone: the Home preloader (ADR 0083), `TripRefresher`, share-page links, and the links on the public landing, sign-in, terms and legal pages (cheap static pages, outside the signed-in app).
 
 ## Batch 4 — Offline warm-up downloads only what changed
 - The server keeps a last-changed time per scope per Trip, written in `revalidateTrip` (the scopes in `lib/revalidate.ts`). Needs a migration.
@@ -88,3 +88,4 @@ Not diagnosed. Local build traces: the share photo redirect 22 MB, the avatar re
 
 ## Checking it worked
 Per batch: harness numbers before and after, in the merge commit message. After Cam deploys the project branch: the same `vercel metrics` queries as the baseline, compared a few days later.
+- `docs/perf/2026-12-11-prefetch-baseline.json` was classified before the classify rule order was fixed, so its per-kind rows are not comparable with later runs; its non-asset totals are.

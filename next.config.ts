@@ -39,6 +39,8 @@ const nextConfig: NextConfig = {
     // ADR 0063: a dynamic page seen in the last 5 minutes is served from the
     // client router cache, so stepping back is instant. Every mutation
     // revalidates or refreshes, so the Traveller's own edits are never stale.
+    // Marking notifications read does neither: the bells clear through the
+    // unread store (ADR 0063, amendment 2026-12-11).
     staleTimes: { dynamic: 300 },
   },
   async headers() {

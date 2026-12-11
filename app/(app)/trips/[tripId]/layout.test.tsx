@@ -86,12 +86,6 @@ vi.mock("@/components/shell/trip-switcher", () => ({
   ),
 }));
 vi.mock("@/lib/db", () => ({ db: mockDb }));
-const { loadNavCountsMock, loadMoneyDueCountMock } = vi.hoisted(() => ({
-  loadNavCountsMock: vi.fn(async () => ({ flags: 1, wishlist: 1 })),
-  loadMoneyDueCountMock: vi.fn(async () => 1),
-}));
-vi.mock("@/lib/nav-counts", () => ({ loadNavCounts: loadNavCountsMock }));
-vi.mock("@/lib/money/due-count", () => ({ loadMoneyDueCount: loadMoneyDueCountMock }));
 vi.mock("@/lib/guards", () => ({
   requireTripAccess: requireTripAccessMock,
 }));
@@ -353,8 +347,6 @@ describe("TripLayout", () => {
     expect(stamp).toBeGreaterThanOrEqual(before);
     expect(stamp).toBeLessThanOrEqual(after);
     expect(sidebar).toHaveAttribute("data-has-counts", "no");
-    expect(loadNavCountsMock).not.toHaveBeenCalled();
-    expect(loadMoneyDueCountMock).not.toHaveBeenCalled();
   });
 
   it("puts a pill-variant switcher in the trip header, shown only 768–1279px (md:flex xl:hidden)", async () => {
