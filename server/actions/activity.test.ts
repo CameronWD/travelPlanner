@@ -69,6 +69,12 @@ describe("markAllRead", () => {
     );
   });
 
+  it("returns the readAt it wrote as an ISO string", async () => {
+    const result = await markAllRead(TRIP_ID);
+    const written = tripMemberUpdateManyMock.mock.calls[0][0].data.lastReadActivityAt as Date;
+    expect(result).toEqual({ success: true, readAt: written.toISOString() });
+  });
+
   it("is access-checked before the write", async () => {
     // markAllRead's guard is requireUser (not requireTripAccess) — it scopes
     // the update by tripId + the caller's own userId rather than checking
