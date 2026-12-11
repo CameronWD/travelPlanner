@@ -29,6 +29,7 @@
     "audit:nav": "tsx scripts/nav-audit.ts",
     "perf:measure": "tsx scripts/perf-measure.ts",
     "audit:offline": "tsx scripts/offline-audit.ts",
+    "audit:prefetch": "tsx scripts/prefetch-audit.ts",
     "audit:share": "tsx --conditions=react-server scripts/share-audit.ts",
     "feedback:pull": "tsx --conditions=react-server scripts/feedback-pull.ts",
     "feedback:resolve": "tsx --conditions=react-server scripts/feedback-resolve.ts",
