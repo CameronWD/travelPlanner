@@ -455,8 +455,9 @@ describe("S3-compatible storage (R2 driver)", () => {
     });
   });
 
-  it("presignDownload() signs a GetObjectCommand carrying the response-header overrides", async () => {
-    getSignedUrlMock.mockResolvedValueOnce("https://signed.example/url");
+  it("presignDownload() signs the R2 URL itself, without the SDK presigner or a client", async () => {
+    getSignedUrlMock.mockClear();
+    s3ClientCtorMock.mockClear();
     const { getStorage } = await import("./storage");
     const url = await getStorage().presignDownload("trips/t1/uid-a.png", {
       expiresIn: 300,
@@ -464,16 +465,14 @@ describe("S3-compatible storage (R2 driver)", () => {
       contentDisposition: 'inline; filename="a.png"',
       cacheControl: "private, max-age=3600",
     });
-    expect(url).toBe("https://signed.example/url");
-    const [, cmd, opts] = getSignedUrlMock.mock.calls[0] as [unknown, { input: Record<string, unknown> }, { expiresIn: number }];
-    expect(cmd.input).toMatchObject({
-      Bucket: "trip-files",
-      Key: "trips/t1/uid-a.png",
-      ResponseContentType: "image/png",
-      ResponseContentDisposition: 'inline; filename="a.png"',
-      ResponseCacheControl: "private, max-age=3600",
-    });
-    expect(opts.expiresIn).toBe(300);
+    const u = new URL(url!);
+    expect(u.host).toBe("acct123.r2.cloudflarestorage.com");
+    expect(u.pathname).toBe("/trip-files/trips/t1/uid-a.png");
+    expect(u.searchParams.get("response-content-type")).toBe("image/png");
+    expect(u.searchParams.get("response-content-disposition")).toBe('inline; filename="a.png"');
+    expect(u.searchParams.get("response-cache-control")).toBe("private, max-age=3600");
+    expect(getSignedUrlMock).not.toHaveBeenCalled();
+    expect(s3ClientCtorMock).not.toHaveBeenCalled();
   });
 
   it("builds no S3 client until the first storage call, then reuses it (spec 2026-10-06 §X)", async () => {
@@ -531,6 +530,28 @@ describe("S3-compatible storage (S3 driver)", () => {
       Bucket: "trip-files-s3",
       Key: "trips/t1/x.png",
     });
+  });
+
+  it("presignDownload() signs a GetObjectCommand carrying the response-header overrides", async () => {
+    getSignedUrlMock.mockReset();
+    getSignedUrlMock.mockResolvedValueOnce("https://signed.example/url");
+    const { getStorage } = await import("./storage");
+    const url = await getStorage().presignDownload("trips/t1/uid-a.png", {
+      expiresIn: 300,
+      contentType: "image/png",
+      contentDisposition: 'inline; filename="a.png"',
+      cacheControl: "private, max-age=3600",
+    });
+    expect(url).toBe("https://signed.example/url");
+    const [, cmd, opts] = getSignedUrlMock.mock.calls[0] as [unknown, { input: Record<string, unknown> }, { expiresIn: number }];
+    expect(cmd.input).toMatchObject({
+      Bucket: "trip-files-s3",
+      Key: "trips/t1/uid-a.png",
+      ResponseContentType: "image/png",
+      ResponseContentDisposition: 'inline; filename="a.png"',
+      ResponseCacheControl: "private, max-age=3600",
+    });
+    expect(opts.expiresIn).toBe(300);
   });
 });
 
