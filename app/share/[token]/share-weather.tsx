@@ -1,6 +1,6 @@
 import { WeatherCard } from "@/components/weather/WeatherCard";
 import { cache } from "react";
-import { getDayWeatherView } from "@/lib/day-view-loader";
+import { getDayWeatherView } from "@/lib/day-weather-view";
 
 // The phone panel and the desktop card both show this; they pass the same input object, so one request.
 const dayWeatherView = cache(getDayWeatherView);

@@ -1,0 +1,24 @@
+Cold start, local production build (next start, fresh process per run, one request), laptop, 2026-12-11.
+before = af5c3c91 (timing marks only); after = fa4a43dd. marks are name=uptime ms/process CPU ms.
+
+before photo run1 http=302 0.258300 cpu_before=0:00.57 cpu_after=0:01.12 marks(ms/cpu): register=217/286 route-module=2092/666 handler-start=2093/668 handler-end=2263/1085 
+before photo run2 http=302 0.258573 cpu_before=0:00.58 cpu_after=0:01.13 marks(ms/cpu): register=219/289 route-module=2111/672 handler-start=2113/673 handler-end=2283/1098 
+before photo run3 http=302 0.262390 cpu_before=0:00.58 cpu_after=0:01.14 marks(ms/cpu): register=220/293 route-module=2109/678 handler-start=2111/679 handler-end=2285/1115 
+before photo run4 http=302 0.260551 cpu_before=0:00.57 cpu_after=0:01.13 marks(ms/cpu): register=213/285 route-module=2109/668 handler-start=2110/669 handler-end=2283/1107 
+before photo run5 http=302 0.262432 cpu_before=0:00.57 cpu_after=0:01.12 marks(ms/cpu): register=216/285 route-module=1782/668 handler-start=1783/669 handler-end=1958/1090 
+before share run1 http=200 0.468182 cpu_before=0:00.58 cpu_after=0:01.46 marks(ms/cpu): register=216/285 auth-module=2178/761 
+before share run2 http=200 0.467164 cpu_before=0:00.57 cpu_after=0:01.46 marks(ms/cpu): register=212/281 auth-module=1855/751 
+before share run3 http=200 0.466672 cpu_before=0:00.57 cpu_after=0:01.45 marks(ms/cpu): register=215/286 auth-module=1857/752 
+before share run4 http=200 0.468406 cpu_before=0:00.57 cpu_after=0:01.45 marks(ms/cpu): register=216/284 auth-module=2177/756 
+before share run5 http=200 0.466397 cpu_before=0:00.60 cpu_after=0:01.48 marks(ms/cpu): register=214/281 auth-module=2178/768 
+
+after photo run1 http=302 0.215713 cpu_before=0:00.58 cpu_after=0:01.09 marks(ms/cpu): register=225/290 route-module=2086/680 handler-start=2088/681 handler-end=2215/1013 
+after photo run2 http=302 0.214821 cpu_before=0:00.59 cpu_after=0:01.09 marks(ms/cpu): register=216/284 route-module=1787/681 handler-start=1788/683 handler-end=1914/1013 
+after photo run3 http=302 0.207533 cpu_before=0:00.61 cpu_after=0:01.06 marks(ms/cpu): register=221/289 route-module=2103/708 handler-start=2105/709 handler-end=2225/982 
+after photo run4 http=302 0.206368 cpu_before=0:00.61 cpu_after=0:01.06 marks(ms/cpu): register=217/285 route-module=2114/703 handler-start=2115/704 handler-end=2234/973 
+after photo run5 http=302 0.216915 cpu_before=0:00.58 cpu_after=0:01.09 marks(ms/cpu): register=218/290 route-module=1779/676 handler-start=1780/678 handler-end=1909/1021 
+after share run1 http=200 0.411097 cpu_before=0:00.59 cpu_after=0:01.44 marks(ms/cpu): register=219/291 
+after share run2 http=200 0.402818 cpu_before=0:00.57 cpu_after=0:01.38 marks(ms/cpu): register=213/287 
+after share run3 http=200 0.404627 cpu_before=0:00.57 cpu_after=0:01.37 marks(ms/cpu): register=215/284 
+after share run4 http=200 0.409616 cpu_before=0:00.60 cpu_after=0:01.40 marks(ms/cpu): register=214/283 
+after share run5 http=200 0.401348 cpu_before=0:00.57 cpu_after=0:01.37 marks(ms/cpu): register=214/283 

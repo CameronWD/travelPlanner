@@ -111,7 +111,7 @@ export function ShareChooserMount({ tripId, tripName }: { tripId: string; tripNa
           </li>
         ))}
         <li>
-          <Link href={tripHref("/settings#sharing")} className={row} onClick={() => setOpen(false)}>
+          <Link prefetch={false} href={tripHref("/settings#sharing")} className={row} onClick={() => setOpen(false)}>
             <Plus className="size-4 shrink-0" aria-hidden="true" />
             New share link…
           </Link>

@@ -23,17 +23,17 @@ export function PhoneExtras({ isAdmin }: { isAdmin: boolean }) {
       <CardTitle>Find and settings</CardTitle>
       <div className="mt-3.5 flex flex-col gap-2">
         <SearchField tripId={null} />
-        <Link href="/help" className={ROW}>
+        <Link prefetch={false} href="/help" className={ROW}>
           How to use Teepee
         </Link>
-        <Link href="/whats-new" className={ROW}>
+        <Link prefetch={false} href="/whats-new" className={ROW}>
           What’s new
         </Link>
         <button type="button" onClick={() => openFeedback()} className={cn(ROW, "w-full text-left")}>
           Feedback
         </button>
         {isAdmin ? (
-          <Link href="/admin" className={ROW}>
+          <Link prefetch={false} href="/admin" className={ROW}>
             Admin
           </Link>
         ) : null}

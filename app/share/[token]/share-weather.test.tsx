@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render } from "@testing-library/react";
 
 const loader = vi.hoisted(() => ({ calls: [] as unknown[], impl: null as null | (() => Promise<unknown>) }));
-vi.mock("@/lib/day-view-loader", () => ({
+vi.mock("@/lib/day-weather-view", () => ({
   getDayWeatherView: (input: unknown) => {
     loader.calls.push(input);
     return loader.impl!();

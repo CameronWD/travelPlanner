@@ -22,6 +22,7 @@
  * `loadFlags` returns `[]` for one — same as `loadHomePlanningData`'s
  * Sketching branch (lib/desktop-home-loader.ts).
  */
+import { cache } from "react";
 import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
 import { planScope, type PlanId } from "@/lib/plan-scope";
@@ -318,7 +319,13 @@ export type FlagRows = {
  * the Review's restated Flags, as everyone on the Trip sees them (spec
  * 2026-10-17 R8/R9, lib/review/input.ts).
  */
-export async function loadFlagRows(tripId: string, viewerId: string | null, plan?: PlanId): Promise<FlagRows | null> {
+export function loadFlagRows(tripId: string, viewerId: string | null, plan?: PlanId): Promise<FlagRows | null> {
+  return readFlagRows(tripId, viewerId, plan ?? null);
+}
+
+const readFlagRows = cache(loadFlagRowsUncached);
+
+async function loadFlagRowsUncached(tripId: string, viewerId: string | null, plan?: PlanId): Promise<FlagRows | null> {
   const trip = await db.trip.findUnique({ where: { id: tripId }, select: FLAG_TRIP_SELECT });
   if (!trip?.startDate || !trip.endDate) return null;
 
@@ -368,7 +375,7 @@ export async function loadFlagRows(tripId: string, viewerId: string | null, plan
       endLat: null,
       endLng: null,
     }));
-  const travel = await loadTravelLookupFor({ items, stops: allStops, transports, home: homePointOf(trip), hopModes });
+  const travel = await loadTravelLookupFor({ items, stops: allStops, transports, home: homePointOf(trip), hopModes }, new Date(), { polyline: false });
 
   return {
     trip,

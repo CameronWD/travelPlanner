@@ -39,7 +39,7 @@ export function AdminQueueCard({ queue }: { queue: AdminQueue }) {
           </ul>
         )}
         <Button asChild variant="outline" size="md" className="self-start">
-          <Link href="/admin">Open Admin</Link>
+          <Link prefetch={false} href="/admin">Open Admin</Link>
         </Button>
       </div>
     </Card>

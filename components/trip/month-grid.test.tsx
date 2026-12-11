@@ -1,5 +1,12 @@
-import { describe, it, expect } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, within, fireEvent } from "@testing-library/react";
+
+const begin = vi.hoisted(() => vi.fn());
+vi.mock("next/link", async () => (await import("@/test/app-link-mock")).nextLinkMock);
+vi.mock("@/components/navigation/navigation-pending", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/navigation/navigation-pending")>()),
+  useBeginNavigation: () => begin,
+}));
 import { stopBandBorderClass, stopPillClass } from "@/lib/stop-colours";
 import { PACKED_DAY_THRESHOLD } from "@/lib/flags";
 import { MonthGrid } from "./month-grid";
@@ -486,5 +493,17 @@ describe("MonthGrid — desktop month (spec E5)", () => {
     const more = iconRow.lastElementChild!;
     expect(more.textContent).toBe("+1");
     expect(more.className).toMatch(/\bhidden\b.*lg:inline-flex/);
+  });
+});
+
+describe("MonthGrid: a day cell (perf batch 3)", () => {
+  it("opens the day through AppLink, so the tap is reported, and does not prefetch it", async () => {
+    begin.mockClear();
+    const { container } = render(<MonthGrid tripId="t1" monthAnchorISO="2026-07-01" days={[dayPlan("2026-07-14", 2)]} tripStart="2026-07-14" tripEnd="2026-07-14" />);
+    const link = container.querySelector<HTMLAnchorElement>('a[href$="/day/2026-07-14"]')!;
+    expect(link).toHaveAttribute("data-prefetch", "false");
+    expect(link.getAttribute("href")).toMatch(/\/day\/\d{4}-\d{2}-\d{2}/);
+    fireEvent.click(link);
+    expect(begin).toHaveBeenCalledWith(link.getAttribute("href"));
   });
 });

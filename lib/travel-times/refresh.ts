@@ -6,12 +6,12 @@ import { hasServerKey } from "@/lib/google-fetch";
 import { takeGoogleQuota } from "@/lib/google-usage";
 import { computeRoute, type RouteResult } from "@/lib/routes";
 import { loadHopModes } from "@/lib/hop-modes";
-import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
+import { loadSurpriseVisibilities, loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import {
   ITEM_HOP_ORDER, homePointOf, legKey, parseHopKey, planTravelKeys, resolveLegTravel,
   type HopItem, type LegRouteMode, type Pt, type ResolvedHop, type TravelLookup, type TravelMode,
 } from "@/lib/travel-times/hops";
-import { loadTravelTimes, saveTravelTime, settledTravelKeys } from "@/lib/travel-times/store";
+import { loadTravelTimesUncached, saveTravelTime, settledTravelKeys } from "@/lib/travel-times/store";
 
 const MAX_CALLS_PER_RUN = 40;
 const CONCURRENCY = 4;
@@ -30,7 +30,7 @@ async function hiddenItemViews(tripId: string, now: Date): Promise<Set<string>[]
   const everyoneMasked = await loadSurpriseVisibility(tripId, null, { now });
   if (everyoneMasked.hiddenItemIds.length === 0) return [new Set()];
   const members = await db.tripMember.findMany({ where: { tripId }, select: { userId: true } });
-  const perTraveller = await Promise.all(members.map((mb) => loadSurpriseVisibility(tripId, mb.userId, { now })));
+  const perTraveller = await loadSurpriseVisibilities(tripId, members.map((mb) => mb.userId), { now });
   const views = new Map<string, Set<string>>([["", new Set()]]);
   for (const v of [everyoneMasked, ...perTraveller]) {
     const ids = [...v.hiddenItemIds].sort();
@@ -172,7 +172,7 @@ export async function legTravelNow(
   now: Date = new Date(),
 ): Promise<ResolvedHop> {
   const key = legKey(routeMode, from, to);
-  const stored = resolveLegTravel(routeMode, from, to, await loadTravelTimes([key]), estimateOpts);
+  const stored = resolveLegTravel(routeMode, from, to, await loadTravelTimesUncached([key]), estimateOpts);
   if (!stored.estimated || !hasServerKey()) return stored;
   if ((await settledTravelKeys([key], now)).has(key)) return stored;
   if (!(await takeGoogleQuota("routes", dailyCap("routes")))) return stored;

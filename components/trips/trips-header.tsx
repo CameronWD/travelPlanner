@@ -25,12 +25,14 @@ export function TripsHeader({ firstName, metaLine, firstRun }: TripsHeaderProps)
         <div className="flex items-center gap-2.5">
           <div className="hidden md:flex"><CarouselArrows /></div>
           <Link
+            prefetch={false}
             href="/trips/new"
             className="hidden h-11 shrink-0 items-center whitespace-nowrap rounded-full border-2 border-border bg-primary px-gutter text-body font-extrabold text-primary-foreground shadow-pop shadow-pop-coral md:ml-1.5 md:inline-flex"
           >
             + New trip
           </Link>
           <Link
+            prefetch={false}
             href="/trips/new"
             aria-label="New trip"
             className="grid size-11 place-items-center rounded-full border-2 border-border bg-primary text-primary-foreground shadow-pop shadow-pop-coral md:hidden"

@@ -31,6 +31,7 @@ import { Readable } from "node:stream";
 // route that never touches storage skip ~1 MB of SDK at cold start.
 import type { S3Client, S3ClientConfig } from "@aws-sdk/client-s3";
 import { ATTACHMENT_MIMES } from "@/lib/attachment-mimes";
+import { presignR2Get } from "@/lib/r2-presign";
 
 // ---------------------------------------------------------------------------
 // Interface
@@ -201,18 +202,21 @@ function isNotFound(err: unknown): boolean {
 function makeS3Storage(driver: "r2" | "s3"): Storage {
   let config: S3ClientConfig;
   let bucket: string;
+  let r2: { accountId: string; accessKeyId: string; secretAccessKey: string } | null = null;
 
   if (driver === "r2") {
     const accountId = requireEnv("CLOUDFLARE_ACCOUNT_ID");
     bucket = requireEnv("R2_BUCKET_NAME");
+    const credentials = {
+      accessKeyId: requireEnv("R2_ACCESS_KEY_ID"),
+      secretAccessKey: requireEnv("R2_SECRET_ACCESS_KEY"),
+    };
+    r2 = { accountId, ...credentials };
     config = {
       region: "auto",
       endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
       forcePathStyle: true,
-      credentials: {
-        accessKeyId: requireEnv("R2_ACCESS_KEY_ID"),
-        secretAccessKey: requireEnv("R2_SECRET_ACCESS_KEY"),
-      },
+      credentials,
     };
   } else {
     bucket = requireEnv("S3_BUCKET_NAME");
@@ -281,6 +285,11 @@ function makeS3Storage(driver: "r2" | "s3"): Storage {
       // serve routes decide on (MIME, disposition, caching) can't be
       // tampered with by whoever holds the URL. R2 supports SigV4 presigned
       // GETs and these response-header overrides via its S3-compatible API.
+      // R2 signs without the SDK (~70ms of CPU to load on a cold start);
+      // lib/r2-presign.test.ts pins its output to the SDK's byte for byte.
+      if (r2) {
+        return presignR2Get({ ...r2, bucket, key, ...opts });
+      }
       const [{ GetObjectCommand }, { getSignedUrl }, client] = await Promise.all([
         sdk(),
         import("@aws-sdk/s3-request-presigner"),

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { AppLink } from "@/components/navigation/app-link";
 import { BedDouble, DoorOpen, Navigation } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { buildMonthGrid, MONTH_GRID_WEEKDAYS } from "@/lib/month-grid";
@@ -239,7 +239,7 @@ export function MonthGrid({
             : {};
 
           return (
-            <Link
+            <AppLink
               key={cell.dateISO}
               href={tripHref(`/day/${cell.dateISO}`)}
               aria-label={label}
@@ -309,7 +309,7 @@ export function MonthGrid({
                   <span className="hidden @min-[104px]:inline">{thingsLabel}</span>
                 </Badge>
               )}
-            </Link>
+            </AppLink>
           );
         }))}
       </div>

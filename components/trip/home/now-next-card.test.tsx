@@ -1,4 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+
+const begin = vi.hoisted(() => vi.fn());
+vi.mock("next/link", async () => (await import("@/test/app-link-mock")).nextLinkMock);
+vi.mock("@/components/navigation/navigation-pending", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/navigation/navigation-pending")>()),
+  useBeginNavigation: () => begin,
+}));
 import type { Route } from "next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NowNextCard } from "./now-next-card";
@@ -290,5 +297,17 @@ describe("NowNextCard Back to stay", () => {
     const links = screen.getAllByRole("link");
     expect(links).toHaveLength(nowNext.kind === "next-thing" ? 2 : 1);
     row(links);
+  });
+});
+
+describe("NowNextCard: Day map (perf batch 3)", () => {
+  it("opens the day through AppLink, so the tap is reported, and does not prefetch it", async () => {
+    begin.mockClear();
+    render(<NowNextCard nowNext={{ kind: "in-transit", transportId: "tr1", mode: "TRAIN", routeLabel: "Paris to London", arrivesName: "London", arrivesAt: "2026-12-19T09:30:00.000Z", arrivesZone: "Europe/London" }} {...props} />);
+    const link = screen.getByRole("link", { name: /Day map/ });
+    expect(link).toHaveAttribute("data-prefetch", "false");
+    expect(link.getAttribute("href")).toMatch(/\/day\/\d{4}-\d{2}-\d{2}/);
+    fireEvent.click(link);
+    expect(begin).toHaveBeenCalledWith(link.getAttribute("href"));
   });
 });

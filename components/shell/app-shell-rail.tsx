@@ -8,6 +8,7 @@ import { Sidebar, SidebarTripPlaceholder, SidebarTripSkeleton } from "@/componen
 import { BackToTripCard } from "@/components/shell/back-to-trip-card";
 import { useShellUser } from "@/components/shell/shell-user";
 import { useRailTrip } from "@/components/shell/rail-trip";
+import { useNavCounts } from "@/components/shell/use-nav-counts";
 import { useTripIdFromRef } from "@/components/trip/use-trip-href";
 import { isGlobeActive, isTripPath, isTripsActive } from "@/components/shell/app-paths";
 
@@ -21,8 +22,9 @@ const APP_ITEMS: DockItem[] = [
  * The md+ rail, mounted once by app/(app)/layout.tsx and never unmounted
  * (ADR 0062, amended 2026-09-29). Inside a Trip its rows come straight from
  * the URL's trip segment (slug or id — tripRailItems only needs the ref), so
- * they paint at once; the switcher card and counts arrive from the trip
- * layout via RailTripPublisher and show a skeleton until then. Outside a
+ * they paint at once; the switcher card arrives from the trip layout via
+ * RailTripPublisher and shows a skeleton until then, and the counts are
+ * fetched once it has published (useNavCounts, ≥1280px only). Outside a
  * Trip — and on a Trip whose layout failed (404 or error), which the
  * boundary marks via TripBoundaryRailShell — it is the Trips/Globe/You Dock
  * and the Back-to card.
@@ -44,9 +46,9 @@ export function AppShellRail() {
   // Before the trip layout publishes, the segment may be a slug; the sidebar's
   // search wants the real id (useTripIdFromRef hands an unknown ref back as-is).
   const segId = useTripIdFromRef(seg);
-  if (!shell) return null;
-
   const published = seg && trip && (trip.id === seg || trip.slug === seg) ? trip : null;
+  const counts = useNavCounts(published?.id ?? null, published?.countsStamp ?? null);
+  if (!shell) return null;
 
   if (!seg) {
     return (
@@ -82,7 +84,7 @@ export function AppShellRail() {
         {...shell}
         trip={{ id: published?.id ?? segId ?? seg, name: published?.name ?? null, ref, daysHref }}
         switcher={published?.switcher ?? <SidebarTripSkeleton />}
-        counts={published?.counts}
+        counts={counts}
       />
     </>
   );

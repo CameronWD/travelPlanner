@@ -174,7 +174,7 @@ export async function PhasePast({ tripId, userId, trip, nextSteps, layout = "pho
   const ctas = (
     <div className={PAST_CTAS_ROW_CLASS}>
       <Button asChild variant="primary" className="sm:flex-1 lg:flex-none">
-        <Link href={tripPath(ref, "/journal")}>
+        <Link prefetch={false} href={tripPath(ref, "/journal")}>
           <NotebookPen className="size-4" aria-hidden="true" />
           {journalCount === 0
             ? "Write your first journal entry"
@@ -182,7 +182,7 @@ export async function PhasePast({ tripId, userId, trip, nextSteps, layout = "pho
         </Link>
       </Button>
       <Button asChild variant="secondary" className="sm:flex-1 lg:flex-none">
-        <Link href="/trips/new">
+        <Link prefetch={false} href="/trips/new">
           <PlaneTakeoff className="size-4" aria-hidden="true" />
           Plan another trip
         </Link>

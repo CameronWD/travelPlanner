@@ -83,6 +83,7 @@ export function DayHeader({
       <NotificationBell tripId={tripId} unreadCount={unreadCount} recent={recent} />
       {members.length > 0 ? (
         <Link
+          prefetch={false}
           href={tripPath(tripSlug, "/settings#travellers")}
           aria-label={`Travellers (${members.length})`}
           className="inline-flex min-h-11 items-center rounded-full px-1 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"

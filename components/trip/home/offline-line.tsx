@@ -70,7 +70,7 @@ export function OfflineLine({
     else if (status.savedAt === null || stale) body = saveButton("Save for offline");
     else
       body = (
-        <Link href={settingsHref} className="underline-offset-2 hover:underline">
+        <Link prefetch={false} href={settingsHref} className="underline-offset-2 hover:underline">
           <span aria-hidden="true">✓ </span>Saved<span className="sr-only"> for offline</span>
         </Link>
       );
@@ -90,7 +90,7 @@ export function OfflineLine({
     );
   } else {
     body = (
-      <Link href={settingsHref} className="underline-offset-2 hover:underline">
+      <Link prefetch={false} href={settingsHref} className="underline-offset-2 hover:underline">
         {SAVED_LABEL} · {relativeTime(new Date(status.savedAt), new Date(now))}
       </Link>
     );

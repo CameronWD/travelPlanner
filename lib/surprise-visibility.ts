@@ -7,6 +7,7 @@
  * module queries the database to apply.
  */
 import "server-only";
+import { cache } from "react";
 import { db } from "@/lib/db";
 import {
   SURPRISE_SELECT, isSurprisedBy, surpriseState, surpriseView,
@@ -106,21 +107,7 @@ function nullableNotIn(col: string, ids: string[]) {
   return { OR: [{ [col]: null }, { [col]: { notIn: ids } }] };
 }
 
-/**
- * Loads what the viewer may not see on this Trip because of a live
- * Surprise, across every fork (no forkId filter — a reader that wants only
- * real-plan placeholders filters `placeholderItems` by `forkId === null`
- * itself). Runs two queries up front regardless of outcome (the pre-query),
- * then — only when something is actually hidden from this viewer — the
- * Items/Accommodations inside each hidden Stop.
- */
-export async function loadSurpriseVisibility(
-  tripId: string,
-  viewerId: string | null,
-  opts: { now?: Date } = {},
-): Promise<SurpriseVisibility> {
-  const now = opts.now ?? new Date();
-
+async function readSurpriseRows(tripId: string) {
   const [stops, items] = await Promise.all([
     db.stop.findMany({
       where: { tripId, surprisePlannerId: { not: null }, surpriseRevealedAt: null },
@@ -136,6 +123,59 @@ export async function loadSurpriseVisibility(
       },
     }),
   ]);
+  return { stops, items };
+}
+
+async function readSurpriseMembers(tripId: string) {
+  return (await db.tripMember.findMany({ where: { tripId }, select: { user: { select: TRAVELLER_SELECT } } })).map((m) => m.user);
+}
+
+// Membership is by stopId only: a dated Item with stopId null is never
+// inside a Surprise Stop, even when its date falls inside the Stop's
+// range — so this query filters by stopId, never by date.
+async function readInside(tripId: string, hiddenStopIdsKey: string) {
+  const hiddenStopIds = hiddenStopIdsKey.split(",");
+  const [items, accommodations] = await Promise.all([
+    db.item.findMany({ where: { tripId, stopId: { in: hiddenStopIds } }, select: { id: true } }),
+    db.accommodation.findMany({ where: { tripId, stopId: { in: hiddenStopIds } }, select: { id: true } }),
+  ]);
+  return { items, accommodations };
+}
+
+interface Readers {
+  rows: typeof readSurpriseRows;
+  members: typeof readSurpriseMembers;
+  inside: typeof readInside;
+}
+
+const uncachedReaders: Readers = { rows: readSurpriseRows, members: readSurpriseMembers, inside: readInside };
+
+const cachedReaders: Readers = {
+  rows: cache(readSurpriseRows),
+  members: cache(readSurpriseMembers),
+  inside: cache(readInside),
+};
+
+function oncePerCall<A extends string[], R>(fn: (...args: A) => Promise<R>): (...args: A) => Promise<R> {
+  const seen = new Map<string, Promise<R>>();
+  return (...args) => {
+    const key = JSON.stringify(args);
+    let hit = seen.get(key);
+    if (!hit) {
+      hit = fn(...args);
+      seen.set(key, hit);
+    }
+    return hit;
+  };
+}
+
+async function deriveVisibility(
+  tripId: string,
+  viewerId: string | null,
+  now: Date,
+  readers: Readers,
+): Promise<SurpriseVisibility> {
+  const { stops, items } = await readers.rows(tripId);
 
   const liveStops = stops.filter((s) => surpriseState(s, { endDate: s.departDate, timezone: s.timezone }, now) === "live");
   const liveItems = items.filter((i) => surpriseState(i, { endDate: i.date, timezone: i.stop?.timezone ?? null }, now) === "live");
@@ -144,7 +184,7 @@ export async function loadSurpriseVisibility(
     return { ...NO_SURPRISES, viewerId, views: { stops: new Map(), items: new Map() } };
   }
 
-  const members = (await db.tripMember.findMany({ where: { tripId }, select: { user: { select: TRAVELLER_SELECT } } })).map((m) => m.user);
+  const members = await readers.members(tripId);
 
   const views = {
     stops: new Map(liveStops.map((s) => [s.id, surpriseView(s, { endDate: s.departDate, timezone: s.timezone }, viewerId, members, now)!])),
@@ -160,15 +200,9 @@ export async function loadSurpriseVisibility(
 
   const hiddenStopIds = hiddenStops.map((s) => s.id);
 
-  // Membership is by stopId only: a dated Item with stopId null is never
-  // inside a Surprise Stop, even when its date falls inside the Stop's
-  // range — so this query filters by stopId, never by date.
-  const [insideItems, insideAccs] = hiddenStopIds.length
-    ? await Promise.all([
-        db.item.findMany({ where: { tripId, stopId: { in: hiddenStopIds } }, select: { id: true } }),
-        db.accommodation.findMany({ where: { tripId, stopId: { in: hiddenStopIds } }, select: { id: true } }),
-      ])
-    : [[], []];
+  const { items: insideItems, accommodations: insideAccs } = hiddenStopIds.length
+    ? await readers.inside(tripId, [...hiddenStopIds].sort().join(","))
+    : { items: [], accommodations: [] };
 
   const hiddenRootItemIds = hiddenRootItems.map((i) => i.id);
   const hiddenItemIds = Array.from(new Set([...hiddenRootItemIds, ...insideItems.map((i) => i.id)]));
@@ -248,6 +282,43 @@ export async function loadSurpriseVisibility(
       activity: { AND: [nullableNotIn("surpriseOfId", [...hiddenStopIds, ...hiddenItemIds])] },
     },
   };
+}
+
+const forViewer = cache((tripId: string, viewerId: string | null) =>
+  deriveVisibility(tripId, viewerId, new Date(), cachedReaders));
+
+/**
+ * Loads what the viewer may not see on this Trip because of a live
+ * Surprise, across every fork (no forkId filter — a reader that wants only
+ * real-plan placeholders filters `placeholderItems` by `forkId === null`
+ * itself). Runs two queries up front regardless of outcome (the pre-query),
+ * then — only when something is live — the Trip's members, and — only when
+ * something is actually hidden from this viewer — the Items/Accommodations
+ * inside each hidden Stop.
+ *
+ * Without `now`, the result is memoised per (trip, viewer) for the request
+ * (React `cache`) and the reads behind it are shared across viewers, so `now`
+ * is fixed at the first call per (trip, viewer) in the request. Where `cache`
+ * is a no-op (actions, route handlers such as the digest cron, scripts) every
+ * call reads afresh. A caller passing `now` always reads afresh.
+ */
+export async function loadSurpriseVisibility(
+  tripId: string,
+  viewerId: string | null,
+  opts: { now?: Date } = {},
+): Promise<SurpriseVisibility> {
+  const viewer = viewerId ?? null;
+  if (opts.now) return deriveVisibility(tripId, viewer, opts.now, uncachedReaders);
+  return forViewer(tripId, viewer);
+}
+
+export async function loadSurpriseVisibilities(
+  tripId: string,
+  viewerIds: (string | null)[],
+  opts: { now: Date },
+): Promise<SurpriseVisibility[]> {
+  const readers: Readers = { rows: oncePerCall(readSurpriseRows), members: oncePerCall(readSurpriseMembers), inside: oncePerCall(readInside) };
+  return Promise.all(viewerIds.map((viewerId) => deriveVisibility(tripId, viewerId ?? null, opts.now, readers)));
 }
 
 /**

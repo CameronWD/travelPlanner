@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, fireEvent } from "@testing-library/react";
+
+const begin = vi.hoisted(() => vi.fn());
+vi.mock("next/link", async () => (await import("@/test/app-link-mock")).nextLinkMock);
+vi.mock("@/components/navigation/navigation-pending", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/navigation/navigation-pending")>()),
+  useBeginNavigation: () => begin,
+}));
 
 // journal/page.tsx is an async server component with DB calls.
 // We test the reading-width wrapper via an exported constant, plus (ARCH-DAT-6
@@ -26,7 +33,7 @@ vi.mock("@/lib/trip-slug-read", () => ({ tripSlugFor: async (id: string) => id }
 vi.mock("@/lib/trip-shell-reads", () => ({ readTripShell: vi.fn(async () => ({ name: "Christmas in Europe", members: [] })) }));
 vi.mock("@/components/trip/trip-header-trailing", () => ({ TripHeaderTrailing: () => <div data-testid="trip-header-trailing" /> }));
 vi.mock("@/lib/guards", () => ({ requireTripAccess: requireTripAccessMock }));
-vi.mock("@/lib/journal-window-loader", () => ({ loadJournalWindow: loadJournalWindowMock }));
+vi.mock("@/lib/journal-window-loader", () => ({ journalWindowFromShell: loadJournalWindowMock }));
 vi.mock("@/lib/dates", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/dates")>();
   return { ...actual, formatLongDate: (d: string) => d, formatDayLabel: (d: string) => d };
@@ -53,22 +60,6 @@ vi.mock("@/components/ui/empty-state", () => ({
       <h3>{title}</h3>
       <p>{description}</p>
     </div>
-  ),
-}));
-// next/link renders a plain <a> in jsdom
-vi.mock("next/link", () => ({
-  useLinkStatus: () => ({ pending: false }),
-  default: ({
-    href,
-    children,
-    ...props
-  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
-    href: string;
-    children?: React.ReactNode;
-  }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
   ),
 }));
 
@@ -98,7 +89,7 @@ describe("Journal page — final review #1 / #10", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     requireTripAccessMock.mockResolvedValue({ user: { id: "me" }, membership: {} });
-    loadJournalWindowMock.mockResolvedValue({
+    loadJournalWindowMock.mockReturnValue({
       startDate: "2026-01-05",
       endDate: "2030-01-01",
       today: "2026-01-05",
@@ -133,7 +124,7 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
   });
 
   it("renders both Travellers' entries for a shared date — the caller's own editable, the other read-only and attributed", async () => {
-    loadJournalWindowMock.mockResolvedValue({
+    loadJournalWindowMock.mockReturnValue({
       startDate: "2026-01-05",
       endDate: "2030-01-01",
       today: "2026-01-05",
@@ -176,7 +167,7 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
   });
 
   it("gives the two slots of a day opposite tilts", async () => {
-    loadJournalWindowMock.mockResolvedValue({ startDate: "2026-01-05", endDate: "2030-01-01", today: "2026-01-05" });
+    loadJournalWindowMock.mockReturnValue({ startDate: "2026-01-05", endDate: "2030-01-01", today: "2026-01-05" });
     journalEntryFindManyMock.mockResolvedValue([
       {
         id: "entry-them",
@@ -197,7 +188,7 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
   });
 
   it("keeps entries for different dates on their own date headings", async () => {
-    loadJournalWindowMock.mockResolvedValue({
+    loadJournalWindowMock.mockReturnValue({
       startDate: "2026-01-05",
       endDate: "2030-01-01",
       today: "2026-01-06",
@@ -231,7 +222,7 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
   });
 
   it("orders days newest-arrived-first", async () => {
-    loadJournalWindowMock.mockResolvedValue({
+    loadJournalWindowMock.mockReturnValue({
       startDate: "2026-01-05",
       endDate: "2030-01-01",
       today: "2026-01-06",
@@ -268,7 +259,7 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
   // their own editable card), and a co-Traveller's photo must sit inside
   // *their* card, not the viewer's.
   it("renders the viewer's photo exactly once, and a co-Traveller's photo inside their own card", async () => {
-    loadJournalWindowMock.mockResolvedValue({
+    loadJournalWindowMock.mockReturnValue({
       startDate: "2026-01-05",
       endDate: "2030-01-01",
       today: "2026-01-05",
@@ -307,7 +298,7 @@ describe("Journal page — every Traveller's entry per date (ARCH-DAT-6)", () =>
   });
 
   it("gives a co-Traveller's entry with no caption their own attributed card", async () => {
-    loadJournalWindowMock.mockResolvedValue({
+    loadJournalWindowMock.mockReturnValue({
       startDate: "2026-01-05",
       endDate: "2030-01-01",
       today: "2026-01-05",
@@ -339,7 +330,7 @@ describe("Journal page — lets you write any arrived day (spec K ruling)", () =
   });
 
   it("shows the viewer's own editable card for every arrived day, even ones with no entries yet", async () => {
-    loadJournalWindowMock.mockResolvedValue({
+    loadJournalWindowMock.mockReturnValue({
       startDate: "2026-01-01",
       endDate: "2030-01-01",
       today: "2026-01-03",
@@ -358,7 +349,7 @@ describe("Journal page — lets you write any arrived day (spec K ruling)", () =
   });
 
   it("hands each of my editors that day's server entry, so my Outbox entry merges in", async () => {
-    loadJournalWindowMock.mockResolvedValue({ startDate: "2026-01-04", endDate: "2030-01-01", today: "2026-01-05" });
+    loadJournalWindowMock.mockReturnValue({ startDate: "2026-01-04", endDate: "2030-01-01", today: "2026-01-05" });
     journalEntryFindManyMock.mockResolvedValue([
       {
         id: "entry-me",
@@ -383,7 +374,7 @@ describe("Journal page — lets you write any arrived day (spec K ruling)", () =
   it("does not add an editable card for a date outside the writable window even if it carries legacy data", async () => {
     // Window covers only 2026-01-05; a legacy entry sits on 2026-01-01
     // (before the window's start — e.g. pre-dates window enforcement).
-    loadJournalWindowMock.mockResolvedValue({
+    loadJournalWindowMock.mockReturnValue({
       startDate: "2026-01-05",
       endDate: "2030-01-01",
       today: "2026-01-05",
@@ -419,7 +410,7 @@ describe("Journal page — before day 1 (spec K)", () => {
   });
 
   it("shows 'Opens on day 1' before the Trip's first day has arrived", async () => {
-    loadJournalWindowMock.mockResolvedValue({
+    loadJournalWindowMock.mockReturnValue({
       startDate: "2026-06-01",
       endDate: "2026-06-10",
       today: "2026-05-20",
@@ -434,7 +425,7 @@ describe("Journal page — before day 1 (spec K)", () => {
   });
 
   it("shows the viewer's own editable card, not the day-1 gate or the generic empty state, once the Trip has started with nothing written yet", async () => {
-    loadJournalWindowMock.mockResolvedValue({
+    loadJournalWindowMock.mockReturnValue({
       startDate: "2026-06-01",
       endDate: "2026-06-10",
       today: "2026-06-01",
@@ -449,7 +440,7 @@ describe("Journal page — before day 1 (spec K)", () => {
   });
 
   it("shows the generic empty state (not the day-1 gate) for a date-less Trip", async () => {
-    loadJournalWindowMock.mockResolvedValue({ startDate: null, endDate: null, today: "2026-06-01" });
+    loadJournalWindowMock.mockReturnValue({ startDate: null, endDate: null, today: "2026-06-01" });
 
     render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
 
@@ -465,7 +456,7 @@ describe("Journal page header (Task 6)", () => {
   });
 
   it("renders the h1 Journal with the entry count meta on the populated page", async () => {
-    loadJournalWindowMock.mockResolvedValue({
+    loadJournalWindowMock.mockReturnValue({
       startDate: "2026-01-05",
       endDate: "2030-01-01",
       today: "2026-01-05",
@@ -490,7 +481,7 @@ describe("Journal page header (Task 6)", () => {
 
   it("still renders the h1 Journal on the 'opens on day 1' empty state", async () => {
     journalEntryFindManyMock.mockResolvedValue([]);
-    loadJournalWindowMock.mockResolvedValue({
+    loadJournalWindowMock.mockReturnValue({
       startDate: "2026-06-01",
       endDate: "2026-06-10",
       today: "2026-05-20",
@@ -506,7 +497,7 @@ describe("Journal page header (Task 6)", () => {
 
   it("still renders the h1 Journal on the generic 'no entries' empty state", async () => {
     journalEntryFindManyMock.mockResolvedValue([]);
-    loadJournalWindowMock.mockResolvedValue({ startDate: null, endDate: null, today: "2026-06-01" });
+    loadJournalWindowMock.mockReturnValue({ startDate: null, endDate: null, today: "2026-06-01" });
 
     render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
 
@@ -522,7 +513,7 @@ describe("Journal page — Playground kit shape (Task 13)", () => {
   });
 
   it("renders each date as a kit Card whose title is a heading linking to the day", async () => {
-    loadJournalWindowMock.mockResolvedValue({
+    loadJournalWindowMock.mockReturnValue({
       startDate: "2026-01-05",
       endDate: "2030-01-01",
       today: "2026-01-05",
@@ -569,7 +560,7 @@ describe("Journal page — Playground kit shape (Task 13)", () => {
       Array.from(column.querySelectorAll("[data-slot='journal-day'] h3")).map((h) => h.textContent);
 
     it("puts the newest ceil(n/2) days in the left column and the rest in the right, in order", async () => {
-      loadJournalWindowMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2030-01-01", today: "2026-01-05" });
+      loadJournalWindowMock.mockReturnValue({ startDate: "2026-01-01", endDate: "2030-01-01", today: "2026-01-05" });
       journalEntryFindManyMock.mockResolvedValue(
         ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04", "2026-01-05"].map(entryFor),
       );
@@ -589,7 +580,7 @@ describe("Journal page — Playground kit shape (Task 13)", () => {
     });
 
     it("leaves the right column empty for one day", async () => {
-      loadJournalWindowMock.mockResolvedValue({ startDate: "2026-01-05", endDate: "2030-01-01", today: "2026-01-05" });
+      loadJournalWindowMock.mockReturnValue({ startDate: "2026-01-05", endDate: "2030-01-01", today: "2026-01-05" });
       journalEntryFindManyMock.mockResolvedValue([entryFor("2026-01-05")]);
 
       const { container } = render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
@@ -601,7 +592,7 @@ describe("Journal page — Playground kit shape (Task 13)", () => {
   });
 
   it("lets a day with one rendered entry span its card, and keeps two columns for two", async () => {
-    loadJournalWindowMock.mockResolvedValue({ startDate: "2026-01-05", endDate: "2030-01-01", today: "2026-01-06" });
+    loadJournalWindowMock.mockReturnValue({ startDate: "2026-01-05", endDate: "2030-01-01", today: "2026-01-06" });
     journalEntryFindManyMock.mockResolvedValue([
       {
         id: "entry-me",
@@ -633,7 +624,7 @@ describe("Journal page — Playground kit shape (Task 13)", () => {
   });
 
   it("gives every photo alt text and counts entries in the kit summary line", async () => {
-    loadJournalWindowMock.mockResolvedValue({
+    loadJournalWindowMock.mockReturnValue({
       startDate: "2026-01-05",
       endDate: "2030-01-01",
       today: "2026-01-05",
@@ -667,12 +658,39 @@ describe("Journal page — Playground kit shape (Task 13)", () => {
   });
 
   it("renders the kit EmptyState when there are no entries (date-less Trip)", async () => {
-    loadJournalWindowMock.mockResolvedValue({ startDate: null, endDate: null, today: "2026-01-05" });
+    loadJournalWindowMock.mockReturnValue({ startDate: null, endDate: null, today: "2026-01-05" });
     journalEntryFindManyMock.mockResolvedValue([]);
 
     render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
 
     expect(screen.getByTestId("empty-state")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "No journal entries yet" })).toBeInTheDocument();
+  });
+});
+
+describe("Journal page: a date heading (perf batch 3)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    requireTripAccessMock.mockResolvedValue({ user: { id: "me" }, membership: {} });
+  });
+
+  it("opens the day through AppLink, so the tap is reported, and does not prefetch it", async () => {
+    loadJournalWindowMock.mockReturnValue({ startDate: "2026-01-05", endDate: "2030-01-01", today: "2026-01-05" });
+    journalEntryFindManyMock.mockResolvedValue([
+      {
+        id: "entry-1",
+        date: "2026-01-05",
+        body: "Day one notes",
+        updatedAt: new Date("2026-01-05T20:00:00Z"),
+        authorId: "me",
+        author: { id: "me", name: "Cam", image: null },
+        photo: photoOf("p-entry-1", "me"),
+      },
+    ]);
+    render(await JournalPage({ params: Promise.resolve({ tripId: "trip-1" }) }));
+    const link = within(screen.getByRole("heading", { level: 3, name: "2026-01-05" })).getByRole("link");
+    expect(link).toHaveAttribute("data-prefetch", "false");
+    fireEvent.click(link);
+    expect(begin).toHaveBeenCalledWith("/trips/trip-1/day/2026-01-05");
   });
 });

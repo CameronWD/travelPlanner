@@ -43,6 +43,11 @@ const classMatch = (re, message) => [
 ];
 const SCALE_NOTE = "Hero sizes (48px and up) and micro sizes (under 10px) live in a named constant with `// eslint-disable-next-line no-restricted-syntax -- <hero|micro> size outside the scale`.";
 
+const PREFETCH = "Write prefetch={false} on a next/link, or use AppLink (off by default): only the trip tab bar prefetches (perf batch 3).";
+const PREFETCH_PROP = "Leave prefetch off here: only the trip tab bar's four tabs prefetch (perf batch 3).";
+const NEXT_LINK = "Program:has(ImportDeclaration[source.value='next/link'] > ImportDefaultSpecifier[local.name='Link'])";
+const PREFETCH_OFF = ":has(> JSXAttribute[name.name='prefetch'][value.expression.raw='false'])";
+
 const S = {
   actingDynamic: [
     { selector: `ImportExpression[source.value=/${ACTING.replaceAll("/", "\\/")}/]`, message: ACTING_DYNAMIC },
@@ -93,6 +98,20 @@ const S = {
     ...classMatch("\\brounded(?:-[trblse]{1,2})?-(?:xs|2xl|3xl|4xl)\\b", "Use rounded-xl (the largest radius token); rounded-xs is below the smallest step."),
     ...classMatch("\\bduration-\\d", "Use a duration token: duration-fast, duration-base, duration-slow or duration-exit."),
   ],
+  // Each prefetch is a server function invocation: only the trip tab bar asks for one (perf batch 3).
+  prefetchLink: [
+    { selector: `${NEXT_LINK} JSXOpeningElement[name.name='Link']:not(${PREFETCH_OFF})`, message: PREFETCH },
+    { selector: `${NEXT_LINK} JSXOpeningElement:has(> JSXAttribute[name.name='as'][value.expression.name='Link']):not(${PREFETCH_OFF})`, message: PREFETCH },
+  ],
+  // esquery cannot match "the local name of the default import", so the name itself is pinned.
+  prefetchImport: [
+    { selector: "ImportDeclaration[source.value='next/link'] > ImportDefaultSpecifier[local.name!='Link']", message: "Import next/link as Link (the prefetch rule matches that name)." },
+    { selector: "ImportDeclaration[source.value='next/link'] > ImportNamespaceSpecifier", message: "Import next/link as Link (the prefetch rule matches that name)." },
+    { selector: "ImportDeclaration[source.value='next/link'] > ImportSpecifier[imported.name='default']", message: "Import next/link as Link (the prefetch rule matches that name)." },
+  ],
+  prefetchProp: [
+    { selector: "JSXOpeningElement[name.name=/^(AppLink|TabBar)$/] > JSXAttribute[name.name='prefetch']:not([value.expression.raw='false'])", message: PREFETCH_PROP },
+  ],
   // A UTC calendar date is formatISODate (lib/dates.ts) — one spelling (spec 3.P).
   isoDay: [
     {
@@ -139,6 +158,12 @@ const MCP_I = [I.acting, I.motion, I.server, I.components, I.app];
 const ADAPTER_I = [I.acting, I.motion, I.serverButActions, I.components, I.app];
 const LIB_S = [...S.actingDynamic, ...S.tripLinks];
 const UI_S = [...S.actingDynamic, ...S.tripLinks, ...S.imageLoader];
+const APP_I = [I.acting, I.enums, I.motion, I.tzPoint];
+const COMPONENTS_I = [I.acting, I.enums, I.motion, I.libDb, I.app, I.tzPoint];
+// The signed-in app, where every next/link says prefetch={false}. Error and not-found files and the legal pages are out of scope (perf batch 3).
+const PREFETCH_EXEMPT = ["**/error.tsx", "**/not-found.tsx"];
+const prefetchExempt = (f) => /(?:^|\/)(?:error|not-found)\.tsx$/.test(f);
+const PREFETCH_S = [...S.prefetchLink, ...S.prefetchImport, ...S.prefetchProp];
 const runAs = (imports) => imports.map((p) => (p === I.acting ? I.runAs : p));
 
 /**
@@ -148,8 +173,10 @@ const runAs = (imports) => imports.map((p) => (p === I.acting ? I.runAs : p));
 const ZONE_DEFS = [
   { name: "everywhere", files: ["**/*.{js,mjs,cjs,ts,tsx}"], match: () => true, imports: [I.acting], syntax: S.actingDynamic },
   { name: "server", files: ["server/**"], match: (f) => f.startsWith("server/"), imports: [I.acting], syntax: LIB_S },
-  { name: "app", files: ["app/**"], match: (f) => f.startsWith("app/"), imports: [I.acting, I.enums, I.motion, I.tzPoint], syntax: UI_S },
-  { name: "components", files: ["components/**"], match: (f) => f.startsWith("components/"), imports: [I.acting, I.enums, I.motion, I.libDb, I.app, I.tzPoint], syntax: UI_S },
+  { name: "app", files: ["app/**"], match: (f) => f.startsWith("app/"), imports: APP_I, syntax: UI_S },
+  { name: "components", files: ["components/**"], match: (f) => f.startsWith("components/"), imports: COMPONENTS_I, syntax: UI_S },
+  { name: "app-prefetch", files: ["app/(app)/**"], ignores: PREFETCH_EXEMPT, match: (f) => f.startsWith("app/(app)/") && !prefetchExempt(f), imports: APP_I, syntax: [...UI_S, ...PREFETCH_S] },
+  { name: "components-prefetch", files: ["components/**"], ignores: ["components/legal/**"], match: (f) => f.startsWith("components/") && !f.startsWith("components/legal/"), imports: COMPONENTS_I, syntax: [...UI_S, ...PREFETCH_S] },
   { name: "lib", files: ["lib/**"], match: (f) => f.startsWith("lib/"), imports: LIB_I, syntax: LIB_S },
   // lib/mcp is reached only from app/api/mcp/route.ts (runtime nodejs), so @/lib/enums is fine there.
   { name: "lib-mcp", files: ["lib/mcp/**"], match: (f) => f.startsWith("lib/mcp/"), imports: MCP_I, syntax: LIB_S },
@@ -197,16 +224,29 @@ const DESIGN_FILE = /^(app|components)\/.*\.(ts|tsx)$/;
 // app/global-error.tsx renders without globals.css and styles itself inline (ADR 0060).
 // app/api/mcp/route.ts has its own zone block, which carries the design rules itself.
 const DESIGN_IGNORES = [...TESTS, ...DESIGN_EXEMPT, "app/global-error.tsx", "app/api/mcp/route.ts"];
-const designScales = ["app", "components"].map((dir) => {
-  const z = zoneOf(`${dir}/probe.tsx`);
-  return { name: `design/scales:${dir}`, files: [`${dir}/**/*.{ts,tsx}`], ignores: DESIGN_IGNORES, rules: rules(z.imports, [...z.syntax, ...S.design]) };
+const designScales = ["app", "components", "app-prefetch", "components-prefetch"].map((name) => {
+  const z = ZONES.find((zone) => zone.name === name);
+  return { name: `design/scales:${name}`, files: z.files.map((f) => `${f}/*.{ts,tsx}`), ignores: [...DESIGN_IGNORES, ...(z.ignores ?? [])], rules: rules(z.imports, [...z.syntax, ...S.design]) };
 });
 
 const REAL_PLAN_FILE = "lib/mcp/real-plan.ts";
 
+// TabBar forwards its own prefetch prop, MobileTabBar is the one caller that passes "auto", and AppLink hands its computed value to next/link.
+const PREFETCH_FORWARDERS = [
+  { file: "components/ui/tab-bar.tsx", keep: [...S.prefetchLink, ...S.prefetchImport] },
+  { file: "components/trip/mobile-tab-bar.tsx", keep: [...S.prefetchLink, ...S.prefetchImport] },
+  { file: "components/navigation/app-link.tsx", keep: S.prefetchImport },
+];
+const prefetchForwarders = PREFETCH_FORWARDERS.map(({ file, keep }) => {
+  const z = zoneOf(file);
+  const syntax = [...z.syntax.filter((s) => !PREFETCH_S.includes(s)), ...keep, ...S.design];
+  return { name: `boundaries/prefetch-forwarder:${file}`, files: [file], rules: rules(z.imports, syntax) };
+});
+
 const boundaries = [
-  ...ZONES.map((z) => ({ name: `boundaries/${z.name}`, files: z.files, ignores: TESTS, rules: rules(z.imports, z.syntax) })),
+  ...ZONES.map((z) => ({ name: `boundaries/${z.name}`, files: z.files, ignores: [...TESTS, ...(z.ignores ?? [])], rules: rules(z.imports, z.syntax) })),
   ...designScales,
+  ...prefetchForwarders,
   ...SURPRISE_VISIBILITY_READERS.map((f) => mustImport("surprise-visibility", f, S.mustImportVisibility)),
   ...SURPRISE_GUARD_READERS.map((f) => mustImport("surprise-guard", f, S.mustImportGuard)),
   mustImport("real-plan", REAL_PLAN_FILE, S.mustUseRowAccess),
@@ -215,7 +255,7 @@ const boundaries = [
 /**
  * Every ZONE_DEFS `files` entry that names one exact file rather than a
  * glob (no `*`), plus `lib/mcp/real-plan.ts`'s own single-file `mustImport`
- * block above — derived here, not hand-typed again in
+ * block and the prefetch forwarders above — derived here, not hand-typed again in
  * eslint.config.test.ts, so a path that moves without updating ZONE_DEFS
  * fails the "exists" check there instead of its zone silently matching
  * nothing.
@@ -223,6 +263,7 @@ const boundaries = [
 export const SINGLE_FILE_BOUNDARY_PATHS = [
   ...ZONE_DEFS.flatMap((z) => z.files).filter((f) => !f.includes("*")),
   REAL_PLAN_FILE,
+  ...PREFETCH_FORWARDERS.map((f) => f.file),
 ];
 
 const eslintConfig = defineConfig([

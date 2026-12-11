@@ -71,6 +71,7 @@ export function NearbyWishlist({
                   className="flex items-center justify-between gap-3 rounded-md border-2 border-border bg-background py-1.5 pl-3 pr-1.5"
                 >
                   <Link
+                    prefetch={false}
                     href={tripHref("/wishlist")}
                     className="min-w-0 flex-1 transition-colors hover:text-muted-foreground"
                   >
@@ -124,6 +125,7 @@ export function NearbyWishlist({
 
           <div className="mt-3 border-t-2 border-border-soft pt-3">
             <Link
+              prefetch={false}
               href={tripHref("/wishlist")}
               className="inline-flex min-h-11 items-center text-meta font-extrabold text-muted-foreground transition-colors hover:text-foreground"
             >

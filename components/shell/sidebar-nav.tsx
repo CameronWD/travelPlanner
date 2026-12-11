@@ -16,23 +16,16 @@ import { cn } from "@/lib/cn";
 /**
  * Optional count beside a trip nav row (Task 12 fills these: Plan = Flags on
  * the real plan, Wishlist = ideas; hidden at 0). Money = costs due within 14
- * days (Phase 1 Task 7).
+ * days (Phase 1 Task 7). Fetched by useNavCounts.
  */
-export interface SidebarNavCounts {
-  Plan?: ReactNode;
-  Wishlist?: ReactNode;
-  Money?: ReactNode;
-}
+export type SidebarNavCounts = Partial<Record<"Plan" | "Wishlist" | "Money", number>>;
 
-/**
- * Shared style for every sidebar nav row's trailing count (Plan, Wishlist,
- * Trips). Lives here — not in sidebar-nav-counts.tsx — because this module
- * is "use client" and safe for any importer; sidebar-nav-counts.tsx pulls in
- * lib/nav-counts.ts's DB reads, so importing *from* it into this
- * client component would risk dragging server-only code into the client
- * bundle. sidebar-nav-counts.tsx imports this constant instead.
- */
+/** Shared style for every sidebar nav row's trailing count (Plan, Wishlist, Money, Trips). */
 export const COUNT_CLASS = "text-caption font-extrabold";
+
+function countSpan(n: number | undefined) {
+  return n && n > 0 ? <span className={COUNT_CLASS}>{n}</span> : undefined;
+}
 
 /**
  * 42px row; the `before:` overlay grows the hit area 1px above and below to
@@ -131,7 +124,7 @@ export function SidebarNav({
                 match={item.match}
                 nav={nav}
                 icon={NAV_ICONS[item.label]}
-                count={item.label === "Plan" || item.label === "Wishlist" || item.label === "Money" ? counts?.[item.label] : undefined}
+                count={item.label === "Plan" || item.label === "Wishlist" || item.label === "Money" ? countSpan(counts?.[item.label]) : undefined}
               />
             ))}
           </ul>

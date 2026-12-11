@@ -26,6 +26,20 @@ import { db } from "@/lib/db";
 import { REAL_PLAN } from "@/lib/plan-scope";
 import { tripTodayISO } from "@/lib/trip-today";
 import type { JournalWindowInput } from "@/lib/journal-window";
+import type { TripTodayStop } from "@/lib/trip-today";
+
+export function journalWindowFromShell(shell: {
+  startDate: string | null;
+  endDate: string | null;
+  homeTimezone: string | null;
+  stops: readonly TripTodayStop[];
+}): JournalWindowInput {
+  return {
+    startDate: shell.startDate,
+    endDate: shell.endDate,
+    today: tripTodayISO(shell.stops, shell.homeTimezone),
+  };
+}
 
 /**
  * Load the Trip's Journal writability window: its start/end dates and its
@@ -58,6 +72,5 @@ export async function loadJournalWindow(tripId: string): Promise<JournalWindowIn
   });
   if (!trip) notFound();
 
-  const today = tripTodayISO(trip.stops, trip.homeTimezone);
-  return { startDate: trip.startDate, endDate: trip.endDate, today };
+  return journalWindowFromShell(trip);
 }

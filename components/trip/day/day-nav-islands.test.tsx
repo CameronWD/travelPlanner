@@ -12,7 +12,7 @@ vi.mock("@/lib/usage/client", () => usage);
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => "/trips/t1/day/2026-12-04", useSearchParams: () => new URLSearchParams() }));
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-vi.mock("next/link", () => ({ useLinkStatus: () => ({ pending: false }), default: ({ href, children, onNavigate, transitionTypes, scroll, ...rest }: any) => <a href={href} data-transition={Array.isArray(transitionTypes) ? transitionTypes.join(" ") : undefined} data-scroll={String(scroll)} onClick={(e) => { e.preventDefault(); onNavigate?.({ preventDefault() {} }); }} {...rest}>{children}</a> }));
+vi.mock("next/link", () => ({ useLinkStatus: () => ({ pending: false }), default: ({ href, children, onNavigate, transitionTypes, scroll, prefetch, ...rest }: any) => <a href={href} data-prefetch={prefetch === undefined ? undefined : String(prefetch)} data-transition={Array.isArray(transitionTypes) ? transitionTypes.join(" ") : undefined} data-scroll={String(scroll)} onClick={(e) => { e.preventDefault(); onNavigate?.({ preventDefault() {} }); }} {...rest}>{children}</a> }));
 
 function carousel(goTo: (href: string) => boolean, step: (by: -1 | 1) => boolean = () => false): DayCarouselApi {
   return { goTo, step, current: () => "2026-12-04", subscribeDay: () => () => {}, subscribe: () => () => {}, isMoving: () => false };
@@ -102,6 +102,10 @@ describe("DayArrow", () => {
     expect(next).toHaveAttribute("data-day-step", "1");
     expect(next).toHaveAttribute("data-scroll", "false");
     expect(screen.getByLabelText("Previous day")).toHaveAttribute("aria-disabled", "true");
+  });
+  it("does not prefetch the neighbouring day (perf batch 3)", () => {
+    render(<DayArrow href={"/trips/t1/day/2026-12-05" as Route} label="Next day: Sat" dir="next" />);
+    expect(screen.getByRole("link", { name: "Next day: Sat" })).toHaveAttribute("data-prefetch", "false");
   });
   it("hands the tap to the carousel when it has the neighbour, so the link's own navigation never starts", () => {
     const goTo = vi.fn(() => true);

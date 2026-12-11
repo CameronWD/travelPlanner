@@ -109,14 +109,11 @@ export function TripDetailsForm({ tripId, defaultValues }: TripDetailsFormProps)
         if (result.homeTimezone !== undefined) setHomeTimezone(result.homeTimezone ?? "");
         savedTimerRef.current = setTimeout(() => setSaved(false), 3000);
 
-        // A rename moved the Trip to a new slug: put it in the address bar and
-        // refresh so the shell's trip list (used by every link) picks it up.
+        // A rename moved the Trip to a new slug: put it in the address bar.
+        // updateTrip's layout revalidation already refreshed the shell's trip list.
         if (result.slug) {
           const next = tripPath(result.slug, "/settings");
-          if (pathname !== next) {
-            router.replace(next);
-            router.refresh();
-          }
+          if (pathname !== next) router.replace(next);
         }
       }
     });

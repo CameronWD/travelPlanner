@@ -53,3 +53,12 @@ into a Trip that doesn't exist, a skeleton that never resolves, or a blank
 strip. ADR
 0063's "sibling navigation holds the current page" now extends to the rail
 across the trip boundary. `npm run audit:nav` remains the browser check.
+
+## Amendment — 2026-12-11: the sidebar fetches its own counts
+
+The Plan/Wishlist counts no longer arrive through `RailTripPublisher`. At
+1280px and wider the sidebar fetches them from `/api/trips/[tripId]/nav-counts`
+through `useNavCounts`; the publisher carries only a `countsStamp` that changes
+when the trip layout re-renders, which tells the hook to fetch again. Below that
+width nothing is computed. Accepted: at that width the counts appear one round
+trip after the page and after each edit, and a page saved for offline shows none.

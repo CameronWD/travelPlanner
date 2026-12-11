@@ -14,7 +14,8 @@ import {
   isIncomplete,
   recordFileShortfall,
   forgetOfflineSaves,
-  markPagesStale,
+  finishPartialWarm,
+  getWarmMarks,
 } from "./offline-status";
 
 const DONE = { total: 3, saved: 3, pagesFailed: 0 };
@@ -30,11 +31,11 @@ afterEach(() => {
 
 describe("offline status store", () => {
   it("starts idle with no timestamp for a trip that was never warmed", () => {
-    expect(getStatus("t1")).toEqual({ state: "idle", savedAt: null, savedBuild: null, total: null, saved: null, ranAt: null, pagesFailed: false, pagesStale: false, requestId: 0 });
+    expect(getStatus("t1")).toEqual({ state: "idle", savedAt: null, savedBuild: null, total: null, saved: null, ranAt: null, pagesFailed: false, requestId: 0 });
   });
 
   it("the server snapshot is always idle", () => {
-    expect(getServerStatus()).toEqual({ state: "idle", savedAt: null, savedBuild: null, total: null, saved: null, ranAt: null, pagesFailed: false, pagesStale: false, requestId: 0 });
+    expect(getServerStatus()).toEqual({ state: "idle", savedAt: null, savedBuild: null, total: null, saved: null, ranAt: null, pagesFailed: false, requestId: 0 });
   });
 
   it("returns the same object until something changes (useSyncExternalStore needs that)", () => {
@@ -118,38 +119,57 @@ describe("what the last run saved", () => {
     expect(getStatus("t1").pagesFailed).toBe(false);
   });
 
-  it("marks the pages stale, keeps that across a reload, and a finished warm clears it", () => {
-    finishWarm("t1", DONE, 1_700_000_000_000);
-    markPagesStale("t1");
-    expect(getStatus("t1").pagesStale).toBe(true);
+  it("a full save records the change and the day it picked up, across a reload", () => {
+    vi.stubEnv("NEXT_PUBLIC_BUILD_ID", "b1");
+    finishWarm("t1", DONE, 1_700_000_000_000, { changeStamp: "a1", today: "2026-12-12" });
+    expect(getStatus("t1")).toMatchObject({ savedAt: 1_700_000_000_000, savedBuild: "b1" });
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "a1", nowDay: "2026-12-12" });
     resetOfflineStatus();
-    expect(getStatus("t1")).toMatchObject({ pagesStale: true, savedAt: 1_700_000_000_000, total: 3, saved: 3 });
-    finishWarm("t1", DONE, 1_700_000_999_000);
-    expect(getStatus("t1").pagesStale).toBe(false);
-    resetOfflineStatus();
-    expect(getStatus("t1").pagesStale).toBe(false);
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "a1", nowDay: "2026-12-12" });
   });
 
-  it("a run that began before the change does not clear the stale mark, and a later run does", () => {
-    finishWarm("t1", DONE, 1_700_000_000_000);
+  it("a partial save records only the now set's change and day, never the save time, build or full-save change", () => {
+    vi.stubEnv("NEXT_PUBLIC_BUILD_ID", "b1");
+    finishWarm("t1", { total: 30, saved: 30, pagesFailed: 0 }, 1_000, { changeStamp: "a1", today: "2026-12-12" });
+    vi.stubEnv("NEXT_PUBLIC_BUILD_ID", "b2");
     beginWarm("t1");
-    markPagesStale("t1");
-    finishWarm("t1", DONE, 1_700_000_100_000);
-    expect(getStatus("t1").pagesStale).toBe(true);
+    finishPartialWarm("t1", { total: 4, saved: 4, pagesFailed: 0 }, { changeStamp: "b2", today: "2026-12-13" }, 5_000);
+    expect(getStatus("t1")).toMatchObject({ state: "saved", savedAt: 1_000, savedBuild: "b1", total: 30, saved: 30, pagesFailed: false });
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "b2", nowDay: "2026-12-13" });
     resetOfflineStatus();
-    expect(getStatus("t1")).toMatchObject({ pagesStale: true, savedAt: 1_700_000_100_000 });
-    markPagesStale("t1");
-    beginWarm("t1");
-    finishWarm("t1", DONE, 1_700_000_200_000);
-    expect(getStatus("t1").pagesStale).toBe(false);
+    expect(getStatus("t1")).toMatchObject({ savedAt: 1_000, savedBuild: "b1", total: 30, saved: 30 });
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "b2", nowDay: "2026-12-13" });
   });
 
-  it("a files-only shortfall keeps a stale flag", () => {
-    finishWarm("t1", DONE, 1_700_000_000_000);
-    markPagesStale("t1");
-    recordFileShortfall("t1", { total: 3, saved: 2 }, 1_700_000_500_000);
+  it("a partial save keeps a full-save mark another tab stored since this one read the marks", () => {
+    finishWarm("t1", DONE, 1_000, { changeStamp: "a1", today: "2026-12-12" });
+    window.localStorage.setItem("teepee.offline.stamps.t1", JSON.stringify({ savedStamp: "c3", nowStamp: "c3", nowDay: "2026-12-12" }));
+    finishPartialWarm("t1", DONE, { changeStamp: "b2", today: "2026-12-12" }, 2_000);
+    expect(JSON.parse(window.localStorage.getItem("teepee.offline.stamps.t1")!)).toEqual({ savedStamp: "c3", nowStamp: "b2", nowDay: "2026-12-12" });
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: "c3", nowStamp: "b2", nowDay: "2026-12-12" });
+  });
+
+  it("a partial save that lost a page records the failure against the full count and none of the stamps", () => {
+    finishWarm("t1", { total: 30, saved: 30, pagesFailed: 0 }, 1_000, { changeStamp: "a1", today: "2026-12-12" });
+    finishPartialWarm("t1", { total: 4, saved: 3, pagesFailed: 1 }, { changeStamp: "b2", today: "2026-12-12" }, 5_000);
+    expect(getStatus("t1")).toMatchObject({ savedAt: 1_000, total: 30, saved: 29, ranAt: 5_000, pagesFailed: true });
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "a1", nowDay: "2026-12-12" });
     resetOfflineStatus();
-    expect(getStatus("t1")).toMatchObject({ pagesStale: true, saved: 2 });
+    expect(getStatus("t1").pagesFailed).toBe(true);
+  });
+
+  it("a full save that lost a page records none of the stamps", () => {
+    finishWarm("t1", DONE, 1_000, { changeStamp: "a1", today: "2026-12-12" });
+    finishWarm("t1", { total: 3, saved: 2, pagesFailed: 1 }, 2_000, { changeStamp: "b2", today: "2026-12-13" });
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "a1", nowDay: "2026-12-12" });
+  });
+
+  it("a save from before the stamps were kept reads them as null", () => {
+    window.localStorage.setItem("teepee.offline.savedAt.t1", "1000");
+    window.localStorage.setItem("teepee.offline.counts.t1", JSON.stringify({ total: 3, saved: 3, at: 1000, pagesFailed: false, pagesStale: true }));
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: null, nowStamp: null, nowDay: null });
+    window.localStorage.setItem("teepee.offline.stamps.t2", "not json");
+    expect(getWarmMarks("t2")).toEqual({ savedStamp: null, nowStamp: null, nowDay: null });
   });
 
   it("a first run with a failed page has no savedAt, and survives a reload as saved", () => {
@@ -261,6 +281,17 @@ describe("forgetOfflineSaves", () => {
     expect(getStatus("t1")).toMatchObject({ state: "idle", savedAt: null, total: null });
     expect(getStatus("t2")).toMatchObject({ state: "idle", ranAt: null });
     expect(Object.keys(window.localStorage)).toEqual(["teepee.other"]);
+  });
+
+  it("removes the stamps too", () => {
+    finishWarm("t1", DONE, 1_000, { changeStamp: "a1", today: "2026-12-12" });
+    finishPartialWarm("t1", DONE, { changeStamp: "b2", today: "2026-12-12" }, 2_000);
+    expect(window.localStorage.getItem("teepee.offline.stamps.t1")).not.toBeNull();
+
+    forgetOfflineSaves();
+
+    expect(window.localStorage.getItem("teepee.offline.stamps.t1")).toBeNull();
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: null, nowStamp: null, nowDay: null });
   });
 
   it("does not throw when storage is blocked", () => {

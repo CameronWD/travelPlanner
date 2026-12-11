@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { AppLink } from "@/components/navigation/app-link";
 import { AlertTriangle, ExternalLink, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -194,7 +194,7 @@ function FindingItem({ card, actionable }: { card: FindingCard; actionable: bool
               ) : null}
               {goTo ? (
                 <Button asChild size="sm" variant="ghost">
-                  <Link href={goTo.href}>{goTo.label}</Link>
+                  <AppLink href={goTo.href}>{goTo.label}</AppLink>
                 </Button>
               ) : null}
               {showDismiss ? (

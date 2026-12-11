@@ -1,7 +1,9 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { addDays, formatDateRange } from "@/lib/dates";
+import { requestCache } from "@/test/helpers/request-cache";
+import { TRIP_SHELL_SELECT } from "@/lib/trip-shell-reads";
 // React import needed for JSX in the mocks below (vi.mock calls are hoisted
 // above every import, so this being written before or after them doesn't
 // change execution order — top-of-file here purely for readability).
@@ -17,6 +19,14 @@ import React from "react";
  * under test (layout, page) and their shared data layer is mocked, the same
  * way layout.test.tsx already does it.
  */
+
+// One render of layout + page is one request: cache()d readers share their
+// result across it, as React does in a Server Component render.
+vi.mock("react", async (orig) => {
+  const { requestCache } = await import("@/test/helpers/request-cache");
+  return { ...(await orig<typeof import("react")>()), cache: requestCache.cache };
+});
+afterEach(() => requestCache.reset());
 
 const mockDb = vi.hoisted(() => ({
   trip: { findUnique: vi.fn() },
@@ -91,7 +101,7 @@ vi.mock("@/components/trip/trip-refresher", () => ({ TripRefresher: () => null }
 vi.mock("@/components/trip/home-preloader", () => ({ HomePreloader: () => null }));
 vi.mock("@/components/trip/mobile-tab-bar", () => ({ MobileTabBar: () => null }));
 vi.mock("@/components/trip/notification-bell", () => ({ NotificationBell: () => null }));
-vi.mock("@/components/trip/fork-switcher", () => ({ ForkSwitcher: () => null }));
+vi.mock("@/components/trip/fork-switcher-lazy", () => ({ ForkSwitcherLazy: () => null }));
 vi.mock("@/components/offline-warmer", () => ({ OfflineWarmer: () => null }));
 vi.mock("@/components/trip/home/offline-line", () => ({ OfflineLine: () => <p data-testid="offline-line">Saved for offline</p> }));
 vi.mock("@/components/feedback/feedback-trip-marker", () => ({
@@ -234,6 +244,7 @@ beforeEach(() => {
 });
 
 async function renderTripHome(tripId = "trip-1") {
+  requestCache.reset();
   const params = Promise.resolve({ tripId });
   const pageEl = await TripHomePage({ params });
   const layoutEl = await TripLayout({ children: pageEl, params });
@@ -931,5 +942,11 @@ describe("Trip Home reads (spec 2026-10-06 §C)", () => {
     });
     release(BASE_TRIP);
     await pending;
+  });
+
+  it("Home reads the Trip through `readTripShell`", async () => {
+    await renderTripHome();
+    expect(mockDb.trip.findUnique).toHaveBeenCalledTimes(1);
+    expect(mockDb.trip.findUnique.mock.calls[0][0]).toEqual({ where: { id: "trip-1" }, select: TRIP_SHELL_SELECT });
   });
 });

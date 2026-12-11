@@ -75,10 +75,6 @@ vi.mock("@/components/ui/traveller-avatar", () => ({
   ),
 }));
 vi.mock("@/lib/scroll-to", () => ({ scrollToId: vi.fn() }));
-// The page takes the pure mergePlanItems from @/lib/plan-reads, whose module
-// graph (trip-shell-reads → server actions → guards) reaches auth; nothing
-// here touches auth, so stub the guard module rather than build the auth db.
-vi.mock("@/lib/guards", () => ({}));
 // Surprise (ADR 0051): a Share link has no viewer, so the page asks the loader with null.
 vi.mock("@/lib/surprise-visibility", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/surprise-visibility")>()),
@@ -252,7 +248,7 @@ const STAGE_TRIPS = {
   after: { startDate: "2020-12-06", endDate: "2020-12-09", stops: STOPS },
 } as const;
 
-async function renderStage(stage: keyof typeof STAGE_TRIPS, over: Record<string, unknown> = {}) {
+async function renderStage(stage: keyof typeof STAGE_TRIPS, over: Record<string, unknown> = {}, extraStops: unknown[] = []) {
   const t = STAGE_TRIPS[stage];
   shareFindFirstMock.mockResolvedValue({
     ...share({ startDate: t.startDate, endDate: t.endDate }),
@@ -262,7 +258,7 @@ async function renderStage(stage: keyof typeof STAGE_TRIPS, over: Record<string,
     includeContacts: false,
     ...over,
   });
-  stopFindManyMock.mockResolvedValue(t.stops);
+  stopFindManyMock.mockResolvedValue([...t.stops, ...extraStops]);
   // Re-date the private-bearing rows onto this stage's trip so they are
   // actually rendered (Day by day, Right now), not merely fetched.
   const [a, b] = t.stops;
@@ -1094,8 +1090,10 @@ describe("SharePage — stages (SHARE.md §1)", () => {
   });
 
   it("with the Journal on and no Snacks, the scoreboard has no section", async () => {
-    const { container } = await renderStage("after", { showTravellers: true });
-    expect(loadShareSnacksMock).toHaveBeenCalledWith("t1", "eu-christmas-tok", { showPhoto: true });
+    loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ hiddenStopIds: ["s1"] }));
+    const rough = { id: "s3", name: "Bali", country: "Indonesia", lat: null, lng: null, timezone: "Asia/Makassar", arriveDate: null, departDate: null, nights: 4, sortOrder: 2 };
+    const { container } = await renderStage("after", { showTravellers: true }, [rough]);
+    expect(loadShareSnacksMock).toHaveBeenCalledWith("t1", "eu-christmas-tok", { showPhoto: true }, { stops: STAGE_TRIPS.after.stops, hiddenStopIds: ["s1"] });
     expect(screen.queryByRole("heading", { name: "Snack scoreboard" })).toBeNull();
     expect(sectionOrder(container)).not.toContain("snacks");
   });

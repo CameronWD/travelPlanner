@@ -25,13 +25,15 @@ export interface AppLinkProps extends LinkProps {
  * `onNavigate` fires only for a client-side navigation — never a
  * modifier-click, a new tab or a download — so those never leave a pending
  * state behind. A non-string href (UrlObject) is passed through untracked.
+ * Prefetch is off unless the caller asks: each prefetch is a server function
+ * invocation, so only the trip's phone tab bar opts in (MobileTabBar).
  *
  * LinkStatusReporter settles it: next/link's own pending flag goes idle when
  * the navigation's transition ends, which is the only end signal for a
  * navigation that lands back on the URL already shown (a server redirect).
  */
 export const AppLink = React.forwardRef<HTMLAnchorElement, AppLinkProps>(function AppLink(
-  { href, onNavigate, pendingClassName, className, children, ...rest },
+  { href, onNavigate, pendingClassName, className, children, prefetch = false, ...rest },
   ref,
 ) {
   const begin = useBeginNavigation();
@@ -42,6 +44,7 @@ export const AppLink = React.forwardRef<HTMLAnchorElement, AppLinkProps>(functio
     <Link
       ref={ref}
       href={href}
+      prefetch={prefetch}
       className={cn(className, isPending && pendingClassName)}
       onNavigate={(e) => {
         let prevented = false;

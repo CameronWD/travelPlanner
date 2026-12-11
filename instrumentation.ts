@@ -1,5 +1,9 @@
 import type { Instrumentation } from "next";
 
+export async function register() {
+  (await import("@/lib/perf/cold")).markCold("register");
+}
+
 export const onRequestError: Instrumentation.onRequestError = async (
   err,
   _request,

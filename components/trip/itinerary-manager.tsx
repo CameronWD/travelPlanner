@@ -1423,7 +1423,6 @@ export function ItineraryManager({
     try {
       const result = await setTransportArrival(tripId, transportId, arrAt);
       if (!result.success) toastRefused(result, "Couldn’t set the arrival.");
-      else router.refresh();
     } catch {
       toastRejected("Couldn’t set the arrival.");
     }

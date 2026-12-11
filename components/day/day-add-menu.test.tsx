@@ -56,19 +56,19 @@ describe("DayAddMenu (spec 2026-10-13 D5)", () => {
     render(<DayAddMenu {...base} />);
     await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Something to do" }));
-    expect(screen.getByTestId("item-dialog")).toHaveTextContent("s1|2026-11-04");
+    expect(await screen.findByTestId("item-dialog")).toHaveTextContent("s1|2026-11-04");
   });
   it("Something to do hands the Item dialog the Stop's coordinates for the suggestions bias", async () => {
     render(<DayAddMenu {...base} stopOptions={[{ ...base.stopOptions[0], lat: -16.92, lng: 145.77 }]} />);
     await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Something to do" }));
-    expect(screen.getByTestId("item-dialog")).toHaveAttribute("data-near", "-16.92|145.77");
+    expect(await screen.findByTestId("item-dialog")).toHaveAttribute("data-near", "-16.92|145.77");
   });
   it("A flight opens the Transport dialog with day-derived endpoints, the date and the settings link", async () => {
     render(<DayAddMenu {...base} />);
     await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "A flight, train or drive" }));
-    expect(screen.getByTestId("transport-dialog")).toHaveTextContent("__home__|s1|2026-11-04|/trips/cairns-work/settings");
+    expect(await screen.findByTestId("transport-dialog")).toHaveTextContent("__home__|s1|2026-11-04|/trips/cairns-work/settings");
   });
   it("on a changeover day the flight comes from the previous Stop (final review F3)", async () => {
     const stopOptions = [
@@ -78,7 +78,7 @@ describe("DayAddMenu (spec 2026-10-13 D5)", () => {
     render(<DayAddMenu {...base} stopOptions={stopOptions} />);
     await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "A flight, train or drive" }));
-    expect(screen.getByTestId("transport-dialog")).toHaveTextContent("s0|s1|2026-11-04|/trips/cairns-work/settings");
+    expect(await screen.findByTestId("transport-dialog")).toHaveTextContent("s0|s1|2026-11-04|/trips/cairns-work/settings");
   });
   it("offers A snack on a day that has arrived and opens the add sheet for that day", async () => {
     render(<DayAddMenu {...base} />);
@@ -99,13 +99,13 @@ describe("DayAddMenu (spec 2026-10-13 D5)", () => {
       render(<DayAddMenu {...base} stop={null} />);
       await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
       await userEvent.click(screen.getByRole("menuitem", { name: "Something to do" }));
-      expect(screen.getByTestId("item-dialog")).toHaveTextContent(/^\|2026-11-04$/);
+      expect(await screen.findByTestId("item-dialog")).toHaveTextContent(/^\|2026-11-04$/);
     });
     it("A flight, train or drive opens the Transport dialog with both endpoints empty", async () => {
       render(<DayAddMenu {...base} stop={null} />);
       await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
       await userEvent.click(screen.getByRole("menuitem", { name: "A flight, train or drive" }));
-      expect(screen.getByTestId("transport-dialog")).toHaveTextContent(/^\|\|2026-11-04\|\/trips\/cairns-work\/settings$/);
+      expect(await screen.findByTestId("transport-dialog")).toHaveTextContent(/^\|\|2026-11-04\|\/trips\/cairns-work\/settings$/);
     });
   });
   describe("on a phone", () => {
@@ -149,7 +149,7 @@ describe("DayAddMenu (spec 2026-10-13 D5)", () => {
       render(<DayAddMenu {...base} />);
       await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
       await userEvent.click(screen.getByRole("button", { name: "Something to do" }));
-      expect(screen.getByTestId("item-dialog")).toHaveTextContent("s1|2026-11-04");
+      expect(await screen.findByTestId("item-dialog")).toHaveTextContent("s1|2026-11-04");
       await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add to this day" })).toBeNull());
     });
     it("closing the form it opened returns focus to the Add to this day button", async () => {
@@ -157,7 +157,7 @@ describe("DayAddMenu (spec 2026-10-13 D5)", () => {
       const trigger = screen.getByRole("button", { name: "Add to this day" });
       await userEvent.click(trigger);
       await userEvent.click(screen.getByRole("button", { name: "Something to do" }));
-      await userEvent.click(screen.getByRole("button", { name: "Close form" }));
+      await userEvent.click(await screen.findByRole("button", { name: "Close form" }));
       await waitFor(() => expect(trigger).toHaveFocus());
     });
     it("A snack closes the sheet and opens the add sheet, and only while the day has arrived", async () => {
@@ -175,7 +175,7 @@ describe("DayAddMenu (spec 2026-10-13 D5)", () => {
       render(<DayAddMenu {...base} />);
       await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
       await userEvent.click(screen.getByRole("button", { name: "A flight, train or drive" }));
-      expect(screen.getByTestId("transport-dialog")).toHaveTextContent("__home__|s1|2026-11-04");
+      expect(await screen.findByTestId("transport-dialog")).toHaveTextContent("__home__|s1|2026-11-04");
       await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add to this day" })).toBeNull());
     });
   });

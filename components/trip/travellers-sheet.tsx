@@ -53,7 +53,7 @@ export function TravellersSheet({
             );
           })}
         </ul>
-        <Link href={settingsHref} className="text-body font-semibold underline underline-offset-2">
+        <Link prefetch={false} href={settingsHref} className="text-body font-semibold underline underline-offset-2">
           Manage in Settings
         </Link>
       </DialogContent>

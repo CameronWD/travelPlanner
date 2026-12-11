@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { AppLink } from "@/components/navigation/app-link";
 import {
   FileText,
   Image as ImageIcon,
@@ -214,9 +214,9 @@ export function AttachmentList({
                   {att.owner ? (
                     <p className="mt-0.5 truncate text-meta font-semibold">
                       {att.owner.href ? (
-                        <Link href={att.owner.href} className="text-foreground underline-offset-2 hover:underline">
+                        <AppLink href={att.owner.href} className="text-foreground underline-offset-2 hover:underline">
                           {att.owner.label}
-                        </Link>
+                        </AppLink>
                       ) : (
                         <span className="text-muted-foreground">{att.owner.label}</span>
                       )}
@@ -378,9 +378,9 @@ export function AttachmentList({
                   <>
                     <p className="min-w-0 truncate text-body font-extrabold text-foreground" title={att.owner.label}>
                       {att.owner.href ? (
-                        <Link href={att.owner.href} className="relative z-10 underline-offset-2 hover:underline">
+                        <AppLink href={att.owner.href} className="relative z-10 underline-offset-2 hover:underline">
                           {att.owner.label}
-                        </Link>
+                        </AppLink>
                       ) : (
                         att.owner.label
                       )}
@@ -427,9 +427,9 @@ export function AttachmentList({
                     {att.owner ? (
                       <p className="mt-0.5 truncate text-meta font-semibold" title={att.owner.label}>
                         {att.owner.href ? (
-                          <Link href={att.owner.href} className="text-foreground underline-offset-2 hover:underline">
+                          <AppLink href={att.owner.href} className="text-foreground underline-offset-2 hover:underline">
                             {att.owner.label}
-                          </Link>
+                          </AppLink>
                         ) : (
                           <span className="text-muted-foreground">{att.owner.label}</span>
                         )}

@@ -7,7 +7,7 @@ import { FileTitleDialog } from "@/components/trip/file-title-dialog";
 import { FileMoveDialog } from "@/components/trip/file-move-dialog";
 import type { MoveTargetGroup } from "@/lib/attachment-move";
 import type { ConfirmationKind } from "@/lib/booking-confirmation";
-import Link from "next/link";
+import { AppLink } from "@/components/navigation/app-link";
 import { Paperclip, Search } from "lucide-react";
 import { Chip } from "@/components/ui/chip";
 import { groupFilesByTrip, WHOLE_TRIP_KEY } from "@/lib/files-groups";
@@ -93,7 +93,7 @@ export function FilesIndex({
             {toAdd.map((row) => (
               <li key={`${row.kind}:${row.id}`}>
                 <ListRow
-                  as={Link}
+                  as={AppLink}
                   href={row.href}
                   tile={<Paperclip className="size-4" strokeWidth={2.5} />}
                   tileTone="sun"

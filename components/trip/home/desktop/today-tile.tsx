@@ -1,6 +1,6 @@
 import type { Route } from "next";
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { AppLink } from "@/components/navigation/app-link";
 import { ArrowRight, Bed, CalendarDays, CalendarHeart, Plane } from "lucide-react";
 import { formatDayLabel } from "@/lib/dates";
 import { TRANSPORT_MODE_META } from "@/lib/transport";
@@ -48,13 +48,13 @@ export function TodayTile({ dayHref, dateISO, dayTitle, holidays = [], plan, nex
         </div>
         <div className="flex flex-wrap items-center gap-x-3">
           {whatsAround}
-          <Link
+          <AppLink
             href={dayHref}
             className="inline-flex min-h-11 items-center gap-1 text-body font-bold underline-offset-2 hover:underline"
           >
             Full day view
             <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
+          </AppLink>
         </div>
       </div>
       {dayTitle ? <p className="mt-1 text-body font-bold text-muted-foreground">{dayTitle}</p> : null}

@@ -42,7 +42,7 @@ import { sharePath } from "@/lib/share/address";
 import { loadShareJournal } from "@/lib/share/journal";
 import { loadShareSnacks } from "@/lib/share/snacks";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
-import { mergePlanItems } from "@/lib/plan-reads";
+import { mergePlanItems } from "@/lib/plan-items-merge";
 import { cardsByDate } from "@/lib/share/journal-view";
 import { shareTraveller } from "@/lib/share/share-traveller";
 import { shareHrefs, shareRefParam } from "@/lib/share/ref";
@@ -206,8 +206,9 @@ export default async function SharePage({
   // never selected into this page's props.
   //
   // One wave: every read that needs only the link, the Stops and `v`, at once.
-  const [transports, accommodations, itemRows, dayTitles, members, journal, snackBoard] = await Promise.all([
-    scope.includeTransport
+  const [{ transports, legPaths }, accommodations, itemRows, dayTitles, members, journal, snackBoard] = await Promise.all([
+    Promise.resolve(
+      scope.includeTransport
       ? db.transport.findMany({
           where: { tripId, ...REAL_PLAN },
           orderBy: { sortOrder: "asc" },
@@ -241,6 +242,10 @@ export default async function SharePage({
           },
         })
       : [],
+    ).then(async (transports) => ({
+      transports,
+      legPaths: await loadRouteLegPaths(scheduled, transports, homeMapPoint(trip)),
+    })),
     scope.includeAccommodation
       ? db.accommodation.findMany({
           where: { tripId, ...REAL_PLAN, ...v.where.accommodation },
@@ -305,7 +310,10 @@ export default async function SharePage({
       ? loadShareJournal(tripId, journalDates)
       : [],
     shareLink.includeJournal
-      ? loadShareSnacks(tripId, token, { showPhoto: shareLink.showTravellers })
+      ? loadShareSnacks(tripId, token, { showPhoto: shareLink.showTravellers }, {
+          stops: stops.filter((s) => s.arriveDate !== null),
+          hiddenStopIds: v.hiddenStopIds,
+        })
       : { snacks: [], chips: [] },
   ]);
 
@@ -750,8 +758,6 @@ export default async function SharePage({
     departDate: s.departDate,
     sortOrder: s.sortOrder,
   }));
-
-  const legPaths = await loadRouteLegPaths(scheduled, transports, homeMapPoint(trip));
 
   const routeIsDays = scheduled.length > 0 && (scope.includeAccommodation || scope.includeTransport || scope.includeDailyPlans);
   const spansColumns = stage === "after" || (routeIsDays && stage === "during");

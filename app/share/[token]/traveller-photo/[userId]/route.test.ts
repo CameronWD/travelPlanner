@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 
 const { shareFindFirst, memberFindFirst, userFindUnique, serveProfilePhoto } = vi.hoisted(() => ({
@@ -54,5 +54,33 @@ describe("GET /share/:token/traveller-photo/:userId", () => {
   it("never selects email", async () => {
     await call();
     expect(Object.keys(userFindUnique.mock.calls[0][0].select)).toEqual(["photoKey"]);
+  });
+});
+
+describe("Server-Timing", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const first = async () => {
+    vi.resetModules();
+    const { GET: fresh } = await import("./route");
+    return fresh(new NextRequest("http://x/share/tok/traveller-photo/u1"), {
+      params: Promise.resolve({ token: "tok", userId: "u1" }),
+    });
+  };
+
+  it("is on the first response on a preview", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const header = (await first()).headers.get("Server-Timing");
+    expect(header).toContain("route-module");
+    expect(header).toContain("handler-end");
+  });
+
+  it("is absent when cold marks are off", async () => {
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("PERF_COLD", "");
+    const res = await first();
+    expect(res.headers.get("Server-Timing")).toBeNull();
   });
 });

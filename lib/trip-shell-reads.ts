@@ -34,6 +34,7 @@ export const TRIP_SHELL_SELECT = {
   startDate: true,
   endDate: true,
   hardEndDate: true,
+  roughMonth: true,
   homeCurrency: true,
   homeName: true,
   homeLat: true,

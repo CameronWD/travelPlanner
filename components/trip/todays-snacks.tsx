@@ -29,6 +29,7 @@ export function TodaysSnacks({ tripId, slug, date, stopOptions, waiting }: Today
       </button>
       {waiting > 0 ? (
         <Link
+          prefetch={false}
           href={tripPath(slug, "/snacks")}
           className="inline-flex min-h-11 items-center text-body font-bold text-foreground underline-offset-2 hover:underline"
         >

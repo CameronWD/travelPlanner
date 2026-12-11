@@ -1,11 +1,18 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+
+vi.mock("@aws-sdk/s3-request-presigner", () => {
+  throw new Error("an R2 presign must not load @aws-sdk/s3-request-presigner");
+});
+vi.mock("@aws-sdk/client-s3", () => {
+  throw new Error("an R2 presign must not load @aws-sdk/client-s3");
+});
 
 /**
- * Presigned-URL shape against the R2 endpoint, using the REAL
- * @aws-sdk/s3-request-presigner (signing is pure crypto — no network).
+ * Presigned-URL shape against the R2 endpoint, using the real signer
+ * (lib/r2-presign.ts, pure crypto — no network). Both SDK modules throw on
+ * load here: an R2 presign must not touch them.
  *
- * lib/storage.test.ts mocks the whole AWS SDK, so this lives in its own file
- * where the real modules load. It pins the properties R2 requires of a
+ * It pins the properties R2 requires of a
  * presigned GET: SigV4, path-style URL on the account endpoint, and the
  * response-header overrides carried as signed query params. It cannot prove
  * R2 accepts the signature — scripts/verify-r2-presign.ts does that against
@@ -64,6 +71,12 @@ describe("presignDownload (R2 driver, real signer)", () => {
     expect(u.searchParams.get("response-content-type")).toBe("image/png");
     expect(u.searchParams.get("response-content-disposition")).toBe('inline; filename="a.png"');
     expect(u.searchParams.get("response-cache-control")).toBe("private, max-age=3600");
+  });
+
+  it("loads no AWS SDK module to sign an R2 URL", async () => {
+    const { getStorage } = await import("./storage");
+    const url = await getStorage().presignDownload("trips/t1/uid-a.png", { expiresIn: 300 });
+    expect(url).toMatch(/^https:\/\/acct123\.r2\.cloudflarestorage\.com\/trip-files\/trips\/t1\/uid-a\.png\?/);
   });
 
   it("gives the identical URL for the same signingDate, and a different one for another day", async () => {

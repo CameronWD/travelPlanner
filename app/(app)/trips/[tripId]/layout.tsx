@@ -21,12 +21,11 @@ import { SectionTransition } from "@/components/navigation/section-transition";
 import { TripHeaderFrame } from "@/components/trip/trip-header-frame";
 import { RailTripPublisher } from "@/components/shell/rail-trip";
 import { TripSwitcherFromContext } from "@/components/shell/trip-switcher";
-import { sidebarNavCounts } from "@/components/shell/sidebar-nav-counts";
 import { MobileTabBar } from "@/components/trip/mobile-tab-bar";
 import { NotificationBell } from "@/components/trip/notification-bell";
 import { ShareChooserMount, ShareTripButton } from "@/components/trip/share-chooser";
 import { TravellersSheet } from "@/components/trip/travellers-sheet";
-import { ForkSwitcher } from "@/components/trip/fork-switcher";
+import { ForkSwitcherLazy } from "@/components/trip/fork-switcher-lazy";
 import { OfflineWarmer } from "@/components/offline-warmer";
 import { SavedCopyLine } from "@/components/trip/saved-copy-line";
 import { TripRefresher } from "@/components/trip/trip-refresher";
@@ -147,13 +146,15 @@ export default async function TripLayout({
     : null;
   // Travelling → only the days around today (spec 2026-10-06 §A).
   const offlinePaths = tripOfflinePaths(slug, trip.startDate, trip.endDate, warmAttachments, coverUrl, { phase: tripPhase, today });
+  const renderedAt = new Date().getTime();
 
   return (
     // The md+ rail is not mounted here: AppShellRail (app/(app)/layout.tsx)
     // stays on screen across every navigation and builds the trip rows from
     // the URL. This layout only publishes what the URL can't carry — the
-    // Trip's name (switcher card), Days target and Plan/Wishlist counts — via
-    // RailTripPublisher (ADR 0062, amended 2026-09-29). Below md MobileTabBar
+    // Trip's name (switcher card), Days target and the stamp the sidebar
+    // refetches its counts on — via RailTripPublisher (ADR 0062, amended
+    // 2026-09-29). Below md MobileTabBar
     // takes over.
     //
     // ADR 0062: data-trip-shell lets app/(app)/layout.tsx's <main> detect a
@@ -168,7 +169,7 @@ export default async function TripLayout({
             slug={slug}
             name={trip.name}
             daysHref={daysHref}
-            counts={sidebarNavCounts(trip.id)}
+            countsStamp={renderedAt}
             switcher={<TripSwitcherFromContext tripId={trip.id} fallbackName={trip.name} variant="card" />}
           />
 
@@ -182,7 +183,7 @@ export default async function TripLayout({
                 endDate={trip.endDate}
                 renderedToday={today}
                 zone={tripZone}
-                renderedAt={new Date().getTime()}
+                renderedAt={renderedAt}
               />
               {/* ── Trip header ── (lg:hidden on Home only — see TripHeaderFrame) */}
               <TripHeaderFrame>
@@ -247,7 +248,7 @@ export default async function TripLayout({
                         </TravellersSheet>
                       )}
                       {canShowForkSwitcher && (
-                        <ForkSwitcher
+                        <ForkSwitcherLazy
                           tripId={tripId}
                           forks={forks}
                           phase={tripPhase}
@@ -267,7 +268,7 @@ export default async function TripLayout({
 
               {/* ── Page content ── */}
               <div className="pt-4 sm:pt-6 max-sm:[[data-trip-home]+&]:pt-3 max-sm:[[data-trip-day]+&]:pt-1 [[data-trip-page-header]+&]:pt-0 pb-[calc(var(--tp-tab-bar-h)+1rem+env(safe-area-inset-bottom))] md:pb-6 print:pb-6">
-                <OfflineWarmer tripId={tripId} paths={offlinePaths} changeStamp={recent[0]?.id ?? null} />
+                <OfflineWarmer tripId={tripId} paths={offlinePaths} changeStamp={recent[0]?.id ?? null} today={today} />
                 <ShareChooserMount tripId={tripId} tripName={trip.name} />
                 <FeedbackTripMarker tripId={tripId} tripName={trip.name} />
                 <RememberLastTrip tripId={tripId} />

@@ -1,6 +1,7 @@
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { REAL_PLAN } from "@/lib/plan-scope";
-import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
+import { loadSurpriseVisibility, type SurpriseVisibility } from "@/lib/surprise-visibility";
 import { tripTodayISO } from "@/lib/trip-today";
 import { computeTripPhase } from "@/lib/trip-phase";
 import { transportTimeDisplay } from "@/lib/time-display";
@@ -18,9 +19,22 @@ export interface BookingConfirmationToAdd {
   href: Route;
 }
 
-export async function loadBookingConfirmationsToAdd(tripId: string, viewerId: string): Promise<BookingConfirmationToAdd[]> {
-  const v = await loadSurpriseVisibility(tripId, viewerId);
+const TRANSPORT_SELECT = {
+  id: true, mode: true, bookingState: true, nothingToAttach: true, reference: true,
+  depPlace: true, arrPlace: true, depPlaceId: true, arrPlaceId: true, depAt: true, arrAt: true,
+  fromStopId: true, toStopId: true, depIsHome: true, arrIsHome: true, depTimezone: true, arrTimezone: true,
+} satisfies Prisma.TransportSelect;
 
+export interface BookingConfirmationRows {
+  trip: { startDate: string | null; endDate: string | null; homeTimezone: string | null };
+  stops: { id: string; timezone: string | null; arriveDate: string | null; departDate: string | null; sortOrder: number }[];
+  transports: Prisma.TransportGetPayload<{ select: typeof TRANSPORT_SELECT }>[];
+  accommodations: { id: string; nothingToAttach: boolean; checkOut: string | null }[];
+  items: { id: string; nothingToAttach: boolean; date: string | null; photoAttachmentId: string | null }[];
+  visibility: SurpriseVisibility;
+}
+
+async function readRows(tripId: string, v: SurpriseVisibility): Promise<Omit<BookingConfirmationRows, "visibility">> {
   const [trip, stops, transports, accommodations, items] = await Promise.all([
     db.trip.findUniqueOrThrow({ where: { id: tripId }, select: { startDate: true, endDate: true, homeTimezone: true } }),
     db.stop.findMany({
@@ -30,11 +44,7 @@ export async function loadBookingConfirmationsToAdd(tripId: string, viewerId: st
     }),
     db.transport.findMany({
       where: { tripId, ...REAL_PLAN },
-      select: {
-        id: true, mode: true, bookingState: true, nothingToAttach: true, reference: true,
-        depPlace: true, arrPlace: true, depPlaceId: true, arrPlaceId: true, depAt: true, arrAt: true,
-        fromStopId: true, toStopId: true, depIsHome: true, arrIsHome: true, depTimezone: true, arrTimezone: true,
-      },
+      select: TRANSPORT_SELECT,
     }),
     db.accommodation.findMany({
       where: { tripId, ...REAL_PLAN, bookingState: "BOOKED", ...v.where.accommodation },
@@ -45,9 +55,19 @@ export async function loadBookingConfirmationsToAdd(tripId: string, viewerId: st
       select: { id: true, nothingToAttach: true, date: true, photoAttachmentId: true },
     }),
   ]);
+  return { trip, stops, transports, accommodations, items };
+}
+
+async function needingWithVisibility(
+  tripId: string,
+  viewerId: string,
+  rows?: BookingConfirmationRows,
+): Promise<{ needing: { kind: ConfirmationKind; id: string }[]; v: SurpriseVisibility }> {
+  const v = rows?.visibility ?? (await loadSurpriseVisibility(tripId, viewerId));
+  const { trip, stops, transports, accommodations, items } = rows ?? (await readRows(tripId, v));
 
   const today = tripTodayISO(stops, trip.homeTimezone);
-  if (computeTripPhase({ startDate: trip.startDate, endDate: trip.endDate, today }) === "past") return [];
+  if (computeTripPhase({ startDate: trip.startDate, endDate: trip.endDate, today }) === "past") return { needing: [], v };
 
   const tzById = new Map(stops.map((s) => [s.id, s.timezone] as const));
   const subjects: ConfirmationSubject[] = [
@@ -64,7 +84,7 @@ export async function loadBookingConfirmationsToAdd(tripId: string, viewerId: st
       kind: "ITEM" as const, id: i.id, bookingState: "BOOKED", nothingToAttach: i.nothingToAttach, lastDay: i.date, photoAttachmentId: i.photoAttachmentId,
     })),
   ];
-  if (subjects.length === 0) return [];
+  if (subjects.length === 0) return { needing: [], v };
 
   const partners = bookingPartners(transports);
   const partnerIdsOf = (s: ConfirmationSubject) => (s.kind === "TRANSPORT" ? (partners.get(s.id) ?? []).map((p) => p.id) : []);
@@ -90,6 +110,23 @@ export async function loadBookingConfirmationsToAdd(tripId: string, viewerId: st
       return needsBookingConfirmation(s, ids, today);
     })
     .sort((a, b) => (a.lastDay === b.lastDay ? 0 : a.lastDay === null ? 1 : b.lastDay === null ? -1 : a.lastDay < b.lastDay ? -1 : 1));
+  return { needing: needing.map((s) => ({ kind: s.kind, id: s.id })), v };
+}
+
+export async function loadBookingConfirmationsNeeding(
+  tripId: string,
+  viewerId: string,
+  rows?: BookingConfirmationRows,
+): Promise<{ kind: ConfirmationKind; id: string }[]> {
+  return (await needingWithVisibility(tripId, viewerId, rows)).needing;
+}
+
+export async function loadBookingConfirmationsToAdd(
+  tripId: string,
+  viewerId: string,
+  rows?: BookingConfirmationRows,
+): Promise<BookingConfirmationToAdd[]> {
+  const { needing, v } = await needingWithVisibility(tripId, viewerId, rows);
   if (needing.length === 0) return [];
 
   const owners = await loadFileOwners(

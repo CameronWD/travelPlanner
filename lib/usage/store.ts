@@ -14,12 +14,12 @@ export async function storeUsageBatch(userId: string, records: UsageInput[]): Pr
     : [];
   const memberTripIds = new Set(members.map((m) => m.tripId));
 
-  const surprisedTripIds = new Set<string>();
-  for (const tripId of memberTripIds) {
-    if (!records.some((r) => r.tripId === tripId && r.dayOffset !== null)) continue;
-    const visibility = await loadSurpriseVisibility(tripId, userId);
-    if (visibility.hiddenRootIds.length > 0) surprisedTripIds.add(tripId);
-  }
+  const checked = await Promise.all(
+    [...memberTripIds]
+      .filter((tripId) => records.some((r) => r.tripId === tripId && r.dayOffset !== null))
+      .map(async (tripId) => ((await loadSurpriseVisibility(tripId, userId)).hiddenRootIds.length > 0 ? tripId : null)),
+  );
+  const surprisedTripIds = new Set(checked.filter((id): id is string => id !== null));
 
   const rows = prepareUsageRows(records, { userId, site: usageSite(), memberTripIds, surprisedTripIds });
   if (rows.length > 0) await db.usageRecord.createMany({ data: rows });

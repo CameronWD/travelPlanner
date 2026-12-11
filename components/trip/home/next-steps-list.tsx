@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/components/navigation/app-link";
 import { useEffect, useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -91,9 +91,9 @@ function StepRow({
             <RowBody row={row} />
           </button>
         ) : row.href ? (
-          <Link href={row.href} className={ROW_CLASS}>
+          <AppLink href={row.href} className={ROW_CLASS}>
             <RowBody row={row} />
-          </Link>
+          </AppLink>
         ) : null}
         {row.reminderId ? (
           <Button variant="outline" size="sm" className="shrink-0" onClick={() => onGotIt(row)}>
