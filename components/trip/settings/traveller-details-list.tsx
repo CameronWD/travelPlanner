@@ -77,7 +77,7 @@ export function TravellerDetailsList({ tripId, rows, currentUserId }: { tripId: 
               {mine && (
                 <>
                   <TravelNumberField tripId={tripId} initial={row.travelNumber} />
-                  <Link href="/account" className="mt-2 inline-block text-meta font-semibold underline-offset-2 hover:underline">
+                  <Link prefetch={false} href="/account" className="mt-2 inline-block text-meta font-semibold underline-offset-2 hover:underline">
                     Edit on Account
                   </Link>
                 </>

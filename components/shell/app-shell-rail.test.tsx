@@ -1,6 +1,6 @@
 import type { Route } from "next";
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 
 const mockUsePathname = vi.fn(() => "/trips");
 vi.mock("next/navigation", () => ({
@@ -58,6 +58,7 @@ const sidebar = () => screen.getByTestId("sidebar");
 const sidebarNav = () => within(sidebar()).getByRole("navigation", { name: "Main" });
 
 beforeEach(() => mockUsePathname.mockReturnValue("/trips"));
+afterEach(() => vi.unstubAllGlobals());
 
 describe("AppShellRail (Feedback cmumclo5t000004jyyll3imed)", () => {
   it("on /trips shows the Trips/Globe/You Dock and a sidebar with no trip rows and the Back-to card", () => {
@@ -94,7 +95,7 @@ describe("AppShellRail (Feedback cmumclo5t000004jyyll3imed)", () => {
           slug="christmas"
           name="Christmas"
           daysHref={"/trips/christmas/day/2026-12-04" as Route}
-          counts={{ Plan: <span>3</span> }}
+          countsStamp={1}
           switcher={<div>SWITCHER</div>}
         />
       </Shell>,
@@ -102,9 +103,45 @@ describe("AppShellRail (Feedback cmumclo5t000004jyyll3imed)", () => {
     expect(screen.getByText("SWITCHER")).toBeInTheDocument();
     expect(screen.queryByTestId("sidebar-trip-skeleton")).toBeNull();
     expect(within(sidebarNav()).getByRole("link", { name: "Days" })).toHaveAttribute("href", "/trips/christmas/day/2026-12-04");
-    expect(within(sidebarNav()).getByRole("link", { name: /Plan/ })).toHaveTextContent("3");
     expect(sidebar()).toBe(aside); // same DOM node
     expect(screen.getByRole("navigation", { name: "Trip sections" })).toBe(dock);
+  });
+
+  it("at 1280px and wider fetches the published Trip's counts by id and shows them beside the rows", async () => {
+    mockUsePathname.mockReturnValue("/trips/christmas/plan");
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(min-width: 1280px)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ Plan: 3, Wishlist: 0, Money: 2 })));
+    vi.stubGlobal("fetch", fetchMock);
+    const { rerender } = render(<Shell />);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    rerender(
+      <Shell>
+        <RailTripPublisher id="t1" slug="christmas" name="Christmas" daysHref={null} countsStamp={1} switcher={<div>SWITCHER</div>} />
+      </Shell>,
+    );
+    await waitFor(() => expect(within(sidebarNav()).getByRole("link", { name: /Plan/ })).toHaveTextContent("3"));
+    expect(within(sidebarNav()).getByRole("link", { name: /Money/ })).toHaveTextContent("2");
+    expect(within(sidebarNav()).getByRole("link", { name: /Wishlist/ })).toHaveTextContent(/^Wishlist$/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]).toEqual(["/api/trips/t1/nav-counts", expect.anything()]);
+  });
+
+  it("below 1280px fetches no counts", async () => {
+    mockUsePathname.mockReturnValue("/trips/christmas/plan");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <Shell>
+        <RailTripPublisher id="t1" slug="christmas" name="Christmas" daysHref={null} countsStamp={1} switcher={<div>SWITCHER</div>} />
+      </Shell>,
+    );
+    await act(async () => {});
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("keeps the same rail DOM across the trip boundary (trip → /trips)", () => {

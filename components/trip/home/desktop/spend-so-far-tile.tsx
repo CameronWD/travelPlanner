@@ -43,6 +43,7 @@ export function SpendSoFarTile({
   return (
     <Card tone="sun" radius="xl" shadow={3} className="relative flex text-on-accent">
       <Link
+        prefetch={false}
         href={href}
         aria-label={`Spend so far: ${paid} paid. Open Money`}
         className="absolute inset-0 z-0 rounded-[inherit] focus-visible:outline-[3px] focus-visible:-outline-offset-4 focus-visible:outline-ring"
@@ -56,6 +57,7 @@ export function SpendSoFarTile({
         </p>
         {noData ? (
           <Link
+            prefetch={false}
             href={href}
             className="pointer-events-auto relative z-10 mt-3 inline-flex min-h-11 items-center self-start text-body font-bold underline underline-offset-2"
           >

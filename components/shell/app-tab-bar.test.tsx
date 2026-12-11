@@ -10,8 +10,8 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/components/navigation/app-link", () => ({
-  AppLink: ({ href, children, ...p }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
-    <a href={href} {...p}>{children}</a>
+  AppLink: ({ href, children, prefetch, ...p }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; prefetch?: boolean | "auto" }) => (
+    <a href={href} data-prefetch={prefetch === undefined ? undefined : String(prefetch)} {...p}>{children}</a>
   ),
 }));
 
@@ -75,5 +75,10 @@ describe("AppTabBar", () => {
     );
     expect(screen.getByRole("link", { name: "You" })).toBeInTheDocument();
     expect(screen.queryByTestId("admin-queue-dot")).toBeNull();
+  });
+
+  it("does not prefetch its tabs (only the trip tab bar does)", () => {
+    render(<AppTabBar />);
+    for (const name of ["Trips", "Globe", "You"]) expect(screen.getByRole("link", { name })).toHaveAttribute("data-prefetch", "false");
   });
 });

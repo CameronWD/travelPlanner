@@ -11,6 +11,7 @@ export function ReviewHistory({ rows }: { rows: HistoryRow[] }) {
         {rows.map((r) => (
           <li key={r.id}>
             <Link
+              prefetch={false}
               href={r.href}
               aria-current={r.current ? "page" : undefined}
               className={cn("flex min-h-11 flex-col gap-0.5 px-4 py-3 hover:bg-muted", r.current && "bg-muted")}

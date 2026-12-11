@@ -49,7 +49,7 @@ export const TAB_BAR_MENU_COLLISION_PADDING = { top: 16, right: 16, left: 16, bo
  * Client Component. Mobile only (< md). Sliding pill indicator.
  * Drop-in replacement for components/trip/mobile-tab-bar.tsx. Height matches --tp-tab-bar-h.
  */
-function TabBar({ items, className, "aria-label": ariaLabel = "Main" }: { items: TabItem[]; className?: string; "aria-label"?: string }) {
+function TabBar({ items, className, "aria-label": ariaLabel = "Main", prefetch = false }: { items: TabItem[]; className?: string; "aria-label"?: string; prefetch?: boolean | "auto" }) {
   // The tapped target lights while its navigation is in flight (ADR 0063);
   // aria-current stays on the page actually shown until the new one lands.
   const { pathname, effectivePathname: path, pendingPathname } = useNavState();
@@ -74,7 +74,7 @@ function TabBar({ items, className, "aria-label": ariaLabel = "Main" }: { items:
             return <React.Fragment key={it.label}>{it.render(active)}</React.Fragment>;
           }
           return (
-            <AppLink key={it.label} href={it.href} aria-current={matches(it, pathname) ? "page" : undefined}
+            <AppLink key={it.label} href={it.href} prefetch={prefetch} aria-current={matches(it, pathname) ? "page" : undefined}
               aria-label={it["aria-label"]}
               data-pending={pendingPathname != null && matches(it, pendingPathname) ? "true" : undefined}
               className={cn("relative flex h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 truncate rounded-md text-meta transition-colors duration-fast", active ? "font-extrabold text-on-accent" : "font-semibold text-muted-foreground")}>

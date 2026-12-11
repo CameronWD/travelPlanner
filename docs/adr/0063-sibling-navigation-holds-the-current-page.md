@@ -135,3 +135,26 @@ Not solved: a quick run past the loaded window still shows placeholders until
 the server answers. `npm run audit:nav` is stale for the Day
 view (its checks predate the carousel, ADR 0065) and proves nothing there until
 it is updated.
+
+## Amendment 2026-12-11: marking read does not refresh
+
+"Every mutation revalidates or refreshes" has one exception: marking the
+Activity feed read. Re-rendering the trip layout and the page only to remove a
+dot was a full server render for no new data. `markAllRead` returns the
+`readAt` it wrote and `components/trip/unread-store.ts` holds it per Trip on the
+client, so every mounted bell clears at once. A bell shows the server's count
+again if its render carries an activity newer than the mark, so a genuinely new
+activity brings the dot back. The store is not kept across a full reload, where
+the server count is authoritative.
+
+## Amendment 2026-12-11: only the trip tab bar prefetches
+
+Link prefetch is on only for the trip tab bar's four tabs (Home, Plan, Days,
+Money); every other in-app link has it off. A default prefetch here fetched only
+the route tree and title, never the page: two function invocations and a proxy
+run per visible link. Measured 2026-12-11: opening Calendar fired 61 requests,
+now 16; tap-to-content unchanged. Day links inside page content are `AppLink`s,
+so a tap reports a pending navigation and also gets the slow-navigation
+full-load fallback when a service worker controls the page. Enforced by
+`no-restricted-syntax` in `eslint.config.mjs`: a plain `next/link` must say
+`prefetch={false}`, and only the tab bar may pass another value.

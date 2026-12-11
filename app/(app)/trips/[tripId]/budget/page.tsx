@@ -116,7 +116,7 @@ export default async function BudgetPage({
               description="Set your trip’s start and end dates to see where the money goes."
               action={
                 <Button asChild>
-                  <Link href={tripPath(slug, "/settings")}>Set dates</Link>
+                  <Link prefetch={false} href={tripPath(slug, "/settings")}>Set dates</Link>
                 </Button>
               }
             />

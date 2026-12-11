@@ -1,5 +1,12 @@
 import type { Route } from "next";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within, fireEvent } from "@testing-library/react";
+
+const begin = vi.hoisted(() => vi.fn());
+vi.mock("next/link", async () => (await import("@/test/app-link-mock")).nextLinkMock);
+vi.mock("@/components/navigation/navigation-pending", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/navigation/navigation-pending")>()),
+  useBeginNavigation: () => begin,
+}));
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -215,5 +222,17 @@ describe("NextStepsList", () => {
     render(<NextStepsList tripId="t-notes" steps={steps([{ ...reminder("n1"), notes: "Door code 4411" }])} />);
     expect(screen.getByText("Door code 4411")).not.toBeVisible();
     expect(screen.getByRole("link", { name: /Remind n1/ })).not.toContainElement(screen.getByText("Notes"));
+  });
+});
+
+describe("NextStepsList: a row to a day (perf batch 3)", () => {
+  it("opens the day through AppLink, so the tap is reported, and does not prefetch it", async () => {
+    begin.mockClear();
+    render(<NextStepsList tripId="t-day" steps={steps([row("d", { href: "/trips/t/day/2026-12-08" as Route })])} />);
+    const link = screen.getByRole("link", { name: /Step d/ });
+    expect(link).toHaveAttribute("data-prefetch", "false");
+    expect(link.getAttribute("href")).toMatch(/\/day\/\d{4}-\d{2}-\d{2}/);
+    fireEvent.click(link);
+    expect(begin).toHaveBeenCalledWith(link.getAttribute("href"));
   });
 });

@@ -2,15 +2,17 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NotificationBell, type RecentActivity } from "./notification-bell";
+import { resetUnreadStoreForTests } from "./unread-store";
 
 vi.mock("@/server/actions/activity", () => ({
-  markAllRead: vi.fn().mockResolvedValue({ success: true }),
+  markAllRead: vi.fn().mockResolvedValue({ success: true, readAt: new Date().toISOString() }),
 }));
 
 import { markAllRead } from "@/server/actions/activity";
 
+const refreshMock = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn() }),
+  useRouter: () => ({ refresh: refreshMock }),
 }));
 
 const baseActivity: RecentActivity = {
@@ -24,7 +26,43 @@ const baseActivity: RecentActivity = {
 };
 
 describe("NotificationBell", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetUnreadStoreForTests();
+  });
+
+  it("clears every bell mounted for the Trip without refreshing the page", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <NotificationBell tripId="t1" unreadCount={3} recent={[baseActivity]} />
+        <NotificationBell tripId="t1" unreadCount={3} recent={[baseActivity]} />
+      </>,
+    );
+    const [first] = screen.getAllByRole("button", { name: /Notifications/ });
+    await user.click(first);
+    await user.click(await screen.findByRole("button", { name: "Mark all read" }));
+    await waitFor(() =>
+      expect(screen.getAllByRole("button", { name: "Notifications", hidden: true })).toHaveLength(2),
+    );
+    expect(screen.queryByRole("button", { name: /unread/i, hidden: true })).toBeNull();
+    expect(refreshMock).not.toHaveBeenCalled();
+  });
+
+  it("leaves every bell's dot when the mark fails", async () => {
+    vi.mocked(markAllRead).mockResolvedValueOnce({ success: false, errors: {} });
+    const user = userEvent.setup();
+    render(
+      <>
+        <NotificationBell tripId="t1" unreadCount={3} recent={[baseActivity]} />
+        <NotificationBell tripId="t1" unreadCount={3} recent={[baseActivity]} />
+      </>,
+    );
+    await user.click(screen.getAllByRole("button", { name: /Notifications/ })[0]);
+    await user.click(await screen.findByRole("button", { name: "Mark all read" }));
+    await screen.findByText("Couldn't mark as read. Try again.");
+    expect(screen.getAllByRole("button", { name: "Notifications, 3 unread", hidden: true })).toHaveLength(2);
+  });
 
   it("labels the trigger with the unread count", () => {
     render(<NotificationBell tripId="t" unreadCount={3} recent={[]} />);
@@ -173,7 +211,7 @@ describe("NotificationBell", () => {
       expect(again).toBeEnabled();
     });
 
-    it("stays cleared after success until the unread count changes", async () => {
+    it("stays cleared after success until a newer activity arrives", async () => {
       const user = userEvent.setup();
       const { rerender } = render(
         <NotificationBell tripId="t1" unreadCount={3} recent={[baseActivity]} />,
@@ -187,6 +225,9 @@ describe("NotificationBell", () => {
       rerender(<NotificationBell tripId="t1" unreadCount={0} recent={[baseActivity]} />);
       expect(badge()).toHaveLength(0);
       rerender(<NotificationBell tripId="t1" unreadCount={2} recent={[baseActivity]} />);
+      expect(badge()).toHaveLength(0);
+      const newer = { ...baseActivity, id: "act-2", createdAt: new Date(Date.now() + 60_000) };
+      rerender(<NotificationBell tripId="t1" unreadCount={2} recent={[newer, baseActivity]} />);
       expect(badge()[0].textContent).toBe("2");
       expect(screen.getByRole("button", { name: "Mark all read" })).toBeEnabled();
     });

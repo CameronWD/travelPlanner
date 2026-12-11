@@ -71,6 +71,7 @@ export function TripCostTile({
     </div>
   ) : (
     <Link
+      prefetch={false}
       href={href}
       className="pointer-events-auto relative z-10 inline-flex min-h-11 items-center self-start text-body font-bold underline underline-offset-2"
     >
@@ -91,6 +92,7 @@ export function TripCostTile({
 
   const link = (
     <Link
+      prefetch={false}
       href={href}
       aria-label={`Trip cost: ${total} planned. Open Money`}
       className="absolute inset-0 z-0 rounded-[inherit] focus-visible:outline-[3px] focus-visible:-outline-offset-4 focus-visible:outline-ring"

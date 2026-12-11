@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const { refreshMock } = vi.hoisted(() => ({ refreshMock: vi.fn() }));
@@ -44,22 +44,24 @@ describe("BookingConfirmationMarker", () => {
     expect(setNothingToAttach).toHaveBeenCalledTimes(1);
   });
 
-  it("saves for the kind and id, refreshes and offers Undo", async () => {
+  it("saves for the kind and id, does not refresh a second time and offers Undo", async () => {
     render(<BookingConfirmationMarker kind="ACCOMMODATION" id="a1" />);
     await userEvent.click(screen.getByRole("button", { name: "No file needed" }));
-    await waitFor(() => expect(refreshMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(toastWithUndo).toHaveBeenCalledTimes(1));
     expect(setNothingToAttach).toHaveBeenCalledWith("ACCOMMODATION", "a1", true);
-    expect(toastWithUndo).toHaveBeenCalledTimes(1);
+    expect(refreshMock).not.toHaveBeenCalled();
     expect(vi.mocked(toastWithUndo).mock.calls[0][0].title).toBe("Marked as no file needed");
   });
 
-  it("Undo clears the flag and refreshes again", async () => {
+  it("Undo clears the flag without a refresh", async () => {
     render(<BookingConfirmationMarker kind="ACCOMMODATION" id="a1" />);
     await userEvent.click(screen.getByRole("button", { name: "No file needed" }));
     await waitFor(() => expect(toastWithUndo).toHaveBeenCalled());
     vi.mocked(toastWithUndo).mock.calls[0][0].onUndo();
     await waitFor(() => expect(setNothingToAttach).toHaveBeenCalledWith("ACCOMMODATION", "a1", false));
-    await waitFor(() => expect(refreshMock).toHaveBeenCalledTimes(2));
+    await vi.mocked(setNothingToAttach).mock.results[1].value;
+    await act(async () => {});
+    expect(refreshMock).not.toHaveBeenCalled();
   });
 
   it("toasts the server's reason and does not refresh when it refuses", async () => {

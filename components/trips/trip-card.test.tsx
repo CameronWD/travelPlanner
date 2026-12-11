@@ -7,7 +7,7 @@ import { cardAccessibleName } from "@/lib/trips/trip-status";
 
 vi.mock("./trip-cover", () => ({ TripCover: (p: { size: string }) => <div data-testid="cover" data-size={p.size} /> }));
 vi.mock("@/components/navigation/app-link", () => ({ AppLink: ({ href, children, ...p }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <a href={href} {...p}>{children}</a> }));
-vi.mock("next/link", () => ({ default: ({ href, children, ...p }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <a href={href} {...p}>{children}</a> }));
+vi.mock("next/link", () => ({ default: ({ href, children, prefetch, ...p }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; prefetch?: boolean | "auto" | null }) => <a href={href} data-prefetch={prefetch === undefined ? undefined : String(prefetch)} {...p}>{children}</a> }));
 
 const cover = { tripId: "t1", name: "Christmas in Europe 2026", hue: "coral" as const, photo: null, stops: [], startDate: "2026-12-04", canEdit: true };
 const hero: TripCardModel = {
@@ -86,5 +86,13 @@ describe("TripCard", () => {
     expect(c).toContain("bg-hue-teal");
     expect(c).toContain("md:hidden");
     expect(strip).toHaveAttribute("aria-hidden", "true");
+  });
+});
+
+describe("TripCard links (perf batch 3)", () => {
+  it("does not prefetch the Trip it opens or its settings", () => {
+    render(<TripCard model={{ ...hero, kind: "idea", big: { value: "?", unit: ["dates", "not set"] }, dateLine: "Add dates", index: 2 }} />);
+    expect(screen.getByRole("link", { name: /^Christmas in Europe 2026/ })).toHaveAttribute("data-prefetch", "false");
+    expect(screen.getByRole("link", { name: "Add dates" })).toHaveAttribute("data-prefetch", "false");
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { AppLink } from "@/components/navigation/app-link";
 import { Cookie, Plus } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -185,12 +185,12 @@ export function SnacksBoard({ tripId, slug, viewerId, eyebrow, trailing, snacks,
                 {byDay(snacks).map(([date, daySnacks]) => (
                   <div key={date} className="flex flex-col gap-2.5">
                     <h3 className="font-display text-title font-extrabold leading-tight tracking-[-0.03em] text-foreground">
-                      <Link
+                      <AppLink
                         href={tripPath(slug, `/day/${date}`)}
                         className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
                       >
                         {formatLongDate(date)}
-                      </Link>
+                      </AppLink>
                     </h3>
                     <div className={LIST_CLASS}>{daySnacks.map(card)}</div>
                   </div>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { AppLink } from "@/components/navigation/app-link";
 import { notFound } from "next/navigation";
 import { BookOpen } from "lucide-react";
 import { db } from "@/lib/db";
@@ -164,12 +164,12 @@ export default async function JournalPage({
                   {/* Date heading — links to the day view; who wrote, right */}
                   <div className="flex items-start justify-between gap-3">
                     <h3 className="font-display text-title font-extrabold leading-tight tracking-[-0.03em] text-foreground">
-                      <Link
+                      <AppLink
                         href={tripPath(slug, `/day/${date}`)}
                         className="rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
                       >
                         {formatLongDate(date)}
-                      </Link>
+                      </AppLink>
                     </h3>
                     {avatarTravellers.length > 0 ? (
                       <div className="flex shrink-0 -space-x-2" aria-hidden="true">

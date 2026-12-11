@@ -189,12 +189,12 @@ describe("TripDetailsForm", () => {
     });
   });
 
-  it("after a rename, moves the address bar to the new slug and refreshes the shell (ADR 0064)", async () => {
+  it("after a rename, moves the address bar to the new slug without a second refresh (ADR 0064)", async () => {
     updateMock.mockResolvedValueOnce({ success: true, slug: "new-name" });
     render(<TripDetailsForm tripId="t1" defaultValues={{ name: "New name", startDate: "2026-07-01", endDate: "2026-07-10", hardEndDate: "", homeCurrency: "AUD" }} />);
     fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
     await waitFor(() => expect(replaceMock).toHaveBeenCalledWith("/trips/new-name/settings"));
-    expect(refreshMock).toHaveBeenCalled();
+    expect(refreshMock).not.toHaveBeenCalled();
   });
   it("does not navigate when the slug is unchanged", async () => {
     updateMock.mockResolvedValueOnce({ success: true, slug: "old-name" });

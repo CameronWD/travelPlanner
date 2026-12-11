@@ -30,6 +30,7 @@ export function HomeBaseBookend({ tripId, name, variant, dateISO, anchorId, gap 
   const meta = dateISO ? `Home base · ${variant === "origin" ? "leave" : "back"} ${formatDayLabel(dateISO)}` : "Home base";
   const home = (
     <Link
+      prefetch={false}
       id={id}
       href={tripHref("/settings")}
       aria-label={`Home base: ${name}, edit in trip settings`}

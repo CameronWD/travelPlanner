@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import {
@@ -16,6 +15,7 @@ import { activityLine, viaLabel } from "@/lib/activity";
 import { relativeTime } from "@/lib/relative-time";
 import { travellerName, type TravellerLike } from "@/lib/traveller";
 import { useTripHref } from "@/components/trip/use-trip-href";
+import { markTripRead, useShownUnread } from "@/components/trip/unread-store";
 import { cn } from "@/lib/cn";
 
 // ---------------------------------------------------------------------------
@@ -49,7 +49,6 @@ function hasMoreBelow(el: HTMLElement): boolean {
 
 export function NotificationBell({ tripId, unreadCount, recent, className, placement }: Props) {
   const inTopBar = placement === "top-bar";
-  const router = useRouter();
   const tripHref = useTripHref(tripId);
   const [isPending, setPending] = useState(false);
   const [moreBelow, setMoreBelow] = useState(false);
@@ -66,7 +65,8 @@ export function NotificationBell({ tripId, unreadCount, recent, className, place
     setCleared(false);
     setFailed(false);
   }
-  const shownUnread = cleared ? 0 : unreadCount;
+  const storeUnread = useShownUnread(tripId, unreadCount, recent[0]?.createdAt ?? null);
+  const shownUnread = cleared ? 0 : storeUnread;
 
   const displayCount = shownUnread > 9 ? "9+" : shownUnread > 0 ? String(shownUnread) : null;
 
@@ -74,15 +74,18 @@ export function NotificationBell({ tripId, unreadCount, recent, className, place
     setFailed(false);
     setCleared(true);
     setPending(true);
-    let ok = false;
+    let readAt: string | null = null;
     try {
-      ({ success: ok } = await markAllRead(tripId));
+      const result = await markAllRead(tripId);
+      if (result.success) readAt = result.readAt;
     } catch {
-      ok = false;
+      readAt = null;
     }
     setPending(false);
-    if (ok) router.refresh();
-    else {
+    if (readAt !== null) {
+      markTripRead(tripId, readAt);
+      setCleared(false);
+    } else {
       setCleared(false);
       setFailed(true);
     }
@@ -211,6 +214,7 @@ export function NotificationBell({ tripId, unreadCount, recent, className, place
         )}
 
         <Link
+          prefetch={false}
           href={tripHref("/activity")}
           className="flex h-12 items-center justify-center border-t-2 border-border text-meta font-extrabold text-foreground hover:bg-muted"
         >

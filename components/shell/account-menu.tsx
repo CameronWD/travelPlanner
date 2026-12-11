@@ -67,11 +67,11 @@ export function AccountMenuContent({
       <ResponsiveMenuSeparator />
 
       <ResponsiveMenuItem asChild>
-        <Link href="/help">How to use Teepee</Link>
+        <Link prefetch={false} href="/help">How to use Teepee</Link>
       </ResponsiveMenuItem>
 
       <ResponsiveMenuItem asChild>
-        <Link href="/whats-new">What’s new</Link>
+        <Link prefetch={false} href="/whats-new">What’s new</Link>
       </ResponsiveMenuItem>
 
       <ResponsiveMenuItem
@@ -86,13 +86,13 @@ export function AccountMenuContent({
 
       {showAccount && (
         <ResponsiveMenuItem asChild>
-          <Link href="/account">Account</Link>
+          <Link prefetch={false} href="/account">Account</Link>
         </ResponsiveMenuItem>
       )}
 
       {isAdmin && (
         <ResponsiveMenuItem asChild>
-          <Link href="/admin" className="flex items-center justify-between gap-2">
+          <Link prefetch={false} href="/admin" className="flex items-center justify-between gap-2">
             <span>Admin</span>
             {adminQueueTotal(adminQueue) > 0 && (
               <Badge variant="destructive" aria-label={adminQueueLabel(adminQueue)}>

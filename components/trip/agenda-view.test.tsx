@@ -1,12 +1,13 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 
-vi.mock("next/link", () => ({
-  useLinkStatus: () => ({ pending: false }),
-  default: ({ href, children, ...props }: { href: string; children: React.ReactNode; [key: string]: unknown }) => (
-    <a href={href} {...props}>{children}</a>
-  ),
+const begin = vi.hoisted(() => vi.fn());
+vi.mock("next/link", async () => (await import("@/test/app-link-mock")).nextLinkMock);
+vi.mock("@/components/navigation/navigation-pending", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/navigation/navigation-pending")>()),
+  useBeginNavigation: () => begin,
 }));
+
 
 import { AgendaView } from "./agenda-view";
 import type { DayPlan } from "@/lib/itinerary";
@@ -184,5 +185,17 @@ describe("AgendaView — today", () => {
     Element.prototype.scrollIntoView = scroll;
     render(<AgendaView tripId="t1" days={[makeDayPlan("2026-08-01")]} todayISO={TODAY} />);
     expect(scroll).not.toHaveBeenCalled();
+  });
+});
+
+describe("AgendaView: a day row (perf batch 3)", () => {
+  it("opens the day through AppLink, so the tap is reported, and does not prefetch it", async () => {
+    begin.mockClear();
+    render(<AgendaView tripId="t1" days={[makeDayPlan("2026-07-13"), makeDayPlan(TODAY)]} todayISO={TODAY} />);
+    const link = document.getElementById("agenda-today")!;
+    expect(link).toHaveAttribute("data-prefetch", "false");
+    expect(link.getAttribute("href")).toMatch(/\/day\/\d{4}-\d{2}-\d{2}/);
+    fireEvent.click(link);
+    expect(begin).toHaveBeenCalledWith(link.getAttribute("href"));
   });
 });

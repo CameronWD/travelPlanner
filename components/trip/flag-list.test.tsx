@@ -1,6 +1,13 @@
 import { describe, it, expect, vi } from "vitest";
 import type { Route } from "next";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
+
+const begin = vi.hoisted(() => vi.fn());
+vi.mock("next/link", async () => (await import("@/test/app-link-mock")).nextLinkMock);
+vi.mock("@/components/navigation/navigation-pending", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/navigation/navigation-pending")>()),
+  useBeginNavigation: () => begin,
+}));
 import userEvent from "@testing-library/user-event";
 
 const { markFlagFine } = vi.hoisted(() => ({ markFlagFine: vi.fn() }));
@@ -94,14 +101,18 @@ describe("FlagList: drive Flags", () => {
     expect(markFlagFine).toHaveBeenCalledWith("t1", "drive-short-t1", "fp");
   });
 
-  it("offers Set arrival beside This is fine, saves the suggested arrival, then refreshes", async () => {
+  it("offers Set arrival beside This is fine, saves the suggested arrival, and does not refresh a second time", async () => {
     setTransportArrival.mockResolvedValue({ success: true });
     const withArrival: Flag = { ...drive, rearrive: { transportId: "t1", arrAt: "2026-12-05T00:12:00.000Z", label: "Set arrival to 15:16" } };
     render(<FlagList flags={[withArrival]} tripId="t1" tripBasePath={BASE} />);
     expect(screen.getByRole("button", { name: "This is fine: Brisbane to Tweed Heads" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Set arrival to 15:16" }));
     expect(setTransportArrival).toHaveBeenCalledWith("t1", "t1", "2026-12-05T00:12:00.000Z");
-    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    const button = screen.getByRole("button", { name: "Set arrival to 15:16" });
+    await waitFor(() => expect(button).not.toBeDisabled());
+    await setTransportArrival.mock.results[0].value;
+    await act(async () => {});
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("a drive Flag with no suggestion offers no Set arrival", () => {
@@ -210,5 +221,20 @@ describe("FlagList: grouped by day", () => {
     );
     expect(screen.getByText("Thu 10 Dec · 1 warning")).toBeInTheDocument();
     expect(screen.getByText("Whole trip · 1 warning")).toBeInTheDocument();
+  });
+});
+
+describe("FlagList: a Flag on a day (perf batch 3)", () => {
+  it("opens the day through AppLink, so the tap is reported, and does not prefetch it", async () => {
+    begin.mockClear();
+    const flags: Flag[] = [
+      { id: "item-closed-i1", severity: "warning", message: "Memorium Nuremberg Trials is closed on Tuesdays.", targetType: "ITEM", targetId: "i1", date: "2026-12-08", stopId: "s1" },
+    ];
+    render(<FlagList flags={flags} tripId="t1" tripBasePath={BASE} />);
+    const link = screen.getByRole("link", { name: /closed on Tuesdays/ });
+    expect(link).toHaveAttribute("data-prefetch", "false");
+    expect(link.getAttribute("href")).toMatch(/\/day\/\d{4}-\d{2}-\d{2}/);
+    fireEvent.click(link);
+    expect(begin).toHaveBeenCalledWith(link.getAttribute("href"));
   });
 });

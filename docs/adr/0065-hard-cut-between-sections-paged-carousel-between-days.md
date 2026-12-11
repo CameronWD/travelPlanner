@@ -280,3 +280,11 @@ What changed, below `lg` only:
 From `lg`, where the heading never moves, none of these properties is set, as before.
 
 Both fixes are unconfirmed until tried on a phone.
+
+## Amended 2026-12-11: no link prefetch to neighbouring days
+
+The 2026-11-18 amendment says the neighbours are "still read and prefetched". Link prefetch
+to neighbouring days is off: it fetched only the route tree and the title, never the day
+(spec 2026-12-11, Batch 3). Below `lg` the carousel still holds the neighbouring days, so a
+swipe or a chip is no slower. From `lg` a day change is fetched on tap, with the
+navigation-pending feedback (ADR 0063).

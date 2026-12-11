@@ -505,7 +505,7 @@ export default async function SummaryPage({
       </section>
 
       {/* ── Stops overview ── */}
-      <Link href={tripSubPath(tripBasePath, "/plan")} className="text-body font-semibold text-primary hover:underline md:hidden">
+      <Link prefetch={false} href={tripSubPath(tripBasePath, "/plan")} className="text-body font-semibold text-primary hover:underline md:hidden">
         See the itinerary in Plan
       </Link>
       <section aria-labelledby="stops-heading" className="max-md:hidden">

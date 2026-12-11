@@ -209,6 +209,7 @@ export function DigestPanel({ tripId, initial }: DigestPanelProps) {
               No device is set up yet, so there&rsquo;s nowhere to send this.
             </p>
             <Link
+              prefetch={false}
               href="/account"
               className="self-start text-meta font-semibold text-foreground underline underline-offset-2"
             >
@@ -274,6 +275,7 @@ export function DigestPanel({ tripId, initial }: DigestPanelProps) {
               check Manage devices to see what&rsquo;s on file.
             </p>
             <Link
+              prefetch={false}
               href="/account"
               className="self-start text-meta font-semibold text-foreground underline underline-offset-2"
             >
@@ -286,6 +288,7 @@ export function DigestPanel({ tripId, initial }: DigestPanelProps) {
               This device isn&rsquo;t set up to receive your digest.
             </p>
             <Link
+              prefetch={false}
               href="/account"
               className="self-start text-meta font-semibold text-foreground underline underline-offset-2"
             >
@@ -326,6 +329,7 @@ export function DigestPanel({ tripId, initial }: DigestPanelProps) {
                 If it doesn&rsquo;t arrive, that device may have lost
                 permission. Check{" "}
                 <Link
+                  prefetch={false}
                   href="/account"
                   className="font-semibold text-foreground underline underline-offset-2"
                 >

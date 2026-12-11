@@ -15,6 +15,7 @@ type MockLinkProps = React.AnchorHTMLAttributes<HTMLAnchorElement> & {
   href: string;
   onNavigate?: (e: { preventDefault: () => void }) => void;
   transitionTypes?: string[];
+  prefetch?: boolean | "auto" | null;
 };
 // The status the mocked next/link reports to its descendants' useLinkStatus().
 // A store read through useSyncExternalStore, so a change re-renders the
@@ -38,9 +39,10 @@ function useMockLinkStatus() {
 vi.mock("next/link", () => ({
   useLinkStatus: () => useMockLinkStatus(),
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- strip the Link-only prop before it reaches the DOM
-  default: ({ href, children, onNavigate, onClick, transitionTypes: _transitionTypes, ...rest }: MockLinkProps) => (
+  default: ({ href, children, onNavigate, onClick, transitionTypes: _transitionTypes, prefetch, ...rest }: MockLinkProps) => (
     <a
       href={href}
+      data-prefetch={prefetch === undefined ? undefined : String(prefetch)}
       onClick={(e: React.MouseEvent<HTMLAnchorElement> & { navPrevented?: boolean }) => {
         onClick?.(e);
         e.preventDefault();
@@ -142,5 +144,15 @@ describe("AppLink", () => {
   it("renders as a plain link without a provider", () => {
     render(<AppLink href="/trips">Trips</AppLink>);
     expect(screen.getByText("Trips")).toHaveAttribute("href", "/trips");
+  });
+
+  it("does not prefetch unless told to", () => {
+    render(<AppLink href="/trips">Trips</AppLink>);
+    expect(screen.getByText("Trips")).toHaveAttribute("data-prefetch", "false");
+  });
+
+  it("passes an explicit prefetch through", () => {
+    render(<AppLink href="/trips" prefetch="auto">Trips</AppLink>);
+    expect(screen.getByText("Trips")).toHaveAttribute("data-prefetch", "auto");
   });
 });

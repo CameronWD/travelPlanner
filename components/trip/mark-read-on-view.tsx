@@ -1,15 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
 import { markAllRead } from "@/server/actions/activity";
+import { markTripRead } from "@/components/trip/unread-store";
 
 interface MarkReadOnViewProps {
   tripId: string;
 }
 
 export function MarkReadOnView({ tripId }: MarkReadOnViewProps) {
-  const router = useRouter();
   const called = useRef(false);
 
   useEffect(() => {
@@ -17,15 +16,16 @@ export function MarkReadOnView({ tripId }: MarkReadOnViewProps) {
     called.current = true;
 
     markAllRead(tripId)
-      .then(() => {
-        router.refresh();
+      .then((result) => {
+        if (result.success) markTripRead(tripId, result.readAt);
+        else called.current = false;
       })
       .catch(() => {
-        // Mark-read failed (network/auth). Allow a later render to retry
-        // instead of leaving the unread dots stuck for the session.
+        // Mark-read failed (network/auth). Clear the guard so a Trip change
+        // marks again; a remount starts with a fresh guard anyway.
         called.current = false;
       });
-  }, [tripId, router]);
+  }, [tripId]);
 
   return null;
 }

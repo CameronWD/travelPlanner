@@ -185,6 +185,7 @@ export function DayIdeas({
 
       <div className="mt-3 border-t-2 border-border-soft pt-3">
         <Link
+          prefetch={false}
           href={tripHref("/wishlist")}
           className="inline-flex min-h-11 items-center text-meta font-extrabold text-muted-foreground transition-colors hover:text-foreground"
         >

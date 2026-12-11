@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { AppLink } from "@/components/navigation/app-link";
 import { Check, ChevronDown, ChevronRight, EyeOff, GripVertical, Paperclip, Pencil } from "lucide-react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { AnimatePresence } from "motion/react";
@@ -467,12 +467,12 @@ export function DaySection({
         <span className="min-w-0 truncate text-meta font-semibold text-on-accent-muted">{summary}</span>
         {!collapsed && (
           <div className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap">
-            <Link
+            <AppLink
               href={tripHref(`/day/${dateISO}`)}
               className="tap-target pressable inline-flex h-9 items-center gap-1 rounded-full border-2 border-border bg-card px-3 text-meta font-extrabold"
             >
               Open day <ChevronRight className="size-4" aria-hidden />
-            </Link>
+            </AppLink>
             <Button variant="primary" size="sm" className="tap-target" onClick={() => onAdd(dateISO)}>
               + Add
             </Button>

@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within, fireEvent } from "@testing-library/react";
+
+const begin = vi.hoisted(() => vi.fn());
+vi.mock("next/link", async () => (await import("@/test/app-link-mock")).nextLinkMock);
+vi.mock("@/components/navigation/navigation-pending", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/navigation/navigation-pending")>()),
+  useBeginNavigation: () => begin,
+}));
 import userEvent from "@testing-library/user-event";
 import type * as React from "react";
 
-vi.mock("next/link", () => ({
-  default: ({ href, children, ...p }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <a href={href} {...p}>{children}</a>,
-}));
 const actions = vi.hoisted(() => ({ applyFinding: vi.fn(), undoFinding: vi.fn(), dismissFinding: vi.fn() }));
 vi.mock("@/server/actions/reviews", () => actions);
 let capturedOnUndo: (() => void) | null = null;
@@ -355,5 +359,17 @@ describe("FindingList (R8, R10, spec 2026-10-18 A1, A2, A5)", () => {
   it("no Findings at all says so", () => {
     render(<FindingList actionable open={[]} dealtWith={[]} />);
     expect(screen.getByText("Nothing to flag. This Review found no problems.")).toBeInTheDocument();
+  });
+});
+
+describe("FindingList: a go-to a day (perf batch 3)", () => {
+  it("opens the day through AppLink, so the tap is reported, and does not prefetch it", async () => {
+    begin.mockClear();
+    render(<FindingList actionable open={openGroups(card())} dealtWith={[]} />);
+    const link = within(row("Night train not booked")).getByRole("link", { name: "Open the day" });
+    expect(link).toHaveAttribute("data-prefetch", "false");
+    expect(link.getAttribute("href")).toMatch(/\/day\/\d{4}-\d{2}-\d{2}/);
+    fireEvent.click(link);
+    expect(begin).toHaveBeenCalledWith(link.getAttribute("href"));
   });
 });

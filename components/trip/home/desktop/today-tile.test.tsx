@@ -1,6 +1,13 @@
 import type { Route } from "next";
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { render, screen, within, fireEvent } from "@testing-library/react";
+
+const begin = vi.hoisted(() => vi.fn());
+vi.mock("next/link", async () => (await import("@/test/app-link-mock")).nextLinkMock);
+vi.mock("@/components/navigation/navigation-pending", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/navigation/navigation-pending")>()),
+  useBeginNavigation: () => begin,
+}));
+import { describe, expect, it, vi } from "vitest";
 import { TodayTile } from "./today-tile";
 
 type Props = Parameters<typeof TodayTile>[0];
@@ -84,5 +91,17 @@ describe("TodayTile", () => {
   it("never uses 'hotel' or 'event' in its copy", () => {
     const { container } = renderTile({ plan: null, nextTransport: null, tonight: null });
     expect(within(container).queryByText(/hotel|event/i)).toBeNull();
+  });
+});
+
+describe("TodayTile: Full day view (perf batch 3)", () => {
+  it("opens the day through AppLink, so the tap is reported, and does not prefetch it", async () => {
+    begin.mockClear();
+    renderTile();
+    const link = screen.getByRole("link", { name: /Full day view/ });
+    expect(link).toHaveAttribute("data-prefetch", "false");
+    expect(link.getAttribute("href")).toMatch(/\/day\/\d{4}-\d{2}-\d{2}/);
+    fireEvent.click(link);
+    expect(begin).toHaveBeenCalledWith(link.getAttribute("href"));
   });
 });

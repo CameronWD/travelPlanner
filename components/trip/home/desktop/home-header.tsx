@@ -115,6 +115,7 @@ export function HomeHeader({
         ) : null}
 
         <Link
+          prefetch={false}
           href={tripPath(tripSlug, "/plan?add=stop")}
           className="inline-flex h-11 items-center whitespace-nowrap rounded-full border-2 border-border bg-primary px-5 text-body font-extrabold text-primary-foreground shadow-pop shadow-pop-coral transition-transform hover:-translate-x-px hover:-translate-y-px focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
         >

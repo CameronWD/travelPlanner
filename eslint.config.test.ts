@@ -157,6 +157,61 @@ const DESIGN_CASES: [string, string, string, boolean][] = [
   ["the design rule on a mustImport file", "app/(app)/trips/[tripId]/files/page.tsx", `${VIS}\n${jsx('"text-sm"')}`, true],
 ];
 
+const LINK = 'import Link from "next/link";\n';
+const bare = `${LINK}export const a = <Link href="/x">x</Link>;`;
+const off = `${LINK}export const a = <Link href="/x" prefetch={false}>x</Link>;`;
+
+// [what, file, code, reported?]
+const PREFETCH_CASES: [string, string, string, boolean][] = [
+  ["a bare Link in a trip component", "components/trip/probe.tsx", bare, true],
+  ["a Link with prefetch={false}", "components/trip/probe.tsx", off, false],
+  ["a bare Link in the shell", "components/shell/probe.tsx", bare, true],
+  ["a bare Link in an app page", "app/(app)/trips/[tripId]/probe/page.tsx", bare, true],
+  ["a bare as={Link}", "components/trip/probe.tsx", `${LINK}export const a = <Row as={Link} href="/x" />;`, true],
+  ["as={Link} with prefetch={false}", "components/trip/probe.tsx", `${LINK}export const a = <Row as={Link} href="/x" prefetch={false} />;`, false],
+  ["a Link that is not next/link", "components/trip/probe.tsx", 'import { Link } from "lucide-react";\nexport const a = <Link />;', false],
+  ["a bare Link on a mustImport file", "app/(app)/trips/[tripId]/layout.tsx", `${VIS}\n${bare}`, true],
+  ["a design rule still fires in the narrow zone", "components/trip/probe.tsx", jsx('"text-sm"'), true],
+  ["an import boundary still fires in the narrow zone", "components/trip/probe.tsx", 'import { db } from "@/lib/db";', true],
+  ["a share page", "app/share/[token]/probe.tsx", bare, false],
+  ["an (app) error file", "app/(app)/trips/[tripId]/plan/error.tsx", bare, false],
+  ["an (app) not-found file", "app/(app)/not-found.tsx", bare, false],
+  ["a component outside the scope", "components/legal/probe.tsx", bare, false],
+  ["a bare prefetch is a full prefetch", "components/trip/probe.tsx", `${LINK}export const a = <Link href="/x" prefetch>x</Link>;`, true],
+  ["prefetch={true}", "components/trip/probe.tsx", `${LINK}export const a = <Link href="/x" prefetch={true}>x</Link>;`, true],
+  ['prefetch="auto" on a plain Link', "components/trip/probe.tsx", `${LINK}export const a = <Link href="/x" prefetch="auto">x</Link>;`, true],
+  ["prefetch={null}", "components/trip/probe.tsx", `${LINK}export const a = <Link href="/x" prefetch={null}>x</Link>;`, true],
+  ["as={Link} with prefetch={true}", "components/trip/probe.tsx", `${LINK}export const a = <Row as={Link} href="/x" prefetch={true} />;`, true],
+  ['<AppLink prefetch="auto"> in a trip component', "components/trip/probe.tsx", 'export const a = <AppLink href="/x" prefetch="auto">x</AppLink>;', true],
+  ['<TabBar prefetch="auto"> elsewhere', "components/shell/probe.tsx", 'export const a = <TabBar items={[]} prefetch="auto" />;', true],
+  ["<AppLink> with no prefetch", "components/trip/probe.tsx", 'export const a = <AppLink href="/x">x</AppLink>;', false],
+  ["<AppLink prefetch={false}>", "components/trip/probe.tsx", 'export const a = <AppLink href="/x" prefetch={false}>x</AppLink>;', false],
+  ['the trip tab bar passes "auto"', "components/trip/mobile-tab-bar.tsx", 'export const a = <TabBar items={[]} prefetch="auto" />;', false],
+  ["the tab bar forwards its prop", "components/ui/tab-bar.tsx", "export const a = (prefetch: boolean) => <AppLink href=\"/x\" prefetch={prefetch}>x</AppLink>;", false],
+  ["the trip tab bar still keeps a plain Link off", "components/trip/mobile-tab-bar.tsx", bare, true],
+  ["the trip tab bar keeps its design rules", "components/trip/mobile-tab-bar.tsx", jsx('"text-sm"'), true],
+  ["the tab bar keeps its import boundaries", "components/ui/tab-bar.tsx", 'import { db } from "@/lib/db";', true],
+  ["AppLink forwards its computed value", "components/navigation/app-link.tsx", `${LINK}export const a = (prefetch: boolean) => <Link href="/x" prefetch={prefetch}>x</Link>;`, false],
+  ["AppLink keeps its design rules", "components/navigation/app-link.tsx", jsx('"text-sm"'), true],
+  ["a bare Link in What's new", "components/whats-new/probe.tsx", bare, true],
+  ["a bare Link in account", "components/account/probe.tsx", bare, true],
+  ["prefetch={false} in account", "components/account/probe.tsx", off, false],
+  ["a design rule still fires in a newly covered folder", "components/whats-new/probe.tsx", jsx('"text-sm"'), true],
+  ["an import boundary still fires in a newly covered folder", "components/account/probe.tsx", 'import { db } from "@/lib/db";', true],
+  ["a design-exempt folder stays exempt", "components/weather/probe.tsx", `${LINK}export const a = <Link href="/x" prefetch={false} className="text-[13px]">x</Link>;`, false],
+  ["the legal pages keep their design rules", "components/legal/probe.tsx", jsx('"text-sm"'), true],
+  ["an aliased next/link default import", "components/trip/probe.tsx", 'import NextLink from "next/link";\nexport const a = <NextLink href="/x">x</NextLink>;', true],
+  ["next/link as a namespace", "components/trip/probe.tsx", 'import * as L from "next/link";\nexport const a = <L.default href="/x">x</L.default>;', true],
+  ["next/link default by name", "components/trip/probe.tsx", 'import { default as NL } from "next/link";\nexport const a = <NL href="/x">x</NL>;', true],
+  ["an aliased import outside the scope", "components/legal/probe.tsx", 'import NextLink from "next/link";\nexport const a = <NextLink href="/x">x</NextLink>;', false],
+];
+
+describe("prefetch only where asked (eslint.config.mjs, perf batch 3)", { timeout: 30_000 }, () => {
+  it.each(PREFETCH_CASES)("%s", async (_what, file, code, expected) => {
+    expect(await reports(file, code)).toBe(expected);
+  });
+});
+
 describe("design scales (eslint.config.mjs, design-foundations batch B)", { timeout: 30_000 }, () => {
   it.each(DESIGN_CASES)("%s", async (_what, file, code, expected) => {
     expect(await reports(file, code)).toBe(expected);

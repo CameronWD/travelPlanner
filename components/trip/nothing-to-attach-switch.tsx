@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { setNothingToAttach } from "@/server/actions/booking-confirmation";
 import { NOTHING_CHANGED, SOMETHING_WENT_WRONG, formError } from "@/components/ui/action-failure";
 import { cn } from "@/lib/cn";
@@ -20,7 +19,6 @@ export function NothingToAttachSwitch({
   onChange: (value: boolean) => void;
   className?: string;
 }) {
-  const router = useRouter();
   const [pending, startTransition] = React.useTransition();
   const [error, setError] = React.useState<string | null>(null);
 
@@ -35,7 +33,6 @@ export function NothingToAttachSwitch({
           setError(formError(result) ?? NOTHING_CHANGED);
           return;
         }
-        router.refresh();
       } catch {
         onChange(!next);
         setError(SOMETHING_WENT_WRONG);
