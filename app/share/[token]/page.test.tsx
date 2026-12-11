@@ -75,10 +75,6 @@ vi.mock("@/components/ui/traveller-avatar", () => ({
   ),
 }));
 vi.mock("@/lib/scroll-to", () => ({ scrollToId: vi.fn() }));
-// The page takes the pure mergePlanItems from @/lib/plan-reads, whose module
-// graph (trip-shell-reads → server actions → guards) reaches auth; nothing
-// here touches auth, so stub the guard module rather than build the auth db.
-vi.mock("@/lib/guards", () => ({}));
 // Surprise (ADR 0051): a Share link has no viewer, so the page asks the loader with null.
 vi.mock("@/lib/surprise-visibility", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/surprise-visibility")>()),

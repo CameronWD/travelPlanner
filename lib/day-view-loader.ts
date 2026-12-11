@@ -18,8 +18,7 @@
 
 import { cache } from "react";
 import { db } from "@/lib/db";
-import { addDays, daysBetween, formatDayLabel } from "@/lib/dates";
-import { instantToZonedTime } from "@/lib/tz";
+import { addDays } from "@/lib/dates";
 import { tripTodayISO } from "@/lib/trip-today";
 import { countsTowardDay, orderDayEntries, type DayPlan, type OrderedDay } from "@/lib/itinerary";
 import { withDayMapHops, type DayMapModel, type ItemDirections } from "@/lib/day-map";
@@ -34,9 +33,6 @@ import { isWarningToCheck } from "@/lib/home-next-steps";
 import type { MarkedFineRow } from "@/lib/flag-dismissals";
 import { homePointOf, type HopModeChoice, type TravelLookup } from "@/lib/travel-times/hops";
 import { loadTravelLookupFor } from "@/lib/travel-times/read";
-import { daylight, utcHmToZone, type DaylightView } from "@/lib/daylight";
-import { getDayWeather, type DayWeather } from "@/lib/weather";
-import { getWeatherTheme, type WeatherTheme } from "@/lib/weather/theme";
 import { zoneLabel } from "@/lib/time-display";
 import { computeTripPhase, type TripPhase } from "@/lib/trip-phase";
 import { canWriteJournal } from "@/lib/journal-window";
@@ -56,7 +52,6 @@ import {
   stopLine,
   dayIdeasRows,
   daySurprise,
-  forecastOpensOn as forecastOpensOnFor,
   type DayModel,
   type DayRows,
   type StopLine,
@@ -566,51 +561,4 @@ function dayFlagLines(flags: Flag[], date: string, dayPlan: DayPlan): { itemFlag
   return { itemFlags, dayFlags };
 }
 
-/** Separate, awaited inside a Suspense boundary (DAY_VIEW §4). */
-export interface DayWeatherView {
-  theme: WeatherTheme;
-  day: DayWeather | null;
-  daylight: DaylightView;
-  nowLocal: string | null;
-  forecastOpensOn: string | null;
-  dateLabel: string;
-  placeName: string;
-}
-
-export async function getDayWeatherView(i: {
-  lat: number;
-  lng: number;
-  timezone: string;
-  dateISO: string;
-  today: string;
-  placeName: string;
-}): Promise<DayWeatherView> {
-  const { lat, lng, timezone, dateISO, today, placeName } = i;
-  const dateLabel = formatDayLabel(dateISO);
-  const daysOut = daysBetween(today, dateISO);
-  const isToday = daysOut === 0;
-
-  const day = await getDayWeather({ lat, lng, dateISO, today, withCurrent: isToday });
-  // formatDayLabel is "Sat 12 Dec" — the month is its third word.
-  const theme = getWeatherTheme({ day, daysOut, isToday, monthShort: dateLabel.split(" ")[2] });
-
-  // Sunrise/sunset come from lib/daylight.ts (NOAA, offline — ADR 0015), in the Stop's zone.
-  const dl = daylight(lat, lng, dateISO);
-  const daylightView: DaylightView = {
-    sunrise: dl.sunriseUTC != null ? utcHmToZone(dateISO, dl.sunriseUTC, timezone) : null,
-    sunset: dl.sunsetUTC != null ? utcHmToZone(dateISO, dl.sunsetUTC, timezone) : null,
-    dayLengthMin: dl.dayLengthMin,
-    polarDay: dl.polarDay,
-    polarNight: dl.polarNight,
-  };
-
-  return {
-    theme,
-    day,
-    daylight: daylightView,
-    nowLocal: isToday ? instantToZonedTime(new Date(), timezone) : null,
-    forecastOpensOn: theme.key === "too-far" ? forecastOpensOnFor(dateISO) : null,
-    dateLabel,
-    placeName,
-  };
-}
+export { getDayWeatherView, type DayWeatherView } from "@/lib/day-weather-view";
