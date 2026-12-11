@@ -53,11 +53,13 @@ Same output, fewer round trips. No behaviour change; existing tests hold it to t
 - No index changes: the hot queries are covered.
 
 ## Batch 3 — Renders nobody asked for
-- Day links: from a Day page, prefetch the previous and next day only. From Trip home, prefetch today only. Every other day link loads on tap behind a Day loading skeleton (new UI: screenshots to Cam).
-- Section links: prefetch stays on the main tabs a phone shows; off for the rest.
-- An action that already revalidates is not followed by `router.refresh()` (booking-confirmation marker, nothing-to-attach switch, set-arrival button, itinerary manager arrival, trip-details rename).
-- Marking notifications read clears the dot without re-rendering the layout and page.
-- Sidebar counts are computed only when the sidebar is shown (1280px and wider), not on every trip page render.
+Amended 2026-12-11 after the prefetch behaviour was checked against Next 16.4.6 and measured (docs/perf/2026-12-11-prefetch-baseline.json). The first version of this section assumed a prefetched Day link was a full Day render and that a Day `loading.tsx` would make taps instant. Neither is so: with no loading file on the new part of the route, a default prefetch is two small requests (route tree, then head), each a function invocation and a proxy run; a `loading.tsx` is delivered by the server, so it either costs a render per prefetching link or arrives after a round trip. Opening a page fires, with no taps: Trip home 22 server requests, Plan 23, Day 41, Calendar 61, Day at 1280px 87.
+- Link prefetch stays on the four phone tabs only (Home, Plan, Days, Money). Every other link has it off, including Day neighbours, the Home "today" link, the `/trips` cards and the trip switcher (Cam, 2026-12-11). Tapping a day has always waited for the server; the Day carousel already holds its neighbours.
+- No Day `loading.tsx` (Cam, 2026-12-11; ADR 0063 stands). Feedback on a tap is client-side: the navigation-pending system the app already has (the destination's tab lights at once, a progress bar if the wait drags). Day links inside page content (Calendar cells, agenda rows, Plan day headings, Journal, Snacks, Flags, Home tiles) are plain links today and report nothing; they become `AppLink`s so a tap gives that feedback. Screenshots to Cam before the batch merges.
+- An action that already revalidates is not followed by `router.refresh()` (booking-confirmation marker, nothing-to-attach switch, set-arrival button, itinerary manager arrival, trip-details rename). The review-run panel keeps its refresh: its pending state relies on it.
+- Marking notifications read clears every mounted bell through a shared client store, without re-rendering the layout and page. A newer activity brings the dot back.
+- Sidebar counts are fetched by the client from a route handler only when the sidebar is shown (1280px and wider), not computed on every trip-layout render. Accepted: at that width the counts appear one round trip after the page and after each edit; a page saved for offline at that width shows none.
+- Left alone: the Home preloader (ADR 0083), `TripRefresher`, share-page links.
 
 ## Batch 4 — Offline warm-up downloads only what changed
 - The server keeps a last-changed time per scope per Trip, written in `revalidateTrip` (the scopes in `lib/revalidate.ts`). Needs a migration.
