@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { headers } from "next/headers";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
@@ -271,9 +272,9 @@ export const authServer = betterAuth({
 export type SessionUser = { id: string; email: string; name: string | null; image: string | null };
 
 /** Today's shape, so guards, layouts and the tests that mock this module are unchanged. */
-export async function auth(): Promise<{ user: SessionUser } | null> {
+export const auth = cache(async (): Promise<{ user: SessionUser } | null> => {
   const session = await authServer.api.getSession({ headers: await headers() });
   if (!session?.user) return null;
   const { id, email, name, image } = session.user;
   return { user: { id, email, name: name ?? null, image: image ?? null } };
-}
+});

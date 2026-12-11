@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BetterAuthOptions } from "better-auth";
+import { requestCache } from "@/test/helpers/request-cache";
+
+vi.mock("react", async (orig) => {
+  const { requestCache } = await import("@/test/helpers/request-cache");
+  return { ...(await orig<typeof import("react")>()), cache: requestCache.cache };
+});
 
 // The wiring of lib/auth/auth.ts onto Better Auth: the one door (lib/auth/sign-in-door.ts,
 // tested on its own) is mocked here, and these tests pin WHERE and HOW each
@@ -51,7 +57,10 @@ beforeEach(() => {
   headersMock.mockReset();
   reportErrorMock.mockReset();
 });
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  requestCache.reset();
+});
 
 describe("Better Auth options", () => {
   it("maps Better Auth's models onto the Prisma client's names", () => {
@@ -259,6 +268,14 @@ describe("auth()", () => {
     } as any);
     await expect(auth()).resolves.toEqual({ user: { id: "u1", email: "cam@example.com", name: "Cam", image: null } });
     expect(spy).toHaveBeenCalledWith({ headers: h });
+  });
+
+  it("auth() calls getSession once per request", async () => {
+    headersMock.mockResolvedValue(new Headers());
+    const spy = vi.spyOn(authServer.api, "getSession").mockResolvedValue(null);
+    await auth();
+    await auth();
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 
   it("returns null when there is no session", async () => {

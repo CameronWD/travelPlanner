@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
 import { planScope, type PlanId } from "@/lib/plan-scope";
@@ -18,9 +19,13 @@ export async function getTripProjection(
   tripId: string,
   forkId?: PlanId,
 ): Promise<TripProjectionRead> {
+  return readProjection(tripId, forkId ?? null);
+}
+
+const readProjection = cache(async (tripId: string, forkId: string | null): Promise<TripProjectionRead> => {
   await requireTripAccess(tripId);
   return loadTripProjection(tripId, forkId);
-}
+});
 
 /**
  * getTripProjection's read with no access check of its own: the caller has

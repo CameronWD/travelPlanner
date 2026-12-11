@@ -1,4 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { requestCache } from "@/test/helpers/request-cache";
+
+vi.mock("react", async (orig) => {
+  const { requestCache } = await import("@/test/helpers/request-cache");
+  return { ...(await orig<typeof import("react")>()), cache: requestCache.cache };
+});
+afterEach(() => requestCache.reset());
 
 const db = vi.hoisted(() => ({
   trip: { findUnique: vi.fn() },
@@ -313,6 +320,15 @@ describe("loadFlagRows", () => {
     }
   });
 
+  it("the same trip and viewer read the rows once; plan undefined and null share one entry", async () => {
+    await loadFlagRows(TRIP_ID, "u1");
+    await loadFlagRows(TRIP_ID, "u1", null);
+    await loadFlagRows(TRIP_ID, "u1");
+    expect(db.trip.findUnique).toHaveBeenCalledTimes(1);
+    await loadFlagRows(TRIP_ID, "u1", "fork-1");
+    expect(db.trip.findUnique).toHaveBeenCalledTimes(2);
+  });
+
   it("reads as a Share link does when the viewer is null (the Review's restated Flags, spec 2026-10-17 R8/R9)", async () => {
     await loadFlagRows(TRIP_ID, null);
     expect(loadSurpriseVisibilityMock).toHaveBeenCalledWith(TRIP_ID, null);
@@ -472,6 +488,7 @@ describe("Marked fine (spec 2026-11-18 T5)", () => {
     void loadFlagRows(TRIP_ID, "u1");
     await vi.waitFor(() => expect(db.flagDismissal.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { tripId: TRIP_ID } })));
 
+    requestCache.reset();
     db.item.findMany.mockResolvedValue([]);
     db.flagDismissal.findMany.mockResolvedValue([dismissal()]);
     expect((await loadFlagRows(TRIP_ID, "u1"))?.markedFine).toEqual([ROW]);
