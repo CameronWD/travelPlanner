@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { beginWarm, cancelWarm, currentBuildId, finishWarm, getStatus, markPagesStale, recordFileShortfall, subscribe, takeWarmRequest } from "@/lib/offline-status";
+import { beginWarm, cancelWarm, currentBuildId, finishPartialWarm, finishWarm, getStatus, getWarmMarks, recordFileShortfall, returnWarmRequest, subscribe, takeWarmRequest } from "@/lib/offline-status";
 import { EDIT_DIALOGS } from "@/components/trip/edit-dialogs";
-import { assetUrlsIn, isAttachmentRoute, isCachedTripHome, isConstrainedConnection, isCoverRoute, isWarmFresh, SAVED_COPY_HEADER, STALE_WARM_DELAY_MS, WARM_REQUEST_HEADER, warmUrlFor, type ConnectionHint } from "@/lib/offline";
+import { assetUrlsIn, isAttachmentRoute, isCachedTripHome, isConstrainedConnection, isCoverRoute, SAVED_COPY_HEADER, STALE_WARM_DELAY_MS, tripNowPaths, WARM_REQUEST_HEADER, warmUrlFor, type ConnectionHint } from "@/lib/offline";
+import { isFullSave, planWarm } from "@/lib/offline-warm-policy";
 
 const FILE_STORED_WAITS_MS = [0, 250, 750];
 
@@ -39,19 +40,21 @@ function hasController(): boolean {
  * forget; never throws; renders nothing. The network-first SW caches each
  * successful GET as an offline fallback.
  *
- * Once per few hours (spec 2026-10-06 §A): the automatic run on opening a
- * Trip skips the page paths when the last full warm is under 6 hours old,
- * and skips everything on a connection that asks to save data. "Save again"
- * in Settings bumps `requestId`, re-runs this effect and always warms the
- * pages. A fresh save whose first page is no longer in the cache warms them
- * anyway (spec 2026-10-06 §T), and so does a save made under a different
- * build: its pages point at that deploy's chunks, so the first open after a
- * deploy re-warms them. Attachments and the cover keep their own already-cached check.
+ * Which pages a run fetches is lib/offline-warm-policy.ts (spec 2026-12-11
+ * batch 4). Every page (a full save) when: "Save again" in Settings bumped
+ * `requestId`; the save was made under a different build (its pages point at
+ * that deploy's chunks); a page failed last time; there is no save; the last
+ * full save is over 6 hours old and the Trip changed since it; or it is over
+ * 24 hours old. Otherwise only Home, Plan, today and tomorrow when the Trip
+ * changed (`changeStamp`, the newest Activity row) since they were last saved
+ * or the Trip's day rolled over, plus any page missing from the cache (spec
+ * 2026-10-06 §T). The automatic run skips everything on a connection that
+ * asks to save data. Attachments and the cover keep their own already-cached
+ * check on every run.
  *
- * A change to the Trip (`changeStamp`, the newest Activity row) leaves the
- * saved pages one edit behind: it marks them stale and, STALE_WARM_DELAY_MS
- * after the latest change, re-warms them. That run is automatic, not "Save
- * again", so a connection that asks to save data still skips it.
+ * A change seen while the Trip is open runs the warm again
+ * STALE_WARM_DELAY_MS after the latest change. That run is automatic, not
+ * "Save again", so a connection that asks to save data still skips it.
  *
  * A run that saves the pages also fetches the Item, Transport and
  * Accommodation edit dialogs' code, which no page's HTML lists.
@@ -59,7 +62,7 @@ function hasController(): boolean {
  * Progress goes to lib/offline-status.ts so the Trip's Settings row can show
  * it.
  */
-export function OfflineWarmer({ tripId, paths, changeStamp }: { tripId: string; paths: string[]; changeStamp: string | null }) {
+export function OfflineWarmer({ tripId, paths, changeStamp, today = null }: { tripId: string; paths: string[]; changeStamp: string | null; today?: string | null }) {
   const requestId = useSyncExternalStore(subscribe, () => getStatus(tripId).requestId, () => 0);
   const controlled = useSyncExternalStore(subscribeToController, hasController, () => false);
   // The server layout hands us a fresh `paths` array on every render (each
@@ -78,10 +81,9 @@ export function OfflineWarmer({ tripId, paths, changeStamp }: { tripId: string; 
     }
     if (changeStamp === seen.current.stamp) return;
     seen.current.stamp = changeStamp;
-    markPagesStale(tripId);
-    // A run that already saved the pages after this change cleared the flag: nothing is left to do.
+    // A run that already saved this change (or a full save since) leaves nothing to do; re-running would cancel a run in flight.
     const timer = setTimeout(() => {
-      if (getStatus(tripId).pagesStale) setStaleRuns((n) => n + 1);
+      if (getWarmMarks(tripId).nowStamp !== changeStamp) setStaleRuns((n) => n + 1);
     }, STALE_WARM_DELAY_MS);
     return () => clearTimeout(timer);
   }, [tripId, changeStamp]);
@@ -96,9 +98,11 @@ export function OfflineWarmer({ tripId, paths, changeStamp }: { tripId: string; 
 
     const pathList = pathsKey === "" ? [] : pathsKey.split("\n");
     let cancelled = false;
+    let forced = false;
+    let recorded = false;
     const warm = async () => {
       if (cancelled) return;
-      const forced = takeWarmRequest(tripId);
+      forced = takeWarmRequest(tripId);
       // So a cold launch with no signal opens the Trip last opened.
       const home = pathList.find(isCachedTripHome);
       if (home) worker.postMessage({ type: "LAST_TRIP", path: home });
@@ -106,26 +110,41 @@ export function OfflineWarmer({ tripId, paths, changeStamp }: { tripId: string; 
       // pressed "Save again" (CONTEXT.md "Saved for offline").
       const connection = (navigator as Navigator & { connection?: ConnectionHint }).connection;
       if (!forced && isConstrainedConnection(connection)) return;
-      // A save only counts as fresh under the build it was made with: cached
-      // HTML references that deploy's chunks. No recorded build → stale.
+      // The change this run saves is the one seen as it starts: a later one
+      // stays unpicked, so the run its debounce schedules still fetches.
+      const picked = { changeStamp: seen.current.stamp, today };
+      // A save only counts under the build it was made with: cached HTML
+      // references that deploy's chunks. No recorded build → stale.
       const saved = getStatus(tripId);
       const sameBuild = saved.savedBuild !== null && saved.savedBuild === currentBuildId();
-      let warmPages = forced || !sameBuild || !isWarmFresh(saved.savedAt, Date.now()) || saved.pagesFailed || saved.pagesStale;
-      // A fresh savedAt only counts if the pages are really still cached: a
-      // new worker's activate (spec 2026-10-06 §T), sign-out's CLEAR_CACHE or
-      // browser eviction can empty the cache while localStorage still says
-      // "saved". Probe the first page path; a miss (or no Cache API) warms.
-      if (!warmPages) {
-        const firstPage = pathList.find((p) => {
-          const u = new URL(p, window.location.origin).toString();
-          return !isAttachmentRoute(u) && !isCoverRoute(u);
-        });
-        if (firstPage !== undefined) {
-          const hit = typeof caches !== "undefined" ? await caches.match(firstPage).catch(() => undefined) : undefined;
+      const pages = pathList.filter((p) => {
+        const u = new URL(p, window.location.origin).toString();
+        return !isAttachmentRoute(u) && !isCoverRoute(u);
+      });
+      const decision = {
+        forced,
+        sameBuild,
+        pagesFailed: saved.pagesFailed,
+        now: Date.now(),
+        savedAt: saved.savedAt,
+        ...getWarmMarks(tripId),
+        changeStamp: picked.changeStamp,
+        today,
+      };
+      // A new worker's activate (spec 2026-10-06 §T), sign-out's CLEAR_CACHE
+      // or browser eviction can empty the cache while localStorage still says
+      // "saved". With no Cache API to ask, every page counts as missing. A full
+      // save fetches every page anyway, so it does not ask.
+      const cached = new Set<string>();
+      if (!isFullSave(decision) && typeof caches !== "undefined") {
+        for (const page of pages) {
+          if (await caches.match(page).catch(() => undefined)) cached.add(page);
           if (cancelled) return;
-          if (!hit) warmPages = true;
         }
       }
+      const plan = planWarm({ ...decision, pages, nowSet: tripNowPaths(pages, today), cached });
+      const toFetch = new Set(plan.fetch);
+      const warmPages = plan.full || toFetch.size > 0;
       if (warmPages) beginWarm(tripId);
       let total = 0;
       let savedCount = 0;
@@ -138,10 +157,10 @@ export function OfflineWarmer({ tripId, paths, changeStamp }: { tripId: string; 
         const absoluteUrl = new URL(path, window.location.origin).toString();
         // Attachments and the cover are immutable once cached (an Attachment
         // id never changes content; the cover changes its own `?v=`), so they
-        // skip on a cache hit. Pages always re-fetch when they are warmed, so
-        // "Save again" really refreshes them.
+        // skip on a cache hit. A page the plan names is re-fetched even when
+        // cached, so "Save again" really refreshes it.
         const isFile = isAttachmentRoute(absoluteUrl) || isCoverRoute(absoluteUrl);
-        if (!isFile && !warmPages) continue;
+        if (!isFile && !toFetch.has(path)) continue;
         total++;
         if (isFile && typeof caches !== "undefined") {
           // A redirected entry is one kept before the worker stripped redirects:
@@ -201,11 +220,14 @@ export function OfflineWarmer({ tripId, paths, changeStamp }: { tripId: string; 
         }
       }
       if (cancelled) return;
-      // Only a run that warmed the pages counts as a save (its timestamp is
-      // what the 6-hour skip reads). A run of files alone still reports one it lost.
+      recorded = true;
+      // Only a full save moves the save time the policy's clocks read. A run of
+      // files alone still reports one it lost.
       if (warmPages) {
         if (pagesFailed === 0) for (const dialog of EDIT_DIALOGS) dialog.preload();
-        finishWarm(tripId, { total, saved: savedCount, pagesFailed });
+        const result = { total, saved: savedCount, pagesFailed };
+        if (plan.full) finishWarm(tripId, result, Date.now(), picked);
+        else finishPartialWarm(tripId, result, picked);
       } else recordFileShortfall(tripId, { total, saved: savedCount });
     };
     // Defer to idle so it never competes with the page the user is viewing.
@@ -215,9 +237,13 @@ export function OfflineWarmer({ tripId, paths, changeStamp }: { tripId: string; 
 
     return () => {
       cancelled = true;
+      // A "Save again" cut short (a change's timer, new paths, the day rolling
+      // over, leaving the Trip) is handed back, so the run that replaces it
+      // saves every page too.
+      if (forced && !recorded) returnWarmRequest(tripId);
       cancelWarm(tripId);
     };
-  }, [tripId, pathsKey, requestId, controlled, staleRuns]);
+  }, [tripId, pathsKey, requestId, controlled, staleRuns, today]);
 
   return null;
 }

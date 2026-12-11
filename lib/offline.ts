@@ -24,15 +24,19 @@ export const MAX_WARM_DAYS = 60;
 const TRAVELLING_WARM_RADIUS_DAYS = 7;
 
 /**
- * A full warm newer than this counts as fresh: the automatic warm on opening
- * a Trip skips its page paths (spec 2026-10-06 §A). "Save again" ignores it.
+ * Past this long since the last full save, a change to the Trip since it makes
+ * the next warm save every page again (lib/offline-warm-policy.ts). "Save
+ * again" ignores it.
  */
 export const WARM_FRESH_MS = 6 * 60 * 60 * 1000;
+
+/** Past this long since the last full save, the warm saves every page again, changed or not. */
+export const WARM_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 /** Past this long since the last save, Home's offline line offers "Save now" beside the time. */
 export const OFFLINE_LINE_STALE_MS = 24 * 60 * 60 * 1000;
 
-/** How long after the latest change to the Trip the warmer re-saves its pages. */
+/** How long after the latest change to the Trip the warmer runs again (normally re-saving Home, Plan, today and tomorrow). */
 export const STALE_WARM_DELAY_MS = 30_000;
 
 /** Which days to warm: the Trip's Phase and its own today (trip layout). */
@@ -65,13 +69,6 @@ export function warmDayDates(
   const dates: string[] = [];
   for (let i = 0; i <= span; i++) dates.push(addDays(from, i));
   return dates;
-}
-
-/** True when the last full warm finished under WARM_FRESH_MS ago. A future timestamp is not fresh. */
-export function isWarmFresh(warmedAt: number | null, now: number): boolean {
-  if (warmedAt === null) return false;
-  const age = now - warmedAt;
-  return age >= 0 && age < WARM_FRESH_MS;
 }
 
 /** The part of the Network Information API the warmer reads (not in TS's DOM lib). */
@@ -176,6 +173,15 @@ export function tripOfflinePaths(
   ];
   if (coverUrl) paths.push(coverUrl, coverUrlForWidth(coverUrl, COVER_SMALL_WIDTH));
   return paths;
+}
+
+/** Of a `tripOfflinePaths` list, the pages a change re-saves at once: Trip home, Plan, today and tomorrow. */
+export function tripNowPaths(paths: readonly string[], today: string | null): string[] {
+  const home = paths.find(isCachedTripHome);
+  if (home === undefined) return [];
+  const wanted = [home, `${home}/plan`];
+  if (today) wanted.push(`${home}/day/${today}`, `${home}/day/${addDays(today, 1)}`);
+  return wanted.filter((path) => paths.includes(path));
 }
 
 const NEXT_STATIC_PREFIX = '/_next/static/';

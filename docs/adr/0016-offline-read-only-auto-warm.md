@@ -73,3 +73,39 @@ gets saved, `WARM_FRESH_MS` (6 hours) still governs when it skips its page
 paths, and "Save now" is the same request as Settings' "Save again", disabled
 without a controlling service worker. The Settings row remains the full
 account of what was saved; the line links to it.
+
+## Amendment — 2026-12-11: a change re-saves four pages; every page waits for six hours and a change, or a day
+
+The 2026-11-30 amendment says `WARM_FRESH_MS` (6 hours) still governs when the
+automatic warm skips its page paths. In practice that meant every page was
+re-downloaded whenever the last save was over six hours old, changed or not,
+and again 30 seconds after any change: about 2,500 whole-page renders a week in
+production, more than real page loads (spec
+`docs/specs/2026-12-11-whole-site-performance.md`, Batch 4).
+
+The rule now (`lib/offline-warm-policy.ts`):
+
+- **A change** (the newest visible Activity differs from the one the last full
+  save picked up) re-saves only Trip home, Plan, today and tomorrow — 30
+  seconds after the last change while the Trip is open, or as soon as it is
+  opened. The other pages wait for the next full save.
+- **A full save** (every page) happens when the build changed, a page failed
+  last time, the Traveller taps "Save now" / "Save again", the last full save
+  is over 6 hours old and something changed since it, or the last full save is
+  over 24 hours old (`WARM_MAX_AGE_MS`).
+- A page missing from the device's cache is fetched whenever the warmer runs;
+  today and tomorrow are re-fetched when the Trip's day rolls over. Files and
+  the cover are unchanged.
+- "Saved for offline · <time>" and both clocks follow full saves only.
+
+Accepted trade-off (Cam, 2026-12-11): an offline copy of a page other than
+Trip home, Plan, today and tomorrow can be up to 6 hours behind a recorded
+change, and up to 24 hours behind a change the activity log does not record
+(Snacks, Journal text, exchange rates, reviews, share settings). Like the
+six-hour rule before it, those limits are checked only when the warm-up runs
+(the Trip is opened, the tab is returned to, a change arrives, the day rolls
+over, or Save is tapped), so a device that runs none of those keeps its older
+copy longer. Online is unaffected: pages are always fetched from the server first, every page opened
+online refreshes its own saved copy, and "Save again" re-downloads everything.
+No schema change: the change marker is the one the trip layout already sends,
+already filtered by Surprise visibility (ADR 0072).

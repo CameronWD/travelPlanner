@@ -61,13 +61,20 @@ Amended 2026-12-11 after the prefetch behaviour was checked against Next 16.4.6 
 - Sidebar counts are fetched by the client from a route handler only when the sidebar is shown (1280px and wider), not computed on every trip-layout render. Accepted: at that width the counts appear one round trip after the page and after each edit; a page saved for offline at that width shows none.
 - Left alone: the Home preloader (ADR 0083), `TripRefresher`, share-page links, and the links on the public landing, sign-in, terms and legal pages (cheap static pages, outside the signed-in app).
 
-## Batch 4 — Offline warm-up downloads only what changed
-- The server keeps a last-changed time per scope per Trip, written in `revalidateTrip` (the scopes in `lib/revalidate.ts`). Needs a migration.
-- Each device remembers the stamps it last warmed with and re-fetches only pages whose scope moved.
-- A `plan` change re-fetches Home, Plan, today and tomorrow at once. The other plan-affected pages and Days are marked stale and fetched by the next 6-hour run.
-- The 6-hour run skips pages whose scopes have not moved since they were saved. A new deploy still re-fetches everything.
-- Accepted trade-off (Cam, 2026-12-11): offline copies of pages other than Home, Plan, today and tomorrow can be up to 6 hours behind a plan edit. Online is unaffected.
-- Constraints: ADR 0016, ADR 0043, ADR 0077.
+## Batch 4 — The offline warm-up fetches what is worth fetching
+Amended 2026-12-11. The first version of this section (a last-changed time per scope per Trip, written in `revalidateTrip`) was dropped after the warm-up was read closely and measured: it needed a migration, an awaited database write on every edit across 33 write paths, and special handling so a Traveller being surprised did not learn the plan had changed; and for changes the activity log does not record today (Snacks, Journal text, exchange rates, share settings) it would have added downloads. Cam chose the lighter rule (2026-12-11), on the condition that getting updates stays easy for a Traveller using the app.
+
+How the warm-up runs today: `OfflineWarmer` (trip layout) fetches whole documents — Trip home, about ten sections, the Day pages (up to 15 while Travelling, up to 60 otherwise), files and the cover. Pages are re-fetched when the build changed, when the last save is over 6 hours old (checked only when something else wakes the warmer: a full load, returning to the tab, a change), when a page failed last time, and 30 seconds after the Trip's newest visible Activity changes on a device that has the Trip open (which is mostly the Traveller's own edits). Production, 7 days to 2026-12-11: about 2,500 warm-up document fetches (Day 1,024, Trip home 248, Plan 133, Summary 126, Help 104) — Help and Summary had no real page loads at all.
+
+The rule now:
+- A change (the newest visible Activity differs from the one at the last full save) fetches only Trip home, Plan, today and tomorrow, 30 seconds after the last change while the Trip is open, or as soon as the Trip is opened. The other pages wait for the next full save.
+- A full save (every page) happens when: the build changed; a page failed last time; a Traveller taps "Save now" / "Save again"; the last full save is over 6 hours old AND something changed since it; or the last full save is over 24 hours old.
+- So a device with nothing changed fetches nothing for up to 24 hours, where it used to re-fetch everything every 6.
+- Any page missing from the device's cache is fetched whenever the warmer runs; today and tomorrow are re-fetched when the Trip's day rolls over.
+- Files and the cover are unchanged.
+- Accepted trade-off (Cam, 2026-12-11): an offline copy of a page other than Trip home, Plan, today and tomorrow can be up to 6 hours behind a recorded change, and up to 24 hours behind a change the activity log does not record (Snacks, Journal text, exchange rates, reviews, share settings). Like the six-hour rule always was, those limits are checked only when the warm-up runs (the Trip is opened, the tab is returned to, a change arrives, the day rolls over, or Save is tapped), so a device that runs none of those keeps its older copy longer. Online is unaffected: pages are always fetched from the server first, every page opened online refreshes its own saved copy, and "Save again" in Settings re-downloads everything at once.
+- No schema change. The change marker is the one the layout already sends, which is already filtered by Surprise visibility (ADR 0072), so nothing new reaches a Traveller being surprised.
+- Constraints: ADR 0016, ADR 0043, ADR 0077, ADR 0083.
 
 ## Batch 5 — Cold starts
 Not diagnosed. Local build traces: the share photo redirect 22 MB, the avatar redirect 24 MB, Day 49 MB; Prisma's query compiler (4.6 MB WebAssembly as base64), Next's runtime and the AWS S3 SDK are common. Loading them costs about 130ms CPU on a laptop against 829ms per cold start in production, so the cost must be timed on a Vercel preview deploy before anything is cut. Candidates: sign URLs without the S3 SDK; keep photo routes from importing app code; a smaller Prisma compiler build if this version has one; the proxy's three sequential lookups. Needs Cam's OK to push.
