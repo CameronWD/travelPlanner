@@ -26,11 +26,14 @@ describe("NothingToAttachSwitch", () => {
     expect(screen.getByRole("checkbox", { name: "No ticket or file needed" })).toBeChecked();
   });
 
-  it("saves the toggled value at once, then refreshes", async () => {
+  it("saves the toggled value at once and does not refresh a second time", async () => {
     render(<Harness kind="TRANSPORT" id="t1" value={false} />);
     await userEvent.click(screen.getByRole("checkbox", { name: "No ticket or file needed" }));
-    await waitFor(() => expect(refreshMock).toHaveBeenCalled());
+    const box = screen.getByRole("checkbox", { name: "No ticket or file needed" });
+    await waitFor(() => expect(box).not.toBeDisabled());
     expect(setNothingToAttach).toHaveBeenCalledWith("TRANSPORT", "t1", true);
+    expect(box).toBeChecked();
+    expect(refreshMock).not.toHaveBeenCalled();
   });
 
   it("switching it off saves false", async () => {

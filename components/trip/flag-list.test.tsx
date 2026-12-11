@@ -94,14 +94,16 @@ describe("FlagList: drive Flags", () => {
     expect(markFlagFine).toHaveBeenCalledWith("t1", "drive-short-t1", "fp");
   });
 
-  it("offers Set arrival beside This is fine, saves the suggested arrival, then refreshes", async () => {
+  it("offers Set arrival beside This is fine, saves the suggested arrival, and does not refresh a second time", async () => {
     setTransportArrival.mockResolvedValue({ success: true });
     const withArrival: Flag = { ...drive, rearrive: { transportId: "t1", arrAt: "2026-12-05T00:12:00.000Z", label: "Set arrival to 15:16" } };
     render(<FlagList flags={[withArrival]} tripId="t1" tripBasePath={BASE} />);
     expect(screen.getByRole("button", { name: "This is fine: Brisbane to Tweed Heads" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Set arrival to 15:16" }));
     expect(setTransportArrival).toHaveBeenCalledWith("t1", "t1", "2026-12-05T00:12:00.000Z");
-    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    const button = screen.getByRole("button", { name: "Set arrival to 15:16" });
+    await waitFor(() => expect(button).not.toBeDisabled());
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("a drive Flag with no suggestion offers no Set arrival", () => {
