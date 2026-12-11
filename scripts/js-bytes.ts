@@ -3,7 +3,8 @@
  * Reads the stats file `next build` writes (default .next/diagnostics/route-bundle-stats.json).
  * The file lists chunk paths without sizes, so each chunk is stat'ed under the project root
  * (the folder that holds `.next`). Sizes are uncompressed. Exit codes: 0 fine; 1 --compare found a
- * route that grew by more than 1%; 2 bad arguments or an unreadable stats file.
+ * route that grew by more than 1%; 2 bad arguments, an unreadable stats file, a missing chunk or a
+ * malformed baseline.
  */
 
 import { readFileSync, statSync, writeFileSync } from "node:fs";
@@ -41,7 +42,13 @@ try {
   summary = summarise(
     JSON.parse(readFileSync(statsPath, "utf8")),
     ROUTES.map(([, route]) => route),
-    (path) => statSync(resolve(projectRoot, path)).size,
+    (path) => {
+      try {
+        return statSync(resolve(projectRoot, path)).size;
+      } catch {
+        fail(`Chunk ${path} is missing under ${projectRoot}. Run \`next build\` first.`);
+      }
+    },
   );
 } catch (error) {
   fail(`Could not read ${statsPath}: ${error instanceof Error ? error.message : error}`);
@@ -66,9 +73,19 @@ if (values.compare) {
   } catch (error) {
     fail(`Could not read ${values.compare}: ${error instanceof Error ? error.message : error}`);
   }
+  const wellFormed =
+    typeof before === "object" &&
+    before !== null &&
+    Array.isArray(before.routes) &&
+    before.routes.every((r) => typeof r?.route === "string" && typeof r.bytes === "number");
+  if (!wellFormed) fail(`${values.compare} is not a perf:js baseline: expected { routes: [{ route, bytes }] } as written by --out.`);
   const rows = compare(before.routes, summary.routes);
   console.log("\nBefore -> after");
   for (const r of rows) {
+    if (r.before === null) {
+      console.log(`${nameOf.get(r.route)!.padEnd(10)} ${"(new)".padStart(10)} -> ${kb(r.after).padStart(10)}  not in the baseline`);
+      continue;
+    }
     const delta = r.after - r.before;
     console.log(`${nameOf.get(r.route)!.padEnd(10)} ${kb(r.before).padStart(10)} -> ${kb(r.after).padStart(10)}  ${delta >= 0 ? "+" : "-"}${kb(Math.abs(delta))}${r.grew ? "  GREW" : ""}`);
   }

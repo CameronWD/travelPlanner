@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { cn } from "@/lib/cn";
-import { createLazyDialog, usePreloadWhenIdle } from "@/components/ui/lazy-loader";
+import { usePreloadWhenIdle } from "@/components/ui/lazy-loader";
+import { AccommodationFormDialog, EDIT_DIALOGS, ItemFormDialog, TransportFormDialog } from "@/components/trip/edit-dialogs";
 import { DetailsSheet } from "@/components/trip/details-sheet";
 import { isPhoneViewport } from "@/lib/viewport";
 import { isConnection } from "@/lib/connections";
@@ -21,12 +22,6 @@ import type {
 } from "@/lib/plan-entity-views";
 
 export type { DayEntryEditor };
-
-const closeByOpenChange = (props: { onOpenChange: (open: boolean) => void }) => props.onOpenChange(false);
-const ItemFormDialog = createLazyDialog(() => import("@/components/trip/item-form-dialog").then((m) => m.ItemFormDialog), closeByOpenChange);
-const TransportFormDialog = createLazyDialog(() => import("@/components/trip/transport-form-dialog").then((m) => m.TransportFormDialog), closeByOpenChange);
-const AccommodationFormDialog = createLazyDialog(() => import("@/components/trip/accommodation-form-dialog").then((m) => m.AccommodationFormDialog), closeByOpenChange);
-const LAZY_DIALOGS = [ItemFormDialog, TransportFormDialog, AccommodationFormDialog];
 
 // CONTEXT.md Skipped: "today" is read as setItemSkipped reads it, so the offer and the server agree.
 function itemToday(stop: DayEntryEditor["stops"][number] | undefined, editor: DayEntryEditor): string {
@@ -84,7 +79,7 @@ interface DayEntryLinkProps {
  * plan, so every dialog gets forkId null.
  */
 export function DayEntryLink({ target, editor, attachments, className, children }: DayEntryLinkProps) {
-  usePreloadWhenIdle(LAZY_DIALOGS);
+  usePreloadWhenIdle(EDIT_DIALOGS);
   const [open, setOpen] = React.useState(false);
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const [formFromSheet, setFormFromSheet] = React.useState(false);

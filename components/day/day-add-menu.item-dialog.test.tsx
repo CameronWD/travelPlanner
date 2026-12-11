@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { setMatchMedia } from "@/test/setup";
@@ -28,6 +28,9 @@ const props = {
 };
 
 describe("DayAddMenu's Item dialog across close and reopen", () => {
+  beforeAll(async () => {
+    await import("@/components/trip/item-form-dialog");
+  }, 30_000);
   beforeEach(() => setMatchMedia(true));
 
   it("keeps nothing typed: a reopened Add Item starts from the day's defaults", async () => {
@@ -36,7 +39,7 @@ describe("DayAddMenu's Item dialog across close and reopen", () => {
     const openItem = async () => {
       await user.click(screen.getByRole("button", { name: "Add to this day" }));
       await user.click(screen.getByRole("menuitem", { name: "Something to do" }));
-      return screen.findByRole("dialog", { name: "Add Item" }, { timeout: 10_000 });
+      return screen.findByRole("dialog", { name: "Add Item" });
     };
 
     await openItem();

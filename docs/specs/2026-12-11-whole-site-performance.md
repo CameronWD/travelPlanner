@@ -79,7 +79,15 @@ Not diagnosed. Local build traces: the share photo redirect 22 MB, the avatar re
 - Unchanged: a browser that already loaded a photo keeps its copy until UTC midnight.
 
 ## Batch 7 — Browser JavaScript
-`day-entry-link.tsx` loads the Item, Transport and Accommodation form dialogs through the existing `createLazyDialog`. The Feedback launcher and Fork switcher load when first needed.
+Built: the Item, Transport and Accommodation form dialogs load on demand on Day and Trip home (from `day-entry-link` and the Day add menu, through one shared `components/trip/edit-dialogs.ts` and `createLazyDialog`), preload at idle, and are fetched by the offline warm-up after a run that saves the pages. The fork switcher loads only when rendered.
+
+Measured first-load JS (`npm run perf:js`, uncompressed): Day 1,485 → 1,276 KB, Trip home 1,517 → 1,336 KB, Plan 1,682 → 1,671 KB, Calendar 1,131 → 1,124 KB, shell 991 KB unchanged.
+
+Not done: the Feedback launcher and command palette stay in the shell (the launcher drains the offline feedback queue, ADR 0041; at most 40 KB); Plan's booking-import editor.
+
+Known and accepted: a first tap before a dialog's chunk arrives shows nothing until it does (as on Plan); after a deploy, a dialog chunk never fetched gives the "Couldn't open that. Try again." toast until the page is reloaded.
+
+Precondition recorded for later: the fork switcher never renders today (`WHAT_IF_PLANS_HIDDEN`). Before forks are shown again its lazy wrapper needs a null-fallback error boundary, because a failed chunk would otherwise take down the trip shell.
 
 ## Out of scope
 - Page-level CDN caching of `/share` (ADR 0051: a revoked link stops showing at once).

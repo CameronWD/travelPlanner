@@ -1,6 +1,7 @@
 /**
  * The Day view and Trip home load the Item, Transport and Accommodation edit
- * dialogs when first opened, not up front. Each dialog module is mocked with
+ * dialogs when first opened, not up front, and the offline warmer (on every
+ * trip page) imports them only through its preload. Each dialog module is mocked with
  * a factory that records being loaded; `next/dynamic` is stubbed to never
  * call its loader.
  */
@@ -22,8 +23,12 @@ describe("Day and Trip home initial import graph", () => {
   it("loads none of the edit dialogs up front", async () => {
     const link = await import("./day-entry-link");
     const menu = await import("@/components/day/day-add-menu");
+    const shared = await import("./edit-dialogs");
+    const warmer = await import("@/components/offline-warmer");
     expect(typeof link.DayEntryLink).toBe("function");
     expect(typeof menu.DayAddMenu).toBe("function");
+    expect(shared.EDIT_DIALOGS).toHaveLength(3);
+    expect(typeof warmer.OfflineWarmer).toBe("function");
     expect(loaded).toEqual([]);
   }, 30_000);
 

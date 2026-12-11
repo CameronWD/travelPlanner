@@ -138,7 +138,7 @@ describe("DayEntryLink on the road (readFirst)", () => {
     render(<DayEntryLink editor={road} attachments={[]} target={{ kind: "item", item }}>Tower</DayEntryLink>);
     await user.click(screen.getByRole("button", { name: "Tower" }));
     expect(screen.getByRole("dialog")).toHaveTextContent("Tower");
-    expect(screen.queryByTestId("item-dialog")).toBeNull();
+    await expect(screen.findByTestId("item-dialog", undefined, { timeout: 300 })).rejects.toThrow();
   });
 
   it("Edit closes the sheet, then opens the form", async () => {

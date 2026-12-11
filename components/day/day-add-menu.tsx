@@ -8,18 +8,14 @@ import { DragSheetContent } from "@/components/plan/drag-sheet-content";
 import { useMediaQuery } from "@/components/ui/use-media-query";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SnackFormSheet } from "@/components/snacks/snack-form-sheet";
-import { createLazyDialog, usePreloadWhenIdle } from "@/components/ui/lazy-loader";
+import { usePreloadWhenIdle } from "@/components/ui/lazy-loader";
+import { EDIT_DIALOGS, ItemFormDialog, TransportFormDialog } from "@/components/trip/edit-dialogs";
 import { HOME_ENDPOINT } from "@/components/trip/transport-endpoints";
 import { dayTransportDefaults } from "@/lib/day-transport-defaults";
 import { cn } from "@/lib/cn";
 import { tripPath } from "@/lib/trip-path";
 import { recordUsageAction } from "@/lib/usage/client";
 import type { SnackStopRef } from "@/lib/snacks";
-
-const closeByOpenChange = (props: { onOpenChange: (open: boolean) => void }) => props.onOpenChange(false);
-const ItemFormDialog = createLazyDialog(() => import("@/components/trip/item-form-dialog").then((m) => m.ItemFormDialog), closeByOpenChange);
-const TransportFormDialog = createLazyDialog(() => import("@/components/trip/transport-form-dialog").then((m) => m.TransportFormDialog), closeByOpenChange);
-const LAZY_DIALOGS = [ItemFormDialog, TransportFormDialog];
 
 export type DayAddMenuProps = {
   tripId: string;
@@ -45,7 +41,7 @@ export type DayAddMenuProps = {
  * the departure date set; A snack, once the day has arrived, opens the Snack sheet.
  */
 export function DayAddMenu({ tripId, slug, date, stop, stopOptions, homeCurrency, homeBaseName, homeTimezone, snack, label, variant, size, className, placement }: DayAddMenuProps) {
-  usePreloadWhenIdle(LAZY_DIALOGS);
+  usePreloadWhenIdle(EDIT_DIALOGS);
   const [which, setWhich] = React.useState<"item" | "transport" | "snack" | null>(null);
   const [itemOpens, setItemOpens] = React.useState(0);
   const [sheetOpen, setSheetOpen] = React.useState(false);

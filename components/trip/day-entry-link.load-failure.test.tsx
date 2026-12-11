@@ -29,9 +29,10 @@ vi.mock("@/components/snacks/snack-form-sheet", () => ({ SnackFormSheet: () => n
 vi.mock("@/lib/usage/client", () => ({ recordUsageAction: vi.fn() }));
 vi.mock("@/components/ui/use-toast", () => ({ toast: vi.fn() }));
 
-import { DayEntryLink } from "./day-entry-link";
-import { DayAddMenu } from "@/components/day/day-add-menu";
 import { toast } from "@/components/ui/use-toast";
+
+let DayEntryLink: typeof import("./day-entry-link").DayEntryLink;
+let DayAddMenu: typeof import("@/components/day/day-add-menu").DayAddMenu;
 
 const COULD_NOT_OPEN = { variant: "destructive", title: "Couldn’t open that. Try again." };
 const editor = { tripId: "t1", stops: [], homeCurrency: "AUD", homeBaseName: null, items: {}, transports: {}, accommodations: {}, costsByOwner: {}, readFirst: false };
@@ -40,7 +41,10 @@ const menuProps = {
   snack: { open: false, stopOptions: [] }, label: "Add to this day", variant: "primary" as const, size: "md" as const,
 };
 
-beforeEach(() => {
+beforeEach(async () => {
+  vi.resetModules();
+  ({ DayEntryLink } = await import("./day-entry-link"));
+  ({ DayAddMenu } = await import("@/components/day/day-add-menu"));
   setMatchMedia(true);
   vi.mocked(toast).mockClear();
   chunk.missing = true;

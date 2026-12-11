@@ -39,11 +39,13 @@ export function summarise(stats: unknown, routes: string[], chunkBytes: (path: s
 export function compare(
   before: { route: string; bytes: number }[],
   after: { route: string; bytes: number }[],
-): { route: string; before: number; after: number; grew: boolean }[] {
+): { route: string; before: number | null; after: number; grew: boolean }[] {
   const prior = new Map(before.map((r) => [r.route, r.bytes]));
-  return after.flatMap((a) => {
+  return after.map((a) => {
     const b = prior.get(a.route);
-    return b === undefined ? [] : [{ route: a.route, before: b, after: a.bytes, grew: a.bytes > b * 1.01 }];
+    return b === undefined
+      ? { route: a.route, before: null, after: a.bytes, grew: false }
+      : { route: a.route, before: b, after: a.bytes, grew: a.bytes > b * 1.01 };
   });
 }
 

@@ -53,4 +53,11 @@ describe("compare", () => {
       ["/d", false],
     ]);
   });
+
+  it("keeps a route that is not in the baseline, with no before", () => {
+    expect(compare([{ route: "/a", bytes: 1000 }], [{ route: "/a", bytes: 1000 }, { route: "/new", bytes: 500 }])).toEqual([
+      { route: "/a", before: 1000, after: 1000, grew: false },
+      { route: "/new", before: null, after: 500, grew: false },
+    ]);
+  });
 });
