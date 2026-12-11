@@ -175,7 +175,6 @@ async function load(
     packingCount,
     pretripCount,
     slug,
-    bookingConfirmationsToAdd,
     markedFine,
     hopModes,
   ] = await Promise.all([
@@ -212,11 +211,13 @@ async function load(
         anchorStopId: true,
         bookingState: true,
         bookBy: true,
+        nothingToAttach: true,
+        reference: true,
       },
     }),
     db.accommodation.findMany({
       where: { tripId, ...REAL_PLAN, ...v.where.accommodation },
-      select: { id: true, stopId: true, name: true, checkIn: true, checkOut: true, bookingState: true, bookBy: true },
+      select: { id: true, stopId: true, name: true, checkIn: true, checkOut: true, bookingState: true, bookBy: true, nothingToAttach: true },
     }),
     db.item.findMany({
       where: { tripId, ...REAL_PLAN, ...v.where.item },
@@ -242,6 +243,8 @@ async function load(
         businessStatus: true,
         statusCheckedAt: true,
         skipped: true,
+        nothingToAttach: true,
+        photoAttachmentId: true,
       },
     }),
     db.cost.findMany({
@@ -268,10 +271,17 @@ async function load(
     db.checklistItem.count({ where: { tripId, ...packingMineOrSharedWhere(viewerId) } }),
     db.checklistItem.count({ where: { tripId, kind: "PRETRIP" } }),
     tripSlugFor(tripId),
-    loadBookingConfirmationsToAdd(tripId, viewerId),
     loadMarkedFineRows(tripId),
     loadHopModes(tripId),
   ]);
+  const bookingConfirmationsToAdd = await loadBookingConfirmationsToAdd(tripId, viewerId, {
+    trip: { startDate: trip.startDate, endDate: trip.endDate, homeTimezone: trip.homeTimezone },
+    stops: allStopsRaw,
+    transports,
+    accommodations: accommodations.filter((a) => a.bookingState === "BOOKED"),
+    items: itemRows.filter((i) => i.bookingState === "BOOKED" && i.stopId !== null),
+    visibility: v,
+  });
   const base = tripPath(slug);
   // A hidden real-plan Item still holds its slot: a placeholder titled
   // "Surprise", with its date and times only.

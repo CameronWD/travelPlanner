@@ -25,6 +25,7 @@ vi.mock("@/lib/flag-dismissals-read", () => ({ loadMarkedFineRows: vi.fn(async (
 vi.mock("@/lib/hop-modes", () => ({ loadHopModes: vi.fn(async () => new Map()) }));
 vi.mock("@/lib/travel-times/read", () => ({ loadTravelLookupFor }));
 
+import { loadBookingConfirmationsToAdd } from "@/lib/booking-confirmations-loader";
 import { loadHomePlanningData, type HomeTripInput } from "./desktop-home-loader";
 
 const TRIP: HomeTripInput = {
@@ -77,6 +78,20 @@ describe("loadHomePlanningData", () => {
     loadTravelLookupFor.mockResolvedValue(new Map());
     const out = await loadHomePlanningData("trip-1", "2026-12-05", "planning", TRIP, "u1");
     expect(out.steps.some((s) => s.source === "flag")).toBe(true);
+  });
+
+  it("hands the booking confirmations the rows Home already read", async () => {
+    loadTravelLookupFor.mockResolvedValue(new Map());
+    const booked = (id: string, stopId: string | null, bookingState: string) => ({
+      id, stopId, date: "2026-12-05", title: id, category: "SIGHTSEEING", bookingState, bookBy: null, skipped: false, nothingToAttach: false, photoAttachmentId: null,
+    });
+    db.item.findMany.mockResolvedValue([booked("i-booked", "s1", "BOOKED"), booked("i-wish", null, "BOOKED"), booked("i-tobook", "s1", "TO_BOOK")]);
+    await loadHomePlanningData("trip-1", "2026-12-05", "planning", TRIP, "u1");
+    const rows = vi.mocked(loadBookingConfirmationsToAdd).mock.calls[0][2]!;
+    expect(rows.items.map((i) => i.id)).toEqual(["i-booked"]);
+    expect(rows.stops.map((s) => s.id)).toEqual(["s1", "s2"]);
+    expect(rows.visibility).toBe(await loadSurpriseVisibility.mock.results[0].value);
+    expect(rows.trip).toEqual({ startDate: TRIP.startDate, endDate: TRIP.endDate, homeTimezone: TRIP.homeTimezone });
   });
 
   it("selects skipped on Items so Skipped ones raise no nudge", async () => {

@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
-import { loadBookingConfirmationsToAdd } from "@/lib/booking-confirmations-loader";
+import { REAL_PLAN } from "@/lib/plan-scope";
+import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
+import { loadBookingConfirmationsToAdd, type BookingConfirmationRows } from "@/lib/booking-confirmations-loader";
 
 const A = "it-bcl-planner";
 const B = "it-bcl-member";
@@ -82,6 +84,36 @@ describe.skipIf(process.env.INTEGRATION !== "1")("loadBookingConfirmationsToAdd 
   it("hides the Surprise item from the surprised viewer", async () => {
     const rows = await loadBookingConfirmationsToAdd(TRIP_ID, B);
     expect(rows.map((r) => r.id)).toEqual(["it-bcl-photo-only", "it-bcl-train"]);
+  });
+
+  it.each([A, B])("preloaded rows give the same list as the self-loading path (viewer %s)", async (viewerId) => {
+    const visibility = await loadSurpriseVisibility(TRIP_ID, viewerId);
+    const rows: BookingConfirmationRows = {
+      trip: await db.trip.findUniqueOrThrow({ where: { id: TRIP_ID }, select: { startDate: true, endDate: true, homeTimezone: true } }),
+      stops: await db.stop.findMany({
+        where: { tripId: TRIP_ID, ...REAL_PLAN }, orderBy: { sortOrder: "asc" },
+        select: { id: true, timezone: true, arriveDate: true, departDate: true, sortOrder: true },
+      }),
+      transports: await db.transport.findMany({
+        where: { tripId: TRIP_ID, ...REAL_PLAN },
+        select: {
+          id: true, mode: true, bookingState: true, nothingToAttach: true, reference: true,
+          depPlace: true, arrPlace: true, depPlaceId: true, arrPlaceId: true, depAt: true, arrAt: true,
+          fromStopId: true, toStopId: true, depIsHome: true, arrIsHome: true, depTimezone: true, arrTimezone: true,
+        },
+      }),
+      accommodations: await db.accommodation.findMany({
+        where: { tripId: TRIP_ID, ...REAL_PLAN, bookingState: "BOOKED", ...visibility.where.accommodation },
+        select: { id: true, nothingToAttach: true, checkOut: true },
+      }),
+      items: await db.item.findMany({
+        where: { tripId: TRIP_ID, ...REAL_PLAN, bookingState: "BOOKED", stopId: { not: null }, ...visibility.where.item },
+        orderBy: { sortOrder: "asc" },
+        select: { id: true, nothingToAttach: true, date: true, photoAttachmentId: true },
+      }),
+      visibility,
+    };
+    expect(await loadBookingConfirmationsToAdd(TRIP_ID, viewerId, rows)).toEqual(await loadBookingConfirmationsToAdd(TRIP_ID, viewerId));
   });
 
   it("a Past trip has none", async () => {
