@@ -1,6 +1,7 @@
 import "server-only";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { withQueryLog } from "@/lib/perf/query-log";
 
 /**
  * Prisma client singleton.
@@ -21,7 +22,7 @@ function createPrismaClient() {
     );
   }
   const adapter = new PrismaPg({ connectionString });
-  return new PrismaClient({ adapter });
+  return withQueryLog(new PrismaClient({ adapter }));
 }
 
 const globalForPrisma = globalThis as unknown as {
