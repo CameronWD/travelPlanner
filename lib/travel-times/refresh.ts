@@ -11,7 +11,7 @@ import {
   ITEM_HOP_ORDER, homePointOf, legKey, parseHopKey, planTravelKeys, resolveLegTravel,
   type HopItem, type LegRouteMode, type Pt, type ResolvedHop, type TravelLookup, type TravelMode,
 } from "@/lib/travel-times/hops";
-import { loadTravelTimes, saveTravelTime, settledTravelKeys } from "@/lib/travel-times/store";
+import { loadTravelTimesUncached, saveTravelTime, settledTravelKeys } from "@/lib/travel-times/store";
 
 const MAX_CALLS_PER_RUN = 40;
 const CONCURRENCY = 4;
@@ -172,7 +172,7 @@ export async function legTravelNow(
   now: Date = new Date(),
 ): Promise<ResolvedHop> {
   const key = legKey(routeMode, from, to);
-  const stored = resolveLegTravel(routeMode, from, to, await loadTravelTimes([key]), estimateOpts);
+  const stored = resolveLegTravel(routeMode, from, to, await loadTravelTimesUncached([key]), estimateOpts);
   if (!stored.estimated || !hasServerKey()) return stored;
   if ((await settledTravelKeys([key], now)).has(key)) return stored;
   if (!(await takeGoogleQuota("routes", dailyCap("routes")))) return stored;

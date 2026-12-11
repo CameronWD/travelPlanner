@@ -16,8 +16,9 @@
  * titled "Surprise". Done once per read, so every date assembled from these
  * rows is masked the same way.
  *
- * `alongside` is the caller's own reads (the Day view's Costs and Journal
- * window; Today's whole Costs, slug and holidays), run in the same wave.
+ * `alongside` is the caller's own reads (the Day view's Costs and stay files;
+ * Today's whole Costs, slug and holidays), run in the same wave. The Day
+ * view's Journal entries and Snacks are read outside `readDayRows`.
  */
 import { cache } from "react";
 import { db } from "@/lib/db";

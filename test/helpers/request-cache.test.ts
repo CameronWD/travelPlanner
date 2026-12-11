@@ -38,6 +38,31 @@ describe("requestCache", () => {
     expect(b).toHaveBeenCalledTimes(1);
   });
 
+  it("keys a missing trailing argument, undefined and null apart", () => {
+    const fn = vi.fn((id: string, fork?: string | null) => `${id}:${fork}`);
+    const cached = cache(fn);
+    cached("t");
+    cached("t", undefined);
+    cached("t", null);
+    cached("t");
+    cached("t", undefined);
+    cached("t", null);
+    expect(fn).toHaveBeenCalledTimes(3);
+  });
+
+  it("keys objects by identity, not by content", () => {
+    const fn = vi.fn((o: { id: string }) => o.id);
+    const cached = cache(fn);
+    const a = { id: "t" };
+    const b = { id: "t" };
+    cached(a);
+    cached(b);
+    expect(fn).toHaveBeenCalledTimes(2);
+    cached(a);
+    cached(b);
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+
   it("runs again after reset", () => {
     const fn = vi.fn((id: string) => id);
     const cached = cache(fn);

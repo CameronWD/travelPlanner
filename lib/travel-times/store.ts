@@ -13,8 +13,7 @@ export type TravelTimeRow = {
 
 const ERROR_COOLDOWN_MS = 24 * 60 * 60_000;
 
-// The polyline flag is part of the key: a caller that needs polylines is never handed a read made without them.
-const readTravelTimes = cache(async (joinedSortedKeys: string, polyline: boolean): Promise<TravelLookup> => {
+async function readTravelTimesUncached(joinedSortedKeys: string, polyline: boolean): Promise<TravelLookup> {
   const rows = await db.travelTime.findMany({
     where: { key: { in: joinedSortedKeys.split("\n") } },
     select: { key: true, status: true, minutes: true, distanceM: true, ...(polyline ? { polyline: true } : {}) },
@@ -29,11 +28,20 @@ const readTravelTimes = cache(async (joinedSortedKeys: string, polyline: boolean
     });
   }
   return lookup;
-});
+}
+
+// The polyline flag is part of the key: a caller that needs polylines is never handed a read made without them.
+const readTravelTimes = cache(readTravelTimesUncached);
 
 export async function loadTravelTimes(keys: string[], opts: { polyline?: boolean } = {}): Promise<TravelLookup> {
   if (keys.length === 0) return new Map();
   return readTravelTimes([...new Set(keys)].sort().join("\n"), opts.polyline ?? true);
+}
+
+// For a caller that may write the keys it reads in the same request.
+export async function loadTravelTimesUncached(keys: string[], opts: { polyline?: boolean } = {}): Promise<TravelLookup> {
+  if (keys.length === 0) return new Map();
+  return readTravelTimesUncached([...new Set(keys)].sort().join("\n"), opts.polyline ?? true);
 }
 
 export async function settledTravelKeys(keys: string[], now: Date): Promise<Set<string>> {

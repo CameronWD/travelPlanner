@@ -2,9 +2,11 @@
  * Day view loader (spec 2026-09-27 §C "Data"; card 3.M, NAV-05).
  *
  * `getDays` reads the carousel window — the day shown and its neighbours —
- * once: the shared rows through `readDayRows` (lib/day-reads.ts), plus this
- * view's own Costs (the edit dialogs pre-fill from them) and every
- * Traveller's Journal for the window's dates, in the same wave. Each date is
+ * once: the shared rows through `readDayRows` (lib/day-reads.ts) with this
+ * view's own Costs (the edit dialogs pre-fill from them) and stay files in
+ * the same wave, and every Traveller's Journal and the Snacks for the
+ * window's dates through `readDatedExtras`, which starts as soon as the
+ * window base hands over its Trip and visibility context. Each date is
  * assembled by `buildDayModel` (lib/day-view-model.ts, shared with the
  * Travelling Home) and dressed for the page by `projectDayView`.
  * `getDayWeatherView` is separate so the page can await it inside a Suspense
@@ -206,13 +208,8 @@ async function readUndatedExtras(ctx: DayReadContext) {
 
 type WindowContext = "missing" | "dateless" | DayReadContext;
 
-/**
- * Everything of a window that does not depend on its dates, memoised per
- * request so the page's ring reuses its near days' read. `context` settles as
- * soon as readDayRows hands its alongside the Trip and visibility, so the
- * dated reads join the wave; it is taken from this one read so that, with no
- * memo, one getDays still reads the Trip, visibility and Stops once.
- */
+// Keyed on (trip, viewer) only, so the ring's near days reuse one read whatever their dates.
+// `context` is handed over without awaiting the base, so the dated reads join its wave.
 const readWindowBase = cache((tripId: string, viewerId: string) => {
   let settle!: (ctx: WindowContext) => void;
   let fail!: (error: unknown) => void;

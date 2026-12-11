@@ -309,7 +309,7 @@ describe("PhaseTravelling fork-scoped plan queries", () => {
   it("leaves the trip-wide attachments query unscoped by forkId", async () => {
     await PhaseTravelling({ tripId: "trip-1" });
     expect(attachmentFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tripId: "trip-1" } }),
+      expect.objectContaining({ where: { tripId: "trip-1", targetType: { in: ["STOP", "ITEM", "TRANSPORT", "ACCOMMODATION"] } } }),
     );
   });
 
@@ -1125,7 +1125,7 @@ describe("PhaseTravelling — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
     expect(accommodationFindManyMock.mock.calls[0][0].where).toMatchObject(MARKER_WHERE.accommodation);
     // Costs are read whole: money stays in spend so far (CONTEXT.md Surprise).
     expect(costFindManyMock.mock.calls[0][0].where).toEqual({ tripId: "trip-1", forkId: null });
-    expect(attachmentFindManyMock.mock.calls[0][0].where).toEqual({ tripId: "trip-1", ...MARKER_WHERE.attachment });
+    expect(attachmentFindManyMock.mock.calls[0][0].where).toEqual({ tripId: "trip-1", targetType: { in: ["STOP", "ITEM", "TRANSPORT", "ACCOMMODATION"] }, ...MARKER_WHERE.attachment });
     expect(dayTitleFindManyMock.mock.calls[0][0].where).toMatchObject(MARKER_WHERE.dayTitle);
     expect(JSON.stringify(stopFindManyMock.mock.calls[0][0])).not.toContain("surpriseMarker");
     expect(JSON.stringify(transportFindManyMock.mock.calls[0][0])).not.toContain("surpriseMarker");

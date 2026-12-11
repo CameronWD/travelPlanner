@@ -45,7 +45,7 @@ vi.mock("@/lib/surprise-visibility", async (importOriginal) => {
 });
 
 import { db as realDb } from "@/lib/db";
-import { refreshTripTravelTimes } from "./refresh";
+import { driveTimeNow, refreshTripTravelTimes } from "./refresh";
 import { loadDriveTimes } from "./read";
 import { loadTravelTimes } from "./store";
 import { loadFlagRows } from "@/lib/flags-loader";
@@ -281,5 +281,25 @@ describe("loadTravelTimes", () => {
     await loadTravelTimes(["k1", "k2"], { polyline: false });
     expect(db.travelTime.findMany).toHaveBeenCalledTimes(2);
     expect((await loadTravelTimes(["k1", "k2"])).get("k1")?.polyline).toBe("xyz");
+  });
+});
+
+describe("legTravelNow", () => {
+  afterEach(() => {
+    memo.on = false;
+    requestCache.reset();
+  });
+
+  it("reads the store afresh on every call, even with the request memo on", async () => {
+    memo.on = true;
+    const key = driveKey(HOME, TEMPLE);
+    db.travelTime.findMany.mockResolvedValue([{ key, status: "OK", minutes: 40, distanceM: 30_000, polyline: null }]);
+    const opts = { windingFactor: 1.5, avgSpeedKph: 80 };
+    await driveTimeNow(HOME, TEMPLE, opts, NOW);
+    await driveTimeNow(HOME, TEMPLE, opts, NOW);
+    expect(keysAsked()).toEqual([new Set([key]), new Set([key])]);
+    await loadTravelTimes([key]);
+    await loadTravelTimes([key]);
+    expect(db.travelTime.findMany).toHaveBeenCalledTimes(3);
   });
 });
