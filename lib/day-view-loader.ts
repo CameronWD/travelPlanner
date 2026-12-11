@@ -181,22 +181,13 @@ function clampDate(date: string, startDate: string, endDate: string): string | "
 }
 
 /**
- * This view's own reads, in readDayRows's wave: the Costs on the day's
- * editable entities (the edit dialogs pre-fill from them) and every
- * Traveller's Journal entry and photos for the window's dates (ARCH-DAT-6),
- * one `in` list each. Null when the Trip has no end: the Day view needs both.
+ * This view's own date-free reads, in readDayRows's wave: the Costs on the
+ * day's editable entities (the edit dialogs pre-fill from them) and which
+ * stays have files. Null when the Trip has no end: the Day view needs both.
  */
-async function readWindowExtras(ctx: DayReadContext, dates: readonly string[], viewerId: string) {
+async function readUndatedExtras(ctx: DayReadContext) {
   if (ctx.trip.endDate === null) return null;
-  const shown = [
-    ...new Set(
-      dates
-        .filter((d) => ISO_DATE.test(d))
-        .map((d) => clampDate(d, ctx.startDate, ctx.endDate))
-        .filter((d) => d !== "out-of-range"),
-    ),
-  ];
-  const [costs, journalEntries, stayFiles, snackReads] = await Promise.all([
+  const [costs, stayFiles] = await Promise.all([
     db.cost.findMany({
       where: { tripId: ctx.tripId, ...REAL_PLAN, ownerType: { in: ["ITEM", "TRANSPORT", "ACCOMMODATION"] }, ownerId: { not: null }, ...ctx.visibility.where.cost },
       orderBy: { createdAt: "asc" },
@@ -205,6 +196,71 @@ async function readWindowExtras(ctx: DayReadContext, dates: readonly string[], v
         ownerType: true, ownerId: true, label: true, category: true, settlement: true,
       },
     }),
+    db.attachment.findMany({
+      where: { tripId: ctx.tripId, targetType: "ACCOMMODATION", targetId: { not: null }, ...ctx.visibility.where.attachment },
+      select: { targetId: true },
+    }),
+  ]);
+  return { costs, stayFilesTargets: new Set(stayFiles.map((a) => a.targetId)) };
+}
+
+type WindowContext = "missing" | "dateless" | DayReadContext;
+
+/**
+ * Everything of a window that does not depend on its dates, memoised per
+ * request so the page's ring reuses its near days' read. `context` settles as
+ * soon as readDayRows hands its alongside the Trip and visibility, so the
+ * dated reads join the wave; it is taken from this one read so that, with no
+ * memo, one getDays still reads the Trip, visibility and Stops once.
+ */
+const readWindowBase = cache((tripId: string, viewerId: string) => {
+  let settle!: (ctx: WindowContext) => void;
+  let fail!: (error: unknown) => void;
+  const context = new Promise<WindowContext>((resolve, reject) => {
+    settle = resolve;
+    fail = reject;
+  });
+  const base = (async () => {
+    const read = await readDayRows(tripId, viewerId, (ctx) => {
+      settle(ctx);
+      return readUndatedExtras(ctx);
+    });
+    if (read === "missing") return read;
+    if (read === "dateless" || read.alongside === null) return "dateless" as const;
+    const { rows, alongside } = read;
+    const hopModesRead = loadHopModes(tripId);
+    const [hopModes, travel, holidayLines, markedFine] = await Promise.all([
+      hopModesRead,
+      hopModesRead.then((modes) =>
+        loadTravelLookupFor({ items: rows.items, stops: rows.stops, transports: rows.transports, home: homePointOf(rows.trip), hopModes: modes, accommodations: rows.accommodations }),
+      ),
+      loadHolidayLines(tripId, tripDays(rows.startDate, rows.endDate)),
+      loadMarkedFineRows(tripId),
+    ]);
+    return { rows, holidayLines, stayFilesTargets: alongside.stayFilesTargets, shared: shareAcrossDays(tripId, rows, alongside.costs, travel, hopModes, markedFine) };
+  })();
+  base.then((read) => {
+    if (typeof read === "string") settle(read);
+  }, fail);
+  return { context, base };
+});
+
+/**
+ * Every Traveller's Journal entry and photos (ARCH-DAT-6) and the Snacks for
+ * the window's dates, one `in` list each. Null when the Trip has no end.
+ */
+async function readDatedExtras(context: Promise<WindowContext>, dates: readonly string[], viewerId: string) {
+  const ctx = await context;
+  if (typeof ctx === "string" || ctx.trip.endDate === null) return null;
+  const shown = [
+    ...new Set(
+      dates
+        .filter((d) => ISO_DATE.test(d))
+        .map((d) => clampDate(d, ctx.startDate, ctx.endDate))
+        .filter((d) => d !== "out-of-range"),
+    ),
+  ];
+  const [journalEntries, snackReads] = await Promise.all([
     db.journalEntry.findMany({
       where: { tripId: ctx.tripId, date: { in: shown } },
       orderBy: { createdAt: "asc" },
@@ -213,19 +269,15 @@ async function readWindowExtras(ctx: DayReadContext, dates: readonly string[], v
         author: { select: TRAVELLER_SELECT }, photo: { select: JOURNAL_PHOTO_SELECT },
       },
     }),
-    db.attachment.findMany({
-      where: { tripId: ctx.tripId, targetType: "ACCOMMODATION", targetId: { not: null }, ...ctx.visibility.where.attachment },
-      select: { targetId: true },
-    }),
-    // Reuses the Stops and Surprise visibility readDayRows already read, so Snacks add no second read of either.
+    // The unmasked Stops and the visibility readDayRows already read, so Snacks add no second read of either.
     ctx.stopRows.then(async (stops): Promise<{ snacks: SnackView[]; stopContext: SnackStopContext }> => {
       const stopContext = { stops, hiddenStopIds: ctx.visibility.hiddenStopIds };
       return { snacks: await loadSnacks(ctx.tripId, viewerId, { dates: shown, stopContext }), stopContext };
     }),
   ]);
-  return { costs, journalEntries, ...snackReads, stayFilesTargets: new Set(stayFiles.map((a) => a.targetId)) };
+  return { journalEntries, ...snackReads };
 }
-type WindowExtras = NonNullable<Awaited<ReturnType<typeof readWindowExtras>>>;
+type DatedExtras = NonNullable<Awaited<ReturnType<typeof readDatedExtras>>>;
 
 /**
  * The Day view for each of `dates`, in order (NAV-05): the carousel's day
@@ -238,22 +290,13 @@ export async function getDays(tripId: string, dates: readonly string[], viewerId
   if (!dates.some(wellFormed)) return dates.map(() => "invalid" as const);
 
   const flagsRead = loadTripFlags(tripId, viewerId);
-  const read = await readDayRows(tripId, viewerId, (ctx) => readWindowExtras(ctx, dates, viewerId));
+  const { context, base } = readWindowBase(tripId, viewerId);
+  const [read, dated, flags] = await Promise.all([base, readDatedExtras(context, dates, viewerId), flagsRead]);
   if (read === "missing") return dates.map(() => "invalid" as const);
-  if (read === "dateless" || read.alongside === null) return dates.map((d) => (wellFormed(d) ? ("dateless" as const) : ("invalid" as const)));
+  if (read === "dateless" || dated === null) return dates.map((d) => (wellFormed(d) ? ("dateless" as const) : ("invalid" as const)));
 
-  const { rows, alongside } = read;
-  const hopModesRead = loadHopModes(tripId);
-  const [hopModes, travel, holidayLines, markedFine, flags] = await Promise.all([
-    hopModesRead,
-    hopModesRead.then((modes) =>
-      loadTravelLookupFor({ items: rows.items, stops: rows.stops, transports: rows.transports, home: homePointOf(rows.trip), hopModes: modes, accommodations: rows.accommodations }),
-    ),
-    loadHolidayLines(tripId, tripDays(rows.startDate, rows.endDate)),
-    loadMarkedFineRows(tripId),
-    flagsRead,
-  ]);
-  const shared = shareAcrossDays(tripId, rows, alongside.costs, travel, hopModes, markedFine, flags);
+  const { rows, holidayLines, stayFilesTargets } = read;
+  const shared = { ...read.shared, flags };
   return dates.map((d): DayResult => {
     if (!wellFormed(d)) return "invalid";
     const date = clampDate(d, rows.startDate, rows.endDate);
@@ -263,16 +306,16 @@ export async function getDays(tripId: string, dates: readonly string[], viewerId
     if (!model.dayPlan) return "out-of-range";
     return projectDayView(rows, { ...model, dayPlan: model.dayPlan }, shared, {
       viewerId,
-      journalEntries: alongside.journalEntries.filter((e) => e.date === date),
-      snacks: alongside.snacks.filter((k) => k.date === date),
-      snackStops: alongside.stopContext,
+      journalEntries: dated.journalEntries.filter((e) => e.date === date),
+      snacks: dated.snacks.filter((k) => k.date === date),
+      snackStops: dated.stopContext,
       holidayLines,
-      stayFilesTargets: alongside.stayFilesTargets,
+      stayFilesTargets,
     });
   });
 }
 
-/** What every day of one window shares — built once per getDays call. */
+/** What every day of one window shares, less its Flags — built once per request's window base. */
 function shareAcrossDays(
   tripId: string,
   rows: DayRows,
@@ -280,7 +323,6 @@ function shareAcrossDays(
   travel: TravelLookup,
   hopModes: Map<string, HopModeChoice>,
   markedFine: MarkedFineRow[],
-  flags: Flag[],
 ) {
   const { trip, stops, items, transports } = rows;
   const stopById = new Map(stops.map((s) => [s.id, s]));
@@ -294,7 +336,6 @@ function shareAcrossDays(
     travel,
     hopModes,
     markedFine,
-    flags,
     stopById,
     itemsByDate,
     windowDates,
@@ -312,14 +353,14 @@ function shareAcrossDays(
     }),
   };
 }
-type SharedDays = ReturnType<typeof shareAcrossDays>;
+type SharedDays = ReturnType<typeof shareAcrossDays> & { flags: Flag[] };
 
 /** Pure: the Day view for one date, from its model, the window's shared parts and its Journal rows. */
 function projectDayView(
   rows: DayRows,
   model: DayModel & { dayPlan: DayPlan },
   shared: SharedDays,
-  day: { viewerId: string; journalEntries: WindowExtras["journalEntries"]; snacks: SnackView[]; snackStops: SnackStopContext; holidayLines: Map<string, string[]>; stayFilesTargets: ReadonlySet<string | null> },
+  day: { viewerId: string; journalEntries: DatedExtras["journalEntries"]; snacks: SnackView[]; snackStops: SnackStopContext; holidayLines: Map<string, string[]>; stayFilesTargets: ReadonlySet<string | null> },
 ): DayViewData {
   const { trip, startDate, endDate } = rows;
   const { date, dayPlan, dayStop, freeForm, hasEntries, tonight: bed } = model;

@@ -49,8 +49,22 @@ describe("readDayRows (card 3.M)", () => {
     expect(await readDayRows("trip-1", "u-1", none)).toBe("missing");
     db.trip.findUnique.mockResolvedValueOnce({ ...TRIP, startDate: null, endDate: null });
     expect(await readDayRows("trip-1", "u-1", none)).toBe("dateless");
-    expect(loadSurpriseVisibilityMock).not.toHaveBeenCalled();
     expect(db.stop.findMany).not.toHaveBeenCalled();
+  });
+
+  it("the trip read and the visibility read start together", async () => {
+    let releaseTrip!: (v: unknown) => void;
+    let releaseVisibility!: (v: unknown) => void;
+    db.trip.findUnique.mockImplementationOnce(() => new Promise((r) => { releaseTrip = r; }));
+    loadSurpriseVisibilityMock.mockImplementationOnce(() => new Promise((r) => { releaseVisibility = r; }));
+    const pending = readDayRows("trip-1", "u-1", none);
+    await vi.waitFor(() => {
+      expect(db.trip.findUnique).toHaveBeenCalledTimes(1);
+      expect(loadSurpriseVisibilityMock).toHaveBeenCalledWith("trip-1", "u-1");
+    });
+    releaseTrip(TRIP);
+    releaseVisibility(NO_SURPRISES);
+    expect(typeof (await pending)).toBe("object");
   });
 
   it("a Trip with a start and no end runs to its start", async () => {
