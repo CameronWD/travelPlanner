@@ -14,7 +14,7 @@ import { computeTripPhase } from "@/lib/trip-phase";
 import { TRAVELLER_SELECT, travellerFirstName } from "@/lib/traveller";
 import { loadYourTravels } from "@/lib/travel-stats-loader";
 import { requireTripAccess } from "@/lib/guards";
-import { loadHomeNextSteps } from "@/lib/home-next-steps-loader";
+import { loadHomeNextSteps, TRIP_SELECT } from "@/lib/home-next-steps-loader";
 import type { TravelStats } from "@/lib/travel-stats";
 import { assignTripHues } from "@/lib/trips/trip-colour";
 import { roughMonthStamp } from "@/lib/rough-month";
@@ -57,6 +57,7 @@ export async function loadTripsPage(userId: string, today?: string): Promise<Tri
         role: true,
         trip: {
           select: {
+            ...TRIP_SELECT,
             id: true, slug: true, name: true, startDate: true, endDate: true, roughMonth: true, createdAt: true,
             coverImageKey: true, coverFocalX: true, coverFocalY: true, homeLat: true, homeLng: true, homeTimezone: true,
             stops: {
@@ -88,7 +89,7 @@ export async function loadTripsPage(userId: string, today?: string): Promise<Tri
     const firstToday = todayByTripId.get(first.id) ?? fallbackToday;
     try {
       await requireTripAccess(first.id);
-      const top = (await loadHomeNextSteps(first.id, firstToday, firstPhase, userId)).rows[0];
+      const top = (await loadHomeNextSteps(first.id, firstToday, firstPhase, userId, { trip: byId.get(first.id)! })).rows[0];
       // A group has no link of its own on Home (it opens a Dialog), so the chip takes its first member.
       const row = top?.members?.[0] ?? top;
       firstNextStep = row?.href ? { id: row.id, title: row.title, href: row.href, tone: row.tone, icon: row.icon } : null;

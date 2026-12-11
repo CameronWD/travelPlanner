@@ -15,7 +15,7 @@ vi.mock("@/lib/guards", () => ({ requireTripAccess: requireTripAccessMock }));
 vi.mock("@/lib/trip-slug-read", () => ({ tripSlugFor: async (id: string) => id }));
 vi.mock("@/lib/trip-shell-reads", () => ({ readTripShell: vi.fn(async () => ({ name: "Christmas in Europe", members: [] })) }));
 vi.mock("@/components/trip/trip-header-trailing", () => ({ TripHeaderTrailing: () => <div data-testid="trip-header-trailing" /> }));
-vi.mock("@/lib/journal-window-loader", () => ({ loadJournalWindow: loadJournalWindowMock }));
+vi.mock("@/lib/journal-window-loader", () => ({ journalWindowFromShell: loadJournalWindowMock }));
 vi.mock("@/lib/snack-loader", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/snack-loader")>();
   return { ...actual, loadSnacks: loadSnacksMock, readSnackStopContext: readSnackStopContextMock };
@@ -79,7 +79,7 @@ describe("Snacks page", () => {
     vi.clearAllMocks();
     sheetProps.length = 0;
     requireTripAccessMock.mockResolvedValue({ user: { id: ME.id }, membership: {} });
-    loadJournalWindowMock.mockResolvedValue({ startDate: "2026-12-03", endDate: "2026-12-20", today: "2026-12-05" });
+    loadJournalWindowMock.mockReturnValue({ startDate: "2026-12-03", endDate: "2026-12-20", today: "2026-12-05" });
     readSnackStopContextMock.mockResolvedValue({ stops: STOPS, hiddenStopIds: [] });
     loadSnacksMock.mockResolvedValue([]);
   });
@@ -95,7 +95,7 @@ describe("Snacks page", () => {
   });
 
   it("offers no add button before the Trip's first day", async () => {
-    loadJournalWindowMock.mockResolvedValue({ startDate: "2026-12-10", endDate: "2026-12-20", today: "2026-12-05" });
+    loadJournalWindowMock.mockReturnValue({ startDate: "2026-12-10", endDate: "2026-12-20", today: "2026-12-05" });
     await renderPage();
     expect(screen.queryByRole("button", { name: "Add a snack" })).not.toBeInTheDocument();
     expect(screen.getByText("Snacks open on the first day of the trip.")).toBeInTheDocument();
@@ -120,7 +120,7 @@ describe("Snacks page", () => {
   });
 
   it("adds to the Trip's last day once the Trip has ended", async () => {
-    loadJournalWindowMock.mockResolvedValue({ startDate: "2026-12-01", endDate: "2026-12-03", today: "2026-12-05" });
+    loadJournalWindowMock.mockReturnValue({ startDate: "2026-12-01", endDate: "2026-12-03", today: "2026-12-05" });
     await renderPage();
     expect(screen.getAllByRole("button", { name: "Add a snack" }).length).toBeGreaterThan(0);
     expect(sheetProps[0]).toMatchObject({ date: "2026-12-03" });

@@ -6,12 +6,15 @@ import type { SnackView, StopSpan } from "@/lib/snacks";
 import { shareTraveller } from "./share-traveller";
 import { shareSnackChips, shareSnackViews, type ShareSnackChip } from "./snacks-view";
 
+export type ShareSnackContext = { stops: StopSpan[]; hiddenStopIds: readonly string[] };
+
 async function loadShareSnackViews(
   tripId: string,
   token: string,
   opts: { showPhoto: boolean; snackId?: string },
+  ctx?: ShareSnackContext,
 ): Promise<{ snacks: SnackView[]; stops: StopSpan[] }> {
-  const [rows, members, stops, visibility] = await Promise.all([
+  const [rows, members, stops, hiddenStopIds] = await Promise.all([
     db.snack.findMany({
       where: { tripId, ...(opts.snackId && { id: opts.snackId }) },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -29,12 +32,14 @@ async function loadShareSnackViews(
       },
     }),
     db.tripMember.findMany({ where: { tripId }, orderBy: { createdAt: "asc" }, select: { userId: true } }),
-    db.stop.findMany({
-      where: { tripId, ...REAL_PLAN, arriveDate: { not: null } },
-      orderBy: { sortOrder: "asc" },
-      select: { id: true, name: true, arriveDate: true, departDate: true, sortOrder: true },
-    }),
-    loadSurpriseVisibility(tripId, null),
+    ctx
+      ? ctx.stops
+      : db.stop.findMany({
+          where: { tripId, ...REAL_PLAN, arriveDate: { not: null } },
+          orderBy: { sortOrder: "asc" },
+          select: { id: true, name: true, arriveDate: true, departDate: true, sortOrder: true },
+        }),
+    ctx ? ctx.hiddenStopIds : loadSurpriseVisibility(tripId, null).then((v) => v.hiddenStopIds),
   ]);
 
   const attachments = rows.length
@@ -63,7 +68,7 @@ async function loadShareSnackViews(
         return { author: { id: t.id, name: t.name, image: t.image }, score: v.score, comment: v.comment };
       }),
     })),
-    { token, memberIds: members.map((m) => m.userId), stops, hiddenStopIds: visibility.hiddenStopIds },
+    { token, memberIds: members.map((m) => m.userId), stops, hiddenStopIds },
   );
 
   return { snacks, stops };
@@ -74,8 +79,9 @@ export async function loadShareSnacks(
   tripId: string,
   token: string,
   opts: { showPhoto: boolean },
+  ctx?: ShareSnackContext,
 ): Promise<{ snacks: SnackView[]; chips: ShareSnackChip[] }> {
-  const { snacks, stops } = await loadShareSnackViews(tripId, token, opts);
+  const { snacks, stops } = await loadShareSnackViews(tripId, token, opts, ctx);
   return { snacks, chips: shareSnackChips(snacks, stops) };
 }
 

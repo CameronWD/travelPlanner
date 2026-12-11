@@ -10,7 +10,7 @@ import { TripHeaderTrailing } from "@/components/trip/trip-header-trailing";
 import type { AttachmentView } from "@/components/trip/attachment-list";
 import { FilesIndex, type FilesSection } from "@/components/trip/files-index";
 import type { MoveTargetGroup } from "@/lib/attachment-move";
-import { loadBookingConfirmationsToAdd } from "@/lib/booking-confirmations-loader";
+import { loadBookingConfirmationsNeeding } from "@/lib/booking-confirmations-loader";
 import { REAL_PLAN } from "@/lib/plan-scope";
 import type { TargetType } from "@/lib/enum-values";
 import { TARGET_TYPES } from "@/lib/enum-values";
@@ -55,39 +55,45 @@ export default async function FilesPage({
 }) {
   const { tripId } = await params;
   const { user } = await requireTripAccess(tripId);
-  const [shell, slug, storageUsed, v] = await Promise.all([
-    readTripShell(tripId), tripSlugFor(tripId), tripStorageUsed(tripId), loadSurpriseVisibility(tripId, user.id),
+  const [[shell, slug, storageUsed, v], confirmations, photoRows] = await Promise.all([
+    Promise.all([readTripShell(tripId), tripSlugFor(tripId), tripStorageUsed(tripId), loadSurpriseVisibility(tripId, user.id)]),
+    loadBookingConfirmationsNeeding(tripId, user.id),
+    db.item.findMany({ where: { tripId, photoAttachmentId: { not: null } }, select: { photoAttachmentId: true } }),
   ]);
 
   // Fetch all attachments for this trip, newest first — none inside a
   // Surprise the viewer may not see (ADR 0051).
-  const rows = await db.attachment.findMany({
-    where: { tripId, ...v.where.attachment },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      filename: true,
-      title: true,
-      mime: true,
-      size: true,
-      url: true,
-      targetType: true,
-      targetId: true,
-      uploadedById: true,
-      createdAt: true,
-    },
-  });
-
-  const [confirmations, photoRows] = await Promise.all([
-    loadBookingConfirmationsToAdd(tripId, user.id),
-    db.item.findMany({ where: { tripId, photoAttachmentId: { not: null } }, select: { photoAttachmentId: true } }),
+  const [rows, moveWishlist, moveStops, moveTransports, moveStays, moveItems] = await Promise.all([
+    db.attachment.findMany({
+      where: { tripId, ...v.where.attachment },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        filename: true,
+        title: true,
+        mime: true,
+        size: true,
+        url: true,
+        targetType: true,
+        targetId: true,
+        uploadedById: true,
+        createdAt: true,
+      },
+    }),
+    db.item.findMany({ where: { tripId, ...REAL_PLAN, stopId: null, date: null, ...v.where.item }, select: { id: true, title: true }, orderBy: { sortOrder: "asc" } }),
+    db.stop.findMany({ where: { tripId, ...REAL_PLAN, id: { notIn: v.hiddenStopIds } }, select: { id: true, name: true, arriveDate: true, departDate: true, sortOrder: true }, orderBy: { sortOrder: "asc" } }),
+    db.transport.findMany({ where: { tripId, ...REAL_PLAN }, select: { id: true, fromStopId: true, toStopId: true }, orderBy: { sortOrder: "asc" } }),
+    db.accommodation.findMany({ where: { tripId, ...REAL_PLAN, ...v.where.accommodation }, select: { id: true, name: true, stop: { select: { name: true } } }, orderBy: { checkIn: "asc" } }),
+    db.item.findMany({ where: { tripId, ...REAL_PLAN, stopId: { not: null }, ...v.where.item }, select: { id: true, title: true, stop: { select: { name: true } } }, orderBy: { sortOrder: "asc" } }),
   ]);
+
   const owners = await loadFileOwners(
     tripId,
     slug,
     [
       ...rows.filter((r) => r.targetType !== "TRIP").map((r) => ({ targetType: r.targetType as TargetType, targetId: r.targetId })),
       ...confirmations.map((c) => ({ targetType: c.kind, targetId: c.id })),
+      ...moveTransports.map((t) => ({ targetType: "TRANSPORT" as const, targetId: t.id })),
     ],
     v.hiddenStopIds,
   );
@@ -125,20 +131,12 @@ export default async function FilesPage({
     }
   }
 
-  const [moveWishlist, moveStops, moveTransports, moveStays, moveItems] = await Promise.all([
-    db.item.findMany({ where: { tripId, ...REAL_PLAN, stopId: null, date: null, ...v.where.item }, select: { id: true, title: true }, orderBy: { sortOrder: "asc" } }),
-    db.stop.findMany({ where: { tripId, ...REAL_PLAN, id: { notIn: v.hiddenStopIds } }, select: { id: true, name: true, arriveDate: true, departDate: true, sortOrder: true }, orderBy: { sortOrder: "asc" } }),
-    db.transport.findMany({ where: { tripId, ...REAL_PLAN }, select: { id: true, fromStopId: true, toStopId: true }, orderBy: { sortOrder: "asc" } }),
-    db.accommodation.findMany({ where: { tripId, ...REAL_PLAN, ...v.where.accommodation }, select: { id: true, name: true, stop: { select: { name: true } } }, orderBy: { checkIn: "asc" } }),
-    db.item.findMany({ where: { tripId, ...REAL_PLAN, stopId: { not: null }, ...v.where.item }, select: { id: true, title: true, stop: { select: { name: true } } }, orderBy: { sortOrder: "asc" } }),
-  ]);
-  const transportOwners = await loadFileOwners(tripId, slug, moveTransports.map((t) => ({ targetType: "TRANSPORT" as const, targetId: t.id })), v.hiddenStopIds);
   const moveTargets: MoveTargetGroup[] = [
     { label: "Trip", options: [{ value: "TRIP", label: "The whole trip", target: { type: "TRIP" } }] },
     { label: "Stops", options: moveStops.map((x) => ({ value: `STOP:${x.id}`, label: x.name, target: { type: "STOP", id: x.id } })) },
     {
       label: "Transport",
-      options: moveTransports.map((x) => ({ value: `TRANSPORT:${x.id}`, label: transportOwners.get(ownerKey("TRANSPORT", x.id))?.label ?? "Transport", target: { type: "TRANSPORT", id: x.id } })),
+      options: moveTransports.map((x) => ({ value: `TRANSPORT:${x.id}`, label: owners.get(ownerKey("TRANSPORT", x.id))?.label ?? "Transport", target: { type: "TRANSPORT", id: x.id } })),
     },
     { label: "Stays", options: moveStays.map((x) => ({ value: `ACCOMMODATION:${x.id}`, label: `${x.name} · ${x.stop.name}`, target: { type: "ACCOMMODATION", id: x.id } })) },
     { label: "Things to do", options: moveItems.map((x) => ({ value: `ITEM:${x.id}`, label: x.stop ? `${x.title} · ${x.stop.name}` : x.title, target: { type: "ITEM", id: x.id } })) },

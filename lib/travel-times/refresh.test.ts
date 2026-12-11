@@ -25,6 +25,8 @@ vi.mock("@/lib/surprise-visibility", () => ({
   loadSurpriseVisibility: vi.fn(async (_tripId: string, viewerId: string | null) => ({
     hiddenItemIds: m.hidden[viewerId ?? "null"] ?? [],
   })),
+  loadSurpriseVisibilities: vi.fn(async (_tripId: string, viewerIds: (string | null)[]) =>
+    viewerIds.map((viewerId) => ({ hiddenItemIds: m.hidden[viewerId ?? "null"] ?? [] }))),
 }));
 
 const whatIf = vi.hoisted(() => ({ hidden: false }));

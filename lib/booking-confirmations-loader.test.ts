@@ -51,7 +51,8 @@ vi.mock("@/lib/surprise-visibility", async (importOriginal) => ({
   loadSurpriseVisibility: m.loadSurpriseVisibility,
 }));
 
-import { loadBookingConfirmationsToAdd } from "./booking-confirmations-loader";
+import { db } from "@/lib/db";
+import { loadBookingConfirmationsToAdd, loadBookingConfirmationsNeeding, type BookingConfirmationRows } from "./booking-confirmations-loader";
 
 describe("loadBookingConfirmationsToAdd and one booking", () => {
   beforeEach(() => {
@@ -85,5 +86,36 @@ describe("loadBookingConfirmationsToAdd and one booking", () => {
     const out = await loadBookingConfirmationsToAdd("trip-1", "u-viewer");
     expect(out.map((c) => c.id)).toEqual(["dps", "bkk"]);
     expect(out.map((c) => c.label).join("|")).not.toContain("London");
+  });
+
+  describe("with the rows the caller already read", () => {
+    const rowsFor = async (visibility: BookingConfirmationRows["visibility"]): Promise<BookingConfirmationRows> => ({
+      trip: await db.trip.findUniqueOrThrow({ where: { id: "trip-1" } }),
+      stops: await db.stop.findMany() as BookingConfirmationRows["stops"],
+      transports: await db.transport.findMany() as BookingConfirmationRows["transports"],
+      accommodations: [{ id: "a-secret", nothingToAttach: false, checkOut: "2030-06-05" }],
+      items: [],
+      visibility,
+    });
+
+    it("preloaded rows give the same list as the self-loading path", async () => {
+      const visibility = hiddenVisibility({ hiddenStopIds: ["s-secret"] });
+      m.loadSurpriseVisibility.mockResolvedValue(visibility);
+      const selfLoaded = await loadBookingConfirmationsToAdd("trip-1", "u-viewer");
+      const preloaded = await loadBookingConfirmationsToAdd("trip-1", "u-viewer", await rowsFor(visibility));
+      expect(preloaded).toEqual(selfLoaded);
+      expect(preloaded.map((c) => c.id)).toEqual(["dps", "bkk"]);
+    });
+
+    it("with rows it reads no Trip, Stop, Transport, Accommodation or Item and no visibility when finding what needs a confirmation", async () => {
+      const rows = await rowsFor(NO_SURPRISES);
+      vi.clearAllMocks();
+      const needing = await loadBookingConfirmationsNeeding("trip-1", "u-viewer", rows);
+      expect(needing).toEqual([{ kind: "TRANSPORT", id: "dps" }, { kind: "TRANSPORT", id: "bkk" }, { kind: "ACCOMMODATION", id: "a-secret" }]);
+      for (const model of [db.trip.findUniqueOrThrow, db.stop.findMany, db.transport.findMany, db.accommodation.findMany, db.item.findMany]) {
+        expect(model).not.toHaveBeenCalled();
+      }
+      expect(m.loadSurpriseVisibility).not.toHaveBeenCalled();
+    });
   });
 });

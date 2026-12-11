@@ -13,7 +13,8 @@ vi.mock("@/lib/db", () => ({
     accommodation: { findMany: vi.fn().mockResolvedValue([]) },
   },
 }));
-vi.mock("@/lib/booking-confirmations-loader", () => ({ loadBookingConfirmationsToAdd: vi.fn().mockResolvedValue([]) }));
+const loadNeedingMock = vi.hoisted(() => vi.fn().mockResolvedValue([]));
+vi.mock("@/lib/booking-confirmations-loader", () => ({ loadBookingConfirmationsNeeding: loadNeedingMock }));
 vi.mock("@/lib/guards", () => ({ requireTripAccess: vi.fn(async () => ({ user: { id: "u-viewer" }, membership: { role: "member" } })) }));
 // Surprise (ADR 0051): the page asks the visibility loader and spreads its
 // fragments into its own queries; the loader itself is tested on its own.
@@ -211,6 +212,39 @@ describe("Files — order and Surprise", () => {
     expect(JSON.stringify(props)).not.toContain("Frankfurt");
     expect(loadFileOwnersMock.mock.calls.every((c) => (c[3] as string[]).includes("s-secret"))).toBe(true);
     (db.stop.findMany as ReturnType<typeof vi.fn>).mockReset().mockResolvedValue([]);
+    (db.attachment.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+  });
+});
+
+describe("Files — one owners pass", () => {
+  it("calls loadFileOwners once, and builds the owner labels, move-target labels and to-add list from that one map", async () => {
+    const { db } = await import("@/lib/db");
+    (db.transport.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([{ id: "tr1", fromStopId: null, toStopId: null }]);
+    (db.attachment.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([
+      { id: "f1", filename: "rome.pdf", title: null, mime: "application/pdf", size: 1, url: "/u/1", targetType: "STOP", targetId: "s-rome", uploadedById: "u1", createdAt: new Date() },
+    ]);
+    loadNeedingMock.mockResolvedValue([{ kind: "ACCOMMODATION", id: "a9" }, { kind: "ITEM", id: "i-nolink" }]);
+    loadFileOwnersMock.mockClear();
+    loadFileOwnersMock.mockResolvedValue(new Map<string, { label: string; href: string | null }>([
+      ["STOP:s-rome", { label: "Rome", href: "/trips/t1/plan#open=s-rome" }],
+      ["TRANSPORT:tr1", { label: "Flight to Rome", href: "/trips/t1/plan" }],
+      ["ACCOMMODATION:a9", { label: "Hotel Nine", href: "/trips/t1/plan#open=s1" }],
+      ["ITEM:i-nolink", { label: "No link", href: null }],
+    ]));
+    render(await FilesPage({ params: Promise.resolve({ tripId: "t1" }) }));
+    expect(loadFileOwnersMock).toHaveBeenCalledTimes(1);
+    expect(loadFileOwnersMock).toHaveBeenCalledWith("t1", "t1", [
+      { targetType: "STOP", targetId: "s-rome" },
+      { targetType: "ACCOMMODATION", targetId: "a9" },
+      { targetType: "ITEM", targetId: "i-nolink" },
+      { targetType: "TRANSPORT", targetId: "tr1" },
+    ], []);
+    const props = filesIndexProps.mock.lastCall?.[0];
+    expect(props.toAdd).toEqual([{ kind: "ACCOMMODATION", id: "a9", label: "Hotel Nine", href: "/trips/t1/plan#open=s1" }]);
+    expect(props.moveTargets.find((g: { label: string }) => g.label === "Transport").options.map((o: { label: string }) => o.label)).toEqual(["Flight to Rome"]);
+    expect(screen.getByRole("link", { name: "Rome" })).toBeInTheDocument();
+    loadNeedingMock.mockResolvedValue([]);
+    (db.transport.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
     (db.attachment.findMany as ReturnType<typeof vi.fn>).mockResolvedValue([]);
   });
 });

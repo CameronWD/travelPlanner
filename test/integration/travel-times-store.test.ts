@@ -54,6 +54,13 @@ describe.skipIf(process.env.INTEGRATION !== "1")("TravelTime store (real Postgre
     expect([...lookup.entries()]).toEqual([[key(1), { status: "OK", minutes: 12, distanceM: 900, polyline: "xyz" }]]);
   });
 
+  it("polyline: false reads the same minutes without the polyline column", async () => {
+    await saveTravelTime(key(4), { mode: "WALK", status: "OK", minutes: 7, distanceM: 500, polyline: "abc" });
+    const lean = await loadTravelTimes([key(4)], { polyline: false });
+    expect([...lean.entries()]).toEqual([[key(4), { status: "OK", minutes: 7, distanceM: 500, polyline: null }]]);
+    expect((await loadTravelTimes([key(4)])).get(key(4))?.polyline).toBe("abc");
+  });
+
   it("concurrent upserts of the same key don't throw and leave one row", async () => {
     await expect(
       Promise.all(

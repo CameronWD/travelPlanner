@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { BookOpen } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
@@ -7,7 +8,7 @@ import { readTripShell } from "@/lib/trip-shell-reads";
 import { tripSlugFor } from "@/lib/trip-slug-read";
 import { tripPath } from "@/lib/trip-path";
 import { formatLongDate, formatDayLabel } from "@/lib/dates";
-import { loadJournalWindow } from "@/lib/journal-window-loader";
+import { journalWindowFromShell } from "@/lib/journal-window-loader";
 import { journalWritableDates } from "@/lib/journal-window";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Card } from "@/components/ui/card";
@@ -51,7 +52,8 @@ export default async function JournalPage({
   // Spec K: the Journal opens on the Trip's first arrived day and never
   // closes — loadJournalWindow (Task 6) computes start/end + the Trip's own
   // "today" the same way the day view and Home do.
-  const window = await loadJournalWindow(tripId);
+  if (!shell) notFound();
+  const window = journalWindowFromShell(shell);
   const writable = journalWritableDates(window);
 
   // Before day 1: nothing has arrived yet, so there's nothing to write or

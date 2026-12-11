@@ -8,9 +8,10 @@ const m = vi.hoisted(() => ({
   reminders: vi.fn(),
   access: vi.fn(),
   planning: vi.fn(),
+  tripRead: vi.fn(async () => ({ id: "t" })),
 }));
 vi.mock("@/lib/db", () => ({
-  db: { tripMember: { findMany: m.findMany }, user: { findUnique: m.userFind }, trip: { findUniqueOrThrow: vi.fn(async () => ({ id: "t" })) } },
+  db: { tripMember: { findMany: m.findMany }, user: { findUnique: m.userFind }, trip: { findUniqueOrThrow: m.tripRead } },
 }));
 vi.mock("@/lib/travel-stats-loader", () => ({ loadYourTravels: m.yourTravels }));
 vi.mock("@/lib/guards", () => ({ requireTripAccess: m.access }));
@@ -21,6 +22,7 @@ vi.mock("@/lib/desktop-home-loader", () => ({ loadHomePlanningData: m.planning }
 vi.mock("@/lib/reminder-reads", () => ({ listRemindersForTrip: m.reminders }));
 
 import { loadTripsPage } from "./trips-page-loader";
+import { TRIP_SELECT } from "@/lib/home-next-steps-loader";
 import { reminderItem } from "@/test/helpers/reminder-item";
 
 const TODAY = "2026-09-28";
@@ -143,6 +145,23 @@ describe("loadTripsPage", () => {
     const d = await loadTripsPage("u", TODAY);
     expect(d.cards[0].kind).toBe("on-the-road");
     expect(d.cards[0].nextStep).toBeNull();
+  });
+
+  it("the hero trip is not read a second time", async () => {
+    const hero = trip({
+      id: "eu", name: "Europe", startDate: "2026-12-04", endDate: "2027-01-08", createdAt: new Date("2026-01-01"),
+      hardEndDate: null, homeCurrency: "EUR", drivingWindingFactor: 1.3, drivingAvgSpeedKph: 80, homeName: null,
+      homeAddressLat: null, homeAddressLng: null, homeCountryCode: null, homeTimezone: null, roundTrip: true, chaptersEnabled: false,
+    });
+    m.findMany.mockResolvedValue([{ role: "owner", trip: hero }]);
+    m.findMany.mockClear();
+    m.planning.mockClear();
+    m.tripRead.mockClear();
+    await loadTripsPage("u", TODAY);
+    expect(m.findMany.mock.calls[0][0].select.trip.select).toEqual(expect.objectContaining(TRIP_SELECT));
+    expect(m.tripRead).not.toHaveBeenCalled();
+    expect(m.planning).toHaveBeenCalledTimes(1);
+    expect(m.planning.mock.calls[0][3]).toBe(hero);
   });
 
   it("when Home's first row is a group, the hero links its first member", async () => {

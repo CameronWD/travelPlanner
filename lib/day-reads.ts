@@ -9,16 +9,18 @@
  * ignore `?plan=` (docs/archive/architecture-sitrep-2026-09-22.md).
  *
  * Surprise (ADR 0051, CONTEXT.md "Surprise"): the visibility loader runs for
- * `viewerId` before the wave and its fragments go into every Item,
+ * `viewerId` alongside the Trip read, before the wave, and its fragments go into every Item,
  * Accommodation, Attachment and Day title read, so nothing inside a Surprise
  * hidden from the viewer leaves the database. Stops keep their shell with
  * their Surprise view; a hidden dated real-plan Item joins as a placeholder
  * titled "Surprise". Done once per read, so every date assembled from these
  * rows is masked the same way.
  *
- * `alongside` is the caller's own reads (the Day view's Costs and Journal
- * window; Today's whole Costs, slug and holidays), run in the same wave.
+ * `alongside` is the caller's own reads (the Day view's Costs and stay files;
+ * Today's whole Costs, slug and holidays), run in the same wave. The Day
+ * view's Journal entries and Snacks are read outside `readDayRows`.
  */
+import { cache } from "react";
 import { db } from "@/lib/db";
 import { THINGS_TO_DO_WHERE, WISHLIST_IDEA_WHERE, REAL_PLAN } from "@/lib/plan-scope";
 import { loadSurpriseVisibility, maskSurpriseStops, type SurpriseVisibility } from "@/lib/surprise-visibility";
@@ -36,39 +38,52 @@ export interface DayReadContext {
   endDate: string;
   visibility: SurpriseVisibility;
   /** The dated real-plan Stops, unmasked, as soon as they land — for a read that needs the Trip's today. */
-  stopRows: Promise<Array<Omit<DayRows["stops"][number], "surprise">>>;
+  stopRows: Promise<DayStopRow[]>;
 }
+
+type DayStopRow = Omit<DayRows["stops"][number], "surprise">;
+
+// Per request, so the Day view's near days and its ring share one read; the visibility stays per viewer (ADR 0072).
+export const readDayContext = cache(async (tripId: string, viewerId: string | null): Promise<"missing" | "dateless" | DayReadContext> => {
+  // Known before the wave, so every query in it leaves the hidden inside in the database.
+  const [trip, visibility] = await Promise.all([
+    db.trip.findUnique({
+      where: { id: tripId },
+      select: {
+        name: true, startDate: true, endDate: true, homeCurrency: true, homeName: true, homeTimezone: true, chaptersEnabled: true, whatsAroundEnabled: true, roundTrip: true,
+        homeLat: true, homeLng: true, homeAddressLat: true, homeAddressLng: true, drivingWindingFactor: true, drivingAvgSpeedKph: true,
+      },
+    }),
+    loadSurpriseVisibility(tripId, viewerId),
+  ]);
+  // The callers have already checked access; a missing row is a bad link.
+  if (!trip) return "missing";
+  if (!trip.startDate) return "dateless";
+  return { tripId, trip, startDate: trip.startDate, endDate: trip.endDate ?? trip.startDate, visibility, stopRows: readDayStops(tripId) };
+});
+
+// Viewer-independent: unmasked, so a Surprise Stop is masked per viewer afterwards.
+const readDayStops = cache(
+  (tripId: string): Promise<DayStopRow[]> =>
+    db.stop
+      .findMany({
+        // Rough (date-less) Stops don't appear on a dated day.
+        where: { tripId, ...REAL_PLAN, arriveDate: { not: null } },
+        orderBy: { sortOrder: "asc" },
+        select: { id: true, name: true, country: true, countryCode: true, timezone: true, localTravelMode: true, arriveDate: true, departDate: true, sortOrder: true, lat: true, lng: true, placeId: true },
+      })
+      // `.then((rows) => rows)`: one settled promise that both the wave and `alongside` consume.
+      .then((rows) => rows),
+);
 
 export async function readDayRows<X>(
   tripId: string,
   viewerId: string | null,
   alongside: (ctx: DayReadContext) => Promise<X>,
 ): Promise<"missing" | "dateless" | { rows: DayRows; visibility: SurpriseVisibility; alongside: X }> {
-  const trip = await db.trip.findUnique({
-    where: { id: tripId },
-    select: {
-      name: true, startDate: true, endDate: true, homeCurrency: true, homeName: true, homeTimezone: true, chaptersEnabled: true, whatsAroundEnabled: true, roundTrip: true,
-      homeLat: true, homeLng: true, homeAddressLat: true, homeAddressLng: true, drivingWindingFactor: true, drivingAvgSpeedKph: true,
-    },
-  });
-  // The callers have already checked access; a missing row is a bad link.
-  if (!trip) return "missing";
-  if (!trip.startDate) return "dateless";
-  const startDate = trip.startDate;
-  const endDate = trip.endDate ?? trip.startDate;
-
-  // Known before the wave, so every query below leaves the hidden inside in the database.
-  const v = await loadSurpriseVisibility(tripId, viewerId);
-
-  // `.then((rows) => rows)`: one settled promise that both the wave and `alongside` consume.
-  const stopRows = db.stop
-    .findMany({
-      // Rough (date-less) Stops don't appear on a dated day.
-      where: { tripId, ...REAL_PLAN, arriveDate: { not: null } },
-      orderBy: { sortOrder: "asc" },
-      select: { id: true, name: true, country: true, countryCode: true, timezone: true, localTravelMode: true, arriveDate: true, departDate: true, sortOrder: true, lat: true, lng: true, placeId: true },
-    })
-    .then((rows) => rows);
+  const ctx = await readDayContext(tripId, viewerId);
+  if (typeof ctx === "string") return ctx;
+  const { trip, startDate, endDate, visibility: v, stopRows } = ctx;
 
   const [stops, itemRows, transports, accommodations, wishlist, attachments, chapters, dayTitles, thingsToDo, extra] = await Promise.all([
     stopRows,
@@ -108,7 +123,7 @@ export async function readDayRows<X>(
       select: { id: true, title: true, category: true, lat: true, lng: true, countryCode: true },
     }),
     db.attachment.findMany({
-      where: { tripId, ...v.where.attachment },
+      where: { tripId, targetType: { in: ["STOP", "ITEM", "TRANSPORT", "ACCOMMODATION"] }, ...v.where.attachment },
       orderBy: { createdAt: "asc" },
       select: { id: true, filename: true, title: true, mime: true, size: true, url: true, uploadedById: true, createdAt: true, targetId: true },
     }),
@@ -131,7 +146,7 @@ export async function readDayRows<X>(
       orderBy: { sortOrder: "asc" },
       select: { id: true, title: true, category: true, startTime: true, endTime: true, stopId: true },
     }),
-    alongside({ tripId, trip, startDate, endDate, visibility: v, stopRows }),
+    alongside(ctx),
   ]);
 
   const placeholders = v.placeholderItems.filter((p) => p.forkId === null && p.date !== null);

@@ -46,7 +46,7 @@ Pages measured: Trip home (Travelling and Planning), Day, Plan, Budget, Calendar
 Same output, fewer round trips. No behaviour change; existing tests hold it to that.
 - Surprise visibility is loaded once per request per viewer instead of 8–10 times. The first two queries do not depend on the viewer. Paths that write a Surprise and then re-read, and callers that pass `now`, must not see a stale memo (ADR 0072: hidden in the query, viewer-scoped).
 - Day: the second `getDays` call does not repeat the whole-trip reads; only the date-dependent extras run per date set. The trip read and the visibility read run together.
-- `auth()` is resolved once per request.
+- ~~`auth()` is resolved once per request.~~ Tried and taken out (2026-12-11): wrapping `auth()` in `cache()` saved no measured read (the session comes from the 5-minute cookie cache) and added about 30ms to every page on the harness. Unexplained; possibly dev-only. Revisit when a production-mode timing exists (Batch 5).
 - Trip and plan rows are read once per request: Home's own trip read, `loadJournalWindow` on Journal and Snacks, `loadHopModes`, `loadMarkedFineRows`, `getTripProjection`, `loadFlagRows`, booking confirmations.
 - Home while Travelling computes only the Next steps it shows. `/trips` does not run the full Home planning load for one chip.
 - Over-fetch: Day does not load every attachment of the trip; travel times are read without `polyline` where only minutes are used; the share page's snack loader does not re-read visibility and stops; sequential waves that do not depend on each other run together (share route-leg paths, Files, per-member visibility in the travel-times refresh and usage store).

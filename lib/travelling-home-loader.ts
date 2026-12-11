@@ -45,6 +45,7 @@ import { countSnacksWaiting, visibleSnackStopOptions } from "@/lib/snack-loader"
 import { surprisesToReveal } from "@/lib/next-steps-builder";
 import { revealSurpriseStep } from "@/lib/next-steps";
 import { tripSlugFor } from "@/lib/trip-slug-read";
+import { readExchangeRates } from "@/lib/exchange-rate-reads";
 import { tripPath } from "@/lib/trip-path";
 import { nowNext, whereYouAre, type NowNextTimed } from "@/lib/now-next";
 import { addDays } from "@/lib/dates";
@@ -272,7 +273,7 @@ export type DatedTravellingLead = Extract<Awaited<ReturnType<typeof loadTravelli
 async function loadTravellingExtrasUncached(tripId: string, userId: string | null) {
   const [lead, exchangeRates, hopModes, markedFine, snacksWaiting] = await Promise.all([
     loadTravellingLead(tripId, userId),
-    db.exchangeRate.findMany({ where: { tripId }, select: { base: true, quote: true, rate: true } }),
+    readExchangeRates(tripId),
     loadHopModes(tripId),
     loadMarkedFineRows(tripId),
     userId ? countSnacksWaiting(tripId, userId) : null,

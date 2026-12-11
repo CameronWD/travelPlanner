@@ -1,0 +1,146 @@
+{
+  "at": "2026-12-11T09:57:41.234Z",
+  "baseUrl": "http://localhost:3000",
+  "results": [
+    {
+      "name": "Trip home",
+      "path": "/trips/audit-photos-3",
+      "ok": true,
+      "queries": 66,
+      "repeated": 1,
+      "dbMs": 1757,
+      "serverMs": 635,
+      "unstable": false
+    },
+    {
+      "name": "Day",
+      "path": "/trips/audit-photos-3/day/2026-12-11",
+      "ok": true,
+      "queries": 50,
+      "repeated": 1,
+      "dbMs": 2715,
+      "serverMs": 1621,
+      "unstable": false
+    },
+    {
+      "name": "Plan",
+      "path": "/trips/audit-photos-3/plan",
+      "ok": true,
+      "queries": 53,
+      "repeated": 0,
+      "dbMs": 1463,
+      "serverMs": 369,
+      "unstable": false
+    },
+    {
+      "name": "Budget",
+      "path": "/trips/audit-photos-3/budget",
+      "ok": true,
+      "queries": 36,
+      "repeated": 0,
+      "dbMs": 871,
+      "serverMs": 309,
+      "unstable": false
+    },
+    {
+      "name": "Calendar",
+      "path": "/trips/audit-photos-3/calendar",
+      "ok": true,
+      "queries": 43,
+      "repeated": 1,
+      "dbMs": 799,
+      "serverMs": 246,
+      "unstable": false
+    },
+    {
+      "name": "Summary",
+      "path": "/trips/audit-photos-3/summary",
+      "ok": true,
+      "queries": 37,
+      "repeated": 0,
+      "dbMs": 1770,
+      "serverMs": 550,
+      "unstable": false
+    },
+    {
+      "name": "Checklists",
+      "path": "/trips/audit-photos-3/checklists",
+      "ok": true,
+      "queries": 39,
+      "repeated": 0,
+      "dbMs": 787,
+      "serverMs": 282,
+      "unstable": false
+    },
+    {
+      "name": "Files",
+      "path": "/trips/audit-photos-3/files",
+      "ok": true,
+      "queries": 49,
+      "repeated": 0,
+      "dbMs": 818,
+      "serverMs": 302,
+      "unstable": false
+    },
+    {
+      "name": "Journal",
+      "path": "/trips/audit-photos-3/journal",
+      "ok": true,
+      "queries": 29,
+      "repeated": 0,
+      "dbMs": 1979,
+      "serverMs": 498,
+      "unstable": false
+    },
+    {
+      "name": "Snacks",
+      "path": "/trips/audit-photos-3/snacks",
+      "ok": true,
+      "queries": 31,
+      "repeated": 0,
+      "dbMs": 589,
+      "serverMs": 247,
+      "unstable": false
+    },
+    {
+      "name": "Trips",
+      "path": "/trips",
+      "ok": true,
+      "queries": 35,
+      "repeated": 0,
+      "dbMs": 489,
+      "serverMs": 280,
+      "unstable": false
+    },
+    {
+      "name": "Share",
+      "path": "/share/audit-photos-auditphotosfamily",
+      "ok": true,
+      "queries": 14,
+      "repeated": 0,
+      "dbMs": 153,
+      "serverMs": 552,
+      "unstable": false
+    },
+    {
+      "name": "Attachment",
+      "path": "/api/attachments/cf4gvze3ozvq2b0wvhkr3zjtw",
+      "ok": true,
+      "queries": 2,
+      "repeated": 0,
+      "dbMs": 4,
+      "serverMs": 16,
+      "unstable": false
+    },
+    {
+      "name": "Share journal photo",
+      "path": "/share/audit-photos-auditphotosfamily/journal-photo/cf4gvze3ozvq2b0wvhkr3zjtw",
+      "ok": true,
+      "queries": 4,
+      "repeated": 0,
+      "dbMs": 6,
+      "serverMs": 15,
+      "unstable": false
+    }
+  ]
+}

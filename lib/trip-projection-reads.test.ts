@@ -1,4 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { requestCache } from "@/test/helpers/request-cache";
+
+vi.mock("react", async (orig) => {
+  const { requestCache } = await import("@/test/helpers/request-cache");
+  return { ...(await orig<typeof import("react")>()), cache: requestCache.cache };
+});
+afterEach(() => requestCache.reset());
 
 const { requireTripAccessMock, tripFindUniqueMock, stopFindManyMock, transportFindManyMock } = vi.hoisted(() => ({
   requireTripAccessMock: vi.fn().mockResolvedValue({ user: { id: "user-1" }, membership: { role: "owner" } }),
@@ -22,6 +29,16 @@ it("checks Trip access before reading", async () => {
   tripFindUniqueMock.mockResolvedValue(null);
   stopFindManyMock.mockResolvedValue([]);
   await getTripProjection("trip-1");
+  expect(requireTripAccessMock).toHaveBeenCalledWith("trip-1");
+});
+
+it("getTripProjection(t) and getTripProjection(t, null) read once, and access is checked", async () => {
+  tripFindUniqueMock.mockResolvedValue({ startDate: null, hardEndDate: null });
+  stopFindManyMock.mockResolvedValue([]);
+  await getTripProjection("trip-1");
+  await getTripProjection("trip-1", null);
+  expect(tripFindUniqueMock).toHaveBeenCalledTimes(1);
+  expect(requireTripAccessMock).toHaveBeenCalledTimes(1);
   expect(requireTripAccessMock).toHaveBeenCalledWith("trip-1");
 });
 

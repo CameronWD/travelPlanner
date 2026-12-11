@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { requestCache } from "@/test/helpers/request-cache";
 
 // getDays() runs the Day view's reads (lib/day-reads.ts + its own Costs and
 // Journal window) against per-model db mocks (mirrors
@@ -45,6 +46,23 @@ const {
   loadHolidayLinesMock: vi.fn(),
   travelTimeFindManyMock: vi.fn(),
 }));
+
+// The memo is on only where a test turns it on: elsewhere a test may call getDays twice with changed mocks.
+const memo = vi.hoisted(() => ({ on: false }));
+vi.mock("react", async (orig) => {
+  const { requestCache } = await import("@/test/helpers/request-cache");
+  return {
+    ...(await orig<typeof import("react")>()),
+    cache: <F extends (...a: never[]) => unknown>(fn: F) => {
+      const memoised = requestCache.cache(fn);
+      return ((...a: never[]) => (memo.on ? memoised(...a) : fn(...a))) as F;
+    },
+  };
+});
+afterEach(() => {
+  memo.on = false;
+  requestCache.reset();
+});
 
 vi.mock("@/lib/db", () => ({
   db: {
@@ -249,6 +267,44 @@ describe("getDays — one day", () => {
     expect((await loadDay("2026-12-12")).tonight?.attached).toBe(true);
     setup({ stayFiles: [{ targetId: "some-other-stay" }] });
     expect((await loadDay("2026-12-12")).tonight?.attached).toBe(false);
+  });
+
+  it("narrowing leaves attachmentsByTarget and attachmentsById unchanged for every entity on the day", async () => {
+    const file = (id: string, targetType: string, targetId: string | null) => ({
+      id, filename: `${id}.pdf`, title: null, mime: "application/pdf", size: 10, url: `/u/${id}`, uploadedById: VIEWER, createdAt: new Date("2026-12-01T00:00:00Z"), targetType, targetId,
+    });
+    const ALL = [
+      file("ph1", "ITEM", "i1"),
+      file("f-i2", "ITEM", "i2"),
+      file("f-hotel", "ACCOMMODATION", HOTEL.id),
+      file("f-stop", "STOP", STRASBOURG.id),
+      file("f-train", "TRANSPORT", TRAIN.id),
+      file("j1", "JOURNAL", "entry-1"),
+      file("sn1", "SNACK", "snack-1"),
+      file("tr1", "TRIP", null),
+      file("d1", "DAY", "2026-12-11"),
+    ];
+    const items = DATED_ITEMS.map((i) => (i.id === "i1" ? { ...i, photoAttachmentId: "ph1" } : i));
+    const serve = (narrow: boolean) => {
+      setup({ items, transports: [TRAIN] });
+      attachmentFindManyMock.mockImplementation(async ({ where }: { where: { targetType?: string | { in: string[] } } }) => {
+        if (where.targetType === "ACCOMMODATION") return [];
+        const kinds = narrow && typeof where.targetType === "object" ? where.targetType.in : null;
+        return ALL.filter((a) => !kinds || kinds.includes(a.targetType));
+      });
+    };
+
+    serve(false);
+    const full = await loadDay("2026-12-11");
+    serve(true);
+    const narrowed = await loadDay("2026-12-11");
+
+    const planRead = attachmentFindManyMock.mock.calls.map(([a]) => a.where).find((w: Where) => typeof w.targetType === "object");
+    expect(planRead).toMatchObject({ tripId: TRIP_ID, targetType: { in: ["STOP", "ITEM", "TRANSPORT", "ACCOMMODATION"] } });
+    expect(Object.keys(narrowed.attachmentsByTarget).sort()).toEqual(["a-corbeau", "i1", "i2", "s-stras", "tr-colmar"].sort());
+    const entities = ["i1", "i2", "i3", "a-corbeau", "s-stras", "tr-colmar"];
+    for (const id of entities) expect(narrowed.attachmentsByTarget[id] ?? []).toEqual(full.attachmentsByTarget[id] ?? []);
+    expect({ ...narrowed, attachmentsByTarget: null }).toEqual({ ...full, attachmentsByTarget: null });
   });
 
   it("clamps a date inside the 2-day buffer to the trip range and returns 'out-of-range' beyond it", async () => {
@@ -759,6 +815,80 @@ describe("getDays — the carousel window in one read (NAV-05)", () => {
     for (const d of days) if (typeof d !== "string") expect(d.strip.dates.find((s) => s.iso === "2026-12-14")?.count).toBe(2); // placeholder + check-out
     // A day outside the window still counts the dated Items (three on 12-11).
     for (const d of days) if (typeof d !== "string") expect(d.strip.dates.find((s) => s.iso === "2026-12-11")?.count).toBe(3);
+  });
+});
+
+describe("getDays — the ring reuses the near days' whole-trip reads (memoised per request)", () => {
+  const NEAR = ["2026-12-12", "2026-12-11", "2026-12-13"];
+  const RING = ["2026-12-10", "2026-12-14", "2026-12-09"];
+  const entry = (id: string, date: string) => ({
+    id, body: `Entry ${id}`, date, authorId: CO, updatedAt: new Date(`${date}T20:00:00Z`), hiddenFromShares: false, author: traveller(CO, "Sam"),
+    photo: { id: `p-${id}`, filename: "a.jpg", mime: "image/jpeg", size: 1, url: "/a.jpg", uploadedById: CO, createdAt: new Date(`${date}T19:00:00Z`) },
+  });
+  const snack = (id: string, date: string) => ({
+    id, date, name: `Snack ${id}`, where: "", stopId: STRASBOURG.id, createdAt: new Date(`${date}T10:00:00Z`), addedBy: traveller(CO, "Sam"), verdicts: [],
+  });
+  function window() {
+    setup({ today: "2026-12-12" });
+    journalEntryFindManyMock.mockImplementation(async ({ where }: { where: { date: { in: string[] } } }) =>
+      ["2026-12-11", "2026-12-14"].filter((d) => where.date.in.includes(d)).map((d) => entry(`j-${d}`, d)));
+    snackFindManyMock.mockImplementation(async ({ where }: { where: { date: { in: string[] } } }) =>
+      ["2026-12-12", "2026-12-10"].filter((d) => where.date.in.includes(d)).map((d) => snack(`k-${d}`, d)));
+    loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ viewerId: VIEWER, hiddenStopIds: [COLMAR.id] }));
+  }
+  beforeEach(() => {
+    memo.on = true;
+    window();
+  });
+
+  it("two getDays calls with disjoint dates read the trip's rows once", async () => {
+    await getDays(TRIP_ID, NEAR, VIEWER);
+    const itemReadsForOne = itemFindManyMock.mock.calls.length;
+    requestCache.reset();
+    vi.clearAllMocks();
+    loadHopModesMock.mockResolvedValue(new Map());
+    loadHolidayLinesMock.mockResolvedValue(new Map());
+    window();
+
+    await getDays(TRIP_ID, NEAR, VIEWER);
+    await getDays(TRIP_ID, RING, VIEWER);
+    for (const m of [tripFindUniqueMock, loadSurpriseVisibilityMock, stopFindManyMock, loadHopModesMock, loadHolidayLinesMock, costFindManyMock, transportFindManyMock])
+      expect(m).toHaveBeenCalledTimes(1);
+    expect(journalEntryFindManyMock).toHaveBeenCalledTimes(2);
+    expect(snackFindManyMock).toHaveBeenCalledTimes(2);
+    expect(itemFindManyMock).toHaveBeenCalledTimes(itemReadsForOne);
+    expect(journalEntryFindManyMock.mock.calls[1][0].where.date).toEqual({ in: RING });
+  });
+
+  it("each memoised result toEquals a lone getDays with a fresh cache", async () => {
+    const near = await getDays(TRIP_ID, NEAR, VIEWER);
+    const ring = await getDays(TRIP_ID, RING, VIEWER);
+    requestCache.reset();
+    const loneNear = await getDays(TRIP_ID, NEAR, VIEWER);
+    requestCache.reset();
+    const loneRing = await getDays(TRIP_ID, RING, VIEWER);
+    expect(near).toEqual(loneNear);
+    expect(ring).toEqual(loneRing);
+    const shown = ring.filter((d) => typeof d !== "string");
+    expect(shown.map((d) => [d.date, d.journal.others.length, d.snacks.items.length])).toEqual([
+      ["2026-12-10", 0, 1], ["2026-12-14", 1, 0], ["2026-12-09", 0, 0],
+    ]);
+  });
+
+  it("a shared base that is missing or dateless gives both calls today's outcome", async () => {
+    tripFindUniqueMock.mockResolvedValue(null);
+    expect(await getDays(TRIP_ID, NEAR, VIEWER)).toEqual(["invalid", "invalid", "invalid"]);
+    expect(await getDays(TRIP_ID, RING, VIEWER)).toEqual(["invalid", "invalid", "invalid"]);
+    requestCache.reset();
+    tripFindUniqueMock.mockResolvedValue({ ...TRIP, endDate: null });
+    expect(await getDays(TRIP_ID, ["2026-12-12", "x"], VIEWER)).toEqual(["dateless", "invalid"]);
+    expect(await getDays(TRIP_ID, RING, VIEWER)).toEqual(["dateless", "dateless", "dateless"]);
+    requestCache.reset();
+    tripFindUniqueMock.mockResolvedValue({ ...TRIP, startDate: null, endDate: null });
+    expect(await getDays(TRIP_ID, NEAR, VIEWER)).toEqual(["dateless", "dateless", "dateless"]);
+    expect(await getDays(TRIP_ID, RING, VIEWER)).toEqual(["dateless", "dateless", "dateless"]);
+    expect(tripFindUniqueMock).toHaveBeenCalledTimes(3);
+    expect(journalEntryFindManyMock).not.toHaveBeenCalled();
   });
 });
 

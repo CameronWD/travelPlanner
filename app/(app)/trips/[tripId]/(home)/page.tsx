@@ -26,9 +26,9 @@ import { homeStats } from "@/lib/home-stats";
 import { tripSpan } from "@/lib/trip-span";
 import type { HomeTripInput } from "@/lib/desktop-home-loader";
 import { isTripOwnerOrAdmin } from "@/lib/access";
-import { TRAVELLER_SELECT, travellerFirstName, type TravellerLike } from "@/lib/traveller";
+import { travellerFirstName, type TravellerLike } from "@/lib/traveller";
 import { countdownFor, firstLegLine } from "@/lib/countdown";
-import { readUnreadActivityCount, readRecentActivity } from "@/lib/trip-shell-reads";
+import { readTripShell, readUnreadActivityCount, readRecentActivity } from "@/lib/trip-shell-reads";
 import { HomeHeader, homeMetaLine } from "@/components/trip/home/desktop/home-header";
 import { HOME_STACK } from "@/components/trip/home/spacing";
 import { DesktopHomeGrid } from "@/components/trip/home/desktop/desktop-home-grid";
@@ -71,49 +71,9 @@ export default async function TripHomePage({
   // One wave after the gate (spec 2026-10-06 §C): the Trip, its located
   // Stops for the cover, the viewer's Trips (for the hue — the same cache()d
   // read the app layout makes) and the Reminders, which wait only for the
-  // Trip's own today. `.then((row) => row)` turns the Prisma query into one
-  // settled promise both consumers share.
-  const tripPromise = db.trip
-    .findUnique({
-      where: { id: tripId },
-      select: {
-        id: true,
-        name: true,
-        startDate: true,
-        endDate: true,
-        hardEndDate: true,
-        roughMonth: true,
-        homeCurrency: true,
-        drivingWindingFactor: true,
-        drivingAvgSpeedKph: true,
-        coverImageKey: true,
-        coverFocalX: true,
-        coverFocalY: true,
-        coverAspect: true,
-        homeName: true,
-        homeLat: true,
-        homeLng: true,
-        homeAddressLat: true,
-        homeAddressLng: true,
-        homeCountryCode: true,
-        homeTimezone: true,
-        roundTrip: true,
-        chaptersEnabled: true,
-        members: {
-          select: {
-            user: {
-              select: { ...TRAVELLER_SELECT, travellerDetails: { select: { mobile: true, emergencyName: true, emergencyPhone: true } } },
-            },
-          },
-        },
-        stops: {
-          where: { ...REAL_PLAN, arriveDate: { not: null } },
-          orderBy: { sortOrder: "asc" },
-          select: { id: true, sortOrder: true, timezone: true, arriveDate: true, departDate: true },
-        },
-      },
-    })
-    .then((row) => row);
+  // Trip's own today. The Trip is the layout's cache()d shell row, so the
+  // object handed to loadHomePlanningData is the same one every caller gets.
+  const tripPromise = readTripShell(tripId);
   const [trip, coverStopsRaw, myTrips, reminders, latest, running, slug] = await Promise.all([
     tripPromise,
     db.stop.findMany({
