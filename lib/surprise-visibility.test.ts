@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { requestCache } from "@/test/helpers/request-cache";
 
 const {
   stopFindManyMock,
@@ -21,7 +22,12 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-import { loadSurpriseVisibility, maskSurpriseStops, NO_SURPRISES } from "./surprise-visibility";
+vi.mock("react", async (orig) => {
+  const { requestCache } = await import("@/test/helpers/request-cache");
+  return { ...(await orig<typeof import("react")>()), cache: requestCache.cache };
+});
+
+import { loadSurpriseVisibilities, loadSurpriseVisibility, maskSurpriseStops, NO_SURPRISES } from "./surprise-visibility";
 
 const TRIP_ID = "trip-1";
 const NOW = new Date("2026-06-15T12:00:00.000Z");
@@ -66,6 +72,11 @@ beforeEach(() => {
   itemFindManyMock.mockReset().mockResolvedValue([]);
   accommodationFindManyMock.mockReset().mockResolvedValue([]);
   tripMemberFindManyMock.mockReset().mockResolvedValue(members);
+});
+
+afterEach(() => {
+  requestCache.reset();
+  vi.useRealTimers();
 });
 
 describe("loadSurpriseVisibility", () => {
@@ -284,6 +295,101 @@ describe("loadSurpriseVisibility", () => {
 
     expect(v.hiddenStopIds).toEqual(["stop-1"]);
     expect(v.viewerId).toBeNull();
+  });
+});
+
+describe("loadSurpriseVisibility once per request per viewer", () => {
+  // stop-1 is cam's Surprise for sam; item-x is cam's Surprise for sam; inside stop-1 sit item-in-1 and acc-1.
+  function surpriseFixture() {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    stopFindManyMock.mockResolvedValue([liveStopRow()]);
+    itemFindManyMock.mockImplementation(async (args: { where: Record<string, unknown> }) =>
+      "surprisePlannerId" in args.where ? [liveItemRow()] : [{ id: "item-in-1" }]);
+    accommodationFindManyMock.mockResolvedValue([{ id: "acc-1" }]);
+  }
+  const preQueryCalls = () => itemFindManyMock.mock.calls.filter(([a]) => "surprisePlannerId" in a.where).length;
+
+  it("two calls for the same trip and viewer read the pre-query once", async () => {
+    surpriseFixture();
+
+    const a = await loadSurpriseVisibility(TRIP_ID, "sam");
+    const b = await loadSurpriseVisibility(TRIP_ID, "sam");
+
+    expect(b).toBe(a);
+    expect(stopFindManyMock).toHaveBeenCalledTimes(1);
+    expect(preQueryCalls()).toBe(1);
+    expect(tripMemberFindManyMock).toHaveBeenCalledTimes(1);
+    expect(accommodationFindManyMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("two viewers share the pre-query but get their own hidden sets", async () => {
+    surpriseFixture();
+
+    const sam = await loadSurpriseVisibility(TRIP_ID, "sam");
+    const cam = await loadSurpriseVisibility(TRIP_ID, "cam");
+
+    expect(sam.viewerId).toBe("sam");
+    expect(sam.hiddenStopIds).toEqual(["stop-1"]);
+    expect(sam.hiddenItemIds).toEqual(["item-x", "item-in-1"]);
+    expect(sam.views.stops.get("stop-1")!.youAreSurprised).toBe(true);
+    expect(cam.viewerId).toBe("cam");
+    expect(cam.isEmpty).toBe(true);
+    expect(cam.hiddenStopIds).toEqual([]);
+    expect(cam.hiddenItemIds).toEqual([]);
+    expect(cam.views.stops.get("stop-1")!.youAreSurprised).toBe(false);
+    expect(stopFindManyMock).toHaveBeenCalledTimes(1);
+    expect(preQueryCalls()).toBe(1);
+    expect(tripMemberFindManyMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("a null viewer and a user viewer get different objects", async () => {
+    surpriseFixture();
+
+    const shared = await loadSurpriseVisibility(TRIP_ID, null);
+    const cam = await loadSurpriseVisibility(TRIP_ID, "cam");
+
+    expect(cam).not.toBe(shared);
+    expect(shared.viewerId).toBeNull();
+    expect(shared.hiddenStopIds).toEqual(["stop-1"]);
+    expect(cam.viewerId).toBe("cam");
+    expect(cam.hiddenStopIds).toEqual([]);
+  });
+
+  it("a call with `now` always queries, ignoring the memo", async () => {
+    surpriseFixture();
+
+    await loadSurpriseVisibility(TRIP_ID, "sam", { now: NOW });
+    await loadSurpriseVisibility(TRIP_ID, "sam", { now: NOW });
+
+    expect(stopFindManyMock).toHaveBeenCalledTimes(2);
+    expect(preQueryCalls()).toBe(2);
+  });
+
+  it("the cached result deep-equals the `now` path at the same instant", async () => {
+    surpriseFixture();
+
+    for (const viewer of ["sam", "cam", null]) {
+      const cached = await loadSurpriseVisibility(TRIP_ID, viewer);
+      const fresh = await loadSurpriseVisibility(TRIP_ID, viewer, { now: NOW });
+      expect(cached).toEqual(fresh);
+    }
+  });
+
+  it("`loadSurpriseVisibilities` deep-equals N separate `now` calls and reads the pre-query once", async () => {
+    surpriseFixture();
+    const viewers = [null, "sam", "cam", "alex"];
+
+    const batch = await loadSurpriseVisibilities(TRIP_ID, viewers, { now: NOW });
+
+    expect(stopFindManyMock).toHaveBeenCalledTimes(1);
+    expect(preQueryCalls()).toBe(1);
+    expect(tripMemberFindManyMock).toHaveBeenCalledTimes(1);
+    expect(accommodationFindManyMock).toHaveBeenCalledTimes(1);
+
+    const separate = [];
+    for (const viewer of viewers) separate.push(await loadSurpriseVisibility(TRIP_ID, viewer, { now: NOW }));
+    expect(batch).toEqual(separate);
   });
 });
 
