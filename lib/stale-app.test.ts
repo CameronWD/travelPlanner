@@ -131,13 +131,17 @@ describe('updateApp', () => {
   });
 
   it('reloads without waiting when the worker answers, after sending the message', async () => {
+    const realSetTimeout = setTimeout;
+    vi.useFakeTimers();
     const postMessage = vi.fn((_message: unknown, transfer: Transferable[]) => {
       (transfer[0] as MessagePort).postMessage({ skipSavedCopy: true });
     });
     stubController(postMessage);
-    await updateApp();
-    expect(postMessage.mock.calls[0][0]).toEqual({ type: 'SKIP_SAVED_COPY', path: '/trips/abc' });
+    const done = updateApp();
+    await new Promise((resolve) => realSetTimeout(resolve, 50));
     expect(reload).toHaveBeenCalledTimes(1);
+    await done;
+    expect(postMessage.mock.calls[0][0]).toEqual({ type: 'SKIP_SAVED_COPY', path: '/trips/abc' });
   });
 
   it('still reloads when postMessage throws', async () => {
