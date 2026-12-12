@@ -142,6 +142,21 @@ describe("OutboxSheet", () => {
     expect(within(failed).getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
+  it("a waiting item says why its last try failed", async () => {
+    send.mockReturnValue(new Promise(() => {}));
+    await mount([{ ...items[0], error: "Load failed", nextAttemptAt: Date.now() + 3_600_000 }]);
+    expect(within(screen.getByRole("dialog")).getByText("Last try: Load failed")).toBeInTheDocument();
+  });
+
+  it("when the app is out of date, a waiting item shows no last try", async () => {
+    send.mockReturnValue(new Promise(() => {}));
+    await mount([{ ...items[0], error: "Load failed", nextAttemptAt: Date.now() + 3_600_000 }]);
+    act(() => markAppStale());
+    const sheet = screen.getByRole("dialog");
+    expect(within(sheet).getByText("Needs app update")).toBeInTheDocument();
+    expect(within(sheet).queryByText(/Last try/)).toBeNull();
+  });
+
   it("does not show the notice when only failed items are left", async () => {
     await mount([items[1]]);
     act(() => markAppStale());
