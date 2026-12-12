@@ -99,7 +99,9 @@ never run per task.
 |---|---|
 | Inner loop (red/green on a task) | `npx vitest run <the test file(s) being worked>` |
 | Task done (implementer self-check, spec review, quality review) | `npx vitest related --run <changed source files>` + `npx tsc --noEmit` + `npx eslint <changed files>` |
-| Once per branch, before the batch is reported finished | `npm test` + `npm run build` + `npm run test:integration` (when the local DB is up) |
+| Once per branch, before the batch is reported finished | `npm test` + `npm run build:local` + `npm run test:integration` (when the local DB is up) |
+
+`build:local` points the build at the local Docker database, because a plain local `next build` reads `.env.production.local`.
 
 Plans written by superpowers:writing-plans use these commands in their
 verification steps. CI still runs the full suite and build on every push.
