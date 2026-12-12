@@ -41,7 +41,7 @@ describe("drainOutbox", () => {
     const send = vi.fn<Send>(async () => ({ ok: true }));
     const result = await drainOutbox({ store, userId: "u1", tripId: "t1", now: () => NOW, send });
     expect(send.mock.calls.map(([i]) => i.id)).toEqual(["a", "b", "c"]);
-    expect(result).toEqual({ sent: ["a", "b", "c"], failed: [], blocked: false });
+    expect(result).toEqual({ sent: ["a", "b", "c"], failed: [], blocked: false, stale: false });
     const items = await byId(store);
     for (const id of ["a", "b", "c"]) expect(items.get(id)).toMatchObject({ status: "sent", sentAt: NOW });
   });
@@ -62,7 +62,7 @@ describe("drainOutbox", () => {
     const send = vi.fn<Send>(async () => ({ ok: true }));
     const result = await drainOutbox({ store, userId: "u1", tripId: "t1", now: () => NOW, send });
     expect(send).not.toHaveBeenCalled();
-    expect(result).toEqual({ sent: [], failed: [], blocked: true });
+    expect(result).toEqual({ sent: [], failed: [], blocked: true, stale: false });
     expect((await byId(store)).get("a")).toMatchObject({ status: "waiting", attempts: 1 });
   });
 
@@ -80,7 +80,7 @@ describe("drainOutbox", () => {
     });
     const result = await drainOutbox({ store, userId: "u1", tripId: "t1", now: () => NOW, send });
     expect(send).toHaveBeenCalledTimes(1);
-    expect(result).toEqual({ sent: [], failed: [], blocked: true });
+    expect(result).toEqual({ sent: [], failed: [], blocked: true, stale: false });
     const items = await byId(store);
     expect(items.get("a")).toMatchObject({ status: "waiting", attempts: 1, nextAttemptAt: NOW + 5000 });
     expect(items.get("b")).toMatchObject({ status: "waiting", attempts: 0 });
@@ -102,7 +102,7 @@ describe("drainOutbox", () => {
         item.id === "a" ? { ok: false, retry: false, message: "m" } : { ok: true },
     );
     const result = await drainOutbox({ store, userId: "u1", tripId: "t1", now: () => NOW, send });
-    expect(result).toEqual({ sent: ["b"], failed: ["a"], blocked: false });
+    expect(result).toEqual({ sent: ["b"], failed: ["a"], blocked: false, stale: false });
     const items = await byId(store);
     expect(items.get("a")).toMatchObject({ status: "failed", error: "m" });
     expect(items.get("b")?.status).toBe("sent");
@@ -117,7 +117,7 @@ describe("drainOutbox", () => {
     const send = vi.fn<Send>(async () => ({ ok: true }));
     const result = await drainOutbox({ store, userId: "u1", tripId: "t1", now: () => NOW, send });
     expect(send.mock.calls.map(([i]) => i.id)).toEqual(["c"]);
-    expect(result).toEqual({ sent: ["c"], failed: [], blocked: false });
+    expect(result).toEqual({ sent: ["c"], failed: [], blocked: false, stale: false });
     expect((await byId(store)).get("a")).toMatchObject({ status: "failed", error: "m" });
   });
 
@@ -148,6 +148,17 @@ describe("drainOutbox", () => {
     await drainOutbox({ store, userId: "u1", tripId: "t1", now: () => NOW, send });
     expect(send.mock.calls[1][0]).toMatchObject({ id: "b", score: 9 });
     expect((await byId(store)).get("b")).toMatchObject({ status: "sent", score: 9 });
+  });
+
+  it("puts a stale item back as waiting with nothing counted, and sends nothing after it", async () => {
+    const store = await setup([verdict("a", 1, { attempts: 2, nextAttemptAt: NOW - 1, error: "x" }), verdict("b", 2)]);
+    const send = vi.fn<Send>(async () => ({ ok: false, stale: true }));
+    const result = await drainOutbox({ store, userId: "u1", tripId: "t1", now: () => NOW, send });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ sent: [], failed: [], blocked: true, stale: true });
+    const items = await byId(store);
+    expect(items.get("a")).toMatchObject({ status: "waiting", attempts: 2, nextAttemptAt: NOW - 1, error: "x" });
+    expect(items.get("b")).toMatchObject({ status: "waiting" });
   });
 });
 

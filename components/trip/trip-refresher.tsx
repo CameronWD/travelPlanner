@@ -10,7 +10,7 @@ import {
 
 const DIALOG_RECHECK_MS = 1000;
 const PROBE_URL = "/manifest.webmanifest";
-const OPEN_DIALOG = '[role="dialog"],[role="alertdialog"]';
+export const OPEN_DIALOG = '[role="dialog"],[role="alertdialog"]';
 
 export function TripRefresher() {
   const { refresh } = useRouter();

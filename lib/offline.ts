@@ -560,6 +560,21 @@ export function wasSavedCopyQueryPath(data: unknown): string | null {
   return type === WAS_SAVED_COPY_MESSAGE && typeof url === 'string' ? url : null;
 }
 
+// The page about to reload onto the current build asks the worker to let that
+// one navigation reach the network instead of the saved copy. Mirrored in sw.js.
+export const SKIP_SAVED_COPY_MESSAGE = 'SKIP_SAVED_COPY';
+export const SKIP_SAVED_COPY_TTL_MS = 10000;
+
+export function skipSavedCopyPath(data: unknown): string | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const { type, path } = data as { type?: unknown; path?: unknown };
+  return type === SKIP_SAVED_COPY_MESSAGE && typeof path === 'string' ? path : null;
+}
+
+export function skipsSavedCopy(record: SavedCopyRecord | null, path: string, now: number): boolean {
+  return record !== null && record.path === path && now - record.at < SKIP_SAVED_COPY_TTL_MS;
+}
+
 // A warm's file that came back redirected (a login page, say) is not the bytes
 // asked for: keeping it would make a later warm count it as saved. Mirrored in sw.js.
 export function shouldStoreResponse(bytesRequested: boolean, response: { ok: boolean; redirected: boolean }): boolean {

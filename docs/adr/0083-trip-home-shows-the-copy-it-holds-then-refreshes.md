@@ -58,3 +58,5 @@ Trip home only (`/trips/<trip>`, every Phase, phone and desktop):
   refuses it.
 
 **Amendment 2026-12-10:** the Home preloader no longer re-preloads after an edit invalidates Home (spec 2026-12-10 P5), so tapping Home within 5 minutes of an edit renders fresh — accepted to cut CPU.
+
+**Amendment 2026-12-12:** a page that has found itself older than the deployment asks the worker to skip rule 1 for its next load, so the reload asks the network first (spec `docs/specs/2026-12-12-stale-app.md`). ADR 0077's fallback to the saved copy on a slow or failed network still applies.

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useOutbox } from "@/components/outbox/outbox-context";
 import { OutboxChip } from "@/components/outbox/outbox-chip";
+import { StaleAppNotice } from "@/components/stale-app/stale-app-notice";
 import { SKIPPED_VERDICT } from "@/components/snacks/score-chip";
 import { formatDayLabel } from "@/lib/dates";
 import type { OutboxItem } from "@/lib/outbox/types";
@@ -45,6 +46,8 @@ export function OutboxSheet({ open, onOpenChange }: { open: boolean; onOpenChang
           {shown.length === 0 ? (
             <p className="text-body text-muted-foreground">All sent.</p>
           ) : (
+            <>
+            {shown.some((item) => item.status === "waiting" || item.status === "sending") && <StaleAppNotice />}
             <ul className="flex flex-col gap-3">
               {shown.map((item) => {
                 const { title, detail } = describe(item);
@@ -74,6 +77,7 @@ export function OutboxSheet({ open, onOpenChange }: { open: boolean; onOpenChang
                 );
               })}
             </ul>
+            </>
           )}
         </DialogContent>
       </Dialog>

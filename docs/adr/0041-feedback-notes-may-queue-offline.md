@@ -44,3 +44,7 @@ offline.
 - The unique client key is the sole duplicate guard; it must be generated once
   when the note is written and reused on every retry, never regenerated per
   attempt.
+- **Amended 2026-12-12 (spec `docs/specs/2026-12-12-stale-app.md`).** A send
+  the server answers as an unrecognised action means the app is older than the
+  deployment, not that the connection is down. The note stays queued, the
+  queue stops flushing until the app is updated, and the panel says so.

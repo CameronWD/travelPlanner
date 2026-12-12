@@ -12,6 +12,7 @@ const {
   addPictureMock,
   compressMock,
   oversizeMock,
+  staleError,
 } = vi.hoisted(() => ({
   createMock: vi.fn(),
   listMock: vi.fn(),
@@ -22,6 +23,7 @@ const {
   addPictureMock: vi.fn(),
   compressMock: vi.fn(),
   oversizeMock: vi.fn(),
+  staleError: new Error("unrecognised action"),
 }));
 
 vi.mock("@/server/actions/feedback", () => ({
@@ -36,8 +38,10 @@ vi.mock("@/lib/image-compress", () => ({
   oversizeUploadMessage: oversizeMock,
 }));
 
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
   usePathname: pathnameMock,
+  unstable_isUnrecognizedActionError: (error: unknown) => error === staleError,
 }));
 
 vi.mock("@/components/ui/use-online-status", () => ({
@@ -51,6 +55,7 @@ vi.mock("@/components/ui/use-toast", () => ({
 }));
 
 import { FeedbackLauncher as RealFeedbackLauncher, DOCKED_FROM } from "@/components/feedback/feedback-launcher";
+import { isAppStale, markAppStale, resetStaleAppForTests } from "@/lib/stale-app";
 import { DESKTOP_QUERY } from "@/lib/viewport";
 import { openFeedback } from "@/components/feedback/feedback-events";
 import { ShellUserProvider } from "@/components/shell/shell-user";
@@ -214,6 +219,7 @@ let pictureSeq = 0;
 
 beforeEach(() => {
   pictureSeq = 0;
+  resetStaleAppForTests();
   // FP-10: feedback-launcher.tsx caches its MediaQueryList against the
   // *current* window.matchMedia function reference. Installing a fresh stub
   // every test invalidates that cache by construction, so a test that never
@@ -559,6 +565,153 @@ describe("FeedbackLauncher", () => {
         "Server is down",
       ),
     );
+  });
+
+  describe("an app older than the server", () => {
+    const NOTICE = /this app is out of date, so nothing can send/i;
+    const queuedNote = {
+      clientKey: "fk_queued",
+      body: "Written on the train",
+      route: "/trips/t1/plan",
+      pageLabel: "Plan editor",
+      tripId: "t1",
+      tripName: "Europe Summer 2026",
+      viewport: "390x844",
+      userAgent: "iPhone",
+      authoredAt: "2026-09-08T00:00:00.000Z",
+    };
+
+    function seedQueue() {
+      window.localStorage.setItem("teepee.feedback.queue.v1", JSON.stringify([queuedNote]));
+    }
+
+    async function sendTextNote(text: string) {
+      const user = userEvent.setup();
+      render(<FeedbackLauncher />);
+      await user.click(screen.getByRole("button", { name: /leave feedback/i }));
+      await user.type(await screen.findByPlaceholderText(/what's on your mind/i), text);
+      await user.click(screen.getByRole("button", { name: /send/i }));
+      return user;
+    }
+
+    it("keeps a queued note whose flush the server does not recognise, and says the app is out of date", async () => {
+      seedQueue();
+      createMock.mockRejectedValue(staleError);
+      const user = userEvent.setup();
+      render(<FeedbackLauncher />);
+
+      await waitFor(() => expect(isAppStale()).toBe(true));
+      await user.click(screen.getByRole("button", { name: /leave feedback/i }));
+
+      const notice = await screen.findByText(NOTICE);
+      const pending = screen.getByText("Written on the train");
+      expect(
+        notice.compareDocumentPosition(pending) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Update the app" })).toBeInTheDocument();
+      expect(window.localStorage.getItem("teepee.feedback.queue.v1")).toContain("fk_queued");
+    });
+
+    it("does not try to flush again once the app is known to be out of date", async () => {
+      seedQueue();
+      createMock.mockRejectedValue(staleError);
+      const { rerender } = render(<FeedbackLauncher />);
+      await waitFor(() => expect(isAppStale()).toBe(true));
+      expect(createMock).toHaveBeenCalledTimes(1);
+
+      onlineMock.mockReturnValue(false);
+      rerender(<FeedbackLauncher />);
+      onlineMock.mockReturnValue(true);
+      rerender(<FeedbackLauncher />);
+
+      await act(async () => {});
+      expect(createMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves a text note Pending and shows the notice when the send is not recognised", async () => {
+      createMock.mockRejectedValue(staleError);
+      await sendTextNote("Sent from an old app");
+
+      expect(await screen.findByText(NOTICE)).toBeInTheDocument();
+      expect(isAppStale()).toBe(true);
+      expect(screen.getByText("Pending")).toBeInTheDocument();
+      expect(window.localStorage.getItem("teepee.feedback.queue.v1")).toContain("Sent from an old app");
+    });
+
+    it("marks the app out of date when the send with pictures is not recognised", async () => {
+      createMock.mockRejectedValue(staleError);
+      const user = userEvent.setup();
+      const { container } = render(<FeedbackLauncher />);
+      await user.click(screen.getByRole("button", { name: /leave feedback/i }));
+      await user.type(await screen.findByPlaceholderText(/what's on your mind/i), "With a picture");
+      const input = container.ownerDocument.querySelector<HTMLInputElement>('input[type="file"]')!;
+      await user.upload(input, new File(["x"], "a.png", { type: "image/png" }));
+      await user.click(screen.getByRole("button", { name: /send/i }));
+
+      await waitFor(() => expect(isAppStale()).toBe(true));
+    });
+
+    it("shows the notice with nothing queued when a send with pictures is not recognised", async () => {
+      createMock.mockRejectedValue(staleError);
+      const user = userEvent.setup();
+      const { container } = render(<FeedbackLauncher />);
+      await user.click(screen.getByRole("button", { name: /leave feedback/i }));
+      await user.type(await screen.findByPlaceholderText(/what's on your mind/i), "With a picture");
+      const input = container.ownerDocument.querySelector<HTMLInputElement>('input[type="file"]')!;
+      await user.upload(input, new File(["x"], "a.png", { type: "image/png" }));
+      await user.click(screen.getByRole("button", { name: /send/i }));
+
+      expect(await screen.findByText(NOTICE)).toBeInTheDocument();
+      expect(screen.getAllByText(NOTICE)).toHaveLength(1);
+      expect(screen.getByRole("button", { name: "Update the app" })).toBeInTheDocument();
+      expect(screen.queryByText("Pending")).not.toBeInTheDocument();
+    });
+
+    it("shows exactly one notice with a queued note", async () => {
+      seedQueue();
+      createMock.mockRejectedValue(staleError);
+      const user = userEvent.setup();
+      render(<FeedbackLauncher />);
+      await waitFor(() => expect(isAppStale()).toBe(true));
+      await user.click(screen.getByRole("button", { name: /leave feedback/i }));
+      await screen.findByText("Written on the train");
+      expect(screen.getAllByText(NOTICE)).toHaveLength(1);
+    });
+
+    it("does not send a text note once the app is known to be out of date, and queues it", async () => {
+      markAppStale();
+      await sendTextNote("Written on an old app");
+
+      expect(createMock).not.toHaveBeenCalled();
+      expect(await screen.findByText("Pending")).toBeInTheDocument();
+      expect(screen.getByPlaceholderText(/what's on your mind/i)).toHaveValue("");
+      expect(screen.getAllByText(NOTICE)).toHaveLength(1);
+      expect(toastMock).not.toHaveBeenCalledWith(expect.objectContaining({ title: expect.stringContaining("Saved") }));
+    });
+
+    it("disables Send for a note with pictures once the app is out of date", async () => {
+      markAppStale();
+      const user = userEvent.setup();
+      const { container } = render(<FeedbackLauncher />);
+      await user.click(screen.getByRole("button", { name: /leave feedback/i }));
+      await user.type(await screen.findByPlaceholderText(/what's on your mind/i), "With a picture");
+      const input = container.ownerDocument.querySelector<HTMLInputElement>('input[type="file"]')!;
+      await user.upload(input, new File(["x"], "a.png", { type: "image/png" }));
+
+      const send = screen.getByRole("button", { name: /send/i });
+      expect(send).toBeDisabled();
+      await user.click(send);
+      expect(createMock).not.toHaveBeenCalled();
+    });
+
+    it("treats an ordinary failure as before: Pending, no notice, app not out of date", async () => {
+      createMock.mockRejectedValue(new Error("boom"));
+      await sendTextNote("Server is down");
+
+      await waitFor(() => expect(screen.getByText("Pending")).toBeInTheDocument());
+      expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+      expect(isAppStale()).toBe(false);
+    });
   });
 
   it("keeps a note in the box when storage refuses to hold it", async () => {

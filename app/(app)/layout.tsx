@@ -30,6 +30,7 @@ import { FeedbackLauncher } from "@/components/feedback/feedback-launcher";
 import { NameDialog } from "@/components/welcome/name-dialog";
 import { DeviceSync } from "@/components/account/device-sync";
 import { SessionKeepalive } from "@/components/account/session-keepalive";
+import { StaleAppWatcher } from "@/components/stale-app/stale-app-watcher";
 import { UsageRecorder } from "@/components/usage/usage-recorder";
 import { OnTripPath, OutsideTrip } from "@/components/app-rail";
 import { AppTabBar } from "@/components/shell/app-tab-bar";
@@ -148,6 +149,7 @@ export default async function AppLayout({
       <CommandPaletteMount />
       <DeviceSync />
       <SessionKeepalive />
+      <StaleAppWatcher />
       <UsageRecorder userId={userId} />
       <FeedbackLauncher />
       {/* Every Traveller has a name (spec 2026-10-04 §E): a sign-in that

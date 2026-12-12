@@ -22,7 +22,9 @@
  *
  * Trip home (ADR 0083): a navigation to a saved Trip home, and to `/` when the
  * Trip home the server last sent `/` to is saved, is answered from the saved
- * copy at once while the network fetch refreshes the cache behind it.
+ * copy at once while the network fetch refreshes the cache behind it. A
+ * SKIP_SAVED_COPY message makes the next navigation to its path go to the
+ * network first, once (spec 2026-12-12).
  *
  * Stores (spec 2026-10-06 §T), oldest entries trimmed past each cap:
  *   - static  teepee-static-<build>  /_next/static/*, /offline.html, /launch.html   cap 300
@@ -256,6 +258,22 @@ function wasSavedCopyQueryPath(data) {
 // In memory only: a restarted worker forgets, and the page then relies on the
 // pushed message and the date check.
 let savedCopyRecords = [];
+
+// Mirrors SKIP_SAVED_COPY_MESSAGE, SKIP_SAVED_COPY_TTL_MS, skipSavedCopyPath()
+// and skipsSavedCopy() in lib/offline.ts.
+const SKIP_SAVED_COPY_MESSAGE = 'SKIP_SAVED_COPY';
+const SKIP_SAVED_COPY_TTL_MS = 10000;
+
+function skipSavedCopyPath(data) {
+  if (typeof data !== 'object' || data === null) return null;
+  return data.type === SKIP_SAVED_COPY_MESSAGE && typeof data.path === 'string' ? data.path : null;
+}
+
+function skipsSavedCopy(record, path, now) {
+  return record !== null && record.path === path && now - record.at < SKIP_SAVED_COPY_TTL_MS;
+}
+
+let skipSavedCopyRecord = null;
 
 /** Mirrors OFFLINE_BYTES_PARAM in lib/offline.ts: a warm's ask for the bytes, never a redirect. */
 const OFFLINE_BYTES_PARAM = 'offline';
@@ -523,6 +541,11 @@ self.addEventListener('message', (event) => {
   if (askedPath !== null && event.ports && event.ports[0]) {
     event.ports[0].postMessage({ savedCopy: wasSavedCopy(savedCopyRecords, askedPath, Date.now()) });
   }
+  const skipPath = skipSavedCopyPath(data);
+  if (skipPath !== null) {
+    skipSavedCopyRecord = { path: skipPath, at: Date.now() };
+    if (event.ports && event.ports[0]) event.ports[0].postMessage({ skipSavedCopy: true });
+  }
   const lastTrip = lastTripMessagePath(data);
   if (lastTrip) event.waitUntil(recordLastTrip(lastTrip).catch(() => {}));
 });
@@ -619,13 +642,15 @@ async function networkFirst(event) {
     const { pathname, search } = new URL(request.url);
     const justSavedCopy = wasSavedCopy(savedCopyRecords, pathname, Date.now());
     savedCopyRecords = withoutSavedCopyRecord(savedCopyRecords, pathname);
+    const skipped = skipsSavedCopy(skipSavedCopyRecord, pathname, Date.now());
+    if (skipSavedCopyRecord !== null && skipSavedCopyRecord.path === pathname) skipSavedCopyRecord = null;
     if (takeLaunchHop()) event.waitUntil(recordLaunchTarget(launchTargetAt(request.url)).catch(() => {}));
     const redirect = takeOfflineRedirect(request.url);
     if (redirect) {
       const cached = await servableCached(request);
       if (cached) return announceSavedCopy(event, cached);
     }
-    if (answersSavedCopyFirst(pathname, search, justSavedCopy)) {
+    if (answersSavedCopyFirst(pathname, search, justSavedCopy || skipped)) {
       const cached = await servableCached(request);
       if (cached) {
         event.waitUntil(refreshSavedHome(event, pathname).catch(() => {}));

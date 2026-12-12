@@ -1,5 +1,6 @@
 import { sendOutboxJournal, sendOutboxSnack, sendOutboxVerdict } from "@/server/actions/outbox";
 import type { ActionResult } from "@/lib/action-result";
+import { noteStaleApp } from "@/lib/stale-app";
 import { firstErrorMessage } from "@/components/ui/action-failure";
 import { WAIT_FOR_AUTHOR, type OutboxItem, type OutboxPhoto, type SendResult } from "@/lib/outbox/types";
 
@@ -30,7 +31,14 @@ function toSendResult(result: ActionResult): SendResult {
 }
 
 export async function sendOutboxItem(item: OutboxItem): Promise<SendResult> {
-  return toSendResult(await dispatch(item));
+  let result: ActionResult;
+  try {
+    result = await dispatch(item);
+  } catch (error) {
+    if (noteStaleApp(error)) return { ok: false, stale: true };
+    throw error;
+  }
+  return toSendResult(result);
 }
 
 async function dispatch(item: OutboxItem): Promise<ActionResult> {
