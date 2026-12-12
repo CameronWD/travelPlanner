@@ -149,7 +149,8 @@ describe("loadDayForMcp", () => {
 
   it("reads the day as the Day view assembles it, the viewer's Surprise masking included", async () => {
     const day = await loadDayForMcp("trip-1", "2027-06-02");
-    expect(readDayRows).toHaveBeenCalledWith("trip-1", "u1", expect.any(Function));
+    expect(readDayRows).toHaveBeenCalledWith("trip-1", "u1", expect.any(Function), expect.any(Function));
+    expect((readDayRows.mock.calls[0][3] as () => string[])()).toEqual(["2027-06-02"]);
     expect(day).toMatchObject({
       date: "2027-06-02", dayNumber: 2, totalDays: 4, dayTitle: "Ribeira day", travelDay: false,
       stop: { id: "s1", name: "Porto", timezone: "Europe/Lisbon", surprise: null },

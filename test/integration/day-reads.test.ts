@@ -163,4 +163,44 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readDayRows (real Postgres)", 
     expect(member.rows.items.find((i) => i.id === "it-dr-dinner")!.tryList).toBeNull();
     expect(JSON.stringify(member.rows)).not.toContain("birthday cake stall");
   });
+  describe("heavyDates", () => {
+    const HEAVY = ["notes", "openingHours", "tryList", "booking", "link", "endAddress"] as const;
+    const D1 = "2027-06-02";
+    const D2 = "2027-06-03";
+    const D3 = "2027-06-05";
+    const nulled = <T extends object>(it: T) => ({ ...it, ...Object.fromEntries(HEAVY.map((k) => [k, null])) });
+
+    beforeEach(async () => {
+      for (const [id, tag] of [["it-dr-tram", "tram"], ["it-dr-dinner", "dinner"], ["it-dr-inside", "inside"]]) {
+        await db.item.update({
+          where: { id },
+          data: {
+            notes: `IT notes ${tag}`, booking: `IT booking ${tag}`, link: `https://it-${tag}.example`, endAddress: `IT end ${tag}`,
+            openingHours: JSON.stringify({ week: {}, seasons: [], closed: [], source: `https://it-hours-${tag}.example` }),
+            tryList: JSON.stringify([{ id: `ithd-${tag}`, text: `IT try ${tag}`, tried: false }]),
+          },
+        });
+      }
+      await db.item.create({ data: { id: "it-dr-d3", tripId: TRIP_ID, stopId: PORTO, title: "IT Third day", category: "ACTIVITY", date: D3, sortOrder: 1, notes: "IT notes third" } });
+    });
+
+    for (const [name, viewer] of [["the planner", PLANNER], ["the surprised member", MEMBER]] as const) {
+      it(`${name}: the narrow read is the full read with the six heavy fields null off the shown dates`, async () => {
+        const full = await readDayRows(TRIP_ID, viewer, none);
+        const narrow = await readDayRows(TRIP_ID, viewer, none, () => [D2]);
+        if (typeof full === "string" || typeof narrow === "string") throw new Error("read failed");
+        expect(narrow.rows.items.map((i) => i.id)).toEqual(full.rows.items.map((i) => i.id));
+        expect(narrow.rows.items).toEqual(full.rows.items.map((it) => (it.date === D2 ? it : nulled(it))));
+        expect(full.rows.items.some((it) => it.date === D2 && it.title !== "Surprise")).toBe(viewer === PLANNER);
+        if (viewer === MEMBER) expect(JSON.stringify(narrow.rows)).not.toMatch(/Birthday dinner|it-dinner|IT notes dinner|IT notes inside/);
+      });
+    }
+
+    it("an async list of dates works the same", async () => {
+      const narrow = await readDayRows(TRIP_ID, PLANNER, none, async () => [D1]);
+      if (typeof narrow === "string") throw new Error(narrow);
+      expect(narrow.rows.items.find((i) => i.id === "it-dr-tram")!.notes).toBe("IT notes tram");
+      expect(narrow.rows.items.find((i) => i.id === "it-dr-dinner")!.notes).toBeNull();
+    });
+  });
 });

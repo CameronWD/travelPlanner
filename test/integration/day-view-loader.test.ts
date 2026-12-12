@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { getDays } from "@/lib/day-view-loader";
+import { readDayRows } from "@/lib/day-reads";
+import { buildDayModel } from "@/lib/day-view-model";
 
 // Real Postgres (npm run test:integration). The seed test for the loaders
 // spec 2026-10-06 §B/§C reshaped: their unit tests mock the db and count
@@ -96,5 +98,58 @@ describe.skipIf(process.env.INTEGRATION !== "1")("getDays (real Postgres)", () =
 
   it("answers out-of-range far outside the Trip", async () => {
     expect(await one("2030-01-01")).toBe("out-of-range");
+  });
+  describe("heavy Item text is read only for the dates shown", () => {
+    const span = [["09:30", "19:00"]];
+    const DATES = ["2027-05-01", "2027-05-02", "2027-05-03", "2027-05-04"];
+
+    beforeEach(async () => {
+      await db.item.deleteMany({ where: { tripId: TRIP_ID } });
+      for (const [n, date] of DATES.entries()) {
+        await db.item.create({
+          data: {
+            id: `it-day-heavy-${n}`, tripId: TRIP_ID, stopId: STOP_ID, title: `IT Heavy ${n}`, category: "ACTIVITY", date, sortOrder: 0,
+            notes: `SENTINEL-notes-${n}`, booking: `SENTINEL-booking-${n}`, link: `https://sentinel-link-${n}.example`, endAddress: `SENTINEL-end-${n}`,
+            openingHours: JSON.stringify({ week: { sun: span, mon: span, tue: span, wed: span, thu: span, fri: span, sat: span }, seasons: [], closed: [], source: `https://sentinel-hours-${n}.example` }),
+            tryList: JSON.stringify([{ id: `ithv${n}`, text: `SENTINEL-try-${n}`, tried: false }]),
+          },
+        });
+      }
+    });
+
+    it("the day model of every shown date is the one the full read builds", async () => {
+      const shown = [DATES[1], DATES[0], DATES[2]];
+      const full = await readDayRows(TRIP_ID, USER, async () => null);
+      const narrow = await readDayRows(TRIP_ID, USER, async () => null, () => shown);
+      if (typeof full === "string" || typeof narrow === "string") throw new Error("read failed");
+      // The whole-Trip itinerary also carries the other days' Items; the Day view reads only their counts and legs from it.
+      const heavy = ["notes", "openingHours", "tryList", "booking", "link", "endAddress"];
+      const nulled = <E extends { item: object }>(e: E): E => ({ ...e, item: { ...e.item, ...Object.fromEntries(heavy.map((k) => [k, null])) } });
+      const offShown = (model: ReturnType<typeof buildDayModel>): ReturnType<typeof buildDayModel> => ({
+        ...model,
+        itinerary: model.itinerary.map((day) =>
+          shown.includes(day.dateISO)
+            ? day
+            : { ...day, timedItems: day.timedItems.map(nulled), untimedItems: day.untimedItems.map(nulled) },
+        ),
+      });
+      for (const date of shown) expect(buildDayModel(narrow.rows, date)).toEqual(offShown(buildDayModel(full.rows, date)));
+    });
+
+    it("getDays carries the shown day's text and none from a day outside the request", async () => {
+      const [day] = await getDays(TRIP_ID, [DATES[1]], USER);
+      const json = JSON.stringify(day);
+      for (const key of ["notes", "booking", "try", "end"]) expect(json).toContain(`SENTINEL-${key}-1`);
+      expect(json).toContain("sentinel-hours-1.example");
+      expect(json).toContain("sentinel-link-1.example");
+      expect(json).not.toMatch(/SENTINEL-\w+-[023]|sentinel-\w+-[023]\.example/);
+    });
+
+    it("a date one day past the Trip's end shows the last day with its notes", async () => {
+      const [day] = await getDays(TRIP_ID, ["2027-05-05"], USER);
+      if (typeof day === "string") throw new Error(`getDays returned ${day}`);
+      expect(day.dayNumber).toBe(4);
+      expect(JSON.stringify(day)).toContain("SENTINEL-notes-3");
+    });
   });
 });

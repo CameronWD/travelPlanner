@@ -16,6 +16,12 @@
  * titled "Surprise". Done once per read, so every date assembled from these
  * rows is masked the same way.
  *
+ * Heavy Item text (notes, opening hours, try list, booking, link, end
+ * address) is most of the bytes of the dated Items. A caller that passes
+ * `heavyDates` gets it only for Items on those dates, in a second Item read
+ * of the same wave under the same Surprise fragments; every other dated Item
+ * carries those six fields as null. Omitted, every dated Item carries them.
+ *
  * `alongside` is the caller's own reads (the Day view's Costs and stay files;
  * Today's whole Costs, slug and holidays), run in the same wave. The Day
  * view's Journal entries and Snacks are read outside `readDayRows`.
@@ -76,27 +82,42 @@ const readDayStops = cache(
       .then((rows) => rows),
 );
 
+const HEAVY_ITEM_SELECT = { notes: true, openingHours: true, tryList: true, booking: true, link: true, endAddress: true } as const;
+
+const NO_HEAVY_TEXT = { notes: null, openingHours: null, tryList: null, booking: null, link: null, endAddress: null };
+
 export async function readDayRows<X>(
   tripId: string,
   viewerId: string | null,
   alongside: (ctx: DayReadContext) => Promise<X>,
+  heavyDates?: (ctx: DayReadContext) => readonly string[] | Promise<readonly string[]>,
 ): Promise<"missing" | "dateless" | { rows: DayRows; visibility: SurpriseVisibility; alongside: X }> {
   const ctx = await readDayContext(tripId, viewerId);
   if (typeof ctx === "string") return ctx;
   const { trip, startDate, endDate, visibility: v, stopRows } = ctx;
 
+  const lightItemSelect = {
+    id: true, title: true, category: true, date: true, startTime: true, endTime: true, sortOrder: true, stopId: true,
+    lat: true, lng: true, placeId: true, endLat: true, endLng: true, endPlaceId: true, address: true, hiddenFromShares: true, photoAttachmentId: true,
+    slotTime: true, arriveByMinutes: true, refundable: true,
+    bookingState: true, bookingStateSet: true, nothingToAttach: true, bookBy: true, skipped: true,
+  } as const;
+  const datedWhere = { tripId, ...REAL_PLAN, date: { not: null }, ...v.where.item };
+  const datedItems = heavyDates
+    ? Promise.all([
+        db.item.findMany({ where: datedWhere, orderBy: [...ITEM_HOP_ORDER], select: lightItemSelect }),
+        Promise.resolve(heavyDates(ctx)).then((dates) =>
+          db.item.findMany({ where: { tripId, ...REAL_PLAN, date: { in: [...dates] }, ...v.where.item }, select: { id: true, ...HEAVY_ITEM_SELECT } }),
+        ),
+      ]).then(([light, heavy]) => {
+        const heavyById = new Map(heavy.map(({ id, ...text }) => [id, text]));
+        return light.map((it) => ({ ...NO_HEAVY_TEXT, ...it, ...heavyById.get(it.id) }));
+      })
+    : db.item.findMany({ where: datedWhere, orderBy: [...ITEM_HOP_ORDER], select: { ...lightItemSelect, ...HEAVY_ITEM_SELECT } });
+
   const [stops, itemRows, transports, accommodations, wishlist, attachments, chapters, dayTitles, thingsToDo, extra] = await Promise.all([
     stopRows,
-    db.item.findMany({
-      where: { tripId, ...REAL_PLAN, date: { not: null }, ...v.where.item },
-      orderBy: [...ITEM_HOP_ORDER],
-      select: {
-        id: true, title: true, category: true, date: true, startTime: true, endTime: true, sortOrder: true, stopId: true,
-        lat: true, lng: true, placeId: true, endAddress: true, endLat: true, endLng: true, endPlaceId: true, address: true, link: true, booking: true, notes: true, hiddenFromShares: true, photoAttachmentId: true,
-        slotTime: true, arriveByMinutes: true, refundable: true, openingHours: true, tryList: true,
-        bookingState: true, bookingStateSet: true, nothingToAttach: true, bookBy: true, skipped: true,
-      },
-    }),
+    datedItems,
     db.transport.findMany({
       where: { tripId, ...REAL_PLAN },
       orderBy: { sortOrder: "asc" },

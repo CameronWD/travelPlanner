@@ -81,7 +81,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
       openDay,
     ]);
     return { costs, slug, holidayLines: holidays, openDay: open };
-  });
+  }, (ctx) => ctx.stopRows.then((rows) => [effectiveTodayISO(tripTodayISO(rows, ctx.trip.homeTimezone), ctx.startDate, ctx.endDate)]));
   if (read === "missing") notFound();
   // A date-less trip has no calendar to anchor "today" against — the Phase
   // renders its empty treatment.

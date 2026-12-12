@@ -201,11 +201,23 @@ async function readUndatedExtras(ctx: DayReadContext) {
   return { costs, stayFilesTargets: new Set(stayFiles.map((a) => a.targetId)) };
 }
 
+function shownDates(dates: readonly string[], ctx: DayReadContext): string[] {
+  return [
+    ...new Set(
+      dates
+        .filter((d) => ISO_DATE.test(d))
+        .map((d) => clampDate(d, ctx.startDate, ctx.endDate))
+        .filter((d) => d !== "out-of-range"),
+    ),
+  ];
+}
+
 type WindowContext = "missing" | "dateless" | DayReadContext;
 
-// Keyed on (trip, viewer) only, so the ring's near days reuse one read whatever their dates.
+// Keyed on the requested dates too: the heavy Item text is read only for them, and readDayRows's own context stays shared per request.
 // `context` is handed over without awaiting the base, so the dated reads join its wave.
-const readWindowBase = cache((tripId: string, viewerId: string) => {
+const readWindowBase = cache((tripId: string, viewerId: string, datesKey: string) => {
+  const dates = datesKey.split(",");
   let settle!: (ctx: WindowContext) => void;
   let fail!: (error: unknown) => void;
   const context = new Promise<WindowContext>((resolve, reject) => {
@@ -216,7 +228,7 @@ const readWindowBase = cache((tripId: string, viewerId: string) => {
     const read = await readDayRows(tripId, viewerId, (ctx) => {
       settle(ctx);
       return readUndatedExtras(ctx);
-    });
+    }, (ctx) => shownDates(dates, ctx));
     if (read === "missing") return read;
     if (read === "dateless" || read.alongside === null) return "dateless" as const;
     const { rows, alongside } = read;
@@ -244,14 +256,7 @@ const readWindowBase = cache((tripId: string, viewerId: string) => {
 async function readDatedExtras(context: Promise<WindowContext>, dates: readonly string[], viewerId: string) {
   const ctx = await context;
   if (typeof ctx === "string" || ctx.trip.endDate === null) return null;
-  const shown = [
-    ...new Set(
-      dates
-        .filter((d) => ISO_DATE.test(d))
-        .map((d) => clampDate(d, ctx.startDate, ctx.endDate))
-        .filter((d) => d !== "out-of-range"),
-    ),
-  ];
+  const shown = shownDates(dates, ctx);
   const [journalEntries, snackReads] = await Promise.all([
     db.journalEntry.findMany({
       where: { tripId: ctx.tripId, date: { in: shown } },
@@ -282,7 +287,7 @@ export async function getDays(tripId: string, dates: readonly string[], viewerId
   if (!dates.some(wellFormed)) return dates.map(() => "invalid" as const);
 
   const flagsRead = loadTripFlags(tripId, viewerId);
-  const { context, base } = readWindowBase(tripId, viewerId);
+  const { context, base } = readWindowBase(tripId, viewerId, dates.join(","));
   const [read, dated, flags] = await Promise.all([base, readDatedExtras(context, dates, viewerId), flagsRead]);
   if (read === "missing") return dates.map(() => "invalid" as const);
   if (read === "dateless" || dated === null) return dates.map((d) => (wellFormed(d) ? ("dateless" as const) : ("invalid" as const)));

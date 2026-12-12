@@ -90,4 +90,16 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Today and the Day view agree (
       [null, true],
     ]);
   });
+  it("today's Items keep their notes while tomorrow's, read for the tomorrow list, carry only title, time and address", async () => {
+    await db.item.updateMany({ where: { tripId: TRIP_ID, title: "IT Belvedere" }, data: { notes: "IT Book the timed slot" } });
+    await db.item.create({
+      data: { tripId: TRIP_ID, stopId: STOP_ID, title: "IT Brunch", category: "FOOD", date: addDays(today, 1), startTime: "08:00", address: "IT Graben 1", notes: "IT Tomorrow-only note", sortOrder: 0 },
+    });
+    const home = await loadTravellingHome(TRIP_ID, PLANNER);
+    if (home.kind !== "dated") throw new Error(home.kind);
+    const belvedere = [...home.dayPlan!.timedItems, ...home.dayPlan!.untimedItems].find((e) => e.item.title === "IT Belvedere");
+    expect(belvedere?.item.notes).toBe("IT Book the timed slot");
+    const brunch = Object.values(home.editor.items).find((i) => i.title === "IT Brunch");
+    expect(brunch).toMatchObject({ date: addDays(today, 1), startTime: "08:00", address: "IT Graben 1", notes: null });
+  });
 });

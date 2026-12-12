@@ -114,6 +114,21 @@ describe("readDayRows (card 3.M)", () => {
     expect(JSON.stringify(db.transport.findMany.mock.calls[0][0])).not.toContain("surpriseMarker");
   });
 
+  it("with heavyDates, the dated read drops the heavy text and a second read under the same Surprise fragments fetches it for those dates, merged by id", async () => {
+    loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ viewerId: "u-1" }));
+    db.item.findMany.mockImplementation(async ({ where, select }: { where: Where; select: Record<string, boolean> }) => {
+      if (where.date && "in" in (where.date as object)) return [{ id: "i-a", notes: "A note", openingHours: null, tryList: null, booking: null, link: null, endAddress: null }];
+      if (!where.date || !("not" in (where.date as object))) return [];
+      expect(select.notes).toBeUndefined();
+      return [{ id: "i-a", title: "A", date: "2026-12-05" }, { id: "i-b", title: "B", date: "2026-12-06" }];
+    });
+    const read = await readDayRows("trip-1", "u-1", none, () => ["2026-12-05"]);
+    if (typeof read === "string") throw new Error(read);
+    expect(read.rows.items.map((i) => [i.id, i.notes])).toEqual([["i-a", "A note"], ["i-b", null]]);
+    const heavy = whereOf(db.item.findMany).find((w) => w.date && "in" in (w.date as object));
+    expect(heavy).toMatchObject({ tripId: "trip-1", forkId: null, date: { in: ["2026-12-05"] }, ...MARKER_WHERE.item });
+  });
+
   it("runs the caller's reads in the same wave, handing them the Trip, its range and the viewer's fragments", async () => {
     let release!: (v: unknown[]) => void;
     db.stop.findMany.mockImplementationOnce(() => new Promise((r) => { release = r; }));
