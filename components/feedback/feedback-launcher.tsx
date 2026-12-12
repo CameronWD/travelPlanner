@@ -19,6 +19,9 @@ import { toast } from "@/components/ui/use-toast";
 import { useOnlineStatus } from "@/components/ui/use-online-status";
 import { cn } from "@/lib/cn";
 import { isPhoneViewport } from "@/lib/viewport";
+import { isAppStale, noteStaleApp } from "@/lib/stale-app";
+import { StaleAppNotice } from "@/components/stale-app/stale-app-notice";
+import { useAppStale } from "@/components/stale-app/use-app-stale";
 import { relativeTime } from "@/lib/relative-time";
 import { pageLabelForRoute, tripIdFromRoute } from "@/lib/feedback/context";
 import { useTripIdFromRef } from "@/components/trip/use-trip-href";
@@ -260,6 +263,7 @@ function isQueued(queue: QueuedFeedbackNote[], clientKey: string): boolean {
 export function FeedbackLauncher() {
   const pathname = usePathname();
   const online = useOnlineStatus();
+  const appStale = useAppStale();
   const trip = React.useSyncExternalStore(
     subscribeToCurrentTrip,
     getCurrentTrip,
@@ -384,7 +388,13 @@ export function FeedbackLauncher() {
       // A rejection is the server's schema saying no, which no amount of
       // retrying changes; only a throw (dead connection, dead server) is worth
       // trying again.
-      const res = await createFeedbackNote(note);
+      let res;
+      try {
+        res = await createFeedbackNote(note);
+      } catch (error) {
+        noteStaleApp(error);
+        throw error;
+      }
       return res.success ? "sent" : "rejected";
     });
     if (result.discarded.length > 0) {
@@ -419,7 +429,7 @@ export function FeedbackLauncher() {
     // Async IIFE — state lands asynchronously rather than synchronously in the
     // effect body (react-hooks/set-state-in-effect).
     void (async () => {
-      if (online) await flush();
+      if (online && !isAppStale()) await flush();
       setPending(readQueue());
     })();
   }, [online, flush]);
@@ -510,7 +520,8 @@ export function FeedbackLauncher() {
           await uploadPictures(result.note.id, files);
           return;
         }
-      } catch {
+      } catch (error) {
+        noteStaleApp(error);
         // falls through to the same message as a refusal
       } finally {
         setIsSending(false);
@@ -556,7 +567,8 @@ export function FeedbackLauncher() {
       }
       setPending(readQueue());
       failedSend(queued);
-    } catch {
+    } catch (error) {
+      noteStaleApp(error);
       setPending(readQueue());
       failedSend(queued);
     } finally {
@@ -714,7 +726,7 @@ export function FeedbackLauncher() {
             ) : null}
             <div className="min-h-0 flex-1 overflow-y-auto pr-1">
               <ul className="flex flex-col gap-3">
-                {entries.map((entry) =>
+                {entries.map((entry, index) =>
                   entry.kind === "sent" ? (
                     <SentEntry
                       key={entry.note.id}
@@ -723,7 +735,14 @@ export function FeedbackLauncher() {
                       onDelete={handleDelete}
                     />
                   ) : (
-                    <PendingEntry key={entry.note.clientKey} note={entry.note} />
+                    <React.Fragment key={entry.note.clientKey}>
+                      {appStale && entries[index - 1]?.kind !== "pending" ? (
+                        <li>
+                          <StaleAppNotice />
+                        </li>
+                      ) : null}
+                      <PendingEntry note={entry.note} />
+                    </React.Fragment>
                   ),
                 )}
               </ul>
