@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cacheStrategyFor, isNextStaticAsset, isApiRoute, isAttachmentRoute, isCoverRoute, tripOfflinePaths, tripNowPaths, MAX_WARM_DAYS, MAX_WARM_ATTACHMENT_BYTES, MAX_WARM_TRIP_BYTES, warmDayDates, isConstrainedConnection, isRouterRequest, cacheStoreFor, cacheNames, CACHE_ENTRY_LIMITS, evictionCount, staleCacheNames, isPinnedCacheEntry, nextBuildMeta, META_CACHE_NAME, storableResponse, isServableCacheHit, asksForBytes, OFFLINE_BYTES_PARAM, warmUrlFor, fileCacheKey, fullSizeFileUrl, pickOfflineStart, isCachedTripHome, lastTripMessagePath, LAST_TRIP_PATH, NAVIGATION_TIMEOUT_MS, SAVED_COPY_HEADER, SAVED_COPY_MESSAGE, isServerFailure, savedCopyResponse, savedCopyMessage, assetUrlsIn, WAS_SAVED_COPY_MESSAGE, SAVED_COPY_RECORD_TTL_MS, SAVED_COPY_RECORD_LIMIT, withSavedCopyRecord, withoutSavedCopyRecord, wasSavedCopy, wasSavedCopyQueryPath, shouldStoreResponse, queryFallbackPath, cacheKeyFor, signOutCacheNames, isLaunchPage, PRECACHED_PATHS, LAUNCH_HANDOVER_PATH, answersSavedCopyFirst, refusesSavedCopy, LAUNCH_TARGET_PATH, launchTargetAt, launchTargetAfter } from './offline';
+import { cacheStrategyFor, isNextStaticAsset, isApiRoute, isAttachmentRoute, isCoverRoute, tripOfflinePaths, tripNowPaths, MAX_WARM_DAYS, MAX_WARM_ATTACHMENT_BYTES, MAX_WARM_TRIP_BYTES, warmDayDates, isConstrainedConnection, isRouterRequest, cacheStoreFor, cacheNames, CACHE_ENTRY_LIMITS, evictionCount, staleCacheNames, isPinnedCacheEntry, nextBuildMeta, META_CACHE_NAME, storableResponse, isServableCacheHit, asksForBytes, OFFLINE_BYTES_PARAM, warmUrlFor, fileCacheKey, fullSizeFileUrl, pickOfflineStart, isCachedTripHome, lastTripMessagePath, LAST_TRIP_PATH, NAVIGATION_TIMEOUT_MS, SAVED_COPY_HEADER, SAVED_COPY_MESSAGE, isServerFailure, savedCopyResponse, savedCopyMessage, assetUrlsIn, WAS_SAVED_COPY_MESSAGE, SAVED_COPY_RECORD_TTL_MS, SAVED_COPY_RECORD_LIMIT, withSavedCopyRecord, withoutSavedCopyRecord, wasSavedCopy, wasSavedCopyQueryPath, shouldStoreResponse, queryFallbackPath, cacheKeyFor, signOutCacheNames, isLaunchPage, PRECACHED_PATHS, LAUNCH_HANDOVER_PATH, answersSavedCopyFirst, refusesSavedCopy, LAUNCH_TARGET_PATH, launchTargetAt, launchTargetAfter, SKIP_SAVED_COPY_MESSAGE, SKIP_SAVED_COPY_TTL_MS, skipSavedCopyPath, skipsSavedCopy } from './offline';
 import { RESERVED_TRIP_SLUGS } from './trip-slug';
 
 // ---------------------------------------------------------------------------
@@ -900,5 +900,21 @@ describe('refusesSavedCopy (ADR 0083)', () => {
     expect(refusesSavedCopy(answer(200))).toBe(false);
     expect(refusesSavedCopy(answer(500))).toBe(false);
     expect(refusesSavedCopy(answer(503))).toBe(false);
+  });
+});
+
+describe("skipping the saved copy once (spec 2026-12-12)", () => {
+  it("reads the path from a skip message and nothing else", () => {
+    expect(skipSavedCopyPath({ type: SKIP_SAVED_COPY_MESSAGE, path: "/trips/a" })).toBe("/trips/a");
+    expect(skipSavedCopyPath({ type: SKIP_SAVED_COPY_MESSAGE })).toBeNull();
+    expect(skipSavedCopyPath({ type: "CLEAR_CACHE", path: "/trips/a" })).toBeNull();
+    expect(skipSavedCopyPath(null)).toBeNull();
+  });
+  it("skips only its own path, and only for 10 seconds", () => {
+    const record = { path: "/trips/a", at: 1000 };
+    expect(skipsSavedCopy(record, "/trips/a", 1000 + SKIP_SAVED_COPY_TTL_MS - 1)).toBe(true);
+    expect(skipsSavedCopy(record, "/trips/a", 1000 + SKIP_SAVED_COPY_TTL_MS)).toBe(false);
+    expect(skipsSavedCopy(record, "/trips/b", 1001)).toBe(false);
+    expect(skipsSavedCopy(null, "/trips/a", 1001)).toBe(false);
   });
 });

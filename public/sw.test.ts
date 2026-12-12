@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { fullSizeFileUrl, META_CACHE_NAME, BUILD_META_PATH, LAST_TRIP_PATH, LAUNCH_TARGET_PATH, NAVIGATION_TIMEOUT_MS, SAVED_COPY_HEADER, SAVED_COPY_MESSAGE, WAS_SAVED_COPY_MESSAGE, SAVED_COPY_RECORD_TTL_MS, SAVED_COPY_RECORD_LIMIT } from "../lib/offline";
+import { fullSizeFileUrl, META_CACHE_NAME, BUILD_META_PATH, LAST_TRIP_PATH, LAUNCH_TARGET_PATH, NAVIGATION_TIMEOUT_MS, SAVED_COPY_HEADER, SAVED_COPY_MESSAGE, WAS_SAVED_COPY_MESSAGE, SAVED_COPY_RECORD_TTL_MS, SAVED_COPY_RECORD_LIMIT, SKIP_SAVED_COPY_MESSAGE, SKIP_SAVED_COPY_TTL_MS } from "../lib/offline";
 import { RESERVED_TRIP_SLUGS } from "../lib/trip-slug";
 
 /**
@@ -483,6 +483,13 @@ describe("offline cache mirror of lib/offline.ts", () => {
     expect(SW_SOURCE).toContain("function launchTargetAfter(response) {\n  return response.ok ? launchTargetAt(response.url) : undefined;\n}");
     expect(SW_SOURCE).not.toContain("opensSavedTripFirst");
     expect(SW_SOURCE).toContain("return data.type === WAS_SAVED_COPY_MESSAGE && typeof data.url === 'string' ? data.url : null;");
+  });
+
+  it("skips the saved copy once on request exactly as lib/offline.ts does (spec 2026-12-12)", () => {
+    expect(SW_SOURCE).toContain(`const SKIP_SAVED_COPY_MESSAGE = '${SKIP_SAVED_COPY_MESSAGE}';`);
+    expect(SW_SOURCE).toContain(`const SKIP_SAVED_COPY_TTL_MS = ${SKIP_SAVED_COPY_TTL_MS};`);
+    expect(SW_SOURCE).toContain("function skipSavedCopyPath(data) {\n  if (typeof data !== 'object' || data === null) return null;\n  return data.type === SKIP_SAVED_COPY_MESSAGE && typeof data.path === 'string' ? data.path : null;\n}");
+    expect(SW_SOURCE).toContain("function skipsSavedCopy(record, path, now) {\n  return record !== null && record.path === path && now - record.at < SKIP_SAVED_COPY_TTL_MS;\n}");
   });
 });
 
@@ -1509,6 +1516,65 @@ describe("public/sw.js — Trip home answers from its saved copy at once (ADR 00
     await expect(settle(nav.waits)).resolves.toBeUndefined();
     expect(await stored(c, HOME)).toBe("saved-home");
     expect(await lastTrip(c)).toBe("/trips/a");
+  });
+
+  function skip(dispatch: (type: string, event: Record<string, unknown>) => Promise<unknown>, path: string) {
+    const postMessage = vi.fn();
+    dispatch("message", { data: { type: SKIP_SAVED_COPY_MESSAGE, path }, ports: [{ postMessage }] });
+    return postMessage;
+  }
+
+  it("asks the network for Trip home after a skip message, and answers the message", async () => {
+    const c = matchingCaches();
+    await savePages(c, { "/trips/a": "saved-home" });
+    const network = slowNetwork();
+    const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+    withClient(getClient);
+
+    expect(skip(dispatch, "/trips/a")).toHaveBeenCalledWith({ skipSavedCopy: true });
+    const nav = open(dispatch, navigation(HOME));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(nav.settled()).toBeUndefined();
+    network.land(HOME, new Response("fresh-home"));
+    const response = await nav.answered;
+
+    expect(await response.text()).toBe("fresh-home");
+    expect(response.headers.get(SAVED_COPY_HEADER)).toBeNull();
+  });
+
+  it("skips once: the navigation after that is answered from the saved copy again", async () => {
+    const c = matchingCaches();
+    await savePages(c, { "/trips/a": "saved-home" });
+    const network = slowNetwork();
+    const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+    withClient(getClient);
+
+    skip(dispatch, "/trips/a");
+    const first = open(dispatch, navigation(HOME));
+    network.land(HOME, new Response("fresh-home"));
+    await first.answered;
+    await settle(first.waits);
+
+    const second = open(dispatch, navigation(HOME));
+    await vi.advanceTimersByTimeAsync(0);
+    const response = second.settled();
+    expect(response).toBeDefined();
+    expect(await response!.text()).toBe("fresh-home");
+    expect(response!.headers.get(SAVED_COPY_HEADER)).toBe("1");
+  });
+
+  it("still falls back to the saved copy when the network fails after a skip message", async () => {
+    const c = matchingCaches();
+    await savePages(c, { "/trips/a": "saved-home" });
+    globalThis.fetch = vi.fn().mockRejectedValue(new TypeError("network lost"));
+    const { dispatch, getClient } = loadServiceWorker({ caches: c.api });
+    withClient(getClient);
+
+    skip(dispatch, "/trips/a");
+    const response = await open(dispatch, navigation(HOME)).answered;
+
+    expect(await response.text()).toBe("saved-home");
+    expect(response.headers.get(SAVED_COPY_HEADER)).toBe("1");
   });
 
   it("a Trip home answered from its saved copy a moment ago races the network for 4s the next time", async () => {
