@@ -34,10 +34,13 @@ On iOS a missing network and an unreadable stored photo both throw the same
 
 - When a send of an item with a photo throws, and the throw is not a
   stale-app answer and not the wait-for-author refusal, the phone tries to
-  read the stored photo (its first byte is enough), and its small copy when
+  read the stored photo (its first and last bytes), and its small copy when
   there is one.
 - If a read fails, the reason is "This phone can’t read the photo any more."
 - If the reads succeed, the reason is the original error's.
+- Each photo's check gives up after 3 seconds. A check that gives up is not a
+  failed read: the reason stays the original error's, and the report says the
+  check timed out.
 
 ### The Traveller sees it
 
@@ -57,10 +60,12 @@ On iOS a missing network and an unreadable stored photo both throw the same
 - One report per item per distinct reason per app load, so a retrying item
   does not report every try.
 - `message`: `Outbox send failed: {reason}`.
-- `stack` carries the details as plain lines: the item's kind, its attempt
-  count, the original error's name and message, the photo's size and its
-  small copy's size in bytes, whether each was readable, and
-  `navigator.onLine`.
+- `stack` carries the details as plain lines: the reason first, then the
+  item's kind, its attempt count, the original error's name and message, the
+  photo's size and its small copy's size in bytes, whether each was readable,
+  unreadable, check timed out or not checked, and `navigator.onLine`.
+- A report that could not be sent is tried again at the item's next failed
+  try.
 - `route`: the page's pathname.
 - No report for a stale-app answer.
 
