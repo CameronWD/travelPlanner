@@ -84,6 +84,13 @@ describe("loadDayForMcp", () => {
     const hopRows = (items: DayRows["items"]): DayRows => ({ ...rows, stops: [{ ...rows.stops[0], localTravelMode: "DRIVE" }], items });
     const ok = (minutes: number, distanceM: number) => ({ status: "OK", minutes, distanceM, polyline: null });
 
+    it("reads travel times without route lines: none reaches the day it returns", async () => {
+      readDayRows.mockResolvedValue({ rows: hopRows([at("a", A, "09:00"), at("b", B, "10:00")]), visibility: {}, alongside: [] });
+      await loadDayForMcp("trip-1", "2027-06-02");
+      expect(loadTravelLookupFor).toHaveBeenCalledTimes(1);
+      expect(loadTravelLookupFor).toHaveBeenCalledWith(expect.anything(), undefined, { polyline: false });
+    });
+
     it("carries a real walk, a real drive and an estimated hop", async () => {
       readDayRows.mockResolvedValue({ rows: hopRows([at("a", A, "09:00"), at("b", B, "10:00"), at("c", C, "11:00"), at("d", D, "12:00")]), visibility: {}, alongside: [] });
       loadTravelLookupFor.mockResolvedValue(
@@ -107,7 +114,7 @@ describe("loadDayForMcp", () => {
       const day = await loadDayForMcp("trip-1", "2027-06-02");
       if ("success" in day) throw new Error("expected a day");
       expect(day.hops).toEqual([expect.objectContaining({ fromItemId: "c", toItemId: "d", mode: "walk", setByHand: true, estimated: true })]);
-      expect(loadTravelLookupFor).toHaveBeenCalledWith(expect.objectContaining({ hopModes: new Map([["c|d", "WALK"]]) }));
+      expect(loadTravelLookupFor).toHaveBeenCalledWith(expect.objectContaining({ hopModes: new Map([["c|d", "WALK"]]) }), undefined, { polyline: false });
     });
 
     it("lists a hand-set pair that only the timed order makes, after its Flag has cleared", async () => {

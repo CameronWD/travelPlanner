@@ -146,7 +146,7 @@ export async function loadDayForMcp(tripId: string, date: string): Promise<McpDa
   });
 
   const dayItems = rows.items.filter((it) => it.date === date);
-  const lookup = await loadTravelLookupFor({ items: dayItems, stops: rows.stops, transports: rows.transports, home: homePointOf(rows.trip), hopModes });
+  const lookup = await loadTravelLookupFor({ items: dayItems, stops: rows.stops, transports: rows.transports, home: homePointOf(rows.trip), hopModes }, undefined, { polyline: false });
   const hops = resolvedPlanHops({
     dayItems,
     stops: rows.stops,

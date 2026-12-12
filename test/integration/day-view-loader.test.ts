@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getDays } from "@/lib/day-view-loader";
 import { readDayRows } from "@/lib/day-reads";
 import { buildDayModel } from "@/lib/day-view-model";
+import { routeKey } from "@/lib/travel-times/hops";
 
 // Real Postgres (npm run test:integration). The seed test for the loaders
 // spec 2026-10-06 §B/§C reshaped: their unit tests mock the db and count
@@ -61,6 +62,46 @@ describe.skipIf(process.env.INTEGRATION !== "1")("getDays (real Postgres)", () =
     expect(day.dayTitle).toBe("IT Belém day");
     expect(JSON.stringify(day.ordered)).toContain("IT Pastéis de Belém");
     expect(day.strip.dates.find((d) => d.iso === "2027-05-02")?.count).toBe(1);
+  });
+
+  it("reads route lines for the shown day's hops only, and every hop's minutes for the Trip", async () => {
+    const hopOn = (date: string, lat: number) => ({ date, a: { lat, lng: -9.14 }, b: { lat: lat + 0.002, lng: -9.14 } });
+    const d2 = hopOn("2027-05-02", 38.72);
+    const d3 = hopOn("2027-05-03", 38.73);
+    for (const [n, h] of [["a", d2], ["b", d3]] as const) {
+      await db.item.createMany({
+        data: [
+          { id: `it-day-${n}1`, tripId: TRIP_ID, stopId: STOP_ID, title: `IT ${n}1`, category: "SIGHTSEEING", date: h.date, startTime: "09:00", sortOrder: 1, lat: h.a.lat, lng: h.a.lng },
+          { id: `it-day-${n}2`, tripId: TRIP_ID, stopId: STOP_ID, title: `IT ${n}2`, category: "SIGHTSEEING", date: h.date, startTime: "11:00", sortOrder: 2, lat: h.b.lat, lng: h.b.lng },
+        ],
+      });
+    }
+    const keys = [routeKey("WALK", d2.a, d2.b), routeKey("WALK", d3.a, d3.b)];
+    await db.travelTime.deleteMany({ where: { key: { in: keys } } });
+    await db.travelTime.createMany({
+      data: [
+        { key: keys[0], mode: "WALK", status: "OK", minutes: 4, distanceM: 250, polyline: "it-line-day-2" },
+        { key: keys[1], mode: "WALK", status: "OK", minutes: 6, distanceM: 400, polyline: "it-line-day-3" },
+      ],
+    });
+    try {
+      const day = await one("2027-05-02");
+      if (typeof day === "string") throw new Error(`getDays returned ${day}`);
+      const json = JSON.stringify(day);
+      expect(json).toContain("it-line-day-2");
+      expect(json).not.toContain("it-line-day-3");
+      expect(day.dayMap.hops?.find((h) => h.fromId === "it-day-a1")).toMatchObject({ polyline: "it-line-day-2", minutes: 4, estimated: false });
+
+      const [shown2, shown3] = (await getDays(TRIP_ID, ["2027-05-02", "2027-05-03"], USER)).map((d) => {
+        if (typeof d === "string") throw new Error(`getDays returned ${d}`);
+        return d;
+      });
+      expect(shown2.hops.find((h) => h.fromItemId === "it-day-a1")).toMatchObject({ minutes: 4, estimated: false });
+      expect(shown3.hops.find((h) => h.fromItemId === "it-day-b1")).toMatchObject({ minutes: 6, estimated: false });
+      expect(shown3.dayMap.hops?.find((h) => h.fromId === "it-day-b1")).toMatchObject({ polyline: "it-line-day-3", minutes: 6 });
+    } finally {
+      await db.travelTime.deleteMany({ where: { key: { in: keys } } });
+    }
   });
 
   it("serves the Day page's window from one read, each day with its own Journal", async () => {

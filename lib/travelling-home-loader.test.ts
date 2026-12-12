@@ -41,6 +41,7 @@ vi.mock("@/lib/journal-loader", () => ({ loadTodaysJournal: m.loadTodaysJournal 
 vi.mock("@/lib/snack-loader", async (orig) => ({ ...(await orig<typeof import("@/lib/snack-loader")>()), countSnacksWaiting: m.countSnacksWaiting }));
 vi.mock("@/lib/trip-slug-read", () => ({ tripSlugFor: m.tripSlugFor }));
 
+import { routeKey } from "@/lib/travel-times/hops";
 import { buildNextTransportCard, buildTonightCard, buildDayWeatherInput, loadTravellingHome, loadTravellingLead, loadTravellingExtras } from "./travelling-home-loader";
 
 const NOW = new Date("2026-06-10T09:00:00Z");
@@ -227,6 +228,32 @@ describe("the travelling Home loader", () => {
     expect(m.loadTravelLookupFor).not.toHaveBeenCalled();
     land();
     expect(await extras).toMatchObject({ todaysJournal: { date: "2026-12-11" }, todaysSnacks: { waiting: 3 } });
+  });
+
+  it("the Trip's minutes are read without route lines, and route lines only for today's Items", async () => {
+    await loadTravellingExtras("trip-1", "u-1");
+    const calls = m.loadTravelLookupFor.mock.calls as [{ items: { id: string }[] }, unknown, { polyline?: boolean } | undefined][];
+    expect(calls).toHaveLength(2);
+    const whole = calls.find(([, , opts]) => opts?.polyline === false)!;
+    const lines = calls.find(([, , opts]) => opts?.polyline !== false)!;
+    expect(whole[0].items.map((i) => i.id)).toEqual(["i-photo", "i-dinner"]);
+    expect(lines[0].items.map((i) => i.id)).toEqual(["i-photo"]);
+  });
+
+  it("today's map hops draw the route line read for today, over the Trip's minutes-only read", async () => {
+    const A = { lat: 48.57, lng: 7.75 };
+    const B = { lat: 48.572, lng: 7.75 };
+    tweakRows = (rows) => ({
+      ...rows,
+      items: rows.items.map((i) => (i.id === "i-photo" ? { ...i, ...A, startTime: "10:00" } : i.id === "i-dinner" ? { ...i, date: "2026-12-11", ...B, startTime: "12:00" } : i)),
+    });
+    const key = routeKey("WALK", A, B);
+    m.loadTravelLookupFor.mockImplementation(async (_input: unknown, _now: unknown, opts?: { polyline?: boolean }) =>
+      new Map([[key, { status: "OK", minutes: 3, distanceM: 200, polyline: opts?.polyline === false ? null : "today-line" }]]),
+    );
+    const extras = await loadTravellingExtras("trip-1", "u-1");
+    expect(extras?.dayMapModel.hops?.find((h) => h.fromId === "i-photo")).toMatchObject({ polyline: "today-line", estimated: false, minutes: 3 });
+    expect(extras?.hopsView.hops.find((h) => h.fromItemId === "i-photo")).toMatchObject({ minutes: 3, estimated: false });
   });
 
   it("lead and extras on one request read the day once", async () => {

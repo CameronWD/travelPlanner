@@ -289,10 +289,13 @@ async function loadTravellingExtrasUncached(tripId: string, userId: string | nul
   const { rows, costs, openDay, hiddenStopIds } = lead.forExtras;
   const { trip, startDate, endDate, stops, items, transports, accommodations } = rows;
   const { effectiveDate } = lead;
-  const [travel, todaysJournal] = await Promise.all([
-    loadTravelLookupFor({ items, stops, transports, home: homePointOf(trip), hopModes, accommodations }),
+  const travelInput = { stops, transports, home: homePointOf(trip), hopModes, accommodations };
+  const [wholeTrip, todaysLines, todaysJournal] = await Promise.all([
+    loadTravelLookupFor({ items, ...travelInput }, new Date(), { polyline: false }),
+    loadTravelLookupFor({ items: items.filter((it) => it.date === effectiveDate), ...travelInput }),
     openDay ? loadTodaysJournal(tripId, openDay.date, openDay.viewerId) : null,
   ]);
+  const travel = new Map([...wholeTrip, ...todaysLines]);
   const todaysSnacks =
     openDay && snacksWaiting !== null
       ? { waiting: snacksWaiting, stopOptions: visibleSnackStopOptions(openDay.date, { stops: openDay.rows, hiddenStopIds }) }

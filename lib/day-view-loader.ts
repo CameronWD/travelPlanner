@@ -234,7 +234,7 @@ const readWindowBase = cache((tripId: string, viewerId: string) => {
     const [hopModes, travel, holidayLines, markedFine] = await Promise.all([
       hopModesRead,
       hopModesRead.then((modes) =>
-        loadTravelLookupFor({ items: rows.items, stops: rows.stops, transports: rows.transports, home: homePointOf(rows.trip), hopModes: modes, accommodations: rows.accommodations }),
+        loadTravelLookupFor({ items: rows.items, stops: rows.stops, transports: rows.transports, home: homePointOf(rows.trip), hopModes: modes, accommodations: rows.accommodations }, new Date(), { polyline: false }),
       ),
       loadHolidayLines(tripId, tripDays(rows.startDate, rows.endDate)),
       loadMarkedFineRows(tripId),
@@ -297,7 +297,8 @@ export async function getDays(tripId: string, dates: readonly string[], viewerId
 
   const { holidayLines, stayFilesTargets } = read;
   const rows = { ...read.rows, items: applyHeavyItemText(read.rows.items, heavy!.text) };
-  const shared = { ...read.shared, flags, editorBase: buildEditorBase(tripId, rows, read.costs, heavy!.shown) };
+  const travel = await withRouteLines(read.shared.travel, rows, read.shared.hopModes, heavy!.shown);
+  const shared = { ...read.shared, travel, flags, editorBase: buildEditorBase(tripId, rows, read.costs, heavy!.shown) };
   return dates.map((d): DayResult => {
     if (!wellFormed(d)) return "invalid";
     const date = clampDate(d, rows.startDate, rows.endDate);
@@ -314,6 +315,20 @@ export async function getDays(tripId: string, dates: readonly string[], viewerId
       stayFilesTargets,
     });
   });
+}
+
+// The window's whole-Trip lookup carries minutes and distance only; the shown days' hops are read again for their route lines.
+async function withRouteLines(travel: TravelLookup, rows: DayRows, hopModes: Map<string, HopModeChoice>, shown: readonly string[]): Promise<TravelLookup> {
+  const shownDays = new Set(shown);
+  const lines = await loadTravelLookupFor({
+    items: rows.items.filter((it) => it.date && shownDays.has(it.date)),
+    stops: rows.stops,
+    transports: rows.transports,
+    home: homePointOf(rows.trip),
+    hopModes,
+    accommodations: rows.accommodations,
+  });
+  return new Map([...travel, ...lines]);
 }
 
 /** What every day of one window shares, less its Flags — built once per request's window base. */
