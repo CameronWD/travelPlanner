@@ -93,6 +93,24 @@ describe("PendingSnackCard", () => {
     await waitFor(() => expect(outbox.discard).toHaveBeenCalledWith(ITEM.id));
   });
 
+  it("says why the last try failed while it waits", () => {
+    renderCard({ ...ITEM, error: "This phone can’t read the photo any more." });
+    expect(screen.getByText("Last try: This phone can’t read the photo any more.")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for signal")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("says nothing about a last try that never failed", () => {
+    renderCard();
+    expect(screen.queryByText(/Last try/)).toBeNull();
+  });
+
+  it("a refused Snack shows its reason once", () => {
+    renderCard({ ...ITEM, status: "failed", error: "Snacks open on the day." });
+    expect(screen.getAllByText("Snacks open on the day.")).toHaveLength(1);
+    expect(screen.queryByText(/Last try/)).toBeNull();
+  });
+
   it("offers no Try again or Discard while it is only waiting", () => {
     renderCard();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();

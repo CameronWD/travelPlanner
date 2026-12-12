@@ -160,6 +160,34 @@ describe("drainOutbox", () => {
     expect(items.get("a")).toMatchObject({ status: "waiting", attempts: 2, nextAttemptAt: NOW - 1, error: "x" });
     expect(items.get("b")).toMatchObject({ status: "waiting" });
   });
+
+  it("keeps the reason a send threw on the waiting item", async () => {
+    const store = await setup([verdict("a", 1)]);
+    const send = vi.fn<Send>(async () => {
+      throw new TypeError("Load failed");
+    });
+    await drainOutbox({ store, userId: "u1", tripId: "t1", now: () => NOW, send });
+    expect((await byId(store)).get("a")).toMatchObject({
+      status: "waiting",
+      attempts: 1,
+      error: "Load failed",
+      nextAttemptAt: NOW + backoffMs(1),
+    });
+  });
+
+  it("clears the reason once the item is sent", async () => {
+    const store = await setup([verdict("a", 1, { error: "Load failed" })]);
+    const send = vi.fn<Send>(async () => ({ ok: true }));
+    await drainOutbox({ store, userId: "u1", tripId: "t1", now: () => NOW, send });
+    expect((await byId(store)).get("a")).toMatchObject({ status: "sent", error: null });
+  });
+
+  it("a stale answer leaves the reason alone", async () => {
+    const store = await setup([verdict("a", 1, { error: "Load failed" })]);
+    const send = vi.fn<Send>(async () => ({ ok: false, stale: true }));
+    await drainOutbox({ store, userId: "u1", tripId: "t1", now: () => NOW, send });
+    expect((await byId(store)).get("a")).toMatchObject({ error: "Load failed", attempts: 0 });
+  });
 });
 
 describe("drainOutbox during a send", () => {

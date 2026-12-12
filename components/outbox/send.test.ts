@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { OutboxItem } from "@/lib/outbox/types";
+import { formFail } from "@/lib/action-result";
+import { WAIT_FOR_AUTHOR, type OutboxItem } from "@/lib/outbox/types";
 
 const sendOutboxVerdict = vi.hoisted(() => vi.fn());
 const sendOutboxSnack = vi.hoisted(() => vi.fn());
 const noteStaleApp = vi.hoisted(() => vi.fn<(error: unknown) => boolean>());
 vi.mock("@/lib/stale-app", () => ({ noteStaleApp }));
+const explainSendFailure = vi.hoisted(() => vi.fn());
+vi.mock("@/components/outbox/send-failure", () => ({ explainSendFailure }));
 vi.mock("@/server/actions/outbox", () => ({ sendOutboxSnack, sendOutboxJournal: vi.fn(), sendOutboxVerdict }));
 
 import { sendOutboxItem } from "@/components/outbox/send";
@@ -28,6 +31,7 @@ describe("sendOutboxItem", () => {
   beforeEach(() => {
     sendOutboxVerdict.mockReset();
     noteStaleApp.mockReset();
+    explainSendFailure.mockReset().mockResolvedValue(new Error("explained"));
     noteStaleApp.mockReturnValue(false);
   });
 
@@ -39,9 +43,24 @@ describe("sendOutboxItem", () => {
     expect(noteStaleApp).toHaveBeenCalledWith(error);
   });
 
-  it("still rejects for any other thrown send", async () => {
-    sendOutboxVerdict.mockRejectedValue(new TypeError("Failed to fetch"));
-    await expect(sendOutboxItem(item)).rejects.toThrow("Failed to fetch");
+  it("a stale answer explains and reports nothing", async () => {
+    sendOutboxVerdict.mockRejectedValue(new Error("unrecognised"));
+    noteStaleApp.mockReturnValue(true);
+    await sendOutboxItem(item);
+    expect(explainSendFailure).not.toHaveBeenCalled();
+  });
+
+  it("rejects with the explained error for any other thrown send", async () => {
+    const error = new TypeError("Failed to fetch");
+    sendOutboxVerdict.mockRejectedValue(error);
+    await expect(sendOutboxItem(item)).rejects.toThrow("explained");
+    expect(explainSendFailure).toHaveBeenCalledWith(item, error);
+  });
+
+  it("a wait-for-author refusal is reported without reading the photo", async () => {
+    sendOutboxVerdict.mockResolvedValue(formFail("Waiting for its author to sign in.", WAIT_FOR_AUTHOR));
+    await expect(sendOutboxItem(item)).rejects.toThrow("explained");
+    expect(explainSendFailure).toHaveBeenCalledWith(item, expect.any(Error), { checkPhoto: false });
   });
 
   it("sends the item's author with it", async () => {

@@ -7,6 +7,7 @@ import { FormError } from "@/components/ui/form-error";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { ResponsiveMenu, ResponsiveMenuContent, ResponsiveMenuItem, ResponsiveMenuTrigger } from "@/components/ui/responsive-menu";
 import { BlobImage } from "@/components/outbox/blob-image";
+import { LastTry } from "@/components/outbox/last-try";
 import { OutboxChip } from "@/components/outbox/outbox-chip";
 import { useOutbox } from "@/components/outbox/outbox-context";
 import { SnackPhotoPlaceholder, photoFrame } from "@/components/snacks/snack-photo-placeholder";
@@ -85,6 +86,7 @@ export function PendingSnackCard({
           </div>
           {meta ? <p className="min-w-0 break-words text-meta font-semibold text-muted-foreground">{meta}</p> : null}
           <OutboxChip status={item.status} className="self-start" />
+          <LastTry item={item} />
         </div>
       </div>
       {item.status === "failed" ? (

@@ -1,3 +1,4 @@
+import { failureReason } from "@/lib/outbox/failure-reason";
 import type { OutboxStore } from "@/lib/outbox/store";
 import type { OutboxItem, SendResult } from "@/lib/outbox/types";
 
@@ -32,9 +33,12 @@ export async function drainOutbox(opts: {
     await store.put(sending);
 
     let result: SendResult | null = null;
+    let thrown: unknown;
     try {
       result = await send(sending);
-    } catch {}
+    } catch (error) {
+      thrown = error;
+    }
 
     // The item may have been discarded or edited while its send was in flight; settle the current copy.
     const current = (await store.listFor(userId, tripId)).find((item) => item.id === next.id);
@@ -42,7 +46,13 @@ export async function drainOutbox(opts: {
     if (!result) {
       if (current) {
         const attempts = current.attempts + 1;
-        await store.put({ ...current, status: "waiting", attempts, nextAttemptAt: now() + backoffMs(attempts) });
+        await store.put({
+          ...current,
+          status: "waiting",
+          attempts,
+          error: failureReason(thrown),
+          nextAttemptAt: now() + backoffMs(attempts),
+        });
       }
       return { sent, failed, blocked: true, stale: false };
     }

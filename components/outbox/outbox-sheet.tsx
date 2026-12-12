@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useOutbox } from "@/components/outbox/outbox-context";
+import { LastTry } from "@/components/outbox/last-try";
 import { OutboxChip } from "@/components/outbox/outbox-chip";
 import { StaleAppNotice } from "@/components/stale-app/stale-app-notice";
 import { SKIPPED_VERDICT } from "@/components/snacks/score-chip";
@@ -60,6 +61,7 @@ export function OutboxSheet({ open, onOpenChange }: { open: boolean; onOpenChang
                       </div>
                       <OutboxChip status={item.status} />
                     </div>
+                    <LastTry item={item} />
                     {item.status === "failed" && (
                       <>
                         {item.error && <p className="text-meta font-semibold text-destructive">{item.error}</p>}
