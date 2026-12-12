@@ -656,12 +656,36 @@ describe("getDays — hops", () => {
     });
 
     it("a day not shown keeps its minutes and loses no hop, only its route line is left unread", async () => {
-      const [d11, d12] = await getDays(TRIP_ID, ["2026-12-11", "2026-12-12"], VIEWER);
-      const hop = (d: unknown, from: string) => (d as Awaited<ReturnType<typeof loadDay>>).dayMap.hops?.find((h) => h.fromId === from);
-      expect(hop(d11, "a1")).toMatchObject({ polyline: "line-d11", minutes: 5 });
-      expect(hop(d12, "b1")).toMatchObject({ polyline: "line-d12", minutes: 7 });
       const only11 = await loadDay("2026-12-11");
-      expect(only11.hops.find((h) => h.fromItemId === "a1")).toMatchObject({ minutes: 5, estimated: false });
+      expect(only11.dayMap.hops?.find((h) => h.fromId === "a1")).toMatchObject({ polyline: "line-d11", minutes: 5 });
+      expect(readsWithLines().flatMap((a) => a.where.key.in)).not.toContain(walkOf(48.58));
+      expect(readsWithoutLines().flatMap((a) => a.where.key.in)).toContain(walkOf(48.58));
+      const only12 = await loadDay("2026-12-12");
+      expect(only12.dayMap.hops?.find((h) => h.fromId === "b1")).toMatchObject({ polyline: "line-d12", minutes: 7 });
+    });
+
+    describe("with Transport legs", () => {
+      const P = { ...STRASBOURG, lat: 48.57, lng: 7.75 };
+      const Q = { ...COLMAR, lat: 48.572, lng: 7.75 };
+      const walkTransport = (id: string, fromStopId: string, toStopId: string) => ({ ...TRAIN, id, mode: "WALK", fromStopId, toStopId, depAt: new Date("2026-12-14T09:00:00Z"), arrAt: new Date("2026-12-14T09:30:00Z") });
+      const legOnly = routeKey("WALK", { lat: 48.572, lng: 7.75 }, { lat: 48.0794, lng: 7.3585 });
+
+      beforeEach(() => {
+        stopFindManyMock.mockResolvedValue([P, Q, { ...COLMAR, id: "s-far", lat: 48.0794, lng: 7.3585 }]);
+        transportFindManyMock.mockResolvedValue([walkTransport("t-same", P.id, Q.id), walkTransport("t-only", Q.id, "s-far")]);
+      });
+
+      it("a leg's own route line is not read for the shown days, though its minutes still are", async () => {
+        await loadDay("2026-12-11");
+        expect(readsWithLines().flatMap((a) => a.where.key.in)).not.toContain(legOnly);
+        expect(readsWithoutLines().flatMap((a) => a.where.key.in)).toContain(legOnly);
+      });
+
+      it("a shown hop whose key equals a leg's key keeps its route line", async () => {
+        const d = await loadDay("2026-12-11");
+        expect(readsWithLines().flatMap((a) => a.where.key.in)).toContain(walkOf(48.57));
+        expect(d.dayMap.hops?.find((h) => h.fromId === "a1" && h.toId === "a2")).toMatchObject({ polyline: "line-d11", minutes: 5 });
+      });
     });
   });
 

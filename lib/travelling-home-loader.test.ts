@@ -232,12 +232,14 @@ describe("the travelling Home loader", () => {
 
   it("the Trip's minutes are read without route lines, and route lines only for today's Items", async () => {
     await loadTravellingExtras("trip-1", "u-1");
-    const calls = m.loadTravelLookupFor.mock.calls as [{ items: { id: string }[] }, unknown, { polyline?: boolean } | undefined][];
+    const calls = m.loadTravelLookupFor.mock.calls as [{ items: { id: string }[] }, unknown, { polyline?: boolean; legs?: boolean } | undefined][];
     expect(calls).toHaveLength(2);
     const whole = calls.find(([, , opts]) => opts?.polyline === false)!;
     const lines = calls.find(([, , opts]) => opts?.polyline !== false)!;
     expect(whole[0].items.map((i) => i.id)).toEqual(["i-photo", "i-dinner"]);
     expect(lines[0].items.map((i) => i.id)).toEqual(["i-photo"]);
+    expect(lines[2]).toMatchObject({ legs: false });
+    expect(whole[2]).not.toMatchObject({ legs: false });
   });
 
   it("today's map hops draw the route line read for today, over the Trip's minutes-only read", async () => {

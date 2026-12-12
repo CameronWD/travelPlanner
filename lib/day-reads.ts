@@ -20,8 +20,8 @@
  * address) is most of the bytes of the dated Items. A caller that passes
  * `heavyDates` gets it only for Items on those dates, in a second Item read
  * of the same wave (`readHeavyItemText`) under the same Surprise fragments;
- * every other dated Item carries those six fields as null, and the dates read
- * come back as `heavyDatesRead`. A caller that reads the text later merges it
+ * every other dated Item carries those six fields as null, and the ids whose
+ * text was read come back as `heavyIdsRead`. A caller that reads the text later merges it
  * with `applyHeavyItemText`. Omitted, every dated Item carries them.
  *
  * `alongside` is the caller's own reads (the Day view's Costs and stay files;
@@ -112,7 +112,7 @@ export async function readDayRows<X>(
   viewerId: string | null,
   alongside: (ctx: DayReadContext) => Promise<X>,
   heavyDates?: (ctx: DayReadContext) => readonly string[] | Promise<readonly string[]>,
-): Promise<"missing" | "dateless" | { rows: DayRows; visibility: SurpriseVisibility; alongside: X; heavyDatesRead: readonly string[] | null }> {
+): Promise<"missing" | "dateless" | { rows: DayRows; visibility: SurpriseVisibility; alongside: X; heavyIdsRead: ReadonlySet<string> | null }> {
   const ctx = await readDayContext(tripId, viewerId);
   if (typeof ctx === "string") return ctx;
   const { trip, startDate, endDate, visibility: v, stopRows } = ctx;
@@ -129,7 +129,7 @@ export async function readDayRows<X>(
     select: heavyDates ? lightItemSelect : { ...lightItemSelect, ...HEAVY_ITEM_SELECT },
   });
   const heavyText = heavyDates
-    ? Promise.resolve(heavyDates(ctx)).then(async (dates) => ({ dates, text: await readHeavyItemText(ctx, dates) }))
+    ? Promise.resolve(heavyDates(ctx)).then((dates) => readHeavyItemText(ctx, dates))
     : null;
 
   const [stops, itemRows, heavy, transports, accommodations, wishlist, attachments, chapters, dayTitles, thingsToDo, extra] = await Promise.all([
@@ -195,7 +195,7 @@ export async function readDayRows<X>(
     surprise: v.views.items.get(it.id) ?? null,
   }));
   const items: DayRows["items"] = [
-    ...(heavy ? applyHeavyItemText(realItems, heavy.text) : realItems),
+    ...(heavy ? applyHeavyItemText(realItems, heavy) : realItems),
     ...placeholders.map((p) => ({
       id: p.id, title: p.title, category: p.category, date: p.date, startTime: p.startTime, endTime: p.endTime,
       sortOrder: p.sortOrder, stopId: p.stopId, lat: p.lat, lng: p.lng, placeId: p.placeId, address: p.address, endAddress: p.endAddress, endLat: p.endLat, endLng: p.endLng, endPlaceId: p.endPlaceId, link: p.link,
@@ -218,6 +218,7 @@ export async function readDayRows<X>(
     },
     visibility: v,
     alongside: extra,
-    heavyDatesRead: heavy?.dates ?? null,
+    // A placeholder is built whole, with no text left to read, so its dialog has nothing to wipe.
+    heavyIdsRead: heavy ? new Set([...heavy.keys(), ...placeholders.map((p) => p.id)]) : null,
   };
 }

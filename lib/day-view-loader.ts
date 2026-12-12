@@ -239,7 +239,7 @@ const readWindowBase = cache((tripId: string, viewerId: string) => {
       loadHolidayLines(tripId, tripDays(rows.startDate, rows.endDate)),
       loadMarkedFineRows(tripId),
     ]);
-    return { rows, holidayLines, stayFilesTargets: alongside.stayFilesTargets, costs: alongside.costs, shared: shareAcrossDays(rows, travel, hopModes, markedFine) };
+    return { rows, placeholderIds: read.heavyIdsRead!, holidayLines, stayFilesTargets: alongside.stayFilesTargets, costs: alongside.costs, shared: shareAcrossDays(rows, travel, hopModes, markedFine) };
   })();
   base.then((read) => {
     if (typeof read === "string") settle(read);
@@ -298,7 +298,7 @@ export async function getDays(tripId: string, dates: readonly string[], viewerId
   const { holidayLines, stayFilesTargets } = read;
   const rows = { ...read.rows, items: applyHeavyItemText(read.rows.items, heavy!.text) };
   const travel = await withRouteLines(read.shared.travel, rows, read.shared.hopModes, heavy!.shown);
-  const shared = { ...read.shared, travel, flags, editorBase: buildEditorBase(tripId, rows, read.costs, heavy!.shown) };
+  const shared = { ...read.shared, travel, flags, editorBase: buildEditorBase(tripId, rows, read.costs, new Set([...heavy!.text.keys(), ...read.placeholderIds])) };
   return dates.map((d): DayResult => {
     if (!wellFormed(d)) return "invalid";
     const date = clampDate(d, rows.startDate, rows.endDate);
@@ -327,7 +327,7 @@ async function withRouteLines(travel: TravelLookup, rows: DayRows, hopModes: Map
     home: homePointOf(rows.trip),
     hopModes,
     accommodations: rows.accommodations,
-  });
+  }, new Date(), { legs: false });
   return new Map([...travel, ...lines]);
 }
 

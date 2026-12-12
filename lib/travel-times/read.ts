@@ -36,9 +36,9 @@ export function loadTravelLookupFor(
     accommodations?: StartAccommodationRow[];
   },
   now: Date = new Date(),
-  opts: { polyline?: boolean } = {},
+  opts: { polyline?: boolean; legs?: boolean } = {},
 ): Promise<TravelLookup> {
-  return loadTravelTimes([...planTravelKeys(input, now, { purpose: "read" })], opts);
+  return loadTravelTimes([...planTravelKeys(input, now, { purpose: "read", legs: opts.legs })], { polyline: opts.polyline });
 }
 
 export async function loadRouteLegPaths(

@@ -92,7 +92,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
   // renders its empty treatment.
   if (read === "dateless") return { kind: "no-dates" as const };
 
-  const { rows, visibility: v, heavyDatesRead, alongside: { costs, slug, holidayLines, openDay } } = read;
+  const { rows, visibility: v, heavyIdsRead, alongside: { costs, slug, holidayLines, openDay } } = read;
   const { trip, startDate, endDate, stops, items, transports, accommodations, chapters } = rows;
   const base = tripPath(slug);
 
@@ -117,7 +117,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
       tripId,
       rows,
       costs.filter((c) => c.ownerId && !hiddenOwners.has(c.ownerId) && (c.ownerType === "ITEM" || c.ownerType === "TRANSPORT" || c.ownerType === "ACCOMMODATION")),
-      heavyDatesRead,
+      heavyIdsRead,
     ),
     day,
     computeTripPhase({ startDate, endDate, today }),
@@ -292,7 +292,7 @@ async function loadTravellingExtrasUncached(tripId: string, userId: string | nul
   const travelInput = { stops, transports, home: homePointOf(trip), hopModes, accommodations };
   const [wholeTrip, todaysLines, todaysJournal] = await Promise.all([
     loadTravelLookupFor({ items, ...travelInput }, new Date(), { polyline: false }),
-    loadTravelLookupFor({ items: items.filter((it) => it.date === effectiveDate), ...travelInput }),
+    loadTravelLookupFor({ items: items.filter((it) => it.date === effectiveDate), ...travelInput }, new Date(), { legs: false }),
     openDay ? loadTodaysJournal(tripId, openDay.date, openDay.viewerId) : null,
   ]);
   const travel = new Map([...wholeTrip, ...todaysLines]);

@@ -161,7 +161,7 @@ describe("isFullSave", () => {
   });
 
   it("agrees with planWarm on every row", () => {
-    for (const overrides of [{}, { forced: true }, { savedAt: NOW - 7 * HOUR, changeStamp: "b2" }, { changeStamp: "b2" }, { savedAt: NOW + HOUR }]) {
+    for (const overrides of [{}, { forced: true }, { savedAt: NOW - 7 * HOUR, changeStamp: "b2" }, { changeStamp: "b2" }, { savedAt: NOW + HOUR }, { sameBuild: false, nowSameBuild: false }, { sameBuild: false, nowSameBuild: false, savedAt: NOW - 7 * HOUR }]) {
       expect(planWarm(input(overrides)).full).toBe(full(overrides));
     }
   });
