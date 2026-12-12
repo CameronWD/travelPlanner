@@ -1,5 +1,8 @@
+"use client";
+
 import { cn } from "@/lib/cn";
 import type { OutboxStatus } from "@/lib/outbox/types";
+import { useAppStale } from "@/components/stale-app/use-app-stale";
 
 const LABEL: Record<OutboxStatus, string | null> = {
   sending: "Sending…",
@@ -8,12 +11,16 @@ const LABEL: Record<OutboxStatus, string | null> = {
   sent: null,
 };
 
-export function outboxStatusLabel(status: OutboxStatus): string | null {
+const STALE_LABEL = "Needs app update";
+
+export function outboxStatusLabel(status: OutboxStatus, stale = false): string | null {
+  if (stale && (status === "waiting" || status === "sending")) return STALE_LABEL;
   return LABEL[status];
 }
 
 export function OutboxChip({ status, className }: { status: OutboxStatus; className?: string }) {
-  const label = LABEL[status];
+  const stale = useAppStale();
+  const label = outboxStatusLabel(status, stale);
   if (!label) return null;
   return (
     <span

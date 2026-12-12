@@ -4,7 +4,16 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryOutboxStore, type OutboxStore } from "@/lib/outbox/store";
 import type { OutboxItem, SendResult } from "@/lib/outbox/types";
 import { OutboxProvider } from "./outbox-provider";
+import { markAppStale, resetStaleAppForTests } from "@/lib/stale-app";
 import { OutboxSheet } from "./outbox-sheet";
+
+const updateApp = vi.fn();
+vi.mock("@/lib/stale-app", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/stale-app")>()),
+  updateApp: () => updateApp(),
+}));
+
+const NOTICE = "This app is out of date, so nothing can send. Update it and they’ll go.";
 
 const send = vi.fn<(item: OutboxItem) => Promise<SendResult>>();
 vi.mock("@/components/outbox/send", () => ({ sendOutboxItem: (item: OutboxItem) => send(item) }));
@@ -52,6 +61,8 @@ async function mount(list: OutboxItem[] = items) {
 }
 
 beforeEach(() => {
+  resetStaleAppForTests();
+  updateApp.mockReset();
   send.mockReset();
   send.mockRejectedValue(new TypeError("Failed to fetch"));
 });
@@ -104,5 +115,36 @@ describe("OutboxSheet", () => {
     await userEvent.click(within(failed).getByRole("button", { name: "Try again" }));
     await act(async () => {});
     expect(send.mock.calls.map(([item]) => item.id)).toContain("j1");
+  });
+
+  it("when the app is out of date, says so and updates it from the Outbox", async () => {
+    await mount([items[0]]);
+    act(() => markAppStale());
+    const sheet = screen.getByRole("dialog");
+    expect(within(sheet).getByText(NOTICE)).toBeInTheDocument();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Update the app" }));
+    expect(updateApp).toHaveBeenCalledTimes(1);
+  });
+
+  it("says nothing about an out-of-date app when it is current", async () => {
+    await mount([items[0]]);
+    const sheet = screen.getByRole("dialog");
+    expect(within(sheet).queryByText(NOTICE)).toBeNull();
+    expect(within(sheet).queryByRole("button", { name: "Update the app" })).toBeNull();
+  });
+
+  it("when out of date, shows the notice and still offers Try again on a failed item", async () => {
+    await mount();
+    act(() => markAppStale());
+    const sheet = screen.getByRole("dialog");
+    expect(within(sheet).getByText(NOTICE)).toBeInTheDocument();
+    const failed = within(sheet).getAllByRole("listitem")[1];
+    expect(within(failed).getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("does not show the notice when only failed items are left", async () => {
+    await mount([items[1]]);
+    act(() => markAppStale());
+    expect(within(screen.getByRole("dialog")).queryByText(NOTICE)).toBeNull();
   });
 });
