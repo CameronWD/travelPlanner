@@ -81,13 +81,18 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
       openDay,
     ]);
     return { costs, slug, holidayLines: holidays, openDay: open };
-  }, (ctx) => ctx.stopRows.then((rows) => [effectiveTodayISO(tripTodayISO(rows, ctx.trip.homeTimezone), ctx.startDate, ctx.endDate)]));
+  }, (ctx) =>
+    ctx.stopRows.then((rows) => {
+      const today = effectiveTodayISO(tripTodayISO(rows, ctx.trip.homeTimezone), ctx.startDate, ctx.endDate);
+      return [today, addDays(today, 1)];
+    }),
+  );
   if (read === "missing") notFound();
   // A date-less trip has no calendar to anchor "today" against — the Phase
   // renders its empty treatment.
   if (read === "dateless") return { kind: "no-dates" as const };
 
-  const { rows, visibility: v, alongside: { costs, slug, holidayLines, openDay } } = read;
+  const { rows, visibility: v, heavyDatesRead, alongside: { costs, slug, holidayLines, openDay } } = read;
   const { trip, startDate, endDate, stops, items, transports, accommodations, chapters } = rows;
   const base = tripPath(slug);
 
@@ -112,6 +117,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
       tripId,
       rows,
       costs.filter((c) => c.ownerId && !hiddenOwners.has(c.ownerId) && (c.ownerType === "ITEM" || c.ownerType === "TRANSPORT" || c.ownerType === "ACCOMMODATION")),
+      heavyDatesRead,
     ),
     day,
     computeTripPhase({ startDate, endDate, today }),

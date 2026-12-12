@@ -757,7 +757,7 @@ describe("getDays — the carousel window in one read (NAV-05)", () => {
     expect(days.map(dateOf)).toEqual(["2026-12-12", "2026-12-11", "2026-12-13"]);
     for (const m of [tripFindUniqueMock, loadSurpriseVisibilityMock, stopFindManyMock, transportFindManyMock, accommodationFindManyMock, costFindManyMock, chapterFindManyMock, dayTitleFindManyMock, journalEntryFindManyMock])
       expect(m).toHaveBeenCalledTimes(1);
-    expect(itemFindManyMock).toHaveBeenCalledTimes(4); // dated, the shown dates' heavy text, Wishlist ideas, things to do
+    expect(itemFindManyMock).toHaveBeenCalledTimes(4); // dated, Wishlist ideas, things to do, then this call's heavy text
     expect(itemGroupByMock).not.toHaveBeenCalled();
     expect(journalEntryFindManyMock.mock.calls[0][0].where).toEqual({ tripId: TRIP_ID, date: { in: ["2026-12-12", "2026-12-11", "2026-12-13"] } });
     const photoReads = attachmentFindManyMock.mock.calls.map(([a]) => (a as { where: Where }).where).filter((w) => w.targetType === "JOURNAL");
@@ -841,8 +841,9 @@ describe("getDays — the ring reuses the near days' whole-trip reads (memoised 
     window();
   });
 
-  it("two getDays calls with disjoint dates share the Trip, visibility and Stops reads; each window reads its own Items' heavy text", async () => {
+  it("two getDays calls with disjoint dates read the trip's rows once; each adds only its heavy-text query and its dated extras", async () => {
     await getDays(TRIP_ID, NEAR, VIEWER);
+    const itemReadsForOne = itemFindManyMock.mock.calls.length;
     requestCache.reset();
     vi.clearAllMocks();
     loadHopModesMock.mockResolvedValue(new Map());
@@ -850,14 +851,15 @@ describe("getDays — the ring reuses the near days' whole-trip reads (memoised 
     window();
 
     await getDays(TRIP_ID, NEAR, VIEWER);
-    await getDays(TRIP_ID, NEAR, VIEWER);
+    await getDays(TRIP_ID, RING, VIEWER);
     for (const m of [tripFindUniqueMock, loadSurpriseVisibilityMock, stopFindManyMock, loadHopModesMock, loadHolidayLinesMock, costFindManyMock, transportFindManyMock])
       expect(m).toHaveBeenCalledTimes(1);
-    expect(itemFindManyMock).toHaveBeenCalledTimes(4);
-
-    await getDays(TRIP_ID, RING, VIEWER);
-    for (const m of [tripFindUniqueMock, loadSurpriseVisibilityMock, stopFindManyMock]) expect(m).toHaveBeenCalledTimes(1);
-    expect(journalEntryFindManyMock.mock.calls[2][0].where.date).toEqual({ in: RING });
+    expect(journalEntryFindManyMock).toHaveBeenCalledTimes(2);
+    expect(snackFindManyMock).toHaveBeenCalledTimes(2);
+    expect(itemFindManyMock).toHaveBeenCalledTimes(itemReadsForOne + 1);
+    expect(journalEntryFindManyMock.mock.calls[1][0].where.date).toEqual({ in: RING });
+    const heavyWheres = itemFindManyMock.mock.calls.map(([a]) => (a as { where: Record<string, unknown> }).where).filter((w) => w.date && "in" in (w.date as object));
+    expect(heavyWheres.map((w) => w.date)).toEqual([{ in: NEAR }, { in: RING }]);
   });
 
   it("each memoised result toEquals a lone getDays with a fresh cache", async () => {

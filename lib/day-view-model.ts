@@ -431,7 +431,8 @@ export function buildDayModel(rows: DayRows, date: string, opts?: { fromHere: bo
   };
 }
 
-export function buildEditorBase(tripId: string, rows: DayRows, costs: CostRow[]): Omit<DayEntryEditor, "accommodations" | "readFirst" | "localMode"> {
+// An edit dialog saves what it is given, so the map holds only Items whose heavy text was read: `heavyDatesRead` null means every date was.
+export function buildEditorBase(tripId: string, rows: DayRows, costs: CostRow[], heavyDatesRead: readonly string[] | null = null): Omit<DayEntryEditor, "accommodations" | "readFirst" | "localMode"> {
   const { trip, stops, items, transports } = rows;
   const stopById = new Map(stops.map((s) => [s.id, s]));
   const costsByOwner: Record<string, CostRow[]> = {};
@@ -443,7 +444,7 @@ export function buildEditorBase(tripId: string, rows: DayRows, costs: CostRow[])
     homeCurrency: trip.homeCurrency,
     homeBaseName: trip.homeName,
     homeTimezone: trip.homeTimezone,
-    items: Object.fromEntries(items.map((i) => [i.id, { ...i, photoUrl: itemPhotoUrl(i, attachmentsById) }])),
+    items: Object.fromEntries(items.filter((i) => heavyDatesRead === null || (i.date !== null && heavyDatesRead.includes(i.date))).map((i) => [i.id, { ...i, photoUrl: itemPhotoUrl(i, attachmentsById) }])),
     transports: Object.fromEntries(
       transports.map((t) => [
         t.id,

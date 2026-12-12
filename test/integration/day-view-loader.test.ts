@@ -145,6 +145,12 @@ describe.skipIf(process.env.INTEGRATION !== "1")("getDays (real Postgres)", () =
       expect(json).not.toMatch(/SENTINEL-\w+-[023]|sentinel-\w+-[023]\.example/);
     });
 
+    it("the shown day's editor map holds its Items with their notes and no Item dated outside the request", async () => {
+      const [day] = await getDays(TRIP_ID, [DATES[1]], USER);
+      if (typeof day === "string") throw new Error(`getDays returned ${day}`);
+      expect(Object.values(day.editor.items).map((i) => [i.id, i.date, i.notes])).toEqual([["it-day-heavy-1", DATES[1], "SENTINEL-notes-1"]]);
+    });
+
     it("a date one day past the Trip's end shows the last day with its notes", async () => {
       const [day] = await getDays(TRIP_ID, ["2027-05-05"], USER);
       if (typeof day === "string") throw new Error(`getDays returned ${day}`);

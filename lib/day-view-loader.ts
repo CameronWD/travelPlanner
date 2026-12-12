@@ -39,7 +39,7 @@ import { canWriteJournal } from "@/lib/journal-window";
 import { groupJournalDayByAuthor, JOURNAL_PHOTO_SELECT } from "@/lib/journal-authors";
 import { loadSnacks, visibleSnackStopOptions, type SnackStopContext } from "@/lib/snack-loader";
 import type { SnackStopRef, SnackView } from "@/lib/snacks";
-import { readDayRows, type DayReadContext } from "@/lib/day-reads";
+import { applyHeavyItemText, readDayRows, readHeavyItemText, type DayReadContext } from "@/lib/day-reads";
 import {
   buildDayModel,
   buildDayEntryEditor,
@@ -62,7 +62,6 @@ import { TRAVELLER_SELECT, type TravellerLike } from "@/lib/traveller";
 import type { TransportMode } from "@/lib/enum-values";
 import type { DayEntryEditor } from "@/lib/plan-entity-views";
 import type { AttachmentView } from "@/lib/attachment-view";
-import type { CostRow } from "@/lib/money/cost-row";
 import { holidayMark } from "@/lib/holidays/day";
 import { loadHolidayLines } from "@/lib/holidays/trip-days";
 
@@ -214,10 +213,9 @@ function shownDates(dates: readonly string[], ctx: DayReadContext): string[] {
 
 type WindowContext = "missing" | "dateless" | DayReadContext;
 
-// Keyed on the requested dates too: the heavy Item text is read only for them, and readDayRows's own context stays shared per request.
+// Keyed on (trip, viewer) only, so the ring's near days reuse one read whatever their dates; the heavy Item text is read per getDays call.
 // `context` is handed over without awaiting the base, so the dated reads join its wave.
-const readWindowBase = cache((tripId: string, viewerId: string, datesKey: string) => {
-  const dates = datesKey.split(",");
+const readWindowBase = cache((tripId: string, viewerId: string) => {
   let settle!: (ctx: WindowContext) => void;
   let fail!: (error: unknown) => void;
   const context = new Promise<WindowContext>((resolve, reject) => {
@@ -228,7 +226,7 @@ const readWindowBase = cache((tripId: string, viewerId: string, datesKey: string
     const read = await readDayRows(tripId, viewerId, (ctx) => {
       settle(ctx);
       return readUndatedExtras(ctx);
-    }, (ctx) => shownDates(dates, ctx));
+    }, () => []);
     if (read === "missing") return read;
     if (read === "dateless" || read.alongside === null) return "dateless" as const;
     const { rows, alongside } = read;
@@ -241,7 +239,7 @@ const readWindowBase = cache((tripId: string, viewerId: string, datesKey: string
       loadHolidayLines(tripId, tripDays(rows.startDate, rows.endDate)),
       loadMarkedFineRows(tripId),
     ]);
-    return { rows, holidayLines, stayFilesTargets: alongside.stayFilesTargets, shared: shareAcrossDays(tripId, rows, alongside.costs, travel, hopModes, markedFine) };
+    return { rows, holidayLines, stayFilesTargets: alongside.stayFilesTargets, costs: alongside.costs, shared: shareAcrossDays(rows, travel, hopModes, markedFine) };
   })();
   base.then((read) => {
     if (typeof read === "string") settle(read);
@@ -287,13 +285,19 @@ export async function getDays(tripId: string, dates: readonly string[], viewerId
   if (!dates.some(wellFormed)) return dates.map(() => "invalid" as const);
 
   const flagsRead = loadTripFlags(tripId, viewerId);
-  const { context, base } = readWindowBase(tripId, viewerId, dates.join(","));
-  const [read, dated, flags] = await Promise.all([base, readDatedExtras(context, dates, viewerId), flagsRead]);
+  const { context, base } = readWindowBase(tripId, viewerId);
+  const heavyRead = context.then((ctx) => {
+    if (typeof ctx === "string") return null;
+    const shown = shownDates(dates, ctx);
+    return readHeavyItemText(ctx, shown).then((text) => ({ shown, text }));
+  });
+  const [read, dated, flags, heavy] = await Promise.all([base, readDatedExtras(context, dates, viewerId), flagsRead, heavyRead]);
   if (read === "missing") return dates.map(() => "invalid" as const);
   if (read === "dateless" || dated === null) return dates.map((d) => (wellFormed(d) ? ("dateless" as const) : ("invalid" as const)));
 
-  const { rows, holidayLines, stayFilesTargets } = read;
-  const shared = { ...read.shared, flags };
+  const { holidayLines, stayFilesTargets } = read;
+  const rows = { ...read.rows, items: applyHeavyItemText(read.rows.items, heavy!.text) };
+  const shared = { ...read.shared, flags, editorBase: buildEditorBase(tripId, rows, read.costs, heavy!.shown) };
   return dates.map((d): DayResult => {
     if (!wellFormed(d)) return "invalid";
     const date = clampDate(d, rows.startDate, rows.endDate);
@@ -314,9 +318,7 @@ export async function getDays(tripId: string, dates: readonly string[], viewerId
 
 /** What every day of one window shares, less its Flags — built once per request's window base. */
 function shareAcrossDays(
-  tripId: string,
   rows: DayRows,
-  costs: CostRow[],
   travel: TravelLookup,
   hopModes: Map<string, HopModeChoice>,
   markedFine: MarkedFineRow[],
@@ -327,7 +329,6 @@ function shareAcrossDays(
   const itemsByDate = new Map<string, number>();
   for (const it of items) if (it.date && countsTowardDay(it)) itemsByDate.set(it.date, (itemsByDate.get(it.date) ?? 0) + 1);
   const windowDates = tripDays(rows.startDate, rows.endDate);
-  const editorBase = buildEditorBase(tripId, rows, costs);
   return {
     today: tripTodayISO(stops, trip.homeTimezone),
     travel,
@@ -336,7 +337,6 @@ function shareAcrossDays(
     stopById,
     itemsByDate,
     windowDates,
-    editorBase,
     stopOptions: stops.map((s) => ({ id: s.id, name: s.name, arriveDate: s.arriveDate, departDate: s.departDate, timezone: s.timezone, sortOrder: s.sortOrder, lat: s.lat, lng: s.lng })),
     line: stopLine({
       days: windowDates,
@@ -350,7 +350,7 @@ function shareAcrossDays(
     }),
   };
 }
-type SharedDays = ReturnType<typeof shareAcrossDays> & { flags: Flag[] };
+type SharedDays = ReturnType<typeof shareAcrossDays> & { flags: Flag[]; editorBase: ReturnType<typeof buildEditorBase> };
 
 /** Pure: the Day view for one date, from its model, the window's shared parts and its Journal rows. */
 function projectDayView(

@@ -370,4 +370,13 @@ describe("buildDayModel (card 3.M)", () => {
     const editor = buildDayEntryEditor(r, buildEditorBase("t1", r, []), { accommodations: [], dayStop: null }, phase);
     expect(editor.readFirst).toBe(expected);
   });
+
+  it("the editor's Item map holds every dated Item unless the dates whose heavy text was read are given", () => {
+    const r = rows({ items: [item({ id: "a", date: "2026-12-10", notes: "A" }), item({ id: "b", date: "2026-12-11", notes: "B" })] });
+    const all = buildEditorBase("t1", r, []).items;
+    expect(Object.keys(all)).toEqual(["a", "b"]);
+    expect(buildEditorBase("t1", r, [], null).items).toEqual(all);
+    expect(buildEditorBase("t1", r, [], ["2026-12-10", "2026-12-11"]).items).toEqual(all);
+    expect(Object.keys(buildEditorBase("t1", r, [], ["2026-12-11"]).items)).toEqual(["b"]);
+  });
 });
