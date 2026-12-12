@@ -18,11 +18,13 @@
  * full save picked up, and the change and Trip day the last save of any kind
  * picked up: what the policy compares to decide whether the now set is due.
  *
- * `savedBuild` is the deploy (NEXT_PUBLIC_BUILD_ID) that save ran under, kept
- * beside `savedAt`. Pages Saved for offline reference that build's CSS/JS
- * chunks, so after a deploy the warmer treats the save as stale and re-warms
- * on the first open. A save from before this field existed has no build and
- * counts as stale too.
+ * `savedBuild` is the deploy (NEXT_PUBLIC_BUILD_ID) that full save ran under,
+ * kept beside `savedAt`, and `nowBuild` the deploy the now set (Home, Plan,
+ * today and tomorrow) was last saved under. Pages Saved for offline reference
+ * their build's CSS/JS chunks, so after a deploy the warmer saves the now set
+ * again on the first open and every page once the full save is 6 hours old.
+ * A save from before these fields existed has no build and counts as another
+ * build.
  */
 
 type OfflineSaveState = "idle" | "saving" | "saved";
@@ -59,6 +61,7 @@ export interface WarmMarks {
   savedStamp: string | null;
   nowStamp: string | null;
   nowDay: string | null;
+  nowBuild: string | null;
 }
 
 const STORAGE_PREFIX = "teepee.offline.savedAt.";
@@ -66,7 +69,7 @@ const BUILD_STORAGE_PREFIX = "teepee.offline.savedBuild.";
 const COUNTS_STORAGE_PREFIX = "teepee.offline.counts.";
 const MARKS_STORAGE_PREFIX = "teepee.offline.stamps.";
 const IDLE: OfflineStatus = { state: "idle", savedAt: null, savedBuild: null, total: null, saved: null, ranAt: null, pagesFailed: false, requestId: 0 };
-const NO_MARKS: WarmMarks = { savedStamp: null, nowStamp: null, nowDay: null };
+const NO_MARKS: WarmMarks = { savedStamp: null, nowStamp: null, nowDay: null, nowBuild: null };
 const NOT_PICKED: WarmPick = { changeStamp: null, today: null };
 
 /** This deploy's build id (inlined by next.config.ts), "dev" when unset. */
@@ -136,8 +139,8 @@ function readMarks(tripId: string): WarmMarks | null {
   try {
     const raw = window.localStorage.getItem(MARKS_STORAGE_PREFIX + tripId);
     if (!raw) return null;
-    const { savedStamp, nowStamp, nowDay } = JSON.parse(raw) as Record<string, unknown>;
-    return { savedStamp: stampOrNull(savedStamp), nowStamp: stampOrNull(nowStamp), nowDay: stampOrNull(nowDay) };
+    const { savedStamp, nowStamp, nowDay, nowBuild } = JSON.parse(raw) as Record<string, unknown>;
+    return { savedStamp: stampOrNull(savedStamp), nowStamp: stampOrNull(nowStamp), nowDay: stampOrNull(nowDay), nowBuild: stampOrNull(nowBuild) };
   } catch {
     return null;
   }
@@ -245,7 +248,7 @@ export function finishWarm(tripId: string, result: WarmResult, at: number = Date
   }
   const build = currentBuildId();
   writeSavedAt(tripId, at, build);
-  writeMarks(tripId, { savedStamp: picked.changeStamp, nowStamp: picked.changeStamp, nowDay: picked.today });
+  writeMarks(tripId, { savedStamp: picked.changeStamp, nowStamp: picked.changeStamp, nowDay: picked.today, nowBuild: build });
   update(tripId, { state: "saved", savedAt: at, savedBuild: build, ...counts });
 }
 
@@ -264,7 +267,7 @@ function shortfallCounts(current: OfflineStatus, run: { total: number; saved: nu
 export function finishPartialWarm(tripId: string, result: WarmResult, picked: WarmPick, at: number = Date.now()): void {
   const pagesFailed = result.pagesFailed > 0;
   // Another tab may have made a full save since this one read the marks: keep its savedStamp.
-  if (!pagesFailed) writeMarks(tripId, { ...(readMarks(tripId) ?? getWarmMarks(tripId)), nowStamp: picked.changeStamp, nowDay: picked.today });
+  if (!pagesFailed) writeMarks(tripId, { ...(readMarks(tripId) ?? getWarmMarks(tripId)), nowStamp: picked.changeStamp, nowDay: picked.today, nowBuild: currentBuildId() });
   const { total, saved } = shortfallCounts(getStatus(tripId), result);
   writeCounts(tripId, total, saved, at, pagesFailed);
   update(tripId, { state: "saved", total, saved, ranAt: at, pagesFailed });

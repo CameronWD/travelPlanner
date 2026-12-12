@@ -742,7 +742,7 @@ describe("OfflineWarmer", () => {
         await advance(1);
         expect(fetched()).toEqual(NOW_SET);
         expect(getStatus("t1")).toMatchObject({ state: "saved", savedAt, total: PAGES.length, saved: PAGES.length, pagesFailed: false });
-        expect(getWarmMarks("t1")).toEqual({ savedStamp: "a", nowStamp: "b", nowDay: TODAY });
+        expect(getWarmMarks("t1")).toEqual({ savedStamp: "a", nowStamp: "b", nowDay: TODAY, nowBuild: currentBuildId() });
       });
 
       it("a second run with the same change fetches nothing", async () => {
@@ -954,7 +954,7 @@ describe("OfflineWarmer", () => {
         await advance(0);
         expect(fetched()).toEqual(PAGES);
         expect(getStatus("t1").savedAt).toBeGreaterThan(savedAt);
-        expect(getWarmMarks("t1")).toEqual({ savedStamp: "b", nowStamp: "b", nowDay: TODAY });
+        expect(getWarmMarks("t1")).toEqual({ savedStamp: "b", nowStamp: "b", nowDay: TODAY, nowBuild: currentBuildId() });
       });
 
       it("more than 6 hours after the last full save with nothing changed fetches nothing", async () => {
@@ -1016,32 +1016,58 @@ describe("OfflineWarmer", () => {
       await vi.waitFor(() => expect(getStatus("t1").savedAt).toBeGreaterThan(savedAt));
     });
 
-    it("re-warms the pages on the first open after a deploy, even inside the 6 hours (final review item 1b)", async () => {
-      stubNavigator({ onLine: true, hasController: true });
-      vi.stubEnv("NEXT_PUBLIC_BUILD_ID", "b2");
-      vi.stubGlobal("caches", { match: vi.fn(async () => new Response("")) });
-      const savedAt = Date.now() - HOUR;
-      markSaved("t1", savedAt, "b1");
+    describe("a new build (spec 2026-12-12 §A)", () => {
+      const TODAY = "2026-12-12";
+      const NOW_SET = ["/trips/t1", "/trips/t1/day/2026-12-12", "/trips/t1/day/2026-12-13", "/trips/t1/plan"];
+      const PAGES = [...NOW_SET, "/trips/t1/summary", "/trips/t1/day/2026-12-14"];
+      const fetched = () => fetchMock.mock.calls.map((c) => c[0]);
+      const oldBuildSave = (ago: number) => {
+        stubNavigator({ onLine: true, hasController: true });
+        vi.stubEnv("NEXT_PUBLIC_BUILD_ID", "b2");
+        vi.stubGlobal("caches", { match: vi.fn(async () => new Response("")) });
+        const at = Date.now() - ago;
+        markSaved("t1", at, "b1");
+        window.localStorage.setItem("teepee.offline.counts.t1", JSON.stringify({ total: PAGES.length, saved: PAGES.length, at, pagesFailed: false }));
+        window.localStorage.setItem("teepee.offline.stamps.t1", JSON.stringify({ savedStamp: "a", nowStamp: "a", nowDay: TODAY, nowBuild: "b1" }));
+        return at;
+      };
 
-      render(<OfflineWarmer tripId="t1" paths={["/trips/t1", "/trips/t1/plan"]} changeStamp={null} />);
+      it("a save under another build made 1 hour ago fetches Home, Plan, today and tomorrow, and opening again fetches nothing", async () => {
+        const savedAt = oldBuildSave(HOUR);
+        const first = render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" today={TODAY} />);
+        await vi.waitFor(() => expect(getWarmMarks("t1").nowBuild).toBe("b2"));
+        expect(fetched()).toEqual(NOW_SET);
+        expect(getStatus("t1")).toMatchObject({ savedAt, savedBuild: "b1" });
 
-      await vi.waitFor(() => expect(getStatus("t1").savedAt).toBeGreaterThan(savedAt));
-      expect(fetchMock).toHaveBeenCalledWith("/trips/t1", { cache: "no-store" });
-      expect(fetchMock).toHaveBeenCalledWith("/trips/t1/plan", { cache: "no-store" });
-      expect(getStatus("t1").savedBuild).toBe("b2");
-      expect(window.localStorage.getItem("teepee.offline.savedBuild.t1")).toBe("b2");
-    });
+        first.unmount();
+        resetOfflineStatus();
+        fetchMock.mockClear();
+        render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" today={TODAY} />);
+        await vi.waitFor(() => expect(postMessage).toHaveBeenCalled());
+        await new Promise((r) => setTimeout(r, 0));
+        expect(fetchMock).not.toHaveBeenCalled();
+      });
 
-    it("treats an old save with no recorded build as stale", async () => {
-      stubNavigator({ onLine: true, hasController: true });
-      vi.stubGlobal("caches", { match: vi.fn(async () => new Response("")) });
-      const savedAt = Date.now() - HOUR;
-      window.localStorage.setItem("teepee.offline.savedAt.t1", String(savedAt));
+      it("a save under another build made 7 hours ago fetches every page", async () => {
+        const savedAt = oldBuildSave(7 * HOUR);
+        render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" today={TODAY} />);
+        await vi.waitFor(() => expect(getStatus("t1").savedAt).toBeGreaterThan(savedAt));
+        expect(fetched()).toEqual(PAGES);
+        expect(getStatus("t1").savedBuild).toBe("b2");
+        expect(window.localStorage.getItem("teepee.offline.savedBuild.t1")).toBe("b2");
+      });
 
-      render(<OfflineWarmer tripId="t1" paths={["/trips/t1/plan"]} changeStamp={null} />);
-
-      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/trips/t1/plan", { cache: "no-store" }));
-      await vi.waitFor(() => expect(getStatus("t1").savedAt).toBeGreaterThan(savedAt));
+      it("an old save with no recorded build, made 1 hour ago, saves the now set only", async () => {
+        stubNavigator({ onLine: true, hasController: true });
+        vi.stubGlobal("caches", { match: vi.fn(async () => new Response("")) });
+        const savedAt = Date.now() - HOUR;
+        window.localStorage.setItem("teepee.offline.savedAt.t1", String(savedAt));
+        window.localStorage.setItem("teepee.offline.stamps.t1", JSON.stringify({ savedStamp: "a", nowStamp: "a", nowDay: TODAY }));
+        render(<OfflineWarmer tripId="t1" paths={PAGES} changeStamp="a" today={TODAY} />);
+        await vi.waitFor(() => expect(getWarmMarks("t1").nowBuild).toBe(currentBuildId()));
+        expect(fetched()).toEqual(NOW_SET);
+        expect(getStatus("t1").savedAt).toBe(savedAt);
+      });
     });
 
     it("skips the automatic warm on a Save-Data connection", async () => {

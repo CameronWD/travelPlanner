@@ -123,9 +123,9 @@ describe("what the last run saved", () => {
     vi.stubEnv("NEXT_PUBLIC_BUILD_ID", "b1");
     finishWarm("t1", DONE, 1_700_000_000_000, { changeStamp: "a1", today: "2026-12-12" });
     expect(getStatus("t1")).toMatchObject({ savedAt: 1_700_000_000_000, savedBuild: "b1" });
-    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "a1", nowDay: "2026-12-12" });
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "a1", nowDay: "2026-12-12", nowBuild: "b1" });
     resetOfflineStatus();
-    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "a1", nowDay: "2026-12-12" });
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "a1", nowDay: "2026-12-12", nowBuild: "b1" });
   });
 
   it("a partial save records only the now set's change and day, never the save time, build or full-save change", () => {
@@ -135,25 +135,34 @@ describe("what the last run saved", () => {
     beginWarm("t1");
     finishPartialWarm("t1", { total: 4, saved: 4, pagesFailed: 0 }, { changeStamp: "b2", today: "2026-12-13" }, 5_000);
     expect(getStatus("t1")).toMatchObject({ state: "saved", savedAt: 1_000, savedBuild: "b1", total: 30, saved: 30, pagesFailed: false });
-    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "b2", nowDay: "2026-12-13" });
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "b2", nowDay: "2026-12-13", nowBuild: "b2" });
     resetOfflineStatus();
     expect(getStatus("t1")).toMatchObject({ savedAt: 1_000, savedBuild: "b1", total: 30, saved: 30 });
-    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "b2", nowDay: "2026-12-13" });
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "b2", nowDay: "2026-12-13", nowBuild: "b2" });
+  });
+
+  it("a partial save under a new build moves nowBuild and leaves savedBuild and savedAt", () => {
+    vi.stubEnv("NEXT_PUBLIC_BUILD_ID", "b1");
+    finishWarm("t1", DONE, 1_000, { changeStamp: "a1", today: "2026-12-12" });
+    vi.stubEnv("NEXT_PUBLIC_BUILD_ID", "b2");
+    finishPartialWarm("t1", DONE, { changeStamp: "a1", today: "2026-12-12" }, 5_000);
+    expect(getWarmMarks("t1").nowBuild).toBe("b2");
+    expect(getStatus("t1")).toMatchObject({ savedAt: 1_000, savedBuild: "b1" });
   });
 
   it("a partial save keeps a full-save mark another tab stored since this one read the marks", () => {
     finishWarm("t1", DONE, 1_000, { changeStamp: "a1", today: "2026-12-12" });
-    window.localStorage.setItem("teepee.offline.stamps.t1", JSON.stringify({ savedStamp: "c3", nowStamp: "c3", nowDay: "2026-12-12" }));
+    window.localStorage.setItem("teepee.offline.stamps.t1", JSON.stringify({ savedStamp: "c3", nowStamp: "c3", nowDay: "2026-12-12", nowBuild: "b0" }));
     finishPartialWarm("t1", DONE, { changeStamp: "b2", today: "2026-12-12" }, 2_000);
-    expect(JSON.parse(window.localStorage.getItem("teepee.offline.stamps.t1")!)).toEqual({ savedStamp: "c3", nowStamp: "b2", nowDay: "2026-12-12" });
-    expect(getWarmMarks("t1")).toEqual({ savedStamp: "c3", nowStamp: "b2", nowDay: "2026-12-12" });
+    expect(JSON.parse(window.localStorage.getItem("teepee.offline.stamps.t1")!)).toEqual({ savedStamp: "c3", nowStamp: "b2", nowDay: "2026-12-12", nowBuild: currentBuildId() });
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: "c3", nowStamp: "b2", nowDay: "2026-12-12", nowBuild: currentBuildId() });
   });
 
   it("a partial save that lost a page records the failure against the full count and none of the stamps", () => {
     finishWarm("t1", { total: 30, saved: 30, pagesFailed: 0 }, 1_000, { changeStamp: "a1", today: "2026-12-12" });
     finishPartialWarm("t1", { total: 4, saved: 3, pagesFailed: 1 }, { changeStamp: "b2", today: "2026-12-12" }, 5_000);
     expect(getStatus("t1")).toMatchObject({ savedAt: 1_000, total: 30, saved: 29, ranAt: 5_000, pagesFailed: true });
-    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "a1", nowDay: "2026-12-12" });
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "a1", nowDay: "2026-12-12", nowBuild: currentBuildId() });
     resetOfflineStatus();
     expect(getStatus("t1").pagesFailed).toBe(true);
   });
@@ -161,15 +170,20 @@ describe("what the last run saved", () => {
   it("a full save that lost a page records none of the stamps", () => {
     finishWarm("t1", DONE, 1_000, { changeStamp: "a1", today: "2026-12-12" });
     finishWarm("t1", { total: 3, saved: 2, pagesFailed: 1 }, 2_000, { changeStamp: "b2", today: "2026-12-13" });
-    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "a1", nowDay: "2026-12-12" });
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "a1", nowDay: "2026-12-12", nowBuild: currentBuildId() });
+  });
+
+  it("a stored mark without nowBuild reads it as null", () => {
+    window.localStorage.setItem("teepee.offline.stamps.t1", JSON.stringify({ savedStamp: "a1", nowStamp: "a1", nowDay: "2026-12-12" }));
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: "a1", nowStamp: "a1", nowDay: "2026-12-12", nowBuild: null });
   });
 
   it("a save from before the stamps were kept reads them as null", () => {
     window.localStorage.setItem("teepee.offline.savedAt.t1", "1000");
     window.localStorage.setItem("teepee.offline.counts.t1", JSON.stringify({ total: 3, saved: 3, at: 1000, pagesFailed: false, pagesStale: true }));
-    expect(getWarmMarks("t1")).toEqual({ savedStamp: null, nowStamp: null, nowDay: null });
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: null, nowStamp: null, nowDay: null, nowBuild: null });
     window.localStorage.setItem("teepee.offline.stamps.t2", "not json");
-    expect(getWarmMarks("t2")).toEqual({ savedStamp: null, nowStamp: null, nowDay: null });
+    expect(getWarmMarks("t2")).toEqual({ savedStamp: null, nowStamp: null, nowDay: null, nowBuild: null });
   });
 
   it("a first run with a failed page has no savedAt, and survives a reload as saved", () => {
@@ -291,7 +305,7 @@ describe("forgetOfflineSaves", () => {
     forgetOfflineSaves();
 
     expect(window.localStorage.getItem("teepee.offline.stamps.t1")).toBeNull();
-    expect(getWarmMarks("t1")).toEqual({ savedStamp: null, nowStamp: null, nowDay: null });
+    expect(getWarmMarks("t1")).toEqual({ savedStamp: null, nowStamp: null, nowDay: null, nowBuild: null });
   });
 
   it("does not throw when storage is blocked", () => {

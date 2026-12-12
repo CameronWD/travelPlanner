@@ -22,6 +22,7 @@ function input(overrides: Partial<WarmPolicyInput> = {}): WarmPolicyInput {
     cached: new Set(PAGES),
     forced: false,
     sameBuild: true,
+    nowSameBuild: true,
     pagesFailed: false,
     now: NOW,
     savedAt: NOW - HOUR,
@@ -51,8 +52,24 @@ describe("planWarm", () => {
     expect(planWarm(input({ forced: true }))).toEqual(FULL);
   });
 
-  it("a new build: every page, full", () => {
-    expect(planWarm(input({ sameBuild: false }))).toEqual(FULL);
+  it("a new build, saved 1 hour ago: Home, Plan, today and tomorrow", () => {
+    expect(planWarm(input({ sameBuild: false, nowSameBuild: false }))).toEqual(NOW_PAGES);
+  });
+
+  it("a new build whose now-set was already re-saved: nothing", () => {
+    expect(planWarm(input({ sameBuild: false, nowSameBuild: true }))).toEqual(NOTHING);
+  });
+
+  it("a new build, saved 7 hours ago, nothing changed: every page, full", () => {
+    expect(planWarm(input({ sameBuild: false, nowSameBuild: false, savedAt: NOW - 7 * HOUR }))).toEqual(FULL);
+  });
+
+  it("a new build, saved exactly 6 hours ago: every page, full", () => {
+    expect(planWarm(input({ sameBuild: false, savedAt: NOW - 6 * HOUR }))).toEqual(FULL);
+  });
+
+  it("the same build, saved 7 hours ago, nothing changed: still nothing", () => {
+    expect(planWarm(input({ savedAt: NOW - 7 * HOUR }))).toEqual(NOTHING);
   });
 
   it("the last run lost a page: every page, full", () => {
@@ -123,7 +140,7 @@ describe("isFullSave", () => {
 
   it.each<[string, Partial<WarmPolicyInput>]>([
     ["Save now", { forced: true }],
-    ["a new build", { sameBuild: false }],
+    ["a new build, saved 7 hours ago", { sameBuild: false, savedAt: NOW - 7 * HOUR }],
     ["never saved", { savedAt: null }],
     ["the last run lost a page", { pagesFailed: true }],
     ["saved 25 hours ago", { savedAt: NOW - 25 * HOUR }],
@@ -138,6 +155,7 @@ describe("isFullSave", () => {
     ["changed, saved 1 hour ago", { changeStamp: "b2" }],
     ["nothing changed, saved 7 hours ago", { savedAt: NOW - 7 * HOUR }],
     ["the day rolled over", { nowDay: "2026-12-11" }],
+    ["a new build, saved 1 hour ago", { sameBuild: false, nowSameBuild: false }],
   ])("is false for %s", (_case, overrides) => {
     expect(full(overrides)).toBe(false);
   });
