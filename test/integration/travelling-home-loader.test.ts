@@ -90,4 +90,17 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Today and the Day view agree (
       [null, true],
     ]);
   });
+  it("the editor map holds today's and tomorrow's Items with their notes, and no Item further out", async () => {
+    const day = (n: number) => addDays(today, n);
+    for (const [n, title] of [[0, "IT Belvedere"], [1, "IT Brunch"], [3, "IT Far day"]] as const) {
+      if (n === 0) await db.item.updateMany({ where: { tripId: TRIP_ID, title }, data: { notes: `IT notes ${title}` } });
+      else await db.item.create({ data: { tripId: TRIP_ID, stopId: STOP_ID, title, category: "FOOD", date: day(n), startTime: "08:00", address: "IT Graben 1", notes: `IT notes ${title}`, sortOrder: 0 } });
+    }
+    const home = await loadTravellingHome(TRIP_ID, PLANNER);
+    if (home.kind !== "dated") throw new Error(home.kind);
+    const byTitle = (t: string) => Object.values(home.editor.items).find((i) => i.title === t);
+    expect(byTitle("IT Belvedere")?.notes).toBe("IT notes IT Belvedere");
+    expect(byTitle("IT Brunch")).toMatchObject({ date: day(1), startTime: "08:00", address: "IT Graben 1", notes: "IT notes IT Brunch" });
+    expect(byTitle("IT Far day")).toBeUndefined();
+  });
 });

@@ -370,4 +370,20 @@ describe("buildDayModel (card 3.M)", () => {
     const editor = buildDayEntryEditor(r, buildEditorBase("t1", r, []), { accommodations: [], dayStop: null }, phase);
     expect(editor.readFirst).toBe(expected);
   });
+
+  it("the editor's Item map holds every dated Item unless the ids whose heavy text was read are given", () => {
+    const r = rows({ items: [item({ id: "a", date: "2026-12-10", notes: "A" }), item({ id: "b", date: "2026-12-11", notes: "B" })] });
+    const all = buildEditorBase("t1", r, []).items;
+    expect(Object.keys(all)).toEqual(["a", "b"]);
+    expect(buildEditorBase("t1", r, [], null).items).toEqual(all);
+    expect(buildEditorBase("t1", r, [], new Set(["a", "b"])).items).toEqual(all);
+    expect(Object.keys(buildEditorBase("t1", r, [], new Set(["b"])).items)).toEqual(["b"]);
+  });
+
+  it("an Item on a shown date whose text was not read is left out of the editor's Item map", () => {
+    const r = rows({ items: [item({ id: "moved", date: "2026-12-11", notes: null }), item({ id: "read", date: "2026-12-11", notes: "Bring cash" })] });
+    const items = buildEditorBase("t1", r, [], new Set(["read"])).items;
+    expect(Object.keys(items)).toEqual(["read"]);
+    expect(items.read.notes).toBe("Bring cash");
+  });
 });

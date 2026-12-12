@@ -151,6 +151,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("MCP narrow reads (real Postgre
     // Same as get_trip_plan's day: both go through toMcpDayItem.
     const tour = day.timeline.find((e) => e.kind === "item" && e.item.id === TOUR);
     expect(tour).toMatchObject({ item: { bookingState: "TO_BOOK", bookBy: "2027-05-20" } });
+    expect(JSON.stringify(day)).toContain("Be early");
     expect(day.timeline.some((e) => e.kind === "item" && e.item.id === FORK_ITEM)).toBe(false);
   });
 

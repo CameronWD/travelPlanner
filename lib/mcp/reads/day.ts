@@ -86,6 +86,7 @@ export async function loadDayForMcp(tripId: string, date: string): Promise<McpDa
   // (entities.ts) — so a thing owned by a rough Stop still gets its real name.
   const read = await readDayRows(tripId, user.id, async () =>
     db.stop.findMany({ where: { tripId, ...REAL_PLAN }, select: { id: true, name: true } }),
+    () => [date],
   );
   if (read === "missing") notFound();
   // A start with no end is still "no dates yet" for get_day: readDayRows
@@ -145,7 +146,7 @@ export async function loadDayForMcp(tripId: string, date: string): Promise<McpDa
   });
 
   const dayItems = rows.items.filter((it) => it.date === date);
-  const lookup = await loadTravelLookupFor({ items: dayItems, stops: rows.stops, transports: rows.transports, home: homePointOf(rows.trip), hopModes });
+  const lookup = await loadTravelLookupFor({ items: dayItems, stops: rows.stops, transports: rows.transports, home: homePointOf(rows.trip), hopModes }, undefined, { polyline: false });
   const hops = resolvedPlanHops({
     dayItems,
     stops: rows.stops,

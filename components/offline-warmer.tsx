@@ -42,12 +42,13 @@ function hasController(): boolean {
  *
  * Which pages a run fetches is lib/offline-warm-policy.ts (spec 2026-12-11
  * batch 4). Every page (a full save) when: "Save again" in Settings bumped
- * `requestId`; the save was made under a different build (its pages point at
- * that deploy's chunks); a page failed last time; there is no save; the last
- * full save is over 6 hours old and the Trip changed since it; or it is over
- * 24 hours old. Otherwise only Home, Plan, today and tomorrow when the Trip
- * changed (`changeStamp`, the newest Activity row) since they were last saved
- * or the Trip's day rolled over, plus any page missing from the cache (spec
+ * `requestId`; a page failed last time; there is no save; the last full save is
+ * over 6 hours old and the Trip changed since it or it was made under a
+ * different build; or it is over 24 hours old. Otherwise only Home, Plan,
+ * today and tomorrow when the Trip changed (`changeStamp`, the newest
+ * Activity row) since they were last saved, the Trip's day rolled over, or
+ * they were saved under a different build (their pages point at that
+ * deploy's chunks), plus any page missing from the cache (spec
  * 2026-10-06 §T). The automatic run skips everything on a connection that
  * asks to save data. Attachments and the cover keep their own already-cached
  * check on every run.
@@ -121,13 +122,15 @@ export function OfflineWarmer({ tripId, paths, changeStamp, today = null }: { tr
         const u = new URL(p, window.location.origin).toString();
         return !isAttachmentRoute(u) && !isCoverRoute(u);
       });
+      const marks = getWarmMarks(tripId);
       const decision = {
         forced,
         sameBuild,
+        nowSameBuild: marks.nowBuild === currentBuildId(),
         pagesFailed: saved.pagesFailed,
         now: Date.now(),
         savedAt: saved.savedAt,
-        ...getWarmMarks(tripId),
+        ...marks,
         changeStamp: picked.changeStamp,
         today,
       };

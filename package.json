@@ -9,6 +9,7 @@
     "dev": "next dev",
     "dev:audit": "NODE_OPTIONS='--require ./scripts/share-audit/fake-clock.cjs' SHARE_AUDIT_CLOCK_FILE=audit/clock next dev -p 3000",
     "build": "next build",
+    "build:local": "DATABASE_URL=postgresql://trip:trip@localhost:5432/trip DIRECT_URL=postgresql://trip:trip@localhost:5432/trip next build",
     "start": "next start",
     "lint": "eslint",
     "knip": "knip --include files,exports,types",

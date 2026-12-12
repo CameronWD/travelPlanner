@@ -483,7 +483,7 @@ export function planTravelKeys(
     accommodations?: StartAccommodationRow[];
   },
   now: Date,
-  opts: { purpose?: KeyPurpose } = {},
+  opts: { purpose?: KeyPurpose; legs?: boolean } = {},
 ): Set<string> {
   const stopsById = hopStopsById(plan.stops);
   const planTransports = plan.transports.map(toPlanTransport);
@@ -503,8 +503,10 @@ export function planTravelKeys(
       if (start) for (const k of hopKeys(start.from, start.to, start.localMode, start.departure, now, opts.purpose)) keys.add(k);
     }
   }
-  for (const leg of routedLegs(planTransports, stopsById, plan.home)) {
-    if (!samePoint(leg.from, leg.to)) keys.add(legKey(leg.routeMode, leg.from, leg.to));
+  if (opts.legs !== false) {
+    for (const leg of routedLegs(planTransports, stopsById, plan.home)) {
+      if (!samePoint(leg.from, leg.to)) keys.add(legKey(leg.routeMode, leg.from, leg.to));
+    }
   }
   return keys;
 }

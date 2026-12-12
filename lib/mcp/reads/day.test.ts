@@ -84,6 +84,13 @@ describe("loadDayForMcp", () => {
     const hopRows = (items: DayRows["items"]): DayRows => ({ ...rows, stops: [{ ...rows.stops[0], localTravelMode: "DRIVE" }], items });
     const ok = (minutes: number, distanceM: number) => ({ status: "OK", minutes, distanceM, polyline: null });
 
+    it("reads travel times without route lines: none reaches the day it returns", async () => {
+      readDayRows.mockResolvedValue({ rows: hopRows([at("a", A, "09:00"), at("b", B, "10:00")]), visibility: {}, alongside: [] });
+      await loadDayForMcp("trip-1", "2027-06-02");
+      expect(loadTravelLookupFor).toHaveBeenCalledTimes(1);
+      expect(loadTravelLookupFor).toHaveBeenCalledWith(expect.anything(), undefined, { polyline: false });
+    });
+
     it("carries a real walk, a real drive and an estimated hop", async () => {
       readDayRows.mockResolvedValue({ rows: hopRows([at("a", A, "09:00"), at("b", B, "10:00"), at("c", C, "11:00"), at("d", D, "12:00")]), visibility: {}, alongside: [] });
       loadTravelLookupFor.mockResolvedValue(
@@ -107,7 +114,7 @@ describe("loadDayForMcp", () => {
       const day = await loadDayForMcp("trip-1", "2027-06-02");
       if ("success" in day) throw new Error("expected a day");
       expect(day.hops).toEqual([expect.objectContaining({ fromItemId: "c", toItemId: "d", mode: "walk", setByHand: true, estimated: true })]);
-      expect(loadTravelLookupFor).toHaveBeenCalledWith(expect.objectContaining({ hopModes: new Map([["c|d", "WALK"]]) }));
+      expect(loadTravelLookupFor).toHaveBeenCalledWith(expect.objectContaining({ hopModes: new Map([["c|d", "WALK"]]) }), undefined, { polyline: false });
     });
 
     it("lists a hand-set pair that only the timed order makes, after its Flag has cleared", async () => {
@@ -149,7 +156,8 @@ describe("loadDayForMcp", () => {
 
   it("reads the day as the Day view assembles it, the viewer's Surprise masking included", async () => {
     const day = await loadDayForMcp("trip-1", "2027-06-02");
-    expect(readDayRows).toHaveBeenCalledWith("trip-1", "u1", expect.any(Function));
+    expect(readDayRows).toHaveBeenCalledWith("trip-1", "u1", expect.any(Function), expect.any(Function));
+    expect((readDayRows.mock.calls[0][3] as () => string[])()).toEqual(["2027-06-02"]);
     expect(day).toMatchObject({
       date: "2027-06-02", dayNumber: 2, totalDays: 4, dayTitle: "Ribeira day", travelDay: false,
       stop: { id: "s1", name: "Porto", timezone: "Europe/Lisbon", surprise: null },

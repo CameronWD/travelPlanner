@@ -16,6 +16,14 @@
  * titled "Surprise". Done once per read, so every date assembled from these
  * rows is masked the same way.
  *
+ * Heavy Item text (notes, opening hours, try list, booking, link, end
+ * address) is most of the bytes of the dated Items. A caller that passes
+ * `heavyDates` gets it only for Items on those dates, in a second Item read
+ * of the same wave (`readHeavyItemText`) under the same Surprise fragments;
+ * every other dated Item carries those six fields as null, and the ids whose
+ * text was read come back as `heavyIdsRead`. A caller that reads the text later merges it
+ * with `applyHeavyItemText`. Omitted, every dated Item carries them.
+ *
  * `alongside` is the caller's own reads (the Day view's Costs and stay files;
  * Today's whole Costs, slug and holidays), run in the same wave. The Day
  * view's Journal entries and Snacks are read outside `readDayRows`.
@@ -76,27 +84,58 @@ const readDayStops = cache(
       .then((rows) => rows),
 );
 
+const HEAVY_ITEM_SELECT = { notes: true, openingHours: true, tryList: true, booking: true, link: true, endAddress: true } as const;
+
+const NO_HEAVY_TEXT = { notes: null, openingHours: null, tryList: null, booking: null, link: null, endAddress: null };
+
+type HeavyItemText = Map<string, Pick<DayRows["items"][number], keyof typeof NO_HEAVY_TEXT>>;
+
+// Same plan scope and Surprise fragments as the dated Items read, so a hidden Item's text never leaves the database.
+export async function readHeavyItemText(ctx: DayReadContext, dates: readonly string[]): Promise<HeavyItemText> {
+  if (dates.length === 0) return new Map();
+  const rows = await db.item.findMany({
+    where: { tripId: ctx.tripId, ...REAL_PLAN, date: { in: [...dates] }, ...ctx.visibility.where.item },
+    select: { id: true, ...HEAVY_ITEM_SELECT },
+  });
+  return new Map(rows.map(({ id, ...text }) => [id, withTryList(withOpeningHours(text))]));
+}
+
+export function applyHeavyItemText(items: DayRows["items"], heavy: HeavyItemText): DayRows["items"] {
+  return items.map((it) => {
+    const text = heavy.get(it.id);
+    return text ? { ...it, ...text } : it;
+  });
+}
+
 export async function readDayRows<X>(
   tripId: string,
   viewerId: string | null,
   alongside: (ctx: DayReadContext) => Promise<X>,
-): Promise<"missing" | "dateless" | { rows: DayRows; visibility: SurpriseVisibility; alongside: X }> {
+  heavyDates?: (ctx: DayReadContext) => readonly string[] | Promise<readonly string[]>,
+): Promise<"missing" | "dateless" | { rows: DayRows; visibility: SurpriseVisibility; alongside: X; heavyIdsRead: ReadonlySet<string> | null }> {
   const ctx = await readDayContext(tripId, viewerId);
   if (typeof ctx === "string") return ctx;
   const { trip, startDate, endDate, visibility: v, stopRows } = ctx;
 
-  const [stops, itemRows, transports, accommodations, wishlist, attachments, chapters, dayTitles, thingsToDo, extra] = await Promise.all([
+  const lightItemSelect = {
+    id: true, title: true, category: true, date: true, startTime: true, endTime: true, sortOrder: true, stopId: true,
+    lat: true, lng: true, placeId: true, endLat: true, endLng: true, endPlaceId: true, address: true, hiddenFromShares: true, photoAttachmentId: true,
+    slotTime: true, arriveByMinutes: true, refundable: true,
+    bookingState: true, bookingStateSet: true, nothingToAttach: true, bookBy: true, skipped: true,
+  } as const;
+  const datedItems = db.item.findMany({
+    where: { tripId, ...REAL_PLAN, date: { not: null }, ...v.where.item },
+    orderBy: [...ITEM_HOP_ORDER],
+    select: heavyDates ? lightItemSelect : { ...lightItemSelect, ...HEAVY_ITEM_SELECT },
+  });
+  const heavyText = heavyDates
+    ? Promise.resolve(heavyDates(ctx)).then((dates) => readHeavyItemText(ctx, dates))
+    : null;
+
+  const [stops, itemRows, heavy, transports, accommodations, wishlist, attachments, chapters, dayTitles, thingsToDo, extra] = await Promise.all([
     stopRows,
-    db.item.findMany({
-      where: { tripId, ...REAL_PLAN, date: { not: null }, ...v.where.item },
-      orderBy: [...ITEM_HOP_ORDER],
-      select: {
-        id: true, title: true, category: true, date: true, startTime: true, endTime: true, sortOrder: true, stopId: true,
-        lat: true, lng: true, placeId: true, endAddress: true, endLat: true, endLng: true, endPlaceId: true, address: true, link: true, booking: true, notes: true, hiddenFromShares: true, photoAttachmentId: true,
-        slotTime: true, arriveByMinutes: true, refundable: true, openingHours: true, tryList: true,
-        bookingState: true, bookingStateSet: true, nothingToAttach: true, bookBy: true, skipped: true,
-      },
-    }),
+    datedItems,
+    heavyText,
     db.transport.findMany({
       where: { tripId, ...REAL_PLAN },
       orderBy: { sortOrder: "asc" },
@@ -150,8 +189,13 @@ export async function readDayRows<X>(
   ]);
 
   const placeholders = v.placeholderItems.filter((p) => p.forkId === null && p.date !== null);
+  const realItems = itemRows.map((it) => ({
+    ...withTryList(withOpeningHours({ ...NO_HEAVY_TEXT, ...it })),
+    bookingState: it.bookingState as BookingState,
+    surprise: v.views.items.get(it.id) ?? null,
+  }));
   const items: DayRows["items"] = [
-    ...itemRows.map((it) => ({ ...withTryList(withOpeningHours(it)), bookingState: it.bookingState as BookingState, surprise: v.views.items.get(it.id) ?? null })),
+    ...(heavy ? applyHeavyItemText(realItems, heavy) : realItems),
     ...placeholders.map((p) => ({
       id: p.id, title: p.title, category: p.category, date: p.date, startTime: p.startTime, endTime: p.endTime,
       sortOrder: p.sortOrder, stopId: p.stopId, lat: p.lat, lng: p.lng, placeId: p.placeId, address: p.address, endAddress: p.endAddress, endLat: p.endLat, endLng: p.endLng, endPlaceId: p.endPlaceId, link: p.link,
@@ -174,5 +218,7 @@ export async function readDayRows<X>(
     },
     visibility: v,
     alongside: extra,
+    // A placeholder is built whole, with no text left to read, so its dialog has nothing to wipe.
+    heavyIdsRead: heavy ? new Set([...heavy.keys(), ...placeholders.map((p) => p.id)]) : null,
   };
 }

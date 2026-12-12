@@ -81,13 +81,18 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
       openDay,
     ]);
     return { costs, slug, holidayLines: holidays, openDay: open };
-  });
+  }, (ctx) =>
+    ctx.stopRows.then((rows) => {
+      const today = effectiveTodayISO(tripTodayISO(rows, ctx.trip.homeTimezone), ctx.startDate, ctx.endDate);
+      return [today, addDays(today, 1)];
+    }),
+  );
   if (read === "missing") notFound();
   // A date-less trip has no calendar to anchor "today" against — the Phase
   // renders its empty treatment.
   if (read === "dateless") return { kind: "no-dates" as const };
 
-  const { rows, visibility: v, alongside: { costs, slug, holidayLines, openDay } } = read;
+  const { rows, visibility: v, heavyIdsRead, alongside: { costs, slug, holidayLines, openDay } } = read;
   const { trip, startDate, endDate, stops, items, transports, accommodations, chapters } = rows;
   const base = tripPath(slug);
 
@@ -112,6 +117,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
       tripId,
       rows,
       costs.filter((c) => c.ownerId && !hiddenOwners.has(c.ownerId) && (c.ownerType === "ITEM" || c.ownerType === "TRANSPORT" || c.ownerType === "ACCOMMODATION")),
+      heavyIdsRead,
     ),
     day,
     computeTripPhase({ startDate, endDate, today }),
@@ -283,10 +289,13 @@ async function loadTravellingExtrasUncached(tripId: string, userId: string | nul
   const { rows, costs, openDay, hiddenStopIds } = lead.forExtras;
   const { trip, startDate, endDate, stops, items, transports, accommodations } = rows;
   const { effectiveDate } = lead;
-  const [travel, todaysJournal] = await Promise.all([
-    loadTravelLookupFor({ items, stops, transports, home: homePointOf(trip), hopModes, accommodations }),
+  const travelInput = { stops, transports, home: homePointOf(trip), hopModes, accommodations };
+  const [wholeTrip, todaysLines, todaysJournal] = await Promise.all([
+    loadTravelLookupFor({ items, ...travelInput }, new Date(), { polyline: false }),
+    loadTravelLookupFor({ items: items.filter((it) => it.date === effectiveDate), ...travelInput }, new Date(), { legs: false }),
     openDay ? loadTodaysJournal(tripId, openDay.date, openDay.viewerId) : null,
   ]);
+  const travel = new Map([...wholeTrip, ...todaysLines]);
   const todaysSnacks =
     openDay && snacksWaiting !== null
       ? { waiting: snacksWaiting, stopOptions: visibleSnackStopOptions(openDay.date, { stops: openDay.rows, hiddenStopIds }) }

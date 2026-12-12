@@ -1119,8 +1119,8 @@ describe("PhaseTravelling — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
 
     expect(loadSurpriseVisibilityMock).toHaveBeenCalledWith("trip-1", "u-viewer");
     expect(loadSurpriseVisibilityMock.mock.invocationCallOrder[0]).toBeLessThan(stopFindManyMock.mock.invocationCallOrder[0]);
-    // Dated Items, Wishlist ideas and things to do: all three Item reads.
-    expect(itemFindManyMock).toHaveBeenCalledTimes(3);
+    // Dated Items, their heavy text, Wishlist ideas and things to do: all four Item reads.
+    expect(itemFindManyMock).toHaveBeenCalledTimes(4);
     for (const [arg] of itemFindManyMock.mock.calls) expect(arg.where).toMatchObject(MARKER_WHERE.item);
     expect(accommodationFindManyMock.mock.calls[0][0].where).toMatchObject(MARKER_WHERE.accommodation);
     // Costs are read whole: money stays in spend so far (CONTEXT.md Surprise).

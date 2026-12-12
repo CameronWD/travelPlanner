@@ -618,6 +618,77 @@ describe("getDays — hops", () => {
     ]);
   });
 
+  describe("route lines are read only for the days shown", () => {
+    const onDay = (id: string, date: string, startTime: string, lat: number) => ({ ...datedItem(id, date, startTime), lat, lng: 7.75 });
+    const pair = (date: string, a: string, b: string, lat: number) => [onDay(a, date, "09:00", lat), onDay(b, date, "11:00", lat + 0.002)];
+    const walkOf = (lat: number) => routeKey("WALK", { lat, lng: 7.75 }, { lat: lat + 0.002, lng: 7.75 });
+    const readsWithLines = () =>
+      travelTimeFindManyMock.mock.calls.map(([a]) => a as { where: { key: { in: string[] } }; select: Record<string, boolean> }).filter((a) => a.select.polyline);
+    const readsWithoutLines = () =>
+      travelTimeFindManyMock.mock.calls.map(([a]) => a as { where: { key: { in: string[] } }; select: Record<string, boolean> }).filter((a) => !a.select.polyline);
+
+    beforeEach(() => {
+      itemFindManyMock.mockImplementation(async ({ where }: { where: Where }) => {
+        if (where.date === null && where.stopId === null) return WISHLIST;
+        if (where.date === null && typeof where.stopId === "object" && where.stopId !== null) return THINGS_TO_DO;
+        return [...pair("2026-12-11", "a1", "a2", 48.57), ...pair("2026-12-12", "b1", "b2", 48.58)];
+      });
+      travelTimeFindManyMock.mockImplementation(async ({ where, select }: { where: { key: { in: string[] } }; select: Record<string, boolean> }) =>
+        [[walkOf(48.57), "line-d11", 5], [walkOf(48.58), "line-d12", 7]].flatMap(([key, line, minutes]) =>
+          where.key.in.includes(key as string) ? [{ key, status: "OK", minutes, distanceM: 300, ...(select.polyline ? { polyline: line } : {}) }] : [],
+        ),
+      );
+    });
+
+    it("the whole Trip is read for minutes only, and route lines only for the shown day's hops", async () => {
+      await loadDay("2026-12-11");
+      const [noLines] = readsWithoutLines();
+      expect(noLines.where.key.in).toEqual(expect.arrayContaining([walkOf(48.57), walkOf(48.58)]));
+      const lines = readsWithLines();
+      expect(lines).toHaveLength(1);
+      expect(lines[0].where.key.in).toContain(walkOf(48.57));
+      expect(lines[0].where.key.in).not.toContain(walkOf(48.58));
+    });
+
+    it("the shown day's hops draw their route line and still carry their minutes", async () => {
+      const d = await loadDay("2026-12-11");
+      expect(d.dayMap.hops?.find((h) => h.fromId === "a1" && h.toId === "a2")).toMatchObject({ polyline: "line-d11", estimated: false, minutes: 5 });
+    });
+
+    it("a day not shown keeps its minutes and loses no hop, only its route line is left unread", async () => {
+      const only11 = await loadDay("2026-12-11");
+      expect(only11.dayMap.hops?.find((h) => h.fromId === "a1")).toMatchObject({ polyline: "line-d11", minutes: 5 });
+      expect(readsWithLines().flatMap((a) => a.where.key.in)).not.toContain(walkOf(48.58));
+      expect(readsWithoutLines().flatMap((a) => a.where.key.in)).toContain(walkOf(48.58));
+      const only12 = await loadDay("2026-12-12");
+      expect(only12.dayMap.hops?.find((h) => h.fromId === "b1")).toMatchObject({ polyline: "line-d12", minutes: 7 });
+    });
+
+    describe("with Transport legs", () => {
+      const P = { ...STRASBOURG, lat: 48.57, lng: 7.75 };
+      const Q = { ...COLMAR, lat: 48.572, lng: 7.75 };
+      const walkTransport = (id: string, fromStopId: string, toStopId: string) => ({ ...TRAIN, id, mode: "WALK", fromStopId, toStopId, depAt: new Date("2026-12-14T09:00:00Z"), arrAt: new Date("2026-12-14T09:30:00Z") });
+      const legOnly = routeKey("WALK", { lat: 48.572, lng: 7.75 }, { lat: 48.0794, lng: 7.3585 });
+
+      beforeEach(() => {
+        stopFindManyMock.mockResolvedValue([P, Q, { ...COLMAR, id: "s-far", lat: 48.0794, lng: 7.3585 }]);
+        transportFindManyMock.mockResolvedValue([walkTransport("t-same", P.id, Q.id), walkTransport("t-only", Q.id, "s-far")]);
+      });
+
+      it("a leg's own route line is not read for the shown days, though its minutes still are", async () => {
+        await loadDay("2026-12-11");
+        expect(readsWithLines().flatMap((a) => a.where.key.in)).not.toContain(legOnly);
+        expect(readsWithoutLines().flatMap((a) => a.where.key.in)).toContain(legOnly);
+      });
+
+      it("a shown hop whose key equals a leg's key keeps its route line", async () => {
+        const d = await loadDay("2026-12-11");
+        expect(readsWithLines().flatMap((a) => a.where.key.in)).toContain(walkOf(48.57));
+        expect(d.dayMap.hops?.find((h) => h.fromId === "a1" && h.toId === "a2")).toMatchObject({ polyline: "line-d11", minutes: 5 });
+      });
+    });
+  });
+
   it("a hop touching a hidden Surprise is not listed (the placeholder has no place)", async () => {
     useItems([located[0], { ...located[1], lat: null, lng: null, title: "Surprise" }, located[2]]);
     const d = await loadDay("2026-12-11");
@@ -651,7 +722,7 @@ describe("getDays — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
   it("spreads the fragments into every Item read, Accommodations, Attachments, Costs and Day titles", async () => {
     surprised();
     await loadDay("2026-12-14");
-    expect(whereOf(itemFindManyMock)).toHaveLength(3);
+    expect(whereOf(itemFindManyMock)).toHaveLength(4);
     for (const w of whereOf(itemFindManyMock)) expect(w).toMatchObject(MARKER_WHERE.item);
     expect(itemGroupByMock).not.toHaveBeenCalled();
     expect(whereOf(accommodationFindManyMock)[0]).toMatchObject(MARKER_WHERE.accommodation);
@@ -757,7 +828,7 @@ describe("getDays — the carousel window in one read (NAV-05)", () => {
     expect(days.map(dateOf)).toEqual(["2026-12-12", "2026-12-11", "2026-12-13"]);
     for (const m of [tripFindUniqueMock, loadSurpriseVisibilityMock, stopFindManyMock, transportFindManyMock, accommodationFindManyMock, costFindManyMock, chapterFindManyMock, dayTitleFindManyMock, journalEntryFindManyMock])
       expect(m).toHaveBeenCalledTimes(1);
-    expect(itemFindManyMock).toHaveBeenCalledTimes(3); // dated, Wishlist ideas, things to do
+    expect(itemFindManyMock).toHaveBeenCalledTimes(4); // dated, Wishlist ideas, things to do, then this call's heavy text
     expect(itemGroupByMock).not.toHaveBeenCalled();
     expect(journalEntryFindManyMock.mock.calls[0][0].where).toEqual({ tripId: TRIP_ID, date: { in: ["2026-12-12", "2026-12-11", "2026-12-13"] } });
     const photoReads = attachmentFindManyMock.mock.calls.map(([a]) => (a as { where: Where }).where).filter((w) => w.targetType === "JOURNAL");
@@ -841,7 +912,7 @@ describe("getDays — the ring reuses the near days' whole-trip reads (memoised 
     window();
   });
 
-  it("two getDays calls with disjoint dates read the trip's rows once", async () => {
+  it("two getDays calls with disjoint dates read the trip's rows once; each adds only its heavy-text query and its dated extras", async () => {
     await getDays(TRIP_ID, NEAR, VIEWER);
     const itemReadsForOne = itemFindManyMock.mock.calls.length;
     requestCache.reset();
@@ -856,8 +927,10 @@ describe("getDays — the ring reuses the near days' whole-trip reads (memoised 
       expect(m).toHaveBeenCalledTimes(1);
     expect(journalEntryFindManyMock).toHaveBeenCalledTimes(2);
     expect(snackFindManyMock).toHaveBeenCalledTimes(2);
-    expect(itemFindManyMock).toHaveBeenCalledTimes(itemReadsForOne);
+    expect(itemFindManyMock).toHaveBeenCalledTimes(itemReadsForOne + 1);
     expect(journalEntryFindManyMock.mock.calls[1][0].where.date).toEqual({ in: RING });
+    const heavyWheres = itemFindManyMock.mock.calls.map(([a]) => (a as { where: Record<string, unknown> }).where).filter((w) => w.date && "in" in (w.date as object));
+    expect(heavyWheres.map((w) => w.date)).toEqual([{ in: NEAR }, { in: RING }]);
   });
 
   it("each memoised result toEquals a lone getDays with a fresh cache", async () => {

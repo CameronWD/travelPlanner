@@ -238,6 +238,20 @@ describe("planTravelKeys", () => {
     expect([...planTravelKeys({ items, stops, transports: [], home: null }, NOW)]).not.toContain(pastKey);
     expect([...planTravelKeys({ items, stops, transports: [], home: null }, NOW, { purpose: "read" })]).toContain(pastKey);
   });
+
+  it("a CAR Transport's leg key is planned unless legs are turned off; Item hop keys are the same either way", () => {
+    const located = [
+      { id: "s1", localTravelMode: "TRANSIT", timezone: "UTC", lat: 35, lng: 135 },
+      { id: "s2", localTravelMode: "TRANSIT", timezone: "UTC", lat: 36, lng: 136 },
+    ];
+    const transports = [{ id: "t1", mode: "CAR", fromStopId: "s1", toStopId: "s2" }];
+    const legKeyOfT1 = routeKey("DRIVE", { lat: 35, lng: 135 }, { lat: 36, lng: 136 });
+    const withLegs = planTravelKeys({ items, stops: located, transports, home: null }, NOW, { purpose: "read" });
+    const withoutLegs = planTravelKeys({ items, stops: located, transports, home: null }, NOW, { purpose: "read", legs: false });
+    expect(withLegs).toContain(legKeyOfT1);
+    expect(withoutLegs).not.toContain(legKeyOfT1);
+    expect([...withLegs].filter((k) => k !== legKeyOfT1)).toEqual([...withoutLegs]);
+  });
 });
 
 describe("driveKey and parseHopKey", () => {

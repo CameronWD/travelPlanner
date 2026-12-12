@@ -109,3 +109,25 @@ copy longer. Online is unaffected: pages are always fetched from the server firs
 online refreshes its own saved copy, and "Save again" re-downloads everything.
 No schema change: the change marker is the one the trip layout already sends,
 already filtered by Surprise visibility (ADR 0072).
+
+## Amendment — 2026-12-12: a new deploy re-saves four pages; every page waits for six hours
+
+Until now a save made under a different build forced a full save on the next
+open, so every deploy cost every device a whole re-save (spec
+`docs/specs/2026-12-12-neon-egress.md`, section A). The phone keeps the scripts
+of the current build and the one before it, so a saved page survives one
+deploy.
+
+The rule now (`lib/offline-warm-policy.ts`):
+
+- **A new build** re-saves only Trip home, Plan, today and tomorrow, once per
+  build: a `nowBuild` mark beside the other warm marks records the build the
+  last save of those four pages ran under.
+- **A full save** under a new build waits until the last full save is 6 hours
+  old (`WARM_FRESH_MS`), changed or not. Every other trigger is unchanged:
+  "Save now" / "Save again", no save, a failed page, a change after 6 hours,
+  and 24 hours (`WARM_MAX_AGE_MS`).
+
+Accepted cost: two or more deploys inside 6 hours can leave a long-tail saved
+page (any page other than the four) readable but not interactive offline until
+the next full save, because its scripts are two builds old and no longer held.
