@@ -71,7 +71,7 @@ export function JournalStrip({
       caption: (
         <>
           <span className="truncate">You</span>
-          <OutboxChip status={waiting.status} />
+          <OutboxChip status={waiting.status} plain />
         </>
       ),
       onOpen: openEditor,
