@@ -467,7 +467,7 @@ export function FeedbackLauncher() {
     const trimmed = body.trim();
     if (!trimmed || isSending || picking) return;
     const files = pictureFiles;
-    if (!online && files.length > 0) return;
+    if ((!online || appStale) && files.length > 0) return;
 
     // The box went empty→non-empty at least once to get here, so it should
     // have frozen a context already; falling back to the live one only
@@ -495,7 +495,7 @@ export function FeedbackLauncher() {
       authoredAt: new Date().toISOString(),
     };
 
-    if (!online) {
+    if (!online || appStale) {
       const queue = enqueue(note);
       setPending(queue);
       if (!isQueued(queue, note.clientKey)) {
@@ -504,7 +504,7 @@ export function FeedbackLauncher() {
         return;
       }
       clearDraft();
-      toast({ title: OFFLINE_SAVED });
+      if (!online) toast({ title: OFFLINE_SAVED });
       return;
     }
 
@@ -751,6 +751,7 @@ export function FeedbackLauncher() {
         )}
 
         <div className="flex shrink-0 flex-col gap-2">
+          {appStale && pending.length === 0 ? <StaleAppNotice /> : null}
           {/*
             maxLength matches the server's cap. Without it a longer note is
             accepted here, queued, and then rejected by the schema on every
@@ -803,7 +804,7 @@ export function FeedbackLauncher() {
                     isSending ||
                     body.trim().length === 0 ||
                     picking ||
-                    (!online && pictureFiles.length > 0)
+                    ((!online || appStale) && pictureFiles.length > 0)
                   }
                   onClick={() => void handleSend()}
                 >

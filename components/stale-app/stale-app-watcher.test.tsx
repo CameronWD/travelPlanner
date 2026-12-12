@@ -115,4 +115,17 @@ describe("StaleAppWatcher", () => {
     markAfter(3_000);
     expect(updateApp).not.toHaveBeenCalled();
   });
+
+  it("does not update, or stamp, while a dialog is open, and updates once it is gone", () => {
+    render(<StaleAppWatcher />);
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    document.body.appendChild(dialog);
+    markAfter(3_000);
+    expect(updateApp).not.toHaveBeenCalled();
+    expect(readAutoUpdateAt()).toBeNull();
+    dialog.remove();
+    showAgain();
+    expect(updateApp).toHaveBeenCalledTimes(1);
+  });
 });

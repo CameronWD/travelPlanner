@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { OPEN_DIALOG } from "@/components/trip/trip-refresher";
 import { isAppStale, readAutoUpdateAt, shouldAutoUpdate, stampAutoUpdate, subscribeAppStale, updateApp } from "@/lib/stale-app";
 
 export function StaleAppWatcher() {
@@ -21,7 +22,7 @@ export function StaleAppWatcher() {
         frontAt: frontAt.current,
         lastAutoAt,
       });
-      if (go && stampAutoUpdate(now)) void updateApp();
+      if (go && document.querySelector(OPEN_DIALOG) === null && stampAutoUpdate(now)) void updateApp();
     }
 
     function onVisibilityChange() {
