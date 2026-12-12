@@ -30,7 +30,7 @@ export type OutboxItem =
   | (Base & { kind: "journal"; date: string; caption: string; hiddenFromShares: boolean; photo: OutboxPhoto })
   | (Base & { kind: "verdict"; snackId: string; score: number | null; comment: string });
 
-export type SendResult = { ok: true } | { ok: false; retry: false; message: string };
+export type SendResult = { ok: true } | { ok: false; retry: false; message: string } | { ok: false; stale: true };
 
 // The refusal code for a send whose author isn't the signed-in user: the item waits and retries.
 export const WAIT_FOR_AUTHOR = "wait-for-author";

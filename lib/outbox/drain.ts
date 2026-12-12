@@ -16,7 +16,7 @@ export async function drainOutbox(opts: {
   tripId: string;
   now: () => number;
   send: (item: OutboxItem) => Promise<SendResult>;
-}): Promise<{ sent: string[]; failed: string[]; blocked: boolean }> {
+}): Promise<{ sent: string[]; failed: string[]; blocked: boolean; stale: boolean }> {
   const { store, userId, tripId, now, send } = opts;
   const sent: string[] = [];
   const failed: string[] = [];
@@ -24,9 +24,9 @@ export async function drainOutbox(opts: {
   for (;;) {
     // Re-read each turn so an item edited while an earlier one was sending goes out as edited.
     const next = (await store.listFor(userId, tripId)).find(isPending);
-    if (!next) return { sent, failed, blocked: false };
+    if (!next) return { sent, failed, blocked: false, stale: false };
     // A backing-off item holds back everything after it, so the Outbox never sends out of order.
-    if (next.nextAttemptAt > now()) return { sent, failed, blocked: true };
+    if (next.nextAttemptAt > now()) return { sent, failed, blocked: true, stale: false };
 
     const sending: OutboxItem = { ...next, status: "sending" };
     await store.put(sending);
@@ -44,7 +44,12 @@ export async function drainOutbox(opts: {
         const attempts = current.attempts + 1;
         await store.put({ ...current, status: "waiting", attempts, nextAttemptAt: now() + backoffMs(attempts) });
       }
-      return { sent, failed, blocked: true };
+      return { sent, failed, blocked: true, stale: false };
+    }
+
+    if ("stale" in result) {
+      if (current) await store.put({ ...current, status: "waiting" });
+      return { sent, failed, blocked: true, stale: true };
     }
 
     if (result.ok) {

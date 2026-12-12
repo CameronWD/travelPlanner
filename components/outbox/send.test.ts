@@ -3,6 +3,8 @@ import type { OutboxItem } from "@/lib/outbox/types";
 
 const sendOutboxVerdict = vi.hoisted(() => vi.fn());
 const sendOutboxSnack = vi.hoisted(() => vi.fn());
+const noteStaleApp = vi.hoisted(() => vi.fn<(error: unknown) => boolean>());
+vi.mock("@/lib/stale-app", () => ({ noteStaleApp }));
 vi.mock("@/server/actions/outbox", () => ({ sendOutboxSnack, sendOutboxJournal: vi.fn(), sendOutboxVerdict }));
 
 import { sendOutboxItem } from "@/components/outbox/send";
@@ -23,7 +25,24 @@ const item: OutboxItem = {
 };
 
 describe("sendOutboxItem", () => {
-  beforeEach(() => sendOutboxVerdict.mockReset());
+  beforeEach(() => {
+    sendOutboxVerdict.mockReset();
+    noteStaleApp.mockReset();
+    noteStaleApp.mockReturnValue(false);
+  });
+
+  it("answers stale when the server does not recognise the action", async () => {
+    const error = new Error("unrecognised");
+    sendOutboxVerdict.mockRejectedValue(error);
+    noteStaleApp.mockReturnValue(true);
+    expect(await sendOutboxItem(item)).toEqual({ ok: false, stale: true });
+    expect(noteStaleApp).toHaveBeenCalledWith(error);
+  });
+
+  it("still rejects for any other thrown send", async () => {
+    sendOutboxVerdict.mockRejectedValue(new TypeError("Failed to fetch"));
+    await expect(sendOutboxItem(item)).rejects.toThrow("Failed to fetch");
+  });
 
   it("sends the item's author with it", async () => {
     sendOutboxVerdict.mockResolvedValue({ success: true });

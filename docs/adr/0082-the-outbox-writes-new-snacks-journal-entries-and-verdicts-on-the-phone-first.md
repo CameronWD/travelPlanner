@@ -69,3 +69,8 @@ time (a Verdict is one per Traveller per Snack).
 - ADR 0016's refusal to queue edits to shared plan state still stands. This is
   a second carve-out for author-owned, append-only records, not a general
   offline-write capability.
+- **Amended 2026-12-12 (spec `docs/specs/2026-12-12-stale-app.md`).** A send
+  the server answers as an unrecognised action means the app on that phone is
+  older than the deployment. That is not "no signal": the item keeps its place
+  with no attempt counted, the Outbox stops sending until the app is updated,
+  and the item says "Needs app update".

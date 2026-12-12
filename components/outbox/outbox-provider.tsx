@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { OutboxContext, type Outbox } from "@/components/outbox/outbox-context";
 import { drainOutbox } from "@/lib/outbox/drain";
 import { createIdbOutboxStore } from "@/lib/outbox/idb-store";
+import { isAppStale } from "@/lib/stale-app";
 import { requestTripRefresh } from "@/lib/trip-refresh";
 import { warmImageCompression } from "@/lib/image-compress";
 import { sendOutboxItem } from "@/components/outbox/send";
@@ -135,6 +136,7 @@ export function OutboxProvider({
         }
         do {
           again.current = false;
+          if (isAppStale()) break;
           if (typeof navigator !== "undefined" && navigator.onLine === false) break;
           try {
             if (wake.current) {
@@ -150,7 +152,7 @@ export function OutboxProvider({
         inflight.current = null;
         if (sentInRun.current) requestTripRefresh();
         await reload();
-        if (!blocked || !alive.current) return;
+        if (!blocked || !alive.current || isAppStale()) return;
         const head = (await store.listFor(userId, tripId)).find(isPending);
         if (head && alive.current) {
           timer.current = setTimeout(() => drainRef.current(), Math.max(0, head.nextAttemptAt - Date.now()));

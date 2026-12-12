@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { createMemoryOutboxStore, type OutboxStore } from "@/lib/outbox/store";
 import type { OutboxItem, SendResult } from "@/lib/outbox/types";
+import { markAppStale, resetStaleAppForTests } from "@/lib/stale-app";
 import { OutboxProvider, useOutbox } from "./outbox-provider";
 
 const refresh = vi.fn();
@@ -71,6 +72,7 @@ async function statusOf(store: OutboxStore, id: string) {
 }
 
 beforeEach(() => {
+  resetStaleAppForTests();
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
   vi.setSystemTime(1_000_000);
   refresh.mockReset();
@@ -417,6 +419,61 @@ describe("OutboxProvider on mount", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(600_000);
     });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("OutboxProvider with a stale app", () => {
+  function sendStale() {
+    send.mockImplementation(async () => {
+      markAppStale();
+      return { ok: false, stale: true };
+    });
+  }
+
+  it("leaves the item waiting and sends nothing more, whatever wakes it", async () => {
+    const store = createMemoryOutboxStore();
+    await store.put(verdict("a"));
+    sendStale();
+    await mount(store);
+    await settle();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("a:waiting")).toBeInTheDocument();
+    expect(await statusOf(store, "a")).toMatchObject({ status: "waiting", attempts: 0 });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(600_000);
+    });
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      window.dispatchEvent(new Event("online"));
+    });
+    await settle();
+    await act(async () => {
+      await api.enqueue(verdict("b", { createdAt: 2 }));
+    });
+    await settle();
+    visibility.mockRestore();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(await statusOf(store, "b")).toMatchObject({ status: "waiting" });
+  });
+
+  it("still lets the waiting item be edited and discarded", async () => {
+    const store = createMemoryOutboxStore();
+    await store.put(verdict("a"));
+    sendStale();
+    await mount(store);
+    await settle();
+
+    await act(async () => {
+      await api.update({ ...verdict("a"), score: 3 } as OutboxItem);
+    });
+    expect(await statusOf(store, "a")).toMatchObject({ status: "waiting", score: 3 });
+    await act(async () => {
+      await api.discard("a");
+    });
+    expect(await statusOf(store, "a")).toBeUndefined();
     expect(send).toHaveBeenCalledTimes(1);
   });
 });
