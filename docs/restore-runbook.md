@@ -70,30 +70,29 @@ import it. Table order (from `prisma/schema.prisma`, every model with a
 1. `Trip`
 2. `TripMember`
 3. `Invite`
-4. `Chapter`
-5. `Stop`
-6. `DayTitle` — keyed to its owning `Stop`, not to the Trip (no `tripId`
+4. `Stop`
+5. `DayTitle` — keyed to its owning `Stop`, not to the Trip (no `tripId`
    column), so it does not show up by filtering on `tripId` and needs its own
    `stopId`-scoped copy — see below. Any table keyed to a Trip *child* rather
    than to the Trip itself must be copied the same way; `DayTitle` is the only
    one in this schema.
-7. `Transport`
-8. `Accommodation`
-9. `Item`
-10. `Cost`
-11. `ExchangeRate`
-12. `Note`
-13. `Vote`
-14. `ChecklistItem`
-15. `Attachment`
-16. `Reminder`
-17. `ShareLink`
-18. `CalendarFeed`
-19. `JournalEntry`
-20. `Activity`
-21. `DigestPreference`
-22. `DigestDispatch`
-23. `TripSlug` — **last**, and may conflict: `TripSlug.slug` is globally
+6. `Transport`
+7. `Accommodation`
+8. `Item`
+9. `Cost`
+10. `ExchangeRate`
+11. `Note`
+12. `Vote`
+13. `ChecklistItem`
+14. `Attachment`
+15. `Reminder`
+16. `ShareLink`
+17. `CalendarFeed`
+18. `JournalEntry`
+19. `Activity`
+20. `DigestPreference`
+21. `DigestDispatch`
+22. `TripSlug` — **last**, and may conflict: `TripSlug.slug` is globally
     unique, so if the slug has since been reused by another Trip, this
     import fails on that row. Skip the conflicting row rather than force it
     — the Trip keeps its id-based routes working without its old slug.
@@ -111,9 +110,12 @@ Then on **production**:
 ```
 
 These loads are positional: `CSV HEADER` skips the first line without matching
-columns by name. A dump taken before the Fork column drop has the old column
-layout, so it needs an explicit column list on the `\copy … FROM` to load into
-the current tables.
+columns by name. A dump taken before the Fork and Chapter drops has columns the
+current tables no longer have (`forkId` on several tables, `Stop.chapterId`,
+`Stop.chapterSortOrder`, `Trip.forksEnabled`, `Trip.chaptersEnabled`), so a
+positional `\copy … FROM` fails; name the surviving columns explicitly
+(`\copy "Stop" (id, "tripId", …) FROM 'stop.csv' CSV HEADER`) and skip `Fork`
+and `Chapter` entirely.
 
 Repeat for every table in the order above, substituting the table name and
 (for `Trip` itself) its own `id` as the filter — **except** `DayTitle`, which
