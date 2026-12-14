@@ -1036,3 +1036,116 @@ describe("withPaidRates", () => {
     expect(convertCostToHome(c, "GBP")).toEqual({ costHome: 850, paidHome: 500 });
   });
 });
+
+describe("buildBudget — Refunds and paid currency across every bucket", () => {
+  const stops: BudgetStop[] = [
+    { id: "stop-fi", name: "Helsinki", timezone: "Europe/Helsinki" },
+    { id: "stop-it1", name: "Rome", timezone: "Europe/Rome" },
+    { id: "stop-it2", name: "Milan", timezone: "Europe/Rome" },
+    { id: "stop-ung", name: "Somewhere", timezone: "UTC" },
+  ];
+  const accommodations: BudgetAccommodation[] = [
+    { id: "acc-fi", stopId: "stop-fi", checkIn: "2026-06-27", checkOut: "2026-06-30" },
+    { id: "acc-it", stopId: "stop-it1", checkIn: "2026-07-11", checkOut: "2026-07-13" },
+    { id: "acc-ung", stopId: "stop-ung", checkIn: "2026-07-05", checkOut: "2026-07-08" },
+  ];
+  const items: BudgetItem[] = [{ id: "item-it", stopId: "stop-it1", category: "SIGHTSEEING", date: "2026-07-12" }];
+  const transports: BudgetTransport[] = [
+    { id: "t-intra-it", fromStopId: "stop-it1", toStopId: "stop-it2", depAt: new Date("2026-07-14T10:00:00Z") },
+    { id: "t-cross", fromStopId: "stop-fi", toStopId: "stop-it1", depAt: new Date("2026-07-03T08:00:00Z") },
+  ];
+
+  const costFinlandAcc = makeCost({ id: "cost-fi-acc", costMinor: 10000, paidMinor: 9000,  paidAt: "2026-06-27", currency: "AUD", ownerType: "ACCOMMODATION", ownerId: "acc-fi",      label: null });
+  const costItalyItem  = makeCost({ id: "cost-it-item", costMinor: 3000,  paidMinor: 2500,  paidAt: "2026-07-12", currency: "AUD", ownerType: "ITEM",          ownerId: "item-it",    label: null });
+  const costItalyAcc   = makeCost({ id: "cost-it-acc",  costMinor: 8000,  paidMinor: 8000,  paidAt: "2026-07-11", currency: "AUD", ownerType: "ACCOMMODATION", ownerId: "acc-it",     label: null });
+  const costIntraItaly = makeCost({ id: "cost-intra-it", costMinor: 2000, paidMinor: 2000,  paidAt: "2026-07-14", currency: "AUD", ownerType: "TRANSPORT",     ownerId: "t-intra-it", label: null });
+  const costCrossing   = makeCost({ id: "cost-cross",   costMinor: 5000,  paidMinor: 4500,  paidAt: "2026-07-03", currency: "AUD", ownerType: "TRANSPORT",     ownerId: "t-cross",    label: null });
+  const costOther      = makeCost({ id: "cost-other",   costMinor: 1500,  paidMinor: 1000,  paidAt: "2026-07-01", currency: "AUD", ownerType: "OTHER",          ownerId: null,         label: "Visa" });
+  const costUngrouped  = makeCost({ id: "cost-ung",    costMinor: 4000,  paidMinor: 3500,  paidAt: "2026-07-05", currency: "AUD", ownerType: "ACCOMMODATION", ownerId: "acc-ung",    label: null });
+
+  const REFUNDED = new Date("2026-07-20");
+  const refundedCosts = [
+    { ...costFinlandAcc, refundMinor: 2000, refundedAt: REFUNDED },
+    { ...costItalyItem },
+    { ...costItalyAcc },
+    { ...costIntraItaly },
+    { ...costCrossing, refundMinor: 1000, refundedAt: REFUNDED },
+    { ...costOther, refundMinor: 500, refundedAt: null },
+    { ...costUngrouped, refundMinor: 3500, refundedAt: REFUNDED },
+  ];
+
+  const input: BuildBudgetInput = {
+    homeCurrency: "AUD",
+    costs: refundedCosts,
+    stops,
+    items,
+    accommodations,
+    transports,
+    tripStart: "2026-06-26",
+    tripEnd: "2026-07-18",
+  };
+
+  it("a Refund nets the grand total, the count, and every Stop, category and day bucket", () => {
+    const result = buildBudget(input);
+
+    // 10000+3000+8000+2000+5000+1500+4000 = 33500 less received 2000+1000+3500 (the 500 is only expected)
+    expect(result.grandTotal.costTotalMinor).toBe(27000);
+    // 9000+2500+8000+2000+4500+1000+3500 = 30500 less the same 6500
+    expect(result.grandTotal.paidTotalMinor).toBe(24000);
+    expect(result.costCount).toBe(7);
+
+    // A Transport's cost sits on its from-Stop. Helsinki: Accommodation 10000-2000 + crossing 5000-1000;
+    // Rome: Item 3000 + Accommodation 8000 + intra transport 2000; Milan: none; Somewhere: 4000-3500;
+    // Trip-wide: Other 1500 (Refund still expected, so un-netted).
+    expect(result.byStop.map((s) => [s.stopId, s.costTotalMinor, s.paidTotalMinor])).toEqual([
+      ["stop-fi", 12000, 10500], // cost 8000+4000; paid (9000-2000)+(4500-1000)
+      ["stop-it1", 13000, 12500], // cost 3000+8000+2000; paid 2500+8000+2000
+      ["stop-ung", 500, 0], // cost 4000-3500; paid 3500-3500
+      [null, 1500, 1000],
+    ]);
+    expect(result.byStop.reduce((n, s) => n + s.costTotalMinor, 0)).toBe(27000);
+    expect(result.byStop.reduce((n, s) => n + s.paidTotalMinor, 0)).toBe(24000);
+
+    const cats = Object.fromEntries(result.byCategory.map((c) => [c.category, [c.costTotalMinor, c.paidTotalMinor]]));
+    expect(cats).toEqual({
+      Accommodation: [16500, 15000], // cost 8000+8000+500; paid 7000+8000+0
+      Sightseeing: [3000, 2500],
+      Transport: [6000, 5500], // cost 2000+4000; paid 2000+3500
+      Other: [1500, 1000],
+    });
+    expect(result.byCategory.reduce((n, c) => n + c.costTotalMinor, 0)).toBe(27000);
+    expect(result.byCategory.reduce((n, c) => n + c.paidTotalMinor, 0)).toBe(24000);
+
+    const day = (d: string) => result.byDay.find((x) => x.dateISO === d)!;
+    const span = (from: string, to: string, k: "costTotalMinor" | "paidTotalMinor") =>
+      result.byDay.filter((x) => x.dateISO >= from && x.dateISO <= to).reduce((n, x) => n + x[k], 0);
+    // Helsinki stay (3 nights, 06-27..06-29): 8000 cost, 7000 paid
+    expect(span("2026-06-27", "2026-06-29", "costTotalMinor")).toBe(8000);
+    expect(span("2026-06-27", "2026-06-29", "paidTotalMinor")).toBe(7000);
+    // Crossing transport leaves 07-03 (Helsinki time): 5000-1000, 4500-1000
+    expect([day("2026-07-03").costTotalMinor, day("2026-07-03").paidTotalMinor]).toEqual([4000, 3500]);
+    // Somewhere stay (3 nights, 07-05..07-07): 500 cost, 0 paid
+    expect(span("2026-07-05", "2026-07-07", "costTotalMinor")).toBe(500);
+    expect(span("2026-07-05", "2026-07-07", "paidTotalMinor")).toBe(0);
+    // Rome stay nights 07-11 and 07-12: 4000 each; the Item on 07-12 adds 3000 / 2500
+    expect([day("2026-07-11").costTotalMinor, day("2026-07-11").paidTotalMinor]).toEqual([4000, 4000]);
+    expect([day("2026-07-12").costTotalMinor, day("2026-07-12").paidTotalMinor]).toEqual([7000, 6500]);
+    // Intra transport leaves 07-14
+    expect([day("2026-07-14").costTotalMinor, day("2026-07-14").paidTotalMinor]).toEqual([2000, 2000]);
+    // Days hold everything except the Other cost, which sits on no day
+    expect(result.byDay.reduce((n, x) => n + x.costTotalMinor, 0)).toBe(27000 - 1500);
+    expect(result.byDay.reduce((n, x) => n + x.paidTotalMinor, 0)).toBe(24000 - 1000);
+  });
+
+  it("a budget of existing Costs is identical with paidCurrency null on every one", () => {
+    const costs = [
+      ...refundedCosts,
+      makeCost({ id: "cost-eur", costMinor: 55000, paidMinor: 61000, paidAt: "2026-07-12", currency: "EUR", rateToHome: 1.65, ownerType: "ITEM", ownerId: "item-it", refundMinor: 10000, refundedAt: REFUNDED }),
+      makeCost({ id: "cost-jpy", costMinor: 55000, paidMinor: 55000, paidAt: "2026-07-12", currency: "JPY", rateToHome: null, ownerType: "OTHER" }),
+    ];
+    const without = buildBudget({ ...input, costs });
+    expect(buildBudget({ ...input, costs: costs.map((c) => ({ ...c, paidCurrency: null })) })).toEqual(without);
+    expect(buildBudget({ ...input, costs: costs.map((c) => ({ ...c, paidCurrency: c.currency.toLowerCase() })) })).toEqual(without);
+    expect(without.missingRates).toEqual(["JPY"]);
+  });
+});
