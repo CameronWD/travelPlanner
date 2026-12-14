@@ -68,33 +68,32 @@ import it. Table order (from `prisma/schema.prisma`, every model with a
 `tripId` relation):
 
 1. `Trip`
-2. `Fork`
-3. `TripMember`
-4. `Invite`
-5. `Chapter`
-6. `Stop`
-7. `DayTitle` — keyed to its owning `Stop`, not to the Trip (no `tripId`
+2. `TripMember`
+3. `Invite`
+4. `Chapter`
+5. `Stop`
+6. `DayTitle` — keyed to its owning `Stop`, not to the Trip (no `tripId`
    column), so it does not show up by filtering on `tripId` and needs its own
    `stopId`-scoped copy — see below. Any table keyed to a Trip *child* rather
    than to the Trip itself must be copied the same way; `DayTitle` is the only
    one in this schema.
-8. `Transport`
-9. `Accommodation`
-10. `Item`
-11. `Cost`
-12. `ExchangeRate`
-13. `Note`
-14. `Vote`
-15. `ChecklistItem`
-16. `Attachment`
-17. `Reminder`
-18. `ShareLink`
-19. `CalendarFeed`
-20. `JournalEntry`
-21. `Activity`
-22. `DigestPreference`
-23. `DigestDispatch`
-24. `TripSlug` — **last**, and may conflict: `TripSlug.slug` is globally
+7. `Transport`
+8. `Accommodation`
+9. `Item`
+10. `Cost`
+11. `ExchangeRate`
+12. `Note`
+13. `Vote`
+14. `ChecklistItem`
+15. `Attachment`
+16. `Reminder`
+17. `ShareLink`
+18. `CalendarFeed`
+19. `JournalEntry`
+20. `Activity`
+21. `DigestPreference`
+22. `DigestDispatch`
+23. `TripSlug` — **last**, and may conflict: `TripSlug.slug` is globally
     unique, so if the slug has since been reused by another Trip, this
     import fails on that row. Skip the conflicting row rather than force it
     — the Trip keeps its id-based routes working without its old slug.
@@ -110,6 +109,11 @@ Then on **production**:
 ```sql
 \copy "Stop" FROM 'stop.csv' CSV HEADER
 ```
+
+These loads are positional: `CSV HEADER` skips the first line without matching
+columns by name. A dump taken before the Fork column drop has the old column
+layout, so it needs an explicit column list on the `\copy … FROM` to load into
+the current tables.
 
 Repeat for every table in the order above, substituting the table name and
 (for `Trip` itself) its own `id` as the filter — **except** `DayTitle`, which
