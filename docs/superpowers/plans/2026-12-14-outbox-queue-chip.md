@@ -111,3 +111,60 @@ Expected: all pass, no type or lint errors.
 ```bash
 git commit -m "fix(outbox): a waiting thing says whether it is in queue, trying again or offline; Try now; opening the app tries straight away"
 ```
+
+---
+
+### Task 2: A posted Journal entry looks posted
+
+Spec items 5 to 10.
+
+**Files:**
+- Modify: `components/trip/journal-editor.tsx` (`PostedEntry` only; `DraftEntry`, `WaitingEntry`, `PostedPhoto`, `HiddenSwitch` and `EntryLayout` keep their behaviour)
+- Modify: `components/trip/journal-editor.test.tsx`
+- Modify: `lib/release-notes.ts`, `CONTEXT.md` only if its **Journal entry** text says the caption is always editable in place (leave it alone otherwise)
+- Other tests that type into a posted entry's caption: find them with `grep -rnE "JournalEditor|JournalCard" --include=*.test.tsx components app`
+
+**Interfaces:**
+- Consumes: nothing from Task 1.
+- Produces: no exported signature changes. `PostedEntry` gains internal state `editing: boolean`, initially `true` only when `carried` brings a caption that differs from `initialBody`.
+
+**Exact copy:** `Edit`, `Add a caption`, `Cancel`, `Save`. The read-view caption uses the same classes `WaitingEntry` already uses for its caption text (`whitespace-pre-wrap break-words text-body font-semibold leading-relaxed text-foreground text-pretty`).
+
+**Review focus for this task:**
+- A legacy caption over 500 characters shows whole in the posted view; the "Shorten to under 500 to edit" line shows only in the box.
+- A save refused by the server keeps the box open with the reason and the typed text.
+- Cancel after typing restores the saved caption, and a later Edit starts from the saved caption, not the abandoned text.
+- Removing the entry from its photo while the box is open still works and still waits for a save in flight.
+- Toggling the switch in the posted view does not open the box.
+
+- [ ] **Step 1: Write the failing tests** in `components/trip/journal-editor.test.tsx`, in a new `describe("a posted entry looks posted")`:
+  - `"shows the caption as text, with no caption box, counter or Save"`: render with a photo and body `"Mama Bubbele"`; `getByText("Mama Bubbele")`; `queryByRole("textbox", { name: "Caption" })` null; `queryByRole("button", { name: "Save" })` null; `queryByRole("status")` null; `getByRole("button", { name: "Edit" })`.
+  - `"an entry with no caption offers Add a caption"`: body `""`; `getByRole("button", { name: "Add a caption" })`; no `Edit` button.
+  - `"Edit opens the caption box with the counter, Save and Cancel"`.
+  - `"Save returns to the posted view with the new caption"`.
+  - `"a refused save keeps the box open with the reason"`.
+  - `"Cancel puts the caption back and a later Edit starts from the saved one"`.
+  - `"the Share links switch is on the posted view and toggling it does not open the box"`.
+  - `"a caption over 500 characters shows whole, and says to shorten it only in the box"`.
+
+- [ ] **Step 2: Run** `TZ=UTC npx vitest run -c .vitest.gates.config.ts components/trip/journal-editor.test.tsx` — expected: the new tests FAIL.
+
+- [ ] **Step 3: Implement** in `PostedEntry`. Read view: `EntryLayout` with no `status`; caption text when `baseline` is non-empty; a `ghost`/`sm` button `Edit` or `Add a caption`; then `HiddenSwitch` and its error. Edit view: what `PostedEntry` renders today, plus an `outline`/`sm` `Cancel` before `Save`. A successful save sets `editing` false. Cancel sets `body` back to `baseline`, clears `saveError`, sets `editing` false. Whatever tracks unsaved changes for the leave-page guard keeps working in the box and reports nothing in the posted view.
+
+- [ ] **Step 4: Update existing tests** that type into, or assert on, the posted caption box, counter or Save: they click `Edit` (or `Add a caption`) first. Keep what each one proves. A test whose point no longer exists (for example "says Saved" in the posted view) is rewritten to the new behaviour, not deleted, and listed in the report.
+
+- [ ] **Step 5: Release note** at the top of `lib/release-notes.ts`: `publishedAt: "2026-12-14T11:01:00Z"`, text `Your posted Journal entry now reads as posted, with an Edit button for the caption. Thanks Cam.`
+
+- [ ] **Step 6: Run the task-done checks**
+
+```bash
+TZ=UTC npx vitest run -c .vitest.gates.config.ts components/trip "app/(app)/trips" lib/release-notes.test.ts
+npx tsc --noEmit
+npx eslint <every file you changed>
+```
+
+- [ ] **Step 7: Commit**, staging by name:
+
+```bash
+git commit -m "fix(journal): a posted entry reads as posted, with Edit for its caption"
+```
