@@ -4,21 +4,9 @@ import { render, screen, within } from "@testing-library/react";
 // settings/page.tsx is an async server component. All DB access and the
 // share/calendar-feed server actions are mocked; leaf panels are marker-mocked
 // so we can assert presence/absence without depending on their internals.
-//
-// Task 13 sweep: this page fetched and rendered the "Chapters" management
-// card unconditionally, ignoring Trip.chaptersEnabled — the one surface not
-// already named in the Task 13 brief. Gated here the same way as the other
-// chapter surfaces: skip the query, hide the manager, when the trip has
-// chapters turned off.
-//
-// Task 21a (spec §D9): the on/off switch itself moved here from the Plan
-// editor's Chapters menu and is now always visible — only the manager below
-// it (ChaptersManager, and the query that feeds it) still follows
-// chaptersEnabled.
 
 const mockDb = vi.hoisted(() => ({
   trip: { findUnique: vi.fn() },
-  chapter: { findMany: vi.fn() },
 }));
 
 const requireTripAccessMock = vi.hoisted(() =>
@@ -60,16 +48,6 @@ vi.mock("@/components/trip/settings/digest-panel", () => ({
 vi.mock("@/components/trip/settings/driving-estimates-panel", () => ({ DrivingEstimatesPanel: () => null }));
 vi.mock("@/components/trip/settings/danger-zone", () => ({ DangerZone: () => null }));
 vi.mock("@/components/trip/duplicate-trip-dialog", () => ({ DuplicateTripDialog: () => null }));
-vi.mock("@/components/trip/chapters-manager", () => ({
-  ChaptersManager: () => <div data-testid="chapters-manager" />,
-}));
-vi.mock("@/components/trip/settings/chapters-switch", () => ({
-  ChaptersSwitch: ({ enabled }: { tripId: string; enabled: boolean }) => (
-    <button role="switch" aria-checked={enabled}>
-      Group this trip into chapters
-    </button>
-  ),
-}));
 vi.mock("@/components/trip/settings/saved-for-offline", () => ({
   SavedForOffline: ({ tripId }: { tripId: string }) => <div data-testid="saved-for-offline" data-trip-id={tripId} />,
 }));
@@ -95,9 +73,6 @@ const BASE_TRIP = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockDb.chapter.findMany.mockResolvedValue([
-    { id: "c1", name: "Italy Leg", colour: "sky", startDate: "2026-01-01", endDate: "2026-01-10" },
-  ]);
 });
 
 async function renderSettings() {
@@ -107,7 +82,7 @@ async function renderSettings() {
 
 describe("SettingsPage header", () => {
   it("has one h1, Settings, with the trip name above it", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: false });
+    mockDb.trip.findUnique.mockResolvedValue(BASE_TRIP);
     await renderSettings();
     const h1s = screen.getAllByRole("heading", { level: 1 });
     expect(h1s).toHaveLength(1);
@@ -116,50 +91,9 @@ describe("SettingsPage header", () => {
   });
 });
 
-describe("SettingsPage chapter gating (Task 13)", () => {
-  it("hides the Chapters manager and skips the chapters query when chaptersEnabled is false", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: false });
-
-    await renderSettings();
-
-    expect(mockDb.chapter.findMany).not.toHaveBeenCalled();
-    expect(screen.queryByTestId("chapters-manager")).not.toBeInTheDocument();
-  });
-
-  it("shows the Chapters manager and runs the chapters query when chaptersEnabled is true", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: true });
-
-    await renderSettings();
-
-    expect(mockDb.chapter.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tripId: "trip-1" } }),
-    );
-    expect(screen.getByText("Chapters")).toBeInTheDocument();
-    expect(screen.getByTestId("chapters-manager")).toBeInTheDocument();
-  });
-});
-
-describe("SettingsPage chapters switch (Task 21a)", () => {
-  it("shows whether chapters are on or off", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: false });
-    await renderSettings();
-    expect(
-      screen.getByRole("switch", { name: "Group this trip into chapters" }).getAttribute("aria-checked"),
-    ).toBe("false");
-  });
-
-  it("shows the switch as on when chaptersEnabled is true", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: true });
-    await renderSettings();
-    expect(
-      screen.getByRole("switch", { name: "Group this trip into chapters" }).getAttribute("aria-checked"),
-    ).toBe("true");
-  });
-});
-
 describe("SettingsPage Digest card", () => {
   it("mounts the Digest panel with this traveller's settings", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: false });
+    mockDb.trip.findUnique.mockResolvedValue(BASE_TRIP);
 
     await renderSettings();
 
@@ -180,7 +114,7 @@ describe("Settings companion-column layout (LA-046)", () => {
   });
 
   it("stacks each column on its own: Trip details then Offline, Digest and More settings; Travellers and Sharing then the Danger zone", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: false });
+    mockDb.trip.findUnique.mockResolvedValue(BASE_TRIP);
     await renderSettings();
     const slot = (title: string) =>
       screen.getByRole("heading", { level: 3, name: title }).closest("[data-slot='settings-slot']")!;
@@ -196,7 +130,7 @@ describe("Settings companion-column layout (LA-046)", () => {
   });
 
   it("puts the cover field before the form's Save button", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: false });
+    mockDb.trip.findUnique.mockResolvedValue(BASE_TRIP);
     await renderSettings();
     const cover = screen.getByTestId("cover-field");
     const save = screen.getByRole("button", { name: "Save changes" });
@@ -207,8 +141,7 @@ describe("Settings companion-column layout (LA-046)", () => {
   // DOM order (the column wrappers are `display: contents` below lg), so the
   // DOM must keep the pre-grid order — Driving estimates second to last.
   it("keeps the original one-column card order in the DOM for phones (I-4)", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: true });
-    mockDb.chapter.findMany.mockResolvedValue([]);
+    mockDb.trip.findUnique.mockResolvedValue(BASE_TRIP);
 
     await renderSettings();
 
@@ -221,7 +154,6 @@ describe("Settings companion-column layout (LA-046)", () => {
       "Calendar feed",
       "Offline",
       "Digest",
-      "Chapters",
       "What’s around",
       "Packing lists",
       "Driving estimates",
@@ -229,13 +161,13 @@ describe("Settings companion-column layout (LA-046)", () => {
     ]);
   });
 
-  it("folds Chapters, What’s around, Packing lists and Driving estimates into a closed More settings", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: false });
+  it("folds What’s around, Packing lists and Driving estimates into a closed More settings", async () => {
+    mockDb.trip.findUnique.mockResolvedValue(BASE_TRIP);
     await renderSettings();
     const more = screen.getByText("More settings").closest("details")!;
     expect(more).not.toHaveAttribute("open");
     const inside = within(more).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(inside).toEqual(["Chapters", "What’s around", "Packing lists", "Driving estimates"]);
+    expect(inside).toEqual(["What’s around", "Packing lists", "Driving estimates"]);
     const sharing = document.querySelector("#sharing")!;
     const offline = document.querySelector("#offline")!;
     expect(offline.className).toContain("scroll-mt-20");
@@ -244,7 +176,7 @@ describe("Settings companion-column layout (LA-046)", () => {
   });
 
   it("places the cards into the two lg columns explicitly, not by DOM order (I-4)", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: false });
+    mockDb.trip.findUnique.mockResolvedValue(BASE_TRIP);
 
     await renderSettings();
 
@@ -252,8 +184,7 @@ describe("Settings companion-column layout (LA-046)", () => {
       screen.getByRole("heading", { level: 3, name: title }).closest("[data-slot='settings-slot']")!;
     expect(cardOf("Trip details").className).toContain("lg:col-start-1");
     expect(cardOf("Driving estimates").className).toContain("lg:col-start-1");
-    expect(cardOf("What’s around")).toBe(cardOf("Chapters"));
-    expect(cardOf("Chapters")).toBe(cardOf("Offline"));
+    expect(cardOf("What’s around")).toBe(cardOf("Offline"));
     expect(cardOf("Digest")).toBe(cardOf("Offline"));
     expect(cardOf("Calendar feed")).toBe(cardOf("Travellers"));
     expect(cardOf("What’s around").className).toContain("lg:col-start-1");
@@ -265,7 +196,7 @@ describe("Settings companion-column layout (LA-046)", () => {
   });
 
   it("card body copy is capped to a reading measure (LA-051)", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: false });
+    mockDb.trip.findUnique.mockResolvedValue(BASE_TRIP);
 
     await renderSettings();
 
@@ -278,7 +209,7 @@ describe("Settings companion-column layout (LA-046)", () => {
   // avatar-stack link (#travellers), so it needs the anchor id and enough
   // scroll-margin to clear the sticky app header.
   it("gives the Travellers card id=\"travellers\" and scroll-mt-20 (md:scroll-mt-6 — no header there)", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: false });
+    mockDb.trip.findUnique.mockResolvedValue(BASE_TRIP);
 
     await renderSettings();
 
@@ -297,7 +228,7 @@ describe("SettingsPage Danger zone admin gate (ADR 0045)", () => {
       user: { id: "u1", email: "admin@example.com" },
       membership: { userId: "u1", role: "member" },
     });
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: false });
+    mockDb.trip.findUnique.mockResolvedValue(BASE_TRIP);
 
     await renderSettings();
 
@@ -311,7 +242,7 @@ describe("SettingsPage Danger zone admin gate (ADR 0045)", () => {
       user: { id: "u2", email: "someone@example.com" },
       membership: { userId: "u2", role: "member" },
     });
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: false });
+    mockDb.trip.findUnique.mockResolvedValue(BASE_TRIP);
 
     await renderSettings();
 
@@ -326,7 +257,7 @@ const MEMBERS = [
 
 describe("SettingsPage Travellers' details", () => {
   it("renders the Travellers' details list under the members, with one row per member", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: false, members: MEMBERS });
+    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, members: MEMBERS });
     await renderSettings();
     expect(screen.getByTestId("traveller-details-list")).toHaveTextContent(String(MEMBERS.length));
     const select = mockDb.trip.findUnique.mock.calls[0][0].select.members.select;
@@ -338,8 +269,8 @@ describe("SettingsPage Travellers' details", () => {
 });
 
 describe("SettingsPage Offline card (spec 2026-10-01 §F3)", () => {
-  it("mounts the Saved for offline row with the trip id, under Chapters in the left column", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, chaptersEnabled: false });
+  it("mounts the Saved for offline row with the trip id, in the left column", async () => {
+    mockDb.trip.findUnique.mockResolvedValue(BASE_TRIP);
 
     await renderSettings();
 

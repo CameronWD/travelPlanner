@@ -16,7 +16,6 @@
  *    says where (a country, countryCode, lat, lng or placeId that differs
  *    from the row's, or a country sent with a new name); then only the
  *    patch's point counts and `updateStop` geocodes a missing one.
- *  - The Chapter (rough only): the patch's (`null` = none), else the row's.
  *
  * The refusals name tool fields; no form can send them (spec 3.L notes).
  * Pure: no Prisma, no zod (types only).
@@ -39,7 +38,6 @@ export type StopPatch = {
   notes?: string | null;
   localTravelMode?: "DRIVE" | "TRANSIT" | "WALK" | null;
   nights?: number;
-  chapterId?: string | null;
   arriveDate?: string;
   departDate?: string;
   timezone?: string;
@@ -59,7 +57,6 @@ export type StopPatchRow = {
   arriveDate: string | null;
   departDate: string | null;
   timezone: string | null;
-  chapterId: string | null;
 };
 
 const refusal = (field: string, message: string): ActionFailure => ({ success: false, errors: { [field]: [message] } });
@@ -129,6 +126,5 @@ export function mergeStopPatch(current: StopPatchRow, patch: StopPatch): StopInp
 
   const nights = patch.nights ?? current.nights ?? undefined;
   if (nights === undefined) return NIGHTS_REQUIRED;
-  const chapterId = patched(patch.chapterId, current.chapterId);
-  return { mode, ...place, nights, ...(chapterId !== undefined ? { chapterId } : {}) } as StopInput;
+  return { mode, ...place, nights } as StopInput;
 }

@@ -2,19 +2,19 @@
  * Write tools for Trips and Stops (spec 2026-10-09, Task 11): create/update a
  * Trip, set its Hard end date, and the full Stop lifecycle — add, update,
  * delete (owner-only, previewed first, permanent), reorder, re-night,
- * re-date, Pin, make rough, annotate, Firm up and assign to a Chapter.
+ * re-date, Pin, make rough, annotate and Firm up.
  *
  * Every write delegates to the same server actions the app itself uses
- * (`server/actions/trips`, `stops`, `chapters`), which already resolve to
+ * (`server/actions/trips`, `stops`), which already resolve to
  * the acting Traveller inside a Claude connection (via `requireUser`/
  * `requireTripAccess`) and record Activity marked "via Claude". Every
- * Stop/Chapter id a tool takes goes through `requireRowAccess` first, since
+ * Stop id a tool takes goes through `requireRowAccess` first, since
  * the actions look rows up by id alone.
  *
  * `update_trip` and `update_stop` pass only the fields the caller supplied
  * (ADR 0075): the actions merge onto the row they hold — `updateStop` by
  * lib/stop-patch.ts's rules (mode from the dates, the lone-date and nights
- * checks, the Chapter carried).
+ * checks).
  *
  * Every write goes through `runWrite` and returns its row as it now stands
  * (spec 2026-10-16 F6): a Trip write `{ trip }`, a Stop write `{ stop }`.
@@ -52,10 +52,6 @@ import {
   setStopNights,
   setStopLocalTravelMode,
 } from "@/server/actions/stops";
-// Not server/actions/stops's same-named export: that one appends to a
-// chapter's rough order only and skips the chapters.ts overlap/validation
-// path that the app's own Chapter UI uses.
-import { assignStopToChapter } from "@/server/actions/chapters";
 import { setSurprise, revealSurprise } from "@/server/actions/surprise";
 import { CURRENCY_CODES } from "@/lib/money/currencies";
 import { UNCHOSEN_TIMEZONE } from "@/lib/tz";
@@ -457,25 +453,6 @@ export function registerTripStopWriteTools(server: McpServer): void {
         async (done) => ({ stops: await stops.changed(), ...conflictsOf(done) }),
       );
     },
-  );
-
-  server.registerTool(
-    "assign_stop_to_chapter",
-    {
-      title: "Assign stop to chapter",
-      description: "Assigns a Stop to a Chapter. Pass chapterId null to make it Ungrouped instead.",
-      inputSchema: { stopId: z.string(), chapterId: z.string().nullable() },
-    },
-    ({ stopId, chapterId }) =>
-      runWrite(
-        "assign_stop_to_chapter",
-        async () => {
-          await requireRowAccess("stop", stopId);
-          if (chapterId != null) await requireRowAccess("chapter", chapterId);
-          return assignStopToChapter(stopId, chapterId);
-        },
-        async () => ({ stop: await loadStopForMcp(stopId) }),
-      ),
   );
 
   // Surprise (CONTEXT.md, ADR 0051). The access check also refuses a

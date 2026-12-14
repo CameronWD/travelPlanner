@@ -5,7 +5,6 @@ import type * as React from "react";
 import { PlanBody, useRegisterPlanActions, type PlanActions } from "./plan-body";
 import { PlanFitStrip, PlanHeaderActions } from "./plan-header-actions";
 import { summarizePlan } from "@/lib/plan-overview";
-import { TAB_BAR_MENU_COLLISION_PADDING } from "@/components/ui/tab-bar";
 
 vi.mock("@/components/booking-import/booking-import-sheet", () => ({
   BookingImportButton: () => <button type="button">Import a booking</button>,
@@ -16,26 +15,13 @@ vi.mock("@/components/plan/plan-mini-map", () => ({
   PlanMapDialog: ({ open }: { open: boolean }) => (open ? <div data-testid="map-dialog" /> : null),
 }));
 
-// Radix hands collisionPadding to its popper, never to the DOM, so record the
-// props the real DropdownMenuContent receives. Rendering is passed through.
-const menuCapture = vi.hoisted(() => ({ contents: [] as Array<Record<string, unknown>> }));
-vi.mock("@/components/ui/dropdown-menu", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/components/ui/dropdown-menu")>();
-  const { forwardRef, createElement } = await import("react");
-  const Recorded = forwardRef<HTMLDivElement, React.ComponentProps<typeof actual.DropdownMenuContent>>((props, ref) => {
-    menuCapture.contents.push(props as Record<string, unknown>);
-    return createElement(actual.DropdownMenuContent, { ...props, ref });
-  });
-  return { ...actual, DropdownMenuContent: Recorded };
-});
-
 function Registrar({ actions }: { actions: Partial<PlanActions> }) {
   useRegisterPlanActions(actions);
   return null;
 }
 
 function setup(ui: React.ReactElement) {
-  const actions = { addStop: vi.fn(), newChapter: vi.fn(), suggestChapters: vi.fn() };
+  const actions = { addStop: vi.fn() };
   const utils = render(
     <PlanBody initialOpen={[]} today="2030-01-01">
       <Registrar actions={actions} />
@@ -46,13 +32,13 @@ function setup(ui: React.ReactElement) {
 }
 
 describe("PlanHeaderActions", () => {
-  it("orders Chapters, Import a booking, Add a stop", () => {
-    setup(<PlanHeaderActions tripId="t1" chaptersEnabled aiConfigured />);
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Chapters", "Import a booking", "Add a stop"]);
+  it("orders Import a booking, Add a stop", () => {
+    setup(<PlanHeaderActions tripId="t1" aiConfigured />);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Import a booking", "Add a stop"]);
   });
 
   it("Add a stop is the ink primary and calls addStop", async () => {
-    const { actions } = setup(<PlanHeaderActions tripId="t1" chaptersEnabled aiConfigured />);
+    const { actions } = setup(<PlanHeaderActions tripId="t1" aiConfigured />);
     const add = screen.getByRole("button", { name: "Add a stop" });
     expect(add.className).toContain("shadow-pop");
     await userEvent.click(add);
@@ -60,44 +46,17 @@ describe("PlanHeaderActions", () => {
   });
 
   it("offers Import a booking on the Plan", () => {
-    setup(<PlanHeaderActions tripId="t1" chaptersEnabled aiConfigured />);
+    setup(<PlanHeaderActions tripId="t1" aiConfigured />);
     expect(screen.getByRole("button", { name: "Import a booking" })).toBeInTheDocument();
   });
 
   it("no Import a booking without AI", () => {
-    setup(<PlanHeaderActions tripId="t1" chaptersEnabled aiConfigured={false} />);
+    setup(<PlanHeaderActions tripId="t1" aiConfigured={false} />);
     expect(screen.queryByRole("button", { name: "Import a booking" })).toBeNull();
   });
 
-  it("Chapters offers exactly New chapter and Suggest from countries, and calls them", async () => {
-    const user = userEvent.setup();
-    const { actions } = setup(<PlanHeaderActions tripId="t1" chaptersEnabled aiConfigured={false} />);
-    await user.click(screen.getByRole("button", { name: "Chapters" }));
-    const items = await screen.findAllByRole("menuitem");
-    expect(items.map((i) => i.textContent)).toEqual(["New Chapter", "Suggest from countries"]);
-    expect(screen.queryByText("Turn off chapters")).toBeNull();
-    expect(screen.queryByText("Group into chapters…")).toBeNull();
-    await user.click(screen.getByRole("menuitem", { name: "New Chapter" }));
-    expect(actions.newChapter).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole("button", { name: "Chapters" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Suggest from countries" }));
-    expect(actions.suggestChapters).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps the open Chapters menu clear of the fixed mobile tab bar", async () => {
-    setup(<PlanHeaderActions tripId="t1" chaptersEnabled aiConfigured={false} />);
-    await userEvent.click(screen.getByRole("button", { name: "Chapters" }));
-    await screen.findByRole("menu");
-    expect(menuCapture.contents.at(-1)!.collisionPadding).toEqual(TAB_BAR_MENU_COLLISION_PADDING);
-  });
-
-  it("no Chapters button at all when chapters are off", () => {
-    setup(<PlanHeaderActions tripId="t1" chaptersEnabled={false} aiConfigured />);
-    expect(screen.queryByRole("button", { name: /chapters/i })).toBeNull();
-  });
-
   it("has no soft shadows, translucent cards or 70% borders", () => {
-    const { container } = setup(<PlanHeaderActions tripId="t1" chaptersEnabled aiConfigured />);
+    const { container } = setup(<PlanHeaderActions tripId="t1" aiConfigured />);
     expect(container.innerHTML).not.toMatch(/shadow-soft|border-border\/70|bg-card\/40/);
   });
 });

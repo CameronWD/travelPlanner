@@ -35,7 +35,6 @@ vi.mock("@/server/actions/accommodation", () => ({}));
 vi.mock("@/server/actions/notes", () => ({}));
 vi.mock("@/server/actions/attachments", () => ({}));
 vi.mock("@/server/actions/costs", () => ({}));
-vi.mock("@/server/actions/chapters", () => ({}));
 vi.mock("@/server/actions/reminders", () => ({}));
 vi.mock("@/server/actions/items", () => ({}));
 vi.mock("@/server/actions/votes", () => ({}));
@@ -64,7 +63,7 @@ describe("ItineraryManager initial import graph (spec 2026-10-06 §P)", () => {
       const { PlanBody } = await import("@/components/plan/plan-body");
       const plan = (
         <PlanBody initialOpen={[]} today="2030-01-01">
-          <ItineraryManager tripId="trip-1" initialStops={[]} initialTransports={[]} chapters={[]} />
+          <ItineraryManager tripId="trip-1" initialStops={[]} initialTransports={[]} />
         </PlanBody>
       );
       const { rerender } = render(plan);

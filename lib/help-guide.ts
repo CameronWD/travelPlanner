@@ -364,11 +364,7 @@ export const GUIDE_UI_STRINGS = [
   "Trim nights",
   "Or drop a stop",
   "Apply trim",
-  // Chapters, dates and pins
-  "Group this trip into chapters",
-  "New Chapter",
-  "Suggest from countries",
-  "Suggest Chapters from countries",
+  // Dates and pins
   "Firm up all stops",
   "Make rough",
   // Search

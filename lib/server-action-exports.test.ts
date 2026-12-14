@@ -50,14 +50,6 @@ const ALLOWLIST: Record<string, string[]> = {
     "updateCalendarFeedAlarms",
     "updateCalendarFeedFilter",
   ],
-  "chapters.ts": [
-    "assignStopToChapter",
-    "createChapter",
-    "deleteChapter",
-    "reorderChapters",
-    "suggestChaptersFromCountries",
-    "updateChapter",
-  ],
   "checklists.ts": [
     "addChecklistItem",
     "applyTemplate",
@@ -162,7 +154,6 @@ const ALLOWLIST: Record<string, string[]> = {
     "leaveTrip",
     "removeTripMember",
     "restoreTrip",
-    "setChaptersEnabled",
     "setPackingListsOpen",
     "setTripHardEndDate",
     "setWhatsAroundEnabled",

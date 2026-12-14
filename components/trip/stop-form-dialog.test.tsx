@@ -129,7 +129,7 @@ describe("StopFormDialog", () => {
 
     const LONDON = {
       id: "stop-1", name: "London", country: "United Kingdom", timezone: "Europe/London",
-      arriveDate: "2026-07-01", departDate: "2026-07-05", nights: null, pinned: false, chapterId: null, sortOrder: 0, notes: null, lat: 51.5, lng: -0.12,
+      arriveDate: "2026-07-01", departDate: "2026-07-05", nights: null, pinned: false, sortOrder: 0, notes: null, lat: 51.5, lng: -0.12,
     };
 
     const user = userEvent.setup();
@@ -140,7 +140,7 @@ describe("StopFormDialog", () => {
     expect(await screen.findByText("A dated Trip’s only Stop keeps the Trip’s dates.")).toBeInTheDocument();
   });
 
-  it("is the wide dialog with Place name beside Country, and Nights beside Chapter (spec 2026-10-05 §D)", () => {
+  it("is the wide dialog with Place name beside Country (spec 2026-10-05 §D)", () => {
     render(<StopFormDialog {...baseProps} />);
     expect(screen.getByRole("dialog").className.split(/\s+/)).toContain("sm:max-w-dialog-lg");
     const place = screen.getByPlaceholderText(/e\.g\. london/i).closest("[data-pair='place']");
@@ -149,14 +149,13 @@ describe("StopFormDialog", () => {
     expect(place!.className).not.toMatch(/(^|\s)grid-cols-2/);
     const rough = screen.getByLabelText(/nights \(rough\)/i).closest("[data-pair='rough']");
     expect(rough).not.toBeNull();
-    expect(rough).toHaveTextContent("Chapter");
   });
 
   describe("place search on edit (spec 2026-10-06 §L)", () => {
     const KYOTO = { placeId: "ChIJKyoto", mainText: "Kyoto", secondaryText: "Kyoto, Japan", lat: 35.01, lng: 135.77, formattedAddress: "Kyoto, Japan", countryCode: "jp", country: "Japan" };
     const LONDON = {
       id: "stop-1", name: "London", country: "United Kingdom", timezone: "Europe/London",
-      arriveDate: "2026-07-01", departDate: "2026-07-05", nights: null, pinned: false, chapterId: null, sortOrder: 0, notes: null, lat: 51.5, lng: -0.12,
+      arriveDate: "2026-07-01", departDate: "2026-07-05", nights: null, pinned: false, sortOrder: 0, notes: null, lat: 51.5, lng: -0.12,
     };
 
     it("a pick sets name, country, point, place ID and timezone", async () => {
@@ -279,21 +278,13 @@ describe("StopFormDialog", () => {
       expect(input).not.toHaveProperty("placeId");
     });
 
-    it("an edit that empties Notes and Country, or picks No chapter on a rough Stop, sends them as null (PATCH)", async () => {
+    it("an edit that empties Notes and Country sends them as null (PATCH)", async () => {
       const user = userEvent.setup();
-      const { unmount } = render(<StopFormDialog {...baseProps} stop={{ ...LONDON, notes: "near the station" }} />);
+      render(<StopFormDialog {...baseProps} stop={{ ...LONDON, notes: "near the station" }} />);
       await user.clear(screen.getByPlaceholderText(/e\.g\. united kingdom/i));
       await user.clear(screen.getByDisplayValue("near the station"));
       await user.click(screen.getByRole("button", { name: /save changes/i }));
       expect(updateStop).toHaveBeenCalledWith("stop-1", expect.objectContaining({ notes: null, country: null }));
-      unmount();
-
-      const ROME = { ...LONDON, id: "stop-2", name: "Rome", country: "Italy", timezone: null, arriveDate: null, departDate: null, nights: 3, chapterId: "chap-1" };
-      render(<StopFormDialog {...baseProps} stop={ROME} chapters={[{ id: "chap-1", name: "South" }]} />);
-      await user.click(screen.getAllByRole("combobox").find((el) => el.textContent?.includes("South"))!);
-      await user.click(await screen.findByRole("option", { name: "No chapter" }));
-      await user.click(screen.getByRole("button", { name: /save changes/i }));
-      expect(updateStop).toHaveBeenLastCalledWith("stop-2", expect.objectContaining({ mode: "rough", chapterId: null }));
     });
 
     const BRISBANE = { placeId: "ChIJBrisbane", mainText: "Brisbane", secondaryText: "QLD, Australia", lat: -27.47, lng: 153.03, formattedAddress: "Brisbane QLD, Australia", countryCode: "au", country: "Australia" };

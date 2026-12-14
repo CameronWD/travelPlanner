@@ -30,9 +30,6 @@ const {
   itemUpdateManyMock,
   tripFindUniqueMock,
   tripUpdateMock,
-  chapterUpdateMock,
-  chapterFindUniqueMock,
-  chapterFindManyMock,
   accommodationFindManyMock,
   accommodationUpdateMock,
   itemFindManyMock,
@@ -86,7 +83,6 @@ const {
       return (arg as (tx: unknown) => unknown)({
         $queryRaw: queryRawMock,
         stop: { update: stopUpdateMock, create: stopCreateMock, findMany: stopFindManyMock, findUnique: stopFindUniqueTxMock, delete: stopDeleteMock },
-        chapter: { findMany: chapterFindManyMock, findUnique: chapterFindUniqueMock, update: chapterUpdateMock },
         item: { findMany: itemFindManyMock, update: itemUpdateMock, updateMany: itemUpdateManyMock },
         accommodation: { findMany: accommodationFindManyMock, update: accommodationUpdateMock },
         trip: { findUnique: tripFindUniqueMock, update: tripUpdateMock },
@@ -103,9 +99,6 @@ const {
   });
   const tripFindUniqueMock = vi.fn();
   const tripUpdateMock = vi.fn();
-  const chapterUpdateMock = vi.fn();
-  const chapterFindUniqueMock = vi.fn();
-  const chapterFindManyMock = vi.fn();
 
   return {
     requireTripAccessMock: vi.fn().mockResolvedValue({
@@ -131,9 +124,6 @@ const {
     itemUpdateManyMock,
     tripFindUniqueMock,
     tripUpdateMock,
-    chapterUpdateMock,
-    chapterFindUniqueMock,
-    chapterFindManyMock,
     accommodationFindManyMock,
     accommodationUpdateMock,
     itemFindManyMock,
@@ -221,11 +211,6 @@ vi.mock("@/lib/db", () => ({
       findUnique: tripFindUniqueMock,
       update: tripUpdateMock,
     },
-    chapter: {
-      update: chapterUpdateMock,
-      findUnique: chapterFindUniqueMock,
-      findMany: chapterFindManyMock,
-    },
     accommodation: {
       findMany: accommodationFindManyMock,
       update: accommodationUpdateMock,
@@ -300,10 +285,9 @@ import {
   setStopLocalTravelMode,
   setStopNights,
 } from "./stops";
-import { recomputeChapterSpans, shiftStopPayloadTx, scheduleLoneStopTx } from "./stop-flow";
+import { shiftStopPayloadTx, scheduleLoneStopTx } from "./stop-flow";
 import type { Prisma } from "@prisma/client";
 import { planTripFirmUp } from "@/lib/firm-up";
-import { chapterSpan } from "@/lib/chapter-span";
 import { recordActivity } from "@/lib/activity-record";
 
 const VALID_INPUT = {
@@ -320,7 +304,6 @@ const ROUGH_INPUT = {
   name: "Rome",
   country: "Italy",
   nights: 3,
-  chapterId: "ch-1",
 };
 
 beforeEach(() => {
@@ -332,8 +315,6 @@ beforeEach(() => {
   });
   // Default: nothing is inside a live Surprise.
   requireOutsideSurpriseMock.mockResolvedValue(null);
-  // Default: chapter lookup returns a chapter on the trip
-  chapterFindUniqueMock.mockResolvedValue({ id: "ch-1", tripId: "trip-1" });
   // Default: stop.findMany returns no rows (individual tests override as needed).
   stopFindManyMock.mockResolvedValue([]);
   // Default: the in-tx stop.findUnique (shiftStopPayloadTx's plan lookup, ADR
@@ -342,10 +323,6 @@ beforeEach(() => {
   // Default: $queryRaw (the FOR UPDATE lock helpers) returns no rows; tests
   // that care about the locked row set override this explicitly.
   queryRawMock.mockResolvedValue([]);
-  // Default: chapter.findMany returns no chapters (recomputeChapterSpans is a no-op).
-  chapterFindManyMock.mockResolvedValue([]);
-  // Default: chapter.update is a no-op.
-  chapterUpdateMock.mockResolvedValue({});
   // Default: accommodation.findMany returns no rows (most tests don't exercise cascade cleanup).
   accommodationFindManyMock.mockResolvedValue([]);
   // Default: accommodation.update / item.findMany / item.update are no-ops.
@@ -406,27 +383,16 @@ describe("applyStopDates ripple findMany", () => {
   });
 });
 
-describe("createStop chapter checks", () => {
-  it("TB-03: createStop refuses a Chapter from another Trip even on the Plan", async () => {
-    chapterFindUniqueMock.mockResolvedValueOnce({ tripId: "trip-OTHER", startDate: null });
-    const r = await createStop("trip-1", { mode: "rough", name: "Rome", country: "Italy", nights: 2, chapterId: "ch-other" } as never);
-    expect(r).toMatchObject({ success: false, errors: { chapterId: ["Chapter does not belong to this plan"] } });
-    expect(stopCreateMock).not.toHaveBeenCalled();
-  });
-});
-
 describe("firmUpSegment/firmUpTrip findMany", () => {
   it("firmUpSegment fetches stops within the trip", async () => {
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
     stopFindManyMock.mockResolvedValue([
-      { id: "rome", sortOrder: 0, chapterId: "it", nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
+      { id: "rome", sortOrder: 0, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
     ]);
     stopUpdateMock.mockResolvedValue({});
     tripUpdateMock.mockResolvedValue({});
-    chapterFindUniqueMock.mockResolvedValue({ name: "Italy", startDate: null, endDate: null });
-    chapterUpdateMock.mockResolvedValue({});
 
-    await firmUpSegment({ tripId: "trip-1", chapterId: "it" });
+    await firmUpSegment({ tripId: "trip-1" });
 
     expect(stopFindManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -586,7 +552,7 @@ describe("createStop", () => {
     expect(stopCreateMock).not.toHaveBeenCalled();
   });
 
-  it("creates a rough stop with nights, chapterId, null dates/timezone, and geocodes for countryCode", async () => {
+  it("creates a rough stop with nights, null dates/timezone, no Chapter, and geocodes for countryCode", async () => {
     stopFindFirstMock.mockResolvedValue({ sortOrder: 1 });
     stopCreateMock.mockResolvedValue({ id: "stop-9" });
     // Default mock returns { lat:1, lng:2, countryCode:"jp" } — rough stops now geocode too.
@@ -600,7 +566,6 @@ describe("createStop", () => {
         country: "Italy",
         countryCode: "jp",
         nights: 3,
-        chapterId: "ch-1",
         arriveDate: null,
         departDate: null,
         timezone: null,
@@ -608,6 +573,9 @@ describe("createStop", () => {
         sortOrder: 2,
       }),
     });
+    const { data } = stopCreateMock.mock.calls[0][0] as { data: Record<string, unknown> };
+    expect(data).not.toHaveProperty("chapterId");
+    expect(data).not.toHaveProperty("chapterSortOrder");
   });
 
   it("records CREATED activity for a scheduled stop", async () => {
@@ -658,7 +626,6 @@ describe("F4: dating Stop writes grow the soft end", () => {
   it("createStop (scheduled, insert after an anchor) runs it too", async () => {
     queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null, arriveDate: "2026-06-25" }]);
     stopCreateMock.mockResolvedValue({ id: "stop-2" });
-    chapterFindManyMock.mockResolvedValue([]);
 
     await createStop("trip-1", VALID_INPUT, "a");
 
@@ -677,7 +644,6 @@ describe("F4: dating Stop writes grow the soft end", () => {
   it("updateStop (scheduled) runs the rule for the Stop's plan", async () => {
     stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", name: "London", sortOrder: 0, arriveDate: "2026-07-01", departDate: "2026-07-05", nights: null, pinned: false });
     stopUpdateMock.mockResolvedValue({});
-    chapterFindManyMock.mockResolvedValue([]);
 
     // `name` is needed: the PATCH merges onto this row and the schema requires it.
     expect(await updateStop("stop-1", { departDate: "2026-07-09" })).toEqual({ success: true });
@@ -686,11 +652,10 @@ describe("F4: dating Stop writes grow the soft end", () => {
   });
 
   it("reorderStops runs it through the reflow", async () => {
-    chapterFindManyMock.mockResolvedValue([]);
     queryRawMock.mockResolvedValue([{ id: "a", tripId: "t1", arriveDate: null }]);
     stopUpdateMock.mockResolvedValue({});
 
-    await reorderStops("t1", [{ id: "a", chapterId: null }]);
+    await reorderStops("t1", [{ id: "a" }]);
 
     expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "t1");
   });
@@ -699,10 +664,9 @@ describe("F4: dating Stop writes grow the soft end", () => {
     stopFindManyMock.mockResolvedValue([{ id: "a", tripId: "t1" }]);
     queryRawMock.mockResolvedValue([{ id: "a" }]);
     stopUpdateMock.mockResolvedValue({});
-    chapterFindManyMock.mockResolvedValue([]);
     growTripEndTxMock.mockResolvedValueOnce("2026-07-09");
 
-    await restoreStops([{ id: "a", sortOrder: 0, chapterId: null, arriveDate: "2026-07-01", departDate: "2026-07-09" }]);
+    await restoreStops([{ id: "a", sortOrder: 0, arriveDate: "2026-07-01", departDate: "2026-07-09" }]);
 
     expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "t1");
     expect(revalidateTripMock).toHaveBeenCalledWith("t1", "plan", "trip");
@@ -838,100 +802,6 @@ describe("createStop countryCode and timezone fallback", () => {
 });
 
 // ---------------------------------------------------------------------------
-// createStop insert path — chapter membership (Task 19 review round 2: the
-// stored anchor can be a different stop from the displayed neighbour)
-// ---------------------------------------------------------------------------
-
-describe("createStop insert path chapter membership", () => {
-  const CHAPTERS = [
-    { id: "ch-fr", name: "France", colour: "coral", startDate: "2026-12-10", endDate: "2026-12-14", sortOrder: 0 },
-    { id: "ch-it", name: "Italy", colour: "teal", startDate: "2026-12-15", endDate: "2026-12-24", sortOrder: 1 },
-  ];
-  // Drifted: the stored anchor "par" sits in France, but the new stop's dates are in Italy.
-  const SIBLINGS = [
-    { id: "rom", sortOrder: 0, chapterId: "ch-it", chapterSortOrder: 0, arriveDate: "2026-12-15" },
-    { id: "par", sortOrder: 1, chapterId: "ch-fr", chapterSortOrder: 0, arriveDate: "2026-12-10" },
-  ];
-  const SCHEDULED = { mode: "scheduled" as const, name: "Florence", timezone: "Europe/Rome", arriveDate: "2026-12-22", departDate: "2026-12-24", lat: 43.77, lng: 11.25 };
-
-  it("a scheduled stop stores no chapter (membership is by dates), never the anchor's, and the covering chapter's span self-heals over it", async () => {
-    queryRawMock.mockResolvedValue(SIBLINGS);
-    chapterFindManyMock.mockResolvedValue(CHAPTERS);
-    // What recomputeChapterSpans reads back once the stop is written: Rome
-    // (explicitly Italy) and the new Florence, stored with no chapter.
-    stopFindManyMock.mockResolvedValue([
-      { id: "rom", chapterId: "ch-it", arriveDate: "2026-12-15", departDate: "2026-12-20", sortOrder: 0 },
-      { id: "new-stop", chapterId: null, arriveDate: "2026-12-22", departDate: "2026-12-26", sortOrder: 2 },
-    ]);
-    stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Florence" });
-    await createStop("trip-1", { ...SCHEDULED, departDate: "2026-12-26" }, "par");
-    expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ chapterId: null, chapterSortOrder: 0 }) });
-    // recomputeChapterSpans rewrites Italy's band (by date membership) to cover Florence.
-    expect(chapterUpdateMock).toHaveBeenCalledWith({ where: { id: "ch-it" }, data: { startDate: "2026-12-15", endDate: "2026-12-26" } });
-  });
-
-  it("a scheduled stop no chapter covers gets no chapter", async () => {
-    queryRawMock.mockResolvedValue(SIBLINGS);
-    chapterFindManyMock.mockResolvedValue(CHAPTERS);
-    stopFindManyMock.mockResolvedValue([]);
-    stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Florence" });
-    await createStop("trip-1", { ...SCHEDULED, arriveDate: "2027-01-02", departDate: "2027-01-04" }, "par");
-    expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ chapterId: null }) });
-  });
-
-  it("a rough stop uses the explicit chapterId over the anchor's", async () => {
-    queryRawMock.mockResolvedValue(SIBLINGS);
-    chapterFindUniqueMock.mockResolvedValue({ id: "ch-it", tripId: "trip-1" });
-    stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Lucca" });
-    await createStop("trip-1", { mode: "rough", name: "Lucca", nights: 2, chapterId: "ch-it" }, "par");
-    expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ chapterId: "ch-it", chapterSortOrder: 0 }) });
-  });
-
-  // Final-review fix 1: reorderStops refuses a rough stop in a DATED chapter,
-  // so createStop must never store one there (explicit or inherited).
-  it("a rough stop sent an explicit DATED chapterId stores no chapter", async () => {
-    queryRawMock.mockResolvedValue(SIBLINGS);
-    chapterFindUniqueMock.mockResolvedValue({ id: "ch-it", tripId: "trip-1", startDate: "2026-12-15" });
-    stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Lucca" });
-    const result = await createStop("trip-1", { mode: "rough", name: "Lucca", nights: 2, chapterId: "ch-it" }, "rom");
-    expect(result.success).toBe(true);
-    expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ chapterId: null, chapterSortOrder: 0 }) });
-  });
-
-  it("a rough stop inserted after a scheduled stop in a dated chapter does not inherit it", async () => {
-    queryRawMock.mockResolvedValue(SIBLINGS);
-    chapterFindUniqueMock.mockResolvedValue({ id: "ch-it", tripId: "trip-1", startDate: "2026-12-15" });
-    stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Lucca" });
-    const result = await createStop("trip-1", { mode: "rough", name: "Lucca", nights: 2 }, "rom");
-    expect(result.success).toBe(true);
-    expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ chapterId: null, chapterSortOrder: 0 }) });
-  });
-
-  it("a rough stop still inherits a ROUGH (undated) anchor chapter", async () => {
-    queryRawMock.mockResolvedValue([{ id: "r1", sortOrder: 0, chapterId: "ch-rough", chapterSortOrder: 1, arriveDate: null }]);
-    chapterFindUniqueMock.mockResolvedValue({ id: "ch-rough", tripId: "trip-1", startDate: null });
-    stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Lucca" });
-    await createStop("trip-1", { mode: "rough", name: "Lucca", nights: 2 }, "r1");
-    expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ chapterId: "ch-rough", chapterSortOrder: 2 }) });
-  });
-
-  it("an appended rough stop sent a DATED chapterId stores no chapter", async () => {
-    stopFindFirstMock.mockResolvedValue({ sortOrder: 1 });
-    chapterFindUniqueMock.mockResolvedValue({ id: "ch-it", tripId: "trip-1", startDate: "2026-12-15" });
-    stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Lucca" });
-    await createStop("trip-1", { mode: "rough", name: "Lucca", nights: 2, chapterId: "ch-it" });
-    expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ chapterId: null }) });
-  });
-
-  it("a rough stop sent with chapterId null joins no chapter (no inheritance)", async () => {
-    queryRawMock.mockResolvedValue(SIBLINGS);
-    stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Lucca" });
-    await createStop("trip-1", { mode: "rough", name: "Lucca", nights: 2, chapterId: null }, "par");
-    expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ chapterId: null }) });
-  });
-});
-
-// ---------------------------------------------------------------------------
 // createStop — afterStopId (insertion anchor)
 // ---------------------------------------------------------------------------
 
@@ -986,33 +856,6 @@ describe("createStop with afterStopId", () => {
       data: expect.objectContaining({ sortOrder: 5 }),
     });
     expect(stopUpdateMock).not.toHaveBeenCalled();
-  });
-
-  it("inherits chapterId and sets chapterSortOrder just after anchor when anchor has chapterId", async () => {
-    // Anchor "anchor-1" is in chapter "ch-1" with chapterSortOrder=2.
-    queryRawMock.mockResolvedValue([
-      { id: "anchor-1", sortOrder: 0, chapterId: "ch-1", chapterSortOrder: 2 },
-      { id: "other-1", sortOrder: 1, chapterId: "ch-1", chapterSortOrder: 3 },
-    ]);
-    stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Venice" });
-    stopUpdateMock.mockResolvedValue({});
-    // Chapter belongs to the right plan (validated before the tx for explicit chapterId).
-    chapterFindUniqueMock.mockResolvedValue({ id: "ch-1", tripId: "trip-1" });
-
-    const result = await createStop(
-      "trip-1",
-      { mode: "rough", name: "Venice", nights: 1, chapterId: "ch-1" },
-      "anchor-1",
-    );
-
-    expect(result.success).toBe(true);
-    expect(transactionMock).toHaveBeenCalledOnce();
-    expect(stopCreateMock).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        chapterId: "ch-1",
-        chapterSortOrder: 3, // anchor's chapterSortOrder(2) + 1
-      }),
-    });
   });
 
   it("falls back to append when afterStopId is not found in siblings", async () => {
@@ -1121,7 +964,6 @@ describe("updateStop", () => {
         country: "Italy",
         countryCode: "jp",
         nights: 3,
-        chapterId: "ch-1",
         arriveDate: null,
         departDate: null,
         timezone: null,
@@ -1145,14 +987,14 @@ describe("updateStop", () => {
     expect(recordActivity).not.toHaveBeenCalled();
   });
 
-  it("preserves notes and chapter when updating a rough stop", async () => {
+  it("preserves notes when updating a rough stop", async () => {
     stopFindUniqueMock.mockResolvedValue({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: 2, pinned: false });
     stopUpdateMock.mockResolvedValue({});
-    const result = await updateStop("s1", { mode: "rough", name: "Rome", nights: 4, chapterId: "it", notes: "near station" });
+    const result = await updateStop("s1", { mode: "rough", name: "Rome", nights: 4, notes: "near station" });
     expect(result.success).toBe(true);
     expect(stopUpdateMock).toHaveBeenCalledWith({
       where: { id: "s1" },
-      data: expect.objectContaining({ name: "Rome", nights: 4, chapterId: "it", notes: "near station", arriveDate: null, departDate: null, timezone: null }),
+      data: expect.objectContaining({ name: "Rome", nights: 4, notes: "near station", arriveDate: null, departDate: null, timezone: null }),
     });
   });
 
@@ -1247,13 +1089,12 @@ describe("updateStop", () => {
 
 describe("updateStop (PATCH, ADR 0075)", () => {
   const held = { id: "s1", tripId: "trip-1", sortOrder: 0, pinned: false, name: "Rome", country: "Italy", countryCode: "it", lat: 41.9, lng: 12.5, notes: "old notes", nights: 2, arriveDate: null, departDate: null, timezone: null, chapterId: "chap-1" };
-  it("a notes-only patch on a rough Stop keeps the chapter and the point, with no geocode", async () => {
+  it("a notes-only patch on a rough Stop keeps the point, with no geocode", async () => {
     stopFindUniqueMock.mockResolvedValue(held);
-    chapterFindUniqueMock.mockResolvedValue({ tripId: "trip-1" });
     stopUpdateMock.mockResolvedValue({});
     await updateStop("s1", { notes: "new notes" });
     expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
-    expect(stopUpdateMock).toHaveBeenCalledWith({ where: { id: "s1" }, data: expect.objectContaining({ notes: "new notes", chapterId: "chap-1", lat: 41.9, lng: 12.5, countryCode: "it", nights: 2 }) });
+    expect(stopUpdateMock).toHaveBeenCalledWith({ where: { id: "s1" }, data: expect.objectContaining({ notes: "new notes", lat: 41.9, lng: 12.5, countryCode: "it", nights: 2 }) });
   });
   it("an edit that sends UTC takes the geocoded country's zone, as create does", async () => {
     stopFindUniqueMock.mockResolvedValue({ ...held, nights: null, arriveDate: "2026-07-01", departDate: "2026-07-05", timezone: "UTC", chapterId: null });
@@ -1283,7 +1124,6 @@ describe("updateStop (PATCH, ADR 0075)", () => {
   });
   it("a sent countryCode on a rough Stop wins over the geocoder's, and survives a geocode miss", async () => {
     stopFindUniqueMock.mockResolvedValue(held);
-    chapterFindUniqueMock.mockResolvedValue({ tripId: "trip-1" });
     stopUpdateMock.mockResolvedValue({});
     geocodePlaceDetailedMock.mockResolvedValueOnce({ lat: 41.9, lng: 12.5, countryCode: "it" });
     await updateStop("s1", { countryCode: "fr" });
@@ -1295,7 +1135,6 @@ describe("updateStop (PATCH, ADR 0075)", () => {
   });
   it("a notes-only patch keeps the row's place ID", async () => {
     stopFindUniqueMock.mockResolvedValue({ ...held, placeId: "rome-id" });
-    chapterFindUniqueMock.mockResolvedValue({ tripId: "trip-1" });
     stopUpdateMock.mockResolvedValue({});
     await updateStop("s1", { notes: "new notes" });
     expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
@@ -1303,7 +1142,6 @@ describe("updateStop (PATCH, ADR 0075)", () => {
   });
   it("a picked place is stored with its place ID and looks nothing up", async () => {
     stopFindUniqueMock.mockResolvedValue({ ...held, placeId: "rome-id" });
-    chapterFindUniqueMock.mockResolvedValue({ tripId: "trip-1" });
     stopUpdateMock.mockResolvedValue({});
     await updateStop("s1", { name: "Florence", country: "Italy", countryCode: "it", placeId: "florence-id", lat: 43.77, lng: 11.25 });
     expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
@@ -1311,7 +1149,6 @@ describe("updateStop (PATCH, ADR 0075)", () => {
   });
   it("a typed rename that says where is looked up and stores the found place ID; a miss on a rough Stop keeps the old point but drops its place ID", async () => {
     stopFindUniqueMock.mockResolvedValue({ ...held, placeId: "rome-id" });
-    chapterFindUniqueMock.mockResolvedValue({ tripId: "trip-1" });
     stopUpdateMock.mockResolvedValue({});
     geocodePlaceDetailedMock.mockResolvedValueOnce({ lat: 43.77, lng: 11.25, countryCode: "it", placeId: "florence-id" });
     await updateStop("s1", { name: "Florence", country: "Italy" });
@@ -1331,7 +1168,6 @@ describe("updateStop (PATCH, ADR 0075)", () => {
   });
   it("a name-only rename keeps the point (today's rule) and drops the place ID", async () => {
     stopFindUniqueMock.mockResolvedValue({ ...held, placeId: "rome-id" });
-    chapterFindUniqueMock.mockResolvedValue({ tripId: "trip-1" });
     stopUpdateMock.mockResolvedValue({});
     await updateStop("s1", { name: "Roma" });
     expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
@@ -1964,25 +1800,23 @@ describe("setStopDates", () => {
 // ---------------------------------------------------------------------------
 
 describe("firmUpSegment", () => {
-  it("flows rough chapter stops from the preceding scheduled stop and sets chapter dates", async () => {
+  it("flows rough stops from the preceding scheduled stop", async () => {
     // Trip already starts 2026-07-03 but has no endDate yet.
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-03", endDate: null });
     stopFindManyMock.mockResolvedValue([
-      { id: "a", sortOrder: 0, chapterId: null, nights: null, pinned: false, arriveDate: "2026-07-06", departDate: "2026-07-10", timezone: "Europe/Paris", name: "Paris", country: "France" },
-      { id: "rome", sortOrder: 1, chapterId: "it", nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
-      { id: "venice", sortOrder: 2, chapterId: "it", nights: 2, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Venice", country: "Italy" },
+      { id: "a", sortOrder: 0, nights: null, pinned: false, arriveDate: "2026-07-06", departDate: "2026-07-10", timezone: "Europe/Paris", name: "Paris", country: "France" },
+      { id: "rome", sortOrder: 1, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
+      { id: "venice", sortOrder: 2, nights: 2, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Venice", country: "Italy" },
     ]);
     geocodePlaceDetailedMock.mockResolvedValue(null);
     stopUpdateMock.mockResolvedValue({});
     tripUpdateMock.mockResolvedValue({});
-    chapterUpdateMock.mockResolvedValue({});
-    const result = await firmUpSegment({ tripId: "trip-1", chapterId: "it" });
+    const result = await firmUpSegment({ tripId: "trip-1" });
     expect(result.success).toBe(true);
     // Conflicts are surfaced on success (none here).
     if (result.success) expect(result.conflicts).toEqual([]);
     expect(stopUpdateMock).toHaveBeenCalledWith({ where: { id: "rome" }, data: expect.objectContaining({ arriveDate: "2026-07-10", departDate: "2026-07-13", timezone: "Europe/Paris" }) });
     expect(stopUpdateMock).toHaveBeenCalledWith({ where: { id: "venice" }, data: expect.objectContaining({ arriveDate: "2026-07-13", departDate: "2026-07-15" }) });
-    expect(chapterUpdateMock).toHaveBeenCalledWith({ where: { id: "it", tripId: "trip-1" }, data: { startDate: "2026-07-10", endDate: "2026-07-15" } });
     // The existing startDate (2026-07-03) is preserved — no Trip write of its
     // own; the end grows through the one soft-end rule (F4).
     expect(tripUpdateMock).not.toHaveBeenCalled();
@@ -1992,45 +1826,21 @@ describe("firmUpSegment", () => {
   it("returns an error when the trip is date-less and nothing precedes the segment", async () => {
     tripFindUniqueMock.mockResolvedValue({ startDate: null });
     stopFindManyMock.mockResolvedValue([
-      { id: "rome", sortOrder: 0, chapterId: "it", nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
+      { id: "rome", sortOrder: 0, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
     ]);
-    const result = await firmUpSegment({ tripId: "trip-1", chapterId: "it" });
+    const result = await firmUpSegment({ tripId: "trip-1" });
     expect(result.success).toBe(false);
     if (!result.success) expect(result.errors.anchorDate).toBeDefined();
     expect(stopUpdateMock).not.toHaveBeenCalled();
-    expect(chapterUpdateMock).not.toHaveBeenCalled();
     expect(tripUpdateMock).not.toHaveBeenCalled();
   });
 
-  it("firmUpSegment on a chapter records ONE chapter update", async () => {
-    // trip.findUnique → { startDate:"2026-07-01", endDate:null }
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
-    // stop.findMany → two rough stops in chap-it (arriveDate null)
-    stopFindManyMock.mockResolvedValue([
-      { id: "rome", sortOrder: 0, chapterId: "chap-it", nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
-      { id: "venice", sortOrder: 1, chapterId: "chap-it", nights: 2, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Venice", country: "Italy" },
-    ]);
-    geocodePlaceDetailedMock.mockResolvedValue(null);
-    stopUpdateMock.mockResolvedValue({});
-    tripUpdateMock.mockResolvedValue({});
-    // chapter before findUnique → { name:"Italy", startDate:null, endDate:null }
-    chapterFindUniqueMock.mockResolvedValue({ name: "Italy", startDate: null, endDate: null });
-    chapterUpdateMock.mockResolvedValue({});
-
-    await firmUpSegment({ tripId: "trip-1", chapterId: "chap-it" });
-
-    expect(recordActivity).toHaveBeenCalledTimes(1);
-    expect(recordActivity).toHaveBeenCalledWith(
-      expect.objectContaining({ verb: "UPDATED", entityType: "CHAPTER" }),
-    );
-  });
-
   it("ungrouped firmUpSegment records one stop summary", async () => {
-    // chapterId omitted → ungrouped; two rough ungrouped stops
+    // two rough stops
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
     stopFindManyMock.mockResolvedValue([
-      { id: "s1", sortOrder: 0, chapterId: null, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
-      { id: "s2", sortOrder: 1, chapterId: null, nights: 2, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Venice", country: "Italy" },
+      { id: "s1", sortOrder: 0, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
+      { id: "s2", sortOrder: 1, nights: 2, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Venice", country: "Italy" },
     ]);
     geocodePlaceDetailedMock.mockResolvedValue(null);
     stopUpdateMock.mockResolvedValue({});
@@ -2054,7 +1864,7 @@ describe("firmUpSegment", () => {
   it("dating a previously-rough stop performs NO item/accommodation updates", async () => {
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
     stopFindManyMock.mockResolvedValue([
-      { id: "rome", sortOrder: 0, chapterId: "it", nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
+      { id: "rome", sortOrder: 0, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
     ]);
     geocodePlaceDetailedMock.mockResolvedValue(null);
     stopUpdateMock.mockResolvedValue({});
@@ -2064,7 +1874,7 @@ describe("firmUpSegment", () => {
     itemFindManyMock.mockResolvedValue([{ id: "item-1", date: "2026-07-01" }]);
     accommodationFindManyMock.mockResolvedValue([{ id: "acc-1", checkIn: "2026-07-01", checkOut: "2026-07-03" }]);
 
-    const result = await firmUpSegment({ tripId: "trip-1", chapterId: "it" });
+    const result = await firmUpSegment({ tripId: "trip-1" });
 
     expect(result.success).toBe(true);
     expect(itemFindManyMock).not.toHaveBeenCalled();
@@ -2076,7 +1886,7 @@ describe("firmUpSegment", () => {
   it("firming up an unlocated Stop stores the looked-up region", async () => {
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
     stopFindManyMock.mockResolvedValue([
-      { id: "m", sortOrder: 0, chapterId: null, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Munich", country: "Germany" },
+      { id: "m", sortOrder: 0, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Munich", country: "Germany" },
     ]);
     geocodePlaceDetailedMock.mockResolvedValueOnce({ lat: 48.1, lng: 11.6, countryCode: "de", region: "Bavaria", placeId: "m-id" });
     stopUpdateMock.mockResolvedValue({});
@@ -2366,9 +2176,7 @@ describe("setStopNights", () => {
 // ---------------------------------------------------------------------------
 
 describe("reorderStops", () => {
-  it("happy path: rewrites sortOrder + chapterId for rough stops in new order", async () => {
-    // Pre-validation: chapter findMany → c1 is a rough chapter (no startDate)
-    chapterFindManyMock.mockResolvedValue([{ id: "c1", startDate: null }]);
+  it("happy path: rewrites sortOrder for rough stops in new order", async () => {
     // FOR UPDATE lock: returns all three stops belonging to trip t1
     queryRawMock.mockResolvedValue([
       { id: "a", tripId: "t1", arriveDate: null },
@@ -2378,22 +2186,20 @@ describe("reorderStops", () => {
     stopUpdateMock.mockResolvedValue({});
 
     const result = await reorderStops("t1", [
-      { id: "a", chapterId: null },
-      { id: "b", chapterId: "c1" },
-      { id: "c", chapterId: null },
+      { id: "a" },
+      { id: "b" },
+      { id: "c" },
     ]);
 
     expect(result.success).toBe(true);
-    // Each stop gets sortOrder = its index; rough stops also get chapterId written
-    expect(stopUpdateMock).toHaveBeenCalledWith({ where: { id: "a" }, data: { sortOrder: 0, chapterId: null } });
-    expect(stopUpdateMock).toHaveBeenCalledWith({ where: { id: "b" }, data: { sortOrder: 1, chapterId: "c1" } });
-    expect(stopUpdateMock).toHaveBeenCalledWith({ where: { id: "c" }, data: { sortOrder: 2, chapterId: null } });
+    // Each stop gets sortOrder = its index
+    expect(stopUpdateMock).toHaveBeenCalledWith({ where: { id: "a" }, data: { sortOrder: 0 } });
+    expect(stopUpdateMock).toHaveBeenCalledWith({ where: { id: "b" }, data: { sortOrder: 1 } });
+    expect(stopUpdateMock).toHaveBeenCalledWith({ where: { id: "c" }, data: { sortOrder: 2 } });
     expect(revalidateTripMock).toHaveBeenCalledWith("t1", "plan");
   });
 
   it("rejects a stop not in the trip: no updates and returns failure", async () => {
-    // No chapters to validate (no chapterIds in the list)
-    chapterFindManyMock.mockResolvedValue([]);
     // ADR 0007: the lock query is now tripId-scoped (lockPlanStopsTx), so a
     // stop from another trip is simply absent from the locked set — it's
     // never returned by the (mocked) query in the first place.
@@ -2402,8 +2208,8 @@ describe("reorderStops", () => {
     ]);
 
     const result = await reorderStops("t1", [
-      { id: "a", chapterId: null },
-      { id: "x", chapterId: null },
+      { id: "a" },
+      { id: "x" },
     ]);
 
     expect(result.success).toBe(false);
@@ -2411,7 +2217,6 @@ describe("reorderStops", () => {
   });
 
   it("locks the WHOLE plan's stops in id order, not just the dragged ids (ADR 0007)", async () => {
-    chapterFindManyMock.mockResolvedValue([{ id: "c1", startDate: null }]);
     queryRawMock.mockResolvedValue([
       { id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null, arriveDate: null },
       { id: "b", sortOrder: 1, chapterId: null, chapterSortOrder: null, arriveDate: null },
@@ -2420,9 +2225,9 @@ describe("reorderStops", () => {
     stopUpdateMock.mockResolvedValue({});
 
     await reorderStops("t1", [
-      { id: "a", chapterId: null },
-      { id: "b", chapterId: "c1" },
-      { id: "c", chapterId: null },
+      { id: "a" },
+      { id: "b" },
+      { id: "c" },
     ]);
 
     const lockSql = queryRawMock.mock.calls
@@ -2439,7 +2244,6 @@ describe("reorderStops", () => {
     // requireTripAccess runs BEFORE the FOR UPDATE-locked transaction opens —
     // the lock is ADR 0007 deadlock avoidance, not an access check (see
     // stop-flow.ts).
-    chapterFindManyMock.mockResolvedValue([{ id: "c1", startDate: null }]);
     queryRawMock.mockResolvedValue([
       { id: "a", tripId: "t1", arriveDate: null },
       { id: "b", tripId: "t1", arriveDate: null },
@@ -2447,73 +2251,12 @@ describe("reorderStops", () => {
     stopUpdateMock.mockResolvedValue({});
 
     await reorderStops("t1", [
-      { id: "a", chapterId: null },
-      { id: "b", chapterId: "c1" },
+      { id: "a" },
+      { id: "b" },
     ]);
 
     expect(requireTripAccessMock).toHaveBeenCalledWith("t1");
     expectAccessCheckedBeforeWrite(requireTripAccessMock, stopUpdateMock);
-  });
-
-  it("refuses to move a rough stop into a DATED chapter: returns failure, no updates", async () => {
-    // chapter c2 has a non-null startDate → dated chapter
-    chapterFindManyMock.mockResolvedValue([{ id: "c2", startDate: "2026-07-01" }]);
-
-    const result = await reorderStops("t1", [
-      { id: "a", chapterId: "c2" },
-    ]);
-
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      // The error message must mention "dated chapter"
-      const allErrors = Object.values(result.errors).flat().join(" ");
-      expect(allErrors).toMatch(/dated chapter/i);
-    }
-    expect(stopUpdateMock).not.toHaveBeenCalled();
-    expect(transactionMock).not.toHaveBeenCalled();
-  });
-
-  it("scopes chapter validation to the trip when reordering stops", async () => {
-    stopFindManyMock.mockResolvedValue([
-      { id: "a" },
-      { id: "b" },
-    ]);
-    chapterFindManyMock.mockResolvedValue([{ id: "c1", startDate: null }]);
-    queryRawMock.mockResolvedValue([
-      { id: "a", tripId: "t1", arriveDate: null },
-      { id: "b", tripId: "t1", arriveDate: null },
-    ]);
-    stopUpdateMock.mockResolvedValue({});
-
-    const result = await reorderStops("t1", [
-      { id: "a", chapterId: "c1" },
-      { id: "b", chapterId: null },
-    ]);
-
-    expect(result.success).toBe(true);
-    expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: "t1" }) }),
-    );
-  });
-
-  it("writes chapterId AND sortOrder for a DATED (scheduled) stop (ADR 0021: drag into chapter joins it)", async () => {
-    // ADR 0021: dated stops can now be dragged into a chapter; chapterId IS written.
-    // The target chapter is one of this plan's (ARCH-TEN-5).
-    chapterFindManyMock.mockResolvedValue([{ id: "some-chapter", startDate: null }]);
-    // FOR UPDATE: stop "d" has arriveDate set → scheduled
-    queryRawMock.mockResolvedValue([
-      { id: "d", tripId: "t1", arriveDate: "2026-07-01" },
-    ]);
-    stopUpdateMock.mockResolvedValue({});
-    tripFindUniqueMock.mockResolvedValue({ startDate: null });
-
-    const result = await reorderStops("t1", [
-      { id: "d", chapterId: "some-chapter" },
-    ]);
-
-    expect(result.success).toBe(true);
-    // ADR 0021: dated stops now also get chapterId written
-    expect(stopUpdateMock).toHaveBeenCalledWith({ where: { id: "d" }, data: { sortOrder: 0, chapterId: "some-chapter" } });
   });
 
   // ADR 0038: a drag re-dates only the span between the moved stop's old and
@@ -2522,14 +2265,6 @@ describe("reorderStops", () => {
   it("re-dates only the affected span, preserving gaps (ADR 0038)", async () => {
     // Plan (chronological): A(01–04) B(04–07) [gap] C(09–12) D(12–15).
     // Client drags C to sit between A and B: new arrangement A, C, B, D.
-    chapterFindManyMock.mockResolvedValue([]);
-    // Pre-tx: derive the plan from the stops being reordered.
-    stopFindManyMock.mockResolvedValueOnce([
-      { id: "A", arriveDate: "2026-07-01" },
-      { id: "B", arriveDate: "2026-07-04" },
-      { id: "C", arriveDate: "2026-07-09" },
-      { id: "D", arriveDate: "2026-07-12" },
-    ]);
     // FOR UPDATE lock read.
     queryRawMock.mockResolvedValue([
       { id: "A", tripId: "t1", arriveDate: "2026-07-01" },
@@ -2538,8 +2273,7 @@ describe("reorderStops", () => {
       { id: "D", tripId: "t1", arriveDate: "2026-07-12" },
     ]);
     stopUpdateMock.mockResolvedValue({});
-    // Post-write read (reflowSpanTx's orderedStops, and recomputeChapterSpans'
-    // re-read) — the NEW arrangement (sortOrder just written), OLD dates still
+    // Post-write read (reflowSpanTx's orderedStops) — the NEW arrangement (sortOrder just written), OLD dates still
     // in place.
     stopFindManyMock.mockResolvedValue([
       { id: "A", sortOrder: 0, arriveDate: "2026-07-01", departDate: "2026-07-04", pinned: false },
@@ -2551,10 +2285,10 @@ describe("reorderStops", () => {
     const result = await reorderStops(
       "t1",
       [
-        { id: "A", chapterId: null },
-        { id: "C", chapterId: null },
-        { id: "B", chapterId: null },
-        { id: "D", chapterId: null },
+        { id: "A" },
+        { id: "C" },
+        { id: "B" },
+        { id: "D" },
       ],
       ["C"],
     );
@@ -2581,15 +2315,8 @@ describe("reorderStops", () => {
 
   it("never re-dates scheduled stops when a rough stop is dragged", async () => {
     // Fixed scheduled slots S1(07-01–07-04) and S2(07-05–07-08); two rough
-    // stops swap positions between them. Only sortOrder/chapterId should be
+    // stops swap positions between them. Only sortOrder should be
     // touched — no date write should occur for anyone.
-    chapterFindManyMock.mockResolvedValue([]);
-    stopFindManyMock.mockResolvedValueOnce([
-      { id: "S1", arriveDate: "2026-07-01" },
-      { id: "rough1", arriveDate: null },
-      { id: "rough2", arriveDate: null },
-      { id: "S2", arriveDate: "2026-07-05" },
-    ]);
     queryRawMock.mockResolvedValue([
       { id: "S1", tripId: "t1", arriveDate: "2026-07-01" },
       { id: "rough2", tripId: "t1", arriveDate: null },
@@ -2608,10 +2335,10 @@ describe("reorderStops", () => {
     const result = await reorderStops(
       "t1",
       [
-        { id: "S1", chapterId: null },
-        { id: "rough2", chapterId: null },
-        { id: "rough1", chapterId: null },
-        { id: "S2", chapterId: null },
+        { id: "S1" },
+        { id: "rough2" },
+        { id: "rough1" },
+        { id: "S2" },
       ],
       ["rough1"],
     );
@@ -2637,19 +2364,19 @@ describe("reorderStops", () => {
 
   it("checks trip access before reading the reordered rows", async () => {
     requireTripAccessMock.mockRejectedValueOnce(new Error("NEXT_HTTP_ERROR_FALLBACK;404"));
-    await expect(reorderStops("trip-1", [{ id: "s1", chapterId: null }])).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+    await expect(reorderStops("trip-1", [{ id: "s1" }])).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
     expect(stopFindManyMock).not.toHaveBeenCalled();
     expect(stopUpdateMock).not.toHaveBeenCalled();
   });
 });
 
 // ---------------------------------------------------------------------------
-// Task 10: restoreStops — verbatim revert of a drag (order + chapter + dates)
+// Task 10: restoreStops — verbatim revert of a drag (order + dates)
 // for the Undo toast (ADR 0021).
 // ---------------------------------------------------------------------------
 
 describe("Task 10: restoreStops — writes each entry verbatim inside the locked tx", () => {
-  it("writes sortOrder, chapterId, arriveDate and departDate for every entry", async () => {
+  it("writes sortOrder, arriveDate and departDate for every entry", async () => {
     // Derive tripId from the stops being restored (like reorderStops).
     stopFindManyMock.mockResolvedValue([
       { id: "a", tripId: "t1" },
@@ -2657,13 +2384,10 @@ describe("Task 10: restoreStops — writes each entry verbatim inside the locked
     ]);
     queryRawMock.mockResolvedValue([{ id: "a" }, { id: "b" }]);
     stopUpdateMock.mockResolvedValue({});
-    // c1 is one of this plan's chapters (ARCH-TEN-5); recomputeChapterSpans
-    // then sees it too, harmlessly.
-    chapterFindManyMock.mockResolvedValue([{ id: "c1" }]);
 
     const result = await restoreStops([
-      { id: "a", sortOrder: 0, chapterId: null, arriveDate: "2026-07-01", departDate: "2026-07-04" },
-      { id: "b", sortOrder: 1, chapterId: "c1", arriveDate: null, departDate: null },
+      { id: "a", sortOrder: 0, arriveDate: "2026-07-01", departDate: "2026-07-04" },
+      { id: "b", sortOrder: 1, arriveDate: null, departDate: null },
     ]);
 
     expect(result.success).toBe(true);
@@ -2671,25 +2395,22 @@ describe("Task 10: restoreStops — writes each entry verbatim inside the locked
     // this trip and plan (ARCH-TEN-5), never by bare id.
     expect(stopUpdateMock).toHaveBeenCalledWith({
       where: { id: "a", tripId: "t1" },
-      data: { sortOrder: 0, chapterId: null, arriveDate: "2026-07-01", departDate: "2026-07-04" },
+      data: { sortOrder: 0, arriveDate: "2026-07-01", departDate: "2026-07-04" },
     });
     expect(stopUpdateMock).toHaveBeenCalledWith({
       where: { id: "b", tripId: "t1" },
-      data: { sortOrder: 1, chapterId: "c1", arriveDate: null, departDate: null },
+      data: { sortOrder: 1, arriveDate: null, departDate: null },
     });
     expect(revalidateTripMock).toHaveBeenCalledWith("t1", "plan");
   });
 
-  it("locks the stops FOR UPDATE and recomputes chapter spans inside the tx", async () => {
+  it("locks the stops FOR UPDATE inside the tx", async () => {
     stopFindManyMock.mockResolvedValue([{ id: "a", tripId: "t1" }]);
     queryRawMock.mockResolvedValue([{ id: "a" }]);
     stopUpdateMock.mockResolvedValue({});
-    // One chapter so recomputeChapterSpans performs a chapter.update.
-    chapterFindManyMock.mockResolvedValue([{ id: "ch-1" }]);
-    chapterUpdateMock.mockResolvedValue({});
 
     const result = await restoreStops([
-      { id: "a", sortOrder: 0, chapterId: "ch-1", arriveDate: "2026-07-01", departDate: "2026-07-04" },
+      { id: "a", sortOrder: 0, arriveDate: "2026-07-01", departDate: "2026-07-04" },
     ]);
 
     expect(result.success).toBe(true);
@@ -2697,14 +2418,9 @@ describe("Task 10: restoreStops — writes each entry verbatim inside the locked
     expect(transactionMock).toHaveBeenCalled();
     // FOR UPDATE lock was taken.
     expect(queryRawMock).toHaveBeenCalled();
-    // recomputeChapterSpans ran (chapter.update fired for ch-1).
-    expect(chapterUpdateMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "ch-1" } }),
-    );
   });
 
   it("locks the WHOLE plan's stops in id order, not just the restored ids (ADR 0007)", async () => {
-    // recomputeChapterSpans reads the whole plan while this lock is held, so
     // restoreStops must take the same canonical full-plan lock as reorderStops
     // — not a subset keyed on the restored ids.
     stopFindManyMock.mockResolvedValue([{ id: "a", tripId: "t1" }]);
@@ -2712,10 +2428,9 @@ describe("Task 10: restoreStops — writes each entry verbatim inside the locked
       { id: "a", sortOrder: 0, chapterId: "ch-1", chapterSortOrder: null, arriveDate: "2026-07-01" },
     ]);
     stopUpdateMock.mockResolvedValue({});
-    chapterFindManyMock.mockResolvedValue([{ id: "ch-1" }]);
 
     await restoreStops([
-      { id: "a", sortOrder: 0, chapterId: "ch-1", arriveDate: "2026-07-01", departDate: "2026-07-04" },
+      { id: "a", sortOrder: 0, arriveDate: "2026-07-01", departDate: "2026-07-04" },
     ]);
 
     const lockSql = queryRawMock.mock.calls
@@ -2742,10 +2457,9 @@ describe("Task 10: restoreStops — writes each entry verbatim inside the locked
     stopFindManyMock.mockResolvedValue([{ id: "a", tripId: "t1" }]);
     queryRawMock.mockResolvedValue([{ id: "a" }]);
     stopUpdateMock.mockResolvedValue({});
-    chapterFindManyMock.mockResolvedValue([]);
 
     await restoreStops([
-      { id: "a", sortOrder: 0, chapterId: null, arriveDate: "2026-07-01", departDate: "2026-07-04" },
+      { id: "a", sortOrder: 0, arriveDate: "2026-07-01", departDate: "2026-07-04" },
     ]);
 
     expect(requirePlanAccessMock).toHaveBeenCalledWith("t1");
@@ -2769,7 +2483,7 @@ describe("ARCH-TEN-1: restoreStops rejects payload rows from another trip", () =
     itemFindManyMock.mockResolvedValue([{ id: "i-foreign", tripId: "trip-B" }]);
 
     const result = await restoreStops(
-      [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: null, departDate: null }],
+      [{ id: "s1", sortOrder: 0, arriveDate: null, departDate: null }],
       { items: [{ id: "i-foreign", date: "2026-01-01" }], accommodations: [] },
     );
 
@@ -2784,7 +2498,7 @@ describe("ARCH-TEN-1: restoreStops rejects payload rows from another trip", () =
     accommodationFindManyMock.mockResolvedValue([{ id: "a-foreign", tripId: "trip-B" }]);
 
     const result = await restoreStops(
-      [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: null, departDate: null }],
+      [{ id: "s1", sortOrder: 0, arriveDate: null, departDate: null }],
       { items: [], accommodations: [{ id: "a-foreign", checkIn: "2026-01-01", checkOut: "2026-01-02" }] },
     );
 
@@ -2798,7 +2512,7 @@ describe("ARCH-TEN-1: restoreStops rejects payload rows from another trip", () =
     itemFindManyMock.mockResolvedValue([]);
 
     const result = await restoreStops(
-      [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: null, departDate: null }],
+      [{ id: "s1", sortOrder: 0, arriveDate: null, departDate: null }],
       { items: [{ id: "i-nonexistent", date: "2026-01-01" }], accommodations: [] },
     );
 
@@ -2818,7 +2532,7 @@ describe("ARCH-TEN-1: restoreStops rejects payload rows from another trip", () =
     itemFindManyMock.mockResolvedValue([{ id: "i-owned", tripId: "trip-A" }]);
 
     const result = await restoreStops(
-      [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: null, departDate: null }],
+      [{ id: "s1", sortOrder: 0, arriveDate: null, departDate: null }],
       // ...but the attacker names a stopId that lives on trip-B.
       { items: [{ id: "i-owned", date: "2026-01-01", stopId: "stop-foreign" }], accommodations: [] },
     );
@@ -2835,11 +2549,10 @@ describe("ARCH-TEN-1: restoreStops rejects payload rows from another trip", () =
     stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "trip-A" }]);
     queryRawMock.mockResolvedValue([{ id: "s1" }]);
     stopUpdateMock.mockResolvedValue({});
-    chapterFindManyMock.mockResolvedValue([]);
     itemFindManyMock.mockResolvedValue([{ id: "i1", tripId: "trip-A" }]);
 
     const result = await restoreStops(
-      [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: "2026-01-01", departDate: "2026-01-02" }],
+      [{ id: "s1", sortOrder: 0, arriveDate: "2026-01-01", departDate: "2026-01-02" }],
       {
         items: [
           { id: "i1", date: "2026-01-01" },
@@ -2857,12 +2570,11 @@ describe("ARCH-TEN-1: restoreStops rejects payload rows from another trip", () =
     stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "trip-A" }]);
     queryRawMock.mockResolvedValue([{ id: "s1" }]);
     stopUpdateMock.mockResolvedValue({});
-    chapterFindManyMock.mockResolvedValue([]);
     itemFindManyMock.mockResolvedValue([]);
     accommodationFindManyMock.mockResolvedValue([{ id: "a1", tripId: "trip-A" }]);
 
     const result = await restoreStops(
-      [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: "2026-01-01", departDate: "2026-01-02" }],
+      [{ id: "s1", sortOrder: 0, arriveDate: "2026-01-01", departDate: "2026-01-02" }],
       {
         items: [],
         accommodations: [
@@ -2882,14 +2594,13 @@ describe("ARCH-TEN-1: restoreStops rejects payload rows from another trip", () =
       .mockResolvedValueOnce([{ id: "munich", tripId: "trip-A" }]); // stopId ownership check: one distinct id
     queryRawMock.mockResolvedValue([{ id: "s1" }]);
     stopUpdateMock.mockResolvedValue({});
-    chapterFindManyMock.mockResolvedValue([]);
     itemFindManyMock.mockResolvedValue([
       { id: "dinner", tripId: "trip-A" },
       { id: "lunch", tripId: "trip-A" },
     ]);
 
     const result = await restoreStops(
-      [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: "2026-01-01", departDate: "2026-01-02" }],
+      [{ id: "s1", sortOrder: 0, arriveDate: "2026-01-01", departDate: "2026-01-02" }],
       {
         items: [
           { id: "dinner", date: "2026-01-01", stopId: "munich" },
@@ -2913,12 +2624,11 @@ describe("restoreStops payload restore (ADR 0038)", () => {
     stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "t1" }]);
     queryRawMock.mockResolvedValue([{ id: "s1" }]);
     stopUpdateMock.mockResolvedValue({});
-    chapterFindManyMock.mockResolvedValue([]);
     itemFindManyMock.mockResolvedValue([{ id: "i1", tripId: "t1" }]);
     accommodationFindManyMock.mockResolvedValue([{ id: "a1", tripId: "t1" }]);
 
     const result = await restoreStops(
-      [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: "2026-06-01", departDate: "2026-06-04" }],
+      [{ id: "s1", sortOrder: 0, arriveDate: "2026-06-01", departDate: "2026-06-04" }],
       {
         items: [{ id: "i1", date: "2026-06-02" }],
         accommodations: [{ id: "a1", checkIn: "2026-06-01", checkOut: "2026-06-04" }],
@@ -2941,11 +2651,10 @@ describe("restoreStops payload restore (ADR 0038)", () => {
     stopFindManyMock.mockResolvedValue([{ id: "munich", tripId: "t1" }]);
     queryRawMock.mockResolvedValue([{ id: "munich" }]);
     stopUpdateMock.mockResolvedValue({});
-    chapterFindManyMock.mockResolvedValue([]);
     itemFindManyMock.mockResolvedValue([{ id: "dinner", tripId: "t1" }]);
 
     const result = await restoreStops(
-      [{ id: "munich", sortOrder: 0, chapterId: null, arriveDate: "2026-05-05", departDate: "2026-05-10" }],
+      [{ id: "munich", sortOrder: 0, arriveDate: "2026-05-05", departDate: "2026-05-10" }],
       {
         items: [{ id: "dinner", date: "2026-05-10", stopId: "munich" }],
         accommodations: [],
@@ -2963,10 +2672,9 @@ describe("restoreStops payload restore (ADR 0038)", () => {
     stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "t1" }]);
     queryRawMock.mockResolvedValue([{ id: "s1" }]);
     stopUpdateMock.mockResolvedValue({});
-    chapterFindManyMock.mockResolvedValue([]);
 
     const result = await restoreStops([
-      { id: "s1", sortOrder: 0, chapterId: null, arriveDate: "2026-06-01", departDate: "2026-06-04" },
+      { id: "s1", sortOrder: 0, arriveDate: "2026-06-01", departDate: "2026-06-04" },
     ]);
 
     expect(result.success).toBe(true);
@@ -3124,7 +2832,7 @@ describe("firmUpTrip", () => {
   it("firming up a date-less trip's rough stops clears the rough month (CONTEXT.md)", async () => {
     tripFindUniqueMock.mockResolvedValue({ startDate: null, endDate: null });
     stopFindManyMock.mockResolvedValue([
-      { id: "rome", sortOrder: 0, chapterId: null, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
+      { id: "rome", sortOrder: 0, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
     ]);
     stopUpdateMock.mockResolvedValue({});
     tripUpdateMock.mockResolvedValue({});
@@ -3140,7 +2848,7 @@ describe("firmUpTrip", () => {
   it("fetches stops within the trip", async () => {
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
     stopFindManyMock.mockResolvedValue([
-      { id: "rome", sortOrder: 0, chapterId: null, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
+      { id: "rome", sortOrder: 0, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
     ]);
     stopUpdateMock.mockResolvedValue({});
     tripUpdateMock.mockResolvedValue({});
@@ -3157,7 +2865,7 @@ describe("firmUpTrip", () => {
   it("records activity", async () => {
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
     stopFindManyMock.mockResolvedValue([
-      { id: "rp1", sortOrder: 0, chapterId: null, nights: 2, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Nice", country: "France" },
+      { id: "rp1", sortOrder: 0, nights: 2, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Nice", country: "France" },
     ]);
     stopUpdateMock.mockResolvedValue({});
     tripUpdateMock.mockResolvedValue({});
@@ -3169,45 +2877,6 @@ describe("firmUpTrip", () => {
     );
   });
 
-  it("updates chapter spans when firming up with chapters", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
-    stopFindManyMock.mockResolvedValue([
-      { id: "s1", sortOrder: 0, chapterId: "ch-a", nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
-    ]);
-    stopUpdateMock.mockResolvedValue({});
-    tripUpdateMock.mockResolvedValue({});
-    chapterUpdateMock.mockResolvedValue({});
-
-    const result = await firmUpTrip("trip-1");
-
-    expect(result.success).toBe(true);
-    // The chapter update must be called (chapter span recalculation runs
-    // regardless of plan), scoped to this trip (ARCH-TEN-5) — never
-    // by bare chapter id.
-    expect(chapterUpdateMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "ch-a", tripId: "trip-1" } }),
-    );
-  });
-
-  // Task 3 (batch-2): the Chapter write used to go by bare `{ id: span.id }`
-  // — any Chapter id, from any trip or plan, would be accepted. Scoped the
-  // same way firmUpSegment already is.
-  it("firmUpTrip updates Chapter spans scoped to this trip and plan", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
-    stopFindManyMock.mockResolvedValue([
-      { id: "s1", sortOrder: 0, chapterId: "ch-1", nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
-    ]);
-    stopUpdateMock.mockResolvedValue({});
-    tripUpdateMock.mockResolvedValue({});
-    chapterUpdateMock.mockResolvedValue({});
-
-    await firmUpTrip("trip-1");
-
-    expect(chapterUpdateMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "ch-1", tripId: "trip-1" } }),
-    );
-  });
-
   // Task 9 (ADR 0038): firmUpTrip's write loop only ever writes dates for
   // stops that were rough at fetch time (planTripFirmUp filters results to
   // roughIds) — a rough stop has no prior arrive date to offset from, so no
@@ -3215,7 +2884,7 @@ describe("firmUpTrip", () => {
   it("dating a previously-rough stop performs NO item/accommodation updates", async () => {
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
     stopFindManyMock.mockResolvedValue([
-      { id: "rome", sortOrder: 0, chapterId: null, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
+      { id: "rome", sortOrder: 0, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
     ]);
     stopUpdateMock.mockResolvedValue({});
     tripUpdateMock.mockResolvedValue({});
@@ -3246,8 +2915,8 @@ describe("firmUpTrip", () => {
   it("shifts a re-dated stop's slotted items/accommodation when its previous arrive date was non-null", async () => {
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
     stopFindManyMock.mockResolvedValue([
-      { id: "paris", sortOrder: 0, chapterId: null, nights: 2, pinned: false, arriveDate: "2026-07-01", departDate: "2026-07-03", timezone: "Europe/Paris", name: "Paris", country: "France" },
-      { id: "rome", sortOrder: 1, chapterId: null, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
+      { id: "paris", sortOrder: 0, nights: 2, pinned: false, arriveDate: "2026-07-01", departDate: "2026-07-03", timezone: "Europe/Paris", name: "Paris", country: "France" },
+      { id: "rome", sortOrder: 1, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
     ]);
     stopUpdateMock.mockResolvedValue({});
     tripUpdateMock.mockResolvedValue({});
@@ -3282,25 +2951,6 @@ describe("firmUpTrip", () => {
 // ---------------------------------------------------------------------------
 // firmUpSegment activity
 // ---------------------------------------------------------------------------
-
-describe("firmUpSegment records activity", () => {
-  it("records activity for a chapter", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
-    stopFindManyMock.mockResolvedValue([
-      { id: "rp2", sortOrder: 0, chapterId: "ch-it", nights: 2, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Venice", country: "Italy" },
-    ]);
-    stopUpdateMock.mockResolvedValue({});
-    tripUpdateMock.mockResolvedValue({});
-    chapterFindUniqueMock.mockResolvedValue({ name: "Italy", startDate: null, endDate: null });
-    chapterUpdateMock.mockResolvedValue({});
-
-    await firmUpSegment({ tripId: "trip-1", chapterId: "ch-it" });
-
-    expect(recordActivity).toHaveBeenCalledWith(
-      expect.objectContaining({ verb: "UPDATED", entityType: "CHAPTER" }),
-    );
-  });
-});
 
 // ---------------------------------------------------------------------------
 // activity is recorded for each mutation
@@ -3350,218 +3000,6 @@ describe("deleteStop records activity", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Task 11: recomputeChapterSpans helper (self-healing chapter date-bands)
-// ---------------------------------------------------------------------------
-
-describe("recomputeChapterSpans: direct helper invocation", () => {
-  it("sets chapter startDate/endDate to span its dated stops", async () => {
-    // Two stops in chapter "ch-1"; one dated stop spans 2026-07-10 → 2026-07-15.
-    chapterFindManyMock.mockResolvedValue([{ id: "ch-1" }]);
-    stopFindManyMock.mockResolvedValue([
-      { id: "s1", chapterId: "ch-1", arriveDate: "2026-07-10", departDate: "2026-07-15" },
-      { id: "s2", chapterId: "ch-1", arriveDate: null, departDate: null },
-    ]);
-    chapterUpdateMock.mockResolvedValue({});
-
-    const fakeTx = {
-      chapter: { findMany: chapterFindManyMock, update: chapterUpdateMock },
-      stop: { findMany: stopFindManyMock },
-    };
-    await recomputeChapterSpans(fakeTx as never, "trip-1");
-
-    expect(chapterUpdateMock).toHaveBeenCalledWith({
-      where: { id: "ch-1" },
-      data: { startDate: "2026-07-10", endDate: "2026-07-15" },
-    });
-  });
-
-  it("clears chapter dates to null when it has no dated stops", async () => {
-    chapterFindManyMock.mockResolvedValue([{ id: "ch-1" }]);
-    stopFindManyMock.mockResolvedValue([
-      { id: "s1", chapterId: "ch-1", arriveDate: null, departDate: null },
-    ]);
-    chapterUpdateMock.mockResolvedValue({});
-
-    const fakeTx = {
-      chapter: { findMany: chapterFindManyMock, update: chapterUpdateMock },
-      stop: { findMany: stopFindManyMock },
-    };
-    await recomputeChapterSpans(fakeTx as never, "trip-1");
-
-    expect(chapterUpdateMock).toHaveBeenCalledWith({
-      where: { id: "ch-1" },
-      data: { startDate: null, endDate: null },
-    });
-  });
-
-  it("spans the MIN arriveDate and MAX departDate across multiple dated stops", async () => {
-    chapterFindManyMock.mockResolvedValue([{ id: "ch-1" }]);
-    stopFindManyMock.mockResolvedValue([
-      { id: "s1", chapterId: "ch-1", arriveDate: "2026-07-12", departDate: "2026-07-15" },
-      { id: "s2", chapterId: "ch-1", arriveDate: "2026-07-08", departDate: "2026-07-12" },
-    ]);
-    chapterUpdateMock.mockResolvedValue({});
-
-    const fakeTx = {
-      chapter: { findMany: chapterFindManyMock, update: chapterUpdateMock },
-      stop: { findMany: stopFindManyMock },
-    };
-    await recomputeChapterSpans(fakeTx as never, "trip-1");
-
-    expect(chapterUpdateMock).toHaveBeenCalledWith({
-      where: { id: "ch-1" },
-      data: { startDate: "2026-07-08", endDate: "2026-07-15" },
-    });
-  });
-});
-
-describe("recomputeChapterSpans: adjacent Chapters share the seam day", () => {
-  const stops = [
-    { id: "a1", chapterId: null, arriveDate: "2026-12-07", departDate: "2026-12-09" },
-    { id: "a2", chapterId: null, arriveDate: "2026-12-09", departDate: "2026-12-11" },
-    { id: "b1", chapterId: null, arriveDate: "2026-12-11", departDate: "2026-12-13" },
-    { id: "b2", chapterId: "chB", arriveDate: "2026-12-13", departDate: "2026-12-15" },
-  ];
-  const bands = [
-    { id: "chA", startDate: "2026-12-07", endDate: "2026-12-11" },
-    { id: "chB", startDate: "2026-12-11", endDate: "2026-12-15" },
-  ];
-  const run = async () => {
-    chapterFindManyMock.mockResolvedValue(bands);
-    stopFindManyMock.mockResolvedValue(stops);
-    chapterUpdateMock.mockResolvedValue({});
-    const fakeTx = {
-      chapter: { findMany: chapterFindManyMock, update: chapterUpdateMock },
-      stop: { findMany: stopFindManyMock },
-    };
-    await recomputeChapterSpans(fakeTx as never, "trip-1");
-  };
-
-  it("keeps A ending on the seam day and counts the seam-arrival Stop toward B", async () => {
-    await run();
-    expect(chapterUpdateMock).toHaveBeenCalledWith({ where: { id: "chA" }, data: { startDate: "2026-12-07", endDate: "2026-12-11" } });
-    expect(chapterUpdateMock).toHaveBeenCalledWith({ where: { id: "chB" }, data: { startDate: "2026-12-11", endDate: "2026-12-15" } });
-  });
-
-  it("is stable when run again on its own result", async () => {
-    await run();
-    const first = chapterUpdateMock.mock.calls.map((c) => c[0]);
-    chapterUpdateMock.mockClear();
-    bands[0] = { id: "chA", ...first.find((c) => c.where.id === "chA").data };
-    bands[1] = { id: "chB", ...first.find((c) => c.where.id === "chB").data };
-    await run();
-    expect(chapterUpdateMock.mock.calls.map((c) => c[0])).toEqual(first);
-  });
-});
-
-describe("Task 11: updateStop (scheduled path) recomputes chapter band atomically", () => {
-  it("calls recomputeChapterSpans (chapter.update via tx) when dates change", async () => {
-    // Stop belongs to chapter "ch-it"; trip is "trip-1".
-    stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: 2, pinned: false }) // requireStopAccess
-      .mockResolvedValueOnce({ id: "s1", name: "Rome", country: "Italy", arriveDate: null, departDate: null }); // before snapshot
-    stopUpdateMock.mockResolvedValue({ id: "s1", name: "Rome", country: "Italy", arriveDate: "2026-07-10", departDate: "2026-07-13" });
-    stopFindManyMock.mockResolvedValue([]); // no following stops
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: "2026-07-20" });
-    tripUpdateMock.mockResolvedValue({});
-
-    // Provide chapter findMany / update via the mock chain.
-    // transactionMock forwards chapter ops to chapterFindManyMock / chapterUpdateMock.
-    chapterFindManyMock.mockResolvedValue([{ id: "ch-it" }]);
-    // tx.stop.findMany is called once inside recomputeChapterSpans (no ripple path in updateStop).
-    stopFindManyMock.mockResolvedValue([
-      { id: "s1", chapterId: "ch-it", arriveDate: "2026-07-10", departDate: "2026-07-13" },
-    ]);
-
-    await updateStop("s1", {
-      mode: "scheduled",
-      name: "Rome",
-      country: "Italy",
-      timezone: "Europe/Rome",
-      arriveDate: "2026-07-10",
-      departDate: "2026-07-13",
-    });
-
-    expect(chapterUpdateMock).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ startDate: "2026-07-10", endDate: "2026-07-13" }) }),
-    );
-  });
-});
-
-describe("Task 11: makeStopRough clears chapter band when it is the last dated stop", () => {
-  it("sets chapter startDate/endDate to null when the last dated chapterId member is made rough", async () => {
-    // Stop "s1" is in chapter "ch-1"; it is the only dated stop for that chapter.
-    stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-07-10", departDate: "2026-07-13", nights: null, pinned: false }) // requireStopAccess
-      .mockResolvedValueOnce({ name: "Rome", arriveDate: "2026-07-10", departDate: "2026-07-13", pinned: false, nights: null }); // before snapshot
-    stopUpdateMock.mockResolvedValue({});
-
-    // After clearing, no dated members remain for chapter "ch-1".
-    chapterFindManyMock.mockResolvedValue([{ id: "ch-1" }]);
-    stopFindManyMock.mockResolvedValue([
-      { id: "s1", chapterId: "ch-1", arriveDate: null, departDate: null }, // now rough
-    ]);
-    chapterUpdateMock.mockResolvedValue({});
-
-    await makeStopRough("s1");
-
-    expect(chapterUpdateMock).toHaveBeenCalledWith({
-      where: { id: "ch-1" },
-      data: { startDate: null, endDate: null },
-    });
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Fix round 1: chapterSpan pure helper
-// ---------------------------------------------------------------------------
-
-describe("chapterSpan", () => {
-  it("returns nulls for an empty array", () => {
-    expect(chapterSpan([])).toEqual({ startDate: null, endDate: null });
-  });
-
-  it("returns nulls when no stop has both dates", () => {
-    expect(
-      chapterSpan([
-        { arriveDate: "2026-07-01", departDate: null },
-        { arriveDate: null, departDate: "2026-07-05" },
-        { arriveDate: null, departDate: null },
-      ]),
-    ).toEqual({ startDate: null, endDate: null });
-  });
-
-  it("returns the single stop's dates when only one qualifies", () => {
-    expect(
-      chapterSpan([
-        { arriveDate: null, departDate: null },
-        { arriveDate: "2026-07-03", departDate: "2026-07-06" },
-      ]),
-    ).toEqual({ startDate: "2026-07-03", endDate: "2026-07-06" });
-  });
-
-  it("computes min arriveDate and max departDate over unordered stops", () => {
-    expect(
-      chapterSpan([
-        { arriveDate: "2026-07-10", departDate: "2026-07-13" },
-        { arriveDate: "2026-07-05", departDate: "2026-07-20" },
-        { arriveDate: "2026-07-08", departDate: "2026-07-15" },
-      ]),
-    ).toEqual({ startDate: "2026-07-05", endDate: "2026-07-20" });
-  });
-
-  it("ignores stops that are missing arriveDate or departDate", () => {
-    expect(
-      chapterSpan([
-        { arriveDate: "2026-07-01", departDate: null },      // missing departDate — ignored
-        { arriveDate: "2026-07-03", departDate: "2026-07-08" }, // valid
-        { arriveDate: null, departDate: "2026-07-15" },      // missing arriveDate — ignored
-      ]),
-    ).toEqual({ startDate: "2026-07-03", endDate: "2026-07-08" });
-  });
-});
-
-// ---------------------------------------------------------------------------
 // Task 9 (superseded by ADR 0038): reorderStops date reflow. These tests
 // originally encoded the whole-plan repack (flowDates from trip.startDate);
 // converted to span semantics (Task 7) — only the window between the old and
@@ -3576,7 +3014,6 @@ describe("Task 9: reorderStops — reflows dates for scheduled stops and returns
     // 2026-07-01) — trip.startDate is never read.
     //   B: arrive 2026-07-01, depart 2026-07-03 (changed)
     //   A: arrive 2026-07-03, depart 2026-07-06 (changed)
-    chapterFindManyMock.mockResolvedValue([]);
     queryRawMock.mockResolvedValue([
       { id: "a", tripId: "t1", arriveDate: "2026-07-01" },
       { id: "b", tripId: "t1", arriveDate: "2026-07-04" },
@@ -3588,14 +3025,12 @@ describe("Task 9: reorderStops — reflows dates for scheduled stops and returns
       { id: "b", arriveDate: "2026-07-04", departDate: "2026-07-06", pinned: false, sortOrder: 0 },
       { id: "a", arriveDate: "2026-07-01", departDate: "2026-07-04", pinned: false, sortOrder: 1 },
     ]);
-    // chapter findMany for recomputeChapterSpans → no chapters
-    chapterFindManyMock.mockResolvedValue([]);
 
     const result = await reorderStops(
       "t1",
       [
-        { id: "b", chapterId: null },
-        { id: "a", chapterId: null },
+        { id: "b" },
+        { id: "a" },
       ],
       ["b"],
     );
@@ -3624,7 +3059,6 @@ describe("Task 9: reorderStops — reflows dates for scheduled stops and returns
 
   it("does not persist dates for unchanged stops and they are NOT in changed[]", async () => {
     // Only one scheduled stop: reorder is a no-op — no span exists at all.
-    chapterFindManyMock.mockResolvedValue([]);
     queryRawMock.mockResolvedValue([
       { id: "a", tripId: "t1", arriveDate: "2026-07-01" },
     ]);
@@ -3632,9 +3066,8 @@ describe("Task 9: reorderStops — reflows dates for scheduled stops and returns
     stopFindManyMock.mockResolvedValue([
       { id: "a", arriveDate: "2026-07-01", departDate: "2026-07-04", pinned: false, sortOrder: 0 },
     ]);
-    chapterFindManyMock.mockResolvedValue([]);
 
-    const result = await reorderStops("t1", [{ id: "a", chapterId: null }]);
+    const result = await reorderStops("t1", [{ id: "a" }]);
 
     expect(result.success).toBe(true);
     if (result.success) {
@@ -3654,7 +3087,6 @@ describe("Task 9: reorderStops — reflows dates for scheduled stops and returns
     // Drag swaps them to P first, F second — both are in the affected span.
     // ADR 0038: P stays fixed at its own dates (pinned); F is re-dated to
     // follow immediately after P (same-day handoff, no lead-in for the mover).
-    chapterFindManyMock.mockResolvedValue([]);
     queryRawMock.mockResolvedValue([
       { id: "p", tripId: "t1", arriveDate: "2026-07-05" },
       { id: "f", tripId: "t1", arriveDate: "2026-07-01" },
@@ -3664,13 +3096,12 @@ describe("Task 9: reorderStops — reflows dates for scheduled stops and returns
       { id: "p", arriveDate: "2026-07-05", departDate: "2026-07-08", pinned: true,  sortOrder: 0 },
       { id: "f", arriveDate: "2026-07-01", departDate: "2026-07-05", pinned: false, sortOrder: 1 },
     ]);
-    chapterFindManyMock.mockResolvedValue([]);
 
     const result = await reorderStops(
       "t1",
       [
-        { id: "p", chapterId: null },
-        { id: "f", chapterId: null },
+        { id: "p" },
+        { id: "f" },
       ],
       ["p"],
     );
@@ -3692,7 +3123,6 @@ describe("Task 9: reorderStops — reflows dates for scheduled stops and returns
     // Drag moves big BEFORE the pin — the span [pin, big] is affected. big
     // flows from the window's original start (07-02) and, needing 5 nights,
     // overruns the pin's fixed 07-02 arrival → conflict; pin stays fixed.
-    chapterFindManyMock.mockResolvedValue([]);
     queryRawMock.mockResolvedValue([
       { id: "big", tripId: "t1", arriveDate: "2026-07-05" },
       { id: "pin", tripId: "t1", arriveDate: "2026-07-02" },
@@ -3703,13 +3133,12 @@ describe("Task 9: reorderStops — reflows dates for scheduled stops and returns
       { id: "big", arriveDate: "2026-07-05", departDate: "2026-07-10", pinned: false, sortOrder: 0 },
       { id: "pin", arriveDate: "2026-07-02", departDate: "2026-07-05", pinned: true, sortOrder: 1 },
     ]);
-    chapterFindManyMock.mockResolvedValue([]);
 
     const result = await reorderStops(
       "t1",
       [
-        { id: "big", chapterId: null },
-        { id: "pin", chapterId: null },
+        { id: "big" },
+        { id: "pin" },
       ],
       ["big"],
     );
@@ -3730,7 +3159,6 @@ describe("Task 9: reorderStops — reflows dates for scheduled stops and returns
     // them to x first, y second. trip.findUnique is stubbed with a wildly
     // different date to prove it's never consulted: the reflow must originate
     // from y's OLD arrive date (2026-07-03), not this bogus "anchor".
-    chapterFindManyMock.mockResolvedValue([]);
     queryRawMock.mockResolvedValue([
       { id: "x", tripId: "t1", arriveDate: "2026-07-05" },
       { id: "y", tripId: "t1", arriveDate: "2026-07-03" },
@@ -3741,13 +3169,12 @@ describe("Task 9: reorderStops — reflows dates for scheduled stops and returns
       { id: "x", arriveDate: "2026-07-05", departDate: "2026-07-08", pinned: false, sortOrder: 0 },
       { id: "y", arriveDate: "2026-07-03", departDate: "2026-07-05", pinned: false, sortOrder: 1 },
     ]);
-    chapterFindManyMock.mockResolvedValue([]);
 
     const result = await reorderStops(
       "t1",
       [
-        { id: "x", chapterId: null },
-        { id: "y", chapterId: null },
+        { id: "x" },
+        { id: "y" },
       ],
       ["x"],
     );
@@ -3760,23 +3187,6 @@ describe("Task 9: reorderStops — reflows dates for scheduled stops and returns
     expect(tripFindUniqueMock).not.toHaveBeenCalled();
   });
 
-  it("calls recomputeChapterSpans after persisting reflowed dates", async () => {
-    chapterFindManyMock.mockResolvedValue([{ id: "ch1" }]);
-    queryRawMock.mockResolvedValue([
-      { id: "s", tripId: "t1", arriveDate: "2026-07-01" },
-    ]);
-    stopUpdateMock.mockResolvedValue({});
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01" });
-    stopFindManyMock.mockResolvedValue([
-      { id: "s", chapterId: "ch1", arriveDate: "2026-07-01", departDate: "2026-07-04", nights: null, pinned: false, sortOrder: 0 },
-    ]);
-
-    await reorderStops("t1", [{ id: "s", chapterId: "ch1" }]);
-
-    // recomputeChapterSpans calls tx.chapter.findMany then tx.chapter.update
-    expect(chapterFindManyMock).toHaveBeenCalled();
-    expect(chapterUpdateMock).toHaveBeenCalled();
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -3848,7 +3258,7 @@ describe("deleteStop: cleans up its own and cascade-deleted accommodations' side
 // ADR 0069 / spec 2026-10-06-typeahead-photon §C.
 describe("firmUpSegment: only unlocated Stops are looked up", () => {
   const row = (id: string, sortOrder: number, located: boolean) => ({
-    id, sortOrder, chapterId: null, nights: 2, pinned: false, arriveDate: null, departDate: null,
+    id, sortOrder, nights: 2, pinned: false, arriveDate: null, departDate: null,
     timezone: null, name: `Stop ${id}`, country: "Italy",
     lat: located ? 41.9 : null, lng: located ? 12.5 : null,
   });
@@ -3948,7 +3358,7 @@ describe("Surprise write guard", () => {
 
     await expect(
       restoreStops(
-        [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: null, departDate: null }],
+        [{ id: "s1", sortOrder: 0, arriveDate: null, departDate: null }],
         { items: [{ id: "i1", date: "2026-01-01", stopId: "stop-secret" }], accommodations: [] },
       ),
     ).rejects.toThrow("NEXT_NOT_FOUND");
@@ -3971,8 +3381,8 @@ describe("Surprise write guard", () => {
 
     await expect(
       restoreStops([
-        { id: "s1", sortOrder: 0, chapterId: null, arriveDate: "2026-01-01", departDate: "2026-01-02" },
-        { id: "s-secret", sortOrder: 1, chapterId: null, arriveDate: "2026-01-02", departDate: "2026-01-03" },
+        { id: "s1", sortOrder: 0, arriveDate: "2026-01-01", departDate: "2026-01-02" },
+        { id: "s-secret", sortOrder: 1, arriveDate: "2026-01-02", departDate: "2026-01-03" },
       ]),
     ).rejects.toThrow("NEXT_NOT_FOUND");
 
@@ -3991,7 +3401,7 @@ describe("Surprise write guard", () => {
 
     await expect(
       restoreStops(
-        [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: null, departDate: null }],
+        [{ id: "s1", sortOrder: 0, arriveDate: null, departDate: null }],
         { items: [{ id: "i-secret", date: "2026-01-01" }], accommodations: [] },
       ),
     ).rejects.toThrow("NEXT_NOT_FOUND");
@@ -4053,7 +3463,6 @@ describe("lone Stop rule (ADR 0073)", () => {
   });
 
   it("createStop (insert path) runs the fill inside the transaction", async () => {
-    chapterFindUniqueMock.mockResolvedValue({ id: "ch-1" });
     queryRawMock.mockResolvedValue([{ id: "s0", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Cairns" });
 
@@ -4104,61 +3513,5 @@ describe("lone Stop rule (ADR 0073)", () => {
     await deleteStop("s1");
 
     expect(scheduleLoneStopTx).toHaveBeenCalledWith(expect.anything(), "trip-1", "fill");
-  });
-});
-
-describe("ARCH-TEN-5: a Chapter from another Trip is refused on every Chapter write", () => {
-  it("updateStop (rough) refuses a Chapter from another Trip and writes nothing", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: 2, pinned: false, chapterId: null });
-    chapterFindUniqueMock.mockResolvedValue({ id: "ch-other", tripId: "trip-OTHER" });
-
-    const r = await updateStop("s1", { mode: "rough", name: "Rome", nights: 2, chapterId: "ch-other" });
-
-    expect(r).toMatchObject({ success: false, errors: { chapterId: ["Chapter does not belong to this plan"] } });
-    expect(stopUpdateMock).not.toHaveBeenCalled();
-  });
-
-  it("reorderStops refuses a Chapter from another Trip and writes nothing", async () => {
-    stopFindManyMock.mockResolvedValue([{ id: "a", arriveDate: "2026-07-01" }]);
-    // The plan-scoped chapter read does not return the foreign Chapter.
-    chapterFindManyMock.mockResolvedValue([]);
-    queryRawMock.mockResolvedValue([{ id: "a", tripId: "t1", arriveDate: "2026-07-01" }]);
-
-    const r = await reorderStops("t1", [{ id: "a", chapterId: "ch-other" }]);
-
-    expect(r).toMatchObject({ success: false, errors: { chapterId: ["Chapter does not belong to this plan"] } });
-    expect(stopUpdateMock).not.toHaveBeenCalled();
-    expect(transactionMock).not.toHaveBeenCalled();
-  });
-
-  it("restoreStops refuses a Chapter from another Trip and writes nothing", async () => {
-    stopFindManyMock.mockResolvedValue([{ id: "a", tripId: "t1" }]);
-    chapterFindManyMock.mockResolvedValue([]);
-
-    const r = await restoreStops([{ id: "a", sortOrder: 0, chapterId: "ch-other", arriveDate: null, departDate: null }]);
-
-    expect(r).toMatchObject({ success: false, errors: { chapterId: ["Chapter does not belong to this plan"] } });
-    expect(stopUpdateMock).not.toHaveBeenCalled();
-    expect(transactionMock).not.toHaveBeenCalled();
-    expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ id: { in: ["ch-other"] }, tripId: "t1" }) }),
-    );
-  });
-
-  it("firmUpSegment with a foreign chapterId is not found and writes nothing", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
-    stopFindManyMock.mockResolvedValue([
-      { id: "rome", sortOrder: 0, chapterId: "ch-other", nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy", lat: 1, lng: 2 },
-    ]);
-    chapterFindUniqueMock.mockResolvedValue(null);
-
-    await expect(firmUpSegment({ tripId: "trip-1", chapterId: "ch-other" })).rejects.toThrow(/404/);
-
-    expect(chapterFindUniqueMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "ch-other", tripId: "trip-1" } }),
-    );
-    expect(stopUpdateMock).not.toHaveBeenCalled();
-    expect(tripUpdateMock).not.toHaveBeenCalled();
-    expect(chapterUpdateMock).not.toHaveBeenCalled();
   });
 });

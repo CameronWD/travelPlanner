@@ -38,7 +38,6 @@ const {
   checklistItemDeleteManyMock,
   checklistItemUpdateManyMock,
   dayTitleCreateMock,
-  recomputeChapterSpansMock,
   recordActivityMock,
   transactionMock,
   attachmentFindManyMock,
@@ -74,7 +73,6 @@ const {
   // CONTEXT.md "Day title") must never write DayTitle rows; this mock lets a
   // test assert that directly instead of only by omission.
   const dayTitleCreateMock = vi.fn();
-  const recomputeChapterSpansMock = vi.fn().mockResolvedValue(undefined);
   const recordActivityMock = vi.fn().mockResolvedValue(undefined);
   const attachmentFindManyMock = vi.fn().mockResolvedValue([]);
   const storageDeleteMock = vi.fn().mockResolvedValue(undefined);
@@ -132,7 +130,6 @@ const {
     checklistItemDeleteManyMock,
     checklistItemUpdateManyMock,
     dayTitleCreateMock,
-    recomputeChapterSpansMock,
     recordActivityMock,
     transactionMock,
     attachmentFindManyMock,
@@ -215,7 +212,6 @@ vi.mock("@/lib/activity-record", () => ({ recordActivity: recordActivityMock }))
 // spy so createTrip/updateTrip's calls are observable.
 const { scheduleLoneStopTxMock } = vi.hoisted(() => ({ scheduleLoneStopTxMock: vi.fn().mockResolvedValue(false) }));
 vi.mock("@/server/actions/stop-flow", () => ({
-  recomputeChapterSpans: recomputeChapterSpansMock,
   scheduleLoneStopTx: scheduleLoneStopTxMock,
 }));
 // F5 (ADR 0030 amendment 2026-10-16): the re-file itself is tested in
@@ -238,7 +234,6 @@ import {
   restoreTrip,
   setTripHardEndDate,
   duplicateTrip,
-  setChaptersEnabled,
   setWhatsAroundEnabled,
   setPackingListsOpen,
   removeTripMember,
@@ -1997,68 +1992,6 @@ describe("duplicateTrip — admin override", () => {
 
     await expect(duplicateTrip("someone_elses", "x")).rejects.toThrow("NEXT_NOT_FOUND");
     expect(tripCreateMock).not.toHaveBeenCalled();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// setChaptersEnabled
-// ---------------------------------------------------------------------------
-
-describe("setChaptersEnabled", () => {
-  it("is access-checked — calls requireTripAccess with the tripId", async () => {
-    tripUpdateMock.mockResolvedValue({});
-
-    await setChaptersEnabled(TRIP_ID, true);
-
-    expect(requireTripAccessMock).toHaveBeenCalledOnce();
-    expect(requireTripAccessMock).toHaveBeenCalledWith(TRIP_ID);
-    expectAccessCheckedBeforeWrite(requireTripAccessMock, tripUpdateMock);
-  });
-
-  it("enabling: updates the trip AND recomputes chapter spans", async () => {
-    tripUpdateMock.mockResolvedValue({});
-
-    const result = await setChaptersEnabled(TRIP_ID, true);
-
-    expect(result.success).toBe(true);
-    expect(tripUpdateMock).toHaveBeenCalledWith({
-      where: { id: TRIP_ID },
-      data: { chaptersEnabled: true },
-    });
-
-    expect(recomputeChapterSpansMock).toHaveBeenCalledTimes(1);
-    expect(recomputeChapterSpansMock).toHaveBeenCalledWith(expect.anything(), TRIP_ID);
-
-    expect(recordActivityMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        tripId: TRIP_ID,
-        changes: { summary: "Turned chapters on" },
-      }),
-    );
-
-    expect(revalidateTripMock).toHaveBeenCalledWith(TRIP_ID, "trip");
-  });
-
-  it("disabling: only updates the trip — no span recompute", async () => {
-    tripUpdateMock.mockResolvedValue({});
-
-    const result = await setChaptersEnabled(TRIP_ID, false);
-
-    expect(result.success).toBe(true);
-    expect(tripUpdateMock).toHaveBeenCalledWith({
-      where: { id: TRIP_ID },
-      data: { chaptersEnabled: false },
-    });
-    expect(recomputeChapterSpansMock).not.toHaveBeenCalled();
-
-    expect(recordActivityMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        tripId: TRIP_ID,
-        changes: { summary: "Turned chapters off" },
-      }),
-    );
-
-    expect(revalidateTripMock).toHaveBeenCalledWith(TRIP_ID, "trip");
   });
 });
 

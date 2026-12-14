@@ -3,7 +3,6 @@ import { db } from "@/lib/db";
 import { requireTripAccess, isTripOwnerOrAdmin } from "@/lib/guards";
 import { readPlan } from "@/lib/plan-reads";
 import { orderPlanStops } from "@/lib/plan-order";
-import { chapterForStop } from "@/lib/chapters";
 import { stopHue } from "@/lib/stop-colours";
 import { formatNights } from "@/lib/dates";
 import { loadBookingConfirmationsToAdd } from "@/lib/booking-confirmations-loader";
@@ -132,7 +131,6 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
   const trip = rows.trip;
   const slug = trip.slug ?? tripId;
   const members = trip.members.map((m) => m.user);
-  const chapters = rows.chapters;
   const transports = rows.transports;
 
   // Hidden Stops keep their shell (name, dates, nights, legs) with notes
@@ -305,10 +303,9 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
   const tripEndDate = trip?.endDate ?? undefined;
 
   // Stops list in the side panel (spec §G, feedback cmuhvbi4h): same plan
-  // order and chapter membership as the itinerary editor below it, with each
+  // order as the itinerary editor below it, with each
   // Stop's dates collapsed to a compact label — never a Stop card's own
   // (year-bearing) `formatDateRange`.
-  const chaptersForNav = trip?.chaptersEnabled ? chapters : [];
   const ordered = orderPlanStops(stops);
   const planStopsNavStops: JumpListStop[] = ordered.map((stop) => ({
     id: stop.id,
@@ -318,12 +315,8 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
       stop.arriveDate && stop.departDate
         ? planDateRange(stop.arriveDate, stop.departDate)
         : formatNights(stop.nights ?? 1, { rough: true }),
-    chapterId: trip?.chaptersEnabled ? (chapterForStop(stop, chaptersForNav)?.id ?? null) : null,
     rough: !(stop.arriveDate && stop.departDate),
   }));
-  const planStopsNavChapters = trip?.chaptersEnabled
-    ? chapters.map((c) => ({ id: c.id, name: c.name }))
-    : null;
   const planStopsNavHomeBase = trip?.homeName
     ? { name: trip.homeName, roundTrip: trip?.roundTrip ?? false }
     : null;
@@ -370,7 +363,6 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
     }));
   const home = trip ? homeMapPoint(trip) : null;
   const legPaths = routeLegPaths(mapStops, transports, travel, homePointOf(trip));
-  const chaptersEnabled = trip?.chaptersEnabled ?? true;
 
   return (
     <PlanBody initialOpen={initialOpen} today={today} todayStopId={todayStopId}>
@@ -381,8 +373,8 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
             eyebrow={tripEyebrow(trip?.name ?? "", trip?.startDate ?? null)}
             title="Plan"
             meta={planHeaderMeta(planSummary, trip?.startDate ?? null, trip?.endDate ?? null)}
-            actions={<PlanHeaderActions tripId={tripId} chaptersEnabled={chaptersEnabled} aiConfigured={aiConfigured} />}
-            mobileAction={<PlanAddSheet tripId={tripId} chaptersEnabled={chaptersEnabled} aiConfigured={aiConfigured} />}
+            actions={<PlanHeaderActions tripId={tripId} aiConfigured={aiConfigured} />}
+            mobileAction={<PlanAddSheet tripId={tripId} aiConfigured={aiConfigured} />}
             trailing={<TripHeaderTrailing tripId={tripId} slug={slug} />}
           />
         </PlanRiseIn>
@@ -414,8 +406,6 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
               attachmentsByItemId={attachmentsByItemId}
               currentUserId={user.id}
               members={members}
-              chapters={trip?.chaptersEnabled ? chapters : []}
-              chaptersEnabled={chaptersEnabled}
               thingsToDoByStopId={thingsToDoByStopId}
               dayItemsByStopId={dayItemsByStopId}
               dayTitles={dayTitles}
@@ -468,7 +458,7 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
                 </PlanRiseIn>
               )}
               <PlanRiseIn delayMs={180}>
-                <JumpList stops={planStopsNavStops} chapters={planStopsNavChapters} homeBase={planStopsNavHomeBase} />
+                <JumpList stops={planStopsNavStops} homeBase={planStopsNavHomeBase} />
               </PlanRiseIn>
             </aside>
           )}

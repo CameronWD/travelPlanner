@@ -19,15 +19,11 @@ const {
   setHopMode,
   addNote,
   deleteNote,
-  createChapter,
-  updateChapter,
   requireTripAccess,
   itemFindUnique,
-  chapterFindUnique,
   stopFindUnique,
   loadItemForMcp,
   loadStopForMcp,
-  loadChapterForMcp,
   loadWishlistIdeaForMcp,
   loadVotesForMcp,
   loadNoteForMcp,
@@ -51,15 +47,11 @@ const {
   setHopMode: vi.fn(),
   addNote: vi.fn(),
   deleteNote: vi.fn(),
-  createChapter: vi.fn(),
-  updateChapter: vi.fn(),
   requireTripAccess: vi.fn(),
   itemFindUnique: vi.fn(),
-  chapterFindUnique: vi.fn(),
   stopFindUnique: vi.fn(),
   loadItemForMcp: vi.fn(),
   loadStopForMcp: vi.fn(),
-  loadChapterForMcp: vi.fn(),
   loadWishlistIdeaForMcp: vi.fn(),
   loadVotesForMcp: vi.fn(),
   loadNoteForMcp: vi.fn(),
@@ -86,12 +78,11 @@ vi.mock("@/server/actions/hop-modes", () => ({ setHopMode }));
 vi.mock("@/server/actions/notes", () => ({ addNote, deleteNote }));
 vi.mock("../reads/notes", () => ({ loadNoteForMcp, loadNotesForMcp: vi.fn() }));
 vi.mock("../reads/day", async (importOriginal) => ({ ...(await importOriginal<typeof import("../reads/day")>()), loadHopForMcp }));
-vi.mock("@/server/actions/chapters", () => ({ createChapter, updateChapter }));
-vi.mock("../reads/entities", () => ({ loadItemForMcp, loadStopForMcp, loadChapterForMcp }));
+vi.mock("../reads/entities", () => ({ loadItemForMcp, loadStopForMcp }));
 vi.mock("../reads/lists", () => ({ loadWishlistIdeaForMcp, loadVotesForMcp }));
 vi.mock("@/lib/error-sink", () => ({ reportError: vi.fn() }));
 vi.mock("@/lib/db", () => ({
-  db: { item: { findUnique: itemFindUnique }, chapter: { findUnique: chapterFindUnique }, stop: { findUnique: stopFindUnique } },
+  db: { item: { findUnique: itemFindUnique }, stop: { findUnique: stopFindUnique } },
 }));
 // The rest of the server (reads.ts, trips-read.ts, trips-stops-write.ts)
 // touches these only when their own tools are *called*; stubbing keeps
@@ -107,7 +98,6 @@ const requireRowAccessMock = vi.hoisted(() =>
     const args = { where: { id }, select: { tripId: true } };
     let row: Record<string, unknown> | null = null;
     if (kind === "item") row = await itemFindUnique(args);
-    else if (kind === "chapter") row = await chapterFindUnique(args);
     else if (kind === "stop") row = await stopFindUnique(args);
     if (!row) {
       const { notFound } = await import("next/navigation");
@@ -149,20 +139,10 @@ import { NOT_FOUND_TEXT } from "../run-tool";
 
 const TRIP_ID = "trip-1";
 const ITEM_ID = "item-1";
-const CHAPTER_ID = "chapter-1";
 const notFoundErr = () => Object.assign(new Error("nf"), { digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
 
 const itemRow = (overrides: Partial<Record<string, unknown>> = {}) => ({
   tripId: TRIP_ID,
-  ...overrides,
-});
-
-const chapterRow = (overrides: Partial<Record<string, unknown>> = {}) => ({
-  tripId: TRIP_ID,
-  name: "Italy",
-  colour: "amber",
-  startDate: "2026-05-01",
-  endDate: "2026-05-10",
   ...overrides,
 });
 
@@ -173,10 +153,8 @@ describe("plan write tools", () => {
     canSkipItem.mockResolvedValue({ success: true });
     // Access pre-check default: every id names a row on TRIP_ID.
     itemFindUnique.mockResolvedValue(itemRow());
-    chapterFindUnique.mockResolvedValue(chapterRow());
     stopFindUnique.mockResolvedValue({ tripId: TRIP_ID });
     loadItemForMcp.mockImplementation(async (id: string) => ({ id }));
-    loadChapterForMcp.mockImplementation(async (id: string) => ({ id }));
     loadWishlistIdeaForMcp.mockImplementation(async (id: string) => ({ id, votes: [] }));
     loadVotesForMcp.mockImplementation(async (itemId: string) => ({ itemId, votes: [] }));
     loadStopForMcp.mockResolvedValue({ id: "stop-1", days: [{ date: "2027-06-02", dayTitle: "Ribeira day", items: [] }] });
@@ -204,10 +182,16 @@ describe("plan write tools", () => {
         "set_hop_mode",
         "add_note",
         "delete_note",
-        "add_chapter",
-        "update_chapter",
       ]),
     );
+  });
+
+  it("registers no Chapter tool", async () => {
+    const c = await connectTestClient();
+    const names = (await c.listTools()).tools.map((t) => t.name);
+    expect(names).not.toContain("add_chapter");
+    expect(names).not.toContain("update_chapter");
+    expect(names).not.toContain("assign_stop_to_chapter");
   });
 
   it("add_thing_to_do and update_thing_to_do accept no lat/lng (createItem/updateItem ignore them; location comes from address)", async () => {
@@ -680,55 +664,6 @@ describe("plan write tools", () => {
     expect(notesField.description).toMatch(/add_note/);
   });
 
-  it("add_chapter calls createChapter with a single input argument, no originStopId", async () => {
-    createChapter.mockResolvedValue({ success: true });
-    const c = await connectTestClient();
-    await c.callTool({
-      name: "add_chapter",
-      arguments: { tripId: TRIP_ID, name: "Italy", colour: "amber" },
-    });
-    expect(createChapter).toHaveBeenCalledTimes(1);
-    const call = createChapter.mock.calls[0];
-    expect(call).toHaveLength(2);
-    expect(call[0]).toBe(TRIP_ID);
-    expect(call[1]).toEqual(expect.objectContaining({ name: "Italy", colour: "amber" }));
-  });
-
-  describe("update_chapter (PATCH)", () => {
-    it("checks access to the Chapter, then forwards only the fields passed", async () => {
-      updateChapter.mockResolvedValue({ success: true });
-      const c = await connectTestClient();
-      await c.callTool({ name: "update_chapter", arguments: { chapterId: CHAPTER_ID, name: "New name" } });
-      expect(chapterFindUnique).toHaveBeenCalledWith({ where: { id: CHAPTER_ID }, select: { tripId: true } });
-      expect(updateChapter).toHaveBeenCalledWith(CHAPTER_ID, { name: "New name" });
-    });
-
-    it("checks trip access before using the loaded row, so a non-member's chapter id returns NOT_FOUND_TEXT and does not call updateChapter", async () => {
-      chapterFindUnique.mockResolvedValue(chapterRow());
-      requireTripAccess.mockRejectedValue(notFoundErr());
-      const c = await connectTestClient();
-      const r = await c.callTool({ name: "update_chapter", arguments: { chapterId: CHAPTER_ID, name: "New" } });
-      expect(r.isError).toBe(true);
-      expect((r.content as { text: string }[])[0].text).toBe(NOT_FOUND_TEXT);
-      expect(updateChapter).not.toHaveBeenCalled();
-    });
-
-    it("a made-up chapter id returns the same NOT_FOUND_TEXT", async () => {
-      chapterFindUnique.mockResolvedValue(null);
-      const c = await connectTestClient();
-      const r = await c.callTool({ name: "update_chapter", arguments: { chapterId: "nope", name: "New" } });
-      expect(r.isError).toBe(true);
-      expect((r.content as { text: string }[])[0].text).toBe(NOT_FOUND_TEXT);
-      expect(updateChapter).not.toHaveBeenCalled();
-    });
-
-    it("the action's refusal maps to isError", async () => {
-      updateChapter.mockResolvedValue({ success: false, errors: { endDate: ["Set both dates or neither"] } });
-      const c = await connectTestClient();
-      const r = await c.callTool({ name: "update_chapter", arguments: { chapterId: CHAPTER_ID, startDate: "2026-06-01" } });
-      expect(r.isError).toBe(true);
-    });
-  });
   it("add_thing_to_do's description recommends a stopId alongside a date", async () => {
     const c = await connectTestClient();
     const tool = (await c.listTools()).tools.find((t) => t.name === "add_thing_to_do")!;
@@ -783,14 +718,6 @@ describe("plan write tools", () => {
         expect(action()).not.toHaveBeenCalled();
       });
     }
-
-    it("update_chapter with another Trip's chapter id is NOT_FOUND_TEXT", async () => {
-      chapterFindUnique.mockImplementation(inOtherTrip(chapterRow()));
-      const c = await connectTestClient();
-      const r = await c.callTool({ name: "update_chapter", arguments: { chapterId: "other-trip-chap", name: "x" } });
-      expect((r.content as { text: string }[])[0].text).toBe(NOT_FOUND_TEXT);
-      expect(updateChapter).not.toHaveBeenCalled();
-    });
 
     it("a non-member's item id on a pass-through tool is NOT_FOUND_TEXT", async () => {
       requireTripAccess.mockRejectedValue(notFoundErr());
@@ -857,24 +784,20 @@ describe("plan write tools", () => {
       });
     });
 
-    it("set_vote returns the Votes on the Item; add_chapter the new Chapter; delete_thing_to_do { deleted }", async () => {
+    it("set_vote returns the Votes on the Item; delete_thing_to_do { deleted }", async () => {
       itemFindUnique.mockResolvedValue({ tripId: "trip-1" });
       setVote.mockResolvedValue({ success: true });
-      createChapter.mockResolvedValue({ success: true, id: "ch-1" });
       deleteItem.mockResolvedValue({ success: true });
       const c = await connectTestClient();
       expect(body(await c.callTool({ name: "set_vote", arguments: { tripId: "trip-1", itemId: "item-1", level: "KEEN" } }))).toEqual({ itemId: "item-1", votes: [] });
-      expect(body(await c.callTool({ name: "add_chapter", arguments: { tripId: "trip-1", name: "Italy", colour: "rose" } }))).toEqual({ chapter: { id: "ch-1" } });
       expect(body(await c.callTool({ name: "delete_thing_to_do", arguments: { itemId: "item-1" } }))).toEqual({ deleted: "item-1" });
     });
 
-    it("add_marker_to_wishlist returns the idea; update_chapter the Chapter; clear_vote the Votes", async () => {
+    it("add_marker_to_wishlist returns the idea; clear_vote the Votes", async () => {
       addMarkerToWishlist.mockResolvedValue({ success: true, id: "idea-9" });
-      updateChapter.mockResolvedValue({ success: true });
       clearVote.mockResolvedValue({ success: true });
       const c = await connectTestClient();
       expect(body(await c.callTool({ name: "add_marker_to_wishlist", arguments: { markerId: "m-1", tripId: "trip-1" } }))).toEqual({ idea: { id: "idea-9", votes: [] } });
-      expect(body(await c.callTool({ name: "update_chapter", arguments: { chapterId: "chapter-1", name: "Rome" } }))).toEqual({ chapter: { id: "chapter-1" } });
       expect(body(await c.callTool({ name: "clear_vote", arguments: { tripId: "trip-1", itemId: "item-1" } }))).toEqual({ itemId: "item-1", votes: [] });
     });
   });

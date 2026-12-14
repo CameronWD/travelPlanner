@@ -5,7 +5,7 @@
  *  3. Firm-up "Firm up" → firmUpSegment + conflict toast
  *  4. Optimistic pending state while action is in-flight
  */
-import { describe, it, expect, vi, beforeAll, beforeEach, afterEach, onTestFinished } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -35,7 +35,6 @@ vi.mock("@/server/actions/stops", () => ({
   makeStopRough: vi.fn().mockResolvedValue({ success: true }),
   createStop: vi.fn().mockResolvedValue({ success: true }),
   updateStop: vi.fn().mockResolvedValue({ success: true }),
-  assignStopToChapter: vi.fn().mockResolvedValue({ success: true }),
   reorderStops: vi.fn().mockResolvedValue({ success: true, changed: [], conflicts: [] }),
   restoreStops: vi.fn().mockResolvedValue({ success: true }),
   setStopNights: vi.fn().mockResolvedValue({ success: true, changed: [], conflicts: [] }),
@@ -69,15 +68,6 @@ vi.mock("@/server/actions/costs", () => ({
   createCost: vi.fn().mockResolvedValue({ success: true }),
   updateCost: vi.fn().mockResolvedValue({ success: true }),
   deleteCost: vi.fn().mockResolvedValue({ success: true }),
-}));
-
-vi.mock("@/server/actions/chapters", () => ({
-  createChapter: vi.fn().mockResolvedValue({ success: true }),
-  updateChapter: vi.fn().mockResolvedValue({ success: true }),
-  reorderChapters: vi.fn().mockResolvedValue({ success: true }),
-  deleteChapter: vi.fn().mockResolvedValue({ success: true }),
-  assignStopToChapter: vi.fn().mockResolvedValue({ success: true }),
-  suggestChaptersFromCountries: vi.fn().mockResolvedValue({ success: true, created: 0 }),
 }));
 
 // Task 7: StopCard's "Add a reminder" menu item opens AddReminderDialog,
@@ -180,7 +170,6 @@ vi.mock("@/components/ui/use-toast", async (importOriginal) => {
 // (and failing) to simulate it.
 const dndCapture = vi.hoisted(() => ({
   onDragEnd: undefined as ((event: unknown) => void | Promise<void>) | undefined,
-  onDragOver: undefined as ((event: unknown) => void) | undefined,
 }));
 
 vi.mock("@dnd-kit/core", async (importOriginal) => {
@@ -189,7 +178,6 @@ vi.mock("@dnd-kit/core", async (importOriginal) => {
     ...actual,
     DndContext: (props: React.ComponentProps<typeof actual.DndContext>) => {
       dndCapture.onDragEnd = props.onDragEnd as (event: unknown) => void | Promise<void>;
-      dndCapture.onDragOver = props.onDragOver as (event: unknown) => void;
       const ActualDndContext = actual.DndContext;
       return <ActualDndContext {...props} />;
     },
@@ -197,14 +185,12 @@ vi.mock("@dnd-kit/core", async (importOriginal) => {
 });
 
 import type * as React from "react";
-import { deleteStop, moveStop, firmUpSegment, firmUpTrip, createStop, reorderStops, setStopDates, setStopNights, toggleStopPin, makeStopRough } from "@/server/actions/stops";
+import { deleteStop, moveStop, firmUpTrip, createStop, setStopDates, setStopNights, toggleStopPin, makeStopRough } from "@/server/actions/stops";
 import { UNDO_FAILED, UNDO_REFUSED } from "@/components/ui/use-undoable-action";
 import { toastWithUndo } from "@/components/ui/undo-toast";
 import { createTransport, deleteTransport } from "@/server/actions/transport";
 import { createAccommodation, deleteAccommodation } from "@/server/actions/accommodation";
 import { addReminder } from "@/server/actions/reminders";
-import { PlanHeaderActions } from "@/components/plan/plan-header-actions";
-import { createChapter, deleteChapter, assignStopToChapter, suggestChaptersFromCountries } from "@/server/actions/chapters";
 import { toast } from "@/components/ui/use-toast";
 import { setSurprise, revealSurprise } from "@/server/actions/surprise";
 import { formatDuration } from "@/lib/transport";
@@ -245,8 +231,6 @@ function makeStop(overrides: Partial<ItineraryStop> = {}): ItineraryStop {
     departDate: null,
     nights: 3,
     pinned: false,
-    chapterId: null,
-    chapterSortOrder: 0,
     sortOrder: 0,
     notes: null,
     lat: null,
@@ -261,7 +245,6 @@ const TRIP_ID = "trip-1";
 const baseProps = {
   tripId: TRIP_ID,
   initialTransports: [],
-  chapters: [],
 };
 
 // Shared fixtures for the desktop/mobile list describes (Task 17 moved these
@@ -478,83 +461,19 @@ describe("reorder controls", () => {
 // 3. Firm up → firmUpSegment + conflict path
 // ---------------------------------------------------------------------------
 
-const ROUGH_CHAPTER = { id: "ch-1", name: "France", colour: "rose", startDate: null, endDate: null, sortOrder: 0 };
-
-// The ungrouped per-segment "Firm up" is gone (deviation 7); a rough chapter
-// divider carries its own "Firm up" pill.
 describe("firm-up (Firm up)", () => {
-  const roughInChapter = () => makeStop({ id: "s-1", name: "Paris", arriveDate: null, departDate: null, chapterId: "ch-1" });
-
-  it("surfaces a toast when firmUpSegment returns conflicts", async () => {
-    vi.mocked(firmUpSegment).mockResolvedValueOnce({
-      success: true,
-      conflicts: [{ stopId: "s-1", message: "Pinned date collision" }],
-    });
-
-    const user = userEvent.setup();
-    renderPlan(<ItineraryManager {...baseProps} initialStops={[roughInChapter()]} chapters={[ROUGH_CHAPTER]} />);
-
-    await user.click(desktop().getByRole("button", { name: /^firm up$/i }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: /^firm up$/i }));
-
-    await waitFor(() => {
-      expect(firmUpSegment).toHaveBeenCalledWith({ tripId: TRIP_ID, chapterId: "ch-1" });
-    });
-    expect(vi.mocked(toast)).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: expect.stringMatching(/heads up/i),
-      }),
-    );
-  });
-
-  it("shows a destructive toast when firmUpSegment returns an anchorDate error", async () => {
-    vi.mocked(firmUpSegment).mockResolvedValueOnce({
-      success: false,
-      errors: { anchorDate: ["Pick a start date for this leg first."] },
-    });
-
-    const user = userEvent.setup();
-    renderPlan(<ItineraryManager {...baseProps} initialStops={[roughInChapter()]} chapters={[ROUGH_CHAPTER]} />);
-
-    await user.click(desktop().getByRole("button", { name: /^firm up$/i }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: /^firm up$/i }));
-
-    await waitFor(() => {
-      expect(firmUpSegment).toHaveBeenCalled();
-    });
-    expect(vi.mocked(toast)).toHaveBeenCalledWith(
-      expect.objectContaining({
-        variant: "destructive",
-      }),
-    );
-  });
-
   it("offers no ungrouped per-segment Firm up — the top row's 'Firm up all stops' covers it", () => {
     renderPlan(<ItineraryManager {...baseProps} initialStops={[makeStop({ arriveDate: null, departDate: null })]} />);
     expect(desktop().queryByRole("button", { name: /^firm up$/i })).toBeNull();
     expect(desktop().getByRole("button", { name: "Firm up all stops" })).toBeInTheDocument();
   });
 
-  it("keeps the Firm up button inside its banner, grouped or not", () => {
+  it("keeps the Firm up button inside its banner", () => {
     const rough = makeStop({ arriveDate: null, departDate: null });
-    const { unmount } = renderPlan(<ItineraryManager {...baseProps} initialStops={[rough]} />);
+    renderPlan(<ItineraryManager {...baseProps} initialStops={[rough]} />);
     const banner = desktop().getByRole("button", { name: "Firm up all stops" }).parentElement as HTMLElement;
     expect(banner).toHaveClass("min-h-14", "py-2");
     expect(banner).not.toHaveClass("h-11");
-    unmount();
-
-    renderPlan(
-      <ItineraryManager
-        {...baseProps}
-        initialStops={[{ ...rough, chapterId: "ch-1" }]}
-        chapters={[{ id: "ch-1", name: "France", colour: "rose", startDate: null, endDate: null, sortOrder: 0 }]}
-      />,
-    );
-    const grouped = desktop().getByRole("button", { name: "Firm up all stops" }).parentElement as HTMLElement;
-    expect(grouped).toHaveClass("min-h-14", "py-2");
-    expect(grouped).not.toHaveClass("h-11");
   });
 });
 
@@ -635,38 +554,13 @@ describe("optimistic pending state", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 5. Rough chapters on an empty trip
-//    Regression: a date-less chapter must be visible (and accept rough stops)
-//    even before any stop exists, instead of being hidden behind the empty state.
-// ---------------------------------------------------------------------------
-
-describe("rough chapters with no stops yet", () => {
-  it("renders a date-less chapter even when the trip has zero stops", () => {
-    renderPlan(
-      <ItineraryManager
-        {...baseProps}
-        initialStops={[]}
-        chapters={[
-          { id: "ch-1", name: "France", colour: "rose", startDate: null, endDate: null, sortOrder: 0 },
-        ]}
-      />,
-    );
-
-    // The chapter must be visible so rough stops can be added into it...
-    expect(desktop().getByText("France")).toBeInTheDocument();
-    // ...and we must NOT be stuck on the bare "No stops yet" empty state.
-    expect(screen.queryByRole("heading", { name: "No stops yet" })).toBeNull();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// 5b. Empty-state heading when there are zero stops and no chapters
+// 5b. Empty-state heading when there are zero stops
 // ---------------------------------------------------------------------------
 
 describe("zero-stops empty state", () => {
-  it("renders 'No stops yet' when there are no stops and no chapters, and 'Add a stop' opens the add-stop dialog", async () => {
+  it("renders 'No stops yet' when there are no stops, and 'Add a stop' opens the add-stop dialog", async () => {
     const user = userEvent.setup();
-    renderPlan(<ItineraryManager {...baseProps} initialStops={[]} chapters={[]} />);
+    renderPlan(<ItineraryManager {...baseProps} initialStops={[]} />);
     expect(screen.getByRole("heading", { name: "No stops yet" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add a stop" }));
     expect(await screen.findByRole("dialog", { name: "Add a Stop" })).toBeInTheDocument();
@@ -742,30 +636,6 @@ describe("drag handle rendering", () => {
     );
 
     expect(desktop().getByTestId("drag-handle-stop")).toBeInTheDocument();
-  });
-
-  it("chapter drag handle carries data-testid='drag-handle-chapter'", () => {
-    const chapter = {
-      id: "ch-1",
-      name: "France",
-      colour: "rose" as const,
-      startDate: null,
-      endDate: null,
-      sortOrder: 0,
-    };
-    const roughStop = makeStop({
-      id: "s-1",
-      name: "Paris",
-      arriveDate: null,
-      departDate: null,
-      chapterId: "ch-1",
-    });
-
-    renderPlan(
-      <ItineraryManager {...baseProps} initialStops={[roughStop]} chapters={[chapter]} />,
-    );
-
-    expect(desktop().getByTestId("drag-handle-chapter")).toBeInTheDocument();
   });
 
   // LA-037: drag handles get an invisible 44px coarse-pointer tap target.
@@ -869,99 +739,6 @@ describe("whole-trip firm-up confirm dialog", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 8. Per-chapter firm-up confirm dialog
-// ---------------------------------------------------------------------------
-
-describe("per-chapter firm-up confirm dialog", () => {
-  it("opens a confirm dialog with the chapter rough-stop count when 'Firm up' is clicked on a rough chapter", async () => {
-    const user = userEvent.setup();
-    const roughStop = makeStop({
-      id: "s-1",
-      name: "Lyon",
-      arriveDate: null,
-      departDate: null,
-      chapterId: "ch-1",
-    });
-
-    renderPlan(
-      <ItineraryManager
-        {...baseProps}
-        initialStops={[roughStop]}
-        chapters={[{ id: "ch-1", name: "France", colour: "rose", startDate: null, endDate: null, sortOrder: 0 }]}
-      />,
-    );
-
-    // The chapter header has a "Firm up" button (exact match, not the prominent "Firm up all stops")
-    await user.click(desktop().getByRole("button", { name: /^firm up$/i }));
-
-    // Dialog should appear with rough count
-    expect(await screen.findByText(/1 rough stop/i)).toBeInTheDocument();
-  });
-
-  it("fires firmUpSegment only after the user confirms per-chapter dialog", async () => {
-    const user = userEvent.setup();
-    const roughStop = makeStop({
-      id: "s-1",
-      name: "Lyon",
-      arriveDate: null,
-      departDate: null,
-      chapterId: "ch-1",
-    });
-
-    renderPlan(
-      <ItineraryManager
-        {...baseProps}
-        initialStops={[roughStop]}
-        chapters={[{ id: "ch-1", name: "France", colour: "rose", startDate: null, endDate: null, sortOrder: 0 }]}
-      />,
-    );
-
-    // Use exact match to target the per-chapter "Firm up" (not "Firm up all stops")
-    await user.click(desktop().getByRole("button", { name: /^firm up$/i }));
-
-    // Not called yet
-    expect(firmUpSegment).not.toHaveBeenCalled();
-
-    // Confirm the dialog — scope to it since its confirm button shares the
-    // trigger's "Firm up" text
-    const dialog = await screen.findByRole("dialog");
-    const confirmBtn = within(dialog).getByRole("button", { name: /^firm up$/i });
-    await user.click(confirmBtn);
-
-    await waitFor(() => {
-      expect(firmUpSegment).toHaveBeenCalledWith({ tripId: TRIP_ID, chapterId: "ch-1" });
-    });
-  });
-
-  it("does NOT fire firmUpSegment when the per-chapter dialog is cancelled", async () => {
-    const user = userEvent.setup();
-    const roughStop = makeStop({
-      id: "s-1",
-      name: "Lyon",
-      arriveDate: null,
-      departDate: null,
-      chapterId: "ch-1",
-    });
-
-    renderPlan(
-      <ItineraryManager
-        {...baseProps}
-        initialStops={[roughStop]}
-        chapters={[{ id: "ch-1", name: "France", colour: "rose", startDate: null, endDate: null, sortOrder: 0 }]}
-      />,
-    );
-
-    // Use exact match to target the per-chapter "Firm up" (not "Firm up all stops")
-    await user.click(desktop().getByRole("button", { name: /^firm up$/i }));
-
-    const cancelBtn = await screen.findByRole("button", { name: /cancel/i });
-    await user.click(cancelBtn);
-
-    expect(firmUpSegment).not.toHaveBeenCalled();
-  });
-});
-
-// ---------------------------------------------------------------------------
 // 10. Action forwarding
 // ---------------------------------------------------------------------------
 
@@ -1014,99 +791,8 @@ describe("createStop", () => {
     await waitFor(() => {
       expect(createStop).toHaveBeenCalledWith(
         TRIP_ID,
-        { mode: "rough", name: "Berlin", country: "Germany", nights: 3, lat: 52.52, lng: 13.4, countryCode: "de", chapterId: null },
+        { mode: "rough", name: "Berlin", country: "Germany", nights: 3, lat: 52.52, lng: 13.4, countryCode: "de" },
         "stop-1",
-      );
-    });
-  });
-});
-
-describe("Suggest from countries in-flight guard", () => {
-  it("a second Suggest while the first is still pending does not call the action again", async () => {
-    const user = userEvent.setup();
-    let resolve!: (r: { success: true; created: number }) => void;
-    vi.mocked(suggestChaptersFromCountries).mockImplementationOnce(
-      () => new Promise((r) => { resolve = r; }) as ReturnType<typeof suggestChaptersFromCountries>,
-    );
-    function Trigger() {
-      const { actions } = usePlanBody();
-      return <button onClick={actions.suggestChapters}>header suggest</button>;
-    }
-    render(
-      <PlanBody initialOpen={[]} today="2030-01-01">
-        <Trigger />
-        <ItineraryManager {...baseProps} initialStops={[makeStop()]} />
-      </PlanBody>,
-    );
-    await user.click(screen.getByRole("button", { name: "header suggest" }));
-    await user.click(screen.getByRole("button", { name: "header suggest" }));
-    expect(suggestChaptersFromCountries).toHaveBeenCalledTimes(1);
-
-    await act(async () => resolve({ success: true, created: 0 }));
-    await user.click(screen.getByRole("button", { name: "header suggest" }));
-    await waitFor(() => expect(suggestChaptersFromCountries).toHaveBeenCalledTimes(2));
-  });
-});
-
-describe("Suggest from countries says it is working", () => {
-  it("the Chapters menu button is busy and off while the suggestion runs, and back after", async () => {
-    const user = userEvent.setup();
-    let resolve!: (r: { success: true; created: number }) => void;
-    vi.mocked(suggestChaptersFromCountries).mockImplementationOnce(
-      () => new Promise((r) => { resolve = r; }) as ReturnType<typeof suggestChaptersFromCountries>,
-    );
-    render(
-      <PlanBody initialOpen={[]} today="2030-01-01">
-        <PlanHeaderActions tripId={TRIP_ID} chaptersEnabled aiConfigured={false} />
-        <ItineraryManager {...baseProps} initialStops={[makeStop()]} />
-      </PlanBody>,
-    );
-    const chapters = screen.getByRole("button", { name: "Chapters" });
-    expect(chapters).not.toHaveAttribute("aria-busy");
-    await user.click(chapters);
-    await user.click(await screen.findByRole("menuitem", { name: "Suggest from countries" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Chapters" })).toHaveAttribute("aria-busy", "true"));
-    expect(screen.getByRole("button", { name: "Chapters" })).toBeDisabled();
-    await waitFor(() => expect(screen.queryByRole("menuitem", { name: "Suggest from countries" })).toBeNull());
-    expect(suggestChaptersFromCountries).toHaveBeenCalledTimes(1);
-
-    await act(async () => resolve({ success: true, created: 0 }));
-    expect(screen.getByRole("button", { name: "Chapters" })).not.toHaveAttribute("aria-busy");
-    expect(screen.getByRole("button", { name: "Chapters" })).toBeEnabled();
-  });
-});
-
-describe("createChapter", () => {
-  it("calls createChapter when the New chapter dialog is submitted", async () => {
-    const user = userEvent.setup();
-
-    function Trigger() {
-      const { actions } = usePlanBody();
-      return <button onClick={actions.newChapter}>header new chapter</button>;
-    }
-    render(
-      <PlanBody initialOpen={[]} today="2030-01-01">
-        <Trigger />
-        <ItineraryManager {...baseProps} initialStops={[]} />
-      </PlanBody>,
-    );
-
-    // New chapter is registered with PlanBody (the Plan header's Chapters pill).
-    await user.click(screen.getByRole("button", { name: "header new chapter" }));
-
-    // Fill in the chapter name (required)
-    const nameInput = await screen.findByPlaceholderText(/e\.g\. France/i);
-    await user.type(nameInput, "Germany");
-
-    // Submit the form
-    const submitBtn = screen.getByRole("button", { name: /^add chapter$/i });
-    await user.click(submitBtn);
-
-    await waitFor(() => {
-      expect(createChapter).toHaveBeenCalledWith(
-        TRIP_ID,
-        expect.objectContaining({ name: "Germany" }),
-        undefined, // originStopId
       );
     });
   });
@@ -1211,116 +897,12 @@ describe("Add a stay from the open body", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 12. Delete/remove chapter — empty chapter card
-// ---------------------------------------------------------------------------
-
-describe("empty chapter remove control", () => {
-  const emptyChapter = {
-    id: "ch-empty",
-    name: "Asia",
-    colour: "rose" as const,
-    startDate: null,
-    endDate: null,
-    sortOrder: 0,
-  };
-
-  it("renders a 'Remove Asia chapter' button on an empty chapter card", () => {
-    renderPlan(
-      <ItineraryManager
-        {...baseProps}
-        initialStops={[]}
-        chapters={[emptyChapter]}
-      />,
-    );
-
-    const button = desktop().getByRole("button", { name: "Remove Asia chapter" });
-    expect(button).toBeInTheDocument();
-    // ADR 0029 / ARCH-CMP-4: the icon is visible at size-8 (32px), not the old h-7 w-7.
-    expect(button.className).toMatch(/\bsize-8\b/);
-    expect(button.className).not.toMatch(/\bh-7\b|\bw-7\b/);
-    expect(button.className).toMatch(/\btap-target\b/);
-  });
-
-  it("does NOT call deleteChapter when the confirm dialog is cancelled", async () => {
-    const user = userEvent.setup();
-
-    renderPlan(
-      <ItineraryManager
-        {...baseProps}
-        initialStops={[]}
-        chapters={[emptyChapter]}
-      />,
-    );
-
-    await user.click(desktop().getByRole("button", { name: "Remove Asia chapter" }));
-
-    const cancelBtn = await screen.findByRole("button", { name: "Cancel" });
-    await user.click(cancelBtn);
-
-    expect(deleteChapter).not.toHaveBeenCalled();
-  });
-
-  it("calls deleteChapter with the chapter id when confirmed", async () => {
-    const user = userEvent.setup();
-
-    renderPlan(
-      <ItineraryManager
-        {...baseProps}
-        initialStops={[]}
-        chapters={[emptyChapter]}
-      />,
-    );
-
-    await user.click(desktop().getByRole("button", { name: "Remove Asia chapter" }));
-
-    const removeBtn = await screen.findByRole("button", { name: "Remove" });
-    await user.click(removeBtn);
-
-    await waitFor(() => {
-      expect(deleteChapter).toHaveBeenCalledWith("ch-empty");
-    });
-  });
-
-  it("shows an error toast instead of crashing when deleteChapter rejects (P2-1 regression)", async () => {
-    vi.mocked(deleteChapter).mockRejectedValueOnce(new Error("network"));
-    const user = userEvent.setup();
-
-    renderPlan(
-      <ItineraryManager
-        {...baseProps}
-        initialStops={[]}
-        chapters={[emptyChapter]}
-      />,
-    );
-
-    await user.click(desktop().getByRole("button", { name: "Remove Asia chapter" }));
-
-    const removeBtn = await screen.findByRole("button", { name: "Remove" });
-    await user.click(removeBtn);
-
-    await waitFor(() => {
-      expect(deleteChapter).toHaveBeenCalledWith("ch-empty");
-    });
-    // Card 2.H: a rejection now carries the handler's own failure copy.
-    await waitFor(() =>
-      expect(vi.mocked(toast)).toHaveBeenCalledWith(
-        expect.objectContaining({
-          variant: "destructive",
-          title: "Couldn’t remove that chapter.",
-        }),
-      ),
-    );
-  });
-});
-
-// ---------------------------------------------------------------------------
 // Task 10: draggable scheduled entities + Undo toast (ADR 0021)
 //
 // jsdom has no layout engine and dnd-kit pointer dragging can't be simulated
 // with real coordinates, so the RAW pointer gesture is left to manual
 // verification. Here we assert the wiring that makes a scheduled drag possible:
 //   - dated stops now carry a drag handle (SortableStop is applied to ALL stops)
-//   - dated chapter headers now carry a drag handle (SortableChapterHeader)
 //   - the pure toast-summary helper used on the scheduled drop path
 // ---------------------------------------------------------------------------
 
@@ -1339,37 +921,6 @@ describe("Task 10: scheduled entities are draggable (wiring)", () => {
     // Previously only rough stops got this; ADR 0021 gives it to dated stops too.
     expect(
       desktop().getByRole("button", { name: "Reorder Venice" }),
-    ).toBeInTheDocument();
-  });
-
-  it("renders a reorder drag handle on a DATED chapter header", () => {
-    const datedChapter = {
-      id: "ch-dated",
-      name: "Italy",
-      colour: "rose" as const,
-      startDate: "2026-08-01",
-      endDate: "2026-08-10",
-      sortOrder: 0,
-    };
-    const dated = makeStop({
-      id: "d-1",
-      name: "Venice",
-      arriveDate: "2026-08-01",
-      departDate: "2026-08-05",
-      chapterId: "ch-dated",
-    });
-
-    renderPlan(
-      <ItineraryManager
-        {...baseProps}
-        initialStops={[dated]}
-        chapters={[datedChapter]}
-      />,
-    );
-
-    // A populated dated chapter now gets a "Reorder chapter" handle in its header.
-    expect(
-      desktop().getByRole("button", { name: "Reorder chapter" }),
     ).toBeInTheDocument();
   });
 
@@ -1414,116 +965,6 @@ describe("Task 10: dates-rule rendering order (ADR 0038)", () => {
       .getAllByRole("heading", { level: 2 })
       .map((h) => h.textContent);
     expect(names).toEqual(["Venice", "Florence"]);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Task 10: a blocked pinned-stop drag must not corrupt local state (ADR 0038)
-//
-// handleDragOver previews a cross-container move by showing the dragged stop
-// in the hovered chapter WHILE the gesture is in progress (dnd-kit fires
-// onDragOver repeatedly as the pointer crosses containers, before onDragEnd
-// on drop). The pinned guard blocks the drop; the hover must not leave a
-// stale chapterId behind to ship to the server on some LATER, unrelated drag
-// (whichever reorder runs next sends the full stop list, chapterId included).
-// Since card 2.G the preview is display-only state, outside the plan
-// editor's rows; this keeps the scenario covered end to end. The DndContext
-// capture mock above stays for this and the item-drag tests.
-// ---------------------------------------------------------------------------
-
-describe("Task 10: blocked pinned-stop drag doesn't corrupt chapterId (regression, ADR 0038)", () => {
-  it("does not leave a pinned scheduled stop's chapterId mutated by a hover, even after the drop is blocked", async () => {
-    const pinned = makeStop({
-      id: "s-pinned",
-      name: "Rome",
-      arriveDate: "2026-08-01",
-      departDate: "2026-08-05",
-      pinned: true,
-      chapterId: null,
-      sortOrder: 0,
-    });
-    const other = makeStop({
-      id: "s-other",
-      name: "Naples",
-      arriveDate: "2026-08-05",
-      departDate: "2026-08-08",
-      pinned: false,
-      chapterId: "chB",
-      sortOrder: 1,
-    });
-    const chapterB = {
-      id: "chB",
-      name: "Coastal leg",
-      colour: "rose" as const,
-      startDate: "2026-08-05",
-      endDate: "2026-08-08",
-      sortOrder: 0,
-    };
-
-    renderPlan(
-      <ItineraryManager {...baseProps} initialStops={[pinned, other]} chapters={[chapterB]} />,
-    );
-
-    expect(dndCapture.onDragOver).toBeDefined();
-    expect(dndCapture.onDragEnd).toBeDefined();
-
-    // Hover the pinned stop over chapter B's container mid-drag — without the
-    // handleDragOver guard this optimistically stamps chapterId "chB" onto it.
-    act(() => {
-      dndCapture.onDragOver!({
-        active: { id: "s-pinned", data: { current: { type: "stop" } } },
-        over: { id: "chB", data: { current: {} } },
-      });
-    });
-
-    // Drop — blocked by the handleDragEnd pinned guard (asserted separately above).
-    await act(async () => {
-      await dndCapture.onDragEnd!({
-        active: { id: "s-pinned", data: { current: { type: "stop" } } },
-        over: { id: "chB", data: { current: {} } },
-      });
-    });
-
-    // A later, unrelated legitimate drag (moving "other") persists the whole
-    // stop list, chapterId included — this is where a corrupted pinned-stop
-    // chapterId from the earlier hover would leak to the server.
-    await act(async () => {
-      await dndCapture.onDragEnd!({
-        active: { id: "s-other", data: { current: { type: "stop" } } },
-        over: { id: "s-pinned", data: { current: { type: "stop" } } },
-      });
-    });
-
-    expect(reorderStops).toHaveBeenCalledTimes(1);
-    const items = vi.mocked(reorderStops).mock.calls[0][1] as { id: string; chapterId: string | null }[];
-    const pinnedItem = items.find((i) => i.id === "s-pinned");
-    expect(pinnedItem?.chapterId).toBeNull();
-  });
-});
-
-describe("a stop dragged over its own preview (card 2.G fix round 1)", () => {
-  it("keeps the preview in the hovered chapter and drops the stop there", async () => {
-    const chR = { id: "chR", name: "Asia", colour: "rose" as const, startDate: null, endDate: null, sortOrder: 0 };
-    const a = makeStop({ id: "s-a", name: "Athens", chapterId: null, sortOrder: 0 });
-    const b = makeStop({ id: "s-b", name: "Bangkok", chapterId: "chR", sortOrder: 1 });
-    renderPlan(<ItineraryManager {...baseProps} initialStops={[a, b]} chapters={[chR]} />);
-    expect(desktop().getByText("1 stop · rough")).toBeInTheDocument();
-
-    const stopDrag = { id: "s-a", data: { current: { type: "stop" } } };
-    // Hover Asia's container: the preview shows Athens inside it.
-    act(() => { dndCapture.onDragOver!({ active: stopDrag, over: { id: "chR", data: { current: {} } } }); });
-    expect(desktop().getByText("2 stops · rough")).toBeInTheDocument();
-    // closestCenter now finds Athens's own (previewed) droppable under the pointer: no flicker.
-    act(() => { dndCapture.onDragOver!({ active: stopDrag, over: { id: "s-a", data: { current: { type: "stop" } } } }); });
-    expect(desktop().getByText("2 stops · rough")).toBeInTheDocument();
-
-    await act(async () => {
-      await dndCapture.onDragEnd!({ active: stopDrag, over: { id: "s-a", data: { current: { type: "stop" } } } });
-    });
-    expect(reorderStops).toHaveBeenCalledTimes(1);
-    const items = vi.mocked(reorderStops).mock.calls[0][1] as { id: string; chapterId: string | null }[];
-    expect(items.find((i) => i.id === "s-a")?.chapterId).toBe("chR");
-    expect(desktop().getByText("2 stops · rough")).toBeInTheDocument();
   });
 });
 
@@ -2114,56 +1555,11 @@ describe("Task 8: anchor-slot transport rendering", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Task 14: HEAD_SLOT legs visible when chapters exist (regression guard)
+// Task 14: HEAD_SLOT legs visible (regression guard)
 // ---------------------------------------------------------------------------
 
-describe("Task 14: HEAD_SLOT legs are visible in both no-chapters and chapters paths", () => {
-  it("renders a HEAD_SLOT leg when chapters are present (chapters path)", async () => {
-    // A transport that resolves to HEAD_SLOT:
-    //   - no anchorStopId, fromStopId, or toStopId → resolveTransportSlot falls through to HEAD_SLOT
-    //   - arrPlace is used as the displayed destination label (no stop name to override it)
-    const firstStop = makeStop({ id: "s-first", name: "London", sortOrder: 0, chapterId: "ch-1" });
-    const headLeg: ItineraryTransport = {
-      id: "tr-head", bookingStateSet: false,
-      mode: "FLIGHT",
-      fromStopId: null,
-      toStopId: null,
-      anchorStopId: null,
-      depIsHome: false,
-      arrIsHome: false,
-      depPlace: null,
-      arrPlace: "Layover City",
-      depAt: null,
-      arrAt: null,
-      reference: null,
-      notes: null,
-      sortOrder: 0,
-      costs: [],
-    };
-    const chapter = {
-      id: "ch-1",
-      name: "UK",
-      colour: "rose" as const,
-      startDate: null,
-      endDate: null,
-      sortOrder: 0,
-    };
-
-    renderPlan(
-      <ItineraryManager
-        {...baseProps}
-        initialStops={[firstStop]}
-        initialTransports={[headLeg]}
-        chapters={[chapter]}
-      />,
-    );
-
-    // The HEAD_SLOT leg renders as a pill above the first stop even when chapters exist.
-    const pill = desktop().getByRole("button", { name: /^Flight/ });
-    expect(pill.compareDocumentPosition(desktop().getByRole("heading", { name: "London" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it("still renders a HEAD_SLOT leg in the no-chapters path (existing behaviour)", async () => {
+describe("Task 14: HEAD_SLOT legs are visible", () => {
+  it("renders a HEAD_SLOT leg above the first stop", async () => {
     const firstStop = makeStop({ id: "s-first", name: "Berlin", sortOrder: 0 });
     const headLeg: ItineraryTransport = {
       id: "tr-head-nc", bookingStateSet: false,
@@ -2188,7 +1584,6 @@ describe("Task 14: HEAD_SLOT legs are visible in both no-chapters and chapters p
         {...baseProps}
         initialStops={[firstStop]}
         initialTransports={[headLeg]}
-        chapters={[]}
       />,
     );
 
@@ -2198,54 +1593,26 @@ describe("Task 14: HEAD_SLOT legs are visible in both no-chapters and chapters p
 });
 
 // ---------------------------------------------------------------------------
-// Chapters menu — opt-in affordance gating (chaptersEnabled)
+// No Chapter controls in the plan
 // ---------------------------------------------------------------------------
 
-describe("Chapters opt-in gating", () => {
-  it("renders flat with no chapter controls when chaptersEnabled is false", () => {
+describe("No Chapter controls", () => {
+  it("renders flat with no chapter controls", () => {
     const stop = makeStop({ id: "s-1", name: "Lisbon" });
 
     renderPlan(
       <ItineraryManager
         {...baseProps}
         initialStops={[stop]}
-        chapters={[]}
-        chaptersEnabled={false}
       />,
     );
 
-    // No chapter controls anywhere in the list (the header's Chapters menu is PlanHeaderActions').
     expect(screen.queryByText("New Chapter")).toBeNull();
     expect(screen.queryByText("Suggest from countries")).toBeNull();
     expect(screen.queryByRole("button", { name: /chapters/i })).toBeNull();
   });
 
-  it("keeps rendering flat even if a stale chapters prop is passed while disabled (safety net)", () => {
-    const stop = makeStop({ id: "s-1", name: "Porto", chapterId: "ch-1" });
-    const chapter = {
-      id: "ch-1",
-      name: "Iberia",
-      colour: "rose" as const,
-      startDate: null,
-      endDate: null,
-      sortOrder: 0,
-    };
-
-    renderPlan(
-      <ItineraryManager
-        {...baseProps}
-        initialStops={[stop]}
-        chapters={[chapter]}
-        chaptersEnabled={false}
-      />,
-    );
-
-    // chaptersEnabled=false must win over a non-empty chapters prop: no chapter
-    // chip/header/band renders anywhere.
-    expect(screen.queryByText("Iberia")).toBeNull();
-  });
-
-  it("hides per-stop 'Start a chapter here' and 'Assign to chapter' on every stop when chaptersEnabled is false", async () => {
+  it("has no 'Start a chapter here' or 'Assign to chapter' on any stop", async () => {
     const user = userEvent.setup();
     const roughStop = makeStop({ id: "s-rough", name: "Athens", arriveDate: null, departDate: null, sortOrder: 0 });
     const scheduledStop = makeStop({
@@ -2260,8 +1627,6 @@ describe("Chapters opt-in gating", () => {
       <ItineraryManager
         {...baseProps}
         initialStops={[roughStop, scheduledStop]}
-        chapters={[]}
-        chaptersEnabled={false}
       />,
     );
 
@@ -2281,16 +1646,6 @@ describe("Chapters opt-in gating", () => {
     }
   });
 
-  it("still shows 'Start a chapter here' and 'Assign to chapter' on a rough stop when chaptersEnabled is true (default)", async () => {
-    const user = userEvent.setup();
-    const roughStop = makeStop({ id: "s-rough", name: "Athens", arriveDate: null, departDate: null });
-
-    renderPlan(<ItineraryManager {...baseProps} initialStops={[roughStop]} chapters={[]} />);
-
-    await user.click(desktop().getByRole("button", { name: "More actions for Athens" }));
-    expect(screen.getByRole("menuitem", { name: /Start a chapter here/ })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: /Assign to chapter/ })).toBeInTheDocument();
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -2720,27 +2075,6 @@ describe("desktop list (PLAN.md §1.3–§4)", () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ variant: "destructive", title: UNDO_FAILED }));
   });
 
-  it("a rejected firm-up from a rough chapter's Firm up pill toasts and re-enables the pill (P2-1)", async () => {
-    vi.mocked(firmUpSegment).mockRejectedValueOnce(new Error("network"));
-    const user = userEvent.setup();
-    renderPlan(
-      <ItineraryManager
-        {...baseProps}
-        initialStops={[makeStop({ id: "s-1", name: "Lyon", chapterId: "ch-1" })]}
-        chapters={[ROUGH_CHAPTER]}
-      />,
-    );
-    await user.click(desktop().getByRole("button", { name: /^firm up$/i }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: /^firm up$/i }));
-    await waitFor(() => {
-      expect(vi.mocked(toast)).toHaveBeenCalledWith(
-        expect.objectContaining({ variant: "destructive", title: expect.stringMatching(/couldn’t confirm that/i) }),
-      );
-    });
-    await waitFor(() => expect(desktop().getByRole("button", { name: /^firm up$/i })).not.toBeDisabled());
-  });
-
   it("picking a day for an idea schedules it through scheduleItem, keeping its times", async () => {
     const user = userEvent.setup();
     const { scheduleItem } = await import("@/server/actions/items");
@@ -3052,142 +2386,23 @@ describe("Plan motion", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Spec 2026-10-01 §F1: the two chapter handlers that did not fail like their
-// siblings. A rejected action (the connection is gone) must revert anything
-// optimistic and toast — never leave a phantom change, never throw into
-// plan/error.tsx.
+// Spec 2026-10-01 §F1: a rejected action (the connection is gone) must revert
+// anything optimistic and toast — never leave a phantom change, never throw
+// into plan/error.tsx.
 // ---------------------------------------------------------------------------
 
-describe("rejected chapter actions fail like their siblings (spec 2026-10-01 §F1)", () => {
-  const roughChapter = {
-    id: "ch-asia",
-    name: "Asia",
-    colour: "rose" as const,
-    startDate: null,
-    endDate: null,
-    sortOrder: 0,
-  };
-
-  it("assign to chapter: on a phone it is a sheet of the same buttons, and picking one assigns", async () => {
-    setMatchMedia((q) => q === "(min-width: 640px)");
-    const user = userEvent.setup();
-    const athens = makeStop({ id: "s-athens", name: "Athens", arriveDate: null, departDate: null });
-    const main = document.body.appendChild(document.createElement("main"));
-    main.tabIndex = -1;
-    onTestFinished(() => main.remove());
-    navState.search = "stop=s-athens";
-    renderPlan(<ItineraryManager {...baseProps} initialStops={[athens]} chapters={[roughChapter]} />);
-
-    await user.click(await screen.findByRole("button", { name: "Actions for Athens" }));
-    await user.click(await screen.findByRole("button", { name: /Assign to chapter/ }));
-    const sheet = await screen.findByRole("dialog", { name: /Assign “Athens” to a Chapter/ });
-    expect(sheet.querySelector("[data-drag-handle]")).not.toBeNull();
-    expect(within(sheet).getByRole("button", { name: "Remove from chapter" })).toBeInTheDocument();
-    await user.click(within(sheet).getByRole("button", { name: "Asia" }));
-    expect(assignStopToChapter).toHaveBeenCalledWith("s-athens", "ch-asia");
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: /Assign/ })).toBeNull());
-    await waitFor(() => expect(main).toHaveFocus());
-  });
-
-  it("assign to chapter: on a computer, closing the dialog puts focus on main", async () => {
-    const user = userEvent.setup();
-    const athens = makeStop({ id: "s-athens", name: "Athens", arriveDate: null, departDate: null });
-    const main = document.body.appendChild(document.createElement("main"));
-    main.tabIndex = -1;
-    onTestFinished(() => main.remove());
-    renderPlan(<ItineraryManager {...baseProps} initialStops={[athens]} chapters={[roughChapter]} />);
-
-    await user.click(desktop().getByRole("button", { name: "More actions for Athens" }));
-    await user.click(await screen.findByRole("menuitem", { name: /Assign to chapter/ }));
-    await screen.findByRole("dialog", { name: /Assign “Athens” to a Chapter/ });
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: /Assign/ })).toBeNull());
-    await waitFor(() => expect(main).toHaveFocus());
-  });
-
-  it("assign to chapter: a rejected action reverts the optimistic move and toasts", async () => {
-    const user = userEvent.setup();
-    let reject!: (e: Error) => void;
-    vi.mocked(assignStopToChapter).mockImplementationOnce(
-      () => new Promise((_, r) => { reject = r; }) as ReturnType<typeof assignStopToChapter>,
-    );
-    const athens = makeStop({ id: "s-athens", name: "Athens", arriveDate: null, departDate: null });
-
-    renderPlan(<ItineraryManager {...baseProps} initialStops={[athens]} chapters={[roughChapter]} />);
-
-    // Asia starts empty; Athens is Ungrouped.
-    expect(desktop().getByText("No stops yet")).toBeInTheDocument();
-
-    await user.click(desktop().getByRole("button", { name: "More actions for Athens" }));
-    await user.click(await screen.findByRole("menuitem", { name: /Assign to chapter/ }));
-    await user.click(await screen.findByRole("button", { name: "Asia" }));
-
-    // Optimistic: Athens sits under Asia before the server answers.
-    await waitFor(() => expect(desktop().getByText("1 stop · rough")).toBeInTheDocument());
-    expect(assignStopToChapter).toHaveBeenCalledWith("s-athens", "ch-asia");
-
-    await act(async () => reject(new Error("offline")));
-
-    // Reverted: Asia is empty again, and the Traveller was told.
-    await waitFor(() => expect(desktop().getByText("No stops yet")).toBeInTheDocument());
-    expect(desktop().queryByText("1 stop · rough")).toBeNull();
-    expect(vi.mocked(toast)).toHaveBeenCalledWith(
-      expect.objectContaining({
-        variant: "destructive",
-        title: expect.stringMatching(/couldn’t confirm that/i),
-      }),
-    );
-  });
-
-  it("suggest chapters: a rejected action toasts and releases the in-flight guard", async () => {
-    const user = userEvent.setup();
-    vi.mocked(suggestChaptersFromCountries).mockRejectedValueOnce(new Error("offline"));
-    function Trigger() {
-      const { actions } = usePlanBody();
-      return <button onClick={actions.suggestChapters}>header suggest</button>;
-    }
-    render(
-      <PlanBody initialOpen={[]} today="2030-01-01">
-        <Trigger />
-        <ItineraryManager {...baseProps} initialStops={[makeStop()]} />
-      </PlanBody>,
-    );
-
-    await user.click(screen.getByRole("button", { name: "header suggest" }));
-
-    await waitFor(() =>
-      expect(vi.mocked(toast)).toHaveBeenCalledWith(
-        expect.objectContaining({
-          variant: "destructive",
-          title: "Couldn't suggest chapters.",
-        }),
-      ),
-    );
-
-    // The guard released, so a retry goes through.
-    vi.mocked(suggestChaptersFromCountries).mockResolvedValueOnce({ success: true, created: 0 });
-    await user.click(screen.getByRole("button", { name: "header suggest" }));
-    await waitFor(() => expect(suggestChaptersFromCountries).toHaveBeenCalledTimes(2));
-  });
-
+describe("rejected actions fail like their siblings (spec 2026-10-01 §F1)", () => {
   it("while offline, a rejected action says so instead of the generic wording", async () => {
     const original = Object.getOwnPropertyDescriptor(Navigator.prototype, "onLine");
     Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });
     try {
       const user = userEvent.setup();
-      vi.mocked(suggestChaptersFromCountries).mockRejectedValueOnce(new Error("offline"));
-      function Trigger() {
-        const { actions } = usePlanBody();
-        return <button onClick={actions.suggestChapters}>header suggest</button>;
-      }
-      render(
-        <PlanBody initialOpen={[]} today="2030-01-01">
-          <Trigger />
-          <ItineraryManager {...baseProps} initialStops={[makeStop()]} />
-        </PlanBody>,
-      );
+      vi.mocked(firmUpTrip).mockRejectedValueOnce(new Error("offline"));
+      renderPlan(<ItineraryManager {...baseProps} initialStops={[makeStop()]} tripStartDate="2026-08-01" />);
 
-      await user.click(screen.getByRole("button", { name: "header suggest" }));
+      await user.click(desktop().getByRole("button", { name: "Firm up all stops" }));
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: /^firm up$/i }));
 
       await waitFor(() =>
         expect(vi.mocked(toast)).toHaveBeenCalledWith(
@@ -3442,20 +2657,6 @@ describe("no silent failures in the plan editor (spec 2026-10-06 §E)", () => {
   const ROME_STAY = makeStop({
     id: "s1", name: "Rome", arriveDate: "2026-07-10", departDate: "2026-07-13",
     accommodations: [{ id: "acc-1", bookingStateSet: false, stopId: "s1", name: "Hotel Roma", checkIn: "2026-07-10", checkOut: "2026-07-13", checkInTime: "14:00", costs: [] }],
-  });
-
-  it("toasts the server's reason when deleteChapter refuses", async () => {
-    vi.mocked(deleteChapter).mockResolvedValueOnce({ success: false, errors: { _: ["Couldn’t find that chapter."] } });
-    const user = userEvent.setup();
-    renderPlan(
-      <ItineraryManager {...baseProps} initialStops={[]}
-        chapters={[{ id: "ch-empty", name: "Asia", colour: "rose" as const, startDate: null, endDate: null, sortOrder: 0 }]} />,
-    );
-    await user.click(desktop().getByRole("button", { name: "Remove Asia chapter" }));
-    await user.click(await screen.findByRole("button", { name: "Remove" }));
-    await waitFor(() =>
-      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive", title: "Couldn’t find that chapter." })),
-    );
   });
 
   it("toasts the server's reason when deleteAccommodation refuses", async () => {
@@ -4015,38 +3216,6 @@ describe("planner controls answer at once (Task 9)", () => {
     expect(setStopDates).toHaveBeenCalledTimes(1);
     await act(async () => d.resolve(OK));
     expect(screen.queryByRole("dialog", { name: /Adjust Dates for Paris/ })).toBeNull();
-  });
-
-  const ROUGH_CH = { id: "ch-1", name: "France", colour: "rose" as const, startDate: null, endDate: null, sortOrder: 0 };
-
-  it("a chapter's Firm up spins and cannot be sent twice (F19)", async () => {
-    const d = deferred<typeof OK>();
-    vi.mocked(firmUpSegment).mockReturnValueOnce(d.promise as never);
-    const user = userEvent.setup();
-    renderPlan(<ItineraryManager {...baseProps} initialStops={[makeStop({ id: "s-1", name: "Lyon", chapterId: "ch-1" })]} chapters={[ROUGH_CH]} />);
-    await user.click(desktop().getByRole("button", { name: /^firm up$/i }));
-    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /^firm up$/i }));
-    await waitFor(() => expect(desktop().getByRole("button", { name: /^firm up$/i })).toHaveAttribute("aria-busy", "true"));
-    await user.click(desktop().getByRole("button", { name: /^firm up$/i }));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(firmUpSegment).toHaveBeenCalledTimes(1);
-    await act(async () => d.resolve(OK));
-    expect(desktop().getByRole("button", { name: /^firm up$/i })).not.toHaveAttribute("aria-busy");
-  });
-
-  it("removing an empty chapter spins and cannot be sent twice (F21)", async () => {
-    const d = deferred<typeof OK>();
-    vi.mocked(deleteChapter).mockReturnValueOnce(d.promise);
-    const user = userEvent.setup();
-    renderPlan(<ItineraryManager {...baseProps} initialStops={[]} chapters={[{ ...ROUGH_CH, id: "ch-empty", name: "Asia" }]} />);
-    await user.click(desktop().getByRole("button", { name: "Remove Asia chapter" }));
-    await user.click(await screen.findByRole("button", { name: "Remove" }));
-    await waitFor(() => expect(desktop().getByRole("button", { name: "Remove Asia chapter" })).toHaveAttribute("aria-busy", "true"));
-    expect(desktop().getByRole("button", { name: "Remove Asia chapter" })).toBeDisabled();
-    await user.click(desktop().getByRole("button", { name: "Remove Asia chapter" }));
-    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
-    expect(deleteChapter).toHaveBeenCalledTimes(1);
-    await act(async () => d.resolve(OK));
   });
 
   describe("things to do: the stop says busy while one is moved or scheduled (F15, F30)", () => {

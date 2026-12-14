@@ -35,17 +35,14 @@ import { useDraftReporter } from "@/components/ui/use-draft-reporter";
 import type { ActionResult } from "@/lib/action-result";
 import type { ProposedStopInput } from "@/lib/booking-import/types";
 
-const NO_CHAPTER = "__none__";
 /** An edit's empty fields are clears (ADR 0075). Not the point: an unpicked place is re-geocoded, never cleared. */
-const STOP_CLEARABLE = ["country", "notes", "chapterId", "localTravelMode"] as const;
+const STOP_CLEARABLE = ["country", "notes", "localTravelMode"] as const;
 const AUTOMATIC = "__auto__";
 
 export interface StopFormDialogProps {
   tripId: string;
   /** When provided, the form is in "edit" mode for this stop. */
   stop?: StopCardStop | null;
-  /** Chapters available to assign a rough stop to. */
-  chapters?: { id: string; name: string }[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Called after a successful save. */
@@ -78,7 +75,7 @@ export interface StopFormDialogProps {
 /**
  * Dialog with a form for creating or editing a Stop.
  *
- * Supports two modes: "rough" (place + nights estimate + optional chapter, no
+ * Supports two modes: "rough" (place + nights estimate, no
  * dates) and "scheduled" (the full date/timezone form). New stops default to
  * rough; editing defaults to the stop's current mode.
  *
@@ -89,7 +86,6 @@ export interface StopFormDialogProps {
 export function StopFormDialog({
   tripId,
   stop,
-  chapters = [],
   open,
   onOpenChange,
   onSaved,
@@ -116,7 +112,6 @@ export function StopFormDialog({
       <StopForm
         tripId={tripId}
         stop={stop}
-        chapters={chapters}
         onClose={() => onOpenChange(false)}
         onSaved={onSaved}
         tripStartDate={tripStartDate}
@@ -144,7 +139,6 @@ type Mode = "rough" | "scheduled";
 interface StopFormProps {
   tripId: string;
   stop?: StopCardStop | null;
-  chapters: { id: string; name: string }[];
   onClose: () => void;
   onSaved?: () => void;
   tripStartDate?: string;
@@ -163,7 +157,6 @@ interface StopFormProps {
 function StopForm({
   tripId,
   stop,
-  chapters,
   onClose,
   onSaved,
   tripStartDate,
@@ -202,9 +195,6 @@ function StopForm({
   const [nights, setNights] = React.useState<string>(
     stop?.nights != null ? String(stop.nights) : "2",
   );
-  const [chapterId, setChapterId] = React.useState<string>(
-    stop?.chapterId ?? NO_CHAPTER,
-  );
   // New stops default into the trip window (so the picker opens in the right
   // month); editing keeps the stop's own dates.
   const [arriveDate, setArriveDate] = React.useState(
@@ -219,7 +209,7 @@ function StopForm({
   );
   // Spec 2026-10-06 §L: a picked place carries its point and country code to the save.
   const [picked, setPicked] = React.useState<PickedPlace | null>(null);
-  useFormDirty({ mode, name, country, timezone, nights, chapterId, arriveDate, departDate, notes, localMode });
+  useFormDirty({ mode, name, country, timezone, nights, arriveDate, departDate, notes, localMode });
   const pickedPoint = picked
     ? { lat: picked.lat, lng: picked.lng, ...(picked.countryCode ? { countryCode: picked.countryCode } : {}), ...(picked.region ? { region: picked.region } : {}), ...(picked.placeId ? { placeId: picked.placeId } : {}) }
     : {};
@@ -238,7 +228,6 @@ function StopForm({
         ...pickedPoint,
         nights: Number.isFinite(parsedNights) ? parsedNights : 0,
         notes: notes.trim() || undefined,
-        ...(chapterId !== NO_CHAPTER ? { chapterId } : {}),
         ...localTravelMode,
       };
     } else {
@@ -374,27 +363,6 @@ function StopForm({
               onChange={(e) => setNights(e.target.value)}
               disabled={isPending}
             />
-          </Field>
-
-          {/* Chapter */}
-          <Field label="Chapter" error={errors.chapterId?.[0]}>
-            <Select
-              value={chapterId}
-              onValueChange={setChapterId}
-              disabled={isPending}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="No chapter" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NO_CHAPTER}>No chapter</SelectItem>
-                {chapters.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           </Field>
         </div>
       ) : (
