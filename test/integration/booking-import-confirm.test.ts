@@ -8,12 +8,11 @@ vi.mock("@/lib/guards", async () => ({
   requireTripAccess: vi.fn(async () => ({ user: { id: "it-user" }, membership: { role: "owner" } })),
   // ADR 0074 Task 4 (spec 2026-10-14 Q4): confirmProposal now calls
   // requirePlanAccess instead of requireTripAccess. These tests use the real
-  // plan throughout, so `plan` is just `forkId ?? null` — same user/membership
-  // the requireTripAccess mock above returns.
-  requirePlanAccess: vi.fn(async (_tripId: string, forkId?: string | null) => ({
+  // plan throughout — same user/membership the requireTripAccess mock above
+  // returns.
+  requirePlanAccess: vi.fn(async () => ({
     user: { id: "it-user" },
     membership: { role: "owner" },
-    plan: forkId ?? null,
   })),
 }));
 // No network in tests: geocoding finds nothing, and the AUD rate is home currency anyway.
@@ -83,7 +82,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Booking import confirm end to 
     if (!result.success) return;
 
     const stop = await db.stop.findUniqueOrThrow({ where: { id: result.createdStops.s1 } });
-    expect(stop).toMatchObject({ name: "Lisbon", timezone: "Europe/Lisbon", arriveDate: "2026-12-02", departDate: "2026-12-15", forkId: null });
+    expect(stop).toMatchObject({ name: "Lisbon", timezone: "Europe/Lisbon", arriveDate: "2026-12-02", departDate: "2026-12-15" });
 
     const leg = await db.transport.findUniqueOrThrow({ where: { id: result.createdId } });
     expect(leg).toMatchObject({ depIsHome: true, toStopId: stop.id, arrPlace: "Lisbon (LIS)", reference: "QX7P2M" });

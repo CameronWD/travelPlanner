@@ -13,7 +13,7 @@ vi.mock("@/lib/guards", async () => {
     requireTripAccess: vi.fn(async () => ({ user, membership: { role: "owner" } })),
     requireRowAccess: vi.fn(async (_kind: string, id: string) => {
       const { db } = await import("@/lib/db");
-      const row = await db.item.findFirst({ where: { id, forkId: null }, select: { id: true, tripId: true } });
+      const row = await db.item.findFirst({ where: { id }, select: { id: true, tripId: true } });
       if (!row) throw new Error("NOT_FOUND");
       return { row, user, membership: { role: "owner" }, surpriseOf: null };
     }),

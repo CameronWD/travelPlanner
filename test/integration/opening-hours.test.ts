@@ -18,7 +18,7 @@ vi.mock("@/lib/guards", async () => {
     ...actual,
     requireUser: vi.fn(async () => ({ id: "it-oh-user" })),
     requireTripAccess: vi.fn(async () => ({ user: { id: "it-oh-user" }, membership: { role: "owner" } })),
-    requirePlanAccess: vi.fn(async (_t: string, forkId?: string | null) => ({ user: { id: "it-oh-user" }, membership: { role: "owner" }, plan: forkId ?? null })),
+    requirePlanAccess: vi.fn(async () => ({ user: { id: "it-oh-user" }, membership: { role: "owner" } })),
     requireRowAccess: vi.fn(async (kind: string, id: string) => {
       const { db } = await import("@/lib/db");
       const delegate = (db as unknown as Record<string, { findUnique(a: unknown): Promise<unknown> }>)[kind];
@@ -42,11 +42,9 @@ import { parseOpeningHours } from "@/lib/validations/opening-hours";
 
 const USER = "it-oh-user";
 const TRIP_ID = "it-oh-trip";
-const FORK_ID = "it-oh-fork";
 const PORTO = "it-oh-porto";
 const IDEA = "it-oh-idea";
 const COPY = "it-oh-copy"; // real-plan placement of IDEA
-const FORK_COPY = "it-oh-fork-copy"; // a Fork's placement of IDEA
 const OTHER = "it-oh-other"; // unrelated
 const span = [["10:00", "18:00"]] as [string, string][];
 const HOURS = {
@@ -66,17 +64,15 @@ describe.skipIf(process.env.INTEGRATION !== "1")("opening hours are shared by an
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
     await db.trip.create({
       data: {
-        id: TRIP_ID, name: "IT Opening hours", homeCurrency: "AUD", createdById: USER, forksEnabled: true,
+        id: TRIP_ID, name: "IT Opening hours", homeCurrency: "AUD", createdById: USER,
         startDate: "2027-06-01", endDate: "2027-06-07", members: { create: { userId: USER, role: "owner" } },
       },
     });
-    await db.fork.create({ data: { id: FORK_ID, tripId: TRIP_ID, name: "IT Plan B", createdById: USER } });
     await db.stop.create({ data: { id: PORTO, tripId: TRIP_ID, name: "IT Porto", timezone: "Europe/Lisbon", arriveDate: "2027-06-01", departDate: "2027-06-07", nights: 6, sortOrder: 0 } });
     await db.item.createMany({
       data: [
         { id: IDEA, tripId: TRIP_ID, title: "IT Livraria Lello", category: "SIGHTSEEING", sortOrder: 0 },
         { id: COPY, tripId: TRIP_ID, stopId: PORTO, sourceItemId: IDEA, title: "IT Livraria Lello", category: "SIGHTSEEING", date: "2027-06-02", sortOrder: 1 },
-        { id: FORK_COPY, tripId: TRIP_ID, forkId: FORK_ID, sourceItemId: IDEA, title: "IT Livraria Lello", category: "SIGHTSEEING", date: "2027-06-03", sortOrder: 0 },
         { id: OTHER, tripId: TRIP_ID, stopId: PORTO, title: "IT Tram 22", category: "ACTIVITY", date: "2027-06-02", sortOrder: 2 },
       ],
     });
@@ -86,9 +82,9 @@ describe.skipIf(process.env.INTEGRATION !== "1")("opening hours are shared by an
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
   });
 
-  it("hours set on a placed copy reach the idea and the Fork's copy, and nothing else", async () => {
+  it("hours set on a placed copy reach the idea, and nothing else", async () => {
     expect(await setOpeningHours(COPY, HOURS)).toEqual({ success: true });
-    for (const id of [IDEA, COPY, FORK_COPY]) expect(await hoursOf(id)).toEqual(HOURS);
+    for (const id of [IDEA, COPY]) expect(await hoursOf(id)).toEqual(HOURS);
     expect(await hoursOf(OTHER)).toBeNull();
   });
 
@@ -97,9 +93,9 @@ describe.skipIf(process.env.INTEGRATION !== "1")("opening hours are shared by an
     await updateItem(COPY, { notes: "IT book the slot" });
     expect(await hoursOf(COPY)).toEqual(HOURS);
     await updateItem(COPY, { openingHours: null });
-    for (const id of [IDEA, COPY, FORK_COPY]) expect(await hoursOf(id)).toBeNull();
+    for (const id of [IDEA, COPY]) expect(await hoursOf(id)).toBeNull();
     const raw = await db.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM "Item" WHERE "tripId" = ${TRIP_ID} AND "openingHours" IS NULL`;
-    expect(Number(raw[0].n)).toBe(4); // SQL NULL, not a JSON "null" string
+    expect(Number(raw[0].n)).toBe(3); // SQL NULL, not a JSON "null" string
   });
 
   it("refused hours write nothing", async () => {
@@ -139,14 +135,14 @@ describe.skipIf(process.env.INTEGRATION !== "1")("opening hours are shared by an
 
     it("a visible idea edit leaves the hidden copy untouched", async () => {
       expect(await setOpeningHours(COPY, HOURS)).toEqual({ success: true });
-      for (const id of [IDEA, COPY, FORK_COPY]) expect(await hoursOf(id)).toEqual(HOURS);
+      for (const id of [IDEA, COPY]) expect(await hoursOf(id)).toEqual(HOURS);
       expect(await hoursOf(HIDDEN_COPY)).toBeNull();
     });
 
     it("a hidden copy edit leaves the visible idea and its visible siblings untouched", async () => {
       expect(await setOpeningHours(HIDDEN_COPY, HOURS)).toEqual({ success: true });
       expect(await hoursOf(HIDDEN_COPY)).toEqual(HOURS);
-      for (const id of [IDEA, COPY, FORK_COPY, OTHER]) expect(await hoursOf(id)).toBeNull();
+      for (const id of [IDEA, COPY, OTHER]) expect(await hoursOf(id)).toBeNull();
     });
 
     // Fix round 2 (controller ruling): the Surprise can be the Item's own
@@ -173,7 +169,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("opening hours are shared by an
       });
 
       expect(await setOpeningHours(COPY, HOURS)).toEqual({ success: true });
-      for (const id of [IDEA, COPY, FORK_COPY]) expect(await hoursOf(id)).toEqual(HOURS);
+      for (const id of [IDEA, COPY]) expect(await hoursOf(id)).toEqual(HOURS);
       expect(await hoursOf(STOP_SURPRISE_COPY)).toBeNull();
     });
   });

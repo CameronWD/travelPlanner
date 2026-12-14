@@ -24,7 +24,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readPlan (real Postgres)", () 
     await db.trip.deleteMany({ where: { id: TRIP_ID } }); // cascades members, forks, stops
     await db.trip.create({
       data: {
-        id: TRIP_ID, name: "IT Plan", homeCurrency: "AUD", createdById: OWNER, forksEnabled: true,
+        id: TRIP_ID, name: "IT Plan", homeCurrency: "AUD", createdById: OWNER,
         startDate: "2027-06-01", endDate: "2027-06-07",
         members: { create: [{ userId: OWNER, role: "owner" }, { userId: MEMBER, role: "member" }] },
       },

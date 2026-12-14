@@ -290,11 +290,11 @@ export async function persistGlobe(
  * Creates the Trip and all plan entities (chapters, stops, transports,
  * accommodations, items, costs, votes), plus trip-scoped extras (notes,
  * checklist, packing templates, reminders, journal entries, attachments,
- * share link, calendar feed, invites), and forks via a reusable persistPlan
+ * share link, calendar feed, invites), via a reusable persistPlan
  * inner function.
  *
  * Key resolution: all entity keys (stops, chapters, transports, accommodations,
- * items, forks) are globally unique across the real plan and all forks — a
+ * items) are globally unique across the real plan — a
  * single trip-wide Map<Key,string> resolves them.  markerIds is seeded into
  * this map so sourceMarkerKey references resolve to globe marker ids.
  *
@@ -398,13 +398,12 @@ export async function persistTrip(
   // Step 3: persistPlan — reusable inner function
   // -------------------------------------------------------------------------
 
-  async function persistPlan(plan: DemoPlan, forkId?: string): Promise<void> {
+  async function persistPlan(plan: DemoPlan): Promise<void> {
     // --- Chapters ---
     for (const ch of plan.chapters) {
       const dbCh = await db.chapter.create({
         data: {
           tripId,
-          forkId: forkId ?? null,
           name: ch.name,
           colour: ch.colour,
           startDate: ch.startDate ?? null,
@@ -421,7 +420,6 @@ export async function persistTrip(
       const dbStop = await db.stop.create({
         data: {
           tripId,
-          forkId: forkId ?? null,
           name: s.name,
           country: s.country ?? null,
           countryCode: s.countryCode ?? null,
@@ -449,7 +447,6 @@ export async function persistTrip(
       const dbT = await db.transport.create({
         data: {
           tripId,
-          forkId: forkId ?? null,
           fromStopId: t.fromStopKey ? (id.get(t.fromStopKey) ?? null) : null,
           toStopId: t.toStopKey ? (id.get(t.toStopKey) ?? null) : null,
           anchorStopId: anchorKey ? (id.get(anchorKey) ?? null) : null,
@@ -476,7 +473,6 @@ export async function persistTrip(
         await db.cost.create({
           data: {
             tripId,
-            forkId: forkId ?? null,
             ownerType: "TRANSPORT",
             ownerId: dbT.id,
             costMinor: t.cost.costMinor,
@@ -497,7 +493,6 @@ export async function persistTrip(
       const dbA = await db.accommodation.create({
         data: {
           tripId,
-          forkId: forkId ?? null,
           stopId,
           name: a.name,
           address: a.address ?? null,
@@ -516,7 +511,6 @@ export async function persistTrip(
         await db.cost.create({
           data: {
             tripId,
-            forkId: forkId ?? null,
             ownerType: "ACCOMMODATION",
             ownerId: dbA.id,
             costMinor: a.cost.costMinor,
@@ -550,7 +544,6 @@ export async function persistTrip(
       const dbItem = await db.item.create({
         data: {
           tripId,
-          forkId: forkId ?? null,
           stopId,
           title: it.title,
           category: it.category,
@@ -582,7 +575,6 @@ export async function persistTrip(
         await db.cost.create({
           data: {
             tripId,
-            forkId: forkId ?? null,
             ownerType: "ITEM",
             ownerId: dbItem.id,
             costMinor: it.cost.costMinor,
@@ -629,7 +621,6 @@ export async function persistTrip(
       await db.cost.create({
         data: {
           tripId,
-          forkId: forkId ?? null,
           ownerType: c.ownerType,
           ownerId,
           costMinor: c.costMinor,
@@ -782,24 +773,6 @@ export async function persistTrip(
         acceptedAt: null,
       },
     });
-  }
-
-  // -------------------------------------------------------------------------
-  // Step 6: Forks
-  // -------------------------------------------------------------------------
-
-  for (const fork of trip.forks ?? []) {
-    const dbFork = await db.fork.create({
-      data: {
-        tripId,
-        name: fork.name,
-        sortOrder: fork.sortOrder,
-        createdById: who(fork.createdBy),
-      },
-    });
-    const forkId = dbFork.id;
-    id.set(fork.key, forkId);
-    await persistPlan(fork, forkId);
   }
 
   // -------------------------------------------------------------------------

@@ -20,8 +20,8 @@ vi.mock("@/lib/guards", async () => {
     isTripOwnerOrAdmin: (await import("@/lib/access")).isTripOwnerOrAdmin,
     requireUser: vi.fn(async () => ({ id: "it-user" })),
     requireTripAccess: vi.fn(async () => ({ user: { id: "it-user" }, membership: { role: "owner" } })),
-    requirePlanAccess: vi.fn(async (_t: string, forkId?: string | null) => ({ user: { id: "it-user" }, membership: { role: "owner" }, plan: forkId ?? null })),
-    // The actions only read id/tripId/forkId (+ the reminder's own fields) off the guard's row.
+    requirePlanAccess: vi.fn(async () => ({ user: { id: "it-user" }, membership: { role: "owner" } })),
+    // The actions only read id/tripId (+ the reminder's own fields) off the guard's row.
     requireRowAccess: vi.fn(async (kind: string, id: string) => {
       const { db } = await import("@/lib/db");
       const { notFound } = await import("next/navigation");

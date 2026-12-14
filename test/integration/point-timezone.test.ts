@@ -14,7 +14,7 @@ vi.mock("@/lib/guards", async () => ({
   isTripOwnerOrAdmin: (await import("@/lib/access")).isTripOwnerOrAdmin,
   requireUser: vi.fn(async () => ({ id: "it-user" })),
   requireTripAccess: vi.fn(async () => ({ user: { id: "it-user" }, membership: { role: "owner" } })),
-  requirePlanAccess: vi.fn(async (_t: string, forkId?: string | null) => ({ user: { id: "it-user" }, membership: { role: "owner" }, plan: forkId ?? null })),
+  requirePlanAccess: vi.fn(async () => ({ user: { id: "it-user" }, membership: { role: "owner" } })),
   requireRowAccess: vi.fn(async (kind: string, id: string) => {
     const { db } = await import("@/lib/db");
     const { notFound } = await import("next/navigation");

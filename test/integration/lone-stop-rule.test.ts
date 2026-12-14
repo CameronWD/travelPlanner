@@ -17,16 +17,15 @@ vi.mock("@/lib/guards", async () => ({
   isTripOwnerOrAdmin: (await import("@/lib/access")).isTripOwnerOrAdmin,
   requireUser: vi.fn(async () => ({ id: "it-user" })),
   requireTripAccess: vi.fn(async () => ({ user: { id: "it-user" }, membership: { role: "owner" } })),
-  requirePlanAccess: vi.fn(async (_tripId: string, forkId?: string | null) => ({
+  requirePlanAccess: vi.fn(async () => ({
     user: { id: "it-user" },
     membership: { role: "owner" },
-    plan: forkId ?? null,
   })),
   requireRowAccess: vi.fn(async (kind: string, id: string) => {
     const { db } = await import("@/lib/db");
     const { notFound } = await import("next/navigation");
     const STOP_SELECT = {
-      id: true, tripId: true, forkId: true, name: true, sortOrder: true,
+      id: true, tripId: true, name: true, sortOrder: true,
       arriveDate: true, departDate: true, nights: true, pinned: true, chapterId: true,
     };
     const row = kind === "stop" ? await db.stop.findUnique({ where: { id }, select: STOP_SELECT }) : null;
@@ -128,7 +127,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("lone Stop rule end to end (ADR
         members: { create: { userId: "it-user", role: "owner" } },
       },
     });
-    await db.fork.create({ data: { id: "it-fork-lone-stop", tripId: BACKFILL_TRIP_ID, name: "Fork", createdById: "it-user" } });
     await db.trip.create({
       data: {
         id: UNDATED_TRIP_ID,
@@ -141,8 +139,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("lone Stop rule end to end (ADR
     await db.stop.createMany({
       data: [
         { id: "it-ls-real", tripId: BACKFILL_TRIP_ID, name: "Cairns", sortOrder: 0, nights: 1, timezone: "Australia/Brisbane" },
-        { id: "it-ls-fork-0", tripId: BACKFILL_TRIP_ID, forkId: "it-fork-lone-stop", name: "Cairns", sortOrder: 0, nights: 1 },
-        { id: "it-ls-fork-1", tripId: BACKFILL_TRIP_ID, forkId: "it-fork-lone-stop", name: "Port Douglas", sortOrder: 1, nights: 2 },
         { id: "it-ls-undated", tripId: UNDATED_TRIP_ID, name: "Somewhere", sortOrder: 0, nights: 3 },
       ],
     });
@@ -166,10 +162,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("lone Stop rule end to end (ADR
     expect(byId.get("it-ls-real")).toMatchObject({
       arriveDate: "2026-11-04", departDate: "2026-11-05", nights: null, timezone: "Australia/Brisbane",
     });
-    for (const id of ["it-ls-fork-0", "it-ls-fork-1"]) {
-      expect(byId.get(id)).toMatchObject({ arriveDate: null, departDate: null });
-    }
-    expect(byId.get("it-ls-fork-1")?.nights).toBe(2);
     expect(byId.get("it-ls-undated")).toMatchObject({ arriveDate: null, departDate: null, nights: 3 });
   });
 });

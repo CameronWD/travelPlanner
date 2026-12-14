@@ -13,7 +13,7 @@ vi.mock("@/lib/guards", async () => ({
   isTripOwnerOrAdmin: (await import("@/lib/access")).isTripOwnerOrAdmin,
   requireUser: vi.fn(async () => ({ id: "it-slot-user" })),
   requireTripAccess: vi.fn(async () => ({ user: { id: "it-slot-user" }, membership: { role: "owner" } })),
-  requirePlanAccess: vi.fn(async (_t: string, forkId?: string | null) => ({ user: { id: "it-slot-user" }, membership: { role: "owner" }, plan: forkId ?? null })),
+  requirePlanAccess: vi.fn(async () => ({ user: { id: "it-slot-user" }, membership: { role: "owner" } })),
   requireRowAccess: vi.fn(async (kind: string, id: string) => {
     const { db } = await import("@/lib/db");
     const delegate = (db as unknown as Record<string, { findUnique(a: unknown): Promise<unknown> }>)[kind];

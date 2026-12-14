@@ -42,7 +42,6 @@ export const TRIP_SHELL_SELECT = {
   homeTimezone: true,
   roundTrip: true,
   chaptersEnabled: true,
-  forksEnabled: true,
   whatsAroundEnabled: true,
   drivingWindingFactor: true,
   drivingAvgSpeedKph: true,
