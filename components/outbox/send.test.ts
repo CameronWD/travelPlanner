@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { formFail } from "@/lib/action-result";
-import { WAIT_FOR_AUTHOR, type OutboxItem } from "@/lib/outbox/types";
+import { UNREADABLE_PHOTO, WAIT_FOR_AUTHOR, type OutboxItem } from "@/lib/outbox/types";
 
 const sendOutboxVerdict = vi.hoisted(() => vi.fn());
 const sendOutboxSnack = vi.hoisted(() => vi.fn());
@@ -26,6 +26,21 @@ const item: OutboxItem = {
   score: 7,
   comment: "",
 };
+
+  const snackItem: OutboxItem = {
+    kind: "snack",
+    id: "s1",
+    userId: "u1",
+    tripId: "t1",
+    createdAt: 1,
+    status: "sending",
+    error: null,
+    attempts: 0,
+    nextAttemptAt: 0,
+    snack: { date: "2026-12-09", name: "Glühwein", where: "", stopId: null },
+    photo: null,
+    verdict: { score: null, comment: "" },
+  };
 
 describe("sendOutboxItem", () => {
   beforeEach(() => {
@@ -55,6 +70,22 @@ describe("sendOutboxItem", () => {
     sendOutboxVerdict.mockRejectedValue(error);
     await expect(sendOutboxItem(item)).rejects.toThrow("explained");
     expect(explainSendFailure).toHaveBeenCalledWith(item, error);
+  });
+
+  it("an item whose photo is empty is refused without asking the server", async () => {
+    sendOutboxSnack.mockReset();
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const result = await sendOutboxItem({ ...snackItem, photo: { id: "p1", file: new Blob([]), small: null, name: "a.jpg", type: "image/jpeg" } });
+    expect(result).toEqual({ ok: false, retry: false, message: UNREADABLE_PHOTO });
+    expect(sendOutboxSnack).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+
+  it("a thrown send whose photo can't be read is a refusal, not a wait", async () => {
+    sendOutboxVerdict.mockRejectedValue(new TypeError("Load failed"));
+    explainSendFailure.mockResolvedValue(new Error(UNREADABLE_PHOTO));
+    expect(await sendOutboxItem(item)).toEqual({ ok: false, retry: false, message: UNREADABLE_PHOTO });
   });
 
   it("a wait-for-author refusal is reported without reading the photo", async () => {
@@ -97,20 +128,6 @@ describe("sendOutboxItem", () => {
 
   it("sends a new Snack's Skipped as a flag and no score", async () => {
     sendOutboxSnack.mockReset().mockResolvedValue({ success: true });
-    const snackItem: OutboxItem = {
-      kind: "snack",
-      id: "s1",
-      userId: "u1",
-      tripId: "t1",
-      createdAt: 1,
-      status: "sending",
-      error: null,
-      attempts: 0,
-      nextAttemptAt: 0,
-      snack: { date: "2026-12-09", name: "Glühwein", where: "", stopId: null },
-      photo: null,
-      verdict: { score: null, comment: "" },
-    };
     await sendOutboxItem(snackItem);
     const fd = sendOutboxSnack.mock.calls[0][0] as FormData;
     expect(fd.get("skipped")).toBe("1");

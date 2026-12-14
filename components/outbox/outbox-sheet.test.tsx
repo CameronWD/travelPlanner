@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryOutboxStore, type OutboxStore } from "@/lib/outbox/store";
-import type { OutboxItem, SendResult } from "@/lib/outbox/types";
+import { UNREADABLE_PHOTO, type OutboxItem, type SendResult } from "@/lib/outbox/types";
 import { OutboxProvider } from "./outbox-provider";
 import { markAppStale, resetStaleAppForTests } from "@/lib/stale-app";
 import { OutboxSheet } from "./outbox-sheet";
@@ -87,7 +87,7 @@ describe("OutboxSheet", () => {
     expect(waiting).toHaveTextContent("Lebkuchen");
     expect(waiting).toHaveTextContent("Waiting for signal");
     expect(within(waiting).queryByRole("button", { name: "Try again" })).toBeNull();
-    expect(within(waiting).queryByRole("button", { name: "Discard" })).toBeNull();
+    expect(within(waiting).getByRole("button", { name: "Discard" })).toBeInTheDocument();
 
     expect(failed).toHaveTextContent("Market at dusk");
     expect(failed).toHaveTextContent("Couldn't send");
@@ -106,6 +106,32 @@ describe("OutboxSheet", () => {
     await userEvent.click(confirm);
     await act(async () => {});
     expect((await store.listFor("u1", "t1")).map((i) => i.id)).toEqual(["s1"]);
+  });
+
+  it("a waiting item can be discarded, after confirming", async () => {
+    await mount([items[0]]);
+    const waiting = within(screen.getByRole("dialog")).getAllByRole("listitem")[0];
+    await userEvent.click(within(waiting).getByRole("button", { name: "Discard" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Discard it" }));
+    await act(async () => {});
+    expect(await store.listFor("u1", "t1")).toEqual([]);
+  });
+
+  it("an item being sent offers no Discard", async () => {
+    send.mockReturnValue(new Promise(() => {}));
+    await mount([items[0]]);
+    const sending = within(screen.getByRole("dialog")).getAllByRole("listitem")[0];
+    expect(within(sending).queryByRole("button", { name: "Discard" })).toBeNull();
+  });
+
+  it("an item whose photo can't be read says how to fix it and offers no Try again", async () => {
+    const photo = { id: "p1", file: new Blob([]), small: null, name: "a.jpg", type: "image/jpeg" };
+    await mount([{ ...items[1], error: UNREADABLE_PHOTO, photo } as OutboxItem]);
+    const failed = within(screen.getByRole("dialog")).getAllByRole("listitem")[0];
+    expect(failed).toHaveTextContent("This phone can’t read the photo any more.");
+    expect(failed).toHaveTextContent("Open it to pick the photo again, or discard it.");
+    expect(within(failed).queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(within(failed).getByRole("button", { name: "Discard" })).toBeInTheDocument();
   });
 
   it("Try again sends the failed item again", async () => {

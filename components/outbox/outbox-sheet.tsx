@@ -9,7 +9,7 @@ import { OutboxChip } from "@/components/outbox/outbox-chip";
 import { StaleAppNotice } from "@/components/stale-app/stale-app-notice";
 import { SKIPPED_VERDICT } from "@/components/snacks/score-chip";
 import { formatDayLabel } from "@/lib/dates";
-import type { OutboxItem } from "@/lib/outbox/types";
+import { photoUnreadable, type OutboxItem } from "@/lib/outbox/types";
 
 function describe(item: OutboxItem): { title: string; detail: string } {
   switch (item.kind) {
@@ -62,18 +62,21 @@ export function OutboxSheet({ open, onOpenChange }: { open: boolean; onOpenChang
                       <OutboxChip status={item.status} />
                     </div>
                     <LastTry item={item} />
-                    {item.status === "failed" && (
-                      <>
-                        {item.error && <p className="text-meta font-semibold text-destructive">{item.error}</p>}
-                        <div className="flex gap-2">
+                    {item.status === "failed" && item.error && <p className="text-meta font-semibold text-destructive">{item.error}</p>}
+                    {item.status === "failed" && photoUnreadable(item) && (
+                      <p className="text-meta text-muted-foreground">Open it to pick the photo again, or discard it.</p>
+                    )}
+                    {(item.status === "failed" || item.status === "waiting") && (
+                      <div className="flex gap-2">
+                        {item.status === "failed" && !photoUnreadable(item) && (
                           <Button size="sm" variant="secondary" onClick={() => void retry(item.id)}>
                             Try again
                           </Button>
-                          <Button size="sm" variant="ghost" onClick={() => void confirmDiscard(item)}>
-                            Discard
-                          </Button>
-                        </div>
-                      </>
+                        )}
+                        <Button size="sm" variant="ghost" onClick={() => void confirmDiscard(item)}>
+                          Discard
+                        </Button>
+                      </div>
                     )}
                   </li>
                 );
