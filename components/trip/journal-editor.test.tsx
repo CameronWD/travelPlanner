@@ -2,11 +2,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render as rtlRender, screen, waitFor, fireEvent, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as React from "react";
-import { createMemoryOutboxStore, type OutboxStore } from "@/lib/outbox/store";
+import { createMemoryOutboxStore, PhotoNotKeptError, type OutboxStore } from "@/lib/outbox/store";
 import { CLIENT_ID } from "@/lib/outbox/client-id";
-import { UNREADABLE_PHOTO } from "@/lib/outbox/types";
-import { PhotoNotKeptError } from "@/lib/outbox/store";
-import type { OutboxItem, SendResult } from "@/lib/outbox/types";
+import { UNREADABLE_PHOTO, type OutboxItem, type SendResult } from "@/lib/outbox/types";
 import { OutboxProvider } from "@/components/outbox/outbox-provider";
 
 vi.mock("@/server/actions/journal", () => ({
@@ -426,6 +424,25 @@ describe("JournalEditor", () => {
         expect(photo.id).not.toBe("cphoto0000000000000000001");
         expect(photo.file.size).toBeGreaterThan(0);
         expect(written[1]).toMatchObject({ id: item.id, status: "waiting", error: null });
+      });
+
+      it("a re-picked photo shows straight away while the entry waits", async () => {
+        const user = userEvent.setup();
+        send.mockReturnValue(new Promise(() => {}));
+        await store.put(unreadable());
+        const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+        await screen.findByLabelText("Choose the photo again");
+        vi.mocked(URL.createObjectURL).mockClear();
+        await repick(container, user);
+
+        const polaroid = await waitFor(() => {
+          const el = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
+          expect(el).not.toBeNull();
+          return el;
+        });
+        expect(within(polaroid).getByRole("img")).toBeInTheDocument();
+        const blobs = vi.mocked(URL.createObjectURL).mock.calls.map(([b]) => b as Blob);
+        expect(blobs.at(-1)!.size).toBe(10);
       });
 
       it("a re-picked photo that didn't save says so", async () => {

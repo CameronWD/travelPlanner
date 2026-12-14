@@ -634,7 +634,7 @@ function WaitingEntry({
   const outbox = useOutbox();
   const { confirm, dialog } = useConfirm();
   // The stored Blob comes back as a new object on every Outbox reload, and IndexedDB may drop its type;
-  // the photo never changes while waiting.
+  // the photo only changes with a re-pick, which gives it a new id and so remounts this component.
   const [blob] = React.useState(() =>
     item.photo.small
       ? new Blob([item.photo.small], { type: "image/webp" })
@@ -872,7 +872,7 @@ export function JournalEditor({
     />
   ) : waiting ? (
     <WaitingEntry
-      key={waiting.id}
+      key={`${waiting.id}:${waiting.photo.id}`}
       item={waiting}
       edit={waitingEdit?.itemId === waiting.id ? waitingEdit : null}
       onEditChange={setWaitingEdit}
