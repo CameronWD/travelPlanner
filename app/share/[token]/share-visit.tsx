@@ -48,19 +48,6 @@ export function ShareVisitProvider({ refKey, children }: { refKey: string; child
   return <BaselineContext.Provider value={baseline}>{children}</BaselineContext.Provider>;
 }
 
-export function NewTag({ createdAt }: { createdAt: string }) {
-  const baseline = useContext(BaselineContext);
-  if (!baseline || createdAt <= baseline) return null;
-  return (
-    <span
-      data-slot="share-new"
-      className="inline-flex shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-coral px-2 py-px text-caption font-extrabold uppercase tracking-[0.08em] text-on-accent"
-    >
-      New
-    </span>
-  );
-}
-
 export function NewCount({ createdAts }: { createdAts: string[] }) {
   const baseline = useContext(BaselineContext);
   if (!baseline) return null;

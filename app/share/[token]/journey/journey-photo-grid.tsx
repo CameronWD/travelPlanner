@@ -9,7 +9,6 @@ import { formatDateRangeCompact, formatDayLabel, formatDayMonth } from "@/lib/da
 import { HUE_CLASSES } from "@/lib/hues";
 import { cn } from "@/lib/cn";
 import type { JournalCard } from "../journal-polaroids";
-import { NewTag } from "../share-visit";
 import type { PhotoGroup } from "./journey-groups";
 
 export type { PhotoGroup };
@@ -125,9 +124,6 @@ export function JourneyPhotoGrid({ groups, dayTitles = {} }: JourneyPhotoGridPro
                         className="block size-full object-cover"
                       />
                       <span className="sr-only">{`Open ${card.author.firstName}’s photo from ${formatDayLabel(card.dateISO)} `}</span>
-                      <span className="absolute right-1 top-1 flex">
-                        <NewTag createdAt={card.createdAt} />
-                      </span>
                       <span aria-hidden className="absolute bottom-1 left-1 rounded-sm bg-background/90 px-1 text-caption font-extrabold leading-tight">
                         {formatDayMonth(card.dateISO)}
                       </span>
@@ -218,7 +214,6 @@ function OpenPhoto({
               {title ? ` · ${title}` : ""}
             </span>
           </p>
-          <NewTag createdAt={card.createdAt} />
         </div>
         {card.body && <p className="mt-2 whitespace-pre-wrap text-body font-semibold leading-[1.5]">{card.body}</p>}
         <div className="mt-3 flex items-center justify-between gap-2 lg:mt-auto lg:pt-4">

@@ -328,14 +328,6 @@ describe("JournalPolaroids (SHARE.md §8)", () => {
     expect(screen.getByRole("link", { name: "See the whole journey" })).toBeInTheDocument();
   });
 
-  it("keeps the New tag's wrapper inside the card's box, so a clipping scroller cannot cut it", () => {
-    const { container } = render(show(props()));
-    const wrapper = container.querySelector("[data-slot='share-polaroid'] > span") as HTMLElement;
-    expect(wrapper.className).toContain("right-2");
-    expect(wrapper.className).toContain("top-2");
-    expect(wrapper.className).not.toMatch(/(^|\s)-(top|right|left|bottom)-/);
-  });
-
   it("renders nothing with no entries, so no line and no button", () => {
     const { container } = render(show(props({ entries: [] })));
     expect(container).toBeEmptyDOMElement();

@@ -4,7 +4,7 @@ import { act, render, screen, within } from "@testing-library/react";
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
-import { NewCount, NewTag, ShareRefresh, ShareVisitProvider } from "./share-visit";
+import { NewCount, ShareRefresh, ShareVisitProvider } from "./share-visit";
 
 const KEY = "tp-share-visit:abc";
 const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
@@ -21,29 +21,35 @@ afterEach(() => {
   refresh.mockClear();
 });
 
-describe("NewTag and NewCount", () => {
+describe("NewCount", () => {
   it("render nothing on a first visit", () => {
     render(
       <ShareVisitProvider refKey="abc">
-        <NewTag createdAt="2026-12-05T00:00:00.000Z" />
         <NewCount createdAts={["2026-12-05T00:00:00.000Z"]} />
       </ShareVisitProvider>,
     );
-    expect(screen.queryByText("New")).toBeNull();
     expect(screen.queryByText(/new since/)).toBeNull();
   });
 
-  it("mark only what is newer than a baseline from a visit over 30 minutes ago", () => {
+  it("counts only what is newer than a baseline from a visit over 30 minutes ago", () => {
     localStorage.setItem(KEY, JSON.stringify({ baseline: null, seenAt: day(-5) }));
     render(
       <ShareVisitProvider refKey="abc">
-        <NewTag createdAt={day(-3)} />
-        <NewTag createdAt={day(-8)} />
         <NewCount createdAts={[day(-3), day(-2), day(-8)]} />
       </ShareVisitProvider>,
     );
-    expect(screen.getAllByText("New")).toHaveLength(1);
     expect(screen.getByText(/^2 new since /)).toBeTruthy();
+  });
+
+  it("nothing on the page is tagged New", () => {
+    localStorage.setItem(KEY, JSON.stringify({ baseline: null, seenAt: day(-5) }));
+    render(
+      <ShareVisitProvider refKey="abc">
+        <NewCount createdAts={[day(-3), day(-2)]} />
+      </ShareVisitProvider>,
+    );
+    expect(screen.getByText(/^2 new since /)).toBeTruthy();
+    expect(document.querySelector("[data-slot='share-new']")).toBeNull();
   });
 
   it("reads 'since you last looked' when the baseline is today", () => {
@@ -67,11 +73,9 @@ describe("NewTag and NewCount", () => {
     });
     render(
       <ShareVisitProvider refKey="abc">
-        <NewTag createdAt="2026-12-05T00:00:00.000Z" />
         <NewCount createdAts={["2026-12-05T00:00:00.000Z"]} />
       </ShareVisitProvider>,
     );
-    expect(screen.queryByText("New")).toBeNull();
     expect(screen.queryByText(/new since/)).toBeNull();
   });
 });
@@ -91,18 +95,18 @@ describe("ShareVisitProvider keeps the visit alive", () => {
   it("after 35 minutes of reading, a second provider (the story page) still has the visit's baseline", () => {
     const main = render(
       <ShareVisitProvider refKey="abc">
-        <NewTag createdAt={between} />
+        <NewCount createdAts={[between]} />
       </ShareVisitProvider>,
     );
-    expect(within(main.container).getAllByText("New")).toHaveLength(1);
+    expect(within(main.container).getByText(/^1 new since /)).toBeTruthy();
     for (let i = 0; i < 35; i++) act(() => void vi.advanceTimersByTime(60_000));
-    expect(within(main.container).getAllByText("New")).toHaveLength(1);
+    expect(within(main.container).getByText(/^1 new since /)).toBeTruthy();
     const story = render(
       <ShareVisitProvider refKey="abc">
-        <NewTag createdAt={between} />
+        <NewCount createdAts={[between]} />
       </ShareVisitProvider>,
     );
-    expect(within(story.container).getAllByText("New")).toHaveLength(1);
+    expect(within(story.container).getByText(/^1 new since /)).toBeTruthy();
     expect(JSON.parse(localStorage.getItem(KEY)!).baseline).toBe(B);
   });
 
@@ -128,16 +132,16 @@ describe("ShareVisitProvider keeps the visit alive", () => {
     const late = new Date(T0.getTime() + 60 * 60_000).toISOString();
     const view = render(
       <ShareVisitProvider refKey="abc">
-        <span data-testid="early"><NewTag createdAt={between} /></span>
-        <span data-testid="late"><NewTag createdAt={late} /></span>
+        <span data-testid="early"><NewCount createdAts={[between]} /></span>
+        <span data-testid="late"><NewCount createdAts={[late]} /></span>
       </ShareVisitProvider>,
     );
-    expect(within(view.getByTestId("early")).queryByText("New")).toBeTruthy();
+    expect(within(view.getByTestId("early")).queryByText(/^1 new since /)).toBeTruthy();
     vi.setSystemTime(new Date(T0.getTime() + 2 * 3_600_000));
     act(() => void vi.advanceTimersByTime(60_000));
     expect(JSON.parse(localStorage.getItem(KEY)!).baseline).toBe(T0.toISOString());
-    expect(within(view.getByTestId("early")).queryByText("New")).toBeNull();
-    expect(within(view.getByTestId("late")).queryByText("New")).toBeTruthy();
+    expect(within(view.getByTestId("early")).queryByText(/new since/)).toBeNull();
+    expect(within(view.getByTestId("late")).queryByText(/^1 new since /)).toBeTruthy();
     act(() => void vi.advanceTimersByTime(60_000));
     expect(JSON.parse(localStorage.getItem(KEY)!).baseline).toBe(T0.toISOString());
   });
