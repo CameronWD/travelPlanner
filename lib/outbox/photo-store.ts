@@ -104,34 +104,48 @@ export function createOutboxStore(backend: OutboxBackend): OutboxStore {
   const unreadableView = (record: StoredItem, photo: PhotoRef): OutboxItem =>
     toItem({ ...record, status: "failed", error: UNREADABLE_PHOTO }, { ...refOf(photo), ...emptyBlobs(photo.type) });
 
-  const convert = async (record: StoredItem, photo: OutboxPhoto): Promise<OutboxItem> => {
-    const read = await readLegacy(photo);
-    if (read === "gave up") {
-      gaveUp.set(record.id, photo.id);
-      return unreadableView(record, photo);
-    }
+  const writeConverted = async (record: StoredItem, photo: OutboxPhoto, read: Exclude<LegacyRead, "gave up">): Promise<OutboxItem | null> => {
     const ref = refOf(photo);
     if (read === "unreadable") {
       const converted = record.status === "failed" ? { ...record, photo: ref } : { ...record, status: "failed", error: UNREADABLE_PHOTO, photo: ref };
       await backend.commit([{ op: "putItem", record: converted }]);
       return toItem(converted, { ...ref, ...remember(photo.id, emptyBlobs(photo.type)) });
     }
-    if (!(await keep({ id: photo.id, bytes: read.file, small: read.small }))) {
-      gaveUp.set(record.id, photo.id);
-      return unreadableView(record, photo);
-    }
+    if (!(await keep({ id: photo.id, bytes: read.file, small: read.small }))) return null;
     const converted = { ...record, photo: ref };
     await backend.commit([{ op: "putItem", record: converted }]);
     return toItem(converted, { ...ref, ...remember(photo.id, blobsFrom(read.file, read.small, photo.type)) });
   };
+
+  const convert = async (record: StoredItem, photo: OutboxPhoto): Promise<OutboxItem> => {
+    const read = await readLegacy(photo);
+    if (read !== "gave up") {
+      try {
+        const converted = await writeConverted(record, photo, read);
+        if (converted) return converted;
+      } catch {
+        // A write that fails (a full disk) leaves the old record as stored for the next store to try again.
+      }
+    }
+    gaveUp.set(record.id, photo.id);
+    return unreadableView(record, photo);
+  };
+
+  const conversions = new Map<string, Promise<OutboxItem>>();
+  let queue: Promise<unknown> = Promise.resolve();
 
   const load = async (record: StoredItem): Promise<OutboxItem> => {
     const photo = storedPhoto(record);
     if (!photo) return toItem(record);
     if (!isLegacy(photo)) return toItem(record, { ...photo, ...(await blobsFor(photo)) });
     if (record.status === "sent") return toItem(record);
-    if (gaveUp.has(record.id)) return unreadableView(record, photo);
-    return convert(record, photo);
+    let conversion = conversions.get(record.id);
+    if (!conversion) {
+      conversion = queue.then(() => convert(record, photo));
+      conversions.set(record.id, conversion);
+      queue = conversion;
+    }
+    return conversion;
   };
 
   return {
@@ -168,6 +182,7 @@ export function createOutboxStore(backend: OutboxBackend): OutboxStore {
       await backend.commit([{ op: "deleteItem", id }, ...(photoId ? [{ op: "deletePhoto" as const, id: photoId }] : [])]);
       if (photoId) cache.delete(photoId);
       gaveUp.delete(id);
+      conversions.delete(id);
     },
   };
 }

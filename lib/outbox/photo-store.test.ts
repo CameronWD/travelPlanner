@@ -281,8 +281,61 @@ describe("outbox store over a backend", () => {
     const [again] = await store.listFor("u1", "t1");
     expect(memory.counts.putPhoto).toBe(writes);
     expect(again).toMatchObject({ status: "failed", error: UNREADABLE_PHOTO });
-    await expect(store.put({ ...listed, status: "waiting", error: null } as OutboxItem)).rejects.toThrow(Error);
+    const retry = store.put({ ...listed, status: "waiting", error: null } as OutboxItem);
+    await expect(retry).rejects.toThrow(Error);
+    await expect(retry).rejects.not.toBeInstanceOf(PhotoNotKeptError);
     expect(memory.items.get("s1")).toBe(seeded);
+  });
+
+  it("an old record whose conversion can't be written is left as stored and the rest still list", async () => {
+    const memory = memoryBackend();
+    const store = createOutboxStore(memory.backend);
+    await store.put(snack({ id: "s2", createdAt: 2, photo: photoOf("p2") }));
+    const seeded = legacy(new Blob([new Uint8Array([1, 2, 3])]));
+    memory.items.set("s1", seeded);
+    const commit = memory.backend.commit;
+    memory.backend.commit = async (ops) => {
+      if (ops.some((op) => op.op === "putPhoto")) throw new DOMException("full", "QuotaExceededError");
+      return commit(ops);
+    };
+    const [first, second] = await store.listFor("u1", "t1");
+    expect(memory.items.get("s1")).toBe(seeded);
+    expect(first).toMatchObject({ id: "s1", status: "failed", error: UNREADABLE_PHOTO });
+    expect(photoUnreadable(first)).toBe(true);
+    expect(second).toMatchObject({ id: "s2", status: "waiting" });
+    expect(await bytesOf(photoAt(second).file)).toEqual([1, 2, 3]);
+  });
+
+  it("two lists at once convert an old record once", async () => {
+    const memory = memoryBackend();
+    memory.items.set("s1", legacy(new Blob([new Uint8Array([1, 2, 3])])));
+    const store = createOutboxStore(memory.backend);
+    const [[a], [b]] = await Promise.all([store.listFor("u1", "t1"), store.listFor("u1", "t1")]);
+    expect(memory.counts.putPhoto).toBe(1);
+    expect(memory.putItems).toEqual(["s1"]);
+    expect(await bytesOf(photoAt(a).file)).toEqual([1, 2, 3]);
+    expect(await bytesOf(photoAt(b).file)).toEqual([1, 2, 3]);
+  });
+
+  it("converts old records one after another", async () => {
+    const memory = memoryBackend();
+    const events: string[] = [];
+    const reading = (id: string) =>
+      Object.assign(new Blob([new Uint8Array([1, 2, 3])]), {
+        arrayBuffer: async () => {
+          events.push(`read ${id}`);
+          return new Uint8Array([1, 2, 3]).buffer;
+        },
+      });
+    memory.items.set("s1", legacy(reading("s1")));
+    memory.items.set("s2", legacy(reading("s2"), { id: "s2", photo: { id: "p2", file: reading("s2"), small: null, name: "a.webp", type: "image/webp" } }));
+    const commit = memory.backend.commit;
+    memory.backend.commit = async (ops) => {
+      for (const op of ops) if (op.op === "putItem") events.push(`saved ${op.record.id}`);
+      return commit(ops);
+    };
+    await createOutboxStore(memory.backend).listFor("u1", "t1");
+    expect(events).toEqual(["read s1", "saved s1", "read s2", "saved s2"]);
   });
 
   it("an old sent record is left alone", async () => {
@@ -328,7 +381,9 @@ describe("outbox store over a backend", () => {
 
     it("Try again on a read that gave up cannot drop the photo", async () => {
       const { memory, file, seeded, store, listed } = await gaveUp();
-      await expect(store.put({ ...listed, status: "waiting", error: null } as OutboxItem)).rejects.toThrow(Error);
+      const retry = store.put({ ...listed, status: "waiting", error: null } as OutboxItem);
+      await expect(retry).rejects.toThrow(Error);
+      await expect(retry).rejects.not.toBeInstanceOf(PhotoNotKeptError);
       expect(memory.items.get("s1")).toBe(seeded);
       expect((memory.items.get("s1")!.photo as OutboxPhoto).file).toBe(file);
       expect(memory.photos.size).toBe(0);
