@@ -7,6 +7,7 @@ import { CLIENT_ID } from "@/lib/outbox/client-id";
 import { UNREADABLE_PHOTO } from "@/lib/outbox/types";
 import { PhotoNotKeptError } from "@/lib/outbox/store";
 import { NOT_KEPT_ON_PHONE } from "@/components/snacks/snack-offline";
+import { PHOTO_GETTING_READY, PICKED_PHOTO_UNREADABLE } from "@/components/outbox/ready-photo";
 
 const outbox = vi.hoisted(() => ({
   userId: "u1",
@@ -37,7 +38,7 @@ vi.mock("@/lib/image-compress", async (importOriginal) => {
 });
 
 import { createSnack, updateSnack, deleteSnack, saveVerdict } from "@/server/actions/snacks";
-import { compressImage, compressJournalSmall } from "@/lib/image-compress";
+import { compressImage, compressJournalSmall, oversizeUploadMessage } from "@/lib/image-compress";
 import { uploadAttachment, deleteAttachment } from "@/server/actions/attachments";
 import { Toaster } from "@/components/ui/toaster";
 import { SnackFormSheet } from "./snack-form-sheet";
@@ -157,7 +158,9 @@ describe("SnackFormSheet", () => {
       verdict: { score: 7, comment: "salty" },
     });
     expect(item.id).toMatch(CLIENT_ID);
-    expect(item.photo).toEqual({ id: expect.stringMatching(CLIENT_ID), file: compressed, small, name: "pretzel.webp", type: "image/webp" });
+    expect(item.photo).toMatchObject({ id: expect.stringMatching(CLIENT_ID), name: "pretzel.webp", type: "image/webp" });
+    expect(item.photo!.file.size).toBe(compressed.size);
+    expect(item.photo!.small?.size).toBe(small.size);
     expect(item.photo!.id).not.toBe(item.id);
   });
 
@@ -259,18 +262,6 @@ describe("SnackFormSheet", () => {
       expect(saved.photo!.file.size).toBeGreaterThan(0);
       expect(outbox.retry).toHaveBeenCalledWith(unreadable.id);
     });
-  });
-
-  it("keeps the sheet open when the photo is too big to send", async () => {
-    vi.mocked(compressImage).mockResolvedValueOnce(new File([new Uint8Array(5 * 1024 * 1024)], "huge.heic", { type: "image/heic" }));
-    const user = userEvent.setup();
-    const { onOpenChange } = renderAdd();
-    await user.upload(screen.getByLabelText("Choose a photo"), photoFile());
-    await user.type(screen.getByRole("textbox", { name: "Name" }), "Pretzel");
-    await user.click(screen.getByRole("button", { name: "Add snack" }));
-    expect(await screen.findByText(/couldn't be shrunk/)).toBeInTheDocument();
-    expect(outbox.enqueue).not.toHaveBeenCalled();
-    expect(onOpenChange).not.toHaveBeenCalled();
   });
 
   it("edits a waiting Snack's copy", async () => {
@@ -476,5 +467,198 @@ describe("SnackFormSheet", () => {
   it("hides the Day picker when there is only one day to choose", () => {
     renderAdd({ snack: EXISTING });
     expect(screen.queryByRole("combobox", { name: "Day" })).not.toBeInTheDocument();
+  });
+
+  describe("a photo is checked when it is picked", () => {
+    const pending = () => {
+      let finish!: (f: File) => void;
+      const promise = new Promise<File>((r) => { finish = r; });
+      return { promise, finish };
+    };
+    const webp = (name: string, body = "w") => new File([body], name, { type: "image/webp" });
+    const choose = () => screen.getByLabelText("Choose a photo");
+    const preview = () => document.querySelector("img");
+
+    async function pickReady(user: ReturnType<typeof userEvent.setup>, name: string, body = "w") {
+      vi.mocked(compressImage).mockResolvedValueOnce(webp(name, body));
+      await user.upload(choose(), photoFile());
+      await waitFor(() => expect(preview()).not.toBeNull());
+    }
+
+    it("shows Getting photo ready… and holds Save until the photo is ready", async () => {
+      const user = userEvent.setup();
+      const check = pending();
+      vi.mocked(compressImage).mockReturnValueOnce(check.promise);
+      renderAdd();
+      await user.type(screen.getByRole("textbox", { name: "Name" }), "Pretzel");
+      await user.upload(choose(), photoFile());
+
+      expect(screen.getByText(PHOTO_GETTING_READY)).toHaveAttribute("role", "status");
+      expect(preview()).toBeNull();
+      expect(screen.getByRole("button", { name: "Add snack" })).toBeDisabled();
+
+      check.finish(webp("a.webp"));
+      await waitFor(() => expect(preview()).not.toBeNull());
+      expect(screen.queryByText(PHOTO_GETTING_READY)).toBeNull();
+      expect(screen.getByRole("button", { name: "Add snack" })).toBeEnabled();
+    });
+
+    it("says so at pick time when the photo can't be read, and adds the Snack without it", async () => {
+      vi.mocked(compressImage).mockRejectedValueOnce(new Error("heic"));
+      const user = userEvent.setup();
+      const { onOpenChange } = renderAdd();
+      await user.type(screen.getByRole("textbox", { name: "Name" }), "Pretzel");
+      await user.upload(choose(), photoFile());
+      expect(await screen.findByText(PICKED_PHOTO_UNREADABLE)).toBeInTheDocument();
+      expect(preview()).toBeNull();
+      expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Pretzel");
+
+      await user.click(screen.getByRole("button", { name: "Add snack" }));
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(enqueued()).toMatchObject({ snack: { name: "Pretzel" }, photo: null });
+    });
+
+    it("shows the too-big message at pick time", async () => {
+      const huge = new File([new Uint8Array(5 * 1024 * 1024)], "huge.heic", { type: "image/heic" });
+      vi.mocked(compressImage).mockResolvedValueOnce(huge);
+      const user = userEvent.setup();
+      renderAdd();
+      await user.upload(choose(), photoFile());
+      expect(await screen.findByText(oversizeUploadMessage(huge)!)).toBeInTheDocument();
+      expect(preview()).toBeNull();
+      expect(outbox.enqueue).not.toHaveBeenCalled();
+    });
+
+    it("keeps the first photo when a second pick is refused, and adds the first", async () => {
+      const user = userEvent.setup();
+      const { onOpenChange } = renderAdd();
+      await pickReady(user, "first.webp", "first");
+      vi.mocked(compressImage).mockRejectedValueOnce(new Error("heic"));
+      await user.upload(choose(), photoFile());
+      expect(await screen.findByText(PICKED_PHOTO_UNREADABLE)).toBeInTheDocument();
+      expect(preview()).not.toBeNull();
+
+      await user.type(screen.getByRole("textbox", { name: "Name" }), "Pretzel");
+      await user.click(screen.getByRole("button", { name: "Add snack" }));
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(enqueued().photo?.name).toBe("first.webp");
+      expect(enqueued().photo?.file.size).toBe(5);
+    });
+
+    it("adds the prepared photo and compresses once in total", async () => {
+      const user = userEvent.setup();
+      const { onOpenChange } = renderAdd();
+      await pickReady(user, "ready.webp", "ready");
+      await user.type(screen.getByRole("textbox", { name: "Name" }), "Pretzel");
+      await user.click(screen.getByRole("button", { name: "Add snack" }));
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(enqueued().photo).toMatchObject({ name: "ready.webp", type: "image/webp" });
+      expect(enqueued().photo?.file.size).toBe(5);
+      expect(compressImage).toHaveBeenCalledTimes(1);
+    });
+
+    it("Remove photo during a check leaves no preview and no error once it resolves", async () => {
+      const user = userEvent.setup();
+      const check = pending();
+      vi.mocked(compressImage).mockReturnValueOnce(check.promise);
+      renderAdd();
+      await user.upload(choose(), photoFile());
+      await user.click(screen.getByRole("button", { name: "Remove photo" }));
+      expect(screen.queryByText(PHOTO_GETTING_READY)).toBeNull();
+      check.finish(webp("late.webp"));
+      await new Promise((r) => setTimeout(r, 20));
+      expect(preview()).toBeNull();
+      expect(screen.queryByText(PICKED_PHOTO_UNREADABLE)).toBeNull();
+    });
+
+    it("editing a posted Snack uploads the prepared photo, compressing once in total", async () => {
+      const small = new File(["sm"], "ready-sm.webp", { type: "image/webp" });
+      vi.mocked(compressImage).mockResolvedValueOnce(webp("ready.webp", "ready"));
+      vi.mocked(compressJournalSmall).mockResolvedValueOnce(small);
+      const user = userEvent.setup();
+      const { onOpenChange } = renderAdd({ snack: EXISTING });
+      await user.upload(choose(), photoFile());
+      await waitFor(() => expect(preview()).not.toBeNull());
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      const fd = vi.mocked(uploadAttachment).mock.calls[0][0] as FormData;
+      expect((fd.get("file") as File).name).toBe("ready.webp");
+      expect((fd.get("file") as File).size).toBe(5);
+      expect((fd.get("small") as File).size).toBe(2);
+      expect(compressImage).toHaveBeenCalledTimes(1);
+    });
+
+    it("editing a posted Snack with a photo keeps it showing when a pick is refused", async () => {
+      vi.mocked(compressImage).mockRejectedValueOnce(new Error("heic"));
+      const user = userEvent.setup();
+      renderAdd({ snack: { ...EXISTING, photo: { id: "a7", url: "/api/attachments/a7", smallUrl: "/api/attachments/a7?size=sm" } } });
+      await user.upload(choose(), photoFile());
+      expect(await screen.findByText(PICKED_PHOTO_UNREADABLE)).toBeInTheDocument();
+      expect(preview()?.getAttribute("src")).toBe("/api/attachments/a7?size=sm");
+    });
+
+    const POSTED = { ...EXISTING, photo: { id: "a7", url: "/api/attachments/a7", smallUrl: "/api/attachments/a7?size=sm" } };
+
+    it("Remove photo then a refused pick keeps the posted photo removed, and Save deletes it", async () => {
+      vi.mocked(compressImage).mockRejectedValueOnce(new Error("heic"));
+      const user = userEvent.setup();
+      const { onOpenChange } = renderAdd({ snack: POSTED });
+      await user.click(screen.getByRole("button", { name: "Remove photo" }));
+      await user.upload(choose(), photoFile());
+      expect(await screen.findByText(PICKED_PHOTO_UNREADABLE)).toBeInTheDocument();
+      expect(preview()).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(deleteAttachment).toHaveBeenCalledWith("a7");
+      expect(uploadAttachment).not.toHaveBeenCalled();
+    });
+
+    it("Remove photo then a good pick uploads the new photo", async () => {
+      const user = userEvent.setup();
+      const { onOpenChange } = renderAdd({ snack: POSTED });
+      await user.click(screen.getByRole("button", { name: "Remove photo" }));
+      await pickReady(user, "new.webp", "new");
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      const fd = vi.mocked(uploadAttachment).mock.calls[0][0] as FormData;
+      expect((fd.get("file") as File).name).toBe("new.webp");
+      expect(deleteAttachment).not.toHaveBeenCalled();
+    });
+
+    it("a waiting Snack: Remove photo then a refused pick saves with no photo", async () => {
+      outbox.items = [WAITING];
+      vi.mocked(compressImage).mockRejectedValueOnce(new Error("heic"));
+      const user = userEvent.setup();
+      const { onOpenChange } = renderAdd({ pending: WAITING });
+      await user.click(screen.getByRole("button", { name: "Remove photo" }));
+      await user.upload(choose(), photoFile());
+      expect(await screen.findByText(PICKED_PHOTO_UNREADABLE)).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(vi.mocked(outbox.update).mock.calls[0][0]).toMatchObject({ photo: null });
+    });
+
+    it("Remove photo clears a refusal shown beside the existing photo", async () => {
+      vi.mocked(compressImage).mockRejectedValueOnce(new Error("heic"));
+      const user = userEvent.setup();
+      renderAdd({ snack: POSTED });
+      await user.upload(choose(), photoFile());
+      expect(await screen.findByText(PICKED_PHOTO_UNREADABLE)).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Remove photo" }));
+      expect(screen.queryByText(PICKED_PHOTO_UNREADABLE)).toBeNull();
+    });
+
+    it("does not show the unreadable stored-photo line while a re-pick is being checked", async () => {
+      const unreadable: SnackItem = { ...WAITING, status: "failed", error: UNREADABLE_PHOTO, photo: { ...WAITING.photo!, file: new Blob([]), small: null } };
+      outbox.items = [unreadable];
+      const user = userEvent.setup();
+      const check = pending();
+      vi.mocked(compressImage).mockReturnValueOnce(check.promise);
+      renderAdd({ pending: unreadable });
+      expect(screen.getByText(UNREADABLE_PHOTO)).toBeInTheDocument();
+      await user.upload(choose(), photoFile());
+      expect(screen.getByText(PHOTO_GETTING_READY)).toBeInTheDocument();
+      expect(screen.queryByText(UNREADABLE_PHOTO)).toBeNull();
+    });
   });
 });

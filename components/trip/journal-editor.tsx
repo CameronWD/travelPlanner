@@ -13,15 +13,16 @@ import { AttachmentLink } from "@/components/trip/attachment-link";
 import { OutboxChip } from "@/components/outbox/outbox-chip";
 import { useObjectUrl } from "@/components/outbox/blob-image";
 import { useOutbox } from "@/components/outbox/outbox-context";
+import { PHOTO_GETTING_READY, readyPhoto } from "@/components/outbox/ready-photo";
+import { usePickedPhoto } from "@/components/outbox/use-picked-photo";
 import { cn } from "@/lib/cn";
 import { formatLongDate } from "@/lib/dates";
 import { saveJournalEntry, deleteJournalEntry, setJournalShareHidden } from "@/server/actions/journal";
-import { compressImage, compressJournalSmall, oversizeUploadMessage } from "@/lib/image-compress";
 import { JOURNAL_NOTE_MAX, journalBodyExceedsLimit } from "@/lib/journal-window";
 import { newClientId } from "@/lib/outbox/client-id";
 import { waitingJournal, type JournalOutboxItem } from "@/lib/outbox/merge-journal";
 import { PhotoNotKeptError } from "@/lib/outbox/store";
-import { photoUnreadable, type OutboxPhoto } from "@/lib/outbox/types";
+import { photoUnreadable } from "@/lib/outbox/types";
 import { PHOTO_NOT_KEPT } from "@/components/snacks/snack-offline";
 import type { AttachmentView } from "@/components/trip/attachment-list";
 import { JournalPolaroid } from "@/components/trip/journal-polaroid";
@@ -149,25 +150,6 @@ function HiddenSwitch({
 }
 
 const NOT_KEPT_MESSAGE = "Couldn’t keep that on this phone. Try again.";
-
-async function readyPhoto(file: File): Promise<OutboxPhoto | string> {
-  let compressed: File;
-  let small: File | null;
-  try {
-    [compressed, small] = await Promise.all([compressImage(file), compressJournalSmall(file)]);
-  } catch {
-    return "Couldn’t get that photo ready. Try again.";
-  }
-  const oversize = oversizeUploadMessage(compressed);
-  if (oversize) return oversize;
-  return {
-    id: newClientId(),
-    file: compressed,
-    small: small && !oversizeUploadMessage(compressed, small) ? small : null,
-    name: compressed.name,
-    type: compressed.type,
-  };
-}
 
 // ---------------------------------------------------------------------------
 // A posted entry — on the server; its photo opens to remove it (ADR 0081)
@@ -508,9 +490,7 @@ function DraftEntry({
   const outbox = useOutbox();
   const { confirm, dialog } = useConfirm();
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const [file, setFile] = React.useState<File | null>(null);
-  const [preview, setPreview] = React.useState<string | null>(null);
-  const previewRef = React.useRef<string | null>(null);
+  const picked = usePickedPhoto();
   const [caption, setCaption] = React.useState("");
   const [hidden, setHidden] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -519,32 +499,18 @@ function DraftEntry({
   // date-based id would point this label at the other tree's hidden input.
   const inputId = React.useId();
   const hiddenId = React.useId();
-  useDialogDirty({ file: file?.name ?? null, caption, posting });
-
-  React.useEffect(
-    () => () => {
-      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
-    },
-    [],
-  );
-
-  function showPreview(next: File | null) {
-    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
-    previewRef.current = next ? URL.createObjectURL(next) : null;
-    setPreview(previewRef.current);
-    setFile(next);
-  }
+  useDialogDirty({ photo: picked.photo?.id ?? null, caption, posting });
 
   function handlePick(e: React.ChangeEvent<HTMLInputElement>) {
-    const picked = e.target.files?.[0];
+    const file = e.target.files?.[0];
     e.target.value = "";
-    if (!picked) return;
+    if (!file) return;
     setError(null);
-    showPreview(picked);
+    picked.pick(file);
   }
 
   function reset() {
-    showPreview(null);
+    picked.clear();
     setCaption("");
     setHidden(false);
     setError(null);
@@ -565,15 +531,9 @@ function DraftEntry({
   }
 
   async function handlePost() {
-    if (!file) return;
+    if (!picked.photo) return;
     setError(null);
     setPosting(true);
-    const photo = await readyPhoto(file);
-    if (typeof photo === "string") {
-      setError(photo);
-      setPosting(false);
-      return;
-    }
     try {
       await outbox.enqueue({
         kind: "journal",
@@ -588,7 +548,7 @@ function DraftEntry({
         date,
         caption,
         hiddenFromShares: hidden,
-        photo,
+        photo: picked.photo,
       });
       reset();
       onPosted?.();
@@ -611,20 +571,27 @@ function DraftEntry({
     />
   );
 
-  if (!file) {
+  if (!picked.photo) {
     return (
       <EntryLayout
         dateLabel={dateLabel}
         photo={
           <div>
             {picker}
-            <label
-              htmlFor={inputId}
-              className="inline-flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-border-soft px-4 text-body font-semibold text-muted-foreground transition-colors hover:border-border hover:text-foreground"
-            >
-              <Plus className="size-4" aria-hidden="true" />
-              <span>Add your photo of the day</span>
-            </label>
+            {picked.preparing ? (
+              <p role="status" className="text-body font-semibold text-muted-foreground">
+                {PHOTO_GETTING_READY}
+              </p>
+            ) : (
+              <label
+                htmlFor={inputId}
+                className="inline-flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-border-soft px-4 text-body font-semibold text-muted-foreground transition-colors hover:border-border hover:text-foreground"
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                <span>Add your photo of the day</span>
+              </label>
+            )}
+            <FormError>{picked.error ?? undefined}</FormError>
           </div>
         }
       />
@@ -640,12 +607,16 @@ function DraftEntry({
         photo={
           <>
             {picker}
-            {preview ? (
+            {picked.preparing ? (
+              <p role="status" className="text-body font-semibold text-muted-foreground">
+                {PHOTO_GETTING_READY}
+              </p>
+            ) : picked.previewUrl ? (
               <JournalPolaroid
-                src={preview}
+                src={picked.previewUrl}
                 alt="Your photo"
-                href={preview}
-                mime={file.type}
+                href={picked.previewUrl}
+                mime={picked.photo.type}
                 linkLabel="Change photo"
                 cap={cap}
                 tilt={tilt}
@@ -653,6 +624,7 @@ function DraftEntry({
                 onPhotoClick={() => inputRef.current?.click()}
               />
             ) : null}
+            <FormError>{picked.error ?? undefined}</FormError>
           </>
         }
       >
@@ -668,7 +640,7 @@ function DraftEntry({
           <Button variant="outline" size="sm" onClick={handleCancel} disabled={posting}>
             Cancel
           </Button>
-          <Button variant="primary" size="sm" onClick={handlePost} loading={posting} disabled={caption.length > JOURNAL_NOTE_MAX}>
+          <Button variant="primary" size="sm" onClick={handlePost} loading={posting} disabled={picked.preparing || caption.length > JOURNAL_NOTE_MAX}>
             Post
           </Button>
         </div>
@@ -749,13 +721,13 @@ function WaitingEntry({
   }
 
   async function handleRepick(e: React.ChangeEvent<HTMLInputElement>) {
-    const picked = e.target.files?.[0];
+    const file = e.target.files?.[0];
     e.target.value = "";
-    if (!picked) return;
+    if (!file) return;
     setBusy(true);
     setError(null);
     try {
-      const photo = await readyPhoto(picked);
+      const photo = await readyPhoto(file);
       if (typeof photo === "string") return setError(photo);
       await outbox.update({ ...item, photo });
       if (item.status === "failed") await outbox.retry(item.id);
@@ -834,6 +806,11 @@ function WaitingEntry({
                 <Plus className="size-4" aria-hidden="true" />
                 <span>Choose the photo again</span>
               </label>
+              {busy ? (
+                <p role="status" className="text-meta font-semibold text-muted-foreground">
+                  {PHOTO_GETTING_READY}
+                </p>
+              ) : null}
               <Button variant="ghost" size="sm" onClick={handleDiscard} disabled={busy || locked}>
                 Discard
               </Button>

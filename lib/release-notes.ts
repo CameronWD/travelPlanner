@@ -27,6 +27,10 @@ export interface ReleaseNote {
 /** Newest first. Add new notes at the top. */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    publishedAt: "2026-12-14T12:00:00Z",
+    text: "A photo your phone can’t read is now caught when you pick it, not when you post. Thanks Cam.",
+  },
+  {
     publishedAt: "2026-12-14T11:01:00Z",
     text: "Your posted Journal entry now reads as posted, with an Edit button for the caption. Thanks Cam.",
   },
