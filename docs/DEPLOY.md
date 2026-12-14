@@ -936,11 +936,14 @@ still has them. That mismatch is intended until the drop below.
 
 Before this branch is merged, re-date the Release note "Chapters are gone: a trip now
 reads as one plan, start to finish." in `lib/release-notes.ts`: set its `publishedAt` to
-the current time on the day it ships. That time must already be in the past when the test
+the time of the merge. That time must already be in the past when the test
 suite runs and later than every other note's. Dismissing What's new stamps the later of
 now and the newest note's instant, and a note is unread only when its `publishedAt` is
 later than that stamp, so a stale instant means the note never shows as a banner for
-anyone who dismissed What's new after it; it would appear only in the full list.
+anyone who dismissed What's new after it; it would appear only in the full list. A gap remains between that instant and the deploy
+going live: a Traveller who dismisses What's new in that window (on the old build, or on
+beta or a preview sharing the database) is stamped later than the note and will not get
+the banner; the note still appears in the full What's new list.
 
 Order for this branch: either order between `main` and beta is safe, for the same reasons
 as §4p. The old build against the migrated database only sees no Chapters. The new build

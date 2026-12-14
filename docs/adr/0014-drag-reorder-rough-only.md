@@ -1,6 +1,6 @@
 # Drag-to-reorder is a rough-only sketching gesture; dated stops and chapters stay date-ordered
 
-> Since ADR 0085 (2026-12-14) there are no Chapters; the rule that only rough Stops are dragged stands.
+> Since ADR 0085 (2026-12-14) there are no Chapters. ADR 0021 and ADR 0038 later let scheduled Stops be dragged, so "rough-only" no longer holds; dragging a rough Stop is still a pure reorder.
 
 The plan replaces the up/down arrows with drag-and-drop, but only for the **rough** (sketch) parts of the itinerary: you can drag rough Stops (reordering within a rough Chapter or the ungrouped run, and moving between rough Chapters + ungrouped) and reorder rough Chapters. **Scheduled (dated) Stops and dated Chapters are not draggable** — their position is their dates. This honours the standing rule (ADR 0008, CONTEXT.md) that *for any dated Stop, dates are the source of truth*. Persistence is via two `FOR UPDATE`-locked actions (cf. ADR 0007): `reorderStops` (rewrites global `sortOrder` + reassigns a rough Stop's `chapterId`) and `reorderChapters` (rewrites rough Chapters' `sortOrder`). A rough Stop can never be dropped into a dated Chapter (dated Chapters aren't registered as drop targets, and `reorderStops` rejects it server-side).
 
