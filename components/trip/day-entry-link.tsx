@@ -76,7 +76,7 @@ interface DayEntryLinkProps {
  * Makes a Timeline row's title a button. Travelling or Past on a phone it
  * opens the read-only details sheet (Edit one tap further); otherwise it opens
  * the plan editor's edit dialog in place. The day page is always the real
- * plan, so every dialog gets forkId null.
+ * plan.
  */
 export function DayEntryLink({ target, editor, attachments, className, children }: DayEntryLinkProps) {
   usePreloadWhenIdle(EDIT_DIALOGS);
@@ -139,7 +139,6 @@ export function DayEntryLink({ target, editor, attachments, className, children 
           homeCurrency={editor.homeCurrency}
           costs={costs}
           attachments={attachments}
-          forkId={null}
           didntDo={formFromSheet ? undefined : didntDoFor(target.item, editor)}
         />
       )}
@@ -157,7 +156,6 @@ export function DayEntryLink({ target, editor, attachments, className, children 
           costs={costs}
           attachments={attachments.filter((a) => !a.filedOn)}
           partnerFiles={attachments.filter((a) => a.filedOn)}
-          forkId={null}
         />
       )}
       {open && target.kind === "accommodation" && (
@@ -171,7 +169,6 @@ export function DayEntryLink({ target, editor, attachments, className, children 
           homeCurrency={editor.homeCurrency}
           costs={costs}
           attachments={attachments}
-          forkId={null}
         />
       )}
     </>

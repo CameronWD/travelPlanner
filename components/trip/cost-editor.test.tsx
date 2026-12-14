@@ -92,7 +92,6 @@ describe("CostEditor", () => {
         paidMinor: undefined,
         currency: "AUD",
       }),
-      undefined,
     );
   });
 
@@ -107,7 +106,6 @@ describe("CostEditor", () => {
     expect(createCost).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ costMinor: 1250, settlement: "ON_TRIP" }),
-      undefined,
     );
   });
 
@@ -123,7 +121,6 @@ describe("CostEditor", () => {
     expect(createCost).toHaveBeenCalledWith(
       "trip-1",
       expect.not.objectContaining({ dueDate: expect.anything() }),
-      undefined,
     );
   });
 
@@ -161,7 +158,6 @@ describe("CostEditor", () => {
         costMinor: 5000,
         paidMinor: 4875,
       }),
-      undefined,
     );
   });
 
@@ -177,7 +173,6 @@ describe("CostEditor", () => {
     expect(createCost).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ costMinor: 5000, paidMinor: 5000, paidAt: todayLocalISO() }),
-      undefined,
     );
   });
 
@@ -331,25 +326,7 @@ describe("CostEditor", () => {
     );
   });
 
-  it("files a new cost on the active variant when forkId is supplied", async () => {
-    // AB-01: createCost's third argument is the Plan the cost belongs to.
-    // Without it, a cost added while a variant is active lands on the real
-    // plan, pointing at a fork-owned entity.
-    const user = userEvent.setup();
-    render(<CostEditor {...baseProps} forkId="fork-9" />);
-
-    await user.click(screen.getByRole("button", { name: /add cost/i }));
-    await user.type(screen.getByLabelText("Cost amount"), "12.50");
-    await user.click(screen.getByRole("button", { name: /^save$/i }));
-
-    expect(createCost).toHaveBeenCalledWith(
-      "trip-1",
-      expect.objectContaining({ costMinor: 1250 }),
-      "fork-9",
-    );
-  });
-
-  it("files a new cost on the real plan when no forkId is supplied", async () => {
+  it("files a new cost on the real plan", async () => {
     const user = userEvent.setup();
     render(<CostEditor {...baseProps} />);
 
@@ -360,7 +337,6 @@ describe("CostEditor", () => {
     expect(createCost).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ costMinor: 1250 }),
-      undefined,
     );
   });
 
@@ -527,7 +503,6 @@ describe("CostEditor: the paid currency (spec 2026-11-26 §2)", () => {
     expect(createCost).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ costMinor: 55000, currency: "EUR", paidMinor: 90512, paidCurrency: "AUD" }),
-      undefined,
     );
   });
 

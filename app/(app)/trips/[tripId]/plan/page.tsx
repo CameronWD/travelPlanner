@@ -402,7 +402,6 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
               homeTimezone={trip?.homeTimezone}
               roundTrip={trip?.roundTrip}
               readyLegs={readyLegs}
-              forkId={null}
               tripStartDate={tripStartDate}
               tripEndDate={tripEndDate}
               hardEndDate={planDeadline?.date ?? null}

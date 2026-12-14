@@ -23,8 +23,7 @@ import {
 
 // ---------------------------------------------------------------------------
 // Inner dialog body — only rendered when open=true (remount-on-open pattern,
-// mirrors PromoteForkDialogInner: resets all state on every open with no
-// setState-in-effect).
+// resets all state on every open with no setState-in-effect).
 // ---------------------------------------------------------------------------
 
 interface InnerProps {

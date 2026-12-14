@@ -6,7 +6,7 @@ import { render, screen, within } from "@testing-library/react";
 // scenario (`planRows()`); `readPlan`'s query shapes, plan scoping and
 // Surprise masking are pinned in lib/plan-reads.test.ts.
 const MEMBERS = [{ user: { id: "u1", name: "Cam", image: null } }, { user: { id: "u2", name: "Sam", image: null } }];
-const TRIP_BASE = { name: "Christmas in Europe", slug: null, homeCurrency: "GBP", startDate: "2026-01-01", endDate: "2026-01-10", chaptersEnabled: true, forksEnabled: true, homeTimezone: null, members: MEMBERS, deletedAt: null };
+const TRIP_BASE = { name: "Christmas in Europe", slug: null, homeCurrency: "GBP", startDate: "2026-01-01", endDate: "2026-01-10", chaptersEnabled: true, homeTimezone: null, members: MEMBERS, deletedAt: null };
 /** The scenario a test sets; `readPlan` hands back the PlanRows a real call would have produced for it. */
 const scenario = vi.hoisted(() => ({
   trip: {} as Record<string, unknown>,

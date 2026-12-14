@@ -36,7 +36,6 @@ export interface StayDialogProps {
   homeCurrency?: string;
   tripId?: string;
   currentUserId?: string;
-  forkId?: string | null;
   pendingId?: string | null;
   /** Opens the existing AccommodationFormDialog on this stay. */
   onEdit(a: StayDetailAccommodation): void;
@@ -67,7 +66,6 @@ function StayDetail({
   homeCurrency,
   tripId,
   currentUserId,
-  forkId,
   pending,
   onDelete,
 }: {
@@ -76,7 +74,6 @@ function StayDetail({
   homeCurrency?: string;
   tripId?: string;
   currentUserId?: string;
-  forkId?: string | null;
   pending: boolean;
   onDelete?(id: string): void;
 }) {
@@ -164,7 +161,6 @@ function StayDetail({
             costs={a.costs!}
             homeCurrency={homeCurrency}
             defaultCurrency={homeCurrency}
-            forkId={forkId}
           />
         </div>
       )}
@@ -187,7 +183,6 @@ export function StayDialog({
   homeCurrency,
   tripId,
   currentUserId,
-  forkId,
   pendingId,
   onEdit,
   onDelete,
@@ -248,7 +243,6 @@ export function StayDialog({
             homeCurrency={homeCurrency}
             tripId={tripId}
             currentUserId={currentUserId}
-            forkId={forkId}
             pending={pendingId === current.id}
             onDelete={onDelete}
           />

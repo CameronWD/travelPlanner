@@ -56,8 +56,6 @@ export interface StopFormDialogProps {
   /** Default dates for a NEW stop (ignored in edit mode). */
   defaultArriveDate?: string;
   defaultDepartDate?: string;
-  /** Fork to create the stop in (null = real plan). */
-  forkId?: string | null;
   /** Existing attachments for this stop (edit mode only). */
   attachments?: AttachmentView[];
   /**
@@ -99,7 +97,6 @@ export function StopFormDialog({
   tripEndDate,
   defaultArriveDate,
   defaultDepartDate,
-  forkId,
   attachments,
   loneOnDatedTrip,
   inferredLocalMode,
@@ -126,7 +123,6 @@ export function StopFormDialog({
         tripEndDate={tripEndDate}
         defaultArriveDate={defaultArriveDate}
         defaultDepartDate={defaultDepartDate}
-        forkId={forkId}
         attachments={attachments}
         loneOnDatedTrip={loneOnDatedTrip}
         inferredLocalMode={inferredLocalMode}
@@ -155,7 +151,6 @@ interface StopFormProps {
   tripEndDate?: string;
   defaultArriveDate?: string;
   defaultDepartDate?: string;
-  forkId?: string | null;
   attachments?: AttachmentView[];
   loneOnDatedTrip?: boolean;
   inferredLocalMode?: LocalMode;
@@ -175,7 +170,6 @@ function StopForm({
   tripEndDate,
   defaultArriveDate,
   defaultDepartDate,
-  forkId,
   attachments,
   loneOnDatedTrip = false,
   inferredLocalMode = "TRANSIT",
@@ -273,7 +267,7 @@ function StopForm({
       // `toPatch` nulls only STOP_CLEARABLE's fields, each nullable in StopPatch.
       return isEdit && stop
         ? updateStop(stop.id, toPatch<StopPatch>(input, STOP_CLEARABLE) as StopPatch)
-        : createStop(tripId, input, forkId ?? undefined);
+        : createStop(tripId, input);
     },
     onClose,
     onSaved,

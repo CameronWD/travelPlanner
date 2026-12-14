@@ -53,8 +53,6 @@ export interface AccommodationFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved?: () => void;
-  /** Fork to create the accommodation in (null = real plan). */
-  forkId?: string | null;
   /** Trip's home currency — used as default for the cost currency picker. */
   homeCurrency?: string;
   /**
@@ -87,7 +85,6 @@ export function AccommodationFormDialog({
   open,
   onOpenChange,
   onSaved,
-  forkId,
   homeCurrency,
   costs,
   attachments,
@@ -111,7 +108,6 @@ export function AccommodationFormDialog({
         accommodation={accommodation}
         onClose={() => onOpenChange(false)}
         onSaved={onSaved}
-        forkId={forkId}
         homeCurrency={homeCurrency}
         costs={costs}
         attachments={attachments}
@@ -135,7 +131,6 @@ interface AccommodationFormProps {
   accommodation?: AccommodationCardAccommodation | null;
   onClose: () => void;
   onSaved?: () => void;
-  forkId?: string | null;
   homeCurrency?: string;
   costs?: CostRow[];
   attachments?: AttachmentView[];
@@ -156,7 +151,6 @@ function AccommodationForm({
   accommodation,
   onClose,
   onSaved,
-  forkId,
   homeCurrency,
   costs,
   attachments,
@@ -248,7 +242,7 @@ function AccommodationForm({
       if (onSubmitOverride) return onSubmitOverride(input);
       return isEdit && accommodation
         ? updateAccommodation(accommodation.id, toPatch(input, ACCOMMODATION_CLEARABLE))
-        : createAccommodation(input, forkId ?? undefined);
+        : createAccommodation(input);
     },
     onClose,
     onSaved,
@@ -400,7 +394,7 @@ function AccommodationForm({
               </p>
             )}
           </Field>
-          {!forkId && accommodation?.id && bookingField.shown === "BOOKED" && (nothingToAttach || !hasBookingConfirmation((attachments ?? []).map((a) => a.id))) && (
+          {accommodation?.id && bookingField.shown === "BOOKED" && (nothingToAttach || !hasBookingConfirmation((attachments ?? []).map((a) => a.id))) && (
             <NothingToAttachSwitch kind="ACCOMMODATION" id={accommodation.id} value={nothingToAttach} onChange={setNothingToAttach} className="sm:col-span-2" />
           )}
         </div>

@@ -67,15 +67,6 @@ export interface WishlistBoardProps {
   travellerCount?: number;
   /** The chip chosen on first render, when that chip exists (the current Stop while Travelling). */
   initialChip?: string;
-  /** Active fork plan id — scheduling places the copy into this fork. Null/undefined = real plan. */
-  activeForkId?: string | null;
-  /** Idea ids that already have a scheduled copy in the active plan. */
-  placedIdeaIds?: string[];
-  /**
-   * Plan variants (Forks) on for this trip (spec B3). The "in this plan"
-   * marker is a Fork affordance, so it is hidden when off (the default).
-   */
-  forksEnabled?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -95,14 +86,7 @@ export function WishlistBoard({
   currentUserId,
   travellerCount = 2,
   initialChip = ALL,
-  activeForkId,
-  placedIdeaIds,
-  forksEnabled = false,
 }: WishlistBoardProps) {
-  const placedSet = React.useMemo(
-    () => new Set(forksEnabled ? (placedIdeaIds ?? []) : []),
-    [forksEnabled, placedIdeaIds],
-  );
   const { confirm, dialog } = useConfirm();
   const { ask: askDeletePaid, dialog: deletePaidDialog } = useDeletePaid();
   const stopOptions: StopOption[] = stops.map((s) => ({ id: s.id, name: s.name, lat: s.lat, lng: s.lng }));
@@ -159,7 +143,7 @@ export function WishlistBoard({
   // flag across intact and doesn't re-geocode its coordinates (controller
   // ruling R1, Task 16 brief). The idea itself stays in the Wishlist.
   async function addIdeaToThingsToDo(idea: ItemCardItem, stopId: string) {
-    const result = await placeIdeaAtStop(idea.id, stopId, activeForkId ?? undefined);
+    const result = await placeIdeaAtStop(idea.id, stopId);
     if (result.success) {
       const stopName = planStops?.find((s) => s.id === stopId)?.name ?? "the stop";
       toast({ title: `Added to ${stopName}'s things to do` });
@@ -206,7 +190,6 @@ export function WishlistBoard({
                   mode="wishlist"
                   // Kit rhythm (DWishlist.jsx): every second card of three is sun.
                   tone={i % 3 === 1 ? "sun" : "white"}
-                  placed={placedSet.has(item.id)}
                   isPending={pendingId === item.id}
                   onEdit={setEditingItem}
                   onDelete={handleDelete}
@@ -217,7 +200,6 @@ export function WishlistBoard({
                   notes={notesByItemId?.get(item.id) ?? []}
                   votes={votesByItemId?.get(item.id) ?? []}
                   currentUserId={currentUserId}
-                  forkId={activeForkId ?? null}
                 />
               </div>
             </AnimatedItem>
@@ -399,7 +381,6 @@ export function WishlistBoard({
           itemId={schedulingItem.id}
           itemTitle={schedulingItem.title}
           defaultDate={stops[0]?.arriveDate ?? tripStartDate ?? undefined}
-          forkId={activeForkId}
           dayOptions={dayOptions}
           onAddToThingsToDo={(stopId) => addIdeaToThingsToDo(schedulingItem, stopId)}
           open={Boolean(schedulingItem)}
@@ -418,8 +399,6 @@ export function WishlistBoard({
         notes={openIdea ? (notesByItemId?.get(openIdea.id) ?? []) : []}
         votes={openIdea ? (votesByItemId?.get(openIdea.id) ?? []) : []}
         currentUserId={currentUserId}
-        placed={openIdea ? placedSet.has(openIdea.id) : false}
-        forkId={activeForkId ?? null}
         onClose={() => setOpenIdeaId(null)}
         onEdit={setEditingItem}
         onDelete={handleDelete}

@@ -101,11 +101,6 @@ export interface ItemFormDialogProps {
    */
   costs?: CostRow[];
   /**
-   * Fork (plan variant) id to scope the new item to. When null/undefined the item
-   * is created on the real plan. Passed through to createItem as the third argument.
-   */
-  forkId?: string | null;
-  /**
    * Pre-select this stop in the Stop dropdown (for "Add a thing to do" under a stop).
    * Only applied on create (ignored in edit mode where the item's own stopId wins).
    */
@@ -119,7 +114,7 @@ export interface ItemFormDialogProps {
   attachments?: AttachmentView[];
   /** Reminders about this thing to do (edit mode, real plan only — spec F8). */
   reminders?: ReminderItem[];
-  /** Opens Add a Reminder about this thing to do; omitted on a Fork's Item. */
+  /** Opens Add a Reminder about this thing to do. */
   onAddReminder?: () => void;
   /** The Trip's Travellers. With `currentUserId`, shows "Surprise for…" (CONTEXT.md Surprise). */
   members?: TravellerLike[];
@@ -391,7 +386,6 @@ export function ItemFormDialog({
   onSaved,
   homeCurrency,
   costs,
-  forkId,
   defaultStopId,
   defaultDate,
   attachments,
@@ -423,7 +417,6 @@ export function ItemFormDialog({
         onSaved={onSaved}
         homeCurrency={homeCurrency}
         costs={costs}
-        forkId={forkId}
         defaultStopId={item ? undefined : defaultStopId}
         defaultDate={item ? undefined : defaultDate}
         attachments={attachments}
@@ -510,8 +503,6 @@ interface ItemFormProps {
   onSaved?: () => void;
   homeCurrency?: string;
   costs?: CostRow[];
-  /** Fork id — threaded to createItem so the item is plan-owned. */
-  forkId?: string | null;
   /** Pre-select this stop on create (ignored in edit mode). */
   defaultStopId?: string | null;
   /** Pre-fill the date field on create (ignored in edit mode). */
@@ -519,7 +510,7 @@ interface ItemFormProps {
   attachments?: AttachmentView[];
   /** Reminders about this thing to do (edit mode, real plan only — spec F8). */
   reminders?: ReminderItem[];
-  /** Opens Add a Reminder about this thing to do; omitted on a Fork's Item. */
+  /** Opens Add a Reminder about this thing to do. */
   onAddReminder?: () => void;
   members?: TravellerLike[];
   currentUserId?: string;
@@ -540,7 +531,6 @@ function ItemForm({
   onSaved,
   homeCurrency,
   costs,
-  forkId,
   defaultStopId,
   defaultDate,
   attachments,
@@ -721,7 +711,7 @@ function ItemForm({
             ...(openingHoursChanged && { openingHours }),
             ...(tryListChanged && { tryList: tryList.length > 0 ? tryList : null }),
           })
-        : createItem(tripId, { ...input, ...(openingHours && { openingHours }), ...(tryList.length > 0 && { tryList }) }, forkId ?? undefined);
+        : createItem(tripId, { ...input, ...(openingHours && { openingHours }), ...(tryList.length > 0 && { tryList }) });
     },
     onClose,
     onSaved,
@@ -1112,7 +1102,7 @@ function ItemForm({
               </p>
             )}
           </Field>
-          {!forkId && item?.id && bookingField.shown === "BOOKED" && (nothingToAttach || !hasBookingConfirmation((attachments ?? []).map((a) => a.id), attachments?.find((a) => a.url === item.photoUrl)?.id)) && (
+          {item?.id && bookingField.shown === "BOOKED" && (nothingToAttach || !hasBookingConfirmation((attachments ?? []).map((a) => a.id), attachments?.find((a) => a.url === item.photoUrl)?.id)) && (
             <NothingToAttachSwitch kind="ITEM" id={item.id} value={nothingToAttach} onChange={setNothingToAttach} className="sm:col-span-2" />
           )}
 

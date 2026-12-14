@@ -40,7 +40,6 @@ function Harness({ initial, original = initial, onConfirm, onClose = vi.fn() }: 
   return (
     <ProposalEditor
       tripId="trip-1"
-      forkId={null}
       context={CONTEXT}
       proposal={proposal}
       original={original}
@@ -59,7 +58,6 @@ function DraftSpyHarness({ initial, onDraft }: { initial: Proposal; onDraft: (ne
   return (
     <ProposalEditor
       tripId="trip-1"
-      forkId={null}
       context={CONTEXT}
       proposal={proposal}
       original={initial}

@@ -49,7 +49,7 @@ export function PlanHeaderActions({ tripId, chaptersEnabled, aiConfigured }: Pla
   return (
     <>
       {chaptersEnabled && <ChaptersMenu />}
-      {aiConfigured && <BookingImportButton tripId={tripId} forkId={null} />}
+      {aiConfigured && <BookingImportButton tripId={tripId} />}
       <PlanAddStopButton />
     </>
   );

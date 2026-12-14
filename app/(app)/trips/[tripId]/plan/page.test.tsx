@@ -121,7 +121,6 @@ const BASE_TRIP = {
   drivingWindingFactor: 1.3,
   drivingAvgSpeedKph: 80,
   chaptersEnabled: true,
-  forksEnabled: true,
   members: [] as Array<{ user: Record<string, unknown> }>,
   stops: [],
 };

@@ -29,8 +29,6 @@ export interface ScheduleItemDialogProps {
   itemTitle: string;
   /** Default date to pre-fill — typically trip start or first stop date. */
   defaultDate?: string;
-  /** When set, the scheduled copy is placed into this fork plan rather than the real plan. */
-  forkId?: string | null;
   /**
    * Wishlist only (spec 2026-10-05 §E): the days to offer as chips, from
    * `lib/schedule-day-options`. Absent (the Calendar) — or with no stays and
@@ -52,7 +50,6 @@ export function ScheduleItemDialog({
   itemId,
   itemTitle,
   defaultDate,
-  forkId,
   dayOptions,
   onAddToThingsToDo,
   open,
@@ -73,7 +70,6 @@ export function ScheduleItemDialog({
       <ScheduleForm
         itemId={itemId}
         defaultDate={defaultDate}
-        forkId={forkId}
         dayOptions={dayOptions}
         onAddToThingsToDo={onAddToThingsToDo}
         onClose={() => onOpenChange(false)}
@@ -90,7 +86,6 @@ export function ScheduleItemDialog({
 interface ScheduleFormProps {
   itemId: string;
   defaultDate?: string;
-  forkId?: string | null;
   dayOptions?: ScheduleDayOptions;
   onAddToThingsToDo?: (stopId: string) => Promise<ActionResult>;
   onClose: () => void;
@@ -102,7 +97,6 @@ const LINK_CLASS = "tap-target self-start text-meta font-bold text-coral-text";
 function ScheduleForm({
   itemId,
   defaultDate,
-  forkId,
   dayOptions,
   onAddToThingsToDo,
   onClose,
@@ -142,7 +136,6 @@ function ScheduleForm({
           startTime: startTime || undefined,
           endTime: endTime || undefined,
         },
-        forkId ?? undefined,
       );
     },
     onClose,

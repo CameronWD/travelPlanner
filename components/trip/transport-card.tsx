@@ -39,7 +39,6 @@ interface TransportCardProps {
   /** Attachments for this transport */
   attachments?: AttachmentView[];
   /** The Plan this transport's costs belong to — `null`/absent is the real plan */
-  forkId?: string | null;
   /** Booking import: field keys to mark as uncertain (components/trip/card-highlight.ts). */
   highlight?: readonly string[];
 }
@@ -61,7 +60,6 @@ export function TransportCard({
   notes,
   currentUserId,
   attachments,
-  forkId,
   highlight,
 }: TransportCardProps) {
   const meta = TRANSPORT_MODE_META[t.mode];
@@ -221,7 +219,6 @@ export function TransportCard({
             costs={costs}
             homeCurrency={homeCurrency}
             defaultCurrency={homeCurrency}
-            forkId={forkId}
           />
         </div>
       )}

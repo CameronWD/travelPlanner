@@ -15,8 +15,6 @@ export interface WishlistIdeaSheetProps {
   notes: NoteView[];
   votes: VoteView[];
   currentUserId?: string;
-  placed: boolean;
-  forkId: string | null;
   onClose(): void;
   onEdit(idea: ItemCardItem): void;
   onDelete(ideaId: string): void;
@@ -31,8 +29,6 @@ export function WishlistIdeaSheet({
   notes,
   votes,
   currentUserId,
-  placed,
-  forkId,
   onClose,
   onEdit,
   onDelete,
@@ -51,14 +47,12 @@ export function WishlistIdeaSheet({
               mode="wishlist"
               expanded
               bare
-              placed={placed}
               tripId={tripId}
               homeCurrency={homeCurrency}
               costs={costs}
               notes={notes}
               votes={votes}
               currentUserId={currentUserId}
-              forkId={forkId}
               onEdit={(i) => { onClose(); onEdit(i); }}
               onDelete={(id) => { onClose(); onDelete(id); }}
               onSchedule={(i) => { onClose(); onSchedule(i); }}

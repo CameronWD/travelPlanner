@@ -70,8 +70,8 @@ async function clickUndo() {
   await act(async () => { onUndo(); });
 }
 
-function mount(initial: PlanRows, forkId: string | null = null) {
-  return renderHook(({ rows: r }) => usePlanEditor({ tripId: "t1", forkId, rows: r }), { initialProps: { rows: initial } });
+function mount(initial: PlanRows) {
+  return renderHook(({ rows: r }) => usePlanEditor({ tripId: "t1", rows: r }), { initialProps: { rows: initial } });
 }
 
 beforeEach(() => {
@@ -111,7 +111,7 @@ describe("usePlanEditor — TB-07: rejected drags are caught", () => {
     const { result } = mount(initial);
     await act(() => result.current.reorderChapters({ activeId: "r2", overId: "r1", movedName: "r2" }));
     // The rough call keeps its old shape: no moved chapter, then the stop order with no moved stops.
-    expect(reorderChaptersMock).toHaveBeenCalledWith("t1", ["r2", "r1"], null);
+    expect(reorderChaptersMock).toHaveBeenCalledWith("t1", ["r2", "r1"]);
     expect(reorderStopsMock).toHaveBeenCalledWith("t1", [{ id: "y", chapterId: "r2" }, { id: "x", chapterId: "r1" }], null, []);
     expect(ids(result.current.state.rows.chapters)).toEqual(["r1", "r2"]);
     expect(ids(result.current.state.rows.stops)).toEqual(["x", "y"]);
@@ -201,16 +201,15 @@ describe("usePlanEditor — ARCH-CMP-1/2: props and Undo", () => {
     expect(result.current.state.pending).toBe(0);
   });
 
-  it("Undo carries the inverted payload and the Fork", async () => {
+  it("Undo carries the inverted payload", async () => {
     reorderStopsMock.mockResolvedValue({
       success: true, changed: [], conflicts: [],
       payload: { items: [{ id: "i1", date: "2026-11-02", prevDate: "2026-11-05", prevStopId: "b" }], accommodations: [] },
     });
     restoreStopsMock.mockResolvedValue({ success: true });
-    const { result } = mount(rowsAB, "fork-1");
+    const { result } = mount(rowsAB);
     await act(() => result.current.reorder({ activeId: "b", overId: "a", chapterId: null, movedName: "Porto" }));
     await clickUndo();
-    expect(restoreStopsMock.mock.calls[0][1]).toBe("fork-1");
     expect(restoreStopsMock.mock.calls[0][2]).toEqual({ items: [{ id: "i1", date: "2026-11-05", stopId: "b" }], accommodations: [] });
   });
 
@@ -368,26 +367,26 @@ describe("usePlanEditor — assign, nights, dates, firm-up", () => {
     expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive", title: "Depart date must be on or after arrive date" }));
   });
 
-  it("firmUp holds props while pending, keeps its anchor and conflict toasts, and threads the Fork", async () => {
+  it("firmUp holds props while pending, keeps its anchor and conflict toasts,", async () => {
     vi.mocked(firmUpSegment).mockResolvedValue({ success: true, conflicts: [{ stopId: "a", message: "x" }] });
-    const { result } = mount(rows([rough("a", 0, "r1")]), "fork-1");
+    const { result } = mount(rows([rough("a", 0, "r1")]));
     let ok: boolean | undefined;
     await act(async () => { ok = await result.current.firmUp({ chapterId: "r1" }); });
     expect(ok).toBe(true);
-    expect(firmUpSegment).toHaveBeenCalledWith({ tripId: "t1", chapterId: "r1", forkId: "fork-1" });
+    expect(firmUpSegment).toHaveBeenCalledWith({ tripId: "t1", chapterId: "r1" });
     expect(toastMock).toHaveBeenCalledWith({ title: "Heads up: earlier stops run past a pinned date; the pin was kept." });
     expect(result.current.state.pending).toBe(0);
 
     vi.mocked(firmUpTrip).mockResolvedValue({ success: false, errors: { anchorDate: ["Set a start date for the trip first."] } });
     await act(async () => { ok = await result.current.firmUp({}); });
     expect(ok).toBe(false);
-    expect(firmUpTrip).toHaveBeenCalledWith("t1", undefined, "fork-1");
+    expect(firmUpTrip).toHaveBeenCalledWith("t1");
     expect(toastMock).toHaveBeenCalledWith({ variant: "destructive", title: "Set a start date for the trip first." });
 
     vi.mocked(firmUpSegment).mockRejectedValue(new Error("offline"));
     await act(async () => { ok = await result.current.firmUp({ chapterId: null }); });
     expect(ok).toBe(false);
-    expect(firmUpSegment).toHaveBeenLastCalledWith({ tripId: "t1", chapterId: null, forkId: "fork-1" });
+    expect(firmUpSegment).toHaveBeenLastCalledWith({ tripId: "t1", chapterId: null });
     expect(toastMock).toHaveBeenLastCalledWith(expect.objectContaining({ variant: "destructive", title: expect.stringMatching(/couldn’t confirm that/i) }));
     expect(result.current.state.pending).toBe(0);
   });

@@ -44,7 +44,7 @@ type Phase =
   | { kind: "results"; partial: boolean; context: ImportContext };
 
 /** Plan header entry point (spec 2026-10-14 "Preview"); rendered only when AI is configured. */
-export function BookingImportButton({ tripId, forkId }: { tripId: string; forkId: string | null }) {
+export function BookingImportButton({ tripId }: { tripId: string }) {
   const [open, setOpen] = React.useState(false);
   return (
     <>
@@ -52,12 +52,12 @@ export function BookingImportButton({ tripId, forkId }: { tripId: string; forkId
         <Sparkles aria-hidden="true" />
         Import a booking
       </Button>
-      <BookingImportSheet tripId={tripId} forkId={forkId} open={open} onOpenChange={setOpen} />
+      <BookingImportSheet tripId={tripId} open={open} onOpenChange={setOpen} />
     </>
   );
 }
 
-export function BookingImportSheet({ tripId, forkId, open, onOpenChange }: { tripId: string; forkId: string | null; open: boolean; onOpenChange(open: boolean): void }) {
+export function BookingImportSheet({ tripId, open, onOpenChange }: { tripId: string; open: boolean; onOpenChange(open: boolean): void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="lg">
@@ -66,13 +66,13 @@ export function BookingImportSheet({ tripId, forkId, open, onOpenChange }: { tri
           <DialogDescription>Drop a ticket, confirmation or booking email, or paste its text. Nothing is added until you confirm it.</DialogDescription>
         </DialogHeader>
         {/* Mounted per open: closing the sheet drops everything, nothing is stored. */}
-        {open && <BookingImportBody tripId={tripId} forkId={forkId} />}
+        {open && <BookingImportBody tripId={tripId} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-function BookingImportBody({ tripId, forkId }: { tripId: string; forkId: string | null }) {
+function BookingImportBody({ tripId }: { tripId: string }) {
   const [phase, setPhase] = React.useState<Phase>({ kind: "pick" });
   const [text, setText] = React.useState("");
   const [dragging, setDragging] = React.useState(false);
@@ -127,7 +127,6 @@ function BookingImportBody({ tripId, forkId }: { tripId: string; forkId: string 
     setPhase({ kind: "reading" });
     const fd = new FormData();
     fd.set("tripId", tripId);
-    if (forkId) fd.set("forkId", forkId);
     if (toSend) fd.set("file", toSend);
     else fd.set("text", pasted);
     let result: BookingImportResult;
@@ -256,7 +255,7 @@ function BookingImportBody({ tripId, forkId }: { tripId: string; forkId: string 
       const busy = [clientId, ...needs.map((s) => s.clientId)];
       let res: ConfirmProposalResult;
       try {
-        res = await confirmProposal(tripId, { proposal, proposedStops: needs, resolvedStops: claim.resolved }, forkId);
+        res = await confirmProposal(tripId, { proposal, proposedStops: needs, resolvedStops: claim.resolved });
       } catch {
         res = fail({ [FORM_ERROR_KEY]: [M.generic] }, { createdStops: {} });
       }
@@ -387,7 +386,6 @@ function BookingImportBody({ tripId, forkId }: { tripId: string; forkId: string 
         {editing && (
           <ProposalEditor
             tripId={tripId}
-            forkId={forkId}
             context={phase.context}
             proposal={entries[editing.clientId].proposal}
             original={editing.before}

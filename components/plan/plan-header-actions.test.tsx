@@ -8,7 +8,7 @@ import { summarizePlan } from "@/lib/plan-overview";
 import { TAB_BAR_MENU_COLLISION_PADDING } from "@/components/ui/tab-bar";
 
 vi.mock("@/components/booking-import/booking-import-sheet", () => ({
-  BookingImportButton: ({ forkId }: { forkId: string | null }) => <button type="button" data-fork={forkId ?? ""}>Import a booking</button>,
+  BookingImportButton: () => <button type="button">Import a booking</button>,
 }));
 vi.mock("@/components/trip/make-it-fit", () => ({ MakeItFit: () => null }));
 vi.mock("@/server/actions/trips", () => ({ setTripHardEndDate: vi.fn() }));
@@ -61,7 +61,7 @@ describe("PlanHeaderActions", () => {
 
   it("offers Import a booking on the real plan", () => {
     setup(<PlanHeaderActions tripId="t1" chaptersEnabled aiConfigured />);
-    expect(screen.getByRole("button", { name: "Import a booking" })).toHaveAttribute("data-fork", "");
+    expect(screen.getByRole("button", { name: "Import a booking" })).toBeInTheDocument();
   });
 
   it("no Import a booking without AI", () => {

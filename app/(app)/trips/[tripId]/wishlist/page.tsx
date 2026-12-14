@@ -55,8 +55,6 @@ export default async function WishlistPage({
         homeCurrency: true,
         homeTimezone: true,
         _count: { select: { members: true } },
-        // The "in this plan" placements and the board's Fork affordances still need it.
-        forksEnabled: true,
         stops: {
           // The Wishlist's Stops are the real plan's (ideas are REAL_PLAN-scoped,
           // line below): with Forks on, every Fork's copy of a Stop came back and
@@ -169,9 +167,9 @@ export default async function WishlistPage({
     .map((i) => i.photoAttachmentId)
     .filter((id): id is string => id !== null);
 
-  // Wave 2: the current Plan's Stops, plus ITEM costs, notes, votes,
-  // active-plan placements AND photo Attachments.
-  const [planStops, itemCosts, itemNotes, itemVotes, activePlacements, photoAttachments] = await Promise.all([
+  // Wave 2: the current Plan's Stops, plus ITEM costs, notes, votes
+  // AND photo Attachments.
+  const [planStops, itemCosts, itemNotes, itemVotes, photoAttachments] = await Promise.all([
     // Spec 2026-10-05 §E: Schedule offers the CURRENT Plan's days — a Fork's
     // own Stops while one is active. `trip.stops` above is every Plan's.
     db.stop.findMany({
@@ -255,21 +253,6 @@ export default async function WishlistPage({
           user: TravellerLike;
         }>),
 
-    // Placements: idea ids that already have a scheduled copy in the active plan.
-    // Only a Fork affordance ("in this plan") reads them — skip when forks are off.
-    // A placed copy inside a Surprise the viewer may not see does not count.
-    trip.forksEnabled && itemIds.length > 0
-      ? db.item.findMany({
-          where: {
-            tripId,
-            forkId: null,
-            sourceItemId: { in: itemIds },
-            ...v.where.item,
-          },
-          select: { sourceItemId: true },
-        })
-      : Promise.resolve([] as Array<{ sourceItemId: string | null }>),
-
     photoAttachmentIds.length > 0
       ? db.attachment.findMany({
           where: { id: { in: photoAttachmentIds } },
@@ -315,11 +298,6 @@ export default async function WishlistPage({
     });
     votesByItemId.set(vote.itemId, existing);
   }
-
-  // Idea ids that already have a scheduled copy in the active plan
-  const placedIdeaIds = activePlacements
-    .map((p) => p.sourceItemId)
-    .filter((id): id is string => id !== null);
 
   // Shape items for the board: resolve stop name
   const items: ItemCardItem[] = trip.items.map((item) => ({
@@ -389,9 +367,6 @@ export default async function WishlistPage({
         currentUserId={user.id}
         travellerCount={trip._count.members}
         initialChip={travellingStop ? `near:${travellingStop.name}` : undefined}
-        activeForkId={null}
-        placedIdeaIds={placedIdeaIds}
-        forksEnabled={trip.forksEnabled}
       />
     </div>
   );

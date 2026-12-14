@@ -28,7 +28,6 @@ export interface AccommodationRowProps {
   notes?: NoteView[];
   currentUserId?: string;
   attachments?: AttachmentView[];
-  forkId?: string | null;
   /** Start expanded — the stay panel opens the stay dialog on the block clicked (spec 2026-10-04 §B). */
   defaultOpen?: boolean;
 }

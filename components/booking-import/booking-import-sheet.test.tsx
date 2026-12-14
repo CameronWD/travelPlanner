@@ -40,7 +40,7 @@ const RESULT: BookingImportResult = {
 };
 
 function open() {
-  return render(<BookingImportSheet tripId="trip-1" forkId="fork-1" open onOpenChange={vi.fn()} />);
+  return render(<BookingImportSheet tripId="trip-1" open onOpenChange={vi.fn()} />);
 }
 async function pasteAndRead(text = "Flight SK101") {
   await userEvent.type(screen.getByLabelText("Or paste the booking text"), text);
@@ -67,11 +67,11 @@ describe("BookingImportSheet", () => {
     expect(m.importBooking).toHaveBeenCalledTimes(1);
   });
 
-  it("sends pasted text with the trip and the plan being viewed, then groups the Proposals under a New stop", async () => {
+  it("sends pasted text with the trip, then groups the Proposals under a New stop", async () => {
     open();
     await pasteAndRead();
     const fd = m.importBooking.mock.calls[0][0] as FormData;
-    expect([fd.get("tripId"), fd.get("forkId"), fd.get("text"), fd.get("file")]).toEqual(["trip-1", "fork-1", "Flight SK101", null]);
+    expect([fd.get("tripId"), fd.get("text"), fd.get("file")]).toEqual(["trip-1", "Flight SK101", null]);
     const group = await screen.findByRole("region", { name: "New stop: Lisbon" });
     expect(within(group).getByTestId("proposal-p1")).toBeInTheDocument();
     expect(within(group).getByTestId("proposal-p2")).toBeInTheDocument();
@@ -118,8 +118,8 @@ describe("BookingImportSheet", () => {
     await userEvent.upload(screen.getByLabelText("Booking file"), pdf);
     await userEvent.click(within(await screen.findByTestId("proposal-p1")).getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(m.confirmProposal).toHaveBeenCalledTimes(1));
-    const [tripId, request, forkId] = m.confirmProposal.mock.calls[0];
-    expect([tripId, forkId]).toEqual(["trip-1", "fork-1"]);
+    const [tripId, request] = m.confirmProposal.mock.calls[0];
+    expect(tripId).toBe("trip-1");
     expect(request.proposal.clientId).toBe("p1");
     expect(request.proposedStops.map((s: { clientId: string }) => s.clientId)).toEqual(["s1"]);
     expect(request.resolvedStops).toEqual({});
@@ -379,7 +379,7 @@ describe("BookingImportSheet records the start", () => {
 
 describe("BookingImportSheet: closing with changes", () => {
   function openWith(onOpenChange = vi.fn()) {
-    render(<BookingImportSheet tripId="trip-1" forkId="fork-1" open onOpenChange={onOpenChange} />);
+    render(<BookingImportSheet tripId="trip-1" open onOpenChange={onOpenChange} />);
     return onOpenChange;
   }
 

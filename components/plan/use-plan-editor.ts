@@ -66,7 +66,7 @@ function settledRows(w: Write, r: UndoableSuccess<Placed>): PlanRows {
   return applyChanged(w.optimistic, confirmedDates(w, r));
 }
 
-export function usePlanEditor({ tripId, forkId, rows }: { tripId: string; forkId: string | null; rows: PlanRows }): {
+export function usePlanEditor({ tripId, rows }: { tripId: string; rows: PlanRows }): {
   state: PlanEditorState;
   reorder(a: { activeId: string; overId: string; chapterId: string | null; movedName: string }): Promise<void>;
   reorderChapters(a: { activeId: string; overId: string; movedName: string }): Promise<void>;
@@ -98,7 +98,7 @@ export function usePlanEditor({ tripId, forkId, rows }: { tripId: string; forkId
       undo: async (w: Write, r: UndoableSuccess<Placed>) => {
         const res = await restoreStops(
           touchedPlacements(settledRows(w, r).stops, w.pre.stops),
-          forkId ?? null,
+          null,
           r.payload ? undoPayloadFor(r.payload) : undefined,
         );
         if (res.success) dispatch({ type: "settle" });
@@ -161,7 +161,7 @@ export function usePlanEditor({ tripId, forkId, rows }: { tripId: string; forkId
       pre: s.rows,
       optimistic: cmd.rows,
       before: cmd.before,
-      call: () => reorderStops(tripId, cmd.request.items, forkId ?? null, cmd.request.movedStopIds),
+      call: () => reorderStops(tripId, cmd.request.items, null, cmd.request.movedStopIds),
       movedName: active.arriveDate !== null ? a.movedName : null,
     });
   }
@@ -178,12 +178,12 @@ export function usePlanEditor({ tripId, forkId, rows }: { tripId: string; forkId
       call:
         stopItems === null
           // Dated: one call rebuilds the stop order and reflows (ADR 0021).
-          ? () => reorderChapters(tripId, chapterIds, forkId ?? null, movedChapterId)
+          ? () => reorderChapters(tripId, chapterIds, null, movedChapterId)
           // Rough: the chapter order, then the stop order; no dates move.
           : async () => {
-            const c = await reorderChapters(tripId, chapterIds, forkId ?? null);
+            const c = await reorderChapters(tripId, chapterIds);
             if (!c.success) return c;
-            return reorderStops(tripId, stopItems, forkId ?? null, []);
+            return reorderStops(tripId, stopItems, null, []);
           },
       movedName: stopItems === null ? a.movedName : null,
     });
@@ -239,8 +239,8 @@ export function usePlanEditor({ tripId, forkId, rows }: { tripId: string; forkId
     dispatch({ type: "begin" });
     try {
       const r = wholeTrip
-        ? await firmUpTrip(tripId, undefined, forkId ?? undefined)
-        : await firmUpSegment({ tripId, chapterId: a.chapterId ?? null, forkId: forkId ?? undefined });
+        ? await firmUpTrip(tripId)
+        : await firmUpSegment({ tripId, chapterId: a.chapterId ?? null });
       if (!r.success) {
         toast({
           variant: "destructive",

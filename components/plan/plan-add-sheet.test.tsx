@@ -7,8 +7,8 @@ import { PlanBody, useRegisterPlanActions, type PlanActions } from "./plan-body"
 import { PlanAddSheet } from "./plan-add-sheet";
 
 vi.mock("@/components/booking-import/booking-import-sheet", () => ({
-  BookingImportSheet: ({ open, forkId }: { open: boolean; forkId: string | null }) =>
-    open ? <div data-testid="import-sheet" data-fork={forkId ?? ""} /> : null,
+  BookingImportSheet: ({ open }: { open: boolean }) =>
+    open ? <div data-testid="import-sheet" /> : null,
 }));
 
 function Registrar({ actions }: { actions: Partial<PlanActions> }) {
@@ -58,10 +58,10 @@ describe("PlanAddSheet", () => {
   });
 
   it("picking Import opens the import sheet and closes this one", async () => {
-    setup(<PlanAddSheet tripId="t1" forkId="f1" chaptersEnabled aiConfigured />);
+    setup(<PlanAddSheet tripId="t1" chaptersEnabled aiConfigured />);
     await userEvent.click(screen.getByRole("button", { name: "Add to the plan" }));
     await userEvent.click(screen.getByRole("button", { name: "Import a booking" }));
-    expect(screen.getByTestId("import-sheet")).toHaveAttribute("data-fork", "f1");
+    expect(screen.getByTestId("import-sheet")).toBeInTheDocument();
     expect(group()).toBeNull();
   });
 

@@ -11,7 +11,7 @@ const DATED = { name: "Rome", arriveDate: "2026-12-15", departDate: "2026-12-22"
 const ROUGH = { name: "Munich", arriveDate: null, departDate: null, pinned: false };
 const FLAGS: StopActionFlags = {
   isFirst: false, isLast: false, isPending: false, moveInFlight: false, isOwner: true,
-  chaptersEnabled: true, canRemind: true, notesCount: 2, filesCount: 1,
+  chaptersEnabled: true, notesCount: 2, filesCount: 1,
   surprise: null, currentUserId: "cam", loneOnDatedTrip: false,
 };
 const keys = (g: ReturnType<typeof buildStopActions>) => g.map((grp) => grp.map((i) => i.key));
@@ -60,13 +60,13 @@ describe("buildStopActions (PLAN.md §7.6)", () => {
     expect(g[0].find((i) => i.key === "down")?.disabled).toBe(true);
   });
 
-  it("drops what the viewer can't do: non-owner, fork, chapters off, no counts", () => {
+  it("drops what the viewer can't do: non-owner, chapters off, no counts", () => {
     const g = buildStopActions(
       DATED,
-      { ...FLAGS, isOwner: false, canRemind: false, chaptersEnabled: false, notesCount: null, filesCount: null },
+      { ...FLAGS, isOwner: false, chaptersEnabled: false, notesCount: null, filesCount: null },
       handlers(),
     );
-    expect(keys(g)).toEqual([["edit", "adjust-dates", "pin", "surprise", "make-rough"]]);
+    expect(keys(g)).toEqual([["edit", "adjust-dates", "pin", "surprise", "make-rough"], ["add-reminder"]]);
   });
 
   it("zero counts read plain Notes / Files", () => {
