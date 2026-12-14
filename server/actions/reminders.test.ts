@@ -672,7 +672,7 @@ describe("notes and about (F8)", () => {
   const STOP_ID = "cst0p00000000000000000001";
   const ROW = { id: "r1", tripId: TRIP_ID, title: "Book table", date: "2026-07-02", notes: null, stopId: STOP_ID, itemId: null, transportId: null, stop: { name: "Lyon" }, item: null, transport: null };
 
-  it("addReminder writes notes and the Item, after checking it is a real-plan Item on this trip and the caller isn't surprised by it", async () => {
+  it("addReminder writes notes and the Item, after checking it is an Item on this trip and the caller isn't surprised by it", async () => {
     itemFindFirstMock.mockResolvedValue({ id: ITEM_ID });
     reminderCreateMock.mockResolvedValue({ id: "r9" });
     const r = await addReminder(TRIP_ID, { title: "Book table", date: "2026-07-02", notes: "  window  ", itemId: ITEM_ID });
@@ -685,7 +685,7 @@ describe("notes and about (F8)", () => {
     });
   });
 
-  it("addReminder writes a real-plan leg on this trip", async () => {
+  it("addReminder writes a leg on this trip", async () => {
     transportFindFirstMock.mockResolvedValue({ id: LEG_ID });
     reminderCreateMock.mockResolvedValue({ id: "r9" });
     await addReminder(TRIP_ID, { title: "Seats", date: "2026-07-02", transportId: LEG_ID });

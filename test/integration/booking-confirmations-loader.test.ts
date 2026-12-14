@@ -68,7 +68,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("loadBookingConfirmationsToAdd 
     await db.trip.deleteMany({ where: { id: { in: [TRIP_ID, PAST_TRIP_ID] } } });
   });
 
-  it("lists Booked real-plan things with no file, ordered by last day, skipping photo-only exclusions", async () => {
+  it("lists Booked things with no file, ordered by last day, skipping photo-only exclusions", async () => {
     const rows = await loadBookingConfirmationsToAdd(TRIP_ID, A);
     expect(rows).toEqual([
       { kind: "ITEM", id: "it-bcl-photo-only", label: "IT Photo only", href: expect.stringContaining("/day/2030-06-02") },

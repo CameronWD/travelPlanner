@@ -173,7 +173,7 @@ describe("WishlistPage — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => 
 });
 
 describe("WishlistPage — old ?plan= links", () => {
-  it("opens the real plan when the address carries an old ?plan= value", async () => {
+  it("opens the Plan when the address carries an old ?plan= value", async () => {
     const props = { params: Promise.resolve({ tripId: "t1" }), searchParams: Promise.resolve({ plan: "fork-1" }) };
     render(await WishlistPage(props));
     expect(stopFindManyMock).toHaveBeenCalledWith(expect.objectContaining({ where: { tripId: "t1" } }));

@@ -226,7 +226,7 @@ describe("CalendarPage — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => 
     expect(dayTitleFindManyMock).toHaveBeenCalledWith(expect.objectContaining({ where: { stopId: { in: ["s1"] } } }));
   });
 
-  it("a real-plan placeholder lands on its day titled Surprise", async () => {
+  it("a placeholder lands on its day titled Surprise", async () => {
     readPlanMock.mockResolvedValue(surprisedRows());
     await renderPage();
     const days = calendarViewsCapture.props!.days as Array<{ dateISO: string; timedItems: Array<{ item: Record<string, unknown> }> }>;

@@ -1,6 +1,7 @@
 /**
  * Everything /trips needs, in one place (spec 2026-09-28-trips-page-carousel).
- * Plain lib module (takes userId from the page's own requireUser). Each trip is judged against its own today (tripTodayISO).
+ * Plain lib module (takes userId from the page's own requireUser). Each trip
+ * is judged against its own today (tripTodayISO).
  */
 import { db } from "@/lib/db";
 import { tripPath } from "@/lib/trip-path";

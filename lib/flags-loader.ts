@@ -423,8 +423,8 @@ function splitFlagsForRows(rows: FlagRows, projection: TripProjection, readyLegs
 
 /**
  * Load a Trip's Flags from just a `tripId`: its own access check, its own
- * `loadFlagRows` read, its own `getTripProjection` round trip. The Summary page does NOT call this — see the file doc comment
- * above.
+ * `loadFlagRows` read, its own `getTripProjection` round trip. The Summary
+ * page does NOT call this — see the file doc comment above.
  *
  * Surprise (ADR 0051): `viewerId` is the Traveller asking (the acting
  * Traveller, for a Claude connection). Accommodations and Items are read

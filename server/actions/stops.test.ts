@@ -407,7 +407,7 @@ describe("applyStopDates ripple findMany", () => {
 });
 
 describe("createStop chapter checks", () => {
-  it("TB-03: createStop refuses a Chapter from another Trip even on the real plan", async () => {
+  it("TB-03: createStop refuses a Chapter from another Trip even on the Plan", async () => {
     chapterFindUniqueMock.mockResolvedValueOnce({ tripId: "trip-OTHER", startDate: null });
     const r = await createStop("trip-1", { mode: "rough", name: "Rome", country: "Italy", nights: 2, chapterId: "ch-other" } as never);
     expect(r).toMatchObject({ success: false, errors: { chapterId: ["Chapter does not belong to this plan"] } });

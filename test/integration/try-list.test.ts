@@ -45,7 +45,7 @@ const OTHER_USER = "it-tl-partner";
 const TRIP_ID = "it-tl-trip";
 const NUREMBERG = "it-tl-nuremberg";
 const IDEA = "it-tl-idea";
-const COPY = "it-tl-copy"; // real-plan placement of IDEA
+const COPY = "it-tl-copy"; // placement of IDEA
 const SURPRISE_COPY = "it-tl-surprise-copy"; // a placement of IDEA that is a live Surprise
 const OTHER = "it-tl-other"; // unrelated
 const listOf = async (id: string) => parseTryList((await db.item.findUnique({ where: { id } }))!.tryList);

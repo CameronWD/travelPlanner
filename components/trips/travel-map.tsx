@@ -9,7 +9,7 @@
  *
  * NEVER "Globe" — that's the separate, cross-trip places-you-want-to-go map
  * (components/globe/globe-map.tsx). This is personal, derived, and shows
- * only real-plan Trips the Traveller is actually on.
+ * only Trips the Traveller is actually on.
  *
  * Client-only (Google's Maps library touches the DOM); loaded via TravelMapLoader
  * (ssr:false), matching components/trip/route-map.tsx / components/globe/

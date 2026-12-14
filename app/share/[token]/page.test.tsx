@@ -1565,7 +1565,7 @@ describe("SharePage — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
     expect(text).toContain("Munich");
   });
 
-  it("a real-plan Surprise Item shows as Surprise at its time, with no title or address", async () => {
+  it("a Surprise Item shows as Surprise at its time, with no title or address", async () => {
     const date = STAGE_TRIPS.before.stops[0].arriveDate;
     loadSurpriseVisibilityMock.mockResolvedValue(
       hiddenVisibility({

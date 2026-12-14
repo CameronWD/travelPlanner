@@ -9,7 +9,7 @@ import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 const MONEY_DUE_WINDOW_DAYS = 14;
 
 /**
- * The sidebar's Money count (spec §B2): real-plan Costs not yet Paid whose Due
+ * The sidebar's Money count (spec §B2): Costs not yet Paid whose Due
  * date is overdue or within 14 days of the Trip's own today. Due dates are
  * "YYYY-MM-DD" strings, so `lte` compares them in date order.
  *

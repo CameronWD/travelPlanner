@@ -195,7 +195,7 @@ beforeEach(() => {
     user: { id: "user-1" },
     membership: { role: "owner" },
   });
-  // Default: accommodation lookup returns a real-plan row
+  // Default: accommodation lookup returns a row
   accFindUniqueMock.mockResolvedValue({ id: "acc-default", tripId: "trip-1" });
   requireOutsideSurpriseMock.mockResolvedValue(null);
 });

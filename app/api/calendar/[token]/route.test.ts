@@ -553,7 +553,7 @@ describe("GET /api/calendar/[token] — Surprise (CONTEXT.md \"Surprise\", ADR 0
     );
   }
 
-  it("reads the real plan as the public: readPlan with no viewer", async () => {
+  it("reads the Plan as the public: readPlan with no viewer", async () => {
     surprised();
     await getBody(ALL_ON);
     expect(readPlanMock).toHaveBeenCalledWith("trip-1", null);
@@ -568,7 +568,7 @@ describe("GET /api/calendar/[token] — Surprise (CONTEXT.md \"Surprise\", ADR 0
     expect(body).not.toContain("Hidden Lane");
   });
 
-  it("a real-plan Surprise Item produces one VEVENT titled Surprise at its time, with no address", async () => {
+  it("a Surprise Item produces one VEVENT titled Surprise at its time, with no address", async () => {
     surprised();
     const body = await getBody(ALL_ON);
     const events = body.split("BEGIN:VEVENT").slice(1);

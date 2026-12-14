@@ -76,7 +76,7 @@ export default async function GlobePage({
 }
 
 /**
- * The just-created Trip's located real-plan Stops, drawn as the Globe's
+ * The just-created Trip's located Stops, drawn as the Globe's
  * `?added=` arrival pins. The `added` id comes straight from the URL, so this
  * only loads a Trip the signed-in user is a member of — an unknown or foreign
  * id silently shows nothing (no error, no leak of another Trip's Stops).

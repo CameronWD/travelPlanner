@@ -182,7 +182,7 @@ describe("Print view — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
     vi.clearAllMocks();
   });
 
-  it("prints a real-plan placeholder as an Item titled Surprise, and never a hidden Stop's notes", async () => {
+  it("prints a placeholder as an Item titled Surprise, and never a hidden Stop's notes", async () => {
     const visibility = hiddenVisibility({
       hiddenStopIds: ["s1"],
       placeholders: [

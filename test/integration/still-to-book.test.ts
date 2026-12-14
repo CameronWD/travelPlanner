@@ -50,7 +50,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Home Still to book (real Postg
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
   });
 
-  it("the planner sees every real-plan thing still to book, soonest book-by first; no idea or Booked leg", async () => {
+  it("the planner sees every thing still to book, soonest book-by first; no idea or Booked leg", async () => {
     const { stillToBook } = await loadHomePlanningData(TRIP_ID, "2027-04-20", "planning", TRIP, OWNER);
     expect(stillToBook.map((r) => r.id)).toEqual(["it-stb-casa", "it-stb-leg", "it-stb-tour", "it-stb-gift", "it-stb-hidden-stay"]);
     expect(stillToBook[1]).toMatchObject({ subtitle: "Book by Sat 1 May · Leaves Sat 5 Jun", href: expect.stringContaining("/day/2027-06-05") });

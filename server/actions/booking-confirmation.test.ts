@@ -41,7 +41,7 @@ describe("setNothingToAttach", () => {
     ["TRANSPORT", "transport", transportUpdateMock],
     ["ACCOMMODATION", "accommodation", accommodationUpdateMock],
     ["ITEM", "item", itemUpdateMock],
-  ] as const)("checks %s access as a real-plan row and writes that table", async (kind, rowKind, updateMock) => {
+  ] as const)("checks %s access as a row and writes that table", async (kind, rowKind, updateMock) => {
     const result = await setNothingToAttach(kind, "row-1", true);
 
     expect(result).toEqual({ success: true });

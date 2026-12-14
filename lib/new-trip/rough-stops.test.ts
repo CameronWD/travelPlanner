@@ -14,7 +14,7 @@ describe("defaultStopNights", () => {
 });
 
 describe("roughStopRows", () => {
-  it("builds rough real-plan rows in order", () => {
+  it("builds rough rows in order", () => {
     const rows = roughStopRows(
       [{ name: "Kyoto", lat: 35, lng: 135.7, countryCode: "JP" }, { name: "Nara", nights: 1 }],
       { startDate: "2026-04-01", endDate: "2026-04-07" },

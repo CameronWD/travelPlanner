@@ -312,7 +312,7 @@ export default async function SharePage({
       : { snacks: [], chips: [] },
   ]);
 
-  // A hidden real-plan Item keeps its slot as "Surprise" (the shared merge,
+  // A hidden Item keeps its slot as "Surprise" (the shared merge,
   // lib/plan-reads.ts), under the same dial and the same hiddenFromShares
   // floor as the real row. Real rows never select hiddenFromShares (the
   // where already holds the floor), so only a placeholder carries the flag.

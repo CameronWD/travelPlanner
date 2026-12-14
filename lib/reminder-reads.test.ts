@@ -208,7 +208,7 @@ describe("readRemindersAbout", () => {
 });
 
 describe("readReminderAboutOptions", () => {
-  it("offers the real plan's Stops, Items and legs the viewer can see, labelled", async () => {
+  it("offers the Plan's Stops, Items and legs the viewer can see, labelled", async () => {
     stopFindManyMock.mockResolvedValue([{ id: "s1", name: "Lyon" }]);
     itemFindManyMock.mockResolvedValue([{ id: "i1", title: "Bouchon" }]);
     transportFindManyMock.mockResolvedValue([

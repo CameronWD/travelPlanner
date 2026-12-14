@@ -171,7 +171,7 @@ describe("Money page — today", () => {
 });
 
 describe("Money page — plan scoping", () => {
-  it("the real plan shows To pay, the paid bar and Add a cost", async () => {
+  it("the Plan shows To pay, the paid bar and Add a cost", async () => {
     await renderPage();
     expect(screen.getByTestId("to-pay-panel")).toHaveAttribute("data-ids", "cost-1");
     expect(screen.getByTestId("paid-bar")).toBeInTheDocument();
@@ -179,7 +179,7 @@ describe("Money page — plan scoping", () => {
     expect(screen.getByTestId("add-cost-round")).toBeInTheDocument();
   });
 
-  it("ignores an old ?plan= value and reads the real plan", async () => {
+  it("ignores an old ?plan= value and reads the Plan", async () => {
     await renderPage({ plan: "fork-9" });
     expect(readPlanMock).toHaveBeenCalledWith("trip-1", "u1");
     expect(screen.getByTestId("to-pay-panel")).toBeInTheDocument();

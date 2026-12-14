@@ -59,7 +59,7 @@ describe("PlanHeaderActions", () => {
     expect(actions.addStop).toHaveBeenCalledTimes(1);
   });
 
-  it("offers Import a booking on the real plan", () => {
+  it("offers Import a booking on the Plan", () => {
     setup(<PlanHeaderActions tripId="t1" chaptersEnabled aiConfigured />);
     expect(screen.getByRole("button", { name: "Import a booking" })).toBeInTheDocument();
   });

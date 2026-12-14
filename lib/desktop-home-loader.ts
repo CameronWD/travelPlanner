@@ -17,7 +17,7 @@
  * and Accommodation reads, so nothing inside a Surprise hidden from the
  * viewer leaves the database. Costs are read whole: money stays in the totals
  * (CONTEXT.md Surprise), and only the lines (upcoming payments) drop the
- * Costs owned by hidden Items and Accommodation. Their hidden real-plan Items
+ * Costs owned by hidden Items and Accommodation. Their hidden Items
  * join as placeholders, so the slot still counts. Flags skip the hidden Stops. The planner's own Surprises
  * whose day has come become the reveal nudge (CONTEXT.md Surprise).
  */
@@ -133,7 +133,7 @@ interface HomeChapter {
 export interface HomePlanningData {
   /** Dated Stops, canonical plan order (ADR 0038). */
   datedStops: HomeDatedStop[];
-  /** Every real-plan Stop (dated + rough), canonical plan order. */
+  /** Every Stop (dated + rough), canonical plan order. */
   planStops: HomePlanStop[];
   datedChapters: HomeChapter[];
   /** Rough (date-less) Chapters — 0 when Chapters are off, and while Travelling (not read). */
@@ -162,7 +162,7 @@ async function load(
   // as "nothing to nudge".
   const nudgesShown = phase !== "travelling";
 
-  // One wave (spec 2026-10-06 §C): every real-plan Stop in ONE read — the
+  // One wave (spec 2026-10-06 §C): every Stop in ONE read — the
   // dated list, the rough count and plan order all come from it — and the
   // projection below reuses these rows instead of reading them again.
   const [
@@ -282,7 +282,7 @@ async function load(
     visibility: v,
   });
   const base = tripPath(slug);
-  // A hidden real-plan Item still holds its slot: a placeholder titled
+  // A hidden Item still holds its slot: a placeholder titled
   // "Surprise", with its date and times only.
   const items = [
     ...itemRows.map(withOpeningHours),

@@ -189,7 +189,7 @@ describe("PhasePlanning plan queries", () => {
     });
   }
 
-  it("reads every real-plan Stop once — dated, rough count and plan order all come from it (spec 2026-10-06 §C)", async () => {
+  it("reads every Stop once — dated, rough count and plan order all come from it (spec 2026-10-06 §C)", async () => {
     await renderPlanning();
     expect(stopFindManyMock).toHaveBeenCalledTimes(1);
     expect(stopFindManyMock.mock.calls[0][0]).toEqual(expect.objectContaining({ where: { tripId: "trip-1" } }));

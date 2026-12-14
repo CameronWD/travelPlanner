@@ -35,7 +35,7 @@ export default async function CalendarPage({
   const v = rows.visibility;
 
   // Hidden Stops keep their shell; every Stop and dated Item carries its
-  // Surprise view for the badge, and a hidden real-plan Item shows as a
+  // Surprise view for the badge, and a hidden Item shows as a
   // placeholder titled "Surprise" on its date and time (all applied by
   // readPlan already) — a dated calendar has no place for rough Stops or
   // undated Items.
@@ -187,7 +187,7 @@ export default async function CalendarPage({
 
     // Day titles (CONTEXT.md "Day title", Task 5, spec §H) — shown under the
     // date on both the agenda and month views, truncated; not in the Calendar
-    // feed. `stops` above is already dated + real-plan scoped; a hidden
+    // feed. `stops` above is already dated + scoped; a hidden
     // Surprise Stop's titles are inside it, so its rows are never read.
     const hiddenStopIds = new Set(v.hiddenStopIds);
     const dayTitles = Object.fromEntries(

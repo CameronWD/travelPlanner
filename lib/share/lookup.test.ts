@@ -61,7 +61,7 @@ describe("findShareLink", () => {
 });
 
 describe("loadShareStops", () => {
-  it("reads real-plan stops, never notes, and orders them canonically", async () => {
+  it("reads stops, never notes, and orders them canonically", async () => {
     findMany.mockResolvedValue([
       { id: "b", name: "B", country: null, lat: 1, lng: 1, timezone: null, arriveDate: "2026-01-05", departDate: "2026-01-06", nights: null, sortOrder: 0 },
       { id: "a", name: "A", country: "X", lat: 2, lng: 2, timezone: "Europe/Paris", arriveDate: "2026-01-01", departDate: "2026-01-05", nights: null, sortOrder: 1 },

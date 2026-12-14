@@ -34,7 +34,7 @@ describe("/globe", () => {
     expect(viewProps).toHaveBeenCalledWith(expect.objectContaining({ arrival: null }));
     expect(stopFind).not.toHaveBeenCalled();
   });
-  it("?added= a trip you're on: its located real-plan stops, in order", async () => {
+  it("?added= a trip you're on: its located stops, in order", async () => {
     await page({ added: "t9" });
     expect(memberFind).toHaveBeenCalledWith({
       where: { tripId: "t9", userId: "u1", trip: { deletedAt: null } },

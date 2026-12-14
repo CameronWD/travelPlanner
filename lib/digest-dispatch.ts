@@ -136,7 +136,7 @@ export async function collectDigestInput(opts: {
 
   // Surprise (ADR 0051): known before any read it filters, so a surprised
   // recipient's hidden Items, Stays, Reminders and due payments never leave
-  // the database. A hidden real-plan Item keeps its slot as "Surprise".
+  // the database. A hidden Item keeps its slot as "Surprise".
   const v = await loadSurpriseVisibility(tripId, userId);
 
   const phase = computeTripPhase({
@@ -555,7 +555,7 @@ async function collectSchedule(args: {
       })),
   ];
 
-  // A hidden real-plan Item keeps its slot as "Surprise" (CONTEXT.md
+  // A hidden Item keeps its slot as "Surprise" (CONTEXT.md
   // **Surprise**), merged in the query's own order: timed by start, untimed last.
   const placeholders = v.placeholderItems
     .filter((p) => p.date === targetDate)

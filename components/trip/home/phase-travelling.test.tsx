@@ -1142,7 +1142,7 @@ describe("PhaseTravelling — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
     loadSurpriseVisibilityMock.mockImplementation(async () => NO_SURPRISES);
   });
 
-  it("a hidden real-plan Item joins the itinerary as a placeholder titled Surprise", async () => {
+  it("a hidden Item joins the itinerary as a placeholder titled Surprise", async () => {
     const { hiddenVisibility, placeholderItem } = await import("@/test/helpers/surprise-visibility");
     loadSurpriseVisibilityMock.mockResolvedValueOnce(
       hiddenVisibility({

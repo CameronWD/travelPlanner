@@ -9,7 +9,7 @@
  * `viewerId` alongside the Trip read, before the wave, and its fragments go into every Item,
  * Accommodation, Attachment and Day title read, so nothing inside a Surprise
  * hidden from the viewer leaves the database. Stops keep their shell with
- * their Surprise view; a hidden dated real-plan Item joins as a placeholder
+ * their Surprise view; a hidden dated Item joins as a placeholder
  * titled "Surprise". Done once per read, so every date assembled from these
  * rows is masked the same way.
  *
@@ -42,7 +42,7 @@ export interface DayReadContext {
   /** `trip.endDate`, or the start when the Trip has none. */
   endDate: string;
   visibility: SurpriseVisibility;
-  /** The dated real-plan Stops, unmasked, as soon as they land — for a read that needs the Trip's today. */
+  /** The dated Stops, unmasked, as soon as they land — for a read that needs the Trip's today. */
   stopRows: Promise<DayStopRow[]>;
 }
 

@@ -37,7 +37,7 @@ export async function GET(
   // Surprise (CONTEXT.md, ADR 0051): one subscription per Trip with no viewer
   // identity, so a null viewer is surprised by every live Surprise and the
   // inside stays out of the feed for everyone until the reveal. A hidden
-  // real-plan Item keeps its slot as an event titled "Surprise".
+  // Item keeps its slot as an event titled "Surprise".
   //
   // The feed row above already proves the Trip exists and is not deleted, so
   // readPlan's notFound() (a Next 404 from a Route Handler) cannot fire here;

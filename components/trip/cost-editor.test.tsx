@@ -326,7 +326,7 @@ describe("CostEditor", () => {
     );
   });
 
-  it("files a new cost on the real plan", async () => {
+  it("files a new cost on the Plan", async () => {
     const user = userEvent.setup();
     render(<CostEditor {...baseProps} />);
 

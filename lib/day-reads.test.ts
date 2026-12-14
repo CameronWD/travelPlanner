@@ -147,7 +147,7 @@ describe("readDayRows (card 3.M)", () => {
     expect(seen[0]).toEqual({ tripId: "trip-1", start: "2026-12-04", end: "2026-12-10", where: NO_SURPRISES.where });
   });
 
-  it("Surprise: a hidden Stop keeps its shell with its view; a hidden dated real-plan Item becomes a placeholder; an undated one does not", async () => {
+  it("Surprise: a hidden Stop keeps its shell with its view; a hidden dated Item becomes a placeholder; an undated one does not", async () => {
     loadSurpriseVisibilityMock.mockResolvedValue(
       hiddenVisibility({
         viewerId: "u-1",
