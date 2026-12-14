@@ -2596,7 +2596,7 @@ describe("TransportFormDialog: a drive's Travel time", () => {
     vi.mocked(driveTimeForEnds).mockResolvedValue(REAL);
     render(<TransportFormDialog {...fixtureProps} transport={savedDrive} />);
     expect(await screen.findByText("About 1h 12m · 95 km by road. Your times allow 1h.")).toBeInTheDocument();
-    expect(driveTimeForEnds).toHaveBeenCalledWith("trip-1", null, { stopId: "bne" }, { stopId: "twd" });
+    expect(driveTimeForEnds).toHaveBeenCalledWith("trip-1", { stopId: "bne" }, { stopId: "twd" });
   });
 
   it("Set arrival fills the arrival in its own zone and saving sends it", async () => {
@@ -2698,7 +2698,7 @@ describe("TransportFormDialog: a drive's Travel time", () => {
     await waitFor(() => expect(driveTimeForEnds).toHaveBeenCalledTimes(1));
     await openComboboxAndSelectStop(user, "^To:", "Gold Coast");
     expect(await screen.findByText("About 1h · 80 km by road")).toBeInTheDocument();
-    expect(driveTimeForEnds).toHaveBeenLastCalledWith("trip-1", null, { stopId: "bne" }, { stopId: "gcs" });
+    expect(driveTimeForEnds).toHaveBeenLastCalledWith("trip-1", { stopId: "bne" }, { stopId: "gcs" });
     await act(async () => answerFirst(REAL));
     expect(screen.getByText("About 1h · 80 km by road")).toBeInTheDocument();
     expect(screen.queryByText(/95 km/)).toBeNull();
@@ -2717,7 +2717,7 @@ describe("TransportFormDialog: a drive's Travel time", () => {
 
   it("a Stop end with its own saved point is looked up at that point", async () => {
     render(<TransportFormDialog {...fixtureProps} transport={{ ...savedDrive, depPlace: "Roma Street", depLat: -27.466, depLng: 153.019 }} />);
-    await waitFor(() => expect(driveTimeForEnds).toHaveBeenCalledWith("trip-1", null, { lat: -27.466, lng: 153.019 }, { stopId: "twd" }));
+    await waitFor(() => expect(driveTimeForEnds).toHaveBeenCalledWith("trip-1", { lat: -27.466, lng: 153.019 }, { stopId: "twd" }));
   });
 
   it("a rejected lookup shows no line", async () => {
@@ -3057,7 +3057,7 @@ describe("TransportFormDialog: a ready leg (J3)", () => {
   it("looks up the Travel time between the point and Home", async () => {
     render(<TransportFormDialog {...props} defaultReady={{ ...home, mode: "WALK" }} />);
     await waitFor(() =>
-      expect(driveTimeForEnds).toHaveBeenCalledWith("trip-1", null, { lat: -33.9399, lng: 151.1753 }, { home: true }, "WALK"),
+      expect(driveTimeForEnds).toHaveBeenCalledWith("trip-1", { lat: -33.9399, lng: 151.1753 }, { home: true }, "WALK"),
     );
   });
 });

@@ -41,10 +41,9 @@ const {
       user: { id: "user-1" },
       membership: { role: "owner" },
     }),
-    requirePlanAccessMock: vi.fn(async (_tripId: string, forkId?: string | null) => ({
+    requirePlanAccessMock: vi.fn(async () => ({
       user: { id: "user-1" },
       membership: { role: "owner" },
-      plan: forkId ?? null,
     })),
     revalidateTripMock: vi.fn(),
     costFindUniqueMock: vi.fn(),
@@ -158,43 +157,6 @@ afterEach(() => {
 // ---------------------------------------------------------------------------
 // createCost
 // ---------------------------------------------------------------------------
-
-describe("plan-scope: createCost with forkId", () => {
-  it("creates a cost in the given fork and writes forkId on the row", async () => {
-    tripFindUniqueMock.mockResolvedValue({ homeCurrency: "AUD" });
-    resolveRateForTripMock.mockResolvedValue({ rate: 1, persist: null });
-    costCreateMock.mockResolvedValue({ id: "cost-9" });
-
-    const result = await createCost("trip-1", VALID_OTHER_INPUT, "fork-9");
-
-    expect(result.success).toBe(true);
-    expect(costCreateMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ forkId: "fork-9" }),
-      }),
-    );
-  });
-
-  it("writes forkId: null on create when no forkId is passed (real plan)", async () => {
-    tripFindUniqueMock.mockResolvedValue({ homeCurrency: "AUD" });
-    resolveRateForTripMock.mockResolvedValue({ rate: 1, persist: null });
-    costCreateMock.mockResolvedValue({ id: "cost-1" });
-
-    await createCost("trip-1", VALID_OTHER_INPUT);
-
-    expect(costCreateMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ forkId: null }),
-      }),
-    );
-  });
-
-  it("Review Focus 1: a forkId that is not this Trip's Fork is not found, nothing written", async () => {
-    requirePlanAccessMock.mockRejectedValueOnce(new Error("NEXT_HTTP_ERROR_FALLBACK;404"));
-    await expect(createCost("trip-1", VALID_OTHER_INPUT, "fork-x")).rejects.toThrow(/404/);
-    expect(costCreateMock).not.toHaveBeenCalled();
-  });
-});
 
 describe("createCost — Settlement", () => {
   it("persists settlement ON_TRIP when chosen", async () => {
@@ -349,7 +311,7 @@ describe("createCost", () => {
 
     await createCost("trip-99", VALID_TRANSPORT_INPUT);
 
-    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-99", undefined);
+    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-99");
     expectAccessCheckedBeforeWrite(requirePlanAccessMock, costCreateMock);
   });
 
@@ -669,7 +631,7 @@ describe("updateCost", () => {
 });
 
 describe("updateCost (PATCH, ADR 0075)", () => {
-  const paidRow = { id: "c1", tripId: "trip-1", forkId: null, costMinor: 12000, currency: "EUR", paidMinor: 12000, paidAt: new Date("2026-04-01T00:00:00Z"), dueDate: null, ownerType: "OTHER", ownerId: null, label: "Museum pass", category: "Activities", settlement: "BEFORE" };
+  const paidRow = { id: "c1", tripId: "trip-1", costMinor: 12000, currency: "EUR", paidMinor: 12000, paidAt: new Date("2026-04-01T00:00:00Z"), dueDate: null, ownerType: "OTHER", ownerId: null, label: "Museum pass", category: "Activities", settlement: "BEFORE" };
 
   function seedWriteMocks() {
     tripFindUniqueMock.mockResolvedValue({ homeCurrency: "AUD" });
@@ -695,7 +657,7 @@ describe("updateCost (PATCH, ADR 0075)", () => {
   });
 
   it("P3-3 still clears a history paid amount when an unpaid Cost changes currency", async () => {
-    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "trip-1", forkId: null, costMinor: 12000, currency: "EUR", paidMinor: 9000, paidAt: null, dueDate: null, ownerType: "OTHER", ownerId: null, label: "Pass", category: null, settlement: "BEFORE" });
+    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "trip-1", costMinor: 12000, currency: "EUR", paidMinor: 9000, paidAt: null, dueDate: null, ownerType: "OTHER", ownerId: null, label: "Pass", category: null, settlement: "BEFORE" });
     seedWriteMocks();
     await updateCost("c1", { currency: "GBP" });
     expect(costUpdateMock).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ currency: "GBP", paidMinor: null }) }));
@@ -790,22 +752,11 @@ describe("updateCost — activity", () => {
 });
 
 // ---------------------------------------------------------------------------
-// fork-silent: activity must NOT fire for fork-scoped mutations
+// activity is recorded for each mutation
 // ---------------------------------------------------------------------------
 
-describe("fork-silent: createCost in a fork does NOT record activity", () => {
-  it("does not call recordActivity when forkId is set (fork-scoped create)", async () => {
-    transportFindUniqueMock.mockResolvedValue({ tripId: "trip-1" });
-    tripFindUniqueMock.mockResolvedValue({ homeCurrency: "AUD" });
-    resolveRateForTripMock.mockResolvedValue({ rate: 1, persist: null });
-    costCreateMock.mockResolvedValue({ id: "fc-cost-1" });
-
-    await createCost("trip-1", VALID_TRANSPORT_INPUT, "fork-x");
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
-  it("DOES call recordActivity when forkId is null (real-plan create)", async () => {
+describe("createCost records activity", () => {
+  it("records activity on create", async () => {
     transportFindUniqueMock.mockResolvedValue({ tripId: "trip-1" });
     tripFindUniqueMock.mockResolvedValue({ homeCurrency: "AUD" });
     resolveRateForTripMock.mockResolvedValue({ rate: 1, persist: null });
@@ -819,25 +770,11 @@ describe("fork-silent: createCost in a fork does NOT record activity", () => {
   });
 });
 
-describe("fork-silent: updateCost in a fork does NOT record activity", () => {
-  it("does not call recordActivity when cost.forkId is non-null (fork-scoped update)", async () => {
+describe("updateCost records activity", () => {
+  it("records activity on update", async () => {
     costFindUniqueMock
-      .mockResolvedValueOnce({ id: "fc-cost-2", tripId: "trip-1", forkId: "fork-x" }) // requireCostAccess
-      .mockResolvedValueOnce({ id: "fc-cost-2", tripId: "trip-1", forkId: "fork-x", costMinor: 5000, currency: "AUD" }); // before-row
-    transportFindUniqueMock.mockResolvedValue({ tripId: "trip-1" });
-    tripFindUniqueMock.mockResolvedValue({ homeCurrency: "AUD" });
-    resolveRateForTripMock.mockResolvedValue({ rate: 1, persist: null });
-    costUpdateMock.mockResolvedValue({ id: "fc-cost-2", costMinor: 6000, currency: "AUD" });
-
-    await updateCost("fc-cost-2", VALID_TRANSPORT_INPUT);
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
-  it("DOES call recordActivity when cost.forkId is null (real-plan update)", async () => {
-    costFindUniqueMock
-      .mockResolvedValueOnce({ id: "rc-cost-2", tripId: "trip-1", forkId: null }) // requireCostAccess
-      .mockResolvedValueOnce({ id: "rc-cost-2", tripId: "trip-1", forkId: null, costMinor: 5000, currency: "AUD" }); // before-row
+      .mockResolvedValueOnce({ id: "rc-cost-2", tripId: "trip-1" }) // requireCostAccess
+      .mockResolvedValueOnce({ id: "rc-cost-2", tripId: "trip-1", costMinor: 5000, currency: "AUD" }); // before-row
     transportFindUniqueMock.mockResolvedValue({ tripId: "trip-1" });
     tripFindUniqueMock.mockResolvedValue({ homeCurrency: "AUD" });
     resolveRateForTripMock.mockResolvedValue({ rate: 1, persist: null });
@@ -857,7 +794,7 @@ describe("fork-silent: updateCost in a fork does NOT record activity", () => {
 
 describe("markCostPaid", () => {
   it("rejects a non-integer amount without touching the database", async () => {
-    costFindUniqueMock.mockResolvedValueOnce({ id: "c1", tripId: "t1", forkId: null });
+    costFindUniqueMock.mockResolvedValueOnce({ id: "c1", tripId: "t1" });
 
     const result = await markCostPaid("c1", Number.NaN, "2026-06-04");
 
@@ -866,7 +803,7 @@ describe("markCostPaid", () => {
   });
 
   it("rejects a negative amount without touching the database", async () => {
-    costFindUniqueMock.mockResolvedValueOnce({ id: "c1", tripId: "t1", forkId: null });
+    costFindUniqueMock.mockResolvedValueOnce({ id: "c1", tripId: "t1" });
 
     const result = await markCostPaid("c1", -100, "2026-06-04");
 
@@ -875,7 +812,7 @@ describe("markCostPaid", () => {
   });
 
   it("rejects a paid amount above the int cap with a field error", async () => {
-    costFindUniqueMock.mockResolvedValueOnce({ id: "cost-1", tripId: "trip-1", forkId: null });
+    costFindUniqueMock.mockResolvedValueOnce({ id: "cost-1", tripId: "trip-1" });
 
     const r = await markCostPaid("cost-1", 2_147_483_648, "2026-08-14");
 
@@ -884,7 +821,7 @@ describe("markCostPaid", () => {
   });
 
   it("rejects an empty or malformed paidAt without touching the database", async () => {
-    costFindUniqueMock.mockResolvedValueOnce({ id: "c1", tripId: "t1", forkId: null });
+    costFindUniqueMock.mockResolvedValueOnce({ id: "c1", tripId: "t1" });
 
     const result = await markCostPaid("c1", 34000, "");
 
@@ -896,7 +833,7 @@ describe("markCostPaid", () => {
   });
 
   it("accepts a genuine zero amount", async () => {
-    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "t1", forkId: null });
+    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "t1" });
     costUpdateMock.mockResolvedValue({ id: "c1", tripId: "t1", label: null, paidMinor: 0 });
 
     const result = await markCostPaid("c1", 0, "2026-06-04");
@@ -918,7 +855,7 @@ describe("markCostPaid", () => {
   });
 
   it("writes the paid amount and date", async () => {
-    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "t1", forkId: null });
+    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "t1" });
     costUpdateMock.mockResolvedValue({ id: "c1", tripId: "t1", label: null, paidMinor: 34000 });
 
     const result = await markCostPaid("c1", 34000, "2026-06-04");
@@ -931,7 +868,7 @@ describe("markCostPaid", () => {
   });
 
   it("access-checks via requireTripAccess", async () => {
-    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "trip-42", forkId: null });
+    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "trip-42" });
     costUpdateMock.mockResolvedValue({ id: "c1", tripId: "trip-42", label: null });
 
     await markCostPaid("c1", 34000, "2026-06-04");
@@ -941,7 +878,7 @@ describe("markCostPaid", () => {
   });
 
   it("revalidates the trip's money scope", async () => {
-    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "trip-1", forkId: null });
+    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "trip-1" });
     costUpdateMock.mockResolvedValue({ id: "c1", tripId: "trip-1", label: null });
 
     await markCostPaid("c1", 34000, "2026-06-04");
@@ -950,7 +887,7 @@ describe("markCostPaid", () => {
   });
 
   it("records UPDATED activity after a successful mark-paid", async () => {
-    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "trip-1", forkId: null });
+    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "trip-1" });
     costUpdateMock.mockResolvedValue({ id: "c1", tripId: "trip-1", label: "Hotel Ibis", paidMinor: 34000 });
 
     await markCostPaid("c1", 34000, "2026-06-04");
@@ -960,19 +897,11 @@ describe("markCostPaid", () => {
     );
   });
 
-  it("does not record activity when marking paid inside a fork (fork-silent)", async () => {
-    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "trip-1", forkId: "fork-x" });
-    costUpdateMock.mockResolvedValue({ id: "c1", tripId: "trip-1", label: "Hotel Ibis", paidMinor: 34000 });
-
-    await markCostPaid("c1", 34000, "2026-06-04");
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
 });
 
 describe("markCostUnpaid", () => {
   it("clears the paid date but leaves the amount as history", async () => {
-    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "t1", forkId: null });
+    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "t1" });
     costUpdateMock.mockResolvedValue({ id: "c1", tripId: "t1", label: null });
 
     const result = await markCostUnpaid("c1");
@@ -994,7 +923,7 @@ describe("markCostUnpaid", () => {
   });
 
   it("access-checks via requireTripAccess", async () => {
-    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "trip-42", forkId: null });
+    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "trip-42" });
     costUpdateMock.mockResolvedValue({ id: "c1", tripId: "trip-42", label: null });
 
     await markCostUnpaid("c1");
@@ -1004,7 +933,7 @@ describe("markCostUnpaid", () => {
   });
 
   it("revalidates the trip's money scope", async () => {
-    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "trip-1", forkId: null });
+    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "trip-1" });
     costUpdateMock.mockResolvedValue({ id: "c1", tripId: "trip-1", label: null });
 
     await markCostUnpaid("c1");
@@ -1013,7 +942,7 @@ describe("markCostUnpaid", () => {
   });
 
   it("records UPDATED activity after a successful un-mark", async () => {
-    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "trip-1", forkId: null });
+    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "trip-1" });
     costUpdateMock.mockResolvedValue({ id: "c1", tripId: "trip-1", label: "Hotel Ibis" });
 
     await markCostUnpaid("c1");
@@ -1023,31 +952,12 @@ describe("markCostUnpaid", () => {
     );
   });
 
-  it("does not record activity when un-marking inside a fork (fork-silent)", async () => {
-    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "trip-1", forkId: "fork-x" });
-    costUpdateMock.mockResolvedValue({ id: "c1", tripId: "trip-1", label: "Hotel Ibis" });
-
-    await markCostUnpaid("c1");
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
 });
 
-describe("fork-silent: deleteCost in a fork does NOT record activity", () => {
-  it("does not call recordActivity when cost.forkId is non-null (fork-scoped delete)", async () => {
+describe("deleteCost records activity", () => {
+  it("records activity on delete", async () => {
     costFindUniqueMock
-      .mockResolvedValueOnce({ id: "fc-cost-3", tripId: "trip-1", forkId: "fork-x" }) // requireCostAccess
-      .mockResolvedValueOnce({ label: "Hotel" }); // doomed label
-    costDeleteMock.mockResolvedValue({});
-
-    await deleteCost("fc-cost-3");
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
-  it("DOES call recordActivity when cost.forkId is null (real-plan delete)", async () => {
-    costFindUniqueMock
-      .mockResolvedValueOnce({ id: "rc-cost-3", tripId: "trip-1", forkId: null }) // requireCostAccess
+      .mockResolvedValueOnce({ id: "rc-cost-3", tripId: "trip-1" }) // requireCostAccess
       .mockResolvedValueOnce({ label: "Hotel" }); // doomed label
     costDeleteMock.mockResolvedValue({});
 
@@ -1093,7 +1003,7 @@ describe("Surprise write guard", () => {
   });
 
   it("markCostPaid refuses a surprised viewer before the write", async () => {
-    costFindUniqueMock.mockResolvedValue({ id: "cost-1", tripId: "trip-1", forkId: null, ownerType: "ITEM", ownerId: "item-1" });
+    costFindUniqueMock.mockResolvedValue({ id: "cost-1", tripId: "trip-1", ownerType: "ITEM", ownerId: "item-1" });
     requireOutsideSurpriseMock.mockRejectedValue(new Error("NEXT_NOT_FOUND"));
 
     await expect(markCostPaid("cost-1", 1000, "2026-06-01")).rejects.toThrow("NEXT_NOT_FOUND");
@@ -1103,7 +1013,7 @@ describe("Surprise write guard", () => {
 
   it("passes the Surprise root to the Activity record on delete", async () => {
     costFindUniqueMock
-      .mockResolvedValueOnce({ id: "cost-1", tripId: "trip-1", forkId: null, ownerType: "ITEM", ownerId: "item-1" })
+      .mockResolvedValueOnce({ id: "cost-1", tripId: "trip-1", ownerType: "ITEM", ownerId: "item-1" })
       .mockResolvedValueOnce({ label: "Tickets" });
     costDeleteMock.mockResolvedValue({});
     requireOutsideSurpriseMock.mockResolvedValue({ type: "ITEM", id: "item-1" });
@@ -1116,22 +1026,12 @@ describe("Surprise write guard", () => {
   });
 });
 
-describe("What-if plans hidden", () => {
-  it("markCostPaid and markCostUnpaid treat a Fork's Cost as missing and write nothing", async () => {
-    costFindUniqueMock.mockResolvedValue({ id: "c1", tripId: "t1", forkId: "fork-1", ownerType: "OTHER", ownerId: null });
-
-    expect(await markCostPaid("c1", 1000, "2026-06-04")).toEqual({ success: false, errors: { _: ["Cost not found"] } });
-    expect(await markCostUnpaid("c1")).toEqual({ success: false, errors: { _: ["Cost not found"] } });
-    expect(costUpdateMock).not.toHaveBeenCalled();
-  });
-});
-
 // ---------------------------------------------------------------------------
 // Refunds
 // ---------------------------------------------------------------------------
 
 describe("Refund actions", () => {
-  const paidCost = { id: "c1", tripId: "t1", forkId: null, paidMinor: 20000, paidAt: new Date("2026-06-01"), refundMinor: null, refundedAt: null };
+  const paidCost = { id: "c1", tripId: "t1", paidMinor: 20000, paidAt: new Date("2026-06-01"), refundMinor: null, refundedAt: null };
   const refundedCost = { ...paidCost, refundMinor: 5000 };
 
   afterEach(() => {
@@ -1258,7 +1158,7 @@ describe("the paid currency", () => {
   const refused = { success: false, errors: { paidCurrency: [PAID_CURRENCY_MESSAGE] } };
   const paidInput = { costMinor: 55000, currency: "EUR", paidMinor: 90512, paidAt: "2026-06-01", ownerType: "OTHER" as const, label: "Hotel" };
   const eurRow = {
-    id: "c1", tripId: "trip-1", forkId: null, costMinor: 55000, currency: "EUR", paidMinor: 90512, paidAt: new Date("2026-06-01T00:00:00Z"),
+    id: "c1", tripId: "trip-1", costMinor: 55000, currency: "EUR", paidMinor: 90512, paidAt: new Date("2026-06-01T00:00:00Z"),
     paidCurrency: "AUD", refundMinor: null, refundedAt: null, dueDate: null, ownerType: "OTHER", ownerId: null, label: "Hotel", category: null, settlement: "BEFORE",
   };
 

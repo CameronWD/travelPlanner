@@ -466,7 +466,7 @@ export function registerBookingsWriteTools(server: McpServer): void {
       runWrite(
         "update_cost",
         async () => {
-          const { row } = await requireRowAccess("cost", costId, { realPlanOnly: true });
+          const { row } = await requireRowAccess("cost", costId);
           if (patch.ownerType !== undefined || patch.ownerId !== undefined) {
             const kind = realPlanKindForOwner(patch.ownerType ?? row.ownerType);
             const ownerId = patch.ownerId ?? row.ownerId;

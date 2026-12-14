@@ -244,7 +244,7 @@ export function registerTripStopWriteTools(server: McpServer): void {
           await requireRealPlanRows([["stop", afterStopId]]);
           await requireTripAccess(tripId);
           await stops.start(tripId);
-          return createStop(tripId, input, undefined, afterStopId ?? null);
+          return createStop(tripId, input, afterStopId ?? null);
         },
         async (done) => ({ ...(await stops.stopAndShifted(done.id!)), ...conflictsOf(done) }),
       );

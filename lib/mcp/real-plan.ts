@@ -20,7 +20,7 @@ export type RealPlanKind = Extract<RowKind, "stop" | "item" | "chapter" | "accom
 
 /** Throws `notFound()` unless `id` is a real-plan row of `kind` on a Trip the acting Traveller can access. */
 export async function requireRealPlanRow(kind: RealPlanKind, id: string): Promise<{ tripId: string }> {
-  const { row } = await requireRowAccess(kind, id, { realPlanOnly: true });
+  const { row } = await requireRowAccess(kind, id);
   return { tripId: row.tripId };
 }
 

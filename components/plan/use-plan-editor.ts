@@ -98,7 +98,6 @@ export function usePlanEditor({ tripId, rows }: { tripId: string; rows: PlanRows
       undo: async (w: Write, r: UndoableSuccess<Placed>) => {
         const res = await restoreStops(
           touchedPlacements(settledRows(w, r).stops, w.pre.stops),
-          null,
           r.payload ? undoPayloadFor(r.payload) : undefined,
         );
         if (res.success) dispatch({ type: "settle" });
@@ -161,7 +160,7 @@ export function usePlanEditor({ tripId, rows }: { tripId: string; rows: PlanRows
       pre: s.rows,
       optimistic: cmd.rows,
       before: cmd.before,
-      call: () => reorderStops(tripId, cmd.request.items, null, cmd.request.movedStopIds),
+      call: () => reorderStops(tripId, cmd.request.items, cmd.request.movedStopIds),
       movedName: active.arriveDate !== null ? a.movedName : null,
     });
   }
@@ -178,12 +177,12 @@ export function usePlanEditor({ tripId, rows }: { tripId: string; rows: PlanRows
       call:
         stopItems === null
           // Dated: one call rebuilds the stop order and reflows (ADR 0021).
-          ? () => reorderChapters(tripId, chapterIds, null, movedChapterId)
+          ? () => reorderChapters(tripId, chapterIds, movedChapterId)
           // Rough: the chapter order, then the stop order; no dates move.
           : async () => {
             const c = await reorderChapters(tripId, chapterIds);
             if (!c.success) return c;
-            return reorderStops(tripId, stopItems, null, []);
+            return reorderStops(tripId, stopItems, []);
           },
       movedName: stopItems === null ? a.movedName : null,
     });

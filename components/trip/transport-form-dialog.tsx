@@ -813,7 +813,7 @@ function TransportForm({
     let current = true;
     const [legMode, from, to] = JSON.parse(driveKey) as ["CAR" | "WALK", DriveEnd, DriveEnd];
     React.startTransition(async () => {
-      const drive = await driveTimeForEnds(tripId, null, from, to, ...(legMode === "WALK" ? (["WALK"] as const) : [])).catch(() => null);
+      const drive = await driveTimeForEnds(tripId, from, to, ...(legMode === "WALK" ? (["WALK"] as const) : [])).catch(() => null);
       if (current) setDriveReply({ key: driveKey, drive });
     });
     return () => {

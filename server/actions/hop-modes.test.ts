@@ -14,9 +14,8 @@ vi.mock("@/lib/db", () => ({ db: { hopMode: { upsert: upsertMock, deleteMany: de
 import { setHopMode } from "./hop-modes";
 
 function rowsOn(trips: Record<string, string>) {
-  requireRowAccessMock.mockImplementation(async (_kind: string, id: string, opts: unknown) => {
+  requireRowAccessMock.mockImplementation(async (_kind: string, id: string) => {
     if (!(id in trips)) throw new Error("NOT_FOUND");
-    expect(opts).toEqual({ realPlanOnly: true });
     return { row: { id, tripId: trips[id] }, user: { id: "user-1" } };
   });
 }

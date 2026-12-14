@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectAccessCheckedBeforeWrite } from "@/test/helpers/access-order";
-import { stop } from "@/test/builders";
 
 /**
  * Tests for the stops server actions.
@@ -51,7 +50,7 @@ const {
   const stopFindFirstMock = vi.fn();
   const stopFindUniqueMock = vi.fn();
   const stopFindManyMock = vi.fn();
-  // shiftStopPayloadTx reads the re-dated Stop's own plan (tripId/forkId) to
+  // shiftStopPayloadTx reads the re-dated Stop's own Trip (tripId) to
   // load the Stops that cover each day (ADR 0055). Kept separate from
   // `stopFindUniqueMock` so it never consumes the `mockResolvedValueOnce`
   // queues the actions' own `before` reads rely on.
@@ -113,10 +112,9 @@ const {
       user: { id: "user-1" },
       membership: { role: "owner" },
     }),
-    requirePlanAccessMock: vi.fn(async (_tripId: string, forkId?: string | null) => ({
+    requirePlanAccessMock: vi.fn(async () => ({
       user: { id: "user-1" },
       membership: { role: "owner" },
-      plan: forkId ?? null,
     })),
     revalidateTripMock: vi.fn(),
     geocodePlaceDetailedMock: vi.fn().mockResolvedValue({ lat: 1, lng: 2, city: "Tokyo", country: "Japan", countryCode: "jp", name: "Tokyo" }),
@@ -334,13 +332,13 @@ beforeEach(() => {
   });
   // Default: nothing is inside a live Surprise.
   requireOutsideSurpriseMock.mockResolvedValue(null);
-  // Default: chapter lookup returns a real-plan chapter (forkId null)
-  chapterFindUniqueMock.mockResolvedValue({ id: "ch-1", tripId: "trip-1", forkId: null });
+  // Default: chapter lookup returns a chapter on the trip
+  chapterFindUniqueMock.mockResolvedValue({ id: "ch-1", tripId: "trip-1" });
   // Default: stop.findMany returns no rows (individual tests override as needed).
   stopFindManyMock.mockResolvedValue([]);
   // Default: the in-tx stop.findUnique (shiftStopPayloadTx's plan lookup, ADR
   // 0055) resolves the re-dated stop to the real plan.
-  stopFindUniqueTxMock.mockResolvedValue({ tripId: "trip-1", forkId: null });
+  stopFindUniqueTxMock.mockResolvedValue({ tripId: "trip-1" });
   // Default: $queryRaw (the FOR UPDATE lock helpers) returns no rows; tests
   // that care about the locked row set override this explicitly.
   queryRawMock.mockResolvedValue([]);
@@ -376,8 +374,8 @@ afterEach(() => {
 // createStop
 // ---------------------------------------------------------------------------
 
-describe("plan-scope: createStop sortOrder", () => {
-  it("computes sortOrder within the real plan only (forkId null)", async () => {
+describe("createStop sortOrder", () => {
+  it("computes sortOrder within the trip", async () => {
     stopFindFirstMock.mockResolvedValue({ sortOrder: 2 });
     stopCreateMock.mockResolvedValue({ id: "stop-1", name: "Rome" });
 
@@ -385,14 +383,14 @@ describe("plan-scope: createStop sortOrder", () => {
 
     expect(stopFindFirstMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tripId: "trip-1", forkId: null }),
+        where: expect.objectContaining({ tripId: "trip-1" }),
       }),
     );
   });
 });
 
-describe("plan-scope: applyStopDates ripple findMany", () => {
-  it("fetches following stops within the real plan only (forkId null)", async () => {
+describe("applyStopDates ripple findMany", () => {
+  it("fetches following stops within the trip", async () => {
     stopFindUniqueMock.mockResolvedValue({ id: "b", tripId: "trip-1", sortOrder: 1, arriveDate: null, departDate: null, nights: null, pinned: false });
     stopFindManyMock.mockResolvedValue([]);
     tripFindUniqueMock.mockResolvedValue({ endDate: "2026-07-10" });
@@ -402,95 +400,23 @@ describe("plan-scope: applyStopDates ripple findMany", () => {
 
     expect(stopFindManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tripId: "trip-1", forkId: null }),
+        where: expect.objectContaining({ tripId: "trip-1" }),
       }),
     );
   });
 });
 
-describe("plan-scope: createStop with forkId", () => {
-  it("creates a stop in the given fork with fork-scoped sortOrder", async () => {
-    stopFindFirstMock.mockResolvedValue({ sortOrder: 1 });
-    stopCreateMock.mockResolvedValue({ id: "s9", name: "Bern" });
-    chapterFindUniqueMock.mockResolvedValue(null); // no chapter for this test
-
-    await createStop("trip-1", { mode: "rough" as const, name: "Bern", nights: 2 }, "fork-9");
-
-    expect(stopFindFirstMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: "trip-1", forkId: "fork-9" }) }),
-    );
-    expect(stopCreateMock).toHaveBeenCalledWith({
-      data: expect.objectContaining({ forkId: "fork-9", sortOrder: 2 }),
-    });
-  });
-
-  it("writes forkId: null on create when no forkId is passed (real plan)", async () => {
-    stopFindFirstMock.mockResolvedValue(null);
-    stopCreateMock.mockResolvedValue({ id: "s10", name: "Rome" });
-
-    await createStop("trip-1", ROUGH_INPUT);
-
-    expect(stopCreateMock).toHaveBeenCalledWith({
-      data: expect.objectContaining({ forkId: null }),
-    });
-  });
-
-  it("rejects a rough stop whose chapterId belongs to a different plan", async () => {
-    chapterFindUniqueMock.mockResolvedValue({ id: "ch-1", tripId: "trip-1", forkId: "other-fork" });
-    stopFindFirstMock.mockResolvedValue(null);
-
-    const result = await createStop("trip-1", ROUGH_INPUT, "fork-9");
-
-    expect(result.success).toBe(false);
-    if (!result.success) expect(result.errors.chapterId).toBeDefined();
-    expect(stopCreateMock).not.toHaveBeenCalled();
-  });
-
+describe("createStop chapter checks", () => {
   it("TB-03: createStop refuses a Chapter from another Trip even on the real plan", async () => {
-    chapterFindUniqueMock.mockResolvedValueOnce({ tripId: "trip-OTHER", forkId: null, startDate: null });
+    chapterFindUniqueMock.mockResolvedValueOnce({ tripId: "trip-OTHER", startDate: null });
     const r = await createStop("trip-1", { mode: "rough", name: "Rome", country: "Italy", nights: 2, chapterId: "ch-other" } as never);
     expect(r).toMatchObject({ success: false, errors: { chapterId: ["Chapter does not belong to this plan"] } });
     expect(stopCreateMock).not.toHaveBeenCalled();
   });
-
-  it("Review Focus 1: a forkId that is not this Trip's Fork is not found, nothing written", async () => {
-    requirePlanAccessMock.mockRejectedValueOnce(new Error("NEXT_HTTP_ERROR_FALLBACK;404"));
-    await expect(
-      createStop("trip-1", { mode: "rough", name: "Rome", country: "Italy", nights: 2 } as never, "fork-x"),
-    ).rejects.toThrow(/404/);
-    expect(stopCreateMock).not.toHaveBeenCalled();
-  });
 });
 
-describe("plan-scope: applyStopDates ripple scoped to edited stop's forkId", () => {
-  it("fetches following stops scoped to the fork when the edited stop is in a fork", async () => {
-    // requireStopAccess returns a fork stop
-    stopFindUniqueMock.mockResolvedValue({
-      id: "fork-stop-1",
-      tripId: "trip-1",
-      sortOrder: 0,
-      arriveDate: null,
-      departDate: null,
-      nights: null,
-      pinned: false,
-      forkId: "fork-9",
-    });
-    stopFindManyMock.mockResolvedValue([]);
-    tripFindUniqueMock.mockResolvedValue({ endDate: "2026-07-20" });
-    tripUpdateMock.mockResolvedValue({});
-
-    await setStopDates("fork-stop-1", { arriveDate: "2026-07-12", departDate: "2026-07-15" });
-
-    expect(stopFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ tripId: "trip-1", forkId: "fork-9" }),
-      }),
-    );
-  });
-});
-
-describe("plan-scope: firmUpSegment/firmUpTrip findMany", () => {
-  it("firmUpSegment fetches stops within the real plan only (forkId null)", async () => {
+describe("firmUpSegment/firmUpTrip findMany", () => {
+  it("firmUpSegment fetches stops within the trip", async () => {
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
     stopFindManyMock.mockResolvedValue([
       { id: "rome", sortOrder: 0, chapterId: "it", nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
@@ -504,7 +430,7 @@ describe("plan-scope: firmUpSegment/firmUpTrip findMany", () => {
 
     expect(stopFindManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tripId: "trip-1", forkId: null }),
+        where: expect.objectContaining({ tripId: "trip-1" }),
       }),
     );
   });
@@ -568,8 +494,8 @@ describe("createStop", () => {
     queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
     stopCreateMock.mockResolvedValue({ id: "stop-1" });
 
-    await createStop("trip-1", { ...ROUGH_INPUT, placeId: "london-id", lat: 51.5, lng: -0.12 }, undefined, "a");
-    await createStop("trip-1", { ...VALID_INPUT, placeId: "london-id", lat: 51.5, lng: -0.12 }, undefined, "a");
+    await createStop("trip-1", { ...ROUGH_INPUT, placeId: "london-id", lat: 51.5, lng: -0.12 }, "a");
+    await createStop("trip-1", { ...VALID_INPUT, placeId: "london-id", lat: 51.5, lng: -0.12 }, "a");
 
     expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
     for (const [arg] of stopCreateMock.mock.calls) expect(arg.data).toMatchObject({ placeId: "london-id", lat: 51.5, lng: -0.12 });
@@ -711,7 +637,7 @@ describe("createStop", () => {
 
     await createStop("trip-1", VALID_INPUT);
 
-    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-1", undefined);
+    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-1");
     expectAccessCheckedBeforeWrite(requirePlanAccessMock, stopCreateMock);
   });
 });
@@ -724,7 +650,7 @@ describe("F4: dating Stop writes grow the soft end", () => {
 
     await createStop("trip-1", VALID_INPUT);
 
-    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "trip-1", null);
+    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "trip-1");
     expect(stopCreateMock.mock.invocationCallOrder[0]).toBeLessThan(growTripEndTxMock.mock.invocationCallOrder[0]);
     expect(revalidateTripMock).toHaveBeenCalledWith("trip-1", "plan", "trip");
   });
@@ -734,9 +660,9 @@ describe("F4: dating Stop writes grow the soft end", () => {
     stopCreateMock.mockResolvedValue({ id: "stop-2" });
     chapterFindManyMock.mockResolvedValue([]);
 
-    await createStop("trip-1", VALID_INPUT, undefined, "a");
+    await createStop("trip-1", VALID_INPUT, "a");
 
-    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "trip-1", null);
+    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "trip-1");
   });
 
   it("a rough createStop dates nothing, so it doesn't run the rule", async () => {
@@ -749,14 +675,14 @@ describe("F4: dating Stop writes grow the soft end", () => {
   });
 
   it("updateStop (scheduled) runs the rule for the Stop's plan", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null, name: "London", sortOrder: 0, arriveDate: "2026-07-01", departDate: "2026-07-05", nights: null, pinned: false });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", name: "London", sortOrder: 0, arriveDate: "2026-07-01", departDate: "2026-07-05", nights: null, pinned: false });
     stopUpdateMock.mockResolvedValue({});
     chapterFindManyMock.mockResolvedValue([]);
 
     // `name` is needed: the PATCH merges onto this row and the schema requires it.
     expect(await updateStop("stop-1", { departDate: "2026-07-09" })).toEqual({ success: true });
 
-    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "trip-1", null);
+    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "trip-1");
   });
 
   it("reorderStops runs it through the reflow", async () => {
@@ -766,11 +692,11 @@ describe("F4: dating Stop writes grow the soft end", () => {
 
     await reorderStops("t1", [{ id: "a", chapterId: null }]);
 
-    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "t1", null);
+    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "t1");
   });
 
   it("restoreStops (Undo) runs it after the verbatim writes", async () => {
-    stopFindManyMock.mockResolvedValue([{ id: "a", tripId: "t1", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "a", tripId: "t1" }]);
     queryRawMock.mockResolvedValue([{ id: "a" }]);
     stopUpdateMock.mockResolvedValue({});
     chapterFindManyMock.mockResolvedValue([]);
@@ -778,7 +704,7 @@ describe("F4: dating Stop writes grow the soft end", () => {
 
     await restoreStops([{ id: "a", sortOrder: 0, chapterId: null, arriveDate: "2026-07-01", departDate: "2026-07-09" }]);
 
-    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "t1", null);
+    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "t1");
     expect(revalidateTripMock).toHaveBeenCalledWith("t1", "plan", "trip");
   });
 });
@@ -803,7 +729,7 @@ describe("createStop countryCode and timezone fallback", () => {
   it("insert: a picked scheduled stop stores its countryCode", async () => {
     queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Florence" });
-    await createStop("trip-1", PICKED, undefined, "a");
+    await createStop("trip-1", PICKED, "a");
     expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
     expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ countryCode: "it" }) });
   });
@@ -812,7 +738,7 @@ describe("createStop countryCode and timezone fallback", () => {
     stopFindFirstMock.mockResolvedValue(null);
     queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Florence" });
-    await createStop("trip-1", { mode: "rough", name: "Florence", country: "Italy", nights: 3, lat: 43.77, lng: 11.25, countryCode: "it" }, undefined, after);
+    await createStop("trip-1", { mode: "rough", name: "Florence", country: "Italy", nights: 3, lat: 43.77, lng: 11.25, countryCode: "it" }, after);
     expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ countryCode: "it" }) });
   });
 
@@ -820,7 +746,7 @@ describe("createStop countryCode and timezone fallback", () => {
     stopFindFirstMock.mockResolvedValue(null);
     queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Florence" });
-    await createStop("trip-1", { ...PICKED, region: "Tuscany" }, undefined, after);
+    await createStop("trip-1", { ...PICKED, region: "Tuscany" }, after);
     expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
     expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ region: "Tuscany" }) });
   });
@@ -829,7 +755,7 @@ describe("createStop countryCode and timezone fallback", () => {
     stopFindFirstMock.mockResolvedValue(null);
     queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Florence" });
-    await createStop("trip-1", { mode: "rough", name: "Florence", country: "Italy", nights: 3, lat: 43.77, lng: 11.25, countryCode: "it", placeId: "f-id", region: "Tuscany" }, undefined, after);
+    await createStop("trip-1", { mode: "rough", name: "Florence", country: "Italy", nights: 3, lat: 43.77, lng: 11.25, countryCode: "it", placeId: "f-id", region: "Tuscany" }, after);
     expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ region: "Tuscany" }) });
   });
 
@@ -839,8 +765,8 @@ describe("createStop countryCode and timezone fallback", () => {
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Munich" });
     geocodePlaceDetailedMock.mockResolvedValueOnce({ lat: 48.1, lng: 11.6, countryCode: "de", region: "Bavaria", placeId: "m-id" });
     geocodePlaceDetailedMock.mockResolvedValueOnce({ lat: 48.1, lng: 11.6, countryCode: "de", region: "Bavaria", placeId: "m-id" });
-    await createStop("trip-1", { mode: "scheduled", name: "Munich", timezone: "Europe/Berlin", arriveDate: "2026-12-22", departDate: "2026-12-24" }, undefined, after);
-    await createStop("trip-1", { mode: "rough", name: "Munich", nights: 2 }, undefined, after);
+    await createStop("trip-1", { mode: "scheduled", name: "Munich", timezone: "Europe/Berlin", arriveDate: "2026-12-22", departDate: "2026-12-24" }, after);
+    await createStop("trip-1", { mode: "rough", name: "Munich", nights: 2 }, after);
     expect(stopCreateMock).toHaveBeenCalledTimes(2);
     for (const [arg] of stopCreateMock.mock.calls) expect(arg.data).toMatchObject({ countryCode: "de", region: "Bavaria" });
   });
@@ -863,7 +789,7 @@ describe("createStop countryCode and timezone fallback", () => {
     queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Kyoto" });
     geocodePlaceDetailedMock.mockResolvedValueOnce({ lat: 35.01, lng: 135.77, city: "Kyoto", country: "Japan", countryCode: "jp", name: "Kyoto, Japan" });
-    await createStop("trip-1", { mode: "scheduled", name: "Kyoto", timezone: "UTC", arriveDate: "2026-12-22", departDate: "2026-12-24" }, undefined, after);
+    await createStop("trip-1", { mode: "scheduled", name: "Kyoto", timezone: "UTC", arriveDate: "2026-12-22", departDate: "2026-12-24" }, after);
     expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ timezone: "Asia/Tokyo", countryCode: "jp" }) });
   });
 
@@ -889,7 +815,7 @@ describe("createStop countryCode and timezone fallback", () => {
     stopFindFirstMock.mockResolvedValue(null);
     queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Brisbane" });
-    await createStop("trip-1", { mode: "scheduled", name: "Brisbane", country: "Australia", countryCode: "au", lat: -27.47, lng: 153.03, timezone: "UTC", arriveDate: "2026-12-22", departDate: "2026-12-24" }, undefined, after);
+    await createStop("trip-1", { mode: "scheduled", name: "Brisbane", country: "Australia", countryCode: "au", lat: -27.47, lng: 153.03, timezone: "UTC", arriveDate: "2026-12-22", departDate: "2026-12-24" }, after);
     expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
     expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ timezone: "Australia/Brisbane" }) });
   });
@@ -899,7 +825,7 @@ describe("createStop countryCode and timezone fallback", () => {
     queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Perth" });
     geocodePlaceDetailedMock.mockResolvedValueOnce({ name: "Perth, Australia", lat: -31.95, lng: 115.86, city: "Perth", country: "Australia", countryCode: "au" });
-    await createStop("trip-1", { mode: "scheduled", name: "Perth", timezone: "UTC", arriveDate: "2026-12-22", departDate: "2026-12-24" }, undefined, after);
+    await createStop("trip-1", { mode: "scheduled", name: "Perth", timezone: "UTC", arriveDate: "2026-12-22", departDate: "2026-12-24" }, after);
     expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ timezone: "Australia/Perth", countryCode: "au" }) });
   });
 
@@ -938,7 +864,7 @@ describe("createStop insert path chapter membership", () => {
       { id: "new-stop", chapterId: null, arriveDate: "2026-12-22", departDate: "2026-12-26", sortOrder: 2 },
     ]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Florence" });
-    await createStop("trip-1", { ...SCHEDULED, departDate: "2026-12-26" }, undefined, "par");
+    await createStop("trip-1", { ...SCHEDULED, departDate: "2026-12-26" }, "par");
     expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ chapterId: null, chapterSortOrder: 0 }) });
     // recomputeChapterSpans rewrites Italy's band (by date membership) to cover Florence.
     expect(chapterUpdateMock).toHaveBeenCalledWith({ where: { id: "ch-it" }, data: { startDate: "2026-12-15", endDate: "2026-12-26" } });
@@ -949,15 +875,15 @@ describe("createStop insert path chapter membership", () => {
     chapterFindManyMock.mockResolvedValue(CHAPTERS);
     stopFindManyMock.mockResolvedValue([]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Florence" });
-    await createStop("trip-1", { ...SCHEDULED, arriveDate: "2027-01-02", departDate: "2027-01-04" }, undefined, "par");
+    await createStop("trip-1", { ...SCHEDULED, arriveDate: "2027-01-02", departDate: "2027-01-04" }, "par");
     expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ chapterId: null }) });
   });
 
   it("a rough stop uses the explicit chapterId over the anchor's", async () => {
     queryRawMock.mockResolvedValue(SIBLINGS);
-    chapterFindUniqueMock.mockResolvedValue({ id: "ch-it", tripId: "trip-1", forkId: null });
+    chapterFindUniqueMock.mockResolvedValue({ id: "ch-it", tripId: "trip-1" });
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Lucca" });
-    await createStop("trip-1", { mode: "rough", name: "Lucca", nights: 2, chapterId: "ch-it" }, undefined, "par");
+    await createStop("trip-1", { mode: "rough", name: "Lucca", nights: 2, chapterId: "ch-it" }, "par");
     expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ chapterId: "ch-it", chapterSortOrder: 0 }) });
   });
 
@@ -965,33 +891,33 @@ describe("createStop insert path chapter membership", () => {
   // so createStop must never store one there (explicit or inherited).
   it("a rough stop sent an explicit DATED chapterId stores no chapter", async () => {
     queryRawMock.mockResolvedValue(SIBLINGS);
-    chapterFindUniqueMock.mockResolvedValue({ id: "ch-it", tripId: "trip-1", forkId: null, startDate: "2026-12-15" });
+    chapterFindUniqueMock.mockResolvedValue({ id: "ch-it", tripId: "trip-1", startDate: "2026-12-15" });
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Lucca" });
-    const result = await createStop("trip-1", { mode: "rough", name: "Lucca", nights: 2, chapterId: "ch-it" }, undefined, "rom");
+    const result = await createStop("trip-1", { mode: "rough", name: "Lucca", nights: 2, chapterId: "ch-it" }, "rom");
     expect(result.success).toBe(true);
     expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ chapterId: null, chapterSortOrder: 0 }) });
   });
 
   it("a rough stop inserted after a scheduled stop in a dated chapter does not inherit it", async () => {
     queryRawMock.mockResolvedValue(SIBLINGS);
-    chapterFindUniqueMock.mockResolvedValue({ id: "ch-it", tripId: "trip-1", forkId: null, startDate: "2026-12-15" });
+    chapterFindUniqueMock.mockResolvedValue({ id: "ch-it", tripId: "trip-1", startDate: "2026-12-15" });
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Lucca" });
-    const result = await createStop("trip-1", { mode: "rough", name: "Lucca", nights: 2 }, undefined, "rom");
+    const result = await createStop("trip-1", { mode: "rough", name: "Lucca", nights: 2 }, "rom");
     expect(result.success).toBe(true);
     expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ chapterId: null, chapterSortOrder: 0 }) });
   });
 
   it("a rough stop still inherits a ROUGH (undated) anchor chapter", async () => {
     queryRawMock.mockResolvedValue([{ id: "r1", sortOrder: 0, chapterId: "ch-rough", chapterSortOrder: 1, arriveDate: null }]);
-    chapterFindUniqueMock.mockResolvedValue({ id: "ch-rough", tripId: "trip-1", forkId: null, startDate: null });
+    chapterFindUniqueMock.mockResolvedValue({ id: "ch-rough", tripId: "trip-1", startDate: null });
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Lucca" });
-    await createStop("trip-1", { mode: "rough", name: "Lucca", nights: 2 }, undefined, "r1");
+    await createStop("trip-1", { mode: "rough", name: "Lucca", nights: 2 }, "r1");
     expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ chapterId: "ch-rough", chapterSortOrder: 2 }) });
   });
 
   it("an appended rough stop sent a DATED chapterId stores no chapter", async () => {
     stopFindFirstMock.mockResolvedValue({ sortOrder: 1 });
-    chapterFindUniqueMock.mockResolvedValue({ id: "ch-it", tripId: "trip-1", forkId: null, startDate: "2026-12-15" });
+    chapterFindUniqueMock.mockResolvedValue({ id: "ch-it", tripId: "trip-1", startDate: "2026-12-15" });
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Lucca" });
     await createStop("trip-1", { mode: "rough", name: "Lucca", nights: 2, chapterId: "ch-it" });
     expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ chapterId: null }) });
@@ -1000,7 +926,7 @@ describe("createStop insert path chapter membership", () => {
   it("a rough stop sent with chapterId null joins no chapter (no inheritance)", async () => {
     queryRawMock.mockResolvedValue(SIBLINGS);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Lucca" });
-    await createStop("trip-1", { mode: "rough", name: "Lucca", nights: 2, chapterId: null }, undefined, "par");
+    await createStop("trip-1", { mode: "rough", name: "Lucca", nights: 2, chapterId: null }, "par");
     expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ chapterId: null }) });
   });
 });
@@ -1025,7 +951,7 @@ describe("createStop with afterStopId", () => {
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Rome" });
     stopUpdateMock.mockResolvedValue({});
 
-    const result = await createStop("trip-1", { mode: "rough", name: "Rome", nights: 2 }, undefined, "a");
+    const result = await createStop("trip-1", { mode: "rough", name: "Rome", nights: 2 }, "a");
 
     expect(result.success).toBe(true);
     // The insert path must go through a transaction.
@@ -1050,7 +976,7 @@ describe("createStop with afterStopId", () => {
     stopFindFirstMock.mockResolvedValue({ sortOrder: 4 });
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Rome" });
 
-    const result = await createStop("trip-1", { mode: "rough", name: "Rome", nights: 2 }, undefined, null);
+    const result = await createStop("trip-1", { mode: "rough", name: "Rome", nights: 2 }, null);
 
     expect(result.success).toBe(true);
     // Append path takes no FOR UPDATE lock (its create runs in a plain
@@ -1071,12 +997,11 @@ describe("createStop with afterStopId", () => {
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Venice" });
     stopUpdateMock.mockResolvedValue({});
     // Chapter belongs to the right plan (validated before the tx for explicit chapterId).
-    chapterFindUniqueMock.mockResolvedValue({ id: "ch-1", tripId: "trip-1", forkId: null });
+    chapterFindUniqueMock.mockResolvedValue({ id: "ch-1", tripId: "trip-1" });
 
     const result = await createStop(
       "trip-1",
       { mode: "rough", name: "Venice", nights: 1, chapterId: "ch-1" },
-      undefined,
       "anchor-1",
     );
 
@@ -1097,7 +1022,7 @@ describe("createStop with afterStopId", () => {
     ]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Rome" });
 
-    const result = await createStop("trip-1", { mode: "rough", name: "Rome", nights: 2 }, undefined, "nonexistent");
+    const result = await createStop("trip-1", { mode: "rough", name: "Rome", nights: 2 }, "nonexistent");
 
     expect(result.success).toBe(true);
     expect(transactionMock).toHaveBeenCalledOnce();
@@ -1118,9 +1043,9 @@ describe("createStop with afterStopId", () => {
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Rome" });
     stopUpdateMock.mockResolvedValue({});
 
-    await createStop("trip-1", { mode: "rough", name: "Rome", nights: 2 }, undefined, "a");
+    await createStop("trip-1", { mode: "rough", name: "Rome", nights: 2 }, "a");
 
-    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-1", undefined);
+    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-1");
     expectAccessCheckedBeforeWrite(requirePlanAccessMock, stopCreateMock);
   });
 });
@@ -1214,7 +1139,7 @@ describe("updateStop", () => {
   });
 
   it("updateStop's scheduled branch records nothing when its transaction fails", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-07-01", departDate: "2026-07-05", nights: null, pinned: false, forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-07-01", departDate: "2026-07-05", nights: null, pinned: false });
     stopUpdateMock.mockRejectedValueOnce(new Error("write failed"));
     await expect(updateStop("s1", { mode: "scheduled", name: "Rome", timezone: "UTC", arriveDate: "2026-07-01", departDate: "2026-07-05", lat: 1, lng: 2 })).rejects.toThrow("write failed");
     expect(recordActivity).not.toHaveBeenCalled();
@@ -1321,10 +1246,10 @@ describe("updateStop", () => {
 });
 
 describe("updateStop (PATCH, ADR 0075)", () => {
-  const held = { id: "s1", tripId: "trip-1", forkId: null, sortOrder: 0, pinned: false, name: "Rome", country: "Italy", countryCode: "it", lat: 41.9, lng: 12.5, notes: "old notes", nights: 2, arriveDate: null, departDate: null, timezone: null, chapterId: "chap-1" };
+  const held = { id: "s1", tripId: "trip-1", sortOrder: 0, pinned: false, name: "Rome", country: "Italy", countryCode: "it", lat: 41.9, lng: 12.5, notes: "old notes", nights: 2, arriveDate: null, departDate: null, timezone: null, chapterId: "chap-1" };
   it("a notes-only patch on a rough Stop keeps the chapter and the point, with no geocode", async () => {
     stopFindUniqueMock.mockResolvedValue(held);
-    chapterFindUniqueMock.mockResolvedValue({ tripId: "trip-1", forkId: null });
+    chapterFindUniqueMock.mockResolvedValue({ tripId: "trip-1" });
     stopUpdateMock.mockResolvedValue({});
     await updateStop("s1", { notes: "new notes" });
     expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
@@ -1358,7 +1283,7 @@ describe("updateStop (PATCH, ADR 0075)", () => {
   });
   it("a sent countryCode on a rough Stop wins over the geocoder's, and survives a geocode miss", async () => {
     stopFindUniqueMock.mockResolvedValue(held);
-    chapterFindUniqueMock.mockResolvedValue({ tripId: "trip-1", forkId: null });
+    chapterFindUniqueMock.mockResolvedValue({ tripId: "trip-1" });
     stopUpdateMock.mockResolvedValue({});
     geocodePlaceDetailedMock.mockResolvedValueOnce({ lat: 41.9, lng: 12.5, countryCode: "it" });
     await updateStop("s1", { countryCode: "fr" });
@@ -1370,7 +1295,7 @@ describe("updateStop (PATCH, ADR 0075)", () => {
   });
   it("a notes-only patch keeps the row's place ID", async () => {
     stopFindUniqueMock.mockResolvedValue({ ...held, placeId: "rome-id" });
-    chapterFindUniqueMock.mockResolvedValue({ tripId: "trip-1", forkId: null });
+    chapterFindUniqueMock.mockResolvedValue({ tripId: "trip-1" });
     stopUpdateMock.mockResolvedValue({});
     await updateStop("s1", { notes: "new notes" });
     expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
@@ -1378,7 +1303,7 @@ describe("updateStop (PATCH, ADR 0075)", () => {
   });
   it("a picked place is stored with its place ID and looks nothing up", async () => {
     stopFindUniqueMock.mockResolvedValue({ ...held, placeId: "rome-id" });
-    chapterFindUniqueMock.mockResolvedValue({ tripId: "trip-1", forkId: null });
+    chapterFindUniqueMock.mockResolvedValue({ tripId: "trip-1" });
     stopUpdateMock.mockResolvedValue({});
     await updateStop("s1", { name: "Florence", country: "Italy", countryCode: "it", placeId: "florence-id", lat: 43.77, lng: 11.25 });
     expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
@@ -1386,7 +1311,7 @@ describe("updateStop (PATCH, ADR 0075)", () => {
   });
   it("a typed rename that says where is looked up and stores the found place ID; a miss on a rough Stop keeps the old point but drops its place ID", async () => {
     stopFindUniqueMock.mockResolvedValue({ ...held, placeId: "rome-id" });
-    chapterFindUniqueMock.mockResolvedValue({ tripId: "trip-1", forkId: null });
+    chapterFindUniqueMock.mockResolvedValue({ tripId: "trip-1" });
     stopUpdateMock.mockResolvedValue({});
     geocodePlaceDetailedMock.mockResolvedValueOnce({ lat: 43.77, lng: 11.25, countryCode: "it", placeId: "florence-id" });
     await updateStop("s1", { name: "Florence", country: "Italy" });
@@ -1406,7 +1331,7 @@ describe("updateStop (PATCH, ADR 0075)", () => {
   });
   it("a name-only rename keeps the point (today's rule) and drops the place ID", async () => {
     stopFindUniqueMock.mockResolvedValue({ ...held, placeId: "rome-id" });
-    chapterFindUniqueMock.mockResolvedValue({ tripId: "trip-1", forkId: null });
+    chapterFindUniqueMock.mockResolvedValue({ tripId: "trip-1" });
     stopUpdateMock.mockResolvedValue({});
     await updateStop("s1", { name: "Roma" });
     expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
@@ -1680,7 +1605,6 @@ describe("moveStop", () => {
       departDate: null,
       nights: null,
       pinned: false,
-      forkId: null,
     });
     queryRawMock.mockResolvedValue(stops);
     stopUpdateMock.mockResolvedValue({});
@@ -1696,45 +1620,6 @@ describe("moveStop", () => {
     expect(sqlParts.join(" ")).toContain('ORDER BY "id" ASC');
     // First bound value is the tripId.
     expect(queryRawMock.mock.calls[0][1]).toBe("trip-1");
-    // SQL must include forkId scoping.
-    expect(sqlParts.join(" ")).toContain("forkId");
-    // The real-plan branch must emit an IS NULL predicate — the Prisma.Sql
-    // fragment for the forkId scope has NO bound values (guards against a future
-    // `= NULL` regression, which would never match rows).
-    const forkIdSqlArg = queryRawMock.mock.calls[0][2] as { values: unknown[] };
-    expect(forkIdSqlArg).toBeTruthy();
-    expect(forkIdSqlArg.values).toEqual([]);
-  });
-
-  it("moveStop scopes sibling query to the stop's forkId when moving a fork stop", async () => {
-    stopFindUniqueMock.mockResolvedValue({
-      id: "fork-stop-2",
-      tripId: "trip-1",
-      sortOrder: 1,
-      arriveDate: null,
-      departDate: null,
-      nights: null,
-      pinned: false,
-      forkId: "fork-9",
-    });
-    const forkStops = [
-      { id: "fork-stop-1", sortOrder: 0 },
-      { id: "fork-stop-2", sortOrder: 1 },
-    ];
-    queryRawMock.mockResolvedValue(forkStops);
-    stopUpdateMock.mockResolvedValue({});
-
-    const result = await moveStop("fork-stop-2", "up");
-
-    expect(result.success).toBe(true);
-    // The SQL template strings must contain the "forkId" column reference.
-    const sqlParts = queryRawMock.mock.calls[0][0] as string[];
-    expect(sqlParts.join(" ")).toContain("forkId");
-    // The Prisma.Sql object for the = ${forkId} branch has a non-empty values array.
-    // This distinguishes it from the IS NULL branch (which has no values).
-    const forkIdSqlArg = queryRawMock.mock.calls[0][2] as { values: unknown[] };
-    expect(forkIdSqlArg).toBeTruthy();
-    expect(forkIdSqlArg.values).toEqual(["fork-9"]);
   });
 
   it("swaps sortOrder with the previous stop when moving up", async () => {
@@ -1849,7 +1734,7 @@ describe("moveStop", () => {
     // is ADR 0007 deadlock avoidance, not an access check (see stop-flow.ts).
     stopFindUniqueMock.mockResolvedValue({
       id: "stop-2", tripId: "trip-1", sortOrder: 1,
-      arriveDate: null, departDate: null, nights: null, pinned: false, forkId: null,
+      arriveDate: null, departDate: null, nights: null, pinned: false,
     });
     queryRawMock.mockResolvedValue(stops);
     stopUpdateMock.mockResolvedValue({});
@@ -1876,7 +1761,7 @@ describe("moveStop", () => {
 describe("setStopDates", () => {
   it("records nothing when the dates transaction fails", async () => {
     stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null, pinned: false, forkId: null })
+      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null, pinned: false })
       .mockResolvedValueOnce({ name: "S1", country: null, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null });
     stopUpdateMock.mockRejectedValueOnce(new Error("write failed"));
     await expect(setStopDates("s1", { arriveDate: "2026-06-01", departDate: "2026-06-06" })).rejects.toThrow("write failed");
@@ -1894,7 +1779,7 @@ describe("setStopDates", () => {
   it("pushes only overlapped followers and leaves gap-protected stops alone (ADR 0038)", async () => {
     // requireStopAccess → old dates 2026-06-01..2026-06-03
     stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null, pinned: false, forkId: null })
+      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null, pinned: false })
       // applyStopDates before-row
       .mockResolvedValueOnce({ name: "S1", country: null, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null });
     // Followers query (others): s2 overlaps the edited stop's new stay; s3 sits
@@ -1924,14 +1809,14 @@ describe("setStopDates", () => {
     }
     // The trip window grows through the one soft-end rule (F4), inside the
     // same transaction, after the pushes landed — no inline Trip write.
-    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "trip-1", null);
+    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "trip-1");
     expect(stopUpdateMock.mock.invocationCallOrder.at(-1)!).toBeLessThan(growTripEndTxMock.mock.invocationCallOrder[0]);
     expect(tripUpdateMock).not.toHaveBeenCalled();
   });
 
   it("returns the payload pre-images for undo", async () => {
     stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "p1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null, pinned: false, forkId: null })
+      .mockResolvedValueOnce({ id: "p1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null, pinned: false })
       .mockResolvedValueOnce({ name: "P1", country: null, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null });
     stopFindManyMock.mockResolvedValue([]); // no followers/preceding
     itemFindManyMock.mockResolvedValue([{ id: "item-1", date: "2026-06-02" }]); // slotted 1 day into the old stay
@@ -1952,7 +1837,7 @@ describe("setStopDates", () => {
   it("flags an overlap with the preceding stop instead of moving it", async () => {
     stopFindUniqueMock
       // requireStopAccess: edited stop s2's OLD dates
-      .mockResolvedValueOnce({ id: "s2", tripId: "trip-1", sortOrder: 1, arriveDate: "2026-06-05", departDate: "2026-06-07", nights: null, pinned: false, forkId: null })
+      .mockResolvedValueOnce({ id: "s2", tripId: "trip-1", sortOrder: 1, arriveDate: "2026-06-05", departDate: "2026-06-07", nights: null, pinned: false })
       // applyStopDates before-row
       .mockResolvedValueOnce({ name: "S2", country: null, arriveDate: "2026-06-05", departDate: "2026-06-07", nights: null });
     // Preceding stop s1 departs 06-05, after the edited stop's new arrive of 06-03.
@@ -1984,7 +1869,7 @@ describe("setStopDates", () => {
     // under NO lock at all — an ABBA deadlock risk against the id-ordered
     // canonical paths and a lost-update window on the unlocked `others` read.
     stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null, pinned: false, forkId: null })
+      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null, pinned: false })
       .mockResolvedValueOnce({ name: "S1", country: null, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null });
     stopFindManyMock.mockResolvedValue([]);
     stopUpdateMock.mockResolvedValue({});
@@ -2046,7 +1931,7 @@ describe("setStopDates", () => {
     // then writes — the lock is ADR 0007 deadlock avoidance, not an access
     // check (see stop-flow.ts).
     stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null, pinned: false, forkId: null })
+      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null, pinned: false })
       .mockResolvedValueOnce({ name: "S1", country: null, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null });
     stopFindManyMock.mockResolvedValue([]);
     stopUpdateMock.mockResolvedValue({});
@@ -2061,7 +1946,7 @@ describe("setStopDates", () => {
 
   it("a grown window also revalidates the trip layout (F4)", async () => {
     stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null, pinned: false, forkId: null })
+      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null, pinned: false })
       .mockResolvedValueOnce({ name: "S1", country: null, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null });
     stopFindManyMock.mockResolvedValue([]);
     stopUpdateMock.mockResolvedValue({});
@@ -2072,18 +1957,6 @@ describe("setStopDates", () => {
     expect(revalidateTripMock).toHaveBeenCalledWith("trip-1", "plan", "trip");
   });
 
-  it("a Fork Stop's re-date passes its Fork (the rule leaves the Trip window alone)", async () => {
-    stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "f1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null, pinned: false, forkId: "fork-9" })
-      .mockResolvedValueOnce({ name: "F1", country: null, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null });
-    stopFindManyMock.mockResolvedValue([]);
-    stopUpdateMock.mockResolvedValue({});
-
-    await setStopDates("f1", { arriveDate: "2026-06-01", departDate: "2026-06-30" });
-
-    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "trip-1", "fork-9");
-    expect(tripUpdateMock).not.toHaveBeenCalled();
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -2109,11 +1982,11 @@ describe("firmUpSegment", () => {
     if (result.success) expect(result.conflicts).toEqual([]);
     expect(stopUpdateMock).toHaveBeenCalledWith({ where: { id: "rome" }, data: expect.objectContaining({ arriveDate: "2026-07-10", departDate: "2026-07-13", timezone: "Europe/Paris" }) });
     expect(stopUpdateMock).toHaveBeenCalledWith({ where: { id: "venice" }, data: expect.objectContaining({ arriveDate: "2026-07-13", departDate: "2026-07-15" }) });
-    expect(chapterUpdateMock).toHaveBeenCalledWith({ where: { id: "it", tripId: "trip-1", forkId: null }, data: { startDate: "2026-07-10", endDate: "2026-07-15" } });
+    expect(chapterUpdateMock).toHaveBeenCalledWith({ where: { id: "it", tripId: "trip-1" }, data: { startDate: "2026-07-10", endDate: "2026-07-15" } });
     // The existing startDate (2026-07-03) is preserved — no Trip write of its
     // own; the end grows through the one soft-end rule (F4).
     expect(tripUpdateMock).not.toHaveBeenCalled();
-    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "trip-1", null);
+    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "trip-1");
   });
 
   it("returns an error when the trip is date-less and nothing precedes the segment", async () => {
@@ -2212,18 +2085,6 @@ describe("firmUpSegment", () => {
     expect(stopUpdateMock).toHaveBeenCalledWith({ where: { id: "m" }, data: expect.objectContaining({ countryCode: "de", region: "Bavaria" }) });
   });
 
-  it("a Fork's segment firm-up writes nothing to the Trip window (F4)", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: null, endDate: null });
-    stopFindManyMock.mockResolvedValue([
-      { id: "fr", sortOrder: 0, chapterId: null, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
-    ]);
-    stopUpdateMock.mockResolvedValue({});
-
-    await firmUpSegment({ tripId: "trip-1", chapterId: null, anchorDate: "2026-07-01", forkId: "fork-9" });
-
-    expect(tripUpdateMock).not.toHaveBeenCalled();
-    expect(growTripEndTxMock).not.toHaveBeenCalled();
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -2342,7 +2203,7 @@ describe("setStopNotes", () => {
 });
 
 describe("local travel mode writes", () => {
-  const held = { id: "s1", tripId: "trip-1", forkId: null, sortOrder: 0, pinned: false, name: "Rome", country: "Italy", countryCode: "it", lat: 41.9, lng: 12.5, notes: null, nights: 2, arriveDate: null, departDate: null, timezone: null, chapterId: null, localTravelMode: null };
+  const held = { id: "s1", tripId: "trip-1", sortOrder: 0, pinned: false, name: "Rome", country: "Italy", countryCode: "it", lat: 41.9, lng: 12.5, notes: null, nights: 2, arriveDate: null, departDate: null, timezone: null, chapterId: null, localTravelMode: null };
 
   it("createStop writes localTravelMode on every path (rough and scheduled, append and insert), null when unset", async () => {
     stopFindFirstMock.mockResolvedValue(null);
@@ -2590,10 +2451,8 @@ describe("reorderStops", () => {
       { id: "b", chapterId: "c1" },
     ]);
 
-    // reorderRowsForkId is normalised to null (no rows found, no forkId
-    // passed) rather than left as undefined.
-    expect(requirePlanAccessMock).toHaveBeenCalledWith("t1", null);
-    expectAccessCheckedBeforeWrite(requirePlanAccessMock, stopUpdateMock);
+    expect(requireTripAccessMock).toHaveBeenCalledWith("t1");
+    expectAccessCheckedBeforeWrite(requireTripAccessMock, stopUpdateMock);
   });
 
   it("refuses to move a rough stop into a DATED chapter: returns failure, no updates", async () => {
@@ -2614,37 +2473,10 @@ describe("reorderStops", () => {
     expect(transactionMock).not.toHaveBeenCalled();
   });
 
-  // I3 — chapter validation must be scoped to the plan of the stops being
-  // reordered, closing a cross-plan write vector.
-  it("scopes chapter validation to the FORK when reordering fork stops", async () => {
-    // The stops being reordered belong to fork-9.
+  it("scopes chapter validation to the trip when reordering stops", async () => {
     stopFindManyMock.mockResolvedValue([
-      { id: "fa", forkId: "fork-9" },
-      { id: "fb", forkId: "fork-9" },
-    ]);
-    chapterFindManyMock.mockResolvedValue([{ id: "fc1", startDate: null }]);
-    queryRawMock.mockResolvedValue([
-      { id: "fa", tripId: "t1", arriveDate: null },
-      { id: "fb", tripId: "t1", arriveDate: null },
-    ]);
-    stopUpdateMock.mockResolvedValue({});
-
-    const result = await reorderStops("t1", [
-      { id: "fa", chapterId: "fc1" },
-      { id: "fb", chapterId: null },
-    ]);
-
-    expect(result.success).toBe(true);
-    // Chapters must be fetched scoped to the fork plan (forkId: fork-9), not the real plan.
-    expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: "t1", forkId: "fork-9" }) }),
-    );
-  });
-
-  it("scopes chapter validation to the REAL plan when reordering real-plan stops", async () => {
-    stopFindManyMock.mockResolvedValue([
-      { id: "a", forkId: null },
-      { id: "b", forkId: null },
+      { id: "a" },
+      { id: "b" },
     ]);
     chapterFindManyMock.mockResolvedValue([{ id: "c1", startDate: null }]);
     queryRawMock.mockResolvedValue([
@@ -2660,24 +2492,8 @@ describe("reorderStops", () => {
 
     expect(result.success).toBe(true);
     expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: "t1", forkId: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: "t1" }) }),
     );
-  });
-
-  it("rejects a reorder payload mixing stops from different plans", async () => {
-    stopFindManyMock.mockResolvedValue([
-      { id: "a", forkId: null },
-      { id: "fb", forkId: "fork-9" },
-    ]);
-
-    const result = await reorderStops("t1", [
-      { id: "a", chapterId: "c1" },
-      { id: "fb", chapterId: "c1" },
-    ]);
-
-    expect(result.success).toBe(false);
-    expect(transactionMock).not.toHaveBeenCalled();
-    expect(stopUpdateMock).not.toHaveBeenCalled();
   });
 
   it("writes chapterId AND sortOrder for a DATED (scheduled) stop (ADR 0021: drag into chapter joins it)", async () => {
@@ -2709,10 +2525,10 @@ describe("reorderStops", () => {
     chapterFindManyMock.mockResolvedValue([]);
     // Pre-tx: derive the plan from the stops being reordered (all real plan).
     stopFindManyMock.mockResolvedValueOnce([
-      { id: "A", forkId: null, arriveDate: "2026-07-01" },
-      { id: "B", forkId: null, arriveDate: "2026-07-04" },
-      { id: "C", forkId: null, arriveDate: "2026-07-09" },
-      { id: "D", forkId: null, arriveDate: "2026-07-12" },
+      { id: "A", arriveDate: "2026-07-01" },
+      { id: "B", arriveDate: "2026-07-04" },
+      { id: "C", arriveDate: "2026-07-09" },
+      { id: "D", arriveDate: "2026-07-12" },
     ]);
     // FOR UPDATE lock read.
     queryRawMock.mockResolvedValue([
@@ -2740,7 +2556,6 @@ describe("reorderStops", () => {
         { id: "B", chapterId: null },
         { id: "D", chapterId: null },
       ],
-      null,
       ["C"],
     );
 
@@ -2770,10 +2585,10 @@ describe("reorderStops", () => {
     // touched — no date write should occur for anyone.
     chapterFindManyMock.mockResolvedValue([]);
     stopFindManyMock.mockResolvedValueOnce([
-      { id: "S1", forkId: null, arriveDate: "2026-07-01" },
-      { id: "rough1", forkId: null, arriveDate: null },
-      { id: "rough2", forkId: null, arriveDate: null },
-      { id: "S2", forkId: null, arriveDate: "2026-07-05" },
+      { id: "S1", arriveDate: "2026-07-01" },
+      { id: "rough1", arriveDate: null },
+      { id: "rough2", arriveDate: null },
+      { id: "S2", arriveDate: "2026-07-05" },
     ]);
     queryRawMock.mockResolvedValue([
       { id: "S1", tripId: "t1", arriveDate: "2026-07-01" },
@@ -2798,7 +2613,6 @@ describe("reorderStops", () => {
         { id: "rough1", chapterId: null },
         { id: "S2", chapterId: null },
       ],
-      null,
       ["rough1"],
     );
 
@@ -2811,22 +2625,6 @@ describe("reorderStops", () => {
     if (result.success) {
       expect(result.changed).toEqual([]);
     }
-  });
-
-  // Task 3 (batch-2): a Fork row reordered with no explicit forkId must still
-  // pass the forksEnabled/Fork-exists gate — scoped to the stops' own plan,
-  // not silently treated as the real plan (the bug the stored-forkId fallback
-  // used to hide: requirePlanAccess was only ever called with the caller's
-  // raw forkId, so an omitted one short-circuited the gate).
-  it("reorders with no forkId still pass the Fork gate for Fork rows", async () => {
-    stopFindManyMock.mockResolvedValue([stop({ id: "s1", tripId: "trip-1", forkId: "fork-1" })]);
-    chapterFindManyMock.mockResolvedValue([]);
-    queryRawMock.mockResolvedValue([{ id: "s1", tripId: "trip-1", arriveDate: null }]);
-    stopUpdateMock.mockResolvedValue({});
-
-    await reorderStops("trip-1", [{ id: "s1", chapterId: null }]);
-
-    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-1", "fork-1");
   });
 
   // Final review: access comes first, before any row is read — and an empty
@@ -2854,8 +2652,8 @@ describe("Task 10: restoreStops — writes each entry verbatim inside the locked
   it("writes sortOrder, chapterId, arriveDate and departDate for every entry", async () => {
     // Derive tripId from the stops being restored (like reorderStops).
     stopFindManyMock.mockResolvedValue([
-      { id: "a", tripId: "t1", forkId: null },
-      { id: "b", tripId: "t1", forkId: null },
+      { id: "a", tripId: "t1" },
+      { id: "b", tripId: "t1" },
     ]);
     queryRawMock.mockResolvedValue([{ id: "a" }, { id: "b" }]);
     stopUpdateMock.mockResolvedValue({});
@@ -2872,18 +2670,18 @@ describe("Task 10: restoreStops — writes each entry verbatim inside the locked
     // Each entry is written verbatim — no reflow, no derivation. Scoped to
     // this trip and plan (ARCH-TEN-5), never by bare id.
     expect(stopUpdateMock).toHaveBeenCalledWith({
-      where: { id: "a", tripId: "t1", forkId: null },
+      where: { id: "a", tripId: "t1" },
       data: { sortOrder: 0, chapterId: null, arriveDate: "2026-07-01", departDate: "2026-07-04" },
     });
     expect(stopUpdateMock).toHaveBeenCalledWith({
-      where: { id: "b", tripId: "t1", forkId: null },
+      where: { id: "b", tripId: "t1" },
       data: { sortOrder: 1, chapterId: "c1", arriveDate: null, departDate: null },
     });
     expect(revalidateTripMock).toHaveBeenCalledWith("t1", "plan");
   });
 
   it("locks the stops FOR UPDATE and recomputes chapter spans inside the tx", async () => {
-    stopFindManyMock.mockResolvedValue([{ id: "a", tripId: "t1", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "a", tripId: "t1" }]);
     queryRawMock.mockResolvedValue([{ id: "a" }]);
     stopUpdateMock.mockResolvedValue({});
     // One chapter so recomputeChapterSpans performs a chapter.update.
@@ -2909,7 +2707,7 @@ describe("Task 10: restoreStops — writes each entry verbatim inside the locked
     // recomputeChapterSpans reads the whole plan while this lock is held, so
     // restoreStops must take the same canonical full-plan lock as reorderStops
     // — not a subset keyed on the restored ids.
-    stopFindManyMock.mockResolvedValue([{ id: "a", tripId: "t1", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "a", tripId: "t1" }]);
     queryRawMock.mockResolvedValue([
       { id: "a", sortOrder: 0, chapterId: "ch-1", chapterSortOrder: null, arriveDate: "2026-07-01" },
     ]);
@@ -2937,29 +2735,11 @@ describe("Task 10: restoreStops — writes each entry verbatim inside the locked
     expect(transactionMock).not.toHaveBeenCalled();
   });
 
-  it("scopes the chapter recompute to the FORK the stops belong to", async () => {
-    stopFindManyMock.mockResolvedValue([{ id: "fa", tripId: "t1", forkId: "fork-9" }]);
-    queryRawMock.mockResolvedValue([{ id: "fa" }]);
-    stopUpdateMock.mockResolvedValue({});
-    chapterFindManyMock.mockResolvedValue([]);
-
-    const result = await restoreStops(
-      [{ id: "fa", sortOrder: 0, chapterId: null, arriveDate: null, departDate: null }],
-      "fork-9",
-    );
-
-    expect(result.success).toBe(true);
-    // recomputeChapterSpans (inside the tx) fetches chapters scoped to fork-9.
-    expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: "t1", forkId: "fork-9" }) }),
-    );
-  });
-
   it("is access-checked before the write", async () => {
     // requireTripAccess (called once the trip is derived from the restored
     // stops) runs BEFORE the FOR UPDATE-locked transaction opens — the lock
     // is ADR 0007 deadlock avoidance, not an access check (see stop-flow.ts).
-    stopFindManyMock.mockResolvedValue([{ id: "a", tripId: "t1", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "a", tripId: "t1" }]);
     queryRawMock.mockResolvedValue([{ id: "a" }]);
     stopUpdateMock.mockResolvedValue({});
     chapterFindManyMock.mockResolvedValue([]);
@@ -2968,39 +2748,10 @@ describe("Task 10: restoreStops — writes each entry verbatim inside the locked
       { id: "a", sortOrder: 0, chapterId: null, arriveDate: "2026-07-01", departDate: "2026-07-04" },
     ]);
 
-    // restoreStops now resolves plan access through the rows' own plan
-    // (null — the real plan here), not the omitted caller forkId.
-    expect(requirePlanAccessMock).toHaveBeenCalledWith("t1", null);
+    expect(requirePlanAccessMock).toHaveBeenCalledWith("t1");
     expectAccessCheckedBeforeWrite(requirePlanAccessMock, stopUpdateMock);
   });
 
-  // Task 3 (batch-2): a passed forkId that disagrees with the rows' own plan
-  // is refused with a form-level failure — never silently routed to
-  // requirePlanAccess with the mismatched value, and never written.
-  it("restoreStops refuses a forkId that is not the rows' own plan", async () => {
-    stopFindManyMock.mockResolvedValue([stop({ id: "s1", tripId: "trip-1", forkId: null })]);
-
-    const r = await restoreStops(
-      [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: null, departDate: null }],
-      "fork-1",
-    );
-
-    expect(r.success).toBe(false);
-    expect(stopUpdateMock).not.toHaveBeenCalled();
-  });
-
-  // Task 3 (batch-2): the Fork gate must still run for Fork rows restored
-  // with no explicit forkId — mirrors the reorderStops twin above.
-  it("restores with no forkId still pass the Fork gate for Fork rows", async () => {
-    stopFindManyMock.mockResolvedValue([stop({ id: "s1", tripId: "trip-1", forkId: "fork-1" })]);
-    queryRawMock.mockResolvedValue([{ id: "s1" }]);
-    stopUpdateMock.mockResolvedValue({});
-    chapterFindManyMock.mockResolvedValue([]);
-
-    await restoreStops([{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: null, departDate: null }]);
-
-    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-1", "fork-1");
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -3013,13 +2764,12 @@ describe("Task 10: restoreStops — writes each entry verbatim inside the locked
 
 describe("ARCH-TEN-1: restoreStops rejects payload rows from another trip", () => {
   it("refuses a payload whose Items belong to another Trip", async () => {
-    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "trip-A", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "trip-A" }]);
     // The attacker names an Item that lives on trip-B.
     itemFindManyMock.mockResolvedValue([{ id: "i-foreign", tripId: "trip-B" }]);
 
     const result = await restoreStops(
       [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: null, departDate: null }],
-      null,
       { items: [{ id: "i-foreign", date: "2026-01-01" }], accommodations: [] },
     );
 
@@ -3028,14 +2778,13 @@ describe("ARCH-TEN-1: restoreStops rejects payload rows from another trip", () =
   });
 
   it("refuses a payload whose Accommodations belong to another Trip", async () => {
-    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "trip-A", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "trip-A" }]);
     itemFindManyMock.mockResolvedValue([]);
     // Accommodation carries tripId directly (prisma/schema.prisma) — not via Stop.
     accommodationFindManyMock.mockResolvedValue([{ id: "a-foreign", tripId: "trip-B" }]);
 
     const result = await restoreStops(
       [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: null, departDate: null }],
-      null,
       { items: [], accommodations: [{ id: "a-foreign", checkIn: "2026-01-01", checkOut: "2026-01-02" }] },
     );
 
@@ -3044,13 +2793,12 @@ describe("ARCH-TEN-1: restoreStops rejects payload rows from another trip", () =
   });
 
   it("refuses a payload naming an Item id that matches no row at all", async () => {
-    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "trip-A", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "trip-A" }]);
     // No such item exists.
     itemFindManyMock.mockResolvedValue([]);
 
     const result = await restoreStops(
       [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: null, departDate: null }],
-      null,
       { items: [{ id: "i-nonexistent", date: "2026-01-01" }], accommodations: [] },
     );
 
@@ -3064,14 +2812,13 @@ describe("ARCH-TEN-1: restoreStops rejects payload rows from another trip", () =
   // own, legitimately-owned Item onto another tenancy's Stop.
   it("refuses a payload whose Item carries a re-file stopId belonging to another Trip", async () => {
     stopFindManyMock
-      .mockResolvedValueOnce([{ id: "s1", tripId: "trip-A", forkId: null }]) // rows lookup (resolves tripId)
+      .mockResolvedValueOnce([{ id: "s1", tripId: "trip-A" }]) // rows lookup (resolves tripId)
       .mockResolvedValueOnce([{ id: "stop-foreign", tripId: "trip-B" }]); // stopId ownership check
     // The Item itself is legitimately owned by trip-A...
     itemFindManyMock.mockResolvedValue([{ id: "i-owned", tripId: "trip-A" }]);
 
     const result = await restoreStops(
       [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: null, departDate: null }],
-      null,
       // ...but the attacker names a stopId that lives on trip-B.
       { items: [{ id: "i-owned", date: "2026-01-01", stopId: "stop-foreign" }], accommodations: [] },
     );
@@ -3085,7 +2832,7 @@ describe("ARCH-TEN-1: restoreStops rejects payload rows from another trip", () =
   // falsely reject a legitimate restore that happens to name the same id
   // twice — a user-visible failure of Undo.
   it("does not falsely reject a payload naming the same Item id twice", async () => {
-    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "trip-A", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "trip-A" }]);
     queryRawMock.mockResolvedValue([{ id: "s1" }]);
     stopUpdateMock.mockResolvedValue({});
     chapterFindManyMock.mockResolvedValue([]);
@@ -3093,7 +2840,6 @@ describe("ARCH-TEN-1: restoreStops rejects payload rows from another trip", () =
 
     const result = await restoreStops(
       [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: "2026-01-01", departDate: "2026-01-02" }],
-      null,
       {
         items: [
           { id: "i1", date: "2026-01-01" },
@@ -3108,7 +2854,7 @@ describe("ARCH-TEN-1: restoreStops rejects payload rows from another trip", () =
   });
 
   it("does not falsely reject a payload naming the same Accommodation id twice", async () => {
-    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "trip-A", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "trip-A" }]);
     queryRawMock.mockResolvedValue([{ id: "s1" }]);
     stopUpdateMock.mockResolvedValue({});
     chapterFindManyMock.mockResolvedValue([]);
@@ -3117,7 +2863,6 @@ describe("ARCH-TEN-1: restoreStops rejects payload rows from another trip", () =
 
     const result = await restoreStops(
       [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: "2026-01-01", departDate: "2026-01-02" }],
-      null,
       {
         items: [],
         accommodations: [
@@ -3133,7 +2878,7 @@ describe("ARCH-TEN-1: restoreStops rejects payload rows from another trip", () =
 
   it("does not falsely reject a payload whose Items share the same re-file stopId", async () => {
     stopFindManyMock
-      .mockResolvedValueOnce([{ id: "s1", tripId: "trip-A", forkId: null }]) // rows lookup
+      .mockResolvedValueOnce([{ id: "s1", tripId: "trip-A" }]) // rows lookup
       .mockResolvedValueOnce([{ id: "munich", tripId: "trip-A" }]); // stopId ownership check: one distinct id
     queryRawMock.mockResolvedValue([{ id: "s1" }]);
     stopUpdateMock.mockResolvedValue({});
@@ -3145,7 +2890,6 @@ describe("ARCH-TEN-1: restoreStops rejects payload rows from another trip", () =
 
     const result = await restoreStops(
       [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: "2026-01-01", departDate: "2026-01-02" }],
-      null,
       {
         items: [
           { id: "dinner", date: "2026-01-01", stopId: "munich" },
@@ -3166,7 +2910,7 @@ describe("ARCH-TEN-1: restoreStops rejects payload rows from another trip", () =
 
 describe("restoreStops payload restore (ADR 0038)", () => {
   it("writes item dates and accommodation check-in/out back verbatim", async () => {
-    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "t1", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "t1" }]);
     queryRawMock.mockResolvedValue([{ id: "s1" }]);
     stopUpdateMock.mockResolvedValue({});
     chapterFindManyMock.mockResolvedValue([]);
@@ -3175,7 +2919,6 @@ describe("restoreStops payload restore (ADR 0038)", () => {
 
     const result = await restoreStops(
       [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: "2026-06-01", departDate: "2026-06-04" }],
-      null,
       {
         items: [{ id: "i1", date: "2026-06-02" }],
         accommodations: [{ id: "a1", checkIn: "2026-06-01", checkOut: "2026-06-04" }],
@@ -3195,7 +2938,7 @@ describe("restoreStops payload restore (ADR 0038)", () => {
   // date alone would silently leave the item's Cost on the new stop's Budget
   // line — the Undo would look complete and not be.
   it("restores the owning stop as well as the date when an entry carries one", async () => {
-    stopFindManyMock.mockResolvedValue([{ id: "munich", tripId: "t1", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "munich", tripId: "t1" }]);
     queryRawMock.mockResolvedValue([{ id: "munich" }]);
     stopUpdateMock.mockResolvedValue({});
     chapterFindManyMock.mockResolvedValue([]);
@@ -3203,7 +2946,6 @@ describe("restoreStops payload restore (ADR 0038)", () => {
 
     const result = await restoreStops(
       [{ id: "munich", sortOrder: 0, chapterId: null, arriveDate: "2026-05-05", departDate: "2026-05-10" }],
-      null,
       {
         items: [{ id: "dinner", date: "2026-05-10", stopId: "munich" }],
         accommodations: [],
@@ -3218,7 +2960,7 @@ describe("restoreStops payload restore (ADR 0038)", () => {
   });
 
   it("is a no-op on items/accommodations when no payload is passed", async () => {
-    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "t1", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "t1" }]);
     queryRawMock.mockResolvedValue([{ id: "s1" }]);
     stopUpdateMock.mockResolvedValue({});
     chapterFindManyMock.mockResolvedValue([]);
@@ -3304,7 +3046,7 @@ describe("shiftStopPayloadTx", () => {
   // whichever stop still covers that same calendar day, instead of un-slotting
   // it. The covering stops are read plan-scoped, from the same transaction.
   it("re-files a dropped item onto the stop that still covers its day, plan-scoped", async () => {
-    stopFindUniqueTxMock.mockResolvedValue({ tripId: "trip-1", forkId: "fork-9" });
+    stopFindUniqueTxMock.mockResolvedValue({ tripId: "trip-1" });
     // Munich shortened to 05-09 (its NEW span), Strasbourg still covers the 10th.
     stopFindManyMock.mockResolvedValue([
       { id: "munich", arriveDate: "2026-05-05", departDate: "2026-05-10" },
@@ -3329,7 +3071,7 @@ describe("shiftStopPayloadTx", () => {
 
     expect(stopFindManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tripId: "trip-1", forkId: "fork-9", arriveDate: { not: null } },
+        where: { tripId: "trip-1", arriveDate: { not: null } },
       }),
     );
     // The item read must carry stopId — it is the pre-image a re-file's Undo
@@ -3347,7 +3089,7 @@ describe("shiftStopPayloadTx", () => {
   });
 
   it("un-slots as before when the stop MOVES, writing no stopId", async () => {
-    stopFindUniqueTxMock.mockResolvedValue({ tripId: "trip-1", forkId: null });
+    stopFindUniqueTxMock.mockResolvedValue({ tripId: "trip-1" });
     stopFindManyMock.mockResolvedValue([
       { id: "strasbourg", arriveDate: "2026-05-10", departDate: "2026-05-11" },
       { id: "munich", arriveDate: "2026-05-12", departDate: "2026-05-13" },
@@ -3395,7 +3137,7 @@ describe("firmUpTrip", () => {
     });
   });
 
-  it("fetches stops from the real plan when no forkId is passed (forkId null)", async () => {
+  it("fetches stops within the trip", async () => {
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
     stopFindManyMock.mockResolvedValue([
       { id: "rome", sortOrder: 0, chapterId: null, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
@@ -3407,42 +3149,12 @@ describe("firmUpTrip", () => {
 
     expect(stopFindManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tripId: "trip-1", forkId: null }),
+        where: expect.objectContaining({ tripId: "trip-1" }),
       }),
     );
   });
 
-  it("fetches stops scoped to the fork when forkId is passed", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
-    stopFindManyMock.mockResolvedValue([
-      { id: "fork-rome", sortOrder: 0, chapterId: null, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
-    ]);
-    stopUpdateMock.mockResolvedValue({});
-    tripUpdateMock.mockResolvedValue({});
-
-    await firmUpTrip("trip-1", undefined, "fork-9");
-
-    expect(stopFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ tripId: "trip-1", forkId: "fork-9" }),
-      }),
-    );
-  });
-
-  it("does NOT record activity when forkId is passed (fork is silent)", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
-    stopFindManyMock.mockResolvedValue([
-      { id: "fr1", sortOrder: 0, chapterId: null, nights: 2, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Nice", country: "France" },
-    ]);
-    stopUpdateMock.mockResolvedValue({});
-    tripUpdateMock.mockResolvedValue({});
-
-    await firmUpTrip("trip-1", undefined, "fork-9");
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
-  it("DOES record activity when no forkId is passed (real plan)", async () => {
+  it("records activity", async () => {
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
     stopFindManyMock.mockResolvedValue([
       { id: "rp1", sortOrder: 0, chapterId: null, nights: 2, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Nice", country: "France" },
@@ -3457,7 +3169,7 @@ describe("firmUpTrip", () => {
     );
   });
 
-  it("updates chapter spans when firming up a fork with chapters", async () => {
+  it("updates chapter spans when firming up with chapters", async () => {
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
     stopFindManyMock.mockResolvedValue([
       { id: "s1", sortOrder: 0, chapterId: "ch-a", nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
@@ -3466,14 +3178,14 @@ describe("firmUpTrip", () => {
     tripUpdateMock.mockResolvedValue({});
     chapterUpdateMock.mockResolvedValue({});
 
-    const result = await firmUpTrip("trip-1", undefined, "fork-9");
+    const result = await firmUpTrip("trip-1");
 
     expect(result.success).toBe(true);
     // The chapter update must be called (chapter span recalculation runs
-    // regardless of plan), scoped to this trip and plan (ARCH-TEN-5) — never
+    // regardless of plan), scoped to this trip (ARCH-TEN-5) — never
     // by bare chapter id.
     expect(chapterUpdateMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "ch-a", tripId: "trip-1", forkId: "fork-9" } }),
+      expect.objectContaining({ where: { id: "ch-a", tripId: "trip-1" } }),
     );
   });
 
@@ -3492,7 +3204,7 @@ describe("firmUpTrip", () => {
     await firmUpTrip("trip-1");
 
     expect(chapterUpdateMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "ch-1", tripId: "trip-1", forkId: null } }),
+      expect.objectContaining({ where: { id: "ch-1", tripId: "trip-1" } }),
     );
   });
 
@@ -3565,60 +3277,14 @@ describe("firmUpTrip", () => {
     expect(accommodationFindManyMock).toHaveBeenCalledTimes(1);
   });
 
-  it("a Fork's firm-up writes nothing to the Trip window — not even a first start date (F4)", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: null, endDate: null });
-    stopFindManyMock.mockResolvedValue([
-      { id: "rome", sortOrder: 0, chapterId: null, nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
-    ]);
-    stopUpdateMock.mockResolvedValue({});
-
-    await firmUpTrip("trip-1", "2026-07-01", "fork-9");
-
-    expect(tripUpdateMock).not.toHaveBeenCalled();
-    expect(growTripEndTxMock).not.toHaveBeenCalled();
-  });
 });
 
 // ---------------------------------------------------------------------------
-// firmUpSegment (fork-scoping)
+// firmUpSegment activity
 // ---------------------------------------------------------------------------
 
-describe("firmUpSegment fork-scoping", () => {
-  it("fetches stops scoped to the fork when forkId is in args", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
-    stopFindManyMock.mockResolvedValue([
-      { id: "fr", sortOrder: 0, chapterId: "ch-it", nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Rome", country: "Italy" },
-    ]);
-    stopUpdateMock.mockResolvedValue({});
-    tripUpdateMock.mockResolvedValue({});
-    chapterFindUniqueMock.mockResolvedValue({ name: "Italy", startDate: null, endDate: null });
-    chapterUpdateMock.mockResolvedValue({});
-
-    await firmUpSegment({ tripId: "trip-1", chapterId: "ch-it", forkId: "fork-9" });
-
-    expect(stopFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ tripId: "trip-1", forkId: "fork-9" }),
-      }),
-    );
-  });
-
-  it("does NOT record activity when forkId is set in args (fork is silent)", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
-    stopFindManyMock.mockResolvedValue([
-      { id: "fr2", sortOrder: 0, chapterId: "ch-it", nights: 2, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Venice", country: "Italy" },
-    ]);
-    stopUpdateMock.mockResolvedValue({});
-    tripUpdateMock.mockResolvedValue({});
-    chapterFindUniqueMock.mockResolvedValue({ name: "Italy", startDate: null, endDate: null });
-    chapterUpdateMock.mockResolvedValue({});
-
-    await firmUpSegment({ tripId: "trip-1", chapterId: "ch-it", forkId: "fork-9" });
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
-  it("DOES record activity when no forkId in args (real plan, chapter)", async () => {
+describe("firmUpSegment records activity", () => {
+  it("records activity for a chapter", async () => {
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
     stopFindManyMock.mockResolvedValue([
       { id: "rp2", sortOrder: 0, chapterId: "ch-it", nights: 2, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "Venice", country: "Italy" },
@@ -3637,20 +3303,11 @@ describe("firmUpSegment fork-scoping", () => {
 });
 
 // ---------------------------------------------------------------------------
-// fork-silent: activity must NOT fire for fork-scoped mutations
+// activity is recorded for each mutation
 // ---------------------------------------------------------------------------
 
-describe("fork-silent: createStop in a fork does NOT record activity", () => {
-  it("does not call recordActivity when forkId is set (fork-scoped create)", async () => {
-    stopFindFirstMock.mockResolvedValue(null);
-    stopCreateMock.mockResolvedValue({ id: "fs-1", name: "Bern" });
-
-    await createStop("trip-1", { mode: "rough" as const, name: "Bern", nights: 2 }, "fork-x");
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
-  it("DOES call recordActivity when forkId is null (real-plan create)", async () => {
+describe("createStop records activity", () => {
+  it("records activity on create", async () => {
     stopFindFirstMock.mockResolvedValue(null);
     stopCreateMock.mockResolvedValue({ id: "rp-1", name: "Paris" });
 
@@ -3662,21 +3319,10 @@ describe("fork-silent: createStop in a fork does NOT record activity", () => {
   });
 });
 
-describe("fork-silent: updateStop in a fork does NOT record activity", () => {
-  it("does not call recordActivity when stop.forkId is non-null (fork-scoped update)", async () => {
+describe("updateStop records activity", () => {
+  it("records activity on update", async () => {
     stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: 2, pinned: false, forkId: "fork-x" }) // requireStopAccess
-      .mockResolvedValueOnce({ id: "s1", name: "Old", country: null, nights: 2, arriveDate: null, departDate: null }); // before snapshot
-    stopUpdateMock.mockResolvedValue({ id: "s1", name: "New", country: null });
-
-    await updateStop("s1", { mode: "rough" as const, name: "New", nights: 2 });
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
-  it("DOES call recordActivity when stop.forkId is null (real-plan update)", async () => {
-    stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "s2", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: 2, pinned: false, forkId: null }) // requireStopAccess
+      .mockResolvedValueOnce({ id: "s2", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: 2, pinned: false }) // requireStopAccess
       .mockResolvedValueOnce({ id: "s2", name: "Old", country: null, nights: 2, arriveDate: null, departDate: null }); // before snapshot
     stopUpdateMock.mockResolvedValue({ id: "s2", name: "New", country: null });
 
@@ -3688,21 +3334,10 @@ describe("fork-silent: updateStop in a fork does NOT record activity", () => {
   });
 });
 
-describe("fork-silent: deleteStop in a fork does NOT record activity", () => {
-  it("does not call recordActivity when stop.forkId is non-null (fork-scoped delete)", async () => {
+describe("deleteStop records activity", () => {
+  it("records activity on delete", async () => {
     stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "s3", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false, forkId: "fork-x" }) // requireStopAccess
-      .mockResolvedValueOnce({ name: "Rome" }); // label fetch
-    stopDeleteMock.mockResolvedValue({});
-
-    await deleteStop("s3");
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
-  it("DOES call recordActivity when stop.forkId is null (real-plan delete)", async () => {
-    stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "s4", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false, forkId: null }) // requireStopAccess
+      .mockResolvedValueOnce({ id: "s4", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false }) // requireStopAccess
       .mockResolvedValueOnce({ name: "Rome" }); // label fetch
     stopDeleteMock.mockResolvedValue({});
 
@@ -3732,7 +3367,7 @@ describe("recomputeChapterSpans: direct helper invocation", () => {
       chapter: { findMany: chapterFindManyMock, update: chapterUpdateMock },
       stop: { findMany: stopFindManyMock },
     };
-    await recomputeChapterSpans(fakeTx as never, "trip-1", null);
+    await recomputeChapterSpans(fakeTx as never, "trip-1");
 
     expect(chapterUpdateMock).toHaveBeenCalledWith({
       where: { id: "ch-1" },
@@ -3751,7 +3386,7 @@ describe("recomputeChapterSpans: direct helper invocation", () => {
       chapter: { findMany: chapterFindManyMock, update: chapterUpdateMock },
       stop: { findMany: stopFindManyMock },
     };
-    await recomputeChapterSpans(fakeTx as never, "trip-1", null);
+    await recomputeChapterSpans(fakeTx as never, "trip-1");
 
     expect(chapterUpdateMock).toHaveBeenCalledWith({
       where: { id: "ch-1" },
@@ -3771,7 +3406,7 @@ describe("recomputeChapterSpans: direct helper invocation", () => {
       chapter: { findMany: chapterFindManyMock, update: chapterUpdateMock },
       stop: { findMany: stopFindManyMock },
     };
-    await recomputeChapterSpans(fakeTx as never, "trip-1", null);
+    await recomputeChapterSpans(fakeTx as never, "trip-1");
 
     expect(chapterUpdateMock).toHaveBeenCalledWith({
       where: { id: "ch-1" },
@@ -3799,7 +3434,7 @@ describe("recomputeChapterSpans: adjacent Chapters share the seam day", () => {
       chapter: { findMany: chapterFindManyMock, update: chapterUpdateMock },
       stop: { findMany: stopFindManyMock },
     };
-    await recomputeChapterSpans(fakeTx as never, "trip-1", null);
+    await recomputeChapterSpans(fakeTx as never, "trip-1");
   };
 
   it("keeps A ending on the seam day and counts the seam-arrival Stop toward B", async () => {
@@ -3823,7 +3458,7 @@ describe("Task 11: updateStop (scheduled path) recomputes chapter band atomicall
   it("calls recomputeChapterSpans (chapter.update via tx) when dates change", async () => {
     // Stop belongs to chapter "ch-it"; trip is "trip-1".
     stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: 2, pinned: false, forkId: null }) // requireStopAccess
+      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: 2, pinned: false }) // requireStopAccess
       .mockResolvedValueOnce({ id: "s1", name: "Rome", country: "Italy", arriveDate: null, departDate: null }); // before snapshot
     stopUpdateMock.mockResolvedValue({ id: "s1", name: "Rome", country: "Italy", arriveDate: "2026-07-10", departDate: "2026-07-13" });
     stopFindManyMock.mockResolvedValue([]); // no following stops
@@ -3857,7 +3492,7 @@ describe("Task 11: makeStopRough clears chapter band when it is the last dated s
   it("sets chapter startDate/endDate to null when the last dated chapterId member is made rough", async () => {
     // Stop "s1" is in chapter "ch-1"; it is the only dated stop for that chapter.
     stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-07-10", departDate: "2026-07-13", nights: null, pinned: false, forkId: null }) // requireStopAccess
+      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-07-10", departDate: "2026-07-13", nights: null, pinned: false }) // requireStopAccess
       .mockResolvedValueOnce({ name: "Rome", arriveDate: "2026-07-10", departDate: "2026-07-13", pinned: false, nights: null }); // before snapshot
     stopUpdateMock.mockResolvedValue({});
 
@@ -3962,7 +3597,6 @@ describe("Task 9: reorderStops — reflows dates for scheduled stops and returns
         { id: "b", chapterId: null },
         { id: "a", chapterId: null },
       ],
-      null,
       ["b"],
     );
 
@@ -4038,7 +3672,6 @@ describe("Task 9: reorderStops — reflows dates for scheduled stops and returns
         { id: "p", chapterId: null },
         { id: "f", chapterId: null },
       ],
-      null,
       ["p"],
     );
 
@@ -4078,7 +3711,6 @@ describe("Task 9: reorderStops — reflows dates for scheduled stops and returns
         { id: "big", chapterId: null },
         { id: "pin", chapterId: null },
       ],
-      null,
       ["big"],
     );
 
@@ -4117,7 +3749,6 @@ describe("Task 9: reorderStops — reflows dates for scheduled stops and returns
         { id: "x", chapterId: null },
         { id: "y", chapterId: null },
       ],
-      null,
       ["x"],
     );
 
@@ -4155,7 +3786,7 @@ describe("Task 9: reorderStops — reflows dates for scheduled stops and returns
 describe("deleteStop: cleans up its own and cascade-deleted accommodations' side-data", () => {
   it("cleans up the stop's own attachments/notes inside the transaction", async () => {
     stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "stop-1", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false, forkId: null })
+      .mockResolvedValueOnce({ id: "stop-1", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false })
       .mockResolvedValueOnce({ name: "Tokyo" });
     stopDeleteMock.mockResolvedValue({});
     accommodationFindManyMock.mockResolvedValue([]);
@@ -4168,7 +3799,7 @@ describe("deleteStop: cleans up its own and cascade-deleted accommodations' side
 
   it("cleans up attachments/notes for each cascade-deleted accommodation", async () => {
     stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "stop-2", tripId: "trip-2", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false, forkId: null })
+      .mockResolvedValueOnce({ id: "stop-2", tripId: "trip-2", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false })
       .mockResolvedValueOnce({ name: "Paris" });
     stopDeleteMock.mockResolvedValue({});
     accommodationFindManyMock.mockResolvedValue([
@@ -4186,7 +3817,7 @@ describe("deleteStop: cleans up its own and cascade-deleted accommodations' side
 
   it("queries accommodations by stopId (selecting id and name) before deleting the stop", async () => {
     stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "stop-3", tripId: "trip-3", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false, forkId: null })
+      .mockResolvedValueOnce({ id: "stop-3", tripId: "trip-3", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false })
       .mockResolvedValueOnce({ name: "Rome" });
     stopDeleteMock.mockResolvedValue({});
     accommodationFindManyMock.mockResolvedValue([{ id: "acc-c", name: "Acc C" }]);
@@ -4202,7 +3833,7 @@ describe("deleteStop: cleans up its own and cascade-deleted accommodations' side
 
   it("does not clean up ACCOMMODATION side-data when the stop has none", async () => {
     stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "stop-4", tripId: "trip-4", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false, forkId: null })
+      .mockResolvedValueOnce({ id: "stop-4", tripId: "trip-4", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false })
       .mockResolvedValueOnce({ name: "Berlin" });
     stopDeleteMock.mockResolvedValue({});
     accommodationFindManyMock.mockResolvedValue([]);
@@ -4262,7 +3893,7 @@ describe("firmUpSegment: only unlocated Stops are looked up", () => {
 
 describe("Surprise write guard", () => {
   it("refuses a surprised viewer before the write", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "s1", tripId: "t1", sortOrder: 0, arriveDate: null, departDate: null, nights: 2, pinned: false, forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "s1", tripId: "t1", sortOrder: 0, arriveDate: null, departDate: null, nights: 2, pinned: false });
     requireOutsideSurpriseMock.mockRejectedValue(new Error("NEXT_NOT_FOUND"));
     await expect(setStopNotes("s1", "peek")).rejects.toThrow("NEXT_NOT_FOUND");
     expect(requireOutsideSurpriseMock).toHaveBeenCalledWith("user-1", { stopId: "s1" });
@@ -4271,7 +3902,7 @@ describe("Surprise write guard", () => {
 
   it("passes the Surprise root to the Activity record on delete (a Surprise Stop's own delete is unstamped)", async () => {
     stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "stop-1", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false, forkId: null }) // requireStopAccess
+      .mockResolvedValueOnce({ id: "stop-1", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false }) // requireStopAccess
       .mockResolvedValueOnce({ name: "Paris" }); // doomed label
     stopDeleteMock.mockResolvedValue({});
     requireOutsideSurpriseMock.mockResolvedValue({ type: "STOP", id: "stop-1" });
@@ -4284,7 +3915,7 @@ describe("Surprise write guard", () => {
   });
 
   it("a Surprise Stop's delete takes the Reminders on the Stop itself, not its Items'; an ordinary Stop's does not", async () => {
-    const row = { id: "stop-1", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false, forkId: null };
+    const row = { id: "stop-1", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false };
     stopFindUniqueMock.mockResolvedValueOnce(row).mockResolvedValueOnce({ name: "Paris", surprisePlannerId: "user-2", surpriseForIds: '["user-1"]' });
     stopDeleteMock.mockResolvedValue({});
     requireOutsideSurpriseMock.mockResolvedValue({ type: "STOP", id: "stop-1" });
@@ -4307,7 +3938,7 @@ describe("Surprise write guard", () => {
 
   it("restoreStops refuses re-filing an Item onto a Stop the caller is surprised by (nothing written)", async () => {
     stopFindManyMock
-      .mockResolvedValueOnce([{ id: "s1", tripId: "trip-A", forkId: null }]) // rows lookup
+      .mockResolvedValueOnce([{ id: "s1", tripId: "trip-A" }]) // rows lookup
       .mockResolvedValueOnce([{ id: "stop-secret", tripId: "trip-A" }]); // stopId ownership check
     itemFindManyMock.mockResolvedValue([{ id: "i1", tripId: "trip-A" }]);
     requireOutsideSurpriseMock.mockImplementation(async (_v: string, ref: { stopId?: string }) => {
@@ -4318,7 +3949,6 @@ describe("Surprise write guard", () => {
     await expect(
       restoreStops(
         [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: null, departDate: null }],
-        null,
         { items: [{ id: "i1", date: "2026-01-01", stopId: "stop-secret" }], accommodations: [] },
       ),
     ).rejects.toThrow("NEXT_NOT_FOUND");
@@ -4331,8 +3961,8 @@ describe("Surprise write guard", () => {
 
   it("restoreStops refuses restoring a Stop the caller is surprised by, so Undo cannot re-date it into a reveal (nothing written)", async () => {
     stopFindManyMock.mockResolvedValueOnce([
-      { id: "s1", tripId: "trip-A", forkId: null },
-      { id: "s-secret", tripId: "trip-A", forkId: null },
+      { id: "s1", tripId: "trip-A" },
+      { id: "s-secret", tripId: "trip-A" },
     ]);
     requireOutsideSurpriseMock.mockImplementation(async (_v: string, ref: { stopId?: string }) => {
       if (ref.stopId === "s-secret") throw new Error("NEXT_NOT_FOUND");
@@ -4352,7 +3982,7 @@ describe("Surprise write guard", () => {
   });
 
   it("restoreStops refuses restoring the date of an Item the caller is surprised by (nothing written)", async () => {
-    stopFindManyMock.mockResolvedValueOnce([{ id: "s1", tripId: "trip-A", forkId: null }]);
+    stopFindManyMock.mockResolvedValueOnce([{ id: "s1", tripId: "trip-A" }]);
     itemFindManyMock.mockResolvedValue([{ id: "i-secret", tripId: "trip-A" }]);
     requireOutsideSurpriseMock.mockImplementation(async (_v: string, ref: { itemId?: string }) => {
       if (ref.itemId === "i-secret") throw new Error("NEXT_NOT_FOUND");
@@ -4362,7 +3992,6 @@ describe("Surprise write guard", () => {
     await expect(
       restoreStops(
         [{ id: "s1", sortOrder: 0, chapterId: null, arriveDate: null, departDate: null }],
-        null,
         { items: [{ id: "i-secret", date: "2026-01-01" }], accommodations: [] },
       ),
     ).rejects.toThrow("NEXT_NOT_FOUND");
@@ -4379,7 +4008,7 @@ describe("Surprise write guard", () => {
       return null;
     });
     stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null, pinned: false, forkId: null })
+      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null, pinned: false })
       .mockResolvedValueOnce({ name: "S1", country: null, arriveDate: "2026-06-01", departDate: "2026-06-03", nights: null });
     stopFindManyMock.mockResolvedValue([
       { id: "s9", name: "Secret", arriveDate: "2026-06-20", departDate: "2026-06-22", sortOrder: 1, pinned: false },
@@ -4407,7 +4036,7 @@ describe("lone Stop rule (ADR 0073)", () => {
 
     await createStop("trip-1", { mode: "rough", name: "Cairns", nights: 1 });
 
-    expect(scheduleLoneStopTx).toHaveBeenCalledWith(expect.anything(), "trip-1", null, "fill");
+    expect(scheduleLoneStopTx).toHaveBeenCalledWith(expect.anything(), "trip-1", "fill");
     // The rule runs after the create, in the same transaction.
     expect(stopCreateMock.mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(scheduleLoneStopTx).mock.invocationCallOrder[0],
@@ -4418,70 +4047,70 @@ describe("lone Stop rule (ADR 0073)", () => {
     stopFindFirstMock.mockResolvedValue(null);
     stopCreateMock.mockResolvedValue({ id: "stop-1", name: "London" });
 
-    await createStop("trip-1", VALID_INPUT, "fork9");
+    await createStop("trip-1", VALID_INPUT);
 
-    expect(scheduleLoneStopTx).toHaveBeenCalledWith(expect.anything(), "trip-1", "fork9", "fill");
+    expect(scheduleLoneStopTx).toHaveBeenCalledWith(expect.anything(), "trip-1", "fill");
   });
 
-  it("createStop (insert path) runs the fill inside the transaction with the Fork's id", async () => {
-    chapterFindUniqueMock.mockResolvedValue({ id: "ch-1", forkId: "fork9" });
+  it("createStop (insert path) runs the fill inside the transaction", async () => {
+    chapterFindUniqueMock.mockResolvedValue({ id: "ch-1" });
     queryRawMock.mockResolvedValue([{ id: "s0", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Cairns" });
 
-    await createStop("trip-1", { mode: "rough", name: "Cairns", nights: 1 }, "fork9", "s0");
+    await createStop("trip-1", { mode: "rough", name: "Cairns", nights: 1 }, "s0");
 
     expect(transactionMock).toHaveBeenCalledOnce();
-    expect(scheduleLoneStopTx).toHaveBeenCalledWith(expect.anything(), "trip-1", "fork9", "fill");
+    expect(scheduleLoneStopTx).toHaveBeenCalledWith(expect.anything(), "trip-1", "fill");
   });
 
   it("createStop (insert path, scheduled) runs the fill", async () => {
     queryRawMock.mockResolvedValue([{ id: "s0", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "London" });
 
-    await createStop("trip-1", VALID_INPUT, undefined, "s0");
+    await createStop("trip-1", VALID_INPUT, "s0");
 
-    expect(scheduleLoneStopTx).toHaveBeenCalledWith(expect.anything(), "trip-1", null, "fill");
+    expect(scheduleLoneStopTx).toHaveBeenCalledWith(expect.anything(), "trip-1", "fill");
   });
 
   it("updateStop to rough runs the fill", async () => {
     stopFindUniqueMock.mockResolvedValue({
-      id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-07-01", departDate: "2026-07-03", nights: null, pinned: false, forkId: null,
+      id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-07-01", departDate: "2026-07-03", nights: null, pinned: false,
     });
     stopUpdateMock.mockResolvedValue({ id: "s1", name: "Cairns" });
 
     await updateStop("s1", { mode: "rough", name: "Cairns", nights: 2 });
 
     expect(transactionMock).toHaveBeenCalledOnce();
-    expect(scheduleLoneStopTx).toHaveBeenCalledWith(expect.anything(), "trip-1", null, "fill");
+    expect(scheduleLoneStopTx).toHaveBeenCalledWith(expect.anything(), "trip-1", "fill");
   });
 
   it("makeStopRough runs the fill", async () => {
     stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-07-03", departDate: "2026-07-06", nights: null, pinned: false, forkId: null })
+      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: "2026-07-03", departDate: "2026-07-06", nights: null, pinned: false })
       .mockResolvedValueOnce({ name: "Cairns", arriveDate: "2026-07-03", departDate: "2026-07-06", pinned: false, nights: null });
     stopUpdateMock.mockResolvedValue({});
 
     await makeStopRough("s1");
 
-    expect(scheduleLoneStopTx).toHaveBeenCalledWith(expect.anything(), "trip-1", null, "fill");
+    expect(scheduleLoneStopTx).toHaveBeenCalledWith(expect.anything(), "trip-1", "fill");
   });
 
   it("deleteStop runs the fill for the deleted Stop's plan", async () => {
     stopFindUniqueMock
-      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false, forkId: "fork9" })
+      .mockResolvedValueOnce({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false })
       .mockResolvedValueOnce({ name: "Cairns" });
     stopDeleteMock.mockResolvedValue({});
 
     await deleteStop("s1");
 
-    expect(scheduleLoneStopTx).toHaveBeenCalledWith(expect.anything(), "trip-1", "fork9", "fill");
+    expect(scheduleLoneStopTx).toHaveBeenCalledWith(expect.anything(), "trip-1", "fill");
   });
 });
 
 describe("ARCH-TEN-5: a Chapter from another Trip is refused on every Chapter write", () => {
   it("updateStop (rough) refuses a Chapter from another Trip and writes nothing", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "s1", tripId: "trip-1", forkId: null, sortOrder: 0, arriveDate: null, departDate: null, nights: 2, pinned: false, chapterId: null });
-    chapterFindUniqueMock.mockResolvedValue({ id: "ch-other", tripId: "trip-OTHER", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "s1", tripId: "trip-1", sortOrder: 0, arriveDate: null, departDate: null, nights: 2, pinned: false, chapterId: null });
+    chapterFindUniqueMock.mockResolvedValue({ id: "ch-other", tripId: "trip-OTHER" });
 
     const r = await updateStop("s1", { mode: "rough", name: "Rome", nights: 2, chapterId: "ch-other" });
 
@@ -4489,18 +4118,8 @@ describe("ARCH-TEN-5: a Chapter from another Trip is refused on every Chapter wr
     expect(stopUpdateMock).not.toHaveBeenCalled();
   });
 
-  it("updateStop (rough) refuses a Chapter from another plan of the same Trip", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "s1", tripId: "trip-1", forkId: null, sortOrder: 0, arriveDate: null, departDate: null, nights: 2, pinned: false, chapterId: null });
-    chapterFindUniqueMock.mockResolvedValue({ id: "ch-f", tripId: "trip-1", forkId: "fork-9" });
-
-    const r = await updateStop("s1", { mode: "rough", name: "Rome", nights: 2, chapterId: "ch-f" });
-
-    expect(r).toMatchObject({ success: false, errors: { chapterId: ["Chapter does not belong to this plan"] } });
-    expect(stopUpdateMock).not.toHaveBeenCalled();
-  });
-
   it("reorderStops refuses a Chapter from another Trip and writes nothing", async () => {
-    stopFindManyMock.mockResolvedValue([{ id: "a", forkId: null, arriveDate: "2026-07-01" }]);
+    stopFindManyMock.mockResolvedValue([{ id: "a", arriveDate: "2026-07-01" }]);
     // The plan-scoped chapter read does not return the foreign Chapter.
     chapterFindManyMock.mockResolvedValue([]);
     queryRawMock.mockResolvedValue([{ id: "a", tripId: "t1", arriveDate: "2026-07-01" }]);
@@ -4513,7 +4132,7 @@ describe("ARCH-TEN-5: a Chapter from another Trip is refused on every Chapter wr
   });
 
   it("restoreStops refuses a Chapter from another Trip and writes nothing", async () => {
-    stopFindManyMock.mockResolvedValue([{ id: "a", tripId: "t1", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "a", tripId: "t1" }]);
     chapterFindManyMock.mockResolvedValue([]);
 
     const r = await restoreStops([{ id: "a", sortOrder: 0, chapterId: "ch-other", arriveDate: null, departDate: null }]);
@@ -4522,7 +4141,7 @@ describe("ARCH-TEN-5: a Chapter from another Trip is refused on every Chapter wr
     expect(stopUpdateMock).not.toHaveBeenCalled();
     expect(transactionMock).not.toHaveBeenCalled();
     expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ id: { in: ["ch-other"] }, tripId: "t1", forkId: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ id: { in: ["ch-other"] }, tripId: "t1" }) }),
     );
   });
 
@@ -4536,57 +4155,10 @@ describe("ARCH-TEN-5: a Chapter from another Trip is refused on every Chapter wr
     await expect(firmUpSegment({ tripId: "trip-1", chapterId: "ch-other" })).rejects.toThrow(/404/);
 
     expect(chapterFindUniqueMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "ch-other", tripId: "trip-1", forkId: null } }),
+      expect.objectContaining({ where: { id: "ch-other", tripId: "trip-1" } }),
     );
     expect(stopUpdateMock).not.toHaveBeenCalled();
     expect(tripUpdateMock).not.toHaveBeenCalled();
     expect(chapterUpdateMock).not.toHaveBeenCalled();
-  });
-});
-
-describe("ADR 0074 rule 1: plan writers refuse a forkId that is not this Trip's Fork", () => {
-  const notFound404 = () => requirePlanAccessMock.mockRejectedValueOnce(new Error("NEXT_HTTP_ERROR_FALLBACK;404"));
-  const noWrites = () => {
-    expect(stopUpdateMock).not.toHaveBeenCalled();
-    expect(tripUpdateMock).not.toHaveBeenCalled();
-    expect(chapterUpdateMock).not.toHaveBeenCalled();
-    expect(transactionMock).not.toHaveBeenCalled();
-  };
-
-  it("firmUpSegment", async () => {
-    notFound404();
-    await expect(firmUpSegment({ tripId: "trip-1", chapterId: null, forkId: "fork-x" })).rejects.toThrow(/404/);
-    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-1", "fork-x");
-    expect(stopFindManyMock).not.toHaveBeenCalled();
-    noWrites();
-  });
-
-  it("firmUpTrip", async () => {
-    notFound404();
-    await expect(firmUpTrip("trip-1", undefined, "fork-x")).rejects.toThrow(/404/);
-    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-1", "fork-x");
-    expect(stopFindManyMock).not.toHaveBeenCalled();
-    noWrites();
-  });
-
-  it("reorderStops", async () => {
-    notFound404();
-    await expect(reorderStops("trip-1", [{ id: "a", chapterId: null }], "fork-x")).rejects.toThrow(/404/);
-    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-1", "fork-x");
-    noWrites();
-  });
-
-  it("restoreStops", async () => {
-    // Real-plan rows, but the caller passes a bogus/foreign/Forks-off
-    // forkId — the Fork gate runs BEFORE any comparison with the rows' own
-    // plan, so this still notFound()s via requirePlanAccess, never a form
-    // failure.
-    stopFindManyMock.mockResolvedValue([{ id: "a", tripId: "trip-1", forkId: null }]);
-    notFound404();
-    await expect(
-      restoreStops([{ id: "a", sortOrder: 0, chapterId: null, arriveDate: null, departDate: null }], "fork-x"),
-    ).rejects.toThrow(/404/);
-    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-1", "fork-x");
-    noWrites();
   });
 });

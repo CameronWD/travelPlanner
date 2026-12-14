@@ -29,9 +29,9 @@ export async function withSurpriseStamp<T>(
 
 export async function stampForMoveInto(
   kind: "ITEM" | "ACCOMMODATION",
-  row: { id: string; tripId: string; forkId: string | null },
+  row: { id: string; tripId: string },
   root: SurpriseRoot | null,
 ): Promise<SurpriseStamp | null> {
-  if (!root || row.forkId !== null) return null;
+  if (!root) return null;
   return { tripId: row.tripId, entityIds: await insideSurpriseEntityIds(kind, row.id), root };
 }

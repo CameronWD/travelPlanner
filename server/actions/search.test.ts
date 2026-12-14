@@ -79,7 +79,7 @@ describe("searchTrip", () => {
     );
   });
 
-  it("scopes all four reads to the real plan (forkId: null)", async () => {
+  it("scopes all four reads to the trip", async () => {
     requireTripAccessMock.mockResolvedValue({ user: { id: "u1" }, membership: { role: "owner" } });
     stopFindManyMock.mockResolvedValue([]);
     itemFindManyMock.mockResolvedValue([]);
@@ -89,16 +89,16 @@ describe("searchTrip", () => {
     await searchTrip("t1", "rome");
 
     expect(stopFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: "t1", forkId: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: "t1" }) }),
     );
     expect(itemFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: "t1", forkId: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: "t1" }) }),
     );
     expect(transportFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: "t1", forkId: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: "t1" }) }),
     );
     expect(accommodationFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: "t1", forkId: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: "t1" }) }),
     );
   });
 
@@ -145,10 +145,10 @@ describe("searchTrip", () => {
 
     expect(loadSurpriseVisibilityMock).toHaveBeenCalledWith("t1", "u-viewer");
     expect(itemFindManyMock.mock.calls[0][0].where).toEqual({
-      tripId: "t1", forkId: null, title: { contains: "some", mode: "insensitive" }, ...MARKER_WHERE.item,
+      tripId: "t1", title: { contains: "some", mode: "insensitive" }, ...MARKER_WHERE.item,
     });
     expect(accommodationFindManyMock.mock.calls[0][0].where).toEqual({
-      tripId: "t1", forkId: null, name: { contains: "some", mode: "insensitive" }, ...MARKER_WHERE.accommodation,
+      tripId: "t1", name: { contains: "some", mode: "insensitive" }, ...MARKER_WHERE.accommodation,
     });
     expect(JSON.stringify(stopFindManyMock.mock.calls[0][0])).not.toContain("surpriseMarker");
     expect(JSON.stringify(transportFindManyMock.mock.calls[0][0])).not.toContain("surpriseMarker");

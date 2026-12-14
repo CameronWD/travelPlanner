@@ -5,7 +5,6 @@ import { db } from "@/lib/db";
 import { requireTripAccess, requireUser } from "@/lib/guards";
 import { tripSlugFor } from "@/lib/trip-slug-read";
 import { tripPath } from "@/lib/trip-path";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 
 export interface SearchHit {
@@ -30,22 +29,22 @@ export async function searchTrip(tripId: string, query: string): Promise<SearchH
 
   const [stops, items, transports, accommodations] = await Promise.all([
     db.stop.findMany({
-      where: { tripId, ...REAL_PLAN, name: ci },
+      where: { tripId, name: ci },
       take: TAKE,
       select: { id: true, name: true },
     }),
     db.item.findMany({
-      where: { tripId, ...REAL_PLAN, title: ci, ...v.where.item },
+      where: { tripId, title: ci, ...v.where.item },
       take: TAKE,
       select: { id: true, title: true, date: true, stopId: true },
     }),
     db.transport.findMany({
-      where: { tripId, ...REAL_PLAN, OR: [{ depPlace: ci }, { arrPlace: ci }, { reference: ci }] },
+      where: { tripId, OR: [{ depPlace: ci }, { arrPlace: ci }, { reference: ci }] },
       take: TAKE,
       select: { id: true, depPlace: true, arrPlace: true },
     }),
     db.accommodation.findMany({
-      where: { tripId, ...REAL_PLAN, name: ci, ...v.where.accommodation },
+      where: { tripId, name: ci, ...v.where.accommodation },
       take: TAKE,
       select: { id: true, name: true },
     }),

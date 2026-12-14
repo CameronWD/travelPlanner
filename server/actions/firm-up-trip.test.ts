@@ -19,14 +19,10 @@ const {
   geocodeMock: vi.fn(),
 }));
 
-// requirePlanAccess (ADR 0074 rule 1): membership via requireTripAccessMock;
-// the validated plan is the forkId passed.
+// requirePlanAccess (ADR 0074 rule 1): membership via requireTripAccessMock.
 vi.mock("@/lib/guards", () => ({
   requireTripAccess: requireTripAccessMock,
-  requirePlanAccess: vi.fn(async (tripId: string, forkId?: string | null) => ({
-    ...(await requireTripAccessMock(tripId)),
-    plan: forkId ?? null,
-  })),
+  requirePlanAccess: vi.fn(async (tripId: string) => requireTripAccessMock(tripId)),
 }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/activity-record", () => ({ recordActivity: vi.fn() }));
@@ -83,7 +79,7 @@ describe("firmUpTrip", () => {
     // The trip already starts 07-01 (no Trip write of its own); the end grows
     // through the one soft-end rule (F4).
     expect(tripUpdateMock).not.toHaveBeenCalled();
-    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "trip-1", null);
+    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "trip-1");
   });
 
   it("does nothing (success) when there are no rough stops", async () => {
@@ -120,8 +116,8 @@ describe("firmUpTrip", () => {
     expect(r.success).toBe(true);
     // chA stop a = [07-01, 07-04]; chB stop b = [07-04, 07-06]. Both bands keep the seam day.
     // Scoped to this trip and plan (ARCH-TEN-5) — never written by bare chapter id.
-    expect(chapterUpdateMock).toHaveBeenCalledWith({ where: { id: "chA", tripId: "trip-1", forkId: null }, data: { startDate: "2026-07-01", endDate: "2026-07-04" } });
-    expect(chapterUpdateMock).toHaveBeenCalledWith({ where: { id: "chB", tripId: "trip-1", forkId: null }, data: { startDate: "2026-07-04", endDate: "2026-07-06" } });
+    expect(chapterUpdateMock).toHaveBeenCalledWith({ where: { id: "chA", tripId: "trip-1" }, data: { startDate: "2026-07-01", endDate: "2026-07-04" } });
+    expect(chapterUpdateMock).toHaveBeenCalledWith({ where: { id: "chB", tripId: "trip-1" }, data: { startDate: "2026-07-04", endDate: "2026-07-06" } });
   });
 
   it("is access-checked before the write", async () => {

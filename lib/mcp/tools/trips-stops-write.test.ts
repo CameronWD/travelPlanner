@@ -331,7 +331,7 @@ describe("trip and stop write tools", () => {
     expect(deleteStopTool.description?.toLowerCase()).not.toContain("restore");
   });
 
-  it("add_stop with both dates builds a scheduled StopInput and never passes a forkId", async () => {
+  it("add_stop with both dates builds a scheduled StopInput", async () => {
     createStop.mockResolvedValue({ success: true });
     const c = await connectTestClient();
     await c.callTool({
@@ -347,7 +347,7 @@ describe("trip and stop write tools", () => {
     });
     expect(createStop).toHaveBeenCalledTimes(1);
     const call = createStop.mock.calls[0];
-    expect(call).toHaveLength(4);
+    expect(call).toHaveLength(3);
     expect(call[0]).toBe(TRIP_ID);
     expect(call[1]).toEqual(
       expect.objectContaining({
@@ -357,8 +357,7 @@ describe("trip and stop write tools", () => {
         timezone: "Europe/Rome",
       }),
     );
-    expect(call[2]).toBeUndefined();
-    expect(call[3]).toBeNull();
+    expect(call[2]).toBeNull();
   });
 
   it("add_stop without dates builds a rough StopInput", async () => {
@@ -370,7 +369,6 @@ describe("trip and stop write tools", () => {
     });
     const call = createStop.mock.calls[0];
     expect(call[1]).toEqual(expect.objectContaining({ mode: "rough", nights: 3 }));
-    expect(call[2]).toBeUndefined();
   });
 
   it("add_stop leaves an omitted timezone unchosen, so createStop takes it from the place's point (F3)", async () => {
@@ -384,14 +382,14 @@ describe("trip and stop write tools", () => {
     expect((call[1] as { timezone: string }).timezone).toBe("UTC");
   });
 
-  it("add_stop passes afterStopId through as the 4th argument", async () => {
+  it("add_stop passes afterStopId through as the 3rd argument", async () => {
     createStop.mockResolvedValue({ success: true });
     const c = await connectTestClient();
     await c.callTool({
       name: "add_stop",
       arguments: { tripId: TRIP_ID, name: "Rome", countryCode: "it", nights: 2, afterStopId: "s0" },
     });
-    expect(createStop.mock.calls[0][3]).toBe("s0");
+    expect(createStop.mock.calls[0][2]).toBe("s0");
   });
 
   it("add_stop with neither nights nor dates is a tool error, not a call with nights: undefined", async () => {

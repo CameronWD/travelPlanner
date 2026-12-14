@@ -49,23 +49,6 @@ async function requireNoteAccess(noteId: string) {
   return { ...row, surpriseOf };
 }
 
-// A Note whose target row is gone is an orphan and stays deletable.
-async function forkOfNoteTarget(targetType: string, targetId: string): Promise<{ forkId: string | null } | null> {
-  const args = { where: { id: targetId }, select: { forkId: true } };
-  switch (targetType) {
-    case "STOP":
-      return db.stop.findUnique(args);
-    case "ITEM":
-      return db.item.findUnique(args);
-    case "TRANSPORT":
-      return db.transport.findUnique(args);
-    case "ACCOMMODATION":
-      return db.accommodation.findUnique(args);
-    default:
-      return null;
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Actions
 // ---------------------------------------------------------------------------
@@ -119,9 +102,6 @@ export async function addNote(
  */
 export async function deleteNote(noteId: string): Promise<NoteActionResult> {
   const note = await requireNoteAccess(noteId);
-  const target = await forkOfNoteTarget(note.targetType, note.targetId);
-  if (target?.forkId) notFound();
-
   await db.note.delete({ where: { id: noteId } });
   await recordActivity({ tripId: note.tripId, verb: "DELETED", entityType: "NOTE", entityId: noteId, entityLabel: "note", surpriseOf: note.surpriseOf });
 

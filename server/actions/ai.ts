@@ -3,7 +3,6 @@
 import { ok, formFail, type ActionResult } from "@/lib/action-result";
 import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { requireOutsideSurprise } from "@/lib/surprise-guard";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import {
@@ -58,10 +57,9 @@ export async function aiSuggestActivities(
   }
 
   // Load existing item titles for this stop so AI can avoid duplicates.
-  // AI suggestions operate on the real plan; forks are not surfaced here.
   // A Surprise Item the viewer may not see keeps its title out of the prompt.
   const existingItems = await db.item.findMany({
-    where: { tripId, stopId, ...REAL_PLAN, ...v.where.item },
+    where: { tripId, stopId, ...v.where.item },
     select: { title: true },
   });
   const existingTitles = existingItems.map((i) => i.title);

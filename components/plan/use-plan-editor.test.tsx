@@ -98,7 +98,7 @@ describe("usePlanEditor — TB-07: rejected drags are caught", () => {
     await act(() => result.current.reorderChapters({ activeId: "d2", overId: "d1", movedName: "South" }));
     expect(ids(result.current.state.rows.chapters)).toEqual(["d1", "d2"]);
     expect(ids(result.current.state.rows.stops)).toEqual(["a", "b"]);
-    expect(reorderChaptersMock).toHaveBeenCalledWith("t1", ["d2", "d1"], null, "d2");
+    expect(reorderChaptersMock).toHaveBeenCalledWith("t1", ["d2", "d1"], "d2");
     expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" }));
   });
 
@@ -112,7 +112,7 @@ describe("usePlanEditor — TB-07: rejected drags are caught", () => {
     await act(() => result.current.reorderChapters({ activeId: "r2", overId: "r1", movedName: "r2" }));
     // The rough call keeps its old shape: no moved chapter, then the stop order with no moved stops.
     expect(reorderChaptersMock).toHaveBeenCalledWith("t1", ["r2", "r1"]);
-    expect(reorderStopsMock).toHaveBeenCalledWith("t1", [{ id: "y", chapterId: "r2" }, { id: "x", chapterId: "r1" }], null, []);
+    expect(reorderStopsMock).toHaveBeenCalledWith("t1", [{ id: "y", chapterId: "r2" }, { id: "x", chapterId: "r1" }], []);
     expect(ids(result.current.state.rows.chapters)).toEqual(["r1", "r2"]);
     expect(ids(result.current.state.rows.stops)).toEqual(["x", "y"]);
     expect(undoToastMock).not.toHaveBeenCalled();
@@ -132,7 +132,7 @@ describe("usePlanEditor — the drop guards", () => {
     reorderStopsMock.mockResolvedValue({ success: true, changed: [], conflicts: [] });
     const { result } = mount(rowsAB);
     await act(() => result.current.reorder({ activeId: "b", overId: "a", chapterId: null, movedName: "Porto" }));
-    expect(reorderStopsMock).toHaveBeenCalledWith("t1", [{ id: "b", chapterId: null }, { id: "a", chapterId: null }], null, ["b"]);
+    expect(reorderStopsMock).toHaveBeenCalledWith("t1", [{ id: "b", chapterId: null }, { id: "a", chapterId: null }], ["b"]);
   });
 
   it("a rough stop's drop shows no toast at all, and offers no Undo", async () => {
@@ -162,7 +162,6 @@ describe("usePlanEditor — ARCH-CMP-1/2: props and Undo", () => {
     await clickUndo();
     expect(restoreStopsMock).toHaveBeenCalledWith(
       [expect.objectContaining({ id: "a" }), expect.objectContaining({ id: "b" })],
-      null,
       undefined,
     );
     const entries = restoreStopsMock.mock.calls[0][0];
@@ -210,7 +209,7 @@ describe("usePlanEditor — ARCH-CMP-1/2: props and Undo", () => {
     const { result } = mount(rowsAB);
     await act(() => result.current.reorder({ activeId: "b", overId: "a", chapterId: null, movedName: "Porto" }));
     await clickUndo();
-    expect(restoreStopsMock.mock.calls[0][2]).toEqual({ items: [{ id: "i1", date: "2026-11-05", stopId: "b" }], accommodations: [] });
+    expect(restoreStopsMock.mock.calls[0][1]).toEqual({ items: [{ id: "i1", date: "2026-11-05", stopId: "b" }], accommodations: [] });
   });
 
   it("an Undo whose restore fails toasts and re-shows the server's rows", async () => {

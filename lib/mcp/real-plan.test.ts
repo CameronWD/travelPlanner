@@ -25,7 +25,7 @@ beforeEach(() => {
 });
 
 describe("requireRealPlanRow", () => {
-  it("delegates to requireRowAccess scoped to the real plan (realPlanOnly: true)", async () => {
+  it("delegates to requireRowAccess", async () => {
     requireRowAccessMock.mockResolvedValue({
       row: { tripId: "trip-1" },
       user: { id: "sam" },
@@ -35,7 +35,7 @@ describe("requireRealPlanRow", () => {
 
     const result = await requireRealPlanRow("stop", "stop-1");
 
-    expect(requireRowAccessMock).toHaveBeenCalledWith("stop", "stop-1", { realPlanOnly: true });
+    expect(requireRowAccessMock).toHaveBeenCalledWith("stop", "stop-1");
     expect(result).toEqual({ tripId: "trip-1" });
   });
 
@@ -55,7 +55,7 @@ describe("requireRealPlanRow", () => {
 
     for (const kind of ["stop", "item", "chapter", "accommodation", "transport", "cost"] as const) {
       await requireRealPlanRow(kind, `${kind}-1`);
-      expect(requireRowAccessMock).toHaveBeenCalledWith(kind, `${kind}-1`, { realPlanOnly: true });
+      expect(requireRowAccessMock).toHaveBeenCalledWith(kind, `${kind}-1`);
     }
   });
 });
@@ -77,8 +77,8 @@ describe("requireRealPlanRows", () => {
     ]);
 
     expect(requireRowAccessMock).toHaveBeenCalledTimes(2);
-    expect(requireRowAccessMock).toHaveBeenNthCalledWith(1, "stop", "stop-1", { realPlanOnly: true });
-    expect(requireRowAccessMock).toHaveBeenNthCalledWith(2, "transport", "tr-1", { realPlanOnly: true });
+    expect(requireRowAccessMock).toHaveBeenNthCalledWith(1, "stop", "stop-1");
+    expect(requireRowAccessMock).toHaveBeenNthCalledWith(2, "transport", "tr-1");
   });
 
   it("propagates a rejection from any ref", async () => {

@@ -1052,7 +1052,7 @@ describe("moveAttachment", () => {
     attachmentFindUniqueMock.mockResolvedValue(makeAttachmentRow());
     itemFindFirstMock.mockResolvedValue(null);
     const result = await moveAttachment(ATTACHMENT_ID, { type: "TRANSPORT", id: "t1" });
-    expect(requireRowAccessMock).toHaveBeenCalledWith("transport", "t1", { realPlanOnly: true });
+    expect(requireRowAccessMock).toHaveBeenCalledWith("transport", "t1");
     expect(attachmentUpdateMock).toHaveBeenCalledWith({ where: { id: ATTACHMENT_ID }, data: { targetType: "TRANSPORT", targetId: "t1" } });
     expect(result).toEqual({ success: true });
     expect(revalidateTripMock).toHaveBeenCalledWith(TRIP_ID, "plan", "journal");
@@ -1063,7 +1063,7 @@ describe("moveAttachment", () => {
     attachmentFindUniqueMock.mockResolvedValue({ ...makeAttachmentRow(), targetType: "ITEM", targetId: "item-1" });
     itemFindFirstMock.mockResolvedValue(null);
     await moveAttachment(ATTACHMENT_ID, { type: "ACCOMMODATION", id: "a1" });
-    expect(requireRowAccessMock).toHaveBeenCalledWith("accommodation", "a1", { realPlanOnly: true });
+    expect(requireRowAccessMock).toHaveBeenCalledWith("accommodation", "a1");
     expect(attachmentUpdateMock).toHaveBeenCalledWith({ where: { id: ATTACHMENT_ID }, data: { targetType: "ACCOMMODATION", targetId: "a1" } });
   });
 
@@ -1102,14 +1102,6 @@ describe("moveAttachment", () => {
     attachmentFindUniqueMock.mockResolvedValue({ ...makeAttachmentRow({ tripId: undefined }), tripId: null, globeId: "g1" });
     const result = await moveAttachment(ATTACHMENT_ID, { type: "TRIP" });
     expect(result).toEqual({ success: false, errors: { _: ["Only a trip's files can be moved."] } });
-    expect(attachmentUpdateMock).not.toHaveBeenCalled();
-  });
-
-  it("does not move onto a Fork's row", async () => {
-    attachmentFindUniqueMock.mockResolvedValue(makeAttachmentRow());
-    itemFindFirstMock.mockResolvedValue(null);
-    requireRowAccessMock.mockRejectedValueOnce(new Error("NOT_FOUND"));
-    await expect(moveAttachment(ATTACHMENT_ID, { type: "STOP", id: "fork-stop" })).rejects.toThrow("NOT_FOUND");
     expect(attachmentUpdateMock).not.toHaveBeenCalled();
   });
 
@@ -1228,7 +1220,7 @@ describe("fileAttachment", () => {
   describe("one target behaves as moveAttachment", () => {
     it("moves the file and makes no copy", async () => {
       const result = await fileAttachment(ATTACHMENT_ID, [{ type: "TRANSPORT", id: "t1" }]);
-      expect(requireRowAccessMock).toHaveBeenCalledWith("transport", "t1", { realPlanOnly: true });
+      expect(requireRowAccessMock).toHaveBeenCalledWith("transport", "t1");
       expectAccessCheckedBeforeWrite(requireTripAccessMock, attachmentUpdateMock);
       expect(attachmentUpdateMock).toHaveBeenCalledWith({ where: { id: ATTACHMENT_ID }, data: { targetType: "TRANSPORT", targetId: "t1" } });
       expect(storageCopyMock).not.toHaveBeenCalled();
@@ -1284,12 +1276,6 @@ describe("fileAttachment", () => {
       const result = await fileAttachment(ATTACHMENT_ID, [{ type: "COST", id: "c1" } as never]);
       expect(result).toEqual({ success: false, errors: { _: ["That isn't on this trip."] } });
       expect(requireRowAccessMock).not.toHaveBeenCalled();
-      expect(attachmentUpdateMock).not.toHaveBeenCalled();
-    });
-
-    it("does not file onto a Fork's row", async () => {
-      requireRowAccessMock.mockRejectedValueOnce(new Error("NOT_FOUND"));
-      await expect(fileAttachment(ATTACHMENT_ID, [{ type: "STOP", id: "fork-stop" }])).rejects.toThrow("NOT_FOUND");
       expect(attachmentUpdateMock).not.toHaveBeenCalled();
     });
   });

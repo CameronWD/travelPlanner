@@ -14,7 +14,6 @@ import { recordPlanActivity, recordUpdate } from "@/lib/activity-guard";
 import { requireOutsideSurprise, type SurpriseRoot } from "@/lib/surprise-guard";
 import { stampForMoveInto, stampSurpriseActivity, withSurpriseStamp } from "@/lib/surprise-stamp";
 import { entityLabel } from "@/lib/activity";
-import { planScope, REAL_PLAN, type PlanId } from "@/lib/plan-scope";
 import { NOT_YET_SKIPPABLE, refusesSkip } from "@/lib/item-skip";
 import { resolveRateForTrip, persistRate } from "@/lib/money/fx";
 import { getUserGlobe } from "@/lib/globe";
@@ -74,7 +73,7 @@ async function applySurpriseFor(
 
 /**
  * Thin adapter over `requireRowAccess("item", id)` (lib/guards.ts): loads the
- * Item (id, tripId, forkId, stopId, date, photoAttachmentId — `ROW_SELECT.item`),
+ * Item (id, tripId, stopId, date, photoAttachmentId — `ROW_SELECT.item`),
  * checks trip access and the live Surprise it is inside, and throws
  * notFound() otherwise.
  */
@@ -92,18 +91,11 @@ async function requireItemAccess(itemId: string) {
  * something landed on that shared day. `resolveOwningStop` avoids that by
  * preferring an existing owner that still covers the date, but it needs the
  * full plan-scoped Stop list to check coverage against.
- *
- * `forkId` is a parameter rather than closed over so each call site scopes
- * to its own plan — a Fork placement validates against Fork Stops, a
- * real-plan move against real-plan Stops (`lib/plan-scope.ts`).
  */
-async function loadPlanStopsForOwnership(
-  tripId: string,
-  forkId: string | null,
-): Promise<ItineraryStop[]> {
+async function loadPlanStopsForOwnership(tripId: string): Promise<ItineraryStop[]> {
   const rows = await db.stop.findMany({
     // Only scheduled stops can cover a calendar day.
-    where: { tripId, ...planScope(forkId), arriveDate: { not: null } },
+    where: { tripId, arriveDate: { not: null } },
     select: { id: true, name: true, timezone: true, arriveDate: true, departDate: true, sortOrder: true },
   });
   return rows.map((s) => ({
@@ -130,9 +122,8 @@ async function loadPlanStopsForOwnership(
 export async function createItem(
   tripId: string,
   input: ItemInput,
-  forkId?: PlanId,
 ): Promise<ActionResult<{ id: string }>> {
-  const { user, plan } = await requirePlanAccess(tripId, forkId);
+  const { user } = await requirePlanAccess(tripId);
 
   const parsed = itemSchema.safeParse(input);
   if (!parsed.success) {
@@ -144,15 +135,15 @@ export async function createItem(
   const booking = resolveBookingWrite("ITEM", null, { bookingState: data.bookingState, bookBy: data.bookBy }, data.booking);
   if ("success" in booking) return booking;
 
-  // Validate stopId belongs to this trip and the same plan
+  // Validate stopId belongs to this trip
   let stopTimezone: string | null = null;
   let near: LatLng | undefined;
   if (data.stopId) {
     const stop = await db.stop.findUnique({
       where: { id: data.stopId },
-      select: { id: true, tripId: true, forkId: true, timezone: true, lat: true, lng: true },
+      select: { id: true, tripId: true, timezone: true, lat: true, lng: true },
     });
-    if (!stop || stop.tripId !== tripId || stop.forkId !== plan) {
+    if (!stop || stop.tripId !== tripId) {
       return {
         success: false,
         errors: { stopId: ["Stop does not belong to this trip"] },
@@ -185,9 +176,9 @@ export async function createItem(
   const paidCurrencyBreak = trip && paidCurrencyProblem(paidCurrency, { currency: data.currency!, storedPaidCurrency: null }, trip.homeCurrency);
   if (paidCurrencyBreak) return { success: false, errors: { paidCurrency: [paidCurrencyBreak] } };
 
-  // Sort order: max + 1 within the target plan
+  // Sort order: max + 1 within the trip
   const maxItem = await db.item.findFirst({
-    where: { tripId, ...planScope(plan) },
+    where: { tripId },
     orderBy: { sortOrder: "desc" },
     select: { sortOrder: true },
   });
@@ -208,7 +199,6 @@ export async function createItem(
   const created = await db.item.create({
     data: {
       tripId,
-      forkId: plan,
       stopId: data.stopId ?? null,
       title: data.title,
       category: data.category,
@@ -256,7 +246,6 @@ export async function createItem(
         await (tx as typeof db).cost.create({
           data: {
             tripId,
-            forkId: plan,
             ownerType: "ITEM",
             ownerId: created.id,
             costMinor: data.costMinor!,
@@ -274,7 +263,7 @@ export async function createItem(
     }
   }
 
-  await recordPlanActivity(plan, { tripId, verb: "CREATED", entityType: "ITEM", entityId: created.id, entityLabel: entityLabel("ITEM", created) });
+  await recordPlanActivity({ tripId, verb: "CREATED", entityType: "ITEM", entityId: created.id, entityLabel: entityLabel("ITEM", created) });
   revalidateTrip(tripId, "plan", "money");
   if (surpriseForIds) {
     // Checked above, so a refusal here is a race (say, a Traveller left meanwhile).
@@ -292,7 +281,7 @@ export async function createItem(
  *   caller's own Globe (a user is in at most one).
  * - Idempotent: if an unscheduled wishlist Item in this trip already points at
  *   this Marker, returns success without creating a duplicate.
- * - Otherwise copies the Marker into a new wishlist idea (forkId/stopId/date all
+ * - Otherwise copies the Marker into a new wishlist idea (stopId/date both
  *   null), records provenance via sourceMarkerId, and logs the same activity as
  *   a manual wishlist add.
  */
@@ -320,13 +309,13 @@ export async function addMarkerToWishlist(
 
   // Idempotency: already pulled into this trip's wishlist?
   const existing = await db.item.findFirst({
-    where: { tripId, ...REAL_PLAN, stopId: null, date: null, sourceMarkerId: markerId },
+    where: { tripId, stopId: null, date: null, sourceMarkerId: markerId },
     select: { id: true },
   });
   if (existing) return { success: true, id: existing.id };
 
   const maxItem = await db.item.findFirst({
-    where: { tripId, ...planScope(null) },
+    where: { tripId },
     orderBy: { sortOrder: "desc" },
     select: { sortOrder: true },
   });
@@ -336,7 +325,6 @@ export async function addMarkerToWishlist(
   const created = await db.item.create({
     data: {
       tripId,
-      forkId: null,
       stopId: null,
       date: null,
       sourceMarkerId: markerId,
@@ -354,7 +342,7 @@ export async function addMarkerToWishlist(
     },
   });
 
-  await recordPlanActivity(null, {
+  await recordPlanActivity({
     tripId,
     verb: "CREATED",
     entityType: "ITEM",
@@ -432,15 +420,15 @@ export async function updateItem(
   );
   if ("success" in booking) return booking;
 
-  // Validate stopId belongs to this trip and to the item's own plan.
+  // Validate stopId belongs to this trip.
   let near: LatLng | undefined;
   let stopSurprise: SurpriseRoot | null = null;
   if (data.stopId) {
     const stop = await db.stop.findUnique({
       where: { id: data.stopId },
-      select: { id: true, tripId: true, forkId: true, lat: true, lng: true },
+      select: { id: true, tripId: true, lat: true, lng: true },
     });
-    if (!stop || stop.tripId !== item.tripId || stop.forkId !== item.forkId) {
+    if (!stop || stop.tripId !== item.tripId) {
       return {
         success: false,
         errors: { stopId: ["Stop does not belong to this trip"] },
@@ -531,7 +519,7 @@ export async function updateItem(
   // only once that transaction has committed — exactly as `setOpeningHours`
   // already does. The plain path (patch names no family column) opens one
   // only to stamp a move into a Surprise (withSurpriseStamp) and records the
-  // same way after it: Fork silence and the before/after comparison are
+  // same way after it: the before/after comparison is
   // `recordUpdate`'s, shared by both.
   //
   // The family path reads the family on `tx` and locks every row of it in id
@@ -558,10 +546,10 @@ export async function updateItem(
       return { after: updated, lockedTryList: locked };
     });
     const beforeForActivity = patch.tryList !== undefined ? { ...before, tryList: lockedTryList } : before;
-    await recordUpdate("ITEM", { tripId: item.tripId, plan: item.forkId ?? null, entityId: itemId, before: beforeForActivity, after });
+    await recordUpdate("ITEM", { tripId: item.tripId, entityId: itemId, before: beforeForActivity, after });
   } else {
     const after = await withSurpriseStamp(moveStamp, (c) => c.item.update({ where: { id: itemId }, data: itemData }));
-    await recordUpdate("ITEM", { tripId: item.tripId, plan: item.forkId ?? null, entityId: itemId, before, after });
+    await recordUpdate("ITEM", { tripId: item.tripId, entityId: itemId, before, after });
   }
 
   // Inline cost management (mirrors transport cost logic):
@@ -585,7 +573,6 @@ export async function updateItem(
             await (tx as typeof db).cost.create({
               data: {
                 tripId: item.tripId,
-                forkId: item.forkId ?? null,
                 ownerType: "ITEM",
                 ownerId: itemId,
                 costMinor: data.costMinor!,
@@ -657,7 +644,7 @@ export async function setOpeningHours(itemId: string, hours: OpeningHours | null
     await writeItemFamily(tx, recipients, { openingHours: stored });
     return updated;
   });
-  await recordUpdate("ITEM", { tripId: item.tripId, plan: item.forkId ?? null, entityId: itemId, before, after });
+  await recordUpdate("ITEM", { tripId: item.tripId, entityId: itemId, before, after });
 
   revalidateTrip(item.tripId, "plan");
   return { success: true };
@@ -687,7 +674,7 @@ export async function setTryList(itemId: string, entries: TryEntryInput[] | null
     await writeItemFamily(tx, recipients, { tryList: stored });
     return { before: { ...held, tryList: locked }, after: updated };
   });
-  await recordUpdate("ITEM", { tripId: item.tripId, plan: item.forkId ?? null, entityId: itemId, before, after });
+  await recordUpdate("ITEM", { tripId: item.tripId, entityId: itemId, before, after });
 
   revalidateTrip(item.tripId, "plan");
   return { success: true };
@@ -783,7 +770,7 @@ export async function deleteItem(
 
   // A Surprise Item deleted by its planner takes its Surprise with it, so its own line is unstamped.
   const surpriseOf = item.surpriseOf?.type === "ITEM" && item.surpriseOf.id === itemId ? null : item.surpriseOf;
-  await recordPlanActivity(item.forkId, { tripId: item.tripId, verb: "DELETED", entityType: "ITEM", entityId: itemId, entityLabel: doomed?.title ?? "", surpriseOf });
+  await recordPlanActivity({ tripId: item.tripId, verb: "DELETED", entityType: "ITEM", entityId: itemId, entityLabel: doomed?.title ?? "", surpriseOf });
 
   revalidateTrip(item.tripId, "plan");
   return { success: true };
@@ -817,12 +804,10 @@ export type ScheduleItemInput = z.infer<typeof scheduleDateSchema>;
  */
 async function finishPlacedCopy({
   tripId,
-  forkId,
   source,
   placed,
 }: {
   tripId: string;
-  forkId: PlanId | undefined;
   source: { photoAttachmentId: string | null };
   placed: { id: string } & Record<string, unknown>;
 }): Promise<ActionResult<{ placedItemId?: string }>> {
@@ -846,7 +831,7 @@ async function finishPlacedCopy({
     }
   }
 
-  await recordPlanActivity(forkId, {
+  await recordPlanActivity({
     tripId,
     verb: "CREATED",
     entityType: "ITEM",
@@ -937,9 +922,8 @@ function ideaCopyData(fullItem: {
 /**
  * Schedule an item onto the timeline (ADR 0019 copy-in semantics).
  *
- * - If the target is a Wishlist idea (date===null && forkId===null): CREATE a
- *   placed copy in the target plan (forkId param), setting sourceItemId to the
- *   idea's id. The idea row is left untouched.
+ * - If the target is a Wishlist idea (date===null && stopId===null): CREATE a
+ *   placed copy, setting sourceItemId to the idea's id. The idea row is left untouched.
  * - If the target already has a date (it's a placed/scheduled item): keep the
  *   existing in-place reschedule behaviour (update date/startTime/endTime).
  *
@@ -952,10 +936,9 @@ function ideaCopyData(fullItem: {
 export async function scheduleItem(
   itemId: string,
   input: ScheduleItemInput,
-  forkId?: PlanId,
 ): Promise<ActionResult<{ placedItemId?: string }>> {
   const accessItem = await requireItemAccess(itemId);
-  const { plan } = await requirePlanAccess(accessItem.tripId, forkId);
+  await requirePlanAccess(accessItem.tripId);
 
   const parsed = scheduleDateSchema.safeParse(input);
   if (!parsed.success) {
@@ -983,15 +966,14 @@ export async function scheduleItem(
   }
 
   const isWishlistIdea =
-    fullItem.date === null && fullItem.stopId === null && fullItem.forkId === null;
+    fullItem.date === null && fullItem.stopId === null;
 
   if (isWishlistIdea) {
     // --- Copy-in placement branch ---
-    // Compute sortOrder scoped to the target plan (highest existing placed sortOrder + 1).
+    // Compute sortOrder (highest existing placed sortOrder + 1).
     const maxPlaced = await db.item.findFirst({
       where: {
         tripId: accessItem.tripId,
-        ...planScope(plan),
         date: { not: null },
       },
       orderBy: { sortOrder: "desc" },
@@ -1005,14 +987,13 @@ export async function scheduleItem(
     // Stop it happens in (ADR 0049 rule 5). A Wishlist idea by definition
     // carries no Stop, so there is no prior owner to preserve and a
     // Changeover day simply yields the arriving Stop.
-    const planStops = await loadPlanStopsForOwnership(accessItem.tripId, plan);
+    const planStops = await loadPlanStopsForOwnership(accessItem.tripId);
     const placedStopId = resolveOwningStop(null, date, planStops);
     await requireOutsideSurprise(accessItem.viewerId, { stopId: placedStopId });
 
     const placed = await db.item.create({
       data: {
         tripId: accessItem.tripId,
-        forkId: plan,
         ...ideaCopyData(fullItem),
         stopId: placedStopId,
         date,
@@ -1026,7 +1007,6 @@ export async function scheduleItem(
 
     return finishPlacedCopy({
       tripId: accessItem.tripId,
-      forkId: plan,
       source: fullItem,
       placed,
     });
@@ -1037,7 +1017,7 @@ export async function scheduleItem(
   // Writing `stopId` here (ADR 0049 rule 4) is what lets the plan editor hand
   // a move straight to this action instead of hand-guarding against
   // `stopForDate`'s later-Stop tiebreak on a Changeover day.
-  const planStops = await loadPlanStopsForOwnership(accessItem.tripId, fullItem.forkId);
+  const planStops = await loadPlanStopsForOwnership(accessItem.tripId);
   const owningStopId = resolveOwningStop(fullItem.stopId ?? null, date, planStops);
   const stopSurprise = await requireOutsideSurprise(accessItem.viewerId, { stopId: owningStopId });
   const moveStamp = owningStopId !== (fullItem.stopId ?? null) ? await stampForMoveInto("ITEM", accessItem, stopSurprise) : null;
@@ -1058,7 +1038,6 @@ export async function scheduleItem(
   // fullItem, read above, is the before snapshot — no second read.
   await recordUpdate("ITEM", {
     tripId: accessItem.tripId,
-    plan: accessItem.forkId ?? null,
     entityId: itemId,
     before: fullItem,
     after: updated,
@@ -1080,22 +1059,21 @@ export async function scheduleItem(
 export async function placeIdeaAtStop(
   itemId: string,
   stopId: string,
-  forkId?: PlanId,
 ): Promise<ActionResult<{ placedItemId?: string }>> {
   const accessItem = await requireItemAccess(itemId);
-  const { plan } = await requirePlanAccess(accessItem.tripId, forkId);
+  await requirePlanAccess(accessItem.tripId);
 
   const fullItem = await db.item.findUnique({ where: { id: itemId } });
   if (!fullItem) notFound();
 
   const isWishlistIdea =
-    fullItem.date === null && fullItem.stopId === null && fullItem.forkId === null;
+    fullItem.date === null && fullItem.stopId === null;
   if (!isWishlistIdea) {
     return { success: false, errors: { _: ["Only a Wishlist idea can be added to a Stop."] } };
   }
 
   const stop = await db.stop.findFirst({
-    where: { id: stopId, tripId: accessItem.tripId, ...planScope(plan) },
+    where: { id: stopId, tripId: accessItem.tripId },
     select: { id: true },
   });
   if (!stop) {
@@ -1107,7 +1085,7 @@ export async function placeIdeaAtStop(
   // THINGS_TO_DO_WHERE: stopId set, date null) — distinct from a placed
   // copy's sortOrder, which is scoped to the whole plan's dated items.
   const maxThing = await db.item.findFirst({
-    where: { tripId: accessItem.tripId, ...planScope(plan), stopId, date: null },
+    where: { tripId: accessItem.tripId, stopId, date: null },
     orderBy: { sortOrder: "desc" },
     select: { sortOrder: true },
   });
@@ -1116,7 +1094,6 @@ export async function placeIdeaAtStop(
   const placed = await db.item.create({
     data: {
       tripId: accessItem.tripId,
-      forkId: plan,
       ...ideaCopyData(fullItem),
       stopId,
       date: null,
@@ -1128,7 +1105,6 @@ export async function placeIdeaAtStop(
 
   return finishPlacedCopy({
     tripId: accessItem.tripId,
-    forkId: plan,
     source: fullItem,
     placed,
   });
@@ -1174,7 +1150,7 @@ export async function unscheduleItem(itemId: string): Promise<UnscheduleResult> 
     mode = "unslotted";
   }
 
-  await recordPlanActivity(accessItem.forkId, {
+  await recordPlanActivity({
     tripId: accessItem.tripId,
     verb: mode === "placement-removed" ? "DELETED" : "UPDATED",
     entityType: "ITEM",
@@ -1224,7 +1200,7 @@ export async function rescheduleItem(
     return { success: false, errors: { date: ["That day is outside the trip."] } };
   }
 
-  const planStops = await loadPlanStopsForOwnership(item.tripId, item.forkId);
+  const planStops = await loadPlanStopsForOwnership(item.tripId);
 
   // Ownership follows ADR 0049 rule 4: keep the owning Stop while it still
   // covers the date, re-filing only when the move leaves that Stop's stay.
@@ -1236,7 +1212,7 @@ export async function rescheduleItem(
 
   const before = await db.item.findUnique({ where: { id: itemId } });
   const after = await withSurpriseStamp(moveStamp, (c) => c.item.update({ where: { id: itemId }, data: { date: targetDateISO, stopId: owningStopId, ...(targetDateISO !== item.date && { skipped: false }) } }));
-  await recordUpdate("ITEM", { tripId: item.tripId, plan: item.forkId ?? null, entityId: itemId, before, after });
+  await recordUpdate("ITEM", { tripId: item.tripId, entityId: itemId, before, after });
 
   revalidateTrip(item.tripId, "plan");
   return { success: true };
@@ -1252,7 +1228,7 @@ export async function setItemSkipped(itemId: string, skipped: boolean): Promise<
 
   const before = await db.item.findUnique({ where: { id: itemId } });
   const after = await db.item.update({ where: { id: itemId }, data: { skipped } });
-  await recordUpdate("ITEM", { tripId: item.tripId, plan: item.forkId ?? null, entityId: itemId, before, after });
+  await recordUpdate("ITEM", { tripId: item.tripId, entityId: itemId, before, after });
 
   revalidateTrip(item.tripId, "plan");
   return { success: true };

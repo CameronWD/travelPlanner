@@ -494,7 +494,7 @@ export async function moveAttachment(id: string, target: MoveTarget): Promise<Ac
   } else {
     const kind = Object.hasOwn(MOVE_KINDS, target.type) ? MOVE_KINDS[target.type] : null;
     if (!kind || typeof target.id !== "string") return formFail("That isn't on this trip.");
-    const { row, surpriseOf } = await requireRowAccess(kind, target.id, { realPlanOnly: true });
+    const { row, surpriseOf } = await requireRowAccess(kind, target.id);
     if (row.tripId !== attachment.tripId) return formFail("That isn't on this trip.");
     // Its earlier lines (e.g. the Trip-level upload) were stamped with no Surprise; they would still name it.
     const stamp = surpriseOf && { tripId: attachment.tripId, entityIds: [id], root: surpriseOf };
@@ -551,7 +551,7 @@ export async function fileAttachment(
     if (place.targetType === "TRIP") continue;
     const kind = Object.hasOwn(MOVE_KINDS, place.targetType) ? MOVE_KINDS[place.targetType] : null;
     if (!kind || typeof place.targetId !== "string") return fail("That isn't on this trip.");
-    const { row, surpriseOf } = await requireRowAccess(kind, place.targetId, { realPlanOnly: true });
+    const { row, surpriseOf } = await requireRowAccess(kind, place.targetId);
     if (row.tripId !== tripId) return fail("That isn't on this trip.");
     if (place === places[0]) firstSurprise = surpriseOf;
   }

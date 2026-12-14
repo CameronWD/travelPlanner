@@ -78,10 +78,9 @@ const {
       user: { id: "user-1" },
       membership: { role: "owner" },
     }),
-    requirePlanAccessMock: vi.fn(async (_tripId: string, forkId?: string | null) => ({
+    requirePlanAccessMock: vi.fn(async () => ({
       user: { id: "user-1" },
       membership: { role: "owner" },
-      plan: forkId ?? null,
     })),
     revalidateTripMock: vi.fn(),
     geocodePlaceMock: vi.fn().mockResolvedValue(null),
@@ -227,8 +226,8 @@ afterEach(() => {
 // createTransport
 // ---------------------------------------------------------------------------
 
-describe("plan-scope: createTransport sortOrder", () => {
-  it("computes sortOrder within the real plan only (forkId null)", async () => {
+describe("createTransport sortOrder", () => {
+  it("computes sortOrder within the trip", async () => {
     transportFindFirstMock.mockResolvedValue(null);
     transportCreateMock.mockResolvedValue({ id: "t-1" });
 
@@ -236,7 +235,7 @@ describe("plan-scope: createTransport sortOrder", () => {
 
     expect(transportFindFirstMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tripId: "trip-1", forkId: null }),
+        where: expect.objectContaining({ tripId: "trip-1" }),
       }),
     );
   });
@@ -249,7 +248,7 @@ describe("F4: a dated leg grows the soft end", () => {
 
     await createTransport("trip-1", VALID_INPUT);
 
-    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "trip-1", null);
+    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "trip-1");
     expect(transportCreateMock.mock.invocationCallOrder[0]).toBeLessThan(growTripEndTxMock.mock.invocationCallOrder[0]);
     expect(revalidateTripMock).toHaveBeenCalledWith("trip-1", "plan", "money");
   });
@@ -264,91 +263,16 @@ describe("F4: a dated leg grows the soft end", () => {
     expect(revalidateTripMock).toHaveBeenCalledWith("trip-1", "plan", "money", "trip");
   });
 
-  it("a Fork leg passes its Fork (the rule leaves the Trip window alone)", async () => {
-    transportFindFirstMock.mockResolvedValue(null);
-    transportCreateMock.mockResolvedValue({ id: "t-1" });
-
-    await createTransport("trip-1", VALID_INPUT, "fork-9");
-
-    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "trip-1", "fork-9");
-  });
-
   it("updateTransport runs the rule for the leg's plan after the write", async () => {
-    transportFindUniqueMock.mockResolvedValue({ id: "t-1", tripId: "trip-1", forkId: null });
+    transportFindUniqueMock.mockResolvedValue({ id: "t-1", tripId: "trip-1" });
     transportUpdateMock.mockResolvedValue({ id: "t-1", tripId: "trip-1" });
     growTripEndTxMock.mockResolvedValueOnce("2026-12-12");
 
     await updateTransport("t-1", { mode: "FLIGHT" });
 
-    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "trip-1", null);
+    expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "trip-1");
     expect(transportUpdateMock.mock.invocationCallOrder[0]).toBeLessThan(growTripEndTxMock.mock.invocationCallOrder[0]);
     expect(revalidateTripMock).toHaveBeenCalledWith("trip-1", "plan", "money", "trip");
-  });
-});
-
-describe("plan-scope: createTransport stop FK validation", () => {
-  it("fetches stop FK validation rows scoped to the real plan (forkId null)", async () => {
-    transportFindFirstMock.mockResolvedValue(null);
-    stopFindManyMock.mockResolvedValue([{ id: "stop-1", tripId: "trip-1", forkId: null }]);
-    transportCreateMock.mockResolvedValue({ id: "t-1" });
-
-    await createTransport("trip-1", { mode: "TRAIN", fromStopId: "stop-1" });
-
-    expect(stopFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ forkId: null }),
-      }),
-    );
-  });
-});
-
-describe("plan-scope: createTransport with forkId", () => {
-  it("creates a transport in the given fork with fork-scoped sortOrder", async () => {
-    transportFindFirstMock.mockResolvedValue({ sortOrder: 2 });
-    transportCreateMock.mockResolvedValue({ id: "t-9" });
-
-    await createTransport("trip-1", VALID_INPUT, "fork-9");
-
-    expect(transportFindFirstMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: "trip-1", forkId: "fork-9" }) }),
-    );
-    expect(transportCreateMock).toHaveBeenCalledWith({
-      data: expect.objectContaining({ forkId: "fork-9", sortOrder: 3 }),
-    });
-  });
-
-  it("writes forkId: null on create when no forkId is passed (real plan)", async () => {
-    transportFindFirstMock.mockResolvedValue(null);
-    transportCreateMock.mockResolvedValue({ id: "t-10" });
-
-    await createTransport("trip-1", VALID_INPUT);
-
-    expect(transportCreateMock).toHaveBeenCalledWith({
-      data: expect.objectContaining({ forkId: null }),
-    });
-  });
-
-  it("scopes stop FK validation to the given fork when forkId is provided", async () => {
-    transportFindFirstMock.mockResolvedValue(null);
-    stopFindManyMock.mockResolvedValue([{ id: "stop-f", tripId: "trip-1", forkId: "fork-9" }]);
-    transportCreateMock.mockResolvedValue({ id: "t-9" });
-
-    await createTransport("trip-1", { mode: "TRAIN", fromStopId: "stop-f" }, "fork-9");
-
-    expect(stopFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: "fork-9" }) }),
-    );
-  });
-
-  it("rejects a stop from a different plan (real-plan stop when creating in a fork)", async () => {
-    transportFindFirstMock.mockResolvedValue(null);
-    // Stop exists but has forkId: null (real plan), not matching the fork we're creating in
-    stopFindManyMock.mockResolvedValue([{ id: "stop-1", tripId: "trip-1", forkId: null }]);
-
-    const result = await createTransport("trip-1", { mode: "TRAIN", fromStopId: "stop-1" }, "fork-9");
-
-    expect(result.success).toBe(false);
-    expect(transportCreateMock).not.toHaveBeenCalled();
   });
 });
 
@@ -415,7 +339,7 @@ describe("createTransport", () => {
 
     await createTransport("trip-1", VALID_INPUT);
 
-    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-1", undefined);
+    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-1");
     expectAccessCheckedBeforeWrite(requirePlanAccessMock, transportCreateMock);
   });
 
@@ -451,7 +375,7 @@ describe("createTransport", () => {
 
   it("allows fromStopId when stop belongs to the same trip", async () => {
     transportFindFirstMock.mockResolvedValue(null);
-    stopFindManyMock.mockResolvedValue([{ id: "stop-1", tripId: "trip-1", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "stop-1", tripId: "trip-1" }]);
     transportCreateMock.mockResolvedValue({ id: "t-1" });
 
     const result = await createTransport("trip-1", {
@@ -598,8 +522,8 @@ describe("createTransport: wall-time tz interpretation (P0-1)", () => {
   it("stores a wall-time string interpreted in the from-stop's timezone", async () => {
     transportFindFirstMock.mockResolvedValue(null);
     stopFindManyMock.mockResolvedValue([
-      { id: "s-paris", tripId: "trip-1", forkId: null, timezone: "Europe/Paris" },
-      { id: "s-rome", tripId: "trip-1", forkId: null, timezone: "Europe/Rome" },
+      { id: "s-paris", tripId: "trip-1", timezone: "Europe/Paris" },
+      { id: "s-rome", tripId: "trip-1", timezone: "Europe/Rome" },
     ]);
     transportCreateMock.mockResolvedValue({ id: "t-wt-1" });
 
@@ -621,7 +545,7 @@ describe("createTransport: wall-time tz interpretation (P0-1)", () => {
 
 describe("setTransportArrival", () => {
   const HELD = {
-    id: "t-1", tripId: "trip-1", forkId: null, mode: "CAR",
+    id: "t-1", tripId: "trip-1", mode: "CAR",
     depAt: new Date("2026-12-04T23:00:00Z"), arrAt: new Date("2026-12-05T00:00:00Z"),
     fromStopId: "stop-a", toStopId: "stop-b", depIsHome: false, arrIsHome: false,
     depPlace: null, arrPlace: null, anchorStopId: null,
@@ -630,8 +554,8 @@ describe("setTransportArrival", () => {
   it("writes the arrival through the same save and leaves the departure alone", async () => {
     transportFindUniqueMock.mockResolvedValue(HELD);
     stopFindManyMock.mockResolvedValue([
-      { id: "stop-a", tripId: "trip-1", forkId: null, timezone: "Australia/Brisbane" },
-      { id: "stop-b", tripId: "trip-1", forkId: null, timezone: "Australia/Sydney" },
+      { id: "stop-a", tripId: "trip-1", timezone: "Australia/Brisbane" },
+      { id: "stop-b", tripId: "trip-1", timezone: "Australia/Sydney" },
     ]);
 
     const result = await setTransportArrival("trip-1", "t-1", "2026-12-05T00:12:00.000Z");
@@ -713,48 +637,6 @@ describe("updateTransport", () => {
     );
   });
 
-  // I1 — a fork transport must validate its stops against the FORK plan.
-  it("scopes stop FK validation to the transport's fork (fork transport → fork stops)", async () => {
-    transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "ft-1", tripId: "trip-1", forkId: "fork-9" }) // requireTransportAccess
-      .mockResolvedValueOnce({ id: "ft-1", mode: "FLIGHT" }); // before row
-    stopFindManyMock.mockResolvedValue([{ id: "stop-f", tripId: "trip-1", forkId: "fork-9" }]);
-    transportUpdateMock.mockResolvedValue({ id: "ft-1", mode: "TRAIN" });
-
-    const result = await updateTransport("ft-1", { mode: "TRAIN", fromStopId: "stop-f" });
-
-    expect(result.success).toBe(true);
-    expect(stopFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: "fork-9" }) }),
-    );
-  });
-
-  it("rejects a fork transport pointing at a real-plan stop", async () => {
-    // The guard and the held row both read this one row; the stop check then fails.
-    transportFindUniqueMock.mockResolvedValue({ id: "ft-2", tripId: "trip-1", forkId: "fork-9" });
-    // Fork scope returns no matching stop (the stop is real-plan, forkId null).
-    stopFindManyMock.mockResolvedValue([]);
-
-    const result = await updateTransport("ft-2", { mode: "TRAIN", fromStopId: "stop-real" });
-
-    expect(result.success).toBe(false);
-    expect(transportUpdateMock).not.toHaveBeenCalled();
-  });
-
-  it("scopes stop FK validation to the real plan for a real-plan transport", async () => {
-    transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "rt-1", tripId: "trip-1", forkId: null }) // requireTransportAccess
-      .mockResolvedValueOnce({ id: "rt-1", mode: "FLIGHT" }); // before row
-    stopFindManyMock.mockResolvedValue([{ id: "stop-r", tripId: "trip-1", forkId: null }]);
-    transportUpdateMock.mockResolvedValue({ id: "rt-1", mode: "TRAIN" });
-
-    const result = await updateTransport("rt-1", { mode: "TRAIN", fromStopId: "stop-r" });
-
-    expect(result.success).toBe(true);
-    expect(stopFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
-    );
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -764,10 +646,10 @@ describe("updateTransport", () => {
 describe("updateTransport: wall-time tz interpretation (P0-1)", () => {
   it("converts a wall-time string via the NEW endpoint's timezone (not a stale/previous one)", async () => {
     transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "tu-tz-1", tripId: "trip-1", forkId: null }) // requireTransportAccess
+      .mockResolvedValueOnce({ id: "tu-tz-1", tripId: "trip-1" }) // requireTransportAccess
       .mockResolvedValueOnce({ id: "tu-tz-1", mode: "TRAIN" }); // before row
     stopFindManyMock.mockResolvedValue([
-      { id: "s-sydney", tripId: "trip-1", forkId: null, timezone: "Australia/Sydney" },
+      { id: "s-sydney", tripId: "trip-1", timezone: "Australia/Sydney" },
     ]);
     transportUpdateMock.mockResolvedValue({ id: "tu-tz-1", mode: "TRAIN" });
 
@@ -783,11 +665,11 @@ describe("updateTransport: wall-time tz interpretation (P0-1)", () => {
 
   it("converts arrAt via the to-stop's zone, independent of a differently-zoned dep stop", async () => {
     transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "tu-tz-2", tripId: "trip-1", forkId: null }) // requireTransportAccess
+      .mockResolvedValueOnce({ id: "tu-tz-2", tripId: "trip-1" }) // requireTransportAccess
       .mockResolvedValueOnce({ id: "tu-tz-2", mode: "TRAIN" }); // before row
     stopFindManyMock.mockResolvedValue([
-      { id: "s-paris", tripId: "trip-1", forkId: null, timezone: "Europe/Paris" },
-      { id: "s-tokyo", tripId: "trip-1", forkId: null, timezone: "Asia/Tokyo" },
+      { id: "s-paris", tripId: "trip-1", timezone: "Europe/Paris" },
+      { id: "s-tokyo", tripId: "trip-1", timezone: "Asia/Tokyo" },
     ]);
     transportUpdateMock.mockResolvedValue({ id: "tu-tz-2", mode: "TRAIN" });
 
@@ -806,10 +688,10 @@ describe("updateTransport: wall-time tz interpretation (P0-1)", () => {
 
   it("interprets the dep wall time in the to-stop's zone on a home-departure leg (no from-stop)", async () => {
     transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "tu-tz-3", tripId: "trip-1", forkId: null }) // requireTransportAccess
+      .mockResolvedValueOnce({ id: "tu-tz-3", tripId: "trip-1" }) // requireTransportAccess
       .mockResolvedValueOnce({ id: "tu-tz-3", mode: "TRAIN" }); // before row
     stopFindManyMock.mockResolvedValue([
-      { id: "s-paris", tripId: "trip-1", forkId: null, timezone: "Europe/Paris" },
+      { id: "s-paris", tripId: "trip-1", timezone: "Europe/Paris" },
     ]);
     transportUpdateMock.mockResolvedValue({ id: "tu-tz-3", mode: "TRAIN" });
 
@@ -831,7 +713,7 @@ describe("updateTransport: wall-time tz interpretation (P0-1)", () => {
 
 describe("Home-end wall times", () => {
   it("createTransport reads a Home departure in the Trip's Home zone", async () => {
-    stopFindManyMock.mockResolvedValue([{ id: "stop-dps", timezone: "Asia/Makassar", tripId: "trip-1", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "stop-dps", timezone: "Asia/Makassar", tripId: "trip-1" }]);
     tripFindUniqueMock.mockResolvedValue({ homeTimezone: "Australia/Brisbane" });
     transportCreateMock.mockResolvedValue({ id: "t-home-1" });
 
@@ -841,7 +723,7 @@ describe("Home-end wall times", () => {
   });
 
   it("falls back to the far end when the Trip has no Home zone", async () => {
-    stopFindManyMock.mockResolvedValue([{ id: "stop-dps", timezone: "Asia/Makassar", tripId: "trip-1", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "stop-dps", timezone: "Asia/Makassar", tripId: "trip-1" }]);
     tripFindUniqueMock.mockResolvedValue({ homeTimezone: null });
     transportCreateMock.mockResolvedValue({ id: "t-home-2" });
 
@@ -852,10 +734,10 @@ describe("Home-end wall times", () => {
 
   it("updateTransport reads a Home arrival in the Trip's Home zone", async () => {
     transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "tu-home-arr", tripId: "trip-1", forkId: null }) // requireTransportAccess
+      .mockResolvedValueOnce({ id: "tu-home-arr", tripId: "trip-1" }) // requireTransportAccess
       .mockResolvedValueOnce({ id: "tu-home-arr", mode: "TRAIN" }); // before row
     stopFindManyMock.mockResolvedValue([
-      { id: "stop-rome", tripId: "trip-1", forkId: null, timezone: "Europe/Rome" },
+      { id: "stop-rome", tripId: "trip-1", timezone: "Europe/Rome" },
     ]);
     tripFindUniqueMock.mockResolvedValue({ homeTimezone: "Australia/Brisbane" });
     transportUpdateMock.mockResolvedValue({ id: "tu-home-arr", mode: "TRAIN" });
@@ -876,9 +758,9 @@ describe("Home-end wall times", () => {
 
     beforeEach(() => {
       transportFindUniqueMock
-        .mockResolvedValueOnce({ id: "t-home", tripId: "trip-1", forkId: null }) // requireTransportAccess
+        .mockResolvedValueOnce({ id: "t-home", tripId: "trip-1" }) // requireTransportAccess
         .mockResolvedValueOnce(homeLeg); // before row
-      stopFindManyMock.mockResolvedValue([{ id: "stop-dps", tripId: "trip-1", forkId: null, timezone: "Asia/Makassar" }]);
+      stopFindManyMock.mockResolvedValue([{ id: "stop-dps", tripId: "trip-1", timezone: "Asia/Makassar" }]);
       tripFindUniqueMock.mockResolvedValue({ homeTimezone: "Australia/Brisbane" });
       transportUpdateMock.mockResolvedValue(homeLeg);
     });
@@ -904,7 +786,7 @@ describe("Home-end wall times", () => {
 });
 
 describe("a place end's own zone", () => {
-  const DPS = { id: "stop-dps", tripId: "trip-1", forkId: null, timezone: "Asia/Makassar" };
+  const DPS = { id: "stop-dps", tripId: "trip-1", timezone: "Asia/Makassar" };
   const BKK = { arrPlace: "Bangkok (BKK)", arrPlaceId: "bkk-id", arrLat: 13.69, arrLng: 100.75 };
 
   beforeEach(() => {
@@ -919,7 +801,7 @@ describe("a place end's own zone", () => {
   const updated = () => transportUpdateMock.mock.calls[0][0].data;
   const heldLeg = (row: Record<string, unknown>) => {
     transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "t-zone", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "t-zone", tripId: "trip-1" })
       .mockResolvedValueOnce({ id: "t-zone", mode: "FLIGHT", fromStopId: "stop-dps", ...row });
   };
 
@@ -943,14 +825,14 @@ describe("a place end's own zone", () => {
     });
 
     describe("with the booking import's zone for an end with no Stop", () => {
-      const OOL = { id: "stop-ool", tripId: "trip-1", forkId: null, timezone: "Australia/Brisbane" };
+      const OOL = { id: "stop-ool", tripId: "trip-1", timezone: "Australia/Brisbane" };
       const toDenpasar = { mode: "FLIGHT" as const, fromStopId: "stop-ool", arrPlace: "Denpasar (DPS)", arrAt: "2026-12-04T14:15" };
 
       it("a place it finds stores that place's zone and reads the typed time in it", async () => {
         stopFindManyMock.mockResolvedValue([OOL]);
         geocodePlaceMock.mockResolvedValue({ lat: -8.75, lng: 115.17, placeId: "dps-id" });
 
-        await createTransport("trip-1", toDenpasar, undefined, { arrTimezone: "Asia/Jakarta" });
+        await createTransport("trip-1", toDenpasar, { arrTimezone: "Asia/Jakarta" });
 
         expect(created()).toMatchObject({ arrTimezone: "Asia/Makassar" });
         expect(created().arrAt.toISOString()).toBe("2026-12-04T06:15:00.000Z");
@@ -962,7 +844,7 @@ describe("a place end's own zone", () => {
       it("a place it cannot find reads the typed time in the import's zone, stores that zone, and shows the typed time", async () => {
         stopFindManyMock.mockResolvedValue([OOL]);
 
-        await createTransport("trip-1", toDenpasar, undefined, { arrTimezone: "Asia/Jakarta" });
+        await createTransport("trip-1", toDenpasar, { arrTimezone: "Asia/Jakarta" });
 
         expect(created()).toMatchObject({ arrLat: null, arrTimezone: "Asia/Jakarta" });
         expect(created().arrAt.toISOString()).toBe("2026-12-04T07:15:00.000Z");
@@ -976,7 +858,7 @@ describe("a place end's own zone", () => {
       ])("a non-string or invalid importZones value is ignored (%s)", async (_name, bad) => {
         stopFindManyMock.mockResolvedValue([OOL]);
 
-        await createTransport("trip-1", toDenpasar, undefined, { arrTimezone: bad } as never);
+        await createTransport("trip-1", toDenpasar, { arrTimezone: bad } as never);
 
         expect(created()).toMatchObject({ arrTimezone: null });
         expect(created().arrAt.toISOString()).toBe("2026-12-04T04:15:00.000Z");
@@ -1082,7 +964,7 @@ describe("a place end's own zone", () => {
     });
 
     it("changing an end from a Stop to a place stores the place's zone", async () => {
-      stopFindManyMock.mockResolvedValue([DPS, { id: "stop-bkk", tripId: "trip-1", forkId: null, timezone: "Asia/Bangkok" }]);
+      stopFindManyMock.mockResolvedValue([DPS, { id: "stop-bkk", tripId: "trip-1", timezone: "Asia/Bangkok" }]);
       heldLeg({ toStopId: "stop-bkk", arrTimezone: null });
 
       await updateTransport("t-zone", { toStopId: null, ...BKK, arrAt: "2026-12-05T22:15" });
@@ -1092,7 +974,7 @@ describe("a place end's own zone", () => {
     });
 
     it("changing an end from a place to a Stop clears it", async () => {
-      stopFindManyMock.mockResolvedValue([DPS, { id: "stop-bkk", tripId: "trip-1", forkId: null, timezone: "Asia/Bangkok" }]);
+      stopFindManyMock.mockResolvedValue([DPS, { id: "stop-bkk", tripId: "trip-1", timezone: "Asia/Bangkok" }]);
       heldLeg({ ...BKK, arrTimezone: "Asia/Bangkok" });
 
       await updateTransport("t-zone", { toStopId: "stop-bkk", arrPlace: null });
@@ -1193,7 +1075,7 @@ describe("deleteTransport", () => {
 
 describe("revalidation: plan scope", () => {
   it("deleteTransport revalidates the trip's plan scope (NAV-02: no longer layout-wide)", async () => {
-    transportFindUniqueMock.mockResolvedValue({ id: "t-rv", tripId: "trip-rv", forkId: null });
+    transportFindUniqueMock.mockResolvedValue({ id: "t-rv", tripId: "trip-rv" });
     transportDeleteMock.mockResolvedValue({});
 
     await deleteTransport("t-rv");
@@ -1203,20 +1085,11 @@ describe("revalidation: plan scope", () => {
 });
 
 // ---------------------------------------------------------------------------
-// fork-silent: activity must NOT fire for fork-scoped mutations
+// activity is recorded for each mutation
 // ---------------------------------------------------------------------------
 
-describe("fork-silent: createTransport in a fork does NOT record activity", () => {
-  it("does not call recordActivity when forkId is set (fork-scoped create)", async () => {
-    transportFindFirstMock.mockResolvedValue(null);
-    transportCreateMock.mockResolvedValue({ id: "ft-1", mode: "FLIGHT" });
-
-    await createTransport("trip-1", VALID_INPUT, "fork-x");
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
-  it("DOES call recordActivity when forkId is null (real-plan create)", async () => {
+describe("createTransport records activity", () => {
+  it("records activity on create", async () => {
     transportFindFirstMock.mockResolvedValue(null);
     transportCreateMock.mockResolvedValue({ id: "rt-1", mode: "FLIGHT" });
 
@@ -1228,21 +1101,10 @@ describe("fork-silent: createTransport in a fork does NOT record activity", () =
   });
 });
 
-describe("fork-silent: updateTransport in a fork does NOT record activity", () => {
-  it("does not call recordActivity when transport.forkId is non-null (fork-scoped update)", async () => {
+describe("updateTransport records activity", () => {
+  it("records activity on update", async () => {
     transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "ft-2", tripId: "trip-1", forkId: "fork-x" }) // requireTransportAccess
-      .mockResolvedValueOnce({ id: "ft-2", mode: "FLIGHT" }); // before snapshot
-    transportUpdateMock.mockResolvedValue({ id: "ft-2", mode: "TRAIN" });
-
-    await updateTransport("ft-2", { mode: "TRAIN" as const });
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
-  it("DOES call recordActivity when transport.forkId is null (real-plan update)", async () => {
-    transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "rt-2", tripId: "trip-1", forkId: null }) // requireTransportAccess
+      .mockResolvedValueOnce({ id: "rt-2", tripId: "trip-1" }) // requireTransportAccess
       .mockResolvedValueOnce({ id: "rt-2", mode: "FLIGHT" }); // before snapshot
     transportUpdateMock.mockResolvedValue({ id: "rt-2", mode: "TRAIN" });
 
@@ -1254,21 +1116,10 @@ describe("fork-silent: updateTransport in a fork does NOT record activity", () =
   });
 });
 
-describe("fork-silent: deleteTransport in a fork does NOT record activity", () => {
-  it("does not call recordActivity when transport.forkId is non-null (fork-scoped delete)", async () => {
+describe("deleteTransport records activity", () => {
+  it("records activity on delete", async () => {
     transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "ft-3", tripId: "trip-1", forkId: "fork-x" }) // requireTransportAccess
-      .mockResolvedValueOnce({ id: "ft-3", mode: "FLIGHT", reference: null, depPlace: null }); // doomed label
-    transportDeleteMock.mockResolvedValue({});
-
-    await deleteTransport("ft-3");
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
-  it("DOES call recordActivity when transport.forkId is null (real-plan delete)", async () => {
-    transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "rt-3", tripId: "trip-1", forkId: null }) // requireTransportAccess
+      .mockResolvedValueOnce({ id: "rt-3", tripId: "trip-1" }) // requireTransportAccess
       .mockResolvedValueOnce({ id: "rt-3", mode: "FLIGHT", reference: null, depPlace: null }); // doomed label
     transportDeleteMock.mockResolvedValue({});
 
@@ -1385,7 +1236,7 @@ describe("createTransport: inline cost creation", () => {
 describe("updateTransport: inline cost update/create", () => {
   it("creates a Cost when transport has 0 existing costs and costMinor is provided", async () => {
     transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "tu-1", tripId: "trip-1", forkId: null }) // requireTransportAccess
+      .mockResolvedValueOnce({ id: "tu-1", tripId: "trip-1" }) // requireTransportAccess
       .mockResolvedValueOnce({ id: "tu-1", mode: "FLIGHT" }); // before snapshot
     transportUpdateMock.mockResolvedValue({ id: "tu-1", mode: "TRAIN" });
     costFindManyMock.mockResolvedValue([]); // 0 existing costs
@@ -1413,7 +1264,7 @@ describe("updateTransport: inline cost update/create", () => {
 
   it("updates the existing Cost when transport has exactly 1 cost and costMinor is provided", async () => {
     transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "tu-2", tripId: "trip-1", forkId: null }) // requireTransportAccess
+      .mockResolvedValueOnce({ id: "tu-2", tripId: "trip-1" }) // requireTransportAccess
       .mockResolvedValueOnce({ id: "tu-2", mode: "FLIGHT" }); // before snapshot
     transportUpdateMock.mockResolvedValue({ id: "tu-2", mode: "FLIGHT" });
     costFindManyMock.mockResolvedValue([
@@ -1448,7 +1299,7 @@ describe("updateTransport: inline cost update/create", () => {
     // Paid is un-ticked — Prisma must not receive a `paidMinor` key at all
     // here, or it would null out the existing amount on save.
     transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "tu-2b", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "tu-2b", tripId: "trip-1" })
       .mockResolvedValueOnce({ id: "tu-2b", mode: "FLIGHT" });
     transportUpdateMock.mockResolvedValue({ id: "tu-2b", mode: "FLIGHT" });
     costFindManyMock.mockResolvedValue([
@@ -1473,7 +1324,7 @@ describe("updateTransport: inline cost update/create", () => {
 
   it("refuses cost fields when transport has >1 existing costs (CostEditor authoritative)", async () => {
     transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "tu-3", tripId: "trip-1", forkId: null }) // requireTransportAccess
+      .mockResolvedValueOnce({ id: "tu-3", tripId: "trip-1" }) // requireTransportAccess
       .mockResolvedValueOnce({ id: "tu-3", mode: "FLIGHT" }); // before snapshot
     transportUpdateMock.mockResolvedValue({ id: "tu-3", mode: "FLIGHT" });
     costFindManyMock.mockResolvedValue([
@@ -1498,7 +1349,7 @@ describe("updateTransport: inline cost update/create", () => {
 
   it("does NOT create or update costs when costMinor is absent (even with 0 existing costs)", async () => {
     transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "tu-4", tripId: "trip-1", forkId: null }) // requireTransportAccess
+      .mockResolvedValueOnce({ id: "tu-4", tripId: "trip-1" }) // requireTransportAccess
       .mockResolvedValueOnce({ id: "tu-4", mode: "FLIGHT" }); // before snapshot
     transportUpdateMock.mockResolvedValue({ id: "tu-4", mode: "TRAIN" });
     costFindManyMock.mockResolvedValue([]); // 0 existing costs
@@ -1514,7 +1365,7 @@ describe("updateTransport: inline cost update/create", () => {
 describe("updateTransport: the inline Cost's paid currency", () => {
   const owning = () => {
     transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "tu-pc", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "tu-pc", tripId: "trip-1" })
       .mockResolvedValueOnce({ id: "tu-pc", mode: "FLIGHT" });
     transportUpdateMock.mockResolvedValue({ id: "tu-pc", mode: "FLIGHT" });
     costFindManyMock.mockResolvedValue([
@@ -1546,7 +1397,7 @@ describe("updateTransport: the inline Cost's paid currency", () => {
 
 describe("updateTransport (PATCH, ADR 0075)", () => {
   const row = {
-    id: "t1", tripId: "trip-1", forkId: null,
+    id: "t1", tripId: "trip-1",
     mode: "TRAIN", fromStopId: "stop-a", toStopId: "stop-b", anchorStopId: "stop-a", depIsHome: false, arrIsHome: false,
     depPlace: "Roma Termini", arrPlace: null, depAt: new Date("2026-05-04T08:00:00Z"), arrAt: new Date("2026-05-04T11:00:00Z"),
     reference: "FR 9512", notes: null, bookingState: "BOOKED", bookingStateSet: false, bookBy: null,
@@ -1554,8 +1405,8 @@ describe("updateTransport (PATCH, ADR 0075)", () => {
   beforeEach(() => {
     transportFindUniqueMock.mockResolvedValue(row); // guard row, then the held row
     stopFindManyMock.mockResolvedValue([
-      { id: "stop-a", tripId: "trip-1", forkId: null, timezone: "Europe/Rome" },
-      { id: "stop-b", tripId: "trip-1", forkId: null, timezone: "Europe/Rome" },
+      { id: "stop-a", tripId: "trip-1", timezone: "Europe/Rome" },
+      { id: "stop-b", tripId: "trip-1", timezone: "Europe/Rome" },
     ]);
     transportUpdateMock.mockResolvedValue({ ...row });
   });
@@ -1682,7 +1533,7 @@ describe("createTransport: home base departure", () => {
     transportCreateMock.mockResolvedValue({ id: "tr1", mode: "FLIGHT" });
     // depIsHome clears fromStopId, so no stop FK validation for dep side.
     // toStopId "s1" must pass validation.
-    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "t1", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "t1" }]);
 
     const result = await createTransport("t1", { mode: "FLIGHT", depIsHome: true, toStopId: "s1" });
 
@@ -1707,7 +1558,7 @@ describe("createTransport: home base departure", () => {
     transportCreateMock.mockResolvedValue({ id: "tr2", mode: "FLIGHT" });
     // arrIsHome clears toStopId, so no stop FK validation for arr side.
     // fromStopId "s1" must pass validation.
-    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "t1", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "t1" }]);
 
     const result = await createTransport("t1", { mode: "FLIGHT", fromStopId: "s1", arrIsHome: true, arrPlace: "should be ignored" });
 
@@ -1734,11 +1585,11 @@ describe("createTransport: home base departure", () => {
 describe("updateTransport: home base departure", () => {
   it("persists depIsHome=true and skips geocoding depPlace, nulls fromStopId/depPlace/depLat/depLng", async () => {
     transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "tr1", tripId: "trip-1", forkId: null }) // requireTransportAccess
+      .mockResolvedValueOnce({ id: "tr1", tripId: "trip-1" }) // requireTransportAccess
       .mockResolvedValueOnce({ id: "tr1", mode: "FLIGHT" }); // before snapshot
     transportUpdateMock.mockResolvedValue({ id: "tr1", mode: "FLIGHT" });
     // depIsHome clears fromStopId; toStopId "s1" must pass FK validation.
-    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "trip-1", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "trip-1" }]);
 
     const result = await updateTransport("tr1", { mode: "FLIGHT", depIsHome: true, toStopId: "s1" });
 
@@ -1759,11 +1610,11 @@ describe("updateTransport: home base departure", () => {
 
   it("persists arrIsHome=true and skips geocoding arrPlace, nulls toStopId/arrPlace/arrLat/arrLng", async () => {
     transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "tr2", tripId: "trip-1", forkId: null }) // requireTransportAccess
+      .mockResolvedValueOnce({ id: "tr2", tripId: "trip-1" }) // requireTransportAccess
       .mockResolvedValueOnce({ id: "tr2", mode: "FLIGHT", toStopId: "s2", arrPlace: "Gare du Nord" }); // before snapshot
     transportUpdateMock.mockResolvedValue({ id: "tr2", mode: "FLIGHT" });
     // arrIsHome clears the held toStopId/arrPlace; fromStopId "s1" must pass FK validation.
-    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "trip-1", forkId: null }]);
+    stopFindManyMock.mockResolvedValue([{ id: "s1", tripId: "trip-1" }]);
 
     const result = await updateTransport("tr2", { mode: "FLIGHT", fromStopId: "s1", arrIsHome: true });
 
@@ -1792,8 +1643,8 @@ describe("anchorStopId: createTransport round-trips and validates", () => {
     transportFindFirstMock.mockResolvedValue(null);
     // stops: stopA (from) and stopB (anchor)
     stopFindManyMock.mockResolvedValue([
-      { id: "stop-a", tripId: "trip-1", forkId: null },
-      { id: "stop-b", tripId: "trip-1", forkId: null },
+      { id: "stop-a", tripId: "trip-1" },
+      { id: "stop-b", tripId: "trip-1" },
     ]);
     transportCreateMock.mockResolvedValue({ id: "t-anchor-1", mode: "FLIGHT" });
 
@@ -1843,11 +1694,11 @@ describe("anchorStopId: createTransport round-trips and validates", () => {
 describe("anchorStopId: updateTransport persists anchorStopId and validates it", () => {
   it("persists anchorStopId when a valid stop is provided on update", async () => {
     transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "tu-anchor", tripId: "trip-1", forkId: null }) // requireTransportAccess
+      .mockResolvedValueOnce({ id: "tu-anchor", tripId: "trip-1" }) // requireTransportAccess
       .mockResolvedValueOnce({ id: "tu-anchor", mode: "FLIGHT" }); // before snapshot
     stopFindManyMock.mockResolvedValue([
-      { id: "stop-a", tripId: "trip-1", forkId: null },
-      { id: "stop-b", tripId: "trip-1", forkId: null },
+      { id: "stop-a", tripId: "trip-1" },
+      { id: "stop-b", tripId: "trip-1" },
     ]);
     transportUpdateMock.mockResolvedValue({ id: "tu-anchor", mode: "FLIGHT" });
 
@@ -1865,7 +1716,7 @@ describe("anchorStopId: updateTransport persists anchorStopId and validates it",
   });
 
   it("rejects anchorStopId from a different trip on update", async () => {
-    transportFindUniqueMock.mockResolvedValue({ id: "tu-bad-anchor", tripId: "trip-1", forkId: null });
+    transportFindUniqueMock.mockResolvedValue({ id: "tu-bad-anchor", tripId: "trip-1" });
     // No matching stops — the anchor stop belongs to another trip
     stopFindManyMock.mockResolvedValue([]);
 
@@ -1890,8 +1741,8 @@ describe("reorderTransports", () => {
   it("writes anchorStopId and sortOrder for each item", async () => {
     // Two legs in trip-1, both anchored to stop-a; reorder moves leg-2 to stop-b
     transportFindManyMock.mockResolvedValue([
-      { id: "leg-1", tripId: "trip-1", forkId: null },
-      { id: "leg-2", tripId: "trip-1", forkId: null },
+      { id: "leg-1", tripId: "trip-1" },
+      { id: "leg-2", tripId: "trip-1" },
     ]);
 
     const items = [
@@ -1929,7 +1780,7 @@ describe("reorderTransports", () => {
   it("rejects a leg from another trip", async () => {
     // leg-bad belongs to trip-2, not trip-1
     transportFindManyMock.mockResolvedValue([
-      { id: "leg-good", tripId: "trip-1", forkId: null },
+      { id: "leg-good", tripId: "trip-1" },
       // leg-bad is NOT in the result (it belongs to another trip)
     ]);
 
@@ -1949,35 +1800,20 @@ describe("reorderTransports", () => {
 
   it("calls requirePlanAccess for auth check", async () => {
     transportFindManyMock.mockResolvedValue([
-      { id: "leg-1", tripId: "trip-1", forkId: null },
+      { id: "leg-1", tripId: "trip-1" },
     ]);
     const items = [{ id: "leg-1", anchorStopId: "stop-a", sortOrder: 0 }];
 
     await reorderTransports("trip-1", items);
 
-    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-1", undefined);
+    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-1");
     expectAccessCheckedBeforeWrite(requirePlanAccessMock, transportUpdateMock);
-  });
-
-  it("scopes the findMany query to the given forkId", async () => {
-    transportFindManyMock.mockResolvedValue([
-      { id: "leg-f", tripId: "trip-1", forkId: "fork-9" },
-    ]);
-    const items = [{ id: "leg-f", anchorStopId: "stop-a", sortOrder: 0 }];
-
-    await reorderTransports("trip-1", items, "fork-9");
-
-    expect(transportFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ forkId: "fork-9" }),
-      }),
-    );
   });
 
   it("locks the WHOLE plan's transports FOR UPDATE in id order (ADR 0007)", async () => {
     // Previously reorderTransports took no lock at all.
     transportFindManyMock.mockResolvedValue([
-      { id: "leg-1", tripId: "trip-1", forkId: null },
+      { id: "leg-1", tripId: "trip-1" },
     ]);
     const items = [{ id: "leg-1", anchorStopId: "stop-a", sortOrder: 0 }];
 
@@ -1996,7 +1832,7 @@ describe("reorderTransports", () => {
 
 describe("Transport ends know their country and Region", () => {
   const row = {
-    id: "t1", tripId: "trip-1", forkId: null,
+    id: "t1", tripId: "trip-1",
     mode: "TRAIN", fromStopId: null, toStopId: null, anchorStopId: null, depIsHome: false, arrIsHome: false,
     depPlace: "Munich Hbf", arrPlace: "Salzburg Hbf", depAt: null, arrAt: null,
     reference: null, notes: null, bookingState: "TO_BOOK", bookingStateSet: false, bookBy: null,
@@ -2080,7 +1916,7 @@ describe("updateTransport: a Refund on the inline Cost", () => {
   };
   beforeEach(() => {
     transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "tr1", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "tr1", tripId: "trip-1" })
       .mockResolvedValueOnce({ id: "tr1", mode: "FLIGHT" });
     transportUpdateMock.mockResolvedValue({ id: "tr1", mode: "FLIGHT" });
     costFindManyMock.mockResolvedValue([refundedCost]);
@@ -2154,8 +1990,8 @@ describe("deleteTransport with refund answers", () => {
 });
 
 describe("saveTransportWithLayover", () => {
-  const DPS = { id: "stop-dps", tripId: "trip-1", forkId: null, timezone: "Asia/Makassar" };
-  const MUC = { id: "stop-muc", tripId: "trip-1", forkId: null, timezone: "Europe/Berlin" };
+  const DPS = { id: "stop-dps", tripId: "trip-1", timezone: "Asia/Makassar" };
+  const MUC = { id: "stop-muc", tripId: "trip-1", timezone: "Europe/Berlin" };
   const JOURNEY = {
     mode: "FLIGHT" as const,
     fromStopId: "stop-dps",
@@ -2250,7 +2086,7 @@ describe("saveTransportWithLayover", () => {
   });
 
   const EXISTING: Row = {
-    id: "t-edit", tripId: "trip-1", forkId: null, mode: "FLIGHT",
+    id: "t-edit", tripId: "trip-1", mode: "FLIGHT",
     fromStopId: "stop-dps", toStopId: "stop-muc", anchorStopId: "stop-dps", depIsHome: false, arrIsHome: false,
     depPlace: null, arrPlace: null, depPlaceId: null, arrPlaceId: null, depLat: null, depLng: null, arrLat: null, arrLng: null,
     depCountryCode: null, depRegion: null, arrCountryCode: null, arrRegion: null, depTimezone: null, arrTimezone: null,
@@ -2267,7 +2103,7 @@ describe("saveTransportWithLayover", () => {
     const first = committed.get("t-new-1")!;
     const second = committed.get("t-new-2")!;
     expect(first).toMatchObject({
-      tripId: "trip-1", forkId: null, mode: "FLIGHT",
+      tripId: "trip-1", mode: "FLIGHT",
       fromStopId: "stop-dps", toStopId: null, arrIsHome: false,
       arrPlace: "Bangkok (BKK)", arrPlaceId: "bkk", arrLat: 13.69, arrLng: 100.7501,
       depTimezone: null, arrTimezone: "Asia/Bangkok",
@@ -2276,7 +2112,7 @@ describe("saveTransportWithLayover", () => {
     expect((first.depAt as Date).toISOString()).toBe("2026-12-05T11:00:00.000Z");
     expect((first.arrAt as Date).toISOString()).toBe("2026-12-05T15:15:00.000Z");
     expect(second).toMatchObject({
-      tripId: "trip-1", forkId: null,
+      tripId: "trip-1",
       fromStopId: null, depIsHome: false, toStopId: "stop-muc",
       depPlace: "Bangkok (BKK)", depPlaceId: "bkk", depLat: 13.69, depLng: 100.7501,
       depTimezone: "Asia/Bangkok", arrTimezone: null,
@@ -2306,18 +2142,6 @@ describe("saveTransportWithLayover", () => {
     expect(second).toMatchObject({ depPlaceId: "bkk-found", depLat: 13.69, depLng: 100.7501, depCountryCode: "th", depRegion: "Bangkok", depTimezone: "Asia/Bangkok" });
   });
 
-  it("in a What-if plan both Transports are saved in that plan, and nothing is recorded", async () => {
-    stopFindManyMock.mockResolvedValue([{ ...DPS, forkId: "fork-1" }, { ...MUC, forkId: "fork-1" }]);
-
-    const result = await saveTransportWithLayover({ tripId: "trip-1", forkId: "fork-1" }, JOURNEY, LAYOVER);
-
-    expect(result.success).toBe(true);
-    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-1", "fork-1");
-    expect(rows().map((r) => r.forkId)).toEqual(["fork-1", "fork-1"]);
-    expect(stopFindManyMock).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ forkId: "fork-1" }) }));
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
   it("refuses a journey Stop from another trip, and writes nothing", async () => {
     stopFindManyMock.mockResolvedValue([DPS, { ...MUC, tripId: "trip-2" }]);
 
@@ -2333,7 +2157,7 @@ describe("saveTransportWithLayover", () => {
     expect(result.success).toBe(true);
     expect(costCreateMock).toHaveBeenCalledTimes(1);
     expect(costCreateMock).toHaveBeenCalledWith({
-      data: expect.objectContaining({ ownerType: "TRANSPORT", ownerId: "t-new-1", costMinor: 90000, currency: "AUD", forkId: null }),
+      data: expect.objectContaining({ ownerType: "TRANSPORT", ownerId: "t-new-1", costMinor: 90000, currency: "AUD" }),
     });
     expect(transactionMock).toHaveBeenCalledTimes(1);
   });
@@ -2768,7 +2592,7 @@ describe("the inline Cost on a Transport: paid currency", () => {
   const PAID_IN_HOME = { costMinor: 55_000, currency: "EUR", paidMinor: 90_512, paidAt: "2026-06-01" };
   const owning = (cost: Record<string, unknown>) => {
     transportFindUniqueMock
-      .mockResolvedValueOnce({ id: "t-pc", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "t-pc", tripId: "trip-1" })
       .mockResolvedValueOnce({ id: "t-pc", mode: "FLIGHT" });
     transportUpdateMock.mockResolvedValue({ id: "t-pc", mode: "FLIGHT" });
     costFindManyMock.mockResolvedValue([

@@ -19,7 +19,7 @@ function tx(opts: {
   return {
     client: {
       trip: { findUnique: vi.fn().mockResolvedValue(opts.trip) },
-      stop: { findMany, update, findUnique: vi.fn().mockResolvedValue({ tripId: "trip1", forkId: null }) },
+      stop: { findMany, update, findUnique: vi.fn().mockResolvedValue({ tripId: "trip1" }) },
       chapter: { findMany: vi.fn().mockResolvedValue([]), update: vi.fn() },
       item: { findMany: vi.fn().mockResolvedValue(opts.items ?? []), update: itemUpdate },
       accommodation: { findMany: vi.fn().mockResolvedValue(opts.accommodations ?? []), update: accommodationUpdate },
@@ -40,8 +40,8 @@ describe("scheduleLoneStopTx (ADR 0073)", () => {
 
   it("schedules a rough lone Stop to the Trip's dates and derives its timezone", async () => {
     const t = tx({ trip: { startDate: "2026-11-04", endDate: "2026-11-05" }, stops: [rough] });
-    await expect(scheduleLoneStopTx(t.client, "trip1", null, "fill")).resolves.toBe(true);
-    expect(t.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { tripId: "trip1", forkId: null } }));
+    await expect(scheduleLoneStopTx(t.client, "trip1", "fill")).resolves.toBe(true);
+    expect(t.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { tripId: "trip1" } }));
     expect(t.update).toHaveBeenCalledWith({
       where: { id: "s1" },
       data: { arriveDate: "2026-11-04", departDate: "2026-11-05", nights: null, timezone: "Australia/Sydney" },
@@ -50,7 +50,7 @@ describe("scheduleLoneStopTx (ADR 0073)", () => {
 
   it("a rough lone Stop with a point takes the zone at its point, not the country's (F3)", async () => {
     const t = tx({ trip: { startDate: "2026-11-04", endDate: "2026-11-05" }, stops: [{ ...rough, lat: -31.95, lng: 115.86 }] });
-    await expect(scheduleLoneStopTx(t.client, "trip1", null, "fill")).resolves.toBe(true);
+    await expect(scheduleLoneStopTx(t.client, "trip1", "fill")).resolves.toBe(true);
     expect(t.findMany).toHaveBeenCalledWith(expect.objectContaining({ select: expect.objectContaining({ lat: true, lng: true }) }));
     expect(t.update).toHaveBeenCalledWith({
       where: { id: "s1" },
@@ -60,33 +60,27 @@ describe("scheduleLoneStopTx (ADR 0073)", () => {
 
   it("does nothing when the Trip has no end date", async () => {
     const t = tx({ trip: { startDate: "2026-11-04", endDate: null }, stops: [rough] });
-    await expect(scheduleLoneStopTx(t.client, "trip1", null, "fill")).resolves.toBe(false);
+    await expect(scheduleLoneStopTx(t.client, "trip1", "fill")).resolves.toBe(false);
     expect(t.update).not.toHaveBeenCalled();
   });
 
   it("does nothing when the plan has two Stops", async () => {
     const t = tx({ trip: { startDate: "2026-11-04", endDate: "2026-11-05" }, stops: [rough, { ...rough, id: "s2" }] });
-    await expect(scheduleLoneStopTx(t.client, "trip1", null, "fill")).resolves.toBe(false);
+    await expect(scheduleLoneStopTx(t.client, "trip1", "fill")).resolves.toBe(false);
     expect(t.update).not.toHaveBeenCalled();
-  });
-
-  it("counts per plan: a Fork's lone Stop is scoped by forkId", async () => {
-    const t = tx({ trip: { startDate: "2026-11-04", endDate: "2026-11-05" }, stops: [rough] });
-    await scheduleLoneStopTx(t.client, "trip1", "fork9", "fill");
-    expect(t.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { tripId: "trip1", forkId: "fork9" } }));
   });
 
   it("fill leaves a scheduled lone Stop alone", async () => {
     const scheduled = { ...rough, arriveDate: "2026-11-04", departDate: "2026-11-04", timezone: "Australia/Sydney" };
     const t = tx({ trip: { startDate: "2026-11-04", endDate: "2026-11-05" }, stops: [scheduled] });
-    await expect(scheduleLoneStopTx(t.client, "trip1", null, "fill")).resolves.toBe(false);
+    await expect(scheduleLoneStopTx(t.client, "trip1", "fill")).resolves.toBe(false);
     expect(t.update).not.toHaveBeenCalled();
   });
 
   it("follow moves a scheduled lone Stop onto the Trip's dates and keeps its timezone", async () => {
     const scheduled = { ...rough, arriveDate: "2026-11-04", departDate: "2026-11-04", timezone: "Australia/Sydney" };
     const t = tx({ trip: { startDate: "2026-11-10", endDate: "2026-11-12" }, stops: [scheduled] });
-    await expect(scheduleLoneStopTx(t.client, "trip1", null, "follow")).resolves.toBe(true);
+    await expect(scheduleLoneStopTx(t.client, "trip1", "follow")).resolves.toBe(true);
     expect(t.update).toHaveBeenCalledWith({
       where: { id: "s1" },
       data: { arriveDate: "2026-11-10", departDate: "2026-11-12", nights: null, timezone: "Australia/Sydney" },
@@ -96,7 +90,7 @@ describe("scheduleLoneStopTx (ADR 0073)", () => {
   it("follow is a no-op when the Stop already matches", async () => {
     const scheduled = { ...rough, arriveDate: "2026-11-04", departDate: "2026-11-05", timezone: "Australia/Sydney" };
     const t = tx({ trip: { startDate: "2026-11-04", endDate: "2026-11-05" }, stops: [scheduled] });
-    await expect(scheduleLoneStopTx(t.client, "trip1", null, "follow")).resolves.toBe(false);
+    await expect(scheduleLoneStopTx(t.client, "trip1", "follow")).resolves.toBe(false);
   });
 
   it("follow shifts the Stop's payload: dated Items and Accommodation move with it", async () => {
@@ -107,7 +101,7 @@ describe("scheduleLoneStopTx (ADR 0073)", () => {
       items: [{ id: "i1", date: "2026-11-05", stopId: "s1" }],
       accommodations: [{ id: "a1", checkIn: "2026-11-04", checkOut: "2026-11-06" }],
     });
-    await expect(scheduleLoneStopTx(t.client, "trip1", null, "follow")).resolves.toBe(true);
+    await expect(scheduleLoneStopTx(t.client, "trip1", "follow")).resolves.toBe(true);
     expect(t.itemUpdate).toHaveBeenCalledWith({ where: { id: "i1" }, data: { date: "2026-11-11", skipped: false } });
     expect(t.accommodationUpdate).toHaveBeenCalledWith({
       where: { id: "a1" },
@@ -117,7 +111,7 @@ describe("scheduleLoneStopTx (ADR 0073)", () => {
 
   it("fill (rough to dated) has no payload to shift", async () => {
     const t = tx({ trip: { startDate: "2026-11-04", endDate: "2026-11-05" }, stops: [rough] });
-    await scheduleLoneStopTx(t.client, "trip1", null, "fill");
+    await scheduleLoneStopTx(t.client, "trip1", "fill");
     expect(t.itemUpdate).not.toHaveBeenCalled();
     expect(t.accommodationUpdate).not.toHaveBeenCalled();
   });

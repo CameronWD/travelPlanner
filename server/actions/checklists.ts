@@ -243,11 +243,9 @@ export async function updateChecklistItem(
     select: { text: true, dueDate: true, assignedTo: { select: TRAVELLER_SELECT } },
   });
 
-  // Checklists and Reminders sit outside any Plan (plan: null).
   if (!isOwnPacking(item.kind, item.ownerId, user.id)) {
     await recordUpdate("CHECKLIST_ITEM", {
       tripId: item.tripId,
-      plan: null,
       entityId: itemId,
       before: activityRow(item),
       after: activityRow(after),

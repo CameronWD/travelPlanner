@@ -580,7 +580,7 @@ describe("bookings write tools", () => {
       updateCost.mockResolvedValue({ success: true });
       const c = await connectTestClient();
       await c.callTool({ name: "update_cost", arguments: { costId: COST_ID, category: "Tours" } });
-      expect(requireRowAccessMock).toHaveBeenCalledWith("cost", COST_ID, { realPlanOnly: true });
+      expect(requireRowAccessMock).toHaveBeenCalledWith("cost", COST_ID);
       expect(updateCost).toHaveBeenCalledWith(COST_ID, { category: "Tours" });
     });
 

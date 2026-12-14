@@ -38,7 +38,6 @@ const {
   checklistItemDeleteManyMock,
   checklistItemUpdateManyMock,
   dayTitleCreateMock,
-  forkFindManyMock,
   recomputeChapterSpansMock,
   recordActivityMock,
   transactionMock,
@@ -75,7 +74,6 @@ const {
   // CONTEXT.md "Day title") must never write DayTitle rows; this mock lets a
   // test assert that directly instead of only by omission.
   const dayTitleCreateMock = vi.fn();
-  const forkFindManyMock = vi.fn().mockResolvedValue([]);
   const recomputeChapterSpansMock = vi.fn().mockResolvedValue(undefined);
   const recordActivityMock = vi.fn().mockResolvedValue(undefined);
   const attachmentFindManyMock = vi.fn().mockResolvedValue([]);
@@ -95,7 +93,6 @@ const {
       transport: { create: transportCreateMock },
       checklistItem: { create: checklistItemCreateMock },
       dayTitle: { create: dayTitleCreateMock },
-      fork: { findMany: forkFindManyMock },
       invite: { create: inviteCreateMock },
     };
     return cb(tx);
@@ -135,7 +132,6 @@ const {
     checklistItemDeleteManyMock,
     checklistItemUpdateManyMock,
     dayTitleCreateMock,
-    forkFindManyMock,
     recomputeChapterSpansMock,
     recordActivityMock,
     transactionMock,
@@ -699,7 +695,7 @@ describe("createTrip", () => {
     });
     expect(geocodePlaceDetailedMock).toHaveBeenCalledTimes(1);
     expect(geocodePlaceDetailedMock).toHaveBeenCalledWith("Nara");
-    expect(stopCreateMock).toHaveBeenNthCalledWith(1, { data: expect.objectContaining({ tripId: "trip-p", name: "Kyoto", sortOrder: 0, nights: 3, arriveDate: null, forkId: null }) });
+    expect(stopCreateMock).toHaveBeenNthCalledWith(1, { data: expect.objectContaining({ tripId: "trip-p", name: "Kyoto", sortOrder: 0, nights: 3, arriveDate: null }) });
     expect(stopCreateMock).toHaveBeenNthCalledWith(2, { data: expect.objectContaining({ tripId: "trip-p", name: "Nara", sortOrder: 1, lat: 34.68, lng: 135.8, countryCode: "jp" }) });
     expect(r).toEqual({ success: true, tripId: "trip-p", href: "/globe?added=trip-p" });
   });
@@ -713,7 +709,7 @@ describe("createTrip", () => {
     });
     expect(transactionMock).toHaveBeenCalled();
     expect(scheduleLoneStopTxMock).toHaveBeenCalledOnce();
-    expect(scheduleLoneStopTxMock).toHaveBeenCalledWith(expect.anything(), "trip-lone", null, "fill");
+    expect(scheduleLoneStopTxMock).toHaveBeenCalledWith(expect.anything(), "trip-lone", "fill");
     // After the Stop rows exist, so the rule can see them.
     expect(stopCreateMock.mock.invocationCallOrder[0]).toBeLessThan(scheduleLoneStopTxMock.mock.invocationCallOrder[0]);
   });
@@ -1377,7 +1373,7 @@ describe("updateTrip", () => {
       expect(refileHomeEndsTxMock).toHaveBeenCalledWith(expect.anything(), "t1", "Australia/Sydney", "Australia/Brisbane");
       expect(tripUpdateMock).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ homeTimezone: "Australia/Brisbane" }) }));
       expect(tripUpdateMock.mock.invocationCallOrder[0]).toBeLessThan(refileHomeEndsTxMock.mock.invocationCallOrder[0]);
-      expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "t1", null);
+      expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "t1");
       expect(refileHomeEndsTxMock.mock.invocationCallOrder[0]).toBeLessThan(growTripEndTxMock.mock.invocationCallOrder[0]);
     });
 
@@ -1387,7 +1383,7 @@ describe("updateTrip", () => {
 
       await updateTrip("t1", { homeTimezone: "Australia/Brisbane", startDate: "2026-12-01", endDate: "2026-12-10" });
 
-      expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "t1", null);
+      expect(growTripEndTxMock).toHaveBeenCalledWith(expect.anything(), "t1");
     });
 
     it("CF-04: a zone move in the same save that pulls the end date in does not re-grow it", async () => {
@@ -1486,7 +1482,7 @@ describe("updateTrip", () => {
       await updateTrip("t1", { homeTimezone: "Australia/Brisbane", startDate: "2026-12-02", endDate: "2026-12-21" });
 
       expect(refileHomeEndsTxMock).toHaveBeenCalledOnce();
-      expect(scheduleLoneStopTxMock).toHaveBeenCalledWith(expect.anything(), "t1", null, "follow");
+      expect(scheduleLoneStopTxMock).toHaveBeenCalledWith(expect.anything(), "t1", "follow");
       // One transaction for the trip write + re-file + lone-Stop rule, one for the slug.
       expect(transactionMock).toHaveBeenCalledTimes(2);
     });
@@ -1500,16 +1496,12 @@ describe("updateTrip", () => {
     expect(res).toMatchObject({ success: true, slug: "new-name" });
   });
 
-  it("updateTrip with changed dates follows for the real plan and every Fork, in one transaction (ADR 0073)", async () => {
+  it("updateTrip with changed dates follows the lone Stop, in one transaction (ADR 0073)", async () => {
     tripFindUniqueMock.mockResolvedValueOnce({ startDate: "2026-11-04", endDate: "2026-11-05", homeName: null });
-    forkFindManyMock.mockResolvedValueOnce([{ id: "forkA" }, { id: "forkB" }]);
     tripUpdateMock.mockResolvedValue({});
     await updateTrip("trip1", { name: "Cairns Work", homeCurrency: "AUD", startDate: "2026-11-10", endDate: "2026-11-12" });
-    expect(forkFindManyMock).toHaveBeenCalledWith({ where: { tripId: "trip1" }, select: { id: true } });
-    expect(scheduleLoneStopTxMock).toHaveBeenCalledTimes(3);
-    expect(scheduleLoneStopTxMock).toHaveBeenCalledWith(expect.anything(), "trip1", null, "follow");
-    expect(scheduleLoneStopTxMock).toHaveBeenCalledWith(expect.anything(), "trip1", "forkA", "follow");
-    expect(scheduleLoneStopTxMock).toHaveBeenCalledWith(expect.anything(), "trip1", "forkB", "follow");
+    expect(scheduleLoneStopTxMock).toHaveBeenCalledTimes(1);
+    expect(scheduleLoneStopTxMock).toHaveBeenCalledWith(expect.anything(), "trip1", "follow");
     // The Trip's new dates are written before the rule reads them.
     expect(tripUpdateMock.mock.invocationCallOrder[0]).toBeLessThan(scheduleLoneStopTxMock.mock.invocationCallOrder[0]);
   });
@@ -1520,7 +1512,7 @@ describe("updateTrip", () => {
     // Under PATCH an omitted date keeps it — clearing takes an explicit null
     // (or "", the settings form's empty date input), same as any other field.
     await updateTrip("trip1", { name: "Cairns Work", homeCurrency: "AUD", startDate: null, endDate: null });
-    expect(scheduleLoneStopTxMock).toHaveBeenCalledWith(expect.anything(), "trip1", null, "follow");
+    expect(scheduleLoneStopTxMock).toHaveBeenCalledWith(expect.anything(), "trip1", "follow");
   });
 
   it("updateTrip with unchanged dates does not run the rule", async () => {
@@ -1529,7 +1521,6 @@ describe("updateTrip", () => {
     await updateTrip("trip1", { name: "Renamed", homeCurrency: "AUD", startDate: "2026-11-04", endDate: "2026-11-05" });
     expect(tripUpdateMock).toHaveBeenCalledOnce();
     expect(scheduleLoneStopTxMock).not.toHaveBeenCalled();
-    expect(forkFindManyMock).not.toHaveBeenCalled();
   });
 
   it("updateTrip on a date-less Trip saved still date-less does not run the rule", async () => {
@@ -1904,23 +1895,6 @@ describe("duplicateTrip", () => {
     expect(revalidateTripsListMock).toHaveBeenCalledOnce();
   });
 
-  it("TB-05: duplicateTrip reads only the real plan's rows, so the copy has no Fork rows", async () => {
-    tripFindUniqueMock.mockResolvedValue({
-      id: "trip-1", name: "Europe 2026", homeCurrency: "AUD", drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80,
-      members: [{ userId: "user-1", role: "owner" }],
-      chapters: [], stops: [], items: [], transports: [], checklistItems: [],
-    });
-    tripCreateMock.mockResolvedValue({ id: "new" });
-
-    await duplicateTrip("trip-1", "Copy");
-
-    const call = tripFindUniqueMock.mock.calls.find((c) => c[0]?.include?.stops)?.[0];
-    expect(call.include.stops).toEqual({ where: { forkId: null } });
-    expect(call.include.items).toEqual({ where: { forkId: null } });
-    expect(call.include.transports).toEqual({ where: { forkId: null } });
-    expect(call.include.chapters).toEqual({ where: { forkId: null } });
-  });
-
   it("IMPORTANT fix (round 1): normalises a mixed-case source member email before writing the Invite", async () => {
     requireTripAccessMock.mockResolvedValueOnce({
       user: { id: "user-1", email: "you@example.com" },
@@ -2041,9 +2015,8 @@ describe("setChaptersEnabled", () => {
     expectAccessCheckedBeforeWrite(requireTripAccessMock, tripUpdateMock);
   });
 
-  it("enabling: updates the trip AND recomputes chapter spans for the real plan and every fork", async () => {
+  it("enabling: updates the trip AND recomputes chapter spans", async () => {
     tripUpdateMock.mockResolvedValue({});
-    forkFindManyMock.mockResolvedValueOnce([{ id: "fork-1" }, { id: "fork-2" }]);
 
     const result = await setChaptersEnabled(TRIP_ID, true);
 
@@ -2053,11 +2026,8 @@ describe("setChaptersEnabled", () => {
       data: { chaptersEnabled: true },
     });
 
-    // Real plan (forkId null) + every fork got recomputed.
-    expect(recomputeChapterSpansMock).toHaveBeenCalledWith(expect.anything(), TRIP_ID, null);
-    expect(recomputeChapterSpansMock).toHaveBeenCalledWith(expect.anything(), TRIP_ID, "fork-1");
-    expect(recomputeChapterSpansMock).toHaveBeenCalledWith(expect.anything(), TRIP_ID, "fork-2");
-    expect(recomputeChapterSpansMock).toHaveBeenCalledTimes(3);
+    expect(recomputeChapterSpansMock).toHaveBeenCalledTimes(1);
+    expect(recomputeChapterSpansMock).toHaveBeenCalledWith(expect.anything(), TRIP_ID);
 
     expect(recordActivityMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -2067,16 +2037,6 @@ describe("setChaptersEnabled", () => {
     );
 
     expect(revalidateTripMock).toHaveBeenCalledWith(TRIP_ID, "trip");
-  });
-
-  it("enabling with no forks: recomputes only the real plan", async () => {
-    tripUpdateMock.mockResolvedValue({});
-    forkFindManyMock.mockResolvedValueOnce([]);
-
-    await setChaptersEnabled(TRIP_ID, true);
-
-    expect(recomputeChapterSpansMock).toHaveBeenCalledTimes(1);
-    expect(recomputeChapterSpansMock).toHaveBeenCalledWith(expect.anything(), TRIP_ID, null);
   });
 
   it("disabling: only updates the trip — no span recompute", async () => {
@@ -2090,7 +2050,6 @@ describe("setChaptersEnabled", () => {
       data: { chaptersEnabled: false },
     });
     expect(recomputeChapterSpansMock).not.toHaveBeenCalled();
-    expect(forkFindManyMock).not.toHaveBeenCalled();
 
     expect(recordActivityMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -2333,7 +2292,7 @@ describe("removeTripMember", () => {
   // self-check only ever protected the CALLER, so nothing stopped an admin
   // who is not the owner from removing the Trip's owner — leaving a Trip with
   // Travellers on it and no owner, which can never again be deleted,
-  // duplicated, invited to, have a Stop deleted or a fork promoted, with no
+  // duplicated, invited to or have a Stop deleted, with no
   // ownership transfer to recover with.
   it("refuses to remove the trip's OWNER, even for an ADMIN_EMAILS operator", async () => {
     process.env.ADMIN_EMAILS = "admin@example.com";

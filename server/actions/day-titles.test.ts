@@ -84,7 +84,6 @@ import { setDayTitle } from "./day-titles";
 const LISBON = {
   id: "stop-lisbon",
   tripId: "trip-1",
-  forkId: null,
   name: "Lisbon",
   arriveDate: "2026-12-10",
   departDate: "2026-12-13",
@@ -93,7 +92,6 @@ const LISBON = {
 const PORTO = {
   id: "stop-porto",
   tripId: "trip-1",
-  forkId: null,
   name: "Porto",
   arriveDate: "2026-12-13",
   departDate: "2026-12-15",
@@ -239,7 +237,6 @@ describe("setDayTitle", () => {
       expect.objectContaining({
         where: expect.objectContaining({
           tripId: PORTO.tripId,
-          forkId: PORTO.forkId,
           id: { not: PORTO.id },
         }),
       }),

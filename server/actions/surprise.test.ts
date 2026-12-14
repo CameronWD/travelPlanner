@@ -4,7 +4,7 @@ import { expectAccessCheckedBeforeWrite } from "@/test/helpers/access-order";
 /**
  * Surprise (CONTEXT.md): setting who is surprised, and the planner's reveal.
  * recordActivity is mocked; recordPlanActivity (lib/activity-guard) runs for
- * real so the fork-silence rule is exercised too.
+ * real.
  */
 
 const {
@@ -59,10 +59,10 @@ const NOT_SURPRISE = { surprisePlannerId: null, surpriseForIds: null, surpriseRe
 const LIVE_BY_CAM = { surprisePlannerId: "cam", surpriseForIds: '["alex","sam"]', surpriseRevealedAt: null };
 
 function stopRow(over: Record<string, unknown> = {}) {
-  return { id: "stop-1", tripId: "trip-1", forkId: null, name: "Paris", departDate: null, timezone: "Europe/Paris", ...NOT_SURPRISE, ...over };
+  return { id: "stop-1", tripId: "trip-1", name: "Paris", departDate: null, timezone: "Europe/Paris", ...NOT_SURPRISE, ...over };
 }
 function itemRow(over: Record<string, unknown> = {}) {
-  return { id: "item-1", tripId: "trip-1", forkId: null, title: "Dinner", date: null, stopId: "stop-1", stop: { timezone: "Europe/Paris" }, ...NOT_SURPRISE, ...over };
+  return { id: "item-1", tripId: "trip-1", title: "Dinner", date: null, stopId: "stop-1", stop: { timezone: "Europe/Paris" }, ...NOT_SURPRISE, ...over };
 }
 function signedInAs(id: string) {
   requireTripAccessMock.mockResolvedValue({ user: { id }, membership: { role: "member" } });
@@ -341,17 +341,5 @@ describe("revealSurprise", () => {
     stopFindUniqueMock.mockResolvedValue(stopRow({ ...LIVE_BY_CAM, surpriseRevealedAt: new Date("2026-01-01") }));
     const result = await revealSurprise({ kind: "STOP", id: "stop-1" });
     expect(result).toEqual({ success: false, errors: { _: ["This isn't a surprise."] } });
-  });
-});
-
-describe("a Fork's Stop or Item", () => {
-  it("setSurprise and revealSurprise answer not-found for a Fork's Stop or Item and write nothing", async () => {
-    stopFindUniqueMock.mockResolvedValue(stopRow({ forkId: "fork-1" }));
-    itemFindUniqueMock.mockResolvedValue(itemRow({ forkId: "fork-1" }));
-
-    await expect(setSurprise({ kind: "STOP", id: "stop-1" })).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
-    await expect(revealSurprise({ kind: "ITEM", id: "item-1" })).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
-    expect(stopUpdateMock).not.toHaveBeenCalled();
-    expect(itemUpdateMock).not.toHaveBeenCalled();
   });
 });

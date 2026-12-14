@@ -91,7 +91,7 @@ function AddStopForm({ tripId, stops, hardEndDate, chapters = [], tripStartDate,
   const afterId = mode === "rough" ? storedAnchorFor(stops, roughAfterId) : (placement?.afterId ?? null);
   const storedLast = stops.reduce<AddStopSheetStop | null>((m, s) => (m === null || s.sortOrder > m.sortOrder ? s : m), null);
   const { run, isPending: pending, errors } = useServerAction(
-    (input: StopInput) => createStop(tripId, input, null, afterId ?? undefined),
+    (input: StopInput) => createStop(tripId, input, afterId ?? undefined),
     { onSuccess: onDone },
   );
 

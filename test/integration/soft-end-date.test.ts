@@ -77,29 +77,21 @@ describe.skipIf(process.env.INTEGRATION !== "1")("soft end date covers the retur
         tripId: TRIP_ID, mode: "FLIGHT", fromStopId: tokyoId, arrIsHome: true,
         depAt: new Date("2026-12-11T13:00:00Z"), arrAt: new Date("2026-12-11T22:30:00Z"),
       } });
-      expect(await db.$transaction((tx) => growTripEndTx(tx, TRIP_ID, null))).toBe("2026-12-12");
+      expect(await db.$transaction((tx) => growTripEndTx(tx, TRIP_ID))).toBe("2026-12-12");
       expect(await endDate()).toBe("2026-12-12");
-      expect(await growTripEndTx(db, TRIP_ID, null)).toBeNull();
+      expect(await growTripEndTx(db, TRIP_ID)).toBeNull();
     });
 
     it("never shrinks: an earlier plan leaves a later end alone", async () => {
       await db.trip.update({ where: { id: TRIP_ID }, data: { endDate: "2026-12-20" } });
-      expect(await growTripEndTx(db, TRIP_ID, null)).toBeNull();
+      expect(await growTripEndTx(db, TRIP_ID)).toBeNull();
       expect(await endDate()).toBe("2026-12-20");
-    });
-
-    it("reads the real plan only, and does nothing for a Fork", async () => {
-      const fork = await db.fork.create({ data: { tripId: TRIP_ID, name: "Plan B", createdById: "it-user" } });
-      await db.stop.create({ data: { tripId: TRIP_ID, forkId: fork.id, name: "Kyoto", timezone: "Asia/Tokyo", arriveDate: "2026-12-11", departDate: "2026-12-18", sortOrder: 2 } });
-      expect(await growTripEndTx(db, TRIP_ID, fork.id)).toBeNull();
-      expect(await growTripEndTx(db, TRIP_ID, null)).toBeNull();
-      expect(await endDate()).toBe("2026-12-11");
     });
 
     it("leaves a date-less Trip date-less", async () => {
       await db.trip.create({ data: { id: DATELESS_ID, name: "Idea", homeCurrency: "AUD", createdById: "it-user", members: { create: { userId: "it-user", role: "owner" } } } });
       await db.stop.create({ data: { tripId: DATELESS_ID, name: "Rome", timezone: "Europe/Rome", arriveDate: "2026-07-01", departDate: "2026-07-04", sortOrder: 0 } });
-      expect(await growTripEndTx(db, DATELESS_ID, null)).toBeNull();
+      expect(await growTripEndTx(db, DATELESS_ID)).toBeNull();
       expect(await endDate(DATELESS_ID)).toBeNull();
     });
   });
@@ -142,15 +134,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("soft end date covers the retur
       expect(await endDate()).toBe("2026-12-12");
       expect(await updateTransport(leg.id, { arrAt: "2026-12-11T20:00" })).toEqual({ success: true });
       expect(await endDate()).toBe("2026-12-12");
-    });
-
-    it("a Fork's return leg leaves the Trip window alone", async () => {
-      const fork = await db.fork.create({ data: { tripId: TRIP_ID, name: "Plan B", createdById: "it-user" } });
-      const forkTokyo = await db.stop.create({ data: { tripId: TRIP_ID, forkId: fork.id, name: "Tokyo", timezone: "Asia/Tokyo", arriveDate: "2026-12-05", departDate: "2026-12-13", sortOrder: 0 } });
-      expect(await createTransport(TRIP_ID, {
-        mode: "FLIGHT", fromStopId: forkTokyo.id, arrIsHome: true, arrAt: "2026-12-14T08:30",
-      }, fork.id)).toMatchObject({ success: true });
-      expect(await endDate()).toBe("2026-12-11");
     });
   });
 });

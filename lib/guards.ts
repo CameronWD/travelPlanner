@@ -6,7 +6,6 @@ import { db } from "@/lib/db";
 import { findMembership } from "@/lib/access";
 import { isAdminEmail } from "@/lib/admin";
 import { getActingTraveller } from "@/lib/mcp/acting-traveller";
-import type { PlanId } from "@/lib/plan-scope";
 import { requireOutsideSurprise, type SurpriseRef, type SurpriseRoot } from "@/lib/surprise-guard";
 import { CHECKLIST_ITEM_ACTIVITY_SELECT } from "@/lib/checklists";
 import type { TravellerLike } from "@/lib/traveller";
@@ -102,20 +101,9 @@ export const requireTripAccess = cache(async (tripId: string) => {
   return { user, membership };
 });
 
-/**
- * Require that the current user may write to Plan `forkId` of `tripId`
- * (spec 2026-10-14 Q4, ADR 0074 rule 1). `undefined`/`null` is the real
- * plan; anything else is notFound() — never a silent fall-back to the real
- * plan on a write. Membership is checked first so a non-member never learns
- * a Fork exists.
- */
-export async function requirePlanAccess(
-  tripId: string,
-  forkId: PlanId | undefined,
-): Promise<Awaited<ReturnType<typeof requireTripAccess>> & { plan: PlanId }> {
-  const { user, membership } = await requireTripAccess(tripId);
-  if (!forkId) return { user, membership, plan: null };
-  notFound();
+/** Require that the current user may write to the Plan of `tripId`. */
+export async function requirePlanAccess(tripId: string) {
+  return requireTripAccess(tripId);
 }
 
 /** Require an ADMIN_EMAILS operator. notFound() for everyone else. */
@@ -150,7 +138,6 @@ export type RowKind =
 type StopRow = {
   id: string;
   tripId: string;
-  forkId: string | null;
   name: string;
   sortOrder: number;
   arriveDate: string | null;
@@ -162,22 +149,20 @@ type StopRow = {
 type ItemRow = {
   id: string;
   tripId: string;
-  forkId: string | null;
   stopId: string | null;
   date: string | null;
   photoAttachmentId: string | null;
 };
-type TransportRow = { id: string; tripId: string; forkId: string | null };
-type AccommodationRow = { id: string; tripId: string; forkId: string | null; stopId: string };
+type TransportRow = { id: string; tripId: string };
+type AccommodationRow = { id: string; tripId: string; stopId: string };
 type CostRow = {
   id: string;
   tripId: string;
-  forkId: string | null;
   currency: string;
   ownerType: string;
   ownerId: string | null;
 };
-type ChapterRow = { id: string; tripId: string; forkId: string | null };
+type ChapterRow = { id: string; tripId: string };
 type NoteRow = { id: string; tripId: string; authorId: string; targetType: string; targetId: string };
 type ReminderRow = {
   id: string;
@@ -224,12 +209,12 @@ export type RowOf<K extends RowKind> = K extends "stop"
                 : ChecklistItemRow;
 
 const ROW_SELECT = {
-  stop: { id: true, tripId: true, forkId: true, name: true, sortOrder: true, arriveDate: true, departDate: true, nights: true, pinned: true, chapterId: true },
-  item: { id: true, tripId: true, forkId: true, stopId: true, date: true, photoAttachmentId: true },
-  transport: { id: true, tripId: true, forkId: true },
-  accommodation: { id: true, tripId: true, forkId: true, stopId: true },
-  cost: { id: true, tripId: true, forkId: true, currency: true, ownerType: true, ownerId: true },
-  chapter: { id: true, tripId: true, forkId: true },
+  stop: { id: true, tripId: true, name: true, sortOrder: true, arriveDate: true, departDate: true, nights: true, pinned: true, chapterId: true },
+  item: { id: true, tripId: true, stopId: true, date: true, photoAttachmentId: true },
+  transport: { id: true, tripId: true },
+  accommodation: { id: true, tripId: true, stopId: true },
+  cost: { id: true, tripId: true, currency: true, ownerType: true, ownerId: true },
+  chapter: { id: true, tripId: true },
   note: { id: true, tripId: true, authorId: true, targetType: true, targetId: true },
   reminder: {
     id: true,
@@ -248,12 +233,8 @@ const ROW_SELECT = {
   checklistItem: CHECKLIST_ITEM_ACTIVITY_SELECT,
 } as const;
 
-// Note, Reminder and ChecklistItem have no `forkId` column — `realPlanOnly`
-// only narrows the other six (plan-row) kinds.
-const FORK_SCOPED_KINDS = new Set<RowKind>(["stop", "item", "transport", "accommodation", "cost", "chapter"]);
-
-function findRow<K extends RowKind>(kind: K, id: string, realPlanOnly: boolean): Promise<RowOf<K> | null> {
-  const where = realPlanOnly && FORK_SCOPED_KINDS.has(kind) ? { id, forkId: null } : { id };
+function findRow<K extends RowKind>(kind: K, id: string): Promise<RowOf<K> | null> {
+  const where = { id };
   const select = ROW_SELECT[kind];
   // One switch so each Prisma delegate is called with its own select shape;
   // `as never`/`as unknown` only at this boundary, where kind narrows them.
@@ -314,18 +295,9 @@ function surpriseRefFor<K extends RowKind>(kind: K, row: RowOf<K>): SurpriseRef 
  * Trip, then refuse a viewer surprised by it exactly as a non-member would
  * be refused. Replaces the fourteen private per-action copies of this same
  * four-step sequence.
- *
- * `opts.realPlanOnly` (the Claude connection's real-plan-only rule,
- * lib/mcp/real-plan.ts) makes a Fork's row of the six plan-row kinds read as
- * missing, the same `notFound()` as a row that doesn't exist at all — never
- * a silent fall-back to the real plan.
  */
-export async function requireRowAccess<K extends RowKind>(
-  kind: K,
-  id: string,
-  { realPlanOnly = true }: { realPlanOnly?: boolean } = {},
-) {
-  const row = await findRow(kind, id, realPlanOnly);
+export async function requireRowAccess<K extends RowKind>(kind: K, id: string) {
+  const row = await findRow(kind, id);
   if (!row) notFound();
   const { user, membership } = await requireTripAccess(row.tripId);
   const ref = surpriseRefFor(kind, row);

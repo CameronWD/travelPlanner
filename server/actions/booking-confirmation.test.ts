@@ -29,7 +29,7 @@ import { setNothingToAttach } from "@/server/actions/booking-confirmation";
 beforeEach(() => {
   vi.clearAllMocks();
   requireRowAccessMock.mockImplementation(async (_kind: string, id: string) => ({
-    row: { id, tripId: "trip-1", forkId: null },
+    row: { id, tripId: "trip-1" },
     user: { id: "user-1" },
     membership: { role: "member" },
     surpriseOf: null,
@@ -45,7 +45,7 @@ describe("setNothingToAttach", () => {
     const result = await setNothingToAttach(kind, "row-1", true);
 
     expect(result).toEqual({ success: true });
-    expect(requireRowAccessMock).toHaveBeenCalledWith(rowKind, "row-1", { realPlanOnly: true });
+    expect(requireRowAccessMock).toHaveBeenCalledWith(rowKind, "row-1");
     expect(updateMock).toHaveBeenCalledTimes(1);
     expect(updateMock).toHaveBeenCalledWith({ where: { id: "row-1" }, data: { nothingToAttach: true } });
   });

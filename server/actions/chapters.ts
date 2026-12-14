@@ -10,7 +10,6 @@ import { suggestChapters, suggestRoughChapters } from "@/lib/chapter-suggest";
 import { nextChapterColour } from "@/lib/chapter-colours";
 import { auditedUpdate, recordPlanActivity, recordUpdate } from "@/lib/activity-guard";
 import { entityLabel } from "@/lib/activity";
-import { REAL_PLAN, planScope, type PlanId } from "@/lib/plan-scope";
 import { reflowSpanTx, lockPlanStopsTx } from "@/server/actions/stop-flow";
 import { tripWindowScopes } from "@/server/actions/trip-window";
 import type { ReorderResult } from "@/server/actions/stops";
@@ -29,7 +28,7 @@ export type ChapterActionResult = ActionResult;
 // Internal helpers
 // ---------------------------------------------------------------------------
 
-async function requireChapterAccess(chapterId: string): Promise<{ id: string; tripId: string; forkId: string | null }> {
+async function requireChapterAccess(chapterId: string): Promise<{ id: string; tripId: string }> {
   return (await requireRowAccess("chapter", chapterId)).row;
 }
 
@@ -40,11 +39,10 @@ async function firstOverlap(
   tripId: string,
   range: { startDate?: string; endDate?: string },
   excludeId?: string,
-  forkId?: PlanId,
 ) {
   if (!range.startDate || !range.endDate) return null; // rough chapter never overlaps
   const siblings = await db.chapter.findMany({
-    where: { tripId, ...planScope(forkId) },
+    where: { tripId },
     select: { id: true, startDate: true, endDate: true },
   });
   return siblings.find(
@@ -53,9 +51,9 @@ async function firstOverlap(
   ) ?? null;
 }
 
-async function nextSortOrder(tripId: string, forkId?: PlanId): Promise<number> {
+async function nextSortOrder(tripId: string): Promise<number> {
   // sortOrder is only a stable creation-order tiebreak; chapters are ordered by startDate at read time.
-  return db.chapter.count({ where: { tripId, ...planScope(forkId) } });
+  return db.chapter.count({ where: { tripId } });
 }
 
 // ---------------------------------------------------------------------------
@@ -66,19 +64,18 @@ export async function createChapter(
   tripId: string,
   input: ChapterInput,
   originStopId?: string,
-  forkId?: PlanId,
 ): Promise<ActionResult<{ id: string }>> {
-  const { plan } = await requirePlanAccess(tripId, forkId);
+  await requirePlanAccess(tripId);
 
   const parsed = chapterSchema.safeParse(input);
   if (!parsed.success) return validationResult(parsed.error);
 
-  if (await firstOverlap(tripId, parsed.data, undefined, plan)) {
+  if (await firstOverlap(tripId, parsed.data)) {
     return { success: false, errors: { startDate: ["Chapters cannot overlap another chapter's dates"] } };
   }
 
   const created = await db.chapter.create({
-    data: { tripId, forkId: plan, ...parsed.data, sortOrder: await nextSortOrder(tripId, plan) },
+    data: { tripId, ...parsed.data, sortOrder: await nextSortOrder(tripId) },
   });
 
   // When created from a stop ("Start a chapter here"), link a ROUGH origin
@@ -88,9 +85,9 @@ export async function createChapter(
   if (originStopId) {
     const origin = await db.stop.findUnique({
       where: { id: originStopId },
-      select: { tripId: true, arriveDate: true, forkId: true },
+      select: { tripId: true, arriveDate: true },
     });
-    if (origin && origin.tripId === tripId && origin.arriveDate === null && origin.forkId === plan) {
+    if (origin && origin.tripId === tripId && origin.arriveDate === null) {
       await db.stop.update({
         where: { id: originStopId },
         data: { chapterId: created.id, chapterSortOrder: 0 },
@@ -98,7 +95,7 @@ export async function createChapter(
     }
   }
 
-  await recordPlanActivity(plan, { tripId, verb: "CREATED", entityType: "CHAPTER", entityId: created.id, entityLabel: entityLabel("CHAPTER", created) });
+  await recordPlanActivity({ tripId, verb: "CREATED", entityType: "CHAPTER", entityId: created.id, entityLabel: entityLabel("CHAPTER", created) });
   revalidateTrip(tripId, "plan");
   return { success: true, id: created.id };
 }
@@ -127,7 +124,6 @@ export async function updateChapter(
 
   // Dates written `?? null`: absent now means "carried from the row" (merged above), so an explicit null clears.
   const data = { ...parsed.data, startDate: parsed.data.startDate ?? null, endDate: parsed.data.endDate ?? null };
-  const plan = chapter.forkId ?? null;
 
   if (before.startDate != null && data.startDate === null) {
     // TU-01: a dated Chapter made rough no longer groups its dated Stops. They
@@ -137,16 +133,16 @@ export async function updateChapter(
     // Rough members keep their explicit membership. ADR 0007: the plan's Stop
     // lock before writing Stop rows.
     const after = await db.$transaction(async (tx) => {
-      await lockPlanStopsTx(tx, chapter.tripId, plan);
+      await lockPlanStopsTx(tx, chapter.tripId);
       await tx.stop.updateMany({
         where: { chapterId, arriveDate: { not: null } },
         data: { chapterId: null, chapterSortOrder: 0 },
       });
       return tx.chapter.update({ where: { id: chapterId }, data });
     });
-    await recordUpdate("CHAPTER", { tripId: chapter.tripId, plan, entityId: chapterId, before, after });
+    await recordUpdate("CHAPTER", { tripId: chapter.tripId, entityId: chapterId, before, after });
   } else {
-    await auditedUpdate("CHAPTER", db.chapter, chapterId, data, plan, { before });
+    await auditedUpdate("CHAPTER", db.chapter, chapterId, data, { before });
   }
   revalidateTrip(chapter.tripId, "plan");
   return { success: true };
@@ -156,7 +152,7 @@ export async function deleteChapter(chapterId: string): Promise<ChapterActionRes
   const chapter = await requireChapterAccess(chapterId);
   const doomed = await db.chapter.findUnique({ where: { id: chapterId }, select: { name: true } });
   await db.chapter.delete({ where: { id: chapterId } });
-  await recordPlanActivity(chapter.forkId, { tripId: chapter.tripId, verb: "DELETED", entityType: "CHAPTER", entityId: chapterId, entityLabel: doomed?.name ?? "" });
+  await recordPlanActivity({ tripId: chapter.tripId, verb: "DELETED", entityType: "CHAPTER", entityId: chapterId, entityLabel: doomed?.name ?? "" });
   revalidateTrip(chapter.tripId, "plan");
   return { success: true };
 }
@@ -164,28 +160,22 @@ export async function deleteChapter(chapterId: string): Promise<ChapterActionRes
 export async function reorderChapters(
   tripId: string,
   orderedChapterIds: string[],
-  forkIdArg?: PlanId,
   movedChapterId?: string,
 ): Promise<ReorderResult> {
-  const { plan } = await requirePlanAccess(tripId, forkIdArg);
+  await requirePlanAccess(tripId);
   if (orderedChapterIds.length === 0) return { success: true, changed: [], conflicts: [] };
 
   const chapters = await db.chapter.findMany({
     where: { id: { in: orderedChapterIds }, tripId },
-    select: { id: true, startDate: true, forkId: true },
+    select: { id: true, startDate: true },
   });
   if (chapters.length !== orderedChapterIds.length) {
     return { success: false, errors: { chapter: ["One or more chapters aren't part of this trip."] } };
   }
 
-  // Prefer the caller-supplied plan (the editor threads the active forkId,
-  // validated above by requirePlanAccess); fall back to the plan derived
-  // from the chapters (all must belong to the same plan).
-  const forkId: PlanId = plan ?? chapters[0]?.forkId ?? null;
-
   // Load all stops for the trip to compute the new order.
   const allStops = await db.stop.findMany({
-    where: { tripId, ...planScope(forkId) },
+    where: { tripId },
     orderBy: { sortOrder: "asc" },
     select: {
       id: true, sortOrder: true, chapterId: true,
@@ -232,7 +222,7 @@ export async function reorderChapters(
     // Lock the WHOLE plan's stops FOR UPDATE, in canonical id order (ADR 0007
     // — never just the dragged ids). The lock result is unused here — the
     // lock itself is the point; reflowSpanTx below re-reads the plan.
-    await lockPlanStopsTx(tx, tripId, forkId ?? null);
+    await lockPlanStopsTx(tx, tripId);
 
     // Write sortOrder for all stops in the new chapter order.
     for (let idx = 0; idx < orderedItems.length; idx++) {
@@ -249,7 +239,7 @@ export async function reorderChapters(
     // ADR 0038: reflow only the span between the moved chapter's stops' old and
     // new chronological positions, shift their payload, and self-heal chapter
     // bands — via the shared reflowSpanTx (also used by reorderStops).
-    const reflow = await reflowSpanTx(tx, tripId, forkId, movedIds);
+    const reflow = await reflowSpanTx(tx, tripId, movedIds);
     changed = reflow.changed;
     conflicts = reflow.conflicts;
     payload = reflow.payload;
@@ -274,8 +264,8 @@ export async function assignStopToChapter(
   }
 
   if (chapterId) {
-    const chapter = await db.chapter.findUnique({ where: { id: chapterId }, select: { tripId: true, forkId: true } });
-    if (!chapter || chapter.tripId !== stop.tripId || chapter.forkId !== stop.forkId) {
+    const chapter = await db.chapter.findUnique({ where: { id: chapterId }, select: { tripId: true } });
+    if (!chapter || chapter.tripId !== stop.tripId) {
       return { success: false, errors: { chapterId: ["Chapter does not belong to this plan"] } };
     }
   }
@@ -284,7 +274,7 @@ export async function assignStopToChapter(
   // Exclude the stop itself so that re-assigning to the same chapter doesn't
   // inflate nextOrder and leave a gap.
   const siblings = await db.stop.findMany({
-    where: { tripId: stop.tripId, forkId: stop.forkId, chapterId, id: { not: stopId } },
+    where: { tripId: stop.tripId, chapterId, id: { not: stopId } },
     select: { chapterSortOrder: true },
   });
   const nextOrder = siblings.reduce((max, s) => Math.max(max, (s.chapterSortOrder ?? 0) + 1), 0);
@@ -299,11 +289,11 @@ export async function suggestChaptersFromCountries(tripId: string): Promise<Acti
 
   const [stops, existing] = await Promise.all([
     db.stop.findMany({
-      where: { tripId, ...REAL_PLAN },
+      where: { tripId },
       select: { id: true, name: true, arriveDate: true, departDate: true, countryCode: true, chapterId: true, sortOrder: true },
     }),
     db.chapter.findMany({
-      where: { tripId, ...REAL_PLAN },
+      where: { tripId },
       select: { id: true, colour: true, startDate: true, endDate: true },
     }),
   ]);
@@ -358,7 +348,7 @@ export async function suggestChaptersFromCountries(tripId: string): Promise<Acti
         const colour = nextChapterColour(usedColours);
         usedColours.push(colour);
         const chapter = await tx.chapter.create({
-          data: { tripId, forkId: null, name: p.name, colour, startDate: null, endDate: null, sortOrder: order++ },
+          data: { tripId, name: p.name, colour, startDate: null, endDate: null, sortOrder: order++ },
         });
         await Promise.all(p.stopIds.map((id, i) =>
           tx.stop.update({ where: { id }, data: { chapterId: chapter.id, chapterSortOrder: i } })));
@@ -369,7 +359,7 @@ export async function suggestChaptersFromCountries(tripId: string): Promise<Acti
 
   const totalCreated = data.length + roughCreated;
   if (totalCreated > 0) {
-    await recordPlanActivity(null, {
+    await recordPlanActivity({
       tripId,
       verb: "CREATED",
       entityType: "CHAPTER",

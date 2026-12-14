@@ -1015,7 +1015,6 @@ describe("createStop", () => {
       expect(createStop).toHaveBeenCalledWith(
         TRIP_ID,
         { mode: "rough", name: "Berlin", country: "Germany", nights: 3, lat: 52.52, lng: 13.4, countryCode: "de", chapterId: null },
-        null,
         "stop-1",
       );
     });

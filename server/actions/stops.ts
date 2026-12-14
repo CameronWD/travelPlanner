@@ -13,11 +13,10 @@ import { type PayloadShiftResult } from "@/lib/payload-shift";
 import { auditedUpdate, recordPlanActivity, recordUpdate } from "@/lib/activity-guard";
 import { requireOutsideSurprise } from "@/lib/surprise-guard";
 import { entityLabel } from "@/lib/activity";
-import { planScope, type PlanId } from "@/lib/plan-scope";
 import { insertionOrder, collisionPush } from "@/lib/reorder";
 import { compareScheduled, orderPlanStops } from "@/lib/plan-order";
 import { chapterSpan } from "@/lib/chapter-span";
-import { type ActionResult, fail, formFail, validationResult } from "@/lib/action-result";
+import { type ActionResult, fail, validationResult } from "@/lib/action-result";
 import { cleanupTargetSideDataTx } from "@/server/actions/target-cleanup";
 import { deleteOwnedCostsTx } from "@/server/actions/owned-costs";
 import { recomputeChapterSpans, shiftStopPayloadTx, reflowSpanTx, lockPlanStopsTx, scheduleLoneStopTx } from "@/server/actions/stop-flow";
@@ -60,7 +59,7 @@ export type ReorderResult =
 
 /**
  * Thin adapter over `requireRowAccess("stop", id)` (lib/guards.ts): loads the
- * Stop (id, tripId, forkId, name, sortOrder, arriveDate, departDate, nights,
+ * Stop (id, tripId, name, sortOrder, arriveDate, departDate, nights,
  * pinned, chapterId — `ROW_SELECT.stop`), checks trip access and the live
  * Surprise it is inside, and throws notFound() otherwise.
  */
@@ -97,10 +96,9 @@ async function stopPlace(input: { mode: "rough" | "scheduled"; name: string; cou
 export async function createStop(
   tripId: string,
   input: StopInput,
-  forkId?: PlanId,
   afterStopId?: string | null,
 ): Promise<StopActionResult> {
-  const { plan } = await requirePlanAccess(tripId, forkId);
+  await requirePlanAccess(tripId);
 
   const parsed = stopSchema.safeParse(input);
   if (!parsed.success) {
@@ -138,9 +136,9 @@ export async function createStop(
       if (explicitChapterId) {
         const chapter = await db.chapter.findUnique({
           where: { id: explicitChapterId },
-          select: { tripId: true, forkId: true, startDate: true },
+          select: { tripId: true, startDate: true },
         });
-        if (!chapter || chapter.tripId !== tripId || chapter.forkId !== plan) {
+        if (!chapter || chapter.tripId !== tripId) {
           return { success: false, errors: { chapterId: ["Chapter does not belong to this plan"] } };
         }
         // A rough stop can't sit in a DATED chapter (reorderStops refuses it,
@@ -153,7 +151,7 @@ export async function createStop(
     const created = await db.$transaction(async (tx) => {
       // Lock the trip's stops FOR UPDATE to serialise concurrent inserts (ADR 0007:
       // canonical full-plan lock, acquired in id order via lockPlanStopsTx).
-      const siblings = await lockPlanStopsTx(tx, tripId, plan);
+      const siblings = await lockPlanStopsTx(tx, tripId);
 
       const result = insertionOrder(siblings, afterStopId);
       const { sortOrder, renumber } = result;
@@ -195,7 +193,6 @@ export async function createStop(
         const createdRough = await tx.stop.create({
           data: {
             tripId,
-            forkId: plan,
             name,
             country: country ?? null,
             countryCode: derivedCountryCode,
@@ -216,7 +213,7 @@ export async function createStop(
           },
         });
         // ADR 0073: a dated Trip's only Stop takes the Trip's dates.
-        await scheduleLoneStopTx(tx, tripId, plan, "fill");
+        await scheduleLoneStopTx(tx, tripId, "fill");
         return createdRough;
       }
 
@@ -230,7 +227,6 @@ export async function createStop(
       const createdScheduled = await tx.stop.create({
         data: {
           tripId,
-          forkId: plan,
           name,
           country: country ?? null,
           timezone,
@@ -250,15 +246,15 @@ export async function createStop(
         },
       });
       // ADR 0021: a chapter's band tracks its dated stops (as on every re-date path).
-      await recomputeChapterSpans(tx, tripId, plan);
+      await recomputeChapterSpans(tx, tripId);
       // ADR 0073: a dated Trip's only Stop takes the Trip's dates.
-      await scheduleLoneStopTx(tx, tripId, plan, "fill");
-      // F4: the soft end covers the new Stop (real plan only; never shrinks).
-      grownTo = await growTripEndTx(tx, tripId, plan);
+      await scheduleLoneStopTx(tx, tripId, "fill");
+      // F4: the soft end covers the new Stop (never shrinks).
+      grownTo = await growTripEndTx(tx, tripId);
       return createdScheduled;
     });
 
-    await recordPlanActivity(plan, { tripId, verb: "CREATED", entityType: "STOP", entityId: created.id, entityLabel: entityLabel("STOP", created) });
+    await recordPlanActivity({ tripId, verb: "CREATED", entityType: "STOP", entityId: created.id, entityLabel: entityLabel("STOP", created) });
     revalidateTrip(tripId, "plan", ...tripWindowScopes(grownTo));
     return { success: true, id: created.id };
   }
@@ -271,7 +267,7 @@ export async function createStop(
   // -------------------------------------------------------------------------
 
   const maxStop = await db.stop.findFirst({
-    where: { tripId, ...planScope(plan) },
+    where: { tripId },
     orderBy: { sortOrder: "desc" },
     select: { sortOrder: true },
   });
@@ -285,9 +281,9 @@ export async function createStop(
     if (chapterId) {
       const chapter = await db.chapter.findUnique({
         where: { id: chapterId },
-        select: { tripId: true, forkId: true, startDate: true },
+        select: { tripId: true, startDate: true },
       });
-      if (!chapter || chapter.tripId !== tripId || chapter.forkId !== plan) {
+      if (!chapter || chapter.tripId !== tripId) {
         return { success: false, errors: { chapterId: ["Chapter does not belong to this plan"] } };
       }
       // Same rule as the insert path: a rough stop never joins a dated chapter.
@@ -303,7 +299,6 @@ export async function createStop(
       const createdRough = await tx.stop.create({
         data: {
           tripId,
-          forkId: plan,
           name,
           country: country ?? null,
           countryCode: parsed.data.countryCode ?? appendRough?.countryCode ?? null,
@@ -323,10 +318,10 @@ export async function createStop(
           sortOrder,
         },
       });
-      await scheduleLoneStopTx(tx, tripId, plan, "fill");
+      await scheduleLoneStopTx(tx, tripId, "fill");
       return createdRough;
     });
-    await recordPlanActivity(plan, { tripId, verb: "CREATED", entityType: "STOP", entityId: created.id, entityLabel: entityLabel("STOP", created) });
+    await recordPlanActivity({ tripId, verb: "CREATED", entityType: "STOP", entityId: created.id, entityLabel: entityLabel("STOP", created) });
     revalidateTrip(tripId, "plan");
     return { success: true, id: created.id };
   }
@@ -347,7 +342,6 @@ export async function createStop(
     const createdScheduled = await tx.stop.create({
       data: {
         tripId,
-        forkId: plan,
         name,
         country: country ?? null,
         timezone: appendTimezone,
@@ -364,13 +358,13 @@ export async function createStop(
         sortOrder,
       },
     });
-    await scheduleLoneStopTx(tx, tripId, plan, "fill");
-    // F4: the soft end covers the new Stop (real plan only; never shrinks).
-    grownTo = await growTripEndTx(tx, tripId, plan);
+    await scheduleLoneStopTx(tx, tripId, "fill");
+    // F4: the soft end covers the new Stop (never shrinks).
+    grownTo = await growTripEndTx(tx, tripId);
     return createdScheduled;
   });
 
-  await recordPlanActivity(plan, { tripId, verb: "CREATED", entityType: "STOP", entityId: created.id, entityLabel: entityLabel("STOP", created) });
+  await recordPlanActivity({ tripId, verb: "CREATED", entityType: "STOP", entityId: created.id, entityLabel: entityLabel("STOP", created) });
   revalidateTrip(tripId, "plan", ...tripWindowScopes(grownTo));
   return { success: true, id: created.id };
 }
@@ -401,10 +395,10 @@ export async function updateStop(
     const { name, country, nights, chapterId, notes, lat: pickedLat, lng: pickedLng, countryCode: pickedCountryCode, region: pickedRegion, placeId: pickedPlaceId } = parsed.data;
 
     // ARCH-TEN-5: the client-supplied Chapter must be one of this Stop's own
-    // plan — same Trip AND same Fork — before it is written (createStop's shape).
+    // Trip before it is written (createStop's shape).
     if (chapterId) {
-      const chapter = await db.chapter.findUnique({ where: { id: chapterId }, select: { tripId: true, forkId: true } });
-      if (!chapter || chapter.tripId !== stop.tripId || chapter.forkId !== (stop.forkId ?? null)) {
+      const chapter = await db.chapter.findUnique({ where: { id: chapterId }, select: { tripId: true } });
+      if (!chapter || chapter.tripId !== stop.tripId) {
         return fail({ chapterId: ["Chapter does not belong to this plan"] });
       }
     }
@@ -458,14 +452,14 @@ export async function updateStop(
           },
         });
         // ADR 0073: the rule undoing the rough write means it is refused.
-        if (await scheduleLoneStopTx(tx, stop.tripId, stop.forkId, "fill")) throw new LoneStopRoughRefused();
+        if (await scheduleLoneStopTx(tx, stop.tripId, "fill")) throw new LoneStopRoughRefused();
         return result;
       });
     } catch (e) {
       if (e instanceof LoneStopRoughRefused) return fail({ _: [LONE_STOP_ROUGH_REFUSED] });
       throw e;
     }
-    await recordUpdate("STOP", { tripId: stop.tripId, plan: stop.forkId, entityId: stopId, before, after: updated });
+    await recordUpdate("STOP", { tripId: stop.tripId, entityId: stopId, before, after: updated });
     revalidateTrip(stop.tripId, "plan");
     return { success: true };
   }
@@ -518,13 +512,13 @@ export async function updateStop(
     if (before.arriveDate && (before.arriveDate !== arriveDate || before.departDate !== departDate)) {
       await shiftStopPayloadTx(tx, { id: stopId, arriveDate: before.arriveDate }, arriveDate, departDate);
     }
-    await recomputeChapterSpans(tx, stop.tripId, stop.forkId);
-    // F4: the soft end covers the re-dated Stop (real plan only; never shrinks).
-    grownTo = await growTripEndTx(tx, stop.tripId, stop.forkId);
+    await recomputeChapterSpans(tx, stop.tripId);
+    // F4: the soft end covers the re-dated Stop (never shrinks).
+    grownTo = await growTripEndTx(tx, stop.tripId);
     return result;
   });
 
-  await recordUpdate("STOP", { tripId: stop.tripId, plan: stop.forkId, entityId: stopId, before, after: updated });
+  await recordUpdate("STOP", { tripId: stop.tripId, entityId: stopId, before, after: updated });
   revalidateTrip(stop.tripId, "plan", ...tripWindowScopes(grownTo));
   return { success: true };
 }
@@ -584,12 +578,12 @@ export async function deleteStop(stopId: string): Promise<StopActionResult> {
       await cleanupTargetSideDataTx(tx, stop.tripId, "ACCOMMODATION", acc.id);
     }
     // ADR 0073: the plan's remaining Stop, if it is now the only one, takes the Trip's dates.
-    await scheduleLoneStopTx(tx, stop.tripId, stop.forkId, "fill");
+    await scheduleLoneStopTx(tx, stop.tripId, "fill");
   });
 
   // A Surprise Stop deleted by its planner takes its Surprise with it, so its own line is unstamped.
   const surpriseOf = stop.surpriseOf?.id === stopId ? null : stop.surpriseOf;
-  await recordPlanActivity(stop.forkId, { tripId: stop.tripId, verb: "DELETED", entityType: "STOP", entityId: stopId, entityLabel: doomed?.name ?? "", surpriseOf });
+  await recordPlanActivity({ tripId: stop.tripId, verb: "DELETED", entityType: "STOP", entityId: stopId, entityLabel: doomed?.name ?? "", surpriseOf });
 
   revalidateTrip(stop.tripId, "plan");
   return { success: true };
@@ -719,7 +713,7 @@ export async function moveStop(
     // Lock the trip's stops. A concurrent reorder blocks here until we commit,
     // then re-reads the corrected order — closing the read-then-swap race
     // (ADR 0007: canonical full-plan lock, acquired in id order via lockPlanStopsTx).
-    const siblings = await lockPlanStopsTx(tx, stop.tripId, stop.forkId ?? null);
+    const siblings = await lockPlanStopsTx(tx, stop.tripId);
 
     const idx = siblings.findIndex((s) => s.id === stopId);
     if (idx === -1) return false; // stop vanished mid-flight — nothing to do
@@ -743,7 +737,7 @@ export async function moveStop(
 
   if (moved) {
     const named = await db.stop.findUnique({ where: { id: stopId }, select: { name: true } });
-    await recordPlanActivity(stop.forkId, {
+    await recordPlanActivity({
       tripId: stop.tripId,
       verb: "UPDATED",
       entityType: "STOP",
@@ -773,7 +767,7 @@ export async function moveStop(
  * validation before calling this function.
  */
 async function applyStopDates(
-  stop: { id: string; tripId: string; sortOrder: number; forkId: string | null },
+  stop: { id: string; tripId: string; sortOrder: number },
   dates: { arriveDate: string; departDate: string },
 ): Promise<StopActionResult> {
   const before = await db.stop.findUnique({
@@ -792,7 +786,7 @@ async function applyStopDates(
     // ordering or dates takes this same lock — closes an ABBA deadlock
     // against the id-ordered canonical paths and the lost-update window on
     // the unlocked `others` read below).
-    await lockPlanStopsTx(tx, stop.tripId, stop.forkId);
+    await lockPlanStopsTx(tx, stop.tripId);
 
     await tx.stop.update({
       where: { id: stop.id },
@@ -809,7 +803,7 @@ async function applyStopDates(
     // ADR 0038 collision-push: followers = scheduled stops after the edited
     // stop in date order; each moves only as far as needed (gaps absorb).
     const others = (await tx.stop.findMany({
-      where: { tripId: stop.tripId, id: { not: stop.id }, arriveDate: { not: null }, ...planScope(stop.forkId) },
+      where: { tripId: stop.tripId, id: { not: stop.id }, arriveDate: { not: null } },
       select: { id: true, name: true, arriveDate: true, departDate: true, sortOrder: true, pinned: true },
     })) as Array<{ id: string; name: string; arriveDate: string; departDate: string; sortOrder: number; pinned: boolean }>;
     others.sort(compareScheduled);
@@ -836,15 +830,14 @@ async function applyStopDates(
     changed = pushed.results.map((r) => ({ id: r.id, arriveDate: r.arriveDate, departDate: r.departDate }));
 
     // Bands self-heal on any member date change (ADR 0021 §4).
-    await recomputeChapterSpans(tx, stop.tripId, stop.forkId);
+    await recomputeChapterSpans(tx, stop.tripId);
 
-    // F4: the soft end grows to cover the plan home (real plan only; never shrinks).
-    grownTo = await growTripEndTx(tx, stop.tripId, stop.forkId);
+    // F4: the soft end grows to cover the plan home (never shrinks).
+    grownTo = await growTripEndTx(tx, stop.tripId);
   });
 
   await recordUpdate("STOP", {
     tripId: stop.tripId,
-    plan: stop.forkId,
     entityId: stop.id,
     before,
     after: { ...before, arriveDate: dates.arriveDate, departDate: dates.departDate },
@@ -877,7 +870,6 @@ export interface FirmUpSegmentArgs {
   tripId: string;
   chapterId?: string | null;
   anchorDate?: string;
-  forkId?: PlanId;
 }
 
 /**
@@ -887,14 +879,13 @@ export interface FirmUpSegmentArgs {
  * Updates the chapter's startDate/endDate to span its now-dated stops.
  */
 export async function firmUpSegment(args: FirmUpSegmentArgs): Promise<StopActionResult> {
-  const { tripId, chapterId, forkId } = args;
-  // ADR 0074 rule 1: a client forkId must be one of this Trip's Forks.
-  const { plan } = await requirePlanAccess(tripId, forkId);
+  const { tripId, chapterId } = args;
+  await requirePlanAccess(tripId);
 
   const [trip, rawStops] = await Promise.all([
     db.trip.findUnique({ where: { id: tripId }, select: { startDate: true, endDate: true } }),
     db.stop.findMany({
-      where: { tripId, ...planScope(plan) },
+      where: { tripId },
       orderBy: { sortOrder: "asc" },
       select: {
         id: true,
@@ -919,7 +910,7 @@ export async function firmUpSegment(args: FirmUpSegmentArgs): Promise<StopAction
 
   // ARCH-TEN-5: the Chapter is read (and later written) only within this
   // Trip's plan; a Chapter id from anywhere else is not found, before any write.
-  const chapterWhere = chapterId ? { id: chapterId, tripId, ...planScope(plan) } : null;
+  const chapterWhere = chapterId ? { id: chapterId, tripId } : null;
   const beforeCh = chapterWhere
     ? await db.chapter.findUnique({ where: chapterWhere, select: { name: true, startDate: true, endDate: true } })
     : null;
@@ -978,15 +969,12 @@ export async function firmUpSegment(args: FirmUpSegmentArgs): Promise<StopAction
   // (calendar/day/today/print/share) and the budget. Only set startDate when it
   // was null (a date-less trip firmed up for the first time) — never move an
   // existing start; the end grows by the one soft-end rule (F4), never shrinks.
-  // Real plan only: a Fork doesn't own the Trip window.
   let grownTo: string | null = null;
-  if (plan === null) {
-    if (!trip?.startDate) {
-      // A Rough month falls away once the Trip has a start date (CONTEXT.md).
-      await db.trip.update({ where: { id: tripId }, data: { startDate: results[0].arriveDate, roughMonth: null } });
-    }
-    grownTo = await growTripEndTx(db, tripId, plan);
+  if (!trip?.startDate) {
+    // A Rough month falls away once the Trip has a start date (CONTEXT.md).
+    await db.trip.update({ where: { id: tripId }, data: { startDate: results[0].arriveDate, roughMonth: null } });
   }
+  grownTo = await growTripEndTx(db, tripId);
 
   if (chapterId && chapterWhere) {
     // Build the full set of dated stops in this chapter: stops that were already
@@ -1000,7 +988,6 @@ export async function firmUpSegment(args: FirmUpSegmentArgs): Promise<StopAction
     await db.chapter.update({ where: chapterWhere, data: { startDate: start, endDate: end } });
     await recordUpdate("CHAPTER", {
       tripId,
-      plan,
       entityId: chapterId,
       before: beforeCh,
       after: { ...beforeCh, startDate: start, endDate: end },
@@ -1009,7 +996,7 @@ export async function firmUpSegment(args: FirmUpSegmentArgs): Promise<StopAction
     const firstArrive = results[0].arriveDate;
     const lastDepart = results[results.length - 1].departDate;
     const n = results.length;
-    await recordPlanActivity(plan, {
+    await recordPlanActivity({
       tripId,
       verb: "UPDATED",
       entityType: "STOP",
@@ -1034,14 +1021,13 @@ export async function firmUpSegment(args: FirmUpSegmentArgs): Promise<StopAction
  * surfaced (pins are never overwritten). Grows the trip window and brings each
  * chapter's band onto its now-dated stops. Best-effort geocode per dated stop.
  */
-export async function firmUpTrip(tripId: string, anchorDate?: string, forkId?: PlanId): Promise<StopActionResult> {
-  // ADR 0074 rule 1: a client forkId must be one of this Trip's Forks.
-  const { plan } = await requirePlanAccess(tripId, forkId);
+export async function firmUpTrip(tripId: string, anchorDate?: string): Promise<StopActionResult> {
+  await requirePlanAccess(tripId);
 
   const [trip, stops] = await Promise.all([
     db.trip.findUnique({ where: { id: tripId }, select: { startDate: true, endDate: true } }),
     db.stop.findMany({
-      where: { tripId, ...planScope(plan) },
+      where: { tripId },
       orderBy: { sortOrder: "asc" },
       select: {
         id: true, sortOrder: true, chapterId: true, nights: true, pinned: true,
@@ -1104,15 +1090,13 @@ export async function firmUpTrip(tripId: string, anchorDate?: string, forkId?: P
   for (const r of results) datedById.set(r.id, { arriveDate: r.arriveDate, departDate: r.departDate });
 
   // Grow the trip window: only set startDate when it was null; the end grows
-  // by the one soft-end rule (F4), never shrinks. Real plan only.
+  // by the one soft-end rule (F4), never shrinks.
   let grownTo: string | null = null;
-  if (plan === null) {
-    if (!trip?.startDate) {
-      // A Rough month falls away once the Trip has a start date (CONTEXT.md).
-      await db.trip.update({ where: { id: tripId }, data: { startDate: anchor, roughMonth: null } });
-    }
-    grownTo = await growTripEndTx(db, tripId, plan);
+  if (!trip?.startDate) {
+    // A Rough month falls away once the Trip has a start date (CONTEXT.md).
+    await db.trip.update({ where: { id: tripId }, data: { startDate: anchor, roughMonth: null } });
   }
+  grownTo = await growTripEndTx(db, tripId);
 
   // Recompute each chapter's band from its now-dated stops.
   const chapterSpans: { id: string; start: string; end: string }[] = [];
@@ -1134,12 +1118,12 @@ export async function firmUpTrip(tripId: string, anchorDate?: string, forkId?: P
     // a Chapter id from elsewhere is simply not found by this where, never
     // written by bare id.
     await db.chapter.update({
-      where: { id: span.id, tripId, ...planScope(plan) },
+      where: { id: span.id, tripId },
       data: { startDate: span.start, endDate: span.end },
     });
   }
 
-  await recordPlanActivity(plan, {
+  await recordPlanActivity({
     tripId,
     verb: "UPDATED",
     entityType: "STOP",
@@ -1165,7 +1149,7 @@ export async function toggleStopPin(stopId: string): Promise<StopActionResult> {
   if (!stop.arriveDate) {
     return { success: false, errors: { pinned: ["Only a stop with dates can be pinned."] } };
   }
-  await auditedUpdate("STOP", db.stop, stopId, { pinned: !stop.pinned }, stop.forkId);
+  await auditedUpdate("STOP", db.stop, stopId, { pinned: !stop.pinned });
   revalidateTrip(stop.tripId, "plan");
   return { success: true };
 }
@@ -1195,10 +1179,10 @@ export async function makeStopRough(stopId: string): Promise<StopActionResult> {
         where: { id: stopId },
         data: { arriveDate: null, departDate: null, timezone: null, pinned: false, nights },
       });
-      await recomputeChapterSpans(tx, stop.tripId, stop.forkId);
+      await recomputeChapterSpans(tx, stop.tripId);
       // ADR 0073: a dated Trip's only Stop cannot be rough — the rule undoing
       // the write means it is refused, and the transaction rolls back.
-      if (await scheduleLoneStopTx(tx, stop.tripId, stop.forkId, "fill")) throw new LoneStopRoughRefused();
+      if (await scheduleLoneStopTx(tx, stop.tripId, "fill")) throw new LoneStopRoughRefused();
     });
   } catch (e) {
     if (e instanceof LoneStopRoughRefused) return fail({ _: [LONE_STOP_ROUGH_REFUSED] });
@@ -1207,7 +1191,6 @@ export async function makeStopRough(stopId: string): Promise<StopActionResult> {
 
   await recordUpdate("STOP", {
     tripId: stop.tripId,
-    plan: stop.forkId,
     entityId: stopId,
     before,
     after: { ...before, arriveDate: null, departDate: null, pinned: false, nights },
@@ -1224,7 +1207,7 @@ export async function makeStopRough(stopId: string): Promise<StopActionResult> {
 export async function setStopNotes(stopId: string, notes: string): Promise<StopActionResult> {
   const stop = await requireStopAccess(stopId);
   const trimmed = notes.trim();
-  await auditedUpdate("STOP", db.stop, stopId, { notes: trimmed === "" ? null : trimmed }, stop.forkId);
+  await auditedUpdate("STOP", db.stop, stopId, { notes: trimmed === "" ? null : trimmed });
   revalidateTrip(stop.tripId, "plan");
   return { success: true };
 }
@@ -1233,7 +1216,7 @@ export async function setStopLocalTravelMode(stopId: string, mode: "DRIVE" | "TR
   const stop = await requireStopAccess(stopId);
   const parsed = localTravelModeSchema.safeParse({ localTravelMode: mode });
   if (!parsed.success) return validationResult(parsed.error);
-  await auditedUpdate("STOP", db.stop, stopId, parsed.data, stop.forkId);
+  await auditedUpdate("STOP", db.stop, stopId, parsed.data);
   revalidateTrip(stop.tripId, "plan");
   return { success: true };
 }
@@ -1254,7 +1237,7 @@ export async function setStopNights(stopId: string, nights: number): Promise<Sto
     const departDate = addDays(stop.arriveDate, nights);
     return applyStopDates(stop, { arriveDate: stop.arriveDate, departDate });
   }
-  await auditedUpdate("STOP", db.stop, stopId, { nights }, stop.forkId);
+  await auditedUpdate("STOP", db.stop, stopId, { nights });
   revalidateTrip(stop.tripId, "plan");
   return { success: true };
 }
@@ -1274,38 +1257,17 @@ export async function setStopNights(stopId: string, nights: number): Promise<Sto
 export async function reorderStops(
   tripId: string,
   items: { id: string; chapterId: string | null }[],
-  forkId?: PlanId,
   movedStopIds?: string[],
 ): Promise<ReorderResult> {
-  // Access first, before any row is read (the plan check below still needs
-  // the rows' own forkId) — an empty reorder is no shortcut past it.
+  // Access first, before any row is read — an empty reorder is no shortcut past it.
   await requireTripAccess(tripId);
   if (items.length === 0) return { success: true, changed: [], conflicts: [] };
 
-  // Derive the plan (forkId) from the stops being reordered. They all belong to
-  // a single plan; reject a mixed-plan payload. Chapters are then validated
-  // within that plan only (I3) — closing a cross-plan write vector where a
-  // crafted payload could point a stop at another plan's chapter.
   const reorderIds = items.map((i) => i.id);
   const reorderStopRows = await db.stop.findMany({
     where: { id: { in: reorderIds }, tripId },
-    select: { id: true, forkId: true, arriveDate: true },
+    select: { id: true, arriveDate: true },
   });
-  const planForkIds = new Set(reorderStopRows.map((s) => s.forkId));
-  if (planForkIds.size > 1) {
-    return {
-      success: false,
-      errors: { id: ["Stops in a reorder must all belong to the same plan."] },
-    };
-  }
-  // ADR 0074 rule 1: a client forkId must be one of this Trip's Forks. Fall
-  // back to the plan the stops themselves already belong to — so a Fork row
-  // reordered with no explicit forkId (the caller-supplied one is only ever
-  // a hint) still resolves, and gates, against its own Fork instead of
-  // silently passing through as the real plan.
-  const reorderRowsForkId: PlanId = reorderStopRows[0]?.forkId ?? null;
-  const { plan } = await requirePlanAccess(tripId, forkId ?? reorderRowsForkId);
-  const reorderForkId: PlanId = plan;
   const preKnownArriveDate = new Map(reorderStopRows.map((s) => [s.id, s.arriveDate]));
 
   // Pre-validate: rough stops cannot enter a DATED chapter (R1).
@@ -1315,7 +1277,7 @@ export async function reorderStops(
   const chapterStartDates = new Map<string, string | null>();
   if (targetChapterIds.length > 0) {
     const chapters = await db.chapter.findMany({
-      where: { id: { in: targetChapterIds }, tripId, ...planScope(reorderForkId) },
+      where: { id: { in: targetChapterIds }, tripId },
       select: { id: true, startDate: true },
     });
     for (const ch of chapters) {
@@ -1350,7 +1312,7 @@ export async function reorderStops(
     await db.$transaction(async (tx) => {
       // Lock the WHOLE plan's stops FOR UPDATE, in canonical id order, to
       // serialise concurrent reorders (ADR 0007 — never just the dragged ids).
-      const lockedRows = await lockPlanStopsTx(tx, tripId, reorderForkId);
+      const lockedRows = await lockPlanStopsTx(tx, tripId);
       const byId = new Map(lockedRows.map((r) => [r.id, r]));
 
       // Every id must exist in the locked (plan-scoped) set. The query is
@@ -1373,7 +1335,7 @@ export async function reorderStops(
       // ADR 0038: reflow only the span between the moved stop(s)' old and new
       // chronological positions, shift its payload, and self-heal chapter
       // bands — all via the shared reflowSpanTx (also used by reorderChapters).
-      const reflow = await reflowSpanTx(tx, tripId, reorderForkId, new Set(movedStopIds ?? []));
+      const reflow = await reflowSpanTx(tx, tripId, new Set(movedStopIds ?? []));
       changed = reflow.changed;
       conflicts = reflow.conflicts;
       payload = reflow.payload;
@@ -1400,7 +1362,6 @@ export async function reorderStops(
  *
  * @param entries  Snapshot captured before the drag: every affected stop's
  *                 id + sortOrder + chapterId + arrive/departDate.
- * @param forkId   Plan being edited. Defaults to the plan the stops belong to.
  * @param payload  ADR 0038: pre-image Item dates / Accommodation check-in-out
  *                 to restore verbatim alongside the stops (the Undo of a
  *                 payload shift caused by the drag being reverted). An Item
@@ -1411,18 +1372,16 @@ export async function reorderStops(
  */
 export async function restoreStops(
   entries: { id: string; sortOrder: number; chapterId: string | null; arriveDate: string | null; departDate: string | null }[],
-  forkId?: PlanId,
   payload?: { items: { id: string; date: string | null; stopId?: string | null }[]; accommodations: { id: string; checkIn: string; checkOut: string }[] },
 ): Promise<StopActionResult> {
   if (entries.length === 0) return { success: true };
 
   const ids = entries.map((e) => e.id);
 
-  // Resolve the trip + plan from the stops being restored (mirrors reorderStops).
-  // All entries belong to one trip/plan; a mixed-plan payload is rejected.
+  // Resolve the trip from the stops being restored (mirrors reorderStops).
   const rows = await db.stop.findMany({
     where: { id: { in: ids } },
-    select: { id: true, tripId: true, forkId: true },
+    select: { id: true, tripId: true },
   });
   if (rows.length === 0) {
     return { success: false, errors: { id: ["No matching stops to restore."] } };
@@ -1433,34 +1392,14 @@ export async function restoreStops(
   }
   const tripId = rows[0].tripId;
 
-  const planForkIds = new Set(rows.map((r) => r.forkId));
-  if (planForkIds.size > 1) {
-    return { success: false, errors: { id: ["Stops in a restore must all belong to the same plan."] } };
-  }
-
-  // ADR 0074 rule 1 / spec Q4: a passed forkId must be checked against the
-  // Fork gate FIRST — notFound() for a bogus/foreign/Forks-off Fork, same as
-  // every other plan writer — before it is ever compared with anything else.
-  // Only once that succeeds do we check it's actually the plan these Stops
-  // belong to: a validly-authorised OTHER plan is refused with a form
-  // failure, not silently applied. An omitted forkId trusts the rows' own
-  // plan outright (and so can never mismatch).
-  const rowsPlan: PlanId = rows[0].forkId ?? null;
-  const { user, plan } =
-    forkId !== undefined
-      ? await requirePlanAccess(tripId, forkId)
-      : await requirePlanAccess(tripId, rowsPlan);
-  if (plan !== rowsPlan) {
-    return formFail("One or more stops aren't part of this plan.");
-  }
-  const restoreForkId: PlanId = plan;
+  const { user } = await requirePlanAccess(tripId);
 
   // ARCH-TEN-5: every snapshotted Chapter must belong to the restored Stops'
-  // own plan (same Trip, same Fork) before anything is written.
+  // own Trip before anything is written.
   const entryChapterIds = [...new Set(entries.map((e) => e.chapterId).filter((c): c is string => c != null))];
   if (entryChapterIds.length > 0) {
     const ownChapters = await db.chapter.findMany({
-      where: { id: { in: entryChapterIds }, tripId, ...planScope(restoreForkId) },
+      where: { id: { in: entryChapterIds }, tripId },
       select: { id: true },
     });
     if (ownChapters.length !== entryChapterIds.length) {
@@ -1542,14 +1481,14 @@ export async function restoreStops(
     // serialise with concurrent reorders (ADR 0007 — never a subset: the
     // recomputeChapterSpans call below reads the whole plan while this lock
     // is held).
-    await lockPlanStopsTx(tx, tripId, restoreForkId);
+    await lockPlanStopsTx(tx, tripId);
 
     // Write every snapshotted field verbatim — no reflow, no derivation.
     // ARCH-TEN-5: scoped to this Trip and plan — a foreign id is simply not
     // found by this where, never written by bare id.
     for (const e of entries) {
       await tx.stop.update({
-        where: { id: e.id, tripId, ...planScope(restoreForkId) },
+        where: { id: e.id, tripId },
         data: {
           sortOrder: e.sortOrder,
           chapterId: e.chapterId,
@@ -1574,9 +1513,9 @@ export async function restoreStops(
     }
 
     // Bring chapter date-bands back in sync with the restored dates.
-    await recomputeChapterSpans(tx, tripId, restoreForkId);
-    // F4: restored dates can reach past the end (real plan only; never shrinks).
-    grownTo = await growTripEndTx(tx, tripId, restoreForkId);
+    await recomputeChapterSpans(tx, tripId);
+    // F4: restored dates can reach past the end (never shrinks).
+    grownTo = await growTripEndTx(tx, tripId);
   });
 
   revalidateTrip(tripId, "plan", ...tripWindowScopes(grownTo));

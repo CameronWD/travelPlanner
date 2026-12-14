@@ -13,7 +13,6 @@ import { recordPlanActivity, recordUpdate } from "@/lib/activity-guard";
 import { requireOutsideSurprise } from "@/lib/surprise-guard";
 import { stampForMoveInto, withSurpriseStamp } from "@/lib/surprise-stamp";
 import { entityLabel } from "@/lib/activity";
-import { type PlanId } from "@/lib/plan-scope";
 import { resolveRateForTrip, persistRate } from "@/lib/money/fx";
 import { type ActionResult, validationResult, formFail } from "@/lib/action-result";
 import { applyPatch, type Patch } from "@/lib/patch";
@@ -37,7 +36,7 @@ export type AccommodationActionResult = ActionResult;
 
 /**
  * Thin adapter over `requireRowAccess("accommodation", id)` (lib/guards.ts):
- * loads the Accommodation (id, tripId, forkId, stopId — `ROW_SELECT.accommodation`),
+ * loads the Accommodation (id, tripId, stopId — `ROW_SELECT.accommodation`),
  * checks trip access and the live Surprise it is inside, and throws
  * notFound() otherwise.
  */
@@ -57,7 +56,6 @@ async function requireAccommodationAccess(accommodationId: string) {
  */
 export async function createAccommodation(
   input: AccommodationInput,
-  forkId?: PlanId,
 ): Promise<ActionResult<{ id: string }>> {
   const parsed = accommodationSchema.safeParse(input);
   if (!parsed.success) {
@@ -69,10 +67,10 @@ export async function createAccommodation(
   const booking = resolveBookingWrite("ACCOMMODATION", null, { bookingState: data.bookingState, bookBy: data.bookBy }, data.confirmation);
   if ("success" in booking) return booking;
 
-  // Look up the stop to get the tripId (must belong to the same plan)
+  // Look up the stop to get the tripId
   const stop = await db.stop.findUnique({
     where: { id: data.stopId },
-    select: { id: true, tripId: true, forkId: true },
+    select: { id: true, tripId: true },
   });
   if (!stop) {
     return {
@@ -81,15 +79,8 @@ export async function createAccommodation(
     };
   }
 
-  // Access check via the trip — and, ADR 0074 rule 1, a client forkId must be
-  // one of this Trip's Forks — then the Surprise the Stop may be (CONTEXT.md Surprise).
-  const { user, plan } = await requirePlanAccess(stop.tripId, forkId);
-  if (stop.forkId !== plan) {
-    return {
-      success: false,
-      errors: { stopId: ["Stop not found"] },
-    };
-  }
+  // Access check via the trip, then the Surprise the Stop may be (CONTEXT.md Surprise).
+  const { user } = await requirePlanAccess(stop.tripId);
   await requireOutsideSurprise(user.id, { stopId: stop.id });
 
   const hasInlineCost = data.costMinor !== undefined && Boolean(data.currency);
@@ -103,7 +94,6 @@ export async function createAccommodation(
   const created = await db.accommodation.create({
     data: {
       tripId: stop.tripId,
-      forkId: plan,
       stopId: data.stopId,
       name: data.name,
       address: data.address ?? null,
@@ -133,7 +123,6 @@ export async function createAccommodation(
         await (tx as typeof db).cost.create({
           data: {
             tripId: stop.tripId,
-            forkId: plan,
             ownerType: "ACCOMMODATION",
             ownerId: created.id,
             costMinor: data.costMinor!,
@@ -151,7 +140,7 @@ export async function createAccommodation(
     }
   }
 
-  await recordPlanActivity(plan, { tripId: stop.tripId, verb: "CREATED", entityType: "ACCOMMODATION", entityId: created.id, entityLabel: entityLabel("ACCOMMODATION", created) });
+  await recordPlanActivity({ tripId: stop.tripId, verb: "CREATED", entityType: "ACCOMMODATION", entityId: created.id, entityLabel: entityLabel("ACCOMMODATION", created) });
   revalidateTrip(stop.tripId, "plan", "money");
   return { success: true, id: created.id };
 }
@@ -213,12 +202,12 @@ export async function updateAccommodation(
   );
   if ("success" in booking) return booking;
 
-  // Ensure the new stopId still belongs to the same trip and plan
+  // Ensure the new stopId still belongs to the same trip
   const stop = await db.stop.findUnique({
     where: { id: data.stopId },
-    select: { id: true, tripId: true, forkId: true },
+    select: { id: true, tripId: true },
   });
-  if (!stop || stop.tripId !== acc.tripId || stop.forkId !== acc.forkId) {
+  if (!stop || stop.tripId !== acc.tripId) {
     return {
       success: false,
       errors: { stopId: ["Stop does not belong to this trip"] },
@@ -251,7 +240,7 @@ export async function updateAccommodation(
     ...booking,
   };
   const after = await withSurpriseStamp(moveStamp, (c) => c.accommodation.update({ where: { id: accommodationId }, data: accData }));
-  await recordUpdate("ACCOMMODATION", { tripId: acc.tripId, plan: acc.forkId ?? null, entityId: accommodationId, before, after });
+  await recordUpdate("ACCOMMODATION", { tripId: acc.tripId, entityId: accommodationId, before, after });
 
   // Inline cost management:
   // 0 existing costs + amount provided → create
@@ -274,7 +263,6 @@ export async function updateAccommodation(
             await (tx as typeof db).cost.create({
               data: {
                 tripId: acc.tripId,
-                forkId: acc.forkId ?? null,
                 ownerType: "ACCOMMODATION",
                 ownerId: accommodationId,
                 costMinor: data.costMinor!,
@@ -341,7 +329,7 @@ export async function deleteAccommodation(
   });
   if (refused) return formFail(refused);
 
-  await recordPlanActivity(acc.forkId, { tripId: acc.tripId, verb: "DELETED", entityType: "ACCOMMODATION", entityId: accommodationId, entityLabel: doomed?.name ?? "", surpriseOf: acc.surpriseOf });
+  await recordPlanActivity({ tripId: acc.tripId, verb: "DELETED", entityType: "ACCOMMODATION", entityId: accommodationId, entityLabel: doomed?.name ?? "", surpriseOf: acc.surpriseOf });
 
   revalidateTrip(acc.tripId, "plan");
   return { success: true };

@@ -123,7 +123,7 @@ describe("undoFinding of a Dismiss", () => {
 });
 
 const NOT_FOUND = Object.assign(new Error("NEXT_HTTP_ERROR_FALLBACK;404"), { digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
-const ITEM = { tripId: "t1", forkId: null, date: "2027-06-02", startTime: "10:00", endTime: null, notes: "Cash only.", openingHours: null, bookingState: "NONE", bookingStateSet: false, bookBy: null };
+const ITEM = { tripId: "t1", date: "2027-06-02", startTime: "10:00", endTime: null, notes: "Cash only.", openingHours: null, bookingState: "NONE", bookingStateSet: false, bookBy: null };
 
 describe("applyFinding (R8: runs the existing action, with Undo)", () => {
   it("refuses a stored fix aimed at another row than the Finding's own, without claiming it (final wave I1)", async () => {
@@ -139,7 +139,7 @@ describe("applyFinding (R8: runs the existing action, with Undo)", () => {
     mdb.item.findUnique.mockResolvedValueOnce(ITEM).mockResolvedValueOnce({ ...ITEM, notes: "Cash only.\n\nClosed Mondays." });
 
     expect(await applyFinding("f1")).toEqual({ success: true });
-    expect(h.requireRowAccess).toHaveBeenCalledWith("item", "i1", { realPlanOnly: true });
+    expect(h.requireRowAccess).toHaveBeenCalledWith("item", "i1");
     expect(mdb.finding.updateMany).toHaveBeenCalledWith({
       where: { id: "f1", state: "OPEN" },
       data: { state: "APPLIED", stateById: "u1", stateAt: expect.any(Date), undoPayload: null },
@@ -156,16 +156,16 @@ describe("applyFinding (R8: runs the existing action, with Undo)", () => {
 
   it("a transport.bookingState fix runs updateTransport with a booking-only patch", async () => {
     access({ suggestedFix: JSON.stringify({ kind: "transport.bookingState", id: "tr1", bookingState: "TO_BOOK", bookBy: "2027-05-01" }) });
-    const leg = { tripId: "t1", forkId: null, bookingState: "BOOKED", bookingStateSet: false, bookBy: null };
+    const leg = { tripId: "t1", bookingState: "BOOKED", bookingStateSet: false, bookBy: null };
     mdb.transport.findUnique.mockResolvedValueOnce(leg).mockResolvedValueOnce({ ...leg, bookingState: "TO_BOOK", bookingStateSet: true, bookBy: "2027-05-01" });
     expect(await applyFinding("f1")).toEqual({ success: true });
-    expect(h.requireRowAccess).toHaveBeenCalledWith("transport", "tr1", { realPlanOnly: true });
+    expect(h.requireRowAccess).toHaveBeenCalledWith("transport", "tr1");
     expect(h.updateTransport).toHaveBeenCalledWith("tr1", { bookingState: "TO_BOOK", bookBy: "2027-05-01" });
   });
 
   it("a booking fix without a book-by date leaves the date alone", async () => {
     access({ suggestedFix: JSON.stringify({ kind: "accommodation.bookingState", id: "a1", bookingState: "BOOKED" }) });
-    mdb.accommodation.findUnique.mockResolvedValue({ tripId: "t1", forkId: null, bookingState: "TO_BOOK", bookingStateSet: false, bookBy: null });
+    mdb.accommodation.findUnique.mockResolvedValue({ tripId: "t1", bookingState: "TO_BOOK", bookingStateSet: false, bookBy: null });
     await applyFinding("f1");
     expect(h.updateAccommodation).toHaveBeenCalledWith("a1", { bookingState: "BOOKED" });
   });
@@ -209,11 +209,9 @@ describe("applyFinding (R8: runs the existing action, with Undo)", () => {
     expect(h.updateItem).not.toHaveBeenCalled();
   });
 
-  it("fails cleanly when the target is on another Trip or a Fork", async () => {
+  it("fails cleanly when the target is on another Trip", async () => {
     access({ suggestedFix: JSON.stringify({ kind: "item.note", itemId: "i1", append: "x" }) });
     mdb.item.findUnique.mockResolvedValueOnce({ ...ITEM, tripId: "t2" });
-    expect(await applyFinding("f1")).toEqual(FORM(REVIEW_ACTION_COPY.gone, "gone"));
-    mdb.item.findUnique.mockResolvedValueOnce({ ...ITEM, forkId: "fork1" });
     expect(await applyFinding("f1")).toEqual(FORM(REVIEW_ACTION_COPY.gone, "gone"));
     expect(h.updateItem).not.toHaveBeenCalled();
   });
@@ -370,7 +368,7 @@ describe("undoFinding of an Apply", () => {
       after: { kind: "booking", bookingState: "BOOKED", bookingStateSet: true, bookBy: null },
     });
     access({ state: "APPLIED", stateById: "u2", stateAt: STATE_AT, undoPayload: chosen });
-    mdb.transport.findUnique.mockResolvedValue({ tripId: "t1", forkId: null, bookingState: "BOOKED", bookingStateSet: true, bookBy: null });
+    mdb.transport.findUnique.mockResolvedValue({ tripId: "t1", bookingState: "BOOKED", bookingStateSet: true, bookBy: null });
     await undoFinding("f1");
     expect(h.updateTransport).toHaveBeenCalledWith("tr1", { bookingState: "TO_BOOK", bookBy: "2027-05-01" });
 

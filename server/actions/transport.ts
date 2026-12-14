@@ -14,7 +14,6 @@ import { geocodePlaceDetailed } from "@/lib/geocode";
 import { pickedPlace, placeForSave, samePlaceText, type SavedPlace } from "@/lib/place-save";
 import { auditedUpdate, recordPlanActivity, recordUpdate } from "@/lib/activity-guard";
 import { entityLabel } from "@/lib/activity";
-import { planScope, type PlanId } from "@/lib/plan-scope";
 import { resolveRateForTrip, persistRate } from "@/lib/money/fx";
 import { type ActionFailure, type ActionResult, type FieldErrors, validationResult, formFail, fail } from "@/lib/action-result";
 import { mergeTransportPatch, type TransportPatch } from "@/lib/transport-patch";
@@ -51,7 +50,7 @@ export type TransportActionResult = ActionResult;
 
 /**
  * Thin adapter over `requireRowAccess("transport", id)` (lib/guards.ts):
- * loads the Transport (id, tripId, forkId — `ROW_SELECT.transport`), checks
+ * loads the Transport (id, tripId — `ROW_SELECT.transport`), checks
  * trip access, and throws notFound() otherwise. No Surprise check of its own
  * (a Transport is never a Surprise root; CONTEXT.md Surprise — Accommodation
  * and Transport cannot be surprised yet).
@@ -62,26 +61,24 @@ async function requireTransportAccess(transportId: string) {
 }
 
 /**
- * If fromStopId or toStopId are provided, verify they belong to `tripId` and the same plan.
+ * If fromStopId or toStopId are provided, verify they belong to `tripId`.
  * Returns an error result if validation fails, null if ok.
  */
 async function validateStopBelongsToTrip(
   tripId: string,
   stopIds: (string | undefined | null)[],
-  forkId?: PlanId,
 ): Promise<ActionFailure | null> {
   const ids = stopIds.filter((id): id is string => Boolean(id));
   if (ids.length === 0) return null;
 
-  const targetForkId = forkId ?? null;
   const stops = await db.stop.findMany({
-    where: { id: { in: ids }, ...planScope(forkId) },
-    select: { id: true, tripId: true, forkId: true },
+    where: { id: { in: ids } },
+    select: { id: true, tripId: true },
   });
 
   for (const id of ids) {
     const stop = stops.find((s) => s.id === id);
-    if (!stop || stop.tripId !== tripId || stop.forkId !== targetForkId) {
+    if (!stop || stop.tripId !== tripId) {
       return formFail("Selected stop does not belong to this trip");
     }
   }
@@ -219,7 +216,6 @@ type PreparedUpdate = PreparedRow & { data: TransportInput; owned: OwnedCostRow[
 
 async function prepareCreateRow(
   tripId: string,
-  plan: PlanId,
   data: TransportInput,
   importZones?: { depTimezone?: string; arrTimezone?: string },
 ): Promise<ActionFailure | PreparedRow> {
@@ -246,8 +242,8 @@ async function prepareCreateRow(
   const toStopId = arrIsHome ? null : (data.toStopId || null);
   const anchorStopId = data.anchorStopId || null;
 
-  // Validate stop ownership (same plan)
-  const stopError = await validateStopBelongsToTrip(tripId, [fromStopId, toStopId, anchorStopId], plan);
+  // Validate stop ownership
+  const stopError = await validateStopBelongsToTrip(tripId, [fromStopId, toStopId, anchorStopId]);
   if (stopError) return stopError;
 
   const kinds = { fromStopId, toStopId, depIsHome, arrIsHome };
@@ -267,7 +263,7 @@ async function prepareCreateRow(
 }
 
 async function prepareUpdateRow(
-  transport: { tripId: string; forkId: string | null },
+  transport: { tripId: string },
   before: Transport,
   patch: TransportPatch,
 ): Promise<ActionFailure | PreparedUpdate> {
@@ -328,7 +324,6 @@ async function prepareUpdateRow(
   const stopError = await validateStopBelongsToTrip(
     transport.tripId,
     [fromStopId, toStopId, anchorStopId],
-    transport.forkId,
   );
   if (stopError) return stopError;
 
@@ -367,9 +362,9 @@ function createdPaidCurrency(data: InlineCostFields): string | null {
 
 async function writeInlineCostTx(
   tx: Prisma.TransactionClient,
-  cost: { tripId: string; plan: PlanId; ownerId: string; data: InlineCostFields; existing: readonly OwnedCostRow[]; rate: InlineCostRate },
+  cost: { tripId: string; ownerId: string; data: InlineCostFields; existing: readonly OwnedCostRow[]; rate: InlineCostRate },
 ) {
-  const { tripId, plan, ownerId, data, existing, rate } = cost;
+  const { tripId, ownerId, data, existing, rate } = cost;
   if (rate.persist) {
     await persistRate(tx, tripId, rate.persist);
   }
@@ -378,7 +373,6 @@ async function writeInlineCostTx(
     await tx.cost.create({
       data: {
         tripId,
-        forkId: plan,
         ownerType: "TRANSPORT",
         ownerId,
         costMinor: data.costMinor!,
@@ -426,10 +420,9 @@ async function writeInlineCostTx(
 export async function createTransport(
   tripId: string,
   input: TransportInput,
-  forkId?: PlanId,
   importZones?: { depTimezone?: string; arrTimezone?: string },
 ): Promise<ActionResult<{ id: string }>> {
-  const { plan } = await requirePlanAccess(tripId, forkId);
+  await requirePlanAccess(tripId);
 
   const parsed = transportSchema.safeParse(input);
   if (!parsed.success) {
@@ -437,31 +430,31 @@ export async function createTransport(
   }
 
   const data = parsed.data;
-  const row = await prepareCreateRow(tripId, plan, data, importZones);
+  const row = await prepareCreateRow(tripId, data, importZones);
   if ("success" in row) return row;
 
   // Determine sort order
   const maxTransport = await db.transport.findFirst({
-    where: { tripId, ...planScope(plan) },
+    where: { tripId },
     orderBy: { sortOrder: "desc" },
     select: { sortOrder: true },
   });
   const sortOrder = (maxTransport?.sortOrder ?? -1) + 1;
 
   const created = await db.transport.create({
-    data: { tripId, forkId: plan, ...row.columns, sortOrder },
+    data: { tripId, ...row.columns, sortOrder },
   });
   // F4: a dated return leg can push the soft end to the day it lands home
-  // (real plan only; never shrinks — the helper's write is conditional).
-  const grownTo = await growTripEndTx(db, tripId, plan);
+  // (never shrinks — the helper's write is conditional).
+  const grownTo = await growTripEndTx(db, tripId);
 
   // If an inline cost was supplied, create a single transport-owned Cost.
   const rate = await inlineCostRate(tripId, data);
   if (rate) {
-    await db.$transaction((tx) => writeInlineCostTx(tx, { tripId, plan, ownerId: created.id, data, existing: [], rate }));
+    await db.$transaction((tx) => writeInlineCostTx(tx, { tripId, ownerId: created.id, data, existing: [], rate }));
   }
 
-  await recordPlanActivity(plan, { tripId, verb: "CREATED", entityType: "TRANSPORT", entityId: created.id, entityLabel: entityLabel("TRANSPORT", created) });
+  await recordPlanActivity({ tripId, verb: "CREATED", entityType: "TRANSPORT", entityId: created.id, entityLabel: entityLabel("TRANSPORT", created) });
   revalidateTrip(tripId, "plan", "money", ...tripWindowScopes(grownTo));
   return { success: true, id: created.id };
 }
@@ -484,9 +477,9 @@ export async function updateTransport(
   const row = await prepareUpdateRow(transport, before, patch);
   if ("success" in row) return row;
 
-  await auditedUpdate("TRANSPORT", db.transport, transportId, row.columns, transport.forkId ?? null, { before });
+  await auditedUpdate("TRANSPORT", db.transport, transportId, row.columns, { before });
   // F4: re-dating (or re-homing) a leg can push the soft end to the day it lands home.
-  const grownTo = await growTripEndTx(db, transport.tripId, transport.forkId ?? null);
+  const grownTo = await growTripEndTx(db, transport.tripId);
 
   // Inline cost management:
   // 0 existing costs + amount provided → create
@@ -497,7 +490,7 @@ export async function updateTransport(
     const rate = await inlineCostRate(transport.tripId, row.data);
     if (rate) {
       await db.$transaction((tx) =>
-        writeInlineCostTx(tx, { tripId: transport.tripId, plan: transport.forkId ?? null, ownerId: transportId, data: row.data, existing: row.owned, rate }),
+        writeInlineCostTx(tx, { tripId: transport.tripId, ownerId: transportId, data: row.data, existing: row.owned, rate }),
       );
     }
   }
@@ -523,9 +516,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const PLACE_KEYS = new Set(["place", "placeId", "lat", "lng"]);
 const LAYOVER_REFUSED = "This transport can't take a layover.";
 
-async function inConnection(before: Transport, plan: PlanId) {
+async function inConnection(before: Transport) {
   const others = await db.transport.findMany({
-    where: { tripId: before.tripId, ...planScope(plan), id: { not: before.id } },
+    where: { tripId: before.tripId, id: { not: before.id } },
     select: {
       id: true, mode: true, depPlace: true, arrPlace: true, depPlaceId: true, arrPlaceId: true, depAt: true, arrAt: true,
       fromStopId: true, toStopId: true, depIsHome: true, arrIsHome: true, reference: true,
@@ -560,10 +553,10 @@ function layoverTimeRefusals(
   return { ...(landAt && { layoverLandAt: [landAt] }), ...(leaveAt && { layoverLeaveAt: [leaveAt] }) };
 }
 
-async function planStopsInOrder(tripId: string, plan: PlanId) {
+async function planStopsInOrder(tripId: string) {
   return orderPlanStops(
     await db.stop.findMany({
-      where: { tripId, ...planScope(plan) },
+      where: { tripId },
       orderBy: { sortOrder: "asc" },
       select: { id: true, sortOrder: true, arriveDate: true, departDate: true },
     }),
@@ -583,20 +576,19 @@ function sortOrdersAfter(slotRows: readonly { id: string; sortOrder: number }[],
   return { second, moved };
 }
 
-async function layoverTarget(target: { tripId: string; forkId?: string } | { transportId: string }) {
+async function layoverTarget(target: { tripId: string } | { transportId: string }) {
   if ("tripId" in target) {
-    const { plan } = await requirePlanAccess(target.tripId, target.forkId);
-    return { tripId: target.tripId, plan, held: null };
+    await requirePlanAccess(target.tripId);
+    return { tripId: target.tripId, held: null };
   }
   const transport = await requireTransportAccess(target.transportId);
   const before = await db.transport.findUnique({ where: { id: target.transportId } });
   if (!before) notFound();
-  return { tripId: transport.tripId, plan: transport.forkId ?? null, held: { transport, before } };
+  return { tripId: transport.tripId, held: { transport, before } };
 }
 
 async function prepareSecondRow(
   tripId: string,
-  plan: PlanId,
   journey: TransportInput,
   layover: LayoverInput,
   first: PreparedRow,
@@ -612,7 +604,7 @@ async function prepareSecondRow(
     arrPlace: arrIsHome ? null : (journey.arrPlace || null),
     anchorStopId: first.columns.anchorStopId,
   };
-  const stopError = await validateStopBelongsToTrip(tripId, [ends.toStopId], plan);
+  const stopError = await validateStopBelongsToTrip(tripId, [ends.toStopId]);
   if (stopError) return stopError;
 
   const readZones = await wallZones(tripId, ends);
@@ -675,26 +667,26 @@ function rezoned<R extends PreparedRow>(
 }
 
 export async function saveTransportWithLayover(
-  target: { tripId: string; forkId?: string } | { transportId: string },
+  target: { tripId: string } | { transportId: string },
   input: TransportInput,
   layover: LayoverInput,
 ): Promise<ActionResult<{ firstId: string; secondId: string }>> {
-  const { tripId, plan, held } = await layoverTarget(target);
+  const { tripId, held } = await layoverTarget(target);
 
   const parsed = transportSchema.safeParse(input);
   if (!parsed.success) return validationResult(parsed.error);
   const journey = parsed.data;
-  if (journey.mode === "CAR" || (held && (await inConnection(held.before, plan)))) return formFail(LAYOVER_REFUSED);
+  if (journey.mode === "CAR" || (held && (await inConnection(held.before)))) return formFail(LAYOVER_REFUSED);
   const stopover = journey.mode === "FLIGHT" ? "layover" : "change";
   const parsedLayover = layoverSchema.safeParse(layover);
   if (!parsedLayover.success) return layoverFieldRefusal(validationResult(parsedLayover.error).errors, stopover);
   const stop = parsedLayover.data;
 
   if (journey.anchorStopId) {
-    const anchorError = await validateStopBelongsToTrip(tripId, [journey.anchorStopId], plan);
+    const anchorError = await validateStopBelongsToTrip(tripId, [journey.anchorStopId]);
     if (anchorError) return anchorError;
   }
-  const orderedStops = await planStopsInOrder(tripId, plan);
+  const orderedStops = await planStopsInOrder(tripId);
   const anchorStopId = creationAnchor({
     anchorStopId: journey.anchorStopId || null,
     fromStopId: journey.depIsHome ? null : journey.fromStopId || null,
@@ -717,9 +709,9 @@ export async function saveTransportWithLayover(
   };
   let first: ActionFailure | PreparedUpdate = held
     ? await prepareUpdateRow(held.transport, held.before, toPatch(firstInput, transportClearable(firstInput)))
-    : await prepareCreateRow(tripId, plan, firstInput).then((row) => ("success" in row ? row : { ...row, data: firstInput, owned: [] }));
+    : await prepareCreateRow(tripId, firstInput).then((row) => ("success" in row ? row : { ...row, data: firstInput, owned: [] }));
   if ("success" in first) return first;
-  const prepared = await prepareSecondRow(tripId, plan, journey, stop, first, held?.before ?? null);
+  const prepared = await prepareSecondRow(tripId, journey, stop, first, held?.before ?? null);
   if ("success" in prepared) return prepared;
   let second: PreparedRow = prepared;
   if (!first.columns.arrTimezone) {
@@ -740,16 +732,16 @@ export async function saveTransportWithLayover(
 
   // Activity rows are written outside this transaction, so they wait for it to commit.
   const saved = await db.$transaction(async (tx) => {
-    const locked = await lockPlanTransportsTx(tx, tripId, plan);
+    const locked = await lockPlanTransportsTx(tx, tripId);
     let firstRow: Transport;
     if (held) {
       firstRow = await tx.transport.update({ where: { id: held.before.id }, data: first.columns });
     } else {
       const sortOrder = Math.max(-1, ...locked.map((r) => r.sortOrder)) + 1;
-      firstRow = await tx.transport.create({ data: { tripId, forkId: plan, ...first.columns, sortOrder } });
+      firstRow = await tx.transport.create({ data: { tripId, ...first.columns, sortOrder } });
     }
     const planRows = await tx.transport.findMany({
-      where: { tripId, ...planScope(plan) },
+      where: { tripId },
       select: { id: true, anchorStopId: true, fromStopId: true, toStopId: true, sortOrder: true },
     });
     const slotRows = groupTransportsBySlot(planRows, orderedStops).get(resolveTransportSlot(firstRow, orderedStops)) ?? [];
@@ -758,37 +750,36 @@ export async function saveTransportWithLayover(
       await tx.transport.update({ where: { id: row.id }, data: { sortOrder: row.sortOrder } });
     }
     const secondRow = await tx.transport.create({
-      data: { tripId, forkId: plan, ...second.columns, nothingToAttach: firstRow.nothingToAttach, sortOrder: order.second },
+      data: { tripId, ...second.columns, nothingToAttach: firstRow.nothingToAttach, sortOrder: order.second },
     });
-    if (rate) await writeInlineCostTx(tx, { tripId, plan, ownerId: firstRow.id, data: first.data, existing: first.owned, rate });
-    const grownTo = await growTripEndTx(tx, tripId, plan);
+    if (rate) await writeInlineCostTx(tx, { tripId, ownerId: firstRow.id, data: first.data, existing: first.owned, rate });
+    const grownTo = await growTripEndTx(tx, tripId);
     return { firstRow, secondRow, grownTo };
   });
 
   const { firstRow, secondRow, grownTo } = saved;
-  if (held) await recordUpdate("TRANSPORT", { tripId, plan, entityId: firstRow.id, before: held.before, after: firstRow });
-  else await recordPlanActivity(plan, { tripId, verb: "CREATED", entityType: "TRANSPORT", entityId: firstRow.id, entityLabel: entityLabel("TRANSPORT", firstRow) });
-  await recordPlanActivity(plan, { tripId, verb: "CREATED", entityType: "TRANSPORT", entityId: secondRow.id, entityLabel: entityLabel("TRANSPORT", secondRow) });
+  if (held) await recordUpdate("TRANSPORT", { tripId, entityId: firstRow.id, before: held.before, after: firstRow });
+  else await recordPlanActivity({ tripId, verb: "CREATED", entityType: "TRANSPORT", entityId: firstRow.id, entityLabel: entityLabel("TRANSPORT", firstRow) });
+  await recordPlanActivity({ tripId, verb: "CREATED", entityType: "TRANSPORT", entityId: secondRow.id, entityLabel: entityLabel("TRANSPORT", secondRow) });
   revalidateTrip(tripId, "plan", "money", ...tripWindowScopes(grownTo));
   return { success: true, firstId: firstRow.id, secondId: secondRow.id };
 }
 
 /**
  * Reorder transport legs — update anchorStopId + sortOrder for each item.
- * Verifies every leg belongs to tripId within planScope(forkId) before writing.
+ * Verifies every leg belongs to tripId before writing.
  */
 export async function reorderTransports(
   tripId: string,
   items: { id: string; anchorStopId: string | null; sortOrder: number }[],
-  forkId?: PlanId,
 ): Promise<TransportActionResult> {
-  const { plan } = await requirePlanAccess(tripId, forkId);
+  await requirePlanAccess(tripId);
   if (items.length === 0) return { success: true };
 
-  // Verify all ids belong to this trip + plan before opening a transaction.
+  // Verify all ids belong to this trip before opening a transaction.
   const ids = items.map((i) => i.id);
   const rows = await db.transport.findMany({
-    where: { id: { in: ids }, tripId, ...planScope(plan) },
+    where: { id: { in: ids }, tripId },
     select: { id: true },
   });
   const foundIds = new Set(rows.map((r) => r.id));
@@ -801,7 +792,7 @@ export async function reorderTransports(
   await db.$transaction(async (tx) => {
     // Lock the WHOLE plan's transports FOR UPDATE, in canonical id order
     // (ADR 0007) — previously this path took no lock at all.
-    await lockPlanTransportsTx(tx, tripId, plan);
+    await lockPlanTransportsTx(tx, tripId);
 
     for (const item of items) {
       await (tx as typeof db).transport.update({
@@ -840,7 +831,7 @@ export async function deleteTransport(
   });
   if (refused) return formFail(refused);
 
-  await recordPlanActivity(transport.forkId, { tripId: transport.tripId, verb: "DELETED", entityType: "TRANSPORT", entityId: transportId, entityLabel: ownerLabel });
+  await recordPlanActivity({ tripId: transport.tripId, verb: "DELETED", entityType: "TRANSPORT", entityId: transportId, entityLabel: ownerLabel });
 
   revalidateTrip(transport.tripId, "plan");
   return { success: true };
