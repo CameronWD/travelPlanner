@@ -14,11 +14,12 @@ import { formError, toastRejected } from "@/components/ui/action-failure";
 import { toast } from "@/components/ui/use-toast";
 import { useOutbox } from "@/components/outbox/outbox-context";
 import { BlobImage } from "@/components/outbox/blob-image";
+import { PHOTO_GETTING_READY } from "@/components/outbox/ready-photo";
+import { usePickedPhoto } from "@/components/outbox/use-picked-photo";
 import { VerdictButtons, VerdictComment, pickOf, scoreOf, type VerdictPick } from "@/components/snacks/verdict-buttons";
 import { SM_HIT } from "@/components/ui/touch-target";
 import { cn } from "@/lib/cn";
 import { formatLongDate } from "@/lib/dates";
-import { compressImage, compressJournalSmall, oversizeUploadMessage } from "@/lib/image-compress";
 import type { FieldErrors } from "@/lib/action-result";
 import type { SnackStopOption, SnackView } from "@/lib/snacks";
 import { NOT_KEPT_ON_PHONE, PHOTO_NOT_KEPT, snackOfflineMessage } from "@/components/snacks/snack-offline";
@@ -59,33 +60,18 @@ export function SnackFormSheet({ open, onOpenChange, snack, pending, ...rest }: 
   );
 }
 
-async function uploadSnackPhoto(tripId: string, snackId: string, file: File): Promise<boolean> {
+async function uploadSnackPhoto(tripId: string, snackId: string, photo: OutboxPhoto): Promise<boolean> {
   try {
-    const [compressed, small] = await Promise.all([compressImage(file), compressJournalSmall(file)]);
-    if (oversizeUploadMessage(compressed)) return false;
     const fd = new FormData();
     fd.set("tripId", tripId);
     fd.set("targetType", "SNACK");
     fd.set("targetId", snackId);
-    fd.set("file", compressed);
-    if (small && !oversizeUploadMessage(compressed, small)) fd.set("small", small);
+    fd.set("file", photo.file);
+    if (photo.small) fd.set("small", photo.small);
     return (await uploadAttachment(fd)).success;
   } catch {
     return false;
   }
-}
-
-async function outboxPhoto(file: File): Promise<OutboxPhoto | string> {
-  const [compressed, small] = await Promise.all([compressImage(file), compressJournalSmall(file)]);
-  const tooBig = oversizeUploadMessage(compressed);
-  if (tooBig) return tooBig;
-  return {
-    id: newClientId(),
-    file: compressed,
-    small: small && !oversizeUploadMessage(compressed, small) ? small : null,
-    name: compressed.name,
-    type: compressed.type,
-  };
 }
 
 function SnackForm({
@@ -108,8 +94,7 @@ function SnackForm({
     const stored = snack ? snack.stop?.id : pending?.snack.stopId;
     return stored && stopOptions.some((s) => s.id === stored) ? stored : null;
   });
-  const [file, setFile] = React.useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
+  const picked = usePickedPhoto();
   const [removePhoto, setRemovePhoto] = React.useState(false);
   const [pick, setPick] = React.useState<VerdictPick | null>(pickOf(pending?.verdict));
   const [comment, setComment] = React.useState(pending?.verdict?.comment ?? "");
@@ -120,36 +105,19 @@ function SnackForm({
   const { confirm, dialog } = useConfirm();
   const ids = React.useId();
   const busy = saving || deleting || locked;
-  useDialogDirty({ name, where, day, stopId, file: file?.name ?? null, removePhoto, pick, comment });
-
-  const previewRef = React.useRef<string | null>(null);
-  React.useEffect(
-    () => () => {
-      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
-    },
-    [],
-  );
+  useDialogDirty({ name, where, day, stopId, file: picked.photo?.id ?? null, removePhoto, pick, comment });
 
   function pickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
-    const picked = e.target.files?.[0];
+    const file = e.target.files?.[0];
     e.target.value = "";
-    if (!picked) return;
-    if (previewRef.current) URL.revokeObjectURL(previewRef.current);
-    previewRef.current = URL.createObjectURL(picked);
-    setFile(picked);
-    setPreviewUrl(previewRef.current);
+    if (!file) return;
+    picked.pick(file);
     setRemovePhoto(false);
   }
 
   function clearPhoto() {
-    if (file) {
-      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
-      previewRef.current = null;
-      setFile(null);
-      setPreviewUrl(null);
-    } else {
-      setRemovePhoto(true);
-    }
+    if (picked.photo || picked.preparing) picked.clear();
+    else setRemovePhoto(true);
   }
 
   function changeDay(next: string) {
@@ -180,8 +148,8 @@ function SnackForm({
       }
 
       let photoOk = true;
-      if (file) {
-        photoOk = await uploadSnackPhoto(tripId, snack.id, file);
+      if (picked.photo) {
+        photoOk = await uploadSnackPhoto(tripId, snack.id, picked.photo);
       } else if (snack.photo && removePhoto) {
         photoOk = await deleteAttachment(snack.photo.id).then((r) => r.success, () => false);
       }
@@ -195,11 +163,7 @@ function SnackForm({
     setNotice(null);
     startSaving(async () => {
       let photo = removePhoto ? null : (live?.photo ?? null);
-      if (file) {
-        const made = await outboxPhoto(file);
-        if (typeof made === "string") return setNotice(made);
-        photo = made;
-      }
+      if (picked.photo) photo = picked.photo;
       const fields = {
         snack: { date: day, name, where, stopId },
         photo,
@@ -272,10 +236,11 @@ function SnackForm({
     });
   }
 
+  const previewUrl = picked.previewUrl;
   const shownPhoto = previewUrl ?? (snack?.photo && !removePhoto ? snack.photo.smallUrl : null);
   const waitingPhoto = !previewUrl && !removePhoto && live?.photo && !photoUnreadable(live) ? (live.photo.small ?? live.photo.file) : null;
   const unreadablePhoto = !previewUrl && !removePhoto && live !== undefined && photoUnreadable(live);
-  const hasPhoto = Boolean(shownPhoto || waitingPhoto || unreadablePhoto);
+  const hasPhoto = Boolean(shownPhoto || waitingPhoto || unreadablePhoto || picked.preparing);
   const shownStop = stopId ?? stopOptions.find((s) => s.isDefault)?.id ?? "";
   const fieldError = (key: string) => errors[key]?.[0];
   const top = formError(errors) ?? notice;
@@ -290,7 +255,11 @@ function SnackForm({
           <h3>Photo (optional)</h3>
         </Label>
         <div className="flex items-center gap-3">
-          {shownPhoto ? (
+          {picked.preparing ? (
+            <p role="status" className="text-meta font-semibold text-muted-foreground">
+              {PHOTO_GETTING_READY}
+            </p>
+          ) : shownPhoto ? (
             // eslint-disable-next-line @next/next/no-img-element -- member-gated blob or a local preview
             <img src={shownPhoto} alt="" className={PREVIEW_CLASS} />
           ) : waitingPhoto ? (
@@ -307,6 +276,7 @@ function SnackForm({
                 Remove photo
               </Button>
             ) : null}
+            <FormError>{picked.error ?? undefined}</FormError>
             {unreadablePhoto ? <p className="text-meta font-semibold text-muted-foreground">{UNREADABLE_PHOTO}</p> : null}
           </div>
         </div>
@@ -368,7 +338,7 @@ function SnackForm({
             </Button>
           </DialogClose>
         )}
-        <Button type="submit" variant="primary" size="lg" loading={saving} disabled={busy || !name.trim()}>
+        <Button type="submit" variant="primary" size="lg" loading={saving} disabled={busy || picked.preparing || !name.trim()}>
           {snack || pending ? "Save" : "Add snack"}
         </Button>
       </DialogFooter>
