@@ -9,7 +9,7 @@ import { lastEntryLabel, latestJournalCards, type ShareJournalEntryRow } from "@
 import { formatDayLabel } from "@/lib/dates";
 import { cn } from "@/lib/cn";
 import { PolaroidPhoto } from "./polaroid-photo";
-import { NewCount, NewTag } from "./share-visit";
+import { NewCount } from "./share-visit";
 
 // ---------------------------------------------------------------------------
 // "How it's going" / "How it went" — the Journal section on a Share link
@@ -215,9 +215,6 @@ export function JournalPolaroidCard({
       ) : (
         <div className={cn("block rounded-xl p-2 pb-3.5", fill && "h-full")}>{content}</div>
       )}
-      <span className="pointer-events-none absolute right-2 top-2">
-        <NewTag createdAt={card.createdAt} />
-      </span>
     </article>
   );
 }

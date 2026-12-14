@@ -32,5 +32,11 @@ export type OutboxItem =
 
 export type SendResult = { ok: true } | { ok: false; retry: false; message: string } | { ok: false; stale: true };
 
+export const UNREADABLE_PHOTO = "This phone can’t read the photo any more.";
+
+export function photoUnreadable(item: OutboxItem): boolean {
+  return item.kind !== "verdict" && item.photo !== null && item.photo.file.size === 0;
+}
+
 // The refusal code for a send whose author isn't the signed-in user: the item waits and retries.
 export const WAIT_FOR_AUTHOR = "wait-for-author";

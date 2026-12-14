@@ -281,6 +281,26 @@ describe("OutboxProvider", () => {
     expect(await statusOf(store, "a")).toMatchObject({ score: 7, status: "sent" });
   });
 
+  it("discarding an item that is being sent is refused and the item stays", async () => {
+    const store = createMemoryOutboxStore();
+    let release!: () => void;
+    send.mockImplementationOnce(() => new Promise((resolve) => (release = () => resolve({ ok: true }))));
+    await store.put(verdict("a"));
+    await mount(store);
+    await settle();
+    expect(screen.getByText("a:sending")).toBeInTheDocument();
+
+    await act(async () => {
+      await expect(api.discard("a")).rejects.toThrow();
+    });
+    expect(await statusOf(store, "a")).toMatchObject({ status: "sending" });
+    await act(async () => {
+      release();
+    });
+    await settle();
+    expect(await statusOf(store, "a")).toMatchObject({ status: "sent" });
+  });
+
   it("discard removes the item", async () => {
     const store = createMemoryOutboxStore();
     await store.put(verdict("a", { status: "failed", error: "m" }));

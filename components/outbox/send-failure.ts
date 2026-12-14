@@ -1,7 +1,7 @@
 import { failureReason } from "@/lib/outbox/failure-reason";
-import type { OutboxItem } from "@/lib/outbox/types";
+import { UNREADABLE_PHOTO, type OutboxItem } from "@/lib/outbox/types";
 
-export const UNREADABLE_PHOTO = "This phone can’t read the photo any more.";
+export { UNREADABLE_PHOTO };
 
 export const PHOTO_CHECK_TIMEOUT_MS = 3_000;
 

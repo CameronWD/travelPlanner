@@ -3,7 +3,7 @@ import type { ActionResult } from "@/lib/action-result";
 import { noteStaleApp } from "@/lib/stale-app";
 import { explainSendFailure } from "@/components/outbox/send-failure";
 import { firstErrorMessage } from "@/components/ui/action-failure";
-import { WAIT_FOR_AUTHOR, type OutboxItem, type OutboxPhoto, type SendResult } from "@/lib/outbox/types";
+import { photoUnreadable, UNREADABLE_PHOTO, WAIT_FOR_AUTHOR, type OutboxItem, type OutboxPhoto, type SendResult } from "@/lib/outbox/types";
 
 // IndexedDB may hand a Blob back without its type, and the server checks both File and type.
 function appendPhoto(fd: FormData, photo: OutboxPhoto) {
@@ -31,13 +31,18 @@ function toSendResult(result: ActionResult): SendResult {
   return result.success ? { ok: true } : { ok: false, retry: false, message: firstErrorMessage(result, "That didn't send. Discard it and add it again.") };
 }
 
+const UNREADABLE_REFUSAL: SendResult = { ok: false, retry: false, message: UNREADABLE_PHOTO };
+
 export async function sendOutboxItem(item: OutboxItem): Promise<SendResult> {
+  if (photoUnreadable(item)) return UNREADABLE_REFUSAL;
   let result: ActionResult;
   try {
     result = await dispatch(item);
   } catch (error) {
     if (noteStaleApp(error)) return { ok: false, stale: true };
-    throw await explainSendFailure(item, error);
+    const explained = await explainSendFailure(item, error);
+    if (explained.message === UNREADABLE_PHOTO) return UNREADABLE_REFUSAL;
+    throw explained;
   }
   try {
     return toSendResult(result);

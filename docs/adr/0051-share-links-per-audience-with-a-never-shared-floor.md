@@ -112,3 +112,7 @@ The floor stays structural — the share lookup never selects them.
 ## Amendment (2026-12-01): when an entry was written, and where a visit is remembered
 
 A link with the Journal dial on now also carries the creation time of each shared Journal entry and photo, so the page can say "Last entry 2 hours ago" and mark what is new. Nothing else about an entry is added. "New since you last looked" is worked out in the viewer's browser from a time kept on their device; the server stores and receives nothing about a viewer, so a Share link still has no viewer identity.
+
+## Amendment (2026-12-14): what is new is counted, not tagged
+
+The page no longer puts a "New" tag on each new Journal photo. The tag is worked out on the viewer's device, so it could only appear after the page had drawn, and a tag popping onto a photo read as a glitch. The count line ("3 new since Friday") stays, with the visit time kept on the device exactly as above.
