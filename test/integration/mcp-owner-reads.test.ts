@@ -20,7 +20,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("MCP reads for one row or owner
   const noteIds: string[] = [];
   let itemCostId = "";
   let stopCostId = "";
-  let forkCostId = "";
   let itemFileId = "";
   let stopFileId = "";
   let tripFileId = "";
@@ -43,12 +42,10 @@ describe.skipIf(process.env.INTEGRATION !== "1")("MCP reads for one row or owner
       });
       noteIds.push(note.id);
     }
-    const forkId = (await db.fork.create({ data: { tripId: TRIP_ID, name: "IT What if", createdById: OWNER } })).id;
-    const cost = (ownerType: string, ownerId: string, extra: object = {}) =>
-      db.cost.create({ data: { tripId: TRIP_ID, costMinor: 4500, currency: "AUD", ownerType, ownerId, ...extra } });
+    const cost = (ownerType: string, ownerId: string) =>
+      db.cost.create({ data: { tripId: TRIP_ID, costMinor: 4500, currency: "AUD", ownerType, ownerId } });
     itemCostId = (await cost("ITEM", itemId)).id;
     stopCostId = (await cost("STOP", stopId)).id;
-    forkCostId = (await cost("ITEM", itemId, { forkId })).id;
     const file = (targetType: string, targetId: string | null, filename: string) =>
       db.attachment.create({ data: { tripId: TRIP_ID, targetType, targetId, filename, mime: "application/pdf", size: 10, url: "/x", uploadedById: OWNER } });
     itemFileId = (await file("ITEM", itemId, "it-tickets.pdf")).id;
@@ -87,18 +84,17 @@ describe.skipIf(process.env.INTEGRATION !== "1")("MCP reads for one row or owner
   });
 
   describe("readMcpCosts", () => {
-    it("narrows to one owner's real-plan Costs, a Fork's Cost on the same owner left out", async () => {
+    it("narrows to one owner's Costs", async () => {
       const { costs } = await readMcpCosts(TRIP_ID, NO_SURPRISES, { ownerType: "ITEM", ownerId: itemId });
       expect(costs.map((c) => c.id)).toEqual([itemCostId]);
       expect(costs[0]).toMatchObject({ amount: { minor: 4500, currency: "AUD" }, owner: { kind: "ITEM", label: "Thing to do: IT Port tasting at IT Porto" } });
     });
 
-    it("narrows to one Cost by id, and a Fork's Cost by id reads as none", async () => {
+    it("narrows to one Cost by id", async () => {
       expect((await readMcpCosts(TRIP_ID, NO_SURPRISES, { id: stopCostId })).costs.map((c) => c.id)).toEqual([stopCostId]);
-      expect((await readMcpCosts(TRIP_ID, NO_SURPRISES, { id: forkCostId })).costs).toEqual([]);
     });
 
-    it("unnarrowed, reads every real-plan Cost", async () => {
+    it("unnarrowed, reads every Cost", async () => {
       expect((await readMcpCosts(TRIP_ID, NO_SURPRISES)).costs.map((c) => c.id).sort()).toEqual([itemCostId, stopCostId].sort());
     });
   });

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  *
  * `@/lib/db` is replaced with a tiny in-memory fake: each `findMany` actually
  * evaluates the `where` clause it is handed against seeded rows. That matters —
- * the filters ARE the behaviour here (unpaid only, `forkId: null` only, the
+ * the filters ARE the behaviour here (unpaid only, the
  * three-day window), so a test that merely asserted "findMany was called" would
  * keep passing after someone dropped `paidAt: null` from the query.
  *
@@ -751,7 +751,6 @@ function fxCost(over: Record<string, unknown> = {}) {
   return {
     id: "cost-fx",
     tripId: TRIP_ID,
-    forkId: null,
     paidAt: null,
     dueDate: LOCAL_DATE,
     costMinor: 24000,
@@ -768,15 +767,14 @@ describe("collectDigestInput", () => {
     expect(DIGEST_LOOKAHEAD_DAYS).toBe(3);
   });
 
-  it("collects only unpaid, non-fork costs inside the lookahead window", async () => {
+  it("collects only unpaid costs inside the lookahead window", async () => {
     dbData.accommodation = [
-      { id: "acc-1", tripId: TRIP_ID, forkId: null, name: "Airbnb Vienna" },
+      { id: "acc-1", tripId: TRIP_ID, name: "Airbnb Vienna" },
     ];
     dbData.cost = [
       {
         id: "cost-in-window",
         tripId: TRIP_ID,
-        forkId: null,
         paidAt: null,
         dueDate: "2026-12-04", // localDate + 3 — the last day in the window
         costMinor: 24000,
@@ -788,7 +786,6 @@ describe("collectDigestInput", () => {
       {
         id: "cost-paid-today",
         tripId: TRIP_ID,
-        forkId: null,
         paidAt: new Date("2026-11-30T00:00:00Z"),
         dueDate: LOCAL_DATE,
         costMinor: 5000,
@@ -798,21 +795,8 @@ describe("collectDigestInput", () => {
         ownerId: "acc-1",
       },
       {
-        id: "cost-on-a-fork",
-        tripId: TRIP_ID,
-        forkId: "fork-1",
-        paidAt: null,
-        dueDate: LOCAL_DATE,
-        costMinor: 9900,
-        currency: "GBP",
-        label: null,
-        ownerType: "ACCOMMODATION",
-        ownerId: "acc-1",
-      },
-      {
         id: "cost-past-the-window",
         tripId: TRIP_ID,
-        forkId: null,
         paidAt: null,
         dueDate: "2026-12-05", // localDate + 4
         costMinor: 1000,
@@ -824,7 +808,6 @@ describe("collectDigestInput", () => {
       {
         id: "cost-already-gone",
         tripId: TRIP_ID,
-        forkId: null,
         paidAt: null,
         dueDate: "2026-11-30", // yesterday
         costMinor: 1000,
@@ -836,7 +819,6 @@ describe("collectDigestInput", () => {
       {
         id: "cost-other-trip",
         tripId: "trip-2",
-        forkId: null,
         paidAt: null,
         dueDate: LOCAL_DATE,
         costMinor: 1000,
@@ -888,11 +870,10 @@ describe("collectDigestInput", () => {
 
   it("leaves On the trip costs out of the payments — only Before you go costs are upcoming payments", async () => {
     dbData.accommodation = [
-      { id: "acc-1", tripId: TRIP_ID, forkId: null, name: "Airbnb Vienna" },
+      { id: "acc-1", tripId: TRIP_ID, name: "Airbnb Vienna" },
     ];
     const base = {
       tripId: TRIP_ID,
-      forkId: null,
       paidAt: null,
       dueDate: LOCAL_DATE,
       costMinor: 1000,
@@ -919,14 +900,13 @@ describe("collectDigestInput", () => {
 
   it("labels a stop-linked transport cost through the trip's stop names", async () => {
     dbData.stop = [
-      { id: "stop-1", tripId: TRIP_ID, forkId: null, name: "Vienna", timezone: "Europe/Vienna" },
-      { id: "stop-2", tripId: TRIP_ID, forkId: null, name: "Prague", timezone: "Europe/Prague" },
+      { id: "stop-1", tripId: TRIP_ID, name: "Vienna", timezone: "Europe/Vienna" },
+      { id: "stop-2", tripId: TRIP_ID, name: "Prague", timezone: "Europe/Prague" },
     ];
     dbData.transport = [
       {
         id: "tr-1",
         tripId: TRIP_ID,
-        forkId: null,
         mode: "TRAIN",
         fromStopId: "stop-1",
         toStopId: "stop-2",
@@ -942,7 +922,6 @@ describe("collectDigestInput", () => {
       {
         id: "cost-1",
         tripId: TRIP_ID,
-        forkId: null,
         paidAt: null,
         dueDate: LOCAL_DATE,
         costMinor: 8900,
@@ -966,7 +945,6 @@ describe("collectDigestInput", () => {
       {
         id: "cost-1",
         tripId: TRIP_ID,
-        forkId: null,
         paidAt: null,
         dueDate: LOCAL_DATE,
         costMinor: 12000,
@@ -1064,7 +1042,7 @@ describe("collectDigestInput", () => {
   it("leaves the schedule empty when the target day is before the trip starts", async () => {
     seedPlanningTrip(); // departs 2026-12-20; the EVENING target is 2026-12-02
     dbData.item = [
-      { id: "item-1", tripId: TRIP_ID, forkId: null, date: "2026-12-02", title: "Museum", startTime: "10:00" },
+      { id: "item-1", tripId: TRIP_ID, date: "2026-12-02", title: "Museum", startTime: "10:00" },
     ];
 
     const input = await collect();
@@ -1078,7 +1056,7 @@ describe("collectDigestInput", () => {
       { id: TRIP_ID, startDate: "2026-11-01", endDate: "2026-11-20", homeName: "Sydney", homeCurrency: "AUD" },
     ];
     dbData.item = [
-      { id: "item-1", tripId: TRIP_ID, forkId: null, date: "2026-12-02", title: "Museum", startTime: "10:00" },
+      { id: "item-1", tripId: TRIP_ID, date: "2026-12-02", title: "Museum", startTime: "10:00" },
     ];
 
     const input = await collect();
@@ -1100,13 +1078,12 @@ describe("collectDigestInput", () => {
       },
     ];
     dbData.stop = [
-      { id: "stop-1", tripId: TRIP_ID, forkId: null, name: "Vienna", timezone: "Europe/Vienna" },
+      { id: "stop-1", tripId: TRIP_ID, name: "Vienna", timezone: "Europe/Vienna" },
     ];
     dbData.transport = [
       {
         id: "tr-outbound",
         tripId: TRIP_ID,
-        forkId: null,
         mode: "FLIGHT",
         fromStopId: null, // the Home base is not a Stop
         toStopId: "stop-1",
@@ -1146,13 +1123,12 @@ describe("collectDigestInput", () => {
       },
     ];
     dbData.stop = [
-      { id: "stop-1", tripId: TRIP_ID, forkId: null, name: "Vienna", timezone: "Europe/Vienna" },
+      { id: "stop-1", tripId: TRIP_ID, name: "Vienna", timezone: "Europe/Vienna" },
     ];
     dbData.transport = [
       {
         id: "tr-outbound",
         tripId: TRIP_ID,
-        forkId: null,
         mode: "FLIGHT",
         fromStopId: null,
         toStopId: "stop-1",
@@ -1195,13 +1171,12 @@ describe("collectDigestInput", () => {
       },
     ];
     dbData.stop = [
-      { id: "stop-1", tripId: TRIP_ID, forkId: null, name: "Vienna", timezone: "Europe/Vienna" },
+      { id: "stop-1", tripId: TRIP_ID, name: "Vienna", timezone: "Europe/Vienna" },
     ];
     dbData.transport = [
       {
         id: "tr-outbound",
         tripId: TRIP_ID,
-        forkId: null,
         mode: "FLIGHT",
         fromStopId: null,
         toStopId: "stop-1",
@@ -1230,13 +1205,12 @@ describe("collectDigestInput", () => {
       { id: TRIP_ID, startDate: TOMORROW, endDate: "2026-12-12", homeName: "Brisbane", homeCountryCode: "au", homeTimezone: "Australia/Brisbane" },
     ];
     dbData.stop = [
-      { id: "stop-1", tripId: TRIP_ID, forkId: null, name: "Vienna", timezone: "Europe/Vienna" },
+      { id: "stop-1", tripId: TRIP_ID, name: "Vienna", timezone: "Europe/Vienna" },
     ];
     dbData.transport = [
       {
         id: "tr-connection",
         tripId: TRIP_ID,
-        forkId: null,
         mode: "FLIGHT",
         fromStopId: null,
         toStopId: "stop-1",
@@ -1272,7 +1246,6 @@ describe("collectDigestInput", () => {
       {
         id: "munich",
         tripId: TRIP_ID,
-        forkId: null,
         name: "Munich",
         timezone: "Europe/Berlin",
         arriveDate: "2026-12-05",
@@ -1283,7 +1256,6 @@ describe("collectDigestInput", () => {
       {
         id: "t1",
         tripId: TRIP_ID,
-        forkId: null,
         mode: "FLIGHT",
         depAt: new Date("2026-12-04T20:00:00Z"),
         depIsHome: true,
@@ -1315,7 +1287,6 @@ describe("collectDigestInput", () => {
       {
         id: "munich",
         tripId: TRIP_ID,
-        forkId: null,
         name: "Munich",
         timezone: "Europe/Berlin",
         arriveDate: "2026-12-05",
@@ -1326,7 +1297,6 @@ describe("collectDigestInput", () => {
       {
         id: "t1",
         tripId: TRIP_ID,
-        forkId: null,
         mode: "FLIGHT",
         depAt: new Date("2026-12-04T20:00:00Z"),
         depIsHome: true,
@@ -1357,14 +1327,13 @@ describe("collectDigestInput", () => {
       },
     ];
     dbData.stop = [
-      { id: "stop-1", tripId: TRIP_ID, forkId: null, name: "Tokyo", timezone: "Asia/Tokyo" },
-      { id: "stop-2", tripId: TRIP_ID, forkId: null, name: "Osaka", timezone: "Asia/Tokyo" },
+      { id: "stop-1", tripId: TRIP_ID, name: "Tokyo", timezone: "Asia/Tokyo" },
+      { id: "stop-2", tripId: TRIP_ID, name: "Osaka", timezone: "Asia/Tokyo" },
     ];
     dbData.transport = [
       {
         id: "tr-1",
         tripId: TRIP_ID,
-        forkId: null,
         mode: "TRAIN",
         fromStopId: "stop-1",
         toStopId: "stop-2",
@@ -1395,14 +1364,13 @@ describe("collectDigestInput", () => {
       },
     ];
     dbData.stop = [
-      { id: "stop-1", tripId: TRIP_ID, forkId: null, name: "Paris", timezone: "Europe/Paris" },
-      { id: "stop-2", tripId: TRIP_ID, forkId: null, name: "London", timezone: "Europe/London" },
+      { id: "stop-1", tripId: TRIP_ID, name: "Paris", timezone: "Europe/Paris" },
+      { id: "stop-2", tripId: TRIP_ID, name: "London", timezone: "Europe/London" },
     ];
     dbData.transport = [
       {
         id: "tr-1",
         tripId: TRIP_ID,
-        forkId: null,
         mode: "TRAIN",
         fromStopId: "stop-1",
         toStopId: "stop-2",
@@ -1438,13 +1406,12 @@ describe("collectDigestInput", () => {
       },
     ];
     dbData.stop = [
-      { id: "stop-1", tripId: TRIP_ID, forkId: null, name: "Vienna", timezone: "Europe/Vienna" },
+      { id: "stop-1", tripId: TRIP_ID, name: "Vienna", timezone: "Europe/Vienna" },
     ];
     dbData.transport = [
       {
         id: "tr-outbound",
         tripId: TRIP_ID,
-        forkId: null,
         mode: "FLIGHT",
         fromStopId: null,
         toStopId: "stop-1",
@@ -1478,13 +1445,12 @@ describe("collectDigestInput", () => {
       },
     ];
     dbData.stop = [
-      { id: "stop-1", tripId: TRIP_ID, forkId: null, name: "Vienna", timezone: "Europe/Vienna" },
+      { id: "stop-1", tripId: TRIP_ID, name: "Vienna", timezone: "Europe/Vienna" },
     ];
     dbData.transport = [
       {
         id: "tr-outbound",
         tripId: TRIP_ID,
-        forkId: null,
         mode: "FLIGHT",
         fromStopId: null,
         toStopId: "stop-1",
@@ -1519,13 +1485,12 @@ describe("collectDigestInput", () => {
       },
     ];
     dbData.stop = [
-      { id: "stop-1", tripId: TRIP_ID, forkId: null, name: "Vienna", timezone: "Europe/Vienna" },
+      { id: "stop-1", tripId: TRIP_ID, name: "Vienna", timezone: "Europe/Vienna" },
     ];
     dbData.transport = [
       {
         id: "tr-return",
         tripId: TRIP_ID,
-        forkId: null,
         mode: "FLIGHT",
         fromStopId: "stop-1",
         toStopId: null,
@@ -1546,66 +1511,11 @@ describe("collectDigestInput", () => {
     ]);
   });
 
-  it("scopes every plan-entity read to the real plan", async () => {
-    // A Fork must never drive reminders (CONTEXT.md **Fork**). The fork rows in
-    // the tests above prove the leak is closed for the three date-matched
-    // queries; this pins the rule on the label-map and stop reads too, where a
-    // fork row cannot change the output only because ids are unique.
-    seedTravellingTrip();
-    dbData.stop = [
-      { id: "stop-1", tripId: TRIP_ID, forkId: null, name: "Vienna", timezone: "Europe/Vienna" },
-    ];
-    dbData.accommodation = [
-      {
-        id: "acc-1",
-        tripId: TRIP_ID,
-        forkId: null,
-        name: "Airbnb Vienna",
-        checkIn: "2026-12-02",
-        checkOut: "2026-12-05",
-        checkInTime: null,
-        checkOutTime: null,
-      },
-    ];
-    dbData.cost = [
-      {
-        id: "cost-1",
-        tripId: TRIP_ID,
-        forkId: null,
-        paidAt: null,
-        dueDate: LOCAL_DATE,
-        costMinor: 24000,
-        currency: "EUR",
-        label: null,
-        ownerType: "ACCOMMODATION",
-        ownerId: "acc-1",
-      },
-    ];
-
-    await collect({ slot: "EVENING" });
-
-    // Checklists and Reminders are trip-wide, so they carry no forkId.
-    const planScoped = {
-      cost: costFindManyMock,
-      stop: stopFindManyMock,
-      transport: transportFindManyMock,
-      item: itemFindManyMock,
-      accommodation: accommodationFindManyMock,
-    };
-    for (const [name, mock] of Object.entries(planScoped)) {
-      expect(mock, `${name} was never queried`).toHaveBeenCalled();
-      for (const [args] of mock.mock.calls) {
-        expect(args?.where, `${name} read beyond the real plan`).toHaveProperty("forkId", null);
-      }
-    }
-  });
-
   it("reads tomorrow's plan for the EVENING slot", async () => {
     seedTravellingTrip();
     dbData.item = [
-      { id: "item-today", tripId: TRIP_ID, forkId: null, date: LOCAL_DATE, title: "Today's museum", startTime: "10:00" },
-      { id: "item-tomorrow", tripId: TRIP_ID, forkId: null, date: "2026-12-02", title: "Tomorrow's castle", startTime: "11:30" },
-      { id: "item-fork", tripId: TRIP_ID, forkId: "fork-1", date: "2026-12-02", title: "What-if walk", startTime: "09:00" },
+      { id: "item-today", tripId: TRIP_ID, date: LOCAL_DATE, title: "Today's museum", startTime: "10:00" },
+      { id: "item-tomorrow", tripId: TRIP_ID, date: "2026-12-02", title: "Tomorrow's castle", startTime: "11:30" },
     ];
 
     const input = await collect({ slot: "EVENING" });
@@ -1619,8 +1529,8 @@ describe("collectDigestInput", () => {
   it("reads today's plan for the MORNING slot", async () => {
     seedTravellingTrip();
     dbData.item = [
-      { id: "item-today", tripId: TRIP_ID, forkId: null, date: LOCAL_DATE, title: "Today's museum", startTime: null },
-      { id: "item-tomorrow", tripId: TRIP_ID, forkId: null, date: "2026-12-02", title: "Tomorrow's castle", startTime: "11:30" },
+      { id: "item-today", tripId: TRIP_ID, date: LOCAL_DATE, title: "Today's museum", startTime: null },
+      { id: "item-tomorrow", tripId: TRIP_ID, date: "2026-12-02", title: "Tomorrow's castle", startTime: "11:30" },
     ];
 
     const input = await collect({ slot: "MORNING" });
@@ -1672,16 +1582,14 @@ describe("collectDigestInput", () => {
   it("matches a departure by the stop's timezone, not UTC", async () => {
     seedTravellingTrip();
     dbData.stop = [
-      { id: "stop-1", tripId: TRIP_ID, forkId: null, name: "Tokyo", timezone: "Asia/Tokyo" },
-      { id: "stop-2", tripId: TRIP_ID, forkId: null, name: "Osaka", timezone: "Asia/Tokyo" },
-      { id: "stop-f1", tripId: TRIP_ID, forkId: "fork-1", name: "Fork Kyoto", timezone: "Asia/Tokyo" },
+      { id: "stop-1", tripId: TRIP_ID, name: "Tokyo", timezone: "Asia/Tokyo" },
+      { id: "stop-2", tripId: TRIP_ID, name: "Osaka", timezone: "Asia/Tokyo" },
     ];
     dbData.transport = [
       {
         // 2026-12-01T22:00Z is 2026-12-02 07:00 in Tokyo — tomorrow, so in.
         id: "tr-in",
         tripId: TRIP_ID,
-        forkId: null,
         mode: "TRAIN",
         fromStopId: "stop-1",
         toStopId: "stop-2",
@@ -1696,28 +1604,12 @@ describe("collectDigestInput", () => {
         // 2026-12-02T23:30Z is 2026-12-03 08:30 in Tokyo — the day after, so out.
         id: "tr-out",
         tripId: TRIP_ID,
-        forkId: null,
         mode: "TRAIN",
         fromStopId: "stop-1",
         toStopId: "stop-2",
         depPlace: null,
         arrPlace: null,
         depAt: new Date("2026-12-02T23:30:00Z"),
-        reference: null,
-        depIsHome: false,
-        arrIsHome: false,
-      },
-      {
-        // A what-if leg on the same day: a Fork must never drive reminders.
-        id: "tr-fork",
-        tripId: TRIP_ID,
-        forkId: "fork-1",
-        mode: "FLIGHT",
-        fromStopId: "stop-f1",
-        toStopId: "stop-2",
-        depPlace: null,
-        arrPlace: null,
-        depAt: new Date("2026-12-01T22:30:00Z"),
         reference: null,
         depIsHome: false,
         arrIsHome: false,
@@ -1737,7 +1629,6 @@ describe("collectDigestInput", () => {
       {
         id: "acc-out",
         tripId: TRIP_ID,
-        forkId: null,
         name: "Hotel Sacher",
         checkIn: "2026-11-29",
         checkOut: "2026-12-02",
@@ -1747,7 +1638,6 @@ describe("collectDigestInput", () => {
       {
         id: "acc-in",
         tripId: TRIP_ID,
-        forkId: null,
         name: "Pension Prague",
         checkIn: "2026-12-02",
         checkOut: "2026-12-05",
@@ -1757,22 +1647,10 @@ describe("collectDigestInput", () => {
       {
         id: "acc-elsewhen",
         tripId: TRIP_ID,
-        forkId: null,
         name: "Not tomorrow",
         checkIn: "2026-12-06",
         checkOut: "2026-12-08",
         checkInTime: null,
-        checkOutTime: null,
-      },
-      {
-        // A what-if stay on the same day: a Fork must never drive reminders.
-        id: "acc-fork",
-        tripId: TRIP_ID,
-        forkId: "fork-1",
-        name: "What-if hostel",
-        checkIn: "2026-12-02",
-        checkOut: "2026-12-04",
-        checkInTime: "14:00",
         checkOutTime: null,
       },
     ];
@@ -1839,7 +1717,7 @@ describe("collectDigestInput — Surprise", () => {
     // The fake evaluates the marker as a column, so this owned cost passes the
     // cost fragment and the owner-name reads run.
     dbData.cost = [
-      { id: "cost-1", tripId: TRIP_ID, forkId: null, paidAt: null, dueDate: LOCAL_DATE, costMinor: 100, currency: "AUD", label: null, ownerType: "ITEM", ownerId: "i-1", surpriseMarker: "cost" },
+      { id: "cost-1", tripId: TRIP_ID, paidAt: null, dueDate: LOCAL_DATE, costMinor: 100, currency: "AUD", label: null, ownerType: "ITEM", ownerId: "i-1", surpriseMarker: "cost" },
     ];
 
     await collect();
@@ -1872,13 +1750,13 @@ describe("collectDigestInput — Surprise", () => {
       dbData.reminder = [];
       dbData.item = [
         {
-          id: "i-balloon", tripId: TRIP_ID, forkId: null, stopId: null, date: TOMORROW, startTime: "06:00", endTime: null, sortOrder: 0,
+          id: "i-balloon", tripId: TRIP_ID, stopId: null, date: TOMORROW, startTime: "06:00", endTime: null, sortOrder: 0,
           title: "Hot-air balloon", surprisePlannerId: PLANNER_ID, surpriseForIds: JSON.stringify([USER_ID]), surpriseRevealedAt: null,
         },
-        { id: "i-museum", tripId: TRIP_ID, forkId: null, stopId: null, date: TOMORROW, startTime: "10:00", endTime: null, sortOrder: 1, title: "Museum" },
+        { id: "i-museum", tripId: TRIP_ID, stopId: null, date: TOMORROW, startTime: "10:00", endTime: null, sortOrder: 1, title: "Museum" },
       ];
       dbData.cost = [
-        { id: "cost-balloon", tripId: TRIP_ID, forkId: null, paidAt: null, dueDate: TOMORROW, costMinor: 45000, currency: "AUD", label: null, ownerType: "ITEM", ownerId: "i-balloon" },
+        { id: "cost-balloon", tripId: TRIP_ID, paidAt: null, dueDate: TOMORROW, costMinor: 45000, currency: "AUD", label: null, ownerType: "ITEM", ownerId: "i-balloon" },
       ];
     });
 

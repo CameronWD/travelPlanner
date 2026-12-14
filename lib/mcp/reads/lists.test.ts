@@ -79,7 +79,7 @@ describe("Wishlist readers", () => {
     m.itemFindFirst.mockResolvedValue({ id: "i1", title: "Sintra", category: "PLACE", notes: null, link: null, votes: [{ level: "KEEN", user: cam }] });
     expect(await loadWishlistIdeaForMcp("i1")).toEqual({ id: "i1", title: "Sintra", category: "PLACE", notes: null, link: null, votes: [{ traveller: "Cam", level: "KEEN" }] });
     expect(m.requireRealPlanRow).toHaveBeenCalledWith("item", "i1");
-    expect(m.itemFindFirst.mock.calls[0][0].where).toMatchObject({ id: "i1", tripId: "trip-1", forkId: null, stopId: null, date: null });
+    expect(m.itemFindFirst.mock.calls[0][0].where).toMatchObject({ id: "i1", tripId: "trip-1", stopId: null, date: null });
   });
 
   it("loadWishlistIdeaForMcp carries the Surprise fragment, and a filtered-out idea is notFound", async () => {

@@ -77,7 +77,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("reorder locking (real Postgres
         .reverse()
         .map((s) => ({ id: s.id, chapterId: null }));
       const results = await Promise.all([
-        reorderStops(TRIP_ID, reversed, undefined),
+        reorderStops(TRIP_ID, reversed),
         moveStop("it-stop-2", "up"),
         moveStop("it-stop-4", "down"),
       ]);

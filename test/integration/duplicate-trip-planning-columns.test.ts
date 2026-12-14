@@ -74,6 +74,17 @@ describe.skipIf(process.env.INTEGRATION !== "1")("duplicateTrip carries/resets t
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
   });
 
+  it("Duplicate trip copies each Stop, Transport and Item exactly once, and drops Accommodation and Cost", async () => {
+    await db.cost.create({ data: { tripId: TRIP_ID, costMinor: 1000, currency: "AUD", ownerType: "OTHER", label: "IT Cost" } });
+    const result = await duplicateTrip(TRIP_ID, "IT Copy");
+    if (!result.success) throw new Error("expected duplicateTrip to succeed");
+    expect(await db.stop.count({ where: { tripId: result.tripId } })).toBe(1);
+    expect(await db.transport.count({ where: { tripId: result.tripId } })).toBe(1);
+    expect(await db.item.count({ where: { tripId: result.tripId } })).toBe(1);
+    expect(await db.accommodation.count({ where: { tripId: result.tripId } })).toBe(0);
+    expect(await db.cost.count({ where: { tripId: result.tripId } })).toBe(0);
+  });
+
   it("Duplicate trip keeps openingHours, the Try list (unticked) and the place IDs, and resets the rest to their column defaults", async () => {
     const result = await duplicateTrip(TRIP_ID, "IT Copy");
     if (!result.success) throw new Error("expected duplicateTrip to succeed");

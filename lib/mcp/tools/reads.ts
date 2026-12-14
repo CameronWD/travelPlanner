@@ -23,7 +23,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
 import { requireGlobeAccess } from "@/lib/globe";
-import { REAL_PLAN, WISHLIST_IDEA_WHERE } from "@/lib/plan-scope";
+import { WISHLIST_IDEA_WHERE } from "@/lib/plan-scope";
 import { todayISO } from "@/lib/dates";
 import { sortChecklist } from "@/lib/checklists";
 import { listTemplates } from "@/server/actions/checklists";
@@ -53,7 +53,7 @@ import { runTool, runToolContent } from "../run-tool";
 async function loadWishlist(tripId: string) {
   await requireTripAccess(tripId);
   const items = await db.item.findMany({
-    where: { tripId, ...REAL_PLAN, ...WISHLIST_IDEA_WHERE },
+    where: { tripId, ...WISHLIST_IDEA_WHERE },
     orderBy: { sortOrder: "asc" },
     select: WISHLIST_IDEA_SELECT,
   });

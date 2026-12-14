@@ -30,10 +30,10 @@ const NOW = new Date("2026-10-12T12:00:00Z");
 const LIVE_BY_CAM = { surprisePlannerId: "cam", surpriseForIds: '["alex","sam"]', surpriseRevealedAt: null };
 
 function stop(id: string, over: Record<string, unknown> = {}) {
-  return { id, tripId: "trip-1", forkId: null, name: "Paris", departDate: null, timezone: "UTC", ...LIVE_BY_CAM, ...over };
+  return { id, tripId: "trip-1", name: "Paris", departDate: null, timezone: "UTC", ...LIVE_BY_CAM, ...over };
 }
 function item(id: string, over: Record<string, unknown> = {}) {
-  return { id, tripId: "trip-1", forkId: null, title: "Dinner", date: null, stopId: "stop-1", stop: { timezone: "UTC" }, ...LIVE_BY_CAM, ...over };
+  return { id, tripId: "trip-1", title: "Dinner", date: null, stopId: "stop-1", stop: { timezone: "UTC" }, ...LIVE_BY_CAM, ...over };
 }
 
 beforeEach(() => {
@@ -150,14 +150,6 @@ describe("revealDueSurprises", () => {
     // 12:00Z on the 12th: the 11th is over everywhere.
     expect(await revealDueSurprises({ now: NOW })).toEqual({ revealed: 1, failed: 0 });
     expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "i-loose" }, data: { surpriseRevealedAt: NOW } });
-  });
-
-  it("reveals a Fork's copy without writing a line (forks are silent)", async () => {
-    stopFindManyMock.mockResolvedValue([stop("s-fork", { departDate: "2026-10-11", forkId: "fork-1" })]);
-    const result = await revealDueSurprises({ now: NOW });
-    expect(result).toEqual({ revealed: 1, failed: 0 });
-    expect(stopUpdateMock).toHaveBeenCalledWith({ where: { id: "s-fork" }, data: { surpriseRevealedAt: NOW } });
-    expect(activityCreateMock).not.toHaveBeenCalled();
   });
 });
 

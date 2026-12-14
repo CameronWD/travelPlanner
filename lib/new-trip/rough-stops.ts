@@ -27,7 +27,6 @@ export function defaultStopNights(count: number, startDate?: string, endDate?: s
 export function roughStopRows(stops: RoughStopSeed[], dates: { startDate?: string; endDate?: string }) {
   const nights = defaultStopNights(stops.length, dates.startDate, dates.endDate);
   return stops.map((s, i) => ({
-    forkId: null,
     name: s.name,
     country: s.country ?? null,
     countryCode: s.countryCode?.toLowerCase() ?? null,

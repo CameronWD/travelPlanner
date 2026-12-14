@@ -11,7 +11,6 @@ import type { AttachmentView } from "@/components/trip/attachment-list";
 import { FilesIndex, type FilesSection } from "@/components/trip/files-index";
 import type { MoveTargetGroup } from "@/lib/attachment-move";
 import { loadBookingConfirmationsNeeding } from "@/lib/booking-confirmations-loader";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import type { TargetType } from "@/lib/enum-values";
 import { TARGET_TYPES } from "@/lib/enum-values";
 import { loadFileOwners, ownerKey, REMOVED_OWNER } from "@/lib/files-index-loader";
@@ -80,11 +79,11 @@ export default async function FilesPage({
         createdAt: true,
       },
     }),
-    db.item.findMany({ where: { tripId, ...REAL_PLAN, stopId: null, date: null, ...v.where.item }, select: { id: true, title: true }, orderBy: { sortOrder: "asc" } }),
-    db.stop.findMany({ where: { tripId, ...REAL_PLAN, id: { notIn: v.hiddenStopIds } }, select: { id: true, name: true, arriveDate: true, departDate: true, sortOrder: true }, orderBy: { sortOrder: "asc" } }),
-    db.transport.findMany({ where: { tripId, ...REAL_PLAN }, select: { id: true, fromStopId: true, toStopId: true }, orderBy: { sortOrder: "asc" } }),
-    db.accommodation.findMany({ where: { tripId, ...REAL_PLAN, ...v.where.accommodation }, select: { id: true, name: true, stop: { select: { name: true } } }, orderBy: { checkIn: "asc" } }),
-    db.item.findMany({ where: { tripId, ...REAL_PLAN, stopId: { not: null }, ...v.where.item }, select: { id: true, title: true, stop: { select: { name: true } } }, orderBy: { sortOrder: "asc" } }),
+    db.item.findMany({ where: { tripId, stopId: null, date: null, ...v.where.item }, select: { id: true, title: true }, orderBy: { sortOrder: "asc" } }),
+    db.stop.findMany({ where: { tripId, id: { notIn: v.hiddenStopIds } }, select: { id: true, name: true, arriveDate: true, departDate: true, sortOrder: true }, orderBy: { sortOrder: "asc" } }),
+    db.transport.findMany({ where: { tripId }, select: { id: true, fromStopId: true, toStopId: true }, orderBy: { sortOrder: "asc" } }),
+    db.accommodation.findMany({ where: { tripId, ...v.where.accommodation }, select: { id: true, name: true, stop: { select: { name: true } } }, orderBy: { checkIn: "asc" } }),
+    db.item.findMany({ where: { tripId, stopId: { not: null }, ...v.where.item }, select: { id: true, title: true, stop: { select: { name: true } } }, orderBy: { sortOrder: "asc" } }),
   ]);
 
   const owners = await loadFileOwners(

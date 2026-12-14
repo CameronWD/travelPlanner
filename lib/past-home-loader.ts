@@ -6,8 +6,7 @@
  * primitives, so the second call is free.
  *
  * Deliberately NO auth import: the only caller is the trip Home page, which
- * has already run `requireTripAccess`. Policy (not a BND-2 spelling
- * exemption): a dated view — always the real plan, ignoring `?plan=`.
+ * has already run `requireTripAccess`.
  *
  * Surprise (ADR 0051): `viewerId` is the Traveller reading Home; the
  * visibility loader runs before the wave and its fragments go into the Item
@@ -17,7 +16,6 @@
  */
 import { cache } from "react";
 import { db } from "@/lib/db";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { nightsBetween } from "@/lib/dates";
 import {
   buildBudget,
@@ -74,10 +72,7 @@ async function loadPastHomeUncached(
     journalCount,
   ] = await Promise.all([
     db.stop.findMany({
-      // Dated views follow the real plan — CONTEXT.md; consistent with
-      // calendar/day/print/summary. Policy (not a BND-2 spelling exemption):
-      // deliberately ignores `?plan=` — never wire in a variable plan here.
-      where: { tripId, ...REAL_PLAN, arriveDate: { not: null } },
+      where: { tripId, arriveDate: { not: null } },
       orderBy: { sortOrder: "asc" },
       select: {
         id: true,
@@ -91,7 +86,7 @@ async function loadPastHomeUncached(
       },
     }),
     db.transport.findMany({
-      where: { tripId, ...REAL_PLAN },
+      where: { tripId },
       select: {
         id: true,
         mode: true,
@@ -102,7 +97,7 @@ async function loadPastHomeUncached(
       },
     }),
     db.accommodation.findMany({
-      where: { tripId, ...REAL_PLAN, ...v.where.accommodation },
+      where: { tripId, ...v.where.accommodation },
       select: {
         id: true,
         stopId: true,
@@ -112,7 +107,7 @@ async function loadPastHomeUncached(
       },
     }),
     db.item.findMany({
-      where: { tripId, ...REAL_PLAN, ...v.where.item },
+      where: { tripId, ...v.where.item },
       select: {
         id: true,
         stopId: true,
@@ -123,7 +118,7 @@ async function loadPastHomeUncached(
       },
     }),
     db.cost.findMany({
-      where: { tripId, ...REAL_PLAN },
+      where: { tripId },
       orderBy: { createdAt: "asc" },
       select: COST_SELECT,
     }),
@@ -135,7 +130,7 @@ async function loadPastHomeUncached(
     // query entirely rather than fetch-then-discard.
     chaptersEnabled
       ? db.chapter.findMany({
-          where: { tripId, ...REAL_PLAN, startDate: { not: null } },
+          where: { tripId, startDate: { not: null } },
           orderBy: { startDate: "asc" },
           select: {
             id: true,

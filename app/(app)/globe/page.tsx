@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { requireGlobeAccess } from "@/lib/globe";
 import { db } from "@/lib/db";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { GlobeView } from "@/components/globe/globe-view";
 import type { MarkerView, GlobeMemberView, GlobeArrival } from "@/components/globe/types";
 import type { AttachmentView } from "@/components/trip/attachment-list";
@@ -92,7 +91,7 @@ async function loadArrival(userId: string, tripId: string): Promise<GlobeArrival
   });
   if (!member) return null;
   const stops = await db.stop.findMany({
-    where: { tripId, ...REAL_PLAN, lat: { not: null }, lng: { not: null } },
+    where: { tripId, lat: { not: null }, lng: { not: null } },
     orderBy: { sortOrder: "asc" },
     select: { id: true, name: true, lat: true, lng: true },
   });

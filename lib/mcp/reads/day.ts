@@ -13,7 +13,6 @@ import { readDayRows } from "@/lib/day-reads";
 import { buildDayModel, nightOfStay } from "@/lib/day-view-model";
 import { orderDayEntries, type ItemEntry } from "@/lib/itinerary";
 import { fail, type ActionFailure } from "@/lib/action-result";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import type { BookingState } from "@/lib/enum-values";
 import { resolvedPlanHops } from "@/lib/day-map";
 import { homePointOf } from "@/lib/travel-times/hops";
@@ -85,7 +84,7 @@ export async function loadDayForMcp(tripId: string, date: string): Promise<McpDa
   // real-plan Stop's name here instead — the same query readMcpStops makes
   // (entities.ts) — so a thing owned by a rough Stop still gets its real name.
   const read = await readDayRows(tripId, user.id, async () =>
-    db.stop.findMany({ where: { tripId, ...REAL_PLAN }, select: { id: true, name: true } }),
+    db.stop.findMany({ where: { tripId }, select: { id: true, name: true } }),
     () => [date],
   );
   if (read === "missing") notFound();

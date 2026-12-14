@@ -5,7 +5,7 @@ import { hiddenVisibility, placeholderItem, MARKER_WHERE, SURPRISED_VIEW } from 
 
 vi.mock("@/lib/db", async () => {
   const { mockDb } = await import("@/test/helpers/db-mock");
-  return { db: mockDb(["stop", "transport", "accommodation", "item", "cost", "exchangeRate", "chapter", "fork"]) };
+  return { db: mockDb(["stop", "transport", "accommodation", "item", "cost", "exchangeRate", "chapter"]) };
 });
 const { readTripShell, loadSurpriseVisibility, notFound } = vi.hoisted(() => ({
   readTripShell: vi.fn(),
@@ -59,7 +59,7 @@ describe("readPlan", () => {
         return [];
       });
     }
-    const pending = readPlan("trip-1", "u1", null);
+    const pending = readPlan("trip-1", "u1");
     await vi.waitFor(() => {
       expect(db.stop.findMany).toHaveBeenCalledTimes(1);
       expect(db.transport.findMany).toHaveBeenCalledTimes(1);
@@ -75,7 +75,7 @@ describe("readPlan", () => {
     expect(loadSurpriseVisibility).toHaveBeenCalledWith("trip-1", "u1");
     for (const t of PLAN_TABLES) {
       for (const call of db[t].findMany.mock.calls) {
-        expect(call[0].where).toMatchObject({ tripId: "trip-1", forkId: null });
+        expect(call[0].where).toMatchObject({ tripId: "trip-1" });
       }
     }
     expect(whereOf("exchangeRate")).toEqual({ tripId: "trip-1" });
@@ -85,30 +85,15 @@ describe("readPlan", () => {
   });
 
   it("the visible Item read carries what the closed-venue Flag needs", async () => {
-    await readPlan("trip-1", "u1", null);
+    await readPlan("trip-1", "u1");
     expect(db.item.findMany.mock.calls[0][0].select).toMatchObject({ businessStatus: true, statusCheckedAt: true });
-  });
-
-  it("a Fork id reads that Fork's rows", async () => {
-    const rows = await readPlan("trip-1", "u1", "fork-1");
-    for (const t of PLAN_TABLES) {
-      for (const call of db[t].findMany.mock.calls) {
-        expect(call[0].where).toMatchObject({ tripId: "trip-1", forkId: "fork-1" });
-      }
-    }
-    expect(rows.plan).toBe("fork-1");
-  });
-
-  it("the real plan is plan null", async () => {
-    const rows = await readPlan("trip-1", "u1", null);
-    expect(rows.plan).toBeNull();
   });
 
   it("notFound for a missing or Recently deleted Trip", async () => {
     readTripShell.mockResolvedValueOnce(null);
-    await expect(readPlan("trip-1", "u1", null)).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(readPlan("trip-1", "u1")).rejects.toThrow("NEXT_NOT_FOUND");
     readTripShell.mockResolvedValueOnce(shell({ deletedAt: new Date() }));
-    await expect(readPlan("trip-1", "u1", null)).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(readPlan("trip-1", "u1")).rejects.toThrow("NEXT_NOT_FOUND");
   });
 
   it("Review Focus 3: a hidden Stop comes back with notes null and its Surprise view; a hidden root Item comes back as its placeholder", async () => {
@@ -120,7 +105,7 @@ describe("readPlan", () => {
     ]);
     db.item.findMany.mockResolvedValueOnce([item({ id: "item-1", stopId: "stop-2" })]);
 
-    const rows = await readPlan("trip-1", null, null);
+    const rows = await readPlan("trip-1", null);
 
     expect(loadSurpriseVisibility).toHaveBeenCalledWith("trip-1", null);
     expect(rows.stops.map((s) => [s.id, s.notes, s.surprise])).toEqual([
@@ -139,31 +124,19 @@ describe("readPlan", () => {
     expect(rows.visibility.hiddenStopIds).toEqual(["stop-1"]);
   });
 
-  it("a Fork's placeholders are not merged into the real plan", async () => {
-    const real = placeholderItem({ id: "ph-real", forkId: null });
-    const forked = placeholderItem({ id: "ph-fork", forkId: "fork-1" });
-    loadSurpriseVisibility.mockResolvedValue(hiddenVisibility({ placeholders: [real, forked] }));
-
-    const rows = await readPlan("trip-1", "u1", null);
-    expect(rows.items.map((i) => i.id)).toEqual(["ph-real"]);
-
-    const forkRows = await readPlan("trip-1", "u1", "fork-1");
-    expect(forkRows.items.map((i) => i.id)).toEqual(["ph-fork"]);
-  });
-
   it("chapters are [] when the Trip's chapters toggle is off and the chapter table is not read", async () => {
     readTripShell.mockResolvedValue(shell({ chaptersEnabled: false }));
     db.chapter.findMany.mockResolvedValue([chapter()]);
-    const rows = await readPlan("trip-1", "u1", null);
+    const rows = await readPlan("trip-1", "u1");
     expect(rows.chapters).toEqual([]);
     expect(db.chapter.findMany).not.toHaveBeenCalled();
   });
 
   it("chapters are read dated and rough when the toggle is on", async () => {
     db.chapter.findMany.mockResolvedValue([chapter(), chapter({ id: "ch-2", startDate: null, endDate: null })]);
-    const rows = await readPlan("trip-1", "u1", null);
+    const rows = await readPlan("trip-1", "u1");
     expect(rows.chapters).toHaveLength(2);
-    expect(whereOf("chapter")).toEqual({ tripId: "trip-1", forkId: null });
+    expect(whereOf("chapter")).toEqual({ tripId: "trip-1" });
   });
 
   it("costs are unfiltered and budgetItems/budgetAccommodations are the minimal unfiltered rows (with title/name for Cost labels)", async () => {
@@ -174,14 +147,14 @@ describe("readPlan", () => {
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ id: "acc-1", stopId: "stop-1", checkIn: "2026-11-01", checkOut: "2026-11-04", name: "Hotel Avenida" }]);
 
-    const rows = await readPlan("trip-1", "u1", null);
+    const rows = await readPlan("trip-1", "u1");
 
-    expect(whereOf("cost")).toEqual({ tripId: "trip-1", forkId: null });
+    expect(whereOf("cost")).toEqual({ tripId: "trip-1" });
     expect(db.cost.findMany.mock.calls[0][0].select).toBe(COST_SELECT);
     expect(rows.costs.map((c) => c.id)).toEqual(["cost-1", "cost-hidden"]);
-    expect(whereOf("item", 1)).toEqual({ tripId: "trip-1", forkId: null });
+    expect(whereOf("item", 1)).toEqual({ tripId: "trip-1" });
     expect(db.item.findMany.mock.calls[1][0].select).toEqual({ id: true, stopId: true, category: true, date: true, title: true });
-    expect(whereOf("accommodation", 1)).toEqual({ tripId: "trip-1", forkId: null });
+    expect(whereOf("accommodation", 1)).toEqual({ tripId: "trip-1" });
     expect(db.accommodation.findMany.mock.calls[1][0].select).toEqual({ id: true, stopId: true, checkIn: true, checkOut: true, name: true });
     expect(rows.budgetItems).toEqual([{ id: "item-x", stopId: "stop-1", category: "FOOD", date: "2026-11-02", title: "Secret dinner" }]);
     expect(rows.budgetAccommodations).toEqual([{ id: "acc-1", stopId: "stop-1", checkIn: "2026-11-01", checkOut: "2026-11-04", name: "Hotel Avenida" }]);
@@ -199,7 +172,7 @@ describe("readPlan", () => {
       stop({ id: "rough", arriveDate: null, departDate: null, timezone: null, sortOrder: 1 }),
       stop({ id: "early", arriveDate: "2026-11-01", departDate: "2026-11-04", sortOrder: 2 }),
     ]);
-    const rows = await readPlan("trip-1", "u1", null);
+    const rows = await readPlan("trip-1", "u1");
     expect(rows.stops.map((s) => s.id)).toEqual(["early", "rough", "late"]);
     expect(db.stop.findMany.mock.calls[0][0].orderBy).toEqual({ sortOrder: "asc" });
   });
@@ -208,7 +181,7 @@ describe("readPlan", () => {
     db.transport.findMany.mockResolvedValue([transport()]);
     db.accommodation.findMany.mockResolvedValueOnce([stay()]);
     db.exchangeRate.findMany.mockResolvedValue([{ base: "EUR", quote: "AUD", rate: 1.6, manual: false, fetchedAt: null }]);
-    const rows = await readPlan("trip-1", "u1", null);
+    const rows = await readPlan("trip-1", "u1");
     expect(rows.transports.map((t) => t.id)).toEqual(["tr-1"]);
     expect(rows.accommodations.map((a) => a.id)).toEqual(["acc-1"]);
     expect(rows.exchangeRates).toHaveLength(1);
@@ -225,9 +198,9 @@ describe("pure helpers", () => {
     ]);
   });
 
-  it("mergePlanItems attaches views and appends only this plan's placeholders", () => {
-    const v = hiddenVisibility({ placeholders: [placeholderItem({ id: "p1", forkId: "f1" }), placeholderItem({ id: "p2" })] });
-    expect(mergePlanItems([{ id: "a" }], v, "f1").map((i) => i.id)).toEqual(["a", "p1"]);
-    expect(mergePlanItems([{ id: "a" }], NO_SURPRISES, null)).toEqual([{ id: "a", surprise: null }]);
+  it("mergePlanItems attaches views and appends the placeholders", () => {
+    const v = hiddenVisibility({ placeholders: [placeholderItem({ id: "p1" }), placeholderItem({ id: "p2" })] });
+    expect(mergePlanItems([{ id: "a" }], v).map((i) => i.id)).toEqual(["a", "p1", "p2"]);
+    expect(mergePlanItems([{ id: "a" }], NO_SURPRISES)).toEqual([{ id: "a", surprise: null }]);
   });
 });

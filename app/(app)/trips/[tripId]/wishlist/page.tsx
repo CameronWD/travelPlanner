@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
-import { REAL_PLAN, planScope } from "@/lib/plan-scope";
 import { isAiConfigured } from "@/lib/ai";
 import { WishlistBoard } from "@/components/trip/wishlist-board";
 import { WishlistAddMenu } from "@/components/trip/wishlist-add-menu";
@@ -56,10 +55,6 @@ export default async function WishlistPage({
         homeTimezone: true,
         _count: { select: { members: true } },
         stops: {
-          // The Wishlist's Stops are the real plan's (ideas are REAL_PLAN-scoped,
-          // line below): with Forks on, every Fork's copy of a Stop came back and
-          // the map filter showed each place three times (audit 2026-10-12 LA-155).
-          where: REAL_PLAN,
           orderBy: { sortOrder: "asc" },
           select: {
             id: true,
@@ -75,7 +70,7 @@ export default async function WishlistPage({
           },
         },
         items: {
-          where: { ...REAL_PLAN, date: null, stopId: null }, // Wishlist ideas only (ADR 0022)
+          where: { date: null, stopId: null }, // Wishlist ideas only (ADR 0022)
           orderBy: { sortOrder: "asc" },
           select: {
             id: true,
@@ -170,17 +165,14 @@ export default async function WishlistPage({
   // Wave 2: the current Plan's Stops, plus ITEM costs, notes, votes
   // AND photo Attachments.
   const [planStops, itemCosts, itemNotes, itemVotes, photoAttachments] = await Promise.all([
-    // Spec 2026-10-05 §E: Schedule offers the CURRENT Plan's days — a Fork's
-    // own Stops while one is active. `trip.stops` above is every Plan's.
     db.stop.findMany({
-      where: { tripId, ...planScope(null) },
+      where: { tripId },
       orderBy: { sortOrder: "asc" },
       select: { id: true, name: true, lat: true, lng: true, arriveDate: true, departDate: true },
     }),
     itemIds.length > 0
       ? db.cost.findMany({
           where: {
-            ...REAL_PLAN,
             ownerType: "ITEM",
             ownerId: { in: itemIds },
           },

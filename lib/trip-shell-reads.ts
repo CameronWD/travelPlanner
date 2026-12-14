@@ -1,6 +1,5 @@
 import { cache } from "react";
 import { db } from "@/lib/db";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
 import { getUnreadActivityCount, getRecentActivity } from "@/lib/activity-reads";
 
@@ -60,7 +59,7 @@ export const TRIP_SHELL_SELECT = {
     },
   },
   stops: {
-    where: { ...REAL_PLAN, arriveDate: { not: null } },
+    where: { arriveDate: { not: null } },
     orderBy: { sortOrder: "asc" as const },
     select: { id: true, sortOrder: true, timezone: true, arriveDate: true, departDate: true },
   },

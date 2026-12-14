@@ -114,10 +114,7 @@ export default async function SummaryPage({
   const { user, membership } = await requireTripAccess(tripId);
   const isOwner = isTripOwnerOrAdmin(membership, user.email);
 
-  // Policy (not a BND-2 spelling exemption): this dated view deliberately
-  // always shows the real plan and ignores `?plan=` — see
-  // docs/archive/architecture-sitrep-2026-09-22.md. Never wire in a variable plan here.
-  const [rows, hopModes, markedFine] = await Promise.all([readPlan(tripId, user.id, null), loadHopModes(tripId), loadMarkedFineRows(tripId)]);
+  const [rows, hopModes, markedFine] = await Promise.all([readPlan(tripId, user.id), loadHopModes(tripId), loadMarkedFineRows(tripId)]);
   const { trip } = rows;
   const slug = trip.slug ?? tripId;
 

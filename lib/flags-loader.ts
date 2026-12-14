@@ -25,7 +25,6 @@
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
-import { planScope, type PlanId } from "@/lib/plan-scope";
 import { getTripProjection } from "@/lib/trip-projection-reads";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import type { TripProjection } from "@/lib/trip-projection";
@@ -319,13 +318,13 @@ export type FlagRows = {
  * the Review's restated Flags, as everyone on the Trip sees them (spec
  * 2026-10-17 R8/R9, lib/review/input.ts).
  */
-export function loadFlagRows(tripId: string, viewerId: string | null, plan?: PlanId): Promise<FlagRows | null> {
-  return readFlagRows(tripId, viewerId, plan ?? null);
+export function loadFlagRows(tripId: string, viewerId: string | null): Promise<FlagRows | null> {
+  return readFlagRows(tripId, viewerId);
 }
 
 const readFlagRows = cache(loadFlagRowsUncached);
 
-async function loadFlagRowsUncached(tripId: string, viewerId: string | null, plan?: PlanId): Promise<FlagRows | null> {
+async function loadFlagRowsUncached(tripId: string, viewerId: string | null): Promise<FlagRows | null> {
   const trip = await db.trip.findUnique({ where: { id: tripId }, select: FLAG_TRIP_SELECT });
   if (!trip?.startDate || !trip.endDate) return null;
 
@@ -333,21 +332,21 @@ async function loadFlagRowsUncached(tripId: string, viewerId: string | null, pla
 
   const [allStops, transports, accommodations, items, markedFine, hopModes] = await Promise.all([
     db.stop.findMany({
-      where: { tripId, ...planScope(plan) },
+      where: { tripId },
       orderBy: { sortOrder: "asc" },
       select: FLAG_STOP_SELECT,
     }),
     db.transport.findMany({
-      where: { tripId, ...planScope(plan) },
+      where: { tripId },
       orderBy: { sortOrder: "asc" },
       select: FLAG_TRANSPORT_SELECT,
     }),
     db.accommodation.findMany({
-      where: { tripId, ...planScope(plan), ...v.where.accommodation },
+      where: { tripId, ...v.where.accommodation },
       select: FLAG_ACCOMMODATION_SELECT,
     }),
     db.item.findMany({
-      where: { tripId, ...planScope(plan), ...v.where.item },
+      where: { tripId, ...v.where.item },
       orderBy: [...ITEM_HOP_ORDER],
       select: FLAG_ITEM_SELECT,
     }),
@@ -358,10 +357,8 @@ async function loadFlagRowsUncached(tripId: string, viewerId: string | null, pla
   // A hidden root Item still holds its slot (CONTEXT.md Surprise: the
   // surprised Traveller sees it from outside), so its placeholder counts here
   // exactly as readPlan's mergePlanItems counts it on Summary — masked to the
-  // Flag fields, no title/category/location. Visibility spans every Fork, so
-  // only this Plan's placeholders belong.
+  // Flag fields, no title/category/location.
   const placeholders = v.placeholderItems
-    .filter((p) => p.forkId === (plan ?? null))
     .map((p) => ({
       id: p.id,
       stopId: p.stopId,

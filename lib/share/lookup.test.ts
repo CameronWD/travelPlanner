@@ -82,7 +82,7 @@ describe("loadShareStops", () => {
     ]);
     const stops = await loadShareStops("t");
     const arg = findMany.mock.calls[0][0];
-    expect(arg.where).toEqual({ tripId: "t", forkId: null });
+    expect(arg.where).toEqual({ tripId: "t" });
     expect(arg.select.nights).toBe(true);
     expect(stops.map((s) => s.id)).toEqual(["d1", "r", "d2"]);
     expect(stops[1]).toMatchObject({ arriveDate: null, departDate: null, nights: 4, timezone: "UTC" });

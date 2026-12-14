@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, MapPin, Plus } from "lucide-react";
 import { db } from "@/lib/db";
-import { REAL_PLAN, WISHLIST_IDEA_WHERE } from "@/lib/plan-scope";
+import { WISHLIST_IDEA_WHERE } from "@/lib/plan-scope";
 import { requireTripAccess } from "@/lib/guards";
 import { tripPath } from "@/lib/trip-path";
 import { tripEyebrow } from "@/lib/plan/plan-model";
@@ -29,10 +29,7 @@ export default async function CalendarPage({
   const { tripId } = await params;
   const { user } = await requireTripAccess(tripId);
 
-  // Policy (not a BND-2 spelling exemption): this dated view deliberately
-  // always shows the real plan and ignores `?plan=` — see
-  // docs/archive/architecture-sitrep-2026-09-22.md. Never wire in a variable plan here.
-  const rows = await readPlan(tripId, user.id, null);
+  const rows = await readPlan(tripId, user.id);
   const { trip } = rows;
   const slug = trip.slug ?? tripId;
   const v = rows.visibility;
@@ -50,7 +47,7 @@ export default async function CalendarPage({
   // Wishlist ideas are trip-wide, not owned by any Plan (CONTEXT.md "Plan"),
   // so they stay their own read rather than going through readPlan.
   const wishlistItems = await db.item.findMany({
-    where: { tripId, ...REAL_PLAN, ...WISHLIST_IDEA_WHERE, ...v.where.item },
+    where: { tripId, ...WISHLIST_IDEA_WHERE, ...v.where.item },
     orderBy: { sortOrder: "asc" },
     select: { id: true, title: true, category: true, stopId: true },
   });

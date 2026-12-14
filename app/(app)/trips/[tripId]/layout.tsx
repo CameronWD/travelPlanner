@@ -6,7 +6,6 @@ import { requireTripAccess } from "@/lib/guards";
 import { tripPath } from "@/lib/trip-path";
 import { formatDateRange, formatDateRangeShort } from "@/lib/dates";
 import { formatTripSpan, tripSpan } from "@/lib/trip-span";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { tripTitle } from "@/lib/page-title";
 import { orderPlanStops } from "@/lib/plan-order";
 import { currentTripTimezone, todayISOInZone } from "@/lib/tz";
@@ -119,7 +118,7 @@ export default async function TripLayout({
   const roughStops =
     trip.startDate && !trip.endDate
       ? await db.stop.findMany({
-          where: { tripId, ...REAL_PLAN },
+          where: { tripId },
           select: { id: true, arriveDate: true, departDate: true, nights: true, pinned: true, sortOrder: true },
         })
       : [];

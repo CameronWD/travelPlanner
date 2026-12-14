@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { requireTripAccess, isTripOwnerOrAdmin } from "@/lib/guards";
-import { planScope } from "@/lib/plan-scope";
 import { readPlan } from "@/lib/plan-reads";
 import { orderPlanStops } from "@/lib/plan-order";
 import { chapterForStop } from "@/lib/chapters";
@@ -72,7 +71,7 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
   const isOwner = isTripOwnerOrAdmin(membership, user.email);
 
   // The Plan's rows, read once with this viewer's Surprises applied (ADR 0072).
-  const rows = await readPlan(tripId, user.id, null);
+  const rows = await readPlan(tripId, user.id);
   const v = rows.visibility;
   const today = tripTodayISO(rows.stops, rows.trip?.homeTimezone);
 
@@ -121,7 +120,7 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
     }),
     // Selected through the Stop so they don't wait for `stops` (spec 2026-10-06 §C).
     db.dayTitle.findMany({
-      where: { stop: { tripId, ...planScope(null) }, ...v.where.dayTitle },
+      where: { stop: { tripId }, ...v.where.dayTitle },
       select: { stopId: true, dayIndex: true, title: true },
     }),
     // Every Reminder about a Stop, Item or leg, any date, grouped by the thing (spec F8).

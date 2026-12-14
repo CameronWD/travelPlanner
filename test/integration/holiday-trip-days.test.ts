@@ -58,7 +58,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("loadHolidayLines (real Postgre
 });
 
 const GAP_TRIP = "it-hol-gap-trip";
-const FORK_ID = "it-hol-fork";
 
 function feed(countryCode: string, date: string, name: string) {
   return db.holidayFeed.create({
@@ -137,16 +136,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("loadHolidayLines on Gap days (
     });
     const lines = await loadHolidayLines(GAP_TRIP, ["2026-03-11"]);
     expect(lines.get("2026-03-11")).toEqual(["IT Home Day (France): public holiday, expect closures"]);
-  });
-
-  it("a Fork Stop in another country contributes nothing", async () => {
-    await feed("de", "2026-03-12", "IT Fork Day");
-    await db.fork.create({ data: { id: FORK_ID, tripId: GAP_TRIP, name: "IT Fork", createdById: USER } });
-    await db.stop.create({
-      data: { tripId: GAP_TRIP, forkId: FORK_ID, name: "IT Fork Stop", country: "Germany", countryCode: "de", region: "Berlin", timezone: "Europe/Berlin", arriveDate: "2026-03-12", departDate: "2026-03-12", sortOrder: 2 },
-    });
-    const lines = await loadHolidayLines(GAP_TRIP, ["2026-03-12"]);
-    expect(lines.has("2026-03-12")).toBe(false);
   });
 });
 

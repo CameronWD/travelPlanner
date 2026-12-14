@@ -487,7 +487,7 @@ describe("read tools", () => {
       ],
     });
     expect(itemFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null, stopId: null, date: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ stopId: null, date: null }) }),
     );
   });
 

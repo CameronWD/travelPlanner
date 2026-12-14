@@ -24,7 +24,7 @@
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
-import { REAL_PLAN, WISHLIST_IDEA_WHERE } from "@/lib/plan-scope";
+import { WISHLIST_IDEA_WHERE } from "@/lib/plan-scope";
 import { loadFlagRows, flagsForRows } from "@/lib/flags-loader";
 import { getTripProjection } from "@/lib/trip-projection-reads";
 
@@ -41,7 +41,7 @@ export const loadNavCounts = cache(async (tripId: string): Promise<NavCounts> =>
   // projection is simply discarded below when the trip turns out to have no
   // dates.
   const [wishlist, rows, projection] = await Promise.all([
-    db.item.count({ where: { tripId, ...REAL_PLAN, ...WISHLIST_IDEA_WHERE } }),
+    db.item.count({ where: { tripId, ...WISHLIST_IDEA_WHERE } }),
     loadFlagRows(tripId, user.id).catch(flagsFailed),
     getTripProjection(tripId),
   ]);

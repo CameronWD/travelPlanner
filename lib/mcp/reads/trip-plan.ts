@@ -20,7 +20,7 @@
 import { loadDriveTimes } from "@/lib/travel-times/read";
 import { requireTripAccess } from "@/lib/guards";
 import { db } from "@/lib/db";
-import { REAL_PLAN, THINGS_TO_DO_WHERE } from "@/lib/plan-scope";
+import { THINGS_TO_DO_WHERE } from "@/lib/plan-scope";
 import { orderPlanStops } from "@/lib/plan-order";
 import { orderPlanLegs } from "@/lib/leg-order";
 import { loadDayTitles } from "@/lib/day-titles-loader";
@@ -89,12 +89,12 @@ export async function loadTripPlanView(tripId: string, viewerId: string | null):
 
   const [trip, stopsRaw, transportsRaw, chaptersRaw, thingsToDoItems, scheduledItems, members, { byOwner }, needsConfirmation, driveTimes] = await Promise.all([
     db.trip.findUnique({ where: { id: tripId }, select: MCP_TRIP_SELECT }),
-    db.stop.findMany({ where: { tripId, ...REAL_PLAN }, orderBy: { sortOrder: "asc" }, select: mcpStopSelect(v.where.accommodation) }),
-    db.transport.findMany({ where: { tripId, ...REAL_PLAN }, orderBy: { sortOrder: "asc" }, select: { ...MCP_TRANSPORT_SELECT, anchorStopId: true, sortOrder: true } }),
-    db.chapter.findMany({ where: { tripId, ...REAL_PLAN }, orderBy: [{ startDate: "asc" }, { sortOrder: "asc" }], select: MCP_CHAPTER_SELECT }),
-    db.item.findMany({ where: { tripId, ...REAL_PLAN, ...THINGS_TO_DO_WHERE, ...v.where.item }, orderBy: { sortOrder: "asc" }, select: MCP_THING_TO_DO_SELECT }),
+    db.stop.findMany({ where: { tripId }, orderBy: { sortOrder: "asc" }, select: mcpStopSelect(v.where.accommodation) }),
+    db.transport.findMany({ where: { tripId }, orderBy: { sortOrder: "asc" }, select: { ...MCP_TRANSPORT_SELECT, anchorStopId: true, sortOrder: true } }),
+    db.chapter.findMany({ where: { tripId }, orderBy: [{ startDate: "asc" }, { sortOrder: "asc" }], select: MCP_CHAPTER_SELECT }),
+    db.item.findMany({ where: { tripId, ...THINGS_TO_DO_WHERE, ...v.where.item }, orderBy: { sortOrder: "asc" }, select: MCP_THING_TO_DO_SELECT }),
     // No stopId filter: a dated Item with no Stop is still on the plan (ADR 0049).
-    db.item.findMany({ where: { tripId, ...REAL_PLAN, date: { not: null }, ...v.where.item }, orderBy: [{ date: "asc" }, { sortOrder: "asc" }], select: MCP_DATED_ITEM_SELECT }),
+    db.item.findMany({ where: { tripId, date: { not: null }, ...v.where.item }, orderBy: [{ date: "asc" }, { sortOrder: "asc" }], select: MCP_DATED_ITEM_SELECT }),
     db.tripMember.findMany({ where: { tripId }, orderBy: { createdAt: "asc" }, select: { role: true, user: { select: TRAVELLER_SELECT } } }),
     loadTripAttachments(tripId, v),
     loadNeedsConfirmation(tripId, viewerId),

@@ -88,7 +88,7 @@ describe("loadNavCounts", () => {
     const result = await loadNavCounts("t1");
     expect(result.wishlist).toBe(4);
     expect(db.item.count).toHaveBeenCalledWith({
-      where: { tripId: "t1", forkId: null, stopId: null, date: null },
+      where: { tripId: "t1", stopId: null, date: null },
     });
   });
 

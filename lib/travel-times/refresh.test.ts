@@ -42,11 +42,10 @@ const TZ = "Asia/Tokyo";
 type Row = { key: string; mode: string; status: string; minutes: number | null; distanceM: number | null; polyline: string | null; fetchedAt: Date };
 let table: Map<string, Row>;
 
-type ItemIn = { id: string; at: Pt; start?: string | null; end?: string | null; stopId?: string | null; forkId?: string | null; sortOrder?: number; date?: string };
+type ItemIn = { id: string; at: Pt; start?: string | null; end?: string | null; stopId?: string | null; sortOrder?: number; date?: string };
 function item(i: ItemIn) {
   return {
     id: i.id,
-    forkId: i.forkId ?? null,
     stopId: i.stopId === undefined ? "s1" : i.stopId,
     date: i.date ?? DAY,
     startTime: i.start ?? null,
@@ -57,11 +56,10 @@ function item(i: ItemIn) {
   };
 }
 
-type StopIn = { id: string; forkId?: string | null; mode?: string | null; at?: Pt | null; timezone?: string | null };
+type StopIn = { id: string; mode?: string | null; at?: Pt | null; timezone?: string | null };
 function stop(s: StopIn) {
   return {
     id: s.id,
-    forkId: s.forkId ?? null,
     localTravelMode: s.mode ?? null,
     lat: s.at === null ? null : (s.at ?? TEMPLE).lat,
     lng: s.at === null ? null : (s.at ?? TEMPLE).lng,
@@ -69,9 +67,9 @@ function stop(s: StopIn) {
   };
 }
 
-function transport(t: Partial<{ forkId: string | null; mode: string; fromStopId: string | null; toStopId: string | null; depLat: number | null; depLng: number | null; arrLat: number | null; arrLng: number | null; depIsHome: boolean; arrIsHome: boolean }>) {
+function transport(t: Partial<{ mode: string; fromStopId: string | null; toStopId: string | null; depLat: number | null; depLng: number | null; arrLat: number | null; arrLng: number | null; depIsHome: boolean; arrIsHome: boolean }>) {
   return {
-    id: `t-${Math.random()}`, forkId: null, mode: "CAR", fromStopId: null, toStopId: null,
+    id: `t-${Math.random()}`, mode: "CAR", fromStopId: null, toStopId: null,
     depLat: null, depLng: null, arrLat: null, arrLng: null, depIsHome: false, arrIsHome: false,
     ...t,
   };
@@ -123,34 +121,9 @@ beforeEach(() => {
   plan({});
 });
 
-describe("refreshTripTravelTimes real plan", () => {
-  it("asks for the real plan's rows only and fetches no key for a Fork", async () => {
-    const stops = [
-      stop({ id: "real", at: FAR(10) }),
-      stop({ id: "realB", at: FAR(20) }),
-      stop({ id: "fork", forkId: "f1", at: FAR(50) }),
-      stop({ id: "forkB", forkId: "f1", at: FAR(60) }),
-    ];
-    const transports = [
-      transport({ forkId: null, mode: "CAR", fromStopId: "real", toStopId: "realB" }),
-      transport({ forkId: "f1", mode: "CAR", fromStopId: "fork", toStopId: "forkB" }),
-    ];
-    const honour = (rows: { forkId: string | null }[]) => async ({ where }: { where: { forkId?: null } }) =>
-      rows.filter((r) => !("forkId" in where) || r.forkId === where.forkId);
-    plan({ stops, transports });
-    db.stop.findMany.mockImplementation(honour(stops));
-    db.transport.findMany.mockImplementation(honour(transports));
-
-    await refreshTripTravelTimes("t1", { now: NOW });
-
-    expect(db.item.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }));
-    expect([...table.keys()]).toEqual([driveKey(FAR(10), FAR(20))]);
-  });
-});
-
 describe("refreshTripTravelTimes", () => {
   it("counts the start hop's keys from the Accommodation woken in", async () => {
-    const stay = { id: "navona", forkId: null, stopId: "s1", checkIn: "2026-11-09", checkOut: "2026-11-12", lat: TEMPLE.lat, lng: TEMPLE.lng };
+    const stay = { id: "navona", stopId: "s1", checkIn: "2026-11-09", checkOut: "2026-11-12", lat: TEMPLE.lat, lng: TEMPLE.lng };
     plan({ items: [item({ id: "a", at: DINNER, start: "10:00" })] });
     db.accommodation.findMany.mockResolvedValue([stay]);
     const out = await refreshTripTravelTimes("t1", { now: NOW, dryRun: true });

@@ -192,58 +192,27 @@ describe("PhasePlanning fork-scoped plan queries", () => {
   it("reads every real-plan Stop once — dated, rough count and plan order all come from it (spec 2026-10-06 §C)", async () => {
     await renderPlanning();
     expect(stopFindManyMock).toHaveBeenCalledTimes(1);
-    expect(stopFindManyMock.mock.calls[0][0]).toEqual(expect.objectContaining({ where: { tripId: "trip-1", forkId: null } }));
+    expect(stopFindManyMock.mock.calls[0][0]).toEqual(expect.objectContaining({ where: { tripId: "trip-1" } }));
     expect(stopCountMock).not.toHaveBeenCalled();
     expect(getTripProjectionMock).not.toHaveBeenCalled();
   });
 
-  it("scopes the transports query to the real plan", async () => {
-    await renderPlanning();
-    expect(transportFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
-    );
-  });
-
-  it("scopes the accommodations query to the real plan", async () => {
-    await renderPlanning();
-    expect(accommodationFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
-    );
-  });
-
-  it("scopes the items query to the real plan", async () => {
-    await renderPlanning();
-    expect(itemFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
-    );
-  });
-
-  it("scopes the costs query to the real plan", async () => {
-    await renderPlanning();
-    expect(costFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
-    );
-  });
-
-  it("scopes the chapters query and the undated-chapter count to the real plan", async () => {
+  it("scopes the chapters query and the undated-chapter count to the Trip", async () => {
     await renderPlanning();
     expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: "trip-1" }) }),
     );
     expect(chapterCountMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: "trip-1" }) }),
     );
   });
 
-  it("leaves the trip-wide exchange-rate and checklist queries unscoped by forkId", async () => {
+  it("leaves the trip-wide exchange-rate and checklist queries by Trip only", async () => {
     await renderPlanning();
     expect(exchangeRateFindManyMock).toHaveBeenCalledWith(
       expect.objectContaining({ where: { tripId: "trip-1" } }),
     );
     expect(checklistItemCountMock).toHaveBeenCalled();
-    for (const call of checklistItemCountMock.mock.calls) {
-      expect(call[0].where).not.toHaveProperty("forkId");
-    }
   });
 });
 
@@ -370,10 +339,10 @@ describe("PhasePlanning chapter gating (Task 13)", () => {
   it("runs both chapter queries when chaptersEnabled is true and feeds them into the budget build", async () => {
     await renderPlanning({ chaptersEnabled: true });
     expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: "trip-1" }) }),
     );
     expect(chapterCountMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: "trip-1" }) }),
     );
     expect(buildBudgetMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -893,10 +862,10 @@ describe("PhasePlanning — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
     await run();
     expect(loadSurpriseVisibilityMock).toHaveBeenCalledWith("trip-1", "u-viewer");
     expect(loadSurpriseVisibilityMock.mock.invocationCallOrder[0]).toBeLessThan(itemFindManyMock.mock.invocationCallOrder[0]);
-    expect(itemFindManyMock.mock.calls[0][0].where).toEqual({ tripId: "trip-1", forkId: null, ...MARKER_WHERE.item });
-    expect(accommodationFindManyMock.mock.calls[0][0].where).toEqual({ tripId: "trip-1", forkId: null, ...MARKER_WHERE.accommodation });
+    expect(itemFindManyMock.mock.calls[0][0].where).toEqual({ tripId: "trip-1", ...MARKER_WHERE.item });
+    expect(accommodationFindManyMock.mock.calls[0][0].where).toEqual({ tripId: "trip-1", ...MARKER_WHERE.accommodation });
     // Costs are read whole: money stays in the totals (CONTEXT.md Surprise).
-    expect(costFindManyMock.mock.calls[0][0].where).toEqual({ tripId: "trip-1", forkId: null });
+    expect(costFindManyMock.mock.calls[0][0].where).toEqual({ tripId: "trip-1" });
     // The Stop's outside (name, dates) stays: Stops and Transport are read whole.
     expect(JSON.stringify(stopFindManyMock.mock.calls[0][0])).not.toContain("surpriseMarker");
     expect(JSON.stringify(transportFindManyMock.mock.calls[0][0])).not.toContain("surpriseMarker");
@@ -943,7 +912,6 @@ describe("PhasePlanning — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
       hiddenVisibility({
         placeholders: [
           placeholderItem({ id: "i-real", date: "2026-01-04", startTime: "19:30", stopId: "s1" }),
-          placeholderItem({ id: "i-fork", forkId: "f1", date: "2026-01-04" }),
           placeholderItem({ id: "i-undated" }),
         ],
       }),

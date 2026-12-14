@@ -23,7 +23,6 @@
 
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { tripTodayISO } from "@/lib/trip-today";
 import type { JournalWindowInput } from "@/lib/journal-window";
 import type { TripTodayStop } from "@/lib/trip-today";
@@ -45,7 +44,7 @@ export function journalWindowFromShell(shell: {
  * Load the Trip's Journal writability window: its start/end dates and its
  * Trip-local "today", computed exactly the way the Home page does —
  * `tripTodayISO(stops)` (lib/trip-today.ts) over the
- * real plan's (forkId null) dated Stops in canonical plan order (ADR 0038).
+ * dated Stops in canonical plan order (ADR 0038).
  *
  * Callers MUST have already access-checked `tripId` themselves — this
  * function trusts its caller, not its argument (see file docblock).
@@ -58,7 +57,7 @@ export async function loadJournalWindow(tripId: string): Promise<JournalWindowIn
       endDate: true,
       homeTimezone: true,
       stops: {
-        where: { ...REAL_PLAN, arriveDate: { not: null } },
+        where: { arriveDate: { not: null } },
         orderBy: { sortOrder: "asc" },
         select: {
           id: true,

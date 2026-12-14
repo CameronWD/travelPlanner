@@ -318,8 +318,7 @@ describe("TripLayout", () => {
 
   // Task 12: the sidebar's switcher slot is the full "card" switcher; the
   // trip header additionally carries a compact "pill" one for 768–1279px
-  // (the Dock band — the full sidebar isn't there yet, and the header's own
-  // ?plan= threading has nothing to do with which trip is in view).
+  // (the Dock band — the full sidebar isn't there yet).
   it("publishes the card-variant switcher for the sidebar slot", async () => {
     await renderLayout();
     const sidebar = screen.getByTestId("rail-trip");

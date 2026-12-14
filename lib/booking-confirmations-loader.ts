@@ -1,6 +1,5 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { loadSurpriseVisibility, type SurpriseVisibility } from "@/lib/surprise-visibility";
 import { tripTodayISO } from "@/lib/trip-today";
 import { computeTripPhase } from "@/lib/trip-phase";
@@ -38,20 +37,20 @@ async function readRows(tripId: string, v: SurpriseVisibility): Promise<Omit<Boo
   const [trip, stops, transports, accommodations, items] = await Promise.all([
     db.trip.findUniqueOrThrow({ where: { id: tripId }, select: { startDate: true, endDate: true, homeTimezone: true } }),
     db.stop.findMany({
-      where: { tripId, ...REAL_PLAN },
+      where: { tripId },
       orderBy: { sortOrder: "asc" },
       select: { id: true, timezone: true, arriveDate: true, departDate: true, sortOrder: true },
     }),
     db.transport.findMany({
-      where: { tripId, ...REAL_PLAN },
+      where: { tripId },
       select: TRANSPORT_SELECT,
     }),
     db.accommodation.findMany({
-      where: { tripId, ...REAL_PLAN, bookingState: "BOOKED", ...v.where.accommodation },
+      where: { tripId, bookingState: "BOOKED", ...v.where.accommodation },
       select: { id: true, nothingToAttach: true, checkOut: true },
     }),
     db.item.findMany({
-      where: { tripId, ...REAL_PLAN, bookingState: "BOOKED", stopId: { not: null }, ...v.where.item },
+      where: { tripId, bookingState: "BOOKED", stopId: { not: null }, ...v.where.item },
       select: { id: true, nothingToAttach: true, date: true, photoAttachmentId: true },
     }),
   ]);

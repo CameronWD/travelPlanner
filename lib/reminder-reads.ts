@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireRowAccess, requireTripAccess } from "@/lib/guards";
 import { loadSurpriseVisibility, type SurpriseVisibility } from "@/lib/surprise-visibility";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import {
   REMINDER_ITEM_SELECT,
   REMINDER_TRANSPORT_SELECT,
@@ -134,17 +133,17 @@ export async function readReminderAboutOptions(tripId: string): Promise<Reminder
   const v = await loadSurpriseVisibility(tripId, user.id);
   const [stops, items, transports] = await Promise.all([
     db.stop.findMany({
-      where: { tripId, ...REAL_PLAN, id: { notIn: v.hiddenStopIds } },
+      where: { tripId, id: { notIn: v.hiddenStopIds } },
       orderBy: { sortOrder: "asc" },
       select: { id: true, name: true },
     }),
     db.item.findMany({
-      where: { tripId, ...REAL_PLAN, ...v.where.item },
+      where: { tripId, ...v.where.item },
       orderBy: [{ date: "asc" }, { sortOrder: "asc" }],
       select: { id: true, title: true },
     }),
     db.transport.findMany({
-      where: { tripId, ...REAL_PLAN },
+      where: { tripId },
       orderBy: { sortOrder: "asc" },
       select: { id: true, ...REMINDER_TRANSPORT_SELECT },
     }),

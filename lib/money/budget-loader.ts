@@ -6,9 +6,7 @@
  *   assembly (app/(app)/trips/[tripId]/budget/page.tsx), extracted verbatim
  *   so the page and `get_budget` can never drift apart. Takes rows the
  *   caller already fetched; does no I/O of its own.
- * - `loadBudget` — does its own Prisma queries (real plan only unless a
- *   `forkId` is given — only the Budget page passes one, to honour its own
- *   `?plan=`; the MCP tool never does, constraints.md), then calls
+ * - `loadBudget` — does its own Prisma queries, then calls
  *   `buildBudgetFromRows`. For a caller with no existing read to reuse (the
  *   Claude connection's `get_budget` tool).
  *
@@ -17,7 +15,6 @@
  * both ends — same fallback as `loadHomePlanningData` (lib/desktop-home-loader.ts).
  */
 import { db } from "@/lib/db";
-import { planScope, type PlanId } from "@/lib/plan-scope";
 import { todayISO } from "@/lib/dates";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import {
@@ -213,10 +210,7 @@ export function buildBudgetFromRows({
 // ---------------------------------------------------------------------------
 
 /**
- * Load a Trip's budget roll-up from just a `tripId`: its own queries, real
- * plan only unless `forkId` is given. Only the Budget page passes a
- * `forkId`, to honour its own `?plan=`; every other caller — `get_budget`
- * included — leaves it at the real plan. The Budget page itself does NOT
+ * Load a Trip's budget roll-up from just a `tripId`: its own queries. The Budget page itself does NOT
  * call this — it already holds these rows for other reasons (owner labels,
  * the Rates strip) and calls `buildBudgetFromRows` directly instead, so
  * rendering the page never runs these queries twice.
@@ -229,7 +223,7 @@ export function buildBudgetFromRows({
  * `surpriseOwnerIds` is the only Surprise-aware thing here, folding those
  * costs into one "Surprise" byCategory row.
  */
-export async function loadBudget(tripId: string, viewerId: string, forkId?: PlanId): Promise<BudgetResult> {
+export async function loadBudget(tripId: string, viewerId: string): Promise<BudgetResult> {
   const v = await loadSurpriseVisibility(tripId, viewerId);
 
   const trip = await db.trip.findUnique({
@@ -239,34 +233,34 @@ export async function loadBudget(tripId: string, viewerId: string, forkId?: Plan
 
   const [allCosts, exchangeRates, stops, items, accommodations, transports, chapters] = await Promise.all([
     db.cost.findMany({
-      where: { tripId, ...planScope(forkId) },
+      where: { tripId },
       orderBy: { createdAt: "asc" },
       select: COST_SELECT,
     }),
     db.exchangeRate.findMany({ where: { tripId }, select: { base: true, quote: true, rate: true } }),
     db.stop.findMany({
       // Rough (date-less) stops carry no costs onto the dated budget.
-      where: { tripId, ...planScope(forkId), arriveDate: { not: null } },
+      where: { tripId, arriveDate: { not: null } },
       orderBy: { sortOrder: "asc" },
       select: { id: true, name: true, timezone: true, arriveDate: true, departDate: true, sortOrder: true },
     }),
     db.item.findMany({
-      where: { tripId, ...planScope(forkId) },
+      where: { tripId },
       select: { id: true, stopId: true, category: true, date: true },
     }),
     db.accommodation.findMany({
-      where: { tripId, ...planScope(forkId) },
+      where: { tripId },
       select: { id: true, stopId: true, checkIn: true, checkOut: true },
     }),
     db.transport.findMany({
-      where: { tripId, ...planScope(forkId) },
+      where: { tripId },
       select: { id: true, fromStopId: true, toStopId: true, depAt: true, depIsHome: true, depTimezone: true },
     }),
     // Rough (date-less) chapters have no dated window — buildBudget would
     // emit a blank $0 row for each, so exclude them (matches the Budget page).
     trip?.chaptersEnabled
       ? db.chapter.findMany({
-          where: { tripId, ...planScope(forkId), startDate: { not: null } },
+          where: { tripId, startDate: { not: null } },
           orderBy: { startDate: "asc" },
           select: { id: true, name: true, colour: true, startDate: true, endDate: true },
         })

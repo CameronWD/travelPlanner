@@ -114,7 +114,7 @@ describe("refileHomeEndsTx", () => {
     return { tx: { transport: { findMany, update } } as unknown as RefileTx, findMany, update };
   }
 
-  it("reads every Plan's Home legs (no forkId filter) with their Stops' zones", async () => {
+  it("reads every Plan's Home legs with their Stops' zones", async () => {
     const { tx, findMany } = fakeTx([]);
     await refileHomeEndsTx(tx, "trip-1", SYD, BNE);
     expect(findMany).toHaveBeenCalledWith({

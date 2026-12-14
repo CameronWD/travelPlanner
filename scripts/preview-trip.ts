@@ -290,7 +290,7 @@ export function buildPreviewPlan(
     counts.chapters.copied++;
     return {
       ...omit(c, ROW_META),
-      id, tripId: newTripId, forkId: null,
+      id, tripId: newTripId,
       startDate: sd(c.startDate), endDate: sd(c.endDate),
     };
   });
@@ -311,7 +311,7 @@ export function buildPreviewPlan(
     stops.push({
       ...omit(s, ROW_META),
       ...NO_SURPRISE,
-      id, tripId: newTripId, forkId: null,
+      id, tripId: newTripId,
       arriveDate: sd(s.arriveDate), departDate: sd(s.departDate),
       chapterId: s.chapterId ? (chapterIds.get(s.chapterId) ?? null) : null,
     });
@@ -322,7 +322,7 @@ export function buildPreviewPlan(
     surpriseStopNewIds.add(id);
     counts.stops.copied++;
     stops.push({
-      id, tripId: newTripId, forkId: null,
+      id, tripId: newTripId,
       name: s.name, country: s.country, countryCode: s.countryCode, region: s.region, placeId: s.placeId,
       lat: s.lat, lng: s.lng, timezone: s.timezone,
       arriveDate: sd(s.arriveDate), departDate: sd(s.departDate), nights: s.nights,
@@ -352,7 +352,7 @@ export function buildPreviewPlan(
     counts.transports.copied++;
     return {
       ...omit(x, ROW_META),
-      id, tripId: newTripId, forkId: null,
+      id, tripId: newTripId,
       fromStopId: remapStop(x.fromStopId),
       toStopId: remapStop(x.toStopId),
       anchorStopId: remapStop(x.anchorStopId),
@@ -372,7 +372,7 @@ export function buildPreviewPlan(
     counts.accommodations.copied++;
     accommodations.push({
       ...omit(a, ROW_META),
-      id, tripId: newTripId, forkId: null, stopId,
+      id, tripId: newTripId, stopId,
       checkIn: addDays(a.checkIn, shiftDays), checkOut: addDays(a.checkOut, shiftDays),
       bookBy: sd(a.bookBy),
     });
@@ -390,7 +390,7 @@ export function buildPreviewPlan(
     itemRows.set(i.id, {
       ...omit(i, ROW_META),
       ...NO_SURPRISE,
-      id: itemIds.get(i.id)!, tripId: newTripId, forkId: null,
+      id: itemIds.get(i.id)!, tripId: newTripId,
       stopId: remapStop(i.stopId),
       sourceItemId: i.sourceItemId ? (itemIds.get(i.sourceItemId) ?? null) : null,
       sourceMarkerId: null,
@@ -437,7 +437,7 @@ export function buildPreviewPlan(
     counts.costs.copied++;
     costs.push({
       ...omit(c, ROW_META),
-      id: newId(), tripId: newTripId, forkId: null,
+      id: newId(), tripId: newTripId,
       ownerId: ownerIdNew,
       paidAt: si(c.paidAt), refundedAt: si(c.refundedAt),
       dueDate: sd(c.dueDate),
@@ -576,7 +576,7 @@ interface SourceSkips {
 async function loadSource(db: Db, tripId: string): Promise<{ snapshot: SourceSnapshot; skips: SourceSkips }> {
   const trip = await db.trip.findFirst({ where: { id: tripId, deletedAt: null } });
   if (!trip) throw new Error(`No live Trip ${tripId}`);
-  const realPlan = { tripId: trip.id, forkId: null };
+  const realPlan = { tripId: trip.id };
 
   const surpriseStops = await db.stop.findMany({
     where: { ...realPlan, ...SURPRISE },

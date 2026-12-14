@@ -79,7 +79,7 @@ describe("loadCostsForMcp", () => {
     loadSurpriseVisibility.mockResolvedValue(hiddenVisibility({ viewerId: "u1", hiddenStopIds: ["s1"] }));
     await loadCostsForMcp(TRIP_ID, {});
     expect(loadSurpriseVisibility).toHaveBeenCalledWith(TRIP_ID, "u1");
-    expect(costFindMany.mock.calls[0]![0].where).toEqual({ tripId: TRIP_ID, forkId: null, ...MARKER_WHERE.cost });
+    expect(costFindMany.mock.calls[0]![0].where).toEqual({ tripId: TRIP_ID, ...MARKER_WHERE.cost });
   });
 
   it("lists each cost with own-currency and home amounts (EUR 540.00 at rateToHome 1.6187 -> AUD home)", async () => {
@@ -313,10 +313,10 @@ describe("loadCostsForMcp", () => {
     const accessOrder = requireTripAccess.mock.invocationCallOrder[0]!;
     expect(costFindMany.mock.invocationCallOrder[0]!).toBeGreaterThan(accessOrder);
     expect(costFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID, forkId: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID }) }),
     );
     expect(stopFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID, forkId: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID }) }),
     );
   });
 });
@@ -360,7 +360,7 @@ describe("readMcpCosts / loadCostForMcp", () => {
   it("readMcpCosts narrows the query to one owner and keeps the Surprise fragment", async () => {
     await readMcpCosts(TRIP_ID, NO_SURPRISES, { ownerType: "ITEM", ownerId: "i1" });
     expect(costFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID, forkId: null, ownerType: "ITEM", ownerId: "i1" }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID, ownerType: "ITEM", ownerId: "i1" }) }),
     );
   });
 

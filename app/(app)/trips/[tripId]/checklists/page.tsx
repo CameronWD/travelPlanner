@@ -13,7 +13,6 @@ import { TRAVELLER_SELECT } from "@/lib/traveller";
 import { PackingTemplatesBar } from "@/components/trip/packing-templates-bar";
 import { ChecklistsLayout } from "./checklists-layout";
 import type { ChecklistKind } from "@/lib/enum-values";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { tripTodayISO } from "@/lib/trip-today";
 import { listDismissedReminders, listRemindersForTrip, readReminderAboutOptions } from "@/lib/reminder-reads";
 import { RemindersCard } from "@/components/trip/reminders-card";
@@ -56,7 +55,7 @@ export default async function ChecklistsPage({
   // variant. `.then((rows) => rows)`: one settled promise for both consumers.
   const stopsPromise = db.stop
     .findMany({
-      where: { tripId, ...REAL_PLAN },
+      where: { tripId },
       orderBy: { sortOrder: "asc" },
       select: { id: true, name: true, sortOrder: true, timezone: true, arriveDate: true, departDate: true },
     })

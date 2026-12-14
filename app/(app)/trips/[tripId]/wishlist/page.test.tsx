@@ -128,22 +128,14 @@ describe("WishlistPage — Globe places on this route", () => {
   });
 });
 
-describe("WishlistPage — Stops for the chips and the item form (spec 2026-10-12 W18, LA-155)", () => {
-  it("loads only the real plan's Stops, so a trip with Forks shows each place once", async () => {
-    await renderPage();
-    const arg = tripFindUniqueMock.mock.calls[0][0] as { select: { stops: { where?: unknown } } };
-    expect(arg.select.stops.where).toEqual({ forkId: null });
-  });
-});
-
 describe("WishlistPage — the current Plan's Stops for Schedule (spec 2026-10-05 §E)", () => {
   const ROW = { id: "s1", name: "Rome", lat: 41.9, lng: 12.5, arriveDate: "2026-07-01", departDate: "2026-07-04" };
 
-  it("real plan: loads forkId-null Stops and hands them to the board", async () => {
+  it("loads the Trip's Stops and hands them to the board", async () => {
     stopFindManyMock.mockResolvedValue([ROW]);
     await renderPage();
     expect(stopFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tripId: "t1", forkId: null }, orderBy: { sortOrder: "asc" } }),
+      expect.objectContaining({ where: { tripId: "t1" }, orderBy: { sortOrder: "asc" } }),
     );
     expect(boardProps.planStops).toEqual([ROW]);
   });
@@ -184,7 +176,7 @@ describe("WishlistPage — old ?plan= links", () => {
   it("opens the real plan when the address carries an old ?plan= value", async () => {
     const props = { params: Promise.resolve({ tripId: "t1" }), searchParams: Promise.resolve({ plan: "fork-1" }) };
     render(await WishlistPage(props));
-    expect(stopFindManyMock).toHaveBeenCalledWith(expect.objectContaining({ where: { tripId: "t1", forkId: null } }));
+    expect(stopFindManyMock).toHaveBeenCalledWith(expect.objectContaining({ where: { tripId: "t1" } }));
   });
 });
 

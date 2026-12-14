@@ -1,7 +1,6 @@
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { readTripShell } from "@/lib/trip-shell-reads";
 import { tripTodayISO } from "@/lib/trip-today";
 import { addDays } from "@/lib/dates";
@@ -25,6 +24,6 @@ export const loadMoneyDueCount = cache(async (tripId: string): Promise<number> =
   const v = await loadSurpriseVisibility(tripId, user.id);
   const horizon = addDays(tripTodayISO(trip.stops, trip.homeTimezone), MONEY_DUE_WINDOW_DAYS);
   return db.cost.count({
-    where: { tripId, ...REAL_PLAN, paidAt: null, dueDate: { not: null, lte: horizon }, ...v.where.cost },
+    where: { tripId, paidAt: null, dueDate: { not: null, lte: horizon }, ...v.where.cost },
   });
 });

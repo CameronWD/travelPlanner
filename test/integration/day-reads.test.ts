@@ -9,10 +9,8 @@ import { buildDayModel } from "@/lib/day-view-model";
 const PLANNER = "it-dayreads-planner";
 const MEMBER = "it-dayreads-member";
 const TRIP_ID = "it-dayreads-trip";
-const FORK_ID = "it-dayreads-fork";
 const PORTO = "it-dayreads-porto";
 const SECRET = "it-dayreads-secret";
-const FORK_STOP = "it-dayreads-seville";
 const none = async () => null;
 
 describe.skipIf(process.env.INTEGRATION !== "1")("readDayRows (real Postgres)", () => {
@@ -22,15 +20,14 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readDayRows (real Postgres)", 
   });
 
   beforeEach(async () => {
-    await db.trip.deleteMany({ where: { id: TRIP_ID } }); // cascades members, forks, stops, items, stays, day titles
+    await db.trip.deleteMany({ where: { id: TRIP_ID } }); // cascades members, stops, items, stays, day titles
     await db.trip.create({
       data: {
-        id: TRIP_ID, name: "IT Day reads", homeCurrency: "AUD", createdById: PLANNER, forksEnabled: true, chaptersEnabled: true,
+        id: TRIP_ID, name: "IT Day reads", homeCurrency: "AUD", createdById: PLANNER, chaptersEnabled: true,
         startDate: "2027-06-01", endDate: "2027-06-07",
         members: { create: [{ userId: PLANNER, role: "owner" }, { userId: MEMBER, role: "member" }] },
       },
     });
-    await db.fork.create({ data: { id: FORK_ID, tripId: TRIP_ID, name: "IT Plan B", createdById: PLANNER } });
     await db.stop.createMany({
       data: [
         { id: PORTO, tripId: TRIP_ID, name: "IT Porto", timezone: "Europe/Lisbon", arriveDate: "2027-06-01", departDate: "2027-06-04", nights: 3, sortOrder: 0 },
@@ -39,7 +36,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readDayRows (real Postgres)", 
           id: SECRET, tripId: TRIP_ID, name: "IT Secret", timezone: "Europe/Lisbon", arriveDate: "2027-06-04", departDate: "2027-06-07", nights: 3, sortOrder: 1,
           surprisePlannerId: PLANNER, surpriseForIds: JSON.stringify([MEMBER]),
         },
-        { id: FORK_STOP, tripId: TRIP_ID, forkId: FORK_ID, name: "IT Seville", timezone: "Europe/Madrid", arriveDate: "2027-06-01", departDate: "2027-06-07", nights: 6, sortOrder: 0 },
       ],
     });
     await db.item.createMany({
@@ -51,7 +47,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readDayRows (real Postgres)", 
         { id: "it-dr-inside", tripId: TRIP_ID, stopId: SECRET, title: "IT Hidden spa", category: "ACTIVITY", date: "2027-06-05", sortOrder: 0 },
         { id: "it-dr-idea", tripId: TRIP_ID, title: "IT Port lodge tour", category: "FOOD", sortOrder: 0 },
         { id: "it-dr-todo", tripId: TRIP_ID, stopId: PORTO, title: "IT Livraria Lello", category: "SIGHTSEEING", sortOrder: 0 },
-        { id: "it-dr-fork", tripId: TRIP_ID, forkId: FORK_ID, stopId: FORK_STOP, title: "IT Flamenco", category: "NIGHTLIFE", date: "2027-06-02", sortOrder: 0 },
       ],
     });
     await db.accommodation.create({
@@ -76,7 +71,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readDayRows (real Postgres)", 
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
   });
 
-  it("the surprised member: the Stop's shell, a placeholder on the Item's day, nothing from inside, no Fork rows", async () => {
+  it("the surprised member: the Stop's shell, a placeholder on the Item's day, nothing from inside", async () => {
     const read = await readDayRows(TRIP_ID, MEMBER, none);
     if (typeof read === "string") throw new Error(read);
     const { rows } = read;
@@ -91,7 +86,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readDayRows (real Postgres)", 
     expect(rows.dayTitles.map((t) => t.title)).toEqual(["IT Tram day"]);
     expect(rows.wishlist.map((w) => w.id)).toEqual(["it-dr-idea"]);
     expect(rows.thingsToDo.map((t) => t.id)).toEqual(["it-dr-todo"]);
-    expect(JSON.stringify(rows)).not.toMatch(/Birthday dinner|Hidden spa|Secret villa|big reveal|Seville|Flamenco/);
+    expect(JSON.stringify(rows)).not.toMatch(/Birthday dinner|Hidden spa|Secret villa|big reveal/);
   });
 
   it("the planner sees inside, with their own Surprise's view for the badge", async () => {

@@ -28,7 +28,7 @@ describe("loadMoneyDueCount", () => {
     expect(await loadMoneyDueCount("t1")).toBe(3);
     expect(requireTripAccess).toHaveBeenCalledWith("t1");
     expect(count).toHaveBeenCalledWith({
-      where: { tripId: "t1", forkId: null, paidAt: null, dueDate: { not: null, lte: "2026-10-24" } },
+      where: { tripId: "t1", paidAt: null, dueDate: { not: null, lte: "2026-10-24" } },
     });
   });
   it("is 0 for a missing trip, without counting", async () => {

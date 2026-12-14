@@ -53,7 +53,6 @@ import { notFound } from "next/navigation";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { nightsOver, buildTrimPlan, buildDropCandidates, type FitStop } from "@/lib/make-it-fit";
 import { setStopNights, deleteStop } from "@/server/actions/stops";
 import { getTripProjection } from "@/lib/trip-projection-reads";
@@ -62,7 +61,7 @@ import { stopTracker } from "../reads/stop-changes";
 
 async function loadFitStops(tripId: string): Promise<FitStop[]> {
   return db.stop.findMany({
-    where: { tripId, ...REAL_PLAN },
+    where: { tripId },
     orderBy: { sortOrder: "asc" },
     select: { id: true, name: true, arriveDate: true, departDate: true, nights: true, pinned: true, sortOrder: true },
   });

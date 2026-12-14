@@ -15,7 +15,6 @@ import type { HoursSpan } from "@/lib/opening-hours";
 const OWNER = "it-narrow-owner";
 const MEMBER = "it-narrow-member";
 const TRIP_ID = "it-narrow-trip";
-const FORK_ID = "it-narrow-fork";
 const PORTO = "it-narrow-porto";
 const SECRET = "it-narrow-secret"; // Surprise Stop, hidden from MEMBER
 const TOUR = "it-narrow-tour"; // timed, Porto, 06-02
@@ -23,7 +22,6 @@ const MARKET = "it-narrow-market"; // untimed, Porto, 06-02
 const TRAIN = "it-narrow-train"; // dated 06-04 (the Changeover day), no Stop
 const TASTING = "it-narrow-tasting"; // undated thing to do under Porto
 const GIFT = "it-narrow-gift"; // Surprise Item in Porto on 06-03, hidden from MEMBER
-const FORK_ITEM = "it-narrow-fork-item";
 const CASA = "it-narrow-casa";
 const FLIGHT = "it-narrow-flight";
 const FAREWELL = "it-narrow-farewell"; // Porto's, on the Changeover day (R5)
@@ -44,12 +42,11 @@ describe.skipIf(process.env.INTEGRATION !== "1")("MCP narrow reads (real Postgre
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
     await db.trip.create({
       data: {
-        id: TRIP_ID, name: "IT Narrow", homeCurrency: "AUD", createdById: OWNER, forksEnabled: true,
+        id: TRIP_ID, name: "IT Narrow", homeCurrency: "AUD", createdById: OWNER,
         startDate: "2027-06-01", endDate: "2027-06-07", homeName: "Brisbane", homeTimezone: "Australia/Brisbane",
         members: { create: [{ userId: OWNER, role: "owner" }, { userId: MEMBER, role: "member" }] },
       },
     });
-    await db.fork.create({ data: { id: FORK_ID, tripId: TRIP_ID, name: "IT Plan B", createdById: OWNER } });
     await db.stop.createMany({
       data: [
         { id: PORTO, tripId: TRIP_ID, name: "IT Porto", countryCode: "pt", timezone: "Europe/Lisbon", arriveDate: "2027-06-01", departDate: "2027-06-04", nights: 3, sortOrder: 0, notes: "Port lodges" },
@@ -63,7 +60,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("MCP narrow reads (real Postgre
         { id: TRAIN, tripId: TRIP_ID, title: "IT Train", category: "GETTING_AROUND", date: "2027-06-04", startTime: "09:00", sortOrder: 2 },
         { id: TASTING, tripId: TRIP_ID, stopId: PORTO, title: "IT Tasting", category: "FOOD", sortOrder: 3 },
         { id: GIFT, tripId: TRIP_ID, stopId: PORTO, title: "IT Gift dinner", category: "FOOD", date: "2027-06-03", startTime: "19:00", sortOrder: 4, surprisePlannerId: OWNER, surpriseForIds: future, slotTime: "19:15", refundable: false },
-        { id: FORK_ITEM, tripId: TRIP_ID, forkId: FORK_ID, title: "IT Fork thing", category: "OTHER", date: "2027-06-02", sortOrder: 0 },
       ],
     });
     // The Changeover day's only Day title belongs to the arriving Stop.
@@ -126,8 +122,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("MCP narrow reads (real Postgre
     expect(stay).toMatchObject({ bookingState: "TO_BOOK", bookBy: null });
   });
 
-  it("a Fork's row, and a Surprise hidden from the caller, read as not found", async () => {
-    await expect(as(OWNER)(() => loadItemForMcp(FORK_ITEM))).rejects.toMatchObject(NOT_FOUND);
+  it("a Surprise hidden from the caller reads as not found", async () => {
     await expect(as(MEMBER)(() => loadStopForMcp(SECRET))).rejects.toMatchObject(NOT_FOUND);
     await expect(as(MEMBER)(() => loadItemForMcp(GIFT))).rejects.toMatchObject(NOT_FOUND);
     await expect(as(OWNER)(() => loadStopForMcp(SECRET))).resolves.toMatchObject({ id: SECRET, notes: "the secret" });
@@ -152,7 +147,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("MCP narrow reads (real Postgre
     const tour = day.timeline.find((e) => e.kind === "item" && e.item.id === TOUR);
     expect(tour).toMatchObject({ item: { bookingState: "TO_BOOK", bookBy: "2027-05-20" } });
     expect(JSON.stringify(day)).toContain("Be early");
-    expect(day.timeline.some((e) => e.kind === "item" && e.item.id === FORK_ITEM)).toBe(false);
   });
 
   it("get_day's legs, check-in, check-out and tonight carry the same Booking state as get_trip_plan's legs and stays", async () => {

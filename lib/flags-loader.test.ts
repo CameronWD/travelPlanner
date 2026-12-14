@@ -83,10 +83,10 @@ describe("loadFlags", () => {
     expect(db.trip.findUnique).not.toHaveBeenCalled();
   });
 
-  it("reads every Plan query on the real plan (forkId: null)", async () => {
+  it("reads every Plan query for the Trip", async () => {
     await loadFlags(TRIP_ID, "u1");
     for (const k of ["stop", "transport", "accommodation", "item"] as const) {
-      expect(db[k].findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID, forkId: null }) }));
+      expect(db[k].findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID }) }));
     }
   });
 
@@ -157,8 +157,8 @@ describe("loadFlags — Surprise (ADR 0051)", () => {
     await loadFlags(TRIP_ID, "u-viewer");
     expect(loadSurpriseVisibilityMock).toHaveBeenCalledWith(TRIP_ID, "u-viewer");
     expect(loadSurpriseVisibilityMock.mock.invocationCallOrder[0]).toBeLessThan(db.item.findMany.mock.invocationCallOrder[0]);
-    expect(db.accommodation.findMany.mock.calls[0][0].where).toEqual({ tripId: TRIP_ID, forkId: null, ...MARKER_WHERE.accommodation });
-    expect(db.item.findMany.mock.calls[0][0].where).toEqual({ tripId: TRIP_ID, forkId: null, ...MARKER_WHERE.item });
+    expect(db.accommodation.findMany.mock.calls[0][0].where).toEqual({ tripId: TRIP_ID, ...MARKER_WHERE.accommodation });
+    expect(db.item.findMany.mock.calls[0][0].where).toEqual({ tripId: TRIP_ID, ...MARKER_WHERE.item });
     expect(JSON.stringify(db.stop.findMany.mock.calls[0][0])).not.toContain("surpriseMarker");
     expect(JSON.stringify(db.transport.findMany.mock.calls[0][0])).not.toContain("surpriseMarker");
     // The hidden Stops reach detectFlags, so nothing about their inside is raised.
@@ -313,20 +313,10 @@ describe("loadFlagRows", () => {
     expect(db.stop.findMany).not.toHaveBeenCalled();
   });
 
-  it("scopes every plan read to the given Plan (forkId)", async () => {
-    await loadFlagRows(TRIP_ID, "u1", "fork-1");
-    for (const k of ["stop", "transport", "accommodation", "item"] as const) {
-      expect(db[k].findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID, forkId: "fork-1" }) }));
-    }
-  });
-
-  it("the same trip and viewer read the rows once; plan undefined and null share one entry", async () => {
+  it("the same trip and viewer read the rows once", async () => {
     await loadFlagRows(TRIP_ID, "u1");
-    await loadFlagRows(TRIP_ID, "u1", null);
     await loadFlagRows(TRIP_ID, "u1");
     expect(db.trip.findUnique).toHaveBeenCalledTimes(1);
-    await loadFlagRows(TRIP_ID, "u1", "fork-1");
-    expect(db.trip.findUnique).toHaveBeenCalledTimes(2);
   });
 
   it("reads as a Share link does when the viewer is null (the Review's restated Flags, spec 2026-10-17 R8/R9)", async () => {
@@ -338,7 +328,6 @@ describe("loadFlagRows", () => {
 
 describe("loadFlagRows — Surprise placeholders (TB-01 follow-up)", () => {
   const HIDDEN = placeholderItem({ id: "hid", stopId: "s1", date: "2026-01-03", startTime: "10:00", endTime: "12:00" });
-  const OTHER_PLAN = placeholderItem({ id: "fork-hid", forkId: "fork-9", stopId: "s1", date: "2026-01-04", startTime: "10:00", endTime: "11:00" });
   const STOP = { id: "s1", name: "Rome", lat: null, lng: null, timezone: "Europe/Rome", arriveDate: "2026-01-01", departDate: "2026-01-10", sortOrder: 0, nights: null, pinned: false };
   const VISIBLE = {
     id: "vis", stopId: "s1", title: "Lunch", category: "FOOD", date: "2026-01-03", startTime: "11:00", endTime: "13:00", lat: null, lng: null,
@@ -346,22 +335,17 @@ describe("loadFlagRows — Surprise placeholders (TB-01 follow-up)", () => {
   };
 
   beforeEach(() => {
-    loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ placeholders: [HIDDEN, OTHER_PLAN] }));
+    loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ placeholders: [HIDDEN] }));
     db.stop.findMany.mockResolvedValue([STOP]);
     db.item.findMany.mockResolvedValue([VISIBLE]);
   });
 
-  it("appends this plan's placeholders for hidden root Items, masked to a Flag row", async () => {
+  it("appends the placeholders for hidden root Items, masked to a Flag row", async () => {
     const rows = await loadFlagRows(TRIP_ID, "u-viewer");
     expect(rows?.items).toEqual([
       VISIBLE,
       { id: "hid", stopId: "s1", category: "OTHER", date: "2026-01-03", startTime: "10:00", endTime: "12:00", sortOrder: 0, lat: null, lng: null, endLat: null, endLng: null },
     ]);
-  });
-
-  it("only the placeholders of the Plan being read", async () => {
-    const rows = await loadFlagRows(TRIP_ID, "u-viewer", "fork-9");
-    expect(rows?.items.map((i) => i.id)).toEqual(["vis", "fork-hid"]);
   });
 
   it("the badge (flagsForRows) counts exactly what the Summary assembly counts", async () => {
@@ -386,7 +370,7 @@ describe("loadFlagRows — Surprise placeholders (TB-01 follow-up)", () => {
       transports: [],
       accommodations: [STAY],
       // readPlan hands Summary its Items with the hours already parsed.
-      items: mergePlanItems([VISIBLE, { ...CLOSED, openingHours: closedHours }] as never, v, null) as never,
+      items: mergePlanItems([VISIBLE, { ...CLOSED, openingHours: closedHours }] as never, v) as never,
       tripStart: BASE_TRIP.startDate,
       tripEnd: BASE_TRIP.endDate,
       projection,

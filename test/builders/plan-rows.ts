@@ -16,7 +16,6 @@ export function planRows(o: Partial<PlanRows> = {}): PlanRows {
   const f = datedTripFixture();
   return {
     trip: { ...f.trip, members: [], stops: f.stops.map((s) => ({ id: s.id, sortOrder: s.sortOrder, timezone: s.timezone, arriveDate: s.arriveDate, departDate: s.departDate })) } as never,
-    plan: null,
     visibility: NO_SURPRISES,
     stops: f.stops.map((s) => ({ ...s, surprise: null })),
     transports: f.transports,

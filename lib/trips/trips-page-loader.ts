@@ -5,7 +5,6 @@
  */
 import { db } from "@/lib/db";
 import { tripPath } from "@/lib/trip-path";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { orderPlanStops } from "@/lib/plan-order";
 import { nightsBetween, todayISO } from "@/lib/dates";
 import { tripTodayISO } from "@/lib/trip-today";
@@ -61,11 +60,10 @@ export async function loadTripsPage(userId: string, today?: string): Promise<Tri
             id: true, slug: true, name: true, startDate: true, endDate: true, roughMonth: true, createdAt: true,
             coverImageKey: true, coverFocalX: true, coverFocalY: true, homeLat: true, homeLng: true, homeTimezone: true,
             stops: {
-              where: REAL_PLAN,
               orderBy: { sortOrder: "asc" },
               select: { id: true, name: true, lat: true, lng: true, arriveDate: true, departDate: true, nights: true, pinned: true, sortOrder: true, timezone: true, countryCode: true },
             },
-            transports: { where: REAL_PLAN, orderBy: { sortOrder: "asc" }, select: { fromStopId: true, toStopId: true, depAt: true, arrAt: true } },
+            transports: { orderBy: { sortOrder: "asc" }, select: { fromStopId: true, toStopId: true, depAt: true, arrAt: true } },
           },
         },
       },

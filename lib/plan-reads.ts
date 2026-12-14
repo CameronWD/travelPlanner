@@ -3,7 +3,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { PLAN_PLACEMENT_WHERE, planScope, type PlanId } from "@/lib/plan-scope";
+import { PLAN_PLACEMENT_WHERE } from "@/lib/plan-scope";
 import { orderPlanStops } from "@/lib/plan-order";
 import { readTripShell, type TripHeader } from "@/lib/trip-shell-reads";
 import {
@@ -38,7 +38,6 @@ export type PlanViewer = string | null;
 const PLAN_STOP_SELECT = {
   id: true,
   tripId: true,
-  forkId: true,
   name: true,
   country: true,
   countryCode: true,
@@ -98,7 +97,6 @@ const PLAN_TRANSPORT_SELECT = {
 export const PLAN_ACCOMMODATION_SELECT = {
   id: true,
   tripId: true,
-  forkId: true,
   stopId: true,
   name: true,
   address: true,
@@ -120,7 +118,6 @@ export const PLAN_ACCOMMODATION_SELECT = {
 const PLAN_ITEM_SELECT = {
   id: true,
   tripId: true,
-  forkId: true,
   title: true,
   category: true,
   date: true,
@@ -207,16 +204,15 @@ type PlanCostRow = Prisma.CostGetPayload<{ select: typeof COST_SELECT }>;
 type PlanChapterRow = Prisma.ChapterGetPayload<{ select: typeof PLAN_CHAPTER_SELECT }>;
 
 export type PlanRows = {
-  /** The cached Trip shell; its `stops` are always the real plan's dated Stops, even when `plan` is a Fork — use `stops` below for this Plan. */
+  /** The cached Trip shell; its `stops` are the dated Stops only — use `stops` below for every Stop of the Plan. */
   trip: TripHeader;
-  plan: PlanId;
   visibility: SurpriseVisibility;
   /** Every Stop of the Plan (dated and rough), plan order, hidden Stops masked (notes null), `surprise` attached. */
   stops: PlanStopRow[];
   transports: PlanTransportRow[];
   /** Only what the viewer may see (v.where.accommodation). */
   accommodations: PlanAccommodationRow[];
-  /** Only what the viewer may see, plus one placeholder per hidden root Item of THIS plan. */
+  /** Only what the viewer may see, plus one placeholder per hidden root Item. */
   items: PlanItemRow[];
   /**
    * Unfiltered: hidden Costs stay in totals (callers pass `visibility.hiddenOwnerIds` to the budget).
@@ -247,16 +243,16 @@ export function maskPlanStops<T extends { id: string; notes?: string | null }>(
 
 /**
  * Everything a page needs to render one Plan, read once per request (React
- * cache, keyed on three primitives so identity is stable). Does NOT check
+ * cache, keyed on two primitives so identity is stable). Does NOT check
  * access — callers call requireTripAccess first (every page already does).
  * A missing or Recently deleted Trip is notFound.
  */
-export const readPlan: (tripId: string, viewer: PlanViewer, plan: PlanId) => Promise<PlanRows> = cache(
-  async (tripId: string, viewer: PlanViewer, plan: PlanId): Promise<PlanRows> => {
+export const readPlan: (tripId: string, viewer: PlanViewer) => Promise<PlanRows> = cache(
+  async (tripId: string, viewer: PlanViewer): Promise<PlanRows> => {
     const [trip, v] = await Promise.all([readTripShell(tripId), loadSurpriseVisibility(tripId, viewer)]);
     if (!trip || trip.deletedAt) notFound();
 
-    const scope = { tripId, ...planScope(plan) };
+    const scope = { tripId };
     const [stopRows, transports, accommodations, itemRows, costs, exchangeRates, chapters, budgetItems, budgetAccommodations] =
       await Promise.all([
         db.stop.findMany({ where: scope, orderBy: { sortOrder: "asc" }, select: PLAN_STOP_SELECT }),
@@ -295,7 +291,6 @@ export const readPlan: (tripId: string, viewer: PlanViewer, plan: PlanId) => Pro
 
     return {
       trip,
-      plan,
       visibility: v,
       stops: orderPlanStops(maskPlanStops(stopRows, v)),
       transports: transports as PlanTransportRow[],
@@ -305,7 +300,6 @@ export const readPlan: (tripId: string, viewer: PlanViewer, plan: PlanId) => Pro
           Omit<(typeof itemRows)[number], "openingHours" | "tryList"> & { openingHours: OpeningHours | null; tryList: TryList | null }
         >[],
         v,
-        plan,
       ),
       costs,
       exchangeRates,

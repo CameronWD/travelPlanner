@@ -68,7 +68,7 @@ export default async function BudgetPage({
   const { user } = await requireTripAccess(tripId);
 
   // Every Plan row in one read, the viewer's Surprises applied (ADR 0072).
-  const planRows = await readPlan(tripId, user.id, null);
+  const planRows = await readPlan(tripId, user.id);
   const trip = planRows.trip;
   const slug = trip.slug ?? tripId;
   const members = trip.members.map((m) => m.user);

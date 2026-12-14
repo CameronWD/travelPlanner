@@ -12,7 +12,6 @@
  * Callers start the tracker only after their own access check.
  */
 import { db } from "@/lib/db";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { loadStopForMcp, readMcpStops } from "./entities";
 import type { McpStop } from "./plan-shapes";
 
@@ -28,7 +27,7 @@ export interface StopSnapshot {
 const COMPARED = Object.keys(SNAPSHOT_SELECT) as (keyof StopSnapshot)[];
 
 async function snapshotPlanStops(tripId: string): Promise<StopSnapshot[]> {
-  return db.stop.findMany({ where: { tripId, ...REAL_PLAN }, orderBy: { sortOrder: "asc" }, select: SNAPSHOT_SELECT });
+  return db.stop.findMany({ where: { tripId }, orderBy: { sortOrder: "asc" }, select: SNAPSHOT_SELECT });
 }
 
 /** Ids in `after` (its order) whose snapshot differs from `before`, or that are new. */

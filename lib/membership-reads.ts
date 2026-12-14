@@ -1,6 +1,5 @@
 import { cache } from "react";
 import { db } from "@/lib/db";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { reconcilePendingInvites } from "@/lib/reconcile-invites";
 
 /**
@@ -27,7 +26,7 @@ export const readMemberTrips = cache(async (userId: string, email: string | null
           createdAt: true,
           homeTimezone: true,
           stops: {
-            where: { ...REAL_PLAN, arriveDate: { not: null } },
+            where: { arriveDate: { not: null } },
             orderBy: { sortOrder: "asc" },
             select: { id: true, sortOrder: true, timezone: true, arriveDate: true, departDate: true },
           },

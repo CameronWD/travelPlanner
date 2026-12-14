@@ -143,7 +143,7 @@ const scenario: {
   visibility: ReturnType<typeof hiddenVisibility>;
 } = { trip: BASE_TRIP, stops: [], transports: [], items: [], costs: [], chapters: [], visibility: NO_SURPRISES };
 
-function rowsFor(plan: string | null) {
+function rowsFor() {
   const v = scenario.visibility;
   const flat = scenario.stops.map((st) => {
     const rest: StopRow = { ...st };
@@ -152,12 +152,11 @@ function rowsFor(plan: string | null) {
   });
   return planRows({
     trip: scenario.trip as never,
-    plan,
     visibility: v,
     stops: maskPlanStops(flat, v) as never,
     transports: scenario.transports as never,
     accommodations: scenario.stops.flatMap((st) => st.accommodations ?? []) as never,
-    items: mergePlanItems(scenario.items, v, plan) as never,
+    items: mergePlanItems(scenario.items, v) as never,
     costs: scenario.costs as never,
     chapters: scenario.chapters as never,
   });
@@ -172,7 +171,7 @@ beforeEach(() => {
   scenario.costs = [];
   scenario.chapters = [];
   scenario.visibility = NO_SURPRISES;
-  readPlanMock.mockImplementation(async (_tripId: string, _viewer: string | null, plan: string | null) => rowsFor(plan));
+  readPlanMock.mockImplementation(async () => rowsFor());
   readTripShellMock.mockImplementation(async () => scenario.trip);
   mockDb.attachment.findMany.mockResolvedValue([]);
   mockDb.note.findMany.mockResolvedValue([]);
@@ -528,7 +527,7 @@ describe("Plan page with stops (LA-038)", () => {
     await renderPlan();
 
     expect(mockDb.dayTitle.findMany).toHaveBeenCalledWith({
-      where: { stop: { tripId: "trip-1", forkId: null } },
+      where: { stop: { tripId: "trip-1" } },
       select: { stopId: true, dayIndex: true, title: true },
     });
     expect(itineraryManagerCapture.props?.dayTitles).toEqual({
@@ -560,7 +559,7 @@ describe("Plan page — old ?plan= links", () => {
 
     expect(withOld).toEqual(without);
     expect(withOld).toEqual(["s1"]);
-    for (const [, , plan] of readPlanMock.mock.calls) expect(plan).toBeNull();
+    for (const call of readPlanMock.mock.calls) expect(call).toHaveLength(2);
     expect(JSON.stringify(mockDb.dayTitle.findMany.mock.calls)).not.toContain("old-fork-id");
   });
 });
@@ -612,7 +611,6 @@ describe("Plan page — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
       hiddenStopIds: ["s1"],
       placeholders: [
         placeholderItem({ id: "i-real-plan", stopId: "s2", date: "2026-01-06", startTime: "19:00" }),
-        placeholderItem({ id: "i-fork", stopId: "s2", date: "2026-01-06", forkId: "fork-1" }),
       ],
     });
   }
@@ -621,7 +619,7 @@ describe("Plan page — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
     surprised();
     await renderPlan();
     // The visibility now comes inside the PlanRows, so every filtered read waits for readPlan.
-    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "owner-1", null);
+    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "owner-1");
     expectAccessCheckedBeforeWrite(readPlanMock, mockDb.attachment.findMany);
     expectAccessCheckedBeforeWrite(readPlanMock, mockDb.note.findMany);
   });
@@ -652,7 +650,7 @@ describe("Plan page — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
 
     const dayItems = itineraryManagerCapture.props!.dayItemsByStopId as Map<string, Array<{ id: string; title: string; surprise: unknown }>>;
     const florence = dayItems.get("s2")!;
-    expect(florence.map((i) => i.id)).toEqual(["i-real-plan"]); // the Fork's placeholder stays in its Fork
+    expect(florence.map((i) => i.id)).toEqual(["i-real-plan"]);
     expect(florence[0]).toMatchObject({ title: "Surprise", category: "OTHER", surprise: SURPRISED_VIEW });
     expect(dayItems.get("s1")!.find((i) => i.id === "i-real")).toMatchObject({ surprise: null });
   });

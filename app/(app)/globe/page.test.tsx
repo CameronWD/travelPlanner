@@ -41,7 +41,7 @@ describe("/globe", () => {
       select: { id: true },
     });
     expect(stopFind).toHaveBeenCalledWith(expect.objectContaining({
-      where: { tripId: "t9", forkId: null, lat: { not: null }, lng: { not: null } },
+      where: { tripId: "t9", lat: { not: null }, lng: { not: null } },
       orderBy: { sortOrder: "asc" },
     }));
     expect(viewProps).toHaveBeenCalledWith(expect.objectContaining({ arrival: { tripId: "t9", pins: [{ id: "s1", name: "Kyoto", lat: 35.01, lng: 135.77 }] } }));

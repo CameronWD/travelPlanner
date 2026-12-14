@@ -52,7 +52,6 @@ function liveStopRow(overrides: Partial<Record<string, unknown>> = {}) {
 function liveItemRow(overrides: Partial<Record<string, unknown>> = {}) {
   return {
     id: "item-x",
-    forkId: null,
     stopId: null,
     date: "2026-06-20",
     startTime: "09:00",
@@ -196,7 +195,6 @@ describe("loadSurpriseVisibility", () => {
     expect(p).toMatchObject({
       id: "item-x",
       tripId: TRIP_ID,
-      forkId: null,
       stopId: null,
       date: "2026-06-20",
       startTime: "09:00",

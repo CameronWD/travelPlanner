@@ -221,16 +221,16 @@ describe("readReminderAboutOptions", () => {
 
     expect(requireTripAccessMock).toHaveBeenCalledWith(TRIP_ID);
     expect(stopFindManyMock).toHaveBeenCalledWith({
-      where: { tripId: TRIP_ID, forkId: null, id: { notIn: ["s-secret"] } },
+      where: { tripId: TRIP_ID, id: { notIn: ["s-secret"] } },
       orderBy: { sortOrder: "asc" },
       select: { id: true, name: true },
     });
     expect(itemFindManyMock).toHaveBeenCalledWith({
-      where: { tripId: TRIP_ID, forkId: null, ...MARKER_WHERE.item },
+      where: { tripId: TRIP_ID, ...MARKER_WHERE.item },
       orderBy: [{ date: "asc" }, { sortOrder: "asc" }],
       select: { id: true, title: true },
     });
-    expect(transportFindManyMock).toHaveBeenCalledWith(expect.objectContaining({ where: { tripId: TRIP_ID, forkId: null }, orderBy: { sortOrder: "asc" } }));
+    expect(transportFindManyMock).toHaveBeenCalledWith(expect.objectContaining({ where: { tripId: TRIP_ID }, orderBy: { sortOrder: "asc" } }));
     expect(out).toEqual({
       stops: [{ id: "s1", name: "Lyon" }],
       items: [{ id: "i1", title: "Bouchon" }],

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * unticked event types from the serialized calendar body.
  */
 
-// The Plan rows come from one `readPlan(tripId, null, null)` call (Task 17),
+// The Plan rows come from one `readPlan(tripId, null)` call (Task 17),
 // mocked here with the PlanRows a real call would have produced for each
 // scenario. readPlan's own masking / placeholder / query-shape behaviour
 // (Surprise fragments, selects) is pinned in lib/plan-reads.test.ts; this file
@@ -59,7 +59,7 @@ beforeEach(() => {
     planRows({
       visibility: plan.visibility,
       stops: plan.stops.map((st) => ({ surprise: null, ...st })) as never,
-      items: mergePlanItems(plan.items as { id: string }[], plan.visibility, null) as never,
+      items: mergePlanItems(plan.items as { id: string }[], plan.visibility) as never,
       transports: plan.transports as never,
       accommodations: plan.accommodations as never,
     }),
@@ -533,11 +533,11 @@ describe("GET /api/calendar/[token] — Surprise (CONTEXT.md \"Surprise\", ADR 0
   const ALL_ON = { includeTransport: true, includeAccommodation: true, includeActivities: true };
 
   /**
-   * The PlanRows readPlan(trip-1, null, null) hands back for a surprised
+   * The PlanRows readPlan(trip-1, null) hands back for a surprised
    * public viewer: the hidden Accommodation is already filtered out (its
    * `v.where.accommodation` fragment), and the hidden Items come back as
-   * placeholders merged by the real `mergePlanItems` (so the Fork's one is
-   * dropped and the undated one is kept for the route to filter).
+   * placeholders merged by the real `mergePlanItems` (the undated one is kept
+   * for the route to filter).
    */
   function surprised() {
     seedRows();
@@ -547,17 +547,16 @@ describe("GET /api/calendar/[token] — Surprise (CONTEXT.md \"Surprise\", ADR 0
         hiddenStopIds: ["stop-secret"],
         placeholders: [
           placeholderItem({ id: "item-secret", stopId: "stop-1", date: "2026-07-02", startTime: "19:30", endTime: "21:00" }),
-          placeholderItem({ id: "item-fork", stopId: "stop-1", date: "2026-07-02", forkId: "fork-1" }),
           placeholderItem({ id: "item-undated", stopId: "stop-1", date: null }),
         ],
       }),
     );
   }
 
-  it("reads the real plan as the public: readPlan with no viewer and no Fork", async () => {
+  it("reads the real plan as the public: readPlan with no viewer", async () => {
     surprised();
     await getBody(ALL_ON);
-    expect(readPlanMock).toHaveBeenCalledWith("trip-1", null, null);
+    expect(readPlanMock).toHaveBeenCalledWith("trip-1", null);
   });
 
   it("a hidden accommodation produces no VEVENT", async () => {
@@ -580,7 +579,6 @@ describe("GET /api/calendar/[token] — Surprise (CONTEXT.md \"Surprise\", ADR 0
     // 19:30 Paris summer time is 17:30 UTC.
     expect(secret[0]).toContain("DTSTART:20260702T173000Z");
     expect(secret[0]).not.toContain("LOCATION");
-    expect(body).not.toContain("item-fork");
     expect(body).not.toContain("item-undated");
   });
 

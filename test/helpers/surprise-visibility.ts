@@ -28,7 +28,6 @@ export const MARKER_WHERE = {
 export function placeholderItem(o: Partial<PlaceholderItem> & { id: string }): PlaceholderItem {
   return {
     tripId: "trip-1",
-    forkId: null,
     stopId: null,
     date: null,
     startTime: null,

@@ -1,7 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { orderPlanStops } from "@/lib/plan-order";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import type { SurpriseVisibility } from "@/lib/surprise-visibility";
 import { tripCurrencies } from "@/lib/money/trip-currencies";
 
@@ -12,7 +11,7 @@ export async function loadTripCurrencies(
 ): Promise<string[]> {
   const [stops, costs] = await Promise.all([
     db.stop.findMany({
-      where: { tripId, ...REAL_PLAN, id: { notIn: v.hiddenStopIds } },
+      where: { tripId, id: { notIn: v.hiddenStopIds } },
       orderBy: { sortOrder: "asc" },
       select: { id: true, countryCode: true, arriveDate: true, departDate: true, sortOrder: true },
     }),

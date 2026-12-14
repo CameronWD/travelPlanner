@@ -38,7 +38,7 @@ describe("stopTracker", () => {
     await t.start("trip-1");
     expect(await t.stopAndShifted("a")).toEqual({ stop: { id: "a" }, shifted: [{ id: "b", shell: true }] });
     expect(readMcpStops).toHaveBeenCalledWith("trip-1", ["b"]);
-    expect(stopFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: { tripId: "trip-1", forkId: null } }));
+    expect(stopFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: { tripId: "trip-1" } }));
   });
 
   it("changed() reads every Stop the write changed", async () => {

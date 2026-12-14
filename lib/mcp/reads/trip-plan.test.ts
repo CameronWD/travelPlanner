@@ -184,13 +184,13 @@ describe("loadTripPlanForMcp", () => {
     }
   });
 
-  it("scopes every query to the real plan (forkId: null)", async () => {
+  it("scopes every query to the Trip", async () => {
     await loadTripPlanForMcp(TRIP_ID);
-    expect(stopFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }));
-    expect(transportFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }));
-    expect(chapterFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }));
+    expect(stopFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID }) }));
+    expect(transportFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID }) }));
+    expect(chapterFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID }) }));
     for (const call of itemFindMany.mock.calls) {
-      expect(call[0].where).toEqual(expect.objectContaining({ forkId: null }));
+      expect(call[0].where).toEqual(expect.objectContaining({ tripId: TRIP_ID }));
     }
   });
 

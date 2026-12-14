@@ -3,7 +3,6 @@ import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { requireTripAccess } from "@/lib/guards";
 import { isAdminEmail } from "@/lib/admin";
 import { listShareLinks } from "@/server/actions/share";
@@ -75,10 +74,6 @@ export default async function SettingsPage({
   const isOwner = membership.role === "owner";
   const canManageTrip = isOwner || isAdminEmail(user.email);
 
-  // Policy (not a BND-2 spelling exemption): this dated view deliberately
-  // always shows the real plan and ignores `?plan=` — see
-  // docs/archive/architecture-sitrep-2026-09-22.md. Never wire in a variable plan here.
-
   const trip = await db.trip.findUnique({
     where: { id: tripId },
     select: {
@@ -135,7 +130,7 @@ export default async function SettingsPage({
     // query entirely rather than fetch-then-discard.
     trip.chaptersEnabled
       ? db.chapter.findMany({
-          where: { tripId, ...REAL_PLAN },
+          where: { tripId },
           orderBy: { startDate: "asc" },
           select: {
             id: true,

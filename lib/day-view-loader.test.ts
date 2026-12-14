@@ -344,7 +344,7 @@ describe("getDays — one day", () => {
     expect(d.weatherInput).toEqual({ lat: STRASBOURG.lat, lng: STRASBOURG.lng, timezone: "Europe/Paris" });
 
     expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tripId: TRIP_ID, forkId: null } }),
+      expect.objectContaining({ where: { tripId: TRIP_ID } }),
     );
 
     expect(d.strip.dates).toHaveLength(36);
@@ -447,7 +447,7 @@ describe("getDays — one day", () => {
     expect(d.freeForm).toBe(true);
     expect(itemFindManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tripId: TRIP_ID, forkId: null, stopId: { not: null }, date: null }),
+        where: expect.objectContaining({ tripId: TRIP_ID, stopId: { not: null }, date: null }),
       }),
     );
     expect(d.ideas.rows.map((r) => r.id)).toEqual(["t-cathedral", "t-market", "w-petite"]);
@@ -704,7 +704,6 @@ describe("getDays — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
         hiddenStopIds: [STRASBOURG.id],
         placeholders: [
           placeholderItem({ id: "i-dinner", stopId: COLMAR.id, date: "2026-12-14", startTime: "19:30" }),
-          placeholderItem({ id: "i-fork", stopId: COLMAR.id, date: "2026-12-14", forkId: "fork-1" }),
         ],
       }),
     );

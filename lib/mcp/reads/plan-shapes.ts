@@ -477,7 +477,7 @@ export function withPlaceholders(
   return [
     ...scheduled.map((i) => ({ ...withTryList(withOpeningHours(i)), surprise: v.views.items.get(i.id) ?? null })),
     ...v.placeholderItems
-      .filter((p) => p.forkId === null && p.date !== null)
+      .filter((p) => p.date !== null)
       .map((p) => ({
         id: p.id, title: p.title, category: p.category, date: p.date, startTime: p.startTime, endTime: p.endTime,
         address: p.address, link: p.link, booking: p.booking, notes: p.notes, stopId: p.stopId,

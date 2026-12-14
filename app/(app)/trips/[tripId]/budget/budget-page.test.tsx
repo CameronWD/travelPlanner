@@ -88,11 +88,10 @@ const ONE_COST = [
 ];
 const TRIP = TRIP_BASE;
 
-function rowsFor(plan: string | null) {
+function rowsFor() {
   const v = (scenario.visibility ?? NO_SURPRISES) as typeof NO_SURPRISES;
   return planRows({
     trip: scenario.trip as never,
-    plan,
     visibility: v,
     stops: maskPlanStops(scenario.stops as { id: string }[], v) as never,
     transports: [],
@@ -120,14 +119,14 @@ beforeEach(() => {
   scenario.budgetItems = [];
   scenario.budgetAccommodations = [];
   scenario.visibility = NO_SURPRISES;
-  readPlanMock.mockImplementation(async (_tripId: string, _viewer: string | null, plan: string | null) => rowsFor(plan));
+  readPlanMock.mockImplementation(async () => rowsFor());
 });
 
 describe("Money page — reads the Plan once (buildBudgetFromRows takes the rows readPlan handed back)", () => {
   it("calls readPlan exactly once per render, for this viewer", async () => {
     await renderPage();
     expect(readPlanMock).toHaveBeenCalledTimes(1);
-    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "u1", null);
+    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "u1");
   });
 });
 
@@ -182,7 +181,7 @@ describe("Money page — plan scoping", () => {
 
   it("ignores an old ?plan= value and reads the real plan", async () => {
     await renderPage({ plan: "fork-9" });
-    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "u1", null);
+    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "u1");
     expect(screen.getByTestId("to-pay-panel")).toBeInTheDocument();
   });
 });
@@ -348,7 +347,7 @@ describe("Money page — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
   it("reads the Plan for this viewer and passes its hiddenOwnerIds through as surpriseOwnerIds", async () => {
     surprised();
     await renderPage();
-    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "u1", null);
+    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "u1");
     expect(vi.mocked(buildBudget)).toHaveBeenCalledWith(expect.objectContaining({ surpriseOwnerIds: ["cost-hidden-owner"] }));
   });
 

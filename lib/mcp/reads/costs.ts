@@ -10,7 +10,6 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { convertCostToHome, effectiveCategory, withPaidRates, type BudgetCost } from "@/lib/money/budget";
 import { formatMinor } from "@/lib/money/money";
 import { receivedRefundMinor } from "@/lib/money/refund";
@@ -72,7 +71,7 @@ export async function readMcpCosts(
   const [trip, rawCosts, exchangeRates, stops, items] = await Promise.all([
     db.trip.findUnique({ where: { id: tripId }, select: { homeCurrency: true, homeTimezone: true } }),
     db.cost.findMany({
-      where: { tripId, ...REAL_PLAN, ...where, ...v.where.cost },
+      where: { tripId, ...where, ...v.where.cost },
       orderBy: { createdAt: "asc" },
       select: {
         id: true,
@@ -93,8 +92,8 @@ export async function readMcpCosts(
       },
     }),
     db.exchangeRate.findMany({ where: { tripId }, select: { base: true, quote: true, rate: true } }),
-    db.stop.findMany({ where: { tripId, ...REAL_PLAN }, orderBy: { sortOrder: "asc" }, select: { id: true, sortOrder: true, timezone: true, arriveDate: true, departDate: true } }),
-    db.item.findMany({ where: { tripId, ...REAL_PLAN }, select: { id: true, category: true } }),
+    db.stop.findMany({ where: { tripId }, orderBy: { sortOrder: "asc" }, select: { id: true, sortOrder: true, timezone: true, arriveDate: true, departDate: true } }),
+    db.item.findMany({ where: { tripId }, select: { id: true, category: true } }),
   ]);
 
   const homeCurrency = trip?.homeCurrency ?? "AUD";

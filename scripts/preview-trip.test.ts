@@ -11,7 +11,7 @@ function fixture(): SourceSnapshot {
     deletedAt: null, createdAt: when("2026-01-01T00:00:00Z"), updatedAt: when("2026-01-02T00:00:00Z"),
   };
   const stop = {
-    id: "stop1", tripId: "trip1", forkId: null, name: "Paris", country: "France", countryCode: "FR", region: null,
+    id: "stop1", tripId: "trip1", name: "Paris", country: "France", countryCode: "FR", region: null,
     placeId: null, lat: 48.85, lng: 2.35, timezone: "Europe/Paris", arriveDate: "2026-12-20", departDate: "2026-12-23",
     nights: 3, sortOrder: 0, pinned: false, chapterId: null, chapterSortOrder: 0, notes: null, localTravelMode: null,
     surprisePlannerId: null, surpriseForIds: null, surpriseRevealedAt: null,
@@ -24,12 +24,12 @@ function fixture(): SourceSnapshot {
     surprisePlannerId: "u1", surpriseForIds: "u2", surpriseRevealedAt: null,
   };
   const transport = {
-    id: "tr1", tripId: "trip1", forkId: null, mode: "FLIGHT", fromStopId: null, toStopId: "stop1", anchorStopId: null,
+    id: "tr1", tripId: "trip1", mode: "FLIGHT", fromStopId: null, toStopId: "stop1", anchorStopId: null,
     depAt: when("2026-12-19T22:30:00Z"), arrAt: when("2026-12-20T07:10:00Z"), bookBy: null, sortOrder: 0,
     createdAt: when("2026-01-01T00:00:00Z"), updatedAt: when("2026-01-01T00:00:00Z"),
   };
   const cost = {
-    id: "c1", tripId: "trip1", forkId: null, ownerType: "OTHER", ownerId: null, costMinor: 123456, currency: "EUR", rateToHome: 1.6,
+    id: "c1", tripId: "trip1", ownerType: "OTHER", ownerId: null, costMinor: 123456, currency: "EUR", rateToHome: 1.6,
     paidAt: when("2026-02-01T10:00:00Z"), refundedAt: null, dueDate: null,
     createdAt: when("2026-01-01T00:00:00Z"), updatedAt: when("2026-01-01T00:00:00Z"),
   };

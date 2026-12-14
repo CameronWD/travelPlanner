@@ -50,23 +50,15 @@ beforeEach(() => {
 });
 
 describe("loadBudget", () => {
-  it("asks the visibility loader for this viewer, no forkId", async () => {
+  it("asks the visibility loader for this viewer", async () => {
     await loadBudget(TRIP_ID, VIEWER);
     expect(loadSurpriseVisibility).toHaveBeenCalledWith(TRIP_ID, VIEWER);
   });
 
-  it("passes forkId through to every plan-scoped query when given one", async () => {
-    await loadBudget(TRIP_ID, VIEWER, "fork-9");
-    for (const k of ["cost", "item", "accommodation", "transport"] as const) {
-      expect(db[k].findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID, forkId: "fork-9" }) }));
-    }
-    expect(db.stop.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID, forkId: "fork-9" }) }));
-  });
-
-  it("defaults every plan-scoped query to the real plan (forkId: null)", async () => {
+  it("scopes every plan-scoped query to the Trip", async () => {
     await loadBudget(TRIP_ID, VIEWER);
     for (const k of ["cost", "stop", "item", "accommodation", "transport"] as const) {
-      expect(db[k].findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }));
+      expect(db[k].findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID }) }));
     }
   });
 

@@ -12,7 +12,7 @@ import { notFound } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireRowAccess, requireTripAccess } from "@/lib/guards";
-import { REAL_PLAN, WISHLIST_IDEA_WHERE } from "@/lib/plan-scope";
+import { WISHLIST_IDEA_WHERE } from "@/lib/plan-scope";
 import { sortChecklist } from "@/lib/checklists";
 import { packingVisibleWhere, type PackingViewer } from "@/lib/packing-access";
 import { loadPackingViewer } from "@/lib/packing-viewer";
@@ -105,7 +105,7 @@ export async function loadWishlistIdeaForMcp(itemId: string): Promise<McpIdea> {
   const { user } = await requireTripAccess(tripId);
   const v = await loadSurpriseVisibility(tripId, user.id);
   const row = await db.item.findFirst({
-    where: { id: itemId, tripId, ...REAL_PLAN, ...WISHLIST_IDEA_WHERE, ...v.where.item },
+    where: { id: itemId, tripId, ...WISHLIST_IDEA_WHERE, ...v.where.item },
     select: WISHLIST_IDEA_SELECT,
   });
   if (!row) notFound();

@@ -114,7 +114,7 @@ describe("snack loader", () => {
     const [a, b, c] = await loadSnacks("t1", "cam");
 
     expect(stopFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tripId: "t1", forkId: null, arriveDate: { not: null } } }),
+      expect.objectContaining({ where: { tripId: "t1", arriveDate: { not: null } } }),
     );
     expect(a.stop).toEqual({ id: "salzburg", name: "Salzburg" });
     expect(a.stopOptions).toEqual([]);
