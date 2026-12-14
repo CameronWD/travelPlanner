@@ -9,7 +9,6 @@ import { requireOutsideSurprise } from "@/lib/surprise-guard";
 import { entityLabel } from "@/lib/activity";
 import { type ActionResult, validationResult } from "@/lib/action-result";
 import { revalidateTrip } from "@/lib/revalidate";
-import { WHAT_IF_PLANS_HIDDEN } from "@/lib/what-if";
 
 /**
  * ARCH-TEN-9: targetType → RowKind for the four kinds requireRowAccess
@@ -120,10 +119,8 @@ export async function addNote(
  */
 export async function deleteNote(noteId: string): Promise<NoteActionResult> {
   const note = await requireNoteAccess(noteId);
-  if (WHAT_IF_PLANS_HIDDEN) {
-    const target = await forkOfNoteTarget(note.targetType, note.targetId);
-    if (target?.forkId) notFound();
-  }
+  const target = await forkOfNoteTarget(note.targetType, note.targetId);
+  if (target?.forkId) notFound();
 
   await db.note.delete({ where: { id: noteId } });
   await recordActivity({ tripId: note.tripId, verb: "DELETED", entityType: "NOTE", entityId: noteId, entityLabel: "note", surpriseOf: note.surpriseOf });

@@ -32,7 +32,7 @@ import {
 } from "@/lib/validations/trip";
 import { type ActionResult, fail, formFail, validationResult } from "@/lib/action-result";
 import { applyPatch, type Patch } from "@/lib/patch";
-import { REAL_PLAN, WHAT_IF_PLANS_HIDDEN } from "@/lib/plan-scope";
+import { REAL_PLAN } from "@/lib/plan-scope";
 import { revalidateTrip, revalidateTripsList } from "@/lib/revalidate";
 
 export type CreateTripResult = ActionResult<{ tripId: string; href: Route }>;
@@ -856,45 +856,6 @@ export async function setPackingListsOpen(tripId: string, open: boolean): Promis
 
   revalidateTrip(tripId, "trip");
   revalidateTrip(tripId, "lists");
-
-  return { success: true };
-}
-
-// ---------------------------------------------------------------------------
-// setForksEnabled
-// ---------------------------------------------------------------------------
-
-export type SetForksEnabledResult = UpdateTripResult;
-
-/**
- * Turn plan variants (Forks) on/off for a trip. Opt-in (spec 2026-09-26 B3):
- * off by default for new trips, backfilled true for trips that already had a
- * Fork (see the 20260927000004_trip_forks_enabled migration).
- *
- * Only the flag flips — no data is touched. Turning it off leaves every Fork
- * dormant (hidden, and `?plan=` ignored); turning it back on brings them back.
- */
-export async function setForksEnabled(tripId: string, enabled: boolean): Promise<SetForksEnabledResult> {
-  await requireTripAccess(tripId);
-  if (enabled && WHAT_IF_PLANS_HIDDEN) return formFail("What-if plans are switched off.");
-
-  await db.trip.update({ where: { id: tripId }, data: { forksEnabled: enabled } });
-
-  // "TRIP" isn't a valid ActivityEntityType (see duplicateTrip above); FORK is
-  // the closest fit for this Fork-domain trip setting, as CHAPTER is for
-  // setChaptersEnabled.
-  await recordActivity({
-    tripId,
-    verb: "UPDATED",
-    entityType: "FORK",
-    entityId: null,
-    entityLabel: "",
-    changes: { summary: enabled ? "Turned what-if plans on" : "Turned what-if plans off" },
-  });
-
-  // The Fork switcher lives in the trip layout and every fork-aware page reads
-  // the flag, so revalidate the whole trip subtree.
-  revalidateTrip(tripId, "trip");
 
   return { success: true };
 }

@@ -6,8 +6,7 @@ import { db } from "@/lib/db";
 import { findMembership } from "@/lib/access";
 import { isAdminEmail } from "@/lib/admin";
 import { getActingTraveller } from "@/lib/mcp/acting-traveller";
-import type { TripPhase } from "@/lib/trip-phase";
-import { WHAT_IF_PLANS_HIDDEN, type PlanId } from "@/lib/plan-scope";
+import type { PlanId } from "@/lib/plan-scope";
 import { requireOutsideSurprise, type SurpriseRef, type SurpriseRoot } from "@/lib/surprise-guard";
 import { CHECKLIST_ITEM_ACTIVITY_SELECT } from "@/lib/checklists";
 import type { TravellerLike } from "@/lib/traveller";
@@ -104,43 +103,11 @@ export const requireTripAccess = cache(async (tripId: string) => {
 });
 
 /**
- * Throw when the trip's phase does not allow forking. Forking is only
- * available before departure (sketching / planning / final-prep).
- */
-export function assertForkingAllowed(phase: TripPhase): void {
-  if (phase === "travelling" || phase === "past") {
-    throw new Error("What-if plans are only available before the trip starts.");
-  }
-}
-
-/**
- * Require that the current user can access the given fork. Verifies the fork
- * exists and that the user is a member of its parent trip. Returns the user,
- * the fork row, and the trip's date fields.
- */
-export async function requireForkAccess(forkId: string) {
-  const user = await requireUser();
-  const fork = await db.fork.findUnique({
-    where: { id: forkId },
-    select: {
-      id: true,
-      tripId: true,
-      name: true,
-      trip: { select: { id: true, startDate: true, endDate: true, forksEnabled: true } },
-    },
-  });
-  if (!fork || WHAT_IF_PLANS_HIDDEN) notFound();
-  await requireTripAccess(fork.tripId);
-  return { user, fork, trip: fork.trip };
-}
-
-/**
  * Require that the current user may write to Plan `forkId` of `tripId`
  * (spec 2026-10-14 Q4, ADR 0074 rule 1). `undefined`/`null` is the real
- * plan. A string must be a Fork of this Trip AND the Trip must have Forks
- * on; anything else is notFound() — never a silent fall-back to the real
- * plan on a write (reads keep falling back: lib/plan-scope.ts resolvePlan).
- * Membership is checked first so a non-member never learns a Fork exists.
+ * plan; anything else is notFound() — never a silent fall-back to the real
+ * plan on a write. Membership is checked first so a non-member never learns
+ * a Fork exists.
  */
 export async function requirePlanAccess(
   tripId: string,
@@ -148,12 +115,7 @@ export async function requirePlanAccess(
 ): Promise<Awaited<ReturnType<typeof requireTripAccess>> & { plan: PlanId }> {
   const { user, membership } = await requireTripAccess(tripId);
   if (!forkId) return { user, membership, plan: null };
-  if (WHAT_IF_PLANS_HIDDEN) notFound();
-  const trip = await db.trip.findUnique({ where: { id: tripId }, select: { forksEnabled: true } });
-  if (!trip?.forksEnabled) notFound();
-  const fork = await db.fork.findFirst({ where: { id: forkId, tripId }, select: { id: true } });
-  if (!fork) notFound();
-  return { user, membership, plan: fork.id };
+  notFound();
 }
 
 /** Require an ADMIN_EMAILS operator. notFound() for everyone else. */
@@ -361,9 +323,9 @@ function surpriseRefFor<K extends RowKind>(kind: K, row: RowOf<K>): SurpriseRef 
 export async function requireRowAccess<K extends RowKind>(
   kind: K,
   id: string,
-  opts: { realPlanOnly?: boolean } = {},
+  { realPlanOnly = true }: { realPlanOnly?: boolean } = {},
 ) {
-  const row = await findRow(kind, id, opts.realPlanOnly === true || WHAT_IF_PLANS_HIDDEN);
+  const row = await findRow(kind, id, realPlanOnly);
   if (!row) notFound();
   const { user, membership } = await requireTripAccess(row.tripId);
   const ref = surpriseRefFor(kind, row);

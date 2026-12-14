@@ -243,19 +243,11 @@ import {
   setTripHardEndDate,
   duplicateTrip,
   setChaptersEnabled,
-  setForksEnabled,
   setWhatsAroundEnabled,
   setPackingListsOpen,
   removeTripMember,
   leaveTrip,
 } from "./trips";
-
-const whatIf = vi.hoisted(() => ({ hidden: false }));
-vi.mock("@/lib/what-if", () => ({
-  get WHAT_IF_PLANS_HIDDEN() {
-    return whatIf.hidden;
-  },
-}));
 
 const VALID_INPUT = {
   name: "Japan 2026",
@@ -2108,85 +2100,6 @@ describe("setChaptersEnabled", () => {
     );
 
     expect(revalidateTripMock).toHaveBeenCalledWith(TRIP_ID, "trip");
-  });
-});
-
-// ---------------------------------------------------------------------------
-// setForksEnabled
-// ---------------------------------------------------------------------------
-
-describe("setForksEnabled while What-if plans are hidden", () => {
-  beforeEach(() => {
-    whatIf.hidden = true;
-  });
-  afterEach(() => {
-    whatIf.hidden = false;
-  });
-
-  it("refuses to turn it on and writes nothing", async () => {
-    const result = await setForksEnabled(TRIP_ID, true);
-
-    expect(result).toEqual({ success: false, errors: { _: ["What-if plans are switched off."] } });
-    expect(tripUpdateMock).not.toHaveBeenCalled();
-    expect(recordActivityMock).not.toHaveBeenCalled();
-  });
-
-  it("still turns it off", async () => {
-    tripUpdateMock.mockResolvedValue({});
-
-    const result = await setForksEnabled(TRIP_ID, false);
-
-    expect(result.success).toBe(true);
-    expect(tripUpdateMock).toHaveBeenCalledWith({ where: { id: TRIP_ID }, data: { forksEnabled: false } });
-  });
-});
-
-describe("setForksEnabled", () => {
-  it("is access-checked — calls requireTripAccess with the tripId", async () => {
-    tripUpdateMock.mockResolvedValue({});
-
-    await setForksEnabled(TRIP_ID, true);
-
-    expect(requireTripAccessMock).toHaveBeenCalledOnce();
-    expect(requireTripAccessMock).toHaveBeenCalledWith(TRIP_ID);
-    expectAccessCheckedBeforeWrite(requireTripAccessMock, tripUpdateMock);
-  });
-
-  it("enabling: flips the flag, logs 'Turned what-if plans on', revalidates the trip", async () => {
-    tripUpdateMock.mockResolvedValue({});
-
-    const result = await setForksEnabled(TRIP_ID, true);
-
-    expect(result.success).toBe(true);
-    expect(tripUpdateMock).toHaveBeenCalledWith({
-      where: { id: TRIP_ID },
-      data: { forksEnabled: true },
-    });
-    expect(recordActivityMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        tripId: TRIP_ID,
-        entityType: "FORK",
-        changes: { summary: "Turned what-if plans on" },
-      }),
-    );
-    expect(revalidateTripMock).toHaveBeenCalledWith(TRIP_ID, "trip");
-  });
-
-  it("disabling: only flips the flag — existing Forks are left untouched", async () => {
-    tripUpdateMock.mockResolvedValue({});
-
-    const result = await setForksEnabled(TRIP_ID, false);
-
-    expect(result.success).toBe(true);
-    expect(tripUpdateMock).toHaveBeenCalledWith({
-      where: { id: TRIP_ID },
-      data: { forksEnabled: false },
-    });
-    expect(forkFindManyMock).not.toHaveBeenCalled();
-    expect(recomputeChapterSpansMock).not.toHaveBeenCalled();
-    expect(recordActivityMock).toHaveBeenCalledWith(
-      expect.objectContaining({ changes: { summary: "Turned what-if plans off" } }),
-    );
   });
 });
 

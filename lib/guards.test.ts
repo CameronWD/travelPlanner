@@ -6,9 +6,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const {
   authMock,
   findManyMock,
-  forkFindUniqueMock,
-  forkFindFirstMock,
-  tripFindUniqueMock,
   notFoundMock,
   redirectMock,
   headersGetMock,
@@ -26,9 +23,6 @@ const {
 } = vi.hoisted(() => ({
   authMock: vi.fn(),
   findManyMock: vi.fn(),
-  forkFindUniqueMock: vi.fn(),
-  forkFindFirstMock: vi.fn(),
-  tripFindUniqueMock: vi.fn(),
   notFoundMock: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
@@ -55,8 +49,6 @@ vi.mock("@/lib/auth/auth", () => ({ auth: authMock }));
 vi.mock("@/lib/db", () => ({
   db: {
     tripMember: { findMany: findManyMock },
-    fork: { findUnique: forkFindUniqueMock, findFirst: forkFindFirstMock },
-    trip: { findUnique: tripFindUniqueMock },
     stop: { findUnique: stopFindUniqueMock },
     item: { findUnique: itemFindUniqueMock },
     transport: { findUnique: transportFindUniqueMock },
@@ -116,17 +108,13 @@ vi.mock("react", async (importOriginal) => {
 
 import { runAsTraveller } from "@/lib/mcp/acting-traveller";
 import {
-  assertForkingAllowed,
   requireAdmin,
-  requireForkAccess,
   requirePlanAccess,
   requireRowAccess,
   requireTripAccess,
   requireUser,
   signedInUser,
 } from "@/lib/guards";
-
-vi.mock("@/lib/what-if", () => ({ WHAT_IF_PLANS_HIDDEN: false }));
 
 // Card C (requireRowAccess) tests address db.<kind>.findUnique directly,
 // matching the brief's test shape, rather than threading each delegate mock
@@ -324,119 +312,29 @@ describe("guards are structurally cached", () => {
   });
 });
 
-describe("assertForkingAllowed", () => {
-  it.each(["sketching", "planning", "final-prep"] as const)(
-    "allows %s",
-    (p) => expect(() => assertForkingAllowed(p)).not.toThrow(),
-  );
-  it.each(["travelling", "past"] as const)(
-    "blocks %s",
-    (p) => expect(() => assertForkingAllowed(p)).toThrow(),
-  );
-});
-
-describe("requireForkAccess", () => {
-  const forkRow = {
-    id: "fork-1",
-    tripId: "trip-1",
-    trip: { id: "trip-1", startDate: "2026-09-01", endDate: "2026-09-14" },
-  };
-
-  it("returns user, fork, and trip when fork exists and user is a member", async () => {
-    authMock.mockResolvedValue({ user: { id: "u1" } });
-    forkFindUniqueMock.mockResolvedValue(forkRow);
-    findManyMock.mockResolvedValue([{ userId: "u1", role: "owner" }]);
-
-    const result = await requireForkAccess("fork-1");
-
-    expect(result.user.id).toBe("u1");
-    expect(result.fork.id).toBe("fork-1");
-    expect(result.trip).toEqual({ id: "trip-1", startDate: "2026-09-01", endDate: "2026-09-14" });
-    expect(forkFindUniqueMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "fork-1" } }),
-    );
-  });
-
-  it("calls notFound when the fork does not exist", async () => {
-    authMock.mockResolvedValue({ user: { id: "u1" } });
-    forkFindUniqueMock.mockResolvedValue(null);
-
-    await expect(requireForkAccess("missing-fork")).rejects.toThrow("NEXT_NOT_FOUND");
-    expect(notFoundMock).toHaveBeenCalledOnce();
-  });
-
-  it("calls notFound when the user is not a member of the fork's trip", async () => {
-    authMock.mockResolvedValue({ user: { id: "stranger" } });
-    forkFindUniqueMock.mockResolvedValue(forkRow);
-    findManyMock.mockResolvedValue([{ userId: "u1", role: "owner" }]);
-
-    await expect(requireForkAccess("fork-1")).rejects.toThrow("NEXT_NOT_FOUND");
-    expect(notFoundMock).toHaveBeenCalledOnce();
-  });
-
-  it("redirects to sign-in when the user is not authenticated", async () => {
-    authMock.mockResolvedValue(null);
-    forkFindUniqueMock.mockResolvedValue(forkRow);
-
-    await expect(requireForkAccess("fork-1")).rejects.toThrow("NEXT_REDIRECT");
-    expect(redirectMock).toHaveBeenCalledOnce();
-  });
-});
-
-// Spec 2026-10-14 Q4, ADR 0074 rule 1: the plan-level write guard that
-// Task 6 calls from every action accepting a client forkId. A forkId that
-// isn't a Fork of this Trip, or a Trip with Forks switched off, is
-// notFound() on writes — never a silent fall-back to the real plan.
 describe("requirePlanAccess (spec 2026-10-14 Q4)", () => {
-  it("real plan: returns plan null without reading forks", async () => {
+  it("real plan: returns plan null", async () => {
     authMock.mockResolvedValue({ user: { id: "u1" } });
     findManyMock.mockResolvedValue([{ userId: "u1", role: "owner" }]);
 
     const r = await requirePlanAccess("trip-1", undefined);
 
     expect(r.plan).toBeNull();
-    expect(forkFindFirstMock).not.toHaveBeenCalled();
   });
 
-  it("a Fork of this Trip with Forks enabled: returns its id", async () => {
+  it("any forkId is notFound, no fall-back", async () => {
     authMock.mockResolvedValue({ user: { id: "u1" } });
     findManyMock.mockResolvedValue([{ userId: "u1", role: "owner" }]);
-    tripFindUniqueMock.mockResolvedValueOnce({ forksEnabled: true });
-    forkFindFirstMock.mockResolvedValueOnce({ id: "fork-1" });
 
-    const r = await requirePlanAccess("trip-1", "fork-1");
-
-    expect(r.plan).toBe("fork-1");
-    expect(forkFindFirstMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "fork-1", tripId: "trip-1" } }),
-    );
-  });
-
-  it("a forkId that is not a Fork of this Trip: notFound, no fall-back", async () => {
-    authMock.mockResolvedValue({ user: { id: "u1" } });
-    findManyMock.mockResolvedValue([{ userId: "u1", role: "owner" }]);
-    tripFindUniqueMock.mockResolvedValueOnce({ forksEnabled: true });
-    forkFindFirstMock.mockResolvedValueOnce(null);
-
-    await expect(requirePlanAccess("trip-1", "fork-x")).rejects.toThrow("NEXT_NOT_FOUND");
+    await expect(requirePlanAccess("trip-1", "fork-1")).rejects.toThrow("NEXT_NOT_FOUND");
     expect(notFoundMock).toHaveBeenCalledOnce();
   });
 
-  it("Forks switched off: a forkId is notFound", async () => {
-    authMock.mockResolvedValue({ user: { id: "u1" } });
-    findManyMock.mockResolvedValue([{ userId: "u1", role: "owner" }]);
-    tripFindUniqueMock.mockResolvedValueOnce({ forksEnabled: false });
-
-    await expect(requirePlanAccess("trip-1", "fork-1")).rejects.toThrow("NEXT_NOT_FOUND");
-    expect(forkFindFirstMock).not.toHaveBeenCalled();
-  });
-
-  it("membership is checked first (non-member never learns a Fork exists)", async () => {
+  it("membership is checked first", async () => {
     authMock.mockResolvedValue({ user: { id: "stranger" } });
     findManyMock.mockResolvedValue([{ userId: "u1", role: "owner" }]);
 
-    await expect(requirePlanAccess("trip-1", "fork-1")).rejects.toThrow("NEXT_NOT_FOUND");
-    expect(forkFindFirstMock).not.toHaveBeenCalled();
+    await expect(requirePlanAccess("trip-1", undefined)).rejects.toThrow("NEXT_NOT_FOUND");
   });
 });
 
@@ -459,7 +357,7 @@ describe("requireRowAccess (card C)", () => {
 
     expect(r.row.name).toBe("Lisbon");
     expect(requireOutsideSurpriseMock).toHaveBeenCalledWith("u1", { stopId: "s1" });
-    expect(db.stop.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "s1" } }));
+    expect(db.stop.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "s1", forkId: null } }));
   });
 
   it("a missing row is notFound before any membership read", async () => {

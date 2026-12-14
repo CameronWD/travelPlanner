@@ -8,8 +8,7 @@
  * Exporting `toView` from there so a test could call it made the branch fail
  * `next build` with `Server Actions must be async functions.`, and the obvious
  * repair (making it `async`) would have been worse: it would publish a pure
- * mapper as a network-reachable action. Same reasoning as `lib/fork-plan.ts`
- * and `lib/chapters.ts`.
+ * mapper as a network-reachable action. Same reasoning as `lib/chapters.ts`.
  *
  * `lib/feedback/inbox.ts` is the sibling of this file on the export side: it
  * maps the same table into the committed inbox document (ADR 0040), where this

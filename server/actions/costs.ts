@@ -11,7 +11,6 @@ import { entityLabel } from "@/lib/activity";
 import { type PlanId } from "@/lib/plan-scope";
 import { type ActionResult, validationResult, formFail } from "@/lib/action-result";
 import { revalidateTrip } from "@/lib/revalidate";
-import { WHAT_IF_PLANS_HIDDEN } from "@/lib/what-if";
 import { notFound } from "next/navigation";
 import { mergeCostPatch, paidCurrencyMoved, refundGuard } from "@/lib/money/cost-patch";
 import { PAID_CURRENCY_MESSAGE, paidCurrencyProblem, storedPaidCurrency } from "@/lib/money/paid-currency";
@@ -332,7 +331,7 @@ export async function markCostPaid(
     where: { id: costId },
     select: { id: true, tripId: true, forkId: true, ownerType: true, ownerId: true, refundMinor: true, refundedAt: true, currency: true, paidCurrency: true },
   });
-  if (!cost || (WHAT_IF_PLANS_HIDDEN && cost.forkId)) return formFail("Cost not found");
+  if (!cost || cost.forkId) return formFail("Cost not found");
   const { user } = await requireTripAccess(cost.tripId);
   await requireOutsideSurprise(user.id, { costOwner: cost });
 
@@ -389,7 +388,7 @@ export async function markCostUnpaid(costId: string): Promise<CostActionResult> 
     where: { id: costId },
     select: { id: true, tripId: true, forkId: true, ownerType: true, ownerId: true, refundMinor: true },
   });
-  if (!cost || (WHAT_IF_PLANS_HIDDEN && cost.forkId)) return formFail("Cost not found");
+  if (!cost || cost.forkId) return formFail("Cost not found");
   const { user } = await requireTripAccess(cost.tripId);
   await requireOutsideSurprise(user.id, { costOwner: cost });
 
@@ -405,7 +404,7 @@ async function loadRefundable(costId: string) {
     where: { id: costId },
     select: { id: true, tripId: true, forkId: true, ownerType: true, ownerId: true, paidMinor: true, paidAt: true, refundMinor: true, refundedAt: true },
   });
-  if (!cost || (WHAT_IF_PLANS_HIDDEN && cost.forkId)) return null;
+  if (!cost || cost.forkId) return null;
   const { user } = await requireTripAccess(cost.tripId);
   await requireOutsideSurprise(user.id, { costOwner: cost });
   return cost;

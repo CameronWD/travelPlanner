@@ -25,7 +25,6 @@ import { MobileTabBar } from "@/components/trip/mobile-tab-bar";
 import { NotificationBell } from "@/components/trip/notification-bell";
 import { ShareChooserMount, ShareTripButton } from "@/components/trip/share-chooser";
 import { TravellersSheet } from "@/components/trip/travellers-sheet";
-import { ForkSwitcherLazy } from "@/components/trip/fork-switcher-lazy";
 import { OfflineWarmer } from "@/components/offline-warmer";
 import { SavedCopyLine } from "@/components/trip/saved-copy-line";
 import { TripRefresher } from "@/components/trip/trip-refresher";
@@ -33,9 +32,8 @@ import { HomePreloader } from "@/components/trip/home-preloader";
 import { FeedbackTripMarker } from "@/components/feedback/feedback-trip-marker";
 import { RememberLastTrip } from "@/components/shell/remember-last-trip";
 import { UsageTrip } from "@/components/usage/usage-trip";
-import { readTripShell, readUnreadActivityCount, readRecentActivity, readForks } from "@/lib/trip-shell-reads";
-import { computeTripPhase, showForkSwitcher } from "@/lib/trip-phase";
-import { WHAT_IF_PLANS_HIDDEN } from "@/lib/what-if";
+import { readTripShell, readUnreadActivityCount, readRecentActivity } from "@/lib/trip-shell-reads";
+import { computeTripPhase } from "@/lib/trip-phase";
 import { showsPortraitCoverFrame } from "@/lib/cover";
 import { PortraitCoverFrame } from "@/components/trip/home/portrait-cover-frame";
 import { TripHomeOnly } from "@/components/trip/trip-home-only";
@@ -68,21 +66,15 @@ export default async function TripLayout({
   // Guard: 404 for non-members
   const { user } = await requireTripAccess(tripId);
 
-  // Policy (not a BND-2 spelling exemption): this dated view deliberately
-  // always shows the real plan and ignores `?plan=` — see
-  // docs/archive/architecture-sitrep-2026-09-22.md. Never wire in a variable plan here.
-
   // One wave after the gate (spec 2026-10-06 §C). The shell row carries the
   // slug, so there is no separate slug read. `Promise.resolve` turns the
-  // Prisma query into one settled promise the Fork list can chain on.
+  // Prisma query into one settled promise the other reads can chain on.
   const shellPromise = Promise.resolve(readTripShell(tripId));
   const visibilityPromise = loadSurpriseVisibility(tripId, user.id);
-  const [trip, unreadCount, recent, forks, warmAttachments, currencies] = await Promise.all([
+  const [trip, unreadCount, recent, warmAttachments, currencies] = await Promise.all([
     shellPromise,
     readUnreadActivityCount(tripId),
     readRecentActivity(tripId, 10),
-    // Plan variants off (spec B3): no switcher, so no need to list Forks.
-    shellPromise.then((shell) => (shell?.forksEnabled && !WHAT_IF_PLANS_HIDDEN ? readForks(tripId) : [])),
     // The offline warm list (ADR 0043): newest first and capped, so a Trip
     // with hundreds of files doesn't ship them all to every page render.
     // tripOfflinePaths still applies the 200 MB budget on top. Chains on the
@@ -122,8 +114,6 @@ export default async function TripLayout({
     endDate: trip.endDate,
     today,
   });
-
-  const canShowForkSwitcher = showForkSwitcher(trip.forksEnabled, tripPhase);
 
   // A date-less trip shows a placeholder instead of a range.
   const roughStops =
@@ -226,7 +216,7 @@ export default async function TripLayout({
                     <div className="flex flex-wrap items-center gap-2 text-body text-muted-foreground sm:hidden">
                       <span>{dateRangeShort}</span>
                     </div>
-                    {/* Traveller avatars + fork switcher + notification bell */}
+                    {/* Traveller avatars + notification bell */}
                     <div className="ml-auto flex items-center gap-2 sm:ml-0">
                       {trip.members.length > 0 && (
                         <TravellersSheet
@@ -246,13 +236,6 @@ export default async function TripLayout({
                             )}
                           </div>
                         </TravellersSheet>
-                      )}
-                      {canShowForkSwitcher && (
-                        <ForkSwitcherLazy
-                          tripId={tripId}
-                          forks={forks}
-                          phase={tripPhase}
-                        />
                       )}
                       <ShareTripButton className={PHONE_SMALL_BUTTON} />
                       <NotificationBell

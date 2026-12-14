@@ -5,7 +5,7 @@ import { isTripDayPath, isTripHomePath, isPageHeaderPath } from "@/components/sh
 import { cn } from "@/lib/cn";
 
 /**
- * The trip layout's header box (name, dates, members, fork switcher, bell).
+ * The trip layout's header box (name, dates, members, bell).
  * Controller ruling R2: it stays on every route below lg; on the Home route
  * (/trips/:id exactly) and the Day view (/trips/:id/day[/:date], spec
  * 2026-09-27 §C) render their own header instead: Home is lg:hidden; the Day
@@ -14,7 +14,7 @@ import { cn } from "@/lib/cn";
  * phone top bar). Other routes keep it at every width.
  *
  * Routes in PAGE_HEADER_ROUTES render PageHeader, which carries the h1, the
- * trip name as eyebrow, and the bell and fork switcher (TripHeaderTrailing)
+ * trip name as eyebrow, and the bell (TripHeaderTrailing)
  * — so it is hidden there at every width too.
  *
  * data-trip-header stays on this element: the print route hides it by that

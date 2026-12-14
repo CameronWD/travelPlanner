@@ -78,7 +78,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readPlan (real Postgres)", () 
   it("the real plan, as the surprised member: the Surprise Stop's notes masked, the Fork's Stop excluded", async () => {
     const rows = await readPlan(TRIP_ID, MEMBER, null);
     expect(rows.plan).toBeNull();
-    expect(rows.fork).toBeNull();
     expect(rows.stops.map((s) => s.id)).toEqual([STOP_A, STOP_B]);
     const secret = rows.stops.find((s) => s.id === STOP_B)!;
     expect(secret.notes).toBeNull();
@@ -95,7 +94,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readPlan (real Postgres)", () 
   it("a Fork reads that Fork's Stop only", async () => {
     const rows = await readPlan(TRIP_ID, OWNER, FORK_ID);
     expect(rows.plan).toBe(FORK_ID);
-    expect(rows.fork).toEqual({ id: FORK_ID, name: "IT Plan B" });
     expect(rows.stops.map((s) => s.id)).toEqual([FORK_STOP]);
   });
 

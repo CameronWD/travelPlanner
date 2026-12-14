@@ -8,18 +8,17 @@ vi.mock("@/lib/guards", () => ({
 
 import { db } from "@/lib/db";
 import { getRecentActivity, getUnreadActivityCount } from "@/lib/activity-reads";
-import { listForks } from "@/lib/fork-reads";
 import { recordActivity } from "@/lib/activity-record";
 
 // Real Postgres (npm run test:integration): the reads moved out of
-// server/actions/{activity,forks}.ts (card 3.N) run against a real database,
+// server/actions/activity.ts (card 3.N) run against a real database,
 // including the viewer's Surprise fragment on the feed.
 const OWNER = "it-act-owner";
 const OTHER = "it-act-other";
 const TRIP_ID = "it-act-trip";
 const SECRET = "it-act-secret";
 
-describe.skipIf(process.env.INTEGRATION !== "1")("activity and Fork reads (real Postgres)", () => {
+describe.skipIf(process.env.INTEGRATION !== "1")("activity reads (real Postgres)", () => {
   beforeAll(async () => {
     await db.user.upsert({ where: { id: OWNER }, update: {}, create: { id: OWNER, email: "act-owner@example.test", name: "Act Owner" } });
     await db.user.upsert({ where: { id: OTHER }, update: {}, create: { id: OTHER, email: "act-other@example.test", name: "Act Other" } });
@@ -52,12 +51,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("activity and Fork reads (real 
           surpriseOfType: "STOP", surpriseOfId: SECRET, createdAt: new Date("2027-01-01T12:00:00Z") },
       ],
     });
-    await db.fork.createMany({
-      data: [
-        { id: "it-act-fork-b", tripId: TRIP_ID, name: "IT Plan C", sortOrder: 1, createdById: OWNER },
-        { id: "it-act-fork-a", tripId: TRIP_ID, name: "IT Plan B", sortOrder: 0, createdById: OWNER },
-      ],
-    });
   });
 
   afterAll(async () => {
@@ -80,9 +73,5 @@ describe.skipIf(process.env.INTEGRATION !== "1")("activity and Fork reads (real 
     await recordActivity({ tripId: TRIP_ID, verb: "CREATED", entityType: "STOP", entityLabel: "IT Lisbon", surpriseOf: null });
     const row = await db.activity.findFirst({ where: { tripId: TRIP_ID, entityLabel: "IT Lisbon" } });
     expect(row).toMatchObject({ actorId: OWNER, source: null, surpriseOfId: null });
-  });
-
-  it("listForks lists the Trip's Forks in sortOrder", async () => {
-    expect((await listForks(TRIP_ID)).map((f) => f.name)).toEqual(["IT Plan B", "IT Plan C"]);
   });
 });

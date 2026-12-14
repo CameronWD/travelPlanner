@@ -13,10 +13,8 @@ vi.mock("@/lib/activity-reads", () => ({
   getUnreadActivityCount: (...a: unknown[]) => getUnreadActivityCount(...a),
   getRecentActivity: (...a: unknown[]) => getRecentActivity(...a),
 }));
-const listForks = vi.fn<(...a: unknown[]) => Promise<{ id: string; name: string; sortOrder: number }[]>>(async () => [{ id: "f1", name: "B", sortOrder: 0 }]);
-vi.mock("@/lib/fork-reads", () => ({ listForks: (...a: unknown[]) => listForks(...a) }));
 
-import { readTripShell, readTripHeader, readUnreadActivityCount, readRecentActivity, readForks, TRIP_SHELL_SELECT } from "./trip-shell-reads";
+import { readTripShell, readTripHeader, readUnreadActivityCount, readRecentActivity, TRIP_SHELL_SELECT } from "./trip-shell-reads";
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -47,11 +45,6 @@ describe("trip-shell reads", () => {
     await readRecentActivity("t1", 10);
     expect(getRecentActivity).toHaveBeenCalledWith("t1", 10);
   });
-
-  it("readForks delegates to listForks", async () => {
-    expect(await readForks("t1")).toEqual([{ id: "f1", name: "B", sortOrder: 0 }]);
-    expect(listForks).toHaveBeenCalledWith("t1");
-  });
 });
 
 // React's cache() only memoises inside a server render, so the dedupe is
@@ -69,7 +62,7 @@ describe("the trip layout, Home and Day pages share the cached reads", () => {
     ["components/trip/trip-header-trailing.tsx", path.resolve(__dirname, "..", "components", "trip", "trip-header-trailing.tsx")],
   ])("%s", (_label, file) => {
     const src = readFileSync(file, "utf8");
-    expect(src).not.toMatch(/from "@\/(server\/actions\/activity|lib\/activity-reads|lib\/fork-reads)"/);
+    expect(src).not.toMatch(/from "@\/(server\/actions\/activity|lib\/activity-reads)"/);
     expect(src).toMatch(/from "@\/lib\/trip-shell-reads"/);
   });
 

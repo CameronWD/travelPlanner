@@ -190,7 +190,6 @@ function rowsFrom({
   return planRows({
     trip: { ...tripRow, members: [], stops: [] } as unknown as PlanRows["trip"],
     plan: null,
-    fork: null,
     visibility,
     stops: stops.map((s) => ({ ...s, surprise: visibility.views.stops.get(s.id) ?? null })) as unknown as PlanRows["stops"],
     transports: transports as unknown as PlanRows["transports"],

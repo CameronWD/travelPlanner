@@ -17,7 +17,7 @@ import { AddCostButton } from "./add-cost-button";
 
 const A = { id: "u1", name: "Cam", image: null };
 const B = { id: "u2", name: "Sam", image: null };
-const base = { tripId: "t1", slug: "eu", tripName: "Christmas in Europe", meta: "In AUD · 35 nights", members: [A, B], homeCurrency: "AUD", showAddCost: true };
+const base = { tripId: "t1", slug: "eu", tripName: "Christmas in Europe", meta: "In AUD · 35 nights", members: [A, B], homeCurrency: "AUD" };
 
 describe("MoneyHeader (MONEY.md §2)", () => {
   it("eyebrow, h1 Money, meta, bell cluster", () => {
@@ -35,21 +35,17 @@ describe("MoneyHeader (MONEY.md §2)", () => {
     expect(screen.queryByRole("link", { name: /Split with/ })).toBeNull();
   });
 
-  it("+ Add a cost is an ink pill at md+ and a round button on phones, hidden on a fork", () => {
-    const { rerender } = render(<MoneyHeader {...base} />);
+  it("+ Add a cost is an ink pill at md+ and a round button on phones", () => {
+    render(<MoneyHeader {...base} />);
     const pill = within(document.querySelector("[data-slot='page-header-actions']") as HTMLElement).getByRole("button", { name: "Add a cost" });
     for (const c of ["h-11", "rounded-full", "bg-foreground", "text-background", "shadow-pop", "pressable"]) expect(pill.className.split(/\s+/)).toContain(c);
     const round = within(document.querySelector("[data-slot='page-header-mobile-action']") as HTMLElement).getByRole("button", { name: "Add a cost" });
     expect(round.className).toContain("size-11");
-    rerender(<MoneyHeader {...base} showAddCost={false} />);
-    expect(screen.queryAllByRole("button", { name: "Add a cost" })).toHaveLength(0);
   });
 
-  it("mounts ?add=cost with the Phase defaults, only where a cost can be added (spec 2026-10-06 §F/§K)", () => {
-    const { rerender } = render(<MoneyHeader {...base} costDefaults={{ currency: "EUR", settlement: "ON_TRIP", paidToday: true }} />);
+  it("mounts ?add=cost with the Phase defaults (spec 2026-10-06 §F/§K)", () => {
+    render(<MoneyHeader {...base} costDefaults={{ currency: "EUR", settlement: "ON_TRIP", paidToday: true }} />);
     expect(screen.getByTestId("add-cost-from-url")).toHaveAttribute("data-currency", "EUR");
-    rerender(<MoneyHeader {...base} showAddCost={false} />);
-    expect(screen.queryByTestId("add-cost-from-url")).toBeNull();
   });
 });
 

@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 import { addDays } from "@/lib/dates";
 import { todayISOInZone } from "@/lib/tz";
 
-vi.mock("@/lib/what-if", () => ({ WHAT_IF_PLANS_HIDDEN: false }));
 
 // layout.tsx is an async server component. DB access, server actions and leaf
 // components are mocked; leaf components are marker-mocked so we can assert
@@ -94,10 +93,6 @@ vi.mock("@/lib/activity-reads", () => ({
   getRecentActivity: vi.fn(async () => []),
 }));
 vi.mock("@/server/actions/activity", () => ({}));
-vi.mock("@/lib/fork-reads", () => ({
-  listForks: vi.fn(async () => []),
-}));
-vi.mock("@/server/actions/forks", () => ({}));
 vi.mock("@/components/trip/trip-refresher", () => ({ TripRefresher: () => null }));
 vi.mock("@/components/trip/home-preloader", () => ({ HomePreloader: () => null }));
 vi.mock("@/components/trip/mobile-tab-bar", () => ({ MobileTabBar: () => null }));
@@ -107,9 +102,6 @@ vi.mock("@/components/trip/notification-bell", () => ({
 vi.mock("@/components/trip/share-chooser", () => ({
   ShareChooserMount: () => null,
   ShareTripButton: ({ className }: { className?: string }) => <div data-testid="share" className={className} />,
-}));
-vi.mock("@/components/trip/fork-switcher-lazy", () => ({
-  ForkSwitcherLazy:() => <div data-testid="fork-switcher" />,
 }));
 vi.mock("@/components/offline-warmer", () => ({
   OfflineWarmer: ({ tripId, paths }: { tripId: string; paths: string[] }) => (
@@ -152,7 +144,6 @@ const BASE_TRIP = {
   homeCurrency: "GBP",
   members: [],
   stops: [],
-  forksEnabled: true,
 };
 
 beforeEach(() => {
@@ -285,7 +276,7 @@ describe("TripLayout", () => {
     },
   );
 
-  it.each(["files", "activity", "compare", "journal", "more", "help", "budget", "plan", "checklists", "calendar", "wishlist", "settings", "summary"])(
+  it.each(["files", "activity", "journal", "more", "help", "budget", "plan", "checklists", "calendar", "wishlist", "settings", "summary"])(
     "hides the trip header at every width on the PageHeader route /%s",
     async (seg) => {
       mockUsePathname.mockReturnValue(`/trips/trip-1/${seg}`);
@@ -452,30 +443,6 @@ describe("TripLayout header range", () => {
     await renderLayout();
     expect(screen.getAllByText("No dates yet")).toHaveLength(2);
     expect(screen.queryByText(/· rough$/)).toBeNull();
-  });
-});
-
-describe("TripLayout — plan variants opt-in", () => {
-  // A trip in the planning phase: dates well in the future.
-  const PLANNING_TRIP = { ...BASE_TRIP, startDate: "2099-01-01", endDate: "2099-01-10" };
-
-  it("hides the ForkSwitcher when plan variants are off, even in the planning phase", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...PLANNING_TRIP, forksEnabled: false });
-    await renderLayout();
-    expect(screen.queryByTestId("fork-switcher")).not.toBeInTheDocument();
-  });
-
-  it("shows the ForkSwitcher when plan variants are on in the planning phase", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...PLANNING_TRIP, forksEnabled: true });
-    await renderLayout();
-    expect(screen.getByTestId("fork-switcher")).toBeInTheDocument();
-  });
-
-  it("selects forksEnabled from the trip", async () => {
-    await renderLayout();
-    expect(mockDb.trip.findUnique).toHaveBeenCalledWith(
-      expect.objectContaining({ select: expect.objectContaining({ forksEnabled: true }) }),
-    );
   });
 });
 

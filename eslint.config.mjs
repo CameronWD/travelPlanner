@@ -145,7 +145,6 @@ export const SURPRISE_VISIBILITY_READERS = [
   "lib/mcp/tools/reads.ts",
   "server/actions/search.ts",
   "server/actions/ai.ts",
-  "server/actions/forks.ts",
   "app/(app)/trips/[tripId]/files/page.tsx",
   "app/(app)/trips/[tripId]/layout.tsx",
   "app/(app)/trips/[tripId]/activity/page.tsx",

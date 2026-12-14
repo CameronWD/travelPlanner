@@ -23,11 +23,9 @@ vi.mock("next/navigation", () => ({ notFound }));
 
 import { db as realDb } from "@/lib/db";
 import { NO_SURPRISES } from "@/lib/surprise-visibility";
-import { readPlan, resolvePlanParam, mergePlanItems, maskPlanStops, COST_SELECT } from "./plan-reads";
+import { readPlan, mergePlanItems, maskPlanStops, COST_SELECT } from "./plan-reads";
 
-vi.mock("@/lib/what-if", () => ({ WHAT_IF_PLANS_HIDDEN: false }));
-
-const db = realDb as unknown as MockDb<"stop" | "transport" | "accommodation" | "item" | "cost" | "exchangeRate" | "chapter" | "fork">;
+const db = realDb as unknown as MockDb<"stop" | "transport" | "accommodation" | "item" | "cost" | "exchangeRate" | "chapter">;
 
 /** The shell row readTripShell hands back: a Trip plus the layout's members/stops. */
 function shell(o: Parameters<typeof trip>[0] = {}) {
@@ -41,7 +39,6 @@ beforeEach(() => {
   for (const t of ["stop", "transport", "accommodation", "item", "cost", "exchangeRate", "chapter"] as const) {
     db[t].findMany.mockResolvedValue([]);
   }
-  db.fork.findFirst.mockResolvedValue(null);
   readTripShell.mockResolvedValue(shell({ chaptersEnabled: true }));
   loadSurpriseVisibility.mockResolvedValue(NO_SURPRISES);
 });
@@ -93,7 +90,6 @@ describe("readPlan", () => {
   });
 
   it("a Fork id reads that Fork's rows", async () => {
-    db.fork.findFirst.mockResolvedValue({ id: "fork-1", name: "Plan B" });
     const rows = await readPlan("trip-1", "u1", "fork-1");
     for (const t of PLAN_TABLES) {
       for (const call of db[t].findMany.mock.calls) {
@@ -101,32 +97,11 @@ describe("readPlan", () => {
       }
     }
     expect(rows.plan).toBe("fork-1");
-    expect(rows.fork).toEqual({ id: "fork-1", name: "Plan B" });
-    expect(db.fork.findFirst).toHaveBeenCalledWith({ where: { id: "fork-1", tripId: "trip-1" }, select: { id: true, name: true } });
   });
 
-  it("the real plan carries no fork and never reads the fork table", async () => {
+  it("the real plan is plan null", async () => {
     const rows = await readPlan("trip-1", "u1", null);
     expect(rows.plan).toBeNull();
-    expect(rows.fork).toBeNull();
-    expect(db.fork.findFirst).not.toHaveBeenCalled();
-  });
-
-  it("notFound for a Fork id that is not this Trip's", async () => {
-    db.fork.findFirst.mockResolvedValue(null);
-    await expect(readPlan("trip-1", "u1", "someone-elses-fork")).rejects.toThrow("NEXT_NOT_FOUND");
-    expect(db.stop.findMany).not.toHaveBeenCalled();
-  });
-
-  it("a Fork resolved by resolvePlanParam is read through the cached readFork, not re-queried", async () => {
-    // React cache() memoises only inside a server render, so the dedupe is
-    // pinned by asserting both paths make the identical readFork call.
-    readTripShell.mockResolvedValue(shell({ forksEnabled: true, chaptersEnabled: true }));
-    db.fork.findFirst.mockResolvedValue({ id: "fork-1", name: "Plan B" });
-    const { plan } = await resolvePlanParam("trip-1", "fork-1");
-    await readPlan("trip-1", "u1", plan);
-    const expected = { where: { id: "fork-1", tripId: "trip-1" }, select: { id: true, name: true } };
-    expect(db.fork.findFirst.mock.calls.map((c) => c[0])).toEqual([expected, expected]);
   });
 
   it("notFound for a missing or Recently deleted Trip", async () => {
@@ -172,7 +147,6 @@ describe("readPlan", () => {
     const rows = await readPlan("trip-1", "u1", null);
     expect(rows.items.map((i) => i.id)).toEqual(["ph-real"]);
 
-    db.fork.findFirst.mockResolvedValue({ id: "fork-1", name: "Plan B" });
     const forkRows = await readPlan("trip-1", "u1", "fork-1");
     expect(forkRows.items.map((i) => i.id)).toEqual(["ph-fork"]);
   });
@@ -255,23 +229,5 @@ describe("pure helpers", () => {
     const v = hiddenVisibility({ placeholders: [placeholderItem({ id: "p1", forkId: "f1" }), placeholderItem({ id: "p2" })] });
     expect(mergePlanItems([{ id: "a" }], v, "f1").map((i) => i.id)).toEqual(["a", "p1"]);
     expect(mergePlanItems([{ id: "a" }], NO_SURPRISES, null)).toEqual([{ id: "a", surprise: null }]);
-  });
-});
-
-describe("resolvePlanParam", () => {
-  it("resolvePlanParam: Forks off → real plan; a Fork of this Trip → it; a stranger's id → real plan", async () => {
-    readTripShell.mockResolvedValue(shell({ forksEnabled: false }));
-    expect(await resolvePlanParam("trip-1", "fork-1")).toEqual({ plan: null, fork: null });
-    expect(db.fork.findFirst).not.toHaveBeenCalled();
-
-    readTripShell.mockResolvedValue(shell({ forksEnabled: true }));
-    db.fork.findFirst.mockResolvedValueOnce({ id: "fork-1", name: "Plan B" });
-    expect(await resolvePlanParam("trip-1", ["fork-1", "fork-2"])).toEqual({ plan: "fork-1", fork: { id: "fork-1", name: "Plan B" } });
-    expect(db.fork.findFirst).toHaveBeenCalledWith({ where: { id: "fork-1", tripId: "trip-1" }, select: { id: true, name: true } });
-
-    db.fork.findFirst.mockResolvedValueOnce(null);
-    expect(await resolvePlanParam("trip-1", "someone-elses-fork")).toEqual({ plan: null, fork: null });
-
-    expect(await resolvePlanParam("trip-1", undefined)).toEqual({ plan: null, fork: null });
   });
 });

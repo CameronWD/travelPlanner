@@ -99,7 +99,6 @@ export default async function SettingsPage({
       drivingWindingFactor: true,
       drivingAvgSpeedKph: true,
       chaptersEnabled: true,
-      forksEnabled: true,
       whatsAroundEnabled: true,
       packingListsOpen: true,
       members: {
@@ -184,7 +183,6 @@ export default async function SettingsPage({
                   homeAddress: trip.homeAddress,
                   homeTimezone: trip.homeTimezone,
                   roundTrip: trip.roundTrip,
-                  forksEnabled: trip.forksEnabled,
                 }}
               />
             </CardContent>

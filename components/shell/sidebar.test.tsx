@@ -133,12 +133,12 @@ describe("Sidebar", () => {
     expect(home.parentElement!.className).toContain("py-px");
   });
 
-  it("keeps ?plan=f1 on Plan and Money hrefs, not on Days", () => {
+  it("never writes ?plan= into a href, even when the address carries one", () => {
     mockUseSearchParams.mockReturnValue(new URLSearchParams("plan=f1"));
     renderSidebar();
     const href = (name: string) => within(mainNav()).getByRole("link", { name }).getAttribute("href");
-    expect(href("Plan")).toBe("/trips/t1/plan?plan=f1");
-    expect(href("Money")).toBe("/trips/t1/budget?plan=f1");
+    expect(href("Plan")).toBe("/trips/t1/plan");
+    expect(href("Money")).toBe("/trips/t1/budget");
     expect(href("Days")).toBe("/trips/t1/day");
     expect(href("Calendar")).toBe("/trips/t1/calendar");
   });

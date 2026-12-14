@@ -17,7 +17,6 @@ export function planRows(o: Partial<PlanRows> = {}): PlanRows {
   return {
     trip: { ...f.trip, members: [], stops: f.stops.map((s) => ({ id: s.id, sortOrder: s.sortOrder, timezone: s.timezone, arriveDate: s.arriveDate, departDate: s.departDate })) } as never,
     plan: null,
-    fork: null,
     visibility: NO_SURPRISES,
     stops: f.stops.map((s) => ({ ...s, surprise: null })),
     transports: f.transports,

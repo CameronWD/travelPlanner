@@ -59,9 +59,9 @@ describe("PlanHeaderActions", () => {
     expect(actions.addStop).toHaveBeenCalledTimes(1);
   });
 
-  it("passes the plan being viewed to Import a booking", () => {
-    setup(<PlanHeaderActions tripId="t1" forkId="f1" chaptersEnabled aiConfigured />);
-    expect(screen.getByRole("button", { name: "Import a booking" })).toHaveAttribute("data-fork", "f1");
+  it("offers Import a booking on the real plan", () => {
+    setup(<PlanHeaderActions tripId="t1" chaptersEnabled aiConfigured />);
+    expect(screen.getByRole("button", { name: "Import a booking" })).toHaveAttribute("data-fork", "");
   });
 
   it("no Import a booking without AI", () => {

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockDb } from "@/test/helpers/db-mock";
 import { driveKey, hopKeys, type Pt } from "@/lib/travel-times/hops";
 
@@ -27,13 +27,6 @@ vi.mock("@/lib/surprise-visibility", () => ({
   })),
   loadSurpriseVisibilities: vi.fn(async (_tripId: string, viewerIds: (string | null)[]) =>
     viewerIds.map((viewerId) => ({ hiddenItemIds: m.hidden[viewerId ?? "null"] ?? [] }))),
-}));
-
-const whatIf = vi.hoisted(() => ({ hidden: false }));
-vi.mock("@/lib/what-if", () => ({
-  get WHAT_IF_PLANS_HIDDEN() {
-    return whatIf.hidden;
-  },
 }));
 
 import { db as realDb } from "@/lib/db";
@@ -130,14 +123,7 @@ beforeEach(() => {
   plan({});
 });
 
-describe("refreshTripTravelTimes while What-if plans are hidden", () => {
-  beforeEach(() => {
-    whatIf.hidden = true;
-  });
-  afterEach(() => {
-    whatIf.hidden = false;
-  });
-
+describe("refreshTripTravelTimes real plan", () => {
   it("asks for the real plan's rows only and fetches no key for a Fork", async () => {
     const stops = [
       stop({ id: "real", at: FAR(10) }),
@@ -310,33 +296,6 @@ describe("refreshTripTravelTimes", () => {
     expect(out).toEqual({ wanted: 2, fetched: 1, skippedQuota: 0, failed: 1 });
   });
 
-  it("forks are included, each with its own Stop modes and its own car legs", async () => {
-    plan({
-      stops: [
-        stop({ id: "real", at: FAR(10) }),
-        stop({ id: "realB", at: FAR(20) }),
-        stop({ id: "fork", forkId: "f1", at: FAR(10) }),
-        stop({ id: "forkB", forkId: "f1", at: FAR(20) }),
-      ],
-      items: [
-        item({ id: "r1", at: FAR(1), stopId: "real", sortOrder: 0 }),
-        item({ id: "r2", at: FAR(2), stopId: "real", sortOrder: 1 }),
-        item({ id: "f1a", forkId: "f1", at: FAR(3), stopId: "fork", sortOrder: 0 }),
-        item({ id: "f1b", forkId: "f1", at: FAR(4), stopId: "fork", sortOrder: 1 }),
-      ],
-      transports: [
-        transport({ forkId: null, mode: "TRAIN", fromStopId: "real", toStopId: "realB" }),
-        transport({ forkId: "f1", mode: "CAR", fromStopId: "fork", toStopId: "forkB" }),
-        transport({ forkId: "f1", mode: "CAR", fromStopId: "real", toStopId: "forkB" }),
-      ],
-    });
-
-    await refreshTripTravelTimes("t1", { now: NOW });
-
-    expect(table.has(driveKey(FAR(1), FAR(2)))).toBe(false);
-    expect([...table.keys()].sort()).toEqual([driveKey(FAR(3), FAR(4)), driveKey(FAR(10), FAR(20))].sort());
-  });
-
   it("a car leg from the Home base uses the Home point, a typed point beats the Stop's", async () => {
     const HOME = FAR(30);
     plan({
@@ -437,23 +396,6 @@ describe("refreshTripTravelTimes", () => {
     expect(db.item.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ orderBy: [{ date: "asc" }, { startTime: "asc" }, { sortOrder: "asc" }, { id: "asc" }] }),
     );
-  });
-
-  it("fetches the real plan's keys before any Fork's, and WALK before DRIVE within a plan", async () => {
-    const W = (n: number): Pt => ({ lat: 36 + n * 0.005, lng: 140 });
-    const F = (n: number): Pt => ({ lat: 34 + n * 0.005, lng: 138 });
-    plan({
-      stops: [stop({ id: "s1", mode: "DRIVE" }), stop({ id: "fs", forkId: "f1", mode: "DRIVE" })],
-      items: [
-        item({ id: "r1", at: W(0), sortOrder: 0 }),
-        item({ id: "r2", at: W(1), sortOrder: 1 }),
-        item({ id: "f1", forkId: "f1", stopId: "fs", at: F(0), sortOrder: 0 }),
-        item({ id: "f2", forkId: "f1", stopId: "fs", at: F(1), sortOrder: 1 }),
-      ],
-    });
-    await refreshTripTravelTimes("t1", { now: NOW });
-    const k = (mode: string, a: Pt, b: Pt) => `${mode}|${a.lat.toFixed(5)},${a.lng.toFixed(5)}|${b.lat.toFixed(5)},${b.lng.toFixed(5)}`;
-    expect(calledKeys()).toEqual([k("WALK", W(0), W(1)), k("DRIVE", W(0), W(1)), k("WALK", F(0), F(1)), k("DRIVE", F(0), F(1))]);
   });
 
   it("a key that does not parse never takes quota", async () => {

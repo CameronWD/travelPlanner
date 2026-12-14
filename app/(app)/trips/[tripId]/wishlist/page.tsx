@@ -3,12 +3,10 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
 import { REAL_PLAN, planScope } from "@/lib/plan-scope";
-import { resolvePlanParam } from "@/lib/plan-reads";
 import { isAiConfigured } from "@/lib/ai";
 import { WishlistBoard } from "@/components/trip/wishlist-board";
 import { WishlistAddMenu } from "@/components/trip/wishlist-add-menu";
 import { AddItemFromUrl } from "@/components/trip/add-item-from-url";
-import { VariantBanner } from "@/components/trip/variant-banner";
 import { getUserGlobe } from "@/lib/globe";
 import { suggestMarkersForTrip } from "@/lib/globe-suggestions";
 import type { MarkerView } from "@/components/globe/types";
@@ -34,24 +32,19 @@ export const metadata: Metadata = { title: "Wishlist" };
 
 export default async function WishlistPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ tripId: string }>;
-  searchParams: Promise<{ plan?: string | string[] }>;
 }) {
   const { tripId } = await params;
-  const { plan } = await searchParams;
 
   const { user } = await requireTripAccess(tripId);
 
   // Wave 1 (spec 2026-10-06 §C): the Trip with its ideas, the slug and the
   // viewer's Globe markers — none depends on another. The markers chain on
   // the Globe membership. The Surprise visibility (ADR 0051) rides this wave
-  // too: only wave 2 reads through it, and so does the `?plan=` gate
-  // (lib/plan-reads.ts resolvePlanParam: Plan variants off, spec B3, or a
-  // Fork that isn't this Trip's → the real plan).
+  // too: only wave 2 reads through it.
   const globePromise = getUserGlobe(user.id);
-  const [trip, slug, globe, globeMarkerRows, v, { plan: activeForkId, fork: activeFork }] = await Promise.all([
+  const [trip, slug, globe, globeMarkerRows, v] = await Promise.all([
     db.trip.findUnique({
       where: { id: tripId },
       select: {
@@ -62,8 +55,7 @@ export default async function WishlistPage({
         homeCurrency: true,
         homeTimezone: true,
         _count: { select: { members: true } },
-        // Not for the gate (resolvePlanParam reads the shell): the "in this
-        // plan" placements and the board's Fork affordances still need it.
+        // The "in this plan" placements and the board's Fork affordances still need it.
         forksEnabled: true,
         stops: {
           // The Wishlist's Stops are the real plan's (ideas are REAL_PLAN-scoped,
@@ -138,7 +130,6 @@ export default async function WishlistPage({
         : [],
     ),
     loadSurpriseVisibility(tripId, user.id),
-    resolvePlanParam(tripId, plan),
   ]);
 
   if (!trip) {
@@ -184,7 +175,7 @@ export default async function WishlistPage({
     // Spec 2026-10-05 §E: Schedule offers the CURRENT Plan's days — a Fork's
     // own Stops while one is active. `trip.stops` above is every Plan's.
     db.stop.findMany({
-      where: { tripId, ...planScope(activeForkId) },
+      where: { tripId, ...planScope(null) },
       orderBy: { sortOrder: "asc" },
       select: { id: true, name: true, lat: true, lng: true, arriveDate: true, departDate: true },
     }),
@@ -271,7 +262,7 @@ export default async function WishlistPage({
       ? db.item.findMany({
           where: {
             tripId,
-            forkId: activeForkId,
+            forkId: null,
             sourceItemId: { in: itemIds },
             ...v.where.item,
           },
@@ -376,7 +367,6 @@ export default async function WishlistPage({
 
   return (
     <div className="flex flex-col gap-6">
-      {activeFork && <VariantBanner tripId={trip.id} variantName={activeFork.name} />}
       <PageHeader
         eyebrow={tripEyebrow(trip.name, trip.startDate)}
         title="Wishlist"
@@ -399,7 +389,7 @@ export default async function WishlistPage({
         currentUserId={user.id}
         travellerCount={trip._count.members}
         initialChip={travellingStop ? `near:${travellingStop.name}` : undefined}
-        activeForkId={activeForkId}
+        activeForkId={null}
         placedIdeaIds={placedIdeaIds}
         forksEnabled={trip.forksEnabled}
       />

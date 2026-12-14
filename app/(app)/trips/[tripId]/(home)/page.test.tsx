@@ -65,10 +65,6 @@ vi.mock("@/lib/activity-reads", () => ({
   getRecentActivity: vi.fn(async () => []),
 }));
 vi.mock("@/server/actions/activity", () => ({}));
-vi.mock("@/lib/fork-reads", () => ({
-  listForks: vi.fn(async () => []),
-}));
-vi.mock("@/server/actions/forks", () => ({}));
 const updateReminderMock = vi.hoisted(() => vi.fn(async () => ({ success: true })));
 vi.mock("@/server/actions/reminders", () => ({ updateReminder: updateReminderMock }));
 const listRemindersMock = vi.hoisted(() => vi.fn(async () => [] as unknown[]));
@@ -101,7 +97,6 @@ vi.mock("@/components/trip/trip-refresher", () => ({ TripRefresher: () => null }
 vi.mock("@/components/trip/home-preloader", () => ({ HomePreloader: () => null }));
 vi.mock("@/components/trip/mobile-tab-bar", () => ({ MobileTabBar: () => null }));
 vi.mock("@/components/trip/notification-bell", () => ({ NotificationBell: () => null }));
-vi.mock("@/components/trip/fork-switcher-lazy", () => ({ ForkSwitcherLazy: () => null }));
 vi.mock("@/components/offline-warmer", () => ({ OfflineWarmer: () => null }));
 vi.mock("@/components/trip/home/offline-line", () => ({ OfflineLine: () => <p data-testid="offline-line">Saved for offline</p> }));
 vi.mock("@/components/feedback/feedback-trip-marker", () => ({

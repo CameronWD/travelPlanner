@@ -5,7 +5,6 @@
  * what the Home leads with and how the trips list is ordered. Derived from the
  * trip's start date and today — never stored. See ADR 0010.
  */
-import { WHAT_IF_PLANS_HIDDEN } from "@/lib/plan-scope";
 import { countdownParts } from "@/lib/countdown";
 import { addDays, daysBetween, dayNumberInTrip } from "@/lib/dates";
 
@@ -33,15 +32,6 @@ export function computeTripPhase({ startDate, endDate, today }: TripPhaseInput):
   // today < startDate — upcoming
   const finalPrepStart = addDays(startDate, -FINAL_PREP_WINDOW_DAYS);
   return today >= finalPrepStart ? "final-prep" : "planning";
-}
-
-/**
- * Forking is opt-in per trip (spec B3) and allowed in sketching / planning /
- * final-prep (not travelling/past). Shared by the trip layout and
- * TripHeaderTrailing so the two can't drift on when the switcher shows.
- */
-export function showForkSwitcher(forksEnabled: boolean, phase: TripPhase): boolean {
-  return !WHAT_IF_PLANS_HIDDEN && forksEnabled && phase !== "travelling" && phase !== "past";
 }
 
 const PHASE_LABELS: Record<TripPhase, string> = {

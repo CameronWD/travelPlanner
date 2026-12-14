@@ -3,7 +3,6 @@ import { db } from "@/lib/db";
 import { REAL_PLAN } from "@/lib/plan-scope";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
 import { getUnreadActivityCount, getRecentActivity } from "@/lib/activity-reads";
-import { listForks } from "@/lib/fork-reads";
 
 /**
  * Per-request memoised reads shared by the trip layout and the pages under
@@ -18,7 +17,6 @@ import { listForks } from "@/lib/fork-reads";
  */
 export const readUnreadActivityCount = cache((tripId: string) => getUnreadActivityCount(tripId));
 export const readRecentActivity = cache((tripId: string, limit: number) => getRecentActivity(tripId, limit));
-export const readForks = cache((tripId: string) => listForks(tripId));
 
 /**
  * The trip layout's selection (now carrying the slug, spec 2026-10-06 §C),

@@ -35,12 +35,6 @@ const {
   tripMemberFindManyMock: vi.fn(),
 }));
 
-const whatIf = vi.hoisted(() => ({ hidden: false }));
-vi.mock("@/lib/what-if", () => ({
-  get WHAT_IF_PLANS_HIDDEN() {
-    return whatIf.hidden;
-  },
-}));
 vi.mock("@/lib/guards", () => ({ requireTripAccess: requireTripAccessMock }));
 vi.mock("@/lib/revalidate", () => ({ revalidateTrip: revalidateTripMock }));
 vi.mock("@/lib/activity-record", () => ({ recordActivity: recordActivityMock }));
@@ -273,13 +267,6 @@ describe("setSurprise", () => {
     itemFindUniqueMock.mockResolvedValue(itemRow({ stopId: null, date: "2099-01-01", stop: null }));
     expect(await setSurprise({ kind: "ITEM", id: "item-1", forIds: ["sam"] })).toEqual({ success: true });
   });
-
-  it("records nothing for a Fork's copy (forks are silent)", async () => {
-    stopFindUniqueMock.mockResolvedValue(stopRow({ forkId: "fork-1" }));
-    await setSurprise({ kind: "STOP", id: "stop-1" });
-    expect(stopUpdateMock).toHaveBeenCalled();
-    expect(recordActivityMock).not.toHaveBeenCalled();
-  });
 });
 
 describe("revealSurprise", () => {
@@ -357,14 +344,7 @@ describe("revealSurprise", () => {
   });
 });
 
-describe("What-if plans hidden", () => {
-  beforeEach(() => {
-    whatIf.hidden = true;
-  });
-  afterEach(() => {
-    whatIf.hidden = false;
-  });
-
+describe("a Fork's Stop or Item", () => {
   it("setSurprise and revealSurprise answer not-found for a Fork's Stop or Item and write nothing", async () => {
     stopFindUniqueMock.mockResolvedValue(stopRow({ forkId: "fork-1" }));
     itemFindUniqueMock.mockResolvedValue(itemRow({ forkId: "fork-1" }));

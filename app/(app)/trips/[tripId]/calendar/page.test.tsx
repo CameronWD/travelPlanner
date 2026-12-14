@@ -74,7 +74,6 @@ function rowsFrom({
   return planRows({
     trip: { ...tripRow, members: [], stops: [] } as unknown as PlanRows["trip"],
     plan: null,
-    fork: null,
     visibility,
     stops: maskPlanStops(stops, visibility) as unknown as PlanRows["stops"],
     transports: [],

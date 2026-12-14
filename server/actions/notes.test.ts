@@ -41,12 +41,6 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 vi.mock("@/lib/activity-record", () => ({ recordActivity: vi.fn().mockResolvedValue(undefined) }));
-const whatIf = vi.hoisted(() => ({ hidden: false }));
-vi.mock("@/lib/what-if", () => ({
-  get WHAT_IF_PLANS_HIDDEN() {
-    return whatIf.hidden;
-  },
-}));
 const stopFindUniqueMock = vi.hoisted(() => vi.fn());
 const requireOutsideSurpriseMock = vi.hoisted(() => vi.fn().mockResolvedValue(null));
 vi.mock("@/lib/surprise-guard", () => ({
@@ -207,15 +201,11 @@ describe("addNote", () => {
 // deleteNote
 // ---------------------------------------------------------------------------
 
-describe("deleteNote while What-if plans are hidden", () => {
+describe("deleteNote on a Fork's thing", () => {
   const stopNote = { id: NOTE_ID, tripId: TRIP_ID, authorId: "user-1", targetType: "STOP", targetId: "stop-1" };
   beforeEach(() => {
-    whatIf.hidden = true;
     noteFindUniqueMock.mockResolvedValue(stopNote);
     noteDeleteMock.mockResolvedValue({});
-  });
-  afterEach(() => {
-    whatIf.hidden = false;
   });
 
   it("refuses a Note on a Fork's thing and deletes nothing", async () => {

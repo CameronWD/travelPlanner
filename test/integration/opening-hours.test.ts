@@ -12,10 +12,7 @@ vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND
 vi.mock("@/lib/geocode", () => ({ geocodePlaceDetailed: vi.fn(async () => null), locateVenue: vi.fn(async () => null) }));
 vi.mock("@/lib/activity-record", () => ({ recordActivity: vi.fn(async () => undefined) }));
 vi.mock("@/lib/guards", async () => {
-  // Fix round 1: the Fork-copy integration case below calls createFork,
-  // which also needs assertForkingAllowed/isTripOwnerOrAdmin/
-  // requireForkAccess — spread the real module rather than hand-rolling
-  // every export lib/guards.ts happens to have.
+  // Spread the real module rather than hand-rolling every export lib/guards.ts happens to have.
   const actual = await vi.importActual<typeof import("@/lib/guards")>("@/lib/guards");
   return {
     ...actual,
@@ -41,10 +38,7 @@ vi.mock("@/lib/surprise-guard", async () => ({
 
 import { db } from "@/lib/db";
 import { scheduleItem, setOpeningHours, updateItem } from "@/server/actions/items";
-import { createFork } from "@/server/actions/forks";
 import { parseOpeningHours } from "@/lib/validations/opening-hours";
-
-vi.mock("@/lib/what-if", () => ({ WHAT_IF_PLANS_HIDDEN: false }));
 
 const USER = "it-oh-user";
 const TRIP_ID = "it-oh-trip";
@@ -182,25 +176,5 @@ describe.skipIf(process.env.INTEGRATION !== "1")("opening hours are shared by an
       for (const id of [IDEA, COPY, FORK_COPY]) expect(await hoursOf(id)).toEqual(HOURS);
       expect(await hoursOf(STOP_SURPRISE_COPY)).toBeNull();
     });
-  });
-
-  // Fix round 1: a Fork-created copy (buildForkPlan sets sourceItemId: null)
-  // takes a snapshot at fork time and leaves the family — a later family
-  // write must never reach it.
-  it("a Fork-created copy (sourceItemId null) is left alone by a family write", async () => {
-    await setOpeningHours(COPY, HOURS);
-    const forked = await createFork(TRIP_ID, "IT Snapshot");
-    expect(forked.success).toBe(true);
-    if (!forked.success) throw new Error("expected createFork to succeed");
-
-    const forkedCopy = await db.item.findFirst({
-      where: { tripId: TRIP_ID, forkId: forked.forkId, title: "IT Livraria Lello", date: "2027-06-02" },
-    });
-    expect(forkedCopy).not.toBeNull();
-    expect(forkedCopy!.sourceItemId).toBeNull(); // left the family (lib/fork-plan.ts)
-    expect(await hoursOf(forkedCopy!.id)).toEqual(HOURS); // snapshot carried the hours at fork time
-
-    await setOpeningHours(IDEA, null);
-    expect(await hoursOf(forkedCopy!.id)).toEqual(HOURS); // unaffected by the family's later clear
   });
 });

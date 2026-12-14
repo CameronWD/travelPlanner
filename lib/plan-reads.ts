@@ -3,7 +3,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { PLAN_PLACEMENT_WHERE, planScope, resolvePlan, type PlanId } from "@/lib/plan-scope";
+import { PLAN_PLACEMENT_WHERE, planScope, type PlanId } from "@/lib/plan-scope";
 import { orderPlanStops } from "@/lib/plan-order";
 import { readTripShell, type TripHeader } from "@/lib/trip-shell-reads";
 import {
@@ -210,7 +210,6 @@ export type PlanRows = {
   /** The cached Trip shell; its `stops` are always the real plan's dated Stops, even when `plan` is a Fork — use `stops` below for this Plan. */
   trip: TripHeader;
   plan: PlanId;
-  fork: { id: string; name: string } | null;
   visibility: SurpriseVisibility;
   /** Every Stop of the Plan (dated and rough), plan order, hidden Stops masked (notes null), `surprise` attached. */
   stops: PlanStopRow[];
@@ -236,27 +235,6 @@ export type PlanRows = {
   budgetAccommodations: { id: string; stopId: string; checkIn: string; checkOut: string; name: string }[];
 };
 
-/** One Fork of this Trip, or null. Cached so `resolvePlanParam` and `readPlan` share it within a request. */
-const readFork = cache((tripId: string, forkId: string) =>
-  db.fork.findFirst({ where: { id: forkId, tripId }, select: { id: true, name: true } }),
-);
-
-/**
- * The Plan a page's `?plan=` selects: Forks off → real plan; a Fork of this
- * Trip → it; anything else → real plan (reads fall back; writes don't —
- * lib/guards.ts requirePlanAccess).
- */
-export async function resolvePlanParam(
-  tripId: string,
-  planParam: string | string[] | undefined,
-): Promise<{ plan: PlanId; fork: { id: string; name: string } | null }> {
-  const shell = await readTripShell(tripId);
-  const selected = resolvePlan({ plan: planParam, forksEnabled: shell?.forksEnabled ?? false });
-  if (!selected) return { plan: null, fork: null };
-  const fork = await readFork(tripId, selected);
-  return fork ? { plan: fork.id, fork } : { plan: null, fork: null };
-}
-
 export { mergePlanItems } from "@/lib/plan-items-merge";
 
 /** Pure: the Stop with `surprise` attached and hidden notes blanked; exported for the Share page which keeps its own gated reads. */
@@ -271,18 +249,12 @@ export function maskPlanStops<T extends { id: string; notes?: string | null }>(
  * Everything a page needs to render one Plan, read once per request (React
  * cache, keyed on three primitives so identity is stable). Does NOT check
  * access — callers call requireTripAccess first (every page already does).
- * `plan` must already be resolved (`resolvePlanParam`); a Fork id that is not
- * this Trip's is notFound, like a missing or Recently deleted Trip.
+ * A missing or Recently deleted Trip is notFound.
  */
 export const readPlan: (tripId: string, viewer: PlanViewer, plan: PlanId) => Promise<PlanRows> = cache(
   async (tripId: string, viewer: PlanViewer, plan: PlanId): Promise<PlanRows> => {
-    const [trip, v, fork] = await Promise.all([
-      readTripShell(tripId),
-      loadSurpriseVisibility(tripId, viewer),
-      plan ? readFork(tripId, plan) : Promise.resolve(null),
-    ]);
+    const [trip, v] = await Promise.all([readTripShell(tripId), loadSurpriseVisibility(tripId, viewer)]);
     if (!trip || trip.deletedAt) notFound();
-    if (plan && !fork) notFound();
 
     const scope = { tripId, ...planScope(plan) };
     const [stopRows, transports, accommodations, itemRows, costs, exchangeRates, chapters, budgetItems, budgetAccommodations] =
@@ -324,7 +296,6 @@ export const readPlan: (tripId: string, viewer: PlanViewer, plan: PlanId) => Pro
     return {
       trip,
       plan,
-      fork,
       visibility: v,
       stops: orderPlanStops(maskPlanStops(stopRows, v)),
       transports: transports as PlanTransportRow[],
