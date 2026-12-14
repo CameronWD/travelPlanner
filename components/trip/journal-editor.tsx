@@ -262,6 +262,7 @@ function PostedEntry({
   const [hiddenFromShares, setHiddenFromShares] = React.useState(initialHiddenFromShares);
   const [hiddenError, setHiddenError] = React.useState<string | null>(null);
   const [, startHiddenTransition] = React.useTransition();
+  const [editing, setEditing] = React.useState(false);
   const { confirm, dialog } = useConfirm();
 
   // A delete waits for a Save still in flight, so the save can't land after
@@ -274,6 +275,9 @@ function PostedEntry({
   const overCap = body.length > JOURNAL_NOTE_MAX;
   const overLimit = journalBodyExceedsLimit(body, baseline);
   const hasChanges = body !== baseline || pendingHidden !== null;
+  // Open while there is anything unsaved, so an edit carried over from a waiting entry, or text
+  // typed while a save was in flight, never hides behind the read view.
+  const boxOpen = editing || hasChanges;
   useDialogDirty(hasChanges ? { body, pendingHidden } : null);
   const hiddenId = React.useId();
 
@@ -296,6 +300,7 @@ function PostedEntry({
           setSaveError(firstError ?? "Couldn’t save that. Try again.");
         } else {
           setBaseline(sent);
+          setEditing(false);
           if (sentHidden !== null) {
             setPendingHidden(null);
             handleHiddenChange(sentHidden);
@@ -369,6 +374,13 @@ function PostedEntry({
     });
   }
 
+  function handleCancel() {
+    setBody(baseline);
+    setPendingHidden(null);
+    setSaveError(null);
+    setEditing(false);
+  }
+
   const savedLabel = isSaving ? "Saving…" : hasChanges ? "Unsaved changes" : "Saved";
 
   return (
@@ -376,29 +388,49 @@ function PostedEntry({
       {dialog}
       <EntryLayout
         dateLabel={dateLabel}
-        status={<CaptionStatus label={savedLabel} length={body.length} />}
+        status={boxOpen ? <CaptionStatus label={savedLabel} length={body.length} /> : null}
         photo={<PostedPhoto photo={photo} tilt={tilt} cap={cap} onRemove={handleDelete} isRemoving={isDeleting} />}
       >
-        <CaptionField value={body} onChange={setBody} />
+        {boxOpen ? (
+          <>
+            <CaptionField value={body} onChange={setBody} />
 
-        {overCap ? (
-          <p className="text-meta font-semibold text-destructive">Shorten to under {JOURNAL_NOTE_MAX} to edit</p>
-        ) : null}
+            {overCap ? (
+              <p className="text-meta font-semibold text-destructive">Shorten to under {JOURNAL_NOTE_MAX} to edit</p>
+            ) : null}
 
-        <FormError>{saveError ?? undefined}</FormError>
+            <FormError>{saveError ?? undefined}</FormError>
 
-        <div className="flex justify-end">
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={handleSave}
-            loading={isSaving}
-            disabled={!hasChanges || isSaving || isDeleting || overLimit}
-          >
-            <Save className="size-4" />
-            Save
-          </Button>
-        </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" size="sm" onClick={handleCancel} disabled={isSaving}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleSave}
+                loading={isSaving}
+                disabled={!hasChanges || isSaving || isDeleting || overLimit}
+              >
+                <Save className="size-4" />
+                Save
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            {baseline ? (
+              <p className="whitespace-pre-wrap break-words text-body font-semibold leading-relaxed text-foreground text-pretty">
+                {baseline}
+              </p>
+            ) : null}
+            <div className="flex justify-end">
+              <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
+                {baseline ? "Edit" : "Add a caption"}
+              </Button>
+            </div>
+          </>
+        )}
 
         {/* Keep off Share links (spec L / ADR 0051 amendment) */}
         <HiddenSwitch
