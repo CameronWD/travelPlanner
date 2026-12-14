@@ -11,7 +11,7 @@ vi.mock("./confirmations", () => ({ loadNeedsConfirmation }));
 vi.mock("@/lib/day-reads", () => ({ readDayRows }));
 // `readDayRows` is mocked wholesale, so it never actually calls the
 // `alongside` callback `loadDayForMcp` passes it (the real one queries
-// `db.stop.findMany` for every real-plan Stop's name, R5's owningStop fix
+// `db.stop.findMany` for every Stop's name, R5's owningStop fix
 // round 1); each test sets `alongside` directly on `readDayRows`'s resolved
 // value instead. This mock exists only so the module import doesn't throw
 // for lack of a DATABASE_URL.
@@ -185,7 +185,7 @@ describe("loadDayForMcp", () => {
   // Fix round 1 (controller ruling): get_day's own `rows.stops` holds only
   // dated Stops, so an Item owned by a rough Stop used to get no name for
   // owningStop (owningStopRef's old fallback prose). The `alongside` names
-  // list (every real-plan Stop, rough ones included) fixes that.
+  // list (every Stop, rough ones included) fixes that.
   it("an Item owned by a rough Stop (not in rows.stops) still gets its real name for owningStop", async () => {
     readDayRows.mockResolvedValue({
       rows: { ...rows, items: [...rows.items, itemRow({ id: "daytrip", title: "Somewhere else", stopId: "rough1", startTime: "15:00" })] },

@@ -18,13 +18,11 @@
  * findUnique → `notFound()` → `requireTripAccess` (or an equivalent
  * ownership check that also ends in `notFound()`) before touching the row,
  * so there's nothing left for this file to pre-load for those tools. A
- * Reminder's `stopId`/`itemId`/`transportId` are each checked against the
- * real plan first (`../real-plan.ts`), so a Fork's row reads as not found
- * (final review finding 3).
+ * Reminder's `stopId`/`itemId`/`transportId` are each checked through
+ * `requireRowAccess` first.
  *
  * A Reminder is about at most one thing (spec F8): passing more than one of
- * `stopId`/`itemId`/`transportId` is refused — before any lookup, real-plan
- * or otherwise — with the same error text `addReminder`/`updateReminder`
+ * `stopId`/`itemId`/`transportId` is refused — before any lookup — with the same error text `addReminder`/`updateReminder`
  * would return (`aboutCount`, `lib/reminder-about.ts`).
  *
  * `update_reminder` passes only the fields the caller supplied: `updateReminder`
@@ -71,7 +69,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { db } from "@/lib/db";
-import { requireTripAccess } from "@/lib/guards";
+import { requireRowAccess, requireTripAccess } from "@/lib/guards";
 import { addReminder, updateReminder, deleteReminder } from "@/server/actions/reminders";
 import { createFeedbackNote } from "@/server/actions/feedback";
 import {
@@ -91,7 +89,6 @@ import { buyStateSchema } from "@/lib/enums";
 import { runTool, runWrite } from "../run-tool";
 import { readReminderItem } from "@/lib/reminder-reads";
 import { loadChecklistItemForMcp, loadChecklistOfItemForMcp, readChecklist } from "../reads/lists";
-import { requireRealPlanRows, type RealPlanKind } from "../real-plan";
 import { CHECKLIST_KIND_MEANING, describeValues } from "../vocab";
 import { isoDate } from "@/lib/validations/primitives";
 import { aboutCount } from "@/lib/reminder-about";
@@ -119,11 +116,11 @@ const ONE_ABOUT = {
 };
 
 type AboutArgs = { stopId?: string | null; itemId?: string | null; transportId?: string | null };
-const aboutRefs = (a: AboutArgs): [RealPlanKind, string | null | undefined][] => [
-  ["stop", a.stopId],
-  ["item", a.itemId],
-  ["transport", a.transportId],
-];
+async function requireAboutAccess(a: AboutArgs): Promise<void> {
+  if (a.stopId != null) await requireRowAccess("stop", a.stopId);
+  if (a.itemId != null) await requireRowAccess("item", a.itemId);
+  if (a.transportId != null) await requireRowAccess("transport", a.transportId);
+}
 
 export function registerListWriteTools(server: McpServer): void {
   // ---------------------------------------------------------------------
@@ -151,7 +148,7 @@ export function registerListWriteTools(server: McpServer): void {
         "add_reminder",
         async () => {
           if (aboutCount(rest) > 1) return ONE_ABOUT;
-          await requireRealPlanRows(aboutRefs(rest));
+          await requireAboutAccess(rest);
           return addReminder(tripId, rest);
         },
         async (done) => ({ reminder: await readReminderItem(done.id!) }),
@@ -180,7 +177,7 @@ export function registerListWriteTools(server: McpServer): void {
         "update_reminder",
         async () => {
           if (aboutCount(patch) > 1) return ONE_ABOUT;
-          await requireRealPlanRows(aboutRefs(patch));
+          await requireAboutAccess(patch);
           return updateReminder(reminderId, patch);
         },
         async () => ({ reminder: await readReminderItem(reminderId) }),

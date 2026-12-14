@@ -8,12 +8,8 @@
  * (`server/actions/accommodation`, `transport`, `costs`), which already
  * resolve to the acting Traveller inside a Claude connection (via
  * `requireUser`/`requireTripAccess`) and record Activity marked "via Claude".
- * Real plan only: none of `createAccommodation`/`createTransport`/
- * `createCost`'s optional `forkId` is ever supplied (constraints.md); the
- * mark_* loader scopes its lookup to `forkId: null`, and every
- * Accommodation/Transport/Cost/Stop id a tool takes goes through
- * `../real-plan.ts` first, so a fork-owned row reads as not found rather
- * than being loaded and acted on.
+ * Every Accommodation/Transport/Cost/Stop id a tool takes goes through
+ * `requireRowAccess` first, since the actions look rows up by id alone.
  *
  * Guiding principle (fix round 1, review): the MCP tool must behave exactly
  * as editing the same thing in the app's own dialogs does
@@ -46,7 +42,7 @@ import { z } from "zod";
 import { notFound } from "next/navigation";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { db } from "@/lib/db";
-import { requireTripAccess, requireRowAccess } from "@/lib/guards";
+import { requireTripAccess, requireRowAccess, type RowKind } from "@/lib/guards";
 import { createAccommodation, updateAccommodation, deleteAccommodation } from "@/server/actions/accommodation";
 import { createTransport, updateTransport, deleteTransport } from "@/server/actions/transport";
 import { createCost, updateCost, deleteCost, markCostPaid, markCostUnpaid, recordRefund, markRefundReceived, clearRefund } from "@/server/actions/costs";
@@ -61,7 +57,6 @@ import type { CostRawInput } from "@/lib/validations/cost";
 import { runWrite } from "../run-tool";
 import { loadAccommodationForMcp, loadTransportForMcp } from "../reads/entities";
 import { loadCostForMcp } from "../reads/costs";
-import { requireRealPlanRow, requireRealPlanRows, type RealPlanKind } from "../real-plan";
 import { homeContradictionError } from "@/lib/transport-patch";
 import { TRANSPORT_DETAIL_KEYS, TRANSPORT_DETAIL_MAX, type TransportDetailKey } from "@/lib/transport-details";
 import { TRANSPORT_MODE_MEANING, SETTLEMENT_MEANING, describeValues } from "../vocab";
@@ -229,24 +224,17 @@ const costPatchShape = {
  * other loaders, gives both the same `NOT_FOUND_TEXT`.
  */
 async function loadCostForMark(costId: string): Promise<{ tripId: string }> {
-  const cost = await db.cost.findUnique({ where: { id: costId, forkId: null }, select: { tripId: true } });
+  const cost = await db.cost.findUnique({ where: { id: costId }, select: { tripId: true } });
   if (!cost) notFound();
   await requireTripAccess(cost.tripId);
   return cost;
 }
 
 /**
- * Maps a Cost's `ownerType` to the `RealPlanKind` of the entity `ownerId`
- * names, or `null` for `OTHER` (a standalone Cost, not owned by a real-plan
- * row). `verifyOwnerEntity` in `server/actions/costs.ts` (~50-99) checks
- * only that the owner entity belongs to the right trip, not that it's a
- * real-plan row rather than a Fork's — so a Fork's Transport/Accommodation/
- * Item id on the same trip would otherwise be accepted there, landing a
- * real-plan Cost owned by a Fork row. Fixed here, at the MCP layer, rather
- * than in `verifyOwnerEntity` itself, since the app's own Fork cost path
- * uses that same check and must keep accepting a Fork's owner id.
+ * Maps a Cost's `ownerType` to the `RowKind` of the entity `ownerId`
+ * names, or `null` for `OTHER` (a standalone Cost, not owned by a row).
  */
-function realPlanKindForOwner(ownerType: string): RealPlanKind | null {
+function rowKindForOwner(ownerType: string): RowKind | null {
   switch (ownerType) {
     case "TRANSPORT":
       return "transport";
@@ -291,7 +279,7 @@ export function registerBookingsWriteTools(server: McpServer): void {
       runWrite(
         "add_accommodation",
         async () => {
-          await requireRealPlanRow("stop", input.stopId);
+          await requireRowAccess("stop", input.stopId);
           return createAccommodation(input as AccommodationInput);
         },
         async (done) => ({ accommodation: await loadAccommodationForMcp(done.id) }),
@@ -311,10 +299,8 @@ export function registerBookingsWriteTools(server: McpServer): void {
       runWrite(
         "update_accommodation",
         async () => {
-          await requireRealPlanRows([
-            ["accommodation", accommodationId],
-            ["stop", patch.stopId],
-          ]);
+          await requireRowAccess("accommodation", accommodationId);
+          if (patch.stopId != null) await requireRowAccess("stop", patch.stopId);
           return withUpdateCostGuidance(await updateAccommodation(accommodationId, bookingPatchFrom(patch)));
         },
         async () => ({ accommodation: await loadAccommodationForMcp(accommodationId) }),
@@ -333,7 +319,7 @@ export function registerBookingsWriteTools(server: McpServer): void {
       runWrite(
         "delete_accommodation",
         async () => {
-          await requireRealPlanRow("accommodation", accommodationId);
+          await requireRowAccess("accommodation", accommodationId);
           return deleteAccommodation(accommodationId, ...deleteRefundArgs(refunds));
         },
         async () => ({ deleted: accommodationId }),
@@ -362,11 +348,9 @@ export function registerBookingsWriteTools(server: McpServer): void {
           if (rest.arrIsHome && (rest.toStopId || rest.arrPlace)) {
             return homeContradictionError({ stopField: "toStopId", placeField: "arrPlace", homeField: "arrIsHome" });
           }
-          await requireRealPlanRows([
-            ["stop", rest.fromStopId || undefined],
-            ["stop", rest.toStopId || undefined],
-            ["stop", rest.anchorStopId],
-          ]);
+          if (rest.fromStopId) await requireRowAccess("stop", rest.fromStopId);
+          if (rest.toStopId) await requireRowAccess("stop", rest.toStopId);
+          if (rest.anchorStopId != null) await requireRowAccess("stop", rest.anchorStopId);
           return createTransport(tripId, rest as TransportInput);
         },
         async (done) => ({ transport: await loadTransportForMcp(done.id) }),
@@ -401,12 +385,10 @@ export function registerBookingsWriteTools(server: McpServer): void {
           if (patch.toStopId === "" && patch.arrPlace === "" && !patch.arrIsHome) {
             return { success: false, errors: { toStopId: ["Arrival needs a stop or a place."] } };
           }
-          await requireRealPlanRows([
-            ["transport", transportId],
-            ["stop", patch.fromStopId || undefined],
-            ["stop", patch.toStopId || undefined],
-            ["stop", patch.anchorStopId],
-          ]);
+          await requireRowAccess("transport", transportId);
+          if (patch.fromStopId) await requireRowAccess("stop", patch.fromStopId);
+          if (patch.toStopId) await requireRowAccess("stop", patch.toStopId);
+          if (patch.anchorStopId != null) await requireRowAccess("stop", patch.anchorStopId);
           return withUpdateCostGuidance(await updateTransport(transportId, bookingPatchFrom(patch)));
         },
         async () => ({ transport: await loadTransportForMcp(transportId) }),
@@ -425,7 +407,7 @@ export function registerBookingsWriteTools(server: McpServer): void {
       runWrite(
         "delete_transport",
         async () => {
-          await requireRealPlanRow("transport", transportId);
+          await requireRowAccess("transport", transportId);
           return deleteTransport(transportId, ...deleteRefundArgs(refunds));
         },
         async () => ({ deleted: transportId }),
@@ -445,8 +427,8 @@ export function registerBookingsWriteTools(server: McpServer): void {
       runWrite(
         "add_cost",
         async () => {
-          const kind = realPlanKindForOwner(rest.ownerType);
-          if (kind && rest.ownerId) await requireRealPlanRow(kind, rest.ownerId);
+          const kind = rowKindForOwner(rest.ownerType);
+          if (kind && rest.ownerId) await requireRowAccess(kind, rest.ownerId);
           return createCost(tripId, rest as CostRawInput);
         },
         async (done) => ({ cost: await loadCostForMcp(done.cost!.id) }),
@@ -468,9 +450,9 @@ export function registerBookingsWriteTools(server: McpServer): void {
         async () => {
           const { row } = await requireRowAccess("cost", costId);
           if (patch.ownerType !== undefined || patch.ownerId !== undefined) {
-            const kind = realPlanKindForOwner(patch.ownerType ?? row.ownerType);
+            const kind = rowKindForOwner(patch.ownerType ?? row.ownerType);
             const ownerId = patch.ownerId ?? row.ownerId;
-            if (kind && ownerId) await requireRealPlanRow(kind, ownerId);
+            if (kind && ownerId) await requireRowAccess(kind, ownerId);
           }
           return updateCost(costId, patch);
         },
@@ -490,7 +472,7 @@ export function registerBookingsWriteTools(server: McpServer): void {
       runWrite(
         "delete_cost",
         async () => {
-          await requireRealPlanRow("cost", costId);
+          await requireRowAccess("cost", costId);
           return deleteCost(costId);
         },
         async () => ({ deleted: costId }),

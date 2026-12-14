@@ -87,7 +87,7 @@ export function registerReviewRunTool(server: McpServer): void {
     {
       title: "Start a review",
       description:
-        "Starts a Review of the whole trip: Teepee checks the real plan as everyone on the trip sees it (Surprises masked), with web search for closures, seasons, public holidays, tickets, logistics, stale notes and packing, and restates the current Flags. " +
+        "Starts a Review of the whole trip: Teepee checks the plan as everyone on the trip sees it (Surprises masked), with web search for closures, seasons, public holidays, tickets, logistics, stale notes and packing, and restates the current Flags. " +
         "It runs in the background and takes a few minutes. This returns the Review with status RUNNING and no Findings yet. Check it with get_review. " +
         "Each one counts against the person's Review allowance, and a trip runs one at a time. If it is refused, say why, in the words it gives. A refusal at the allowance gives when the next one is available as a UTC time: say it in the person's own time.",
       inputSchema: {

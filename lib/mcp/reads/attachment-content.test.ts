@@ -55,7 +55,7 @@ describe("loadAttachmentContentForMcp", () => {
     requireTripAccess.mockResolvedValue({ user: { id: "u1" }, membership: {} });
     requireOutsideSurprise.mockResolvedValue(null);
     stopFindMany.mockResolvedValue([]);
-    itemFindMany.mockResolvedValue([{ id: "i1", title: "Castle", stopId: null, date: null, forkId: null }]);
+    itemFindMany.mockResolvedValue([{ id: "i1", title: "Castle", stopId: null, date: null }]);
     storageRead.mockResolvedValue(Buffer.from("png-bytes"));
     getDocumentProxy.mockResolvedValue({ pdf: true });
     extractText.mockResolvedValue({ totalPages: 2, text: "Train 4521 departs 09:14" });
@@ -210,13 +210,6 @@ describe("loadAttachmentContentForMcp", () => {
     attachmentFindUnique.mockResolvedValue(att({ tripId: null, globeId: "g1", targetType: "MARKER" }));
     await expect(loadAttachmentContentForMcp("att-1")).rejects.toMatchObject({ digest: expect.stringContaining("404") });
     expect(requireTripAccess).not.toHaveBeenCalled();
-    expect(storageRead).not.toHaveBeenCalled();
-  });
-
-  it("a fork-owned attachment reads as not found", async () => {
-    attachmentFindUnique.mockResolvedValue(att());
-    itemFindMany.mockResolvedValue([{ id: "i1", title: "Castle", stopId: null, date: null, forkId: "fork-1" }]);
-    await expect(loadAttachmentContentForMcp("att-1")).rejects.toMatchObject({ digest: expect.stringContaining("404") });
     expect(storageRead).not.toHaveBeenCalled();
   });
 

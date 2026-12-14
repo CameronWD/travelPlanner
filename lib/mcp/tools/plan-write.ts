@@ -15,11 +15,8 @@
  * (`server/actions/items`, `votes`, `day-titles`, `notes`, `chapters`), which
  * already resolve to the acting Traveller inside a Claude connection (via
  * `requireUser`/`requireTripAccess`) and record Activity marked "via Claude".
- * Real plan only: none of `createItem`/`scheduleItem`/`placeIdeaAtStop`/
- * `createChapter`'s optional `forkId` is ever supplied (constraints.md), and
- * every Item/Stop/Chapter id a tool takes is checked against the real plan
- * first (`../real-plan.ts`), since the actions look rows up by id alone and
- * would act on a Fork's row.
+ * Every Item/Stop/Chapter id a tool takes goes through `requireRowAccess`
+ * first, since the actions look rows up by id alone.
  *
  * `update_thing_to_do` and `update_chapter` pass only the fields the caller
  * supplied: the actions take a PATCH (ADR 0075) and merge onto the row they
@@ -63,13 +60,13 @@ import { voteLevelSchema, targetTypeSchema } from "@/lib/enums";
 import { CHAPTER_COLOUR_VALUES } from "@/lib/chapter-colours";
 import { CATEGORY_VALUES } from "@/lib/categories";
 import { VOTE_LEVELS } from "@/lib/enum-values";
+import { requireRowAccess } from "@/lib/guards";
 import { runWrite } from "../run-tool";
 import { loadItemForMcp, loadStopForMcp, loadChapterForMcp } from "../reads/entities";
 import { loadWishlistIdeaForMcp, loadVotesForMcp } from "../reads/lists";
 import { loadNoteForMcp } from "../reads/notes";
 import { loadHopForMcp } from "../reads/day";
 import { fail } from "@/lib/action-result";
-import { requireRealPlanRow, requireRealPlanRows } from "../real-plan";
 import { CATEGORY_MEANING, VOTE_LEVEL_MEANING, REFUNDABLE_MEANING, REFUNDABLE_VALUES, describeValues, type RefundableLabel } from "../vocab";
 import { isoDate, hhmm } from "@/lib/validations/primitives";
 import { refundsShape, deleteRefundArgs } from "../refund-fields";
@@ -168,7 +165,7 @@ export function registerPlanWriteTools(server: McpServer): void {
       runWrite(
         "add_thing_to_do",
         async () => {
-          await requireRealPlanRows([["stop", rest.stopId]]);
+          if (rest.stopId != null) await requireRowAccess("stop", rest.stopId);
           // UNKNOWN maps to null, but there's nothing to clear on a create: that's
           // just not setting it, same as omitting the field (?? undefined).
           return createItem(tripId, { ...rest, endAddress: endsAt, refundable: refundableFromMcp(refundable) ?? undefined });
@@ -192,10 +189,8 @@ export function registerPlanWriteTools(server: McpServer): void {
       runWrite(
         "update_thing_to_do",
         async () => {
-          await requireRealPlanRows([
-            ["item", itemId],
-            ["stop", patch.stopId],
-          ]);
+          await requireRowAccess("item", itemId);
+          if (patch.stopId != null) await requireRowAccess("stop", patch.stopId);
           const update = () => updateItem(itemId, bookingPatchFrom({ ...patch, endAddress: endsAt, refundable: refundableFromMcp(refundable) }));
           if (skipped === undefined) return update();
           if (Object.keys(patch).length > 0 || refundable !== undefined || endsAt !== undefined) {
@@ -233,7 +228,7 @@ export function registerPlanWriteTools(server: McpServer): void {
       runWrite(
         "set_opening_hours",
         async () => {
-          await requireRealPlanRow("item", itemId);
+          await requireRowAccess("item", itemId);
           return setOpeningHours(itemId, hours ? { ...hours, ...(source && { source }) } : null);
         },
         async () => ({ item: await loadItemForMcp(itemId) }),
@@ -260,7 +255,7 @@ export function registerPlanWriteTools(server: McpServer): void {
       runWrite(
         "set_try_list",
         async () => {
-          await requireRealPlanRow("item", itemId);
+          await requireRowAccess("item", itemId);
           return setTryList(itemId, entries);
         },
         async () => ({ item: await loadItemForMcp(itemId) }),
@@ -284,7 +279,7 @@ export function registerPlanWriteTools(server: McpServer): void {
       runWrite(
         "tick_try_entry",
         async () => {
-          await requireRealPlanRow("item", itemId);
+          await requireRowAccess("item", itemId);
           return tickTryEntry(itemId, entryId, tried ?? true);
         },
         async () => ({ item: await loadItemForMcp(itemId) }),
@@ -303,7 +298,7 @@ export function registerPlanWriteTools(server: McpServer): void {
       runWrite(
         "delete_thing_to_do",
         async () => {
-          await requireRealPlanRow("item", itemId);
+          await requireRowAccess("item", itemId);
           return deleteItem(itemId, ...deleteRefundArgs(refunds));
         },
         async () => ({ deleted: itemId }),
@@ -327,7 +322,7 @@ export function registerPlanWriteTools(server: McpServer): void {
       runWrite(
         "schedule_thing_to_do",
         async () => {
-          await requireRealPlanRow("item", itemId);
+          await requireRowAccess("item", itemId);
           return scheduleItem(itemId, { date, startTime, endTime, slotTime, arriveByMinutes });
         },
         async (done) => ({ item: await loadItemForMcp(done.placedItemId ?? itemId) }),
@@ -346,7 +341,7 @@ export function registerPlanWriteTools(server: McpServer): void {
       runWrite(
         "unschedule_thing_to_do",
         async () => {
-          await requireRealPlanRow("item", itemId);
+          await requireRowAccess("item", itemId);
           return unscheduleItem(itemId);
         },
         async (done) =>
@@ -367,10 +362,8 @@ export function registerPlanWriteTools(server: McpServer): void {
       runWrite(
         "place_idea_at_stop",
         async () => {
-          await requireRealPlanRows([
-            ["item", itemId],
-            ["stop", stopId],
-          ]);
+          await requireRowAccess("item", itemId);
+          await requireRowAccess("stop", stopId);
           return placeIdeaAtStop(itemId, stopId);
         },
         async (done) => ({ item: await loadItemForMcp(done.placedItemId ?? itemId) }),
@@ -403,7 +396,7 @@ export function registerPlanWriteTools(server: McpServer): void {
       runWrite(
         "set_vote",
         async () => {
-          await requireRealPlanRow("item", itemId);
+          await requireRowAccess("item", itemId);
           return setVote(tripId, itemId, level);
         },
         () => loadVotesForMcp(itemId),
@@ -421,7 +414,7 @@ export function registerPlanWriteTools(server: McpServer): void {
       runWrite(
         "clear_vote",
         async () => {
-          await requireRealPlanRow("item", itemId);
+          await requireRowAccess("item", itemId);
           return clearVote(tripId, itemId);
         },
         () => loadVotesForMcp(itemId),
@@ -439,7 +432,7 @@ export function registerPlanWriteTools(server: McpServer): void {
       runWrite(
         "set_day_title",
         async () => {
-          await requireRealPlanRow("stop", stopId);
+          await requireRowAccess("stop", stopId);
           return setDayTitle({ stopId, date, title });
         },
         async () => ({ stopId, day: (await loadStopForMcp(stopId)).days.find((d) => d.date === date) ?? null }),
@@ -459,8 +452,8 @@ export function registerPlanWriteTools(server: McpServer): void {
       return runWrite(
         "set_hop_mode",
         async () => {
-          ({ tripId } = await requireRealPlanRow("item", fromItemId));
-          await requireRealPlanRow("item", toItemId);
+          ({ row: { tripId } } = await requireRowAccess("item", fromItemId));
+          await requireRowAccess("item", toItemId);
           const stored = mode === "walk" ? "WALK" : mode === "public_transport" ? "TRANSIT" : mode === "drive" ? "DRIVE" : null;
           if (stored !== null && !(await loadHopForMcp(tripId, fromItemId, toItemId))) {
             return fail({ _: ["Those two things are not a hop on a day right now. Use fromItemId and toItemId exactly as a hop in get_day lists them, in that order."] });
@@ -539,7 +532,7 @@ export function registerPlanWriteTools(server: McpServer): void {
       runWrite(
         "update_chapter",
         async () => {
-          await requireRealPlanRow("chapter", chapterId);
+          await requireRowAccess("chapter", chapterId);
           return updateChapter(chapterId, patch);
         },
         async () => ({ chapter: await loadChapterForMcp(chapterId) }),

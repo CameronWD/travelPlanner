@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   requireTripAccess: vi.fn(),
-  requireRealPlanRow: vi.fn(),
+  requireRowAccess: vi.fn(),
   loadSurpriseVisibility: vi.fn(),
   loadTripAttachments: vi.fn(),
   readMcpCosts: vi.fn(),
@@ -18,10 +18,9 @@ const m = vi.hoisted(() => ({
   itemFindMany: vi.fn(),
   loadDayTitles: vi.fn(),
 }));
-vi.mock("@/lib/guards", () => ({ requireTripAccess: m.requireTripAccess }));
+vi.mock("@/lib/guards", () => ({ requireTripAccess: m.requireTripAccess, requireRowAccess: m.requireRowAccess }));
 const { loadNeedsConfirmation } = vi.hoisted(() => ({ loadNeedsConfirmation: vi.fn() }));
 vi.mock("./confirmations", () => ({ loadNeedsConfirmation }));
-vi.mock("../real-plan", () => ({ requireRealPlanRow: m.requireRealPlanRow }));
 vi.mock("./attachments", () => ({ loadTripAttachments: m.loadTripAttachments }));
 vi.mock("./costs", () => ({ readMcpCosts: m.readMcpCosts }));
 vi.mock("./notes", () => ({ readMcpNotes: m.readMcpNotes }));
@@ -56,7 +55,7 @@ const note = { id: "n1", body: "Book ahead" };
 beforeEach(() => {
   vi.clearAllMocks();
   loadNeedsConfirmation.mockResolvedValue(new Set());
-  m.requireRealPlanRow.mockResolvedValue({ tripId: "trip-1" });
+  m.requireRowAccess.mockResolvedValue({ row: { tripId: "trip-1" } });
   m.requireTripAccess.mockResolvedValue({ user: { id: "u1" }, membership: {} });
   m.loadSurpriseVisibility.mockResolvedValue(NO_SURPRISES);
   m.readMcpCosts.mockResolvedValue({ homeCurrency: "AUD", today: "2026-10-16", costs: [cost] });
@@ -75,7 +74,7 @@ describe("loadItemForMcp", () => {
     m.loadTripAttachments.mockResolvedValue({ attachments: [], byOwner: new Map([["ITEM:i1", [file]]]) });
     m.stopFindFirst.mockResolvedValue({ id: "s1", name: "Sintra Town" });
     const out = await loadItemForMcp("i1");
-    expect(m.requireRealPlanRow).toHaveBeenCalledWith("item", "i1");
+    expect(m.requireRowAccess).toHaveBeenCalledWith("item", "i1");
     expect(m.loadTripAttachments).toHaveBeenCalledWith("trip-1", NO_SURPRISES, { targetIds: ["i1"] });
     expect(m.readMcpCosts).toHaveBeenCalledWith("trip-1", NO_SURPRISES, { ownerType: "ITEM", ownerId: "i1" });
     expect(m.readMcpNotes).toHaveBeenCalledWith("trip-1", NO_SURPRISES, { targetType: "ITEM", targetId: "i1" });
@@ -89,8 +88,8 @@ describe("loadItemForMcp", () => {
     });
   });
 
-  it("a Fork's Item, a hidden Surprise Item or a made-up id is notFound before any read", async () => {
-    m.requireRealPlanRow.mockRejectedValue(nf());
+  it("a hidden Surprise Item or a made-up id is notFound before any read", async () => {
+    m.requireRowAccess.mockRejectedValue(nf());
     await expect(loadItemForMcp("i1")).rejects.toMatchObject({ digest: expect.stringContaining("404") });
     expect(m.itemFindFirst).not.toHaveBeenCalled();
   });
@@ -108,7 +107,7 @@ describe("loadTransportForMcp", () => {
     m.transportFindMany.mockResolvedValue([]);
     m.loadTripAttachments.mockResolvedValue({ attachments: [], byOwner: new Map() });
     const out = await loadTransportForMcp("t1");
-    expect(m.requireRealPlanRow).toHaveBeenCalledWith("transport", "t1");
+    expect(m.requireRowAccess).toHaveBeenCalledWith("transport", "t1");
     expect(out).toMatchObject({
       id: "t1", from: { home: true }, to: { stopId: "s1", name: "Porto" },
       departs: { localTime: "08:00" }, arrives: { localTime: "11:00" }, reference: "QF1", files: [], costs: [cost],
@@ -162,7 +161,7 @@ describe("loadAccommodationForMcp", () => {
     });
     m.loadTripAttachments.mockResolvedValue({ attachments: [], byOwner: new Map() });
     const out = await loadAccommodationForMcp("a1");
-    expect(m.requireRealPlanRow).toHaveBeenCalledWith("accommodation", "a1");
+    expect(m.requireRowAccess).toHaveBeenCalledWith("accommodation", "a1");
     expect(out).toEqual({
       id: "a1", name: "Casa", address: null, checkIn: "2027-06-01", checkOut: "2027-06-04", confirmation: "X1", notes: null,
       files: [], stopId: "s1", costs: [cost], needsBookingConfirmation: false,
@@ -177,10 +176,10 @@ describe("loadAccommodationForMcp", () => {
 });
 
 describe("loadChapterForMcp / loadTripSummaryForMcp", () => {
-  it("reads one real-plan Chapter in get_trip_plan's chapters shape", async () => {
+  it("reads one Chapter in get_trip_plan's chapters shape", async () => {
     m.chapterFindUnique.mockResolvedValue({ id: "ch1", name: "Portugal", startDate: null, endDate: null });
     expect(await loadChapterForMcp("ch1")).toEqual({ id: "ch1", name: "Portugal", startDate: null, endDate: null });
-    expect(m.requireRealPlanRow).toHaveBeenCalledWith("chapter", "ch1");
+    expect(m.requireRowAccess).toHaveBeenCalledWith("chapter", "ch1");
   });
 
   it("reads the Trip as get_trip_plan's trip, with the Trip's own files", async () => {
@@ -237,7 +236,7 @@ describe("readMcpStops / loadStopForMcp", () => {
 
   it("builds the Stop with its Accommodation, things to do and days, titles resolved across overlapping neighbours", async () => {
     const stop = await loadStopForMcp("s1");
-    expect(m.requireRealPlanRow).toHaveBeenCalledWith("stop", "s1");
+    expect(m.requireRowAccess).toHaveBeenCalledWith("stop", "s1");
     expect(m.loadDayTitles).toHaveBeenCalledWith([
       { id: "s1", arriveDate: "2027-06-01", departDate: "2027-06-04" },
       { id: "s2", arriveDate: "2027-06-04", departDate: "2027-06-06" },
@@ -258,7 +257,7 @@ describe("readMcpStops / loadStopForMcp", () => {
     });
     const [shell] = await readMcpStops("trip-1", ["s1"]);
     expect(shell).toMatchObject({ id: "s1", arriveDate: "2027-06-01", notes: null, days: [], surprise: { youAreSurprised: true } });
-    expect(m.requireRealPlanRow).not.toHaveBeenCalled();
+    expect(m.requireRowAccess).not.toHaveBeenCalled();
   });
 
   it("readMcpStops of no ids reads nothing", async () => {
@@ -267,7 +266,7 @@ describe("readMcpStops / loadStopForMcp", () => {
   });
 
   it("loadStopForMcp on a refused id is notFound before any read", async () => {
-    m.requireRealPlanRow.mockRejectedValue(nf());
+    m.requireRowAccess.mockRejectedValue(nf());
     await expect(loadStopForMcp("s1")).rejects.toMatchObject({ digest: expect.stringContaining("404") });
     expect(m.stopFindMany).not.toHaveBeenCalled();
   });

@@ -194,11 +194,6 @@ describe("loadTripPlanForMcp", () => {
     }
   });
 
-  it("never resolves or accepts a forkId", async () => {
-    const plan = await loadTripPlanForMcp(TRIP_ID);
-    expect(plan).not.toHaveProperty("forkId");
-  });
-
   it("returns the trip with home base and currency", async () => {
     const plan = await loadTripPlanForMcp(TRIP_ID);
     expect(plan.trip).toEqual({
@@ -632,14 +627,9 @@ describe("loadTripPlanForMcp", () => {
         roundTrip: false,
       });
       // stop.findMany is called by both trip-plan.ts (no `where.id`) and
-      // owners.ts's loadOwners (`where.id`, distinguished further by whether
-      // its `select` asks for `forkId` — the fork-check query vs the
-      // name-lookup query).
-      stopFindMany.mockImplementation((args: { where?: { id?: unknown }; select?: { forkId?: unknown } }) => {
+      // owners.ts's loadOwners (`where.id`).
+      stopFindMany.mockImplementation((args: { where?: { id?: unknown } }) => {
         if (args.where?.id) {
-          if (args.select && "forkId" in args.select) {
-            return Promise.resolve([{ id: "stopA", name: "Tokyo", forkId: null }]);
-          }
           return Promise.resolve([{ id: "stopA", name: "Tokyo" }]);
         }
         return Promise.resolve([
@@ -661,11 +651,11 @@ describe("loadTripPlanForMcp", () => {
           },
         ]);
       });
-      accommodationFindMany.mockResolvedValue([{ id: "acc1", name: "Hotel Tokyo", stopId: "stopA", forkId: null }]);
+      accommodationFindMany.mockResolvedValue([{ id: "acc1", name: "Hotel Tokyo", stopId: "stopA" }]);
       transportFindMany.mockImplementation((args: { where?: { id?: unknown } }) => {
         if (args.where?.id) {
           return Promise.resolve([
-            { id: "t1", fromStopId: null, toStopId: "stopA", depIsHome: true, arrIsHome: false, depPlace: null, arrPlace: null, forkId: null },
+            { id: "t1", fromStopId: null, toStopId: "stopA", depIsHome: true, arrIsHome: false, depPlace: null, arrPlace: null },
           ]);
         }
         return Promise.resolve([
@@ -689,8 +679,8 @@ describe("loadTripPlanForMcp", () => {
       itemFindMany.mockImplementation((args: { where: { id?: unknown; date?: unknown } }) => {
         if (args.where?.id) {
           return Promise.resolve([
-            { id: "item-todo", title: "Visit museum", stopId: "stopA", date: null, forkId: null },
-            { id: "item-breakfast", title: "Breakfast", stopId: "stopA", date: "2026-01-02", forkId: null },
+            { id: "item-todo", title: "Visit museum", stopId: "stopA", date: null },
+            { id: "item-breakfast", title: "Breakfast", stopId: "stopA", date: "2026-01-02" },
           ]);
         }
         if (args.where.date === null) {
@@ -729,7 +719,7 @@ describe("loadTripPlanForMcp", () => {
       const leg = { carrier: null, serviceNumber: null, seat: null, terminal: null, gate: null, coach: null, platform: null, notes: null, bookingState: "BOOKED", bookBy: null, nothingToAttach: false };
       transportFindMany.mockImplementation((args: { where?: { id?: unknown } }) =>
         Promise.resolve(args.where?.id
-          ? [{ id: "t1", fromStopId: null, toStopId: "stopA", depIsHome: false, arrIsHome: false, depPlace: "Doha", arrPlace: null, forkId: null }]
+          ? [{ id: "t1", fromStopId: null, toStopId: "stopA", depIsHome: false, arrIsHome: false, depPlace: "Doha", arrPlace: null }]
           : [
               { ...leg, id: "t0", mode: "FLIGHT", fromStopId: null, toStopId: null, depIsHome: true, arrIsHome: false, depPlace: null, arrPlace: "Doha",
                 depAt: new Date("2025-12-31T10:00:00Z"), arrAt: new Date("2025-12-31T18:00:00Z"), reference: "qf1 " },
@@ -769,7 +759,7 @@ describe("loadTripPlanForMcp", () => {
     beforeEach(() => {
       stopFindMany.mockImplementation((args: { where?: { id?: unknown }; select: { accommodations?: { where?: unknown } } }) => {
         // owners.ts's loadOwners, naming the Stop a file is attached to.
-        if (args.where?.id) return Promise.resolve([{ id: "stopP", name: "Paris", forkId: null }]);
+        if (args.where?.id) return Promise.resolve([{ id: "stopP", name: "Paris" }]);
         const keepParisInside = !has(args.select.accommodations?.where, "accommodation");
         return Promise.resolve([
           {

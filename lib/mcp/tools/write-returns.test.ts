@@ -87,11 +87,7 @@ vi.mock("../reads/lists", () => ({
 vi.mock("@/lib/packing-viewer", () => ({ loadPackingViewer: vi.fn(async (_t: string, userId: string) => ({ userId, open: true })) }));
 vi.mock("@/lib/reminder-reads", () => ({ readReminderItem: row(), listRemindersForTrip: vi.fn() }));
 
-// Access: every id is a real-plan row on trip-1 the caller can reach.
-vi.mock("../real-plan", () => ({
-  requireRealPlanRow: vi.fn(async () => ({ tripId: "trip-1" })),
-  requireRealPlanRows: vi.fn(async () => {}),
-}));
+// Access: every id is a row on trip-1 the caller can reach.
 vi.mock("@/lib/guards", () => ({
   requireUser: vi.fn(async () => ({ id: "u1" })),
   requireTripAccess: vi.fn(async () => ({ user: { id: "u1" }, membership: { role: "owner" } })),

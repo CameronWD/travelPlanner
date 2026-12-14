@@ -7,9 +7,8 @@
  * details and says it can't be read here.
  *
  * Access goes through the Attachment's own `tripId`: a missing row and a
- * Globe-owned one (`tripId` null) both read as not found, as does a file on a
- * What-if plan (Fork) owner (Review Focus 4). A file whose owner was deleted
- * is still readable — it still belongs to the trip. Bytes come from
+ * Globe-owned one (`tripId` null) both read as not found. A file whose owner
+ * was deleted is still readable — it still belongs to the trip. Bytes come from
  * `storageKey` only, like the app's own serve route
  * (`lib/attachment-serve.ts`): `url` is just the public serve path, so a row
  * with no key, or a key whose object is gone, returns a clear message rather
@@ -24,10 +23,7 @@ import { requireTripAccess } from "@/lib/guards";
 import { getStorage } from "@/lib/storage";
 import { requireOutsideSurprise } from "@/lib/surprise-guard";
 import { formatBytes } from "@/lib/format-bytes";
-import type { TargetType } from "@/lib/enum-values";
 import type { ToolContent } from "../run-tool";
-import { OWNER_KIND_BY_TARGET_TYPE } from "./attachments";
-import { loadOwners, ownerKey } from "./owners";
 
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 export const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
@@ -55,13 +51,6 @@ export async function loadAttachmentContentForMcp(attachmentId: string): Promise
   // Surprise (ADR 0051): a file inside a Surprise hidden from the acting
   // Traveller reads as not found, like one on another Trip.
   await requireOutsideSurprise(user.id, { target: a });
-
-  // Only the four plan-entity kinds can be on a What-if plan; TRIP / JOURNAL / … can't.
-  const kind = OWNER_KIND_BY_TARGET_TYPE[a.targetType as TargetType];
-  if (kind && a.targetId) {
-    const { forkOwned } = await loadOwners(a.tripId, [{ kind, id: a.targetId }]);
-    if (forkOwned.has(ownerKey(kind, a.targetId))) notFound();
-  }
 
   const name = a.title ?? a.filename;
   const header = `${name} (${a.filename}, ${a.mime}, ${formatBytes(a.size)})`;

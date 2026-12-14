@@ -2,7 +2,7 @@
  * Read-only Trip tools for the Claude connection (spec 2026-10-09).
  *
  * list_trips reads memberships directly with the same filter as the /trips
- * page loader (member + not deleted, real plan Stops only) rather than calling
+ * page loader (member + not deleted) rather than calling
  * loadTripsPage: the page's cards carry no end date or Phase, and the loader
  * also runs the travel stats and next-step queries a list does not need.
  */

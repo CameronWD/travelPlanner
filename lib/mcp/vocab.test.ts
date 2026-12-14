@@ -117,16 +117,6 @@ it("enum inputs on the tools carry descriptions", async () => {
   }
 });
 
-it("Claude is told nothing about What-if plans while they are hidden", async () => {
-  const c = await connectTestClient();
-  const { tools } = await c.listTools();
-  const texts = [MCP_INSTRUCTIONS, ...tools.flatMap((t) => [t.description ?? "", JSON.stringify(t.inputSchema)])];
-  for (const text of texts) {
-    expect(text).not.toMatch(/what-if/i);
-    expect(text).not.toMatch(/\bforks?\b(?!Id)/i);
-  }
-});
-
 it("a Review's depth is the same word in review_trip and in get_review (R13)", () => {
   for (const d of REVIEW_DEPTHS) expect(DEPTH_OF_REVIEW_KIND[REVIEW_KIND_OF_DEPTH[d]]).toBe(d);
   expect([...REVIEW_KINDS].sort()).toEqual(Object.keys(DEPTH_OF_REVIEW_KIND).sort());

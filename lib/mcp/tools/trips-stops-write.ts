@@ -7,11 +7,9 @@
  * Every write delegates to the same server actions the app itself uses
  * (`server/actions/trips`, `stops`, `chapters`), which already resolve to
  * the acting Traveller inside a Claude connection (via `requireUser`/
- * `requireTripAccess`) and record Activity marked "via Claude". Real plan
- * only: `createStop`'s and `firmUpTrip`'s optional `forkId` is never
- * supplied (constraints.md), and every Stop/Chapter id a tool takes is
- * checked against the real plan first (`../real-plan.ts`), since the
- * actions look rows up by id alone and would act on a Fork's row.
+ * `requireTripAccess`) and record Activity marked "via Claude". Every
+ * Stop/Chapter id a tool takes goes through `requireRowAccess` first, since
+ * the actions look rows up by id alone.
  *
  * `update_trip` and `update_stop` pass only the fields the caller supplied
  * (ADR 0075): the actions merge onto the row they hold — `updateStop` by
@@ -21,7 +19,7 @@
  * Every write goes through `runWrite` and returns its row as it now stands
  * (spec 2026-10-16 F6): a Trip write `{ trip }`, a Stop write `{ stop }`.
  * A write that can move other Stops' dates (add, update, re-night, re-date,
- * move, make rough) returns `{ stop, shifted }`, every other real-plan Stop
+ * move, make rough) returns `{ stop, shifted }`, every other Stop
  * it changed (lib/mcp/reads/stop-changes.ts), plus the action's `conflicts`
  * when there are any; Firm up returns `{ stops }`. The tracker snapshots the
  * plan only after the tool's own access check. `delete_stop` returns
@@ -37,7 +35,7 @@ import { z } from "zod";
 import { notFound } from "next/navigation";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { db } from "@/lib/db";
-import { requireTripAccess } from "@/lib/guards";
+import { requireRowAccess, requireTripAccess } from "@/lib/guards";
 import { requireOutsideSurprise } from "@/lib/surprise-guard";
 import { createTrip, updateTrip, setTripHardEndDate } from "@/server/actions/trips";
 import {
@@ -66,7 +64,6 @@ import type { StopInput } from "@/lib/validations/stop";
 import { runWrite } from "../run-tool";
 import { stopTracker, conflictsOf } from "../reads/stop-changes";
 import { loadStopForMcp, loadItemForMcp, loadTripSummaryForMcp } from "../reads/entities";
-import { requireRealPlanRow, requireRealPlanRows } from "../real-plan";
 import { isoDate } from "@/lib/validations/primitives";
 
 const roughMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Pick a month");
@@ -151,12 +148,12 @@ function buildStopInput(args: {
 }
 
 /**
- * `set_stop_pinned`'s read of the current Pinned value: the real-plan
- * pre-check (`requireRealPlanRow`'s shape) and the read in one query, so
- * the tool can toggle only when the value actually differs.
+ * `set_stop_pinned`'s read of the current Pinned value: the access
+ * pre-check and the read in one query, so the tool can toggle only when
+ * the value actually differs.
  */
 async function loadStopPinned(stopId: string): Promise<boolean> {
-  const stop = await db.stop.findUnique({ where: { id: stopId, forkId: null }, select: { tripId: true, pinned: true } });
+  const stop = await db.stop.findUnique({ where: { id: stopId }, select: { tripId: true, pinned: true } });
   if (!stop) notFound();
   const { user } = await requireTripAccess(stop.tripId);
   await requireOutsideSurprise(user.id, { stopId });
@@ -195,7 +192,7 @@ export function registerTripStopWriteTools(server: McpServer): void {
     {
       title: "Update trip",
       description:
-        "Changes only the fields you pass; fields you omit keep their current value. Changing homeTimezone keeps every Home-end Transport time at the local time it shows (a 06:10 departure stays 06:10) on the real plan; only the moment it stands for moves with the zone. Fix a wrong Home timezone this way rather than editing the leg times.",
+        "Changes only the fields you pass; fields you omit keep their current value. Changing homeTimezone keeps every Home-end Transport time at the local time it shows (a 06:10 departure stays 06:10); only the moment it stands for moves with the zone. Fix a wrong Home timezone this way rather than editing the leg times.",
       inputSchema: {
         tripId: z.string(),
         name: z.string().trim().min(1).optional(),
@@ -231,7 +228,7 @@ export function registerTripStopWriteTools(server: McpServer): void {
     {
       title: "Add stop",
       description:
-        "Adds a Stop to the trip's real plan. Give arriveDate and departDate for a scheduled Stop (omit timezone and it is taken from the place: the zone at its point, else its country); give nights instead for a rough Stop with no dates yet. afterStopId inserts right after that Stop; omit it to append at the end.",
+        "Adds a Stop to the trip. Give arriveDate and departDate for a scheduled Stop (omit timezone and it is taken from the place: the zone at its point, else its country); give nights instead for a rough Stop with no dates yet. afterStopId inserts right after that Stop; omit it to append at the end.",
       inputSchema: { tripId: z.string(), afterStopId: z.string().optional(), ...stopCreateShape },
     },
     ({ tripId, afterStopId, ...rest }) => {
@@ -241,7 +238,7 @@ export function registerTripStopWriteTools(server: McpServer): void {
         async () => {
           const input = buildStopInput(rest);
           if (isFailure(input)) return input;
-          await requireRealPlanRows([["stop", afterStopId]]);
+          if (afterStopId != null) await requireRowAccess("stop", afterStopId);
           await requireTripAccess(tripId);
           await stops.start(tripId);
           return createStop(tripId, input, afterStopId ?? null);
@@ -264,7 +261,7 @@ export function registerTripStopWriteTools(server: McpServer): void {
       return runWrite(
         "update_stop",
         async () => {
-          const { tripId } = await requireRealPlanRow("stop", stopId);
+          const { row: { tripId } } = await requireRowAccess("stop", stopId);
           await stops.start(tripId);
           return updateStop(stopId, patch);
         },
@@ -286,7 +283,7 @@ export function registerTripStopWriteTools(server: McpServer): void {
       runWrite(
         "delete_stop",
         async () => {
-          await requireRealPlanRow("stop", stopId);
+          await requireRowAccess("stop", stopId);
           const preview = await previewStopDeletion(stopId);
           if (!preview.success) return preview;
           const result = await deleteStop(stopId);
@@ -309,7 +306,7 @@ export function registerTripStopWriteTools(server: McpServer): void {
       return runWrite(
         "move_stop",
         async () => {
-          const { tripId } = await requireRealPlanRow("stop", stopId);
+          const { row: { tripId } } = await requireRowAccess("stop", stopId);
           await stops.start(tripId);
           return moveStop(stopId, direction);
         },
@@ -330,7 +327,7 @@ export function registerTripStopWriteTools(server: McpServer): void {
       return runWrite(
         "set_stop_nights",
         async () => {
-          const { tripId } = await requireRealPlanRow("stop", stopId);
+          const { row: { tripId } } = await requireRowAccess("stop", stopId);
           await stops.start(tripId);
           return setStopNights(stopId, nights);
         },
@@ -351,7 +348,7 @@ export function registerTripStopWriteTools(server: McpServer): void {
       return runWrite(
         "set_stop_dates",
         async () => {
-          const { tripId } = await requireRealPlanRow("stop", stopId);
+          const { row: { tripId } } = await requireRowAccess("stop", stopId);
           await stops.start(tripId);
           return setStopDates(stopId, { arriveDate, departDate });
         },
@@ -394,7 +391,7 @@ export function registerTripStopWriteTools(server: McpServer): void {
       return runWrite(
         "make_stop_rough",
         async () => {
-          const { tripId } = await requireRealPlanRow("stop", stopId);
+          const { row: { tripId } } = await requireRowAccess("stop", stopId);
           await stops.start(tripId);
           return makeStopRough(stopId);
         },
@@ -414,7 +411,7 @@ export function registerTripStopWriteTools(server: McpServer): void {
       runWrite(
         "set_stop_notes",
         async () => {
-          await requireRealPlanRow("stop", stopId);
+          await requireRowAccess("stop", stopId);
           return setStopNotes(stopId, notes);
         },
         async () => ({ stop: await loadStopForMcp(stopId) }),
@@ -433,7 +430,7 @@ export function registerTripStopWriteTools(server: McpServer): void {
       runWrite(
         "set_local_travel_mode",
         async () => {
-          await requireRealPlanRow("stop", stopId);
+          await requireRowAccess("stop", stopId);
           return setStopLocalTravelMode(stopId, mode === "drive" ? "DRIVE" : mode === "public_transport" ? "TRANSIT" : mode === "walk" ? "WALK" : null);
         },
         async () => ({ stop: await loadStopForMcp(stopId) }),
@@ -473,31 +470,29 @@ export function registerTripStopWriteTools(server: McpServer): void {
       runWrite(
         "assign_stop_to_chapter",
         async () => {
-          await requireRealPlanRows([
-            ["stop", stopId],
-            ["chapter", chapterId],
-          ]);
+          await requireRowAccess("stop", stopId);
+          if (chapterId != null) await requireRowAccess("chapter", chapterId);
           return assignStopToChapter(stopId, chapterId);
         },
         async () => ({ stop: await loadStopForMcp(stopId) }),
       ),
   );
 
-  // Surprise (CONTEXT.md, ADR 0051). The real-plan check also refuses a
+  // Surprise (CONTEXT.md, ADR 0051). The access check also refuses a
   // Traveller surprised by the row; who may set or reveal is the action's call.
   server.registerTool(
     "set_surprise",
     {
       title: "Make a Stop or item a surprise",
       description:
-        "Makes a Stop or a thing to do a Surprise: the named Travellers (default: everyone but you) see only its outside (a Stop's name, dates and transport, or an item's date and time) until it is revealed. Only works on the real plan.",
+        "Makes a Stop or a thing to do a Surprise: the named Travellers (default: everyone but you) see only its outside (a Stop's name, dates and transport, or an item's date and time) until it is revealed.",
       inputSchema: { kind: z.enum(["STOP", "ITEM"]), id: z.string(), forUserIds: z.array(z.string()).optional() },
     },
     ({ kind, id, forUserIds }) =>
       runWrite(
         "set_surprise",
         async () => {
-          await requireRealPlanRow(kind === "STOP" ? "stop" : "item", id);
+          await requireRowAccess(kind === "STOP" ? "stop" : "item", id);
           return setSurprise({ kind, id, forIds: forUserIds });
         },
         () => surpriseRow(kind, id),
@@ -515,7 +510,7 @@ export function registerTripStopWriteTools(server: McpServer): void {
       runWrite(
         "reveal_surprise",
         async () => {
-          await requireRealPlanRow(kind === "STOP" ? "stop" : "item", id);
+          await requireRowAccess(kind === "STOP" ? "stop" : "item", id);
           return revealSurprise({ kind, id });
         },
         () => surpriseRow(kind, id),

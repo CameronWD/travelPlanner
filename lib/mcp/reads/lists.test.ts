@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
-  requireRowAccess: vi.fn(), requireTripAccess: vi.fn(), requireRealPlanRow: vi.fn(), loadSurpriseVisibility: vi.fn(),
+  requireRowAccess: vi.fn(), requireTripAccess: vi.fn(), loadSurpriseVisibility: vi.fn(),
   loadPackingViewer: vi.fn(), checklistFindUnique: vi.fn(), checklistFindMany: vi.fn(), itemFindFirst: vi.fn(), voteFindMany: vi.fn(),
 }));
 vi.mock("@/lib/guards", () => ({ requireRowAccess: m.requireRowAccess, requireTripAccess: m.requireTripAccess }));
 vi.mock("@/lib/packing-viewer", () => ({ loadPackingViewer: m.loadPackingViewer }));
-vi.mock("../real-plan", () => ({ requireRealPlanRow: m.requireRealPlanRow }));
 vi.mock("@/lib/db", () => ({
   db: {
     checklistItem: { findUnique: m.checklistFindUnique, findMany: m.checklistFindMany },
@@ -30,7 +29,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   m.requireRowAccess.mockResolvedValue({ row: { id: "ci-1", tripId: "trip-1", kind: "PACKING" }, user: { id: "u1" } });
   m.loadPackingViewer.mockResolvedValue({ userId: "u1", open: true });
-  m.requireRealPlanRow.mockResolvedValue({ tripId: "trip-1" });
   m.requireTripAccess.mockResolvedValue({ user: { id: "u1" }, membership: {} });
   m.loadSurpriseVisibility.mockResolvedValue(NO_SURPRISES);
 });
@@ -75,10 +73,10 @@ describe("Checklist readers", () => {
 });
 
 describe("Wishlist readers", () => {
-  it("loadWishlistIdeaForMcp reads one real-plan idea in get_wishlist's shape", async () => {
+  it("loadWishlistIdeaForMcp reads one idea in get_wishlist's shape", async () => {
     m.itemFindFirst.mockResolvedValue({ id: "i1", title: "Sintra", category: "PLACE", notes: null, link: null, votes: [{ level: "KEEN", user: cam }] });
     expect(await loadWishlistIdeaForMcp("i1")).toEqual({ id: "i1", title: "Sintra", category: "PLACE", notes: null, link: null, votes: [{ traveller: "Cam", level: "KEEN" }] });
-    expect(m.requireRealPlanRow).toHaveBeenCalledWith("item", "i1");
+    expect(m.requireRowAccess).toHaveBeenCalledWith("item", "i1");
     expect(m.itemFindFirst.mock.calls[0][0].where).toMatchObject({ id: "i1", tripId: "trip-1", stopId: null, date: null });
   });
 
@@ -89,10 +87,10 @@ describe("Wishlist readers", () => {
     expect(m.itemFindFirst.mock.calls[0][0].where).toMatchObject(MARKER_WHERE.item);
   });
 
-  it("loadVotesForMcp reads the Votes on any real-plan Item", async () => {
+  it("loadVotesForMcp reads the Votes on any Item", async () => {
     m.voteFindMany.mockResolvedValue([{ level: "MUST", user: cam }]);
     expect(await loadVotesForMcp("i1")).toEqual({ itemId: "i1", votes: [{ traveller: "Cam", level: "MUST" }] });
-    expect(m.requireRealPlanRow).toHaveBeenCalledWith("item", "i1");
+    expect(m.requireRowAccess).toHaveBeenCalledWith("item", "i1");
   });
 });
 

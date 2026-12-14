@@ -1,16 +1,14 @@
 /**
  * `list_attachments`'s loader, and the shared loader behind the `files` lists
- * on `get_trip_plan` (spec 2026-10-11 Task 3): every Attachment the real plan
- * owns — title (falling back to filename), type, size, who uploaded it, and
- * what it's attached to (`loadOwners`, Task 2). Real plan only: an Attachment
- * whose owner is on a What-if plan (Fork) is excluded entirely (Review Focus
- * 4, not merely relabelled); one whose owner was deleted is kept, named
- * "(removed)" (Review Focus 3). Globe-owned files are never returned — a
+ * on `get_trip_plan` (spec 2026-10-11 Task 3): every Attachment the trip
+ * has — title (falling back to filename), type, size, who uploaded it, and
+ * what it's attached to (`loadOwners`, Task 2). An Attachment whose owner was
+ * deleted is kept, named "(removed)" (Review Focus 3). Globe-owned files are never returned — a
  * Globe-owned Attachment carries `globeId`, not `tripId` (mutually exclusive,
  * `server/actions/attachments.ts#uploadAttachment`), and this queries by
  * `tripId` alone, so no extra filter is needed to keep them out.
  *
- * `targetType` values beyond the five real-plan owner kinds (e.g. `JOURNAL`,
+ * `targetType` values beyond the five plan owner kinds (e.g. `JOURNAL`,
  * a Journal-day photo) have no plan entity to attach files to: they're still
  * listed (in `attachments`), with a sensible label, but never appear in
  * `byOwner` — nothing in `trip-plan.ts` looks them up there.
@@ -61,7 +59,7 @@ const OTHER_TARGET_LABELS: Partial<Record<TargetType, string>> = {
 };
 
 /**
- * Real-plan, trip-scoped attachments. Excludes Globe files and fork-owned owners; keeps removed owners as "(removed)".
+ * Trip-scoped attachments. Excludes Globe files; keeps removed owners as "(removed)".
  * `visibility` (Surprise, ADR 0051) keeps files inside a Surprise hidden from the viewer in the database.
  * `opts` narrows the read to one owner's files: `tripFiles` to the Trip's own, `targetIds` to those owners'
  * (a narrow read's `files`, spec 2026-10-16 F7). `byOwner` then holds only those owners.
@@ -94,7 +92,7 @@ export async function loadTripAttachments(
     })
     .filter((r): r is { kind: OwnerKind; id: string } => r !== null);
 
-  const { owners, forkOwned } = await loadOwners(tripId, refs);
+  const { owners } = await loadOwners(tripId, refs);
 
   const attachments: McpAttachment[] = [];
   const byOwner = new Map<string, McpFileRef[]>();
@@ -121,8 +119,6 @@ export async function loadTripAttachments(
     const kind = OWNER_KIND_BY_TARGET_TYPE[targetType];
     if (kind) {
       const key = row.targetId ? ownerKey(kind, row.targetId) : null;
-      if (key && forkOwned.has(key)) continue; // On a What-if plan: excluded entirely (Review Focus 4).
-
       const owner = key ? owners.get(key) : undefined;
       if (owner) {
         addFile(key!, fileRef);

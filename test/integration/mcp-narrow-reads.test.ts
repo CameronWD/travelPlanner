@@ -251,7 +251,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("MCP narrow reads (real Postgre
   // Fix round 1 (controller ruling): get_day's own `rows.stops` (readDayRows'
   // stopRows query) excludes rough Stops, which made owningStopRef invent "a
   // Stop with no dates yet" for an Item owned by one. get_day now fetches
-  // every real-plan Stop's name (the same query readMcpStops makes), so a
+  // every Stop's name (the same query readMcpStops makes), so a
   // rough owner's real name shows, same as get_item.
   it("an Item owned by a rough Stop gets its real Stop name in get_day, same as get_item (R5)", async () => {
     const ROUGH = "it-narrow-rough-stop";

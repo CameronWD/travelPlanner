@@ -2,8 +2,8 @@
  * set_booking_state (spec 2026-10-17 R2, R13): whether a thing to do, a
  * Transport leg or an Accommodation still has to be booked. It runs the
  * app's own update actions with a booking-only PATCH, so the rule
- * (lib/booking-state-patch.ts), the Activity line and the real-plan check are
- * the dialogs'. Real plan only (`../real-plan.ts`). Returns the row as it now
+ * (lib/booking-state-patch.ts), the Activity line and the access check are
+ * the dialogs'. Returns the row as it now
  * stands (F6).
  */
 import { z } from "zod";
@@ -12,7 +12,7 @@ import { updateItem } from "@/server/actions/items";
 import { updateTransport } from "@/server/actions/transport";
 import { updateAccommodation } from "@/server/actions/accommodation";
 import { runWrite } from "../run-tool";
-import { requireRealPlanRow } from "../real-plan";
+import { requireRowAccess } from "@/lib/guards";
 import { loadAccommodationForMcp, loadItemForMcp, loadTransportForMcp } from "../reads/entities";
 import { bookByField, describedBookingState } from "../booking-state-fields";
 
@@ -35,14 +35,14 @@ export function registerBookingStateTools(server: McpServer): void {
         async () => {
           const patch = { bookingState: state, bookBy: bookBy ?? null };
           if (kind === "ITEM") {
-            await requireRealPlanRow("item", id);
+            await requireRowAccess("item", id);
             return updateItem(id, patch);
           }
           if (kind === "TRANSPORT") {
-            await requireRealPlanRow("transport", id);
+            await requireRowAccess("transport", id);
             return updateTransport(id, patch);
           }
-          await requireRealPlanRow("accommodation", id);
+          await requireRowAccess("accommodation", id);
           return updateAccommodation(id, patch);
         },
         async () =>

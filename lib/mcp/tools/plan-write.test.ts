@@ -97,16 +97,14 @@ vi.mock("@/lib/db", () => ({
 // touches these only when their own tools are *called*; stubbing keeps
 // buildMcpServer's full registration side-effect-free here.
 //
-// requireRealPlanRow (lib/mcp/real-plan.ts) is now a thin wrapper over
-// requireRowAccess (lib/guards.ts, card C); this mock stands in for that
-// guard exactly as the pre-Task-5 real-plan.ts used to do it directly —
+// This mock stands in for requireRowAccess (lib/guards.ts, card C):
 // same db.<kind>.findUnique call shape (so every existing assertion on it
 // keeps working unchanged), same requireTripAccess, and the real (unmocked)
 // requireOutsideSurprise so a Surprise-carrying row would still be refused
 // (no test here exercises that, but it stays faithful to production).
 const requireRowAccessMock = vi.hoisted(() =>
   vi.fn(async (kind: string, id: string) => {
-    const args = { where: { id, forkId: null }, select: { tripId: true } };
+    const args = { where: { id }, select: { tripId: true } };
     let row: Record<string, unknown> | null = null;
     if (kind === "item") row = await itemFindUnique(args);
     else if (kind === "chapter") row = await chapterFindUnique(args);
@@ -173,7 +171,7 @@ describe("plan write tools", () => {
     vi.clearAllMocks();
     requireTripAccess.mockResolvedValue({ user: { id: "u1" }, membership: {} });
     canSkipItem.mockResolvedValue({ success: true });
-    // Real-plan pre-check default: every id names a real-plan row on TRIP_ID.
+    // Access pre-check default: every id names a row on TRIP_ID.
     itemFindUnique.mockResolvedValue(itemRow());
     chapterFindUnique.mockResolvedValue(chapterRow());
     stopFindUnique.mockResolvedValue({ tripId: TRIP_ID });
@@ -184,7 +182,7 @@ describe("plan write tools", () => {
     loadStopForMcp.mockResolvedValue({ id: "stop-1", days: [{ date: "2027-06-02", dayTitle: "Ribeira day", items: [] }] });
   });
 
-  it("registers every write tool, none accepting a forkId", async () => {
+  it("registers every write tool", async () => {
     const c = await connectTestClient();
     const tools = (await c.listTools()).tools;
     const names = tools.map((t) => t.name);
@@ -210,10 +208,6 @@ describe("plan write tools", () => {
         "update_chapter",
       ]),
     );
-    for (const t of tools) {
-      const props = (t.inputSchema as { properties?: Record<string, unknown> }).properties ?? {};
-      expect(Object.keys(props)).not.toContain("forkId");
-    }
   });
 
   it("add_thing_to_do and update_thing_to_do accept no lat/lng (createItem/updateItem ignore them; location comes from address)", async () => {
@@ -227,7 +221,7 @@ describe("plan write tools", () => {
     }
   });
 
-  it("add_thing_to_do calls createItem with a single input argument, no forkId", async () => {
+  it("add_thing_to_do calls createItem with a single input argument", async () => {
     createItem.mockResolvedValue({ success: true });
     const c = await connectTestClient();
     await c.callTool({
@@ -300,11 +294,11 @@ describe("plan write tools", () => {
   });
 
   describe("update_thing_to_do (PATCH)", () => {
-    it("checks the item and any new Stop are real-plan, then forwards only the fields passed", async () => {
+    it("checks access to the item and any new Stop, then forwards only the fields passed", async () => {
       updateItem.mockResolvedValue({ success: true });
       const c = await connectTestClient();
       await c.callTool({ name: "update_thing_to_do", arguments: { itemId: ITEM_ID, notes: "new notes" } });
-      expect(itemFindUnique).toHaveBeenCalledWith({ where: { id: ITEM_ID, forkId: null }, select: { tripId: true } });
+      expect(itemFindUnique).toHaveBeenCalledWith({ where: { id: ITEM_ID }, select: { tripId: true } });
       expect(updateItem).toHaveBeenCalledWith(ITEM_ID, { notes: "new notes" });
     });
 
@@ -389,7 +383,7 @@ describe("plan write tools", () => {
   // is week (sun..sat)/seasons/closed, and the field (and this tool's
   // override argument) is named source, not sourceUrl.
   describe("set_opening_hours (R4)", () => {
-    it("checks the real plan, saves through setOpeningHours with the source link, and returns the item", async () => {
+    it("checks access to the item, saves through setOpeningHours with the source link, and returns the item", async () => {
       setOpeningHours.mockResolvedValue({ success: true });
       loadItemForMcp.mockResolvedValue({ id: ITEM_ID, openingHours: { week: {}, seasons: [], closed: [] } });
       const span = [["10:00", "18:00"]];
@@ -397,7 +391,7 @@ describe("plan write tools", () => {
       const c = await connectTestClient();
       const r = await c.callTool({ name: "set_opening_hours", arguments: { itemId: ITEM_ID, hours, source: "https://lello.example/hours" } });
       expect(r.isError).toBeFalsy();
-      expect(itemFindUnique).toHaveBeenCalledWith({ where: { id: ITEM_ID, forkId: null }, select: { tripId: true } });
+      expect(itemFindUnique).toHaveBeenCalledWith({ where: { id: ITEM_ID }, select: { tripId: true } });
       expect(setOpeningHours).toHaveBeenCalledWith(ITEM_ID, { ...hours, source: "https://lello.example/hours" });
       expect(JSON.parse((r.content as { text: string }[])[0].text)).toEqual({ item: { id: ITEM_ID, openingHours: { week: {}, seasons: [], closed: [] } } });
     });
@@ -432,7 +426,7 @@ describe("plan write tools", () => {
       expect(setOpeningHours).not.toHaveBeenCalled();
     });
 
-    it("on a Fork's row is not found and writes nothing", async () => {
+    it("on a row that is not there is not found and writes nothing", async () => {
       itemFindUnique.mockResolvedValue(null);
       const c = await connectTestClient();
       const r = await c.callTool({ name: "set_opening_hours", arguments: { itemId: ITEM_ID, hours: null } });
@@ -445,7 +439,7 @@ describe("plan write tools", () => {
   describe("set_try_list and tick_try_entry (R6)", () => {
     const LIST = [{ id: "e1", text: "Lebkuchen", tried: true }];
 
-    it("set_try_list checks the real plan, saves through setTryList, and returns the item", async () => {
+    it("set_try_list checks access to the item, saves through setTryList, and returns the item", async () => {
       setTryList.mockResolvedValue({ success: true });
       loadItemForMcp.mockResolvedValue({ id: ITEM_ID, tryList: LIST });
       const c = await connectTestClient();
@@ -454,7 +448,7 @@ describe("plan write tools", () => {
         arguments: { itemId: ITEM_ID, entries: [{ id: "e1", text: "Lebkuchen" }, { text: "Schäufele", tried: false }] },
       });
       expect(r.isError).toBeFalsy();
-      expect(itemFindUnique).toHaveBeenCalledWith({ where: { id: ITEM_ID, forkId: null }, select: { tripId: true } });
+      expect(itemFindUnique).toHaveBeenCalledWith({ where: { id: ITEM_ID }, select: { tripId: true } });
       expect(setTryList).toHaveBeenCalledWith(ITEM_ID, [{ id: "e1", text: "Lebkuchen" }, { text: "Schäufele", tried: false }]);
       expect(JSON.parse((r.content as { text: string }[])[0].text)).toEqual({ item: { id: ITEM_ID, tryList: LIST } });
     });
@@ -494,7 +488,7 @@ describe("plan write tools", () => {
       expect((r.content as { text: string }[])[0].text).toContain("That one is no longer on the list.");
     });
 
-    it("both, on a Fork's row, are not found and write nothing", async () => {
+    it("both, on a row that is not there, are not found and write nothing", async () => {
       itemFindUnique.mockResolvedValue(null);
       const c = await connectTestClient();
       for (const [name, args] of [
@@ -534,7 +528,7 @@ describe("plan write tools", () => {
     ]);
   });
 
-  it("schedule_thing_to_do calls scheduleItem with a single options object, no forkId", async () => {
+  it("schedule_thing_to_do calls scheduleItem with a single options object", async () => {
     scheduleItem.mockResolvedValue({ success: true });
     const c = await connectTestClient();
     await c.callTool({
@@ -686,7 +680,7 @@ describe("plan write tools", () => {
     expect(notesField.description).toMatch(/add_note/);
   });
 
-  it("add_chapter calls createChapter with a single input argument, no forkId or originStopId", async () => {
+  it("add_chapter calls createChapter with a single input argument, no originStopId", async () => {
     createChapter.mockResolvedValue({ success: true });
     const c = await connectTestClient();
     await c.callTool({
@@ -701,16 +695,14 @@ describe("plan write tools", () => {
   });
 
   describe("update_chapter (PATCH)", () => {
-    it("checks the Chapter is real-plan, then forwards only the fields passed", async () => {
+    it("checks access to the Chapter, then forwards only the fields passed", async () => {
       updateChapter.mockResolvedValue({ success: true });
       const c = await connectTestClient();
       await c.callTool({ name: "update_chapter", arguments: { chapterId: CHAPTER_ID, name: "New name" } });
-      expect(chapterFindUnique).toHaveBeenCalledWith({ where: { id: CHAPTER_ID, forkId: null }, select: { tripId: true } });
+      expect(chapterFindUnique).toHaveBeenCalledWith({ where: { id: CHAPTER_ID }, select: { tripId: true } });
       expect(updateChapter).toHaveBeenCalledWith(CHAPTER_ID, { name: "New name" });
     });
 
-    // keep, unchanged: "checks trip access before …" and "a made-up chapter id …" —
-    // requireRealPlanRow's access check now refuses them.
     it("checks trip access before using the loaded row, so a non-member's chapter id returns NOT_FOUND_TEXT and does not call updateChapter", async () => {
       chapterFindUnique.mockResolvedValue(chapterRow());
       requireTripAccess.mockRejectedValue(notFoundErr());
@@ -743,24 +735,30 @@ describe("plan write tools", () => {
     expect(tool.description).toContain("pass stopId too");
   });
 
-  describe("real plan only: a Fork's row reads as not found", () => {
-    // A Fork-owned row exists, but only a query not scoped to forkId: null finds it.
-    const forkOnly = (row: Record<string, unknown>) => ({ where }: { where: { forkId?: unknown } }) =>
-      Promise.resolve(where.forkId === null ? null : row);
+  describe("a row on another Trip reads as not found", () => {
+    const OTHER_TRIP_ID = "trip-other";
+    const inOtherTrip = (row: Record<string, unknown>) => () => Promise.resolve({ ...row, tripId: OTHER_TRIP_ID });
+
+    beforeEach(() => {
+      requireTripAccess.mockImplementation(async (tripId: string) => {
+        if (tripId === OTHER_TRIP_ID) throw notFoundErr();
+        return { user: { id: "u1" }, membership: {} };
+      });
+    });
 
     const itemCases: [string, Record<string, unknown>, () => unknown][] = [
-      ["update_thing_to_do", { itemId: "fork-item", notes: "x" }, () => updateItem],
-      ["delete_thing_to_do", { itemId: "fork-item" }, () => deleteItem],
-      ["schedule_thing_to_do", { itemId: "fork-item", date: "2026-05-02" }, () => scheduleItem],
-      ["unschedule_thing_to_do", { itemId: "fork-item" }, () => unscheduleItem],
-      ["place_idea_at_stop", { itemId: "fork-item", stopId: "stop-1" }, () => placeIdeaAtStop],
-      ["set_vote", { tripId: TRIP_ID, itemId: "fork-item", level: "MUST" }, () => setVote],
-      ["clear_vote", { tripId: TRIP_ID, itemId: "fork-item" }, () => clearVote],
-      ["set_hop_mode", { fromItemId: "fork-item", toItemId: "fork-item", mode: "walk" }, () => setHopMode],
+      ["update_thing_to_do", { itemId: "other-trip-item", notes: "x" }, () => updateItem],
+      ["delete_thing_to_do", { itemId: "other-trip-item" }, () => deleteItem],
+      ["schedule_thing_to_do", { itemId: "other-trip-item", date: "2026-05-02" }, () => scheduleItem],
+      ["unschedule_thing_to_do", { itemId: "other-trip-item" }, () => unscheduleItem],
+      ["place_idea_at_stop", { itemId: "other-trip-item", stopId: "stop-1" }, () => placeIdeaAtStop],
+      ["set_vote", { tripId: TRIP_ID, itemId: "other-trip-item", level: "MUST" }, () => setVote],
+      ["clear_vote", { tripId: TRIP_ID, itemId: "other-trip-item" }, () => clearVote],
+      ["set_hop_mode", { fromItemId: "other-trip-item", toItemId: "other-trip-item", mode: "walk" }, () => setHopMode],
     ];
     for (const [tool, args, action] of itemCases) {
-      it(`${tool} with a Fork's item id is NOT_FOUND_TEXT and calls no action`, async () => {
-        itemFindUnique.mockImplementation(forkOnly(itemRow()));
+      it(`${tool} with another Trip's item id is NOT_FOUND_TEXT and calls no action`, async () => {
+        itemFindUnique.mockImplementation(inOtherTrip(itemRow()));
         const c = await connectTestClient();
         const r = await c.callTool({ name: tool, arguments: args });
         expect(r.isError).toBe(true);
@@ -770,14 +768,14 @@ describe("plan write tools", () => {
     }
 
     const stopCases: [string, Record<string, unknown>, () => unknown][] = [
-      ["place_idea_at_stop", { itemId: ITEM_ID, stopId: "fork-stop" }, () => placeIdeaAtStop],
-      ["set_day_title", { stopId: "fork-stop", date: "2026-05-02", title: "x" }, () => setDayTitle],
-      ["add_thing_to_do", { tripId: TRIP_ID, title: "x", category: "SIGHTSEEING", stopId: "fork-stop" }, () => createItem],
-      ["update_thing_to_do", { itemId: ITEM_ID, stopId: "fork-stop" }, () => updateItem],
+      ["place_idea_at_stop", { itemId: ITEM_ID, stopId: "other-trip-stop" }, () => placeIdeaAtStop],
+      ["set_day_title", { stopId: "other-trip-stop", date: "2026-05-02", title: "x" }, () => setDayTitle],
+      ["add_thing_to_do", { tripId: TRIP_ID, title: "x", category: "SIGHTSEEING", stopId: "other-trip-stop" }, () => createItem],
+      ["update_thing_to_do", { itemId: ITEM_ID, stopId: "other-trip-stop" }, () => updateItem],
     ];
     for (const [tool, args, action] of stopCases) {
-      it(`${tool} with a Fork's stop id is NOT_FOUND_TEXT and calls no action`, async () => {
-        stopFindUnique.mockImplementation(forkOnly({ tripId: TRIP_ID }));
+      it(`${tool} with another Trip's stop id is NOT_FOUND_TEXT and calls no action`, async () => {
+        stopFindUnique.mockImplementation(inOtherTrip({ tripId: TRIP_ID }));
         const c = await connectTestClient();
         const r = await c.callTool({ name: tool, arguments: args });
         expect(r.isError).toBe(true);
@@ -786,10 +784,10 @@ describe("plan write tools", () => {
       });
     }
 
-    it("update_chapter with a Fork's chapter id is NOT_FOUND_TEXT", async () => {
-      chapterFindUnique.mockImplementation(forkOnly(chapterRow()));
+    it("update_chapter with another Trip's chapter id is NOT_FOUND_TEXT", async () => {
+      chapterFindUnique.mockImplementation(inOtherTrip(chapterRow()));
       const c = await connectTestClient();
-      const r = await c.callTool({ name: "update_chapter", arguments: { chapterId: "fork-chap", name: "x" } });
+      const r = await c.callTool({ name: "update_chapter", arguments: { chapterId: "other-trip-chap", name: "x" } });
       expect((r.content as { text: string }[])[0].text).toBe(NOT_FOUND_TEXT);
       expect(updateChapter).not.toHaveBeenCalled();
     });

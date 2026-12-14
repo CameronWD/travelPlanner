@@ -97,9 +97,7 @@ vi.mock("@/lib/db", () => ({
 // their own tools are *called*; stubbing keeps buildMcpServer's full
 // registration side-effect-free here without reproducing every property.
 //
-// requireRealPlanRow (lib/mcp/real-plan.ts) is now a thin wrapper over
-// requireRowAccess (lib/guards.ts, card C); this mock stands in for that
-// guard exactly as the pre-Task-5 real-plan.ts used to do it directly —
+// This mock stands in for requireRowAccess (lib/guards.ts, card C):
 // same db.<kind>.findUnique call shape (so the explicit
 // stopFindUnique/itemFindUnique assertions below keep working unchanged),
 // same requireTripAccess, and the real (unmocked) requireOutsideSurprise —
@@ -108,7 +106,7 @@ vi.mock("@/lib/db", () => ({
 // itemFindUnique already return.
 const requireRowAccessMock = vi.hoisted(() =>
   vi.fn(async (kind: string, id: string) => {
-    const args = { where: { id, forkId: null }, select: { tripId: true } };
+    const args = { where: { id }, select: { tripId: true } };
     let row: Record<string, unknown> | null = null;
     if (kind === "stop") row = await stopFindUnique(args);
     else if (kind === "item") row = await itemFindUnique(args);
@@ -160,7 +158,7 @@ describe("trip and stop write tools", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     requireTripAccess.mockResolvedValue({ user: { id: "u1" }, membership: {} });
-    // Real-plan pre-check default: every id names a real-plan row on TRIP_ID.
+    // Access pre-check default: every id names a row on TRIP_ID.
     stopFindUnique.mockResolvedValue(roughStopRow());
     chapterFindUnique.mockResolvedValue({ tripId: TRIP_ID });
     itemFindUnique.mockResolvedValue({ tripId: TRIP_ID, stopId: null, date: null, surprisePlannerId: null, surpriseForIds: null, surpriseRevealedAt: null });
@@ -172,7 +170,7 @@ describe("trip and stop write tools", () => {
     trackerChanged.mockResolvedValue([{ id: STOP_ID }]);
   });
 
-  it("registers every write tool, none accepting a forkId", async () => {
+  it("registers every write tool", async () => {
     const c = await connectTestClient();
     const tools = (await c.listTools()).tools;
     const names = tools.map((t) => t.name);
@@ -198,10 +196,6 @@ describe("trip and stop write tools", () => {
         "reveal_surprise",
       ]),
     );
-    for (const t of tools) {
-      const props = (t.inputSchema as { properties?: Record<string, unknown> }).properties ?? {};
-      expect(Object.keys(props)).not.toContain("forkId");
-    }
   });
 
   it("update_trip schema has no roughMonth", async () => {
@@ -401,7 +395,7 @@ describe("trip and stop write tools", () => {
   });
 
   describe("update_stop (PATCH)", () => {
-    it("checks the Stop is real-plan, then forwards only the fields passed", async () => {
+    it("checks access to the Stop, then forwards only the fields passed", async () => {
       updateStop.mockResolvedValue({ success: true });
       const c = await connectTestClient();
       await c.callTool({ name: "update_stop", arguments: { stopId: STOP_ID, notes: "new notes" } });
@@ -625,28 +619,34 @@ describe("trip and stop write tools", () => {
     });
   });
 
-  describe("real plan only: a Fork's row reads as not found", () => {
-    // A Fork-owned row exists, but only a query not scoped to forkId: null finds it.
-    const forkOnly = (row: Record<string, unknown>) => ({ where }: { where: { forkId?: unknown } }) =>
-      Promise.resolve(where.forkId === null ? null : row);
+  describe("a row on another Trip reads as not found", () => {
+    const OTHER_TRIP_ID = "trip-other";
+    const inOtherTrip = (row: Record<string, unknown>) => () => Promise.resolve({ ...row, tripId: OTHER_TRIP_ID });
+
+    beforeEach(() => {
+      requireTripAccess.mockImplementation(async (tripId: string) => {
+        if (tripId === OTHER_TRIP_ID) throw notFoundErr();
+        return { user: { id: "u1" }, membership: {} };
+      });
+    });
 
     const cases: [string, Record<string, unknown>, () => unknown][] = [
-      ["update_stop", { stopId: "fork-stop", notes: "x" }, () => updateStop],
-      ["delete_stop", { stopId: "fork-stop" }, () => deleteStop],
-      ["move_stop", { stopId: "fork-stop", direction: "up" }, () => moveStop],
-      ["set_stop_nights", { stopId: "fork-stop", nights: 2 }, () => setStopNights],
-      ["set_stop_dates", { stopId: "fork-stop", arriveDate: "2026-05-01", departDate: "2026-05-04" }, () => setStopDates],
-      ["set_stop_pinned", { stopId: "fork-stop", pinned: true }, () => toggleStopPin],
-      ["make_stop_rough", { stopId: "fork-stop" }, () => makeStopRough],
-      ["set_stop_notes", { stopId: "fork-stop", notes: "x" }, () => setStopNotes],
-      ["set_local_travel_mode", { stopId: "fork-stop", mode: "drive" }, () => setStopLocalTravelMode],
-      ["assign_stop_to_chapter", { stopId: "fork-stop", chapterId: null }, () => assignStopToChapter],
-      ["add_stop", { tripId: TRIP_ID, afterStopId: "fork-stop", name: "Rome", countryCode: "it", nights: 2 }, () => createStop],
+      ["update_stop", { stopId: "other-trip-stop", notes: "x" }, () => updateStop],
+      ["delete_stop", { stopId: "other-trip-stop" }, () => deleteStop],
+      ["move_stop", { stopId: "other-trip-stop", direction: "up" }, () => moveStop],
+      ["set_stop_nights", { stopId: "other-trip-stop", nights: 2 }, () => setStopNights],
+      ["set_stop_dates", { stopId: "other-trip-stop", arriveDate: "2026-05-01", departDate: "2026-05-04" }, () => setStopDates],
+      ["set_stop_pinned", { stopId: "other-trip-stop", pinned: true }, () => toggleStopPin],
+      ["make_stop_rough", { stopId: "other-trip-stop" }, () => makeStopRough],
+      ["set_stop_notes", { stopId: "other-trip-stop", notes: "x" }, () => setStopNotes],
+      ["set_local_travel_mode", { stopId: "other-trip-stop", mode: "drive" }, () => setStopLocalTravelMode],
+      ["assign_stop_to_chapter", { stopId: "other-trip-stop", chapterId: null }, () => assignStopToChapter],
+      ["add_stop", { tripId: TRIP_ID, afterStopId: "other-trip-stop", name: "Rome", countryCode: "it", nights: 2 }, () => createStop],
     ];
 
     for (const [tool, args, action] of cases) {
-      it(`${tool} with a Fork's stop id is NOT_FOUND_TEXT and calls no action`, async () => {
-        stopFindUnique.mockImplementation(forkOnly(roughStopRow({ pinned: false })));
+      it(`${tool} with another Trip's stop id is NOT_FOUND_TEXT and calls no action`, async () => {
+        stopFindUnique.mockImplementation(inOtherTrip(roughStopRow({ pinned: false })));
         const c = await connectTestClient();
         const r = await c.callTool({ name: tool, arguments: args });
         expect(r.isError).toBe(true);
@@ -656,10 +656,10 @@ describe("trip and stop write tools", () => {
       });
     }
 
-    it("assign_stop_to_chapter with a Fork's chapter id is NOT_FOUND_TEXT", async () => {
-      chapterFindUnique.mockImplementation(forkOnly({ tripId: TRIP_ID }));
+    it("assign_stop_to_chapter with another Trip's chapter id is NOT_FOUND_TEXT", async () => {
+      chapterFindUnique.mockImplementation(inOtherTrip({ tripId: TRIP_ID }));
       const c = await connectTestClient();
-      const r = await c.callTool({ name: "assign_stop_to_chapter", arguments: { stopId: STOP_ID, chapterId: "fork-chap" } });
+      const r = await c.callTool({ name: "assign_stop_to_chapter", arguments: { stopId: STOP_ID, chapterId: "other-trip-chap" } });
       expect((r.content as { text: string }[])[0].text).toBe(NOT_FOUND_TEXT);
       expect(assignStopToChapter).not.toHaveBeenCalled();
     });
@@ -674,34 +674,34 @@ describe("trip and stop write tools", () => {
   });
 
   describe("set_surprise and reveal_surprise (Surprise, ADR 0051)", () => {
-    it("set_surprise checks the real-plan Stop, then calls setSurprise with the chosen Travellers", async () => {
+    it("set_surprise checks access to the Stop, then calls setSurprise with the chosen Travellers", async () => {
       setSurprise.mockResolvedValue({ success: true });
       const c = await connectTestClient();
       const r = await c.callTool({ name: "set_surprise", arguments: { kind: "STOP", id: STOP_ID, forUserIds: ["u-sam"] } });
       expect(r.isError).toBeFalsy();
-      expect(stopFindUnique).toHaveBeenCalledWith({ where: { id: STOP_ID, forkId: null }, select: { tripId: true } });
+      expect(stopFindUnique).toHaveBeenCalledWith({ where: { id: STOP_ID }, select: { tripId: true } });
       expect(setSurprise).toHaveBeenCalledWith({ kind: "STOP", id: STOP_ID, forIds: ["u-sam"] });
       expect(stopFindUnique.mock.invocationCallOrder[0]!).toBeLessThan(setSurprise.mock.invocationCallOrder[0]!);
     });
 
-    it("set_surprise on a thing to do checks the real-plan Item and leaves who is surprised to the default", async () => {
+    it("set_surprise on a thing to do checks access to the Item and leaves who is surprised to the default", async () => {
       setSurprise.mockResolvedValue({ success: true });
       const c = await connectTestClient();
       await c.callTool({ name: "set_surprise", arguments: { kind: "ITEM", id: "item-1" } });
-      expect(itemFindUnique).toHaveBeenCalledWith({ where: { id: "item-1", forkId: null }, select: { tripId: true } });
+      expect(itemFindUnique).toHaveBeenCalledWith({ where: { id: "item-1" }, select: { tripId: true } });
       expect(setSurprise).toHaveBeenCalledWith({ kind: "ITEM", id: "item-1", forIds: undefined });
     });
 
-    it("reveal_surprise checks the real-plan row, then calls revealSurprise", async () => {
+    it("reveal_surprise checks access to the row, then calls revealSurprise", async () => {
       revealSurprise.mockResolvedValue({ success: true });
       const c = await connectTestClient();
       const r = await c.callTool({ name: "reveal_surprise", arguments: { kind: "ITEM", id: "item-1" } });
       expect(r.isError).toBeFalsy();
-      expect(itemFindUnique).toHaveBeenCalledWith({ where: { id: "item-1", forkId: null }, select: { tripId: true } });
+      expect(itemFindUnique).toHaveBeenCalledWith({ where: { id: "item-1" }, select: { tripId: true } });
       expect(revealSurprise).toHaveBeenCalledWith({ kind: "ITEM", id: "item-1" });
     });
 
-    it("a row on a What-if plan (or not there) reads as not found and neither action runs", async () => {
+    it("a row that is not there reads as not found and neither action runs", async () => {
       stopFindUnique.mockResolvedValue(null);
       const c = await connectTestClient();
       const set = await c.callTool({ name: "set_surprise", arguments: { kind: "STOP", id: STOP_ID } });
@@ -715,7 +715,7 @@ describe("trip and stop write tools", () => {
     });
 
     // Live Surprise columns planned by u-cam for u1, the acting Traveller:
-    // the real guard beneath requireRealPlanRow refuses u1 with notFound().
+    // the real guard beneath requireRowAccess refuses u1 with notFound().
     const surprisedBy = { surprisePlannerId: "u-cam", surpriseForIds: JSON.stringify(["u1"]), surpriseRevealedAt: null };
 
     it("set_surprise on a Stop the acting Traveller is surprised by reads as not found and setSurprise never runs", async () => {
@@ -787,7 +787,7 @@ describe("trip and stop write tools", () => {
     it("a refused write takes no snapshot and reads nothing back", async () => {
       stopFindUnique.mockResolvedValue(null);
       const c = await connectTestClient();
-      const r = await c.callTool({ name: "update_stop", arguments: { stopId: "fork-stop", name: "X" } });
+      const r = await c.callTool({ name: "update_stop", arguments: { stopId: "other-trip-stop", name: "X" } });
       expect(r.isError).toBe(true);
       expect(trackerStart).not.toHaveBeenCalled();
       expect(stopAndShifted).not.toHaveBeenCalled();

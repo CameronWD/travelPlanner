@@ -5,21 +5,20 @@
  * ./plan-shapes.ts functions) plus the extras F7 names. Every MCP write
  * reads its row back through these (F6).
  *
- * Real plan only: every id goes through `requireRealPlanRow`, so a Fork's
- * row, a made-up id and a non-member's id all read as `notFound()`, and so
+ * Every id goes through `requireRowAccess`, so a made-up id and a
+ * non-member's id both read as `notFound()`, and so
  * does a row inside a Surprise hidden from the acting Traveller (CONTEXT.md
  * Surprise). The queries also carry the Surprise fragments, so nothing
  * hidden leaves the database.
  */
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireTripAccess } from "@/lib/guards";
+import { requireRowAccess, requireTripAccess } from "@/lib/guards";
 import { loadDayTitles } from "@/lib/day-titles-loader";
 import { orderPlanStops } from "@/lib/plan-order";
 import { THINGS_TO_DO_WHERE } from "@/lib/plan-scope";
 import { bookingPartners } from "@/lib/connections";
 import { loadSurpriseVisibility, maskSurpriseStops, type SurpriseVisibility } from "@/lib/surprise-visibility";
-import { requireRealPlanRow } from "../real-plan";
 import { loadTripAttachments, type TripAttachmentsResult } from "./attachments";
 import { readMcpCosts, type McpCost } from "./costs";
 import { readMcpNotes, type McpNote } from "./notes";
@@ -56,7 +55,7 @@ async function visibilityAndConfirmations(tripId: string): Promise<{ v: Surprise
 const filesFrom = ({ byOwner }: TripAttachmentsResult): FilesFor => (kind, id) => byOwner.get(ownerKey(kind, id)) ?? [];
 
 export async function loadItemForMcp(itemId: string): Promise<McpItemDetail> {
-  const { tripId } = await requireRealPlanRow("item", itemId);
+  const { row: { tripId } } = await requireRowAccess("item", itemId);
   const { v, needsConfirmation } = await visibilityAndConfirmations(tripId);
   const row = await db.item.findFirst({ where: { id: itemId, tripId, ...v.where.item }, select: MCP_DATED_ITEM_SELECT });
   if (!row) notFound();
@@ -80,7 +79,7 @@ export async function loadItemForMcp(itemId: string): Promise<McpItemDetail> {
 }
 
 export async function loadTransportForMcp(transportId: string): Promise<McpTransportDetail> {
-  const { tripId } = await requireRealPlanRow("transport", transportId);
+  const { row: { tripId } } = await requireRowAccess("transport", transportId);
   const { v, needsConfirmation } = await visibilityAndConfirmations(tripId);
   const [trip, t] = await Promise.all([
     db.trip.findUnique({ where: { id: tripId }, select: { homeTimezone: true, homeName: true } }),
@@ -116,7 +115,7 @@ export async function loadTransportForMcp(transportId: string): Promise<McpTrans
 }
 
 export async function loadAccommodationForMcp(accommodationId: string): Promise<McpAccommodationDetail> {
-  const { tripId } = await requireRealPlanRow("accommodation", accommodationId);
+  const { row: { tripId } } = await requireRowAccess("accommodation", accommodationId);
   const { v, needsConfirmation } = await visibilityAndConfirmations(tripId);
   const row = await db.accommodation.findFirst({
     where: { id: accommodationId, tripId, ...v.where.accommodation },
@@ -132,7 +131,7 @@ export async function loadAccommodationForMcp(accommodationId: string): Promise<
 }
 
 export async function loadChapterForMcp(chapterId: string): Promise<McpChapter> {
-  await requireRealPlanRow("chapter", chapterId);
+  await requireRowAccess("chapter", chapterId);
   const chapter = await db.chapter.findUnique({ where: { id: chapterId }, select: MCP_CHAPTER_SELECT });
   if (!chapter) notFound();
   return chapter;
@@ -198,7 +197,7 @@ export async function readMcpStops(tripId: string, stopIds: readonly string[]): 
   // Fix round 1 (minor, scoped): `stops` already names every Stop asked for;
   // the only names still missing are owningStop's (R5), for a thing whose
   // own stopId names a Stop outside `stopIds` (a Changeover day's other
-  // Stop, say). Scoped to those ids, not every real-plan Stop of the trip —
+  // Stop, say). Scoped to those ids, not every Stop of the trip —
   // a Stop's name is its shell, so no Surprise fragment, same as
   // loadTransportForMcp's endpoints.
   const alreadyNamed = new Map(stops.map((s) => [s.id, s.name]));
@@ -233,7 +232,7 @@ export async function readMcpStops(tripId: string, stopIds: readonly string[]): 
 }
 
 export async function loadStopForMcp(stopId: string): Promise<McpStop> {
-  const { tripId } = await requireRealPlanRow("stop", stopId);
+  const { row: { tripId } } = await requireRowAccess("stop", stopId);
   const [stop] = await readMcpStops(tripId, [stopId]);
   if (!stop) notFound();
   return stop;

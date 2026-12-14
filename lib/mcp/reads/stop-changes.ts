@@ -2,7 +2,7 @@
  * What a Stop-dating write moved (spec 2026-10-16 F6). A date edit can push
  * the Stops after it (ADR 0038), a move swaps two, Firm up dates many, and
  * the lone-Stop rule (ADR 0073) can date the last one. The write tools
- * snapshot the real plan's Stops before the action and compare afterwards,
+ * snapshot the trip's Stops before the action and compare afterwards,
  * so their result names every Stop that changed. The edited Stop is read
  * through get_stop. The others are read through `readMcpStops`, which
  * shows a Surprise Stop hidden from the caller as its shell: an edit may

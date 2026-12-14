@@ -8,8 +8,7 @@
  * the file lists the trip's Travellers, and the trip, each Stop,
  * Accommodation, Transport, thing to do and day item carries its Attachments
  * by title (`loadTripAttachments`, Task 3) — titles only, not contents; read
- * one with `get_attachment`. Real plan only: every query is scoped with
- * `REAL_PLAN`, and this never accepts a `forkId`.
+ * one with `get_attachment`.
  *
  * Surprise (CONTEXT.md, ADR 0051): the connection acts as a Traveller, so it
  * reads what that Traveller sees. A Surprise Stop hidden from them keeps its

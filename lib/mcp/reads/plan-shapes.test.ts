@@ -117,7 +117,7 @@ const placeholder = (o: { id?: string } = {}) => ({
 });
 
 describe("withPlaceholders", () => {
-  it("adds a hidden real-plan Item as a 'Surprise' placeholder on its date, sorted by date", () => {
+  it("adds a hidden Item as a 'Surprise' placeholder on its date, sorted by date", () => {
     const out = withPlaceholders([item({ id: "i2", date: "2027-06-02" })], {
       placeholderItems: [placeholder()],
       views: { stops: new Map(), items: new Map() },
