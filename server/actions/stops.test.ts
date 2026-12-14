@@ -337,7 +337,7 @@ beforeEach(() => {
   // Default: stop.findMany returns no rows (individual tests override as needed).
   stopFindManyMock.mockResolvedValue([]);
   // Default: the in-tx stop.findUnique (shiftStopPayloadTx's plan lookup, ADR
-  // 0055) resolves the re-dated stop to the real plan.
+  // 0055) resolves the re-dated stop.
   stopFindUniqueTxMock.mockResolvedValue({ tripId: "trip-1" });
   // Default: $queryRaw (the FOR UPDATE lock helpers) returns no rows; tests
   // that care about the locked row set override this explicitly.
@@ -2523,7 +2523,7 @@ describe("reorderStops", () => {
     // Plan (chronological): A(01–04) B(04–07) [gap] C(09–12) D(12–15).
     // Client drags C to sit between A and B: new arrangement A, C, B, D.
     chapterFindManyMock.mockResolvedValue([]);
-    // Pre-tx: derive the plan from the stops being reordered (all real plan).
+    // Pre-tx: derive the plan from the stops being reordered.
     stopFindManyMock.mockResolvedValueOnce([
       { id: "A", arriveDate: "2026-07-01" },
       { id: "B", arriveDate: "2026-07-04" },

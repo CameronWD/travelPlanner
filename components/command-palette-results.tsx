@@ -160,7 +160,7 @@ export function useCommandResults(
     const doItems = doCandidates.filter(({ label }) => label.toLowerCase().includes(q));
     if (doItems.length > 0) groups.push({ id: "do", label: "Do", items: doItems });
 
-    // Find: the current Trip's real plan only — so only inside a Trip.
+    // Find: the current Trip only — so only inside a Trip.
     if (tripId && (findWhenEmpty || trimmed !== "")) {
       if (!isOnline) {
         groups.push({

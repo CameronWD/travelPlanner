@@ -112,7 +112,7 @@ export interface ItemFormDialogProps {
   defaultDate?: string;
   /** Existing attachments for this item (edit mode only). */
   attachments?: AttachmentView[];
-  /** Reminders about this thing to do (edit mode, real plan only — spec F8). */
+  /** Reminders about this thing to do (edit mode — spec F8). */
   reminders?: ReminderItem[];
   /** Opens Add a Reminder about this thing to do. */
   onAddReminder?: () => void;
@@ -508,7 +508,7 @@ interface ItemFormProps {
   /** Pre-fill the date field on create (ignored in edit mode). */
   defaultDate?: string;
   attachments?: AttachmentView[];
-  /** Reminders about this thing to do (edit mode, real plan only — spec F8). */
+  /** Reminders about this thing to do (edit mode — spec F8). */
   reminders?: ReminderItem[];
   /** Opens Add a Reminder about this thing to do. */
   onAddReminder?: () => void;

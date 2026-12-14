@@ -123,9 +123,8 @@ export async function readRemindersAbout(tripId: string, v: SurpriseVisibility, 
 }
 
 /**
- * What the Reminders card's "About" picker offers (spec F8): the real plan's
- * Stops, Items and Transport legs — a Reminder hangs off the real plan only —
- * minus whatever a live Surprise hides from this viewer (they could not write
+ * What the Reminders card's "About" picker offers (spec F8): the Plan's
+ * Stops, Items and Transport legs, minus whatever a live Surprise hides from this viewer (they could not write
  * a Reminder about it anyway: requireOutsideSurprise refuses).
  */
 export async function readReminderAboutOptions(tripId: string): Promise<ReminderAboutOptions> {

@@ -3,7 +3,7 @@
  * docs/specs/2026-09-27-beta-feedback.md §A), served by
  * app/api/trips/[tripId]/nav-counts/route.ts only while the sidebar is shown.
  *
- * Plan count = number of Flags on the real plan. Reads through
+ * Plan count = number of Flags on the Plan. Reads through
  * `lib/flags-loader.ts`'s `loadFlagRows`/`flagsForRows` — the one place every
  * `detectFlags` caller's input is assembled (TB-01, spec 2026-10-14) — so the
  * sidebar number can never drift from what the Summary page's own Flags list

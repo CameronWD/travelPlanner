@@ -465,7 +465,7 @@ export async function updateTrip(
 
   // One trip-level line for a Home timezone change (ADR 0030 amendment
   // 2026-10-16). "TRIP" isn't an ActivityEntityType; TRANSPORT is the closest
-  // fit, as CHAPTER/FORK are for the toggles below. It names no Surprise thing.
+  // fit, as CHAPTER is for the toggle below. It names no Surprise thing.
   if (zoneMove) {
     await recordActivity({
       tripId,

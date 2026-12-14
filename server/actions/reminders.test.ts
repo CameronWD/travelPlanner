@@ -38,7 +38,7 @@ const {
   // Task 7 fix: addReminder/updateReminder look this up to verify a given
   // stopId actually belongs to the trip being written to.
   stopFindFirstMock: vi.fn(),
-  // Spec F8: and an itemId / transportId, real plan only.
+  // Spec F8: and an itemId / transportId.
   itemFindFirstMock: vi.fn(),
   transportFindFirstMock: vi.fn(),
   recordActivityMock: vi.fn(),
@@ -696,14 +696,14 @@ describe("notes and about (F8)", () => {
     });
   });
 
-  it("addReminder refuses a leg that isn't this trip's real plan's, and writes nothing", async () => {
+  it("addReminder refuses a leg that isn't this trip's, and writes nothing", async () => {
     transportFindFirstMock.mockResolvedValue(null);
     const r = await addReminder(TRIP_ID, { title: "Seats", date: "2026-07-02", transportId: LEG_ID });
     expect(r).toEqual({ success: false, errors: { transportId: ["That Transport leg isn't on this trip"] } });
     expect(reminderCreateMock).not.toHaveBeenCalled();
   });
 
-  it("addReminder refuses an Item that isn't this trip's real plan's, and writes nothing", async () => {
+  it("addReminder refuses an Item that isn't this trip's, and writes nothing", async () => {
     itemFindFirstMock.mockResolvedValue(null);
     const r = await addReminder(TRIP_ID, { title: "Book", date: "2026-07-02", itemId: ITEM_ID });
     expect(r).toEqual({ success: false, errors: { itemId: ["That thing to do isn't on this trip"] } });

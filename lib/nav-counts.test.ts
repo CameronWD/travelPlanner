@@ -83,7 +83,7 @@ describe("loadNavCounts", () => {
     await vi.waitFor(() => expect(getTripProjectionMock).toHaveBeenCalledWith("t1"));
   });
 
-  it("reports the Wishlist count from db.item.count scoped to the real plan and wishlist-idea predicate", async () => {
+  it("reports the Wishlist count from db.item.count scoped to the wishlist-idea predicate", async () => {
     db.item.count.mockResolvedValue(4);
     const result = await loadNavCounts("t1");
     expect(result.wishlist).toBe(4);

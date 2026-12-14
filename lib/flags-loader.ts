@@ -6,7 +6,7 @@
  *   assembly (app/(app)/trips/[tripId]/summary/page.tsx), extracted verbatim
  *   so the page and `get_flags` can never drift apart. Takes rows (and a
  *   `TripProjection`) the caller already has; does no I/O of its own.
- * - `loadFlags` — does its own Prisma queries (real plan only) and its own
+ * - `loadFlags` — does its own Prisma queries and its own
  *   `getTripProjection` round trip, then calls `flagsFromRows`. For a caller
  *   with no existing read to reuse (the Claude connection's `get_flags`
  *   tool).
@@ -423,8 +423,7 @@ function splitFlagsForRows(rows: FlagRows, projection: TripProjection, readyLegs
 
 /**
  * Load a Trip's Flags from just a `tripId`: its own access check, its own
- * `loadFlagRows` read, its own `getTripProjection` round trip, real plan
- * only. The Summary page does NOT call this — see the file doc comment
+ * `loadFlagRows` read, its own `getTripProjection` round trip. The Summary page does NOT call this — see the file doc comment
  * above.
  *
  * Surprise (ADR 0051): `viewerId` is the Traveller asking (the acting

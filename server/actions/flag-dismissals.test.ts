@@ -78,7 +78,7 @@ describe("markFlagFine", () => {
     expect(upsertMock).not.toHaveBeenCalled();
   });
 
-  it("refuses when either Item is a hidden Surprise for the caller (or not on the real plan)", async () => {
+  it("refuses when either Item is a hidden Surprise for the caller", async () => {
     itemsOn({ a: "t1" });
     await expect(markFlagFine("t1", "tight-a-b", "fp-1")).rejects.toThrow("NOT_FOUND");
     await expect(markFlagFine("t1", "tight-b-a", "fp-1")).rejects.toThrow("NOT_FOUND");

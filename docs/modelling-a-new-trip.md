@@ -54,7 +54,7 @@ in Seville"), this is where they pay off:
 Copying a Marker in makes an independent copy. The Marker stays on the Globe, and the
 Wishlist item is thereafter its own thing.
 
-The Wishlist is **trip-wide** — it is not part of any one plan, so every variant of the
+The Wishlist is **trip-wide** — it is not part of the plan, so the whole
 trip sees the same pool of ideas.
 
 ---
@@ -221,8 +221,7 @@ There are three forms an Item takes, and they're a progression:
    Calendar, Day and Today views.
 
 Give a thing-to-do a date and it slots onto the Timeline. Scheduling a *Wishlist* idea
-places a **copy** onto the current plan — the idea stays in the shared Wishlist marked
-"✓ in this plan", so it can be placed differently in another variant.
+places a **copy** onto the plan — the idea stays in the shared Wishlist.
 
 Each Item carries a **Category** (used for colour coding and budget grouping), plus
 optional cost, location, notes, link and booking reference.
@@ -279,33 +278,7 @@ Work the Next steps list until it's quiet. That's the loop.
 
 ---
 
-## Step 13 — Try alternatives before committing *(optional)*
-
-**Where:** the **variant switcher** in the trip header → **Compare plans**
-
-If you're torn between "Italy first" and "add Switzerland", don't edit and undo — fork it.
-
-1. Create a **New variant** from the switcher in the trip header. It's a full-power plan:
-   add and reorder Stops, firm up, pin, Make it fit, Transport, Accommodation, scheduled
-   Items, Costs — all of it.
-2. Edit it exactly like the real plan. Nothing you do in a variant touches the dated
-   views, the Summary, the calendar feed, sharing or reminders.
-3. Open **Compare plans** for a side-by-side: route, projected end vs hard end date,
-   budget total, flags by severity, stop and night totals, transit metrics — each variant
-   shown as a delta against the real plan.
-4. **Promote** the winner to make it the real plan. This is irreversible, and it discards
-   the other variants. The confirm dialog lists exactly what the swap would lose from the
-   outgoing plan — paid Costs, confirmation numbers, attachments.
-
-Variants are shared with your travel partner, capped around four to keep Compare readable,
-and only available before departure.
-
-The Wishlist, Checklists, Journal, Notes, Attachments, exchange rates, home currency and
-Home base are **trip-wide** — every variant shares them, so you never duplicate that work.
-
----
-
-## Step 14 — Get it out of the app
+## Step 13 — Get it out of the app
 
 **Where:** **Settings**, plus the **More** menu
 
@@ -323,7 +296,7 @@ Home base are **trip-wide** — every variant shares them, so you never duplicat
 
 ---
 
-## Step 15 — While you're actually travelling
+## Step 14 — While you're actually travelling
 
 **Where:** Trip **Home** (it switches to the **Today view** automatically)
 
@@ -355,11 +328,11 @@ Trip (name, home currency)
                  └─ marked paid ........ → Spend so far
 ```
 
-**Trip-wide** (shared across the real plan and every variant): Wishlist, Checklists,
+**Trip-wide** (not part of the plan): Wishlist, Checklists,
 Journal, Notes, Attachments, exchange rates, home currency, Home base, name, cover image,
 travellers.
 
-**Plan-scoped** (different in each variant): Stops, Transport, Accommodation, Chapters,
+**The plan itself:** Stops, Transport, Accommodation, Chapters,
 scheduled Items, Costs.
 
 ---
@@ -378,6 +351,5 @@ scheduled Items, Costs.
 | **Item** | A thing to do or see. Wishlist idea → thing to do → scheduled Item. |
 | **Cost** / **paid** | What it costs; what actually left your account, and when. |
 | **Flag** | An automatically-detected problem you can act on. Shown in the Summary. |
-| **Fork / variant** | A what-if plan kept alongside the real one, compared then promoted. |
 | **Duplicate** | A brand-new trip seeded from this one's structure, dates thrown away. |
 | **Globe / Marker** | The cross-trip map of places you want to go someday. Seeds Wishlists. |

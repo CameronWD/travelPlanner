@@ -66,7 +66,7 @@ export function refileHomeEnds(
 export type RefileTx = Pick<Prisma.TransactionClient, "transport">;
 
 /**
- * Re-file every Home-end time on the Trip, in the real plan and every Fork
+ * Re-file every Home-end time on the Trip
  * (the Home base is trip-wide, CONTEXT.md), inside the caller's transaction.
  * Call it in the same transaction that writes the new `homeTimezone`.
  * Returns how many legs were rewritten.

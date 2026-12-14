@@ -700,7 +700,7 @@ describe("createTrip", () => {
     expect(r).toEqual({ success: true, tripId: "trip-p", href: "/globe?added=trip-p" });
   });
 
-  it("createTrip runs the lone-Stop fill for the real plan inside the transaction (ADR 0073)", async () => {
+  it("createTrip runs the lone-Stop fill inside the transaction (ADR 0073)", async () => {
     requireUserMock.mockResolvedValue({ id: "user-1" });
     tripCreateMock.mockResolvedValue({ id: "trip-lone" });
     await createTrip({

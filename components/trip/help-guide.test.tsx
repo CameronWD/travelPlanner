@@ -189,7 +189,7 @@ describe("HelpGuide", () => {
   });
 
   it("never calls Search a command palette", () => {
-    // CONTEXT.md: "command palette" is the code name, as Fork is to What-if plan.
+    // CONTEXT.md: "command palette" is the code name.
     const { container } = render(<HelpGuide tripId="t1" />);
     expect(container.textContent?.toLowerCase()).not.toContain("command palette");
   });

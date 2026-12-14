@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // phase-past.tsx is a heavy async server component with DB calls.
-// We assert the fork-scoping of every plan-entity where-clause by mocking
+// We assert every plan-entity where-clause by mocking
 // db per-model methods directly (mirrors server/actions/search.test.ts and
 // the sibling phase-planning.test.tsx / phase-travelling.test.tsx).
 
@@ -113,7 +113,7 @@ describe("PhasePast CTA row (mobile overflow fix)", () => {
   });
 });
 
-describe("PhasePast fork-scoped plan queries", () => {
+describe("PhasePast plan queries", () => {
   const baseTrip = {
     id: "trip-1",
     name: "Test Trip",

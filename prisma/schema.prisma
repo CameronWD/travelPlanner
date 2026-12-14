@@ -661,9 +661,8 @@ model Stop {
 
 // CONTEXT.md "Day title": an optional name for one day of a Stop's stay.
 // Belongs to its owning Stop as that Stop's Nth day (dayIndex, 0-based
-// offset from arriveDate) — no tripId column, since the Plan is
-// whatever Plan the owning Stop is on (a Stop never changes Plan except by
-// promote retagging, which carries its DayTitle rows for free). ADR 0049: a
+// offset from arriveDate) — no tripId column, since the owning
+// Stop carries the Trip. ADR 0049: a
 // Changeover day carries at most one title, owned by whichever Stop set it.
 model DayTitle {
   id       String @id @default(cuid())
@@ -856,8 +855,8 @@ model Item {
   /// (lib/item-photo.ts `itemPhotoUrl`): a stale id (its Attachment row
   /// deleted without going through removeItemPhoto/setItemPhoto) just misses
   /// the lookup and renders no photo, rather than a hard foreign-key error.
-  /// Scheduling a Wishlist idea (ADR 0019 copy-in) and forking both copy the
-  /// storage object and mint a NEW Attachment for the placed/forked Item —
+  /// Scheduling a Wishlist idea (ADR 0019 copy-in) copies the
+  /// storage object and mints a NEW Attachment for the placed Item —
   /// this column is never shared between two Items.
   photoAttachmentId String?
 

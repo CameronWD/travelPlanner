@@ -42,7 +42,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("getTripProjection (real Postgr
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
   });
 
-  it("projects the real plan and resolves its dated return leg as the deadline (ADR 0068)", async () => {
+  it("projects the Plan and resolves its dated return leg as the deadline (ADR 0068)", async () => {
     const r = await getTripProjection(TRIP_ID);
     expect(r.projectedEnd).toBe("2027-07-08");
     expect(r.hardEndDate).toBe("2027-07-20");

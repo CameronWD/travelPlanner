@@ -33,7 +33,7 @@ describe("recordPlanActivity", () => {
 type NotedRow = { id: string; tripId: string; name: string; notes: string | null };
 
 describe("auditedUpdate", () => {
-  it("auditedUpdate reads, updates and records the diff on the real plan", async () => {
+  it("auditedUpdate reads, updates and records the diff", async () => {
     const delegate = {
       findUnique: vi.fn().mockResolvedValue({ id: "s1", tripId: "t1", name: "Rome", notes: null }),
       update: vi.fn().mockResolvedValue({ id: "s1", tripId: "t1", name: "Rome", notes: "Pasta" }),

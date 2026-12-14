@@ -143,7 +143,7 @@ export interface HomePlanningData {
   upcomingPayments: UpcomingPayment[];
   /** Every Flag and nudge, ranked; lib/home-next-steps.ts builds Home's list from them. */
   steps: NextStep[];
-  /** CONTEXT.md "Booking state": everything still To book, soonest book-by first (lib/still-to-book.ts). Real plan; nothing hidden by a Surprise. */
+  /** CONTEXT.md "Booking state": everything still To book, soonest book-by first (lib/still-to-book.ts). Nothing hidden by a Surprise. */
   stillToBook: StillToBookRow[];
   confirmations: BookingConfirmationToAdd[];
 }

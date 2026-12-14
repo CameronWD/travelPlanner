@@ -200,7 +200,7 @@ export interface TransportFormDialogProps {
   /** Existing attachments for this transport (edit mode only). */
   attachments?: AttachmentView[];
   partnerFiles?: AttachmentView[];
-  /** Reminders about this leg (edit mode, real plan only — spec F8). */
+  /** Reminders about this leg (edit mode — spec F8). */
   reminders?: ReminderItem[];
   /** Opens Add a Reminder about this leg. */
   onAddReminder?: () => void;
@@ -357,7 +357,7 @@ interface TransportFormProps {
   homeTimezone?: string | null;
   attachments?: AttachmentView[];
   partnerFiles?: AttachmentView[];
-  /** Reminders about this leg (edit mode, real plan only — spec F8). */
+  /** Reminders about this leg (edit mode — spec F8). */
   reminders?: ReminderItem[];
   /** Opens Add a Reminder about this leg. */
   onAddReminder?: () => void;

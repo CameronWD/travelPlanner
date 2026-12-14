@@ -21,7 +21,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readPlan (real Postgres)", () 
   });
 
   beforeEach(async () => {
-    await db.trip.deleteMany({ where: { id: TRIP_ID } }); // cascades members, forks, stops
+    await db.trip.deleteMany({ where: { id: TRIP_ID } }); // cascades members, stops
     await db.trip.create({
       data: {
         id: TRIP_ID, name: "IT Plan", homeCurrency: "AUD", createdById: OWNER,
@@ -68,7 +68,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readPlan (real Postgres)", () 
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
   });
 
-  it("the real plan, as the surprised member: the Surprise Stop's notes masked", async () => {
+  it("the Plan, as the surprised member: the Surprise Stop's notes masked", async () => {
     const rows = await readPlan(TRIP_ID, MEMBER);
     expect(rows.stops.map((s) => s.id)).toEqual([STOP_A, STOP_B]);
     const secret = rows.stops.find((s) => s.id === STOP_B)!;

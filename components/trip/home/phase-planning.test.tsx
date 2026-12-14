@@ -8,7 +8,7 @@ vi.mock("@/lib/hop-modes", () => ({ loadHopModes: vi.fn().mockResolvedValue(new 
 // phase-planning.tsx is a heavy async server component with DB calls.
 // We test the desktop grid className via an exported constant so we can assert
 // the correct rail width without standing up the full DB/RSC stack.
-// We also assert the fork-scoping of every plan-entity where-clause by mocking
+// We also assert every plan-entity where-clause by mocking
 // db per-model methods directly (mirrors server/actions/search.test.ts).
 
 const {
@@ -147,7 +147,7 @@ describe("PhasePlanning desktop tile grid (spec E1)", () => {
   });
 });
 
-describe("PhasePlanning fork-scoped plan queries", () => {
+describe("PhasePlanning plan queries", () => {
   const baseTrip = {
     id: "trip-1",
     name: "Test Trip",
@@ -905,7 +905,7 @@ describe("PhasePlanning — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
     expect(vi.mocked(detectFlags)).toHaveBeenCalledWith(expect.objectContaining({ homeTimezone: "Europe/London" }));
   });
 
-  it("a hidden real-plan Item keeps its slot as a placeholder for the Flags; a Fork's placeholder does not", async () => {
+  it("a hidden Item keeps its slot as a placeholder for the Flags", async () => {
     const { hiddenVisibility, placeholderItem } = await import("@/test/helpers/surprise-visibility");
     const { detectFlags } = await import("@/lib/flags");
     loadSurpriseVisibilityMock.mockResolvedValueOnce(

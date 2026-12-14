@@ -43,7 +43,7 @@ const DATELESS_ID = "it-trip-soft-end-dateless";
 
 /** The spec scenario's Trip: home Brisbane, last Stop Tokyo departing 11 Dec, window ending 11 Dec. */
 async function seedTrip(): Promise<{ tokyoId: string }> {
-  await db.trip.deleteMany({ where: { id: { in: [TRIP_ID, DATELESS_ID] } } }); // cascades Stops, legs, Forks
+  await db.trip.deleteMany({ where: { id: { in: [TRIP_ID, DATELESS_ID] } } }); // cascades Stops, legs
   await db.trip.create({
     data: {
       id: TRIP_ID, name: "Soft end IT", homeCurrency: "AUD", createdById: "it-user",

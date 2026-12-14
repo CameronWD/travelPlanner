@@ -84,8 +84,7 @@ function activityRow(r: AboutRow) {
  * Guard against a cross-trip about id (Task 7, spec F8): without it a
  * Traveller on trip A could pass trip B's Stop / Item / leg id, linking the
  * two — trip A's Home card would render trip B's name, and a delete there
- * (onDelete: SetNull) would reach into trip A's Reminder. An Item or leg
- * must also be the real plan's (a Reminder hangs off the real plan only).
+ * (onDelete: SetNull) would reach into trip A's Reminder.
  * Returns null when nothing is named or all belong; else the field-error
  * dict for the caller.
  */

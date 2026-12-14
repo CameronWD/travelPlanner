@@ -51,7 +51,7 @@ export async function GET(
   const stops = rows.stops
     .filter((s) => s.arriveDate)
     .map((s) => ({ id: s.id, name: s.name, timezone: s.timezone }));
-  // Placeholders are already merged and titled "Surprise" (real plan only).
+  // Placeholders are already merged and titled "Surprise".
   const items = rows.items
     .filter((i) => i.date)
     .map((i) => ({

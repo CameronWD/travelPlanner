@@ -49,7 +49,7 @@ describe("setHopMode", () => {
     expect(upsertMock).not.toHaveBeenCalled();
   });
 
-  it("refuses a caller for whom either Item is a hidden Surprise or not on the real plan", async () => {
+  it("refuses a caller for whom either Item is a hidden Surprise", async () => {
     rowsOn({ a: "t1" });
     await expect(setHopMode("a", "hidden", "WALK")).rejects.toThrow("NOT_FOUND");
     await expect(setHopMode("hidden", "a", null)).rejects.toThrow("NOT_FOUND");

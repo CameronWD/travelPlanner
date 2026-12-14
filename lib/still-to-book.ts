@@ -2,8 +2,8 @@
  * Home's "Still to book" (spec 2026-10-17 R2): every Item, Transport leg and
  * Accommodation that is To book (CONTEXT.md "Booking state"), soonest
  * book-by date first, then by when it happens, undated last. The loader
- * (lib/desktop-home-loader.ts) reads the real plan only and applies the
- * Surprise fragments, so nothing hidden from the viewer reaches here.
+ * (lib/desktop-home-loader.ts) applies the Surprise
+ * fragments, so nothing hidden from the viewer reaches here.
  *
  * PURE — no Prisma/React.
  */

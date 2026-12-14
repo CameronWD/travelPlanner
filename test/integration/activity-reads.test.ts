@@ -26,7 +26,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("activity reads (real Postgres)
 
   beforeEach(async () => {
     viewer.id = OWNER;
-    await db.trip.deleteMany({ where: { id: TRIP_ID } }); // cascades members, forks, stops, activity
+    await db.trip.deleteMany({ where: { id: TRIP_ID } }); // cascades members, stops, activity
     await db.trip.create({
       data: {
         id: TRIP_ID, name: "IT Activity", homeCurrency: "AUD", createdById: OWNER,

@@ -39,7 +39,6 @@ interface AccommodationCardProps {
   currentUserId?: string;
   /** Attachments for this accommodation */
   attachments?: AttachmentView[];
-  /** The Plan this accommodation's costs belong to — `null`/absent is the real plan */
   /**
    * Rendered inside another bordered wrapper (AccommodationRow's expansion):
    * drop the card's own border, fill, radius and shadow so it sits flush.

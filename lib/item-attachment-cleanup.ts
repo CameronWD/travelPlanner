@@ -8,15 +8,14 @@ import { attachmentBlobKeys } from "@/lib/attachment-blob-keys";
  * that SAME transaction — the pattern `cleanupTargetSideDataTx` uses, so
  * "rows gone" and "blobs recorded" commit together.
  *
- * Why this exists (final review #2): Items are removed in bulk by a Fork
- * discard (cascade) and a Fork promote (`deleteMany`), neither of which
- * touches Attachments — `Attachment.targetId` is a plain string, not a
- * relation. A Fork copy of an Item photo (spec §I, `copyItemPhoto`) is its
- * own Attachment + storage object, so without this every discarded or
- * superseded copy would leave an orphaned row and a blob nobody sweeps.
+ * Why this exists (final review #2): Items removed in bulk (`deleteMany`)
+ * do not touch Attachments — `Attachment.targetId` is a plain string, not a
+ * relation. An Item photo (spec §I, `copyItemPhoto`) is its own Attachment +
+ * storage object, so without this every removed Item would leave an orphaned
+ * row and a blob nobody sweeps.
  *
  * Plain lib module, not "use server": it does no access check — callers are
- * already access-checked actions (server/actions/forks.ts).
+ * already access-checked actions.
  *
  * Call it BEFORE deleting the Items (it takes their ids). Returns the
  * storage keys scheduled, for tests/logging.

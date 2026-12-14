@@ -89,8 +89,8 @@ export async function setVote(
     },
   });
 
-  // ADR 0012 amendment 2026-10-11. Votes sit on the trip-wide Wishlist, so
-  // there is no fork gate. Re-picking the level you already had is not news.
+  // ADR 0012 amendment 2026-10-11. Votes sit on the trip-wide Wishlist.
+  // Re-picking the level you already had is not news.
   const previousLevel = (previous?.level ?? null) as VoteLevel | null;
   if (previousLevel !== parsedLevel.data) {
     await recordActivity({

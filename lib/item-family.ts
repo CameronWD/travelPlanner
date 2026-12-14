@@ -5,8 +5,7 @@
  * place by ideaCopyData), and a write goes to the whole family: the root (the
  * source idea, or the Item itself) and every Item placed from it. That way
  * reads never join, and a copy keeps its values if the idea is deleted
- * (sourceItemId SetNull). A Fork's copy has no sourceItemId, so it leaves the
- * family.
+ * (sourceItemId SetNull).
  *
  * The family never crosses a Surprise (CONTEXT.md "Surprise"; ADR 0072): a
  * write on a row inside a live Surprise reaches only that row, and a visible

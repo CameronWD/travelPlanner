@@ -38,7 +38,6 @@ interface TransportCardProps {
   currentUserId?: string;
   /** Attachments for this transport */
   attachments?: AttachmentView[];
-  /** The Plan this transport's costs belong to — `null`/absent is the real plan */
   /** Booking import: field keys to mark as uncertain (components/trip/card-highlight.ts). */
   highlight?: readonly string[];
 }

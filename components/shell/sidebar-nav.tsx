@@ -14,7 +14,7 @@ import { cn } from "@/lib/cn";
 
 /**
  * Optional count beside a trip nav row (Task 12 fills these: Plan = Flags on
- * the real plan, Wishlist = ideas; hidden at 0). Money = costs due within 14
+ * the Plan, Wishlist = ideas; hidden at 0). Money = costs due within 14
  * days (Phase 1 Task 7). Fetched by useNavCounts.
  */
 export type SidebarNavCounts = Partial<Record<"Plan" | "Wishlist" | "Money", number>>;

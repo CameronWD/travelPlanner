@@ -34,9 +34,9 @@ import { reportError } from "@/lib/error-sink";
 
 /**
  * Copy an Item's photo onto a NEW Item — used by `scheduleItem`'s copy-in
- * placement (ADR 0019) and `createFork`'s item copy (spec §I: "Scheduling a
+ * placement (ADR 0019; spec §I: "Scheduling a
  * Wishlist idea copies the storage object so the placed Item has its own
- * photo. Fork copy likewise."). The new Item gets its OWN Attachment row and
+ * photo."). The new Item gets its OWN Attachment row and
  * its OWN copy of the storage object — never the source's attachment id.
  *
  * Callers MUST have already access-checked `opts.tripId` themselves — this
@@ -48,7 +48,7 @@ import { reportError } from "@/lib/error-sink";
  * `storage.copy` throwing on a missing/unreadable source object, a
  * subsequent db error) is caught here and reported via `reportError`; the
  * caller gets `null` back and must proceed with no photo rather than fail
- * the whole schedule/fork.
+ * the whole schedule.
  *
  * Never leaves a dangling `photoAttachmentId`: the Attachment row is only
  * ever created AFTER `storage.copy` has actually succeeded, so a failed copy

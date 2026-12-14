@@ -748,9 +748,8 @@ export function HelpGuide({
                 in a column beside the grid on a wide screen, stacked
                 underneath on a phone. Drag an idea onto a day and it puts a{" "}
                 <strong className="font-semibold">copy</strong> there: the idea
-                stays on the board, now ticked so you can see it&rsquo;s in the
-                plan. The little calendar button beside it does exactly the
-                same thing, for when dragging is fiddly.
+                stays on the board. The little calendar button beside it does
+                exactly the same thing, for when dragging is fiddly.
               </li>
               <li>
                 <strong className="font-semibold">
@@ -858,11 +857,8 @@ export function HelpGuide({
               idea&rsquo;s card, the little calendar button on the Wishlist
               column beside Calendar, and dragging an idea straight onto a
               day all put a <strong className="font-semibold">copy</strong> on
-              the day you pick. The idea itself stays on the board, now with a
-              tick and &ldquo;in this plan&rdquo; beside it. That&rsquo;s
-              deliberate, because the Wishlist is shared by every version of the
-              plan, so the same idea can sit on day three of one and day five of
-              another.
+              the day you pick. The idea itself stays on the board, with its
+              votes.
             </p>
           </Section>
 
@@ -1856,7 +1852,7 @@ export function HelpGuide({
                 <dt className="font-semibold text-foreground">Wishlist</dt>
                 <dd className="text-muted-foreground">
                   The shared pool of ideas for this trip that haven&rsquo;t been
-                  given a day. Shared by every version of the plan.
+                  given a day.
                 </dd>
               </div>
               <div>

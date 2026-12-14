@@ -51,8 +51,7 @@ export default async function ChecklistsPage({
   // width: Home shows them only as Next steps on their day and the day
   // before, so this is where a Traveller lists and adds them.
   // "today" is the trip's, never the machine's, so Reminders chain on the
-  // Stops. Real plan only, like Home — Reminders are about the Trip, not a
-  // variant. `.then((rows) => rows)`: one settled promise for both consumers.
+  // Stops. `.then((rows) => rows)`: one settled promise for both consumers.
   const stopsPromise = db.stop
     .findMany({
       where: { tripId },

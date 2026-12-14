@@ -48,7 +48,7 @@ export interface WishlistBoardProps {
   tripStartDate?: string | null;
   stops: WishlistStop[];
   /**
-   * The CURRENT Plan's Stops (a Fork's own while one is active) with
+   * The Plan's Stops with
    * coordinates and dates — the Schedule dialog offers their days (spec
    * 2026-10-05 §E). Absent = the plain date field.
    */

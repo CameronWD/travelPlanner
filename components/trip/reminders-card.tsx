@@ -36,7 +36,7 @@ interface RemindersCardProps {
    */
   today: string;
   /**
-   * What a new Reminder can be about (spec F8): the real plan's Stops, things
+   * What a new Reminder can be about (spec F8): the Plan's Stops, things
    * to do and Transport legs the viewer can see (readReminderAboutOptions).
    * Omitted hides the picker — a Reminder created here is then about the Trip
    * as a whole (Home's card).

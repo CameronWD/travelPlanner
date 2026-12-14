@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 // F5 against the real Postgres: a Home timezone change keeps every Home-end
-// time's local wall-clock time, in the real plan, and moves
+// time's local wall-clock time, and moves
 // nothing else. Only the Next/auth boundary, the network and Activity are mocked.
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); }, redirect: vi.fn() }));
@@ -42,7 +42,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("a Home timezone change keeps H
     });
     await db.transport.createMany({
       data: [
-        // Real plan: outbound (Home → Lisbon), return (Lisbon → Home), and a non-Home leg.
+        // Outbound (Home → Lisbon), return (Lisbon → Home), and a non-Home leg.
         { id: "it-htz-out", tripId: TRIP_ID, mode: "FLIGHT", depIsHome: true, toStopId: "it-htz-lis", depAt: at("2026-12-10", "06:10", SYD), arrAt: at("2026-12-11", "07:15", LIS), sortOrder: 0 },
         { id: "it-htz-ret", tripId: TRIP_ID, mode: "FLIGHT", arrIsHome: true, fromStopId: "it-htz-lis", depAt: at("2026-12-24", "09:00", LIS), arrAt: at("2026-12-25", "21:40", SYD), sortOrder: 1 },
         { id: "it-htz-other", tripId: TRIP_ID, mode: "TRAIN", fromStopId: "it-htz-lis", depAt: at("2026-12-15", "10:00", LIS), sortOrder: 2 },
@@ -53,7 +53,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("a Home timezone change keeps H
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
   });
 
-  it("Sydney → Brisbane keeps every Home-end local time, real plan; nothing else moves", async () => {
+  it("Sydney → Brisbane keeps every Home-end local time; nothing else moves", async () => {
     expect(await updateTrip(TRIP_ID, { homeTimezone: BNE })).toMatchObject({ success: true });
 
     const rows = new Map((await db.transport.findMany({ where: { tripId: TRIP_ID } })).map((t) => [t.id, t]));

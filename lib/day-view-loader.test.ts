@@ -755,11 +755,11 @@ describe("getDays — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
     expect(d.strip.dates.find((s) => s.iso === "2026-12-12")?.count).toBe(1);
   });
 
-  it("a real-plan placeholder shows on its day titled Surprise, counts in the strip, and real Items carry their badge", async () => {
+  it("a placeholder shows on its day titled Surprise, counts in the strip, and real Items carry their badge", async () => {
     surprised();
     const d = await loadDay("2026-12-14");
     const items = [...d.plan.timedItems, ...d.plan.untimedItems].map((e) => e.item);
-    expect(items.map((i) => i.id)).toEqual(["i-dinner"]); // the Fork's placeholder stays in its Fork
+    expect(items.map((i) => i.id)).toEqual(["i-dinner"]);
     expect(items[0]).toMatchObject({ title: "Surprise", category: "OTHER", startTime: "19:30", surprise: SURPRISED_VIEW });
     expect(d.strip.dates.find((s) => s.iso === "2026-12-14")?.count).toBe(2); // the placeholder + the check-out
 

@@ -7,7 +7,7 @@ import { addDays } from "@/lib/dates";
 import { todayISOInZone } from "@/lib/tz";
 
 // Real Postgres (spec 2026-10-17 R7): the six planning Flags come out of the
-// one Flag read on the real plan only, Surprise-aware, never for a Wishlist
+// one Flag read, Surprise-aware, never for a Wishlist
 // idea, and Home's Next steps carry the same Flags.
 // Dates are relative to the Trip's real today (lib/trip-today.ts reads the
 // clock in the current Stop's zone), so the book-by windows hold whenever
@@ -73,7 +73,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("planning Flags (real Postgres)
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
   });
 
-  it("the planner sees all six kinds on the real plan, worded for them", async () => {
+  it("the planner sees all six kinds, worded for them", async () => {
     const flags = await flagIds(OWNER);
     const ids = flags.map((f) => f.id);
     expect(ids).toEqual(expect.arrayContaining([

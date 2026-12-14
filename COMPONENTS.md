@@ -309,7 +309,7 @@ visual from focus order). See Settings and New trip.
 1. Wrap by default — names, titles, addresses, cost names, labels.
 2. `line-clamp-2` only in dense grids/asides where rows must stay even, and only when the item links
    to a view with the full text. A hover `title` alone doesn't count (nothing on a phone).
-3. Short fixed labels (status badges, currency codes, fork names, segmented tabs) never clip — give them room.
+3. Short fixed labels (status badges, currency codes, segmented tabs) never clip — give them room.
 4. Single-line `truncate` only where the same text is fully visible nearby, and then with `title`.
 IDs and URLs use `[overflow-wrap:anywhere]` so they wrap inside their card.
 
@@ -445,7 +445,7 @@ These patterns were assessed and intentionally **not** unified. They are not gap
 | `CardCostSection` | Varies per card | Each card's cost display is over-fit to its own layout; a shared component would require too many flags. |
 | Relative-time display | `activity-feed`, `reminder-card` | 2 consumers with different formatting granularity (seconds vs. days). |
 | Card container shell (`CardShell`) | 8 card components | Historical (Task 19, pre-Playground): the card families then diverged too much for a shell without flags. `Card` now has `tone`, `radius`, `shadow`, `dashed` and `interactive` variants (`components/ui/card.tsx`), so a separate `CardShell` is not needed; hand-built copies should become `<Card>` calls (ADR 0084). |
-| Action guard + revalidate wrapper | `server/actions/` | Revalidate path-sets are too divergent across actions; the only ≥3 shared set is file-local to `forks.ts`. Task 20 decision. |
+| Action guard + revalidate wrapper | `server/actions/` | Revalidate path-sets are too divergent across actions. Task 20 decision. |
 
 ### ActionResult outliers (left on their original shapes)
 
@@ -454,7 +454,7 @@ These patterns were assessed and intentionally **not** unified. They are not gap
 | `push.ts` | `{ ok: boolean }` | Calendar-push result: a boolean flag, no field errors possible; intentionally minimal. |
 | `share.ts` | Raw partial returns | Share-link generation returns a URL or throws; field-error semantics don't apply. |
 | `ai.ts` | `AiResult` | Multi-field AI result payload (suggestions array, model metadata) does not map to `ActionResult`'s success-branch extension without a large generic. Kept as a separate domain type. |
-| `trips.ts`, `forks.ts`, `attachments.ts` | `{ error?: string }` | Use a plain error string, not field-keyed validation. Migrating requires restructuring their callers. Deferred. |
+| `trips.ts`, `attachments.ts` | `{ error?: string }` | Use a plain error string, not field-keyed validation. Migrating requires restructuring their callers. Deferred. |
 
 ### Migration skips (shape divergence)
 

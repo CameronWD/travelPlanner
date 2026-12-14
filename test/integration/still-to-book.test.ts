@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { loadHomePlanningData, type HomeTripInput } from "@/lib/desktop-home-loader";
 import { formatDayLabel } from "@/lib/dates";
 
-// Real Postgres: Home's Still to book reads the real plan only, leaves out
+// Real Postgres: Home's Still to book leaves out
 // Wishlist ideas, and never lists a thing inside a Surprise
 // to the Traveller it's for (CONTEXT.md Surprise).
 const OWNER = "it-stb-owner";

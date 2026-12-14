@@ -251,9 +251,9 @@ export const GUIDE_NAV_LABELS = [
  *
  * A plain `includes` let two things through. `"Booking reference"` passed on
  * the strength of the longer `"Booking reference / number"` also in the list,
- * so it could never fail; and correction C6 shipped a guide that misquoted the
- * variant banner because `"Editing variant"` passed as a substring of the
- * banner's real, interpolated string. A guard that has already failed to catch
+ * so it could never fail; and correction C6 shipped a guide that misquoted a
+ * banner because a fragment of it passed as a substring of the banner's real,
+ * interpolated string. A guard that has already failed to catch
  * a shipped defect is not a guard.
  *
  * "Complete" means: the character immediately after the occurrence is either
@@ -304,14 +304,10 @@ export function guideLabelOnScreen(text: string, label: string): boolean {
  *
  * Add a string here when the guide starts quoting a control, and remove it
  * when the guide stops. Deliberately excluded: single generic words ("Month",
- * "Promote", "Firm up", "Paid") whose last occurrence would survive a rename,
+ * "Firm up", "Paid") whose last occurrence would survive a rename,
  * so the entry could not fail.
  *
- * Also deliberately excluded: a phrase with no complete on-screen occurrence
- * of its own. The variant banner interpolates the variant's name, so
- * `"Editing variant"` (a true substring of the banner's real, interpolated
- * text) has no complete phrase to assert — its wording is pinned by
- * components/trip/help-guide.test.tsx instead. `"Booking reference"` is KEPT
+ * `"Booking reference"` is KEPT
  * as its own entry: it's the Thing-to-Do/Accommodation form's field
  * (item-form-dialog.tsx), independent of the Transport form's own "Booking
  * ref · only people on the trip see this" (transport-form-dialog.tsx,
@@ -338,7 +334,6 @@ export const GUIDE_UI_STRINGS = [
   "This journey includes a change",
   "Booking ref · only people on the trip see this",
   "Schedule this",
-  "in this plan",
   "Add a photo",
   // Surprises
   "Make it a surprise",

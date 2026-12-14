@@ -32,7 +32,7 @@ describe("buildEuTrip", () => {
     const validColours = new Set(["sky","amber","emerald","violet","rose","teal","orange","indigo"]);
     for (const c of t.chapters) expect(validColours.has(c.colour)).toBe(true);
   });
-  it("real plan is CLEAN — zero warning-severity flags", () => {
+  it("plan is CLEAN — zero warning-severity flags", () => {
     const flags = detectFlags(planFlagInput(realPlan, { tripStart: t.startDate!, tripEnd: t.endDate!, hardEndDate: t.hardEndDate, home: t.home, roundTrip: t.roundTrip, today: "2026-11-30" }));
     expect(flags.filter((f) => f.severity === "warning")).toEqual([]);
   });

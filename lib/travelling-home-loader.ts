@@ -95,7 +95,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
   const base = tripPath(slug);
 
   // Trip's reference-timezone "today" (things-to-fix P0-2); every read above
-  // is the real plan (dated views follow the real plan — CONTEXT.md).
+  // is the Plan.
   const today = tripTodayISO(stops, trip.homeTimezone);
   const effectiveDate = effectiveTodayISO(today, startDate, endDate);
   const day = buildDayModel(rows, effectiveDate, { fromHere: effectiveDate === today });
