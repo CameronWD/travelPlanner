@@ -154,7 +154,7 @@ describe("JournalEditor", () => {
       await user.click(screen.getByRole("switch"));
       await user.click(screen.getByRole("button", { name: "Post" }));
 
-      expect(await screen.findByText("Waiting for signal")).toBeInTheDocument();
+      expect(await screen.findByText("Trying again soon")).toBeInTheDocument();
       expect(screen.getByText("Market at dusk")).toBeInTheDocument();
       expect(compressImage).toHaveBeenCalledWith(raw);
       expect(uploadAttachment).not.toHaveBeenCalled();
@@ -176,7 +176,7 @@ describe("JournalEditor", () => {
       await pick(container, user);
       await user.click(screen.getByRole("button", { name: "Post" }));
 
-      await screen.findByText("Waiting for signal");
+      await screen.findByText("Trying again soon");
       const [item] = await stored();
       expect(item.kind === "journal" && item.photo.small).toBe(small);
     });
@@ -190,7 +190,7 @@ describe("JournalEditor", () => {
       await pick(container, user);
       await user.click(screen.getByRole("button", { name: "Post" }));
 
-      await screen.findByText("Waiting for signal");
+      await screen.findByText("Trying again soon");
       const [item] = await stored();
       expect(item.kind === "journal" && item.photo).toMatchObject({ file: compressed, small: null });
     });
@@ -246,7 +246,7 @@ describe("JournalEditor", () => {
       expect(fileInput(container)).toBeDisabled();
 
       finish(new File([new Uint8Array(10)], "photo.webp", { type: "image/webp" }));
-      expect(await screen.findByText("Waiting for signal")).toBeInTheDocument();
+      expect(await screen.findByText("Trying again soon")).toBeInTheDocument();
     });
 
     it("says so, and keeps the draft, when the photo can't be got ready", async () => {
@@ -299,7 +299,7 @@ describe("JournalEditor", () => {
       await store.put(waitingItem());
       const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
 
-      expect(await screen.findByText("Waiting for signal")).toBeInTheDocument();
+      expect(await screen.findByText("Trying again soon")).toBeInTheDocument();
       const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
       expect(within(polaroid).getByRole("img").getAttribute("src")).toBe("blob:preview");
       expect(container.innerHTML).not.toContain("data:");
@@ -325,7 +325,7 @@ describe("JournalEditor", () => {
       await store.put({ ...item, photo: { ...item.photo, file: new Blob(["x"]) } });
       const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
 
-      await screen.findByText("Waiting for signal");
+      await screen.findByText("Trying again soon");
       const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
       expect(within(polaroid).getByRole("img").getAttribute("src")).toBe("blob:preview");
       expect(vi.mocked(URL.createObjectURL)).toHaveBeenCalledWith(expect.objectContaining({ type: "image/jpeg" }));
@@ -335,7 +335,7 @@ describe("JournalEditor", () => {
       const user = userEvent.setup();
       await store.put(waitingItem());
       const { container, rerender } = render(<JournalEditor {...DRAFT_PROPS} />);
-      await screen.findByText("Waiting for signal");
+      await screen.findByText("Trying again soon");
       const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
       await user.click(within(polaroid).getByRole("button", { name: "Edit your waiting entry" }));
       await user.type(screen.getByRole("textbox", { name: "Caption" }), "!");
@@ -364,7 +364,7 @@ describe("JournalEditor", () => {
       const user = userEvent.setup();
       await store.put(waitingItem());
       const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
-      await screen.findByText("Waiting for signal");
+      await screen.findByText("Trying again soon");
       const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
       await user.click(within(polaroid).getByRole("button", { name: "Edit your waiting entry" }));
       await user.click(screen.getByRole("button", { name: "Discard" }));
@@ -494,7 +494,7 @@ describe("JournalEditor", () => {
       await user.click(await screen.findByRole("button", { name: "Try again" }));
 
       await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
-      expect(await screen.findByText("Waiting for signal")).toBeInTheDocument();
+      expect(await screen.findByText("Trying again soon")).toBeInTheDocument();
       expect(screen.queryByText("Couldn't reach the server.")).toBeNull();
     });
 

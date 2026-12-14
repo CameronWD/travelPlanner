@@ -51,7 +51,7 @@ const waitingEntry = (id: string, status: OutboxItem["status"] = "waiting"): Out
 let outbox: Outbox;
 
 function renderStrip(data: Partial<TodaysJournalData>, items: OutboxItem[] = []) {
-  outbox = { userId: "u1", items, enqueue: vi.fn(), update: vi.fn(), discard: vi.fn(), retry: vi.fn(), pruneSeen: vi.fn() };
+  outbox = { userId: "u1", items, enqueue: vi.fn(), update: vi.fn(), discard: vi.fn(), retry: vi.fn(), sendNow: vi.fn(), pruneSeen: vi.fn() };
   return render(
     <OutboxContext.Provider value={outbox}>
       <JournalStrip tripId="t1" date={DATE} mine={null} minePhoto={null} others={[]} {...data} />
@@ -127,8 +127,8 @@ describe("JournalStrip", () => {
 
   it("shows my waiting entry with its chip", async () => {
     renderStrip({ others: [other] }, [waitingEntry("cw1")]);
-    const mine = screen.getByRole("button", { name: "Open your photo of the day, Waiting for signal" });
-    expect(within(mine.closest("[data-strip-tile]") as HTMLElement).getByText("Waiting for signal")).toBeInTheDocument();
+    const mine = screen.getByRole("button", { name: "Open your photo of the day, In queue" });
+    expect(within(mine.closest("[data-strip-tile]") as HTMLElement).getByText("In queue")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add your photo of the day" })).toBeNull();
     const tiles = [...document.querySelector('[data-slot="journal-strip"]')!.children];
     expect(tiles[0].contains(mine)).toBe(true);

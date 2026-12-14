@@ -218,7 +218,7 @@ export function VerdictArea({
                 author={verdicts.find((v) => v.mine)?.author}
                 score={pending.score}
                 comment={pending.comment}
-                status={verdictItem ? pending.status : undefined}
+                item={verdictItem}
                 onChange={locked ? undefined : startChange}
               />
               {verdicts.map((v) => (v.mine ? null : <OtherVerdict key={v.author.id} verdict={v} />))}
@@ -295,7 +295,7 @@ function VerdictTile({
   author,
   score,
   comment,
-  status,
+  item,
   onChange,
 }: {
   mine: boolean;
@@ -303,7 +303,7 @@ function VerdictTile({
   author?: SnackPerson;
   score: number | null;
   comment: string;
-  status?: OutboxStatus;
+  item?: { status: OutboxStatus; error: string | null };
   onChange?: () => void;
 }) {
   return (
@@ -320,7 +320,7 @@ function VerdictTile({
           ) : null}
         </div>
       </div>
-      {status ? <OutboxChip status={status} className="self-start" /> : null}
+      {item ? <OutboxChip item={item} className="self-start" /> : null}
       {comment ? <p className="min-w-0 whitespace-pre-line break-words text-body font-semibold text-foreground">{comment}</p> : null}
     </li>
   );

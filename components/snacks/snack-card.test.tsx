@@ -11,6 +11,7 @@ const outbox = vi.hoisted(() => ({
   update: vi.fn(),
   discard: vi.fn(),
   retry: vi.fn(),
+  sendNow: vi.fn(),
   pruneSeen: vi.fn(),
 }));
 
@@ -344,7 +345,7 @@ describe("SnackCard", () => {
     outbox.items = [waitingVerdictItem(null)];
     renderCard(makeSnack([]));
     expect(within(screen.getByRole("list", { name: "Verdicts" })).getByText("Skipped")).toBeInTheDocument();
-    expect(screen.getByText("Waiting for signal")).toBeInTheDocument();
+    expect(screen.getByText("In queue")).toBeInTheDocument();
   });
 
   it("changes Skipped to a score", async () => {

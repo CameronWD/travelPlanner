@@ -730,7 +730,7 @@ function WaitingEntry({
               strip={
                 <>
                   <span>You</span>
-                  <OutboxChip status={item.status} />
+                  <OutboxChip item={item} />
                 </>
               }
               onPhotoClick={handleEdit}

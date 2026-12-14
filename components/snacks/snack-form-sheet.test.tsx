@@ -15,6 +15,7 @@ const outbox = vi.hoisted(() => ({
   update: vi.fn(),
   discard: vi.fn(),
   retry: vi.fn(),
+  sendNow: vi.fn(),
   pruneSeen: vi.fn(),
 }));
 vi.mock("@/components/outbox/outbox-context", () => ({ useOutbox: () => ({ ...outbox }) }));

@@ -180,7 +180,7 @@ describe("JournalCard", () => {
       await store.put(item("waiting"));
       const { rerender } = render(card(noEntry));
 
-      expect(await screen.findByText("Waiting for signal")).toBeInTheDocument();
+      expect(await screen.findByText("Trying again soon")).toBeInTheDocument();
       expect(screen.getByAltText("Your photo").getAttribute("src")).toBe("blob:waiting");
       expect(screen.getByText("Market at dusk")).toBeInTheDocument();
       expect(screen.queryByText("Add your photo of the day")).toBeNull();
@@ -188,7 +188,7 @@ describe("JournalCard", () => {
       rerender(card(serverEntry));
       expect(screen.getByAltText("mine.jpg")).toBeInTheDocument();
       expect(screen.queryByAltText("Your photo")).toBeNull();
-      expect(screen.queryByText("Waiting for signal")).toBeNull();
+      expect(screen.queryByText("Trying again soon")).toBeNull();
     });
 
     it("keeps a sent entry showing until the server lists it, then lets the phone's copy go", async () => {

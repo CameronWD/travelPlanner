@@ -170,7 +170,7 @@ export function OutboxProvider({
 
   useEffect(() => {
     alive.current = true;
-    drain();
+    drain({ wake: true });
     const onOnline = () => drain({ wake: true });
     const onVisible = () => {
       if (document.visibilityState === "visible") drain({ wake: true });
@@ -242,6 +242,8 @@ export function OutboxProvider({
     [exclusive, current, store, reload, drain],
   );
 
+  const sendNow = useCallback(() => drain({ wake: true }), [drain]);
+
   const pruneSeen = useCallback(
     (serverIds: readonly string[]) => {
       const seen = new Set(serverIds);
@@ -255,8 +257,8 @@ export function OutboxProvider({
   );
 
   const value = useMemo<Outbox>(
-    () => ({ userId, items, enqueue, update, discard, retry, pruneSeen }),
-    [userId, items, enqueue, update, discard, retry, pruneSeen],
+    () => ({ userId, items, enqueue, update, discard, retry, sendNow, pruneSeen }),
+    [userId, items, enqueue, update, discard, retry, sendNow, pruneSeen],
   );
 
   return <OutboxContext.Provider value={value}>{children}</OutboxContext.Provider>;

@@ -117,25 +117,50 @@ describe("OutboxProvider", () => {
 
   it("drains, waking a backing-off item, when the app comes back into view", async () => {
     const store = createMemoryOutboxStore();
-    await store.put(verdict("a", { attempts: 6, nextAttemptAt: 1_000_000 + 300_000 }));
+    await store.put(verdict("a"));
+    send.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     await mount(store);
     await settle();
-    expect(send).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledTimes(1);
 
     const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     await act(async () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
     await settle();
-    expect(send).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledTimes(1);
 
     visibility.mockReturnValue("visible");
     await act(async () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
     await settle();
-    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(2);
     visibility.mockRestore();
+  });
+
+  it("sends a backing-off item straight away when the app opens", async () => {
+    const store = createMemoryOutboxStore();
+    await store.put(verdict("a", { attempts: 3, nextAttemptAt: Date.now() + 300_000 }));
+    await mount(store);
+    await settle();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0].id).toBe("a");
+  });
+
+  it("sendNow wakes a backing-off item and sends it", async () => {
+    const store = createMemoryOutboxStore();
+    await store.put(verdict("a"));
+    send.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await mount(store);
+    await settle();
+    expect(send).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      api.sendNow();
+    });
+    await settle();
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(await statusOf(store, "a")).toMatchObject({ status: "sent" });
   });
 
   it("drains again when the backoff runs out", async () => {
@@ -237,16 +262,17 @@ describe("OutboxProvider", () => {
 
   it("retry wakes a backing-off item ahead of it", async () => {
     const store = createMemoryOutboxStore();
-    await store.put(verdict("head", { attempts: 6, nextAttemptAt: 1_000_000 + 300_000 }));
+    await store.put(verdict("head"));
     await store.put(verdict("b", { createdAt: 2, status: "failed", error: "m" }));
+    send.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     await mount(store);
     await settle();
-    expect(send).not.toHaveBeenCalled();
+    expect(send.mock.calls.map(([item]) => item.id)).toEqual(["head"]);
     await act(async () => {
       await api.retry("b");
     });
     await settle();
-    expect(send.mock.calls.map(([item]) => item.id)).toEqual(["head", "b"]);
+    expect(send.mock.calls.map(([item]) => item.id)).toEqual(["head", "head", "b"]);
   });
 
   it("enqueue rejects when the store cannot save", async () => {

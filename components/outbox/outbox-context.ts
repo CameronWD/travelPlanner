@@ -10,6 +10,7 @@ export interface Outbox {
   update(item: OutboxItem): Promise<void>;
   discard(id: string): Promise<void>;
   retry(id: string): Promise<void>;
+  sendNow(): void;
   pruneSeen(serverIds: readonly string[]): void;
 }
 
