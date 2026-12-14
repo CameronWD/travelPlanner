@@ -106,6 +106,8 @@ function waitingItem(overrides: Partial<Extract<OutboxItem, { kind: "journal" }>
   } as OutboxItem;
 }
 
+const counter = () => screen.getAllByRole("status").find((el) => / \/ 500/.test(el.textContent ?? ""))!;
+
 async function openPhotoDialog(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "View photo beach.jpg" }));
   return screen.findByRole("dialog", { name: "Your photo" });
@@ -140,6 +142,7 @@ describe("JournalEditor", () => {
       unmount();
 
       render(<JournalEditor {...BASE_PROPS} />);
+      await user.click(screen.getByRole("button", { name: "Edit" }));
       expect(screen.getByRole("textbox", { name: "Caption" })).toHaveAttribute("rows", "3");
     });
 
@@ -154,7 +157,7 @@ describe("JournalEditor", () => {
       await user.click(screen.getByRole("switch"));
       await user.click(screen.getByRole("button", { name: "Post" }));
 
-      expect(await screen.findByText("Waiting for signal")).toBeInTheDocument();
+      expect(await screen.findByText("Trying again soon")).toBeInTheDocument();
       expect(screen.getByText("Market at dusk")).toBeInTheDocument();
       expect(compressImage).toHaveBeenCalledWith(raw);
       expect(uploadAttachment).not.toHaveBeenCalled();
@@ -176,7 +179,7 @@ describe("JournalEditor", () => {
       await pick(container, user);
       await user.click(screen.getByRole("button", { name: "Post" }));
 
-      await screen.findByText("Waiting for signal");
+      await screen.findByText("Trying again soon");
       const [item] = await stored();
       expect(item.kind === "journal" && item.photo.small).toBe(small);
     });
@@ -190,7 +193,7 @@ describe("JournalEditor", () => {
       await pick(container, user);
       await user.click(screen.getByRole("button", { name: "Post" }));
 
-      await screen.findByText("Waiting for signal");
+      await screen.findByText("Trying again soon");
       const [item] = await stored();
       expect(item.kind === "journal" && item.photo).toMatchObject({ file: compressed, small: null });
     });
@@ -246,7 +249,7 @@ describe("JournalEditor", () => {
       expect(fileInput(container)).toBeDisabled();
 
       finish(new File([new Uint8Array(10)], "photo.webp", { type: "image/webp" }));
-      expect(await screen.findByText("Waiting for signal")).toBeInTheDocument();
+      expect(await screen.findByText("Trying again soon")).toBeInTheDocument();
     });
 
     it("says so, and keeps the draft, when the photo can't be got ready", async () => {
@@ -299,7 +302,7 @@ describe("JournalEditor", () => {
       await store.put(waitingItem());
       const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
 
-      expect(await screen.findByText("Waiting for signal")).toBeInTheDocument();
+      expect(await screen.findByText("Trying again soon")).toBeInTheDocument();
       const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
       expect(within(polaroid).getByRole("img").getAttribute("src")).toBe("blob:preview");
       expect(container.innerHTML).not.toContain("data:");
@@ -325,7 +328,7 @@ describe("JournalEditor", () => {
       await store.put({ ...item, photo: { ...item.photo, file: new Blob(["x"]) } });
       const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
 
-      await screen.findByText("Waiting for signal");
+      await screen.findByText("Trying again soon");
       const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
       expect(within(polaroid).getByRole("img").getAttribute("src")).toBe("blob:preview");
       expect(vi.mocked(URL.createObjectURL)).toHaveBeenCalledWith(expect.objectContaining({ type: "image/jpeg" }));
@@ -335,7 +338,7 @@ describe("JournalEditor", () => {
       const user = userEvent.setup();
       await store.put(waitingItem());
       const { container, rerender } = render(<JournalEditor {...DRAFT_PROPS} />);
-      await screen.findByText("Waiting for signal");
+      await screen.findByText("Trying again soon");
       const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
       await user.click(within(polaroid).getByRole("button", { name: "Edit your waiting entry" }));
       await user.type(screen.getByRole("textbox", { name: "Caption" }), "!");
@@ -351,10 +354,11 @@ describe("JournalEditor", () => {
       expect(screen.getByAltText("beach.jpg")).toBeInTheDocument();
       expect(screen.getByRole("textbox", { name: "Caption" })).toHaveValue("Market at dusk!");
       expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
-      expect(screen.getByRole("status").textContent).toMatch(/^Unsaved changes · /);
+      expect(counter().textContent).toMatch(/^Unsaved changes · /);
 
       await user.click(screen.getByRole("button", { name: "Save" }));
-      await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/^Saved · /));
+      expect(await screen.findByText("Market at dusk!")).toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: "Caption" })).toBeNull();
       expect(saveJournalEntry).toHaveBeenCalledWith("trip-1", "2026-06-01", "Market at dusk!");
       await waitFor(() => expect(setJournalShareHidden).toHaveBeenCalledWith("trip-1", "2026-06-01", true));
       expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
@@ -364,7 +368,7 @@ describe("JournalEditor", () => {
       const user = userEvent.setup();
       await store.put(waitingItem());
       const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
-      await screen.findByText("Waiting for signal");
+      await screen.findByText("Trying again soon");
       const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
       await user.click(within(polaroid).getByRole("button", { name: "Edit your waiting entry" }));
       await user.click(screen.getByRole("button", { name: "Discard" }));
@@ -494,7 +498,7 @@ describe("JournalEditor", () => {
       await user.click(await screen.findByRole("button", { name: "Try again" }));
 
       await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
-      expect(await screen.findByText("Waiting for signal")).toBeInTheDocument();
+      expect(await screen.findByText("Trying again soon")).toBeInTheDocument();
       expect(screen.queryByText("Couldn't reach the server.")).toBeNull();
     });
 
@@ -512,10 +516,11 @@ describe("JournalEditor", () => {
   });
 
   describe("saving a posted caption (spec C1)", () => {
-    it("says Unsaved changes until Save, then Saved", async () => {
+    it("says Unsaved changes until Save, then goes back to the posted view", async () => {
       const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} />);
-      const status = screen.getByRole("status");
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      const status = counter();
       const save = screen.getByRole("button", { name: "Save" });
       expect(status.textContent).toMatch(/^Saved · /);
       expect(save).toBeDisabled();
@@ -525,20 +530,22 @@ describe("JournalEditor", () => {
       expect(save).toBeEnabled();
 
       await user.click(save);
-      await waitFor(() => expect(status.textContent).toMatch(/^Saved · /));
+      expect(await screen.findByText("Hello world!")).toBeInTheDocument();
       expect(saveJournalEntry).toHaveBeenCalledWith("trip-1", "2026-06-01", "Hello world!");
-      expect(save).toBeDisabled();
+      expect(screen.queryByText(/ \/ 500/)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     });
 
     it("does not save on blur", async () => {
       const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} />);
+      await user.click(screen.getByRole("button", { name: "Edit" }));
       await user.type(screen.getByRole("textbox", { name: "Caption" }), "!");
       await user.tab();
       fireEvent.blur(screen.getByRole("textbox", { name: "Caption" }));
 
       expect(saveJournalEntry).not.toHaveBeenCalled();
-      expect(screen.getByRole("status").textContent).toMatch(/^Unsaved changes · /);
+      expect(counter().textContent).toMatch(/^Unsaved changes · /);
     });
 
     it("keeps the textarea enabled while saving", async () => {
@@ -546,18 +553,178 @@ describe("JournalEditor", () => {
       let release!: (v: { success: true }) => void;
       vi.mocked(saveJournalEntry).mockReturnValueOnce(new Promise((r) => { release = r; }) as never);
       render(<JournalEditor {...BASE_PROPS} />);
+      await user.click(screen.getByRole("button", { name: "Edit" }));
       const caption = screen.getByRole("textbox", { name: "Caption" });
       await user.type(caption, "!");
       await user.click(screen.getByRole("button", { name: "Save" }));
 
-      await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/^Saving… · /));
+      await waitFor(() => expect(counter().textContent).toMatch(/^Saving… · /));
       expect(caption).toBeEnabled();
       await user.type(caption, "?");
       expect(caption).toHaveValue("Hello world!?");
 
       release({ success: true });
-      await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/^Unsaved changes · /));
+      await waitFor(() => expect(counter().textContent).toMatch(/^Unsaved changes · /));
       expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    });
+  });
+
+  describe("a posted entry looks posted", () => {
+    it("shows the caption as text, with no caption box, counter or Save", () => {
+      render(<JournalEditor {...BASE_PROPS} initialBody="Mama Bubbele" />);
+      expect(screen.getByText("Mama Bubbele")).toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: "Caption" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+      expect(screen.queryByText(/ \/ 500/)).toBeNull();
+      expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+    });
+
+    it("an entry with no caption offers Add a caption", () => {
+      render(<JournalEditor {...BASE_PROPS} initialBody="" />);
+      expect(screen.getByRole("button", { name: "Add a caption" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    });
+
+    it("Edit opens the caption box with the counter, Save and Cancel", async () => {
+      const user = userEvent.setup();
+      render(<JournalEditor {...BASE_PROPS} initialBody="Mama Bubbele" />);
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      expect(screen.getByRole("textbox", { name: "Caption" })).toHaveValue("Mama Bubbele");
+      expect(counter().textContent).toBe("Saved · 12 / 500");
+      expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    });
+
+    it("Save returns to the posted view with the new caption", async () => {
+      const user = userEvent.setup();
+      render(<JournalEditor {...BASE_PROPS} initialBody="Mama Bubbele" />);
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      await user.type(screen.getByRole("textbox", { name: "Caption" }), "!");
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      expect(await screen.findByText("Mama Bubbele!")).toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: "Caption" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+    });
+
+    it("a refused save keeps the box open with the reason", async () => {
+      const user = userEvent.setup();
+      vi.mocked(saveJournalEntry).mockResolvedValueOnce({ success: false, errors: { body: ["Too long, sorry."] } } as never);
+      render(<JournalEditor {...BASE_PROPS} initialBody="Mama Bubbele" />);
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      await user.type(screen.getByRole("textbox", { name: "Caption" }), "!");
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      expect(await screen.findByText("Too long, sorry.")).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "Caption" })).toHaveValue("Mama Bubbele!");
+      expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    });
+
+    it("Cancel puts the caption back and a later Edit starts from the saved one", async () => {
+      const user = userEvent.setup();
+      render(<JournalEditor {...BASE_PROPS} initialBody="Mama Bubbele" />);
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      await user.type(screen.getByRole("textbox", { name: "Caption" }), " and more");
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(screen.getByText("Mama Bubbele")).toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name: "Caption" })).toBeNull();
+      expect(saveJournalEntry).not.toHaveBeenCalled();
+
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      expect(screen.getByRole("textbox", { name: "Caption" })).toHaveValue("Mama Bubbele");
+      expect(counter().textContent).toMatch(/^Saved · /);
+    });
+
+    it("the Share links switch is on the posted view and toggling it does not open the box", async () => {
+      const user = userEvent.setup();
+      render(<JournalEditor {...BASE_PROPS} initialBody="Mama Bubbele" />);
+      await user.click(screen.getByRole("switch"));
+      expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+      await waitFor(() => expect(setJournalShareHidden).toHaveBeenCalledWith("trip-1", "2026-06-01", true));
+      expect(screen.queryByRole("textbox", { name: "Caption" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+    });
+
+    it("a caption over 500 characters shows whole, and says to shorten it only in the box", async () => {
+      const user = userEvent.setup();
+      const longBody = "x".repeat(600);
+      render(<JournalEditor {...BASE_PROPS} initialBody={longBody} />);
+      expect(screen.getByText(longBody)).toBeInTheDocument();
+      expect(screen.queryByText(/shorten to under 500 to edit/i)).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      expect(screen.getByText(/shorten to under 500 to edit/i)).toBeInTheDocument();
+    });
+  });
+
+  describe("posted entry editing details", () => {
+    it("Edit puts focus in the caption box", async () => {
+      const user = userEvent.setup();
+      render(<JournalEditor {...BASE_PROPS} initialBody="Mama Bubbele" />);
+      expect(screen.getByRole("button", { name: "Edit" })).not.toHaveFocus();
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      expect(screen.getByRole("textbox", { name: "Caption" })).toHaveFocus();
+    });
+
+    it("Save and Cancel put focus back on Edit", async () => {
+      const user = userEvent.setup();
+      render(<JournalEditor {...BASE_PROPS} initialBody="Mama Bubbele" />);
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      await user.type(screen.getByRole("textbox", { name: "Caption" }), "!");
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus());
+
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(screen.getByRole("button", { name: "Edit" })).toHaveFocus();
+    });
+
+    it("says Saved to a screen reader once a save lands", async () => {
+      const user = userEvent.setup();
+      render(<JournalEditor {...BASE_PROPS} initialBody="Mama Bubbele" />);
+      const region = screen.getByRole("status");
+      expect(region).toHaveTextContent("");
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      await user.type(screen.getByRole("textbox", { name: "Caption" }), "!");
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await screen.findByText("Mama Bubbele!");
+      expect(region).toHaveTextContent(/^Saved$/);
+    });
+
+    it("a carried edit typed back to the saved caption keeps the box open", async () => {
+      const user = userEvent.setup();
+      await store.put(waitingItem());
+      const { container, rerender } = render(<JournalEditor {...DRAFT_PROPS} />);
+      await screen.findByText("Trying again soon");
+      const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
+      await user.click(within(polaroid).getByRole("button", { name: "Edit your waiting entry" }));
+      await user.type(screen.getByRole("textbox", { name: "Caption" }), "!");
+
+      send.mockResolvedValue({ ok: true });
+      fireEvent(window, new Event("online"));
+      await screen.findByText("Sending now. You can save your change once it’s posted.");
+      rerender(<JournalEditor {...BASE_PROPS} entryId="cwaiting00000000000000001" initialBody="Market at dusk" />);
+      expect(screen.getByAltText("beach.jpg")).toBeInTheDocument();
+
+      await user.type(screen.getByRole("textbox", { name: "Caption" }), "{Backspace}");
+      expect(screen.getByRole("textbox", { name: "Caption" })).toHaveValue("Market at dusk");
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    });
+
+    it("text typed during a save keeps the box open after it lands, even once deleted", async () => {
+      const user = userEvent.setup();
+      let release!: (v: { success: true }) => void;
+      vi.mocked(saveJournalEntry).mockReturnValueOnce(new Promise((r) => { release = r; }) as never);
+      render(<JournalEditor {...BASE_PROPS} initialBody="Mama Bubbele" />);
+      await user.click(screen.getByRole("button", { name: "Edit" }));
+      const caption = screen.getByRole("textbox", { name: "Caption" });
+      await user.type(caption, "!");
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.type(caption, "?");
+      release({ success: true });
+      await waitFor(() => expect(counter().textContent).toMatch(/^Unsaved changes · /));
+      await user.type(caption, "{Backspace}");
+      expect(screen.getByRole("textbox", { name: "Caption" })).toHaveValue("Mama Bubbele!");
+      expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
     });
   });
 
@@ -581,8 +748,10 @@ describe("JournalEditor", () => {
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
 
-    it("with a photo, shows the caption box", () => {
+    it("with a photo, Edit opens the caption box", async () => {
+      const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} />);
+      await user.click(screen.getByRole("button", { name: "Edit" }));
       const caption = screen.getByRole("textbox", { name: "Caption" });
       expect(caption).toHaveValue("Hello world");
       expect(caption).toHaveAttribute("placeholder", "Say something about it (optional)");
@@ -591,6 +760,7 @@ describe("JournalEditor", () => {
     it("clearing the caption saves it empty and never removes the entry", async () => {
       const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} />);
+      await user.click(screen.getByRole("button", { name: "Edit" }));
       await user.clear(screen.getByRole("textbox", { name: "Caption" }));
       await user.click(screen.getByRole("button", { name: "Save" }));
       await waitFor(() => expect(saveJournalEntry).toHaveBeenCalledWith("trip-1", "2026-06-01", ""));
@@ -647,7 +817,8 @@ describe("JournalEditor", () => {
 
       await waitFor(() => expect(deleteJournalEntry).toHaveBeenCalledWith("trip-1", "2026-06-01"));
       expect(deleteAttachment).not.toHaveBeenCalled();
-      await waitFor(() => expect(screen.getByRole("textbox", { name: "Caption" })).toHaveValue(""));
+      await waitFor(() => expect(screen.queryByText("Hello world")).not.toBeInTheDocument());
+      expect(screen.getByRole("button", { name: "Add a caption" })).toBeInTheDocument();
       await waitFor(() => expect(screen.queryByRole("dialog", { name: "Your photo" })).not.toBeInTheDocument());
     });
 
@@ -699,6 +870,7 @@ describe("JournalEditor", () => {
       const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} />);
 
+      await user.click(screen.getByRole("button", { name: "Edit" }));
       const textarea = screen.getByRole("textbox", { name: "Caption" });
       await user.type(textarea, " more");
       await user.click(screen.getByRole("button", { name: "Save" }));
@@ -759,22 +931,24 @@ describe("JournalEditor", () => {
     it("updates the counter as you type", async () => {
       const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} initialBody="" />);
+      await user.click(screen.getByRole("button", { name: "Add a caption" }));
 
       const textarea = screen.getByRole("textbox", { name: "Caption" });
       await user.type(textarea, "Hello");
 
-      expect(screen.getByRole("status").textContent).toContain("5 / 500");
+      expect(counter().textContent).toContain("5 / 500");
     });
 
     it("turns the counter destructive and disables Save once new text exceeds 500 characters", async () => {
       const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} initialBody="" />);
+      await user.click(screen.getByRole("button", { name: "Add a caption" }));
 
       const textarea = screen.getByRole("textbox", { name: "Caption" });
       await user.click(textarea);
       fireEvent.change(textarea, { target: { value: "a".repeat(501) } });
 
-      const status = screen.getByRole("status");
+      const status = counter();
       expect(status.textContent).toContain("501 / 500");
       expect(status.querySelector(".text-destructive")).not.toBeNull();
 
@@ -786,7 +960,9 @@ describe("JournalEditor", () => {
     });
 
     it("does not autosave on blur while new text is over the limit", async () => {
+      const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} initialBody="" />);
+      await user.click(screen.getByRole("button", { name: "Add a caption" }));
       const textarea = screen.getByRole("textbox", { name: "Caption" });
       fireEvent.change(textarea, { target: { value: "a".repeat(501) } });
       fireEvent.blur(textarea);
@@ -795,7 +971,9 @@ describe("JournalEditor", () => {
     });
 
     it("re-enables Save once the over-limit text is shortened back under the cap", async () => {
+      const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} initialBody="" />);
+      await user.click(screen.getByRole("button", { name: "Add a caption" }));
       const textarea = screen.getByRole("textbox", { name: "Caption" });
       fireEvent.change(textarea, { target: { value: "a".repeat(501) } });
       fireEvent.change(textarea, { target: { value: "a".repeat(400) } });
@@ -805,13 +983,15 @@ describe("JournalEditor", () => {
     });
 
     it("keeps a legacy note already over 500 chars fully visible and editable, with a shorten-to-edit note, but does not block on the unchanged text", async () => {
+      const user = userEvent.setup();
       const longBody = "x".repeat(600);
       render(<JournalEditor {...BASE_PROPS} initialBody={longBody} />);
+      await user.click(screen.getByRole("button", { name: "Edit" }));
 
       const textarea = screen.getByRole("textbox", { name: "Caption" }) as HTMLTextAreaElement;
       // Full legacy text is present, not truncated.
       expect(textarea.value).toHaveLength(600);
-      expect(screen.getByRole("status").textContent).toContain("600 / 500");
+      expect(counter().textContent).toContain("600 / 500");
       // Unchanged from what's stored — no unsaved changes, so no destructive
       // Save-blocking state; the shorten note reflects the length regardless.
       expect(screen.getByText(/shorten to under 500 to edit/i)).toBeInTheDocument();
@@ -819,8 +999,10 @@ describe("JournalEditor", () => {
     });
 
     it("refuses to save a legacy over-limit entry that was edited but is still over the limit", async () => {
+      const user = userEvent.setup();
       const longBody = "x".repeat(600);
       render(<JournalEditor {...BASE_PROPS} initialBody={longBody} />);
+      await user.click(screen.getByRole("button", { name: "Edit" }));
 
       const textarea = screen.getByRole("textbox", { name: "Caption" });
       fireEvent.change(textarea, { target: { value: "y".repeat(550) } });
@@ -831,11 +1013,13 @@ describe("JournalEditor", () => {
     it("separates the save status from the counter", async () => {
       const user = userEvent.setup();
       render(<JournalEditor {...BASE_PROPS} initialBody="" />);
-      expect(screen.getByRole("status").textContent).toBe("Saved · 0 / 500");
+      await user.click(screen.getByRole("button", { name: "Add a caption" }));
+      expect(counter().textContent).toBe("Saved · 0 / 500");
       await user.type(screen.getByRole("textbox", { name: "Caption" }), "Hi");
-      expect(screen.getByRole("status").textContent).toBe("Unsaved changes · 2 / 500");
+      expect(counter().textContent).toBe("Unsaved changes · 2 / 500");
       await user.click(screen.getByRole("button", { name: "Save" }));
-      await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Saved · 2 / 500"));
+      expect(await screen.findByText("Hi")).toBeInTheDocument();
+      expect(screen.queryByText(/ \/ 500/)).toBeNull();
     });
   });
 
@@ -891,8 +1075,10 @@ describe("JournalEditor", () => {
       expect(polaroid.textContent).not.toMatch(/saved|ago/);
     });
 
-    it("puts the caption after the polaroid, 3 rows to start, in a container-query root", () => {
+    it("puts the caption after the polaroid, 3 rows to start, in a container-query root", async () => {
+      const user = userEvent.setup();
       const { container } = render(<JournalEditor {...BASE_PROPS} />);
+      await user.click(screen.getByRole("button", { name: "Edit" }));
       const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
       const caption = screen.getByRole("textbox", { name: "Caption" });
       expect(polaroid.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -1019,6 +1205,7 @@ describe("JournalEditor offline (trip-proofing B4)", () => {
     const user = userEvent.setup();
     vi.mocked(saveJournalEntry).mockRejectedValueOnce(new TypeError("Failed to fetch"));
     render(<JournalEditor {...BASE_PROPS} />);
+    await user.click(screen.getByRole("button", { name: "Edit" }));
     const textarea = screen.getByRole("textbox", { name: "Caption" });
     await user.clear(textarea);
     await user.type(textarea, "Ate at the station");

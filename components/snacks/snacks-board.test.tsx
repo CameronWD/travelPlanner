@@ -70,7 +70,7 @@ function waiting(id: string, name: string, status: OutboxItem["status"] = "waiti
 let outbox: Outbox;
 
 function renderBoard(snacks: SnackView[], overrides: Partial<SnacksBoardProps> = {}, items: OutboxItem[] = []) {
-  outbox = { userId: "u1", items, enqueue: vi.fn(), update: vi.fn(), discard: vi.fn(), retry: vi.fn(), pruneSeen: vi.fn() };
+  outbox = { userId: "u1", items, enqueue: vi.fn(), update: vi.fn(), discard: vi.fn(), retry: vi.fn(), sendNow: vi.fn(), pruneSeen: vi.fn() };
   return render(
     <OutboxContext.Provider value={outbox}>
       <SnacksBoard

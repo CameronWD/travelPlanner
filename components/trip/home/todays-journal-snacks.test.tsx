@@ -39,7 +39,7 @@ const waiting = (id: string, name: string): OutboxItem => ({
 });
 
 async function renderBlock(items: OutboxItem[] = [], waitingCount = 2) {
-  const outbox: Outbox = { userId: "u1", items, enqueue: vi.fn(), update: vi.fn(), discard: vi.fn(), retry: vi.fn(), pruneSeen: vi.fn() };
+  const outbox: Outbox = { userId: "u1", items, enqueue: vi.fn(), update: vi.fn(), discard: vi.fn(), retry: vi.fn(), sendNow: vi.fn(), pruneSeen: vi.fn() };
   const tree = await TodaysJournalSnacks({ tripId: "t1", slug: "vienna", userId: "u1", date: DATE, stopOptions: [], waiting: waitingCount });
   return render(<OutboxContext.Provider value={outbox}>{tree}</OutboxContext.Provider>);
 }

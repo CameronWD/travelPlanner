@@ -6,6 +6,8 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useOutbox } from "@/components/outbox/outbox-context";
 import { LastTry } from "@/components/outbox/last-try";
 import { OutboxChip } from "@/components/outbox/outbox-chip";
+import { useOnlineStatus } from "@/components/ui/use-online-status";
+import { useAppStale } from "@/components/stale-app/use-app-stale";
 import { StaleAppNotice } from "@/components/stale-app/stale-app-notice";
 import { SKIPPED_VERDICT } from "@/components/snacks/score-chip";
 import { formatDayLabel } from "@/lib/dates";
@@ -23,7 +25,9 @@ function describe(item: OutboxItem): { title: string; detail: string } {
 }
 
 export function OutboxSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { items, retry, discard } = useOutbox();
+  const { items, retry, discard, sendNow } = useOutbox();
+  const stale = useAppStale();
+  const online = useOnlineStatus();
   const { confirm, dialog } = useConfirm();
   const shown = items.filter((item) => item.status !== "sent");
 
@@ -52,6 +56,11 @@ export function OutboxSheet({ open, onOpenChange }: { open: boolean; onOpenChang
           ) : (
             <>
             {shown.some((item) => item.status === "waiting" || item.status === "sending") && <StaleAppNotice />}
+            {online && !stale && shown.some((item) => item.status === "waiting") && (
+              <Button size="sm" variant="secondary" className="self-start" onClick={sendNow}>
+                Try now
+              </Button>
+            )}
             <ul className="flex flex-col gap-3">
               {shown.map((item) => {
                 const { title, detail } = describe(item);
@@ -62,7 +71,7 @@ export function OutboxSheet({ open, onOpenChange }: { open: boolean; onOpenChang
                         <p className="truncate text-body font-bold text-foreground">{title}</p>
                         <p className="text-meta text-muted-foreground">{detail}</p>
                       </div>
-                      <OutboxChip status={item.status} />
+                      <OutboxChip item={item} />
                     </div>
                     <LastTry item={item} />
                     {item.status === "failed" && item.error && <p className="text-meta font-semibold text-destructive">{item.error}</p>}

@@ -86,7 +86,7 @@ export function PendingSnackCard({
             </ResponsiveMenu>
           </div>
           {meta ? <p className="min-w-0 break-words text-meta font-semibold text-muted-foreground">{meta}</p> : null}
-          <OutboxChip status={item.status} className="self-start" />
+          <OutboxChip item={item} className="self-start" />
           <LastTry item={item} />
         </div>
       </div>

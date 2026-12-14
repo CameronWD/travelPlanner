@@ -42,6 +42,7 @@ function renderCard(item: SnackItem = ITEM) {
     update: vi.fn().mockResolvedValue(undefined),
     discard: vi.fn().mockResolvedValue(undefined),
     retry: vi.fn(),
+    sendNow: vi.fn(),
     pruneSeen: vi.fn(),
   };
   return render(
@@ -63,7 +64,7 @@ describe("PendingSnackCard", () => {
     const { container } = renderCard();
     expect(screen.getByRole("heading", { name: "Strudel" })).toBeInTheDocument();
     expect(screen.getByText("Café Central · Salzburg")).toBeInTheDocument();
-    expect(screen.getByText("Waiting for signal")).toBeInTheDocument();
+    expect(screen.getByText("In queue")).toBeInTheDocument();
     expect(container.querySelector("img")?.getAttribute("src")).toMatch(/^blob:/);
   });
 
@@ -108,7 +109,7 @@ describe("PendingSnackCard", () => {
   it("says why the last try failed while it waits", () => {
     renderCard({ ...ITEM, error: "This phone can’t read the photo any more." });
     expect(screen.getByText("Last try: This phone can’t read the photo any more.")).toBeInTheDocument();
-    expect(screen.getByText("Waiting for signal")).toBeInTheDocument();
+    expect(screen.getByText("Trying again soon")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
@@ -155,6 +156,6 @@ describe("PendingSnackCard", () => {
     renderCard({ ...ITEM, verdict: { score: 7, comment: "flaky" } });
     expect(screen.getByLabelText("Score 7")).toBeInTheDocument();
     expect(screen.getByText("flaky")).toBeInTheDocument();
-    expect(screen.getAllByText("Waiting for signal")).toHaveLength(1);
+    expect(screen.getAllByText("In queue")).toHaveLength(1);
   });
 });

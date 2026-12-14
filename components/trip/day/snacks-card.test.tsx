@@ -33,7 +33,7 @@ const waiting = (id: string, name: string, date = "2026-12-05", status: OutboxIt
 let outbox: Outbox;
 
 function withOutbox(ui: React.ReactNode, items: OutboxItem[] = []) {
-  outbox = { userId: "u1", items, enqueue: vi.fn(), update: vi.fn(), discard: vi.fn(), retry: vi.fn(), pruneSeen: vi.fn() };
+  outbox = { userId: "u1", items, enqueue: vi.fn(), update: vi.fn(), discard: vi.fn(), retry: vi.fn(), sendNow: vi.fn(), pruneSeen: vi.fn() };
   return <OutboxContext.Provider value={outbox}>{ui}</OutboxContext.Provider>;
 }
 

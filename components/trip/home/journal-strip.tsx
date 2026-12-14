@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { BlobImage } from "@/components/outbox/blob-image";
 import { OutboxChip, outboxStatusLabel } from "@/components/outbox/outbox-chip";
 import { useOutbox } from "@/components/outbox/outbox-context";
+import { useOnlineStatus } from "@/components/ui/use-online-status";
 import { useAppStale } from "@/components/stale-app/use-app-stale";
 import { JournalEditorSheet } from "@/components/trip/journal-editor-sheet";
 import { JournalEntryView } from "@/components/trip/journal-entry-view";
@@ -42,6 +43,7 @@ export function JournalStrip({
 }: TodaysJournalData & { tripId: string; date: string }) {
   const { items, pruneSeen } = useOutbox();
   const stale = useAppStale();
+  const online = useOnlineStatus();
   const [editing, setEditing] = React.useState(false);
   const [viewing, setViewing] = React.useState<number | null>(null);
   const mineId = mine?.id ?? null;
@@ -63,7 +65,7 @@ export function JournalStrip({
       onOpen: openEditor,
     });
   } else if (waiting) {
-    const status = outboxStatusLabel(waiting.status, stale);
+    const status = outboxStatusLabel(waiting, { stale, online });
     tiles.push({
       key: "mine",
       label: status ? `Open your photo of the day, ${status}` : "Open your photo of the day",
@@ -71,7 +73,7 @@ export function JournalStrip({
       caption: (
         <>
           <span className="truncate">You</span>
-          <OutboxChip status={waiting.status} plain />
+          <OutboxChip item={waiting} plain />
         </>
       ),
       onOpen: openEditor,

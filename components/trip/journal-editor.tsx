@@ -101,13 +101,16 @@ function CaptionField({
   value,
   onChange,
   disabled,
+  inputRef,
 }: {
   value: string;
   onChange: (next: string) => void;
   disabled?: boolean;
+  inputRef?: React.Ref<HTMLTextAreaElement>;
 }) {
   return (
     <Textarea
+      ref={inputRef}
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
@@ -262,7 +265,22 @@ function PostedEntry({
   const [hiddenFromShares, setHiddenFromShares] = React.useState(initialHiddenFromShares);
   const [hiddenError, setHiddenError] = React.useState<string | null>(null);
   const [, startHiddenTransition] = React.useTransition();
+  const [editing, setEditing] = React.useState(
+    carried !== null && (carried.caption !== initialBody || carried.hidden !== initialHiddenFromShares),
+  );
+  const [announcement, setAnnouncement] = React.useState("");
   const { confirm, dialog } = useConfirm();
+  const bodyRef = React.useRef(body);
+  const captionRef = React.useRef<HTMLTextAreaElement>(null);
+  const editButtonRef = React.useRef<HTMLButtonElement>(null);
+  const focusNext = React.useRef<"caption" | "edit" | null>(null);
+
+  React.useEffect(() => {
+    const target = focusNext.current;
+    focusNext.current = null;
+    if (target === "caption") captionRef.current?.focus();
+    if (target === "edit") editButtonRef.current?.focus();
+  }, [editing]);
 
   // A delete waits for a Save still in flight, so the save can't land after
   // the entry is gone and report "Add your photo first.".
@@ -274,6 +292,7 @@ function PostedEntry({
   const overCap = body.length > JOURNAL_NOTE_MAX;
   const overLimit = journalBodyExceedsLimit(body, baseline);
   const hasChanges = body !== baseline || pendingHidden !== null;
+  const boxOpen = editing;
   useDialogDirty(hasChanges ? { body, pendingHidden } : null);
   const hiddenId = React.useId();
 
@@ -296,6 +315,11 @@ function PostedEntry({
           setSaveError(firstError ?? "Couldn’t save that. Try again.");
         } else {
           setBaseline(sent);
+          setAnnouncement("Saved");
+          if (bodyRef.current === sent) {
+            focusNext.current = "edit";
+            setEditing(false);
+          }
           if (sentHidden !== null) {
             setPendingHidden(null);
             handleHiddenChange(sentHidden);
@@ -333,8 +357,11 @@ function PostedEntry({
         try {
           const result = await deleteJournalEntry(tripId, date);
           if (result.success) {
+            bodyRef.current = "";
             setBody("");
             setBaseline("");
+            setEditing(false);
+            setPendingHidden(null);
             setSaveError(null);
             setHiddenFromShares(false);
             setHiddenError(null);
@@ -369,36 +396,80 @@ function PostedEntry({
     });
   }
 
+  function handleBodyChange(next: string) {
+    bodyRef.current = next;
+    setBody(next);
+    setEditing(true);
+  }
+
+  function handleCancel() {
+    bodyRef.current = baseline;
+    setBody(baseline);
+    setPendingHidden(null);
+    setSaveError(null);
+    focusNext.current = "edit";
+    setEditing(false);
+  }
+
+  function handleEdit() {
+    setAnnouncement("");
+    focusNext.current = "caption";
+    setEditing(true);
+  }
+
   const savedLabel = isSaving ? "Saving…" : hasChanges ? "Unsaved changes" : "Saved";
 
   return (
     <>
       {dialog}
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
       <EntryLayout
         dateLabel={dateLabel}
-        status={<CaptionStatus label={savedLabel} length={body.length} />}
+        status={boxOpen ? <CaptionStatus label={savedLabel} length={body.length} /> : null}
         photo={<PostedPhoto photo={photo} tilt={tilt} cap={cap} onRemove={handleDelete} isRemoving={isDeleting} />}
       >
-        <CaptionField value={body} onChange={setBody} />
+        {boxOpen ? (
+          <>
+            <CaptionField value={body} onChange={handleBodyChange} inputRef={captionRef} />
 
-        {overCap ? (
-          <p className="text-meta font-semibold text-destructive">Shorten to under {JOURNAL_NOTE_MAX} to edit</p>
-        ) : null}
+            {overCap ? (
+              <p className="text-meta font-semibold text-destructive">Shorten to under {JOURNAL_NOTE_MAX} to edit</p>
+            ) : null}
 
-        <FormError>{saveError ?? undefined}</FormError>
+            <FormError>{saveError ?? undefined}</FormError>
 
-        <div className="flex justify-end">
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={handleSave}
-            loading={isSaving}
-            disabled={!hasChanges || isSaving || isDeleting || overLimit}
-          >
-            <Save className="size-4" />
-            Save
-          </Button>
-        </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" size="sm" onClick={handleCancel} disabled={isSaving}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleSave}
+                loading={isSaving}
+                disabled={!hasChanges || isSaving || isDeleting || overLimit}
+              >
+                <Save className="size-4" />
+                Save
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            {baseline ? (
+              <p className="whitespace-pre-wrap break-words text-body font-semibold leading-relaxed text-foreground text-pretty">
+                {baseline}
+              </p>
+            ) : null}
+            <div className="flex justify-end">
+              <Button ref={editButtonRef} variant="ghost" size="sm" onClick={handleEdit}>
+                {baseline ? "Edit" : "Add a caption"}
+              </Button>
+            </div>
+          </>
+        )}
 
         {/* Keep off Share links (spec L / ADR 0051 amendment) */}
         <HiddenSwitch
@@ -730,7 +801,7 @@ function WaitingEntry({
               strip={
                 <>
                   <span>You</span>
-                  <OutboxChip status={item.status} />
+                  <OutboxChip item={item} />
                 </>
               }
               onPhotoClick={handleEdit}

@@ -105,6 +105,7 @@ describe("JournalEditorSheet", () => {
     const photo = { id: "p1", filename: "beach.jpg", mime: "image/jpeg", size: 1, url: "/api/attachments/p1", uploadedById: "me", createdAt: new Date() };
     render(<JournalEditorSheet {...PROPS} entryId="e1" initialBody="Hi" photo={photo} open onOpenChange={onOpenChange} />, { wrapper: Outbox });
     const sheet = screen.getByRole("dialog");
+    await user.click(within(sheet).getByRole("button", { name: "Edit" }));
     await user.type(within(sheet).getByRole("textbox", { name: "Caption" }), " there");
     await user.keyboard("{Escape}");
     expect(onOpenChange).not.toHaveBeenCalled();
