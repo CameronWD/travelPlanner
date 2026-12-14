@@ -25,7 +25,6 @@ const THREE = [
   { id: "s3", name: "Osaka", lat: 34.69, lng: 135.5, arriveDate: "2026-01-07", departDate: "2026-01-09", sortOrder: 2 },
 ];
 
-const CHAPTERED = [{ ...STOPS[0], chapterName: "Japan" }, STOPS[1]];
 const HOME = { name: "Sydney", lat: -33.87, lng: 151.21 };
 const EMOJI = /\p{Extended_Pictographic}/u;
 
@@ -100,7 +99,7 @@ describe("RouteMap on Google", () => {
   });
 
   it("uses the shared pinHtml stop pin, numbered, in the Stop's own colour", () => {
-    render(<RouteMap stops={CHAPTERED} />);
+    render(<RouteMap stops={STOPS} />);
     expect(pinHtmls()).toEqual([
       pinHtml({ variant: "stop", fill: stopHex(0), label: "1", dark: false }),
       pinHtml({ variant: "stop", fill: stopHex(1), label: "2", dark: false }),
@@ -109,16 +108,16 @@ describe("RouteMap on Google", () => {
 
   it("uses the dark stop hex in dark mode", () => {
     hoisted.theme = "dark";
-    render(<RouteMap stops={CHAPTERED} />);
+    render(<RouteMap stops={STOPS} />);
     expect(pinHtmls()[0]).toBe(pinHtml({ variant: "stop", fill: stopHex(0, true), label: "1", dark: true }));
     expect(mock.recorded.map.at(-1)).toMatchObject({ colorScheme: "DARK" });
   });
 
   it("re-renders pins dark and remounts the map when the theme flips", () => {
-    const { rerender } = render(<RouteMap stops={CHAPTERED} home={HOME} />);
+    const { rerender } = render(<RouteMap stops={STOPS} home={HOME} />);
     expect(mock.recorded.mapMounts).toBe(1);
     hoisted.theme = "dark";
-    rerender(<RouteMap stops={CHAPTERED} home={HOME} />);
+    rerender(<RouteMap stops={STOPS} home={HOME} />);
     expect(mock.recorded.mapMounts).toBe(2);
     expect(pinHtmls()).toEqual([
       pinHtml({ variant: "stop", fill: stopHex(0, true), label: "1", dark: true }),
@@ -129,13 +128,13 @@ describe("RouteMap on Google", () => {
 
   it("a theme=\"light\" override draws light even in dark mode, and holds when the app theme flips", () => {
     hoisted.theme = "dark";
-    const { rerender } = render(<RouteMap stops={CHAPTERED} theme="light" />);
+    const { rerender } = render(<RouteMap stops={STOPS} theme="light" />);
     expect(mock.recorded.map.at(-1)).toMatchObject({ colorScheme: "LIGHT" });
     expect(pinHtmls()[0]).toBe(pinHtml({ variant: "stop", fill: stopHex(0), label: "1", dark: false }));
     hoisted.theme = "light";
-    rerender(<RouteMap stops={CHAPTERED} theme="light" />);
+    rerender(<RouteMap stops={STOPS} theme="light" />);
     hoisted.theme = "dark";
-    rerender(<RouteMap stops={CHAPTERED} theme="light" />);
+    rerender(<RouteMap stops={STOPS} theme="light" />);
     expect(mock.recorded.mapMounts).toBe(1);
   });
 
@@ -230,19 +229,18 @@ describe("RouteMap onStopClick", () => {
     expect(onStopClick).toHaveBeenCalledWith("s1");
   });
 
-  it("opens the stop's popup with its name, chapter and dates", () => {
-    render(<RouteMap stops={CHAPTERED} />);
+  it("opens the stop's popup with its name and dates", () => {
+    render(<RouteMap stops={STOPS} />);
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(screen.getAllByTestId("marker")[0]);
     const popup = screen.getByRole("dialog");
     expect(popup).toHaveTextContent("Tokyo");
-    expect(popup).toHaveTextContent("Japan");
   });
 });
 
 describe("RouteMap kit pins and legs", () => {
   it("colours each route line by its destination Stop", () => {
-    render(<RouteMap stops={CHAPTERED} />);
+    render(<RouteMap stops={STOPS} />);
     expect(lines()).toHaveLength(1);
     expect(lines()[0].strokeColor).toBe(stopHex(1));
   });
@@ -275,7 +273,7 @@ describe("RouteMap kit pins and legs", () => {
   });
 
   it("route lines carry no raw hex or old blue default", () => {
-    render(<RouteMap stops={CHAPTERED} home={HOME} showReturn />);
+    render(<RouteMap stops={STOPS} home={HOME} showReturn />);
     for (const l of lines()) expect(String(l.strokeColor)).not.toMatch(/374151|221,\s*83%/);
   });
 });

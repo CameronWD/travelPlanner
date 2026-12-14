@@ -12,7 +12,6 @@ const {
   itemFindManyMock,
   costFindManyMock,
   exchangeRateFindManyMock,
-  chapterFindManyMock,
   journalEntryCountMock,
   buildBudgetMock,
   buildSpendSoFarMock,
@@ -23,7 +22,6 @@ const {
   itemFindManyMock: vi.fn(),
   costFindManyMock: vi.fn(),
   exchangeRateFindManyMock: vi.fn(),
-  chapterFindManyMock: vi.fn(),
   journalEntryCountMock: vi.fn(),
   buildBudgetMock: vi.fn(),
   buildSpendSoFarMock: vi.fn(),
@@ -45,7 +43,6 @@ vi.mock("@/lib/db", () => ({
     item: { findMany: itemFindManyMock },
     cost: { findMany: costFindManyMock },
     exchangeRate: { findMany: exchangeRateFindManyMock },
-    chapter: { findMany: chapterFindManyMock },
     journalEntry: { count: journalEntryCountMock },
   },
 }));
@@ -66,8 +63,6 @@ vi.mock("@/lib/money/budget", async (importOriginal) => ({
   applyFxRatesToCosts: vi.fn(),
 }));
 vi.mock("@/lib/money/spend-so-far", () => ({ buildSpendSoFar: buildSpendSoFarMock }));
-vi.mock("@/lib/chapters", () => ({ chapterForStop: vi.fn() }));
-vi.mock("@/lib/chapter-colours", () => ({ chapterColourSwatch: vi.fn() }));
 vi.mock("@/lib/cn", () => ({ cn: (...args: unknown[]) => args.filter(Boolean).join(" ") }));
 vi.mock("@/components/ui/button", () => ({ Button: () => null }));
 vi.mock("@/components/trip/route-map-loader", () => ({ RouteMapLoader: () => null }));
@@ -120,7 +115,6 @@ describe("PhasePast plan queries", () => {
     startDate: "2026-01-01",
     endDate: "2026-01-10",
     homeCurrency: "GBP",
-    chaptersEnabled: true,
   };
 
   beforeEach(() => {
@@ -131,7 +125,6 @@ describe("PhasePast plan queries", () => {
     itemFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
     exchangeRateFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
     journalEntryCountMock.mockResolvedValue(0);
     buildBudgetMock.mockReturnValue({
       grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 },
@@ -166,7 +159,6 @@ describe("PhasePast route map order (ADR 0038)", () => {
     startDate: "2026-01-01",
     endDate: "2026-01-10",
     homeCurrency: "GBP",
-    chaptersEnabled: true,
   };
 
   beforeEach(() => {
@@ -176,7 +168,6 @@ describe("PhasePast route map order (ADR 0038)", () => {
     itemFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
     exchangeRateFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
     journalEntryCountMock.mockResolvedValue(0);
     buildBudgetMock.mockReturnValue({ grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 } });
     buildSpendSoFarMock.mockReturnValue({
@@ -267,66 +258,6 @@ describe("PhasePast route map order (ADR 0038)", () => {
   });
 });
 
-describe("PhasePast chapter gating (Task 13)", () => {
-  const baseTrip = {
-    id: "trip-1",
-    name: "Test Trip",
-    startDate: "2026-01-01",
-    endDate: "2026-01-10",
-    homeCurrency: "GBP",
-    chaptersEnabled: true,
-  };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    stopFindManyMock.mockResolvedValue([]);
-    transportFindManyMock.mockResolvedValue([]);
-    accommodationFindManyMock.mockResolvedValue([]);
-    itemFindManyMock.mockResolvedValue([]);
-    costFindManyMock.mockResolvedValue([]);
-    exchangeRateFindManyMock.mockResolvedValue([]);
-    // Chapters exist in the DB regardless of the toggle — gating hides the
-    // presentation, the data stays.
-    chapterFindManyMock.mockResolvedValue([
-      { id: "c1", name: "Chapter One", colour: "sky", startDate: "2026-01-01", endDate: "2026-01-10" },
-    ]);
-    journalEntryCountMock.mockResolvedValue(0);
-    buildBudgetMock.mockReturnValue({ grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 } });
-    buildSpendSoFarMock.mockReturnValue({
-      costTotalMinor: 0,
-      paidSoFarMinor: 0,
-      paidCostMinor: 0,
-      varianceMinor: 0,
-      costRemainingMinor: 0,
-      tripElapsedPct: 100,
-    });
-  });
-
-  async function renderPast(tripOverrides: Partial<typeof baseTrip> = {}) {
-    await PhasePast({ tripId: "trip-1", userId: "u-viewer", trip: { ...baseTrip, ...tripOverrides } });
-  }
-
-  it("skips the chapters query when chaptersEnabled is false, and passes no chapters into the budget build", async () => {
-    await renderPast({ chaptersEnabled: false });
-    expect(chapterFindManyMock).not.toHaveBeenCalled();
-    expect(buildBudgetMock).toHaveBeenCalledWith(
-      expect.objectContaining({ chapters: [] }),
-    );
-  });
-
-  it("runs the chapters query when chaptersEnabled is true and feeds it into the budget build", async () => {
-    await renderPast({ chaptersEnabled: true });
-    expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: "trip-1" }) }),
-    );
-    expect(buildBudgetMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        chapters: [expect.objectContaining({ id: "c1", name: "Chapter One" })],
-      }),
-    );
-  });
-});
-
 // ---------------------------------------------------------------------------
 // Playground kit restyle (Task 10b) — kit shared/onthego.jsx "Summary"
 // ---------------------------------------------------------------------------
@@ -338,7 +269,6 @@ describe("PhasePast Playground kit restyle (Task 10b)", () => {
     startDate: "2026-01-01",
     endDate: "2026-01-10",
     homeCurrency: "GBP",
-    chaptersEnabled: false,
   };
   const STOPS = [
     { id: "rome", name: "Rome", lat: 41.9, lng: 12.5, timezone: "Europe/Rome", arriveDate: "2026-01-01", departDate: "2026-01-10", sortOrder: 0 },
@@ -352,7 +282,6 @@ describe("PhasePast Playground kit restyle (Task 10b)", () => {
     itemFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
     exchangeRateFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
     journalEntryCountMock.mockResolvedValue(0);
     buildBudgetMock.mockReturnValue({ grandTotal: { costTotalMinor: 100000, paidTotalMinor: 60000 } });
     buildSpendSoFarMock.mockReturnValue({
@@ -474,7 +403,6 @@ describe("PhasePast Next steps slot", () => {
     startDate: "2026-01-01",
     endDate: "2026-01-10",
     homeCurrency: "GBP",
-    chaptersEnabled: true,
   };
 
   beforeEach(() => {
@@ -485,7 +413,6 @@ describe("PhasePast Next steps slot", () => {
     itemFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
     exchangeRateFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
     journalEntryCountMock.mockResolvedValue(0);
     buildBudgetMock.mockReturnValue({ grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 } });
     buildSpendSoFarMock.mockReturnValue({
@@ -541,7 +468,6 @@ describe("PhasePast desktop layout (spec D)", () => {
     startDate: "2026-01-01",
     endDate: "2026-01-10",
     homeCurrency: "GBP",
-    chaptersEnabled: false,
   };
 
   beforeEach(async () => {
@@ -554,7 +480,6 @@ describe("PhasePast desktop layout (spec D)", () => {
     itemFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
     exchangeRateFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
     journalEntryCountMock.mockResolvedValue(0);
     buildBudgetMock.mockReturnValue({ grandTotal: { costTotalMinor: 100000, paidTotalMinor: 60000 } });
     buildSpendSoFarMock.mockReturnValue({
@@ -635,7 +560,7 @@ describe("PhasePast desktop layout (spec D)", () => {
 });
 
 describe("PhasePast — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
-  const baseTrip = { id: "trip-1", name: "Test Trip", startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", chaptersEnabled: false };
+  const baseTrip = { id: "trip-1", name: "Test Trip", startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP" };
 
   beforeEach(() => {
     vi.clearAllMocks();

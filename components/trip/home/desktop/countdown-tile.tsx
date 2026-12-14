@@ -32,7 +32,7 @@ export interface CountdownTileProps {
     focalY?: number | null;
   } | null;
   tripId: string;
-  /** The "at a glance" stats (nights, Stops, countries, Chapters) — a row under the chip, or a column beside the number with a photo; omitted when empty. */
+  /** The "at a glance" stats (nights, Stops, countries) — a row under the chip, or a column beside the number with a photo; omitted when empty. */
   stats?: HomeStat[];
 }
 
@@ -60,7 +60,7 @@ function tileParts(c: Countdown): { value: string; unit: [string, string] | null
  * so the polaroid's "Change" / "+ Add a photo" buttons can sit on top of it
  * without nesting interactive elements. The number reads as one phrase
  * ("68 sleeps to go"). Dates and currency live only in the page header;
- * nights, Stops, countries and Chapters are the at-a-glance row here.
+ * nights, Stops and countries are the at-a-glance row here.
  */
 export function CountdownTile({ href, status, countdown, firstLeg, cover, tripId, stats }: CountdownTileProps) {
   const label = countdownLabel(countdown);

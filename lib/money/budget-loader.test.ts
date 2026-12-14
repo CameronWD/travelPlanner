@@ -9,7 +9,6 @@ const db = vi.hoisted(() => ({
   item: { findMany: vi.fn() },
   accommodation: { findMany: vi.fn() },
   transport: { findMany: vi.fn() },
-  chapter: { findMany: vi.fn() },
   exchangeRate: { findMany: vi.fn() },
 }));
 const buildBudget = vi.hoisted(() => vi.fn());
@@ -37,14 +36,12 @@ beforeEach(() => {
     homeCurrency: "GBP",
     startDate: "2026-01-01",
     endDate: "2026-01-10",
-    chaptersEnabled: false,
   });
   db.cost.findMany.mockResolvedValue([]);
   db.stop.findMany.mockResolvedValue([]);
   db.item.findMany.mockResolvedValue([]);
   db.accommodation.findMany.mockResolvedValue([]);
   db.transport.findMany.mockResolvedValue([]);
-  db.chapter.findMany.mockResolvedValue([]);
   db.exchangeRate.findMany.mockResolvedValue([]);
   buildBudget.mockReturnValue({ homeCurrency: "GBP", grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 } });
 });
@@ -74,22 +71,16 @@ describe("loadBudget", () => {
     const result = await loadBudget(TRIP_ID, VIEWER);
     expect(result).toEqual({ homeCurrency: "GBP", grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 } });
     expect(buildBudget).toHaveBeenCalledWith(
-      expect.objectContaining({ homeCurrency: "GBP", tripStart: "2026-01-01", tripEnd: "2026-01-10", chapters: [] }),
+      expect.objectContaining({ homeCurrency: "GBP", tripStart: "2026-01-01", tripEnd: "2026-01-10" }),
     );
   });
 
   it("a date-less trip falls back to today for both ends of the window", async () => {
-    db.trip.findUnique.mockResolvedValue({ homeCurrency: "GBP", startDate: null, endDate: null, chaptersEnabled: false });
+    db.trip.findUnique.mockResolvedValue({ homeCurrency: "GBP", startDate: null, endDate: null });
     await loadBudget(TRIP_ID, VIEWER);
     const input = buildBudget.mock.calls[0][0];
     expect(input.tripStart).toBe(input.tripEnd);
     expect(input.tripStart).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-  });
-
-  it("skips the chapter query and passes [] when chapters are disabled", async () => {
-    await loadBudget(TRIP_ID, VIEWER);
-    expect(db.chapter.findMany).not.toHaveBeenCalled();
-    expect(buildBudget).toHaveBeenCalledWith(expect.objectContaining({ chapters: [] }));
   });
 
   it("selects the Trip's homeTimezone and transport depIsHome, and feeds them to buildBudget (spec 2026-10-14)", async () => {
@@ -97,7 +88,6 @@ describe("loadBudget", () => {
       homeCurrency: "GBP",
       startDate: "2026-01-01",
       endDate: "2026-01-10",
-      chaptersEnabled: false,
       homeTimezone: "Australia/Brisbane",
     });
     await loadBudget(TRIP_ID, VIEWER);
@@ -136,15 +126,6 @@ describe("loadBudget", () => {
     );
   });
 
-  it("queries only dated chapters and passes them through when chapters are enabled", async () => {
-    db.trip.findUnique.mockResolvedValue({ homeCurrency: "GBP", startDate: "2026-01-01", endDate: "2026-01-10", chaptersEnabled: true });
-    const chapters = [{ id: "c1", name: "Italy", colour: "sky", startDate: "2026-01-01", endDate: "2026-01-05" }];
-    db.chapter.findMany.mockResolvedValue(chapters);
-    await loadBudget(TRIP_ID, VIEWER);
-    expect(db.chapter.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ startDate: { not: null } }) }));
-    expect(buildBudget).toHaveBeenCalledWith(expect.objectContaining({ chapters }));
-  });
-
   it("passes the visibility loader's hiddenOwnerIds through as surpriseOwnerIds — grand total keeps the money, byCategory folds it", async () => {
     loadSurpriseVisibility.mockResolvedValue(
       hiddenVisibility({ placeholders: [placeholderItem({ id: "item-hidden" }), placeholderItem({ id: "acc-hidden" })] }),
@@ -166,13 +147,12 @@ describe("buildBudgetFromRows", () => {
       costs: [
         { id: "c1", costMinor: 500, paidMinor: null, paidAt: null, refundMinor: null, refundedAt: null, currency: "GBP", rateToHome: 1, ownerType: "OTHER", ownerId: null, label: "Snack", category: "Food" },
       ],
-      stops: [{ id: "s1", name: "Rome", timezone: "Europe/Rome", arriveDate: "2026-01-02", departDate: "2026-01-05", sortOrder: 0 }],
+      stops: [{ id: "s1", name: "Rome", timezone: "Europe/Rome" }],
       items: [{ id: "i1", stopId: "s1", category: "SIGHTSEEING", date: "2026-01-03" }],
       accommodations: [{ id: "a1", stopId: "s1", checkIn: "2026-01-02", checkOut: "2026-01-05" }],
       transports: [{ id: "t1", fromStopId: null, toStopId: "s1", depAt: null }],
       tripStart: "2026-01-01",
       tripEnd: "2026-01-10",
-      chapters: [],
     });
     expect(db.trip.findUnique).not.toHaveBeenCalled();
     expect(loadSurpriseVisibility).not.toHaveBeenCalled();
@@ -182,11 +162,10 @@ describe("buildBudgetFromRows", () => {
         tripStart: "2026-01-01",
         tripEnd: "2026-01-10",
         costs: [expect.objectContaining({ id: "c1", costMinor: 500 })],
-        stops: [expect.objectContaining({ id: "s1", arriveDate: "2026-01-02", departDate: "2026-01-05" })],
+        stops: [expect.objectContaining({ id: "s1", name: "Rome", timezone: "Europe/Rome" })],
         items: [expect.objectContaining({ id: "i1" })],
         accommodations: [expect.objectContaining({ id: "a1" })],
         transports: [expect.objectContaining({ id: "t1" })],
-        chapters: [],
       }),
     );
   });
@@ -205,7 +184,6 @@ describe("buildBudgetFromRows", () => {
       transports: [],
       tripStart: "2026-01-01",
       tripEnd: "2026-01-10",
-      chapters: [],
       surpriseOwnerIds: [],
     });
     expect(buildBudget.mock.calls[0][0]).toEqual(fromLoadBudget);
@@ -221,7 +199,6 @@ describe("buildBudgetFromRows", () => {
       transports: [{ id: "t1", fromStopId: null, toStopId: "s1", depAt: null, depIsHome: true }],
       tripStart: "2026-01-01",
       tripEnd: "2026-01-10",
-      chapters: [],
       homeTimezone: "Australia/Brisbane",
     });
     expect(buildBudget).toHaveBeenCalledWith(
@@ -234,7 +211,7 @@ describe("buildBudgetFromRows", () => {
 
   const OWN = { paidMinor: 90512, paidAt: new Date("2026-09-01"), refundMinor: null, refundedAt: null, ownerType: "OTHER", ownerId: null, label: null, category: null };
   const budgetInput = (costs: object[], exchangeRates?: { base: string; quote: string; rate: number }[]) => ({
-    homeCurrency: "GBP", costs: costs as never, stops: [], items: [], accommodations: [], transports: [], tripStart: "2026-01-01", tripEnd: "2026-01-10", chapters: [], exchangeRates,
+    homeCurrency: "GBP", costs: costs as never, stops: [], items: [], accommodations: [], transports: [], tripStart: "2026-01-01", tripEnd: "2026-01-10", exchangeRates,
   });
 
   it("a Cost paid in an old Home currency converts at the Trip's rate for that currency on the Budget", () => {

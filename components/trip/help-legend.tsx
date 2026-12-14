@@ -12,7 +12,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CategoryPill } from "@/components/trip/category-pill";
-import { ChapterChip } from "@/components/trip/chapter-chip";
 import { NAV_ICONS } from "@/components/trip/nav-icons";
 
 /**
@@ -213,10 +212,6 @@ export function HelpLegend({
           <Row
             specimen={<CategoryPill category="FOOD" />}
             meaning="The kind of thing it is. Each kind has its own colour."
-          />
-          <Row
-            specimen={<ChapterChip name="Italy" colour="rose" />}
-            meaning="Which stretch of the trip it belongs to."
           />
           {/* Flags themselves are only ever amber or blue (never red) — but
               red is the app's general destructive colour (delete buttons,

@@ -12,7 +12,7 @@ import { TripSwitcherFromContext } from "@/components/shell/trip-switcher";
 /**
  * "4 Dec 2026 – 8 Jan 2027 · AUD" — the only place on the desktop Home that
  * shows dates or currency (spec §2). A date-less trip drops the dates.
- * Nights, Stops, countries and Chapters live in the countdown tile's own
+ * Nights, Stops and countries live in the countdown tile's own
  * at-a-glance row (lib/home-stats.ts), not here.
  */
 export function homeMetaLine({

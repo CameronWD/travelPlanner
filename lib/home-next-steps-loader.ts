@@ -24,7 +24,6 @@ export const TRIP_SELECT = {
   homeCountryCode: true,
   homeTimezone: true,
   roundTrip: true,
-  chaptersEnabled: true,
 } as const;
 
 export interface HomeNextStepsPreloaded {

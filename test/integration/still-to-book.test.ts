@@ -12,7 +12,7 @@ const TRIP_ID = "it-stb-trip";
 const forMember = JSON.stringify([MEMBER]);
 const TRIP: HomeTripInput = {
   id: TRIP_ID, startDate: "2027-06-01", endDate: "2027-06-10", homeCurrency: "AUD", drivingWindingFactor: 1.3, drivingAvgSpeedKph: 80,
-  homeName: "Brisbane", homeLat: null, homeLng: null, homeCountryCode: "au", homeTimezone: "Australia/Brisbane", roundTrip: true, chaptersEnabled: false,
+  homeName: "Brisbane", homeLat: null, homeLng: null, homeCountryCode: "au", homeTimezone: "Australia/Brisbane", roundTrip: true,
 };
 
 describe.skipIf(process.env.INTEGRATION !== "1")("Home Still to book (real Postgres)", () => {

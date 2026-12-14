@@ -26,7 +26,6 @@ import { DayIdeas } from "@/components/trip/day-ideas";
 import { WhatsAroundSheet } from "@/components/trip/whats-around-sheet";
 import { directionsBackUrl } from "@/lib/map/maps";
 import { AttachmentLinks } from "@/components/trip/attachment-links";
-import { ChapterChip } from "@/components/trip/chapter-chip";
 import { TodaysJournal } from "@/components/trip/todays-journal";
 import { TodaysSnacks } from "@/components/trip/todays-snacks";
 import { TodaysJournalSnacks } from "@/components/trip/home/todays-journal-snacks";
@@ -107,7 +106,6 @@ export async function PhaseTravelling({
     isBeforeTrip,
     isAfterTrip,
     isWithinTrip,
-    currentChapter,
     dayNum,
     totalDays,
     todaysDayTitle,
@@ -146,12 +144,6 @@ export async function PhaseTravelling({
                 <>
                   <span aria-hidden="true">·</span>
                   <span>{effectiveStop.name}</span>
-                </>
-              )}
-              {currentChapter && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <ChapterChip name={currentChapter.name} colour={currentChapter.colour} />
                 </>
               )}
             </p>
@@ -376,8 +368,6 @@ function TravellingDesktop({
           stats={homeStats({
             span: tripSpan(model.trip, []),
             stops: model.glance.stops,
-            chaptersEnabled: model.trip.chaptersEnabled,
-            chapterCount: model.glance.chapterCount,
           })}
         />
       }

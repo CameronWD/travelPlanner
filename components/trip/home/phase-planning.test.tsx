@@ -19,8 +19,6 @@ const {
   itemFindManyMock,
   costFindManyMock,
   exchangeRateFindManyMock,
-  chapterFindManyMock,
-  chapterCountMock,
   checklistItemCountMock,
   buildBudgetMock,
   getTripProjectionMock,
@@ -32,8 +30,6 @@ const {
   itemFindManyMock: vi.fn(),
   costFindManyMock: vi.fn(),
   exchangeRateFindManyMock: vi.fn(),
-  chapterFindManyMock: vi.fn(),
-  chapterCountMock: vi.fn(),
   checklistItemCountMock: vi.fn(),
   buildBudgetMock: vi.fn(),
   getTripProjectionMock: vi.fn(),
@@ -56,7 +52,6 @@ vi.mock("@/lib/db", () => ({
     item: { findMany: itemFindManyMock },
     cost: { findMany: costFindManyMock },
     exchangeRate: { findMany: exchangeRateFindManyMock },
-    chapter: { findMany: chapterFindManyMock, count: chapterCountMock },
     checklistItem: { count: checklistItemCountMock },
     flagDismissal: { findMany: vi.fn().mockResolvedValue([]) },
   },
@@ -77,8 +72,6 @@ vi.mock("@/server/actions/stops", () => ({}));
 vi.mock("@/lib/trip-projection-reads", () => ({ getTripProjection: getTripProjectionMock }));
 // The projection is computed from the loader's own rows now (spec 2026-10-06 §C); lib/dates is mocked in this file, so stub it like getTripProjection was.
 vi.mock("@/lib/trip-projection", () => ({ computeProjection: vi.fn(() => ({ projectedEnd: null, hardEndDate: null, deadline: null })) }));
-vi.mock("@/lib/chapters", () => ({ chapterForStop: vi.fn() }));
-vi.mock("@/lib/chapter-colours", () => ({ chapterColourSwatch: vi.fn() }));
 vi.mock("@/components/trip/home/countdown-hero", () => ({ CountdownHero: () => null }));
 vi.mock("@/components/trip/home/budget-glance", () => ({ BudgetGlance: () => null }));
 vi.mock("@/components/trip/home/quick-actions", () => ({ QuickActions: () => null }));
@@ -162,7 +155,6 @@ describe("PhasePlanning plan queries", () => {
     homeCountryCode: null,
     homeTimezone: null,
     roundTrip: false,
-    chaptersEnabled: true,
   };
 
   beforeEach(() => {
@@ -174,8 +166,6 @@ describe("PhasePlanning plan queries", () => {
     itemFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
     exchangeRateFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
-    chapterCountMock.mockResolvedValue(0);
     checklistItemCountMock.mockResolvedValue(0);
     buildBudgetMock.mockReturnValue({ grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 } });
   });
@@ -195,16 +185,6 @@ describe("PhasePlanning plan queries", () => {
     expect(stopFindManyMock.mock.calls[0][0]).toEqual(expect.objectContaining({ where: { tripId: "trip-1" } }));
     expect(stopCountMock).not.toHaveBeenCalled();
     expect(getTripProjectionMock).not.toHaveBeenCalled();
-  });
-
-  it("scopes the chapters query and the undated-chapter count to the Trip", async () => {
-    await renderPlanning();
-    expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: "trip-1" }) }),
-    );
-    expect(chapterCountMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: "trip-1" }) }),
-    );
   });
 
   it("leaves the trip-wide exchange-rate and checklist queries by Trip only", async () => {
@@ -231,7 +211,6 @@ describe("PhasePlanning route map order (ADR 0038)", () => {
     homeCountryCode: null,
     homeTimezone: null,
     roundTrip: false,
-    chaptersEnabled: true,
   };
 
   beforeEach(() => {
@@ -242,8 +221,6 @@ describe("PhasePlanning route map order (ADR 0038)", () => {
     itemFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
     exchangeRateFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
-    chapterCountMock.mockResolvedValue(0);
     checklistItemCountMock.mockResolvedValue(0);
     buildBudgetMock.mockReturnValue({ grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 } });
   });
@@ -281,79 +258,6 @@ describe("PhasePlanning route map order (ADR 0038)", () => {
   });
 });
 
-describe("PhasePlanning chapter gating (Task 13)", () => {
-  const baseTrip = {
-    id: "trip-1",
-    name: "Test Trip",
-    startDate: "2026-01-01",
-    endDate: "2026-01-10",
-    homeCurrency: "GBP",
-    drivingWindingFactor: 1.3,
-    drivingAvgSpeedKph: 80,
-    homeName: null,
-    homeLat: null,
-    homeLng: null,
-    homeCountryCode: null,
-    homeTimezone: null,
-    roundTrip: false,
-    chaptersEnabled: true,
-  };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    stopFindManyMock.mockResolvedValue([]);
-    stopCountMock.mockResolvedValue(0);
-    transportFindManyMock.mockResolvedValue([]);
-    accommodationFindManyMock.mockResolvedValue([]);
-    itemFindManyMock.mockResolvedValue([]);
-    costFindManyMock.mockResolvedValue([]);
-    exchangeRateFindManyMock.mockResolvedValue([]);
-    // Chapters exist in the DB regardless of the toggle — gating hides the
-    // presentation, the data stays.
-    chapterFindManyMock.mockResolvedValue([
-      { id: "c1", name: "Chapter One", colour: "sky", startDate: "2026-01-01", endDate: "2026-01-10" },
-    ]);
-    chapterCountMock.mockResolvedValue(2);
-    checklistItemCountMock.mockResolvedValue(0);
-    buildBudgetMock.mockReturnValue({ grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 } });
-  });
-
-  async function renderPlanning(tripOverrides: Partial<typeof baseTrip> = {}) {
-    await PhasePlanning({
-      tripId: "trip-1", userId: "u-viewer",
-      trip: { ...baseTrip, ...tripOverrides },
-      today: "2026-01-05",
-      phase: "planning",
-    });
-  }
-
-  it("skips both chapter queries when chaptersEnabled is false, and passes no chapters into the budget build", async () => {
-    await renderPlanning({ chaptersEnabled: false });
-    expect(chapterFindManyMock).not.toHaveBeenCalled();
-    expect(chapterCountMock).not.toHaveBeenCalled();
-    expect(buildBudgetMock).toHaveBeenCalledWith(
-      expect.objectContaining({ chapters: [] }),
-    );
-  });
-
-  it("runs both chapter queries when chaptersEnabled is true and feeds them into the budget build", async () => {
-    await renderPlanning({ chaptersEnabled: true });
-    expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: "trip-1" }) }),
-    );
-    expect(chapterCountMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: "trip-1" }) }),
-    );
-    expect(buildBudgetMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        chapters: [
-          expect.objectContaining({ id: "c1", name: "Chapter One" }),
-        ],
-      }),
-    );
-  });
-});
-
 describe("PhasePlanning upcoming payments mount", () => {
   const baseTrip = {
     id: "trip-1",
@@ -369,7 +273,6 @@ describe("PhasePlanning upcoming payments mount", () => {
     homeCountryCode: null,
     homeTimezone: null,
     roundTrip: false,
-    chaptersEnabled: true,
   };
 
   beforeEach(() => {
@@ -381,8 +284,6 @@ describe("PhasePlanning upcoming payments mount", () => {
     itemFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
     exchangeRateFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
-    chapterCountMock.mockResolvedValue(0);
     checklistItemCountMock.mockResolvedValue(0);
     buildBudgetMock.mockReturnValue({ grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 } });
   });
@@ -425,7 +326,6 @@ describe("PhasePlanning Playground kit restyle (Task 10b)", () => {
     homeCountryCode: null,
     homeTimezone: null,
     roundTrip: false,
-    chaptersEnabled: false,
   };
 
   beforeEach(() => {
@@ -437,8 +337,6 @@ describe("PhasePlanning Playground kit restyle (Task 10b)", () => {
     itemFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
     exchangeRateFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
-    chapterCountMock.mockResolvedValue(0);
     checklistItemCountMock.mockResolvedValue(0);
     buildBudgetMock.mockReturnValue({ grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 } });
   });
@@ -777,7 +675,6 @@ describe("PhasePlanning grid-item classes stay on the animated wrapper (Task 16 
     homeCountryCode: null,
     homeTimezone: null,
     roundTrip: false,
-    chaptersEnabled: false,
   };
 
   beforeEach(() => {
@@ -789,8 +686,6 @@ describe("PhasePlanning grid-item classes stay on the animated wrapper (Task 16 
     itemFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
     exchangeRateFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
-    chapterCountMock.mockResolvedValue(0);
     checklistItemCountMock.mockResolvedValue(0);
     buildBudgetMock.mockReturnValue({ grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 } });
   });
@@ -838,7 +733,6 @@ describe("PhasePlanning — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
     homeCountryCode: null,
     homeTimezone: "Europe/London",
     roundTrip: false,
-    chaptersEnabled: false,
   };
 
   beforeEach(() => {
@@ -971,7 +865,6 @@ describe("PhasePlanning start-dated Trip with only rough Stops", () => {
     homeCountryCode: null,
     homeTimezone: null,
     roundTrip: false,
-    chaptersEnabled: false,
   };
   const roughStop = (id: string, sortOrder: number) => ({
     id, name: id, country: null, countryCode: null, lat: null, lng: null, timezone: null,
@@ -987,8 +880,6 @@ describe("PhasePlanning start-dated Trip with only rough Stops", () => {
     itemFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
     exchangeRateFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
-    chapterCountMock.mockResolvedValue(0);
     checklistItemCountMock.mockResolvedValue(0);
     buildBudgetMock.mockReturnValue({ grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 } });
   });

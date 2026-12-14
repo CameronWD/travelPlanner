@@ -22,7 +22,7 @@ type PinVariant = "category" | "stop" | "home" | "now" | "wish" | "cluster";
 
 export interface PinOptions {
   variant: PinVariant;
-  /** Fill for category/stop pins (pinHex or chapterColourSwatch). */
+  /** Fill for category/stop pins (pinHex). */
   fill?: string;
   /** Short text inside: stop number, cluster count, "H"/"T". Interpolated as raw HTML, so never user text. */
   label?: string;

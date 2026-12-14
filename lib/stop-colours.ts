@@ -5,8 +5,7 @@ import { hueHex } from "@/lib/map/palette";
  * Per-stop colour bands, keyed by stop.sortOrder. Shared by MonthGrid and the
  * plan editor's StopCard so a stop reads the same hue on the calendar and the
  * itinerary. Routed through the Playground hue ramp (lib/hues.ts) via the
- * same LEGACY_TO_HUE mapping chapter colours use, so a stop and a chapter
- * that "look like sky" really are the same hue.
+ * LEGACY_TO_HUE mapping.
  */
 const STOP_LEGACY = ["sky", "amber", "emerald", "violet", "rose", "teal"] as const;
 const STOP_HUES: readonly Hue[] = STOP_LEGACY.map((legacy) => LEGACY_TO_HUE[legacy]);

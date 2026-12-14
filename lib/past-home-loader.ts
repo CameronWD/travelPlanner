@@ -20,14 +20,13 @@ import { nightsBetween } from "@/lib/dates";
 import {
   buildBudget,
   applyFxRatesToCosts,
-  type BudgetStopWithDates,
+  type BudgetStop,
   type BudgetItem,
   type BudgetAccommodation,
   type BudgetTransport,
 } from "@/lib/money/budget";
 import { buildSpendSoFar } from "@/lib/money/spend-so-far";
 import { paidPct } from "@/lib/money/summary-lines";
-import { chapterForStop } from "@/lib/chapters";
 import type { RouteMapStop } from "@/lib/route-map";
 import { orderPlanStops } from "@/lib/plan-order";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
@@ -54,7 +53,6 @@ async function loadPastHomeUncached(
   tripStart: string,
   tripEnd: string | null,
   homeCurrency: string,
-  chaptersEnabled: boolean,
   viewerId: string,
 ) {
   const v = await loadSurpriseVisibility(tripId, viewerId);
@@ -68,7 +66,6 @@ async function loadPastHomeUncached(
     items,
     costs,
     exchangeRates,
-    datedChaptersRaw,
     journalCount,
   ] = await Promise.all([
     db.stop.findMany({
@@ -126,21 +123,6 @@ async function loadPastHomeUncached(
       where: { tripId },
       select: { base: true, quote: true, rate: true },
     }),
-    // A disabled trip renders as if it had no chapters (Task 13) — skip the
-    // query entirely rather than fetch-then-discard.
-    chaptersEnabled
-      ? db.chapter.findMany({
-          where: { tripId, startDate: { not: null } },
-          orderBy: { startDate: "asc" },
-          select: {
-            id: true,
-            name: true,
-            colour: true,
-            startDate: true,
-            endDate: true,
-          },
-        })
-      : Promise.resolve([]),
     db.journalEntry.count({ where: { tripId } }),
   ]);
 
@@ -163,22 +145,13 @@ async function loadPastHomeUncached(
     })),
   );
 
-  const datedChapters = datedChaptersRaw.map((c) => ({
-    ...c,
-    startDate: c.startDate!,
-    endDate: c.endDate!,
-  }));
-
   // ---------------------------------------------------------------------------
   // Build budget roll-up
   // ---------------------------------------------------------------------------
-  const budgetStops: BudgetStopWithDates[] = datedStops.map((s) => ({
+  const budgetStops: BudgetStop[] = datedStops.map((s) => ({
     id: s.id,
     name: s.name,
     timezone: s.timezone,
-    arriveDate: s.arriveDate,
-    departDate: s.departDate,
-    sortOrder: s.sortOrder,
   }));
 
   const budget = buildBudget({
@@ -190,7 +163,6 @@ async function loadPastHomeUncached(
     transports: transports as BudgetTransport[],
     tripStart: startDate,
     tripEnd: endDate,
-    chapters: datedChapters,
     surpriseOwnerIds: v.hiddenOwnerIds,
   });
 
@@ -211,19 +183,15 @@ async function loadPastHomeUncached(
     today: endDate,
   });
 
-  const mapStops: RouteMapStop[] = datedStops.map((s) => {
-    const ch = chapterForStop(s, datedChapters);
-    return {
-      id: s.id,
-      name: s.name,
-      lat: s.lat,
-      lng: s.lng,
-      arriveDate: s.arriveDate,
-      departDate: s.departDate,
-      sortOrder: s.sortOrder,
-      chapterName: ch?.name ?? null,
-    };
-  });
+  const mapStops: RouteMapStop[] = datedStops.map((s) => ({
+    id: s.id,
+    name: s.name,
+    lat: s.lat,
+    lng: s.lng,
+    arriveDate: s.arriveDate,
+    departDate: s.departDate,
+    sortOrder: s.sortOrder,
+  }));
 
   // ---------------------------------------------------------------------------
   // Final spend derived values

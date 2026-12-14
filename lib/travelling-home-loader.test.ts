@@ -113,7 +113,7 @@ const itemRow = (o: Partial<DayRows["items"][number]> & { id: string; date: stri
 
 function dayRows(): DayRows {
   return {
-    trip: { name: "Xmas", startDate: "2026-12-04", endDate: "2026-12-20", homeCurrency: "AUD", homeName: "Brisbane", homeTimezone: null, chaptersEnabled: true, whatsAroundEnabled: false, roundTrip: true, homeLat: null, homeLng: null, drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80 },
+    trip: { name: "Xmas", startDate: "2026-12-04", endDate: "2026-12-20", homeCurrency: "AUD", homeName: "Brisbane", homeTimezone: null, whatsAroundEnabled: false, roundTrip: true, homeLat: null, homeLng: null, drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80 },
     startDate: "2026-12-04",
     endDate: "2026-12-20",
     stops: [
@@ -140,7 +140,6 @@ function dayRows(): DayRows {
     attachments: [
       { id: "att-1", filename: "a.jpg", title: null, mime: "image/jpeg", size: 1, url: "/api/attachments/att-1", uploadedById: "u-1", createdAt: new Date("2026-11-01T00:00:00Z"), targetId: "i-photo" },
     ],
-    chapters: [{ id: "c-alsace", name: "Alsace", colour: "sky", startDate: "2026-12-10", endDate: "2026-12-13", sortOrder: 0 }],
     dayTitles: [{ stopId: "s-stras", dayIndex: 1, title: "Market day" }],
     thingsToDo: [{ id: "t-market", title: "Christkindelsmärik", category: "SHOPPING", startTime: "17:00", endTime: null, stopId: "s-stras" }],
   };

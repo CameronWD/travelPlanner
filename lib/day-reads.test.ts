@@ -92,13 +92,6 @@ describe("readDayRows (card 3.M)", () => {
     );
   });
 
-  it("skips the Chapters read when Chapters are off", async () => {
-    db.trip.findUnique.mockResolvedValueOnce({ ...TRIP, chaptersEnabled: false });
-    const read = await readDayRows("trip-1", "u-1", none);
-    expect(db.chapter.findMany).not.toHaveBeenCalled();
-    expect(typeof read !== "string" && read.rows.chapters).toEqual([]);
-  });
-
   it("asks the visibility loader for this viewer first, and spreads its fragments into every Item, Accommodation, Attachment and Day title read", async () => {
     loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ viewerId: "u-1" }));
     await readDayRows("trip-1", "u-1", none);

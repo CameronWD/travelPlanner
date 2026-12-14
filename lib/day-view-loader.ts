@@ -431,7 +431,6 @@ function projectDayView(
   const eyebrow = dayEyebrow({
     dayNumber: model.dayNumber,
     totalDays: model.totalDays,
-    chapterName: model.chapter?.name ?? null,
     country: dayStop?.country ?? null,
     travelDay,
   });

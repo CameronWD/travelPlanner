@@ -14,7 +14,6 @@ const {
   accommodationFindManyMock,
   costFindManyMock,
   reminderFindManyMock,
-  chapterFindManyMock,
   attachmentFindManyMock,
   dayTitleFindManyMock,
   buildItineraryMock,
@@ -30,7 +29,6 @@ const {
   accommodationFindManyMock: vi.fn(),
   costFindManyMock: vi.fn(),
   reminderFindManyMock: vi.fn(),
-  chapterFindManyMock: vi.fn(),
   attachmentFindManyMock: vi.fn(),
   // Default: no Day titles — only overridden by the test that exercises them.
   dayTitleFindManyMock: vi.fn().mockResolvedValue([]),
@@ -97,7 +95,6 @@ vi.mock("@/lib/db", () => ({
     cost: { findMany: costFindManyMock },
     exchangeRate: { findMany: async () => [] },
     reminder: { findMany: reminderFindManyMock },
-    chapter: { findMany: chapterFindManyMock },
     attachment: { findMany: attachmentFindManyMock },
     dayTitle: { findMany: dayTitleFindManyMock },
     flagDismissal: { findMany: async () => [] },
@@ -141,7 +138,6 @@ vi.mock("@/lib/itinerary", async (importOriginal) => {
 vi.mock("@/lib/day-map", () => ({ buildDayMapModel: vi.fn(), buildItemDirections: vi.fn(), withDayMapHops: (m: unknown) => m, resolvedPlanHops: () => [], resolvedStartHop: () => null }));
 vi.mock("@/lib/travel-times/read", () => ({ loadTravelLookupFor: async () => new Map() }));
 vi.mock("@/lib/nearby", () => ({ nearbyWishlistItems: vi.fn(), dayIdeasWishlist: dayIdeasWishlistMock }));
-vi.mock("@/lib/chapters", () => ({ chapterForDate: vi.fn() }));
 vi.mock("@/lib/money/spend-so-far", () => ({ buildSpendSoFar: vi.fn() }));
 vi.mock("@/lib/transport", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/transport")>()) }));
 vi.mock("@/lib/time-display", async (importOriginal) => ({
@@ -172,7 +168,6 @@ vi.mock("@/components/trip/day-entry-link", () => ({ DayEntryLink: (p: { childre
 vi.mock("@/components/trip/map-link", () => ({ MapLink: () => null }));
 vi.mock("@/components/trip/spend-so-far-card", () => ({ SpendSoFarCard: () => <p>Paid so far</p> }));
 vi.mock("@/components/trip/attachment-links", () => ({ AttachmentLinks: () => null }));
-vi.mock("@/components/trip/chapter-chip", () => ({ ChapterChip: () => null }));
 vi.mock("@/lib/journal-loader", () => ({ loadTodaysJournal: loadTodaysJournalMock }));
 vi.mock("@/components/trip/todays-journal", () => ({
   TodaysJournal: ({ headingLevel }: { headingLevel?: number }) => (
@@ -249,7 +244,6 @@ describe("PhaseTravelling plan queries", () => {
       startDate: "2026-01-01",
       endDate: "2026-01-10",
       homeCurrency: "GBP",
-      chaptersEnabled: true,
     });
     stopFindManyMock.mockResolvedValue([]);
     itemFindManyMock.mockResolvedValue([]);
@@ -257,7 +251,6 @@ describe("PhaseTravelling plan queries", () => {
     accommodationFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
     reminderFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
     attachmentFindManyMock.mockResolvedValue([]);
     buildItineraryMock.mockReturnValue([]);
   });
@@ -304,7 +297,6 @@ describe("PhaseTravelling Day ideas mount (Task 16)", () => {
       startDate: "2026-01-01",
       endDate: "2026-01-10",
       homeCurrency: "GBP",
-      chaptersEnabled: true,
     });
     stopFindManyMock.mockResolvedValue([
       { id: "stop-1", name: "Munich", country: "Germany", countryCode: "de", lat: 48.1, lng: 11.6, timezone: "Europe/Berlin", arriveDate: "2026-01-01", departDate: "2026-01-10", sortOrder: 0 },
@@ -314,7 +306,6 @@ describe("PhaseTravelling Day ideas mount (Task 16)", () => {
     accommodationFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
     reminderFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
     attachmentFindManyMock.mockResolvedValue([]);
     buildItineraryMock.mockReturnValue([]);
     isFreeFormDayMock.mockReturnValue(false);
@@ -334,7 +325,7 @@ describe("PhaseTravelling Day ideas mount (Task 16)", () => {
 
   it("mounts What's around with the Stop as the start point when the Trip has it on", async () => {
     pinClockInsideStay();
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", chaptersEnabled: true, whatsAroundEnabled: true });
+    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", whatsAroundEnabled: true });
     vi.mocked((await import("@/lib/itinerary")).effectiveTodayISO).mockReturnValue("2026-01-05");
     pickDayPlanMock.mockReturnValue({ ...EMPTY_DAY, stop: { id: "stop-1" } });
 
@@ -350,7 +341,7 @@ describe("PhaseTravelling Day ideas mount (Task 16)", () => {
     ["2000-01-01", "2999-01-10", true],
     ["2026-01-01", "2026-01-10", false],
   ])("passes allowNearMe = isWithinTrip to What’s around (%s..%s -> %s)", async (startDate, endDate, within) => {
-    tripFindUniqueMock.mockResolvedValue({ startDate, endDate, homeCurrency: "GBP", chaptersEnabled: true, whatsAroundEnabled: true });
+    tripFindUniqueMock.mockResolvedValue({ startDate, endDate, homeCurrency: "GBP", whatsAroundEnabled: true });
     vi.mocked((await import("@/lib/itinerary")).effectiveTodayISO).mockReturnValue("2026-01-05");
     pickDayPlanMock.mockReturnValue({ ...EMPTY_DAY, stop: { id: "stop-1" } });
 
@@ -363,7 +354,7 @@ describe("PhaseTravelling Day ideas mount (Task 16)", () => {
     ["2026-01-01", "2026-01-10", false],
     ["2000-01-01", "2999-01-10", true],
   ])("with no located start point, renders What’s around only when Near me is possible (%s..%s -> %s)", async (startDate, endDate, shown) => {
-    tripFindUniqueMock.mockResolvedValue({ startDate, endDate, homeCurrency: "GBP", chaptersEnabled: true, whatsAroundEnabled: true });
+    tripFindUniqueMock.mockResolvedValue({ startDate, endDate, homeCurrency: "GBP", whatsAroundEnabled: true });
     vi.mocked((await import("@/lib/itinerary")).effectiveTodayISO).mockReturnValue("2026-01-05");
     stopFindManyMock.mockResolvedValue([
       { id: "stop-1", name: "Munich", country: "Germany", countryCode: "de", lat: null, lng: null, timezone: "Europe/Berlin", arriveDate: startDate, departDate: endDate, sortOrder: 0 },
@@ -378,7 +369,7 @@ describe("PhaseTravelling Day ideas mount (Task 16)", () => {
   });
 
   it("renders no What's around entry point when the Trip has it off", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", chaptersEnabled: true, whatsAroundEnabled: false });
+    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", whatsAroundEnabled: false });
     pickDayPlanMock.mockReturnValue({ ...EMPTY_DAY, stop: { id: "stop-1" } });
 
     const tree = await PhaseTravelling({ tripId: "trip-1" });
@@ -416,49 +407,6 @@ describe("PhaseTravelling Day ideas mount (Task 16)", () => {
   });
 });
 
-describe("PhaseTravelling chapter gating (Task 13)", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    stopFindManyMock.mockResolvedValue([]);
-    itemFindManyMock.mockResolvedValue([]);
-    transportFindManyMock.mockResolvedValue([]);
-    accommodationFindManyMock.mockResolvedValue([]);
-    costFindManyMock.mockResolvedValue([]);
-    reminderFindManyMock.mockResolvedValue([]);
-    // Chapters exist in the DB regardless of the toggle — gating hides the
-    // presentation, the data stays.
-    chapterFindManyMock.mockResolvedValue([
-      { id: "c1", name: "Chapter One", colour: "sky", startDate: "2026-01-01", endDate: "2026-01-10" },
-    ]);
-    attachmentFindManyMock.mockResolvedValue([]);
-    buildItineraryMock.mockReturnValue([]);
-  });
-
-  it("skips the chapters query when the trip has chaptersEnabled: false", async () => {
-    tripFindUniqueMock.mockResolvedValue({
-      startDate: "2026-01-01",
-      endDate: "2026-01-10",
-      homeCurrency: "GBP",
-      chaptersEnabled: false,
-    });
-    await PhaseTravelling({ tripId: "trip-1" });
-    expect(chapterFindManyMock).not.toHaveBeenCalled();
-  });
-
-  it("runs the chapters query when the trip has chaptersEnabled: true", async () => {
-    tripFindUniqueMock.mockResolvedValue({
-      startDate: "2026-01-01",
-      endDate: "2026-01-10",
-      homeCurrency: "GBP",
-      chaptersEnabled: true,
-    });
-    await PhaseTravelling({ tripId: "trip-1" });
-    expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: "trip-1" }) }),
-    );
-  });
-});
-
 describe("PhaseTravelling upcoming payments mount", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -466,7 +414,6 @@ describe("PhaseTravelling upcoming payments mount", () => {
       startDate: "2026-01-01",
       endDate: "2026-01-10",
       homeCurrency: "GBP",
-      chaptersEnabled: true,
     });
     stopFindManyMock.mockResolvedValue([]);
     itemFindManyMock.mockResolvedValue([]);
@@ -474,7 +421,6 @@ describe("PhaseTravelling upcoming payments mount", () => {
     accommodationFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
     reminderFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
     attachmentFindManyMock.mockResolvedValue([]);
     buildItineraryMock.mockReturnValue([]);
   });
@@ -496,14 +442,12 @@ describe("PhaseTravelling phone tree has no Where you are card", () => {
       startDate: "2026-01-01",
       endDate: "2026-01-10",
       homeCurrency: "GBP",
-      chaptersEnabled: true,
     });
     itemFindManyMock.mockResolvedValue([]);
     transportFindManyMock.mockResolvedValue([]);
     accommodationFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
     reminderFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
     attachmentFindManyMock.mockResolvedValue([]);
     buildItineraryMock.mockReturnValue([]);
     isFreeFormDayMock.mockReturnValue(false);
@@ -594,7 +538,6 @@ describe("PhaseTravelling Playground kit restyle (Task 10b)", () => {
       startDate: "2026-01-01",
       endDate: "2026-01-10",
       homeCurrency: "GBP",
-      chaptersEnabled: true,
     });
     stopFindManyMock.mockResolvedValue([
       { id: "stop-1", name: "Munich", country: "Germany", countryCode: "de", lat: 48.1, lng: 11.6, timezone: "Europe/Berlin", arriveDate: "2026-01-01", departDate: "2026-01-10", sortOrder: 0 },
@@ -605,7 +548,6 @@ describe("PhaseTravelling Playground kit restyle (Task 10b)", () => {
       { id: "acc-1", stopId: "stop-1", name: "Hotel Bayern", address: "1 Main St", checkIn: "2026-01-01", checkOut: "2026-01-10", checkInTime: null, checkOutTime: null, confirmation: null, notes: null, lat: 48.1, lng: 11.6 },
     ]);
     costFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
     attachmentFindManyMock.mockResolvedValue([]);
     dayTitleFindManyMock.mockResolvedValue([]);
     buildItineraryMock.mockReturnValue([]);
@@ -619,7 +561,7 @@ describe("PhaseTravelling Playground kit restyle (Task 10b)", () => {
 
   it("renders the kit day header: 'Day n of N' label above the date as the h2", async () => {
     // Within the trip window regardless of the real clock: widen the trip.
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2000-01-01", endDate: "2999-01-10", homeCurrency: "GBP", chaptersEnabled: false });
+    tripFindUniqueMock.mockResolvedValue({ startDate: "2000-01-01", endDate: "2999-01-10", homeCurrency: "GBP" });
     vi.mocked(datesMod.dayNumberInTrip).mockImplementation((d: string) => (d === "2999-01-10" ? 12 : 6));
     const dom = toDom(await PhaseTravelling({ tripId: "trip-1" }));
     expect(dom.querySelector("h2")?.textContent).toContain("Mon 5 Jan 2026");
@@ -696,7 +638,6 @@ describe("PhaseTravelling Next steps slot", () => {
       startDate: "2026-01-01",
       endDate: "2026-01-10",
       homeCurrency: "GBP",
-      chaptersEnabled: true,
     });
     stopFindManyMock.mockResolvedValue([]);
     itemFindManyMock.mockResolvedValue([]);
@@ -704,7 +645,6 @@ describe("PhaseTravelling Next steps slot", () => {
     accommodationFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
     reminderFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
     attachmentFindManyMock.mockResolvedValue([]);
     buildItineraryMock.mockReturnValue([]);
   });
@@ -724,7 +664,6 @@ describe("PhaseTravelling Next steps slot", () => {
       startDate: null,
       endDate: null,
       homeCurrency: "GBP",
-      chaptersEnabled: true,
     });
     const dom = toDom(
       await PhaseTravelling({ tripId: "trip-1", nextSteps: React.createElement("div", { "data-testid": "next-steps" }) }),
@@ -751,14 +690,12 @@ describe("PhaseTravelling Today's journal placement (Task 7 / spec K)", () => {
       startDate: "2020-01-01",
       endDate: "2030-01-01",
       homeCurrency: "GBP",
-      chaptersEnabled: true,
     });
     stopFindManyMock.mockResolvedValue([]);
     itemFindManyMock.mockResolvedValue([]);
     transportFindManyMock.mockResolvedValue([]);
     accommodationFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
     attachmentFindManyMock.mockResolvedValue([]);
     buildItineraryMock.mockReturnValue([]);
     vi.mocked(spendMod.buildSpendSoFar).mockReturnValue({ costTotalMinor: 0, paidSoFarMinor: 0, paidCostMinor: 0, varianceMinor: 0, costRemainingMinor: 0, recordedCount: 0, tripElapsedPct: 0 });
@@ -827,7 +764,6 @@ describe("PhaseTravelling Today's journal placement (Task 7 / spec K)", () => {
       startDate: "2999-01-01",
       endDate: "2999-01-10",
       homeCurrency: "GBP",
-      chaptersEnabled: true,
     });
 
     const dom = toDom(await PhaseTravelling({ tripId: "trip-1", userId: "me", layout: "desktop", cover: null }));
@@ -846,13 +782,12 @@ describe("PhaseTravelling passes the real today to the Timeline", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     // Before day 1: the Phase shows day one, but it is not today.
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2999-01-01", endDate: "2999-01-10", homeCurrency: "GBP", chaptersEnabled: false });
+    tripFindUniqueMock.mockResolvedValue({ startDate: "2999-01-01", endDate: "2999-01-10", homeCurrency: "GBP" });
     stopFindManyMock.mockResolvedValue([]);
     itemFindManyMock.mockResolvedValue([]);
     transportFindManyMock.mockResolvedValue([]);
     accommodationFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
     attachmentFindManyMock.mockResolvedValue([]);
     buildItineraryMock.mockReturnValue([]);
     vi.mocked(itineraryMod.effectiveTodayISO).mockReturnValue("2999-01-01");
@@ -880,7 +815,7 @@ describe("PhaseTravelling gives Today's plan an editor (spec D1)", () => {
     onTestFinished(() => {
       tripTodayISOMock.mockImplementation(original!);
     });
-    tripFindUniqueMock.mockResolvedValue({ startDate, endDate, homeCurrency: "GBP", chaptersEnabled: false });
+    tripFindUniqueMock.mockResolvedValue({ startDate, endDate, homeCurrency: "GBP" });
     stopFindManyMock.mockResolvedValue([
       { id: "s1", name: "Munich", timezone: "Europe/Berlin", arriveDate: startDate, departDate: endDate, sortOrder: 0 },
       { id: "s2", name: "Vienna", timezone: "Europe/Vienna", arriveDate: endDate, departDate: endDate, sortOrder: 1 },
@@ -904,7 +839,6 @@ describe("PhaseTravelling gives Today's plan an editor (spec D1)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     reminderFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
     attachmentFindManyMock.mockResolvedValue([]);
     buildItineraryMock.mockReturnValue([]);
   });
@@ -935,7 +869,6 @@ describe("PhaseTravelling desktop layout (spec D)", () => {
       startDate: "2000-01-01",
       endDate: "2999-01-10",
       homeCurrency: "AUD",
-      chaptersEnabled: false,
     });
     stopFindManyMock.mockResolvedValue([
       { id: "stop-1", name: "Ubud", country: "Indonesia", countryCode: "id", lat: -8.5, lng: 115.2, timezone: "Asia/Makassar", arriveDate: "2000-01-01", departDate: "2999-01-10", sortOrder: 0 },
@@ -946,7 +879,6 @@ describe("PhaseTravelling desktop layout (spec D)", () => {
       { id: "acc-1", stopId: "stop-1", name: "Rice-field villa", address: "Jl. Raya 1", checkIn: "2000-01-01", checkOut: "2999-01-10", checkInTime: null, checkOutTime: null, confirmation: null, notes: null, lat: -8.5, lng: 115.2 },
     ]);
     costFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
     attachmentFindManyMock.mockResolvedValue([]);
     dayTitleFindManyMock.mockResolvedValue([]);
     buildItineraryMock.mockReturnValue([]);
@@ -972,7 +904,7 @@ describe("PhaseTravelling desktop layout (spec D)", () => {
     ["2000-01-01", "2999-01-10", true],
     ["2026-01-01", "2026-01-10", false],
   ])("desktop Today tile gets allowNearMe = isWithinTrip (%s..%s -> %s)", async (startDate, endDate, within) => {
-    tripFindUniqueMock.mockResolvedValue({ startDate, endDate, homeCurrency: "GBP", chaptersEnabled: true, whatsAroundEnabled: true });
+    tripFindUniqueMock.mockResolvedValue({ startDate, endDate, homeCurrency: "GBP", whatsAroundEnabled: true });
 
     const dom = toDom(await PhaseTravelling({ tripId: "trip-1", layout: "desktop", cover: null }));
 
@@ -1009,21 +941,17 @@ describe("PhaseTravelling desktop layout (spec D)", () => {
   // Nights and Stops left the page header's meta line for the countdown
   // tile's stats row (Feedback cmumctx4r000504l7lkixq9us) — the Travelling
   // tile must carry it too, or they vanish on this Phase.
-  it("puts the Trip-at-a-glance stats row on the countdown tile: Nights, dated Stops, Countries, every Chapter", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-12-04", endDate: "2026-12-14", homeCurrency: "AUD", chaptersEnabled: true });
+  it("puts the Trip-at-a-glance stats row on the countdown tile: Nights, dated Stops, Countries", async () => {
+    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-12-04", endDate: "2026-12-14", homeCurrency: "AUD" });
     stopFindManyMock.mockResolvedValue([
       { id: "stop-1", name: "Ubud", country: "Indonesia", countryCode: "id", lat: -8.5, lng: 115.2, timezone: "Asia/Makassar", arriveDate: "2026-12-04", departDate: "2026-12-09", sortOrder: 0 },
       { id: "stop-2", name: "Tokyo", country: "Japan", countryCode: "jp", lat: 35.6, lng: 139.7, timezone: "Asia/Tokyo", arriveDate: "2026-12-09", departDate: "2026-12-14", sortOrder: 1 },
-    ]);
-    chapterFindManyMock.mockResolvedValue([
-      { id: "c1", name: "Bali", colour: "coral", startDate: "2026-12-04", endDate: "2026-12-09" },
-      { id: "c2", name: "Someday", colour: "sun", startDate: null, endDate: null },
     ]);
     const dom = toDom(await desktop());
     const row = dom.querySelector('[aria-label="Trip at a glance"]');
     expect(row).not.toBeNull();
     const cells = [...row!.querySelectorAll("li")].map((li) => li.textContent);
-    expect(cells).toEqual(["10Nights", "2Stops", "2Countries", "2Chapters"]);
+    expect(cells).toEqual(["10Nights", "2Stops", "2Countries"]);
   });
 
   it("shows the polaroid when the trip has a cover", async () => {
@@ -1063,7 +991,7 @@ describe("PhaseTravelling desktop layout (spec D)", () => {
 describe("PhaseTravelling — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", chaptersEnabled: false });
+    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP" });
     stopFindManyMock.mockResolvedValue([
       { id: "s-hidden", name: "Paris", country: null, countryCode: null, lat: null, lng: null, timezone: "UTC", arriveDate: "2026-01-01", departDate: "2026-01-10", sortOrder: 0 },
     ]);
@@ -1207,7 +1135,6 @@ describe("PhaseTravelling next transport depZone (Task 8 fix round 1)", () => {
     accommodationFindManyMock.mockResolvedValue([]);
     costFindManyMock.mockResolvedValue([]);
     reminderFindManyMock.mockResolvedValue([]);
-    chapterFindManyMock.mockResolvedValue([]);
     attachmentFindManyMock.mockResolvedValue([]);
     dayTitleFindManyMock.mockResolvedValue([]);
     pickDayPlanMock.mockReturnValue(null);
@@ -1239,7 +1166,7 @@ describe("PhaseTravelling next transport depZone (Task 8 fix round 1)", () => {
 
   it("nextTransport carries the Transport's id", async () => {
     const { loadTravellingHome } = await import("@/lib/travelling-home-loader");
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", chaptersEnabled: true });
+    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP" });
     buildItineraryMock.mockReturnValue(
       dayPlanWithDeparture({
         id: "tr-1", mode: "FLIGHT", fromStopId: null, toStopId: null, depPlace: null, arrPlace: null,
@@ -1256,7 +1183,7 @@ describe("PhaseTravelling next transport depZone (Task 8 fix round 1)", () => {
     const { AttachmentLinks } = await import("@/components/trip/attachment-links");
     const { NowNextCard } = await import("@/components/trip/home/now-next-card");
     pinClockInsideStay();
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", chaptersEnabled: true });
+    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP" });
     stopFindManyMock.mockResolvedValue([
       { id: "stop-1", name: "Vienna", country: "Austria", countryCode: "at", lat: 48.2, lng: 16.3, timezone: "Europe/Vienna", arriveDate: "2026-01-01", departDate: "2030-01-01", sortOrder: 0 },
     ]);
@@ -1281,7 +1208,6 @@ describe("PhaseTravelling next transport depZone (Task 8 fix round 1)", () => {
       startDate: "2026-01-01",
       endDate: "2026-01-10",
       homeCurrency: "GBP",
-      chaptersEnabled: true,
       homeTimezone: "Australia/Brisbane",
     });
     buildItineraryMock.mockReturnValue(
@@ -1313,7 +1239,6 @@ describe("PhaseTravelling next transport depZone (Task 8 fix round 1)", () => {
       startDate: "2026-01-01",
       endDate: "2026-01-10",
       homeCurrency: "GBP",
-      chaptersEnabled: true,
       // Home timezone IS set on the Trip, to prove a Stop departure never
       // reads it — only a Home one does.
       homeTimezone: "Australia/Brisbane",
@@ -1354,7 +1279,7 @@ describe("PhaseTravelling next transport depZone (Task 8 fix round 1)", () => {
   it("carries Now / next beside the desktop's next departure fields", async () => {
     pinClockInsideStay();
     const { loadTravellingHome } = await import("@/lib/travelling-home-loader");
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", chaptersEnabled: true });
+    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP" });
     stopFindManyMock.mockResolvedValue([PARIS, LONDON]);
     const train = trainRow(new Date("2026-01-05T18:00:00Z"));
     transportFindManyMock.mockResolvedValue([train]);
@@ -1374,7 +1299,7 @@ describe("PhaseTravelling next transport depZone (Task 8 fix round 1)", () => {
 
   it("names the Stop being left as Where you are on a Changeover morning, nothing in transit, then the arriving Stop", async () => {
     const { loadTravellingHome } = await import("@/lib/travelling-home-loader");
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-12-04", endDate: "2027-01-08", homeCurrency: "AUD", chaptersEnabled: true });
+    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-12-04", endDate: "2027-01-08", homeCurrency: "AUD" });
     stopFindManyMock.mockResolvedValue([PARIS, LONDON]);
     // 07:02 in Paris on 19 Dec.
     transportFindManyMock.mockResolvedValue([trainRow(new Date("2026-12-19T06:02:00Z"))]);
@@ -1428,7 +1353,7 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     pinClockInsideStay();
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", chaptersEnabled: false });
+    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP" });
     stopFindManyMock.mockResolvedValue([MUNICH, VIENNA]);
     itemFindManyMock.mockResolvedValue([]);
     transportFindManyMock.mockResolvedValue([TRAIN]);
@@ -1436,7 +1361,6 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     costFindManyMock.mockResolvedValue([
       { id: "c1", costMinor: 1000, paidMinor: 0, currency: "GBP", rateToHome: null, paidAt: null, dueDate: "2026-01-08", ownerType: "OTHER", ownerId: null, label: "Deposit", category: "OTHER", settlement: null },
     ]);
-    chapterFindManyMock.mockResolvedValue([]);
     attachmentFindManyMock.mockResolvedValue([]);
     dayTitleFindManyMock.mockResolvedValue([]);
     buildItineraryMock.mockReturnValue([]);
@@ -1467,7 +1391,7 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
 
   it("streams Next steps, ideas and What's around behind their own fallbacks", async () => {
     const { HomeSectionSkeleton } = await import("./home-section-skeleton");
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", chaptersEnabled: false, whatsAroundEnabled: true });
+    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", whatsAroundEnabled: true });
     const steps = React.createElement("div", { "data-testid": "next-steps" });
     const tree = await PhaseTravelling({ tripId: "trip-1", nextSteps: steps });
     const boundaries = findAllByType(tree, React.Suspense).filter((b) => (b.props.fallback as { type?: unknown })?.type === HomeSectionSkeleton);
@@ -1567,13 +1491,13 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
   });
 
   it("a no-dates model still renders its EmptyState", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: null, endDate: null, homeCurrency: "GBP", chaptersEnabled: false });
+    tripFindUniqueMock.mockResolvedValue({ startDate: null, endDate: null, homeCurrency: "GBP" });
     const tree = await PhaseTravelling({ tripId: "trip-1" });
     expect(findElementByType(tree, EmptyState)).not.toBeNull();
   });
 
   it("extras that fail behind a Home that never shows them leave no unhandled rejection", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: null, endDate: null, homeCurrency: "GBP", chaptersEnabled: false });
+    tripFindUniqueMock.mockResolvedValue({ startDate: null, endDate: null, homeCurrency: "GBP" });
     extrasOverride.current = () => Promise.reject(new Error("rates down"));
     const unhandled = vi.fn();
     process.on("unhandledRejection", unhandled);
@@ -1694,7 +1618,7 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
   });
 
   it("asks for the Trip's today in the Trip's Home timezone, in both reads", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", chaptersEnabled: false, homeTimezone: "Australia/Brisbane" });
+    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-01-01", endDate: "2026-01-10", homeCurrency: "GBP", homeTimezone: "Australia/Brisbane" });
     tripTodayISOMock.mockClear();
     await phone();
     expect(tripTodayISOMock.mock.calls.length).toBeGreaterThanOrEqual(2);

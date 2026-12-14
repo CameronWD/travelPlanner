@@ -7,7 +7,6 @@ import { buildDayMapModel, buildItemDirections, type DayMapModel } from "@/lib/d
 import { nearbyWishlistItems, dayIdeasWishlist, type NearbyResult, type DayIdeaResult } from "@/lib/nearby";
 import { byHopOrder, effectiveLocalMode, hopStopsById, toHopItem, toPlanTransport } from "@/lib/travel-times/hops";
 import { dayStartHop } from "@/lib/travel-times/day-start";
-import { chapterForDate } from "@/lib/chapters";
 import { titlesByDate } from "@/lib/day-titles";
 import { itemPhotoUrl } from "@/lib/item-photo";
 import { bookingLegLabel, filesForLeg } from "@/lib/booking-files";
@@ -24,9 +23,9 @@ export function dayHeading(dateISO: string, tripStart: string, tripEnd: string):
   return spansYears && dateISO.slice(0, 4) !== tripStart.slice(0, 4) ? formatLongDate(dateISO) : formatDayLabel(dateISO);
 }
 
-export function dayEyebrow(i: { dayNumber: number; totalDays: number; chapterName: string | null; country: string | null; travelDay: boolean }): string {
+export function dayEyebrow(i: { dayNumber: number; totalDays: number; country: string | null; travelDay: boolean }): string {
   const head = `DAY ${i.dayNumber} OF ${i.totalDays}`;
-  const tail = i.travelDay ? "TRAVEL DAY" : (i.chapterName ?? i.country);
+  const tail = i.travelDay ? "TRAVEL DAY" : i.country;
   return tail ? `${head} · ${tail.toUpperCase()}` : head;
 }
 
@@ -163,7 +162,7 @@ export const forecastOpensOn = (dateISO: string) => formatDayLabel(addDays(dateI
 
 interface DayTripRow {
   name: string; startDate: string | null; endDate: string | null; homeCurrency: string;
-  homeName: string | null; homeTimezone: string | null; chaptersEnabled: boolean; whatsAroundEnabled: boolean; roundTrip: boolean;
+  homeName: string | null; homeTimezone: string | null; whatsAroundEnabled: boolean; roundTrip: boolean;
   homeLat: number | null; homeLng: number | null; drivingWindingFactor: number; drivingAvgSpeedKph: number;
 }
 interface DayStopRow {
@@ -205,7 +204,6 @@ interface DayAttachmentRow {
   id: string; filename: string; title: string | null; mime: string; size: number; url: string;
   uploadedById: string; createdAt: Date; targetId: string | null; filedOn?: string;
 }
-interface DayChapterRow { id: string; name: string; colour: string; startDate: string | null; endDate: string | null; sortOrder: number }
 interface DayTitleRow { stopId: string; dayIndex: number; title: string }
 interface DayThingToDoRow { id: string; title: string; category: string; startTime: string | null; endTime: string | null; stopId: string | null }
 
@@ -221,7 +219,6 @@ export interface DayRows {
   accommodations: DayAccommodationRow[];
   wishlist: DayWishlistRow[];
   attachments: DayAttachmentRow[];
-  chapters: DayChapterRow[];
   dayTitles: DayTitleRow[];
   thingsToDo: DayThingToDoRow[];
 }
@@ -237,7 +234,6 @@ export interface DayModel {
   /** The Stop row behind `dayPlan.stop` (the arriving one on a Changeover day); null on a gap day. */
   dayStop: DayStopRow | null;
   dayTitle: { title: string; stopId: string } | null;
-  chapter: DayChapterRow | null;
   dayNumber: number;
   totalDays: number;
   /** The stays that touch the day (checkIn ≤ date ≤ checkOut). */
@@ -405,7 +401,6 @@ export function buildDayModel(rows: DayRows, date: string, opts?: { fromHere: bo
     freeForm,
     dayStop,
     dayTitle: trip.titles.get(date) ?? null,
-    chapter: chapterForDate(date, rows.chapters),
     dayNumber: dayNumberInTrip(date, rows.startDate),
     totalDays: dayNumberInTrip(rows.endDate, rows.startDate),
     accommodations,

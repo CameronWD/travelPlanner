@@ -46,7 +46,7 @@ const MAX_INSETS = 3;
 
 /**
  * The main geographic cluster (largest group of Stops within 1500km of each
- * other — never called a chapter) and the Stops outside it. Pure.
+ * other) and the Stops outside it. Pure.
  */
 function routeMapModel(stops: RouteMapTileStop[]) {
   const clusters = clusterStops(stops);

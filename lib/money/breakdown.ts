@@ -1,9 +1,9 @@
 import type { BudgetResult } from "@/lib/money/budget";
-import { type Hue, LEGACY_TO_HUE } from "@/lib/hues";
+import type { Hue } from "@/lib/hues";
 import { CATEGORIES } from "@/lib/categories";
 import { formatDayLabel } from "@/lib/dates";
 
-export type BreakdownBy = "category" | "place" | "chapter" | "day";
+export type BreakdownBy = "category" | "place" | "day";
 export type MoneyCategoryIcon = "transport" | "accommodation" | "activity" | "food" | "other";
 
 const FIXED: Record<string, { hue: Hue; icon: MoneyCategoryIcon }> = {
@@ -82,11 +82,10 @@ export function categoryHues(labels: readonly string[]): Map<string, Hue> {
   return hues;
 }
 
-export function breakdownOptions({ chapters, days }: { chapters: boolean; days: boolean }): { value: BreakdownBy; label: string }[] {
+export function breakdownOptions({ days }: { days: boolean }): { value: BreakdownBy; label: string }[] {
   return [
     { value: "category", label: "Category" },
     { value: "place", label: "Place" },
-    ...(chapters ? [{ value: "chapter" as const, label: "Chapter" }] : []),
     ...(days ? [{ value: "day" as const, label: "Day" }] : []),
   ];
 }
@@ -101,7 +100,6 @@ export interface BreakdownRow {
   label: string;
   hue: Hue | null;
   icon: MoneyCategoryIcon | null;
-  chapterColour?: string;
   pct: number | null;
   costMinor: number;
   paidMinor: number;
@@ -109,14 +107,14 @@ export interface BreakdownRow {
   missingRate: boolean;
 }
 
-export type BreakdownBudget = Pick<BudgetResult, "grandTotal" | "byCategory" | "byStop" | "byDay" | "byChapter" | "chapterReconciliation">;
+export type BreakdownBudget = Pick<BudgetResult, "grandTotal" | "byCategory" | "byStop" | "byDay">;
 
 const PLACE_RAMP: readonly Hue[] = ["sun", "teal", "coral", "leaf", "lilac", "sky", "pink", "indigo"];
 
 export function rowsFor(
   budget: BreakdownBudget,
   by: BreakdownBy,
-  opts: { stopChapterColour?: ReadonlyMap<string, string>; missingRateCategories?: ReadonlySet<string> } = {},
+  opts: { missingRateCategories?: ReadonlySet<string> } = {},
 ): BreakdownRow[] {
   const total = budget.grandTotal.costTotalMinor;
   const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
@@ -142,33 +140,9 @@ export function rowsFor(
     }
     case "place":
       return budget.byStop.map((s, i) => {
-        const chapterColour = s.stopId ? opts.stopChapterColour?.get(s.stopId) : undefined;
-        const hue: Hue = s.stopId == null ? "stone" : chapterColour ? (LEGACY_TO_HUE[chapterColour] ?? "stone") : PLACE_RAMP[i % PLACE_RAMP.length];
+        const hue: Hue = s.stopId == null ? "stone" : PLACE_RAMP[i % PLACE_RAMP.length];
         return { ...base, key: `stop:${s.stopId ?? "tripwide"}`, label: s.stopName, hue, pct: pct(s.costTotalMinor), costMinor: s.costTotalMinor, paidMinor: s.paidTotalMinor };
       });
-    case "chapter": {
-      const rows: BreakdownRow[] = budget.byChapter.map((c) => ({
-        ...base,
-        key: `ch:${c.chapterId}`,
-        label: c.chapterName,
-        hue: LEGACY_TO_HUE[c.colour] ?? "stone",
-        chapterColour: c.colour,
-        pct: pct(c.costTotalMinor),
-        costMinor: c.costTotalMinor,
-        paidMinor: c.paidTotalMinor,
-      }));
-      const rec = budget.chapterReconciliation;
-      for (const [key, label, v] of [
-        ["ungrouped", "Ungrouped", rec.ungrouped],
-        ["between", "Between legs", rec.betweenLegs],
-        ["other", "Other costs", rec.otherCosts],
-      ] as const) {
-        if (v.costTotalMinor > 0 || v.paidTotalMinor > 0) {
-          rows.push({ ...base, key: `rec:${key}`, label, hue: null, muted: true, pct: pct(v.costTotalMinor), costMinor: v.costTotalMinor, paidMinor: v.paidTotalMinor });
-        }
-      }
-      return rows;
-    }
     case "day":
       return budget.byDay
         .filter((d) => d.costTotalMinor > 0 || d.paidTotalMinor > 0)

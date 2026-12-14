@@ -19,7 +19,7 @@ const today = todayISOInZone(TZ);
 const D = (n: number) => addDays(today, n);
 const TRIP: HomeTripInput = {
   id: TRIP_ID, startDate: D(3), endDate: D(10), homeCurrency: "EUR", drivingWindingFactor: 1.3, drivingAvgSpeedKph: 80,
-  homeName: null, homeLat: null, homeLng: null, homeCountryCode: null, homeTimezone: null, roundTrip: false, chaptersEnabled: false,
+  homeName: null, homeLat: null, homeLng: null, homeCountryCode: null, homeTimezone: null, roundTrip: false,
 };
 
 function statements(): string[] {
