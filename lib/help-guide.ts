@@ -51,7 +51,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   {
     id: "trip-shape",
     title: "The shape of your trip",
-    blurb: "Places, where you set off from, and the optional coloured bands.",
+    blurb: "Places, and where you set off from.",
     group: "everyday",
   },
   {

@@ -77,7 +77,7 @@ any date arithmetic getting in your way.
 Reorder with drag, or the **Move up** / **Move down** actions on each Stop card.
 
 > A Stop is a place you are *based*, not everywhere you go. Day trips are things to do
-> (Step 8), not Stops.
+> (Step 9), not Stops.
 
 ---
 
@@ -159,7 +159,7 @@ Add a leg for each movement. Each Transport carries:
 | **Departure time** / **Arrival time** | timezone-aware |
 | **Booking reference / number** | e.g. flight number |
 | **Notes**, **Attachments** | tickets, confirmations |
-| **Cost** | see Step 9 |
+| **Cost** | see Step 10 |
 
 Don't forget the **bookends**: the outbound leg (Home base → first Stop) and, on a round
 trip, the return leg (last Stop → Home base). Add these from the Home base cards at the
