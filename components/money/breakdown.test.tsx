@@ -27,7 +27,7 @@ const SEGS: BarSegment[] = [
   { key: "cat:Transport", hue: "sun", fraction: 0.9 },
   { key: "cat:Other", hue: "lilac", fraction: 0.1 },
 ];
-const base = { by: "category" as const, options: OPTIONS, rows: ROWS, segments: SEGS, homeCurrency: "AUD", showPaid: true };
+const base = { by: "category" as const, options: OPTIONS, rows: ROWS, segments: SEGS, homeCurrency: "AUD" };
 
 beforeEach(() => {
   replace.mockClear();
@@ -54,11 +54,6 @@ describe("Where it goes (MONEY.md §5)", () => {
     const other = screen.getByRole("listitem", { name: "Other" });
     expect(within(other).getByText("No rate")).toHaveClass("bg-sun", "whitespace-nowrap", "shrink-0");
     expect(within(other).queryByText(/paid/)).toBeNull();
-  });
-
-  it("hides paid on a fork", () => {
-    render(<BreakdownCard {...base} showPaid={false} />);
-    expect(screen.queryByText("$5,178 paid")).toBeNull();
   });
 
   it("the stacked bar is decorative and sized by fraction; Day has no bar", async () => {

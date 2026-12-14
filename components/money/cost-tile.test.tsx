@@ -10,7 +10,7 @@ const totals = {
   beforePaidMinor: 934000,
   onTripPaidMinor: 0,
 };
-const base = { tripId: "t1", homeCurrency: "AUD", totals, paidSoFarMinor: 934000, nights: 35, memberCount: 2, showPaid: true };
+const base = { tripId: "t1", homeCurrency: "AUD", totals, paidSoFarMinor: 934000, nights: 35, memberCount: 2 };
 
 describe("CostTile (MONEY.md §3)", () => {
   // The count-up (M2) and paid-bar fill/labels (M3) only play once per
@@ -75,14 +75,6 @@ describe("CostTile (MONEY.md §3)", () => {
     render(<CostTile {...base} paidSoFarMinor={1482040} />);
     expect(screen.getByText("All paid")).toBeInTheDocument();
     expect(screen.queryByText(/to go/)).toBeNull();
-  });
-
-  it("on a fork: no bar, no paid lines, and the variant sentence", () => {
-    render(<CostTile {...base} showPaid={false} />);
-    expect(screen.queryByRole("progressbar")).toBeNull();
-    expect(screen.queryByText(/paid$/)).toBeNull();
-    expect(screen.queryByText("Spend money")).toBeNull();
-    expect(screen.getByText(/Paid tracking lives on the real plan/)).toBeInTheDocument();
   });
 
   it("a JPY trip shows no cents span", () => {

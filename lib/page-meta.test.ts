@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { filesMeta, activityMeta, comparePlansMeta } from "./page-meta";
+import { filesMeta, activityMeta } from "./page-meta";
 
 describe("page meta lines (AUDIT.md §2)", () => {
   it("files", () => {
@@ -12,9 +12,5 @@ describe("page meta lines (AUDIT.md §2)", () => {
     expect(activityMeta(1)).toBe("1 change");
     expect(activityMeta(42)).toBe("42 changes");
     expect(activityMeta(100)).toBe("Last 100 changes");
-  });
-  it("compare counts plans, real plan included", () => {
-    expect(comparePlansMeta(1)).toBeNull();
-    expect(comparePlansMeta(3)).toBe("3 plans");
   });
 });

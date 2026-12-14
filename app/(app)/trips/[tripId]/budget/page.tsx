@@ -362,7 +362,6 @@ export default async function BudgetPage({
           paidSoFarMinor={spend.paidSoFarMinor}
           nights={nights}
           memberCount={members.length}
-          showPaid
         />
         <SplitWithPill slug={slug} members={members} className={cn("md:hidden justify-self-start", liftRates && "max-lg:order-[-2]")} />
         <div className={cn(SPAN.right, liftRates && "max-lg:contents")}>
@@ -404,7 +403,6 @@ export default async function BudgetPage({
           rows={rows}
           segments={segments}
           homeCurrency={homeCurrency}
-          showPaid
         />
       </div>
     </div>

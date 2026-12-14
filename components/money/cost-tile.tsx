@@ -15,7 +15,6 @@ export function CostTile({
   paidSoFarMinor,
   nights,
   memberCount,
-  showPaid,
   className,
   style,
 }: {
@@ -25,7 +24,6 @@ export function CostTile({
   paidSoFarMinor: number;
   nights: number;
   memberCount: number;
-  showPaid: boolean;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -76,11 +74,9 @@ export function CostTile({
               <dd className="font-display text-title font-extrabold tabular-nums tracking-[-0.03em] lg:text-page">
                 {formatMoneyWhole(totals.beforeTotalMinor, homeCurrency)}
               </dd>
-              {showPaid ? (
-                <dd className="text-meta font-semibold">
-                  <span className="text-teal-text">{formatMoneyWhole(totals.beforePaidMinor, homeCurrency)} paid</span>
-                </dd>
-              ) : null}
+              <dd className="text-meta font-semibold">
+                <span className="text-teal-text">{formatMoneyWhole(totals.beforePaidMinor, homeCurrency)} paid</span>
+              </dd>
             </div>
             <div className="flex min-w-0 flex-col gap-0.5 px-3.5 py-2.5 first:border-r-2 first:border-border">
               <dt className="whitespace-nowrap text-label text-muted-foreground">
@@ -89,26 +85,18 @@ export function CostTile({
               <dd className="font-display text-title font-extrabold tabular-nums tracking-[-0.03em] lg:text-page">
                 {formatMoneyWhole(totals.onTripTotalMinor, homeCurrency)}
               </dd>
-              {showPaid ? (
-                <dd className="text-meta font-semibold">
-                  {totals.onTripPaidMinor > 0 ? (
-                    <span className="text-teal-text">{formatMoneyWhole(totals.onTripPaidMinor, homeCurrency)} paid</span>
-                  ) : (
-                    <span className="text-muted-foreground">Spend money</span>
-                  )}
-                </dd>
-              ) : null}
+              <dd className="text-meta font-semibold">
+                {totals.onTripPaidMinor > 0 ? (
+                  <span className="text-teal-text">{formatMoneyWhole(totals.onTripPaidMinor, homeCurrency)} paid</span>
+                ) : (
+                  <span className="text-muted-foreground">Spend money</span>
+                )}
+              </dd>
             </div>
           </dl>
 
           <div className="[grid-area:bar] @min-[720px]:self-end">
-            {showPaid ? (
-              <PaidBar paidMinor={paidSoFarMinor} totalMinor={total} currency={homeCurrency} tripId={tripId} />
-            ) : (
-              <p className="text-body font-semibold text-on-accent-muted">
-                Paid tracking lives on the real plan. This shows the variant’s costs only.
-              </p>
-            )}
+            <PaidBar paidMinor={paidSoFarMinor} totalMinor={total} currency={homeCurrency} tripId={tripId} />
           </div>
         </div>
       </MoneyEntrance>
