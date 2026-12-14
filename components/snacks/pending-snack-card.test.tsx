@@ -67,6 +67,11 @@ describe("PendingSnackCard", () => {
     expect(container.querySelector("img")?.getAttribute("src")).toMatch(/^blob:/);
   });
 
+  it("shows no picture for a photo the phone can't read", () => {
+    const { container } = renderCard({ ...ITEM, photo: { ...ITEM.photo!, file: new Blob([]), small: null } });
+    expect(container.querySelector("img")).toBeNull();
+  });
+
   it("says Couldn't send when the server refused it, with the reason", () => {
     renderCard({ ...ITEM, status: "failed", error: "You're no longer on this trip." });
     expect(screen.getByText("Couldn't send")).toBeInTheDocument();

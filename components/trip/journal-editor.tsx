@@ -20,6 +20,9 @@ import { compressImage, compressJournalSmall, oversizeUploadMessage } from "@/li
 import { JOURNAL_NOTE_MAX, journalBodyExceedsLimit } from "@/lib/journal-window";
 import { newClientId } from "@/lib/outbox/client-id";
 import { waitingJournal, type JournalOutboxItem } from "@/lib/outbox/merge-journal";
+import { PhotoNotKeptError } from "@/lib/outbox/store";
+import { photoUnreadable, type OutboxPhoto } from "@/lib/outbox/types";
+import { PHOTO_NOT_KEPT } from "@/components/snacks/snack-offline";
 import type { AttachmentView } from "@/components/trip/attachment-list";
 import { JournalPolaroid } from "@/components/trip/journal-polaroid";
 import { toastRejected } from "@/components/ui/action-failure";
@@ -140,6 +143,25 @@ function HiddenSwitch({
       <FormError>{error ?? undefined}</FormError>
     </div>
   );
+}
+
+async function readyPhoto(file: File): Promise<OutboxPhoto | string> {
+  let compressed: File;
+  let small: File | null;
+  try {
+    [compressed, small] = await Promise.all([compressImage(file), compressJournalSmall(file)]);
+  } catch {
+    return "Couldn’t get that photo ready. Try again.";
+  }
+  const oversize = oversizeUploadMessage(compressed);
+  if (oversize) return oversize;
+  return {
+    id: newClientId(),
+    file: compressed,
+    small: small && !oversizeUploadMessage(compressed, small) ? small : null,
+    name: compressed.name,
+    type: compressed.type,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -473,21 +495,13 @@ function DraftEntry({
     if (!file) return;
     setError(null);
     setPosting(true);
-    let compressed: File;
-    let small: File | null;
-    try {
-      [compressed, small] = await Promise.all([compressImage(file), compressJournalSmall(file)]);
-    } catch {
-      setError("Couldn’t get that photo ready. Try again.");
+    const photo = await readyPhoto(file);
+    if (typeof photo === "string") {
+      setError(photo);
       setPosting(false);
       return;
     }
     try {
-      const oversize = oversizeUploadMessage(compressed);
-      if (oversize) {
-        setError(oversize);
-        return;
-      }
       await outbox.enqueue({
         kind: "journal",
         id: newClientId(),
@@ -501,18 +515,12 @@ function DraftEntry({
         date,
         caption,
         hiddenFromShares: hidden,
-        photo: {
-          id: newClientId(),
-          file: compressed,
-          small: small && !oversizeUploadMessage(compressed, small) ? small : null,
-          name: compressed.name,
-          type: compressed.type,
-        },
+        photo,
       });
       reset();
       onPosted?.();
-    } catch {
-      setError("Couldn’t keep that on this phone. Try again.");
+    } catch (e) {
+      setError(e instanceof PhotoNotKeptError ? PHOTO_NOT_KEPT : "Couldn’t keep that on this phone. Try again.");
     } finally {
       setPosting(false);
     }
@@ -631,6 +639,8 @@ function WaitingEntry({
       : new Blob([item.photo.file], { type: item.photo.type }),
   );
   const src = useObjectUrl(blob);
+  const unreadable = photoUnreadable(item);
+  const pickId = React.useId();
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const locked = item.status === "sending" || item.status === "sent";
@@ -665,6 +675,24 @@ function WaitingEntry({
     }
   }
 
+  async function handleRepick(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = e.target.files?.[0];
+    e.target.value = "";
+    if (!picked) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const photo = await readyPhoto(picked);
+      if (typeof photo === "string") return setError(photo);
+      await outbox.update({ ...item, photo });
+      if (item.status === "failed") await outbox.retry(item.id);
+    } catch (err) {
+      setError(err instanceof PhotoNotKeptError ? PHOTO_NOT_KEPT : "Couldn’t save that photo. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleDiscard() {
     const confirmed = await confirm({
       title: "Discard this entry?",
@@ -688,7 +716,7 @@ function WaitingEntry({
         dateLabel={dateLabel}
         status={edit ? <CaptionStatus length={edit.caption.length} /> : null}
         photo={
-          src ? (
+          src && !unreadable ? (
             <JournalPolaroid
               src={src}
               alt="Your photo"
@@ -708,7 +736,37 @@ function WaitingEntry({
           ) : null
         }
       >
-        {edit ? (
+        {unreadable ? (
+          <>
+            {item.caption ? (
+              <p className="whitespace-pre-wrap break-words text-body font-semibold leading-relaxed text-foreground text-pretty">
+                {item.caption}
+              </p>
+            ) : null}
+            <FormError>{item.error ?? undefined}</FormError>
+            <FormError>{error ?? undefined}</FormError>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                id={pickId}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                className="peer sr-only"
+                onChange={handleRepick}
+                disabled={busy || locked}
+              />
+              <label
+                htmlFor={pickId}
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-border-soft px-4 text-body font-semibold text-muted-foreground transition-colors hover:border-border hover:text-foreground peer-focus-visible:outline-[3px] peer-focus-visible:outline-ring peer-disabled:pointer-events-none peer-disabled:opacity-45"
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                <span>Choose the photo again</span>
+              </label>
+              <Button variant="ghost" size="sm" onClick={handleDiscard} disabled={busy || locked}>
+                Discard
+              </Button>
+            </div>
+          </>
+        ) : edit ? (
           <>
             <CaptionField value={edit.caption} onChange={(caption) => onEditChange({ ...edit, caption })} />
             <HiddenSwitch

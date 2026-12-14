@@ -4,6 +4,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { SnackView } from "@/lib/snacks";
 import type { OutboxItem } from "@/lib/outbox/types";
 import { CLIENT_ID } from "@/lib/outbox/client-id";
+import { UNREADABLE_PHOTO } from "@/lib/outbox/types";
+import { PhotoNotKeptError } from "@/lib/outbox/store";
 
 const outbox = vi.hoisted(() => ({
   userId: "u1",
@@ -187,6 +189,50 @@ describe("SnackFormSheet", () => {
     await user.click(screen.getByRole("button", { name: "Add snack" }));
     expect(await screen.findByText("Couldn't save this on your phone. Try again.")).toBeInTheDocument();
     expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("says the photo didn't save and keeps the sheet open", async () => {
+    outbox.enqueue.mockRejectedValueOnce(new PhotoNotKeptError());
+    const user = userEvent.setup();
+    const { onOpenChange } = renderAdd();
+    await user.upload(screen.getByLabelText("Choose a photo"), photoFile());
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Pretzel");
+    await user.click(screen.getByRole("button", { name: "Add snack" }));
+    expect(await screen.findByText("That photo didn’t save on this phone. Pick it again.")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  describe("a waiting Snack whose photo can't be read", () => {
+    const unreadable: SnackItem = {
+      ...WAITING,
+      status: "failed",
+      error: UNREADABLE_PHOTO,
+      photo: { ...WAITING.photo!, file: new Blob([]), small: null },
+    };
+
+    it("is saved without it", async () => {
+      outbox.items = [unreadable];
+      const user = userEvent.setup();
+      const { onOpenChange } = renderAdd({ pending: unreadable });
+      expect(document.querySelector("img")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(outbox.update).toHaveBeenCalledWith(expect.objectContaining({ id: unreadable.id, photo: null }));
+      expect(outbox.retry).toHaveBeenCalledWith(unreadable.id);
+    });
+
+    it("takes a new one", async () => {
+      outbox.items = [unreadable];
+      const user = userEvent.setup();
+      const { onOpenChange } = renderAdd({ pending: unreadable });
+      await user.upload(screen.getByLabelText("Choose a photo"), photoFile());
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      const saved = outbox.update.mock.calls[0][0] as SnackItem;
+      expect(saved.photo?.id).not.toBe(unreadable.photo!.id);
+      expect(saved.photo!.file.size).toBeGreaterThan(0);
+      expect(outbox.retry).toHaveBeenCalledWith(unreadable.id);
+    });
   });
 
   it("keeps the sheet open when the photo is too big to send", async () => {

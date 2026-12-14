@@ -8,6 +8,8 @@ const MESSAGES: Record<SnackOfflineAction, string> = {
 
 export const NOT_KEPT_ON_PHONE = "Couldn't save this on your phone. Try again.";
 
+export const PHOTO_NOT_KEPT = "That photo didn’t save on this phone. Pick it again.";
+
 export function snackOfflineMessage(action: SnackOfflineAction): string | null {
   return navigator.onLine ? null : MESSAGES[action];
 }

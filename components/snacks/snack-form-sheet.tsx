@@ -21,10 +21,11 @@ import { formatLongDate } from "@/lib/dates";
 import { compressImage, compressJournalSmall, oversizeUploadMessage } from "@/lib/image-compress";
 import type { FieldErrors } from "@/lib/action-result";
 import type { SnackStopOption, SnackView } from "@/lib/snacks";
-import { NOT_KEPT_ON_PHONE, snackOfflineMessage } from "@/components/snacks/snack-offline";
+import { NOT_KEPT_ON_PHONE, PHOTO_NOT_KEPT, snackOfflineMessage } from "@/components/snacks/snack-offline";
 import { SNACK_NAME_MAX, SNACK_WHERE_MAX } from "@/lib/snack-limits";
 import { newClientId } from "@/lib/outbox/client-id";
-import type { OutboxItem, OutboxPhoto } from "@/lib/outbox/types";
+import { photoUnreadable, type OutboxItem, type OutboxPhoto } from "@/lib/outbox/types";
+import { PhotoNotKeptError } from "@/lib/outbox/store";
 import { deleteSnack, updateSnack } from "@/server/actions/snacks";
 import { deleteAttachment, uploadAttachment } from "@/server/actions/attachments";
 
@@ -193,7 +194,7 @@ function SnackForm({
   function keep() {
     setNotice(null);
     startSaving(async () => {
-      let photo = removePhoto ? null : (live?.photo ?? null);
+      let photo = removePhoto || (live && photoUnreadable(live)) ? null : (live?.photo ?? null);
       if (file) {
         const made = await outboxPhoto(file);
         if (typeof made === "string") return setNotice(made);
@@ -222,8 +223,8 @@ function SnackForm({
             ...fields,
           });
         }
-      } catch {
-        return setNotice(NOT_KEPT_ON_PHONE);
+      } catch (e) {
+        return setNotice(e instanceof PhotoNotKeptError ? PHOTO_NOT_KEPT : NOT_KEPT_ON_PHONE);
       }
       onDone();
     });
@@ -272,7 +273,7 @@ function SnackForm({
   }
 
   const shownPhoto = previewUrl ?? (snack?.photo && !removePhoto ? snack.photo.smallUrl : null);
-  const waitingPhoto = !previewUrl && !removePhoto && live?.photo ? (live.photo.small ?? live.photo.file) : null;
+  const waitingPhoto = !previewUrl && !removePhoto && live?.photo && !photoUnreadable(live) ? (live.photo.small ?? live.photo.file) : null;
   const hasPhoto = Boolean(shownPhoto || waitingPhoto);
   const shownStop = stopId ?? stopOptions.find((s) => s.isDefault)?.id ?? "";
   const fieldError = (key: string) => errors[key]?.[0];

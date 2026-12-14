@@ -13,7 +13,7 @@ import { useOutbox } from "@/components/outbox/outbox-context";
 import { SnackPhotoPlaceholder, photoFrame } from "@/components/snacks/snack-photo-placeholder";
 import { SnackFormSheet } from "@/components/snacks/snack-form-sheet";
 import { VerdictArea } from "@/components/snacks/snack-card";
-import type { OutboxItem } from "@/lib/outbox/types";
+import { photoUnreadable, type OutboxItem } from "@/lib/outbox/types";
 import type { SnackStopOption } from "@/lib/snacks";
 
 export function PendingSnackCard({
@@ -63,7 +63,7 @@ export function PendingSnackCard({
     <article data-snack data-snack-waiting className="flex min-w-0 flex-col gap-3 rounded-md border-2 border-border bg-card p-3">
       {dialog}
       <div className="flex min-w-0 items-start gap-3">
-        {photo ? (
+        {photo && !photoUnreadable(item) ? (
           <BlobImage blob={photo.small ?? photo.file} className={`${photoFrame(false)} object-cover`} />
         ) : (
           <SnackPhotoPlaceholder tile={false} />

@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import type * as React from "react";
 import { createMemoryOutboxStore, type OutboxStore } from "@/lib/outbox/store";
 import { CLIENT_ID } from "@/lib/outbox/client-id";
+import { UNREADABLE_PHOTO } from "@/lib/outbox/types";
+import { PhotoNotKeptError } from "@/lib/outbox/store";
 import type { OutboxItem, SendResult } from "@/lib/outbox/types";
 import { OutboxProvider } from "@/components/outbox/outbox-provider";
 
@@ -221,6 +223,15 @@ describe("JournalEditor", () => {
       expect(screen.getByRole("button", { name: "Post" })).toBeEnabled();
     });
 
+    it("a new entry whose photo didn't save says so", async () => {
+      const user = userEvent.setup();
+      store = { ...createMemoryOutboxStore(), put: vi.fn().mockRejectedValue(new PhotoNotKeptError()) };
+      const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+      await pick(container, user);
+      await user.click(screen.getByRole("button", { name: "Post" }));
+      expect(await screen.findByText("That photo didn’t save on this phone. Pick it again.")).toBeInTheDocument();
+    });
+
     it("holds Post, the caption, the switch and the picker while it posts", async () => {
       const user = userEvent.setup();
       let finish!: (f: File) => void;
@@ -374,6 +385,82 @@ describe("JournalEditor", () => {
       const polaroid = container.querySelector('[data-slot="journal-polaroid"]') as HTMLElement;
       await user.click(within(polaroid).getByRole("button", { name: "Edit your waiting entry" }));
       expect(screen.queryByRole("textbox")).toBeNull();
+    });
+
+    describe("whose photo can't be read", () => {
+      const unreadable = (overrides: Partial<Extract<OutboxItem, { kind: "journal" }>> = {}) =>
+        waitingItem({
+          status: "failed",
+          error: UNREADABLE_PHOTO,
+          caption: "Bus pillow",
+          hiddenFromShares: true,
+          photo: { id: "cphoto0000000000000000001", file: new Blob([]), small: null, name: "a.jpg", type: "image/jpeg" },
+          ...overrides,
+        });
+      const repick = (container: HTMLElement, user: ReturnType<typeof userEvent.setup>) =>
+        user.upload(fileInput(container), new File([new Uint8Array(10)], "new.jpg", { type: "image/jpeg" }));
+
+      it("offers to pick it again", async () => {
+        await store.put(unreadable());
+        render(<JournalEditor {...DRAFT_PROPS} />);
+        expect(await screen.findByText("This phone can’t read the photo any more.")).toBeInTheDocument();
+        expect(screen.getByLabelText("Choose the photo again")).toBeInTheDocument();
+        expect(screen.getByText("Bus pillow")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+        expect(screen.queryByRole("img")).toBeNull();
+      });
+
+      it("picking again keeps the caption and the off-Share-links setting, and sends it", async () => {
+        const user = userEvent.setup();
+        const item = unreadable();
+        await store.put(item);
+        const put = vi.spyOn(store, "put");
+        const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+        await screen.findByLabelText("Choose the photo again");
+        await repick(container, user);
+
+        await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+        const written = put.mock.calls.map(([i]) => i);
+        expect(written[0]).toMatchObject({ id: item.id, caption: "Bus pillow", hiddenFromShares: true, status: "failed" });
+        const photo = (written[0] as typeof item & { kind: "journal" }).photo;
+        expect(photo.id).not.toBe("cphoto0000000000000000001");
+        expect(photo.file.size).toBeGreaterThan(0);
+        expect(written[1]).toMatchObject({ id: item.id, status: "waiting", error: null });
+      });
+
+      it("a re-picked photo that didn't save says so", async () => {
+        const user = userEvent.setup();
+        await store.put(unreadable());
+        store.put = vi.fn().mockRejectedValue(new PhotoNotKeptError());
+        const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+        await screen.findByLabelText("Choose the photo again");
+        await repick(container, user);
+        expect(await screen.findByText("That photo didn’t save on this phone. Pick it again.")).toBeInTheDocument();
+        expect(store.put).toHaveBeenCalledTimes(1);
+        expect(send).not.toHaveBeenCalled();
+      });
+
+      it("a re-picked photo too big to upload is not saved", async () => {
+        const user = userEvent.setup();
+        await store.put(unreadable());
+        const put = vi.spyOn(store, "put");
+        vi.mocked(compressImage).mockResolvedValueOnce(new File([new Uint8Array(5 * 1024 * 1024)], "big.jpg", { type: "image/webp" }));
+        const { container } = render(<JournalEditor {...DRAFT_PROPS} />);
+        await screen.findByLabelText("Choose the photo again");
+        await repick(container, user);
+        expect(await screen.findByText(/~4 MB/)).toBeInTheDocument();
+        expect(put).not.toHaveBeenCalled();
+      });
+
+      it("can be discarded", async () => {
+        const user = userEvent.setup();
+        const item = unreadable();
+        await store.put(item);
+        render(<JournalEditor {...DRAFT_PROPS} />);
+        await user.click(await screen.findByRole("button", { name: "Discard" }));
+        await user.click(within(await screen.findByRole("dialog", { name: "Discard this entry?" })).getByRole("button", { name: "Discard" }));
+        await waitFor(async () => expect(await stored()).toEqual([]));
+      });
     });
 
     it("shows why the server refused it", async () => {

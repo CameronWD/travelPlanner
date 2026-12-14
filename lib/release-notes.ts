@@ -27,6 +27,10 @@ export interface ReleaseNote {
 /** Newest first. Add new notes at the top. */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    publishedAt: "2026-12-14T12:00:00Z",
+    text: "The Outbox no longer gets stuck behind a photo your phone can't read: it says so, lets you pick it again, and sends the rest. Thanks Cam.",
+  },
+  {
     publishedAt: "2026-11-25T05:00:00Z",
     text: "Shared links have one route list, with Home at each end, and Stops that stay open when you open another.",
   },
