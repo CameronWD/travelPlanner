@@ -124,6 +124,7 @@ describe("OutboxSheet", () => {
 
   it("offers no Try now when the app is out of date", async () => {
     await mount([items[0]]);
+    expect(screen.getByRole("button", { name: "Try now" })).toBeInTheDocument();
     act(() => markAppStale());
     expect(screen.queryByRole("button", { name: "Try now" })).toBeNull();
   });
@@ -150,22 +151,28 @@ describe("OutboxSheet", () => {
   });
 
   it("confirming Discard on an item that started sending meanwhile leaves it", async () => {
-    Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });
+    const original = Object.getOwnPropertyDescriptor(navigator, "onLine");
     const unhandled = vi.fn();
     process.on("unhandledRejection", unhandled);
-    const waiting = items[0];
-    await mount([waiting]);
-    Object.defineProperty(navigator, "onLine", { configurable: true, get: () => true });
-    await userEvent.click(within(within(screen.getByRole("dialog")).getAllByRole("listitem")[0]).getByRole("button", { name: "Discard" }));
-    const confirm = await screen.findByRole("button", { name: "Discard it" });
-    await store.put({ ...waiting, status: "sending" } as OutboxItem);
-    await userEvent.click(confirm);
-    await act(async () => {});
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    process.off("unhandledRejection", unhandled);
-    expect(unhandled).not.toHaveBeenCalled();
-    expect((await store.listFor("u1", "t1")).map((i) => i.id)).toEqual(["s1"]);
-    expect(within(screen.getByRole("dialog")).getAllByRole("listitem")).toHaveLength(1);
+    try {
+      Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });
+      const waiting = items[0];
+      await mount([waiting]);
+      Object.defineProperty(navigator, "onLine", { configurable: true, get: () => true });
+      await userEvent.click(within(within(screen.getByRole("dialog")).getAllByRole("listitem")[0]).getByRole("button", { name: "Discard" }));
+      const confirm = await screen.findByRole("button", { name: "Discard it" });
+      await store.put({ ...waiting, status: "sending" } as OutboxItem);
+      await userEvent.click(confirm);
+      await act(async () => {});
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(unhandled).not.toHaveBeenCalled();
+      expect((await store.listFor("u1", "t1")).map((i) => i.id)).toEqual(["s1"]);
+      expect(within(screen.getByRole("dialog")).getAllByRole("listitem")).toHaveLength(1);
+    } finally {
+      process.off("unhandledRejection", unhandled);
+      if (original) Object.defineProperty(navigator, "onLine", original);
+      else delete (navigator as { onLine?: boolean }).onLine;
+    }
   });
 
   it("an item being sent offers no Discard", async () => {
