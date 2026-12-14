@@ -1,0 +1,177 @@
+import { byCreatedAt, PhotoNotKeptError, type OutboxStore } from "@/lib/outbox/store";
+import { UNREADABLE_PHOTO, type OutboxItem, type OutboxPhoto } from "@/lib/outbox/types";
+
+export const PHOTO_READ_TIMEOUT_MS = 5_000;
+
+export interface StoredPhoto {
+  id: string;
+  bytes: ArrayBuffer;
+  small: ArrayBuffer | null;
+}
+
+// An item's record. New shape: `photo` is `{ id, name, type } | null`. Legacy shape: `photo` is an OutboxPhoto (it has `file`).
+export type StoredItem = Record<string, unknown> & { id: string; userId: string; tripId: string };
+
+export type BackendOp =
+  | { op: "putItem"; record: StoredItem }
+  | { op: "deleteItem"; id: string }
+  | { op: "putPhoto"; photo: StoredPhoto }
+  | { op: "deletePhoto"; id: string };
+
+export interface OutboxBackend {
+  list(userId: string, tripId: string): Promise<StoredItem[]>;
+  getItem(id: string): Promise<StoredItem | undefined>;
+  getPhoto(id: string): Promise<StoredPhoto | undefined>;
+  commit(ops: BackendOp[]): Promise<void>;
+}
+
+type PhotoRef = { id: string; name: string; type: string };
+type Blobs = { file: Blob; small: Blob | null };
+type LegacyRead = { file: ArrayBuffer; small: ArrayBuffer | null } | "unreadable" | "gave up";
+
+function storedPhoto(record: StoredItem | undefined): PhotoRef | OutboxPhoto | null {
+  return (record?.photo as PhotoRef | OutboxPhoto | null | undefined) ?? null;
+}
+
+function isLegacy(photo: PhotoRef | OutboxPhoto): photo is OutboxPhoto {
+  return "file" in photo;
+}
+
+function refOf({ id, name, type }: PhotoRef): PhotoRef {
+  return { id, name, type };
+}
+
+function toRecord(item: OutboxItem): StoredItem {
+  if (item.kind === "verdict") return { ...item };
+  return { ...item, photo: item.photo && refOf(item.photo) };
+}
+
+function toItem(record: StoredItem, photo?: OutboxPhoto): OutboxItem {
+  return (photo ? { ...record, photo } : { ...record }) as unknown as OutboxItem;
+}
+
+function blobsFrom(bytes: ArrayBuffer, small: ArrayBuffer | null, type: string): Blobs {
+  return { file: new Blob([bytes], { type }), small: small && new Blob([small], { type: "image/webp" }) };
+}
+
+function emptyBlobs(type: string): Blobs {
+  return { file: new Blob([], { type }), small: null };
+}
+
+async function readLegacy(photo: OutboxPhoto): Promise<LegacyRead> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const gaveUp = new Promise<LegacyRead>((resolve) => {
+    timer = setTimeout(() => resolve("gave up"), PHOTO_READ_TIMEOUT_MS);
+  });
+  const reads = Promise.all([photo.file.arrayBuffer(), photo.small ? photo.small.arrayBuffer() : null]).then(
+    ([file, small]): LegacyRead => ({ file, small }),
+    (): LegacyRead => "unreadable",
+  );
+  try {
+    return await Promise.race([reads, gaveUp]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function createOutboxStore(backend: OutboxBackend): OutboxStore {
+  const cache = new Map<string, Blobs>();
+  const gaveUp = new Map<string, string>();
+
+  const remember = (id: string, blobs: Blobs): Blobs => {
+    if (!cache.has(id)) cache.set(id, blobs);
+    return cache.get(id)!;
+  };
+
+  const blobsFor = async ({ id, type }: PhotoRef): Promise<Blobs> => {
+    const cached = cache.get(id);
+    if (cached) return cached;
+    const stored = await backend.getPhoto(id);
+    return remember(id, stored ? blobsFrom(stored.bytes, stored.small, type) : emptyBlobs(type));
+  };
+
+  const unreadableView = (record: StoredItem, photo: PhotoRef): OutboxItem =>
+    toItem({ ...record, status: "failed", error: UNREADABLE_PHOTO }, { ...refOf(photo), ...emptyBlobs(photo.type) });
+
+  const convert = async (record: StoredItem, photo: OutboxPhoto): Promise<OutboxItem> => {
+    const read = await readLegacy(photo);
+    if (read === "gave up") {
+      gaveUp.set(record.id, photo.id);
+      return unreadableView(record, photo);
+    }
+    const ref = refOf(photo);
+    if (read === "unreadable") {
+      const converted = record.status === "failed" ? { ...record, photo: ref } : { ...record, status: "failed", error: UNREADABLE_PHOTO, photo: ref };
+      await backend.commit([{ op: "putItem", record: converted }]);
+      return toItem(converted, { ...ref, ...remember(photo.id, emptyBlobs(photo.type)) });
+    }
+    const converted = { ...record, photo: ref };
+    await backend.commit([
+      { op: "putItem", record: converted },
+      { op: "putPhoto", photo: { id: photo.id, bytes: read.file, small: read.small } },
+    ]);
+    return toItem(converted, { ...ref, ...remember(photo.id, blobsFrom(read.file, read.small, photo.type)) });
+  };
+
+  const load = async (record: StoredItem): Promise<OutboxItem> => {
+    const photo = storedPhoto(record);
+    if (!photo) return toItem(record);
+    if (!isLegacy(photo)) return toItem(record, { ...photo, ...(await blobsFor(photo)) });
+    if (record.status === "sent") return toItem(record);
+    if (gaveUp.has(record.id)) return unreadableView(record, photo);
+    return convert(record, photo);
+  };
+
+  return {
+    async listFor(userId, tripId) {
+      const records = await backend.list(userId, tripId);
+      return (await Promise.all(records.map(load))).sort(byCreatedAt);
+    },
+
+    async put(item) {
+      const photo = item.kind === "verdict" ? null : item.photo;
+      if (photo && gaveUp.get(item.id) === photo.id) throw new Error(UNREADABLE_PHOTO);
+      const previous = await backend.getItem(item.id);
+      const previousPhotoId = storedPhoto(previous)?.id ?? null;
+      const dropPrevious = previousPhotoId !== null && previousPhotoId !== (photo?.id ?? null);
+      const record = toRecord(item);
+
+      if (!photo || photo.file.size === 0 || cache.get(photo.id)?.file === photo.file) {
+        await backend.commit([{ op: "putItem", record }, ...(dropPrevious ? [{ op: "deletePhoto" as const, id: previousPhotoId }] : [])]);
+        if (dropPrevious) cache.delete(previousPhotoId);
+        gaveUp.delete(item.id);
+        return;
+      }
+
+      const bytes = await photo.file.arrayBuffer();
+      const small = photo.small ? await photo.small.arrayBuffer() : null;
+      await backend.commit([
+        { op: "putItem", record },
+        { op: "putPhoto", photo: { id: photo.id, bytes, small } },
+      ]);
+      const back = await backend.getPhoto(photo.id);
+      const kept =
+        back !== undefined && back.bytes.byteLength === photo.file.size && (back.small?.byteLength ?? null) === (photo.small?.size ?? null);
+      if (!kept) {
+        await backend.commit([
+          previous ? { op: "putItem", record: previous } : { op: "deleteItem", id: item.id },
+          { op: "deletePhoto", id: photo.id },
+        ]);
+        throw new PhotoNotKeptError();
+      }
+      cache.set(photo.id, { file: photo.file, small: photo.small });
+      gaveUp.delete(item.id);
+      if (dropPrevious) {
+        await backend.commit([{ op: "deletePhoto", id: previousPhotoId }]);
+        cache.delete(previousPhotoId);
+      }
+    },
+
+    async remove(id) {
+      const photoId = storedPhoto(await backend.getItem(id))?.id ?? null;
+      await backend.commit([{ op: "deleteItem", id }, ...(photoId ? [{ op: "deletePhoto" as const, id: photoId }] : [])]);
+      if (photoId) cache.delete(photoId);
+      gaveUp.delete(id);
+    },
+  };
+}

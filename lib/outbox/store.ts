@@ -6,6 +6,8 @@ export interface OutboxStore {
   remove(id: string): Promise<void>;
 }
 
+export class PhotoNotKeptError extends Error {}
+
 export function byCreatedAt(a: OutboxItem, b: OutboxItem): number {
   return a.createdAt - b.createdAt;
 }

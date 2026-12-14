@@ -1,8 +1,9 @@
-import { byCreatedAt, type OutboxStore } from "@/lib/outbox/store";
-import type { OutboxItem } from "@/lib/outbox/types";
+import { createOutboxStore, type OutboxBackend, type StoredItem, type StoredPhoto } from "@/lib/outbox/photo-store";
+import type { OutboxStore } from "@/lib/outbox/store";
 
 const DB_NAME = "teepee-outbox";
-const STORE = "items";
+const ITEMS = "items";
+const PHOTOS = "photos";
 
 function request<T>(req: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -20,10 +21,13 @@ function done(tx: IDBTransaction): Promise<void> {
 }
 
 function open(): Promise<IDBDatabase> {
-  const req = indexedDB.open(DB_NAME, 1);
-  req.onupgradeneeded = () => {
-    const items = req.result.createObjectStore(STORE, { keyPath: "id" });
-    items.createIndex("owner", ["userId", "tripId"]);
+  const req = indexedDB.open(DB_NAME, 2);
+  req.onupgradeneeded = (event) => {
+    if (event.oldVersion < 1) {
+      const items = req.result.createObjectStore(ITEMS, { keyPath: "id" });
+      items.createIndex("owner", ["userId", "tripId"]);
+    }
+    if (event.oldVersion < 2) req.result.createObjectStore(PHOTOS, { keyPath: "id" });
   };
   return request(req);
 }
@@ -67,24 +71,25 @@ export function createIdbOutboxStore(): OutboxStore {
     }
   };
 
-  return {
-    listFor: (userId, tripId) =>
+  const backend: OutboxBackend = {
+    list: (userId, tripId) =>
+      withDb((db) => request<StoredItem[]>(db.transaction(ITEMS, "readonly").objectStore(ITEMS).index("owner").getAll([userId, tripId]))),
+    getItem: (id) => withDb((db) => request<StoredItem | undefined>(db.transaction(ITEMS, "readonly").objectStore(ITEMS).get(id))),
+    getPhoto: (id) => withDb((db) => request<StoredPhoto | undefined>(db.transaction(PHOTOS, "readonly").objectStore(PHOTOS).get(id))),
+    commit: (ops) =>
       withDb(async (db) => {
-        const tx = db.transaction(STORE, "readonly");
-        const items = await request<OutboxItem[]>(tx.objectStore(STORE).index("owner").getAll([userId, tripId]));
-        return items.sort(byCreatedAt);
-      }),
-    put: (item) =>
-      withDb(async (db) => {
-        const tx = db.transaction(STORE, "readwrite");
-        tx.objectStore(STORE).put(item);
-        await done(tx);
-      }),
-    remove: (id) =>
-      withDb(async (db) => {
-        const tx = db.transaction(STORE, "readwrite");
-        tx.objectStore(STORE).delete(id);
+        const tx = db.transaction([ITEMS, PHOTOS], "readwrite");
+        const items = tx.objectStore(ITEMS);
+        const photos = tx.objectStore(PHOTOS);
+        for (const op of ops) {
+          if (op.op === "putItem") items.put(op.record);
+          if (op.op === "deleteItem") items.delete(op.id);
+          if (op.op === "putPhoto") photos.put(op.photo);
+          if (op.op === "deletePhoto") photos.delete(op.id);
+        }
         await done(tx);
       }),
   };
+
+  return createOutboxStore(backend);
 }
