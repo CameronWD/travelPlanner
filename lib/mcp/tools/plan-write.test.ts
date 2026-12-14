@@ -186,14 +186,6 @@ describe("plan write tools", () => {
     );
   });
 
-  it("registers no Chapter tool", async () => {
-    const c = await connectTestClient();
-    const names = (await c.listTools()).tools.map((t) => t.name);
-    expect(names).not.toContain("add_chapter");
-    expect(names).not.toContain("update_chapter");
-    expect(names).not.toContain("assign_stop_to_chapter");
-  });
-
   it("add_thing_to_do and update_thing_to_do accept no lat/lng (createItem/updateItem ignore them; location comes from address)", async () => {
     const c = await connectTestClient();
     const tools = (await c.listTools()).tools;

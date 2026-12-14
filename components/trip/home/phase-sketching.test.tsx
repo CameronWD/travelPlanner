@@ -29,7 +29,7 @@ describe("PhaseSketching plan read", () => {
 
   it("reads the Sketching plan for this trip", async () => {
     await PhaseSketching({ tripId: "trip-1", tripName: "Test Trip" });
-    expect(readSketchingPlanMock).toHaveBeenCalledWith("trip-1", false);
+    expect(readSketchingPlanMock).toHaveBeenCalledWith("trip-1");
   });
 });
 

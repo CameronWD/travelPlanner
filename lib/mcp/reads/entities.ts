@@ -1,6 +1,6 @@
 /**
  * The Claude connection's narrow reads (spec 2026-10-16 F7): one Stop, thing
- * to do, Transport leg, Accommodation, Chapter or the Trip itself, each
+ * to do, Transport leg, Accommodation or the Trip itself, each
  * exactly that entity's slice of get_trip_plan (built from the same
  * ./plan-shapes.ts functions) plus the extras F7 names. Every MCP write
  * reads its row back through these (F6).
@@ -28,9 +28,9 @@ import { ownerKey } from "./owners";
 import { withOpeningHours } from "@/lib/opening-hours-stored";
 import { withTryList } from "@/lib/try-list-stored";
 import {
-  buildMcpStops, MCP_ACCOMMODATION_SELECT, MCP_CHAPTER_SELECT, MCP_DATED_ITEM_SELECT, MCP_THING_TO_DO_SELECT, MCP_TRANSPORT_SELECT,
+  buildMcpStops, MCP_ACCOMMODATION_SELECT, MCP_DATED_ITEM_SELECT, MCP_THING_TO_DO_SELECT, MCP_TRANSPORT_SELECT,
   MCP_TRIP_SELECT, mcpStopSelect, toMcpAccommodation, toMcpItem, toMcpTransport, toMcpTrip, withBookingFiles, withPlaceholders,
-  type FilesFor, type McpAccommodation, type NeedsConfirmation, type McpChapter, type McpItem, type McpStop, type McpTransport, type McpTripSummary,
+  type FilesFor, type McpAccommodation, type NeedsConfirmation, type McpItem, type McpStop, type McpTransport, type McpTripSummary,
 } from "./plan-shapes";
 
 export interface McpItemDetail extends McpItem {
@@ -128,13 +128,6 @@ export async function loadAccommodationForMcp(accommodationId: string): Promise<
     readMcpCosts(tripId, v, { ownerType: "ACCOMMODATION", ownerId: accommodationId }),
   ]);
   return { ...toMcpAccommodation(stay, filesFrom(files), needsConfirmation), stopId, costs };
-}
-
-export async function loadChapterForMcp(chapterId: string): Promise<McpChapter> {
-  await requireRowAccess("chapter", chapterId);
-  const chapter = await db.chapter.findUnique({ where: { id: chapterId }, select: MCP_CHAPTER_SELECT });
-  if (!chapter) notFound();
-  return chapter;
 }
 
 export async function loadTripSummaryForMcp(tripId: string): Promise<McpTripSummary> {

@@ -25,7 +25,7 @@ export async function PhaseSketching({
   nextSteps,
 }: PhaseSketchingProps) {
   const slug = await tripSlugFor(tripId);
-  const { stops } = await readSketchingPlan(tripId, false);
+  const { stops } = await readSketchingPlan(tripId);
 
   const totalNights = stops.reduce((n, s) => n + (s.nights ?? 0), 0);
 

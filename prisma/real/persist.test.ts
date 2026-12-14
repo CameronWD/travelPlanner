@@ -14,7 +14,7 @@ import { buildChristmasEurope2026 } from "@/lib/real-trip/christmas-europe-2026"
 const {
   findManyMock, userFindUniqueMock, userCreateMock, userUpsertMock, tripMemberUpsertMock,
   tripCreateMock, tripUpdateMock, tripDeleteMock, attachmentFindManyMock,
-  chapterCreateMock, stopCreateMock, transportCreateMock, accommodationCreateMock,
+  stopCreateMock, transportCreateMock, accommodationCreateMock,
   itemCreateMock, voteCreateMock, costCreateMock, exchangeRateCreateMock, checklistItemCreateMock,
   scheduleBlobDeletionMock, storageDeleteMock, assignTripSlugMock,
 } = vi.hoisted(() => ({
@@ -27,7 +27,6 @@ const {
   tripUpdateMock: vi.fn(),
   tripDeleteMock: vi.fn(),
   attachmentFindManyMock: vi.fn(),
-  chapterCreateMock: vi.fn(),
   stopCreateMock: vi.fn(),
   transportCreateMock: vi.fn(),
   accommodationCreateMock: vi.fn(),
@@ -56,7 +55,6 @@ vi.mock("@/lib/db", () => ({
     user: { findUnique: userFindUniqueMock, create: userCreateMock, upsert: userUpsertMock },
     tripMember: { upsert: tripMemberUpsertMock },
     attachment: { findMany: attachmentFindManyMock },
-    chapter: { create: chapterCreateMock },
     stop: { create: stopCreateMock },
     transport: { create: transportCreateMock },
     accommodation: { create: accommodationCreateMock },
@@ -255,7 +253,7 @@ describe("persistRealTrip", () => {
 
   beforeAll(async () => {
     for (const m of [
-      tripCreateMock, tripUpdateMock, tripDeleteMock, attachmentFindManyMock, chapterCreateMock,
+      tripCreateMock, tripUpdateMock, tripDeleteMock, attachmentFindManyMock,
       stopCreateMock, transportCreateMock, accommodationCreateMock, itemCreateMock, voteCreateMock,
       costCreateMock, exchangeRateCreateMock, checklistItemCreateMock,
     ]) m.mockReset();
@@ -263,12 +261,11 @@ describe("persistRealTrip", () => {
     // Each create hands back a distinct, recognisable id so the foreign keys in
     // later payloads can be traced back to the row they point at.
     tripCreateMock.mockResolvedValue({ id: "trip_real" });
-    let stopN = 0, trN = 0, accN = 0, itemN = 0, chapterN = 0;
+    let stopN = 0, trN = 0, accN = 0, itemN = 0;
     stopCreateMock.mockImplementation(async () => ({ id: `stop_${stopN++}` }));
     transportCreateMock.mockImplementation(async () => ({ id: `tr_${trN++}` }));
     accommodationCreateMock.mockImplementation(async () => ({ id: `acc_${accN++}` }));
     itemCreateMock.mockImplementation(async () => ({ id: `item_${itemN++}` }));
-    chapterCreateMock.mockImplementation(async () => ({ id: `chapter_${chapterN++}` }));
     costCreateMock.mockResolvedValue({ id: "cost" });
     exchangeRateCreateMock.mockResolvedValue({ id: "rate" });
     checklistItemCreateMock.mockResolvedValue({ id: "cl" });
@@ -315,7 +312,6 @@ describe("persistRealTrip", () => {
     for (const d of stopRows) {
       expect(d.tripId, String(d.name)).toBe("trip_real");
       expect(d.timezone, String(d.name)).toBeTruthy();
-      expect(d.chapterId, String(d.name)).toBeNull();
     }
   });
 
@@ -515,8 +511,7 @@ describe("persistRealTrip", () => {
     });
   });
 
-  it("writes nothing the real trip does not have — no chapters, items, votes or checklist", () => {
-    expect(chapterCreateMock).not.toHaveBeenCalled();
+  it("writes nothing the real trip does not have — no items, votes or checklist", () => {
     expect(itemCreateMock).not.toHaveBeenCalled();
     expect(voteCreateMock).not.toHaveBeenCalled();
     expect(checklistItemCreateMock).not.toHaveBeenCalled();

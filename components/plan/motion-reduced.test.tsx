@@ -29,7 +29,7 @@ const FAST = { timeout: 120 };
 
 const PARIS = {
   id: "par", name: "Paris", country: "France", timezone: "Europe/Paris", arriveDate: "2026-12-10", departDate: "2026-12-14",
-  nights: null, pinned: false, chapterId: null, sortOrder: 1, notes: null, lat: null, lng: null,
+  nights: null, pinned: false, sortOrder: 1, notes: null, lat: null, lng: null,
 };
 const ITEMS = [{ id: "a", bookingStateSet: false, title: "Louvre", category: "SIGHTSEEING", date: "2026-12-11", startTime: "10:00" }];
 

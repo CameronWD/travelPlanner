@@ -31,7 +31,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { Prisma } from "@prisma/client";
 import type {
-  Accommodation, Chapter, ChecklistItem, Cost, DayTitle, ExchangeRate, HopMode, Item,
+  Accommodation, ChecklistItem, Cost, DayTitle, ExchangeRate, HopMode, Item,
   Stop, Transport, Trip,
 } from "@prisma/client";
 import { addDays, daysBetween } from "../lib/dates";
@@ -121,7 +121,7 @@ const NO_SURPRISE = { surprisePlannerId: null, surpriseForIds: null, surpriseRev
 export const SURPRISE_STOP_OUTSIDE = {
   id: true, name: true, country: true, countryCode: true, region: true, placeId: true,
   lat: true, lng: true, timezone: true, arriveDate: true, departDate: true, nights: true,
-  sortOrder: true, pinned: true, chapterId: true, chapterSortOrder: true,
+  sortOrder: true, pinned: true,
   surprisePlannerId: true, surpriseForIds: true, surpriseRevealedAt: true,
 } as const;
 
@@ -129,7 +129,6 @@ export type SurpriseStopOutside = Pick<Stop, keyof typeof SURPRISE_STOP_OUTSIDE>
 
 export interface SourceSnapshot {
   trip: Trip;
-  chapters: Chapter[];
   stops: Stop[];
   surpriseStops: SurpriseStopOutside[];
   transports: Transport[];
@@ -143,7 +142,7 @@ export interface SourceSnapshot {
 }
 
 const SNAPSHOT_MODELS: Record<keyof SourceSnapshot, string> = {
-  trip: "Trip", chapters: "Chapter", stops: "Stop", surpriseStops: "Stop", transports: "Transport",
+  trip: "Trip", stops: "Stop", surpriseStops: "Stop", transports: "Transport",
   accommodations: "Accommodation", items: "Item", dayTitles: "DayTitle", hopModes: "HopMode",
   costs: "Cost", checklistItems: "ChecklistItem", exchangeRates: "ExchangeRate",
 };
@@ -217,7 +216,6 @@ export interface ModelCount {
 export interface PreviewPlan {
   shiftDays: number;
   trip: Prisma.TripUncheckedCreateInput;
-  chapters: Prisma.ChapterCreateManyInput[];
   stops: Prisma.StopCreateManyInput[];
   surpriseStopNewIds: Set<string>;
   dayTitles: Prisma.DayTitleCreateManyInput[];
@@ -249,7 +247,7 @@ export function buildPreviewPlan(
   const si = (d: Date | null) => (d === null ? null : new Date(d.getTime() + shiftDays * DAY_MS));
   const count = (): ModelCount => ({ copied: 0, skippedSurprise: 0, skippedOther: 0 });
   const counts: Record<string, ModelCount> = {
-    chapters: count(), stops: count(), dayTitles: count(), transports: count(), accommodations: count(),
+    stops: count(), dayTitles: count(), transports: count(), accommodations: count(),
     items: count(), hopModes: count(), costs: count(), checklistItems: count(), exchangeRates: count(),
   };
 
@@ -274,25 +272,12 @@ export function buildPreviewPlan(
     homeAddressLat: t.homeAddressLat,
     homeAddressLng: t.homeAddressLng,
     roundTrip: t.roundTrip,
-    chaptersEnabled: t.chaptersEnabled,
     whatsAroundEnabled: t.whatsAroundEnabled,
     packingListsOpen: t.packingListsOpen,
     drivingWindingFactor: t.drivingWindingFactor,
     drivingAvgSpeedKph: t.drivingAvgSpeedKph,
     createdById: ownerId,
   };
-
-  const chapterIds = new Map<string, string>();
-  const chapters = src.chapters.map((c) => {
-    const id = newId();
-    chapterIds.set(c.id, id);
-    counts.chapters.copied++;
-    return {
-      ...omit(c, ROW_META),
-      id, tripId: newTripId,
-      startDate: sd(c.startDate), endDate: sd(c.endDate),
-    };
-  });
 
   // Stops: a full row that turns out to be a Surprise is demoted to its outside.
   const outsides: SurpriseStopOutside[] = [...src.surpriseStops];
@@ -312,7 +297,6 @@ export function buildPreviewPlan(
       ...NO_SURPRISE,
       id, tripId: newTripId,
       arriveDate: sd(s.arriveDate), departDate: sd(s.departDate),
-      chapterId: s.chapterId ? (chapterIds.get(s.chapterId) ?? null) : null,
     });
   }
   for (const s of outsides) {
@@ -326,8 +310,6 @@ export function buildPreviewPlan(
       lat: s.lat, lng: s.lng, timezone: s.timezone,
       arriveDate: sd(s.arriveDate), departDate: sd(s.departDate), nights: s.nights,
       sortOrder: s.sortOrder, pinned: s.pinned,
-      chapterId: s.chapterId ? (chapterIds.get(s.chapterId) ?? null) : null,
-      chapterSortOrder: s.chapterSortOrder,
       notes: null, localTravelMode: null,
       ...NO_SURPRISE,
     });
@@ -463,7 +445,7 @@ export function buildPreviewPlan(
   });
 
   return {
-    shiftDays, trip, chapters, stops, surpriseStopNewIds, dayTitles, transports, accommodations,
+    shiftDays, trip, stops, surpriseStopNewIds, dayTitles, transports, accommodations,
     itemLayers, hopModes, costs, checklistItems, exchangeRates, counts,
   };
 }
@@ -584,8 +566,7 @@ async function loadSource(db: Db, tripId: string): Promise<{ snapshot: SourceSna
   const surpriseStopIds = surpriseStops.map((s) => s.id);
   const outsideSurpriseStop = { OR: [{ stopId: null }, { stopId: { notIn: surpriseStopIds } }] };
 
-  const [chapters, stops, transports, accommodations, items, dayTitles, checklistItems, exchangeRates] = await Promise.all([
-    db.chapter.findMany({ where: tripScope }),
+  const [stops, transports, accommodations, items, dayTitles, checklistItems, exchangeRates] = await Promise.all([
     db.stop.findMany({ where: { ...tripScope, NOT: SURPRISE } }),
     db.transport.findMany({ where: tripScope }),
     db.accommodation.findMany({ where: { ...tripScope, stopId: { notIn: surpriseStopIds } } }),
@@ -616,7 +597,7 @@ async function loadSource(db: Db, tripId: string): Promise<{ snapshot: SourceSna
   const hopTotal = await db.hopMode.count({ where: { tripId: trip.id } });
 
   return {
-    snapshot: { trip, chapters, stops, surpriseStops, transports, accommodations, items, dayTitles, hopModes, costs, checklistItems, exchangeRates },
+    snapshot: { trip, stops, surpriseStops, transports, accommodations, items, dayTitles, hopModes, costs, checklistItems, exchangeRates },
     skips: {
       surpriseItems: surpriseItemIds.length + insideItemIds.length,
       insideAccs: insideAccIds.length,
@@ -642,7 +623,6 @@ async function writeTrip(
     await tx.trip.create({ data: plan.trip });
     const slug = await assignTripSlug(tx, plan.trip.id!, name);
     await tx.tripMember.create({ data: { tripId: plan.trip.id!, userId: ownerId, role: "owner" } });
-    await tx.chapter.createMany({ data: plan.chapters });
     await tx.stop.createMany({ data: plan.stops });
     await tx.dayTitle.createMany({ data: plan.dayTitles });
     await tx.transport.createMany({ data: plan.transports });
@@ -688,7 +668,7 @@ async function exportSnapshot(db: Db, args: Args): Promise<void> {
   await writeFile(path.join(dir, "snapshot.json"), serializeSnapshot(snapshot));
   const n = (rows: unknown[]) => rows.length;
   console.log(`Snapshot written to ${path.join(dir, "snapshot.json")}`);
-  console.log(`  stops ${n(snapshot.stops)}, surprise stops (outside only) ${n(snapshot.surpriseStops)}, chapters ${n(snapshot.chapters)}, transports ${n(snapshot.transports)}, accommodations ${n(snapshot.accommodations)}, items ${n(snapshot.items)}, dayTitles ${n(snapshot.dayTitles)}, hopModes ${n(snapshot.hopModes)}, costs ${n(snapshot.costs)}, checklistItems ${n(snapshot.checklistItems)}, exchangeRates ${n(snapshot.exchangeRates)}`);
+  console.log(`  stops ${n(snapshot.stops)}, surprise stops (outside only) ${n(snapshot.surpriseStops)}, transports ${n(snapshot.transports)}, accommodations ${n(snapshot.accommodations)}, items ${n(snapshot.items)}, dayTitles ${n(snapshot.dayTitles)}, hopModes ${n(snapshot.hopModes)}, costs ${n(snapshot.costs)}, checklistItems ${n(snapshot.checklistItems)}, exchangeRates ${n(snapshot.exchangeRates)}`);
 
   if (!args.photosFrom) return;
   const { getStorage } = await import("../lib/storage");
@@ -762,7 +742,7 @@ async function main() {
     console.log(`Mode: ${args.write ? "WRITE" : "dry run (pass --write to create)"}`);
 
     const { snapshot, skips } = await loadSource(db, args.source);
-    const { trip, stops, surpriseStops, transports, accommodations, items, dayTitles, chapters, checklistItems, exchangeRates, costs, hopModes } = snapshot;
+    const { trip, stops, surpriseStops, transports, accommodations, items, dayTitles, checklistItems, exchangeRates, costs, hopModes } = snapshot;
     if (!trip.startDate) throw new Error("Source Trip has no start date — nothing to shift");
 
     const owner = await db.user.findFirst({
@@ -782,7 +762,7 @@ async function main() {
     const newTripId = newId();
 
     const plan = buildPreviewPlan(
-      { trip, chapters, stops, surpriseStops, transports, accommodations, items, dayTitles, hopModes, costs, checklistItems, exchangeRates },
+      { trip, stops, surpriseStops, transports, accommodations, items, dayTitles, hopModes, costs, checklistItems, exchangeRates },
       { newTripId, ownerId: owner?.id ?? "(no owner)", name, shiftDays },
     );
     plan.counts.items.skippedSurprise += skips.surpriseItems;

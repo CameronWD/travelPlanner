@@ -1,7 +1,7 @@
 /**
  * The Claude connection's per-entity plan shapes (spec 2026-10-16 F7): the
  * one definition of how a Stop, its Accommodation, a thing to do, a
- * Transport leg, a Chapter and the Trip itself read. get_trip_plan
+ * Transport leg and the Trip itself read. get_trip_plan
  * (./trip-plan.ts) and the narrow reads (./entities.ts, ./day.ts) build from
  * these, so a narrow read is that entity's slice of get_trip_plan by
  * construction. Pure: no db, no guards.
@@ -170,7 +170,6 @@ export interface McpStop {
   arriveDate: string | null;
   departDate: string | null;
   pinned: boolean;
-  chapterId: string | null;
   notes: string | null;
   /** How Travel times are worked out at this Stop: the chosen mode, else the inferred one (Drive when a Car Transport touches it). */
   localTravelMode: "drive" | "public_transport" | "walk";
@@ -237,13 +236,6 @@ export interface McpTransport {
   travelTime?: { minutes: number; roadKm: number; estimated: boolean; mode: "drive" | "walk" } | null;
 }
 
-export interface McpChapter {
-  id: string;
-  name: string;
-  startDate: string | null;
-  endDate: string | null;
-}
-
 /** One thing to do with its date and owning Stop: a get_trip_plan `unplacedDatedItems` entry, with `date` null when undated (get_item). */
 export interface McpItem extends McpDayItem {
   /** YYYY-MM-DD, or null for a thing to do with no date (or a Wishlist idea). */
@@ -286,7 +278,7 @@ export const MCP_ACCOMMODATION_SELECT = {
 
 const MCP_STOP_FIELDS = {
   id: true, name: true, countryCode: true, timezone: true, arriveDate: true, departDate: true,
-  nights: true, pinned: true, chapterId: true, notes: true, sortOrder: true,
+  nights: true, pinned: true, notes: true, sortOrder: true,
   localTravelMode: true,
 } as const;
 
@@ -312,8 +304,6 @@ export const MCP_TRANSPORT_SELECT = {
   bookingState: true, bookBy: true, nothingToAttach: true,
 } as const;
 
-export const MCP_CHAPTER_SELECT = { id: true, name: true, startDate: true, endDate: true } as const;
-
 export const MCP_TRIP_SELECT = {
   name: true, startDate: true, endDate: true, hardEndDate: true, homeCurrency: true,
   homeName: true, homeAddress: true, homeTimezone: true, roundTrip: true,
@@ -332,7 +322,7 @@ type AccommodationRow = Omit<McpAccommodation, "files" | "bookingState" | "needs
 export interface McpStopRow {
   id: string; name: string; countryCode: string | null; timezone: string | null;
   arriveDate: string | null; departDate: string | null; nights: number | null; pinned: boolean;
-  chapterId: string | null; notes: string | null; sortOrder: number;
+  notes: string | null; sortOrder: number;
   localTravelMode: string | null;
   accommodations: AccommodationRow[];
   /** maskSurpriseStops' view, null for a Stop that is no Surprise. */
@@ -536,7 +526,7 @@ export function buildMcpStops(input: {
         }));
     return {
       id: stop.id, name: stop.name, countryCode: stop.countryCode, rough, nights: stop.nights,
-      arriveDate: stop.arriveDate, departDate: stop.departDate, pinned: stop.pinned, chapterId: stop.chapterId,
+      arriveDate: stop.arriveDate, departDate: stop.departDate, pinned: stop.pinned,
       notes: stop.notes, timezone: stop.timezone,
       localTravelMode: LOCAL_MODE_LABEL[effectiveLocalMode(stop, planTransports)],
       localTravelModeSet: stop.localTravelMode !== null,

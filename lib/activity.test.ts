@@ -450,6 +450,11 @@ describe("headline", () => {
     expect(headline({ verb: "CREATED", entityType: "FORK", entityLabel: "" })).toBe("added a what-if plan");
   });
 
+  it("still labels an old Activity entry about a Chapter", () => {
+    expect(ACTIVITY_ENTITY_TYPES).toContain("CHAPTER");
+    expect(headline({ verb: "CREATED", entityType: "CHAPTER", entityLabel: "Southern Loop" })).toContain("chapter");
+  });
+
   it("PROMOTED reads as making the what-if plan the real plan", () => {
     const h = headline({ verb: "PROMOTED", entityType: "FORK", entityLabel: "Italy first" });
     expect(h).toBe("made the Italy first what-if plan the real plan");

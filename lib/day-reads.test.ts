@@ -8,7 +8,6 @@ const { db, loadSurpriseVisibilityMock } = vi.hoisted(() => ({
     transport: { findMany: vi.fn() },
     accommodation: { findMany: vi.fn() },
     attachment: { findMany: vi.fn() },
-    chapter: { findMany: vi.fn() },
     dayTitle: { findMany: vi.fn() },
   },
   loadSurpriseVisibilityMock: vi.fn(),
@@ -26,7 +25,7 @@ import { expectAccessCheckedBeforeWrite } from "@/test/helpers/access-order";
 import { ITEM_HOP_ORDER } from "@/lib/travel-times/hops";
 
 type Where = Record<string, unknown>;
-const TRIP = { name: "Paris week", startDate: "2026-12-04", endDate: "2026-12-10", homeCurrency: "AUD", homeName: "Brisbane", homeTimezone: null, chaptersEnabled: true, roundTrip: true };
+const TRIP = { name: "Paris week", startDate: "2026-12-04", endDate: "2026-12-10", homeCurrency: "AUD", homeName: "Brisbane", homeTimezone: null, roundTrip: true };
 const PARIS = { id: "s-paris", name: "Paris", country: "France", countryCode: "FR", timezone: "Europe/Paris", arriveDate: "2026-12-04", departDate: "2026-12-10", sortOrder: 0, lat: 48.8566, lng: 2.3522 };
 const LOUVRE = {
   id: "i-louvre", title: "Louvre", category: "SIGHTSEEING", date: "2026-12-05", startTime: "10:00", endTime: null, sortOrder: 0,
@@ -39,7 +38,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   db.trip.findUnique.mockResolvedValue(TRIP);
   db.stop.findMany.mockResolvedValue([PARIS]);
-  for (const m of [db.item.findMany, db.transport.findMany, db.accommodation.findMany, db.attachment.findMany, db.chapter.findMany, db.dayTitle.findMany]) m.mockResolvedValue([]);
+  for (const m of [db.item.findMany, db.transport.findMany, db.accommodation.findMany, db.attachment.findMany, db.dayTitle.findMany]) m.mockResolvedValue([]);
   loadSurpriseVisibilityMock.mockResolvedValue(NO_SURPRISES);
 });
 

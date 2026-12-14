@@ -1,11 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { scheduleLoneStopTx, shiftStopPayloadTx } from "./stop-flow";
 
-vi.mock("./stop-flow", async (orig) => {
-  const mod = await orig<typeof import("./stop-flow")>();
-  return { ...mod, recomputeChapterSpans: vi.fn() };
-});
-
 function tx(opts: {
   trip: { startDate: string | null; endDate: string | null } | null;
   stops: Array<{ id: string; arriveDate: string | null; departDate: string | null; timezone: string | null; country: string | null; countryCode: string | null; lat?: number | null; lng?: number | null }>;
@@ -20,7 +15,6 @@ function tx(opts: {
     client: {
       trip: { findUnique: vi.fn().mockResolvedValue(opts.trip) },
       stop: { findMany, update, findUnique: vi.fn().mockResolvedValue({ tripId: "trip1" }) },
-      chapter: { findMany: vi.fn().mockResolvedValue([]), update: vi.fn() },
       item: { findMany: vi.fn().mockResolvedValue(opts.items ?? []), update: itemUpdate },
       accommodation: { findMany: vi.fn().mockResolvedValue(opts.accommodations ?? []), update: accommodationUpdate },
     } as never,

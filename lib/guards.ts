@@ -123,7 +123,6 @@ export type RowKind =
   | "transport"
   | "accommodation"
   | "cost"
-  | "chapter"
   | "note"
   | "reminder"
   | "checklistItem";
@@ -144,7 +143,6 @@ type StopRow = {
   departDate: string | null;
   nights: number | null;
   pinned: boolean;
-  chapterId: string | null;
 };
 type ItemRow = {
   id: string;
@@ -162,7 +160,6 @@ type CostRow = {
   ownerType: string;
   ownerId: string | null;
 };
-type ChapterRow = { id: string; tripId: string };
 type NoteRow = { id: string; tripId: string; authorId: string; targetType: string; targetId: string };
 type ReminderRow = {
   id: string;
@@ -200,21 +197,18 @@ export type RowOf<K extends RowKind> = K extends "stop"
         ? AccommodationRow
         : K extends "cost"
           ? CostRow
-          : K extends "chapter"
-            ? ChapterRow
-            : K extends "note"
-              ? NoteRow
-              : K extends "reminder"
-                ? ReminderRow
-                : ChecklistItemRow;
+          : K extends "note"
+            ? NoteRow
+            : K extends "reminder"
+              ? ReminderRow
+              : ChecklistItemRow;
 
 const ROW_SELECT = {
-  stop: { id: true, tripId: true, name: true, sortOrder: true, arriveDate: true, departDate: true, nights: true, pinned: true, chapterId: true },
+  stop: { id: true, tripId: true, name: true, sortOrder: true, arriveDate: true, departDate: true, nights: true, pinned: true },
   item: { id: true, tripId: true, stopId: true, date: true, photoAttachmentId: true },
   transport: { id: true, tripId: true },
   accommodation: { id: true, tripId: true, stopId: true },
   cost: { id: true, tripId: true, currency: true, ownerType: true, ownerId: true },
-  chapter: { id: true, tripId: true },
   note: { id: true, tripId: true, authorId: true, targetType: true, targetId: true },
   reminder: {
     id: true,
@@ -249,8 +243,6 @@ function findRow<K extends RowKind>(kind: K, id: string): Promise<RowOf<K> | nul
       return db.accommodation.findUnique({ where, select: select as never }) as Promise<RowOf<K> | null>;
     case "cost":
       return db.cost.findUnique({ where, select: select as never }) as Promise<RowOf<K> | null>;
-    case "chapter":
-      return db.chapter.findUnique({ where, select: select as never }) as Promise<RowOf<K> | null>;
     case "note":
       return db.note.findUnique({ where, select: select as never }) as Promise<RowOf<K> | null>;
     case "reminder":
@@ -262,9 +254,9 @@ function findRow<K extends RowKind>(kind: K, id: string): Promise<RowOf<K> | nul
 
 /**
  * The live Surprise ref for each kind (lib/surprise-guard.ts SurpriseRef).
- * Transport, Chapter and ChecklistItem have no variant — CONTEXT.md
+ * Transport and ChecklistItem have no variant — CONTEXT.md
  * "Surprise": a Surprise is a Stop or an Item, and Transport is outside
- * every Surprise by design — so those three skip the check entirely.
+ * every Surprise by design — so those two skip the check entirely.
  */
 function surpriseRefFor<K extends RowKind>(kind: K, row: RowOf<K>): SurpriseRef | null {
   switch (kind) {

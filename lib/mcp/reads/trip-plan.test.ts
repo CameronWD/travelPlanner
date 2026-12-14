@@ -4,7 +4,6 @@ const {
   requireTripAccess,
   stopFindMany,
   transportFindMany,
-  chapterFindMany,
   itemFindMany,
   tripFindUnique,
   dayTitleFindMany,
@@ -16,7 +15,6 @@ const {
   requireTripAccess: vi.fn(),
   stopFindMany: vi.fn(),
   transportFindMany: vi.fn(),
-  chapterFindMany: vi.fn(),
   itemFindMany: vi.fn(),
   tripFindUnique: vi.fn(),
   dayTitleFindMany: vi.fn(),
@@ -36,7 +34,6 @@ vi.mock("@/lib/db", () => ({
     trip: { findUnique: tripFindUnique },
     stop: { findMany: stopFindMany },
     transport: { findMany: transportFindMany },
-    chapter: { findMany: chapterFindMany },
     item: { findMany: itemFindMany },
     dayTitle: { findMany: dayTitleFindMany },
     tripMember: { findMany: tripMemberFindMany },
@@ -83,7 +80,6 @@ describe("loadTripPlanForMcp", () => {
         departDate: "2026-01-03",
         nights: null,
         pinned: false,
-        chapterId: null,
         notes: "Bring sunscreen",
         sortOrder: 0,
         accommodations: [],
@@ -97,7 +93,6 @@ describe("loadTripPlanForMcp", () => {
         departDate: null,
         nights: 3,
         pinned: false,
-        chapterId: null,
         notes: null,
         sortOrder: 1,
         accommodations: [],
@@ -120,7 +115,6 @@ describe("loadTripPlanForMcp", () => {
         notes: null,
       },
     ]);
-    chapterFindMany.mockResolvedValue([{ id: "c1", name: "Asia", startDate: "2026-01-01", endDate: "2026-01-10" }]);
     tripMemberFindMany.mockResolvedValue([
       { role: "owner", user: { id: "u1", name: "Cam", displayName: null, email: "cam@x", image: null } },
     ]);
@@ -179,7 +173,7 @@ describe("loadTripPlanForMcp", () => {
   it("checks access before any db read", async () => {
     await loadTripPlanForMcp(TRIP_ID);
     const accessOrder = requireTripAccess.mock.invocationCallOrder[0]!;
-    for (const mock of [tripFindUnique, stopFindMany, transportFindMany, chapterFindMany, itemFindMany, dayTitleFindMany, tripMemberFindMany, attachmentFindMany]) {
+    for (const mock of [tripFindUnique, stopFindMany, transportFindMany, itemFindMany, dayTitleFindMany, tripMemberFindMany, attachmentFindMany]) {
       expect(mock.mock.invocationCallOrder[0]!).toBeGreaterThan(accessOrder);
     }
   });
@@ -188,7 +182,6 @@ describe("loadTripPlanForMcp", () => {
     await loadTripPlanForMcp(TRIP_ID);
     expect(stopFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID }) }));
     expect(transportFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID }) }));
-    expect(chapterFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID }) }));
     for (const call of itemFindMany.mock.calls) {
       expect(call[0].where).toEqual(expect.objectContaining({ tripId: TRIP_ID }));
     }
@@ -336,11 +329,6 @@ describe("loadTripPlanForMcp", () => {
     ]);
   });
 
-  it("returns chapters", async () => {
-    const plan = await loadTripPlanForMcp(TRIP_ID);
-    expect(plan.chapters).toEqual([{ id: "c1", name: "Asia", startDate: "2026-01-01", endDate: "2026-01-10" }]);
-  });
-
   it("propagates a not-found from requireTripAccess without reading the db", async () => {
     requireTripAccess.mockRejectedValue(Object.assign(new Error("nf"), { digest: "NEXT_HTTP_ERROR_FALLBACK;404" }));
     await expect(loadTripPlanForMcp(TRIP_ID)).rejects.toThrow();
@@ -415,7 +403,6 @@ describe("loadTripPlanForMcp", () => {
           departDate: "2026-12-13",
           nights: null,
           pinned: false,
-          chapterId: null,
           notes: null,
           sortOrder: 0,
           accommodations: [],
@@ -429,7 +416,6 @@ describe("loadTripPlanForMcp", () => {
           departDate: "2026-12-16",
           nights: null,
           pinned: false,
-          chapterId: null,
           notes: null,
           sortOrder: 1,
           accommodations: [],
@@ -479,7 +465,6 @@ describe("loadTripPlanForMcp", () => {
           notes: null,
         },
       ]);
-      chapterFindMany.mockResolvedValue([]);
       itemFindMany.mockResolvedValue([]);
       dayTitleFindMany.mockResolvedValue([]);
       tripMemberFindMany.mockResolvedValue([
@@ -576,7 +561,6 @@ describe("loadTripPlanForMcp", () => {
           departDate: "2026-12-07",
           nights: null,
           pinned: false,
-          chapterId: null,
           notes: null,
           sortOrder: 0,
           accommodations: [],
@@ -598,7 +582,6 @@ describe("loadTripPlanForMcp", () => {
           notes: null,
         },
       ]);
-      chapterFindMany.mockResolvedValue([]);
       itemFindMany.mockResolvedValue([]);
       dayTitleFindMany.mockResolvedValue([]);
       tripMemberFindMany.mockResolvedValue([
@@ -642,7 +625,6 @@ describe("loadTripPlanForMcp", () => {
             departDate: "2026-01-03",
             nights: null,
             pinned: false,
-            chapterId: null,
             notes: null,
             sortOrder: 0,
             accommodations: [
@@ -675,7 +657,6 @@ describe("loadTripPlanForMcp", () => {
           },
         ]);
       });
-      chapterFindMany.mockResolvedValue([]);
       itemFindMany.mockImplementation((args: { where: { id?: unknown; date?: unknown } }) => {
         if (args.where?.id) {
           return Promise.resolve([
@@ -764,12 +745,12 @@ describe("loadTripPlanForMcp", () => {
         return Promise.resolve([
           {
             id: "stopA", name: "Tokyo", countryCode: "jp", timezone: "Asia/Tokyo",
-            arriveDate: "2026-01-01", departDate: "2026-01-03", nights: null, pinned: false, chapterId: null,
+            arriveDate: "2026-01-01", departDate: "2026-01-03", nights: null, pinned: false,
             notes: null, sortOrder: 0, accommodations: [],
           },
           {
             id: "stopP", name: "Paris", countryCode: "fr", timezone: "Europe/Paris",
-            arriveDate: "2026-01-03", departDate: "2026-01-05", nights: null, pinned: false, chapterId: null,
+            arriveDate: "2026-01-03", departDate: "2026-01-05", nights: null, pinned: false,
             notes: "Eiffel Tower at dusk", sortOrder: 1,
             accommodations: keepParisInside
               ? [{ id: "acc-p", name: "Hotel Lumiere", address: null, checkIn: "2026-01-03", checkOut: "2026-01-05", confirmation: null, notes: null }]

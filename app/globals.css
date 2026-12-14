@@ -122,7 +122,7 @@
   --teal-text: 179 60% 27%; /* #1C706E */
   --lilac-text: 262 47% 49%; /* #6D43B8 */
 
-  /* Categorical hue ramp: 8 hues + stone. Shared by item categories (lib/categories.ts) and chapter colours (lib/chapter-colours.ts).
+  /* Categorical hue ramp: 8 hues + stone. Shared by item categories (lib/categories.ts).
      fill = chip/pin/band fill, always with ink text + 2px ink outline. -text = the hue as text/icon on paper or card (>= 4.8:1). */
   --hue-sky: 197 84% 75%; /* #8AD6F5 */
   --hue-sky-text: 195 70% 35%; /* #1B7998 */

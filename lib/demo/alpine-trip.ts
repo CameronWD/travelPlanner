@@ -3,16 +3,14 @@
  *
  * A rough-only trip (no scheduled stops) that demonstrates:
  *   – Rough stops (nights, no dates/timezone)
- *   – Combined-chapter interleaved route (DE → FR → DE → FR → CH → IT)
+ *   – An interleaved route (DE → FR → DE → FR → CH → IT)
  *   – A Firm-up / projected-end that overshoots a hard-end date (OVERRUN)
  *   – CAR and OTHER transport modes
- *   – One rough chapter (Alsace, orange) with explicit membership
- *   – Ungrouped stops (Lucerne, Lake Como) at the tail
  *
  * Pure module — no Prisma, no React, no network.
  */
 
-import type { DemoTrip, DemoStop, DemoTransport, DemoChapter, DemoItem, DemoCost } from "./types";
+import type { DemoTrip, DemoStop, DemoTransport, DemoItem, DemoCost } from "./types";
 
 // ---------------------------------------------------------------------------
 // Stop keys
@@ -25,14 +23,6 @@ const SK = {
   colmar:    "alp:stop:colmar",
   lucerne:   "alp:stop:lucerne",
   lakeComo:  "alp:stop:lake-como",
-} as const;
-
-// ---------------------------------------------------------------------------
-// Chapter keys
-// ---------------------------------------------------------------------------
-
-const CK = {
-  alsace: "alp:chapter:alsace",
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -51,7 +41,6 @@ const STOPS: DemoStop[] = [
     nights: 3,
     notes: "Base camp — day-trip to Neuschwanstein castle.",
     sortOrder: 0,
-    // ungrouped (home base city, before the Alsace chapter)
   },
   {
     key: SK.strasbourg,
@@ -62,8 +51,6 @@ const STOPS: DemoStop[] = [
     lng: 7.7521,
     nights: 2,
     notes: "Petite France quarter and the cathedral.",
-    chapterKey: CK.alsace,
-    chapterSortOrder: 0,
     sortOrder: 1,
   },
   {
@@ -75,8 +62,6 @@ const STOPS: DemoStop[] = [
     lng: 7.842,
     nights: 2,
     notes: "Black Forest gateway — Schlossberg hike.",
-    chapterKey: CK.alsace,
-    chapterSortOrder: 1,
     sortOrder: 2,
   },
   {
@@ -88,8 +73,6 @@ const STOPS: DemoStop[] = [
     lng: 7.3585,
     nights: 2,
     notes: "Little Venice canals and Alsatian wine route.",
-    chapterKey: CK.alsace,
-    chapterSortOrder: 2,
     sortOrder: 3,
   },
   {
@@ -101,7 +84,6 @@ const STOPS: DemoStop[] = [
     lng: 8.3093,
     nights: 4,
     notes: "Chapel Bridge, lake cruise, possible Pilatus ascent.",
-    // ungrouped (no chapterKey)
     sortOrder: 4,
   },
   {
@@ -113,22 +95,7 @@ const STOPS: DemoStop[] = [
     lng: 9.2564,
     nights: 3,
     notes: "Bellagio and the western shore — swim if warm enough.",
-    // ungrouped (no chapterKey)
     sortOrder: 5,
-  },
-];
-
-// ---------------------------------------------------------------------------
-// Chapter (rough — no startDate/endDate)
-// ---------------------------------------------------------------------------
-
-const CHAPTERS: DemoChapter[] = [
-  {
-    key: CK.alsace,
-    name: "Alsace Loop",
-    colour: "orange",
-    // No startDate / endDate — rough chapter
-    sortOrder: 0,
   },
 ];
 
@@ -338,7 +305,6 @@ export function buildAlpineTrip(): DemoTrip {
     coverGradient: ["#10b981", "#065f46"],
 
     stops: STOPS,
-    chapters: CHAPTERS,
     transports: TRANSPORTS,
     accommodations: [],  // no accommodation — drives rough-stop / next-steps signals
     items: [...ITEMS, ...WISHLIST_ITEMS],

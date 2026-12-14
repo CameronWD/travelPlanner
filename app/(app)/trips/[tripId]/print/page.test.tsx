@@ -166,7 +166,6 @@ function rowsFrom({
     items: mergePlanItems(items, visibility) as unknown as PlanRows["items"],
     costs: costs as unknown as PlanRows["costs"],
     exchangeRates,
-    chapters: [],
     budgetItems: items.map((i) => ({ id: i.id, stopId: i.stopId, category: i.category, date: i.date, title: i.title })),
     budgetAccommodations: accommodations.map((a) => ({ id: a.id, stopId: a.stopId, checkIn: a.checkIn, checkOut: a.checkOut, name: a.name })),
   });

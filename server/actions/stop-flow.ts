@@ -28,11 +28,11 @@ import { growTripEndTx } from "@/server/actions/trip-window";
 export async function lockPlanStopsTx(
   tx: Prisma.TransactionClient,
   tripId: string,
-): Promise<Array<{ id: string; sortOrder: number; chapterId: string | null; chapterSortOrder: number | null; arriveDate: string | null }>> {
+): Promise<Array<{ id: string; sortOrder: number; arriveDate: string | null }>> {
   const rows = await tx.$queryRaw<
-    Array<{ id: string; sortOrder: number; chapterId: string | null; chapterSortOrder: number | null; arriveDate: string | null }>
+    Array<{ id: string; sortOrder: number; arriveDate: string | null }>
   >`
-    SELECT "id", "sortOrder", "chapterId", "chapterSortOrder", "arriveDate"
+    SELECT "id", "sortOrder", "arriveDate"
     FROM "Stop"
     WHERE "tripId" = ${tripId}
     ORDER BY "id" ASC

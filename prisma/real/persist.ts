@@ -143,7 +143,7 @@ export async function wipeRealTrip(): Promise<void> {
 
 /**
  * Persist a DemoTrip under a single owner member. Handles the full DemoPlan
- * shape (chapters, stops, transports+costs, accommodations+costs, items+votes+
+ * shape (stops, transports+costs, accommodations+costs, items+votes+
  * costs, standalone costs) plus exchange rates, cover gradient and the pre-trip
  * checklist. Votes and checklist assignments resolve to the single owner.
  */
@@ -201,24 +201,14 @@ export async function persistRealTrip(trip: DemoTrip, user: User, now: Date = ne
     return r;
   };
 
-  // --- Chapters ---
-  for (const ch of trip.chapters) {
-    const dbCh = await db.chapter.create({
-      data: { tripId, name: ch.name, colour: ch.colour, startDate: ch.startDate ?? null, endDate: ch.endDate ?? null, sortOrder: ch.sortOrder },
-    });
-    id.set(ch.key, dbCh.id);
-  }
-
   // --- Stops ---
   for (const s of trip.stops) {
-    const chapterId = s.chapterKey ? (id.get(s.chapterKey) ?? null) : null;
     const dbStop = await db.stop.create({
       data: {
         tripId, name: s.name, country: s.country ?? null, countryCode: s.countryCode ?? null,
         lat: s.lat ?? null, lng: s.lng ?? null, timezone: s.timezone ?? null,
         arriveDate: s.arriveDate ?? null, departDate: s.departDate ?? null, nights: s.nights ?? null,
-        sortOrder: s.sortOrder, pinned: s.pinned ?? false, chapterId,
-        chapterSortOrder: s.chapterSortOrder ?? 0, notes: s.notes ?? null,
+        sortOrder: s.sortOrder, pinned: s.pinned ?? false, notes: s.notes ?? null,
       },
     });
     id.set(s.key, dbStop.id);

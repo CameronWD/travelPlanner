@@ -3,14 +3,14 @@
  *
  * Builds a fully-populated DemoTrip from the EU Christmas travel scenario
  * (Brisbane home → Rovaniemi → Munich → London → Dublin → Paris → Rome → home),
- * exercising every DemoTrip feature: home base, chapters, pinned stops, wishlist,
+ * exercising every DemoTrip feature: home base, pinned stops, wishlist,
  * things-to-do, placed copies, globe marker links, exchange rates, activities,
  * notes, checklists, packing template, reminders, journal entries, and attachments.
  *
  * Pure module — no Prisma, no React, no network.
  */
 
-import type { DemoTrip, DemoStop, DemoTransport, DemoAccommodation, DemoItem, DemoCost, DemoChapter } from "./types";
+import type { DemoTrip, DemoStop, DemoTransport, DemoAccommodation, DemoItem, DemoCost } from "./types";
 import type { Category } from "@/lib/categories";
 import { GLOBE_MARKER_KEYS } from "./globe";
 import { DEMO_JOURNAL_PHOTO } from "./cover-image";
@@ -26,17 +26,6 @@ const SK = {
   dublin: "eu:stop:dublin",
   paris: "eu:stop:paris",
   rome: "eu:stop:rome",
-} as const;
-
-// ---------------------------------------------------------------------------
-// Chapter keys
-// ---------------------------------------------------------------------------
-
-const CK = {
-  lapland: "eu:chapter:lapland",
-  bavaria: "eu:chapter:bavaria",
-  britishIsles: "eu:chapter:british-isles",
-  franceItaly: "eu:chapter:france-italy",
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -62,7 +51,6 @@ const STOPS: DemoStop[] = [
     departDate: "2026-12-11",
     notes: "Arctic Circle. Expect −15°C and only ~3h of daylight.",
     pinned: true,
-    chapterKey: CK.lapland,
     sortOrder: 0,
   },
   {
@@ -76,7 +64,6 @@ const STOPS: DemoStop[] = [
     arriveDate: "2026-12-11",
     departDate: "2026-12-15",
     notes: "Bavaria + Christmas markets.",
-    chapterKey: CK.bavaria,
     sortOrder: 1,
   },
   {
@@ -89,7 +76,6 @@ const STOPS: DemoStop[] = [
     timezone: "Europe/London",
     arriveDate: "2026-12-15",
     departDate: "2026-12-21",
-    chapterKey: CK.britishIsles,
     sortOrder: 2,
   },
   {
@@ -103,7 +89,6 @@ const STOPS: DemoStop[] = [
     arriveDate: "2026-12-21",
     departDate: "2026-12-29",
     notes: "Christmas in Ireland — 8 nights.",
-    chapterKey: CK.britishIsles,
     sortOrder: 3,
   },
   {
@@ -118,7 +103,6 @@ const STOPS: DemoStop[] = [
     departDate: "2027-01-03",
     notes: "New Year's Eve in Paris.",
     pinned: true,
-    chapterKey: CK.franceItaly,
     sortOrder: 4,
   },
   {
@@ -132,47 +116,7 @@ const STOPS: DemoStop[] = [
     arriveDate: "2027-01-03",
     departDate: "2027-01-09",
     notes: "Finale — 6 nights, then the long haul home.",
-    chapterKey: CK.franceItaly,
     sortOrder: 5,
-  },
-];
-
-// ---------------------------------------------------------------------------
-// Chapters
-// ---------------------------------------------------------------------------
-
-const CHAPTERS: DemoChapter[] = [
-  {
-    key: CK.lapland,
-    name: "Lapland",
-    colour: "sky",
-    startDate: "2026-12-07",
-    endDate: "2026-12-11",
-    sortOrder: 0,
-  },
-  {
-    key: CK.bavaria,
-    name: "Bavaria",
-    colour: "amber",
-    startDate: "2026-12-11",
-    endDate: "2026-12-15",
-    sortOrder: 1,
-  },
-  {
-    key: CK.britishIsles,
-    name: "British Isles",
-    colour: "emerald",
-    startDate: "2026-12-15",
-    endDate: "2026-12-29",
-    sortOrder: 2,
-  },
-  {
-    key: CK.franceItaly,
-    name: "France & Italy",
-    colour: "violet",
-    startDate: "2026-12-29",
-    endDate: "2027-01-09",
-    sortOrder: 3,
   },
 ];
 
@@ -738,7 +682,6 @@ export function buildEuTrip(): DemoTrip {
     coverGradient: ["#0ea5e9", "#1e3a8a"],
 
     stops: STOPS,
-    chapters: CHAPTERS,
     transports: TRANSPORTS,
     accommodations: ACCOMMODATIONS,
     items: ITEMS,

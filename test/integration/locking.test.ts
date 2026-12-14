@@ -29,7 +29,7 @@ vi.mock("@/lib/guards", () => ({
     const { notFound } = await import("next/navigation");
     const STOP_SELECT = {
       id: true, tripId: true, name: true, sortOrder: true,
-      arriveDate: true, departDate: true, nights: true, pinned: true, chapterId: true,
+      arriveDate: true, departDate: true, nights: true, pinned: true,
     };
     const row = kind === "stop" ? await db.stop.findUnique({ where: { id }, select: STOP_SELECT }) : null;
     if (!row) notFound();

@@ -457,7 +457,7 @@ describe("createStop", () => {
   });
 
   it("createStop with a picked place after an anchor stores placeId and looks nothing up", async () => {
-    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
+    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0 }]);
     stopCreateMock.mockResolvedValue({ id: "stop-1" });
 
     await createStop("trip-1", { ...ROUGH_INPUT, placeId: "london-id", lat: 51.5, lng: -0.12 }, "a");
@@ -552,7 +552,7 @@ describe("createStop", () => {
     expect(stopCreateMock).not.toHaveBeenCalled();
   });
 
-  it("creates a rough stop with nights, null dates/timezone, no Chapter, and geocodes for countryCode", async () => {
+  it("creates a rough stop with nights, null dates/timezone, and geocodes for countryCode", async () => {
     stopFindFirstMock.mockResolvedValue({ sortOrder: 1 });
     stopCreateMock.mockResolvedValue({ id: "stop-9" });
     // Default mock returns { lat:1, lng:2, countryCode:"jp" } — rough stops now geocode too.
@@ -573,9 +573,6 @@ describe("createStop", () => {
         sortOrder: 2,
       }),
     });
-    const { data } = stopCreateMock.mock.calls[0][0] as { data: Record<string, unknown> };
-    expect(data).not.toHaveProperty("chapterId");
-    expect(data).not.toHaveProperty("chapterSortOrder");
   });
 
   it("records CREATED activity for a scheduled stop", async () => {
@@ -624,7 +621,7 @@ describe("F4: dating Stop writes grow the soft end", () => {
   });
 
   it("createStop (scheduled, insert after an anchor) runs it too", async () => {
-    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null, arriveDate: "2026-06-25" }]);
+    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, arriveDate: "2026-06-25" }]);
     stopCreateMock.mockResolvedValue({ id: "stop-2" });
 
     await createStop("trip-1", VALID_INPUT, "a");
@@ -691,7 +688,7 @@ describe("createStop countryCode and timezone fallback", () => {
   });
 
   it("insert: a picked scheduled stop stores its countryCode", async () => {
-    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
+    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0 }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Florence" });
     await createStop("trip-1", PICKED, "a");
     expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
@@ -700,7 +697,7 @@ describe("createStop countryCode and timezone fallback", () => {
 
   it.each([["append", undefined], ["insert", "a"]] as const)("%s: a picked rough stop keeps the picked countryCode over the geocoded one", async (_, after) => {
     stopFindFirstMock.mockResolvedValue(null);
-    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
+    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0 }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Florence" });
     await createStop("trip-1", { mode: "rough", name: "Florence", country: "Italy", nights: 3, lat: 43.77, lng: 11.25, countryCode: "it" }, after);
     expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ countryCode: "it" }) });
@@ -708,7 +705,7 @@ describe("createStop countryCode and timezone fallback", () => {
 
   it.each([["append", undefined], ["insert", "a"]] as const)("%s: a picked scheduled stop stores the picked region", async (_, after) => {
     stopFindFirstMock.mockResolvedValue(null);
-    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
+    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0 }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Florence" });
     await createStop("trip-1", { ...PICKED, region: "Tuscany" }, after);
     expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
@@ -717,7 +714,7 @@ describe("createStop countryCode and timezone fallback", () => {
 
   it.each([["append", undefined], ["insert", "a"]] as const)("%s: a picked rough stop stores the picked region", async (_, after) => {
     stopFindFirstMock.mockResolvedValue(null);
-    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
+    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0 }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Florence" });
     await createStop("trip-1", { mode: "rough", name: "Florence", country: "Italy", nights: 3, lat: 43.77, lng: 11.25, countryCode: "it", placeId: "f-id", region: "Tuscany" }, after);
     expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ region: "Tuscany" }) });
@@ -725,7 +722,7 @@ describe("createStop countryCode and timezone fallback", () => {
 
   it.each([["append", undefined], ["insert", "a"]] as const)("%s: a looked-up stop stores the lookup's region", async (_, after) => {
     stopFindFirstMock.mockResolvedValue(null);
-    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
+    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0 }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Munich" });
     geocodePlaceDetailedMock.mockResolvedValueOnce({ lat: 48.1, lng: 11.6, countryCode: "de", region: "Bavaria", placeId: "m-id" });
     geocodePlaceDetailedMock.mockResolvedValueOnce({ lat: 48.1, lng: 11.6, countryCode: "de", region: "Bavaria", placeId: "m-id" });
@@ -750,7 +747,7 @@ describe("createStop countryCode and timezone fallback", () => {
 
   it.each([["append", undefined], ["insert", "a"]] as const)("%s: a free-text exact stop sent with the UTC fallback gets its geocoded country's timezone", async (_, after) => {
     stopFindFirstMock.mockResolvedValue(null);
-    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
+    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0 }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Kyoto" });
     geocodePlaceDetailedMock.mockResolvedValueOnce({ lat: 35.01, lng: 135.77, city: "Kyoto", country: "Japan", countryCode: "jp", name: "Kyoto, Japan" });
     await createStop("trip-1", { mode: "scheduled", name: "Kyoto", timezone: "UTC", arriveDate: "2026-12-22", departDate: "2026-12-24" }, after);
@@ -777,7 +774,7 @@ describe("createStop countryCode and timezone fallback", () => {
 
   it.each([["append", undefined], ["insert", "a"]] as const)("%s: a picked point decides the zone over the country's (F3)", async (_, after) => {
     stopFindFirstMock.mockResolvedValue(null);
-    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
+    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0 }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Brisbane" });
     await createStop("trip-1", { mode: "scheduled", name: "Brisbane", country: "Australia", countryCode: "au", lat: -27.47, lng: 153.03, timezone: "UTC", arriveDate: "2026-12-22", departDate: "2026-12-24" }, after);
     expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
@@ -786,7 +783,7 @@ describe("createStop countryCode and timezone fallback", () => {
 
   it.each([["append", undefined], ["insert", "a"]] as const)("%s: a geocoded point decides the zone when none was chosen", async (_, after) => {
     stopFindFirstMock.mockResolvedValue(null);
-    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
+    queryRawMock.mockResolvedValue([{ id: "a", sortOrder: 0 }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Perth" });
     geocodePlaceDetailedMock.mockResolvedValueOnce({ name: "Perth, Australia", lat: -31.95, lng: 115.86, city: "Perth", country: "Australia", countryCode: "au" });
     await createStop("trip-1", { mode: "scheduled", name: "Perth", timezone: "UTC", arriveDate: "2026-12-22", departDate: "2026-12-24" }, after);
@@ -814,9 +811,9 @@ describe("createStop with afterStopId", () => {
     // Siblings: a(0), b(1), c(2). Anchor = "a". New stop should land at sortOrder=1; b→2, c→3.
     // The FOR UPDATE lock returns the same sibling list from queryRawMock.
     queryRawMock.mockResolvedValue([
-      { id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null },
-      { id: "b", sortOrder: 1, chapterId: null, chapterSortOrder: null },
-      { id: "c", sortOrder: 2, chapterId: null, chapterSortOrder: null },
+      { id: "a", sortOrder: 0 },
+      { id: "b", sortOrder: 1 },
+      { id: "c", sortOrder: 2 },
     ]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Rome" });
     stopUpdateMock.mockResolvedValue({});
@@ -860,8 +857,8 @@ describe("createStop with afterStopId", () => {
 
   it("falls back to append when afterStopId is not found in siblings", async () => {
     queryRawMock.mockResolvedValue([
-      { id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null },
-      { id: "b", sortOrder: 1, chapterId: null, chapterSortOrder: null },
+      { id: "a", sortOrder: 0 },
+      { id: "b", sortOrder: 1 },
     ]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Rome" });
 
@@ -880,8 +877,8 @@ describe("createStop with afterStopId", () => {
     // the lock is ADR 0007 deadlock avoidance, not an access check (see
     // stop-flow.ts).
     queryRawMock.mockResolvedValue([
-      { id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null },
-      { id: "b", sortOrder: 1, chapterId: null, chapterSortOrder: null },
+      { id: "a", sortOrder: 0 },
+      { id: "b", sortOrder: 1 },
     ]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Rome" });
     stopUpdateMock.mockResolvedValue({});
@@ -1088,7 +1085,7 @@ describe("updateStop", () => {
 });
 
 describe("updateStop (PATCH, ADR 0075)", () => {
-  const held = { id: "s1", tripId: "trip-1", sortOrder: 0, pinned: false, name: "Rome", country: "Italy", countryCode: "it", lat: 41.9, lng: 12.5, notes: "old notes", nights: 2, arriveDate: null, departDate: null, timezone: null, chapterId: "chap-1" };
+  const held = { id: "s1", tripId: "trip-1", sortOrder: 0, pinned: false, name: "Rome", country: "Italy", countryCode: "it", lat: 41.9, lng: 12.5, notes: "old notes", nights: 2, arriveDate: null, departDate: null, timezone: null };
   it("a notes-only patch on a rough Stop keeps the point, with no geocode", async () => {
     stopFindUniqueMock.mockResolvedValue(held);
     stopUpdateMock.mockResolvedValue({});
@@ -1097,21 +1094,21 @@ describe("updateStop (PATCH, ADR 0075)", () => {
     expect(stopUpdateMock).toHaveBeenCalledWith({ where: { id: "s1" }, data: expect.objectContaining({ notes: "new notes", lat: 41.9, lng: 12.5, countryCode: "it", nights: 2 }) });
   });
   it("an edit that sends UTC takes the geocoded country's zone, as create does", async () => {
-    stopFindUniqueMock.mockResolvedValue({ ...held, nights: null, arriveDate: "2026-07-01", departDate: "2026-07-05", timezone: "UTC", chapterId: null });
+    stopFindUniqueMock.mockResolvedValue({ ...held, nights: null, arriveDate: "2026-07-01", departDate: "2026-07-05", timezone: "UTC" });
     geocodePlaceDetailedMock.mockResolvedValue({ lat: 35.01, lng: 135.77, countryCode: "jp" });
     stopUpdateMock.mockResolvedValue({});
     await updateStop("s1", { mode: "scheduled", name: "Kyoto", country: "Japan", timezone: "UTC", arriveDate: "2026-07-01", departDate: "2026-07-05" });
     expect(stopUpdateMock).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ timezone: "Asia/Tokyo", countryCode: "jp" }) }));
   });
   it("an edit that sends UTC takes the zone at its point (F3)", async () => {
-    stopFindUniqueMock.mockResolvedValue({ ...held, nights: null, arriveDate: "2026-07-01", departDate: "2026-07-05", timezone: "UTC", chapterId: null });
+    stopFindUniqueMock.mockResolvedValue({ ...held, nights: null, arriveDate: "2026-07-01", departDate: "2026-07-05", timezone: "UTC" });
     stopUpdateMock.mockResolvedValue({});
     await updateStop("s1", { mode: "scheduled", name: "Brisbane", country: "Australia", countryCode: "au", lat: -27.47, lng: 153.03, timezone: "UTC", arriveDate: "2026-07-01", departDate: "2026-07-05" });
     expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
     expect(stopUpdateMock).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ timezone: "Australia/Brisbane" }) }));
   });
   it("TU-02: re-locating a scheduled Stop with no timezone takes the zone at the new point", async () => {
-    stopFindUniqueMock.mockResolvedValue({ ...held, name: "Tokyo", country: "Japan", countryCode: "jp", lat: 35.68, lng: 139.69, nights: null, arriveDate: "2026-07-01", departDate: "2026-07-05", timezone: "Asia/Tokyo", chapterId: null });
+    stopFindUniqueMock.mockResolvedValue({ ...held, name: "Tokyo", country: "Japan", countryCode: "jp", lat: 35.68, lng: 139.69, nights: null, arriveDate: "2026-07-01", departDate: "2026-07-05", timezone: "Asia/Tokyo" });
     stopUpdateMock.mockResolvedValue({});
     await updateStop("s1", { name: "Paris", country: "France", countryCode: "fr", lat: 48.86, lng: 2.35 });
     expect(stopUpdateMock).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ timezone: "Europe/Paris", countryCode: "fr" }) }));
@@ -1160,7 +1157,7 @@ describe("updateStop (PATCH, ADR 0075)", () => {
     expect(data).toMatchObject({ name: "Nowhere", placeId: null });
   });
   it("a scheduled Stop's lookup miss clears the place ID with the point", async () => {
-    stopFindUniqueMock.mockResolvedValue({ ...held, placeId: "rome-id", nights: null, arriveDate: "2026-07-01", departDate: "2026-07-05", timezone: "Europe/Rome", chapterId: null });
+    stopFindUniqueMock.mockResolvedValue({ ...held, placeId: "rome-id", nights: null, arriveDate: "2026-07-01", departDate: "2026-07-05", timezone: "Europe/Rome" });
     stopUpdateMock.mockResolvedValue({});
     geocodePlaceDetailedMock.mockResolvedValue(null);
     await updateStop("s1", { name: "Nowhere", country: "Italy" });
@@ -1174,7 +1171,7 @@ describe("updateStop (PATCH, ADR 0075)", () => {
     expect(stopUpdateMock).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ name: "Roma", lat: 41.9, lng: 12.5, placeId: null }) }));
   });
   it("the form's save of an unchanged scheduled Stop looks nothing up and keeps its place", async () => {
-    stopFindUniqueMock.mockResolvedValue({ ...held, placeId: "rome-id", nights: null, arriveDate: "2026-07-01", departDate: "2026-07-05", timezone: "Europe/Rome", chapterId: null });
+    stopFindUniqueMock.mockResolvedValue({ ...held, placeId: "rome-id", nights: null, arriveDate: "2026-07-01", departDate: "2026-07-05", timezone: "Europe/Rome" });
     stopUpdateMock.mockResolvedValue({});
     await updateStop("s1", { mode: "scheduled", name: "Rome", country: "Italy", timezone: "Europe/Rome", arriveDate: "2026-07-01", departDate: "2026-07-05", notes: "new notes" });
     expect(geocodePlaceDetailedMock).not.toHaveBeenCalled();
@@ -2013,7 +2010,7 @@ describe("setStopNotes", () => {
 });
 
 describe("local travel mode writes", () => {
-  const held = { id: "s1", tripId: "trip-1", sortOrder: 0, pinned: false, name: "Rome", country: "Italy", countryCode: "it", lat: 41.9, lng: 12.5, notes: null, nights: 2, arriveDate: null, departDate: null, timezone: null, chapterId: null, localTravelMode: null };
+  const held = { id: "s1", tripId: "trip-1", sortOrder: 0, pinned: false, name: "Rome", country: "Italy", countryCode: "it", lat: 41.9, lng: 12.5, notes: null, nights: 2, arriveDate: null, departDate: null, timezone: null, localTravelMode: null };
 
   it("createStop writes localTravelMode on every path (rough and scheduled, append and insert), null when unset", async () => {
     stopFindFirstMock.mockResolvedValue(null);
@@ -2204,7 +2201,7 @@ describe("reorderStops", () => {
     // stop from another trip is simply absent from the locked set — it's
     // never returned by the (mocked) query in the first place.
     queryRawMock.mockResolvedValue([
-      { id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null, arriveDate: null },
+      { id: "a", sortOrder: 0, arriveDate: null },
     ]);
 
     const result = await reorderStops("t1", [
@@ -2218,9 +2215,9 @@ describe("reorderStops", () => {
 
   it("locks the WHOLE plan's stops in id order, not just the dragged ids (ADR 0007)", async () => {
     queryRawMock.mockResolvedValue([
-      { id: "a", sortOrder: 0, chapterId: null, chapterSortOrder: null, arriveDate: null },
-      { id: "b", sortOrder: 1, chapterId: null, chapterSortOrder: null, arriveDate: null },
-      { id: "c", sortOrder: 2, chapterId: null, chapterSortOrder: null, arriveDate: null },
+      { id: "a", sortOrder: 0, arriveDate: null },
+      { id: "b", sortOrder: 1, arriveDate: null },
+      { id: "c", sortOrder: 2, arriveDate: null },
     ]);
     stopUpdateMock.mockResolvedValue({});
 
@@ -2425,7 +2422,7 @@ describe("Task 10: restoreStops — writes each entry verbatim inside the locked
     // — not a subset keyed on the restored ids.
     stopFindManyMock.mockResolvedValue([{ id: "a", tripId: "t1" }]);
     queryRawMock.mockResolvedValue([
-      { id: "a", sortOrder: 0, chapterId: "ch-1", chapterSortOrder: null, arriveDate: "2026-07-01" },
+      { id: "a", sortOrder: 0, arriveDate: "2026-07-01" },
     ]);
     stopUpdateMock.mockResolvedValue({});
 
@@ -3463,7 +3460,7 @@ describe("lone Stop rule (ADR 0073)", () => {
   });
 
   it("createStop (insert path) runs the fill inside the transaction", async () => {
-    queryRawMock.mockResolvedValue([{ id: "s0", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
+    queryRawMock.mockResolvedValue([{ id: "s0", sortOrder: 0 }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "Cairns" });
 
     await createStop("trip-1", { mode: "rough", name: "Cairns", nights: 1 }, "s0");
@@ -3473,7 +3470,7 @@ describe("lone Stop rule (ADR 0073)", () => {
   });
 
   it("createStop (insert path, scheduled) runs the fill", async () => {
-    queryRawMock.mockResolvedValue([{ id: "s0", sortOrder: 0, chapterId: null, chapterSortOrder: null }]);
+    queryRawMock.mockResolvedValue([{ id: "s0", sortOrder: 0 }]);
     stopCreateMock.mockResolvedValue({ id: "new-stop", name: "London" });
 
     await createStop("trip-1", VALID_INPUT, "s0");

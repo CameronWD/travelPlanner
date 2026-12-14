@@ -202,7 +202,7 @@ export function reorderCommand(state: PlanEditorState, a: { activeId: string; ov
       const overIdx = containerStops.findIndex((s) => s.id === overId);
       if (overIdx !== -1) targetIndex = overIdx;
     }
-    items = moveStopInOrder(stops.map((s) => ({ id: s.id, chapterId: null, arriveDate: s.arriveDate })), activeId, null, targetIndex).map(({ id }) => ({ id }));
+    items = moveStopInOrder(stops.map((s) => ({ id: s.id, arriveDate: s.arriveDate })), activeId, targetIndex).map(({ id }) => ({ id }));
   }
 
   let next = fromItems(stops, items);

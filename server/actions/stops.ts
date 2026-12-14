@@ -59,7 +59,7 @@ export type ReorderResult =
 /**
  * Thin adapter over `requireRowAccess("stop", id)` (lib/guards.ts): loads the
  * Stop (id, tripId, name, sortOrder, arriveDate, departDate, nights,
- * pinned, chapterId — `ROW_SELECT.stop`), checks trip access and the live
+ * pinned — `ROW_SELECT.stop`), checks trip access and the live
  * Surprise it is inside, and throws notFound() otherwise.
  */
 async function requireStopAccess(stopId: string) {

@@ -30,7 +30,6 @@ const {
   userFindManyMock,
   inviteDeleteManyMock,
   inviteCreateMock,
-  chapterCreateMock,
   stopCreateMock,
   itemCreateMock,
   transportCreateMock,
@@ -62,7 +61,6 @@ const {
   const userFindManyMock = vi.fn().mockResolvedValue([]);
   const inviteDeleteManyMock = vi.fn().mockResolvedValue({ count: 0 });
   const inviteCreateMock = vi.fn();
-  const chapterCreateMock = vi.fn();
   const stopCreateMock = vi.fn();
   const itemCreateMock = vi.fn();
   const transportCreateMock = vi.fn();
@@ -85,7 +83,6 @@ const {
     const tx = {
       trip: { create: tripCreateMock, update: tripUpdateMock },
       tripMember: { create: memberCreateMock },
-      chapter: { create: chapterCreateMock },
       stop: { create: stopCreateMock },
       item: { create: itemCreateMock },
       transport: { create: transportCreateMock },
@@ -122,8 +119,7 @@ const {
     userFindManyMock,
     inviteDeleteManyMock,
     inviteCreateMock,
-    chapterCreateMock,
-    stopCreateMock,
+      stopCreateMock,
     itemCreateMock,
     transportCreateMock,
     checklistItemCreateMock,
@@ -1823,14 +1819,13 @@ describe("duplicateTrip", () => {
     tripFindUniqueMock.mockResolvedValue({
       id: "src", name: "Europe 2026", homeCurrency: "AUD", drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80,
       members: [{ userId: "user-1", role: "owner" }, { userId: "user-2", role: "member" }],
-      chapters: [{ id: "ch1", name: "Italy", colour: "rose", startDate: "2026-08-01", endDate: "2026-08-10", sortOrder: 0 }],
       stops: [
         { id: "s1", name: "Rome", country: "Italy", lat: 41.9, lng: 12.5, timezone: "Europe/Rome",
           arriveDate: "2026-08-01", departDate: "2026-08-04", nights: null, pinned: true,
-          sortOrder: 0, chapterId: "ch1", chapterSortOrder: 0, notes: null },
+          sortOrder: 0, notes: null },
         { id: "s2", name: "Florence", country: "Italy", lat: 43.8, lng: 11.2, timezone: "Europe/Rome",
           arriveDate: "2026-08-04", departDate: "2026-08-07", nights: null, pinned: false,
-          sortOrder: 1, chapterId: "ch1", chapterSortOrder: 1, notes: null },
+          sortOrder: 1, notes: null },
       ],
       items: [{ stopId: "s1", title: "Colosseum", category: "SIGHTSEEING", date: "2026-08-02", startTime: "09:00",
                 endTime: null, lat: null, lng: null, countryCode: "it", address: null, link: null, booking: "B", notes: null }],
@@ -1840,7 +1835,6 @@ describe("duplicateTrip", () => {
       checklistItems: [{ kind: "PRETRIP", text: "Passport", dueDate: "2026-07-01" }],
     });
     tripCreateMock.mockResolvedValue({ id: "new" });
-    chapterCreateMock.mockResolvedValue({ id: "new-ch1" });
     stopCreateMock
       .mockResolvedValueOnce({ id: "new-s1" })
       .mockResolvedValueOnce({ id: "new-s2" });
@@ -1874,9 +1868,9 @@ describe("duplicateTrip", () => {
         expiresAt: expect.any(Date),
       }),
     });
-    // stops created rough (dates null), remapped to new chapter
-    expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ tripId: "new", name: "Rome", arriveDate: null, departDate: null, chapterId: "new-ch1" }) });
-    expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ tripId: "new", name: "Florence", arriveDate: null, departDate: null, chapterId: "new-ch1" }) });
+    // stops created rough (dates null)
+    expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ tripId: "new", name: "Rome", arriveDate: null, departDate: null }) });
+    expect(stopCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ tripId: "new", name: "Florence", arriveDate: null, departDate: null }) });
     // item created unscheduled under the remapped stop, countryCode carried through
     expect(itemCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ tripId: "new", stopId: "new-s1", date: null, booking: null, countryCode: "it" }) });
     // transport remapped to new stop ids, dates cleared, anchored after its
@@ -1901,7 +1895,7 @@ describe("duplicateTrip", () => {
     tripFindUniqueMock.mockResolvedValue({
       id: "src", name: "Europe 2026", homeCurrency: "AUD", drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80,
       members: [{ userId: "user-1", role: "owner" }, { userId: "user-2", role: "member" }],
-      chapters: [], stops: [], items: [], transports: [], checklistItems: [],
+      stops: [], items: [], transports: [], checklistItems: [],
     });
     tripCreateMock.mockResolvedValue({ id: "new" });
 
@@ -1923,7 +1917,7 @@ describe("duplicateTrip", () => {
     tripFindUniqueMock.mockResolvedValue({
       id: "src", name: "Europe 2026", homeCurrency: "AUD", drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80,
       members: [{ userId: "user-1", role: "owner" }, { userId: "user-2", role: "member" }],
-      chapters: [], stops: [], items: [], transports: [], checklistItems: [],
+      stops: [], items: [], transports: [], checklistItems: [],
     });
     tripCreateMock.mockResolvedValue({ id: "new" });
 
@@ -1977,7 +1971,7 @@ describe("duplicateTrip — admin override", () => {
       id: "src", name: "Europe 2026", homeCurrency: "AUD",
       drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80,
       members: [{ userId: "user-1", role: "owner" }],
-      chapters: [], stops: [], items: [], transports: [], checklistItems: [],
+      stops: [], items: [], transports: [], checklistItems: [],
     });
     tripCreateMock.mockResolvedValue({ id: "new" });
 

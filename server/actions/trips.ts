@@ -636,7 +636,6 @@ export async function duplicateTrip(
     where: { id: sourceTripId },
     include: {
       members: { select: { userId: true, role: true } },
-      chapters: true,
       stops: true,
       items: true,
       transports: true,
@@ -666,7 +665,6 @@ export async function duplicateTrip(
       homeCurrency: source.homeCurrency,
       drivingWindingFactor: source.drivingWindingFactor,
       drivingAvgSpeedKph: source.drivingAvgSpeedKph,
-      chapters: source.chapters,
       stops: source.stops,
       items: source.items.map((i) => ({ ...i })),
       transports: source.transports,
@@ -715,16 +713,10 @@ export async function duplicateTrip(
       }
     }
 
-    const chapterIdMap = new Map<string, string>();
-    for (const c of plan.chapters) {
-      const created = await tx.chapter.create({ data: { tripId: trip.id, ...c.data } });
-      chapterIdMap.set(c.sourceId, created.id);
-    }
-
     const stopIdMap = new Map<string, string>();
     for (const s of plan.stops) {
       const created = await tx.stop.create({
-        data: { tripId: trip.id, chapterId: s.sourceChapterId ? chapterIdMap.get(s.sourceChapterId) ?? null : null, ...s.data },
+        data: { tripId: trip.id, ...s.data },
       });
       stopIdMap.set(s.sourceId, created.id);
     }

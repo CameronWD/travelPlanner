@@ -22,7 +22,7 @@ import { getStorage, generateKey } from "@/lib/storage";
 import { scheduleBlobDeletion } from "@/lib/blob-retention";
 import { DEMO_TRIP_NAMES } from "@/lib/demo";
 import { transportBookingSubject } from "@/lib/booking-state";
-import { demoLegAnchorKeys, demoTripToggles, demoBookingColumns, type DemoGlobe, type DemoTrip, type DemoPlan, type Who } from "@/lib/demo/types";
+import { demoLegAnchorKeys, demoBookingColumns, type DemoGlobe, type DemoTrip, type DemoPlan, type Who } from "@/lib/demo/types";
 import { gradientPng } from "@/lib/demo/cover-image";
 import { serializeOpeningHours } from "@/lib/validations/opening-hours";
 import { Prisma } from "@prisma/client";
@@ -287,13 +287,13 @@ export async function persistGlobe(
 /**
  * Persist a DemoTrip to the database.
  *
- * Creates the Trip and all plan entities (chapters, stops, transports,
+ * Creates the Trip and all plan entities (stops, transports,
  * accommodations, items, costs, votes), plus trip-scoped extras (notes,
  * checklist, packing templates, reminders, journal entries, attachments,
  * share link, calendar feed, invites), via a reusable persistPlan
  * inner function.
  *
- * Key resolution: all entity keys (stops, chapters, transports, accommodations,
+ * Key resolution: all entity keys (stops, transports, accommodations,
  * items) are globally unique across the plan — a
  * single trip-wide Map<Key,string> resolves them.  markerIds is seeded into
  * this map so sourceMarkerKey references resolve to globe marker ids.
@@ -336,7 +336,6 @@ export async function persistTrip(
       roundTrip: trip.roundTrip ?? true,
       ...(trip.drivingWindingFactor !== undefined ? { drivingWindingFactor: trip.drivingWindingFactor } : {}),
       ...(trip.drivingAvgSpeedKph !== undefined ? { drivingAvgSpeedKph: trip.drivingAvgSpeedKph } : {}),
-      ...demoTripToggles(trip),
       createdById: who(trip.createdBy),
       members: {
         create: [
@@ -399,24 +398,8 @@ export async function persistTrip(
   // -------------------------------------------------------------------------
 
   async function persistPlan(plan: DemoPlan): Promise<void> {
-    // --- Chapters ---
-    for (const ch of plan.chapters) {
-      const dbCh = await db.chapter.create({
-        data: {
-          tripId,
-          name: ch.name,
-          colour: ch.colour,
-          startDate: ch.startDate ?? null,
-          endDate: ch.endDate ?? null,
-          sortOrder: ch.sortOrder,
-        },
-      });
-      id.set(ch.key, dbCh.id);
-    }
-
     // --- Stops ---
     for (const s of plan.stops) {
-      const chapterId = s.chapterKey ? (id.get(s.chapterKey) ?? null) : null;
       const dbStop = await db.stop.create({
         data: {
           tripId,
@@ -431,8 +414,6 @@ export async function persistTrip(
           nights: s.nights ?? null,
           sortOrder: s.sortOrder,
           pinned: s.pinned ?? false,
-          chapterId,
-          chapterSortOrder: s.chapterSortOrder ?? 0,
           notes: s.notes ?? null,
         },
       });

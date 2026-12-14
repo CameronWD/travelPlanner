@@ -1593,62 +1593,6 @@ describe("Task 14: HEAD_SLOT legs are visible", () => {
 });
 
 // ---------------------------------------------------------------------------
-// No Chapter controls in the plan
-// ---------------------------------------------------------------------------
-
-describe("No Chapter controls", () => {
-  it("renders flat with no chapter controls", () => {
-    const stop = makeStop({ id: "s-1", name: "Lisbon" });
-
-    renderPlan(
-      <ItineraryManager
-        {...baseProps}
-        initialStops={[stop]}
-      />,
-    );
-
-    expect(screen.queryByText("New Chapter")).toBeNull();
-    expect(screen.queryByText("Suggest from countries")).toBeNull();
-    expect(screen.queryByRole("button", { name: /chapters/i })).toBeNull();
-  });
-
-  it("has no 'Start a chapter here' or 'Assign to chapter' on any stop", async () => {
-    const user = userEvent.setup();
-    const roughStop = makeStop({ id: "s-rough", name: "Athens", arriveDate: null, departDate: null, sortOrder: 0 });
-    const scheduledStop = makeStop({
-      id: "s-dated",
-      name: "Sparta",
-      arriveDate: "2026-07-01",
-      departDate: "2026-07-03",
-      sortOrder: 1,
-    });
-
-    renderPlan(
-      <ItineraryManager
-        {...baseProps}
-        initialStops={[roughStop, scheduledStop]}
-      />,
-    );
-
-    // No "Start a chapter here" control renders anywhere outside the menus.
-    expect(screen.queryByRole("button", { name: "Start a chapter here" })).toBeNull();
-    expect(screen.queryByText("Start a chapter here")).toBeNull();
-    expect(screen.queryByText("Assign to chapter")).toBeNull();
-
-    // Open every stop's overflow menu. Radix marks the rest of the page aria-hidden while a menu is open, so
-    // close each one (Escape) before opening the next.
-    for (const name of ["Athens", "Sparta"]) {
-      await user.click(desktop().getByRole("button", { name: `More actions for ${name}` }));
-      expect(await screen.findByRole("menu")).toBeInTheDocument();
-      expect(screen.queryByRole("menuitem", { name: /Start a chapter here/ })).toBeNull();
-      expect(screen.queryByRole("menuitem", { name: /Assign to chapter/ })).toBeNull();
-      await user.keyboard("{Escape}");
-    }
-  });
-
-});
-
-// ---------------------------------------------------------------------------
 // Task 7: day-aware plan editor wiring — dayItemsByStopId threading + the
 // collapsed AccommodationRow swap-in.
 // ---------------------------------------------------------------------------

@@ -10,7 +10,7 @@ describe("buildAlpineTrip", () => {
     expect(t.startDate).toBe("2027-05-01");
     for (const s of t.stops) { expect(s.arriveDate).toBeFalsy(); expect(s.nights).toBeGreaterThan(0); expect(s.countryCode).toBeTruthy(); expect(s.countryCode).toBe(s.countryCode!.toLowerCase()); }
   });
-  it("interleaves countries (a country is revisited) — a Combined chapter case", () => {
+  it("interleaves countries (a country is revisited)", () => {
     const codes = t.stops.sort((a, b) => a.sortOrder - b.sortOrder).map((s) => s.countryCode);
     const revisits = codes.some((c, i) => i >= 2 && codes.slice(0, i).includes(c) && codes[i - 1] !== c);
     expect(revisits).toBe(true);
@@ -25,9 +25,5 @@ describe("buildAlpineTrip", () => {
     const modes = new Set(t.transports.map((x) => x.mode));
     expect(modes.has("CAR")).toBe(true);
     expect(modes.has("OTHER")).toBe(true);
-  });
-  it("has a rough chapter and an ungrouped tail", () => {
-    expect(t.chapters.some((c) => !c.startDate)).toBe(true);
-    expect(t.stops.some((s) => !s.chapterKey)).toBe(true);
   });
 });

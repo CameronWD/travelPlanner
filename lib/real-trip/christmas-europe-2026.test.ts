@@ -23,10 +23,6 @@ describe("envelope", () => {
       timezone: "Australia/Brisbane",
     });
   });
-
-  it("has chapters switched off — no chapter rows at all", () => {
-    expect(t.chapters).toHaveLength(0);
-  });
 });
 
 describe("stops", () => {

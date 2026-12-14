@@ -32,8 +32,6 @@ export function roughStopRows(stops: RoughStopSeed[], dates: { startDate?: strin
     countryCode: s.countryCode?.toLowerCase() ?? null,
     region: s.region ?? null,
     nights: s.nights ?? nights[i],
-    chapterId: null,
-    chapterSortOrder: 0,
     arriveDate: null,
     departDate: null,
     timezone: null,

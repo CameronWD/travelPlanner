@@ -120,7 +120,6 @@ const BASE_TRIP = {
   hardEndDate: null as string | null,
   drivingWindingFactor: 1.3,
   drivingAvgSpeedKph: 80,
-  chaptersEnabled: true,
   members: [] as Array<{ user: Record<string, unknown> }>,
   stops: [],
 };
@@ -139,9 +138,8 @@ const scenario: {
   transports: Row[];
   items: Row[];
   costs: Row[];
-  chapters: Row[];
   visibility: ReturnType<typeof hiddenVisibility>;
-} = { trip: BASE_TRIP, stops: [], transports: [], items: [], costs: [], chapters: [], visibility: NO_SURPRISES };
+} = { trip: BASE_TRIP, stops: [], transports: [], items: [], costs: [], visibility: NO_SURPRISES };
 
 function rowsFor() {
   const v = scenario.visibility;
@@ -158,7 +156,6 @@ function rowsFor() {
     accommodations: scenario.stops.flatMap((st) => st.accommodations ?? []) as never,
     items: mergePlanItems(scenario.items, v) as never,
     costs: scenario.costs as never,
-    chapters: scenario.chapters as never,
   });
 }
 
@@ -169,7 +166,6 @@ beforeEach(() => {
   scenario.transports = [];
   scenario.items = [];
   scenario.costs = [];
-  scenario.chapters = [];
   scenario.visibility = NO_SURPRISES;
   readPlanMock.mockImplementation(async () => rowsFor());
   readTripShellMock.mockImplementation(async () => scenario.trip);
@@ -202,8 +198,6 @@ describe("Plan overview sticky aside (LA-038)", () => {
     lng: null,
     nights: 4,
     pinned: false,
-    chapterId: null,
-    chapterSortOrder: 0,
     accommodations: [],
   };
 
@@ -293,7 +287,7 @@ describe("Plan opens at today while travelling", () => {
   const TRAVELLING = {
     id: "s1", name: "Rome", country: "Italy", timezone: "Europe/Rome",
     arriveDate: "2026-01-01", departDate: "2026-01-05", sortOrder: 0, notes: null, lat: null, lng: null,
-    nights: 4, pinned: false, chapterId: null, chapterSortOrder: 0, accommodations: [],
+    nights: 4, pinned: false, accommodations: [],
   };
 
   afterEach(() => {
@@ -346,8 +340,6 @@ describe("Plan Stops list in the side panel (spec §G, feedback cmuhvbi4h)", () 
     lng: null,
     nights: null,
     pinned: false,
-    chapterId: null,
-    chapterSortOrder: 0,
     accommodations: [],
   };
 
@@ -383,8 +375,6 @@ describe("Plan page with stops (LA-038)", () => {
     lng: null,
     nights: 4,
     pinned: false,
-    chapterId: null,
-    chapterSortOrder: 0,
     accommodations: [],
   };
 
@@ -546,7 +536,7 @@ describe("Plan page with stops (LA-038)", () => {
 
 describe("Plan page — old ?plan= links", () => {
   it("opens the Plan when the address carries an old ?plan= value", async () => {
-    scenario.stops = [{ id: "s1", name: "Rome", timezone: "Europe/Rome", arriveDate: "2026-01-01", departDate: "2026-01-05", sortOrder: 0, notes: null, lat: null, lng: null, nights: 4, pinned: false, chapterId: null, chapterSortOrder: 0, accommodations: [] }];
+    scenario.stops = [{ id: "s1", name: "Rome", timezone: "Europe/Rome", arriveDate: "2026-01-01", departDate: "2026-01-05", sortOrder: 0, notes: null, lat: null, lng: null, nights: 4, pinned: false, accommodations: [] }];
     const stopIdsFor = async (searchParams: Promise<Record<string, string>>) => {
       const props = { params: Promise.resolve({ tripId: "trip-1" }), searchParams };
       const tree = await TripPlanPage(props);
@@ -598,7 +588,7 @@ describe("Plan page — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
     id: "s1", name: "Rome", country: "Italy", timezone: "Europe/Rome",
     arriveDate: "2026-01-01", departDate: "2026-01-05", sortOrder: 0,
     notes: "Booked the hot-air balloon", lat: null, lng: null, nights: 4,
-    pinned: false, chapterId: null, chapterSortOrder: 0, accommodations: [],
+    pinned: false, accommodations: [],
   };
   const DATED = {
     id: "i-real", title: "Colosseum", category: "SIGHTSEEING", date: "2026-01-02", startTime: null, endTime: null,

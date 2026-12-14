@@ -8,7 +8,7 @@ import { PLAN_RANGE_DASH } from "@/lib/plan/plan-model";
 
 const DATED = {
   id: "r", name: "Rome", country: "Italy", timezone: "Europe/Rome", arriveDate: "2026-12-15", departDate: "2026-12-22",
-  nights: null, pinned: false, chapterId: null, sortOrder: 2, notes: null, lat: 41.9, lng: 12.5,
+  nights: null, pinned: false, sortOrder: 2, notes: null, lat: 41.9, lng: 12.5,
 };
 const ROUGH = { ...DATED, id: "m", name: "Munich", country: "Germany", arriveDate: null, departDate: null, nights: 5, timezone: null, lat: null, lng: null };
 const COVERED = { kind: "covered" as const, name: "Hotel Artemide", totalNights: 7, coveredNights: 7, extra: 0, checkInTime: "15:00" };

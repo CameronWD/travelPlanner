@@ -16,12 +16,12 @@ import { loadStopForMcp, readMcpStops } from "./entities";
 import type { McpStop } from "./plan-shapes";
 
 const SNAPSHOT_SELECT = {
-  id: true, sortOrder: true, arriveDate: true, departDate: true, nights: true, pinned: true, chapterId: true, timezone: true,
+  id: true, sortOrder: true, arriveDate: true, departDate: true, nights: true, pinned: true, timezone: true,
 } as const;
 
 export interface StopSnapshot {
   id: string; sortOrder: number; arriveDate: string | null; departDate: string | null;
-  nights: number | null; pinned: boolean; chapterId: string | null; timezone: string | null;
+  nights: number | null; pinned: boolean; timezone: string | null;
 }
 
 const COMPARED = Object.keys(SNAPSHOT_SELECT) as (keyof StopSnapshot)[];

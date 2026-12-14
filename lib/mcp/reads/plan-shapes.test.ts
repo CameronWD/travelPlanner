@@ -20,7 +20,7 @@ const none = new Set<string>();
 const stop = (o: Partial<McpStopRow> = {}): McpStopRow => ({
   id: "s1", name: "Porto", countryCode: "pt", timezone: "Europe/Lisbon",
   arriveDate: "2027-06-01", departDate: "2027-06-04", nights: null, pinned: false,
-  chapterId: null, notes: "Port lodges", sortOrder: 0, localTravelMode: null, accommodations: [], surprise: null, ...o,
+  notes: "Port lodges", sortOrder: 0, localTravelMode: null, accommodations: [], surprise: null, ...o,
 });
 const item = (o: Partial<McpItemRow> = {}): McpItemRow => ({
   id: "i1", title: "Tour", category: "ACTIVITY", date: null, startTime: null, endTime: null,
