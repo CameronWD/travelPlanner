@@ -6,8 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * This lives in a plain `lib/` module (no "use server") rather than
  * server/actions/item-photo.ts specifically so it can never be exposed as a
  * client-callable Server Action (fix round 1, security) — see the file's own
- * docblock. It performs no auth of its own; it trusts that its callers
- * (`scheduleItem`, `createFork`) have already access-checked `tripId`
+ * docblock. It performs no auth of its own; it trusts that its caller
+ * (`scheduleItem`) has already access-checked `tripId`
  * themselves, and only adds the targetType/tripId check below as defence in
  * depth.
  *

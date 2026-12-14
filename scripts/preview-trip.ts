@@ -575,40 +575,40 @@ interface SourceSkips {
 async function loadSource(db: Db, tripId: string): Promise<{ snapshot: SourceSnapshot; skips: SourceSkips }> {
   const trip = await db.trip.findFirst({ where: { id: tripId, deletedAt: null } });
   if (!trip) throw new Error(`No live Trip ${tripId}`);
-  const realPlan = { tripId: trip.id };
+  const tripScope = { tripId: trip.id };
 
   const surpriseStops = await db.stop.findMany({
-    where: { ...realPlan, ...SURPRISE },
+    where: { ...tripScope, ...SURPRISE },
     select: SURPRISE_STOP_OUTSIDE,
   });
   const surpriseStopIds = surpriseStops.map((s) => s.id);
   const outsideSurpriseStop = { OR: [{ stopId: null }, { stopId: { notIn: surpriseStopIds } }] };
 
   const [chapters, stops, transports, accommodations, items, dayTitles, checklistItems, exchangeRates] = await Promise.all([
-    db.chapter.findMany({ where: realPlan }),
-    db.stop.findMany({ where: { ...realPlan, NOT: SURPRISE } }),
-    db.transport.findMany({ where: realPlan }),
-    db.accommodation.findMany({ where: { ...realPlan, stopId: { notIn: surpriseStopIds } } }),
-    db.item.findMany({ where: { ...realPlan, NOT: SURPRISE, ...outsideSurpriseStop } }),
-    db.dayTitle.findMany({ where: { stop: { ...realPlan }, stopId: { notIn: surpriseStopIds } } }),
+    db.chapter.findMany({ where: tripScope }),
+    db.stop.findMany({ where: { ...tripScope, NOT: SURPRISE } }),
+    db.transport.findMany({ where: tripScope }),
+    db.accommodation.findMany({ where: { ...tripScope, stopId: { notIn: surpriseStopIds } } }),
+    db.item.findMany({ where: { ...tripScope, NOT: SURPRISE, ...outsideSurpriseStop } }),
+    db.dayTitle.findMany({ where: { stop: { ...tripScope }, stopId: { notIn: surpriseStopIds } } }),
     db.checklistItem.findMany({ where: { tripId: trip.id } }),
     db.exchangeRate.findMany({ where: { tripId: trip.id } }),
   ]);
 
   // Surprise insides: ids only, to count and to keep their Costs out.
   const [surpriseItemIds, insideItemIds, insideAccIds, insideDayTitles] = await Promise.all([
-    db.item.findMany({ where: { ...realPlan, ...SURPRISE }, select: { id: true } }),
-    db.item.findMany({ where: { ...realPlan, NOT: SURPRISE, stopId: { in: surpriseStopIds } }, select: { id: true } }),
-    db.accommodation.findMany({ where: { ...realPlan, stopId: { in: surpriseStopIds } }, select: { id: true } }),
+    db.item.findMany({ where: { ...tripScope, ...SURPRISE }, select: { id: true } }),
+    db.item.findMany({ where: { ...tripScope, NOT: SURPRISE, stopId: { in: surpriseStopIds } }, select: { id: true } }),
+    db.accommodation.findMany({ where: { ...tripScope, stopId: { in: surpriseStopIds } }, select: { id: true } }),
     db.dayTitle.count({ where: { stopId: { in: surpriseStopIds } } }),
   ]);
   const surpriseOwnerIds = [...surpriseItemIds, ...insideItemIds, ...insideAccIds].map((r) => r.id);
 
   const copiedOwnerIds = [...transports, ...accommodations, ...items].map((r) => r.id);
   const [costs, costTotal, surpriseCostCount] = await Promise.all([
-    db.cost.findMany({ where: { ...realPlan, OR: [{ ownerType: "OTHER" }, { ownerId: { in: copiedOwnerIds } }] } }),
-    db.cost.count({ where: realPlan }),
-    db.cost.count({ where: { ...realPlan, ownerId: { in: surpriseOwnerIds } } }),
+    db.cost.findMany({ where: { ...tripScope, OR: [{ ownerType: "OTHER" }, { ownerId: { in: copiedOwnerIds } }] } }),
+    db.cost.count({ where: tripScope }),
+    db.cost.count({ where: { ...tripScope, ownerId: { in: surpriseOwnerIds } } }),
   ]);
   const itemIdSet = new Set(items.map((i) => i.id));
   const hopModes = (await db.hopMode.findMany({ where: { tripId: trip.id } }))
@@ -809,7 +809,7 @@ async function main() {
       console.log(`  ${model.padEnd(15)} ${String(c.copied).padStart(4)} / ${c.skippedSurprise} / ${c.skippedOther}`);
     }
     console.log(`  Surprise Stops copied as outside only: ${surpriseStops.length}`);
-    console.log("  Not copied by design: Attachments, Notes, Votes, Activity, Reviews/Findings, Reminders, Share links, Forks, Invites, Feedback, Push/Digest, TravelTime, JournalEntries, FlagDismissals, cover photo");
+    console.log("  Not copied by design: Attachments, Notes, Votes, Activity, Reviews/Findings, Reminders, Share links, Invites, Feedback, Push/Digest, TravelTime, JournalEntries, FlagDismissals, cover photo");
 
     console.log("\nStops (shifted):");
     const sortedStops = [...plan.stops].sort((a, b) => a.sortOrder - b.sortOrder);

@@ -7,7 +7,7 @@
  * callable Server Action with its own action id, regardless of whether any
  * client code actually imported it. `copyItemPhoto` does no auth and no
  * ownership check (it exists to be called from already-access-checked
- * server code, `scheduleItem` / `createFork`, with ids those callers already
+ * server code, `scheduleItem`, with ids that caller already
  * derived themselves) — so a client that obtained the action id could pass
  * ANY `sourcePhotoAttachmentId` (another Trip's passport scan, say) and any
  * `tripId`/`targetItemId` of its choosing, and the object would be copied

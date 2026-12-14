@@ -10,7 +10,7 @@ Paths marked A: are under `docs/archive/`.
 - **CF-02** The Booking import proposes the country's zone and confirming sends it as a chosen zone (`lib/booking-import/build.ts` ~322). A: `open-follow-ups.md`
 - **CF-11** A Stop form saved before the point-zone lookup loads sends the country's zone (`components/trip/stop-form-dialog.tsx` ~297-315). A: `open-follow-ups.md`
 - **BI-05** One zone per country for a proposed Stop in a multi-zone country (US, Australia, Canada, Brazil); same root as CF-02. A: `follow-ups/2026-10-14-booking-import.md`
-- **HT-01** Budget views still put a Home flight's cost on its UTC day: Summary, Print, Compare, `lib/past-home-loader.ts` pass no `homeTimezone` to `buildBudget`; the desktop Home loader (unverified). A: `open-follow-ups.md`
+- **HT-01** Budget views still put a Home flight's cost on its UTC day: Summary, Print, `lib/past-home-loader.ts` pass no `homeTimezone` to `buildBudget`; the desktop Home loader (unverified). A: `open-follow-ups.md`
 - **PM-03** An overdue book-by looks like a future one: `BookingStateBadge` shows "Book by <date>" with no overdue styling. A: `open-follow-ups.md`
 - **FT-07** An overnight Item starting just before closing is not flagged (`flagOutsideOpeningHours`, `lib/flags.ts` ~1141 skips the check once `end <= start`). A: `open-follow-ups.md`
 - **Where you are** A Transport used as a day trip on a changeover or arrival day blanks "Where you are" between its legs; mis-dated legs with no arrival time; the second leg of a two-leg day landing after the arrive date; a leg departing the evening before the depart date (`lib/now-next.ts`).
@@ -38,7 +38,6 @@ The MVP follow-ups SN-01..SN-11 and SN-13 were done on `feat/snacks-followups-ph
 ## Correctness
 
 - **CF-10** `add_reminder` / `update_reminder` check `notes` with `max(2000)` before trimming (`lib/mcp/tools/lists-write.ts` 136, 164). A: `open-follow-ups.md`
-- **FT-02** Compare passes no `hiddenStopIds` / `hiddenItemIds` to `detectFlags` (`lib/compare.ts` ~400); a Surprise's real Flags could leak into a Fork's count. A: `open-follow-ups.md`
 - **FT-04** `get_wishlist` ideas carry no Try list or Opening hours (`lib/mcp/reads/lists.ts` `WISHLIST_IDEA_SELECT`). A: `open-follow-ups.md`
 - **RV-01** Claude cannot Apply or Dismiss a Finding; `lib/mcp/tools/reviews.ts` has only `get_review`, `list_reviews`, `review_trip`. A: `open-follow-ups.md`
 - **RV-02** More than 50 Reviews cannot be paged (`HISTORY_LIMIT = 50`, `lib/review-reads.ts`). A: `open-follow-ups.md`
@@ -47,11 +46,9 @@ The MVP follow-ups SN-01..SN-11 and SN-13 were done on `feat/snacks-followups-ph
 - **Booking import, city names** (2026-11-25) A shorter English name widens the 4-letter containment match: "Frankfurt am Main" reported as "Frankfurt" lands on a Stop called "Frankfurt (Oder)" in the same country (`lib/booking-import/match.ts`, `sameCity`). A booking in a nearby town (a hotel in Kehl for the Strasbourg Stop, Malpensa for Como) still proposes or picks by name, not by distance. A place whose printed country is not recognised folds into a lone same-named proposed Stop as if no country were printed (`lib/booking-import/build.ts`).
 - **Trips list masking** "Now in ..." on the Trips list uses raw Stop names with no Surprise masking (`lib/trips/trips-page-loader.ts`); pre-existing.
 - **MCP link string** MCP Item create and update accept an unvalidated link string (`lib/mcp/tools/plan-write.ts` 118, 136); the render-time guard `safeWebHref` covers display.
-- **Surprise Reminders** `unscheduleItem`'s placed-copy delete and fork promote do not clean up a Surprise's Reminders (`deleteStop` does).
-- **Forks today** `server/actions/forks.ts` callers compute "today" without the Home timezone.
+- **Surprise Reminders** `unscheduleItem`'s placed-copy delete does not clean up a Surprise's Reminders (`deleteStop` does).
 - **Marked fine revival** A mark comes back if a thing is inserted between a Marked-fine pair and then removed.
 - **Hop modes on duplicate** Duplicating a Trip does not copy Hop modes.
-- **Remove What-if plans** (hidden since 2026-11-18, `WHAT_IF_PLANS_HIDDEN` in `lib/what-if.ts`, re-exported from `lib/plan-scope.ts`; remove after the Christmas trip). Bringing the feature back is a revert of the `chore/hide-what-if` branch, not only flipping the constant: the guide, What's new, landing and MCP wording were removed outright. Removal must cover: the `forkId` columns, the fork actions, Compare, the demo seed's "Italy First" Fork, and Fork-owned attachments on Files and in the storage quota. CF-08 (`add_note` / `delete_note` on a Fork) is closed by the hide. The Marked fine copy gap in Compare goes with it.
 - **Stale edit overwrite** Edit forms (`item-form-dialog`, `stop-form-dialog`, the other `useEntityForm` forms) send every field and `updateItem` / `updateStop` / `updateCost` have no version check, so a stale form overwrites another Traveller's change; fix is to send only fields that differ from the form's initial values.
 - **Create retries** Creates (`createCost`, `createItem`, `addReminder`, `addChecklistItem`, `addNote`) have no idempotency key, so a retry after a lost reply duplicates.
 - **createItem transactions** `createItem` writes the Item and its inline Cost in separate transactions (`server/actions/items.ts` ~200, ~243).

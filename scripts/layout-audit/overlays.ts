@@ -100,17 +100,12 @@ export interface OverlayRecipe extends OverlayMeta {
  * Labels a recipe must never click. `OVERLAYS`'s own test suite asserts
  * this for every recipe's `click` step — resolving each name through
  * `parseName` first (a RegExp trigger is checked against every label via
- * `.test()`, not by comparing raw strings, since e.g.
- * `/^Make .+ the real plan$/` would otherwise silently match "Make this the
- * real plan") — the harness's one hard safety rule, enforced structurally
- * rather than left to reviewer attention.
+ * `.test()`, not by comparing raw strings) — the harness's one hard safety
+ * rule, enforced structurally rather than left to reviewer attention.
  */
 export const SUBMIT_LABELS = [
   "Delete forever",
   "Delete",
-  "Discard variant",
-  "Make this the real plan",
-  "Make this the real plan anyway",
   "Make rough",
   "Firm up this leg",
   "Save",

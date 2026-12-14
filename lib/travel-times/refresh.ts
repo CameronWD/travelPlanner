@@ -30,20 +30,11 @@ async function hiddenItemViews(tripId: string, now: Date): Promise<Set<string>[]
   return [...views.values()];
 }
 
-// WALK first within a plan, since the resolver tries the walk first.
-function fetchOrder(keysByPlan: Set<string>[]): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const keys of keysByPlan) {
-    const fresh = [...keys].filter((k) => !seen.has(k));
-    const walk = fresh.filter((k) => k.startsWith("WALK|")).sort();
-    const rest = fresh.filter((k) => !k.startsWith("WALK|")).sort();
-    for (const k of [...walk, ...rest]) {
-      seen.add(k);
-      out.push(k);
-    }
-  }
-  return out;
+// WALK first, since the resolver tries the walk first.
+function fetchOrder(keys: Set<string>): string[] {
+  const walk = [...keys].filter((k) => k.startsWith("WALK|")).sort();
+  const rest = [...keys].filter((k) => !k.startsWith("WALK|")).sort();
+  return [...walk, ...rest];
 }
 
 async function wantedKeys(tripId: string, now: Date): Promise<string[] | null> {
@@ -80,7 +71,7 @@ async function wantedKeys(tripId: string, now: Date): Promise<string[] | null> {
     const viewItems = items.filter((i) => !hidden.has(i.id));
     for (const k of planTravelKeys({ items: viewItems, stops, transports, home, hopModes, accommodations }, now)) keys.add(k);
   }
-  return fetchOrder([keys]);
+  return fetchOrder(keys);
 }
 
 async function fetchAndStore(key: string, mode: TravelMode, from: Pt, to: Pt, departure: Date | null): Promise<RouteResult> {

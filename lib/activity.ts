@@ -30,7 +30,7 @@ export const ACTIVITY_VERBS = [
 ] as const;
 export type ActivityVerb = (typeof ACTIVITY_VERBS)[number];
 
-// FORK and CHAPTER are removed features; old Activity rows still carry them.
+// FORK is a removed feature; its label is kept because old Activity rows still carry it.
 export const ACTIVITY_ENTITY_TYPES = [
   "STOP",
   "ITEM",

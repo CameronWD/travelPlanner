@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // duplicateTrip drops references, dates and times: it carries only `openingHours`
 // (it belongs to the place, like `address`); the rest fall to the column
@@ -44,6 +44,8 @@ const ITEM_FIELDS = {
 };
 
 describe.skipIf(process.env.INTEGRATION !== "1")("duplicateTrip carries/resets the planning columns (real Postgres)", () => {
+  const copyIds: string[] = [];
+
   beforeAll(async () => {
     await db.user.upsert({ where: { id: USER }, update: {}, create: { id: USER, email: "it-dtp@example.test", name: "IT DTP" } });
   });
@@ -70,6 +72,10 @@ describe.skipIf(process.env.INTEGRATION !== "1")("duplicateTrip carries/resets t
     });
   });
 
+  afterEach(async () => {
+    await db.trip.deleteMany({ where: { id: { in: copyIds.splice(0) } } });
+  });
+
   afterAll(async () => {
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
   });
@@ -78,6 +84,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("duplicateTrip carries/resets t
     await db.cost.create({ data: { tripId: TRIP_ID, costMinor: 1000, currency: "AUD", ownerType: "OTHER", label: "IT Cost" } });
     const result = await duplicateTrip(TRIP_ID, "IT Copy");
     if (!result.success) throw new Error("expected duplicateTrip to succeed");
+    copyIds.push(result.tripId);
     expect(await db.stop.count({ where: { tripId: result.tripId } })).toBe(1);
     expect(await db.transport.count({ where: { tripId: result.tripId } })).toBe(1);
     expect(await db.item.count({ where: { tripId: result.tripId } })).toBe(1);
@@ -89,6 +96,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("duplicateTrip carries/resets t
     const result = await duplicateTrip(TRIP_ID, "IT Copy");
     if (!result.success) throw new Error("expected duplicateTrip to succeed");
     const copyTripId = result.tripId;
+    copyIds.push(copyTripId);
 
     // Accommodations are dropped entirely by Duplicate (ADR-0018) — nothing
     // of ACCOMMODATION_FIELDS to check there.

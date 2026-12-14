@@ -365,12 +365,12 @@ been looked up, and is shown as "(estimated)".
   also bills Essentials. At most 40 calls per pass of one Trip refresh (the operator script loops passes until one fetches nothing or the day's cap stops it, and stops the whole run when every call in a pass fails), 4 concurrent, each gated by
   `dailyCap("routes")` (the day counter, same as DEPLOY §4j's
   quota; only the operator script can lift it, with `--cap`). Past it, hops stay estimated.
-- **Surprise views.** The real plan is refreshed first, then each Traveller's
-  Surprise view of it: a hidden Surprise Item reaches readers as a placeholder
+- **Surprise views.** The plan is refreshed for every Traveller's Surprise
+  view of it, and for the view with nothing hidden: a hidden Surprise Item reaches readers as a placeholder
   with no coordinates, so its hops are stepped over and never named or looked up
   for a Traveller who is not in on it.
 - **Readers.** Flags (long driving day and tight-connection / retime checks),
-  Compare, the promote preview, the Plan page's drive estimate, Day map hop lines
+  the Plan page's drive estimate, Day map hop lines
   (Day view and the Travelling Home), Route map car legs (Summary, Share, the
   Plan mini map), and MCP `get_day` hops.
 - **No key.** Without `GOOGLE_MAPS_SERVER_KEY` the job does nothing and every

@@ -294,7 +294,7 @@ export async function persistGlobe(
  * inner function.
  *
  * Key resolution: all entity keys (stops, chapters, transports, accommodations,
- * items) are globally unique across the real plan — a
+ * items) are globally unique across the plan — a
  * single trip-wide Map<Key,string> resolves them.  markerIds is seeded into
  * this map so sourceMarkerKey references resolve to globe marker ids.
  *
@@ -636,13 +636,13 @@ export async function persistTrip(
   }
 
   // -------------------------------------------------------------------------
-  // Step 4: Persist the real plan
+  // Step 4: Persist the plan
   // -------------------------------------------------------------------------
 
   await persistPlan(trip);
 
   // -------------------------------------------------------------------------
-  // Step 5: Trip-scoped extras (real plan only)
+  // Step 5: Trip-scoped extras (plan only)
   // -------------------------------------------------------------------------
 
   // Notes
