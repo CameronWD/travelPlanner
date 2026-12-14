@@ -466,11 +466,9 @@ These patterns were assessed and intentionally **not** unified. They are not gap
 
 **`<SectionHeader>` not adopted at:**
 - `marker-list` — uses `text-xs uppercase` styling (different typographic treatment)
-- itinerary chapter headers — interactive buttons with drag handle, chapter chip, dates, and chevron
 - `countdown-hero` — vertical `span` + `p` pair, not a horizontal icon + heading row
 
 **`useDeleteWithConfirm` not adopted at:**
-- `chapters-manager` — chapter deletion needs error display (`conflicts` result) that the hook's interface cannot carry
 - `wishlist-board`, `itinerary-manager` — deletion uses an undo-toast pattern, not a confirm dialog
 
 ### ~~Open visual-consistency follow-up~~ RESOLVED (ADR 0029, amended)

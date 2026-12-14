@@ -917,6 +917,46 @@ Backups: a dump taken before the drop has the old column layout. The restore run
 skips the first line, so the load is positional and a pre-drop dump will not load into
 the post-drop tables without an explicit column list.
 
+## 4q. 2026-12-14 Chapters removed (`chore/remove-chapters`) — deploy order
+
+This branch is built on `chore/remove-forks` and must deploy after it or together with it.
+
+It carries one migration:
+
+- `prisma/migrations/20261216120000_delete_chapter_rows` — three statements: it clears
+  each Stop's Chapter link (`Stop.chapterId` set to NULL), deletes all Chapter rows
+  (`DELETE FROM "Chapter"`), and switches the Chapters setting off on every Trip
+  (`Trip.chaptersEnabled` set to false). It adds, alters and drops nothing. Production
+  held 0 Chapters, 0 Trips with Chapters switched on and 0 Stops placed in a Chapter on
+  2026-12-14.
+
+`prisma/schema.prisma` on this branch no longer declares the `Chapter` table,
+`Stop.chapterId`, `Stop.chapterSortOrder` or `Trip.chaptersEnabled`, while the database
+still has them. That mismatch is intended until the drop below.
+
+Order for this branch: either order between `main` and beta is safe, for the same reasons
+as §4p. The old build against the migrated database only sees no Chapters. The new build
+neither reads nor writes the leftover table and columns, so beta or a preview may run this
+branch before `main` has deployed.
+
+The column drop is a separate branch, `chore/remove-chapters-drop-columns`. It must not
+merge until both of these hold:
+
+1. `main` has been live on this branch's code for a few quiet days.
+2. Beta and every live preview are also on Chapter-free code. They share the production
+   database (§4d) and do not migrate, and the old code selects the Chapter columns, so it
+   would fail with P2022 once they are gone.
+
+This drop and the Fork drop in §4p are independent and may ship in either order.
+
+Rolling back: reverting this branch's code after its migration has run is safe, for the
+same reason (no Chapters existed). Rolling code back after the drop migration has run is
+not possible without restoring the columns, so roll forward.
+
+Backups: a dump taken before the drop has the old column layout. As in §4p, the restore
+runbook's load is positional, so a pre-drop dump will not load into the post-drop tables
+without an explicit column list.
+
 ## 5. GitHub Actions cron (reminder delivery)
 
 In the GitHub repo settings:

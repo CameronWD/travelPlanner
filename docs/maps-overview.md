@@ -48,7 +48,7 @@ are in DEPLOY.md §4j.
 │  lib/geo.ts          haversine distance, offline drive estimates    │
 │  lib/map/maps.ts     Google/Apple URL builders                      │
 │  lib/map/pins.ts     category -> pin colour; pin HTML builders      │
-│  lib/map/palette.ts  pin / chapter palette                          │
+│  lib/map/palette.ts  pin palette                                    │
 │  lib/map/overlap.ts  overlapping-pin offsets                        │
 │  lib/map/google-config.ts  env -> { apiKey, mapId } | null          │
 │  lib/map/world.ts    WORLD_RESTRICTION for the world-view maps      │
@@ -89,7 +89,7 @@ draws whatever it's handed.
 
 | Component | Surface | What it renders |
 |---|---|---|
-| `route-map.tsx` | Trip page, Summary, share page, home phases, the Plan's mini map and Route map dialog | Numbered stop pins coloured by chapter, per-segment lines (flight, train and ferry legs geodesic), home-base bookend pins with outbound/return legs, fallback list when <2 stops have coords |
+| `route-map.tsx` | Trip page, Summary, share page, home phases, the Plan's mini map and Route map dialog | Numbered stop pins coloured by the Stop's own hue, per-segment lines (flight, train and ferry legs geodesic), home-base bookend pins with outbound/return legs, fallback list when <2 stops have coords |
 | `day-map.tsx` | A single day (collapsible panel), Travelling Home | Numbered item pins, `H` accommodation pin, `T` transport pins, route line, per-pin "Open in Maps" + "Directions from previous", an "Open today's route" multi-stop deep link |
 | `wishlist-map.tsx` | Trip wishlist board | Category-coloured pins, click selects the item in the list |
 | `globe-map.tsx` | Cross-trip Globe | Category-coloured pins world-wide, click-map-to-drop-a-pin, fly-to + InfoWindow on select with Edit/Delete |

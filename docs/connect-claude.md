@@ -76,7 +76,7 @@ It can read:
   own timezone, Transport (where it actually leaves from and arrives at, and
   local times at each end in that end's own timezone), Accommodation, things
   to do by Stop and day (plus any dated thing to do that falls on no Stop's
-  days), Day titles, Chapters, and the trip's Travellers (names and roles)
+  days), Day titles, and the trip's Travellers (names and roles)
 - the Wishlist (with Votes) and Notes
 - Budget (totals in your Home currency, unpaid) and Flags
 - each Cost individually (its own currency and the home-currency amount,
@@ -99,7 +99,6 @@ It can change:
   place a Wishlist idea at a Stop, delete
 - Accommodation, Transport, Costs: add, edit, delete; mark a Cost paid or
   unpaid
-- Chapters: add, edit, assign Stops
 - Day titles: set and clear
 - Notes: add
 - Votes: set and clear on Wishlist ideas

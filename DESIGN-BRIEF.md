@@ -325,11 +325,10 @@ What the nouns are and how they nest — so any redesigned layout still presents
 - **Phase** (derived, never stored): **Sketching** (date-less ideas) → **Planning** → **Final prep** (imminent) → **Travelling** → **Past**. Drives what the **Home** screen leads with.
 - **Plan** — the itinerary *arrangement*. A Trip has one plan, which all dated views, the summary and sharing follow. Trip-wide things (Wishlist, Checklists, Journal, Notes, rates, home base, cover, members) sit beside it.
 - **Stop** — a place you're based for a stretch; **rough** (place + rough nights, no dates) or **scheduled** (arrive/depart dates); can be **Pinned** (fixed). **Firm up** flows dates forward from an anchor. Ordered sequence; drag-reorder re-flows dates.
-- **Chapter** — a named, coloured date-range grouping a run of Stops (e.g. "Italy"); optional, non-overlapping; itinerary/budget/summary roll up per chapter.
 - **Transport** — a movement between two Stops (or Home base): mode, places, times, reference, cost. **Accommodation** — a stay attached to a Stop: dates, address, confirmation, cost.
 - **Item** — a thing to do/see on the **Timeline**. Three forms: **Wishlist idea** (trip-wide, unscheduled), **thing-to-do** (attached to a Stop, no day yet), **scheduled** (has date/time). Carries a **Category**, optional cost/location/link/booking. Scheduling a wishlist idea places a *copy* on the plan.
 - **Wishlist** (trip-scoped) vs **Globe/Marker** (account-level, cross-trip world map). A trip seeds its Wishlist from Globe Markers (a copy); the board suggests Markers near the trip's Stops. **Vote** = a traveller's interest mark (must/keen/meh) on a Wishlist idea.
-- **Money:** **Cost** (estimated always + optional actual, in its own currency, converted via **Exchange rate**), **Other cost** (standalone), **Budget** (read-only roll-up by category/stop/chapter/day), **Spend so far** (cash-flow lens: paid vs estimated).
+- **Money:** **Cost** (estimated always + optional actual, in its own currency, converted via **Exchange rate**), **Other cost** (standalone), **Budget** (read-only roll-up by category/stop/day), **Spend so far** (cash-flow lens: paid vs estimated).
 - **Summary** raises **Flags** (auto-detected fixable problems: missing accommodation/transport, over hard-end-date, packed/spread days, etc.). **Next steps** = Flags + forward nudges, shown on Home.
 - **Supporting:** **Make it fit** (trim/drop to meet hard end date), **Day map** (one day's route), **Today view** (the Travelling Home), **Checklist** (pre-trip + packing templates), **Attachment** (files on entities), **Note** (comments), **Activity** (change log → notifications bell), **Calendar feed** (read-only ICS), **Duplicate** (clone structure into a new trip), **Traveller/Invite** (membership by email-match), public **share link**.
 
@@ -365,7 +364,7 @@ Compact per-surface reference: **what it shows · data it must present · states
 
 **MarkerForm** (in FormDialog) — place search (+ candidate list), resolved "City, Country", title (req), category **Select**, "when", link, note, and **Attachments** (edit-mode only). Delete (edit only).
 
-**Other map surfaces:** **Route map** (Summary — numbered stop pins, chapter-coloured dashed polylines, home bookends, fallback list if <2 coords), **Day map** (numbered items + accommodation "H" + transport "T", dashed route, external "Open in Maps"/directions links), **Wishlist map** (category-coloured item pins, selection syncs to board).
+**Other map surfaces:** **Route map** (Summary — numbered stop pins, dashed polylines, home bookends, fallback list if <2 coords), **Day map** (numbered items + accommodation "H" + transport "T", dashed route, external "Open in Maps"/directions links), **Wishlist map** (category-coloured item pins, selection syncs to board).
 
 **Shared map notes for redesign:** all maps are dynamic-imported (never SSR'd) via a `createMapLoader` factory; markers/popups are hand-built HTML (not Leaflet defaults). **No dark tile style exists** — pick a provider (e.g. Carto Positron/Dark Matter) + confirm attribution. Provide marker assets/states, popup styling, and container heights per surface. `.leaflet-container { isolation: isolate }` keeps maps below `z-50` dialogs — preserve that.
 
@@ -381,18 +380,18 @@ Compact per-surface reference: **what it shows · data it must present · states
 
 `trips/[tripId]/page.tsx` renders a **cover** + one of four phase dashboards:
 
-- **Sketching** — "Let's shape this trip" empty state, or a "shape so far" card (rough stops list with country + nights + chapter chips) + "Set dates / firm up" + quick actions (Add a place, Wishlist).
+- **Sketching** — "Let's shape this trip" empty state, or a "shape so far" card (rough stops list with country + nights) + "Set dates / firm up" + quick actions (Add a place, Wishlist).
 - **Planning / Final-prep** — **CountdownHero** (phase + countdown + date range; final-prep turns urgent/amber), **NextStepsCard** (ranked Flags + nudges, each icon + title + chevron; "You're all set" empty), **BudgetGlance** (total + link), **RouteMap**, and phase-specific **QuickActions**.
-- **Travelling** (the **Today view**) — "Today" + long date + "Day N of M" + chapter chip (with out-of-trip notices); "Where you are" card (location + map link); compact **SpendSoFarCard**; "Next departure" **TransportCountdown**; today's **Timeline**; collapsible **DayMapPanel**; **NearbyWishlist**; "Tonight's stay"; **RemindersCard**.
+- **Travelling** (the **Today view**) — "Today" + long date + "Day N of M" (with out-of-trip notices); "Where you are" card (location + map link); compact **SpendSoFarCard**; "Next departure" **TransportCountdown**; today's **Timeline**; collapsible **DayMapPanel**; **NearbyWishlist**; "Tonight's stay"; **RemindersCard**.
 - **Past** — "That's a wrap" (stops, nights, total spent) + full SpendSoFar + **RouteMap** + CTAs ("Write journal", "Plan another trip").
 
 ## C5 · Itinerary / Plan editor
 
-**Plan editor** (`/plan`, `ItineraryManager`) — the product core. Shows: a **firm-up toolbar** (amber, when rough stops exist), a **HomeBaseCard** bookend (top), a stop list grouped by **Chapter** (collapsible headers with chip + date range + drag handle + actions), and a return HomeBaseCard bookend. Between consecutive stops sit **TransportCard**s (cross-chapter legs render on the seam); under each dated stop sit **AccommodationCard**s and inline **things-to-do**. Plus an "other transports" section and **PlanOverview**. *Interactions:* add/edit/delete stops, transport, accommodation, chapters; **drag-reorder** (dnd-kit; re-flows dates with an **undo toast**); pin / make-rough / adjust-dates; firm-up (chapter or whole trip); "start chapter here". Notes/attachments via popover (desktop) or bottom-sheet (mobile).
+**Plan editor** (`/plan`, `ItineraryManager`) — the product core. Shows: a **firm-up toolbar** (amber, when rough stops exist), a **HomeBaseCard** bookend (top), a stop list, and a return HomeBaseCard bookend. Between consecutive stops sit **TransportCard**s; under each dated stop sit **AccommodationCard**s and inline **things-to-do**. Plus an "other transports" section and **PlanOverview**. *Interactions:* add/edit/delete stops, transport, accommodation; **drag-reorder** (dnd-kit; re-flows dates with an **undo toast**); pin / make-rough / adjust-dates; firm-up (whole trip); Notes/attachments via popover (desktop) or bottom-sheet (mobile).
 
-**StopCard** — name + country + map link; rough → "~N nights" dashed pill; scheduled → date range + timezone + nights. Notes preview; things-to-do list (title + edit; "Add Thing to Do"). Actions differ rough vs scheduled (chapter / pin / clear-dates / edit / notes / attach / delete; overflow menu on mobile). Draggable handle.
+**StopCard** — name + country + map link; rough → "~N nights" dashed pill; scheduled → date range + timezone + nights. Notes preview; things-to-do list (title + edit; "Add Thing to Do"). Actions differ rough vs scheduled (pin / clear-dates / edit / notes / attach / delete; overflow menu on mobile). Draggable handle.
 
-**StopFormDialog** — mode **Segmented** (Rough ↔ Scheduled); name (req), country (auto-guesses timezone), then nights + chapter (rough) *or* timezone + arrive/depart (scheduled, constrained to trip window); notes; attachments (after save).
+**StopFormDialog** — mode **Segmented** (Rough ↔ Scheduled); name (req), country (auto-guesses timezone), then nights (rough) *or* timezone + arrive/depart (scheduled, constrained to trip window); notes; attachments (after save).
 
 **ItemCard** — title, stop link, category pill, time range, address/link/booking, notes snippet; **wishlist mode** adds VoteControl + notes/attachments + Schedule button; **scheduled mode** adds Unschedule. Inline **CostEditor** when costs present.
 
@@ -401,8 +400,6 @@ Compact per-surface reference: **what it shows · data it must present · states
 **ScheduleItemDialog** — "Pick a date for X" + optional times → places a copy on the timeline (leaves the wishlist idea intact).
 
 **QuickAddStops** — inline row: place name + nights + Add; clears & refocuses for rapid entry.
-
-**Chapters** — `ChaptersManager` (list + add/edit/delete + "Suggest from countries"), **ChapterChip** (coloured pill), **ChapterFormDialog** (name, 7-colour swatch picker, optional dates).
 
 **TransportCard / FormDialog** — mode icon + label + reference, From → To (stops or 🏠 Home), dep/arr datetime in stop timezones (+ multi-day notice), drive estimate, notes, cost. Form: mode/stops/places/times/reference/notes/inline cost.
 
@@ -422,7 +419,7 @@ Compact per-surface reference: **what it shows · data it must present · states
 
 ## C7 · Budget & costs
 
-**Budget** (`/budget`) — **grand-total hero** (estimated vs spent, trend icon), **SpendSoFarCard** (estimated / paid / variance badge / remaining / % elapsed), then roll-ups **By Category** (row + % + progress bar + est/actual), **By Destination**, **By Chapter** (chapter chips + Ungrouped/Between-legs/Other reconciliation), **Day by day**. Plus an **Exchange Rates** section (**RatesPanel**) and **Other Costs** (**OtherCostEditor**). Amber banner when rates are missing. Empty states for no-dates / no-costs.
+**Budget** (`/budget`) — **grand-total hero** (estimated vs spent, trend icon), **SpendSoFarCard** (estimated / paid / variance badge / remaining / % elapsed), then roll-ups **By Category** (row + % + progress bar + est/actual), **By Destination**, **Day by day**. Plus an **Exchange Rates** section (**RatesPanel**) and **Other Costs** (**OtherCostEditor**). Amber banner when rates are missing. Empty states for no-dates / no-costs.
 
 - **CostEditor** (entity-level) — animated list of costs (**CostSummary**: est + home-equiv + actual + paid ✓) with edit/delete; "Add Cost" → dialog (MoneyInput est/actual + date paid).
 - **CostAmounts** — the standard est/actual pair (tabular-nums; actual green when >0, muted dash when 0).
@@ -453,7 +450,7 @@ Compact per-surface reference: **what it shows · data it must present · states
 
 **Activity** (`/activity`, `ActivityFeed`) — chronological (newest first): actor avatar + name + verb/entity headline + relative time; UPDATED rows show field old→new; NOTED rows show an excerpt. Marks all read on view.
 
-**Settings** (`/settings`) — `max-w-2xl` **Card** sections: trip details (name/dates/hard-end/currency), cover upload, invite panel (email → pending → member list), share links (per-audience list: label + scope dials, copy/rotate/revoke), calendar feed (copy/revoke), driving estimates, **ChaptersManager**, and a **danger zone** (duplicate / delete, confirmed).
+**Settings** (`/settings`) — `max-w-2xl` **Card** sections: trip details (name/dates/hard-end/currency), cover upload, invite panel (email → pending → member list), share links (per-audience list: label + scope dials, copy/rotate/revoke), calendar feed (copy/revoke), driving estimates, and a **danger zone** (duplicate / delete, confirmed).
 
 **Share** (`/share/[token]`) — public, no-auth, read-only, scoped per link (accommodation/transport/daily-plans dials); phase-aware — leads with a today card while Travelling. **No costs, notes, confirmations, or links — ever, on any link.** **Print** (`/print`) — printer-friendly itinerary **with** costs; A4 layout; print button hidden in print media.
 

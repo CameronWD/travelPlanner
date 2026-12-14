@@ -128,7 +128,6 @@ Global pass criteria for every screen:
 ## Wishlist — list (`/trips/[id]/wishlist`)
 
 - [ ] Wishlist header stacks on mobile (title + controls do not overflow in a single row).
-- [ ] Chapter chips truncate with ellipsis rather than pushing the row wider.
 - [ ] Wishlist idea cards fit within the viewport; long names truncate.
 - [ ] Add / schedule buttons are ~44 px.
 - [ ] In-plan marker badge is contained inside the card.

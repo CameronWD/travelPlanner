@@ -145,12 +145,6 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
     group: "everyday",
   },
   {
-    id: "chapters",
-    title: "Chapters, in depth",
-    blurb: "How the coloured bands decide what's grouped with what.",
-    group: "advanced",
-  },
-  {
     id: "dates-and-pins",
     title: "Dates, pins and firming up",
     blurb: "Turning rough ideas into real dates without losing bookings.",
@@ -297,7 +291,7 @@ export function guideLabelOnScreen(text: string, label: string): boolean {
  *
  * The nav-label and route guards below cover tab names and page paths — the
  * parts least likely to move. Button labels are the parts most likely to move,
- * and a renamed button turns a confident instruction ("tap Add Chapter") into
+ * and a renamed button turns a confident instruction ("tap Add a cost") into
  * one that cannot be followed. Every string here is asserted to appear
  * literally in some file under components/ or app/, excluding the guide's own
  * files, so a rename fails the suite instead of silently making the guide lie.
@@ -341,8 +335,7 @@ export const GUIDE_UI_STRINGS = [
   "Surprise for…",
   // Days
   "Add a title",
-  // Money ("Between legs" is quoted too, but only lib/money/breakdown.ts
-  // emits it, outside the scanned source)
+  // Money
   "Before you go",
   "On the trip",
   "Where it goes",

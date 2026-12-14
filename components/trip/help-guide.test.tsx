@@ -158,26 +158,6 @@ describe("HelpGuide", () => {
     expect(text).not.toContain("light and dark");
   });
 
-  it("tells the reader Chapters are optional and how to switch them on", () => {
-    // schema.prisma: chaptersEnabled defaults to false. A guide that teaches
-    // Chapters as always-present sends a new user looking for bands that
-    // aren't there.
-    const { container } = render(<HelpGuide tripId="t1" />);
-    const shape = container.querySelector("details#trip-shape")?.textContent ?? "";
-    const chapters = container.querySelector("details#chapters")?.textContent ?? "";
-
-    expect(shape).toContain("Group this trip into chapters");
-    expect(chapters).toContain("Group this trip into chapters");
-  });
-
-  it("does not present Chapters as part of the shape every trip has", () => {
-    const { container } = render(<HelpGuide tripId="t1" />);
-    const shape = container.querySelector("details#trip-shape")?.textContent ?? "";
-    // The two things always present are the Stop and the Home base. Chapters
-    // must be described as something you turn on, not as a third given.
-    expect(shape).toMatch(/turn(ed)? (them )?on|switch (them )?on|Group into chapters/);
-  });
-
   it("documents Search, including that Find needs a signal", () => {
     const { container } = render(<HelpGuide tripId="t1" />);
     const body = container.querySelector("details#search")?.textContent ?? "";
@@ -438,15 +418,6 @@ describe("HelpGuide", () => {
     expect(body).not.toContain("Reading it clears the count");
   });
 
-  it("does not promise disabled Chapters come back exactly as they were", () => {
-    // server/actions/trips.ts setChaptersEnabled re-runs recomputeChapterSpans
-    // on re-enable, so bands self-heal to wherever member stops now sit.
-    const { container } = render(<HelpGuide tripId="t1" />);
-    const body = container.querySelector("details#chapters")?.textContent ?? "";
-    expect(body).toContain("redrawn around wherever your places have moved to");
-    expect(body).not.toContain("exactly as they were");
-  });
-
   it("describes the ripple as span-scoped, not a whole-plan shift", () => {
     // ADR 0038: a date edit ripples only on collision. lib/reorder.ts
     // collisionPush breaks as soon as existing slack absorbs the change.
@@ -527,7 +498,7 @@ describe("HelpGuide", () => {
 
   it("does not say firming up always anchors on the trip start", () => {
     // CONTEXT.md: the anchor is the trip start OR the depart date of the
-    // preceding scheduled Stop — which is how a per-Chapter firm up works.
+    // preceding scheduled Stop — which is how firming up from the middle of a trip works.
     const { container } = render(<HelpGuide tripId="t1" />);
     const body = container.querySelector("details#word-list")?.textContent ?? "";
     expect(body).toContain("or from where the place before it ends");

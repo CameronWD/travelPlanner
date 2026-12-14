@@ -1,5 +1,7 @@
 # Combined chapters for interleaved routes
 
+> **Superseded by ADR 0085 (2026-12-14).** Chapters are removed.
+
 Extends ADR 0008's point 4 ("auto-suggest-from-country only fills Ungrouped spans").
 
 ## Context
