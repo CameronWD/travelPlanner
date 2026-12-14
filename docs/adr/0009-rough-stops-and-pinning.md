@@ -1,5 +1,7 @@
 # Rough Stops & rough Chapters with pinning: explicit membership while sketching, date-bands once scheduled
 
+> Since ADR 0085 (2026-12-14) there are no Chapters; the rough Stop and pinning decisions here still stand.
+
 Amends ADR 0008 (chapters as computed date-range bands). ADR 0008 stands for the
 **dated** trip; this ADR covers the **sketch** phase that precedes dates.
 

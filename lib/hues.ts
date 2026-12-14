@@ -50,7 +50,3 @@ export const LEGACY_TO_HUE: Record<string, Hue> = {
   sky: "sky", amber: "sun", emerald: "leaf", violet: "lilac", rose: "pink",
   teal: "teal", orange: "coral", indigo: "indigo", stone: "stone",
 };
-
-export function hueClasses(hueOrLegacy: string): HueClasses {
-  return HUE_CLASSES[(LEGACY_TO_HUE[hueOrLegacy] ?? hueOrLegacy) as Hue] ?? HUE_CLASSES.stone;
-}

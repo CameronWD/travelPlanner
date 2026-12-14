@@ -425,7 +425,7 @@ export function ItineraryManager({
 
   // ── The Plan's rows (card 2.G, spec Q7) ──
   // usePlanEditor owns them: server props are adopted when idle, held while a
-  // write is pending, and compared by content; every drag, assign, nights and
+  // write is pending, and compared by content; every drag, nights and
   // date write settles or reverts through it.
   const serverRows = React.useMemo(
     () => ({ stops: initialStops, transports: initialTransports }),

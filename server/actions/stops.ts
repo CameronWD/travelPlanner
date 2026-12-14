@@ -887,7 +887,6 @@ export async function firmUpSegment(args: FirmUpSegmentArgs): Promise<StopAction
     changes: { summary: `Firmed up ${n} ${n === 1 ? "stop" : "stops"} · ${formatLongDate(firstArrive)} – ${formatLongDate(lastDepart)}` },
   });
 
-
   revalidateTrip(tripId, "plan", ...tripWindowScopes(grownTo));
   return { success: true, conflicts };
 }

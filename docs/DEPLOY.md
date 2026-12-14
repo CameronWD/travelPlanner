@@ -934,6 +934,14 @@ It carries one migration:
 `Stop.chapterId`, `Stop.chapterSortOrder` or `Trip.chaptersEnabled`, while the database
 still has them. That mismatch is intended until the drop below.
 
+Before this branch is merged, re-date the Release note "Chapters are gone: a trip now
+reads as one plan, start to finish." in `lib/release-notes.ts`: set its `publishedAt` to
+the current time on the day it ships. That time must already be in the past when the test
+suite runs and later than every other note's. Dismissing What's new stamps the later of
+now and the newest note's instant, and a note is unread only when its `publishedAt` is
+later than that stamp, so a stale instant means the note never shows as a banner for
+anyone who dismissed What's new after it; it would appear only in the full list.
+
 Order for this branch: either order between `main` and beta is safe, for the same reasons
 as §4p. The old build against the migrated database only sees no Chapters. The new build
 neither reads nor writes the leftover table and columns, so beta or a preview may run this

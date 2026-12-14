@@ -2,7 +2,7 @@
  * Focused tests for ItineraryManager — highest-risk flows only:
  *  1. Delete confirmation gating (stop)
  *  2. Reorder wiring (moveStop up/down)
- *  3. Firm-up "Firm up" → firmUpSegment + conflict toast
+ *  3. Firm up all stops → firmUpTrip + conflict toast
  *  4. Optimistic pending state while action is in-flight
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
@@ -458,11 +458,11 @@ describe("reorder controls", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 3. Firm up → firmUpSegment + conflict path
+// 3. Firm up → whole-trip firm up + conflict path
 // ---------------------------------------------------------------------------
 
 describe("firm-up (Firm up)", () => {
-  it("offers no ungrouped per-segment Firm up — the top row's 'Firm up all stops' covers it", () => {
+  it("offers only 'Firm up all stops', with no per-segment Firm up button", () => {
     renderPlan(<ItineraryManager {...baseProps} initialStops={[makeStop({ arriveDate: null, departDate: null })]} />);
     expect(desktop().queryByRole("button", { name: /^firm up$/i })).toBeNull();
     expect(desktop().getByRole("button", { name: "Firm up all stops" })).toBeInTheDocument();

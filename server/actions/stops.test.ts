@@ -1832,7 +1832,7 @@ describe("firmUpSegment", () => {
     expect(tripUpdateMock).not.toHaveBeenCalled();
   });
 
-  it("ungrouped firmUpSegment records one stop summary", async () => {
+  it("firmUpSegment records one stop summary", async () => {
     // two rough stops
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
     stopFindManyMock.mockResolvedValue([
