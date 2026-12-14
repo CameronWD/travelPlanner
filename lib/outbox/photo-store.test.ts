@@ -11,6 +11,7 @@ function memoryBackend() {
   const items = new Map<string, StoredItem>();
   const photos = new Map<string, StoredPhoto>();
   const counts = { putPhoto: 0, getPhoto: 0 };
+  const putItems: string[] = [];
   const readBack = { mode: "kept" as "kept" | "truncated" | "missing" };
   const backend: OutboxBackend = {
     async list(userId, tripId) {
@@ -28,7 +29,10 @@ function memoryBackend() {
     },
     async commit(ops) {
       for (const op of ops) {
-        if (op.op === "putItem") items.set(op.record.id, op.record);
+        if (op.op === "putItem") {
+          putItems.push(op.record.id);
+          items.set(op.record.id, op.record);
+        }
         if (op.op === "deleteItem") items.delete(op.id);
         if (op.op === "putPhoto") {
           counts.putPhoto++;
@@ -38,7 +42,7 @@ function memoryBackend() {
       }
     },
   };
-  return { backend, items, photos, counts, readBack };
+  return { backend, items, photos, counts, readBack, putItems };
 }
 
 function photoOf(id: string, bytes: number[] = [1, 2, 3]): OutboxPhoto {
@@ -163,6 +167,7 @@ describe("outbox store over a backend", () => {
     await expect(store.put(snack())).rejects.toBeInstanceOf(PhotoNotKeptError);
     expect(memory.items.size).toBe(0);
     expect(memory.photos.size).toBe(0);
+    expect(memory.putItems).toEqual([]);
   });
 
   it("a new item whose photo is missing on read-back is refused and leaves nothing", async () => {
@@ -178,12 +183,27 @@ describe("outbox store over a backend", () => {
     const memory = memoryBackend();
     const store = createOutboxStore(memory.backend);
     await store.put(snack());
+    const oldRecord = memory.items.get("s1");
+    memory.putItems.length = 0;
     memory.readBack.mode = "truncated";
     await expect(store.put(snack({ photo: photoOf("p2", [4, 5]) }))).rejects.toBeInstanceOf(PhotoNotKeptError);
+    expect(memory.putItems).toEqual([]);
+    expect(memory.items.get("s1")).toBe(oldRecord);
     const [listed] = await store.listFor("u1", "t1");
     expect(photoAt(listed).id).toBe("p1");
     expect(await bytesOf(photoAt(listed).file)).toEqual([1, 2, 3]);
     expect([...memory.photos.keys()]).toEqual(["p1"]);
+  });
+
+  it("a photo already stored under its id is not written again", async () => {
+    const memory = memoryBackend();
+    await createOutboxStore(memory.backend).put(snack());
+    const before = memory.counts.putPhoto;
+    const store = createOutboxStore(memory.backend);
+    await store.put(snack({ status: "sending", photo: photoOf("p1", [7, 8, 9]) }));
+    expect(memory.counts.putPhoto).toBe(before);
+    expect(memory.items.get("s1")!.status).toBe("sending");
+    expect(memory.photos.get("p1")!.bytes.byteLength).toBe(3);
   });
 
   it("remove takes the photo too", async () => {
@@ -243,6 +263,28 @@ describe("outbox store over a backend", () => {
     expect(memory.items.get("s1")!.photo).not.toHaveProperty("file");
   });
 
+  it("an old record whose converted photo does not read back is left exactly as stored", async () => {
+    const memory = memoryBackend();
+    const file = new Blob([new Uint8Array([1, 2, 3])]);
+    const seeded = legacy(file);
+    memory.items.set("s1", seeded);
+    memory.readBack.mode = "truncated";
+    const store = createOutboxStore(memory.backend);
+    const [listed] = await store.listFor("u1", "t1");
+    expect(memory.items.get("s1")).toBe(seeded);
+    expect((memory.items.get("s1")!.photo as OutboxPhoto).file).toBe(file);
+    expect(memory.putItems).toEqual([]);
+    expect(memory.photos.size).toBe(0);
+    expect(listed).toMatchObject({ status: "failed", error: UNREADABLE_PHOTO });
+    expect(photoUnreadable(listed)).toBe(true);
+    const writes = memory.counts.putPhoto;
+    const [again] = await store.listFor("u1", "t1");
+    expect(memory.counts.putPhoto).toBe(writes);
+    expect(again).toMatchObject({ status: "failed", error: UNREADABLE_PHOTO });
+    await expect(store.put({ ...listed, status: "waiting", error: null } as OutboxItem)).rejects.toThrow(Error);
+    expect(memory.items.get("s1")).toBe(seeded);
+  });
+
   it("an old sent record is left alone", async () => {
     const memory = memoryBackend();
     const file = new Blob([new Uint8Array([1, 2, 3])]);
@@ -297,6 +339,18 @@ describe("outbox store over a backend", () => {
       await store.put({ ...listed, status: "waiting", error: null, photo: photoOf("p2") } as OutboxItem);
       expect(memory.items.get("s1")!.photo).toEqual({ id: "p2", name: "a.webp", type: "image/webp" });
       expect(memory.photos.get("p2")!.bytes.byteLength).toBe(3);
+    });
+
+    it("picking a new photo for a read that gave up, when it does not read back, leaves the old record exactly as stored", async () => {
+      const { memory, file, seeded, store, listed } = await gaveUp();
+      memory.readBack.mode = "truncated";
+      await expect(store.put({ ...listed, status: "waiting", error: null, photo: photoOf("p2") } as OutboxItem)).rejects.toBeInstanceOf(
+        PhotoNotKeptError,
+      );
+      expect(memory.items.get("s1")).toBe(seeded);
+      expect((memory.items.get("s1")!.photo as OutboxPhoto).file).toBe(file);
+      expect(memory.putItems).toEqual([]);
+      expect(memory.photos.size).toBe(0);
     });
 
     it("remove works on a read that gave up", async () => {

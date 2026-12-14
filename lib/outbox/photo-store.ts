@@ -54,6 +54,10 @@ function blobsFrom(bytes: ArrayBuffer, small: ArrayBuffer | null, type: string):
   return { file: new Blob([bytes], { type }), small: small && new Blob([small], { type: "image/webp" }) };
 }
 
+function holds(stored: StoredPhoto | undefined, size: number, smallSize: number | null): boolean {
+  return stored !== undefined && stored.bytes.byteLength === size && (stored.small?.byteLength ?? null) === smallSize;
+}
+
 function emptyBlobs(type: string): Blobs {
   return { file: new Blob([], { type }), small: null };
 }
@@ -90,6 +94,13 @@ export function createOutboxStore(backend: OutboxBackend): OutboxStore {
     return remember(id, stored ? blobsFrom(stored.bytes, stored.small, type) : emptyBlobs(type));
   };
 
+  const keep = async (photo: StoredPhoto): Promise<boolean> => {
+    await backend.commit([{ op: "putPhoto", photo }]);
+    if (holds(await backend.getPhoto(photo.id), photo.bytes.byteLength, photo.small?.byteLength ?? null)) return true;
+    await backend.commit([{ op: "deletePhoto", id: photo.id }]);
+    return false;
+  };
+
   const unreadableView = (record: StoredItem, photo: PhotoRef): OutboxItem =>
     toItem({ ...record, status: "failed", error: UNREADABLE_PHOTO }, { ...refOf(photo), ...emptyBlobs(photo.type) });
 
@@ -105,11 +116,12 @@ export function createOutboxStore(backend: OutboxBackend): OutboxStore {
       await backend.commit([{ op: "putItem", record: converted }]);
       return toItem(converted, { ...ref, ...remember(photo.id, emptyBlobs(photo.type)) });
     }
+    if (!(await keep({ id: photo.id, bytes: read.file, small: read.small }))) {
+      gaveUp.set(record.id, photo.id);
+      return unreadableView(record, photo);
+    }
     const converted = { ...record, photo: ref };
-    await backend.commit([
-      { op: "putItem", record: converted },
-      { op: "putPhoto", photo: { id: photo.id, bytes: read.file, small: read.small } },
-    ]);
+    await backend.commit([{ op: "putItem", record: converted }]);
     return toItem(converted, { ...ref, ...remember(photo.id, blobsFrom(read.file, read.small, photo.type)) });
   };
 
@@ -136,35 +148,19 @@ export function createOutboxStore(backend: OutboxBackend): OutboxStore {
       const dropPrevious = previousPhotoId !== null && previousPhotoId !== (photo?.id ?? null);
       const record = toRecord(item);
 
-      if (!photo || photo.file.size === 0 || cache.get(photo.id)?.file === photo.file) {
-        await backend.commit([{ op: "putItem", record }, ...(dropPrevious ? [{ op: "deletePhoto" as const, id: previousPhotoId }] : [])]);
-        if (dropPrevious) cache.delete(previousPhotoId);
-        gaveUp.delete(item.id);
-        return;
+      if (photo && photo.file.size > 0 && cache.get(photo.id)?.file !== photo.file) {
+        const smallSize = photo.small?.size ?? null;
+        if (!holds(await backend.getPhoto(photo.id), photo.file.size, smallSize)) {
+          const bytes = await photo.file.arrayBuffer();
+          const small = photo.small ? await photo.small.arrayBuffer() : null;
+          if (!(await keep({ id: photo.id, bytes, small }))) throw new PhotoNotKeptError();
+        }
+        cache.set(photo.id, { file: photo.file, small: photo.small });
       }
 
-      const bytes = await photo.file.arrayBuffer();
-      const small = photo.small ? await photo.small.arrayBuffer() : null;
-      await backend.commit([
-        { op: "putItem", record },
-        { op: "putPhoto", photo: { id: photo.id, bytes, small } },
-      ]);
-      const back = await backend.getPhoto(photo.id);
-      const kept =
-        back !== undefined && back.bytes.byteLength === photo.file.size && (back.small?.byteLength ?? null) === (photo.small?.size ?? null);
-      if (!kept) {
-        await backend.commit([
-          previous ? { op: "putItem", record: previous } : { op: "deleteItem", id: item.id },
-          { op: "deletePhoto", id: photo.id },
-        ]);
-        throw new PhotoNotKeptError();
-      }
-      cache.set(photo.id, { file: photo.file, small: photo.small });
+      await backend.commit([{ op: "putItem", record }, ...(dropPrevious ? [{ op: "deletePhoto" as const, id: previousPhotoId }] : [])]);
+      if (dropPrevious) cache.delete(previousPhotoId);
       gaveUp.delete(item.id);
-      if (dropPrevious) {
-        await backend.commit([{ op: "deletePhoto", id: previousPhotoId }]);
-        cache.delete(previousPhotoId);
-      }
     },
 
     async remove(id) {
