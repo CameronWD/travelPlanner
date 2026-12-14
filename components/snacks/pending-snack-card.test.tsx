@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { OutboxItem } from "@/lib/outbox/types";
+import { UNREADABLE_PHOTO, type OutboxItem } from "@/lib/outbox/types";
 
 vi.mock("@/server/actions/snacks", () => ({
   updateSnack: vi.fn(),
@@ -83,6 +83,13 @@ describe("PendingSnackCard", () => {
     renderCard({ ...ITEM, status: "failed", error: "Snacks open on the day." });
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(outbox.retry).toHaveBeenCalledWith(ITEM.id);
+  });
+
+  it("a Snack whose photo can't be read says how to fix it and offers no Try again", () => {
+    renderCard({ ...ITEM, status: "failed", error: UNREADABLE_PHOTO, photo: { ...ITEM.photo!, file: new Blob([]), small: null } });
+    expect(screen.getByText("Edit it to pick the photo again, or discard it.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Discard" })).toBeInTheDocument();
   });
 
   it("discards a refused Snack only once confirmed", async () => {

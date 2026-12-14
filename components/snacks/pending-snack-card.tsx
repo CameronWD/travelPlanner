@@ -33,6 +33,7 @@ export function PendingSnackCard({
   const { confirm, dialog } = useConfirm();
   const { snack, photo } = item;
   const stopName = (stopOptionsByDate[snack.date] ?? []).find((s) => s.id === snack.stopId)?.name;
+  const unreadable = photoUnreadable(item);
   const meta = [snack.where, stopName].filter(Boolean).join(" · ");
 
   async function handleRetry() {
@@ -63,7 +64,7 @@ export function PendingSnackCard({
     <article data-snack data-snack-waiting className="flex min-w-0 flex-col gap-3 rounded-md border-2 border-border bg-card p-3">
       {dialog}
       <div className="flex min-w-0 items-start gap-3">
-        {photo && !photoUnreadable(item) ? (
+        {photo && !unreadable ? (
           <BlobImage blob={photo.small ?? photo.file} className={`${photoFrame(false)} object-cover`} />
         ) : (
           <SnackPhotoPlaceholder tile={false} />
@@ -92,9 +93,13 @@ export function PendingSnackCard({
       {item.status === "failed" ? (
         <div className="flex flex-wrap items-center gap-2">
           <FormError>{item.error ?? undefined}</FormError>
-          <Button variant="secondary" size="sm" onClick={handleRetry}>
-            Try again
-          </Button>
+          {unreadable ? (
+            <p className="text-meta text-muted-foreground">Edit it to pick the photo again, or discard it.</p>
+          ) : (
+            <Button variant="secondary" size="sm" onClick={handleRetry}>
+              Try again
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={handleDiscard}>
             Discard
           </Button>

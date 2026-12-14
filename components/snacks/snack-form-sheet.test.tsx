@@ -6,6 +6,7 @@ import type { OutboxItem } from "@/lib/outbox/types";
 import { CLIENT_ID } from "@/lib/outbox/client-id";
 import { UNREADABLE_PHOTO } from "@/lib/outbox/types";
 import { PhotoNotKeptError } from "@/lib/outbox/store";
+import { NOT_KEPT_ON_PHONE } from "@/components/snacks/snack-offline";
 
 const outbox = vi.hoisted(() => ({
   userId: "u1",
@@ -210,11 +211,35 @@ describe("SnackFormSheet", () => {
       photo: { ...WAITING.photo!, file: new Blob([]), small: null },
     };
 
-    it("is saved without it", async () => {
+    it("keeps it unless it is removed", async () => {
       outbox.items = [unreadable];
       const user = userEvent.setup();
       const { onOpenChange } = renderAdd({ pending: unreadable });
       expect(document.querySelector("img")).toBeNull();
+      expect(screen.getByText(UNREADABLE_PHOTO)).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      const saved = outbox.update.mock.calls[0][0] as SnackItem;
+      expect(saved.photo).toBe(unreadable.photo);
+      expect(outbox.retry).toHaveBeenCalledWith(unreadable.id);
+    });
+
+    it("says so and keeps the sheet open when the stored photo can't be kept as it is", async () => {
+      outbox.items = [unreadable];
+      outbox.update.mockRejectedValueOnce(new Error(UNREADABLE_PHOTO));
+      const user = userEvent.setup();
+      const { onOpenChange } = renderAdd({ pending: unreadable });
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      expect(await screen.findByText(NOT_KEPT_ON_PHONE)).toBeInTheDocument();
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it("removing it sends the Snack without it", async () => {
+      outbox.items = [unreadable];
+      const user = userEvent.setup();
+      const { onOpenChange } = renderAdd({ pending: unreadable });
+      await user.click(screen.getByRole("button", { name: "Remove photo" }));
+      expect(screen.queryByText(UNREADABLE_PHOTO)).toBeNull();
       await user.click(screen.getByRole("button", { name: "Save" }));
       await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
       expect(outbox.update).toHaveBeenCalledWith(expect.objectContaining({ id: unreadable.id, photo: null }));

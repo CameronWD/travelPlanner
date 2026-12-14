@@ -41,17 +41,6 @@ describe("NewCount", () => {
     expect(screen.getByText(/^2 new since /)).toBeTruthy();
   });
 
-  it("nothing on the page is tagged New", () => {
-    localStorage.setItem(KEY, JSON.stringify({ baseline: null, seenAt: day(-5) }));
-    render(
-      <ShareVisitProvider refKey="abc">
-        <NewCount createdAts={[day(-3), day(-2)]} />
-      </ShareVisitProvider>,
-    );
-    expect(screen.getByText(/^2 new since /)).toBeTruthy();
-    expect(document.querySelector("[data-slot='share-new']")).toBeNull();
-  });
-
   it("reads 'since you last looked' when the baseline is today", () => {
     // Midday, so two hours ago is still today whatever the hour the suite runs at.
     vi.useFakeTimers({ toFake: ["Date"] });

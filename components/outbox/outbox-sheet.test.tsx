@@ -117,6 +117,24 @@ describe("OutboxSheet", () => {
     expect(await store.listFor("u1", "t1")).toEqual([]);
   });
 
+  it("confirming Discard on an item that started sending meanwhile leaves it", async () => {
+    send.mockReturnValue(new Promise(() => {}));
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    const waiting = { ...items[0], nextAttemptAt: Date.now() + 3_600_000 } as OutboxItem;
+    await mount([waiting]);
+    await userEvent.click(within(within(screen.getByRole("dialog")).getAllByRole("listitem")[0]).getByRole("button", { name: "Discard" }));
+    const confirm = await screen.findByRole("button", { name: "Discard it" });
+    await store.put({ ...waiting, status: "sending" } as OutboxItem);
+    await userEvent.click(confirm);
+    await act(async () => {});
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    process.off("unhandledRejection", unhandled);
+    expect(unhandled).not.toHaveBeenCalled();
+    expect((await store.listFor("u1", "t1")).map((i) => i.id)).toEqual(["s1"]);
+    expect(within(screen.getByRole("dialog")).getAllByRole("listitem")).toHaveLength(1);
+  });
+
   it("an item being sent offers no Discard", async () => {
     send.mockReturnValue(new Promise(() => {}));
     await mount([items[0]]);

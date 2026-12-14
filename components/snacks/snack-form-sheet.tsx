@@ -24,7 +24,7 @@ import type { SnackStopOption, SnackView } from "@/lib/snacks";
 import { NOT_KEPT_ON_PHONE, PHOTO_NOT_KEPT, snackOfflineMessage } from "@/components/snacks/snack-offline";
 import { SNACK_NAME_MAX, SNACK_WHERE_MAX } from "@/lib/snack-limits";
 import { newClientId } from "@/lib/outbox/client-id";
-import { photoUnreadable, type OutboxItem, type OutboxPhoto } from "@/lib/outbox/types";
+import { photoUnreadable, UNREADABLE_PHOTO, type OutboxItem, type OutboxPhoto } from "@/lib/outbox/types";
 import { PhotoNotKeptError } from "@/lib/outbox/store";
 import { deleteSnack, updateSnack } from "@/server/actions/snacks";
 import { deleteAttachment, uploadAttachment } from "@/server/actions/attachments";
@@ -194,7 +194,7 @@ function SnackForm({
   function keep() {
     setNotice(null);
     startSaving(async () => {
-      let photo = removePhoto || (live && photoUnreadable(live)) ? null : (live?.photo ?? null);
+      let photo = removePhoto ? null : (live?.photo ?? null);
       if (file) {
         const made = await outboxPhoto(file);
         if (typeof made === "string") return setNotice(made);
@@ -274,7 +274,8 @@ function SnackForm({
 
   const shownPhoto = previewUrl ?? (snack?.photo && !removePhoto ? snack.photo.smallUrl : null);
   const waitingPhoto = !previewUrl && !removePhoto && live?.photo && !photoUnreadable(live) ? (live.photo.small ?? live.photo.file) : null;
-  const hasPhoto = Boolean(shownPhoto || waitingPhoto);
+  const unreadablePhoto = !previewUrl && !removePhoto && live !== undefined && photoUnreadable(live);
+  const hasPhoto = Boolean(shownPhoto || waitingPhoto || unreadablePhoto);
   const shownStop = stopId ?? stopOptions.find((s) => s.isDefault)?.id ?? "";
   const fieldError = (key: string) => errors[key]?.[0];
   const top = formError(errors) ?? notice;
@@ -306,6 +307,7 @@ function SnackForm({
                 Remove photo
               </Button>
             ) : null}
+            {unreadablePhoto ? <p className="text-meta font-semibold text-muted-foreground">{UNREADABLE_PHOTO}</p> : null}
           </div>
         </div>
       </section>

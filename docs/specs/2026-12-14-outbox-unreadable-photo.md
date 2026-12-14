@@ -27,8 +27,8 @@ moment after the page draws, and reads as a glitch.
    photo any more." The Outbox carries on to the next item. Every other
    thrown send still waits and holds the queue, as ADR 0082 says.
 2. **Photos are stored as bytes**, apart from their items, so a status change
-   never writes a photo again and listing the Outbox does not load every
-   photo. Nothing changes on screen.
+   never writes a photo again and a photo is read from storage once per app load, not on every
+   listing. Nothing changes on screen.
 3. **What is already on a phone is converted when the app opens.** A stored
    photo that can be read is converted. One that cannot is marked "Couldn't
    send". One whose read gives up after 5 seconds is left exactly as stored,
@@ -42,7 +42,8 @@ moment after the page draws, and reads as a glitch.
    caption and its "off Share links" setting are kept. No other waiting
    Journal entry can change its photo.
 6. **A Snack whose photo can't be read** can have one picked again in its edit
-   sheet, or be saved without one.
+   sheet, or have the photo removed there and be sent without one. Saving it
+   without doing either keeps the photo as it is.
 7. **Fixing an item sends it.** Picking a photo again on a "Couldn't send"
    item puts it back to waiting.
 8. **Discard on waiting items.** The Outbox sheet shows Discard on a waiting

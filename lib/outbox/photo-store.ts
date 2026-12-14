@@ -67,7 +67,7 @@ async function readLegacy(photo: OutboxPhoto): Promise<LegacyRead> {
   const gaveUp = new Promise<LegacyRead>((resolve) => {
     timer = setTimeout(() => resolve("gave up"), PHOTO_READ_TIMEOUT_MS);
   });
-  const reads = Promise.all([photo.file.arrayBuffer(), photo.small ? photo.small.arrayBuffer() : null]).then(
+  const reads = Promise.all([photo.file.arrayBuffer(), photo.small ? photo.small.arrayBuffer().catch(() => null) : null]).then(
     ([file, small]): LegacyRead => ({ file, small }),
     (): LegacyRead => "unreadable",
   );

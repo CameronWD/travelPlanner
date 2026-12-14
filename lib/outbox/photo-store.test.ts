@@ -254,6 +254,20 @@ describe("outbox store over a backend", () => {
     });
   }
 
+  it("an old record whose small copy alone can't be read keeps its photo", async () => {
+    const memory = memoryBackend();
+    memory.items.set("s1", legacy(new Blob([new Uint8Array([1, 2, 3])]), {
+      photo: { id: "p1", file: new Blob([new Uint8Array([1, 2, 3])]), small: unreadableBlob(), name: "a.webp", type: "image/webp" },
+    }));
+    const [listed] = await createOutboxStore(memory.backend).listFor("u1", "t1");
+    expect(listed.status).toBe("waiting");
+    expect(photoUnreadable(listed)).toBe(false);
+    expect(photoAt(listed).small).toBeNull();
+    expect(await bytesOf(photoAt(listed).file)).toEqual([1, 2, 3]);
+    expect(memory.items.get("s1")!.photo).toEqual({ id: "p1", name: "a.webp", type: "image/webp" });
+    expect(memory.photos.get("p1")!.small).toBeNull();
+  });
+
   it("an old refused record keeps its own reason", async () => {
     const memory = memoryBackend();
     memory.items.set("s1", legacy(unreadableBlob(), { status: "failed", error: "Too long." }));

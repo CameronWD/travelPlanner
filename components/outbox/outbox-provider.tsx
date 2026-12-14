@@ -220,12 +220,13 @@ export function OutboxProvider({
   const discard = useCallback(
     async (id: string) => {
       await exclusive(async () => {
+        if ((await current(id))?.status === "sending") throw new Error(`Outbox item ${id} can't be discarded while sending.`);
         await store.remove(id);
         revisions.current.set(id, revisionOf(revisions.current, id) + 1);
       });
       await reload();
     },
-    [exclusive, store, reload],
+    [exclusive, current, store, reload],
   );
 
   const retry = useCallback(

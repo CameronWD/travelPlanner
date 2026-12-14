@@ -34,7 +34,10 @@ export function OutboxSheet({ open, onOpenChange }: { open: boolean; onOpenChang
       confirmLabel: "Discard it",
       destructive: true,
     });
-    if (ok) await discard(item.id);
+    if (!ok) return;
+    try {
+      await discard(item.id);
+    } catch {}
   }
 
   return (
