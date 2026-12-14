@@ -112,12 +112,14 @@ function SnackForm({
     e.target.value = "";
     if (!file) return;
     picked.pick(file);
-    setRemovePhoto(false);
   }
 
   function clearPhoto() {
     if (picked.photo || picked.preparing) picked.clear();
-    else setRemovePhoto(true);
+    else {
+      picked.clear();
+      setRemovePhoto(true);
+    }
   }
 
   function changeDay(next: string) {
@@ -277,7 +279,7 @@ function SnackForm({
               </Button>
             ) : null}
             <FormError>{picked.error ?? undefined}</FormError>
-            {unreadablePhoto ? <p className="text-meta font-semibold text-muted-foreground">{UNREADABLE_PHOTO}</p> : null}
+            {unreadablePhoto && !picked.preparing ? <p className="text-meta font-semibold text-muted-foreground">{UNREADABLE_PHOTO}</p> : null}
           </div>
         </div>
       </section>

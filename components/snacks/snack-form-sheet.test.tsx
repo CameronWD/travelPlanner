@@ -596,5 +596,69 @@ describe("SnackFormSheet", () => {
       expect(await screen.findByText(PICKED_PHOTO_UNREADABLE)).toBeInTheDocument();
       expect(preview()?.getAttribute("src")).toBe("/api/attachments/a7?size=sm");
     });
+
+    const POSTED = { ...EXISTING, photo: { id: "a7", url: "/api/attachments/a7", smallUrl: "/api/attachments/a7?size=sm" } };
+
+    it("Remove photo then a refused pick keeps the posted photo removed, and Save deletes it", async () => {
+      vi.mocked(compressImage).mockRejectedValueOnce(new Error("heic"));
+      const user = userEvent.setup();
+      const { onOpenChange } = renderAdd({ snack: POSTED });
+      await user.click(screen.getByRole("button", { name: "Remove photo" }));
+      await user.upload(choose(), photoFile());
+      expect(await screen.findByText(PICKED_PHOTO_UNREADABLE)).toBeInTheDocument();
+      expect(preview()).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(deleteAttachment).toHaveBeenCalledWith("a7");
+      expect(uploadAttachment).not.toHaveBeenCalled();
+    });
+
+    it("Remove photo then a good pick uploads the new photo", async () => {
+      const user = userEvent.setup();
+      const { onOpenChange } = renderAdd({ snack: POSTED });
+      await user.click(screen.getByRole("button", { name: "Remove photo" }));
+      await pickReady(user, "new.webp", "new");
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      const fd = vi.mocked(uploadAttachment).mock.calls[0][0] as FormData;
+      expect((fd.get("file") as File).name).toBe("new.webp");
+      expect(deleteAttachment).not.toHaveBeenCalled();
+    });
+
+    it("a waiting Snack: Remove photo then a refused pick saves with no photo", async () => {
+      outbox.items = [WAITING];
+      vi.mocked(compressImage).mockRejectedValueOnce(new Error("heic"));
+      const user = userEvent.setup();
+      const { onOpenChange } = renderAdd({ pending: WAITING });
+      await user.click(screen.getByRole("button", { name: "Remove photo" }));
+      await user.upload(choose(), photoFile());
+      expect(await screen.findByText(PICKED_PHOTO_UNREADABLE)).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(vi.mocked(outbox.update).mock.calls[0][0]).toMatchObject({ photo: null });
+    });
+
+    it("Remove photo clears a refusal shown beside the existing photo", async () => {
+      vi.mocked(compressImage).mockRejectedValueOnce(new Error("heic"));
+      const user = userEvent.setup();
+      renderAdd({ snack: POSTED });
+      await user.upload(choose(), photoFile());
+      expect(await screen.findByText(PICKED_PHOTO_UNREADABLE)).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Remove photo" }));
+      expect(screen.queryByText(PICKED_PHOTO_UNREADABLE)).toBeNull();
+    });
+
+    it("does not show the unreadable stored-photo line while a re-pick is being checked", async () => {
+      const unreadable: SnackItem = { ...WAITING, status: "failed", error: UNREADABLE_PHOTO, photo: { ...WAITING.photo!, file: new Blob([]), small: null } };
+      outbox.items = [unreadable];
+      const user = userEvent.setup();
+      const check = pending();
+      vi.mocked(compressImage).mockReturnValueOnce(check.promise);
+      renderAdd({ pending: unreadable });
+      expect(screen.getByText(UNREADABLE_PHOTO)).toBeInTheDocument();
+      await user.upload(choose(), photoFile());
+      expect(screen.getByText(PHOTO_GETTING_READY)).toBeInTheDocument();
+      expect(screen.queryByText(UNREADABLE_PHOTO)).toBeNull();
+    });
   });
 });
