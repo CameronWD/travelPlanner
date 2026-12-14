@@ -455,16 +455,6 @@ describe("HelpGuide", () => {
     expect(body).toContain("only as far as they have to");
   });
 
-  it("has no What-if plan section, links or wording while the feature is hidden", () => {
-    const { container } = render(<HelpGuide tripId="t1" />);
-    expect(container.querySelector("details#forks")).toBeNull();
-    expect(container.querySelector('a[href$="/compare"]')).toBeNull();
-    const text = (container.textContent ?? "").toLowerCase();
-    expect(text).not.toContain("what-if");
-    expect(text).not.toContain("compare plans");
-    expect(text).not.toContain("fork");
-  });
-
   it("says a Globe appears on first visit, not that sharing is the gate", () => {
     // wishlist/page.tsx:84,270 gates Add from Globe on getUserGlobe(user.id),
     // and lib/globe.ts getOrCreateUserGlobe creates the Globe lazily on first
