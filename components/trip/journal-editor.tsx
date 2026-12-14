@@ -145,6 +145,8 @@ function HiddenSwitch({
   );
 }
 
+const NOT_KEPT_MESSAGE = "Couldn’t keep that on this phone. Try again.";
+
 async function readyPhoto(file: File): Promise<OutboxPhoto | string> {
   let compressed: File;
   let small: File | null;
@@ -520,7 +522,7 @@ function DraftEntry({
       reset();
       onPosted?.();
     } catch (e) {
-      setError(e instanceof PhotoNotKeptError ? PHOTO_NOT_KEPT : "Couldn’t keep that on this phone. Try again.");
+      setError(e instanceof PhotoNotKeptError ? PHOTO_NOT_KEPT : NOT_KEPT_MESSAGE);
     } finally {
       setPosting(false);
     }
@@ -687,7 +689,7 @@ function WaitingEntry({
       await outbox.update({ ...item, photo });
       if (item.status === "failed") await outbox.retry(item.id);
     } catch (err) {
-      setError(err instanceof PhotoNotKeptError ? PHOTO_NOT_KEPT : "Couldn’t save that photo. Try again.");
+      setError(err instanceof PhotoNotKeptError ? PHOTO_NOT_KEPT : NOT_KEPT_MESSAGE);
     } finally {
       setBusy(false);
     }
