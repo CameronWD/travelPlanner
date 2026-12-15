@@ -124,6 +124,13 @@ const { loadShareSnacksMock } = vi.hoisted(() => ({ loadShareSnacksMock: vi.fn()
 vi.mock("@/lib/share/snacks", () => ({ loadShareSnacks: loadShareSnacksMock }));
 
 vi.mock("@/components/usage/usage-share-opened", () => ({ UsageShareOpened: () => <i data-testid="usage-share-opened" /> }));
+const { visitRecorderSpy } = vi.hoisted(() => ({ visitRecorderSpy: vi.fn() }));
+vi.mock("@/components/share-visits/share-visit-recorder", () => ({
+  ShareVisitRecorder: (props: unknown) => {
+    visitRecorderSpy(props);
+    return null;
+  },
+}));
 import SharePage, { dynamic, generateMetadata } from "./page";
 import { SHARE_FOOTER_COPY } from "./share-cta";
 import { stubPendingImages } from "@/test/helpers/pending-images";
@@ -2675,6 +2682,14 @@ describe("SharePage — travel legs", () => {
   it("renders no Home leg when the Trip has none", async () => {
     const { container } = await renderPage();
     expect(legs(container)).toHaveLength(1);
+  });
+});
+
+describe("SharePage — Share visits", () => {
+  it("mounts the recorder for the share page, keyed by the stored token", async () => {
+    visitRecorderSpy.mockClear();
+    await renderPage();
+    expect(visitRecorderSpy).toHaveBeenCalledWith({ token: "tok", refKey: shareRefParam("tok"), page: "share" });
   });
 });
 
