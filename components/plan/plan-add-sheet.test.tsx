@@ -17,7 +17,7 @@ function Registrar({ actions }: { actions: Partial<PlanActions> }) {
 }
 
 function setup(ui: React.ReactElement) {
-  const actions = { addStop: vi.fn(), newChapter: vi.fn(), suggestChapters: vi.fn() };
+  const actions = { addStop: vi.fn() };
   render(
     <PlanBody initialOpen={[]} today="2030-01-01">
       <Registrar actions={actions} />
@@ -31,26 +31,20 @@ const group = () => screen.queryByRole("group", { name: "What to add" });
 const rows = () => Array.from(group()!.querySelectorAll("button")).map((b) => b.textContent);
 
 describe("PlanAddSheet", () => {
-  it("shows only Add a stop when neither flag is on", async () => {
-    setup(<PlanAddSheet tripId="t1" chaptersEnabled={false} aiConfigured={false} />);
+  it("shows only Add a stop when AI is not configured", async () => {
+    setup(<PlanAddSheet tripId="t1" aiConfigured={false} />);
     await userEvent.click(screen.getByRole("button", { name: "Add to the plan" }));
     expect(rows()).toEqual(["Add a stop"]);
   });
 
-  it("shows every row when both flags are on", async () => {
-    setup(<PlanAddSheet tripId="t1" chaptersEnabled aiConfigured />);
-    await userEvent.click(screen.getByRole("button", { name: "Add to the plan" }));
-    expect(rows()).toEqual(["Add a stop", "Import a booking", "New Chapter", "Suggest Chapters from countries"]);
-  });
-
-  it("Import follows aiConfigured, Chapters rows follow chaptersEnabled", async () => {
-    setup(<PlanAddSheet tripId="t1" chaptersEnabled={false} aiConfigured />);
+  it("Import follows aiConfigured", async () => {
+    setup(<PlanAddSheet tripId="t1" aiConfigured />);
     await userEvent.click(screen.getByRole("button", { name: "Add to the plan" }));
     expect(rows()).toEqual(["Add a stop", "Import a booking"]);
   });
 
   it("picking Add a stop closes the sheet and calls addStop", async () => {
-    const actions = setup(<PlanAddSheet tripId="t1" chaptersEnabled aiConfigured />);
+    const actions = setup(<PlanAddSheet tripId="t1" aiConfigured />);
     await userEvent.click(screen.getByRole("button", { name: "Add to the plan" }));
     await userEvent.click(group()!.querySelector("button")!);
     expect(actions.addStop).toHaveBeenCalledTimes(1);
@@ -58,25 +52,15 @@ describe("PlanAddSheet", () => {
   });
 
   it("picking Import opens the import sheet and closes this one", async () => {
-    setup(<PlanAddSheet tripId="t1" chaptersEnabled aiConfigured />);
+    setup(<PlanAddSheet tripId="t1" aiConfigured />);
     await userEvent.click(screen.getByRole("button", { name: "Add to the plan" }));
     await userEvent.click(screen.getByRole("button", { name: "Import a booking" }));
     expect(screen.getByTestId("import-sheet")).toBeInTheDocument();
     expect(group()).toBeNull();
   });
 
-  it("picking the Chapter rows calls their actions", async () => {
-    const actions = setup(<PlanAddSheet tripId="t1" chaptersEnabled aiConfigured />);
-    await userEvent.click(screen.getByRole("button", { name: "Add to the plan" }));
-    await userEvent.click(screen.getByRole("button", { name: "New Chapter" }));
-    expect(actions.newChapter).toHaveBeenCalledTimes(1);
-    await userEvent.click(screen.getByRole("button", { name: "Add to the plan" }));
-    await userEvent.click(screen.getByRole("button", { name: "Suggest Chapters from countries" }));
-    expect(actions.suggestChapters).toHaveBeenCalledTimes(1);
-  });
-
   it("the round + is named for the sheet it opens", () => {
-    setup(<PlanAddSheet tripId="t1" chaptersEnabled aiConfigured />);
+    setup(<PlanAddSheet tripId="t1" aiConfigured />);
     expect(screen.getByRole("button", { name: "Add to the plan" })).toBeInTheDocument();
   });
 
@@ -95,7 +79,7 @@ describe("PlanAddSheet", () => {
     render(
       <PlanBody initialOpen={[]} today="2030-01-01">
         <StopForm />
-        <PlanAddSheet tripId="t1" chaptersEnabled={false} aiConfigured={false} />
+        <PlanAddSheet tripId="t1" aiConfigured={false} />
       </PlanBody>,
     );
     const user = userEvent.setup();

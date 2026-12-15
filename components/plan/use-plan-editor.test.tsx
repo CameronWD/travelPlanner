@@ -9,26 +9,20 @@ vi.mock("@/server/actions/stops", () => ({
   firmUpSegment: vi.fn(),
   firmUpTrip: vi.fn(),
 }));
-vi.mock("@/server/actions/chapters", () => ({
-  reorderChapters: vi.fn(),
-  assignStopToChapter: vi.fn(),
-}));
 vi.mock("@/components/ui/use-toast", () => ({ toast: vi.fn() }));
 vi.mock("@/components/ui/undo-toast", () => ({ toastWithUndo: vi.fn(() => "t1") }));
 
 import { reorderStops, restoreStops, setStopNights, setStopDates, firmUpSegment, firmUpTrip } from "@/server/actions/stops";
-import { reorderChapters, assignStopToChapter } from "@/server/actions/chapters";
 import { toast } from "@/components/ui/use-toast";
 import { toastWithUndo } from "@/components/ui/undo-toast";
 import { UNDO_FAILED } from "@/components/ui/use-undoable-action";
-import { stop, chapter, type StopRow, type ChapterRow } from "@/test/builders";
-import type { ItineraryChapter, ItineraryStop } from "@/components/trip/itinerary-manager";
+import { stop, type StopRow } from "@/test/builders";
+import type { ItineraryStop } from "@/components/trip/itinerary-manager";
 import type { PlanRows } from "./plan-editor-state";
 import { usePlanEditor } from "./use-plan-editor";
 
 const reorderStopsMock = vi.mocked(reorderStops);
 const restoreStopsMock = vi.mocked(restoreStops);
-const reorderChaptersMock = vi.mocked(reorderChapters);
 const toastMock = vi.mocked(toast);
 const undoToastMock = vi.mocked(toastWithUndo);
 
@@ -36,18 +30,14 @@ function itineraryStop(o: Partial<StopRow> = {}): ItineraryStop {
   const s = stop(o);
   return {
     id: s.id, name: s.name, country: s.country, timezone: s.timezone, arriveDate: s.arriveDate, departDate: s.departDate,
-    nights: s.nights, pinned: s.pinned, chapterId: s.chapterId, notes: s.notes, lat: s.lat, lng: s.lng,
-    sortOrder: s.sortOrder, surprise: null, chapterSortOrder: s.chapterSortOrder, accommodations: [],
+    nights: s.nights, pinned: s.pinned, notes: s.notes, lat: s.lat, lng: s.lng,
+    sortOrder: s.sortOrder, surprise: null, accommodations: [],
   };
 }
-function itineraryChapter(o: Partial<ChapterRow> = {}): ItineraryChapter {
-  const c = chapter(o);
-  return { id: c.id, name: c.name, colour: c.colour, startDate: c.startDate, endDate: c.endDate, sortOrder: c.sortOrder };
+function rough(id: string, sortOrder: number): ItineraryStop {
+  return itineraryStop({ id, name: id, sortOrder, arriveDate: null, departDate: null, timezone: null, nights: 2 });
 }
-function rough(id: string, sortOrder: number, chapterId: string | null = null): ItineraryStop {
-  return itineraryStop({ id, name: id, sortOrder, chapterId, arriveDate: null, departDate: null, timezone: null, nights: 2 });
-}
-const rows = (stops: ItineraryStop[], chapters: ItineraryChapter[] = []): PlanRows => ({ stops, chapters, transports: [] });
+const rows = (stops: ItineraryStop[]): PlanRows => ({ stops, transports: [] });
 const ids = (s: { id: string }[]) => s.map((x) => x.id);
 
 // Scheduled a (1–4 Nov), b (4–6 Nov), c (6–9 Nov).
@@ -82,47 +72,18 @@ describe("usePlanEditor — TB-07: rejected drags are caught", () => {
   it("a reorder that rejects toasts and restores plan order (TB-07, Review Focus 3)", async () => {
     reorderStopsMock.mockRejectedValue(new Error("offline"));
     const { result } = mount(rowsAB);
-    await act(() => result.current.reorder({ activeId: "b", overId: "a", chapterId: null, movedName: "Porto" }));
+    await act(() => result.current.reorder({ activeId: "b", overId: "a", movedName: "Porto" }));
     expect(ids(result.current.state.rows.stops)).toEqual(["a", "b"]);
     expect(result.current.state.rows.stops.map((s) => s.arriveDate)).toEqual(["2026-11-01", "2026-11-04"]);
     expect(result.current.state.pending).toBe(0);
     expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" }));
-  });
-
-  it("reorderChapters that rejects is caught too, and chapters go back (TB-07)", async () => {
-    reorderChaptersMock.mockRejectedValue(new Error("offline"));
-    const d1 = itineraryChapter({ id: "d1", name: "North", sortOrder: 0, startDate: "2026-11-01", endDate: "2026-11-04" });
-    const d2 = itineraryChapter({ id: "d2", name: "South", sortOrder: 1, startDate: "2026-11-04", endDate: "2026-11-06" });
-    const initial = rows([{ ...sa, chapterId: "d1" }, { ...sb, chapterId: "d2" }], [d1, d2]);
-    const { result } = mount(initial);
-    await act(() => result.current.reorderChapters({ activeId: "d2", overId: "d1", movedName: "South" }));
-    expect(ids(result.current.state.rows.chapters)).toEqual(["d1", "d2"]);
-    expect(ids(result.current.state.rows.stops)).toEqual(["a", "b"]);
-    expect(reorderChaptersMock).toHaveBeenCalledWith("t1", ["d2", "d1"], "d2");
-    expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" }));
-  });
-
-  it("a rough chapter drag that rejects on its second write puts both back", async () => {
-    const r1 = itineraryChapter({ id: "r1", sortOrder: 0, startDate: null, endDate: null });
-    const r2 = itineraryChapter({ id: "r2", sortOrder: 1, startDate: null, endDate: null });
-    reorderChaptersMock.mockResolvedValue({ success: true, changed: [], conflicts: [] });
-    reorderStopsMock.mockRejectedValue(new Error("offline"));
-    const initial = rows([rough("x", 0, "r1"), rough("y", 1, "r2")], [r1, r2]);
-    const { result } = mount(initial);
-    await act(() => result.current.reorderChapters({ activeId: "r2", overId: "r1", movedName: "r2" }));
-    // The rough call keeps its old shape: no moved chapter, then the stop order with no moved stops.
-    expect(reorderChaptersMock).toHaveBeenCalledWith("t1", ["r2", "r1"]);
-    expect(reorderStopsMock).toHaveBeenCalledWith("t1", [{ id: "y", chapterId: "r2" }, { id: "x", chapterId: "r1" }], []);
-    expect(ids(result.current.state.rows.chapters)).toEqual(["r1", "r2"]);
-    expect(ids(result.current.state.rows.stops)).toEqual(["x", "y"]);
-    expect(undoToastMock).not.toHaveBeenCalled();
   });
 });
 
 describe("usePlanEditor — the drop guards", () => {
   it("a pinned scheduled stop's drop toasts and writes nothing (was a handler-capture test)", async () => {
     const { result } = mount(rows([{ ...sa, pinned: true }, sb]));
-    await act(() => result.current.reorder({ activeId: "a", overId: "b", chapterId: null, movedName: "Lisbon" }));
+    await act(() => result.current.reorder({ activeId: "a", overId: "b", movedName: "Lisbon" }));
     expect(toastMock).toHaveBeenCalledWith({ title: "This stop is pinned. Unpin it to move it." });
     expect(reorderStopsMock).not.toHaveBeenCalled();
     expect(result.current.state.pending).toBe(0);
@@ -131,14 +92,14 @@ describe("usePlanEditor — the drop guards", () => {
   it("an unpinned scheduled stop's drop is written (was a handler-capture test)", async () => {
     reorderStopsMock.mockResolvedValue({ success: true, changed: [], conflicts: [] });
     const { result } = mount(rowsAB);
-    await act(() => result.current.reorder({ activeId: "b", overId: "a", chapterId: null, movedName: "Porto" }));
-    expect(reorderStopsMock).toHaveBeenCalledWith("t1", [{ id: "b", chapterId: null }, { id: "a", chapterId: null }], ["b"]);
+    await act(() => result.current.reorder({ activeId: "b", overId: "a", movedName: "Porto" }));
+    expect(reorderStopsMock).toHaveBeenCalledWith("t1", [{ id: "b" }, { id: "a" }], ["b"]);
   });
 
   it("a rough stop's drop shows no toast at all, and offers no Undo", async () => {
     reorderStopsMock.mockResolvedValue({ success: true, changed: [], conflicts: [] });
     const { result } = mount(rows([rough("a", 0), rough("b", 1)]));
-    await act(() => result.current.reorder({ activeId: "b", overId: "a", chapterId: null, movedName: "b" }));
+    await act(() => result.current.reorder({ activeId: "b", overId: "a", movedName: "b" }));
     expect(ids(result.current.state.rows.stops)).toEqual(["b", "a"]);
     expect(toastMock).not.toHaveBeenCalled();
     expect(undoToastMock).not.toHaveBeenCalled();
@@ -149,7 +110,7 @@ describe("usePlanEditor — ARCH-CMP-1/2: props and Undo", () => {
   it("applies the server's reflowed dates and offers Undo with the move's copy", async () => {
     reorderStopsMock.mockResolvedValue({ success: true, changed: [{ id: "a", arriveDate: "2026-11-03", departDate: "2026-11-07" }], conflicts: [] });
     const { result } = mount(rowsAB);
-    await act(() => result.current.reorder({ activeId: "b", overId: "a", chapterId: null, movedName: "Porto" }));
+    await act(() => result.current.reorder({ activeId: "b", overId: "a", movedName: "Porto" }));
     expect(result.current.state.rows.stops.find((s) => s.id === "a")!.departDate).toBe("2026-11-07");
     expect(undoToastMock).toHaveBeenCalledWith(expect.objectContaining({ title: "Moved Porto; 1 stop had dates shifted" }));
   });
@@ -158,7 +119,7 @@ describe("usePlanEditor — ARCH-CMP-1/2: props and Undo", () => {
     reorderStopsMock.mockResolvedValue({ success: true, changed: [{ id: "a", arriveDate: "2026-11-03", departDate: "2026-11-06" }], conflicts: [] });
     restoreStopsMock.mockResolvedValue({ success: true });
     const { result } = mount(rowsABC);
-    await act(() => result.current.reorder({ activeId: "b", overId: "a", chapterId: null, movedName: "Porto" }));
+    await act(() => result.current.reorder({ activeId: "b", overId: "a", movedName: "Porto" }));
     await clickUndo();
     expect(restoreStopsMock).toHaveBeenCalledWith(
       [expect.objectContaining({ id: "a" }), expect.objectContaining({ id: "b" })],
@@ -167,8 +128,8 @@ describe("usePlanEditor — ARCH-CMP-1/2: props and Undo", () => {
     const entries = restoreStopsMock.mock.calls[0][0];
     expect(entries).toHaveLength(2); // c never moved: not the whole plan
     // Each entry carries its pre-move placement.
-    expect(entries.find((e) => e.id === "a")).toEqual({ id: "a", sortOrder: 0, chapterId: null, arriveDate: "2026-11-01", departDate: "2026-11-04" });
-    expect(entries.find((e) => e.id === "b")).toEqual({ id: "b", sortOrder: 1, chapterId: null, arriveDate: "2026-11-04", departDate: "2026-11-06" });
+    expect(entries.find((e) => e.id === "a")).toEqual({ id: "a", sortOrder: 0, arriveDate: "2026-11-01", departDate: "2026-11-04" });
+    expect(entries.find((e) => e.id === "b")).toEqual({ id: "b", sortOrder: 1, arriveDate: "2026-11-04", departDate: "2026-11-06" });
     // Locally the plan is back as it was.
     expect(ids(result.current.state.rows.stops)).toEqual(["a", "b", "c"]);
     expect(result.current.state.pending).toBe(0);
@@ -178,7 +139,7 @@ describe("usePlanEditor — ARCH-CMP-1/2: props and Undo", () => {
     reorderStopsMock.mockResolvedValue({ success: true, changed: [{ id: "a", arriveDate: "2026-11-03", departDate: "2026-11-06" }], conflicts: [] });
     restoreStopsMock.mockResolvedValue({ success: true });
     const { result, rerender } = mount(rowsABC);
-    await act(() => result.current.reorder({ activeId: "b", overId: "a", chapterId: null, movedName: "Porto" }));
+    await act(() => result.current.reorder({ activeId: "b", overId: "a", movedName: "Porto" }));
     const { onUndo } = undoToastMock.mock.calls.at(-1)![0];
 
     // A separate edit lands: the server's snapshot now has the move and Faro renamed and redated.
@@ -191,8 +152,8 @@ describe("usePlanEditor — ARCH-CMP-1/2: props and Undo", () => {
     await act(async () => { onUndo(); });
     const entries = restoreStopsMock.mock.calls[0][0];
     expect(entries.map((e) => e.id).sort()).toEqual(["a", "b"]);
-    expect(entries.find((e) => e.id === "a")).toEqual({ id: "a", sortOrder: 0, chapterId: null, arriveDate: "2026-11-01", departDate: "2026-11-04" });
-    expect(entries.find((e) => e.id === "b")).toEqual({ id: "b", sortOrder: 1, chapterId: null, arriveDate: "2026-11-04", departDate: "2026-11-06" });
+    expect(entries.find((e) => e.id === "a")).toEqual({ id: "a", sortOrder: 0, arriveDate: "2026-11-01", departDate: "2026-11-04" });
+    expect(entries.find((e) => e.id === "b")).toEqual({ id: "b", sortOrder: 1, arriveDate: "2026-11-04", departDate: "2026-11-06" });
     // Locally a and b are back; c keeps the intervening edit.
     expect(ids(result.current.state.rows.stops)).toEqual(["a", "b", "c"]);
     const c = result.current.state.rows.stops.find((s) => s.id === "c")!;
@@ -207,7 +168,7 @@ describe("usePlanEditor — ARCH-CMP-1/2: props and Undo", () => {
     });
     restoreStopsMock.mockResolvedValue({ success: true });
     const { result } = mount(rowsAB);
-    await act(() => result.current.reorder({ activeId: "b", overId: "a", chapterId: null, movedName: "Porto" }));
+    await act(() => result.current.reorder({ activeId: "b", overId: "a", movedName: "Porto" }));
     await clickUndo();
     expect(restoreStopsMock.mock.calls[0][1]).toEqual({ items: [{ id: "i1", date: "2026-11-05", stopId: "b" }], accommodations: [] });
   });
@@ -216,7 +177,7 @@ describe("usePlanEditor — ARCH-CMP-1/2: props and Undo", () => {
     reorderStopsMock.mockResolvedValue({ success: true, changed: [{ id: "a", arriveDate: "2026-11-03", departDate: "2026-11-06" }], conflicts: [] });
     restoreStopsMock.mockRejectedValue(new Error("offline"));
     const { result } = mount(rowsAB);
-    await act(() => result.current.reorder({ activeId: "b", overId: "a", chapterId: null, movedName: "Porto" }));
+    await act(() => result.current.reorder({ activeId: "b", overId: "a", movedName: "Porto" }));
     const settled = result.current.state.rows.stops;
     await clickUndo();
     await waitFor(() => expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive", title: UNDO_FAILED })));
@@ -230,7 +191,7 @@ describe("usePlanEditor — ARCH-CMP-1/2: props and Undo", () => {
     const restore = deferred<Awaited<ReturnType<typeof restoreStops>>>();
     restoreStopsMock.mockReturnValue(restore.promise);
     const { result, rerender } = mount(rowsAB);
-    await act(() => result.current.reorder({ activeId: "b", overId: "a", chapterId: null, movedName: "Porto" }));
+    await act(() => result.current.reorder({ activeId: "b", overId: "a", movedName: "Porto" }));
     await clickUndo();
     expect(result.current.state.pending).toBe(1);
     // A newer server snapshot lands while the Undo is in flight: held.
@@ -252,7 +213,7 @@ describe("usePlanEditor — ARCH-CMP-1/2: props and Undo", () => {
     reorderStopsMock.mockResolvedValue({ success: true, changed: [], conflicts: [] });
     restoreStopsMock.mockResolvedValue({ success: false, errors: { _: ["Nope."] } });
     const { result } = mount(rowsAB);
-    await act(() => result.current.reorder({ activeId: "b", overId: "a", chapterId: null, movedName: "Porto" }));
+    await act(() => result.current.reorder({ activeId: "b", overId: "a", movedName: "Porto" }));
     await clickUndo();
     expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive", title: "Nope." }));
     expect(ids(result.current.state.rows.stops)).toEqual(["b", "a"]);
@@ -263,7 +224,7 @@ describe("usePlanEditor — ARCH-CMP-1/2: props and Undo", () => {
     reorderStopsMock.mockReturnValue(write.promise);
     const { result, rerender } = mount(rowsAB);
     let done!: Promise<void>;
-    act(() => { done = result.current.reorder({ activeId: "b", overId: "a", chapterId: null, movedName: "Porto" }); });
+    act(() => { done = result.current.reorder({ activeId: "b", overId: "a", movedName: "Porto" }); });
     expect(ids(result.current.state.rows.stops)).toEqual(["b", "a"]);
     expect(result.current.state.pending).toBe(1);
 
@@ -289,7 +250,7 @@ describe("usePlanEditor — ARCH-CMP-1/2: props and Undo", () => {
     reorderStopsMock.mockReturnValue(write.promise);
     const { result, rerender } = mount(rowsAB);
     let done!: Promise<void>;
-    act(() => { done = result.current.reorder({ activeId: "b", overId: "a", chapterId: null, movedName: "Porto" }); });
+    act(() => { done = result.current.reorder({ activeId: "b", overId: "a", movedName: "Porto" }); });
     rerender({ rows: rows([{ ...sa, name: "Lisboa" }, sb]) });
     await act(async () => { write.resolve({ success: false, errors: { _: ["Not allowed."] } }); await done; });
     expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive", title: "Not allowed." }));
@@ -299,21 +260,7 @@ describe("usePlanEditor — ARCH-CMP-1/2: props and Undo", () => {
   });
 });
 
-describe("usePlanEditor — assign, nights, dates, firm-up", () => {
-  it("assign is optimistic, reverts on a rejection and toasts", async () => {
-    const write = deferred<Awaited<ReturnType<typeof assignStopToChapter>>>();
-    vi.mocked(assignStopToChapter).mockReturnValue(write.promise);
-    const r1 = itineraryChapter({ id: "r1", startDate: null, endDate: null });
-    const { result } = mount(rows([rough("a", 0)], [r1]));
-    let done!: Promise<void>;
-    act(() => { done = result.current.assign({ stopId: "a", chapterId: "r1" }); });
-    expect(result.current.state.rows.stops[0].chapterId).toBe("r1");
-    await act(async () => { write.reject(new Error("offline")); await done; });
-    expect(result.current.state.rows.stops[0].chapterId).toBeNull();
-    expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" }));
-    expect(undoToastMock).not.toHaveBeenCalled();
-  });
-
+describe("usePlanEditor — nights, dates, firm-up", () => {
   it("a scheduled setNights offers the ripple Undo; a rough one does not", async () => {
     vi.mocked(setStopNights).mockResolvedValue({ success: true, changed: [{ id: "b", arriveDate: "2026-11-05", departDate: "2026-11-07" }], conflicts: [] });
     const { result } = mount(rows([sa, sb, rough("r", 2)]));
@@ -368,24 +315,24 @@ describe("usePlanEditor — assign, nights, dates, firm-up", () => {
 
   it("firmUp holds props while pending, keeps its anchor and conflict toasts,", async () => {
     vi.mocked(firmUpSegment).mockResolvedValue({ success: true, conflicts: [{ stopId: "a", message: "x" }] });
-    const { result } = mount(rows([rough("a", 0, "r1")]));
+    const { result } = mount(rows([rough("a", 0)]));
     let ok: boolean | undefined;
-    await act(async () => { ok = await result.current.firmUp({ chapterId: "r1" }); });
+    await act(async () => { ok = await result.current.firmUp({ trip: false }); });
     expect(ok).toBe(true);
-    expect(firmUpSegment).toHaveBeenCalledWith({ tripId: "t1", chapterId: "r1" });
+    expect(firmUpSegment).toHaveBeenCalledWith({ tripId: "t1" });
     expect(toastMock).toHaveBeenCalledWith({ title: "Heads up: earlier stops run past a pinned date; the pin was kept." });
     expect(result.current.state.pending).toBe(0);
 
     vi.mocked(firmUpTrip).mockResolvedValue({ success: false, errors: { anchorDate: ["Set a start date for the trip first."] } });
-    await act(async () => { ok = await result.current.firmUp({}); });
+    await act(async () => { ok = await result.current.firmUp({ trip: true }); });
     expect(ok).toBe(false);
     expect(firmUpTrip).toHaveBeenCalledWith("t1");
     expect(toastMock).toHaveBeenCalledWith({ variant: "destructive", title: "Set a start date for the trip first." });
 
     vi.mocked(firmUpSegment).mockRejectedValue(new Error("offline"));
-    await act(async () => { ok = await result.current.firmUp({ chapterId: null }); });
+    await act(async () => { ok = await result.current.firmUp({ trip: false }); });
     expect(ok).toBe(false);
-    expect(firmUpSegment).toHaveBeenLastCalledWith({ tripId: "t1", chapterId: null });
+    expect(firmUpSegment).toHaveBeenLastCalledWith({ tripId: "t1" });
     expect(toastMock).toHaveBeenLastCalledWith(expect.objectContaining({ variant: "destructive", title: expect.stringMatching(/couldn’t confirm that/i) }));
     expect(result.current.state.pending).toBe(0);
   });

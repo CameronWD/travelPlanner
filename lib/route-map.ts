@@ -9,8 +9,6 @@ export interface RouteMapStop {
   departDate: string;
   /** Stop order — pins and legs take the Stop's own colour (lib/stop-colours), the same as the calendar. */
   sortOrder: number;
-  /** Display name of the chapter this stop belongs to. */
-  chapterName?: string | null;
 }
 
 export function homeMapPoint(trip: {

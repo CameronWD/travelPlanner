@@ -15,10 +15,8 @@ import type { item, cost } from "@/test/builders";
 //  1. A className-only check via an exported constant (no DB/RSC stack needed).
 //  2. A full-render harness (mirrors budget/budget-page.test.tsx): `readPlan`
 //     is mocked, heavy client leaves (route map, flag list, make-it-fit) are
-//     mocked to markers, but `@/lib/chapters` / `@/lib/dates` /
-//     `@/lib/plan-order` are left REAL (pure, deterministic) so the actual
-//     chapter-gating behaviour in page.tsx is exercised end to end, proving
-//     a disabled trip renders flat (Task 13).
+//     mocked to markers, but `@/lib/dates` / `@/lib/plan-order` are left REAL
+//     (pure, deterministic).
 
 const { readPlanMock, flagDismissalFindMany } = vi.hoisted(() => ({ readPlanMock: vi.fn(), flagDismissalFindMany: vi.fn() }));
 
@@ -50,7 +48,6 @@ vi.mock("@/lib/money/budget", () => ({
     grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 },
     byCategory: [],
     byStop: [],
-    byChapter: [],
     hasMissingRates: false,
     missingRates: [],
   })),
@@ -66,15 +63,6 @@ vi.mock("@/lib/trip-projection-reads", () => ({
   getTripProjection: vi.fn(async () => ({ projectedEnd: null, hardEndDate: null, deadline: null })),
 }));
 vi.mock("@/lib/trip-today", () => ({ tripTodayISO: vi.fn(() => "2026-01-03") }));
-// `@/lib/chapters` and the `@/lib/dates` it depends on internally (isDateWithin)
-// are left REAL — pure, deterministic functions — so chapter grouping actually
-// reflects the gated `chapters` array built inside page.tsx. Mocking them
-// would hide exactly the behaviour this suite needs to prove.
-vi.mock("@/lib/chapter-colours", () => ({ chapterColourSwatch: vi.fn(() => "#000000") }));
-vi.mock("@/components/trip/chapter-chip", () => ({
-  ChapterChip: ({ name }: { name: string }) => <span data-testid="chapter-chip">{name}</span>,
-}));
-vi.mock("@/components/trip/cost-amounts", () => ({ CostAmounts: () => null }));
 vi.mock("@/components/trip/route-map-loader", () => ({ RouteMapLoader: () => <div data-testid="route-map" /> }));
 vi.mock("@/components/trip/flag-list", () => ({
   FlagList: ({ flags, tripId, dayLookup }: { flags: { id: string }[]; tripId: string; dayLookup?: unknown }) => (
@@ -90,7 +78,7 @@ const { SUMMARY_DESKTOP_GRID_CLASS, SUMMARY_STAT_GRID_CLASS, SUMMARY_STOP_LIST_C
 const { NO_SURPRISES } = await import("@/lib/surprise-visibility");
 const { buildBudget } = await import("@/lib/money/budget");
 const { hiddenVisibility, placeholderItem } = await import("@/test/helpers/surprise-visibility");
-const { trip, stop, chapter, transport, stay } = await import("@/test/builders");
+const { trip, stop, transport, stay } = await import("@/test/builders");
 const { planRows } = await import("@/test/builders/plan-rows");
 
 describe("Summary desktop rail width", () => {
@@ -104,10 +92,6 @@ describe("Summary desktop rail width", () => {
     expect(SUMMARY_STAT_GRID_CLASS).not.toMatch(/\bsm:grid-cols-4\b/);
   });
 });
-
-// ---------------------------------------------------------------------------
-// Full-render chapter gating (Task 13)
-// ---------------------------------------------------------------------------
 
 const BASE_TRIP = {
   id: "trip-1",
@@ -124,9 +108,6 @@ const BASE_TRIP = {
   roundTrip: false,
 };
 
-// A dated stop that falls inside CHAPTER's date band, so a real
-// `groupStopsByChapter` call groups it under that chapter when chapters flow
-// through.
 const DATED_STOP = stop({
   id: "s1",
   name: "Rome",
@@ -141,17 +122,11 @@ const DATED_STOP = stop({
   nights: 3,
 });
 
-const CHAPTER = chapter({ id: "c1", name: "Italy Leg", colour: "sky", startDate: "2026-01-01", endDate: "2026-01-10" });
-
-// A rough (date-less) stop explicitly assigned to CHAPTER via chapterId —
-// exercises the "Not yet scheduled" chip lookup, which reads the page's own
-// (gated) `chapters` array directly rather than going through lib/chapters.
 const ROUGH_STOP = stop({
   id: "r1",
   name: "Someday Place",
   nights: 2,
   country: "Spain",
-  chapterId: "c1",
   pinned: false,
   sortOrder: 1,
   arriveDate: null,
@@ -169,7 +144,6 @@ const ROUGH_STOP = stop({
 function rowsFrom({
   trip: tripRow,
   stops = [],
-  chapters = [],
   transports = [],
   accommodations = [],
   items = [],
@@ -179,7 +153,6 @@ function rowsFrom({
 }: {
   trip: ReturnType<typeof trip>;
   stops?: ReturnType<typeof stop>[];
-  chapters?: ReturnType<typeof chapter>[];
   transports?: ReturnType<typeof transport>[];
   accommodations?: ReturnType<typeof stay>[];
   items?: ReturnType<typeof item>[];
@@ -199,7 +172,6 @@ function rowsFrom({
     ] as unknown as PlanRows["items"],
     costs: costs as unknown as PlanRows["costs"],
     exchangeRates,
-    chapters: chapters as unknown as PlanRows["chapters"],
     budgetItems: items.map((i) => ({ id: i.id, stopId: i.stopId, category: i.category, date: i.date, title: i.title })),
     budgetAccommodations: accommodations.map((a) => ({ id: a.id, stopId: a.stopId, checkIn: a.checkIn, checkOut: a.checkOut, name: a.name })),
   });
@@ -217,65 +189,6 @@ beforeEach(() => {
   flagDismissalFindMany.mockResolvedValue([]);
 });
 
-describe("SummaryPage chapter gating — dated trip (Task 13)", () => {
-  it("renders flat when readPlan hands back no Chapters (chaptersEnabled off)", async () => {
-    readPlanMock.mockResolvedValue(
-      rowsFrom({ trip: trip(BASE_TRIP), stops: [DATED_STOP, ROUGH_STOP], chapters: [] }),
-    );
-
-    render(await renderSummary());
-
-    expect(screen.queryByText("Italy Leg")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("chapter-chip")).not.toBeInTheDocument();
-  });
-
-  it("shows chapter chips for both dated and rough stops when readPlan hands back a dated Chapter", async () => {
-    readPlanMock.mockResolvedValue(
-      rowsFrom({ trip: trip(BASE_TRIP), stops: [DATED_STOP, ROUGH_STOP], chapters: [CHAPTER] }),
-    );
-
-    render(await renderSummary());
-
-    expect(screen.getAllByText("Italy Leg").length).toBeGreaterThan(0);
-    expect(screen.getAllByTestId("chapter-chip").length).toBeGreaterThan(0);
-  });
-});
-
-describe("SummaryPage chapter gating — date-less trip (Task 13)", () => {
-  const DATELESS_ROUGH_STOP = stop({
-    id: "r1",
-    name: "Someday Place",
-    nights: 2,
-    country: "Spain",
-    chapterId: "c1",
-    arriveDate: null,
-    departDate: null,
-    timezone: null,
-  });
-
-  it("renders flat when readPlan hands back no Chapters (chaptersEnabled off)", async () => {
-    readPlanMock.mockResolvedValue(
-      rowsFrom({ trip: trip({ ...BASE_TRIP, startDate: null, endDate: null }), stops: [DATELESS_ROUGH_STOP], chapters: [] }),
-    );
-
-    render(await renderSummary());
-
-    expect(screen.queryByText("Italy Leg")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("chapter-chip")).not.toBeInTheDocument();
-  });
-
-  it("shows the chapter chip when readPlan hands back a Chapter", async () => {
-    readPlanMock.mockResolvedValue(
-      rowsFrom({ trip: trip({ ...BASE_TRIP, startDate: null, endDate: null }), stops: [DATELESS_ROUGH_STOP], chapters: [CHAPTER] }),
-    );
-
-    render(await renderSummary());
-
-    expect(screen.getByText("Italy Leg")).toBeInTheDocument();
-    expect(screen.getByTestId("chapter-chip")).toBeInTheDocument();
-  });
-});
-
 // ---------------------------------------------------------------------------
 // Width safety — long Stop, accommodation and transport-place names must
 // wrap/truncate inside their own cells instead of widening the page.
@@ -285,7 +198,7 @@ const longStop = "S".repeat(60);
 const longAccom = "A".repeat(60);
 const longPlace = "P".repeat(60);
 
-// Second dated stop with a 60-char unbroken name, inside CHAPTER's band.
+// Second dated stop with a 60-char unbroken name.
 const LONG_STOP = stop({
   id: "s2",
   name: longStop,
@@ -320,9 +233,8 @@ describe("SummaryPage — long names don't widen the page", () => {
   it("wraps/truncates a long Stop name, accommodation name and transport place", async () => {
     readPlanMock.mockResolvedValue(
       rowsFrom({
-        trip: trip({ ...BASE_TRIP, chaptersEnabled: true }),
+        trip: trip(BASE_TRIP),
         stops: [DATED_STOP, LONG_STOP, TAIL_STOP, ROUGH_STOP],
-        chapters: [CHAPTER],
         accommodations: [stay({ id: "a1", stopId: "s2", name: longAccom, checkIn: "2026-01-06", checkOut: "2026-01-08" })],
         transports: [
           transport({
@@ -361,7 +273,6 @@ describe("SummaryPage — phone stop cards (LA-144, LA-148)", () => {
       grandTotal: { costTotalMinor: 1000, paidTotalMinor: 0 },
       byCategory: [],
       byStop: [{ stopId: "s1", costTotalMinor: 1000, paidTotalMinor: 0 }],
-      byChapter: [],
       hasMissingRates: false,
       missingRates: [],
     } as unknown as ReturnType<typeof buildBudget>);
@@ -391,7 +302,6 @@ describe("SummaryPage — phone stop cards (LA-144, LA-148)", () => {
       grandTotal: { costTotalMinor: 1500, paidTotalMinor: 600 },
       byCategory: [],
       byStop: [{ stopId: "s1", costTotalMinor: 1500, paidTotalMinor: 600 }],
-      byChapter: [],
       hasMissingRates: false,
       missingRates: [],
     } as unknown as ReturnType<typeof buildBudget>);
@@ -409,7 +319,6 @@ describe("SummaryPage — phone stop cards (LA-144, LA-148)", () => {
       grandTotal: { costTotalMinor: 1500, paidTotalMinor: 600 },
       byCategory: [{ category: "Admin", costTotalMinor: 1500, paidTotalMinor: 600 }],
       byStop: [],
-      byChapter: [],
       hasMissingRates: false,
       missingRates: [],
     } as unknown as ReturnType<typeof buildBudget>);
@@ -693,7 +602,6 @@ describe("SummaryPage — shared pieces (feedback)", () => {
       grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 },
       byCategory: [],
       byStop: [],
-      byChapter: [],
       hasMissingRates: true,
       missingRates: ["JPY"],
     } as unknown as ReturnType<typeof buildBudget>);
@@ -855,17 +763,6 @@ describe("SummaryPage — start-dated rough trip", () => {
     expect(within(health).getByRole("link", { name: "Firm up on Plan" })).toHaveAttribute("href", "/trips/iberia/plan");
     expect(screen.queryByTestId("flag-list")).toBeNull();
     expect(within(screen.getByTestId("summary-stat-grid")).queryByText("Flags")).toBeNull();
-  });
-
-  it("shows a rough Chapter's chip on its rough Stop", async () => {
-    const roughChapter = chapter({ id: "rc1", name: "Spain Bit", colour: "sun", startDate: null, endDate: null });
-    readPlanMock.mockResolvedValue(
-      rowsFrom({ trip: ROUGH_TRIP, stops: [{ ...ROUGH, chapterId: "rc1" }], chapters: [roughChapter] }),
-    );
-
-    render(await renderSummary());
-
-    expect(screen.getByTestId("chapter-chip")).toHaveTextContent("Spain Bit");
   });
 
   it("a firm Trip keeps its itinerary, route, flag list and Flags tile", async () => {

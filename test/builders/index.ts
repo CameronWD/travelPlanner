@@ -5,10 +5,9 @@
  * back. These are ROW shapes (what `db.x.findMany` returns), not view models.
  *
  * Column names and nullability are checked against prisma/schema.prisma.
- * Four corrections from the brief's shapes (schema wins — see the task-1
+ * Three corrections from the brief's shapes (schema wins — see the task-1
  * report for detail):
  *   - Stop.timezone is `String?` (null while rough), not `string`.
- *   - Stop.chapterSortOrder is `Int @default(0)` (non-null), not `number | null`.
  *   - Transport.depAt/arrAt are `DateTime?`, not `string | null`.
  *   - Cost.paidAt is `DateTime?`, not `string | null`.
  */
@@ -18,15 +17,15 @@ export type TripRow = {
   id: string; name: string; slug: string | null; startDate: string | null; endDate: string | null;
   hardEndDate: string | null; homeCurrency: string; homeName: string | null; homeLat: number | null;
   homeLng: number | null; homeCountryCode: string | null; homeTimezone: string | null; roundTrip: boolean;
-  drivingWindingFactor: number; drivingAvgSpeedKph: number; chaptersEnabled: boolean;
+  drivingWindingFactor: number; drivingAvgSpeedKph: number;
   coverImageKey: string | null; coverSmallKey: string | null; coverAspect: number | null;
   createdById: string; deletedAt: Date | null; createdAt: Date; updatedAt: Date;
 };
 export type StopRow = {
   id: string; tripId: string; name: string; country: string | null; countryCode: string | null;
   lat: number | null; lng: number | null; placeId: string | null; timezone: string | null; localTravelMode: string | null; arriveDate: string | null; departDate: string | null;
-  nights: number | null; pinned: boolean; sortOrder: number; notes: string | null; chapterId: string | null;
-  chapterSortOrder: number; surprisePlannerId: string | null; surpriseRevealedAt: Date | null;
+  nights: number | null; pinned: boolean; sortOrder: number; notes: string | null;
+  surprisePlannerId: string | null; surpriseRevealedAt: Date | null;
   createdAt: Date; updatedAt: Date;
 };
 export type TransportRow = {
@@ -65,10 +64,6 @@ export type CostRow = {
   paidMinor: number | null; currency: string; rateToHome: number | null; paidAt: Date | null; paidCurrency: string | null; refundMinor: number | null; refundedAt: Date | null; dueDate: string | null;
   settlement: string; label: string | null; category: string | null; createdAt: Date; updatedAt: Date;
 };
-export type ChapterRow = {
-  id: string; tripId: string; name: string; colour: string; startDate: string | null;
-  endDate: string | null; sortOrder: number; createdAt: Date; updatedAt: Date;
-};
 export type TravellerRow = {
   id: string; name: string | null; image: string | null; displayName: string | null; photoKey: string | null;
   photoUpdatedAt: Date | null; email: string;
@@ -81,7 +76,7 @@ export function trip(o: Partial<TripRow> = {}): TripRow {
     id: "trip-1", name: "Iberia", slug: "iberia", startDate: "2026-11-01", endDate: "2026-11-10", hardEndDate: null,
     homeCurrency: "AUD", homeName: "Sydney", homeLat: -33.87, homeLng: 151.21, homeCountryCode: "AU",
     homeTimezone: "Australia/Sydney", roundTrip: true, drivingWindingFactor: 1.3, drivingAvgSpeedKph: 70,
-    chaptersEnabled: false, coverImageKey: null, coverSmallKey: null, coverAspect: null,
+    coverImageKey: null, coverSmallKey: null, coverAspect: null,
     createdById: "u1", deletedAt: null, createdAt: NOW, updatedAt: NOW, ...o,
   };
 }
@@ -89,7 +84,7 @@ export function stop(o: Partial<StopRow> = {}): StopRow {
   return {
     id: "stop-1", tripId: "trip-1", name: "Lisbon", country: "Portugal", countryCode: "PT",
     lat: 38.72, lng: -9.14, placeId: null, timezone: "Europe/Lisbon", localTravelMode: null, arriveDate: "2026-11-01", departDate: "2026-11-04", nights: 3,
-    pinned: false, sortOrder: 0, notes: null, chapterId: null, chapterSortOrder: 0, surprisePlannerId: null,
+    pinned: false, sortOrder: 0, notes: null, surprisePlannerId: null,
     surpriseRevealedAt: null, createdAt: NOW, updatedAt: NOW, ...o,
   };
 }
@@ -128,12 +123,6 @@ export function cost(o: Partial<CostRow> = {}): CostRow {
     createdAt: NOW, updatedAt: NOW, ...o,
   };
 }
-export function chapter(o: Partial<ChapterRow> = {}): ChapterRow {
-  return {
-    id: "ch-1", tripId: "trip-1", name: "Portugal", colour: "teal", startDate: "2026-11-01",
-    endDate: "2026-11-04", sortOrder: 0, createdAt: NOW, updatedAt: NOW, ...o,
-  };
-}
 export function traveller(o: Partial<TravellerRow> = {}): TravellerRow {
   return { id: "u1", name: "Cam", image: null, displayName: null, photoKey: null, photoUpdatedAt: null, email: "cam@example.com", ...o };
 }
@@ -150,5 +139,5 @@ export function datedTripFixture() {
     transport({ id: "tr-1", fromStopId: "stop-1", toStopId: "stop-2", anchorStopId: "stop-1", depAt: new Date("2026-11-04T09:00:00Z"), arrAt: new Date("2026-11-04T12:30:00Z"), sortOrder: 0 }),
     transport({ id: "tr-2", fromStopId: "stop-2", toStopId: "stop-3", anchorStopId: "stop-2", depAt: new Date("2026-11-07T10:00:00Z"), arrAt: new Date("2026-11-07T12:45:00Z"), sortOrder: 1 }),
   ];
-  return { trip: t, stops, transports, stays: [stay()], items: [item()], costs: [cost()], chapters: [] as ChapterRow[] };
+  return { trip: t, stops, transports, stays: [stay()], items: [item()], costs: [cost()] };
 }

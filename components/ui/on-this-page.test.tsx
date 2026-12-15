@@ -13,17 +13,17 @@ describe("OnThisPage", () => {
       <OnThisPage
         groups={[
           { entries: [{ id: "walk", title: "The walkthrough" }] },
-          { label: "Going deeper", entries: [{ id: "chapters", title: "Chapters, in depth" }] },
+          { label: "Going deeper", entries: [{ id: "tips", title: "Tips, in depth" }] },
         ]}
       />,
     );
     const nav = screen.getByRole("navigation", { name: "On this page" });
     expect(nav.textContent).toContain("On this page");
     expect(screen.getByRole("link", { name: "The walkthrough" })).toHaveAttribute("href", "#walk");
-    expect(screen.getByRole("link", { name: "Chapters, in depth" })).toHaveAttribute("href", "#chapters");
+    expect(screen.getByRole("link", { name: "Tips, in depth" })).toHaveAttribute("href", "#tips");
     expect(screen.getByText("Going deeper")).toBeInTheDocument();
     const texts = Array.from(nav.querySelectorAll("a")).map((a) => a.textContent);
-    expect(texts).toEqual(["The walkthrough", "Chapters, in depth"]);
+    expect(texts).toEqual(["The walkthrough", "Tips, in depth"]);
   });
 
   it("skips a group with no entries but keeps the others", () => {

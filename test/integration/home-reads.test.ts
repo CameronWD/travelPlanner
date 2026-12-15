@@ -19,18 +19,13 @@ describe.skipIf(process.env.INTEGRATION !== "1")("home reads (real Postgres)", (
   });
 
   beforeEach(async () => {
-    await db.trip.deleteMany({ where: { id: TRIP_ID } }); // cascades members, stops, chapters
+    await db.trip.deleteMany({ where: { id: TRIP_ID } }); // cascades members, stops
     await db.trip.create({
       data: { id: TRIP_ID, name: "IT Home", homeCurrency: "AUD", createdById: USER, members: { create: { userId: USER, role: "owner" } } },
     });
-    await db.chapter.createMany({
-      data: [
-        { id: "it-home-ch-real", tripId: TRIP_ID, name: "IT North", colour: "sky" },
-      ],
-    });
     await db.stop.createMany({
       data: [
-        { id: "it-home-porto", tripId: TRIP_ID, name: "IT Porto", nights: 3, sortOrder: 1, chapterId: "it-home-ch-real", chapterSortOrder: 0 },
+        { id: "it-home-porto", tripId: TRIP_ID, name: "IT Porto", nights: 3, sortOrder: 1 },
         { id: "it-home-lisbon", tripId: TRIP_ID, name: "IT Lisbon", nights: 2, sortOrder: 0 },
       ],
     });
@@ -46,10 +41,8 @@ describe.skipIf(process.env.INTEGRATION !== "1")("home reads (real Postgres)", (
     expect(await readWelcomeState("it-home-nobody")).toBeNull();
   });
 
-  it("readSketchingPlan reads chapter order then plan order", async () => {
-    const { stops, chapters } = await readSketchingPlan(TRIP_ID, true);
+  it("readSketchingPlan reads plan order", async () => {
+    const { stops } = await readSketchingPlan(TRIP_ID);
     expect(stops.map((s) => s.name)).toEqual(["IT Lisbon", "IT Porto"]);
-    expect(chapters.map((c) => c.name)).toEqual(["IT North"]);
-    expect((await readSketchingPlan(TRIP_ID, false)).chapters).toEqual([]);
   });
 });

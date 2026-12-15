@@ -6,13 +6,12 @@ import { render, screen, within } from "@testing-library/react";
 // scenario (`planRows()`); `readPlan`'s query shapes, plan scoping and
 // Surprise masking are pinned in lib/plan-reads.test.ts.
 const MEMBERS = [{ user: { id: "u1", name: "Cam", image: null } }, { user: { id: "u2", name: "Sam", image: null } }];
-const TRIP_BASE = { name: "Christmas in Europe", slug: null, homeCurrency: "GBP", startDate: "2026-01-01", endDate: "2026-01-10", chaptersEnabled: true, homeTimezone: null, members: MEMBERS, deletedAt: null };
+const TRIP_BASE = { name: "Christmas in Europe", slug: null, homeCurrency: "GBP", startDate: "2026-01-01", endDate: "2026-01-10", homeTimezone: null, members: MEMBERS, deletedAt: null };
 /** The scenario a test sets; `readPlan` hands back the PlanRows a real call would have produced for it. */
 const scenario = vi.hoisted(() => ({
   trip: {} as Record<string, unknown>,
   costs: [] as Record<string, unknown>[],
   stops: [] as Record<string, unknown>[],
-  chapters: [] as Record<string, unknown>[],
   budgetItems: [] as Record<string, unknown>[],
   budgetAccommodations: [] as Record<string, unknown>[],
   visibility: undefined as unknown,
@@ -59,7 +58,6 @@ vi.mock("@/components/money/rate-cell", () => ({
   RateCell: ({ entry }: { entry: { currency: string } }) => <div data-testid={`rate-${entry.currency}`} />,
   CollapsibleLine: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
-vi.mock("@/components/trip/chapter-chip", () => ({ ChapterChip: ({ name }: { name: string }) => <span>{name}</span> }));
 
 const { default: BudgetPage } = await import("./page");
 const { formatMoney } = await import("@/lib/money/money");
@@ -79,8 +77,6 @@ const BUDGET = {
   byDay: [],
   missingRates: [] as string[],
   hasMissingRates: false,
-  byChapter: [] as unknown[],
-  chapterReconciliation: { ungrouped: zero, betweenLegs: zero, otherCosts: zero },
   surpriseCostIds: [] as string[],
 };
 const ONE_COST = [
@@ -99,7 +95,6 @@ function rowsFor() {
     items: [],
     costs: scenario.costs as never,
     exchangeRates: [],
-    chapters: scenario.chapters as never,
     budgetItems: scenario.budgetItems as never,
     budgetAccommodations: scenario.budgetAccommodations as never,
   });
@@ -115,7 +110,6 @@ beforeEach(() => {
   scenario.trip = TRIP;
   scenario.costs = ONE_COST;
   scenario.stops = [];
-  scenario.chapters = [];
   scenario.budgetItems = [];
   scenario.budgetAccommodations = [];
   scenario.visibility = NO_SURPRISES;
@@ -193,18 +187,10 @@ describe("Money page — Where it goes", () => {
     expect(screen.getByTestId("breakdown-switch")).toHaveAttribute("data-options", "category,place");
   });
   it("falls back to Category when the grouping isn't available", async () => {
-    scenario.trip = { ...TRIP, chaptersEnabled: false };
-    await renderPage({ by: "chapter" });
+    await renderPage({ by: "bogus" });
     expect(screen.getByTestId("breakdown-switch")).toHaveAttribute("data-value", "category");
     await renderPage({ by: ["day", "place"] });
     expect(screen.getAllByTestId("breakdown-switch")[1]).toHaveAttribute("data-value", "category");
-  });
-  it("passes no chapters into the budget when chapters are off", async () => {
-    scenario.trip = { ...TRIP, chaptersEnabled: false };
-    // Handed through even with the toggle off, so the page's own guard is what's under test.
-    scenario.chapters = [{ id: "c1", name: "One", colour: "sky", startDate: "2026-01-02", endDate: "2026-01-05" }];
-    await renderPage();
-    expect(vi.mocked(buildBudget)).toHaveBeenCalledWith(expect.objectContaining({ chapters: [] }));
   });
 });
 

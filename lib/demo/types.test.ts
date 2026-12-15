@@ -4,12 +4,10 @@ import {
   toProjectionStop,
   planFlagInput,
   demoLegAnchorKeys,
-  demoTripToggles,
   demoBookingColumns,
   type DemoStop,
   type DemoPlan,
   type DemoTransport,
-  type DemoTrip,
 } from "./types";
 
 const scheduled: DemoStop = {
@@ -30,7 +28,7 @@ describe("demo adapters", () => {
     expect(toProjectionStop(rough)).toEqual({ id: "s2", arriveDate: null, departDate: null, nights: 3, pinned: false, sortOrder: 1 });
   });
   it("planFlagInput assembles a DetectFlagsInput with only scheduled stops", () => {
-    const plan: DemoPlan = { stops: [scheduled, rough], chapters: [], transports: [], accommodations: [], items: [], costs: [] };
+    const plan: DemoPlan = { stops: [scheduled, rough], transports: [], accommodations: [], items: [], costs: [] };
     const input = planFlagInput(plan, { tripStart: "2026-12-29", tripEnd: "2027-01-03" });
     expect(input.stops).toHaveLength(1);
     expect(input.stops[0].id).toBe("s1");
@@ -54,17 +52,6 @@ describe("demoLegAnchorKeys (spec 2026-10-04 §D)", () => {
       ],
     });
     expect([...keys]).toEqual([["t1", "s1"], ["t2", "s2"], ["t3", null], ["t4", null]]);
-  });
-});
-
-describe("demoTripToggles", () => {
-  it("is off when the trip ships neither", () => {
-    expect(demoTripToggles({ chapters: [] })).toEqual({ chaptersEnabled: false });
-  });
-
-  it("switches on what the trip ships", () => {
-    const chapter = {} as DemoTrip["chapters"][number];
-    expect(demoTripToggles({ chapters: [chapter] })).toEqual({ chaptersEnabled: true });
   });
 });
 

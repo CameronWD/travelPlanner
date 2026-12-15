@@ -22,7 +22,7 @@ import { daySlots } from "@/lib/plan/day-density";
 import { resetDayCollapse } from "@/lib/plan/day-collapse";
 import { MotionProvider } from "@/components/ui/motion-provider";
 
-const PARIS = { id: "par", name: "Paris", country: "France", timezone: "Europe/Paris", arriveDate: "2026-12-10", departDate: "2026-12-14", nights: null, pinned: false, chapterId: null, sortOrder: 1, notes: null, lat: null, lng: null };
+const PARIS = { id: "par", name: "Paris", country: "France", timezone: "Europe/Paris", arriveDate: "2026-12-10", departDate: "2026-12-14", nights: null, pinned: false, sortOrder: 1, notes: null, lat: null, lng: null };
 const MUNICH = { ...PARIS, id: "mun", name: "Munich", arriveDate: null, departDate: null, nights: 5, timezone: null };
 const ITEMS = [{ id: "a", bookingStateSet: false, title: "Louvre", category: "SIGHTSEEING", date: "2026-12-11", startTime: "10:00" }];
 const baseProps = (over = {}) => ({

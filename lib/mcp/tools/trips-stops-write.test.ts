@@ -16,11 +16,9 @@ const {
   setStopNotes,
   setStopLocalTravelMode,
   setStopNights,
-  assignStopToChapter,
   requireTripAccess,
   stopFindUnique,
   tripFindUnique,
-  chapterFindUnique,
   itemFindUnique,
   setSurprise,
   revealSurprise,
@@ -46,11 +44,9 @@ const {
   setStopNotes: vi.fn(),
   setStopLocalTravelMode: vi.fn(),
   setStopNights: vi.fn(),
-  assignStopToChapter: vi.fn(),
   requireTripAccess: vi.fn(),
   stopFindUnique: vi.fn(),
   tripFindUnique: vi.fn(),
-  chapterFindUnique: vi.fn(),
   itemFindUnique: vi.fn(),
   setSurprise: vi.fn(),
   revealSurprise: vi.fn(),
@@ -77,7 +73,6 @@ vi.mock("@/server/actions/stops", () => ({
   setStopLocalTravelMode,
   setStopNights,
 }));
-vi.mock("@/server/actions/chapters", () => ({ assignStopToChapter }));
 vi.mock("@/server/actions/surprise", () => ({ setSurprise, revealSurprise }));
 vi.mock("../reads/entities", () => ({ loadStopForMcp, loadItemForMcp, loadTripSummaryForMcp }));
 vi.mock("../reads/stop-changes", async (importOriginal) => ({
@@ -89,7 +84,6 @@ vi.mock("@/lib/db", () => ({
   db: {
     stop: { findUnique: stopFindUnique },
     trip: { findUnique: tripFindUnique },
-    chapter: { findUnique: chapterFindUnique },
     item: { findUnique: itemFindUnique },
   },
 }));
@@ -110,7 +104,6 @@ const requireRowAccessMock = vi.hoisted(() =>
     let row: Record<string, unknown> | null = null;
     if (kind === "stop") row = await stopFindUnique(args);
     else if (kind === "item") row = await itemFindUnique(args);
-    else if (kind === "chapter") row = await chapterFindUnique(args);
     if (!row) {
       const { notFound } = await import("next/navigation");
       notFound();
@@ -150,7 +143,6 @@ const roughStopRow = (overrides: Partial<Record<string, unknown>> = {}) => ({
   arriveDate: null,
   departDate: null,
   timezone: null,
-  chapterId: "chap-1",
   ...overrides,
 });
 
@@ -160,7 +152,6 @@ describe("trip and stop write tools", () => {
     requireTripAccess.mockResolvedValue({ user: { id: "u1" }, membership: {} });
     // Access pre-check default: every id names a row on TRIP_ID.
     stopFindUnique.mockResolvedValue(roughStopRow());
-    chapterFindUnique.mockResolvedValue({ tripId: TRIP_ID });
     itemFindUnique.mockResolvedValue({ tripId: TRIP_ID, stopId: null, date: null, surprisePlannerId: null, surpriseForIds: null, surpriseRevealedAt: null });
     loadStopForMcp.mockImplementation(async (id: string) => ({ id, name: "Rome" }));
     loadItemForMcp.mockImplementation(async (id: string) => ({ id, title: "Dinner" }));
@@ -191,7 +182,6 @@ describe("trip and stop write tools", () => {
         "set_stop_notes",
         "set_local_travel_mode",
         "firm_up_trip",
-        "assign_stop_to_chapter",
         "set_surprise",
         "reveal_surprise",
       ]),
@@ -452,14 +442,13 @@ describe("trip and stop write tools", () => {
     expect(deleteStop).not.toHaveBeenCalled();
   });
 
-  it("move_stop, set_stop_nights, set_stop_dates, make_stop_rough, set_stop_notes, firm_up_trip and assign_stop_to_chapter call their actions", async () => {
+  it("move_stop, set_stop_nights, set_stop_dates, make_stop_rough, set_stop_notes and firm_up_trip call their actions", async () => {
     moveStop.mockResolvedValue({ success: true });
     setStopNights.mockResolvedValue({ success: true });
     setStopDates.mockResolvedValue({ success: true });
     makeStopRough.mockResolvedValue({ success: true });
     setStopNotes.mockResolvedValue({ success: true });
     firmUpTrip.mockResolvedValue({ success: true });
-    assignStopToChapter.mockResolvedValue({ success: true });
 
     const c = await connectTestClient();
 
@@ -480,9 +469,6 @@ describe("trip and stop write tools", () => {
 
     await c.callTool({ name: "firm_up_trip", arguments: { tripId: TRIP_ID } });
     expect(firmUpTrip).toHaveBeenCalledWith(TRIP_ID, undefined);
-
-    await c.callTool({ name: "assign_stop_to_chapter", arguments: { stopId: STOP_ID, chapterId: null } });
-    expect(assignStopToChapter).toHaveBeenCalledWith(STOP_ID, null);
   });
 
   it("set_local_travel_mode maps drive, public_transport, walk and automatic to DRIVE, TRANSIT, WALK and null", async () => {
@@ -640,7 +626,6 @@ describe("trip and stop write tools", () => {
       ["make_stop_rough", { stopId: "other-trip-stop" }, () => makeStopRough],
       ["set_stop_notes", { stopId: "other-trip-stop", notes: "x" }, () => setStopNotes],
       ["set_local_travel_mode", { stopId: "other-trip-stop", mode: "drive" }, () => setStopLocalTravelMode],
-      ["assign_stop_to_chapter", { stopId: "other-trip-stop", chapterId: null }, () => assignStopToChapter],
       ["add_stop", { tripId: TRIP_ID, afterStopId: "other-trip-stop", name: "Rome", countryCode: "it", nights: 2 }, () => createStop],
     ];
 
@@ -655,14 +640,6 @@ describe("trip and stop write tools", () => {
         expect(previewStopDeletion).not.toHaveBeenCalled();
       });
     }
-
-    it("assign_stop_to_chapter with another Trip's chapter id is NOT_FOUND_TEXT", async () => {
-      chapterFindUnique.mockImplementation(inOtherTrip({ tripId: TRIP_ID }));
-      const c = await connectTestClient();
-      const r = await c.callTool({ name: "assign_stop_to_chapter", arguments: { stopId: STOP_ID, chapterId: "other-trip-chap" } });
-      expect((r.content as { text: string }[])[0].text).toBe(NOT_FOUND_TEXT);
-      expect(assignStopToChapter).not.toHaveBeenCalled();
-    });
 
     it("a non-member's stop id on a pass-through tool is NOT_FOUND_TEXT", async () => {
       requireTripAccess.mockRejectedValue(notFoundErr());

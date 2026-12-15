@@ -14,10 +14,9 @@ describe("dayHeading (review focus 1)", () => {
 });
 
 describe("dayEyebrow", () => {
-  it("chapter", () => expect(dayEyebrow({ dayNumber: 9, totalDays: 36, chapterName: "Europe", country: "France", travelDay: false })).toBe("DAY 9 OF 36 · EUROPE"));
-  it("travel day wins", () => expect(dayEyebrow({ dayNumber: 11, totalDays: 36, chapterName: "Europe", country: "France", travelDay: true })).toBe("DAY 11 OF 36 · TRAVEL DAY"));
-  it("country when no chapter", () => expect(dayEyebrow({ dayNumber: 9, totalDays: 36, chapterName: null, country: "France", travelDay: false })).toBe("DAY 9 OF 36 · FRANCE"));
-  it("bare when no stop (review focus 2)", () => expect(dayEyebrow({ dayNumber: 9, totalDays: 36, chapterName: null, country: null, travelDay: false })).toBe("DAY 9 OF 36"));
+  it("travel day wins", () => expect(dayEyebrow({ dayNumber: 11, totalDays: 36, country: "France", travelDay: true })).toBe("DAY 11 OF 36 · TRAVEL DAY"));
+  it("country", () => expect(dayEyebrow({ dayNumber: 9, totalDays: 36, country: "France", travelDay: false })).toBe("DAY 9 OF 36 · FRANCE"));
+  it("bare when no stop (review focus 2)", () => expect(dayEyebrow({ dayNumber: 9, totalDays: 36, country: null, travelDay: false })).toBe("DAY 9 OF 36"));
 });
 
 describe("daySubLine", () => {
@@ -145,7 +144,7 @@ describe("buildDayModel (card 3.M)", () => {
   };
   function rows(over: Partial<DayRows> = {}): DayRows {
     return {
-      trip: { name: "Xmas", startDate: "2026-12-04", endDate: "2026-12-20", homeCurrency: "AUD", homeName: "Brisbane", homeTimezone: null, chaptersEnabled: true, whatsAroundEnabled: false, roundTrip: true, homeLat: null, homeLng: null, drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80 },
+      trip: { name: "Xmas", startDate: "2026-12-04", endDate: "2026-12-20", homeCurrency: "AUD", homeName: "Brisbane", homeTimezone: null, whatsAroundEnabled: false, roundTrip: true, homeLat: null, homeLng: null, drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80 },
       startDate: "2026-12-04",
       endDate: "2026-12-20",
       stops: [
@@ -165,7 +164,6 @@ describe("buildDayModel (card 3.M)", () => {
       attachments: [
         { id: "att-1", filename: "a.jpg", title: null, mime: "image/jpeg", size: 1, url: "/api/attachments/att-1", uploadedById: "u-1", createdAt: new Date("2026-11-01T00:00:00Z"), targetId: "i-photo" },
       ],
-      chapters: [{ id: "c-alsace", name: "Alsace", colour: "sky", startDate: "2026-12-10", endDate: "2026-12-13", sortOrder: 0 }],
       dayTitles: [{ stopId: "s-stras", dayIndex: 1, title: "Market day" }],
       thingsToDo: [{ id: "t-market", title: "Christkindelsmärik", category: "SHOPPING", startTime: "17:00", endTime: null, stopId: "s-stras" }],
       ...over,
@@ -235,7 +233,7 @@ describe("buildDayModel (card 3.M)", () => {
     expect(entry.item).toMatchObject({ slotTime: "12:00", arriveByMinutes: 15, refundable: false });
   });
 
-  it("a planned day: its plan, Stop, title, Chapter, number, tonight, map, photo and Surprise view", () => {
+  it("a planned day: its plan, Stop, title, number, tonight, map, photo and Surprise view", () => {
     const m = buildDayModel(rows(), "2026-12-11");
     expect(m.date).toBe("2026-12-11");
     expect(m.dayPlan?.dateISO).toBe("2026-12-11");
@@ -243,7 +241,6 @@ describe("buildDayModel (card 3.M)", () => {
     expect(m.freeForm).toBe(false);
     expect(m.dayStop?.id).toBe("s-stras");
     expect(m.dayTitle).toEqual({ title: "Market day", stopId: "s-stras" });
-    expect(m.chapter?.name).toBe("Alsace");
     expect(m.dayNumber).toBe(8);
     expect(m.totalDays).toBe(17);
     expect(m.tonight?.id).toBe("a-corbeau");
@@ -343,18 +340,6 @@ describe("buildDayModel (card 3.M)", () => {
     expect(m.dayMap.points.filter((p) => p.kind === "accommodation").map((p) => p.id).sort()).toEqual(["a-corbeau", "a-petite"]);
     expect(m.dayMap.routePoints[0].id).toBe("a-corbeau");
     expect(withDayMapHops(m.dayMap, r, "2026-12-13", new Map()).hops?.[0].fromId).toBe("a-corbeau");
-  });
-
-  it("a seam day belongs to the Chapter arrived in", () => {
-    const chapters = [
-      { id: "lapland", name: "Lapland", colour: "sky", startDate: "2026-12-07", endDate: "2026-12-11", sortOrder: 0 },
-      { id: "bavaria", name: "Bavaria", colour: "amber", startDate: "2026-12-11", endDate: "2026-12-15", sortOrder: 1 },
-    ];
-    expect(buildDayModel(rows({ chapters }), "2026-12-11").chapter?.id).toBe("bavaria");
-  });
-
-  it("a Trip with Chapters off has no Chapter", () => {
-    expect(buildDayModel(rows({ chapters: [] }), "2026-12-11").chapter).toBeNull();
   });
 
   const READ_FIRST: Record<TripPhase, boolean> = {

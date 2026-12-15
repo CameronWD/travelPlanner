@@ -87,10 +87,9 @@ describe("HelpLegend", () => {
     }
   });
 
-  it("shows a category pill and a chapter chip as live examples", () => {
-    const { container } = render(<HelpLegend />);
+  it("shows a category pill as a live example", () => {
+    render(<HelpLegend />);
     expect(screen.getByText("Food & Drink")).toBeTruthy();
-    expect(container.querySelector("[data-testid='chapter-chip-dot']")).toBeTruthy();
   });
 });
 

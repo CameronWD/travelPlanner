@@ -31,7 +31,6 @@ interface PhasePastProps {
     startDate: string | null;
     endDate: string | null;
     homeCurrency: string;
-    chaptersEnabled: boolean;
   };
   /** Home's Next steps list, built once by the page for both trees; the page
    * passes it only when it is not empty. */
@@ -91,7 +90,7 @@ export async function PhasePast({ tripId, userId, trip, nextSteps, layout = "pho
     underBudget,
     pct,
     journalCount,
-  } = await loadPastHome(tripId, trip.startDate, trip.endDate, trip.homeCurrency, trip.chaptersEnabled, userId);
+  } = await loadPastHome(tripId, trip.startDate, trip.endDate, trip.homeCurrency, userId);
 
   // ---------------------------------------------------------------------------
   // Compose cards — kit shared/onthego.jsx "Summary": a title, then the

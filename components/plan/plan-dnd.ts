@@ -36,6 +36,6 @@ export const planCollisionDetection: CollisionDetection = (args) => {
   if (isItem(args.active.data.current)) {
     return pointerWithin({ ...args, droppableContainers: args.droppableContainers.filter((c) => isSlot(c.data.current)) });
   }
-  // A stop/chapter drag must never land on a day slot: handleDragOver would read the slot id as a chapter id.
+  // A stop drag must never land on a day slot.
   return closestCenter({ ...args, droppableContainers: args.droppableContainers.filter((c) => !isSlot(c.data.current)) });
 };

@@ -16,12 +16,12 @@
  * write fails. `before` is not the server Undo payload: that is
  * `touchedPlacements(settledRows.stops, preRows.stops)`.
  */
-import type { ItineraryChapter, ItineraryStop, ItineraryTransport } from "@/components/trip/itinerary-manager";
+import type { ItineraryStop, ItineraryTransport } from "@/components/trip/itinerary-manager";
 import { addDays } from "@/lib/dates";
 import { orderPlanStops } from "@/lib/plan-order";
-import { moveChapterBlocks, moveStopInOrder, reflowArrangement } from "@/lib/reorder";
+import { moveStopInOrder, reflowArrangement } from "@/lib/reorder";
 
-export interface PlanRows { stops: ItineraryStop[]; chapters: ItineraryChapter[]; transports: ItineraryTransport[] }
+export interface PlanRows { stops: ItineraryStop[]; transports: ItineraryTransport[] }
 export interface PlanEditorState {
   rows: PlanRows;          // what renders
   server: PlanRows;        // last server rows adopted
@@ -30,12 +30,12 @@ export interface PlanEditorState {
   newStopIds: string[];    // ids added by the last adoption (the flash)
 }
 /** The fields a placement write changes; what Undo writes back. */
-export interface StopPlacement { id: string; sortOrder: number; chapterId: string | null; arriveDate: string | null; departDate: string | null }
+export interface StopPlacement { id: string; sortOrder: number; arriveDate: string | null; departDate: string | null }
 /**
- * The local pre-image a `revert` writes back (rule 5): Stop placements, the
- * whole chapter list when a write moved chapters, and rough Stops' nights.
+ * The local pre-image a `revert` writes back (rule 5): Stop placements and
+ * rough Stops' nights.
  */
-export interface PlanRestore { placements: StopPlacement[]; chapters?: ItineraryChapter[]; nights?: { id: string; nights: number | null }[] }
+export interface PlanRestore { placements: StopPlacement[]; nights?: { id: string; nights: number | null }[] }
 
 export type PlanEditorEvent =
   | { type: "props"; rows: PlanRows }                                   // rules 1–3
@@ -44,7 +44,7 @@ export type PlanEditorEvent =
   | { type: "revert"; restore: PlanRestore }                            // rule 5: the one revert path
   | { type: "flashed" };                                                // clear newStopIds
 
-type StopItem = { id: string; chapterId: string | null };
+type StopItem = { id: string };
 /** A write's confirmed dates (the server's `changed`), by Stop. */
 export type ChangedDates = { id: string; arriveDate: string; departDate: string }[];
 
@@ -90,17 +90,17 @@ export function planEditorReducer(state: PlanEditorState, event: PlanEditorEvent
       return next;
     }
     case "revert": {
-      const { placements, chapters, nights } = event.restore;
+      const { placements, nights } = event.restore;
       const byId = new Map(placements.map((p) => [p.id, p]));
       const nightsById = new Map((nights ?? []).map((n) => [n.id, n.nights]));
       const stops = state.rows.stops
         .map((s) => {
           const p = byId.get(s.id);
-          const placed = p ? { ...s, sortOrder: p.sortOrder, chapterId: p.chapterId, arriveDate: p.arriveDate, departDate: p.departDate } : s;
+          const placed = p ? { ...s, sortOrder: p.sortOrder, arriveDate: p.arriveDate, departDate: p.departDate } : s;
           return nightsById.has(s.id) ? { ...placed, nights: nightsById.get(s.id)! } : placed;
         })
         .sort((a, b) => a.sortOrder - b.sortOrder);
-      return { ...state, rows: { ...state.rows, chapters: chapters ?? state.rows.chapters, stops: orderPlanStops(stops) } };
+      return { ...state, rows: { ...state.rows, stops: orderPlanStops(stops) } };
     }
     case "flashed":
       return state.newStopIds.length === 0 ? state : { ...state, newStopIds: [] };
@@ -124,17 +124,16 @@ function canonical(value: unknown): string {
 export function sameRows(a: PlanRows, b: PlanRows): boolean {
   if (a === b) return true;
   return canonical(a.stops) === canonical(b.stops)
-    && canonical(a.chapters) === canonical(b.chapters)
     && canonical(a.transports) === canonical(b.transports);
 }
 
 function placementOf(s: StopPlacement): StopPlacement {
-  return { id: s.id, sortOrder: s.sortOrder, chapterId: s.chapterId, arriveDate: s.arriveDate, departDate: s.departDate };
+  return { id: s.id, sortOrder: s.sortOrder, arriveDate: s.arriveDate, departDate: s.departDate };
 }
 
 /**
  * Rule 4: the placements that turn `before` into `after` — only the Stops
- * whose sortOrder, chapter or dates differ, carrying their `after` values.
+ * whose sortOrder or dates differ, carrying their `after` values.
  * Pass (optimistic, current) to get what puts a write back.
  */
 export function touchedPlacements(before: ItineraryStop[], after: ItineraryStop[]): StopPlacement[] {
@@ -143,7 +142,7 @@ export function touchedPlacements(before: ItineraryStop[], after: ItineraryStop[
   for (const s of after) {
     const p = prior.get(s.id);
     if (!p) continue;
-    if (p.sortOrder !== s.sortOrder || p.chapterId !== s.chapterId || p.arriveDate !== s.arriveDate || p.departDate !== s.departDate) {
+    if (p.sortOrder !== s.sortOrder || p.arriveDate !== s.arriveDate || p.departDate !== s.departDate) {
       out.push(placementOf(s));
     }
   }
@@ -153,7 +152,7 @@ export function touchedPlacements(before: ItineraryStop[], after: ItineraryStop[
 /** Rebuild full Stops from an ordered slim list; sortOrder becomes the index, as the server writes it. */
 function fromItems(stops: ItineraryStop[], items: StopItem[]): ItineraryStop[] {
   const byId = new Map(stops.map((s) => [s.id, s]));
-  return items.map((slim, idx) => ({ ...byId.get(slim.id)!, chapterId: slim.chapterId, sortOrder: idx }));
+  return items.map((slim, idx) => ({ ...byId.get(slim.id)!, sortOrder: idx }));
 }
 
 /**
@@ -170,22 +169,12 @@ function predictReflow(stops: ItineraryStop[], movedIds: ReadonlySet<string>): I
   });
 }
 
-function arrayMove<T>(list: readonly T[], from: number, to: number): T[] {
-  const next = [...list];
-  const [moved] = next.splice(from, 1);
-  next.splice(to, 0, moved);
-  return next;
-}
-
 /**
- * A Stop drag (handleDragEnd's stop branch). `chapterId` is the drop
- * container the caller resolved from `over` (null = ungrouped); when `overId`
- * is a Stop, that Stop's chapter wins, as before. Null when the handler bailed:
- * unknown Stop, pinned scheduled Stop (the caller toasts), scheduled self-drop,
- * or a rough Stop into a dated chapter.
+ * A Stop drag (handleDragEnd's stop branch). Null when the handler bailed:
+ * unknown Stop, pinned scheduled Stop (the caller toasts), or scheduled self-drop.
  */
-export function reorderCommand(state: PlanEditorState, a: { activeId: string; overId: string; chapterId: string | null }):
-  { rows: PlanRows; request: { items: { id: string; chapterId: string | null }[]; movedStopIds: string[] }; before: PlanRestore } | null {
+export function reorderCommand(state: PlanEditorState, a: { activeId: string; overId: string }):
+  { rows: PlanRows; request: { items: { id: string }[]; movedStopIds: string[] }; before: PlanRestore } | null {
   const { activeId, overId } = a;
   const stops = state.rows.stops;
   const activeStop = stops.find((s) => s.id === activeId);
@@ -194,41 +183,26 @@ export function reorderCommand(state: PlanEditorState, a: { activeId: string; ov
   if (activeIsScheduled && activeStop.pinned) return null;
   if (activeIsScheduled && activeId === overId) return null;
 
-  // Dropped on its own preview (over === active): the container shown is the caller's `chapterId`.
-  const overSelf = overId === activeId;
   const overStop = stops.find((s) => s.id === overId);
-  const targetChapterId: string | null = overStop && !overSelf ? overStop.chapterId : a.chapterId;
-
-  const targetChapter = targetChapterId ? state.rows.chapters.find((c) => c.id === targetChapterId) : null;
-  if (!activeIsScheduled && targetChapter && targetChapter.startDate !== null) return null;
 
   let items: StopItem[];
   if (activeIsScheduled) {
     // moveStopInOrder pins dated stops in place, so reorder the full list:
     // pull the active stop out and reinsert it at the drop target.
-    const working = stops.map((s) => ({ id: s.id, chapterId: s.chapterId }));
+    const working = stops.map((s) => ({ id: s.id }));
     working.splice(working.findIndex((s) => s.id === activeId), 1);
     let insertAt = overStop ? working.findIndex((s) => s.id === overId) : -1;
-    if (insertAt === -1) {
-      const lastInTarget = working
-        .map((s, i) => ({ s, i }))
-        .filter(({ s }) => s.chapterId === targetChapterId)
-        .pop();
-      insertAt = lastInTarget ? lastInTarget.i + 1 : working.length;
-    }
-    working.splice(insertAt, 0, { id: activeId, chapterId: targetChapterId });
+    if (insertAt === -1) insertAt = working.length;
+    working.splice(insertAt, 0, { id: activeId });
     items = working;
   } else {
-    // The dragged Stop counts as already in the target container, at its own
-    // plan position: handleDragOver's preview put it there before the drop,
-    // and the drop index was always read off that previewed list.
-    const containerStops = stops.filter((s) => s.arriveDate === null && (s.chapterId === targetChapterId || s.id === activeId));
+    const containerStops = stops.filter((s) => s.arriveDate === null);
     let targetIndex = containerStops.length;
-    if (overStop && overStop.arriveDate === null && (overSelf || overStop.chapterId === targetChapterId)) {
+    if (overStop && overStop.arriveDate === null) {
       const overIdx = containerStops.findIndex((s) => s.id === overId);
       if (overIdx !== -1) targetIndex = overIdx;
     }
-    items = moveStopInOrder(stops, activeId, targetChapterId, targetIndex);
+    items = moveStopInOrder(stops.map((s) => ({ id: s.id, arriveDate: s.arriveDate })), activeId, targetIndex).map(({ id }) => ({ id }));
   }
 
   let next = fromItems(stops, items);
@@ -239,81 +213,6 @@ export function reorderCommand(state: PlanEditorState, a: { activeId: string; ov
     request: { items, movedStopIds: [activeId] },
     before: { placements: touchedPlacements(next, stops) },
   };
-}
-
-/**
- * reorderChapters' stop order (server/actions/chapters.ts): from the stops in
- * sortOrder order, each listed chapter's stops in the new chapter order, then
- * every other stop at the end.
- */
-function chapterStopOrder(stops: ItineraryStop[], chapterIds: string[]): StopItem[] {
-  const listed = new Set(chapterIds);
-  const bySortOrder = [...stops].sort((a, b) => a.sortOrder - b.sortOrder);
-  const out: StopItem[] = [];
-  for (const id of chapterIds) {
-    for (const s of bySortOrder) if (s.chapterId === id) out.push({ id: s.id, chapterId: s.chapterId });
-  }
-  for (const s of bySortOrder) {
-    if (s.chapterId == null || !listed.has(s.chapterId)) out.push({ id: s.id, chapterId: s.chapterId });
-  }
-  return out;
-}
-
-/** reorderChapters' movedIds: the dragged chapter's own stops. */
-function movedIdsOf(stops: ItineraryStop[], chapterId: string): Set<string> {
-  return new Set(stops.filter((s) => s.chapterId === chapterId).map((s) => s.id));
-}
-
-/**
- * A chapter drag (handleDragEnd's chapter branch). Rough chapter: permute the
- * rough blocks, then reorderChapters(rough ids) and reorderStops(stopItems).
- * Dated chapter: move it among every chapter; reorderChapters rebuilds the
- * stop order and reflows (stopItems null) — predicted here, so the optimistic
- * rows and `before` carry every Stop the server will move.
- */
-export function reorderChaptersCommand(state: PlanEditorState, a: { activeId: string; overId: string }):
-  { rows: PlanRows; request: { chapterIds: string[]; movedChapterId: string; stopItems: { id: string; chapterId: string | null }[] | null }; before: PlanRestore } | null {
-  const { activeId, overId } = a;
-  if (activeId === overId) return null;
-  const chapters = state.rows.chapters;
-  const activeChapter = chapters.find((c) => c.id === activeId);
-  if (!activeChapter) return null;
-
-  if (activeChapter.startDate === null) {
-    const roughChapters = chapters.filter((c) => c.startDate === null);
-    const oldIndex = roughChapters.findIndex((c) => c.id === activeId);
-    const newIndex = roughChapters.findIndex((c) => c.id === overId);
-    if (oldIndex === -1 || newIndex === -1) return null;
-    const reorderedRough = arrayMove(roughChapters, oldIndex, newIndex);
-    const datedChapters = chapters.filter((c) => c.startDate !== null);
-    const roughChapterIds = reorderedRough.map((c) => c.id);
-    const stopItems = moveChapterBlocks(state.rows.stops, chapters, roughChapterIds);
-    const stops = orderPlanStops(fromItems(state.rows.stops, stopItems));
-    return {
-      rows: { ...state.rows, chapters: [...datedChapters, ...reorderedRough], stops },
-      request: { chapterIds: roughChapterIds, movedChapterId: activeId, stopItems },
-      before: { placements: touchedPlacements(stops, state.rows.stops), chapters },
-    };
-  }
-
-  const oldIndex = chapters.findIndex((c) => c.id === activeId);
-  const newIndex = chapters.findIndex((c) => c.id === overId);
-  if (oldIndex === -1 || newIndex === -1) return null;
-  const nextChapters = arrayMove(chapters, oldIndex, newIndex).map((c, idx) => ({ ...c, sortOrder: idx }));
-  const chapterIds = nextChapters.map((c) => c.id);
-  const stops = orderPlanStops(predictReflow(fromItems(state.rows.stops, chapterStopOrder(state.rows.stops, chapterIds)), movedIdsOf(state.rows.stops, activeId)));
-  return {
-    rows: { ...state.rows, chapters: nextChapters, stops },
-    request: { chapterIds, movedChapterId: activeId, stopItems: null },
-    before: { placements: touchedPlacements(stops, state.rows.stops), chapters },
-  };
-}
-
-/** Assign a Stop to a chapter, or to none (handleAssign). */
-export function assignChapterCommand(state: PlanEditorState, a: { stopId: string; chapterId: string | null }): { rows: PlanRows; before: PlanRestore } {
-  const stops = state.rows.stops;
-  const next = orderPlanStops(stops.map((s) => (s.id === a.stopId ? { ...s, chapterId: a.chapterId } : s)));
-  return { rows: { ...state.rows, stops: next }, before: { placements: touchedPlacements(next, stops) } };
 }
 
 /** −/+ nights (handleSetNights): a scheduled Stop moves its depart date; a rough Stop writes nights. */

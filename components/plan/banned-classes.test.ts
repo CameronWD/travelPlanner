@@ -23,7 +23,6 @@ const FILES = [
   "app/(app)/trips/[tripId]/checklists/checklists-layout.tsx",
   "components/trip/reminders-card.tsx",
   "app/(app)/trips/[tripId]/settings/page.tsx",
-  "components/trip/settings/chapters-switch.tsx",
   "app/(app)/trips/[tripId]/calendar/page.tsx",
   "app/(app)/trips/[tripId]/wishlist/page.tsx",
   "components/trip/calendar-views.tsx",

@@ -6,7 +6,6 @@ import { tripSlugFor } from "@/lib/trip-slug-read";
 import { tripPath } from "@/lib/trip-path";
 import { describePhase, type TripPhase } from "@/lib/trip-phase";
 import { loadHomePlanningData } from "@/lib/desktop-home-loader";
-import { chapterForStop } from "@/lib/chapters";
 import { Route } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { OfflineLine } from "@/components/trip/home/offline-line";
@@ -41,7 +40,6 @@ interface PhasePlanningProps {
     /** The Trip's Home base IANA timezone (TB-01) — required so Home's Flags always get it. */
     homeTimezone: string | null;
     roundTrip: boolean;
-    chaptersEnabled: boolean;
   };
   today: string;
   phase: TripPhase; // "planning" | "final-prep"
@@ -90,7 +88,7 @@ export async function PhasePlanning({
 
   // One query path for the Home's planning data (lib/desktop-home-loader.ts),
   // shared with the desktop Home tiles on the same request.
-  const { datedStops, planStops, datedChapters, budget } =
+  const { datedStops, planStops, budget } =
     await loadHomePlanningData(tripId, today, phase, trip, userId);
 
   const span = tripSpan(trip, planStops);
@@ -107,19 +105,15 @@ export async function PhasePlanning({
   // ---------------------------------------------------------------------------
   // Build route map stops (mirrors summary/page.tsx)
   // ---------------------------------------------------------------------------
-  const mapStops: RouteMapStop[] = datedStops.map((s) => {
-    const ch = chapterForStop(s, datedChapters);
-    return {
-      id: s.id,
-      name: s.name,
-      lat: s.lat,
-      lng: s.lng,
-      arriveDate: s.arriveDate,
-      departDate: s.departDate,
-      sortOrder: s.sortOrder,
-      chapterName: ch?.name ?? null,
-    };
-  });
+  const mapStops: RouteMapStop[] = datedStops.map((s) => ({
+    id: s.id,
+    name: s.name,
+    lat: s.lat,
+    lng: s.lng,
+    arriveDate: s.arriveDate,
+    departDate: s.departDate,
+    sortOrder: s.sortOrder,
+  }));
 
   // ---------------------------------------------------------------------------
   // Compose cards

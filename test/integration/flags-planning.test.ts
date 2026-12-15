@@ -26,7 +26,7 @@ const open10to6 = serializeOpeningHours({ week: everyDay([["10:00", "18:00"]]), 
 const closedOn = (date: string) => serializeOpeningHours({ week: {}, seasons: [], closed: [date] });
 const TRIP: HomeTripInput = {
   id: TRIP_ID, startDate: D(3), endDate: D(10), homeCurrency: "EUR", drivingWindingFactor: 1.3, drivingAvgSpeedKph: 80,
-  homeName: null, homeLat: null, homeLng: null, homeCountryCode: null, homeTimezone: null, roundTrip: false, chaptersEnabled: false,
+  homeName: null, homeLat: null, homeLng: null, homeCountryCode: null, homeTimezone: null, roundTrip: false,
 };
 
 async function flagIds(viewer: string) {

@@ -503,10 +503,6 @@ model Trip {
   // copied from. Plain string, no relation — attribution survives revocation.
   sourceShareLinkId String?
 
-  // Chapters are opt-in per trip (spec 2026-08-24): off by default; the
-  // migration backfills true for trips that already have chapters.
-  chaptersEnabled Boolean @default(false)
-
   // What's around (spec 2026-11-06 §D) is opt-in per trip: off by default,
   // no entry point renders and the search action refuses while off.
   whatsAroundEnabled Boolean @default(false)
@@ -540,7 +536,6 @@ model Trip {
   calendarFeed      CalendarFeed?
   journalEntries    JournalEntry[]
   snacks            Snack[]
-  chapters          Chapter[]
   activities        Activity[]
   digestPreferences DigestPreference[]
   digestDispatches  DigestDispatch[]
@@ -628,8 +623,6 @@ model Stop {
   nights           Int? // rough duration, used while rough
   sortOrder        Int
   pinned           Boolean @default(false) // dates fixed; ripple never moves it
-  chapterId        String? // explicit chapter membership while rough
-  chapterSortOrder Int     @default(0) // order within the chapter while rough
   notes            String?
   localTravelMode  String? // "DRIVE" | "TRANSIT" | "WALK" — how Items here are reached beyond a walk; null = inferred
 
@@ -641,7 +634,6 @@ model Stop {
   surpriseRevealedAt DateTime?
 
   trip             Trip            @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  chapter          Chapter?        @relation(fields: [chapterId], references: [id], onDelete: SetNull)
   accommodations   Accommodation[]
   items            Item[]
   fromTransports   Transport[]     @relation("TransportFromStop")
@@ -655,7 +647,6 @@ model Stop {
   updatedAt DateTime @updatedAt
 
   @@index([tripId])
-  @@index([chapterId])
   @@index([tripId, sortOrder])
 }
 
@@ -676,24 +667,6 @@ model DayTitle {
   updatedAt DateTime @updatedAt
 
   @@unique([stopId, dayIndex])
-}
-
-model Chapter {
-  id        String  @id @default(cuid())
-  tripId    String
-  name      String
-  colour    String // lib/chapter-colours.ts CHAPTER_COLOUR_VALUES
-  startDate String? // "YYYY-MM-DD" — null while rough
-  endDate   String? // "YYYY-MM-DD" — null while rough
-  sortOrder Int     @default(0)
-
-  trip  Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  stops Stop[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([tripId])
 }
 
 model Transport {

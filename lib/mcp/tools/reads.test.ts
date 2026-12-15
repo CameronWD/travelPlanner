@@ -96,7 +96,7 @@ describe("read tools", () => {
     // Each of these mocked loaders checks access first, same as the real ones.
     loadTripPlanForMcp.mockImplementation(async (tripId: string) => {
       await requireTripAccess(tripId);
-      return { trip: { id: tripId }, stops: [], transports: [], chapters: [] };
+      return { trip: { id: tripId }, stops: [], transports: [] };
     });
     listRemindersForTrip.mockImplementation(async (tripId: string) => {
       await requireTripAccess(tripId);
@@ -104,7 +104,7 @@ describe("read tools", () => {
     });
     loadBudget.mockImplementation(async (tripId: string) => {
       await requireTripAccess(tripId);
-      return { homeCurrency: "GBP", grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 }, byCategory: [], byStop: [], byDay: [], byChapter: [], missingRates: [], hasMissingRates: false };
+      return { homeCurrency: "GBP", grandTotal: { costTotalMinor: 0, paidTotalMinor: 0 }, byCategory: [], byStop: [], byDay: [], missingRates: [], hasMissingRates: false };
     });
     loadFlags.mockImplementation(async (tripId: string) => {
       await requireTripAccess(tripId);
@@ -155,7 +155,6 @@ describe("read tools", () => {
       byCategory: [{ category: "FLIGHT", costTotalMinor: 80000, paidTotalMinor: 0 }],
       byStop: [{ stopId: "s1", stopName: "Rome", costTotalMinor: 40000, paidTotalMinor: 5000 }],
       byDay: [{ dateISO: "2026-01-01", costTotalMinor: 0, paidTotalMinor: 0 }],
-      byChapter: [{ chapterId: "c1", chapterName: "Italy", colour: "sky", costTotalMinor: 40000, paidTotalMinor: 5000 }],
       missingRates: ["JPY"],
       hasMissingRates: true,
     });
@@ -343,7 +342,7 @@ describe("read tools", () => {
   });
 
   it("get_trip_plan returns the loader's plan", async () => {
-    loadTripPlanForMcp.mockResolvedValue({ trip: { id: TRIP_ID, name: "Japan" }, stops: [], transports: [], chapters: [] });
+    loadTripPlanForMcp.mockResolvedValue({ trip: { id: TRIP_ID, name: "Japan" }, stops: [], transports: [] });
     const c = await connectTestClient();
     const r = await c.callTool({ name: "get_trip_plan", arguments: { tripId: TRIP_ID } });
     expect(r.isError).toBeFalsy();
@@ -351,7 +350,6 @@ describe("read tools", () => {
       trip: { id: TRIP_ID, name: "Japan" },
       stops: [],
       transports: [],
-      chapters: [],
     });
   });
 

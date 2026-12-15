@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { BookOpen, FileUp, MapPin, Plus, Wand2 } from "lucide-react";
+import { FileUp, MapPin, Plus } from "lucide-react";
 import { Sheet, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { BookingImportSheet } from "@/components/booking-import/booking-import-sheet";
 import { DragSheetContent } from "./drag-sheet-content";
@@ -12,11 +12,9 @@ const ROW = "flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-body 
 
 export function PlanAddSheet({
   tripId,
-  chaptersEnabled,
   aiConfigured,
 }: {
   tripId: string;
-  chaptersEnabled: boolean;
   aiConfigured: boolean;
 }) {
   const { actions } = usePlanBody();
@@ -69,18 +67,6 @@ export function PlanAddSheet({
                 <FileUp className="size-4" aria-hidden="true" />
                 Import a booking
               </button>
-            )}
-            {chaptersEnabled && (
-              <>
-                <button type="button" onClick={() => pick(actions.newChapter)} className={ROW}>
-                  <BookOpen className="size-4" aria-hidden="true" />
-                  New Chapter
-                </button>
-                <button type="button" onClick={() => pick(actions.suggestChapters)} className={ROW}>
-                  <Wand2 className="size-4" aria-hidden="true" />
-                  Suggest Chapters from countries
-                </button>
-              </>
             )}
           </div>
         </DragSheetContent>

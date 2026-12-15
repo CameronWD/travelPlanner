@@ -7,8 +7,6 @@ import {
   ChevronUp,
   ChevronDown,
   CalendarPlus,
-  BookOpen,
-  FolderInput,
   Bell,
   MessageCircle,
   Paperclip,
@@ -25,7 +23,6 @@ export interface StopActionFlags {
   /** A Move up / Move down on any Stop is still in flight. */
   moveInFlight: boolean;
   isOwner: boolean;
-  chaptersEnabled: boolean;
   notesCount: number | null;
   filesCount: number | null;
   /** The Stop's live Surprise as this viewer sees it (CONTEXT.md **Surprise**), or null. */
@@ -44,8 +41,6 @@ export interface StopActionHandlers {
   onMoveUp(): void;
   onMoveDown(): void;
   onGiveDates(): void;
-  onStartChapter(): void;
-  onAssignChapter(): void;
   onAddReminder(): void;
   onNotes(): void;
   onFiles(): void;
@@ -76,7 +71,7 @@ export function buildStopActions(
   h: StopActionHandlers,
 ): CardActionItem[][] {
   const rough = !stop.arriveDate || !stop.departDate;
-  const { isFirst, isLast, isPending, moveInFlight, isOwner, chaptersEnabled, notesCount, filesCount, surprise, loneOnDatedTrip } = flags;
+  const { isFirst, isLast, isPending, moveInFlight, isOwner, notesCount, filesCount, surprise, loneOnDatedTrip } = flags;
   // A surprised Traveller can look at the outside but not touch it: no menu at all.
   if (surprise?.youAreSurprised) return [];
 
@@ -144,24 +139,6 @@ export function buildStopActions(
   }
 
   const group2: CardActionItem[] = [];
-  if (chaptersEnabled) {
-    group2.push({
-      key: "start-chapter",
-      label: "Start a chapter here",
-      icon: icon(BookOpen),
-      onSelect: h.onStartChapter,
-      disabled: isPending,
-    });
-    if (rough) {
-      group2.push({
-        key: "assign-chapter",
-        label: "Assign to chapter",
-        icon: icon(FolderInput),
-        onSelect: h.onAssignChapter,
-        disabled: isPending,
-      });
-    }
-  }
   group2.push({
     key: "add-reminder",
     label: "Add a reminder",

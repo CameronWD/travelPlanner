@@ -23,12 +23,11 @@ import {
   type ExchangeRateInput,
   type BudgetResult,
   type BudgetCost,
-  type BudgetStopWithDates,
+  type BudgetStop,
   type BudgetItem,
   type BudgetAccommodation,
   type BudgetTransport,
 } from "@/lib/money/budget";
-import type { ChapterLike } from "@/lib/chapters";
 
 const COST_SELECT = {
   id: true,
@@ -73,9 +72,6 @@ interface RawDatedStopRow {
   id: string;
   name: string;
   timezone?: string | null;
-  arriveDate: string | null;
-  departDate: string | null;
-  sortOrder: number;
 }
 
 interface RawItemRow {
@@ -112,8 +108,6 @@ export interface BudgetAssemblyInput {
   transports: RawTransportRow[];
   tripStart: string; // YYYY-MM-DD
   tripEnd: string; // YYYY-MM-DD
-  /** [] for a disabled/no-chapters trip — the caller gates this, not the assembler. */
-  chapters: ChapterLike[];
   /** The Trip's Home base IANA timezone (spec 2026-10-14) — see `BuildBudgetInput.homeTimezone`. */
   homeTimezone?: string | null;
   /** Cost `ownerId`s hidden from the viewer by a live Surprise — see `BuildBudgetInput`. */
@@ -135,7 +129,6 @@ export function buildBudgetFromRows({
   transports,
   tripStart,
   tripEnd,
-  chapters,
   homeTimezone,
   surpriseOwnerIds,
 }: BudgetAssemblyInput): BudgetResult {
@@ -157,15 +150,10 @@ export function buildBudgetFromRows({
     settlement: c.settlement,
   }));
 
-  // Non-null at runtime: callers filter rough (date-less) stops out before
-  // passing them here.
-  const budgetStops: BudgetStopWithDates[] = stops.map((s) => ({
+  const budgetStops: BudgetStop[] = stops.map((s) => ({
     id: s.id,
     name: s.name,
     timezone: s.timezone,
-    arriveDate: s.arriveDate!,
-    departDate: s.departDate!,
-    sortOrder: s.sortOrder,
   }));
 
   const budgetItems: BudgetItem[] = items.map((i) => ({
@@ -199,7 +187,6 @@ export function buildBudgetFromRows({
     transports: budgetTransports,
     tripStart,
     tripEnd,
-    chapters,
     homeTimezone,
     surpriseOwnerIds,
   });
@@ -228,10 +215,10 @@ export async function loadBudget(tripId: string, viewerId: string): Promise<Budg
 
   const trip = await db.trip.findUnique({
     where: { id: tripId },
-    select: { homeCurrency: true, startDate: true, endDate: true, chaptersEnabled: true, homeTimezone: true },
+    select: { homeCurrency: true, startDate: true, endDate: true, homeTimezone: true },
   });
 
-  const [allCosts, exchangeRates, stops, items, accommodations, transports, chapters] = await Promise.all([
+  const [allCosts, exchangeRates, stops, items, accommodations, transports] = await Promise.all([
     db.cost.findMany({
       where: { tripId },
       orderBy: { createdAt: "asc" },
@@ -242,7 +229,7 @@ export async function loadBudget(tripId: string, viewerId: string): Promise<Budg
       // Rough (date-less) stops carry no costs onto the dated budget.
       where: { tripId, arriveDate: { not: null } },
       orderBy: { sortOrder: "asc" },
-      select: { id: true, name: true, timezone: true, arriveDate: true, departDate: true, sortOrder: true },
+      select: { id: true, name: true, timezone: true },
     }),
     db.item.findMany({
       where: { tripId },
@@ -256,15 +243,6 @@ export async function loadBudget(tripId: string, viewerId: string): Promise<Budg
       where: { tripId },
       select: { id: true, fromStopId: true, toStopId: true, depAt: true, depIsHome: true, depTimezone: true },
     }),
-    // Rough (date-less) chapters have no dated window — buildBudget would
-    // emit a blank $0 row for each, so exclude them (matches the Budget page).
-    trip?.chaptersEnabled
-      ? db.chapter.findMany({
-          where: { tripId, startDate: { not: null } },
-          orderBy: { startDate: "asc" },
-          select: { id: true, name: true, colour: true, startDate: true, endDate: true },
-        })
-      : Promise.resolve([]),
   ]);
 
   // A date-less trip has no day window; today stands in for both ends.
@@ -282,7 +260,6 @@ export async function loadBudget(tripId: string, viewerId: string): Promise<Budg
     transports,
     tripStart,
     tripEnd,
-    chapters: trip?.chaptersEnabled ? chapters : [],
     homeTimezone: trip?.homeTimezone,
     surpriseOwnerIds: v.hiddenOwnerIds,
   });

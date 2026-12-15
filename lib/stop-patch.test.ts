@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { mergeStopPatch, LONE_DATE, NIGHTS_REQUIRED, TIMEZONE_ON_ROUGH } from "./stop-patch";
 import { UNCHOSEN_TIMEZONE } from "@/lib/tz";
 
-const rough = { name: "Rome", country: "Italy", countryCode: "it", lat: 41.9, lng: 12.5, placeId: null, notes: "old notes", nights: 2, arriveDate: null, departDate: null, timezone: null, chapterId: "chap-1" };
-const scheduled = { ...rough, nights: null, arriveDate: "2026-05-01", departDate: "2026-05-04", timezone: "Europe/Rome", chapterId: null };
+const rough = { name: "Rome", country: "Italy", countryCode: "it", lat: 41.9, lng: 12.5, placeId: null, notes: "old notes", nights: 2, arriveDate: null, departDate: null, timezone: null };
+const scheduled = { ...rough, nights: null, arriveDate: "2026-05-01", departDate: "2026-05-04", timezone: "Europe/Rome" };
 
 describe("mergeStopPatch", () => {
   // TU-02: re-locating names a new place, so the row's old zone no longer applies.
@@ -17,9 +17,9 @@ describe("mergeStopPatch", () => {
     expect(mergeStopPatch(tokyo, { countryCode: "fr", timezone: "Asia/Tokyo" })).toMatchObject({ timezone: "Asia/Tokyo" });
     expect(mergeStopPatch(tokyo, { notes: "x", arriveDate: "2026-05-02" })).toMatchObject({ timezone: "Asia/Tokyo" });
   });
-  it("on a rough Stop with only notes keeps chapterId, mode and the point", () => {
+  it("on a rough Stop with only notes keeps the mode and the point", () => {
     expect(mergeStopPatch(rough, { notes: "new notes" })).toEqual({
-      mode: "rough", name: "Rome", country: "Italy", countryCode: "it", lat: 41.9, lng: 12.5, notes: "new notes", nights: 2, chapterId: "chap-1",
+      mode: "rough", name: "Rome", country: "Italy", countryCode: "it", lat: 41.9, lng: 12.5, notes: "new notes", nights: 2,
     });
   });
   it("on a scheduled Stop with only name keeps dates, timezone and the point", () => {
@@ -65,7 +65,7 @@ describe("mergeStopPatch", () => {
   });
   it("the form's save of an unchanged place keeps the row's point and place ID (no re-lookup)", () => {
     const located = { ...rough, placeId: "rome-id" };
-    expect(mergeStopPatch(located, { mode: "rough", name: "Rome", country: "Italy", nights: 3, chapterId: null, notes: "x" }))
+    expect(mergeStopPatch(located, { mode: "rough", name: "Rome", country: "Italy", nights: 3, notes: "x" }))
       .toMatchObject({ lat: 41.9, lng: 12.5, countryCode: "it", placeId: "rome-id" });
     expect(mergeStopPatch(located, { name: "Rome", country: "Italy", lat: 41.9, lng: 12.5, countryCode: "it" }))
       .toMatchObject({ lat: 41.9, placeId: "rome-id" });
@@ -88,10 +88,9 @@ describe("mergeStopPatch", () => {
     expect(m).not.toHaveProperty("lat");
     expect(m).not.toHaveProperty("placeId");
   });
-  it("the form's rough save with No chapter and emptied notes clears both", () => {
-    const m = mergeStopPatch(rough, { mode: "rough", name: "Rome", country: "Italy", nights: 2, chapterId: null, notes: null });
+  it("the form's rough save with emptied notes clears them", () => {
+    const m = mergeStopPatch(rough, { mode: "rough", name: "Rome", country: "Italy", nights: 2, notes: null });
     expect(m).toMatchObject({ mode: "rough", nights: 2 });
-    expect(m).not.toHaveProperty("chapterId");
     expect(m).not.toHaveProperty("notes");
   });
   it("the form's scheduled save is taken whole", () => {
@@ -111,9 +110,9 @@ describe("mergeStopPatch", () => {
     expect(m).not.toHaveProperty("lat");
     expect(m).not.toHaveProperty("countryCode");
   });
-  it("nights alone on a rough Stop re-nights it and keeps the chapter and the point", () => {
+  it("nights alone on a rough Stop re-nights it and keeps the point", () => {
     expect(mergeStopPatch(rough, { nights: 4 })).toEqual({
-      mode: "rough", name: "Rome", country: "Italy", countryCode: "it", lat: 41.9, lng: 12.5, notes: "old notes", nights: 4, chapterId: "chap-1",
+      mode: "rough", name: "Rome", country: "Italy", countryCode: "it", lat: 41.9, lng: 12.5, notes: "old notes", nights: 4,
     });
   });
 

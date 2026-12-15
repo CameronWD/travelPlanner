@@ -22,7 +22,7 @@ import { homeTimezoneSummary } from "@/lib/activity";
 import { refileHomeEndsTx } from "@/lib/home-timezone-refile";
 import { growTripEndTx } from "@/server/actions/trip-window";
 import { revealSurprisesPlannedBy } from "@/lib/surprise-sweep";
-import { recomputeChapterSpans, scheduleLoneStopTx } from "@/server/actions/stop-flow";
+import { scheduleLoneStopTx } from "@/server/actions/stop-flow";
 import {
   createTripSchema,
   tripSchema,
@@ -465,7 +465,7 @@ export async function updateTrip(
 
   // One trip-level line for a Home timezone change (ADR 0030 amendment
   // 2026-10-16). "TRIP" isn't an ActivityEntityType; TRANSPORT is the closest
-  // fit, as CHAPTER is for the toggle below. It names no Surprise thing.
+  // fit. It names no Surprise thing.
   if (zoneMove) {
     await recordActivity({
       tripId,
@@ -636,7 +636,6 @@ export async function duplicateTrip(
     where: { id: sourceTripId },
     include: {
       members: { select: { userId: true, role: true } },
-      chapters: true,
       stops: true,
       items: true,
       transports: true,
@@ -666,7 +665,6 @@ export async function duplicateTrip(
       homeCurrency: source.homeCurrency,
       drivingWindingFactor: source.drivingWindingFactor,
       drivingAvgSpeedKph: source.drivingAvgSpeedKph,
-      chapters: source.chapters,
       stops: source.stops,
       items: source.items.map((i) => ({ ...i })),
       transports: source.transports,
@@ -715,16 +713,10 @@ export async function duplicateTrip(
       }
     }
 
-    const chapterIdMap = new Map<string, string>();
-    for (const c of plan.chapters) {
-      const created = await tx.chapter.create({ data: { tripId: trip.id, ...c.data } });
-      chapterIdMap.set(c.sourceId, created.id);
-    }
-
     const stopIdMap = new Map<string, string>();
     for (const s of plan.stops) {
       const created = await tx.stop.create({
-        data: { tripId: trip.id, chapterId: s.sourceChapterId ? chapterIdMap.get(s.sourceChapterId) ?? null : null, ...s.data },
+        data: { tripId: trip.id, ...s.data },
       });
       stopIdMap.set(s.sourceId, created.id);
     }
@@ -763,51 +755,6 @@ export async function duplicateTrip(
 }
 
 // ---------------------------------------------------------------------------
-// setChaptersEnabled
-// ---------------------------------------------------------------------------
-
-export type SetChaptersEnabledResult = UpdateTripResult;
-
-/**
- * Turn chapters on/off for a trip. Chapters are opt-in (spec 2026-08-24): off
- * by default for new trips, backfilled true for trips that already had
- * chapters (see the 20260824000000_chapters_enabled migration).
- *
- * Turning chapters back ON self-heals stale date bands (ADR 0021 §4) by
- * recomputing chapter spans — chapters may
- * have kept changing underneath a hidden band while the toggle was off.
- * Turning chapters OFF only flips the flag; no data is touched.
- */
-export async function setChaptersEnabled(tripId: string, enabled: boolean): Promise<SetChaptersEnabledResult> {
-  await requireTripAccess(tripId);
-
-  await db.$transaction(async (tx) => {
-    await tx.trip.update({ where: { id: tripId }, data: { chaptersEnabled: enabled } });
-
-    if (enabled) {
-      // Bands may have gone stale while hidden — self-heal (ADR 0021 §4).
-      await recomputeChapterSpans(tx, tripId);
-    }
-  });
-
-  // "TRIP" isn't a valid ActivityEntityType (see the note in duplicateTrip
-  // above); CHAPTER is the closest fit for this chapter-domain trip setting,
-  // mirroring the bulk-summary pattern chapters.ts uses for trip-wide changes.
-  await recordActivity({
-    tripId,
-    verb: "UPDATED",
-    entityType: "CHAPTER",
-    entityId: null,
-    entityLabel: "",
-    changes: { summary: enabled ? "Turned chapters on" : "Turned chapters off" },
-  });
-
-  revalidateTrip(tripId, "trip");
-
-  return { success: true };
-}
-
-// ---------------------------------------------------------------------------
 // setWhatsAroundEnabled
 // ---------------------------------------------------------------------------
 
@@ -833,7 +780,7 @@ export async function setPackingListsOpen(tripId: string, open: boolean): Promis
   await db.trip.update({ where: { id: tripId }, data: { packingListsOpen: open } });
 
   // "TRIP" isn't a valid ActivityEntityType; CHECKLIST_ITEM is the closest fit
-  // for this packing-domain trip setting, as CHAPTER is for setChaptersEnabled.
+  // for this packing-domain trip setting.
   await recordActivity({
     tripId,
     verb: "UPDATED",

@@ -25,7 +25,6 @@ vi.mock("@/server/actions/stops", () => ({
   createStop: ok(), updateStop: ok(), deleteStop: ok(), previewStopDeletion: ok(), moveStop: ok(), setStopDates: ok(),
   firmUpTrip: ok(), toggleStopPin: ok(), makeStopRough: ok(), setStopNotes: ok(), setStopLocalTravelMode: ok(), setStopNights: ok(),
 }));
-vi.mock("@/server/actions/chapters", () => ({ assignStopToChapter: ok(), createChapter: ok(), updateChapter: ok() }));
 vi.mock("@/server/actions/surprise", () => ({ setSurprise: ok(), revealSurprise: ok() }));
 vi.mock("@/server/actions/items", () => ({
   createItem: ok(), updateItem: ok(), deleteItem: ok(), scheduleItem: ok(), unscheduleItem: ok(),
@@ -59,7 +58,7 @@ vi.mock("../reads/reviews", () => ({ loadReviewForMcp: row(), loadReviewsForMcp:
 // Readers: each answers with a row naming the id it was asked for.
 vi.mock("../reads/entities", () => ({
   loadStopForMcp: row(), loadItemForMcp: row(), loadTransportForMcp: row(), loadAccommodationForMcp: row(),
-  loadChapterForMcp: row(), loadTripSummaryForMcp: row(),
+  loadTripSummaryForMcp: row(),
   readMcpStops: vi.fn(async (_t: string, ids: string[]) => ids.map((id) => ({ id }))),
 }));
 vi.mock("../reads/stop-changes", async (importOriginal) => ({
@@ -125,7 +124,6 @@ const ARGS: Record<string, Record<string, unknown>> = {
   set_stop_notes: { stopId: "stop-1", notes: "Ferry at 9" },
   set_local_travel_mode: { stopId: "stop-1", mode: "drive" },
   firm_up_trip: { tripId: "trip-1" },
-  assign_stop_to_chapter: { stopId: "stop-1", chapterId: null },
   set_surprise: { kind: "STOP", id: "stop-1" },
   reveal_surprise: { kind: "ITEM", id: "item-1" },
   add_thing_to_do: { tripId: "trip-1", title: "Colosseum", category: "SIGHTSEEING" },
@@ -146,8 +144,6 @@ const ARGS: Record<string, Record<string, unknown>> = {
   set_day_title: { stopId: "stop-1", date: "2027-06-02", title: "Ribeira day" },
   add_note: { tripId: "trip-1", targetType: "ITEM", targetId: "item-1", body: "Book ahead" },
   delete_note: { noteId: "note-1" },
-  add_chapter: { tripId: "trip-1", name: "Italy", colour: "rose" },
-  update_chapter: { chapterId: "chapter-1", name: "Italia" },
   add_accommodation: { stopId: "stop-1", name: "Hotel", checkIn: "2027-06-01", checkOut: "2027-06-04" },
   update_accommodation: { accommodationId: "acc-1", name: "Hotel B" },
   delete_accommodation: { accommodationId: "acc-1" },

@@ -5,7 +5,6 @@ import type { Flag } from "@/lib/flags";
 function makeNudges(overrides: Partial<NudgeInput> = {}): NudgeInput {
   return {
     hasDates: true,
-    undatedChapterCount: 0,
     hasPackingList: true,
     hasPretripList: true,
     unbookedTransportCount: 0,
@@ -78,11 +77,10 @@ describe("buildNextSteps", () => {
     const steps = buildNextSteps({
       flags: [],
       phase: "planning",
-      nudges: makeNudges({ hasDates: true, undatedChapterCount: 2, hasPackingList: false, hasPretripList: false, unbookedTransportCount: 3 }),
+      nudges: makeNudges({ hasDates: true, hasPackingList: false, hasPretripList: false, unbookedTransportCount: 3 }),
       tripBasePath: "/trips/t",
     });
     const titles = steps.map((s) => s.title);
-    expect(titles.some((t) => /chapter/i.test(t))).toBe(true);
     expect(titles.some((t) => /packing/i.test(t))).toBe(true);
     expect(steps.every((s) => s.source === "nudge")).toBe(true);
   });
@@ -91,7 +89,7 @@ describe("buildNextSteps", () => {
     const steps = buildNextSteps({
       flags: [info("empty-day")],
       phase: "final-prep",
-      nudges: makeNudges({ hasDates: true, undatedChapterCount: 0, hasPackingList: false, hasPretripList: false, unbookedTransportCount: 0 }),
+      nudges: makeNudges({ hasDates: true, hasPackingList: false, hasPretripList: false, unbookedTransportCount: 0 }),
       tripBasePath: "/trips/t",
     });
     expect(steps[0].title).toMatch(/packing/i);
@@ -103,7 +101,7 @@ describe("buildNextSteps", () => {
     const steps = buildNextSteps({
       flags: [],
       phase: "sketching",
-      nudges: makeNudges({ hasDates: false, undatedChapterCount: 0, hasPackingList: false, hasPretripList: false, unbookedTransportCount: 0 }),
+      nudges: makeNudges({ hasDates: false, hasPackingList: false, hasPretripList: false, unbookedTransportCount: 0 }),
       tripBasePath: "/trips/t",
     });
     expect(steps[0].title).toMatch(/set your trip dates/i);

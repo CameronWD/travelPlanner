@@ -15,15 +15,8 @@ export interface JumpListStop {
   colourHue: Hue;
   /** "10–13 Dec" (scheduled) or "~3 nights" (rough). */
   dateLabel: string;
-  /** Resolved chapter membership (dated: by date band; rough: explicit). Null = ungrouped. */
-  chapterId: string | null;
   /** Rough stops get a dashed dot instead of their hue's solid fill. */
   rough: boolean;
-}
-
-interface JumpListChapter {
-  id: string;
-  name: string;
 }
 
 interface JumpListHomeBase {
@@ -34,27 +27,7 @@ interface JumpListHomeBase {
 export interface JumpListProps {
   /** Stops in plan order (lib/plan-order's `orderPlanStops`). */
   stops: JumpListStop[];
-  /** Null when Chapters are off for this Trip — renders a flat list either way. */
-  chapters: JumpListChapter[] | null;
   homeBase: JumpListHomeBase | null;
-}
-
-interface Row {
-  chapterHeading: string | null;
-  stop: JumpListStop;
-}
-
-/** Stops in their given (already plan-ordered) order, with a heading inserted whenever the chapter changes. */
-function buildRows(stops: JumpListStop[], chapters: JumpListChapter[] | null): Row[] {
-  if (!chapters) return stops.map((stop) => ({ chapterHeading: null, stop }));
-  const chapterName = new Map(chapters.map((c) => [c.id, c.name]));
-  let lastChapterId: string | null | undefined = undefined;
-  return stops.map((stop) => {
-    const isNewGroup = stop.chapterId !== lastChapterId;
-    lastChapterId = stop.chapterId;
-    const heading = isNewGroup && stop.chapterId ? (chapterName.get(stop.chapterId) ?? null) : null;
-    return { chapterHeading: heading, stop };
-  });
 }
 
 /** Home base bookend rows aren't Stops — jump straight to their DOM id, no `open`/desktop-vs-mobile resolution. */
@@ -86,8 +59,7 @@ const ROW_CLASS =
 /**
  * The Plan page's restyled Jump list (PLAN.md §6.1, §6.3 — replaces
  * plan-stops-nav.tsx's "Stops" panel): Home base bookends the Stop rows
- * (origin first, return last on a round trip), grouped under Chapter
- * headings in plan order. Click jumps the main column to that Stop or bookend
+ * (origin first, return last on a round trip), in plan order. Click jumps the main column to that Stop or bookend
  * and briefly rings it; scroll-spy keeps the row under the reader's eye
  * marked `aria-current`. A footer "+ Add a stop" row keeps that action
  * reachable while the list scrolls (spec §D1).
@@ -95,7 +67,7 @@ const ROW_CLASS =
  * The hash deep-link effect plan-stops-nav.tsx used to own now lives on
  * PlanBody (Task 6) — every consumer of this list shares one hash reader.
  */
-export function JumpList({ stops, chapters, homeBase }: JumpListProps) {
+export function JumpList({ stops, homeBase }: JumpListProps) {
   const { jumpTo, actions } = usePlanBody();
   const [activeId, setActiveStopId] = React.useState<string | null>(null);
 
@@ -125,8 +97,6 @@ export function JumpList({ stops, chapters, homeBase }: JumpListProps) {
     };
   }, [stops]);
 
-  const rows = buildRows(stops, chapters);
-
   return (
     <nav aria-label="Jump to" className="flex min-h-0 flex-col gap-2 rounded-lg border-2 border-border bg-card p-3 shadow-hard-4">
       <h2 className="px-2 text-caption font-extrabold tracking-[0.08em]">JUMP TO</h2>
@@ -141,34 +111,27 @@ export function JumpList({ stops, chapters, homeBase }: JumpListProps) {
           </li>
         )}
 
-        {rows.map(({ chapterHeading, stop }) => {
+        {stops.map((stop) => {
           const active = activeId === stop.id;
           return (
-            <React.Fragment key={stop.id}>
-              {chapterHeading && (
-                <li className="px-2 pb-0.5 pt-2 text-label text-muted-foreground">
-                  {chapterHeading}
-                </li>
-              )}
-              <li>
-                <button
-                  type="button"
-                  aria-current={active ? "location" : undefined}
-                  onClick={() => jumpTo(stop.id)}
-                  className={cn(ROW_CLASS, active && "border-border bg-teal/15")}
-                >
-                  <span
-                    className={cn(
-                      "size-3 shrink-0 rounded-full border-2 border-border",
-                      stop.rough ? "border-dashed bg-background" : HUE_CLASSES[stop.colourHue].fill,
-                    )}
-                    aria-hidden="true"
-                  />
-                  <span className="min-w-0 flex-1 truncate">{stop.name}</span>
-                  <span className="shrink-0 text-meta tabular-nums text-muted-foreground">{stop.dateLabel}</span>
-                </button>
-              </li>
-            </React.Fragment>
+            <li key={stop.id}>
+              <button
+                type="button"
+                aria-current={active ? "location" : undefined}
+                onClick={() => jumpTo(stop.id)}
+                className={cn(ROW_CLASS, active && "border-border bg-teal/15")}
+              >
+                <span
+                  className={cn(
+                    "size-3 shrink-0 rounded-full border-2 border-border",
+                    stop.rough ? "border-dashed bg-background" : HUE_CLASSES[stop.colourHue].fill,
+                  )}
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 flex-1 truncate">{stop.name}</span>
+                <span className="shrink-0 text-meta tabular-nums text-muted-foreground">{stop.dateLabel}</span>
+              </button>
+            </li>
           );
         })}
 

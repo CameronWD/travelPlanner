@@ -19,7 +19,6 @@ const {
   attachmentFindManyMock,
   costFindManyMock,
   dayTitleFindManyMock,
-  chapterFindManyMock,
   todayISOInZoneMock,
   tripTodayISOMock,
   getDayWeatherMock,
@@ -38,7 +37,6 @@ const {
   attachmentFindManyMock: vi.fn(),
   costFindManyMock: vi.fn(),
   dayTitleFindManyMock: vi.fn(),
-  chapterFindManyMock: vi.fn(),
   todayISOInZoneMock: vi.fn(),
   tripTodayISOMock: vi.fn(),
   getDayWeatherMock: vi.fn(),
@@ -76,7 +74,6 @@ vi.mock("@/lib/db", () => ({
     attachment: { findMany: attachmentFindManyMock },
     cost: { findMany: costFindManyMock },
     dayTitle: { findMany: dayTitleFindManyMock },
-    chapter: { findMany: chapterFindManyMock },
     travelTime: { findMany: travelTimeFindManyMock },
     flagDismissal: { findMany: flagDismissalFindManyMock },
   },
@@ -127,7 +124,6 @@ const TRIP = {
   endDate: "2027-01-08",
   homeCurrency: "AUD",
   homeName: "Brisbane",
-  chaptersEnabled: true,
 };
 
 const stop = (o: { id: string; name: string; arriveDate: string; departDate: string; sortOrder: number; lat: number; lng: number }) => ({
@@ -229,9 +225,6 @@ function setup(opts: { today?: string; transports?: unknown[]; thingsToDo?: unkn
   costFindManyMock.mockResolvedValue([]);
   dayTitleFindManyMock.mockResolvedValue([]);
   loadSurpriseVisibilityMock.mockResolvedValue(NO_SURPRISES);
-  chapterFindManyMock.mockResolvedValue([
-    { id: "c-europe", name: "Europe", colour: "sky", startDate: "2026-12-06", endDate: "2027-01-06", sortOrder: 0 },
-  ]);
 }
 
 async function one(date: string) {
@@ -314,7 +307,7 @@ describe("getDays — one day", () => {
     expect(await one("2027-01-11")).toBe("out-of-range");
   });
 
-  it("Strasbourg 2026-12-12: heading, eyebrow with the chapter, sub line with night 3 of 4, tonight card, strip of every day with counts from the dated Items", async () => {
+  it("Strasbourg 2026-12-12: heading, eyebrow, sub line with night 3 of 4, tonight card, strip of every day with counts from the dated Items", async () => {
     const d = await loadDay("2026-12-12");
     const cet = zoneLabel("Europe/Paris", "2026-12-12");
 
@@ -322,7 +315,7 @@ describe("getDays — one day", () => {
     expect(d.heading).toBe("Sat 12 Dec");
     expect(d.dayNumber).toBe(9);
     expect(d.totalDays).toBe(36);
-    expect(d.eyebrow).toBe("DAY 9 OF 36 · EUROPE");
+    expect(d.eyebrow).toBe("DAY 9 OF 36 · FRANCE");
     expect(d.subLine).toBe(`Strasbourg, France · ${cet} · night 3 of 4`);
     expect(d.subLineCompact).toBe(`Strasbourg · ${cet} · night 3 of 4`);
     expect(d.travelDay).toBe(false);
@@ -342,10 +335,6 @@ describe("getDays — one day", () => {
       attached: false,
     });
     expect(d.weatherInput).toEqual({ lat: STRASBOURG.lat, lng: STRASBOURG.lng, timezone: "Europe/Paris" });
-
-    expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tripId: TRIP_ID } }),
-    );
 
     expect(d.strip.dates).toHaveLength(36);
     expect(d.strip.dates[0].iso).toBe("2026-12-04");
@@ -393,10 +382,8 @@ describe("getDays — one day", () => {
     expect(count("2026-12-12")).toBe(0);
   });
 
-  it("uses the Stop's country in the eyebrow when chapters are off, and marks the first/last day", async () => {
-    tripFindUniqueMock.mockResolvedValue({ ...TRIP, chaptersEnabled: false });
+  it("uses the Stop's country in the eyebrow, and marks the first/last day", async () => {
     const d = await loadDay("2026-12-12");
-    expect(chapterFindManyMock).not.toHaveBeenCalled();
     expect(d.eyebrow).toBe("DAY 9 OF 36 · FRANCE");
 
     const first = await loadDay("2026-12-04");
@@ -469,7 +456,7 @@ describe("getDays — one day", () => {
     expect(d.ideas).toEqual({ rows: [], all: [], more: 0, eyebrow: null });
     expect(d.tonight).toBeNull();
     expect(d.subLine).toBe("");
-    expect(d.eyebrow).toBe("DAY 17 OF 36 · EUROPE");
+    expect(d.eyebrow).toBe("DAY 17 OF 36");
   });
 
   it("journal is closed on a future date and open on the day", async () => {
@@ -825,7 +812,7 @@ describe("getDays — the carousel window in one read (NAV-05)", () => {
   it("reads every query once for three dates, the Journal with one `in` list", async () => {
     const days = await getDays(TRIP_ID, ["2026-12-12", "2026-12-11", "2026-12-13"], VIEWER);
     expect(days.map(dateOf)).toEqual(["2026-12-12", "2026-12-11", "2026-12-13"]);
-    for (const m of [tripFindUniqueMock, loadSurpriseVisibilityMock, stopFindManyMock, transportFindManyMock, accommodationFindManyMock, costFindManyMock, chapterFindManyMock, dayTitleFindManyMock, journalEntryFindManyMock])
+    for (const m of [tripFindUniqueMock, loadSurpriseVisibilityMock, stopFindManyMock, transportFindManyMock, accommodationFindManyMock, costFindManyMock, dayTitleFindManyMock, journalEntryFindManyMock])
       expect(m).toHaveBeenCalledTimes(1);
     expect(itemFindManyMock).toHaveBeenCalledTimes(4); // dated, Wishlist ideas, things to do, then this call's heavy text
     expect(itemGroupByMock).not.toHaveBeenCalled();

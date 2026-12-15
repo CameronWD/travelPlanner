@@ -4,14 +4,13 @@ import { Wallet } from "lucide-react";
 import { requireTripAccess } from "@/lib/guards";
 import { readPlan } from "@/lib/plan-reads";
 import { tripPath } from "@/lib/trip-path";
-import { chapterForStop } from "@/lib/chapters";
 import { NeedsDatesEmpty } from "@/components/trip/needs-dates-empty";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { buildBudgetFromRows } from "@/lib/money/budget-loader";
 import { isRateStale } from "@/lib/money/fx";
 import type { RateEntry } from "@/components/trip/rates-panel";
-import { withPaidRates, type BudgetStopWithDates } from "@/lib/money/budget";
+import { withPaidRates } from "@/lib/money/budget";
 import { buildSpendSoFar } from "@/lib/money/spend-so-far";
 import type { SpendCost } from "@/lib/money/spend-so-far";
 import { nightsBetween } from "@/lib/dates";
@@ -114,7 +113,7 @@ export default async function BudgetPage({
     );
   }
 
-  const { homeCurrency, startDate, endDate, chaptersEnabled } = trip;
+  const { homeCurrency, startDate, endDate } = trip;
 
   // Surprise (ADR 0051): hidden Costs stay in the totals but fold into one
   // "Surprise" byCategory row (buildBudgetFromRows below); this page renders
@@ -122,12 +121,9 @@ export default async function BudgetPage({
   const v = planRows.visibility;
 
   // Costs are unfiltered (hidden ones stay in the totals). Rough (date-less)
-  // stops carry no costs onto the dated budget, and rough chapters have no
-  // dated window (buildBudget would emit a blank $0 row for each — match the
-  // summary page and exclude them). Exchange rates are trip-wide (CONTEXT.md).
+  // stops carry no costs onto the dated budget. Exchange rates are trip-wide (CONTEXT.md).
   const allCosts = planRows.costs;
   const stops = planRows.stops.filter((s) => s.arriveDate);
-  const chapters = planRows.chapters.filter((c) => c.startDate);
   const { transports, exchangeRates } = planRows;
   // Unfiltered and minimal: buildBudget places a hidden owner's Cost by its
   // real stop/date, and the owner labels below cover Wishlist ideas too.
@@ -150,36 +146,21 @@ export default async function BudgetPage({
     })),
   });
 
-  // Non-null at runtime: rough (date-less) stops are filtered out above.
-  // Still assembled here (not just inside buildBudgetFromRows) —
-  // stopChapterColour below reuses it for the breakdown rows.
-  const budgetStops: BudgetStopWithDates[] = stops.map((s) => ({
-    id: s.id,
-    name: s.name,
-    timezone: s.timezone,
-    arriveDate: s.arriveDate!,
-    departDate: s.departDate!,
-    sortOrder: s.sortOrder,
-  }));
-
   // The roll-up itself: lib/money/budget-loader.ts's `buildBudgetFromRows` is the
   // same input-assembly + buildBudget() call `get_budget`'s loadBudget uses,
   // run here against the Plan rows read above (no new queries —
-  // allCosts/items/accommodations/transports/chapters are all reused for
+  // allCosts/items/accommodations/transports are all reused for
   // ownerName, the Rates strip, etc. too).
   const budget = buildBudgetFromRows({
     homeCurrency,
     costs: allCosts,
     exchangeRates,
-    stops: budgetStops,
+    stops,
     items,
     accommodations,
     transports,
     tripStart: startDate,
     tripEnd: endDate,
-    // A disabled trip renders as if it had no chapters — data stays, the
-    // per-chapter roll-up just doesn't build (Task 13).
-    chapters: chaptersEnabled ? chapters : [],
     homeTimezone: trip.homeTimezone,
     surpriseOwnerIds: v.hiddenOwnerIds,
   });
@@ -312,17 +293,9 @@ export default async function BudgetPage({
     );
   }
 
-  const options = breakdownOptions({ chapters: chaptersEnabled && budget.byChapter.length > 0, days: dayRows.some((r) => r.key !== NOT_ON_A_DAY_KEY) });
+  const options = breakdownOptions({ days: dayRows.some((r) => r.key !== NOT_ON_A_DAY_KEY) });
   const by = parseBy(rawBy, options.map((o) => o.value));
-  const stopChapterColour = new Map(
-    chaptersEnabled
-      ? budgetStops.flatMap((s) => {
-          const ch = chapterForStop(s, chapters);
-          return ch ? [[s.id, ch.colour] as const] : [];
-        })
-      : [],
-  );
-  const rows = by === "day" ? dayRows : rowsFor(budget, by, { stopChapterColour, missingRateCategories: categoriesWithMissingRates });
+  const rows = by === "day" ? dayRows : rowsFor(budget, by, { missingRateCategories: categoriesWithMissingRates });
   const segments = by === "day" ? [] : segmentsFor(rows, budget.grandTotal.costTotalMinor);
   // Surprise (ADR 0051): the lines list drops costs folded into the
   // "Surprise" byCategory row — the money stays in every total above, only

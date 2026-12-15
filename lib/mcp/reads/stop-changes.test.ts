@@ -9,11 +9,11 @@ vi.mock("./entities", () => ({ loadStopForMcp, readMcpStops }));
 import { changedStopIds, conflictsOf, stopTracker, type StopSnapshot } from "./stop-changes";
 
 const snap = (id: string, o: Partial<StopSnapshot> = {}): StopSnapshot => ({
-  id, sortOrder: 0, arriveDate: "2027-06-01", departDate: "2027-06-04", nights: 3, pinned: false, chapterId: null, timezone: "Europe/Lisbon", ...o,
+  id, sortOrder: 0, arriveDate: "2027-06-01", departDate: "2027-06-04", nights: 3, pinned: false, timezone: "Europe/Lisbon", ...o,
 });
 
 describe("changedStopIds", () => {
-  it("names Stops that moved, re-dated, re-nighted, (un)pinned, changed Chapter or zone, or are new — in plan order", () => {
+  it("names Stops that moved, re-dated, re-nighted, (un)pinned, changed zone, or are new — in plan order", () => {
     const before = [snap("a"), snap("b", { sortOrder: 1 }), snap("c", { sortOrder: 2 })];
     const after = [snap("a"), snap("c", { sortOrder: 1 }), snap("b", { sortOrder: 2, departDate: "2027-06-05" }), snap("d", { sortOrder: 3 })];
     expect(changedStopIds(before, after)).toEqual(["c", "b", "d"]);

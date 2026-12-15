@@ -218,7 +218,6 @@ export default async function TripHomePage({
           <PhaseSketching
             tripId={tripId}
             tripName={trip.name}
-            chaptersEnabled={trip.chaptersEnabled}
             nextSteps={nextStepsEl}
           />
         );
@@ -455,12 +454,7 @@ async function renderDesktopHome({
               firstLeg={firstLeg}
               cover={cover}
               tripId={tripId}
-              stats={homeStats({
-                span,
-                stops: planStops,
-                chaptersEnabled: trip.chaptersEnabled,
-                chapterCount: planningData.datedChapters.length + planningData.undatedChapterCount,
-              })}
+              stats={homeStats({ span, stops: planStops })}
             />
           </ArrivalDropIn>
         }

@@ -13,7 +13,6 @@ import {
   Heart,
   LayoutGrid,
   Link2,
-  List,
   ListChecks,
   MessageSquarePlus,
   NotebookPen,
@@ -192,7 +191,6 @@ const SECTION_TILES: Record<string, { icon: LucideIcon; tone: keyof typeof TILE_
   "something-off": { icon: CircleAlert, tone: "coral" },
   account: { icon: UserRound, tone: "teal" },
   feedback: { icon: MessageSquarePlus, tone: "coral" },
-  chapters: { icon: List, tone: "lilac" },
   "dates-and-pins": { icon: Pin, tone: "sun" },
   "make-it-fit": { icon: CalendarClock, tone: "sun" },
   globe: { icon: Globe, tone: "teal" },
@@ -560,20 +558,6 @@ export function HelpGuide({
                 plan reads out from home and back to it.
               </li>
             </ul>
-            <p>
-              A long trip can have one more thing:{" "}
-              <strong className="font-semibold">Chapters</strong>, coloured
-              bands that group a stretch of the trip into one piece, the way
-              you&rsquo;d talk about &ldquo;the Italy bit&rdquo;. A new trip
-              doesn&rsquo;t have them. They&rsquo;re off until you ask for
-              them: in{" "}
-              <Go tripId={tripId} segment="settings">
-                Settings
-              </Go>
-              , switch on{" "}
-              <strong className="font-semibold">Group this trip into chapters</strong>.
-              There&rsquo;s a section further down on what they do.
-            </p>
             <p>
               In the gaps between the stop cards you&rsquo;ll find the flights,
               trains and drives that join them. Inside each card you&rsquo;ll
@@ -976,7 +960,7 @@ export function HelpGuide({
               <strong className="font-semibold">On the trip</strong>, with a bar
               for how much of it is paid. Below it,{" "}
               <strong className="font-semibold">Where it goes</strong> breaks the
-              same money down by category, place, chapter or day. There&rsquo;s
+              same money down by category, place or day. There&rsquo;s
               no limit or target to set. It only ever tells you where you are.
             </p>
             <p>
@@ -1374,88 +1358,6 @@ export function HelpGuide({
         </p>
         <div data-slot="help-topic-grid" className={TOPIC_GRID}>
           {/* One <Section> per advanced id. */}
-          <Section heading={Sub} section={sectionById("chapters")}>
-            <p>
-              Chapters are off to begin with, so if you&rsquo;ve never turned
-              them on this whole section is about something you won&rsquo;t see
-              yet. In{" "}
-              <Go tripId={tripId} segment="settings">
-                Settings
-              </Go>
-              , switch on{" "}
-              <strong className="font-semibold">Group this trip into chapters</strong>.
-              Switch it off again when you&rsquo;ve had enough of them. Your
-              bands aren&rsquo;t thrown away, they just stop showing. Switch them back on and they come
-              back redrawn around wherever your places have moved to in the
-              meantime, so a band never comes back stale.
-            </p>
-            <p>
-              A <strong className="font-semibold">Chapter</strong> is a coloured
-              band over a stretch of dates. It gives you something to group by:
-              the plan, the{" "}
-              <Go tripId={tripId} segment="budget">
-                Money
-              </Go>{" "}
-              and the{" "}
-              <Go tripId={tripId} segment="summary">
-                Summary
-              </Go>{" "}
-              all roll up per Chapter, so you can see what a week in one country
-              came to without adding it up yourself.
-            </p>
-            <p>
-              The thing to understand is that{" "}
-              <strong className="font-semibold">dates decide membership</strong>,
-              not you. A place belongs to whichever Chapter&rsquo;s dates cover
-              the day you arrive there. That has three consequences:
-            </p>
-            <ul className={`list-disc ${LIST_CLASS}`}>
-              <li>
-                Chapters can&rsquo;t overlap. A day belongs to one band or none,
-                and days under no band are simply ungrouped.
-              </li>
-              <li>
-                A Chapter is always one unbroken run of the trip. You can&rsquo;t
-                have a band that skips out and comes back later, so if your route
-                revisits a country the app suggests a single band across the
-                whole stretch, named after the countries in it.
-              </li>
-              <li>
-                Re-date a place and its Chapter heals itself. The band stretches
-                to cover where the place moved to, instead of going stale or
-                quietly dropping it.
-              </li>
-            </ul>
-            <p>
-              Both ways of making one live on the{" "}
-              <Go tripId={tripId} segment="plan">
-                Plan
-              </Go>
-              , in its <strong className="font-semibold">Chapters</strong> menu,
-              or on a phone under its round +.{" "}
-              <strong className="font-semibold">New Chapter</strong> draws one
-              by hand, and{" "}
-              <strong className="font-semibold">Suggest from countries</strong>{" "}
-              (on a phone,{" "}
-              <strong className="font-semibold">Suggest Chapters from countries</strong>)
-              proposes a set based on where you&rsquo;re going. Either way you
-              can rename and redraw them freely afterwards. A suggestion is only
-              a starting point.
-            </p>
-            <p>
-              A leg that crosses from one Chapter into the next belongs to
-              neither. You&rsquo;ll find it on the card of the place it leaves
-              from, and on Money it sits on its own{" "}
-              <strong className="font-semibold">Between legs</strong> line rather
-              than being counted inside either band&rsquo;s total.
-            </p>
-            <p>
-              While a stretch has no dates yet, a Chapter works differently: you
-              drag places into it by hand. The moment those places get dates it
-              becomes an ordinary band and dates take over.
-            </p>
-          </Section>
-
           <Section heading={Sub} section={sectionById("dates-and-pins")}>
             <p>
               Every place is in one of two states.{" "}
@@ -1476,9 +1378,7 @@ export function HelpGuide({
               <Go tripId={tripId} segment="plan">
                 Plan
               </Go>{" "}
-              does the whole trip in one pass; each Chapter has its own{" "}
-              <strong className="font-semibold">Firm up</strong> as well, if
-              you&rsquo;d rather go a leg at a time.
+              does the whole trip in one pass.
             </p>
             <p>
               Nothing is locked afterwards. Change one place from three nights
@@ -1683,7 +1583,7 @@ export function HelpGuide({
               <li>
                 <strong className="font-semibold">Duplicate</strong> starts a
                 brand-new trip from this one&rsquo;s bones: the same places,
-                chapters, wishlist and checklists, and the legs that join the
+                wishlist and checklists, and the legs that join the
                 places up, stripped back to just the mode. Every date is wiped,
                 ready to sketch again. Give it a{" "}
                 <strong className="font-semibold">Name for the duplicate</strong>{" "}
@@ -1824,14 +1724,6 @@ export function HelpGuide({
                 <dd className="text-muted-foreground">
                   A place you&rsquo;re based for a stretch of the trip. Your trip
                   is a run of stops in order.
-                </dd>
-              </div>
-              <div>
-                <dt className="font-semibold text-foreground">Chapter</dt>
-                <dd className="text-muted-foreground">
-                  A named, coloured band over a run of dates, grouping a stretch
-                  of the trip into one piece. Chapters can&rsquo;t overlap, and
-                  they don&rsquo;t have to cover the whole trip.
                 </dd>
               </div>
               <div>

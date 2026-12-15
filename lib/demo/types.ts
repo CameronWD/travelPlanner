@@ -23,9 +23,8 @@ export interface DemoStop {
   key: Key; name: string; country?: string | null; countryCode?: string | null;
   lat?: number | null; lng?: number | null; timezone?: string | null;
   arriveDate?: string | null; departDate?: string | null; nights?: number | null;
-  pinned?: boolean; chapterKey?: Key | null; chapterSortOrder?: number; notes?: string | null; sortOrder: number;
+  pinned?: boolean; notes?: string | null; sortOrder: number;
 }
-export interface DemoChapter { key: Key; name: string; colour: string; startDate?: string | null; endDate?: string | null; sortOrder: number; }
 export interface DemoTransport {
   key: Key; mode: "FLIGHT" | "TRAIN" | "BUS" | "CAR" | "FERRY" | "OTHER";
   fromStopKey?: Key | null; toStopKey?: Key | null; depIsHome?: boolean; arrIsHome?: boolean;
@@ -42,7 +41,7 @@ export interface DemoItem {
   sourceItemKey?: Key | null; sourceMarkerKey?: Key | null; votes?: DemoVote[]; cost?: DemoInlineCost | null; sortOrder?: number;
   bookingState?: BookingState; bookBy?: string | null; openingHours?: OpeningHours | null; slotTime?: string | null; arriveByMinutes?: number | null;
 }
-export interface DemoPlan { stops: DemoStop[]; chapters: DemoChapter[]; transports: DemoTransport[]; accommodations: DemoAccommodation[]; items: DemoItem[]; costs: DemoCost[]; }
+export interface DemoPlan { stops: DemoStop[]; transports: DemoTransport[]; accommodations: DemoAccommodation[]; items: DemoItem[]; costs: DemoCost[]; }
 
 interface DemoNote { author: Who; targetType: "TRIP" | "STOP" | "ITEM" | "TRANSPORT" | "ACCOMMODATION" | "JOURNAL" | "MARKER"; targetKey: Key | "TRIP"; body: string; }
 export interface DemoChecklistItem { kind: "PRETRIP" | "PACKING"; text: string; done: boolean; dueDate?: string | null; assignedTo?: Who | null; }
@@ -151,17 +150,4 @@ export function demoLegAnchorKeys(plan: Pick<DemoPlan, "stops" | "transports">):
   return new Map(
     plan.transports.map((t) => [t.key, creationAnchor({ fromStopId: t.fromStopKey, toStopId: t.toStopKey }, ordered)]),
   );
-}
-
-/**
- * TC-09: a demo trip that ships Chapters must have them switched on, or the
- * app hides data the seed went to the trouble of making. Worked out from the
- * data — there is no flag on DemoTrip.
- */
-export function demoTripToggles(trip: Pick<DemoTrip, "chapters">): {
-  chaptersEnabled: boolean;
-} {
-  return {
-    chaptersEnabled: trip.chapters.length > 0,
-  };
 }

@@ -48,7 +48,6 @@ export interface BuildTripNextStepsInput {
   drivingAvgSpeedKph: number;
   /** The Trip's Home base IANA timezone (spec 2026-10-14, TB-01) — a Home-flagged transport end reads its calendar date in this zone; omitted → UTC. */
   homeTimezone?: string | null;
-  undatedChapterCount: number;
   hasPackingList: boolean;
   hasPretripList: boolean;
   /** Surprise Stops hidden from the viewer: no Flag about their inside (lib/flags.ts); omitted → none. */
@@ -123,7 +122,6 @@ export type DatedTripNudgesInput = Pick<
   | "transports"
   | "home"
   | "roundTrip"
-  | "undatedChapterCount"
   | "hasPackingList"
   | "hasPretripList"
   | "bookingConfirmationsToAdd"
@@ -136,7 +134,6 @@ export function datedTripNudges(input: DatedTripNudgesInput): NudgeInput {
   const lastStop = input.allStops[input.allStops.length - 1] ?? null;
   return {
     hasDates: true,
-    undatedChapterCount: input.undatedChapterCount,
     hasPackingList: input.hasPackingList,
     hasPretripList: input.hasPretripList,
     unbookedTransportCount: input.transports.filter((t) => !t.depAt).length,

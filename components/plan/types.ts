@@ -25,8 +25,6 @@ export interface StopCardStop {
   nights: number | null;
   /** Whether the (scheduled) stop's dates are pinned. */
   pinned: boolean;
-  /** Explicit chapter membership (used while rough); null when unassigned. */
-  chapterId: string | null;
   notes?: string | null;
   /** "DRIVE" | "TRANSIT" | "WALK"; null/absent = inferred. */
   localTravelMode?: string | null;

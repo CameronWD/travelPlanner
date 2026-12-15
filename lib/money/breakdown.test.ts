@@ -10,7 +10,6 @@ import {
   type BreakdownBudget,
 } from "./breakdown";
 
-const zero = { costTotalMinor: 0, paidTotalMinor: 0 };
 const BUDGET: BreakdownBudget = {
   grandTotal: {
     costTotalMinor: 100000,
@@ -37,12 +36,6 @@ const BUDGET: BreakdownBudget = {
     { dateISO: "2026-12-12", costTotalMinor: 5000, paidTotalMinor: 0 },
     { dateISO: "2026-12-13", costTotalMinor: 0, paidTotalMinor: 0 },
   ],
-  byChapter: [{ chapterId: "c1", chapterName: "Italy", colour: "orange", costTotalMinor: 60000, paidTotalMinor: 20000 }],
-  chapterReconciliation: {
-    ungrouped: { costTotalMinor: 30000, paidTotalMinor: 0 },
-    betweenLegs: zero,
-    otherCosts: { costTotalMinor: 10000, paidTotalMinor: 0 },
-  },
 };
 
 describe("budgetCategoryStyle", () => {
@@ -60,16 +53,16 @@ describe("budgetCategoryStyle", () => {
 });
 
 describe("breakdownOptions and parseBy", () => {
-  it("offers Chapter and Day only when they have something to show", () => {
-    expect(breakdownOptions({ chapters: false, days: true }).map((o) => o.label)).toEqual(["Category", "Place", "Day"]);
-    expect(breakdownOptions({ chapters: true, days: false }).map((o) => o.value)).toEqual(["category", "place", "chapter"]);
+  it("offers Day only when it has something to show", () => {
+    expect(breakdownOptions({ days: true }).map((o) => o.label)).toEqual(["Category", "Place", "Day"]);
+    expect(breakdownOptions({ days: false }).map((o) => o.value)).toEqual(["category", "place"]);
   });
   it("falls back to category for anything unavailable or unknown", () => {
-    const all = ["category", "place", "chapter", "day"] as const;
+    const all = ["category", "place", "day"] as const;
     expect(parseBy(undefined, all)).toBe("category");
     expect(parseBy("place", all)).toBe("place");
-    expect(parseBy(["chapter", "day"], all)).toBe("chapter");
-    expect(parseBy("chapter", ["category", "place"])).toBe("category");
+    expect(parseBy(["day", "place"], all)).toBe("day");
+    expect(parseBy("day", ["category", "place"])).toBe("category");
     expect(parseBy("bogus", all)).toBe("category");
   });
 });
@@ -119,20 +112,12 @@ describe("rowsFor", () => {
     expect(rows[0]).toMatchObject({ icon: "transport", pct: 42, costMinor: 42000, paidMinor: 10000, muted: false, missingRate: false });
     expect(rows[4].missingRate).toBe(true);
   });
-  it("place: a stop in a chapter takes the chapter's colour, others cycle the ramp, trip-wide is stone", () => {
-    const rows = rowsFor(BUDGET, "place", { stopChapterColour: new Map([["s1", "orange"]]) });
+  it("place: stops cycle the ramp, trip-wide is stone", () => {
+    const rows = rowsFor(BUDGET, "place");
     expect(rows.map((r) => [r.label, r.hue, r.icon])).toEqual([
-      ["Rome", "coral", null],
+      ["Rome", "sun", null],
       ["Paris", "teal", null],
       ["Trip-wide / Other", "stone", null],
-    ]);
-  });
-  it("chapter: chapter rows, then only the non-zero reconciliation rows, muted and without a swatch", () => {
-    const rows = rowsFor(BUDGET, "chapter");
-    expect(rows.map((r) => [r.label, r.hue, r.muted, r.chapterColour])).toEqual([
-      ["Italy", "coral", false, "orange"],
-      ["Ungrouped", null, true, undefined],
-      ["Other costs", null, true, undefined],
     ]);
   });
   it("day: only costed days, labelled like 'Sat 12 Dec', with no percent", () => {
@@ -150,9 +135,10 @@ describe("segmentsFor", () => {
     expect(segs[5]).toEqual({ key: "__small", hue: "stone", fraction: 0.005 });
   });
   it("rows without a swatch go into the stone tail too, so the bar fills", () => {
-    const segs = segmentsFor(rowsFor(BUDGET, "chapter"), 100000);
+    const places = rowsFor(BUDGET, "place");
+    const segs = segmentsFor([places[0], { ...places[2], hue: null, costMinor: 40000 }], 100000);
     expect(segs.map((s) => [s.hue, s.fraction])).toEqual([
-      ["coral", 0.6],
+      ["sun", 0.6],
       ["stone", 0.4],
     ]);
   });

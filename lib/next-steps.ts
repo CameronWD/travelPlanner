@@ -30,7 +30,6 @@ export interface NextStep {
 /** Forward-looking gaps that detectFlags does not already cover. */
 export interface NudgeInput {
   hasDates: boolean;
-  undatedChapterCount: number;
   hasPackingList: boolean;
   hasPretripList: boolean;
   unbookedTransportCount: number;
@@ -144,7 +143,6 @@ export function buildNextSteps({
   //   set-dates             1         1
   //   unbooked-transport   20         9
   //   booking-confirmations 21        7
-  //   undated-chapters     22        22
   //   packing              26         6   (boosted to the top in final-prep)
   //   pretrip              28         8
   //   reveal-surprise       5         5   (the planner's own, on the day)
@@ -164,7 +162,6 @@ export function buildNextSteps({
   };
 
   push(!nudges.hasDates, "nudge-set-dates", "Set your trip dates", tripSubPath(tripBasePath, "/plan"), 1, "Start firming up the itinerary.");
-  push(nudges.undatedChapterCount > 0, "nudge-undated-chapters", `Date ${nudges.undatedChapterCount} chapter${nudges.undatedChapterCount === 1 ? "" : "s"}`, tripSubPath(tripBasePath, "/plan"), 22, "Still rough. Set their dates to add them to the itinerary.");
   push(nudges.unbookedTransportCount > 0, "nudge-unbooked-transport", `Book transport (${nudges.unbookedTransportCount} leg${nudges.unbookedTransportCount === 1 ? "" : "s"} missing times)`, tripSubPath(tripBasePath, "/plan"), isFinalPrep ? 9 : 20, "No times booked yet.", "transport");
   push(
     nudges.bookingConfirmationsToAdd > 0,

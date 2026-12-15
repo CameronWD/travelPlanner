@@ -8,7 +8,7 @@ import { daySlots } from "@/lib/plan/day-density";
 import { stopSheetMeta } from "./stop-sheet-meta";
 import { PLAN_RANGE_DASH } from "@/lib/plan/plan-model";
 
-const PARIS = { id: "par", name: "Paris", country: "France", timezone: "Europe/Paris", arriveDate: "2026-12-10", departDate: "2026-12-12", nights: null, pinned: false, chapterId: null, sortOrder: 1, notes: null, lat: null, lng: null };
+const PARIS = { id: "par", name: "Paris", country: "France", timezone: "Europe/Paris", arriveDate: "2026-12-10", departDate: "2026-12-12", nights: null, pinned: false, sortOrder: 1, notes: null, lat: null, lng: null };
 const ITEMS = [{ id: "a", bookingStateSet: false, title: "Check in", category: "OTHER", date: "2026-12-10", startTime: "15:00" }, { id: "b", bookingStateSet: false, title: "Louvre", category: "SIGHTSEEING", date: "2026-12-11", startTime: "10:00" }];
 const IDEAS = [{ id: "i1", bookingStateSet: false, title: "Musée d'Orsay", category: "SIGHTSEEING" }];
 const COVERED = { kind: "covered" as const, name: "Grands Boulevards", totalNights: 2, coveredNights: 2, extra: 0, checkInTime: null };

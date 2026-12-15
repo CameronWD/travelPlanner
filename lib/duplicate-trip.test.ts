@@ -8,18 +8,15 @@ const SOURCE: DuplicateSource = {
   homeCurrency: "AUD",
   drivingWindingFactor: 1.4,
   drivingAvgSpeedKph: 90,
-  chapters: [
-    { id: "ch1", name: "Italy", colour: "rose", startDate: "2026-08-01", endDate: "2026-08-10", sortOrder: 0 },
-  ],
   stops: [
     // scheduled stop — should become rough, nights derived from dates
     { id: "s1", name: "Rome", country: "Italy", lat: 41.9, lng: 12.5, timezone: "Europe/Rome",
       arriveDate: "2026-08-01", departDate: "2026-08-04", nights: null, pinned: true,
-      sortOrder: 0, chapterId: "ch1", chapterSortOrder: 0, notes: "near station" },
+      sortOrder: 0, notes: "near station" },
     // rough stop — keep its nights
     { id: "s2", name: "Florence", country: "Italy", lat: null, lng: null, timezone: null,
       arriveDate: null, departDate: null, nights: 2, pinned: false,
-      sortOrder: 1, chapterId: "ch1", chapterSortOrder: 1, notes: null },
+      sortOrder: 1, notes: null },
   ],
   items: [
     { stopId: "s1", title: "Colosseum", category: "SIGHTSEEING", date: "2026-08-02",
@@ -52,23 +49,15 @@ describe("buildDuplicatePlan", () => {
     });
   });
 
-  it("carries chapters but resets their dates (rough)", () => {
-    const plan = buildDuplicatePlan(SOURCE, "x", "me");
-    expect(plan.chapters).toEqual([
-      { sourceId: "ch1", data: { name: "Italy", colour: "rose", startDate: null, endDate: null, sortOrder: 0 } },
-    ]);
-  });
-
   it("makes every stop rough: clears dates, clears pin, derives nights for scheduled stops, keeps place facts", () => {
     const plan = buildDuplicatePlan(SOURCE, "x", "me");
     const rome = plan.stops.find((s) => s.sourceId === "s1")!;
     expect(rome.data).toEqual({
       name: "Rome", country: "Italy", countryCode: null, region: null, lat: 41.9, lng: 12.5, placeId: null, timezone: "Europe/Rome",
       arriveDate: null, departDate: null, nights: 3, pinned: false,
-      sortOrder: 0, chapterSortOrder: 0, notes: "near station", localTravelMode: null,
+      sortOrder: 0, notes: "near station", localTravelMode: null,
       surprisePlannerId: null, surpriseForIds: null, surpriseRevealedAt: null,
     });
-    expect(rome.sourceChapterId).toBe("ch1");
     const flor = plan.stops.find((s) => s.sourceId === "s2")!;
     expect(flor.data.nights).toBe(2); // rough stop keeps its nights
   });

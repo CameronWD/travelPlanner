@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { MockDb } from "@/test/helpers/db-mock";
-import { trip, stop, transport, stay, item, cost, chapter } from "@/test/builders";
+import { trip, stop, transport, stay, item, cost } from "@/test/builders";
 import { hiddenVisibility, placeholderItem, MARKER_WHERE, SURPRISED_VIEW } from "@/test/helpers/surprise-visibility";
 
 vi.mock("@/lib/db", async () => {
   const { mockDb } = await import("@/test/helpers/db-mock");
-  return { db: mockDb(["stop", "transport", "accommodation", "item", "cost", "exchangeRate", "chapter"]) };
+  return { db: mockDb(["stop", "transport", "accommodation", "item", "cost", "exchangeRate"]) };
 });
 const { readTripShell, loadSurpriseVisibility, notFound } = vi.hoisted(() => ({
   readTripShell: vi.fn(),
@@ -25,21 +25,21 @@ import { db as realDb } from "@/lib/db";
 import { NO_SURPRISES } from "@/lib/surprise-visibility";
 import { readPlan, mergePlanItems, maskPlanStops, COST_SELECT } from "./plan-reads";
 
-const db = realDb as unknown as MockDb<"stop" | "transport" | "accommodation" | "item" | "cost" | "exchangeRate" | "chapter">;
+const db = realDb as unknown as MockDb<"stop" | "transport" | "accommodation" | "item" | "cost" | "exchangeRate" >;
 
 /** The shell row readTripShell hands back: a Trip plus the layout's members/stops. */
 function shell(o: Parameters<typeof trip>[0] = {}) {
   return { ...trip(o), members: [], stops: [] };
 }
 
-const PLAN_TABLES = ["stop", "transport", "accommodation", "item", "cost", "chapter"] as const;
+const PLAN_TABLES = ["stop", "transport", "accommodation", "item", "cost"] as const;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  for (const t of ["stop", "transport", "accommodation", "item", "cost", "exchangeRate", "chapter"] as const) {
+  for (const t of ["stop", "transport", "accommodation", "item", "cost", "exchangeRate"] as const) {
     db[t].findMany.mockResolvedValue([]);
   }
-  readTripShell.mockResolvedValue(shell({ chaptersEnabled: true }));
+  readTripShell.mockResolvedValue(shell());
   loadSurpriseVisibility.mockResolvedValue(NO_SURPRISES);
 });
 
@@ -53,7 +53,7 @@ describe("readPlan", () => {
     // resolves, they went out in one wave.
     let release!: () => void;
     const gate = new Promise<void>((r) => (release = r));
-    for (const t of ["stop", "transport", "accommodation", "item", "cost", "exchangeRate", "chapter"] as const) {
+    for (const t of ["stop", "transport", "accommodation", "item", "cost", "exchangeRate"] as const) {
       db[t].findMany.mockImplementation(async () => {
         await gate;
         return [];
@@ -67,7 +67,6 @@ describe("readPlan", () => {
       expect(db.item.findMany).toHaveBeenCalledTimes(2); // visible + budgetItems
       expect(db.cost.findMany).toHaveBeenCalledTimes(1);
       expect(db.exchangeRate.findMany).toHaveBeenCalledTimes(1);
-      expect(db.chapter.findMany).toHaveBeenCalledTimes(1);
     });
     release();
     await pending;
@@ -122,21 +121,6 @@ describe("readPlan", () => {
     expect(whereOf("item", 1)).not.toHaveProperty("AND");
     expect(whereOf("accommodation", 1)).not.toHaveProperty("AND");
     expect(rows.visibility.hiddenStopIds).toEqual(["stop-1"]);
-  });
-
-  it("chapters are [] when the Trip's chapters toggle is off and the chapter table is not read", async () => {
-    readTripShell.mockResolvedValue(shell({ chaptersEnabled: false }));
-    db.chapter.findMany.mockResolvedValue([chapter()]);
-    const rows = await readPlan("trip-1", "u1");
-    expect(rows.chapters).toEqual([]);
-    expect(db.chapter.findMany).not.toHaveBeenCalled();
-  });
-
-  it("chapters are read dated and rough when the toggle is on", async () => {
-    db.chapter.findMany.mockResolvedValue([chapter(), chapter({ id: "ch-2", startDate: null, endDate: null })]);
-    const rows = await readPlan("trip-1", "u1");
-    expect(rows.chapters).toHaveLength(2);
-    expect(whereOf("chapter")).toEqual({ tripId: "trip-1" });
   });
 
   it("costs are unfiltered and budgetItems/budgetAccommodations are the minimal unfiltered rows (with title/name for Cost labels)", async () => {

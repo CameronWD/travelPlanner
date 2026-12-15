@@ -7,7 +7,6 @@ const {
   stopFindManyMock,
   stopUpdateMock,
   tripUpdateMock,
-  chapterUpdateMock,
   geocodeMock,
 } = vi.hoisted(() => ({
   requireTripAccessMock: vi.fn(),
@@ -15,7 +14,6 @@ const {
   stopFindManyMock: vi.fn(),
   stopUpdateMock: vi.fn(),
   tripUpdateMock: vi.fn(),
-  chapterUpdateMock: vi.fn(),
   geocodeMock: vi.fn(),
 }));
 
@@ -31,7 +29,6 @@ vi.mock("@/lib/db", () => ({
   db: {
     trip: { findUnique: tripFindUniqueMock, update: tripUpdateMock },
     stop: { findMany: stopFindManyMock, update: stopUpdateMock },
-    chapter: { update: chapterUpdateMock },
   },
 }));
 // F4: the soft-end rule is tested on its own (lib/soft-end.test.ts) and
@@ -52,11 +49,10 @@ beforeEach(() => {
   geocodeMock.mockResolvedValue(null);
   stopUpdateMock.mockResolvedValue({});
   tripUpdateMock.mockResolvedValue({});
-  chapterUpdateMock.mockResolvedValue({});
 });
 
 const roughRow = (id: string, sortOrder: number, nights: number) => ({
-  id, sortOrder, chapterId: null, nights, pinned: false,
+  id, sortOrder, nights, pinned: false,
   arriveDate: null, departDate: null, timezone: null, name: `Stop ${id}`, country: null,
 });
 
@@ -85,7 +81,7 @@ describe("firmUpTrip", () => {
   it("does nothing (success) when there are no rough stops", async () => {
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: "2026-07-10" });
     stopFindManyMock.mockResolvedValue([
-      { id: "x", sortOrder: 0, chapterId: null, nights: null, pinned: false, arriveDate: "2026-07-02", departDate: "2026-07-05", timezone: "UTC", name: "X", country: null },
+      { id: "x", sortOrder: 0, nights: null, pinned: false, arriveDate: "2026-07-02", departDate: "2026-07-05", timezone: "UTC", name: "X", country: null },
     ]);
 
     const r = await firmUpTrip("trip-1");
@@ -102,22 +98,6 @@ describe("firmUpTrip", () => {
 
     expect(r.success).toBe(false);
     if (!r.success) expect(r.errors.anchorDate?.[0]).toMatch(/start date/i);
-  });
-
-  it("keeps the shared seam day on adjacent chapters", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: null });
-    stopFindManyMock.mockResolvedValue([
-      { id: "a", sortOrder: 0, chapterId: "chA", nights: 3, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "A", country: null },
-      { id: "b", sortOrder: 1, chapterId: "chB", nights: 2, pinned: false, arriveDate: null, departDate: null, timezone: null, name: "B", country: null },
-    ]);
-
-    const r = await firmUpTrip("trip-1");
-
-    expect(r.success).toBe(true);
-    // chA stop a = [07-01, 07-04]; chB stop b = [07-04, 07-06]. Both bands keep the seam day.
-    // Scoped to this trip and plan (ARCH-TEN-5) — never written by bare chapter id.
-    expect(chapterUpdateMock).toHaveBeenCalledWith({ where: { id: "chA", tripId: "trip-1" }, data: { startDate: "2026-07-01", endDate: "2026-07-04" } });
-    expect(chapterUpdateMock).toHaveBeenCalledWith({ where: { id: "chB", tripId: "trip-1" }, data: { startDate: "2026-07-04", endDate: "2026-07-06" } });
   });
 
   it("is access-checked before the write", async () => {

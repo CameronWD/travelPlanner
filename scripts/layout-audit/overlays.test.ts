@@ -32,10 +32,10 @@ describe("OVERLAYS", () => {
 
   it("has unique ids", () => expect(new Set(OVERLAYS.map((o) => o.id)).size).toBe(OVERLAYS.length));
   // A changed count is a prompt to re-read the list, not a contract.
-  it("covers the 61 recipes last walked against the app", () => expect(OVERLAYS).toHaveLength(61));
-  it("drops the recipes whose surface is gone: What-if plans (hidden) and the trips list's Trip actions", () => {
+  it("covers the 58 recipes last walked against the app", () => expect(OVERLAYS).toHaveLength(58));
+  it("drops the recipes whose surface is gone: What-if plans (hidden), Chapters and the trips list's Trip actions", () => {
     const ids = OVERLAYS.map((o) => o.id);
-    for (const gone of ["fork-switcher", "new-variant", "promote-fork", "trip-actions"]) expect(ids).not.toContain(gone);
+    for (const gone of ["fork-switcher", "new-variant", "promote-fork", "trip-actions", "chapters-menu", "chapter-add", "chapter-add-phone"]) expect(ids).not.toContain(gone);
   });
   it("only a step that says so may click inside an open dialog, and only on phones, where a sheet holds the next step", () => {
     const within = OVERLAYS.filter((o) => o.steps.some((s) => ("click" in s && s.click.within) || ("css" in s && s.within)));
@@ -50,7 +50,6 @@ describe("OVERLAYS", () => {
         "cost-add",
         "schedule-item-phone",
         "item-add-phone",
-        "chapter-add-phone",
         "to-pay-row-menu-phone",
         "wishlist-add-phone",
         "add-from-globe-phone",
@@ -133,7 +132,6 @@ describe("recipes that differ by form", () => {
     ["hop-mode", "hop-mode-phone"],
     ["stop-add", "stop-add-phone"],
     ["import-booking", "import-booking-phone"],
-    ["chapter-add", "chapter-add-phone"],
     ["wishlist-add", "wishlist-add-phone"],
     ["add-from-globe", "add-from-globe-phone"],
     ["checklist-edit", "checklist-edit-phone"],
@@ -172,7 +170,7 @@ describe("recipes repaired after batch 2 (unverified against the app)", () => {
     if (!("click" in step)) throw new Error(`${id} starts with no click`);
     return step.click;
   };
-  it.each(["stop-add-phone", "import-booking-phone", "chapter-add-phone"])("%s opens the phone Plan's Add to the plan sheet first", (id) =>
+  it.each(["stop-add-phone", "import-booking-phone"])("%s opens the phone Plan's Add to the plan sheet first", (id) =>
     expect(firstClick(id)).toEqual({ role: "button", name: "Add to the plan", exact: true }));
   it.each(["hop-mode", "hop-mode-phone"])("%s matches a pill whose name leads with its own text", (id) =>
     expect((parseName(firstClick(id).name, {}) as RegExp).test("8 min walk. How this hop is travelled: Automatic")).toBe(true));

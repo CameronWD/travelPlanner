@@ -85,7 +85,7 @@ export function travelPhaseHex(when: "past" | "now" | "upcoming", dark = false):
 
 /**
  * Polyline styles. Draw the casing first, then the line on top.
- * Chapter-coloured legs: { ...line, color: chapterColourSwatch(ch, dark) }. No chapter: paper line on ink casing.
+ * Default: paper line on ink casing.
  */
 export function routeStyles(dark: boolean) {
   const k = mapInk(dark);

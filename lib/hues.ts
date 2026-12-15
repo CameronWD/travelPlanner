@@ -1,7 +1,5 @@
 /**
- * The Playground categorical ramp. One ramp, two uses:
- *  - item categories (lib/categories.ts) — fixed mapping, 6 hues + stone
- *  - chapter colours (lib/chapter-colours.ts) — user picks any of the 8 hues
+ * The Playground categorical ramp. Item categories (lib/categories.ts) use a fixed mapping, 6 hues + stone.
  * Class strings are written out in full so Tailwind's scanner sees them (no `bg-hue-${x}`).
  * Hex values for the map live in lib/map/palette.ts.
  */
@@ -15,7 +13,7 @@ export interface HueClasses {
   dot: string;
   /** Hue as text or icon on paper/card. */
   text: string;
-  /** Large tinted areas (chapter band background, day header). */
+  /** Large tinted areas (day header). */
   soft: string;
   /**
    * Text colour for content that sits ON a `soft` tint — deliberately NOT
@@ -52,7 +50,3 @@ export const LEGACY_TO_HUE: Record<string, Hue> = {
   sky: "sky", amber: "sun", emerald: "leaf", violet: "lilac", rose: "pink",
   teal: "teal", orange: "coral", indigo: "indigo", stone: "stone",
 };
-
-export function hueClasses(hueOrLegacy: string): HueClasses {
-  return HUE_CLASSES[(LEGACY_TO_HUE[hueOrLegacy] ?? hueOrLegacy) as Hue] ?? HUE_CLASSES.stone;
-}

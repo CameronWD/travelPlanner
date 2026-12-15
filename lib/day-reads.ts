@@ -55,7 +55,7 @@ export const readDayContext = cache(async (tripId: string, viewerId: string | nu
     db.trip.findUnique({
       where: { id: tripId },
       select: {
-        name: true, startDate: true, endDate: true, homeCurrency: true, homeName: true, homeTimezone: true, chaptersEnabled: true, whatsAroundEnabled: true, roundTrip: true,
+        name: true, startDate: true, endDate: true, homeCurrency: true, homeName: true, homeTimezone: true, whatsAroundEnabled: true, roundTrip: true,
         homeLat: true, homeLng: true, homeAddressLat: true, homeAddressLng: true, drivingWindingFactor: true, drivingAvgSpeedKph: true,
       },
     }),
@@ -129,7 +129,7 @@ export async function readDayRows<X>(
     ? Promise.resolve(heavyDates(ctx)).then((dates) => readHeavyItemText(ctx, dates))
     : null;
 
-  const [stops, itemRows, heavy, transports, accommodations, wishlist, attachments, chapters, dayTitles, thingsToDo, extra] = await Promise.all([
+  const [stops, itemRows, heavy, transports, accommodations, wishlist, attachments, dayTitles, thingsToDo, extra] = await Promise.all([
     stopRows,
     datedItems,
     heavyText,
@@ -163,14 +163,6 @@ export async function readDayRows<X>(
       orderBy: { createdAt: "asc" },
       select: { id: true, filename: true, title: true, mime: true, size: true, url: true, uploadedById: true, createdAt: true, targetId: true },
     }),
-    // A Trip with Chapters off renders as if it had none — skip the query.
-    trip.chaptersEnabled
-      ? db.chapter.findMany({
-          where: { tripId },
-          orderBy: { startDate: "asc" },
-          select: { id: true, name: true, colour: true, startDate: true, endDate: true, sortOrder: true },
-        })
-      : Promise.resolve([]),
     // Day titles through the Stop (spec 2026-10-06 §B), so they join this wave.
     db.dayTitle.findMany({
       where: { stop: { tripId }, ...v.where.dayTitle },
@@ -211,7 +203,7 @@ export async function readDayRows<X>(
       // The String column holds a BOOKING_STATES value (every writer stores lib/booking-state.ts bookingStateWrite's result).
       transports: transports as DayRows["transports"],
       accommodations: accommodations as DayRows["accommodations"],
-      wishlist, attachments, chapters, dayTitles, thingsToDo,
+      wishlist, attachments, dayTitles, thingsToDo,
     },
     visibility: v,
     alongside: extra,

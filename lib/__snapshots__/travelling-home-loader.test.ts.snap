@@ -17,14 +17,6 @@ exports[`the travelling Home loader > loadTravellingHome keeps its whole model 1
       },
     ],
   },
-  "currentChapter": {
-    "colour": "sky",
-    "endDate": "2026-12-13",
-    "id": "c-alsace",
-    "name": "Alsace",
-    "sortOrder": 0,
-    "startDate": "2026-12-10",
-  },
   "dayMapModel": {
     "hops": [
       {
@@ -392,7 +384,6 @@ exports[`the travelling Home loader > loadTravellingHome keeps its whole model 1
   "endDate": "2026-12-20",
   "freeForm": false,
   "glance": {
-    "chapterCount": 1,
     "stops": [
       {
         "countryCode": "FR",
@@ -571,7 +562,6 @@ exports[`the travelling Home loader > loadTravellingHome keeps its whole model 1
   },
   "totalDays": 17,
   "trip": {
-    "chaptersEnabled": true,
     "drivingAvgSpeedKph": 80,
     "drivingWindingFactor": 1.5,
     "endDate": "2026-12-20",

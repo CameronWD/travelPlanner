@@ -151,7 +151,7 @@ describe("loadTripsPage", () => {
     const hero = trip({
       id: "eu", name: "Europe", startDate: "2026-12-04", endDate: "2027-01-08", createdAt: new Date("2026-01-01"),
       hardEndDate: null, homeCurrency: "EUR", drivingWindingFactor: 1.3, drivingAvgSpeedKph: 80, homeName: null,
-      homeAddressLat: null, homeAddressLng: null, homeCountryCode: null, homeTimezone: null, roundTrip: true, chaptersEnabled: false,
+      homeAddressLat: null, homeAddressLng: null, homeCountryCode: null, homeTimezone: null, roundTrip: true,
     });
     m.findMany.mockResolvedValue([{ role: "owner", trip: hero }]);
     m.findMany.mockClear();

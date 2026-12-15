@@ -6,8 +6,6 @@ import { scrollToId, ringId } from "@/lib/scroll-to";
 
 export interface PlanActions {
   addStop(): void;
-  newChapter(): void;
-  suggestChapters(): void;
 }
 
 export interface PlanBodyValue {
@@ -24,15 +22,10 @@ export interface PlanBodyValue {
   jumpTo(stopId: string): void;
   actions: PlanActions;
   registerActions(a: Partial<PlanActions>): () => void;
-  /** Suggest chapters is running; the Chapters menu closes on select, so its button carries the busy mark. */
-  suggestingChapters: boolean;
-  setSuggestingChapters(on: boolean): void;
 }
 
 const NOOP_ACTIONS: PlanActions = {
   addStop() {},
-  newChapter() {},
-  suggestChapters() {},
 };
 
 const INERT_VALUE: PlanBodyValue = {
@@ -46,8 +39,6 @@ const INERT_VALUE: PlanBodyValue = {
   jumpTo: () => {},
   actions: NOOP_ACTIONS,
   registerActions: () => () => {},
-  suggestingChapters: false,
-  setSuggestingChapters: () => {},
 };
 
 const PlanBodyContext = React.createContext<PlanBodyValue | null>(null);
@@ -73,7 +64,6 @@ export function PlanBody({
 }) {
   const [openIds, setOpenIds] = React.useState<string[]>(initialOpen);
   const [hashDay, setHashDay] = React.useState<string | null>(null);
-  const [suggestingChapters, setSuggestingChapters] = React.useState(false);
   const lastDayRef = React.useRef<string | null>(null);
   const claimedDayRef = React.useRef<string | null>(null);
   const registry = React.useRef<Partial<PlanActions>>({});
@@ -194,8 +184,6 @@ export function PlanBody({
   const actions = React.useMemo<PlanActions>(
     () => ({
       addStop: () => registry.current.addStop?.(),
-      newChapter: () => registry.current.newChapter?.(),
-      suggestChapters: () => registry.current.suggestChapters?.(),
     }),
     [],
   );
@@ -221,11 +209,9 @@ export function PlanBody({
       jumpTo,
       actions,
       registerActions,
-      suggestingChapters,
-      setSuggestingChapters,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- functions close over openIds/hashDay directly; re-memoised whenever either changes.
-    [today, todayStopId, hashDay, openIds, actions, suggestingChapters],
+    [today, todayStopId, hashDay, openIds, actions],
   );
 
   return <PlanBodyContext.Provider value={value}>{children}</PlanBodyContext.Provider>;
@@ -236,7 +222,7 @@ export function usePlanBody(): PlanBodyValue {
 }
 
 /**
- * Registers plan actions (addStop/newChapter/suggestChapters)
+ * Registers plan actions (addStop)
  * against the enclosing PlanBody so header buttons can reach whatever
  * ItineraryManager currently implements them. No dependency array: the
  * latest closures (fresh state, fresh callbacks) are re-registered on every

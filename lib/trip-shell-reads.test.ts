@@ -33,7 +33,7 @@ describe("trip-shell reads", () => {
   });
 
   it("is the Trip header too: the Home base, the dials and deletedAt (spec 2026-10-14 card A)", () => {
-    for (const key of ["hardEndDate", "homeName", "homeLat", "homeLng", "homeCountryCode", "homeTimezone", "roundTrip", "chaptersEnabled", "drivingWindingFactor", "drivingAvgSpeedKph", "deletedAt"]) {
+    for (const key of ["hardEndDate", "homeName", "homeLat", "homeLng", "homeCountryCode", "homeTimezone", "roundTrip", "drivingWindingFactor", "drivingAvgSpeedKph", "deletedAt"]) {
       expect(TRIP_SHELL_SELECT).toHaveProperty(key, true);
     }
     expect(readTripHeader).toBe(readTripShell);

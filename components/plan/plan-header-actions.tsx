@@ -1,10 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { BookOpen, Plus, Wand2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { TAB_BAR_MENU_COLLISION_PADDING } from "@/components/ui/tab-bar";
 import { BookingImportButton } from "@/components/booking-import/booking-import-sheet";
 import type { RouteMapStop } from "@/components/trip/route-map";
 import type { HomeMapPoint } from "@/lib/route-map";
@@ -15,40 +13,13 @@ import { usePlanBody } from "./plan-body";
 
 interface PlanExtrasProps {
   tripId: string;
-  chaptersEnabled: boolean;
   aiConfigured: boolean;
 }
 
-/** Chapters on/off lives in Settings (Task 21a), so this menu only exists while they're on. */
-function ChaptersMenu() {
-  const { actions, suggestingChapters } = usePlanBody();
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="md" loading={suggestingChapters}>
-          <BookOpen aria-hidden="true" />
-          Chapters
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" collisionPadding={TAB_BAR_MENU_COLLISION_PADDING}>
-        <DropdownMenuItem onSelect={actions.newChapter}>
-          <BookOpen className="size-4" aria-hidden="true" />
-          New Chapter
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={actions.suggestChapters}>
-          <Wand2 className="size-4" aria-hidden="true" />
-          Suggest from countries
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-/** PLAN.md §1.1 header pills: Chapters · Import a booking · the ink "Add a stop". */
-export function PlanHeaderActions({ tripId, chaptersEnabled, aiConfigured }: PlanExtrasProps) {
+/** PLAN.md §1.1 header pills: Import a booking · the ink "Add a stop". */
+export function PlanHeaderActions({ tripId, aiConfigured }: PlanExtrasProps) {
   return (
     <>
-      {chaptersEnabled && <ChaptersMenu />}
       {aiConfigured && <BookingImportButton tripId={tripId} />}
       <PlanAddStopButton />
     </>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { trip, stop, stay, item, cost, chapter, traveller, datedTripFixture } from "./index";
+import { trip, stop, stay, item, cost, traveller, datedTripFixture } from "./index";
 
 describe("row builders", () => {
   it("trip() is a dated Trip with a Home base and a timezone", () => {
@@ -28,7 +28,6 @@ describe("row builders", () => {
     expect(stay().checkIn).toBe("2026-11-01");
     expect(item().category).toBe("SIGHTSEEING");
     expect(cost().currency).toBe("EUR");
-    expect(chapter().colour).toBeTypeOf("string");
     expect(traveller().id).toBe("u1");
   });
 });

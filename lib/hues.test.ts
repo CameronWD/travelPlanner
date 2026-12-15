@@ -1,24 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { CHAPTER_COLOUR_VALUES, chapterColourMeta } from "@/lib/chapter-colours";
 import { CATEGORY_VALUES, categoryMeta } from "@/lib/categories";
-import { HUES, HUE_CLASSES, LEGACY_TO_HUE } from "@/lib/hues";
+import { HUES, HUE_CLASSES } from "@/lib/hues";
 
 describe("stored colour values never change", () => {
-  // chapter.colour is persisted as a String (prisma/schema.prisma). Renaming a
-  // value would orphan every existing row, and the fallback is silent.
-  it("keeps the eight chapter colour values the database already holds", () => {
-    expect([...CHAPTER_COLOUR_VALUES]).toEqual([
-      "sky", "amber", "emerald", "violet", "rose", "teal", "orange", "indigo",
-    ]);
-  });
-
-  it("resolves every stored chapter value to a real hue", () => {
-    for (const v of CHAPTER_COLOUR_VALUES) {
-      expect(LEGACY_TO_HUE[v], `no hue mapping for stored value "${v}"`).toBeDefined();
-      expect(chapterColourMeta(v).chipClass).toBeTruthy();
-    }
-  });
-
   it("keeps the eight category values the database already holds", () => {
     expect([...CATEGORY_VALUES]).toEqual([
       "SIGHTSEEING", "FOOD", "ACTIVITY", "NIGHTLIFE", "SHOPPING", "GETTING_AROUND", "PLACE", "OTHER",
@@ -66,10 +50,5 @@ describe("stored colour values never change", () => {
     for (const h of HUES) {
       expect(HUE_CLASSES[h].onSoft).toBe("text-foreground");
     }
-  });
-
-  it("falls back rather than throwing on an unknown stored value", () => {
-    expect(() => chapterColourMeta("chartreuse")).not.toThrow();
-    expect(chapterColourMeta("chartreuse").chipClass).toBeTruthy();
   });
 });

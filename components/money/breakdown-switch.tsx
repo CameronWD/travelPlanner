@@ -10,7 +10,7 @@ import { Segmented, SegmentedItem } from "@/components/ui/segmented";
 import type { BreakdownBy } from "@/lib/money/breakdown";
 import { DURATION } from "@/lib/motion";
 
-/** The Category · Place · Chapter · Day switch (MONEY.md §5): a segmented control from md, a phone select below it. */
+/** The Category · Place · Day switch (MONEY.md §5): a segmented control from md, a phone select below it. */
 export function BreakdownSwitch({
   value,
   options,

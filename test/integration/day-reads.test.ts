@@ -23,7 +23,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readDayRows (real Postgres)", 
     await db.trip.deleteMany({ where: { id: TRIP_ID } }); // cascades members, stops, items, stays, day titles
     await db.trip.create({
       data: {
-        id: TRIP_ID, name: "IT Day reads", homeCurrency: "AUD", createdById: PLANNER, chaptersEnabled: true,
+        id: TRIP_ID, name: "IT Day reads", homeCurrency: "AUD", createdById: PLANNER,
         startDate: "2027-06-01", endDate: "2027-06-07",
         members: { create: [{ userId: PLANNER, role: "owner" }, { userId: MEMBER, role: "member" }] },
       },

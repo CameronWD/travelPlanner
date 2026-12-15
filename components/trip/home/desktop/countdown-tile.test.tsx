@@ -155,17 +155,16 @@ describe("CountdownTile", () => {
     expect(screen.queryByRole("list", { name: "Trip at a glance" })).toBeNull();
   });
 
-  const FOUR_STATS = [
+  const THREE_STATS = [
     { label: "Nights", value: "35" },
     { label: "Stops", value: "11" },
     { label: "Countries", value: "3" },
-    { label: "Chapters", value: "4" },
   ];
 
   it("with a photo, the stats are a column between the number block and the polaroid, shown only from the tile width where they fit (Feedback cmunprdsr000004l6da68grrp)", () => {
-    renderTile({ cover: COVER, stats: FOUR_STATS });
+    renderTile({ cover: COVER, stats: THREE_STATS });
     const list = screen.getByRole("list", { name: "Trip at a glance" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3);
     expect(list.className).toContain("flex-col");
     expect(list.className).toContain("hidden");
     expect(list.className).toContain("@[52rem]:flex");
@@ -186,7 +185,7 @@ describe("CountdownTile", () => {
   });
 
   it("without a photo the stats stay a wrapping row under the chip, above the number", () => {
-    renderTile({ stats: FOUR_STATS });
+    renderTile({ stats: THREE_STATS });
     const list = screen.getByRole("list", { name: "Trip at a glance" });
     expect(list.className).toContain("flex-wrap");
     expect(list.className).not.toContain("flex-col");
@@ -198,7 +197,7 @@ describe("CountdownTile", () => {
   });
 
   it("a word countdown (rough month) with a photo keeps the same column rule — one threshold for everyone", () => {
-    renderTile({ cover: COVER, stats: FOUR_STATS, countdown: { kind: "rough-month", month: "September" } });
+    renderTile({ cover: COVER, stats: THREE_STATS, countdown: { kind: "rough-month", month: "September" } });
     const list = screen.getByRole("list", { name: "Trip at a glance" });
     expect(list.className).toContain("hidden");
     expect(list.className).toContain("@[52rem]:flex");
@@ -210,7 +209,7 @@ describe("CountdownTile", () => {
     ["without a photo", null],
     ["with a photo", COVER],
   ])("%s never shrinks below its content or hides what overflows, so the number is never clipped (spec 2026-12-02 D1)", (_, cover) => {
-    renderTile({ cover, countdown: { kind: "day", n: 6, of: 36 }, stats: FOUR_STATS });
+    renderTile({ cover, countdown: { kind: "day", n: 6, of: 36 }, stats: THREE_STATS });
     const tile = screen.getByRole("heading", { level: 2, name: "Countdown" }).parentElement as HTMLElement;
     for (const el of [tile, ...tile.querySelectorAll<HTMLElement>("*")]) {
       if (el.closest("[data-polaroid]")) continue;

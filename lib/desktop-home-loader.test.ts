@@ -8,7 +8,6 @@ const db = vi.hoisted(() => ({
   item: { findMany: vi.fn() },
   cost: { findMany: vi.fn() },
   exchangeRate: { findMany: vi.fn() },
-  chapter: { findMany: vi.fn(), count: vi.fn() },
   checklistItem: { count: vi.fn() },
 }));
 const loadSurpriseVisibility = vi.hoisted(() => vi.fn());
@@ -43,7 +42,6 @@ const TRIP: HomeTripInput = {
   homeCountryCode: "AU",
   homeTimezone: "Australia/Brisbane",
   roundTrip: true,
-  chaptersEnabled: false,
 };
 
 const stop = (id: string, name: string, arriveDate: string, departDate: string, sortOrder: number) => ({
@@ -137,23 +135,19 @@ describe("loadHomePlanningData", () => {
   });
 
   describe("while Travelling", () => {
-    const CHAPTERS_TRIP: HomeTripInput = { ...TRIP, chaptersEnabled: true };
-
     beforeEach(() => {
       loadTravelLookupFor.mockResolvedValue(new Map());
-      db.chapter.findMany.mockResolvedValue([]);
-      db.chapter.count.mockResolvedValue(2);
       db.item.findMany.mockResolvedValue([
         { id: "i-late", stopId: "s1", date: "2026-12-08", title: "Louvre", category: "SIGHTSEEING", bookingState: "TO_BOOK", bookBy: "2026-12-01", skipped: false, nothingToAttach: false, photoAttachmentId: null },
       ]);
     });
 
     it("Travelling: `stepsFor('travelling', …)` output, stillToBook, payments and confirmations equal the ungated load for the same fixture", async () => {
-      const ungated = await loadHomePlanningData("trip-1", "2026-12-05", "planning", CHAPTERS_TRIP, "u1");
-      const gated = await loadHomePlanningData("trip-1", "2026-12-05", "travelling", CHAPTERS_TRIP, "u1");
+      const ungated = await loadHomePlanningData("trip-1", "2026-12-05", "planning", TRIP, "u1");
+      const gated = await loadHomePlanningData("trip-1", "2026-12-05", "travelling", TRIP, "u1");
 
       expect(ungated.steps.map((s) => s.id)).toEqual(
-        expect.arrayContaining(["nudge-undated-chapters", "nudge-packing", "nudge-pretrip", "nudge-reveal-surprise-s1"]),
+        expect.arrayContaining(["nudge-packing", "nudge-pretrip", "nudge-reveal-surprise-s1"]),
       );
       const shown = async (planning: HomePlanningData) =>
         (await loadHomeNextSteps("trip-1", "2026-12-05", "travelling", "u1", { planning, reminders: [] })).all;
@@ -165,10 +159,8 @@ describe("loadHomePlanningData", () => {
     });
 
     it("Travelling reads no checklist counts", async () => {
-      await loadHomePlanningData("trip-1", "2026-12-05", "travelling", CHAPTERS_TRIP, "u1");
+      await loadHomePlanningData("trip-1", "2026-12-05", "travelling", TRIP, "u1");
       expect(db.checklistItem.count).not.toHaveBeenCalled();
-      expect(db.chapter.count).not.toHaveBeenCalled();
-      expect(db.chapter.findMany).toHaveBeenCalledTimes(1);
     });
   });
 });

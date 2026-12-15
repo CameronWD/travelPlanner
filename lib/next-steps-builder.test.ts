@@ -49,7 +49,7 @@ describe("buildTripNextSteps: the planning Flags (spec 2026-10-17 R7)", () => {
     tripBasePath: "/trips/t", phase: "planning" as const, tripStart: "2026-12-06", tripEnd: "2026-12-12", roundTrip: false, home: null,
     datedStops: [{ id: "nbg", name: "Nuremberg", arriveDate: "2026-12-06", departDate: "2026-12-12", timezone: "Europe/Berlin", sortOrder: 0, lat: null, lng: null }],
     roughStopCount: 0, allStops: [{ id: "nbg", name: "Nuremberg" }], transports: [], accommodations: [],
-    projectedEnd: null, hardEndDate: null, undatedChapterCount: 0, hasPackingList: true, hasPretripList: true, limit: Number.POSITIVE_INFINITY,
+    projectedEnd: null, hardEndDate: null, hasPackingList: true, hasPretripList: true, limit: Number.POSITIVE_INFINITY,
     markedFine: [], drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80,
   };
   const closedTue = { week: { tue: [] }, seasons: [], closed: [] };
@@ -73,7 +73,7 @@ describe("buildTripNextSteps: booking confirmations", () => {
     tripBasePath: "/trips/t", phase: "planning" as const, tripStart: "2026-12-06", tripEnd: "2026-12-12", roundTrip: false, home: null,
     datedStops: [{ id: "nbg", name: "Nuremberg", arriveDate: "2026-12-06", departDate: "2026-12-12", timezone: "Europe/Berlin", sortOrder: 0, lat: null, lng: null }],
     roughStopCount: 0, allStops: [{ id: "nbg", name: "Nuremberg" }], transports: [], accommodations: [], items: [],
-    projectedEnd: null, hardEndDate: null, undatedChapterCount: 0, hasPackingList: true, hasPretripList: true, limit: Number.POSITIVE_INFINITY,
+    projectedEnd: null, hardEndDate: null, hasPackingList: true, hasPretripList: true, limit: Number.POSITIVE_INFINITY,
     travel: new Map(), today: "2026-12-01", markedFine: [], drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80,
   };
 
@@ -93,7 +93,7 @@ describe("buildTripNextSteps: Marked fine (spec 2026-11-18 T5)", () => {
       { id: "a", stopId: "nbg", date: "2026-12-08", startTime: "10:00", endTime: "12:00", lat: 49.45, lng: 11.07 },
       { id: "b", stopId: "nbg", date: "2026-12-08", startTime: "12:20", endTime: "13:00", lat: 49.4581, lng: 11.07, sortOrder: 1 },
     ],
-    projectedEnd: null, hardEndDate: null, undatedChapterCount: 0, hasPackingList: true, hasPretripList: true, limit: Number.POSITIVE_INFINITY,
+    projectedEnd: null, hardEndDate: null, hasPackingList: true, hasPretripList: true, limit: Number.POSITIVE_INFINITY,
     travel: new Map(), today: "2026-12-01", markedFine: [], drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80,
   };
 
@@ -116,7 +116,7 @@ describe("buildTripNextSteps: a very short stay Marked fine", () => {
   const input = {
     tripBasePath: "/trips/t", phase: "planning" as const, tripStart: "2026-12-06", tripEnd: "2026-12-09", roundTrip: false, home: null,
     datedStops: stops, roughStopCount: 0, allStops: stops.map((s) => ({ id: s.id, name: s.name })), transports: [], accommodations: [], items: [],
-    projectedEnd: null, hardEndDate: null, undatedChapterCount: 0, hasPackingList: true, hasPretripList: true, limit: Number.POSITIVE_INFINITY,
+    projectedEnd: null, hardEndDate: null, hasPackingList: true, hasPretripList: true, limit: Number.POSITIVE_INFINITY,
     travel: new Map(), today: "2026-12-01", markedFine: [], drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80,
   };
   const home = (steps: ReturnType<typeof buildTripNextSteps>) =>
@@ -153,7 +153,7 @@ describe("buildTripNextSteps: a journey home or out in more than one leg", () =>
     home: { name: "Gold Coast", lat: null, lng: null, countryCode: "au" },
     datedStops: [{ id: "nbg", name: "Nuremberg", arriveDate: "2026-12-06", departDate: "2026-12-12", timezone: "Europe/Berlin", sortOrder: 0, lat: null, lng: null }],
     roughStopCount: 0, allStops: [{ id: "nbg", name: "Nuremberg" }], accommodations: [], items: [],
-    projectedEnd: null, hardEndDate: null, undatedChapterCount: 0, hasPackingList: true, hasPretripList: true, limit: Number.POSITIVE_INFINITY,
+    projectedEnd: null, hardEndDate: null, hasPackingList: true, hasPretripList: true, limit: Number.POSITIVE_INFINITY,
     travel: new Map(), today: "2026-12-01", markedFine: [], drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80,
   };
   const homeIds = ["missing-home-outbound", "missing-home-return", "nudge-add-outbound-flight", "nudge-add-return-flight"];

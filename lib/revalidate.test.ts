@@ -62,19 +62,19 @@ describe("revalidateTrip", () => {
  * loaders (readPlan, getDays, readTripShell, …). "" is Home.
  */
 const PAGE_READS: Record<TripPage, readonly string[]> = {
-  "": ["trip", "stop", "item", "transport", "accommodation", "cost", "exchangeRate", "chapter", "checklistItem", "reminder", "review", "finding", "hopMode", "flagDismissal", "snack", "snackVerdict"],
-  "/plan": ["stop", "item", "transport", "accommodation", "chapter", "cost", "exchangeRate", "attachment", "note", "dayTitle", "reminder", "tripMember"],
-  "/budget": ["stop", "item", "transport", "accommodation", "chapter", "cost", "exchangeRate"],
-  "/calendar": ["stop", "item", "transport", "accommodation", "chapter", "cost", "exchangeRate", "dayTitle"],
-  "/summary": ["stop", "item", "transport", "accommodation", "chapter", "cost", "exchangeRate", "trip", "hopMode", "flagDismissal"],
-  "/print": ["stop", "item", "transport", "accommodation", "chapter", "cost", "exchangeRate"],
-  "/day": ["accommodation", "attachment", "chapter", "cost", "dayTitle", "item", "journalEntry", "stop", "transport", "trip", "hopMode", "flagDismissal", "snack", "snackVerdict"],
+  "": ["trip", "stop", "item", "transport", "accommodation", "cost", "exchangeRate", "checklistItem", "reminder", "review", "finding", "hopMode", "flagDismissal", "snack", "snackVerdict"],
+  "/plan": ["stop", "item", "transport", "accommodation", "cost", "exchangeRate", "attachment", "note", "dayTitle", "reminder", "tripMember"],
+  "/budget": ["stop", "item", "transport", "accommodation", "cost", "exchangeRate"],
+  "/calendar": ["stop", "item", "transport", "accommodation", "cost", "exchangeRate", "dayTitle"],
+  "/summary": ["stop", "item", "transport", "accommodation", "cost", "exchangeRate", "trip", "hopMode", "flagDismissal"],
+  "/print": ["stop", "item", "transport", "accommodation", "cost", "exchangeRate"],
+  "/day": ["accommodation", "attachment", "cost", "dayTitle", "item", "journalEntry", "stop", "transport", "trip", "hopMode", "flagDismissal", "snack", "snackVerdict"],
   "/journal": ["journalEntry", "attachment", "trip", "tripMember"],
   "/checklists": ["checklistItem", "packingTemplate", "trip", "tripMember", "stop", "reminder"],
   "/wishlist": ["trip", "item", "cost", "note", "vote", "stop", "attachment", "tripMember"],
   "/files": ["attachment", "item", "stop", "transport", "accommodation", "snack"],
   "/snacks": ["snack", "snackVerdict", "attachment", "trip", "tripMember", "stop", "item", "accommodation"],
-  "/settings": ["trip", "tripMember", "invite", "shareLink", "calendarFeed", "digest", "chapter"],
+  "/settings": ["trip", "tripMember", "invite", "shareLink", "calendarFeed", "digest"],
   "/reviews": ["review", "finding", "tripMember"],
 };
 

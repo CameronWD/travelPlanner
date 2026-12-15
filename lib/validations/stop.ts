@@ -15,8 +15,6 @@ const roughStopSchema = z.object({
   region,
   placeId: placeId.optional(),
   nights: z.number().int().min(0, "Nights cannot be negative").max(366),
-  // null: explicitly no chapter (the insert path then skips inheriting the anchor's).
-  chapterId: z.string().nullable().optional(),
   lat: z.number().optional(),
   lng: z.number().optional(),
   notes: z.string().trim().optional(),

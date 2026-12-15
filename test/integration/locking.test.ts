@@ -29,7 +29,7 @@ vi.mock("@/lib/guards", () => ({
     const { notFound } = await import("next/navigation");
     const STOP_SELECT = {
       id: true, tripId: true, name: true, sortOrder: true,
-      arriveDate: true, departDate: true, nights: true, pinned: true, chapterId: true,
+      arriveDate: true, departDate: true, nights: true, pinned: true,
     };
     const row = kind === "stop" ? await db.stop.findUnique({ where: { id }, select: STOP_SELECT }) : null;
     if (!row) notFound();
@@ -74,7 +74,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("reorder locking (real Postgres
     for (let round = 0; round < 10; round++) {
       const reversed = (await db.stop.findMany({ where: { tripId: TRIP_ID }, orderBy: { sortOrder: "asc" } }))
         .reverse()
-        .map((s) => ({ id: s.id, chapterId: null }));
+        .map((s) => ({ id: s.id }));
       const results = await Promise.all([
         reorderStops(TRIP_ID, reversed),
         moveStop("it-stop-2", "up"),

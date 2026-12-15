@@ -69,18 +69,16 @@ describe("Where it goes (MONEY.md §5)", () => {
     await waitFor(() => expect(screen.queryByText("42%")).toBeNull());
   });
 
-  it("chapter rows use the ChapterChip; muted rows have no swatch", () => {
+  it("muted rows have no swatch", () => {
     render(
       <BreakdownCard
         {...base}
         by="place"
         rows={[
-          { key: "ch:c1", label: "Italy", hue: "coral", icon: null, chapterColour: "orange", pct: 60, costMinor: 60000, paidMinor: 0, muted: false, missingRate: false },
           { key: "rec:ungrouped", label: "Ungrouped", hue: null, icon: null, pct: 40, costMinor: 40000, paidMinor: 0, muted: true, missingRate: false },
         ]}
       />,
     );
-    expect(within(screen.getByRole("listitem", { name: "Italy" })).getByText("Italy")).toBeInTheDocument();
     const ungrouped = screen.getByRole("listitem", { name: "Ungrouped" });
     expect(within(ungrouped).queryByTestId("breakdown-swatch")).toBeNull();
     expect(within(ungrouped).getByText("Ungrouped")).toHaveClass("text-muted-foreground");

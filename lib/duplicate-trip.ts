@@ -4,7 +4,7 @@
  * rules from ADR-0018. No db, no id minting, no network — the server action
  * mints ids and remaps relationships from the `sourceId` keys.
  *
- * Rules: keep the skeleton (stops as rough, chapters as rough, items as
+ * Rules: keep the skeleton (stops as rough, items as
  * unscheduled wishlist, transport connections stripped, checklist text);
  * Opening hours kept; the Try list kept with every tick reset; reset every date (Booking state, book-by and Slot time
  * fall to the column defaults with the references and dates); drop accommodations, costs, FX rates, and all history
@@ -17,15 +17,6 @@ import { untickAll } from "@/lib/try-list";
 import { parseTryList, serializeTryList } from "@/lib/validations/try-list";
 import { defaultBookingState, transportBookingSubject } from "@/lib/booking-state";
 import type { BookingState } from "@/lib/enum-values";
-
-interface DuplicateSourceChapter {
-  id: string;
-  name: string;
-  colour: string;
-  startDate: string | null;
-  endDate: string | null;
-  sortOrder: number;
-}
 
 interface DuplicateSourceStop {
   id: string;
@@ -42,8 +33,6 @@ interface DuplicateSourceStop {
   nights: number | null;
   pinned: boolean;
   sortOrder: number;
-  chapterId: string | null;
-  chapterSortOrder: number;
   notes: string | null;
   localTravelMode?: string | null;
   surprisePlannerId?: string | null;
@@ -122,7 +111,6 @@ export interface DuplicateSource {
   homeCurrency: string;
   drivingWindingFactor: number;
   drivingAvgSpeedKph: number;
-  chapters: DuplicateSourceChapter[];
   stops: DuplicateSourceStop[];
   items: DuplicateSourceItem[];
   transports: DuplicateSourceTransport[];
@@ -131,13 +119,11 @@ export interface DuplicateSource {
 
 export interface DuplicatePlan {
   trip: { name: string; homeCurrency: string; drivingWindingFactor: number; drivingAvgSpeedKph: number };
-  chapters: Array<{ sourceId: string; data: { name: string; colour: string; startDate: null; endDate: null; sortOrder: number } }>;
   stops: Array<{
     sourceId: string;
-    sourceChapterId: string | null;
     data: {
       name: string; country: string | null; countryCode: string | null; region: string | null; lat: number | null; lng: number | null; placeId: string | null; timezone: string | null;
-      arriveDate: null; departDate: null; nights: number; pinned: false; sortOrder: number; chapterSortOrder: number; notes: string | null; localTravelMode: string | null;
+      arriveDate: null; departDate: null; nights: number; pinned: false; sortOrder: number; notes: string | null; localTravelMode: string | null;
       surprisePlannerId: string | null; surpriseForIds: string | null; surpriseRevealedAt: Date | null;
     };
   }>;
@@ -194,13 +180,8 @@ export function buildDuplicatePlan(source: DuplicateSource, newName: string, dup
       drivingWindingFactor: source.drivingWindingFactor,
       drivingAvgSpeedKph: source.drivingAvgSpeedKph,
     },
-    chapters: source.chapters.map((c) => ({
-      sourceId: c.id,
-      data: { name: c.name, colour: c.colour, startDate: null, endDate: null, sortOrder: c.sortOrder },
-    })),
     stops: source.stops.map((s) => ({
       sourceId: s.id,
-      sourceChapterId: s.chapterId,
       data: {
         name: s.name,
         country: s.country,
@@ -215,7 +196,6 @@ export function buildDuplicatePlan(source: DuplicateSource, newName: string, dup
         nights: s.nights ?? (s.arriveDate && s.departDate ? nightsBetween(s.arriveDate, s.departDate) : 1),
         pinned: false,
         sortOrder: s.sortOrder,
-        chapterSortOrder: s.chapterSortOrder,
         notes: s.notes,
         localTravelMode: s.localTravelMode ?? null,
         surprisePlannerId: s.surprisePlannerId ?? null,

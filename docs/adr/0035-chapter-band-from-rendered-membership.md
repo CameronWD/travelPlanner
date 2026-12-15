@@ -1,5 +1,7 @@
 # Chapter date band computed from the same membership used to render it
 
+> **Superseded by ADR 0085 (2026-12-14).** Chapters are removed.
+
 Amends ADR 0021 (self-healing chapter bands). Reconciles with ADR 0008/0009.
 
 ## Context

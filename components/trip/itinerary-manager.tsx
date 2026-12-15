@@ -4,7 +4,7 @@ import type { Route } from "next";
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createLazyDialog, usePreloadWhenIdle } from "@/components/ui/lazy-loader";
-import { Plus, CalendarClock, GripVertical, MapPin, Trash2 } from "lucide-react";
+import { Plus, CalendarClock, GripVertical, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toastRefused, toastRejected } from "@/components/ui/action-failure";
 import { cn } from "@/lib/cn";
@@ -16,16 +16,12 @@ import { StopRow } from "@/components/plan/stop-row";
 import { LegRow, LegPill } from "@/components/plan/leg-pill";
 import { HomeBaseBookend } from "@/components/plan/home-base-bookend";
 import { MobileStopRow } from "@/components/plan/mobile/mobile-stop-row";
-import { ChapterDivider } from "@/components/plan/chapter-divider";
 import { StopOpenBody, type ExtrasKind } from "@/components/plan/stop-open-body";
 import { buildStopActions } from "@/components/plan/stop-actions";
 import { isLoneOnDatedTrip } from "@/components/plan/lone-stop";
 import { setSurprise, revealSurprise } from "@/server/actions/surprise";
 import { stopSheetMeta } from "@/components/plan/mobile/stop-sheet-meta";
 import { IdeaSheet } from "@/components/plan/idea-sheet";
-import { DragSheetContent } from "@/components/plan/drag-sheet-content";
-import { Sheet, SheetTitle } from "@/components/ui/sheet";
-import { focusMain } from "@/components/ui/focus-fallback";
 import { stopHue } from "@/lib/stop-colours";
 import { usePlanBody, useRegisterPlanActions } from "@/components/plan/plan-body";
 import { canStepNights } from "@/lib/plan/can-step-nights";
@@ -35,7 +31,7 @@ import { changeLabels, isConnection, journeyHome, journeyOut } from "@/lib/conne
 import { journeyLegs, journeyShortfalls, readyGapLabel, type ReadyLeg, type ReadyLegDraft, type ReadyLegs } from "@/lib/home-journey";
 import { legLabel, missingLegLabel, legSlotKind } from "@/lib/plan/leg-label";
 import { daySlots, type DaySlot } from "@/lib/plan/day-density";
-import { planDateRange, stayStatus } from "@/lib/plan/plan-model";
+import { stayStatus } from "@/lib/plan/plan-model";
 import { AddStopSheet } from "@/components/plan/mobile/add-stop-sheet";
 import { PlanRiseIn, RISE_IN_WINDOW_MS } from "@/components/plan/plan-rise-in";
 import { ringId, scrollToId, whenScrollSettles } from "@/lib/scroll-to";
@@ -49,7 +45,6 @@ import { AccommodationRow } from "./accommodation-row";
 import type { ItemCardItem } from "./item-card";
 import type { ReminderItem } from "@/server/actions/reminders";
 import type { ReminderAbout } from "@/lib/reminder-about";
-import { ChapterFormDialog } from "./chapter-form-dialog";
 import { DateField } from "@/components/ui/date-field";
 import {
   Dialog,
@@ -62,18 +57,15 @@ import {
 } from "@/components/ui/dialog";
 import { LG_UP, useMediaQuery } from "@/components/ui/use-media-query";
 import { moveStop, toggleStopPin, makeStopRough } from "@/server/actions/stops";
-import { deleteChapter, suggestChaptersFromCountries } from "@/server/actions/chapters";
 import { scheduleItem } from "@/server/actions/items";
 import { useUndoableAction } from "@/components/ui/use-undoable-action";
 import { usePlanEditor } from "@/components/plan/use-plan-editor";
 import { touchedPlacements, type PlanRestore } from "@/components/plan/plan-editor-state";
-import { suggestResultToast } from "@/lib/suggest-toast";
 import { suggestNextStopDates, formatDayLabel, formatLongDate } from "@/lib/dates";
 import { deleteTransport, setTransportArrival } from "@/server/actions/transport";
 import { effectiveLocalMode } from "@/lib/travel-times/hops";
 import type { DriveTime } from "@/lib/travel-times/drive-fit";
 import { deleteAccommodation } from "@/server/actions/accommodation";
-import { groupStopsByChapter, sortGroupStops } from "@/lib/chapters";
 import { planBookendGaps } from "@/lib/leg-order";
 import type { BookingState, TransportMode } from "@/lib/enum-values";
 import { TRANSPORT_MODE_META } from "@/lib/transport";
@@ -95,9 +87,7 @@ import {
   closestCenter,
   useSensor,
   useSensors,
-  useDroppable,
   type DragEndEvent,
-  type DragOverEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
 import {
@@ -138,10 +128,6 @@ interface AccommodationCardAccommodationWithCosts
 }
 
 export interface ItineraryStop extends StopCardStop {
-  /** Explicit chapter membership (used while rough). */
-  chapterId: string | null;
-  /** Order within an explicit chapter. */
-  chapterSortOrder: number;
   accommodations: AccommodationCardAccommodationWithCosts[];
 }
 
@@ -176,23 +162,10 @@ export interface ItineraryTransport extends TransportDetails {
   driveTime?: DriveTime | null;
 }
 
-export interface ItineraryChapter {
-  id: string;
-  name: string;
-  colour: string;
-  /** Null for rough (date-less) chapters. */
-  startDate: string | null;
-  /** Null for rough (date-less) chapters. */
-  endDate: string | null;
-  sortOrder: number;
-}
-
 interface ItineraryManagerProps {
   tripId: string;
   initialStops: ItineraryStop[];
   initialTransports: ItineraryTransport[];
-  /** Chapters for this trip — drives grouping/seam rendering */
-  chapters?: ItineraryChapter[];
   /** Trip's home currency — passed to cost display */
   homeCurrency?: string;
   /** Trip date window — used to default + constrain stop date pickers */
@@ -254,12 +227,6 @@ interface ItineraryManagerProps {
   roundTrip?: boolean;
   readyLegs?: ReadyLegs;
   /**
-   * Whether chapters are opted in for this trip (spec 2026-08-24: chapters are
-   * off by default for new trips). Defaults `true` so existing callers/tests
-   * that don't pass it keep the pre-toggle behaviour.
-   */
-  chaptersEnabled?: boolean;
-  /**
    * Whether the current Traveller owns this trip (or is an ADMIN_EMAILS
    * operator — see ADR 0045). Deleting a Stop is whole-branch destruction
    * (ARCH-DAT-1b) and is owner-only; this drives whether the stop menu's delete
@@ -269,11 +236,6 @@ interface ItineraryManagerProps {
    */
   isOwner?: boolean;
 }
-
-/** Stable empty-array reference so the editor's rows don't churn identity on
- * every render while chapters are disabled or not passed (a fresh `[]` each
- * render would re-send the props to the plan editor every render). */
-const EMPTY_CHAPTERS: ItineraryChapter[] = [];
 
 // ---------------------------------------------------------------------------
 // dnd-kit sub-components
@@ -286,20 +248,18 @@ const EMPTY_CHAPTERS: ItineraryChapter[] = [];
  */
 function SortableStop({
   stop,
-  chapterId,
   rough,
   busy,
   children,
 }: {
   stop: ItineraryStop;
-  chapterId: string | null;
   rough: boolean;
   busy: boolean;
   children: (dragHandle: React.ReactNode) => React.ReactNode;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: stop.id,
-    data: { type: "stop", chapterId },
+    data: { type: "stop" },
   });
 
   const style: React.CSSProperties = {
@@ -341,18 +301,16 @@ function SortableStop({
  */
 function SortableMobileStop({
   stop,
-  chapterId,
   rough,
   children,
 }: {
   stop: ItineraryStop;
-  chapterId: string | null;
   rough: boolean;
   children: (dragProps?: React.HTMLAttributes<HTMLButtonElement>) => React.ReactNode;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: stop.id,
-    data: { type: "stop", chapterId },
+    data: { type: "stop" },
   });
 
   const style: React.CSSProperties = {
@@ -369,58 +327,6 @@ function SortableMobileStop({
     <div ref={setNodeRef} style={style}>
       {children(dragProps)}
     </div>
-  );
-}
-
-/**
- * Wraps a chapter divider in a dnd-kit sortable context.
- * Provides a grip handle to be rendered inside the divider.
- */
-function SortableChapterHeader({
-  chapterId,
-  children,
-}: {
-  chapterId: string;
-  children: (dragHandle: React.ReactNode, setNodeRef: (node: HTMLElement | null) => void, style: React.CSSProperties) => React.ReactNode;
-}) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: chapterId,
-    data: { type: "chapter" },
-  });
-
-  const style: React.CSSProperties = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-  };
-
-  const dragHandle = (
-    <button
-      type="button"
-      {...listeners}
-      {...attributes}
-      aria-label="Reorder chapter"
-      data-testid="drag-handle-chapter"
-      className="tap-target cursor-grab touch-none p-1 text-muted-foreground hover:text-foreground focus:outline-none"
-    >
-      <GripVertical className="size-4" aria-hidden="true" />
-    </button>
-  );
-
-  return <>{children(dragHandle, setNodeRef, style)}</>;
-}
-
-/**
- * An empty droppable container for rough chapters that have no stops.
- * Allows rough stops to be dragged into an empty rough chapter.
- */
-function EmptyRoughDroppable({ chapterId }: { chapterId: string }) {
-  const { setNodeRef, isOver } = useDroppable({ id: chapterId });
-  return (
-    <div
-      ref={setNodeRef}
-      className={`min-h-8 rounded-md transition-colors ${isOver ? "bg-muted" : ""}`}
-    />
   );
 }
 
@@ -486,7 +392,6 @@ export function ItineraryManager({
   tripId,
   initialStops,
   initialTransports,
-  chapters = EMPTY_CHAPTERS,
   homeCurrency,
   tripStartDate,
   tripEndDate,
@@ -512,38 +417,24 @@ export function ItineraryManager({
   homeTimezone,
   roundTrip,
   readyLegs,
-  chaptersEnabled = true,
   isOwner = true,
 }: ItineraryManagerProps) {
   usePreloadWhenIdle(LAZY_DIALOGS);
   const { confirm, dialog } = useConfirm();
   const { ask: askDeletePaid, dialog: deletePaidDialog } = useDeletePaid();
 
-  // Safety net: chapters are opt-in (spec 2026-08-24). Even if a caller passes
-  // a non-empty `chapters` prop alongside `chaptersEnabled={false}` (a stale
-  // prop combination), the disabled flag wins — no chapter bands render.
-  const effectiveChapters = chaptersEnabled ? chapters : EMPTY_CHAPTERS;
-
   // ── The Plan's rows (card 2.G, spec Q7) ──
   // usePlanEditor owns them: server props are adopted when idle, held while a
-  // write is pending, and compared by content; every drag, assign, nights and
+  // write is pending, and compared by content; every drag, nights and
   // date write settles or reverts through it.
   const serverRows = React.useMemo(
-    () => ({ stops: initialStops, chapters: effectiveChapters, transports: initialTransports }),
-    [initialStops, effectiveChapters, initialTransports],
+    () => ({ stops: initialStops, transports: initialTransports }),
+    [initialStops, initialTransports],
   );
   const editor = usePlanEditor({ tripId, rows: serverRows });
   const { rows, newStopIds } = editor.state;
   const editorDispatch = editor.dispatch;
-  // The drag-over preview (handleDragOver): the dragged Stop shown in the
-  // container it hovers. A display concern only — never the editor's rows,
-  // so it holds no props and is gone the moment the drag ends.
-  const [dragOver, setDragOver] = React.useState<{ stopId: string; chapterId: string | null } | null>(null);
-  const stops = React.useMemo(
-    () => (dragOver ? rows.stops.map((s) => (s.id === dragOver.stopId ? { ...s, chapterId: dragOver.chapterId } : s)) : rows.stops),
-    [rows.stops, dragOver],
-  );
-  const planChapters = rows.chapters;
+  const stops = rows.stops;
   // Transports deleted optimistically, hidden until the refresh drops them (or the delete fails).
   const [hiddenTransportIds, setHiddenTransportIds] = React.useState<ReadonlySet<string>>(() => new Set());
   const transports = React.useMemo(
@@ -640,28 +531,16 @@ export function ItineraryManager({
     React.useState<ReminderAbout | null>(null);
   const [addReminderDate, setAddReminderDate] = React.useState<string | undefined>(undefined);
 
-  // ── Chapter dialog state ──
-  const [chapterDialogOpen, setChapterDialogOpen] = React.useState(false);
-  const [chapterDialogDefaults, setChapterDialogDefaults] = React.useState<{
-    defaultStart?: string;
-    defaultEnd?: string;
-    originStopId?: string;
-  }>({});
-
   // ── Adjust-dates dialog state (ripple path for already-dated stops) ──
   const [adjustingStop, setAdjustingStop] = React.useState<StopCardStop | null>(
     null,
   );
 
-  // ── Assign-to-chapter dialog state ──
-  const [assigningStop, setAssigningStop] = React.useState<StopCardStop | null>(null);
-  const assignWide = useMediaQuery("(min-width: 768px)");
   // CONTEXT.md Surprise: the Stop whose "Surprise for…" picker is open.
   const [surpriseStopId, setSurpriseStopId] = React.useState<string | null>(null);
 
   // ── Pending mutations ──
   const [pendingId, setPendingId] = React.useState<string | null>(null);
-  const [, startSuggestTransition] = React.useTransition();
 
   // ── Open-body dialogs (PLAN.md §4) ──
   const [itemForm, setItemForm] = React.useState<
@@ -706,8 +585,8 @@ export function ItineraryManager({
   }
   // The plan being dragged, lifted into the DragOverlay (MOTION.md P6).
   const [activeDrag, setActiveDrag] = React.useState<{ type?: string; title?: string } | null>(null);
-  // P1's stagger is for the first paint only: a row that remounts later (a
-  // chapter move) must not rise in again.
+  // P1's stagger is for the first paint only: a row that remounts later
+  // must not rise in again.
   const [entered, setEntered] = React.useState(false);
   React.useEffect(() => {
     const t = window.setTimeout(() => setEntered(true), RISE_IN_WINDOW_MS);
@@ -920,11 +799,7 @@ export function ItineraryManager({
     if (!proceed) return;
 
     setPendingAccommodationStopId(stop.id);
-    // skipConfirm: the nudge above already asked for consent, so a second
-    // "Firm up this chapter's stops?" dialog would describe one step as two.
-    // handleFirmUp has no other caller relying on that second confirm firing
-    // for this call, so it's safe to bypass it here.
-    const dated = await handleFirmUp(stop.chapterId ?? null, { skipConfirm: true });
+    const dated = await busy("firm-up-leg", () => editor.firmUp({ trip: false }));
     if (!dated) {
       // Cancelled, or firmUpSegment didn't actually date this stop (e.g. no
       // anchor date) — don't leave a stale pending id watching stops
@@ -952,57 +827,6 @@ export function ItineraryManager({
     });
   }, [stops, pendingAccommodationStopId]);
 
-  // Firm up a whole leg — dates every rough stop in a chapter (id) or the
-  // ungrouped run (null). The core rough → scheduled transition. Returns
-  // whether the segment actually got dated, so callers (e.g. the
-  // accommodation nudge) know whether to keep waiting on the result.
-  // skipConfirm lets a caller that already obtained consent of its own
-  // (the accommodation nudge) bypass this function's own confirm dialog,
-  // so the flow reads as one step instead of two.
-  async function handleFirmUp(
-    chapterId: string | null,
-    options?: { skipConfirm?: boolean },
-  ): Promise<boolean> {
-    // Compute rough stop count and anchor for the confirm summary.
-    const chapterStops = chapterId
-      ? stops.filter((s) => s.chapterId === chapterId)
-      : stops.filter((s) => s.chapterId === null);
-    const roughCount = chapterStops.filter((s) => s.arriveDate === null).length;
-
-    // Anchor: the depart date of the last scheduled stop before this chapter's
-    // first stop in the global order, or tripStartDate, or a generic fallback.
-    const firstChapterStopIdx = stops.findIndex(
-      (s) => chapterId ? s.chapterId === chapterId : s.chapterId === null,
-    );
-    let anchorLabel = "the trip start";
-    if (firstChapterStopIdx > 0) {
-      const precedingDated = stops
-        .slice(0, firstChapterStopIdx)
-        .reverse()
-        .find((s) => s.departDate !== null);
-      if (precedingDated?.departDate) {
-        anchorLabel = formatLongDate(precedingDated.departDate);
-      } else if (tripStartDate) {
-        anchorLabel = formatLongDate(tripStartDate);
-      }
-    } else if (tripStartDate) {
-      anchorLabel = formatLongDate(tripStartDate);
-    }
-
-    const stopWord = roughCount === 1 ? "stop" : "stops";
-    if (!options?.skipConfirm) {
-      const confirmed = await confirm({
-        title: "Firm up this chapter’s stops?",
-        description: `This will date ${roughCount} rough ${stopWord} from ${anchorLabel}. You can make any stop rough again afterwards.`,
-        confirmLabel: "Firm up",
-        destructive: false,
-      });
-      if (!confirmed) return false;
-    }
-
-    return busy(`firm-up-${chapterId ?? "ungrouped"}`, () => editor.firmUp({ chapterId }));
-  }
-
   // Date every rough stop across the whole trip from the start date, in one action.
   async function handleFirmUpTrip() {
     const roughCount = stops.filter((s) => s.arriveDate === null).length;
@@ -1017,24 +841,7 @@ export function ItineraryManager({
     });
     if (!confirmed) return;
 
-    await busy("firm-up-trip", () => editor.firmUp({}));
-  }
-
-  // ── Chapter handlers ──
-  const deleteChapterAction = useUndoableAction({
-    persist: (chapterId: string) => deleteChapter(chapterId),
-    failure: "Couldn’t remove that chapter.",
-  });
-  async function handleDeleteChapter(chapterId: string) {
-    const chapter = planChapters.find((c) => c.id === chapterId);
-    const confirmed = await confirm({
-      title: `Remove “${chapter?.name ?? "this chapter"}”?`,
-      description: "The chapter will be removed. Any stops it contains will become ungrouped.",
-      confirmLabel: "Remove",
-      destructive: true,
-    });
-    if (!confirmed) return;
-    await busy(`delete-chapter-${chapterId}`, () => deleteChapterAction.run(chapterId));
+    await busy("firm-up-trip", () => editor.firmUp({ trip: true }));
   }
 
   // ── Transport handlers ──
@@ -1111,56 +918,6 @@ export function ItineraryManager({
     await busy(accId, () => deleteAccommodationAction.run({ accId, refunds }));
   }
 
-  // ── Chapter handler ──
-  function handleStartChapterHere(stop: StopCardStop) {
-    setChapterDialogDefaults({
-      defaultStart: stop.arriveDate ?? undefined,
-      defaultEnd: stop.departDate ?? undefined,
-      originStopId: stop.id,
-    });
-    setChapterDialogOpen(true);
-  }
-
-  // Assign a rough stop to a chapter (or null = Ungrouped) from the picker
-  // dialog: optimistic, reverted and toasted on a refusal or a rejection.
-  async function handleAssign(stopId: string, chapterId: string | null) {
-    setAssigningStop(null);
-    await editor.assign({ stopId, chapterId });
-  }
-
-  // Open the "+ New chapter" dialog with NO default dates (creates a rough chapter).
-  function handleNewChapter() {
-    setChapterDialogDefaults({});
-    setChapterDialogOpen(true);
-  }
-
-  // Suggest chapters from countries and toast the outcome.
-  // suggestChaptersFromCountries reads then writes with no lock, so a second
-  // call while one is in flight (the header and mobile menus share this)
-  // would duplicate dated chapters. A ref, not state: it must block a click
-  // landing before the next render.
-  const suggestingRef = React.useRef(false);
-  // `run` never rejects, so nothing thrown inside the transition can unmount
-  // the Plan page into plan/error.tsx for an action that changed nothing.
-  const suggestAction = useUndoableAction({
-    persist: (id: string) => suggestChaptersFromCountries(id),
-    done: (_id, result) => suggestResultToast(result),
-    failure: "Couldn't suggest chapters.",
-  });
-  function handleSuggestChapters() {
-    if (suggestingRef.current) return;
-    suggestingRef.current = true;
-    planBody.setSuggestingChapters(true);
-    startSuggestTransition(async () => {
-      try {
-        await suggestAction.run(tripId);
-      } finally {
-        suggestingRef.current = false;
-        planBody.setSuggestingChapters(false);
-      }
-    });
-  }
-
   // Schedule an idea onto a day, keeping any times it already carries.
   // Things-to-do can carry times (kept on unschedule "to make undo
   // lossless" — see unscheduleItem's doc comment in server/actions/items.ts).
@@ -1218,8 +975,6 @@ export function ItineraryManager({
 
   useRegisterPlanActions({
     addStop: () => setAddStopOpen(true),
-    newChapter: handleNewChapter,
-    suggestChapters: handleSuggestChapters,
   });
 
   // Save handler for the adjust-dates dialog (ripple path for dated stops).
@@ -1270,7 +1025,6 @@ export function ItineraryManager({
     lat: s.lat ?? null,
     lng: s.lng ?? null,
   }));
-  const hasChapters = planChapters.length > 0;
 
   // ── Home base bookends (see ADR 0032) ──
   // The Home base frames the plan: its card is pinned above the first stop
@@ -1301,10 +1055,7 @@ export function ItineraryManager({
   );
 
   const hasStops = stops.length > 0;
-  // Show the planning UI when there are stops OR chapters. A freshly created
-  // rough chapter must be visible (and able to accept rough stops) before any
-  // stop exists — otherwise it's saved but hidden behind the empty state.
-  const hasContent = hasStops || hasChapters;
+  const hasContent = hasStops;
 
   // Default a new stop to pick up where the last one departs (or trip start),
   // so the date picker opens in the trip's window rather than today.
@@ -1317,58 +1068,12 @@ export function ItineraryManager({
     tripEndDate,
   );
 
-  // ── Grouped rendering data ──
-  const groups = React.useMemo(
-    () => groupStopsByChapter(stops, planChapters),
-    [stops, planChapters],
-  );
-
   // ---------------------------------------------------------------------------
   // Drag handlers
   // ---------------------------------------------------------------------------
 
-  /**
-   * onDragOver: preview a stop drag across containers — the dragged stop shows
-   * in the hovered container. Display only (`dragOver`): the editor's rows
-   * are untouched until the drop.
-   */
-  function handleDragOver(event: DragOverEvent) {
-    const { active, over } = event;
-    if (!over) return;
-    if (active.data.current?.type !== "stop") return;
-
-    const activeId = active.id as string;
-    const overId = over.id as string;
-
-    // Over its own preview (closestCenter doesn't skip the active stop): the
-    // container shown is still right — no change, or the preview ping-pongs.
-    if (overId === activeId) return;
-
-    const activeStop = rows.stops.find((s) => s.id === activeId);
-    if (!activeStop) return;
-    // ADR 0038: a pinned scheduled stop's drag is blocked outright on drop —
-    // so no preview either, and a blocked drop never leaves the stop shown
-    // in a chapter it was only hovered over.
-    if (activeStop.arriveDate !== null && activeStop.pinned) return;
-
-    // The over element is either a stop (use its chapterId) or a droppable
-    // container id (the chapterId, or "ungrouped").
-    const overStop = rows.stops.find((s) => s.id === overId);
-    const targetChapterId: string | null = overStop ? overStop.chapterId : overId === "ungrouped" ? null : overId;
-
-    // A ROUGH stop can't move into a DATED chapter (the server rejects it too);
-    // a DATED stop CAN join a dated chapter (ADR 0021).
-    const targetChapter = targetChapterId ? planChapters.find((c) => c.id === targetChapterId) : null;
-    if (activeStop.arriveDate === null && targetChapter && targetChapter.startDate !== null) return;
-
-    const shown = stops.find((s) => s.id === activeId)?.chapterId ?? null;
-    if (shown === targetChapterId) return;
-    setDragOver(targetChapterId === activeStop.chapterId ? null : { stopId: activeId, chapterId: targetChapterId });
-  }
-
   function handleDragCancel() {
     setActiveDrag(null);
-    setDragOver(null);
   }
 
   /**
@@ -1376,7 +1081,6 @@ export function ItineraryManager({
    */
   async function handleDragEnd(event: DragEndEvent) {
     setActiveDrag(null);
-    setDragOver(null);
     const { active, over } = event;
     if (!over) return;
 
@@ -1386,29 +1090,12 @@ export function ItineraryManager({
       return;
     }
 
-    const activeType = active.data.current?.type as "stop" | "chapter" | undefined;
+    if (active.data.current?.type !== "stop") return;
     const activeId = active.id as string;
     const overId = over.id as string;
-
-    if (activeType === "stop") {
-      const activeStop = rows.stops.find((s) => s.id === activeId);
-      if (!activeStop) return;
-      await editor.reorder({
-        activeId,
-        overId,
-        // The drop container when `over` isn't another Stop (that Stop's own
-        // chapter wins). Dropped on its own preview: the container it was shown in
-        // (this closure's `dragOver` is the hover's, despite setDragOver(null) above).
-        chapterId: overId === activeId
-          ? (dragOver ? dragOver.chapterId : activeStop.chapterId)
-          : overId === "ungrouped" ? null : overId,
-        movedName: activeStop.name,
-      });
-    } else if (activeType === "chapter") {
-      const activeChapter = planChapters.find((c) => c.id === activeId);
-      if (!activeChapter) return;
-      await editor.reorderChapters({ activeId, overId, movedName: activeChapter.name });
-    }
+    const activeStop = rows.stops.find((s) => s.id === activeId);
+    if (!activeStop) return;
+    await editor.reorder({ activeId, overId, movedName: activeStop.name });
   }
 
   // ---------------------------------------------------------------------------
@@ -1533,7 +1220,6 @@ export function ItineraryManager({
         // One move at a time: overlapping moves that both failed would each restore what they saw.
         moveInFlight: moveStopAction.pending,
         isOwner,
-        chaptersEnabled,
         notesCount: notesByStopId && currentUserId ? (notesByStopId.get(stop.id)?.length ?? 0) : null,
         filesCount: attachmentsByStopId ? (attachmentsByStopId.get(stop.id)?.length ?? 0) : null,
         surprise: stop.surprise ?? null,
@@ -1549,8 +1235,6 @@ export function ItineraryManager({
         onMakeRough: () => handleMakeRough(stop.id),
         onMoveUp: () => handleMoveStop(stop.id, "up"),
         onMoveDown: () => handleMoveStop(stop.id, "down"),
-        onStartChapter: () => handleStartChapterHere(stop),
-        onAssignChapter: () => setAssigningStop(stop),
         onAddReminder: () => setAddReminderAbout({ stopId: stop.id }),
         onNotes: () => setExtras({ stopId: stop.id, kind: "notes" }),
         onFiles: () => setExtras({ stopId: stop.id, kind: "files" }),
@@ -1601,7 +1285,7 @@ export function ItineraryManager({
     return (
       <React.Fragment key={stop.id}>
         <PlanRiseIn index={entered ? undefined : globalIdx} className={cn(newStopIds.includes(stop.id) && "tp-rise-in")}>
-          <SortableStop stop={stop} chapterId={stop.chapterId} rough={rough} busy={thingsBusyStopId === stop.id}>
+          <SortableStop stop={stop} rough={rough} busy={thingsBusyStopId === stop.id}>
             {(dragHandle) => (
               <StopRow
                 stop={stop}
@@ -1686,47 +1370,9 @@ export function ItineraryManager({
     );
   }
 
-  function renderGroupStops(groupStops: ItineraryStop[]) {
-    const sorted = sortGroupStops(groupStops);
-    return (
-      <SortableContext items={sorted.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-        {sorted.map((stop) => renderDesktopStop(stop, stopIndex.get(stop.id) ?? 0))}
-      </SortableContext>
-    );
-  }
-
-  function chapterSummary(n: number, chapter: ItineraryChapter | null) {
-    const count = `${n} stop${n === 1 ? "" : "s"}`;
-    if (!chapter) return count;
-    return `${count} · ${chapter.startDate && chapter.endDate ? planDateRange(chapter.startDate, chapter.endDate) : "rough"}`;
-  }
-
-  function firmUpChapterButton(chapterId: string) {
-    return (
-      <Button
-        variant="outline"
-        size="sm"
-        className="tap-target"
-        loading={pendingId === `firm-up-${chapterId}`}
-        onClick={() => handleFirmUp(chapterId)}
-      >
-        Firm up
-      </Button>
-    );
-  }
-
   // ---------------------------------------------------------------------------
   // Main render
   // ---------------------------------------------------------------------------
-
-  // IDs of chapters that are RENDERED with a drag handle inside the chapter-level
-  // SortableContext. ADR 0021: both rough AND dated populated chapters are now
-  // draggable. Only populated (non-empty) chapters get a handle; empty chapters
-  // remain non-reorderable (they render in sortOrder, still droppable via
-  // EmptyRoughDroppable).
-  const populatedChapterIds = groups
-    .filter((g) => g.chapter !== null && g.stops.length > 0)
-    .map((g) => g.chapter!.id);
 
   const hasRoughStops = stops.some((s) => s.arriveDate === null);
   const stayStop = stayView ? (stops.find((s) => s.id === stayView.stopId) ?? null) : null;
@@ -1743,9 +1389,6 @@ export function ItineraryManager({
   const actionsStop = actionsStopId ? (stops.find((s) => s.id === actionsStopId) ?? null) : null;
   const surpriseStop = surpriseStopId ? (stops.find((s) => s.id === surpriseStopId) ?? null) : null;
   const openIdeaStop = openIdea ? (stops.find((s) => s.id === openIdea.stopId) ?? null) : null;
-  const emptyChapters = hasChapters
-    ? planChapters.filter((c) => !groups.some((g) => g.chapter?.id === c.id))
-    : [];
 
   // ---------------------------------------------------------------------------
   // Mobile list render helpers (PLAN.md §7.1; spec D7) — a mirror of the
@@ -1763,7 +1406,7 @@ export function ItineraryManager({
     return (
       <React.Fragment key={stop.id}>
         <PlanRiseIn index={entered ? undefined : globalIdx} className={cn(newStopIds.includes(stop.id) && "tp-rise-in")}>
-          <SortableMobileStop stop={stop} chapterId={stop.chapterId} rough={rough}>
+          <SortableMobileStop stop={stop} rough={rough}>
             {(dragProps) => (
               <MobileStopRow
                 stop={stop}
@@ -1783,15 +1426,6 @@ export function ItineraryManager({
     );
   }
 
-  function renderMobileGroupStops(groupStops: ItineraryStop[]) {
-    const sorted = sortGroupStops(groupStops);
-    return (
-      <SortableContext items={sorted.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-        {sorted.map((stop) => renderMobileStop(stop, stopIndex.get(stop.id) ?? 0))}
-      </SortableContext>
-    );
-  }
-
   function renderMobileList() {
     return (
       <div
@@ -1806,7 +1440,6 @@ export function ItineraryManager({
           sensors={sensors}
           collisionDetection={closestCenter}
           onDragCancel={handleDragCancel}
-          onDragOver={handleDragOver}
           onDragEnd={handleDragEnd}
         >
           {hasRoughStops && (
@@ -1853,49 +1486,9 @@ export function ItineraryManager({
 
           {headLegs.length > 0 && renderLegStack(headLegs, true)}
 
-          {!hasChapters ? (
-            <SortableContext items={stops.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-              {stops.map((stop, idx) => renderMobileStop(stop, idx))}
-            </SortableContext>
-          ) : (
-            <>
-              {groups.map((group, groupIdx) => {
-                const chapter = group.chapter;
-                const key = (chapter?.id ?? "ungrouped") + "-m-" + groupIdx;
-                if (!chapter) {
-                  return (
-                    <React.Fragment key={key}>
-                      <ChapterDivider name="Ungrouped" colour="stone" summary={chapterSummary(group.stops.length, null)} />
-                      {renderMobileGroupStops(group.stops)}
-                    </React.Fragment>
-                  );
-                }
-                const roughWithRoughStops =
-                  chapter.startDate === null && group.stops.some((s) => s.arriveDate === null);
-                return (
-                  <React.Fragment key={key}>
-                    <ChapterDivider
-                      name={chapter.name}
-                      colour={chapter.colour}
-                      summary={chapterSummary(group.stops.length, chapter)}
-                      actions={roughWithRoughStops ? firmUpChapterButton(chapter.id) : undefined}
-                    />
-                    {renderMobileGroupStops(group.stops)}
-                  </React.Fragment>
-                );
-              })}
-
-              {emptyChapters.map((chapter) => (
-                <ChapterDivider
-                  key={`m-empty-${chapter.id}`}
-                  name={chapter.name}
-                  colour={chapter.colour}
-                  summary="No stops yet"
-                  actions={!chapter.startDate ? firmUpChapterButton(chapter.id) : undefined}
-                />
-              ))}
-            </>
-          )}
+          <SortableContext items={stops.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+            {stops.map((stop, idx) => renderMobileStop(stop, idx))}
+          </SortableContext>
 
           {hasReturnBookend && lastStop && (
             <>
@@ -1939,7 +1532,6 @@ export function ItineraryManager({
                 collisionDetection={planCollisionDetection}
                 onDragStart={(e: DragStartEvent) => setActiveDrag((e.active.data.current as { type?: string; title?: string } | undefined) ?? null)}
                 onDragCancel={handleDragCancel}
-                onDragOver={handleDragOver}
                 onDragEnd={handleDragEnd}
               >
                 {/* MOTION.md P6: the dragged plan lifts, tilted, while its row stays as a dashed placeholder. */}
@@ -1994,81 +1586,9 @@ export function ItineraryManager({
                 {/* HEAD_SLOT legs: transports that belong before the first stop. */}
                 {headLegs.length > 0 && renderLegStack(headLegs)}
 
-                {!hasChapters ? (
-                  <SortableContext items={stops.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-                    {stops.map((stop, idx) => renderDesktopStop(stop, idx))}
-                  </SortableContext>
-                ) : (
-                  // ADR 0021: both rough and dated populated chapters are draggable;
-                  // empty chapters stay put and are droppable via EmptyRoughDroppable.
-                  <SortableContext items={populatedChapterIds} strategy={verticalListSortingStrategy}>
-                    {groups.map((group, groupIdx) => {
-                      const chapter = group.chapter;
-                      const key = (chapter?.id ?? "ungrouped") + "-" + groupIdx;
-                      if (!chapter) {
-                        return (
-                          <React.Fragment key={key}>
-                            <ChapterDivider name="Ungrouped" colour="stone" summary={chapterSummary(group.stops.length, null)} />
-                            {renderGroupStops(group.stops)}
-                          </React.Fragment>
-                        );
-                      }
-                      const roughWithRoughStops =
-                        chapter.startDate === null && group.stops.some((s) => s.arriveDate === null);
-                      return (
-                        <React.Fragment key={key}>
-                          <SortableChapterHeader chapterId={chapter.id}>
-                            {(dragHandle, setNodeRef, style) => (
-                              <div ref={setNodeRef} style={style}>
-                                <ChapterDivider
-                                  name={chapter.name}
-                                  colour={chapter.colour}
-                                  summary={chapterSummary(group.stops.length, chapter)}
-                                  dragHandle={dragHandle}
-                                  actions={roughWithRoughStops ? firmUpChapterButton(chapter.id) : undefined}
-                                />
-                              </div>
-                            )}
-                          </SortableChapterHeader>
-                          {renderGroupStops(group.stops)}
-                        </React.Fragment>
-                      );
-                    })}
-                  </SortableContext>
-                )}
-
-                {/* Empty chapters: groupStopsByChapter never emits a chapter with no
-                    stops, so a freshly created one renders here to stay visible and
-                    droppable into. */}
-                {emptyChapters.map((chapter) => (
-                  <React.Fragment key={`empty-${chapter.id}`}>
-                    <ChapterDivider
-                      name={chapter.name}
-                      colour={chapter.colour}
-                      summary="No stops yet"
-                      actions={
-                        <>
-                          {!chapter.startDate && firmUpChapterButton(chapter.id)}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="tap-target size-8 p-0 text-muted-foreground hover:text-destructive"
-                            aria-label={`Remove ${chapter.name} chapter`}
-                            loading={pendingId === `delete-chapter-${chapter.id}`}
-                            onClick={() => handleDeleteChapter(chapter.id)}
-                          >
-                            <Trash2 className="size-3.5" aria-hidden="true" />
-                          </Button>
-                        </>
-                      }
-                    />
-                    {!chapter.startDate && (
-                      <SortableContext items={[]} strategy={verticalListSortingStrategy}>
-                        <EmptyRoughDroppable chapterId={chapter.id} />
-                      </SortableContext>
-                    )}
-                  </React.Fragment>
-                ))}
+                <SortableContext items={stops.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+                  {stops.map((stop, idx) => renderDesktopStop(stop, idx))}
+                </SortableContext>
 
                 {/* Home base return bookend (round trips only) */}
                 {hasReturnBookend && lastStop && (
@@ -2125,7 +1645,6 @@ export function ItineraryManager({
         tripId={tripId}
         stops={stops}
         hardEndDate={hardEndDate ?? null}
-        chapters={planChapters}
         tripStartDate={tripStartDate}
         tripEndDate={tripEndDate}
         defaultRange={suggestedStopDates}
@@ -2142,7 +1661,6 @@ export function ItineraryManager({
           }}
           tripStartDate={tripStartDate}
           tripEndDate={tripEndDate}
-          chapters={effectiveChapters.map((c) => ({ id: c.id, name: c.name }))}
           attachments={attachmentsByStopId?.get(editingStop.id) ?? []}
           loneOnDatedTrip={isLoneOnDatedTrip(stops.length, tripStartDate, tripEndDate)}
           inferredLocalMode={effectiveLocalMode({ id: editingStop.id, localTravelMode: null }, transports)}
@@ -2413,16 +1931,6 @@ export function ItineraryManager({
         />
       )}
 
-      {/* Chapter dialog — "Start a chapter here" (dated) or "+ New chapter" (rough) */}
-      <ChapterFormDialog
-        tripId={tripId}
-        open={chapterDialogOpen}
-        onOpenChange={setChapterDialogOpen}
-        defaultStart={chapterDialogDefaults.defaultStart}
-        defaultEnd={chapterDialogDefaults.defaultEnd}
-        originStopId={chapterDialogDefaults.originStopId}
-      />
-
       {/* Adjust dates (ripple path for already-dated stops) */}
       {adjustingStop && (
         <AdjustDatesDialog
@@ -2433,53 +1941,6 @@ export function ItineraryManager({
           onCancel={() => setAdjustingStop(null)}
           onSave={(dates) => handleSaveAdjustDates(adjustingStop.id, dates)}
         />
-      )}
-
-      {/* Assign stop to chapter picker */}
-      {assigningStop && (
-        assignWide === false ? (
-          <Sheet open onOpenChange={(o) => !o && setAssigningStop(null)}>
-            <DragSheetContent
-              compact
-              hideCloseIcon
-              aria-describedby={undefined}
-              onDismiss={() => setAssigningStop(null)}
-              onCloseAutoFocus={(e) => {
-                e.preventDefault();
-                focusMain();
-              }}
-            >
-              <SheetTitle className="font-display text-page leading-none">Assign “{assigningStop.name}” to a Chapter</SheetTitle>
-              <div className="flex flex-col gap-2">
-                {planChapters.map((c) => (
-                  <Button key={c.id} variant="ghost" className="min-h-11 justify-start"
-                    onClick={() => handleAssign(assigningStop.id, c.id)}>{c.name}</Button>
-                ))}
-                <Button variant="ghost" className="min-h-11 justify-start text-muted-foreground"
-                  onClick={() => handleAssign(assigningStop.id, null)}>Remove from chapter</Button>
-              </div>
-            </DragSheetContent>
-          </Sheet>
-        ) : (
-          <Dialog open onOpenChange={(o) => !o && setAssigningStop(null)}>
-            <DialogContent
-              onCloseAutoFocus={(e) => {
-                e.preventDefault();
-                focusMain();
-              }}
-            >
-              <DialogHeader><DialogTitle>Assign “{assigningStop.name}” to a Chapter</DialogTitle></DialogHeader>
-              <div className="flex flex-col gap-2">
-                {planChapters.map((c) => (
-                  <Button key={c.id} variant="ghost" className="justify-start"
-                    onClick={() => handleAssign(assigningStop.id, c.id)}>{c.name}</Button>
-                ))}
-                <Button variant="ghost" className="justify-start text-muted-foreground"
-                  onClick={() => handleAssign(assigningStop.id, null)}>Remove from chapter</Button>
-              </div>
-            </DialogContent>
-          </Dialog>
-        )
       )}
 
       {/* CONTEXT.md Surprise: "Surprise for…", who the Stop is a surprise for */}

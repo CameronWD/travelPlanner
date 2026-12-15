@@ -1,5 +1,7 @@
 # Auto-suggester keys off derived countryCode and proposes rough chapters
 
+> **Superseded by ADR 0085 (2026-12-14).** Chapters are removed.
+
 Amends ADR 0034 (combined chapters for interleaved routes) and ADR 0009 (rough Stops
 and rough Chapters).
 

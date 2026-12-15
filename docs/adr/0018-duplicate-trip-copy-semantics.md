@@ -1,5 +1,7 @@
 # Duplicate Trip: copy the skeleton, reset dates, copy co-travellers — superseded in part, see the 2026-09-23 amendment
 
+> Since ADR 0085 (2026-12-14) there are no Chapters to copy.
+
 When a Traveller **Duplicates** a Trip we copy the reusable *structure* — Stops (carried as **rough**), Chapters, Wishlist/Items (as unscheduled), Checklist item text, and Transport **connections stripped of times/reference/cost** — and **reset every date**, while deliberately **dropping** all booking-and-money detail (Accommodations, all Costs/Other costs, Exchange rates) and all trip-specific history (Notes, Votes, Attachments, Reminders, Journal, Activity, Share link, Calendar feed, cover image). The new Trip is fully independent of its source.
 
 ## Why this shape

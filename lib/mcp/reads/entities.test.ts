@@ -14,7 +14,6 @@ const m = vi.hoisted(() => ({
   stopFindMany: vi.fn(),
   stopFindFirst: vi.fn(),
   accommodationFindFirst: vi.fn(),
-  chapterFindUnique: vi.fn(),
   itemFindMany: vi.fn(),
   loadDayTitles: vi.fn(),
 }));
@@ -34,7 +33,6 @@ vi.mock("@/lib/db", () => ({
     trip: { findUnique: m.tripFindUnique },
     stop: { findMany: m.stopFindMany, findFirst: m.stopFindFirst },
     accommodation: { findFirst: m.accommodationFindFirst },
-    chapter: { findUnique: m.chapterFindUnique },
   },
 }));
 vi.mock("@/lib/surprise-visibility", async (importOriginal) => {
@@ -44,7 +42,7 @@ vi.mock("@/lib/surprise-visibility", async (importOriginal) => {
 
 import { NO_SURPRISES } from "@/lib/surprise-visibility";
 import {
-  loadAccommodationForMcp, loadChapterForMcp, loadItemForMcp, loadStopForMcp, loadTransportForMcp, loadTripSummaryForMcp, readMcpStops,
+  loadAccommodationForMcp, loadItemForMcp, loadStopForMcp, loadTransportForMcp, loadTripSummaryForMcp, readMcpStops,
 } from "./entities";
 
 const nf = () => Object.assign(new Error("nf"), { digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
@@ -175,13 +173,7 @@ describe("loadAccommodationForMcp", () => {
   });
 });
 
-describe("loadChapterForMcp / loadTripSummaryForMcp", () => {
-  it("reads one Chapter in get_trip_plan's chapters shape", async () => {
-    m.chapterFindUnique.mockResolvedValue({ id: "ch1", name: "Portugal", startDate: null, endDate: null });
-    expect(await loadChapterForMcp("ch1")).toEqual({ id: "ch1", name: "Portugal", startDate: null, endDate: null });
-    expect(m.requireRowAccess).toHaveBeenCalledWith("chapter", "ch1");
-  });
-
+describe("loadTripSummaryForMcp", () => {
   it("reads the Trip as get_trip_plan's trip, with the Trip's own files", async () => {
     m.tripFindUnique.mockResolvedValue({
       name: "Europe", startDate: "2027-06-01", endDate: "2027-06-07", hardEndDate: null, homeCurrency: "AUD",
@@ -201,7 +193,7 @@ describe("loadChapterForMcp / loadTripSummaryForMcp", () => {
 describe("readMcpStops / loadStopForMcp", () => {
   const porto = {
     id: "s1", name: "Porto", countryCode: "pt", timezone: "Europe/Lisbon", arriveDate: "2027-06-01", departDate: "2027-06-04",
-    nights: null, pinned: false, chapterId: null, notes: "Port lodges", sortOrder: 0, localTravelMode: null,
+    nights: null, pinned: false, notes: "Port lodges", sortOrder: 0, localTravelMode: null,
     accommodations: [{ id: "a1", name: "Casa", address: null, checkIn: "2027-06-01", checkOut: "2027-06-04", confirmation: null, notes: null }],
   };
   beforeEach(() => {

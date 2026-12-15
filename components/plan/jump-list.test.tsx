@@ -7,17 +7,15 @@ import { JumpList, activeStopId, type JumpListStop } from "./jump-list";
 import { PlanBody, useRegisterPlanActions } from "./plan-body";
 
 const STOPS: JumpListStop[] = [
-  { id: "s1", name: "Rome", colourHue: "sky", dateLabel: "10–13 Dec", chapterId: "italy", rough: false },
-  { id: "s2", name: "Florence", colourHue: "sun", dateLabel: "13–15 Dec", chapterId: "italy", rough: false },
-  { id: "s3", name: "Somewhere rough", colourHue: "leaf", dateLabel: "~3 nights", chapterId: null, rough: true },
+  { id: "s1", name: "Rome", colourHue: "sky", dateLabel: "10–13 Dec", rough: false },
+  { id: "s2", name: "Florence", colourHue: "sun", dateLabel: "13–15 Dec", rough: false },
+  { id: "s3", name: "Somewhere rough", colourHue: "leaf", dateLabel: "~3 nights", rough: true },
 ];
-
-const CHAPTERS = [{ id: "italy", name: "Italy" }];
 
 function renderJumpList(overrides: Partial<ComponentProps<typeof JumpList>> = {}) {
   return render(
     <PlanBody initialOpen={[]} today="2030-01-01">
-      <JumpList stops={STOPS} chapters={CHAPTERS} homeBase={{ name: "Sydney", roundTrip: true }} {...overrides} />
+      <JumpList stops={STOPS} homeBase={{ name: "Sydney", roundTrip: true }} {...overrides} />
     </PlanBody>,
   );
 }
@@ -50,17 +48,11 @@ describe("JumpList", () => {
     expect(dot.className).toMatch(/border-dashed/);
   });
 
-  it("renders Chapter headings in order", () => {
+  it("renders the Stops in plan order with no headings", () => {
     renderJumpList();
     const nav = screen.getByRole("navigation", { name: "Jump to" });
-    expect(within(nav).getByText("Italy")).toBeInTheDocument();
     const text = nav.textContent ?? "";
-    expect(text.indexOf("Italy")).toBeLessThan(text.indexOf("Rome"));
-  });
-
-  it("renders a flat list with no headings when chapters is null", () => {
-    renderJumpList({ chapters: null });
-    const nav = screen.getByRole("navigation", { name: "Jump to" });
+    expect(text.indexOf("Rome")).toBeLessThan(text.indexOf("Florence"));
     expect(within(nav).queryByText("Italy")).toBeNull();
   });
 
@@ -186,7 +178,7 @@ describe("JumpList", () => {
     render(
       <PlanBody initialOpen={[]} today="2030-01-01">
         <Registrar onAdd={onAdd} />
-        <JumpList stops={STOPS} chapters={CHAPTERS} homeBase={{ name: "Sydney", roundTrip: true }} />
+        <JumpList stops={STOPS} homeBase={{ name: "Sydney", roundTrip: true }} />
       </PlanBody>,
     );
     await user.click(screen.getByRole("button", { name: "Add a stop" }));

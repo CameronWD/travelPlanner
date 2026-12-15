@@ -23,7 +23,7 @@ import type { TryList } from "@/lib/try-list";
 /**
  * The Plan reader (spec 2026-10-14 card A, Q2): everything a page needs to
  * render one Plan (CONTEXT.md **Plan**: Stops, Transport, Accommodation,
- * scheduled Items, Chapters, Costs), read once per request, plan-aware, with
+ * scheduled Items, Costs), read once per request, plan-aware, with
  * the viewer's Surprises applied (ADR 0072). The viewer is a required
  * argument, so a Plan reader cannot forget it.
  *
@@ -52,8 +52,6 @@ const PLAN_STOP_SELECT = {
   pinned: true,
   sortOrder: true,
   notes: true,
-  chapterId: true,
-  chapterSortOrder: true,
 } as const;
 
 const PLAN_TRANSPORT_SELECT = {
@@ -173,8 +171,6 @@ export const COST_SELECT = {
   createdAt: true,
 } as const;
 
-const PLAN_CHAPTER_SELECT = { id: true, name: true, colour: true, startDate: true, endDate: true, sortOrder: true } as const;
-
 const EXCHANGE_RATE_SELECT = { base: true, quote: true, rate: true, manual: true, fetchedAt: true } as const;
 // `title`/`name` ride along for the Budget page's Cost owner labels: a Cost on a
 // Wishlist idea (no Stop, no date) or a hidden owner is not in `items` /
@@ -201,7 +197,6 @@ type PlanItemRow = (
   surprise: SurpriseView | null;
 };
 type PlanCostRow = Prisma.CostGetPayload<{ select: typeof COST_SELECT }>;
-type PlanChapterRow = Prisma.ChapterGetPayload<{ select: typeof PLAN_CHAPTER_SELECT }>;
 
 export type PlanRows = {
   /** The cached Trip shell; its `stops` are the dated Stops only — use `stops` below for every Stop of the Plan. */
@@ -220,8 +215,6 @@ export type PlanRows = {
    */
   costs: PlanCostRow[];
   exchangeRates: Prisma.ExchangeRateGetPayload<{ select: typeof EXCHANGE_RATE_SELECT }>[];
-  /** [] when the Trip's chapters toggle is off (a disabled Trip renders flat). Dated and rough. */
-  chapters: PlanChapterRow[];
   /**
    * Unfiltered, minimal rows for buildBudget's byStop/byDay placement and the
    * Cost owner-label map (`title`/`name`). Never rendered as rows; a label is
@@ -253,7 +246,7 @@ export const readPlan: (tripId: string, viewer: PlanViewer) => Promise<PlanRows>
     if (!trip || trip.deletedAt) notFound();
 
     const scope = { tripId };
-    const [stopRows, transports, accommodations, itemRows, costs, exchangeRates, chapters, budgetItems, budgetAccommodations] =
+    const [stopRows, transports, accommodations, itemRows, costs, exchangeRates, budgetItems, budgetAccommodations] =
       await Promise.all([
         db.stop.findMany({ where: scope, orderBy: { sortOrder: "asc" }, select: PLAN_STOP_SELECT }),
         db.transport.findMany({ where: scope, orderBy: { sortOrder: "asc" }, select: PLAN_TRANSPORT_SELECT }),
@@ -274,14 +267,6 @@ export const readPlan: (tripId: string, viewer: PlanViewer) => Promise<PlanRows>
         db.cost.findMany({ where: scope, orderBy: { createdAt: "asc" }, select: COST_SELECT }),
         // Exchange rates are trip-wide, not plan-scoped (CONTEXT.md).
         db.exchangeRate.findMany({ where: { tripId }, select: EXCHANGE_RATE_SELECT }),
-        // A disabled Trip renders as if it had no chapters — skip the read.
-        trip.chaptersEnabled
-          ? db.chapter.findMany({
-              where: scope,
-              orderBy: [{ startDate: "asc" }, { sortOrder: "asc" }],
-              select: PLAN_CHAPTER_SELECT,
-            })
-          : Promise.resolve([]),
         // Unfiltered, minimal: buildBudget places a cost by its owner's real
         // stop/date, so a hidden owner's row has to be here. Never rendered
         // as a row (title/name only label a Cost line).
@@ -303,7 +288,6 @@ export const readPlan: (tripId: string, viewer: PlanViewer) => Promise<PlanRows>
       ),
       costs,
       exchangeRates,
-      chapters,
       budgetItems,
       budgetAccommodations,
     };

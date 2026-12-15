@@ -8,7 +8,7 @@
  *
  * Round trip from the Gold Coast (AUD): a Bali overnight, then Munich →
  * Strasbourg → Frankfurt → Paris → London → Aghalee → Dublin → Como → Milan →
- * Rome, home via Doha. Chapters are off.
+ * Rome, home via Doha.
  *
  * TRANSPORT TIMES ARE TRUE UTC INSTANTS — not wall-clock text with a `Z` glued
  * on. This is the app's own semantic: the write path converts a typed wall time
@@ -123,7 +123,6 @@ export function buildChristmasEurope2026(): DemoTrip {
     homeCurrency: "AUD",
     home: { name: "Gold Coast", lat: -28.0023731, lng: 153.4145987, countryCode: "au", timezone: "Australia/Brisbane" },
     roundTrip: true,
-    chapters: [],
     stops: STOPS,
     transports: TRANSPORTS,
     accommodations: ACCOMMODATIONS,
@@ -181,7 +180,7 @@ export function summariseRealTrip(trip: DemoTrip): string {
   const rateCount = trip.exchangeRates?.length ?? 0;
 
   lines.push(`${trip.name}  ${trip.startDate} → ${trip.endDate}  (${trip.homeCurrency})`);
-  lines.push(`home base: ${trip.home?.name ?? "none"} · round trip: ${trip.roundTrip ?? true} · chapters: ${trip.chapters.length}`);
+  lines.push(`home base: ${trip.home?.name ?? "none"} · round trip: ${trip.roundTrip ?? true}`);
   lines.push("");
   lines.push(
     `${trip.stops.length} stops, ${trip.accommodations.length} accommodations, ${trip.transports.length} transports, ` +

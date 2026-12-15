@@ -19,14 +19,11 @@ import { toast } from "@/components/ui/use-toast";
 import { toastRejected } from "@/components/ui/action-failure";
 import { useUndoableAction, type UndoableSuccess } from "@/components/ui/use-undoable-action";
 import { reorderStops, restoreStops, setStopNights, setStopDates, firmUpSegment, firmUpTrip } from "@/server/actions/stops";
-import { reorderChapters, assignStopToChapter } from "@/server/actions/chapters";
 import { summariseReorder, undoPayloadFor, type ReorderPayload } from "./plan-editor-copy";
 import {
   applyChanged,
-  assignChapterCommand,
   initPlanEditor,
   planEditorReducer,
-  reorderChaptersCommand,
   reorderCommand,
   setNightsCommand,
   touchedPlacements,
@@ -37,7 +34,7 @@ import {
   type PlanRows,
 } from "./plan-editor-state";
 
-/** What a placement write answers on success (reorderStops, reorderChapters, setStopNights, setStopDates, assignStopToChapter). */
+/** What a placement write answers on success (reorderStops, setStopNights, setStopDates). */
 type Placed = { changed?: ChangedDates; conflicts?: { stopId: string; message: string }[]; payload?: ReorderPayload };
 
 /** One placement write, as the methods hand it to `useUndoableAction`. */
@@ -68,13 +65,11 @@ function settledRows(w: Write, r: UndoableSuccess<Placed>): PlanRows {
 
 export function usePlanEditor({ tripId, rows }: { tripId: string; rows: PlanRows }): {
   state: PlanEditorState;
-  reorder(a: { activeId: string; overId: string; chapterId: string | null; movedName: string }): Promise<void>;
-  reorderChapters(a: { activeId: string; overId: string; movedName: string }): Promise<void>;
-  assign(a: { stopId: string; chapterId: string | null }): Promise<void>;
+  reorder(a: { activeId: string; overId: string; movedName: string }): Promise<void>;
   setNights(a: { stopId: string; nights: number; name: string }): Promise<void>;
   setDates(a: { stopId: string; dates: { arriveDate: string; departDate: string }; name: string }): Promise<boolean>;
-  /** Whole trip when `chapterId` is omitted; null is the ungrouped run. */
-  firmUp(a: { chapterId?: string | null }): Promise<boolean>;
+  /** The whole trip, or (`trip: false`) the rough run of Stops. */
+  firmUp(a: { trip: boolean }): Promise<boolean>;
   /** For the flash (`flashed`). */
   dispatch: React.Dispatch<PlanEditorEvent>;
 } {
@@ -118,9 +113,7 @@ export function usePlanEditor({ tripId, rows }: { tripId: string; rows: PlanRows
   }
 
   const reorderAction = useUndoableAction<Write, Placed>(spec("Couldn’t reorder stops. Try again."));
-  const chaptersAction = useUndoableAction<Write, Placed>(spec("Couldn’t reorder chapters. Try again."));
   // No own copy: a rejection reads SOMETHING_WENT_WRONG.
-  const assignAction = useUndoableAction<Write, Placed>(spec(undefined));
   const nightsAction = useUndoableAction<Write, Placed>(spec(undefined));
   const datesAction = useUndoableAction<Write, Placed>(spec(undefined));
 
@@ -147,7 +140,7 @@ export function usePlanEditor({ tripId, rows }: { tripId: string; rows: PlanRows
     }
   }
 
-  async function reorder(a: { activeId: string; overId: string; chapterId: string | null; movedName: string }): Promise<void> {
+  async function reorder(a: { activeId: string; overId: string; movedName: string }): Promise<void> {
     const s = state;
     const active = s.rows.stops.find((x) => x.id === a.activeId);
     if (active && active.arriveDate !== null && active.pinned) {
@@ -162,41 +155,6 @@ export function usePlanEditor({ tripId, rows }: { tripId: string; rows: PlanRows
       before: cmd.before,
       call: () => reorderStops(tripId, cmd.request.items, cmd.request.movedStopIds),
       movedName: active.arriveDate !== null ? a.movedName : null,
-    });
-  }
-
-  async function reorderChaptersFn(a: { activeId: string; overId: string; movedName: string }): Promise<void> {
-    const s = state;
-    const cmd = reorderChaptersCommand(s, a);
-    if (!cmd) return;
-    const { chapterIds, movedChapterId, stopItems } = cmd.request;
-    await write(chaptersAction, {
-      pre: s.rows,
-      optimistic: cmd.rows,
-      before: cmd.before,
-      call:
-        stopItems === null
-          // Dated: one call rebuilds the stop order and reflows (ADR 0021).
-          ? () => reorderChapters(tripId, chapterIds, movedChapterId)
-          // Rough: the chapter order, then the stop order; no dates move.
-          : async () => {
-            const c = await reorderChapters(tripId, chapterIds);
-            if (!c.success) return c;
-            return reorderStops(tripId, stopItems, []);
-          },
-      movedName: stopItems === null ? a.movedName : null,
-    });
-  }
-
-  async function assign(a: { stopId: string; chapterId: string | null }): Promise<void> {
-    const s = state;
-    const cmd = assignChapterCommand(s, a);
-    await write(assignAction, {
-      pre: s.rows,
-      optimistic: cmd.rows,
-      before: cmd.before,
-      call: () => assignStopToChapter(a.stopId, a.chapterId),
-      movedName: null,
     });
   }
 
@@ -229,17 +187,17 @@ export function usePlanEditor({ tripId, rows }: { tripId: string; rows: PlanRows
   }
 
   /**
-   * Firm up one leg (`chapterId`, null = the ungrouped run) or, with
-   * `chapterId` omitted, the whole trip. No optimistic change: the write is
+   * Firm up the rough run of Stops or, with `trip`, the whole trip. No
+   * optimistic change: the write is
    * pending (props held) until it answers. Returns whether it dated anything.
    */
-  async function firmUp(a: { chapterId?: string | null }): Promise<boolean> {
-    const wholeTrip = a.chapterId === undefined;
+  async function firmUp(a: { trip: boolean }): Promise<boolean> {
+    const wholeTrip = a.trip;
     dispatch({ type: "begin" });
     try {
       const r = wholeTrip
         ? await firmUpTrip(tripId)
-        : await firmUpSegment({ tripId, chapterId: a.chapterId ?? null });
+        : await firmUpSegment({ tripId });
       if (!r.success) {
         toast({
           variant: "destructive",
@@ -265,5 +223,5 @@ export function usePlanEditor({ tripId, rows }: { tripId: string; rows: PlanRows
     }
   }
 
-  return { state, reorder, reorderChapters: reorderChaptersFn, assign, setNights, setDates, firmUp, dispatch };
+  return { state, reorder, setNights, setDates, firmUp, dispatch };
 }

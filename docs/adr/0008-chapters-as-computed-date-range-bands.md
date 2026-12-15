@@ -1,5 +1,7 @@
 # Chapters as computed date-range bands, not stored Stop membership
 
+> **Superseded by ADR 0085 (2026-12-14).** Chapters are removed.
+
 Chapters group a long Trip into named, coloured legs ("the Italy chapter") so the
 Itinerary, Budget and Summary can roll up per chunk of the journey (see CONTEXT.md).
 The first real trip is Brisbane → Finland → UK → Ireland → France → Italy → Brisbane

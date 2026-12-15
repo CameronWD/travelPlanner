@@ -44,7 +44,7 @@ describe("aboutFromPick / aboutPickValue", () => {
   });
   it("the empty pick and anything unknown mean about the Trip as a whole", () => {
     expect(aboutFromPick("")).toEqual({});
-    expect(aboutFromPick("chapter:c1")).toEqual({});
+    expect(aboutFromPick("trip:t1")).toEqual({});
     expect(aboutFromPick("stop:")).toEqual({});
   });
 });

@@ -120,7 +120,7 @@ export default function PrivacyPage() {
               A record of changes to a trip.
             </span>{" "}
             When someone creates, changes or deletes a stop, item,
-            transport, accommodation, chapter or cost, or leaves a note, it
+            transport, accommodation or cost, or leaves a note, it
             is logged as an activity: who did it, when, and for a change,
             which fields went from what to what. This is the trip’s
             shared history. The travellers on that trip can see it.

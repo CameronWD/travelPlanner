@@ -51,7 +51,7 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
   {
     id: "trip-shape",
     title: "The shape of your trip",
-    blurb: "Places, where you set off from, and the optional coloured bands.",
+    blurb: "Places, and where you set off from.",
     group: "everyday",
   },
   {
@@ -143,12 +143,6 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
     title: "Telling me what's wrong",
     blurb: "Feedback, from More or the side rail. A note to me, about Teepee.",
     group: "everyday",
-  },
-  {
-    id: "chapters",
-    title: "Chapters, in depth",
-    blurb: "How the coloured bands decide what's grouped with what.",
-    group: "advanced",
   },
   {
     id: "dates-and-pins",
@@ -297,7 +291,7 @@ export function guideLabelOnScreen(text: string, label: string): boolean {
  *
  * The nav-label and route guards below cover tab names and page paths — the
  * parts least likely to move. Button labels are the parts most likely to move,
- * and a renamed button turns a confident instruction ("tap Add Chapter") into
+ * and a renamed button turns a confident instruction ("tap Add a cost") into
  * one that cannot be followed. Every string here is asserted to appear
  * literally in some file under components/ or app/, excluding the guide's own
  * files, so a rename fails the suite instead of silently making the guide lie.
@@ -341,8 +335,7 @@ export const GUIDE_UI_STRINGS = [
   "Surprise for…",
   // Days
   "Add a title",
-  // Money ("Between legs" is quoted too, but only lib/money/breakdown.ts
-  // emits it, outside the scanned source)
+  // Money
   "Before you go",
   "On the trip",
   "Where it goes",
@@ -364,11 +357,7 @@ export const GUIDE_UI_STRINGS = [
   "Trim nights",
   "Or drop a stop",
   "Apply trim",
-  // Chapters, dates and pins
-  "Group this trip into chapters",
-  "New Chapter",
-  "Suggest from countries",
-  "Suggest Chapters from countries",
+  // Dates and pins
   "Firm up all stops",
   "Make rough",
   // Search

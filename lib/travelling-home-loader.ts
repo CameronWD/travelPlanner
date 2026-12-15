@@ -91,7 +91,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
   if (read === "dateless") return { kind: "no-dates" as const };
 
   const { rows, visibility: v, heavyIdsRead, alongside: { costs, slug, holidayLines, openDay } } = read;
-  const { trip, startDate, endDate, stops, items, transports, accommodations, chapters } = rows;
+  const { trip, startDate, endDate, stops, items, transports, accommodations } = rows;
   const base = tripPath(slug);
 
   // Trip's reference-timezone "today" (things-to-fix P0-2); every read above
@@ -230,8 +230,8 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
     kind: "dated" as const,
     trip,
     // The desktop countdown tile's "at a glance" row (homeStats): the dated
-    // Stops this Phase is built from, and every Chapter — dated and rough.
-    glance: { stops: stops.map((s) => ({ countryCode: s.countryCode })), chapterCount: chapters.length },
+    // Stops this Phase is built from.
+    glance: { stops: stops.map((s) => ({ countryCode: s.countryCode })) },
     startDate,
     endDate,
     today,
@@ -239,7 +239,6 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
     isBeforeTrip,
     isAfterTrip,
     isWithinTrip,
-    currentChapter: day.chapter,
     dayNum: day.dayNumber,
     totalDays: day.totalDays,
     // Today's Day title (CONTEXT.md "Day title"; the desktop Today tile's `dayTitle`).

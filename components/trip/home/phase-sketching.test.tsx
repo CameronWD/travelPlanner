@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // phase-sketching.tsx is a lightweight async server component that reads its
 // plan rows through lib/sketch-reads (card 3.N); the query-shape assertions
-// (ordering, the Task-13 chapter skip) live in
+// (ordering) live in
 // lib/sketch-reads.test.ts now. This file only asserts the component calls
 // the reader with the right arguments and renders what it returns.
 
@@ -11,7 +11,6 @@ const { readSketchingPlanMock } = vi.hoisted(() => ({ readSketchingPlanMock: vi.
 vi.mock("@/lib/sketch-reads", () => ({ readSketchingPlan: readSketchingPlanMock }));
 vi.mock("@/lib/trip-slug-read", () => ({ tripSlugFor: async (id: string) => id }));
 vi.mock("@/components/ui/empty-state", () => ({ EmptyState: () => null }));
-vi.mock("@/components/trip/chapter-chip", () => ({ ChapterChip: () => null }));
 vi.mock("@/components/trip/home/quick-actions", () => ({ QuickActions: () => null }));
 vi.mock("@/components/ui/button", () => ({ Button: () => null }));
 vi.mock("next/link", () => ({ useLinkStatus: () => ({ pending: false }), default: ({ children }: { children: React.ReactNode }) => children }));
@@ -24,39 +23,13 @@ describe("PhaseSketching plan read", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     readSketchingPlanMock.mockResolvedValue({
-      stops: [{ id: "s1", name: "Rome", country: "Italy", nights: 3, chapterId: null, arriveDate: null }],
-      chapters: [],
+      stops: [{ id: "s1", name: "Rome", country: "Italy", nights: 3, arriveDate: null }],
     });
   });
 
-  it("reads the Sketching plan for this trip, chapters enabled by default", async () => {
+  it("reads the Sketching plan for this trip", async () => {
     await PhaseSketching({ tripId: "trip-1", tripName: "Test Trip" });
-    expect(readSketchingPlanMock).toHaveBeenCalledWith("trip-1", true);
-  });
-});
-
-describe("PhaseSketching chapter gating (Task 13)", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    readSketchingPlanMock.mockResolvedValue({
-      stops: [{ id: "s1", name: "Rome", country: "Italy", nights: 3, chapterId: null, arriveDate: null }],
-      chapters: [{ id: "c1", name: "Chapter One", colour: "sky" }],
-    });
-  });
-
-  it("passes chaptersEnabled: false through to the reader", async () => {
-    await PhaseSketching({ tripId: "trip-1", tripName: "Test Trip", chaptersEnabled: false });
-    expect(readSketchingPlanMock).toHaveBeenCalledWith("trip-1", false);
-  });
-
-  it("passes chaptersEnabled: true through to the reader", async () => {
-    await PhaseSketching({ tripId: "trip-1", tripName: "Test Trip", chaptersEnabled: true });
-    expect(readSketchingPlanMock).toHaveBeenCalledWith("trip-1", true);
-  });
-
-  it("defaults to enabled when chaptersEnabled is omitted (pre-toggle call sites)", async () => {
-    await PhaseSketching({ tripId: "trip-1", tripName: "Test Trip" });
-    expect(readSketchingPlanMock).toHaveBeenCalledWith("trip-1", true);
+    expect(readSketchingPlanMock).toHaveBeenCalledWith("trip-1");
   });
 });
 
@@ -86,10 +59,9 @@ describe("PhaseSketching Playground kit restyle (Task 10b)", () => {
     vi.clearAllMocks();
     readSketchingPlanMock.mockResolvedValue({
       stops: [
-        { id: "s1", name: "Rome", country: "Italy", nights: 3, chapterId: null, arriveDate: null },
-        { id: "s2", name: "Florence", country: "Italy", nights: 2, chapterId: null, arriveDate: null },
+        { id: "s1", name: "Rome", country: "Italy", nights: 3, arriveDate: null },
+        { id: "s2", name: "Florence", country: "Italy", nights: 2, arriveDate: null },
       ],
-      chapters: [],
     });
   });
 
@@ -124,7 +96,7 @@ describe("PhaseSketching Playground kit restyle (Task 10b)", () => {
   });
 
   it("renders the kit 'Plan' empty treatment when there are no stops", async () => {
-    readSketchingPlanMock.mockResolvedValue({ stops: [], chapters: [] });
+    readSketchingPlanMock.mockResolvedValue({ stops: [] });
     const tree = await PhaseSketching({ tripId: "trip-1", tripName: "Test Trip" });
     const empty = findEl(tree, EmptyState);
     expect(empty).not.toBeNull();
@@ -133,7 +105,7 @@ describe("PhaseSketching Playground kit restyle (Task 10b)", () => {
   });
 
   it("the no-stops empty state's '+ Add a place' opens the add-Stop form (spec 2026-10-06 §F)", async () => {
-    readSketchingPlanMock.mockResolvedValue({ stops: [], chapters: [] });
+    readSketchingPlanMock.mockResolvedValue({ stops: [] });
     const tree = await PhaseSketching({ tripId: "trip-1", tripName: "Test Trip" });
     const empty = findEl(tree, EmptyState)!;
     const action = empty.props.action as { props: { children: { props: { href: string } } } };
@@ -149,8 +121,7 @@ describe("PhaseSketching Next steps slot", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     readSketchingPlanMock.mockResolvedValue({
-      stops: [{ id: "s1", name: "Rome", country: "Italy", nights: 3, chapterId: null, arriveDate: null }],
-      chapters: [],
+      stops: [{ id: "s1", name: "Rome", country: "Italy", nights: 3, arriveDate: null }],
     });
   });
 
@@ -177,7 +148,7 @@ describe("PhaseSketching Next steps slot", () => {
   });
 
   it("still renders Next steps when the trip has no stops", async () => {
-    readSketchingPlanMock.mockResolvedValue({ stops: [], chapters: [] });
+    readSketchingPlanMock.mockResolvedValue({ stops: [] });
     const div = await render(React.createElement("div", { "data-testid": "next-steps" }));
     const stack = div.querySelector('[data-testid="next-steps"]')!.parentElement!;
     expect(stack.className).toMatch(/\bflex-col\b/);

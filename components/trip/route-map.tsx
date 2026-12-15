@@ -269,7 +269,6 @@ export function RouteMap({ stops, height = 360, home = null, showReturn = false,
             >
               <div className="min-w-[min(140px,80vw)] max-w-[min(240px,90vw)] leading-normal">
                 <strong className="block font-display text-body font-extrabold">{stop.name}</strong>
-                {stop.chapterName && <span className="block text-meta font-semibold text-muted-foreground">{stop.chapterName}</span>}
                 <span className={popupText}>{formatDateRange(stop.arriveDate, stop.departDate)}</span>
               </div>
             </HtmlPin>

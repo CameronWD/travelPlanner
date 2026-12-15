@@ -30,7 +30,6 @@ import { loadNeedsConfirmation } from "./confirmations";
 import { ownerKey } from "./owners";
 import {
   buildMcpStops,
-  MCP_CHAPTER_SELECT,
   MCP_DATED_ITEM_SELECT,
   MCP_THING_TO_DO_SELECT,
   MCP_TRANSPORT_SELECT,
@@ -42,7 +41,6 @@ import {
   withBookingFiles,
   withPlaceholders,
   type FilesFor,
-  type McpChapter,
   type McpStop,
   type McpTransport,
   type McpTripSummary,
@@ -63,7 +61,6 @@ export interface McpTripPlan {
   trip: McpTripSummary;
   stops: McpStop[];
   transports: McpTransport[];
-  chapters: McpChapter[];
   /** Dated things to do that fall on no Stop's days, soonest first. */
   unplacedDatedItems: McpUnplacedDatedItem[];
   travellers: McpTraveller[];
@@ -86,11 +83,10 @@ export async function loadTripPlanForMcp(tripId: string): Promise<McpTripPlan> {
 export async function loadTripPlanView(tripId: string, viewerId: string | null): Promise<McpTripPlan> {
   const v = await loadSurpriseVisibility(tripId, viewerId);
 
-  const [trip, stopsRaw, transportsRaw, chaptersRaw, thingsToDoItems, scheduledItems, members, { byOwner }, needsConfirmation, driveTimes] = await Promise.all([
+  const [trip, stopsRaw, transportsRaw, thingsToDoItems, scheduledItems, members, { byOwner }, needsConfirmation, driveTimes] = await Promise.all([
     db.trip.findUnique({ where: { id: tripId }, select: MCP_TRIP_SELECT }),
     db.stop.findMany({ where: { tripId }, orderBy: { sortOrder: "asc" }, select: mcpStopSelect(v.where.accommodation) }),
     db.transport.findMany({ where: { tripId }, orderBy: { sortOrder: "asc" }, select: { ...MCP_TRANSPORT_SELECT, anchorStopId: true, sortOrder: true } }),
-    db.chapter.findMany({ where: { tripId }, orderBy: [{ startDate: "asc" }, { sortOrder: "asc" }], select: MCP_CHAPTER_SELECT }),
     db.item.findMany({ where: { tripId, ...THINGS_TO_DO_WHERE, ...v.where.item }, orderBy: { sortOrder: "asc" }, select: MCP_THING_TO_DO_SELECT }),
     // No stopId filter: a dated Item with no Stop is still on the plan (ADR 0049).
     db.item.findMany({ where: { tripId, date: { not: null }, ...v.where.item }, orderBy: [{ date: "asc" }, { sortOrder: "asc" }], select: MCP_DATED_ITEM_SELECT }),
@@ -124,7 +120,6 @@ export async function loadTripPlanView(tripId: string, viewerId: string | null):
     trip: toMcpTrip(tripId, trip, byOwner.get(ownerKey("TRIP", tripId)) ?? []),
     stops: built.stops,
     transports: orderPlanLegs(transportsRaw, stops, bookends).map((t) => toMcpTransport(t, { stopNameById, tzById, homeTimezone, filesFor: transportFiles, needsConfirmation, driveTimes })),
-    chapters: chaptersRaw,
     unplacedDatedItems: datedItems
       .filter((i) => !built.coveredItemIds.has(i.id))
       .map((i) => ({ ...toMcpItem(i, filesFor, stopNameById, needsConfirmation), date: i.date as string })),

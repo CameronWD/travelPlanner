@@ -33,7 +33,7 @@ import {
   buildBudget,
   applyFxRatesToCosts,
   type BudgetResult,
-  type BudgetStopWithDates,
+  type BudgetStop,
   type BudgetItem,
   type BudgetAccommodation,
   type BudgetTransport,
@@ -94,7 +94,6 @@ export interface HomeTripInput {
   /** The Trip's Home base IANA timezone (spec 2026-10-14, TB-01). Required so a caller that forgets to select it fails to type-check rather than silently dropping it from the Flags. */
   homeTimezone: string | null;
   roundTrip: boolean;
-  chaptersEnabled: boolean;
 }
 
 interface HomeDatedStop {
@@ -122,22 +121,11 @@ interface HomePlanStop {
   pinned: boolean;
 }
 
-interface HomeChapter {
-  id: string;
-  name: string;
-  colour: string;
-  startDate: string;
-  endDate: string;
-}
-
 export interface HomePlanningData {
   /** Dated Stops, canonical plan order (ADR 0038). */
   datedStops: HomeDatedStop[];
   /** Every Stop (dated + rough), canonical plan order. */
   planStops: HomePlanStop[];
-  datedChapters: HomeChapter[];
-  /** Rough (date-less) Chapters — 0 when Chapters are off, and while Travelling (not read). */
-  undatedChapterCount: number;
   budget: Pick<BudgetResult, "grandTotal" | "costCount">;
   /** Unpaid costs with a due date, soonest first. */
   upcomingPayments: UpcomingPayment[];
@@ -172,8 +160,6 @@ async function load(
     itemRows,
     costs,
     exchangeRates,
-    datedChaptersRaw,
-    undatedChapterCount,
     packingCount,
     pretripCount,
     slug,
@@ -255,18 +241,6 @@ async function load(
       select: COST_SELECT,
     }),
     readExchangeRates(tripId),
-    // A disabled trip renders as if it had no chapters (Task 13) — skip both
-    // chapter queries entirely rather than fetch-then-discard.
-    trip.chaptersEnabled
-      ? db.chapter.findMany({
-          where: { tripId, startDate: { not: null } },
-          orderBy: { startDate: "asc" },
-          select: { id: true, name: true, colour: true, startDate: true, endDate: true },
-        })
-      : Promise.resolve([]),
-    trip.chaptersEnabled && nudgesShown
-      ? db.chapter.count({ where: { tripId, startDate: null } })
-      : Promise.resolve(0),
     nudgesShown ? db.checklistItem.count({ where: { tripId, ...packingMineOrSharedWhere(viewerId) } }) : Promise.resolve(1),
     nudgesShown ? db.checklistItem.count({ where: { tripId, kind: "PRETRIP" } }) : Promise.resolve(1),
     tripSlugFor(tripId),
@@ -313,24 +287,16 @@ async function load(
       arriveDate: s.arriveDate, departDate: s.departDate, nights: s.nights, pinned: s.pinned,
     })),
   );
-  const datedChapters: HomeChapter[] = datedChaptersRaw.map((c) => ({
-    ...c,
-    startDate: c.startDate!,
-    endDate: c.endDate!,
-  }));
 
   // A date-less (Sketching) trip has no day window; the grand total counts
   // every cost regardless of the window (lib/money/budget.ts), so today stands in.
   const startDate = trip.startDate ?? today;
   const endDate = trip.endDate ?? startDate;
 
-  const budgetStops: BudgetStopWithDates[] = datedStops.map((s) => ({
+  const budgetStops: BudgetStop[] = datedStops.map((s) => ({
     id: s.id,
     name: s.name,
     timezone: s.timezone,
-    arriveDate: s.arriveDate,
-    departDate: s.departDate,
-    sortOrder: s.sortOrder,
   }));
   const budget = buildBudget({
     homeCurrency,
@@ -341,7 +307,6 @@ async function load(
     transports: transports as BudgetTransport[],
     tripStart: startDate,
     tripEnd: endDate,
-    chapters: datedChapters,
     surpriseOwnerIds: v.hiddenOwnerIds,
   });
 
@@ -402,7 +367,6 @@ async function load(
       transports: transports as FlagTransport[],
       home: tripHomeBase(trip),
       roundTrip: trip.roundTrip,
-      undatedChapterCount,
       hasPackingList: packingCount > 0,
       hasPretripList: pretripCount > 0,
       bookingConfirmationsToAdd: bookingConfirmationsToAdd.length,
@@ -463,7 +427,6 @@ async function load(
       limit: Number.POSITIVE_INFINITY,
       nudges: {
         hasDates: false,
-        undatedChapterCount,
         hasPackingList: packingCount > 0,
         hasPretripList: pretripCount > 0,
         unbookedTransportCount: transports.filter((t) => !t.depAt).length,
@@ -478,7 +441,7 @@ async function load(
       },
     });
   }
-  return { datedStops, planStops, datedChapters, undatedChapterCount, budget, upcomingPayments, steps, stillToBook, confirmations: bookingConfirmationsToAdd };
+  return { datedStops, planStops, budget, upcomingPayments, steps, stillToBook, confirmations: bookingConfirmationsToAdd };
 }
 
 /** Per-request memoised: the phone and desktop Home trees share one load. */

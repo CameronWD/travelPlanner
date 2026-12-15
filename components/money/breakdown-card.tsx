@@ -4,7 +4,6 @@ import { cn } from "@/lib/cn";
 import { HUE_CLASSES } from "@/lib/hues";
 import { formatMoneyWhole } from "@/lib/money/format-parts";
 import type { BarSegment, BreakdownBy, BreakdownRow, MoneyCategoryIcon } from "@/lib/money/breakdown";
-import { ChapterChip } from "@/components/trip/chapter-chip";
 import { BreakdownSwitch } from "./breakdown-switch";
 import { FadeSwap, StackedBar } from "./stacked-bar";
 
@@ -19,7 +18,7 @@ const ICON: Record<MoneyCategoryIcon, LucideIcon> = {
   other: Ellipsis,
 };
 
-/** The "Where it goes" card: Category · Place · Chapter · Day switch, stacked bar and rows (MONEY.md §5). */
+/** The "Where it goes" card: Category · Place · Day switch, stacked bar and rows (MONEY.md §5). */
 export function BreakdownCard({
   by,
   options,
@@ -77,18 +76,14 @@ export function BreakdownCard({
                   <span />
                 )}
 
-                {r.chapterColour ? (
-                  <ChapterChip name={r.label} colour={r.chapterColour} />
-                ) : (
-                  <span className={cn("flex min-w-0 items-center gap-2 text-body font-bold", r.muted && "text-muted-foreground")}>
-                    <span className={cn("truncate", r.muted && "text-muted-foreground")}>{r.label}</span>
-                    {r.missingRate ? (
-                      <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-sun px-2 text-caption font-extrabold text-on-accent">
-                        No rate
-                      </span>
-                    ) : null}
-                  </span>
-                )}
+                <span className={cn("flex min-w-0 items-center gap-2 text-body font-bold", r.muted && "text-muted-foreground")}>
+                  <span className={cn("truncate", r.muted && "text-muted-foreground")}>{r.label}</span>
+                  {r.missingRate ? (
+                    <span className="shrink-0 whitespace-nowrap rounded-full border-2 border-border bg-sun px-2 text-caption font-extrabold text-on-accent">
+                      No rate
+                    </span>
+                  ) : null}
+                </span>
 
                 <span className="text-right text-meta font-bold tabular-nums text-muted-foreground">
                   {r.pct != null ? `${r.pct}%` : ""}

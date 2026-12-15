@@ -80,7 +80,6 @@ function rowsFrom({
     items: mergePlanItems([], visibility) as unknown as PlanRows["items"],
     costs: [],
     exchangeRates: [],
-    chapters: [],
     budgetItems: [],
     budgetAccommodations: [],
   });

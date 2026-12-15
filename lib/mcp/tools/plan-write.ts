@@ -1,9 +1,8 @@
 /**
- * Write tools for Items, Wishlist, Votes, Day titles, Notes and Chapters
+ * Write tools for Items, Wishlist, Votes, Day titles and Notes
  * (spec 2026-10-09, Task 12): adding/updating/deleting a thing to do or
  * Wishlist idea, scheduling/unscheduling/placing it, pulling a Globe Marker
- * into the Wishlist, voting, Day titles, Notes, and the Chapter lifecycle
- * minus delete/reorder (covered elsewhere).
+ * into the Wishlist, voting, Day titles and Notes.
  *
  * `set_opening_hours` (CONTEXT.md Opening hours, shared by an idea and its
  * placed copies) sets or clears a thing's opening hours.
@@ -12,22 +11,22 @@
  * entry (CONTEXT.md Try list, shared by an idea and its placed copies).
  *
  * Every write delegates to the same server actions the app itself uses
- * (`server/actions/items`, `votes`, `day-titles`, `notes`, `chapters`), which
+ * (`server/actions/items`, `votes`, `day-titles`, `notes`), which
  * already resolve to the acting Traveller inside a Claude connection (via
  * `requireUser`/`requireTripAccess`) and record Activity marked "via Claude".
- * Every Item/Stop/Chapter id a tool takes goes through `requireRowAccess`
+ * Every Item/Stop id a tool takes goes through `requireRowAccess`
  * first, since the actions look rows up by id alone.
  *
- * `update_thing_to_do` and `update_chapter` pass only the fields the caller
- * supplied: the actions take a PATCH (ADR 0075) and merge onto the row they
- * hold — `hiddenFromShares` included, which an earlier replace-shaped
+ * `update_thing_to_do` passes only the fields the caller
+ * supplied: the action takes a PATCH (ADR 0075) and merges onto the row it
+ * holds — `hiddenFromShares` included, which an earlier replace-shaped
  * `updateItem` reset.
  *
  * Notes: add (returns the Note) and delete; never edited (CONTEXT.md Note).
  *
  * Every write goes through `runWrite` and returns its row as it now stands
  * (spec 2026-10-16 F6): `{ item }` (get_item's shape; a schedule or place
- * returns the placed copy), `{ idea }`, `{ chapter }`, `{ note }`,
+ * returns the placed copy), `{ idea }`, `{ note }`,
  * `{ itemId, votes }` for a Vote, `{ stopId, day }` for a Day title, and
  * `{ deleted }` for a delete (with `ideaId` when an unschedule removed a
  * placed copy).
@@ -54,15 +53,13 @@ import { setVote, clearVote } from "@/server/actions/votes";
 import { setDayTitle } from "@/server/actions/day-titles";
 import { setHopMode } from "@/server/actions/hop-modes";
 import { addNote, deleteNote } from "@/server/actions/notes";
-import { createChapter, updateChapter } from "@/server/actions/chapters";
 import { categorySchema } from "@/lib/validations/category";
 import { voteLevelSchema, targetTypeSchema } from "@/lib/enums";
-import { CHAPTER_COLOUR_VALUES } from "@/lib/chapter-colours";
 import { CATEGORY_VALUES } from "@/lib/categories";
 import { VOTE_LEVELS } from "@/lib/enum-values";
 import { requireRowAccess } from "@/lib/guards";
 import { runWrite } from "../run-tool";
-import { loadItemForMcp, loadStopForMcp, loadChapterForMcp } from "../reads/entities";
+import { loadItemForMcp, loadStopForMcp } from "../reads/entities";
 import { loadWishlistIdeaForMcp, loadVotesForMcp } from "../reads/lists";
 import { loadNoteForMcp } from "../reads/notes";
 import { loadHopForMcp } from "../reads/day";
@@ -73,7 +70,6 @@ import { refundsShape, deleteRefundArgs } from "../refund-fields";
 import { arriveByMinutesSchema } from "@/lib/validations/planning";
 import { bookingCreateShape, bookingPatchFrom, bookingPatchShape } from "../booking-state-fields";
 
-const chapterColourSchema = z.enum(CHAPTER_COLOUR_VALUES);
 const describedCategory = categorySchema.describe(describeValues("The thing's Category.", CATEGORY_MEANING, CATEGORY_VALUES));
 const describedVoteLevel = voteLevelSchema.describe(describeValues("How keen you are.", VOTE_LEVEL_MEANING, VOTE_LEVELS));
 
@@ -491,51 +487,5 @@ export function registerPlanWriteTools(server: McpServer): void {
       annotations: { destructiveHint: true },
     },
     ({ noteId }) => runWrite("delete_note", () => deleteNote(noteId), async () => ({ deleted: noteId })),
-  );
-
-  server.registerTool(
-    "add_chapter",
-    {
-      title: "Add chapter",
-      description:
-        "Adds a Chapter to group Stops together. Give both startDate and endDate for a dated Chapter, or neither for a rough one.",
-      inputSchema: {
-        tripId: z.string(),
-        name: z.string().trim().min(1),
-        colour: chapterColourSchema,
-        startDate: isoDate.optional(),
-        endDate: isoDate.optional(),
-      },
-    },
-    ({ tripId, ...rest }) =>
-      runWrite(
-        "add_chapter",
-        () => createChapter(tripId, rest),
-        async (done) => ({ chapter: await loadChapterForMcp(done.id) }),
-      ),
-  );
-
-  server.registerTool(
-    "update_chapter",
-    {
-      title: "Update chapter",
-      description: "Changes only the fields you pass; fields you omit keep their current value.",
-      inputSchema: {
-        chapterId: z.string(),
-        name: z.string().trim().min(1).optional(),
-        colour: chapterColourSchema.optional(),
-        startDate: isoDate.optional(),
-        endDate: isoDate.optional(),
-      },
-    },
-    ({ chapterId, ...patch }) =>
-      runWrite(
-        "update_chapter",
-        async () => {
-          await requireRowAccess("chapter", chapterId);
-          return updateChapter(chapterId, patch);
-        },
-        async () => ({ chapter: await loadChapterForMcp(chapterId) }),
-      ),
   );
 }

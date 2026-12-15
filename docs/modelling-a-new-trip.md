@@ -67,7 +67,7 @@ This is the main canvas. Add the places you want to be based in, in rough order:
 
 - Use the **"Add a place…"** quick-add box — type a place, set a **nights** count, hit add.
   Repeat. This is the fast path and the one to use while brainstorming.
-- Or use **Add Stop** for the full dialog (place name, country, timezone, chapter, notes,
+- Or use **Add Stop** for the full dialog (place name, country, timezone, notes,
   attachments), where **Stop type** lets you choose **Rough** or **Scheduled**.
 
 Keep everything **rough** at this stage — a place plus a rough number of nights, no dates.
@@ -81,28 +81,7 @@ Reorder with drag, or the **Move up** / **Move down** actions on each Stop card.
 
 ---
 
-## Step 4 — Group the journey into Chapters *(optional)*
-
-**Where:** Plan tab → **Suggest from countries**, or Settings → **Chapters**
-
-Chapters group a chunk of the journey into a named, coloured band — "the Italy chapter",
-covering Rome → Florence → Venice. The Itinerary, Budget and Summary all roll up per
-Chapter, so this is what gives you "what did Italy cost us".
-
-- **Suggest from countries** proposes Chapters automatically from your Stops' countries.
-  Where your route revisits a country rather than passing through once, it proposes a
-  single **Combined chapter** ("Germany & France") instead of several same-named bands.
-- Every suggestion is just a starting point — rename and re-draw freely.
-- While the Trip is still rough, a Chapter holds an explicit, ordered set of rough Stops
-  you drag into it. Once those Stops get dates, the Chapter becomes an ordinary date range
-  and membership is worked out from dates.
-
-Chapters can't overlap and don't have to cover the whole trip — anything outside one is
-**Ungrouped**.
-
----
-
-## Step 5 — Set your constraints
+## Step 4 — Set your constraints
 
 **Where:** **Settings** → Trip details, and the **Plan overview** rail on the Plan tab
 
@@ -117,9 +96,9 @@ Two things worth setting before you start dating Stops:
 
 ---
 
-## Step 6 — Firm up: turn rough Stops into dated ones
+## Step 5 — Firm up: turn rough Stops into dated ones
 
-**Where:** Plan tab → **Set dates for all stops** (top of the plan), or per Chapter/leg
+**Where:** Plan tab → **Set dates for all stops** (top of the plan), or per leg
 
 This is the step the whole model is built around. Firming up flows dates forward from an
 **anchor** — the Trip start date, or the depart date of the preceding scheduled Stop —
@@ -133,7 +112,7 @@ depart = arrive + nights
 You can:
 
 - **Set dates for all stops** — dates the entire trip from its start date in one pass.
-- **Set dates** on a single Chapter or leg — firm up piece by piece, leaving the rest rough.
+- **Set dates** on a single leg — firm up piece by piece, leaving the rest rough.
 - Mix freely. One trip can hold rough and scheduled Stops at the same time indefinitely.
 
 Everything stays editable afterwards. Change one Stop's nights or dates and the change
@@ -151,7 +130,7 @@ to go back to sketching.
 
 ---
 
-## Step 7 — Make it fit, if it doesn't
+## Step 6 — Make it fit, if it doesn't
 
 **Where:** Plan overview rail, or the **Summary** tab
 
@@ -167,7 +146,7 @@ It previews; it never acts on its own. Pinned Stops are never trimmed or dropped
 
 ---
 
-## Step 8 — Connect the Stops: Transport
+## Step 7 — Connect the Stops: Transport
 
 **Where:** Plan tab — the **Add transport** button in the gap between two Stop cards
 
@@ -186,13 +165,9 @@ Don't forget the **bookends**: the outbound leg (Home base → first Stop) and, 
 trip, the return leg (last Stop → Home base). Add these from the Home base cards at the
 top and bottom of the plan.
 
-A leg that crosses from one Chapter into another is **between-legs travel** — it shows on
-the seam between Chapters and gets its own Budget line rather than sitting inside either
-Chapter's total.
-
 ---
 
-## Step 9 — Somewhere to sleep: Accommodation
+## Step 8 — Somewhere to sleep: Accommodation
 
 **Where:** Plan tab → **Add Accommodation** on a Stop card
 
@@ -207,7 +182,7 @@ that makes the Summary go quiet.
 
 ---
 
-## Step 10 — Fill in the days: things to do
+## Step 9 — Fill in the days: things to do
 
 **Where:** Plan tab (per Stop), then the **Calendar** / **Day** views
 
@@ -228,7 +203,7 @@ optional cost, location, notes, link and booking reference.
 
 ---
 
-## Step 11 — Money
+## Step 10 — Money
 
 **Where:** anywhere a Cost lives (Transport, Accommodation, Item), plus the **Budget** tab
 
@@ -247,8 +222,8 @@ Then on the **Budget** tab:
    visas, eSIM, spending money. Give each a description and a category.
 2. **Exchange rates** — auto-fetched and cached; override manually per Trip if you want to
    lock a rate you actually got.
-3. Read the roll-ups: **By category**, **By chapter**, **By destination**, **Day by day**,
-   each showing cost vs paid. Between-legs travel gets its own line.
+3. Read the roll-ups: **By category**, **By destination**, **Day by day**,
+   each showing cost vs paid.
 4. **Mark off what you've paid** — the paid checklist. This is the reconciling gesture the
    Budget view is built for; tick down the list as you book things.
 5. **Spend so far** — the separate lens tracking real spending against what you reckoned
@@ -259,7 +234,7 @@ There's no budget cap or target anywhere in the app, by design — totals only.
 
 ---
 
-## Step 12 — Check your work
+## Step 11 — Check your work
 
 **Where:** **Summary** tab, and the Trip **Home**
 
@@ -271,14 +246,14 @@ There's no budget cap or target anywhere in the app, by design — totals only.
   Stop the plan can't fit around, a projected end running past your Hard end date, and
   more.
 - The Trip **Home** shows **Next steps** — the Flags plus forward nudges that aren't
-  problems yet: rough Stops to firm up, Stops with no accommodation, undated Chapters,
+  problems yet: rough Stops to firm up, Stops with no accommodation,
   unbooked Transport, a missing packing list. Each one links to where you act on it.
 
 Work the Next steps list until it's quiet. That's the loop.
 
 ---
 
-## Step 13 — Get it out of the app
+## Step 12 — Get it out of the app
 
 **Where:** **Settings**, plus the **More** menu
 
@@ -296,7 +271,7 @@ Work the Next steps list until it's quiet. That's the loop.
 
 ---
 
-## Step 14 — While you're actually travelling
+## Step 13 — While you're actually travelling
 
 **Where:** Trip **Home** (it switches to the **Today view** automatically)
 
@@ -318,7 +293,6 @@ addresses, tonight's stay — built to be glanced at on a phone, and it works of
 Trip (name, home currency)
   └─ Home base ......................... needed for outbound/return legs
   └─ Stops (rough) ..................... the sketch
-       └─ Chapters ..................... optional grouping; roll up budget & itinerary
        └─ Things to do ................. work on rough Stops
        └─ FIRM UP → Stops (scheduled)
             └─ Accommodation ........... needs dates
@@ -332,7 +306,7 @@ Trip (name, home currency)
 Journal, Notes, Attachments, exchange rates, home currency, Home base, name, cover image,
 travellers.
 
-**The plan itself:** Stops, Transport, Accommodation, Chapters,
+**The plan itself:** Stops, Transport, Accommodation,
 scheduled Items, Costs.
 
 ---
@@ -344,7 +318,6 @@ scheduled Items, Costs.
 | **Stop** | A place you're *based* for a stretch. Rough (nights, no dates) or scheduled (arrive/depart). |
 | **Firm up** | Flowing dates forward from an anchor to turn rough Stops into scheduled ones. |
 | **Pinned** | A scheduled Stop whose dates are fixed — ripple never moves it. |
-| **Chapter** | A named, coloured date range grouping part of the journey. Can't overlap. |
 | **Soft end date** | The computed end — the last scheduled Stop's depart. Only ever grows. |
 | **Hard end date** | The date you set that the trip must be over by. Never moves on its own. |
 | **Projected end** | Where the trip is currently heading, rough Stops included. What's checked against the hard end date. |

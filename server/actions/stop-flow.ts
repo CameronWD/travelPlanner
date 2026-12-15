@@ -3,8 +3,6 @@ import { type FlowConflict } from "@/lib/firm-up";
 import { daysBetween } from "@/lib/dates";
 import { shiftItemDates, shiftAccommodationDates, type PayloadShiftResult } from "@/lib/payload-shift";
 import { reflowArrangement } from "@/lib/reorder";
-import { chapterSpan } from "@/lib/chapter-span";
-import { spanContributors } from "@/lib/chapters";
 import { resolveStopTimezone } from "@/lib/tz-point";
 import { growTripEndTx } from "@/server/actions/trip-window";
 
@@ -21,7 +19,7 @@ import { growTripEndTx } from "@/server/actions/trip-window";
  * This lock carries no access-control meaning — it exists solely for ADR
  * 0007 deadlock avoidance. Every caller (`moveStop`, `applyStopDates` via
  * `setStopDates`/`setStopNights`, `createStop`'s locked insert path,
- * `reorderStops`, `restoreStops`, `reorderChapters`) runs its own
+ * `reorderStops`, `restoreStops`) runs its own
  * `requireTripAccess`/`requireStopAccess` before opening the transaction
  * that takes this lock, so each is covered by
  * `expectAccessCheckedBeforeWrite` like any other entry point — there is no
@@ -30,11 +28,11 @@ import { growTripEndTx } from "@/server/actions/trip-window";
 export async function lockPlanStopsTx(
   tx: Prisma.TransactionClient,
   tripId: string,
-): Promise<Array<{ id: string; sortOrder: number; chapterId: string | null; chapterSortOrder: number | null; arriveDate: string | null }>> {
+): Promise<Array<{ id: string; sortOrder: number; arriveDate: string | null }>> {
   const rows = await tx.$queryRaw<
-    Array<{ id: string; sortOrder: number; chapterId: string | null; chapterSortOrder: number | null; arriveDate: string | null }>
+    Array<{ id: string; sortOrder: number; arriveDate: string | null }>
   >`
-    SELECT "id", "sortOrder", "chapterId", "chapterSortOrder", "arriveDate"
+    SELECT "id", "sortOrder", "arriveDate"
     FROM "Stop"
     WHERE "tripId" = ${tripId}
     ORDER BY "id" ASC
@@ -55,52 +53,6 @@ export async function lockPlanTransportsTx(
     ORDER BY "id" ASC
     FOR UPDATE
   `;
-}
-
-// ---------------------------------------------------------------------------
-// recomputeChapterSpans — self-healing chapter date-bands (ADR 0021)
-// ---------------------------------------------------------------------------
-
-/**
- * Recompute every chapter's startDate/endDate in the given plan so it spans
- * the stops that are rendered into it: dated stops explicitly linked by
- * `chapterId`, PLUS dated stops with no `chapterId` whose arrive date falls
- * inside the chapter's current band (union rule — mirrors ADR 0008 rendering).
- *
- * If a chapter has NO such dated members its dates are cleared to null,
- * reverting it to "rough" (fixes the "last stop made rough leaves chapter
- * stranded" case in #8).
- *
- * Called inside the SAME `$transaction` as the mutating stop action so the
- * stop mutation + chapter span update are atomic. Exported so Task 9 can
- * import it from the same module.
- */
-export async function recomputeChapterSpans(
-  tx: Prisma.TransactionClient,
-  tripId: string,
-): Promise<void> {
-  const [chapters, stops] = await Promise.all([
-    tx.chapter.findMany({
-      where: { tripId },
-      select: { id: true, startDate: true, endDate: true },
-    }),
-    tx.stop.findMany({
-      where: { tripId },
-      select: { id: true, chapterId: true, arriveDate: true, departDate: true, sortOrder: true },
-    }),
-  ]);
-
-  // Snapshot bands so date-band membership is evaluated against the pre-update
-  // state, not chapters we've already rewritten in this loop.
-  const snapshot = chapters.map((c) => ({
-    id: c.id, name: "", colour: "", startDate: c.startDate, endDate: c.endDate,
-  }));
-
-  for (const chapter of snapshot) {
-    const members = spanContributors(chapter, stops, snapshot);
-    const { startDate, endDate } = chapterSpan(members);
-    await tx.chapter.update({ where: { id: chapter.id }, data: { startDate, endDate } });
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -145,7 +97,6 @@ export async function scheduleLoneStopTx(
   if (stop.arriveDate) {
     await shiftStopPayloadTx(tx, { id: stop.id, arriveDate: stop.arriveDate }, trip.startDate, trip.endDate);
   }
-  await recomputeChapterSpans(tx, tripId);
   return true;
 }
 
@@ -212,14 +163,14 @@ export async function shiftStopPayloadTx(
 }
 
 // ---------------------------------------------------------------------------
-// reflowSpanTx — ADR 0038 drag reflow (shared by reorderStops / reorderChapters)
+// reflowSpanTx — ADR 0038 drag reflow (used by reorderStops)
 // ---------------------------------------------------------------------------
 
 /**
  * ADR 0038 drag reflow. Reads the plan's stops in the NEW arrangement (the
  * caller has already written sortOrder), reflows only the span between the
  * first and last scheduled stop whose chronological position changed, shifts
- * each re-dated stop's payload, and self-heals chapter bands. Gap-preserving;
+ * each re-dated stop's payload. Gap-preserving;
  * never changes the trip's overall length (the soft end still runs, F4, in
  * case a conflict pushed past it).
  */
@@ -244,7 +195,6 @@ export async function reflowSpanTx(
     payload.items.push(...shifted.items);
     payload.accommodations.push(...shifted.accommodations);
   }
-  await recomputeChapterSpans(tx, tripId);
   // F4: the soft end covers the re-dated plan (never shrinks).
   const grownTo = await growTripEndTx(tx, tripId);
   return {

@@ -1,45 +1,28 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { stopFindMany, chapterFindMany } = vi.hoisted(() => ({ stopFindMany: vi.fn(), chapterFindMany: vi.fn() }));
-vi.mock("@/lib/db", () => ({ db: { stop: { findMany: stopFindMany }, chapter: { findMany: chapterFindMany } } }));
+const { stopFindMany } = vi.hoisted(() => ({ stopFindMany: vi.fn() }));
+vi.mock("@/lib/db", () => ({ db: { stop: { findMany: stopFindMany } } }));
 
 import { readSketchingPlan } from "./sketch-reads";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  stopFindMany.mockResolvedValue([{ id: "s1", name: "Rome", country: "Italy", nights: 3, chapterId: null, arriveDate: null }]);
-  chapterFindMany.mockResolvedValue([{ id: "c1", name: "Chapter One", colour: "sky" }]);
+  stopFindMany.mockResolvedValue([{ id: "s1", name: "Rome", country: "Italy", nights: 3, arriveDate: null }]);
 });
 
 describe("readSketchingPlan (the Sketching Home's Route card)", () => {
-  it("reads the stops in chapter order then plan order", async () => {
-    await readSketchingPlan("trip-1", true);
+  it("orders rough Stops by sortOrder alone", async () => {
+    await readSketchingPlan("trip-1");
     expect(stopFindMany).toHaveBeenCalledWith({
       where: { tripId: "trip-1" },
-      orderBy: [{ chapterSortOrder: "asc" }, { sortOrder: "asc" }],
-      select: { id: true, name: true, country: true, nights: true, chapterId: true, arriveDate: true },
+      orderBy: { sortOrder: "asc" },
+      select: { id: true, name: true, country: true, nights: true, arriveDate: true },
     });
   });
 
-  it("reads the chapters by name", async () => {
-    await readSketchingPlan("trip-1", true);
-    expect(chapterFindMany).toHaveBeenCalledWith({
-      where: { tripId: "trip-1" },
-      orderBy: { name: "asc" },
-      select: { id: true, name: true, colour: true },
-    });
-  });
-
-  it("skips the chapters query when Chapters are off (Task 13)", async () => {
-    const rows = await readSketchingPlan("trip-1", false);
-    expect(chapterFindMany).not.toHaveBeenCalled();
-    expect(rows.chapters).toEqual([]);
-  });
-
-  it("returns both row sets", async () => {
-    expect(await readSketchingPlan("trip-1", true)).toEqual({
-      stops: [{ id: "s1", name: "Rome", country: "Italy", nights: 3, chapterId: null, arriveDate: null }],
-      chapters: [{ id: "c1", name: "Chapter One", colour: "sky" }],
+  it("returns the stop rows", async () => {
+    expect(await readSketchingPlan("trip-1")).toEqual({
+      stops: [{ id: "s1", name: "Rome", country: "Italy", nights: 3, arriveDate: null }],
     });
   });
 });

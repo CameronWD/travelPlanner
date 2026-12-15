@@ -15,7 +15,6 @@ const {
   transportFindUniqueMock,
   accommodationFindUniqueMock,
   costFindUniqueMock,
-  chapterFindUniqueMock,
   noteFindUniqueMock,
   reminderFindUniqueMock,
   checklistItemFindUniqueMock,
@@ -36,7 +35,6 @@ const {
   transportFindUniqueMock: vi.fn(),
   accommodationFindUniqueMock: vi.fn(),
   costFindUniqueMock: vi.fn(),
-  chapterFindUniqueMock: vi.fn(),
   noteFindUniqueMock: vi.fn(),
   reminderFindUniqueMock: vi.fn(),
   checklistItemFindUniqueMock: vi.fn(),
@@ -54,7 +52,6 @@ vi.mock("@/lib/db", () => ({
     transport: { findUnique: transportFindUniqueMock },
     accommodation: { findUnique: accommodationFindUniqueMock },
     cost: { findUnique: costFindUniqueMock },
-    chapter: { findUnique: chapterFindUniqueMock },
     note: { findUnique: noteFindUniqueMock },
     reminder: { findUnique: reminderFindUniqueMock },
     checklistItem: { findUnique: checklistItemFindUniqueMock },
@@ -125,7 +122,6 @@ const db = {
   transport: { findUnique: transportFindUniqueMock },
   accommodation: { findUnique: accommodationFindUniqueMock },
   cost: { findUnique: costFindUniqueMock },
-  chapter: { findUnique: chapterFindUniqueMock },
   note: { findUnique: noteFindUniqueMock },
   reminder: { findUnique: reminderFindUniqueMock },
   checklistItem: { findUnique: checklistItemFindUniqueMock },
@@ -343,7 +339,7 @@ describe("requireRowAccess (card C)", () => {
   it("loads by kind, checks the Trip, checks the Surprise, returns the row", async () => {
     authMock.mockResolvedValue({ user: { id: "u1" } });
     findManyMock.mockResolvedValue([{ userId: "u1", role: "owner" }]);
-    db.stop.findUnique.mockResolvedValueOnce({ id: "s1", tripId: "trip-1", name: "Lisbon", sortOrder: 0, arriveDate: null, departDate: null, nights: 2, pinned: false, chapterId: null });
+    db.stop.findUnique.mockResolvedValueOnce({ id: "s1", tripId: "trip-1", name: "Lisbon", sortOrder: 0, arriveDate: null, departDate: null, nights: 2, pinned: false });
 
     const r = await requireRowAccess("stop", "s1");
 
@@ -382,7 +378,7 @@ describe("requireRowAccess (card C)", () => {
   it("the surprised viewer gets the guard's notFound (Review Focus 2)", async () => {
     authMock.mockResolvedValue({ user: { id: "u1" } });
     findManyMock.mockResolvedValue([{ userId: "u1", role: "owner" }]);
-    db.stop.findUnique.mockResolvedValueOnce({ id: "s1", tripId: "trip-1", name: "X", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false, chapterId: null });
+    db.stop.findUnique.mockResolvedValueOnce({ id: "s1", tripId: "trip-1", name: "X", sortOrder: 0, arriveDate: null, departDate: null, nights: null, pinned: false });
     requireOutsideSurpriseMock.mockRejectedValueOnce(new Error("NEXT_HTTP_ERROR_FALLBACK;404"));
 
     await expect(requireRowAccess("stop", "s1")).rejects.toThrow(/404/);

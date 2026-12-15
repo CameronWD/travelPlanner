@@ -30,12 +30,9 @@ import { loadTravelLookupFor } from "@/lib/travel-times/read";
 import { tripTodayISO } from "@/lib/trip-today";
 import { homeMapPoint, routeMapCanDraw } from "@/lib/route-map";
 import { computeProjection } from "@/lib/trip-projection";
-import { groupStopsByChapter, chapterForStop } from "@/lib/chapters";
 import { orderPlanStops } from "@/lib/plan-order";
-import { ChapterChip } from "@/components/trip/chapter-chip";
-import { CostAmounts } from "@/components/trip/cost-amounts";
 import type {
-  BudgetStopWithDates,
+  BudgetStop,
   BudgetItem,
   BudgetAccommodation,
   BudgetTransport,
@@ -122,8 +119,6 @@ export default async function SummaryPage({
   const span = tripSpan(trip, rows.stops);
   if (!span) {
     const roughStopsForDateless = rows.stops.filter((s) => s.arriveDate === null);
-    // [] already when the chapters toggle is off (lib/plan-reads.ts).
-    const datelessChapters = rows.chapters;
 
     return (
       <div className="flex flex-col gap-6">
@@ -139,9 +134,6 @@ export default async function SummaryPage({
             <div className={SUMMARY_STOP_LIST_CLASS}>
               {roughStopsForDateless.map((stop) => {
                 const nights = stop.nights ?? 1;
-                const chapter = stop.chapterId
-                  ? datelessChapters.find((c) => c.id === stop.chapterId)
-                  : undefined;
                 return (
                   <Card key={stop.id} className="p-5">
                     <div className="flex flex-wrap items-center gap-2">
@@ -154,9 +146,6 @@ export default async function SummaryPage({
                       <span className="text-body text-muted-foreground">
                         ~{nights} night{nights === 1 ? "" : "s"}
                       </span>
-                      {chapter && (
-                        <ChapterChip name={chapter.name} colour={chapter.colour} />
-                      )}
                     </div>
                   </Card>
                 );
@@ -204,12 +193,10 @@ export default async function SummaryPage({
   // ---------------------------------------------------------------------------
   // Build budget roll-up
   // ---------------------------------------------------------------------------
-  // Cast stops to BudgetStopWithDates — `stops` above is already filtered to
-  // dated rows, so chapter membership lookups will work and budget.byChapter
-  // will be populated. The `arriveDate !== null` filter above guarantees the
-  // date fields are non-null at runtime; narrow the Prisma types once here.
+  // The `arriveDate !== null` filter above guarantees the date fields are
+  // non-null at runtime; narrow the Prisma types once here.
   // ADR 0038: a scheduled stop's position IS its dates — order canonically
-  // before anything downstream (budget rollup, chapter grouping, route map)
+  // before anything downstream (budget rollup, route map)
   // groups or displays them by position. The fetch's orderBy stays sortOrder;
   // this is the dates-rule re-sort layered on top.
   const datedStops = orderPlanStops(
@@ -219,22 +206,11 @@ export default async function SummaryPage({
       departDate: s.departDate!,
     })),
   );
-  // readPlan returns every Chapter of the plan (dated and rough, [] when the
-  // chapters toggle is off); only dated chapters group the dated summary.
-  const chapters = rows.chapters.filter((c) => c.startDate !== null);
-  const datedChapters = chapters.map((c) => ({
-    ...c,
-    startDate: c.startDate!,
-    endDate: c.endDate!,
-  }));
 
-  const budgetStops: BudgetStopWithDates[] = datedStops.map((s) => ({
+  const budgetStops: BudgetStop[] = datedStops.map((s) => ({
     id: s.id,
     name: s.name,
     timezone: s.timezone,
-    arriveDate: s.arriveDate,
-    departDate: s.departDate,
-    sortOrder: s.sortOrder,
   }));
 
   // Unfiltered, minimal (lib/plan-reads.ts): not the `items`/`accommodations`
@@ -253,7 +229,6 @@ export default async function SummaryPage({
     transports: transports as BudgetTransport[],
     tripStart: startDate,
     tripEnd: endDate,
-    chapters: datedChapters,
     // Surprise (ADR 0051): hidden Costs stay in the totals but fold into one
     // "Surprise" byCategory row — Summary shows no Cost lines, so there is
     // nothing else here for the fragments to protect.
@@ -367,31 +342,18 @@ export default async function SummaryPage({
     if (bs.stopId) budgetByStopId.set(bs.stopId, bs);
   }
 
-  // Budget by chapter as a map (for chapter subtotals in headers)
-  const budgetByChapterId = new Map<string, { costTotalMinor: number; paidTotalMinor: number }>();
-  for (const bc of budget.byChapter) {
-    budgetByChapterId.set(bc.chapterId, bc);
-  }
-
-  // Group stops by chapter for the itinerary section
-  const stopGroups = groupStopsByChapter(datedStops, datedChapters);
-
   // Route map stops — coloured by the Stop's own sortOrder (lib/stop-colours),
   // the same rule Days and the plan editor use; the map resolves the hex
   // client-side.
-  const mapStops: RouteMapStop[] = datedStops.map((s) => {
-    const ch = chapterForStop(s, datedChapters);
-    return {
-      id: s.id,
-      name: s.name,
-      lat: s.lat,
-      lng: s.lng,
-      arriveDate: s.arriveDate,
-      departDate: s.departDate,
-      sortOrder: s.sortOrder,
-      chapterName: ch?.name ?? null,
-    };
-  });
+  const mapStops: RouteMapStop[] = datedStops.map((s) => ({
+    id: s.id,
+    name: s.name,
+    lat: s.lat,
+    lng: s.lng,
+    arriveDate: s.arriveDate,
+    departDate: s.departDate,
+    sortOrder: s.sortOrder,
+  }));
 
   const warningCount = flags.filter((f) => f.severity === "warning").length;
   const infoCount = flags.filter((f) => f.severity === "info").length;
@@ -460,9 +422,6 @@ export default async function SummaryPage({
           <div className={SUMMARY_STOP_LIST_CLASS}>
             {roughStops.map((stop) => {
               const nights = stop.nights ?? 1;
-              const chapter = stop.chapterId
-                ? rows.chapters.find((c) => c.id === stop.chapterId)
-                : undefined;
               return (
                 <Card key={stop.id} data-stop-card className="overflow-hidden">
                   <div data-stop-band className={cn("h-1.5", HUE_CLASSES[stopHue(stop.sortOrder)].fill)} />
@@ -476,9 +435,6 @@ export default async function SummaryPage({
                     <span className="text-body text-muted-foreground">
                       ~{nights} night{nights === 1 ? "" : "s"}
                     </span>
-                    {chapter && (
-                      <ChapterChip name={chapter.name} colour={chapter.colour} />
-                    )}
                   </div>
                 </Card>
               );
@@ -512,149 +468,116 @@ export default async function SummaryPage({
         ) : (
           <div className="flex flex-col gap-3">
             {(() => {
-              // Global stop counter — preserve numbering across chapter groups
               let globalIdx = 0;
-              const totalGroupedStops = stopGroups.reduce((n, g) => n + g.stops.length, 0);
-              return stopGroups.map((group) => {
-                const { chapter } = group;
-                const chapterBudget = chapter ? budgetByChapterId.get(chapter.id) : undefined;
+              const totalGroupedStops = datedStops.length;
+              return (
+                <div>
+                  {/* Per-stop cards */}
+                  <div className={SUMMARY_STOP_LIST_CLASS}>
+                    {datedStops.map((stop) => {
+                      const stopNum = ++globalIdx;
+                      const nights = nightsBetween(stop.arriveDate, stop.departDate);
+                      const accom = accomByStopId.get(stop.id);
+                      const transport = transportFromStop.get(stop.id);
+                      const ModeIcon = transport ? TRANSPORT_MODE_META[transport.mode as TransportMode]?.icon : null;
+                      const departDay = transport?.depAt
+                        ? (transportTimeDisplay({
+                            depAt: new Date(transport.depAt),
+                            arrAt: null,
+                            ...endZones(transport, (id) => (id ? stopTimezone.get(id) : null)),
+                          }).dep?.dateISO ?? null)
+                        : null;
+                      const stopBudget = budgetByStopId.get(stop.id);
+                      const perNight = stopBudget ? perNightMinor(stopBudget.costTotalMinor, nights) : null;
+                      const isLast = globalIdx === totalGroupedStops;
 
-                return (
-                  <div key={chapter?.id ?? "ungrouped"}>
-                    {/* Chapter header — only when there is a chapter (or when
-                        chapters exist and this group is ungrouped) */}
-                    {chapter ? (
-                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <ChapterChip name={chapter.name} colour={chapter.colour} />
-                          <span className="text-meta text-muted-foreground">
-                            {formatDateRange(chapter.startDate, chapter.endDate)}
-                          </span>
-                        </div>
-                        {chapterBudget && (
-                          <CostAmounts
-                            costTotalMinor={chapterBudget.costTotalMinor}
-                            paidTotalMinor={chapterBudget.paidTotalMinor > 0 ? chapterBudget.paidTotalMinor : null}
-                            currency={homeCurrency}
-                            className="text-muted-foreground"
-                          />
-                        )}
-                      </div>
-                    ) : chapters.length > 0 ? (
-                      <div className="mb-2 px-1">
-                        <span className="text-label text-muted-foreground">
-                          Ungrouped
-                        </span>
-                      </div>
-                    ) : null}
-
-                    {/* Per-stop cards */}
-                    <div className={SUMMARY_STOP_LIST_CLASS}>
-                      {group.stops.map((stop) => {
-                        const stopNum = ++globalIdx;
-                        const nights = nightsBetween(stop.arriveDate, stop.departDate);
-                        const accom = accomByStopId.get(stop.id);
-                        const transport = transportFromStop.get(stop.id);
-                        const ModeIcon = transport ? TRANSPORT_MODE_META[transport.mode as TransportMode]?.icon : null;
-                        const departDay = transport?.depAt
-                          ? (transportTimeDisplay({
-                              depAt: new Date(transport.depAt),
-                              arrAt: null,
-                              ...endZones(transport, (id) => (id ? stopTimezone.get(id) : null)),
-                            }).dep?.dateISO ?? null)
-                          : null;
-                        const stopBudget = budgetByStopId.get(stop.id);
-                        const perNight = stopBudget ? perNightMinor(stopBudget.costTotalMinor, nights) : null;
-                        const isLast = globalIdx === totalGroupedStops;
-
-                        return (
-                          <Card key={stop.id} data-stop-card className="overflow-hidden">
-                            <div data-stop-band className={cn("h-1.5", HUE_CLASSES[stopHue(stop.sortOrder)].fill)} />
-                            <div className="p-5">
-                            {/* Stop name + country; the cost block sits under
-                                the name row on phones and to its right from sm,
-                                so the name column is never squeezed (LA-144). */}
-                            <div className="mb-3 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-                              <div className="min-w-0 flex-1">
-                                <div className="flex min-w-0 items-start gap-2">
-                                  <StopBadge number={stopNum} sortOrder={stop.sortOrder} rough={false} className="mt-0.5 size-6 shrink-0 rounded-full text-meta" />
-                                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                                    <h3 className="min-w-0 break-words font-display text-title font-semibold text-foreground">
-                                      {stop.name}
-                                    </h3>
-                                    {stop.country && (
-                                      <span className="shrink-0 text-body text-muted-foreground">
-                                        {stop.country}
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                                <p className="mt-0.5 text-body text-muted-foreground">
-                                  {formatDateRange(stop.arriveDate, stop.departDate)}
-                                  {" · "}
-                                  {nights === 0
-                                    ? "Same-day"
-                                    : `${nights} night${nights === 1 ? "" : "s"}`}
-                                </p>
-                              </div>
-                              {stopBudget && (
-                                <div className="sm:shrink-0 sm:text-right">
-                                  <p className="font-mono text-body font-semibold text-foreground">
-                                    {formatMoney(stopBudget.costTotalMinor, homeCurrency)}
-                                  </p>
-                                  <p className="text-meta text-muted-foreground">
-                                    cost
-                                    {perNight !== null &&
-                                      stopBudget.costTotalMinor > 0 &&
-                                      ` · ${formatMoney(perNight, homeCurrency)}/night`}
-                                  </p>
-                                  {stopBudget.paidTotalMinor > 0 && (
-                                    <p className="text-meta text-muted-foreground">
-                                      paid {formatMoney(stopBudget.paidTotalMinor, homeCurrency)}
-                                    </p>
+                      return (
+                        <Card key={stop.id} data-stop-card className="overflow-hidden">
+                          <div data-stop-band className={cn("h-1.5", HUE_CLASSES[stopHue(stop.sortOrder)].fill)} />
+                          <div className="p-5">
+                          {/* Stop name + country; the cost block sits under
+                              the name row on phones and to its right from sm,
+                              so the name column is never squeezed (LA-144). */}
+                          <div className="mb-3 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex min-w-0 items-start gap-2">
+                                <StopBadge number={stopNum} sortOrder={stop.sortOrder} rough={false} className="mt-0.5 size-6 shrink-0 rounded-full text-meta" />
+                                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                                  <h3 className="min-w-0 break-words font-display text-title font-semibold text-foreground">
+                                    {stop.name}
+                                  </h3>
+                                  {stop.country && (
+                                    <span className="shrink-0 text-body text-muted-foreground">
+                                      {stop.country}
+                                    </span>
                                   )}
                                 </div>
-                              )}
-                            </div>
-
-                            {/* Accommodation: the name wraps; the range sits
-                                on its own line under it on phones (LA-148). */}
-                            {accom && (
-                              <div className="mb-2 flex min-w-0 items-start gap-2 text-body text-muted-foreground">
-                                <Home className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                                <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2">
-                                  <span className="min-w-0 break-words">{accom.name}</span>
-                                  <span className="shrink-0 text-meta opacity-60">
-                                    {formatDayRange(accom.checkIn, accom.checkOut)}
-                                  </span>
-                                </div>
                               </div>
-                            )}
-
-                            {/* Outbound transport */}
-                            {transport && !isLast && (
-                              <div className="mt-3 flex min-w-0 items-center gap-2 text-body text-muted-foreground">
-                                <Tile icon={ModeIcon ?? undefined} className={NEUTRAL_TILE} />
-                                <span className="min-w-0 break-words">
-                                  {modeLabel(transport.mode)}
-                                  {transport.depPlace ? ` from ${transport.depPlace}` : ""}
-                                  {transport.arrPlace ? ` → ${transport.arrPlace}` : ""}
-                                </span>
-                                {departDay && (
-                                  <Badge variant="outline" className="ml-auto shrink-0 text-meta font-mono">
-                                    {shortDate(departDay)}
-                                  </Badge>
+                              <p className="mt-0.5 text-body text-muted-foreground">
+                                {formatDateRange(stop.arriveDate, stop.departDate)}
+                                {" · "}
+                                {nights === 0
+                                  ? "Same-day"
+                                  : `${nights} night${nights === 1 ? "" : "s"}`}
+                              </p>
+                            </div>
+                            {stopBudget && (
+                              <div className="sm:shrink-0 sm:text-right">
+                                <p className="font-mono text-body font-semibold text-foreground">
+                                  {formatMoney(stopBudget.costTotalMinor, homeCurrency)}
+                                </p>
+                                <p className="text-meta text-muted-foreground">
+                                  cost
+                                  {perNight !== null &&
+                                    stopBudget.costTotalMinor > 0 &&
+                                    ` · ${formatMoney(perNight, homeCurrency)}/night`}
+                                </p>
+                                {stopBudget.paidTotalMinor > 0 && (
+                                  <p className="text-meta text-muted-foreground">
+                                    paid {formatMoney(stopBudget.paidTotalMinor, homeCurrency)}
+                                  </p>
                                 )}
                               </div>
                             )}
+                          </div>
+
+                          {/* Accommodation: the name wraps; the range sits
+                              on its own line under it on phones (LA-148). */}
+                          {accom && (
+                            <div className="mb-2 flex min-w-0 items-start gap-2 text-body text-muted-foreground">
+                              <Home className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                              <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2">
+                                <span className="min-w-0 break-words">{accom.name}</span>
+                                <span className="shrink-0 text-meta opacity-60">
+                                  {formatDayRange(accom.checkIn, accom.checkOut)}
+                                </span>
+                              </div>
                             </div>
-                          </Card>
-                        );
-                      })}
-                    </div>
+                          )}
+
+                          {/* Outbound transport */}
+                          {transport && !isLast && (
+                            <div className="mt-3 flex min-w-0 items-center gap-2 text-body text-muted-foreground">
+                              <Tile icon={ModeIcon ?? undefined} className={NEUTRAL_TILE} />
+                              <span className="min-w-0 break-words">
+                                {modeLabel(transport.mode)}
+                                {transport.depPlace ? ` from ${transport.depPlace}` : ""}
+                                {transport.arrPlace ? ` → ${transport.arrPlace}` : ""}
+                              </span>
+                              {departDay && (
+                                <Badge variant="outline" className="ml-auto shrink-0 text-meta font-mono">
+                                  {shortDate(departDay)}
+                                </Badge>
+                              )}
+                            </div>
+                          )}
+                          </div>
+                        </Card>
+                      );
+                    })}
                   </div>
-                );
-              });
+                </div>
+              );
             })()}
           </div>
         )}
