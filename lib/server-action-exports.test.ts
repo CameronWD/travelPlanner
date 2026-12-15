@@ -159,6 +159,7 @@ const ALLOWLIST: Record<string, string[]> = {
     "setWhatsAroundEnabled",
     "updateTrip",
   ],
+  "share-visits.ts": ["listShareVisits"],
   "usage.ts": ["listUsageOverview", "readUsageTrip", "setUsageRecording"],
   "venue-details.ts": ["venueDetailsForPick"],
   "votes.ts": ["clearVote", "setVote"],

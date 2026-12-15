@@ -5,11 +5,14 @@ const ok = { token: "eu-christmas-ab12cd", page: "share", visitorCode: "3f2b8c1e
 
 describe("parseShareVisit", () => {
   it("accepts a well-formed record", () => expect(parseShareVisit(ok)).toEqual(ok));
+  it("accepts the snack board page", () => expect(parseShareVisit({ ...ok, page: "snacks" })).toEqual({ ...ok, page: "snacks" }));
   it.each([
     ["an unknown page", { ...ok, page: "plan" }],
     ["a visitor code with a space", { ...ok, visitorCode: "mum and dad 1234567" }],
     ["a visitor code under 16 characters", { ...ok, visitorCode: "abc" }],
     ["a visitor code over 40 characters", { ...ok, visitorCode: "a".repeat(41) }],
+    ["a 36-character code that is not a UUID", { ...ok, visitorCode: "a".repeat(36) }],
+    ["an uppercase UUID", { ...ok, visitorCode: ok.visitorCode.toUpperCase() }],
     ["an empty token", { ...ok, token: "" }],
     ["a token over 200 characters", { ...ok, token: "a".repeat(201) }],
     ["a non-boolean startsVisit", { ...ok, startsVisit: "yes" }],

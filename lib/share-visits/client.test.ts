@@ -29,6 +29,18 @@ describe("claimShareVisit", () => {
     expect(claimShareVisit("r1", "share", "first")).toBeNull();
   });
 
+  it("the snack board claims once per visit and does not start one another page started", () => {
+    claimShareVisit("r1", "share", "first");
+    expect(claimShareVisit("r1", "snacks", "first")).toEqual({ startsVisit: false });
+    expect(claimShareVisit("r1", "snacks", "first")).toBeNull();
+    expect(claimShareVisit("r1", "journey", "first")).toEqual({ startsVisit: false });
+  });
+
+  it("the snack board starts a visit when it is the first page opened", () => {
+    expect(claimShareVisit("r1", "snacks", "first")).toEqual({ startsVisit: true });
+    expect(claimShareVisit("r1", "share", "first")).toEqual({ startsVisit: false });
+  });
+
   it("a new visit key starts again, from either page", () => {
     claimShareVisit("r1", "share", "first");
     expect(claimShareVisit("r1", "journey", "2026-12-15T08:00:00.000Z")).toEqual({ startsVisit: true });

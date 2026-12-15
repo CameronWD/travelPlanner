@@ -1,5 +1,7 @@
 # Share visits
 
+Amended 2026-12-15 after the branch review: the snack board is a third Share page.
+
 Agreed with Cam on 2026-12-15. No Feedback note is behind this.
 
 ## Why
@@ -23,7 +25,7 @@ A new record, the **Share visit** (CONTEXT.md), separate from Usage.
 
 - The Share link (by id) and its Trip (by id). Plain ids, no relation: a record outlives
   a removed link.
-- The page: `share` (`/share/[token]`) or `journey` (`/share/[token]/journey`).
+- The page: `share` (`/share/[token]`), `journey` (`/share/[token]/journey`) or `snacks` (`/share/[token]/snacks`).
 - Whether this record starts a new visit (R3).
 - When, by the server's clock.
 - A **visitor code**: a random code the browser makes up and keeps for that one link.
@@ -50,12 +52,12 @@ user id, a referrer, or free text. No column takes free text.
 ### R3. What counts as one open
 
 The Share page already defines a visit (`lib/share/last-visit.ts`): coming back after
-more than 30 minutes away starts a new one, and both pages of a link share it.
+more than 30 minutes away starts a new one, and all pages of a link share it.
 
-- The first record sent in a visit, from either page, is marked as starting it.
+- The first record sent in a visit, from any page, is marked as starting it.
   **Opens of a link** is the count of those.
 - Each page records at most once per visit. **Album opens** is the count of `journey`
-  records.
+  records. **Snack board opens** is the count of `snacks` records.
 - Recording happens in the browser after the page has painted, never while a server page
   is being built, so a messaging app fetching a link preview records nothing.
 - It is one request, sent once. A failure is dropped: no queue, no retry, nothing a
@@ -84,7 +86,7 @@ One line on each Share link's row in Trip settings (`share-links-panel.tsx`):
 
 A Share visits section on the Admin screen beside Usage, counts only, never single
 records. For each Share link, grouped by Trip: opens, visitors, returning visitors (a
-visitor code seen on more than one day), album opens, the Travellers' own opens as a
+visitor code seen on more than one day), album opens, snack board opens, the Travellers' own opens as a
 separate number, opens per day, and totals by country and by device. A link that has
 been removed is listed as "A removed link" with its counts and no label.
 
@@ -96,7 +98,7 @@ been removed is listed as "A removed link" with its counts and no label.
 
 ### R8. Backfill from Vercel
 
-- A one-off import of what Vercel Web Analytics holds for the two Share routes on
+- A one-off import of what Vercel Web Analytics holds for the three Share routes on
   production: opens per UTC day, per page, per country, per device, and distinct
   visitors per UTC day across both pages (Vercel's visitor id is per day, so that figure
   is visitor-days).
@@ -110,7 +112,7 @@ been removed is listed as "A removed link" with its counts and no label.
 
 ### R9. Telling people
 
-- The Share page footer, on both pages, gains: `Teepee counts visits to this page.`
+- The Share page footer, on all three pages, gains: `Teepee counts visits to this page.`
   followed by a `Privacy` link to `/privacy`.
 - `/privacy` gains a Share visits paragraph saying what R1 holds and never holds, who
   reads it (R5, R6) and for how long (R7). Its existing statements that nothing is

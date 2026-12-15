@@ -10,7 +10,7 @@ const OTHER_TRIP_ID = "it-trip-share-visit-other";
 
 let link: { id: string; token: string };
 
-const wire = (token: string): ShareVisitWire => ({ token, page: "share", visitorCode: "abcdefghijklmnop", startsVisit: true });
+const wire = (token: string): ShareVisitWire => ({ token, page: "share", visitorCode: "3f2b8c1e-9a4d-4e7b-8c21-5d6f7a8b9c0d", startsVisit: true });
 const seen = { country: "AU", device: "phone", userId: null } as const;
 
 describe.skipIf(process.env.INTEGRATION !== "1")("recordShareVisit (real Postgres)", () => {

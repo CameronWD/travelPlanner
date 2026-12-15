@@ -28,7 +28,7 @@ beforeEach(async () => {
 
 afterEach(() => vi.clearAllMocks());
 
-const wire = () => ({ token: "tok123", page: "share", visitorCode: "abcdefghijklmnop", startsVisit: true });
+const wire = () => ({ token: "tok123", page: "share", visitorCode: "3f2b8c1e-9a4d-4e7b-8c21-5d6f7a8b9c0d", startsVisit: true });
 
 const PHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148";
 
@@ -63,7 +63,7 @@ describe("POST /api/share-visit", () => {
   it.each([
     ["not JSON", "not json"],
     ["an unknown page", { ...wire(), page: "elsewhere" }],
-    ["no token", { page: "share", visitorCode: "abcdefghijklmnop", startsVisit: true }],
+    ["no token", { page: "share", visitorCode: "3f2b8c1e-9a4d-4e7b-8c21-5d6f7a8b9c0d", startsVisit: true }],
   ])("answers 204 and records nothing for %s", async (_, body) => {
     const res = await POST(post(body));
     expect(res.status).toBe(204);

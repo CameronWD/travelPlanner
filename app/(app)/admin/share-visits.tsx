@@ -16,17 +16,18 @@ function linkSummary(link: ShareVisitsLinkReport): string {
     plural(link.visitors, "visitor"),
     `${link.returningVisitors} came back`,
     plural(link.albumOpens, "album open"),
+    plural(link.snackOpens, "snack board open"),
     `${link.travellerOpens} by Travellers`,
   ].join(" · ");
 }
 
-function Tallies({ label, tallies }: { label: string; tallies: { text: string; opens: number }[] }) {
+function Tallies({ label, tallies, dot }: { label: string; tallies: { text: string; opens: number }[]; dot?: boolean }) {
   if (tallies.length === 0) return null;
   return (
     <ul aria-label={label} className="flex flex-wrap gap-1.5">
       {tallies.map((t) => (
         <li key={t.text} className="min-w-0 max-w-full">
-          <Badge variant="secondary" className={badgeClass}>{`${t.text} ${t.opens}`}</Badge>
+          <Badge variant="secondary" className={badgeClass}>{`${t.text}${dot ? " ·" : ""} ${t.opens}`}</Badge>
         </li>
       ))}
     </ul>
@@ -47,7 +48,7 @@ function LinkRow({ link }: { link: ShareVisitsLinkReport }) {
         <span className="min-w-0 break-words text-body text-muted-foreground">{link.label ?? "A removed link"}</span>
       </div>
       <p className="min-w-0 break-words text-body text-foreground">{linkSummary(link)}</p>
-      <Tallies label="Days" tallies={link.byDay.map((d) => ({ text: formatDayLabel(d.day), opens: d.opens }))} />
+      <Tallies label="Days" tallies={link.byDay.map((d) => ({ text: formatDayLabel(d.day), opens: d.opens }))} dot />
       <Tallies label="Countries" tallies={countryTallies(link.byCountry)} />
       <Tallies label="Devices" tallies={deviceTallies(link.byDevice)} />
     </div>
@@ -67,9 +68,10 @@ function BeforeRow({ before }: { before: ShareVisitsBefore }) {
       </div>
       <p className="min-w-0 break-words text-body text-foreground">
         {[
-          plural(before.opens, "open"),
-          plural(before.visitorDays, "visitor day"),
+          plural(before.pageViews, "page view"),
           plural(before.albumOpens, "album open"),
+          plural(before.snackOpens, "snack board open"),
+          plural(before.visitorDays, "visitor day"),
         ].join(" · ")}
       </p>
       <Tallies label="Countries" tallies={countryTallies(before.byCountry)} />

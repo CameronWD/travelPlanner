@@ -8,7 +8,7 @@ export type ShareVisitWire = {
 };
 
 const MAX_TOKEN_CHARS = 200;
-const VISITOR_CODE = /^[A-Za-z0-9_-]{16,40}$/;
+const VISITOR_CODE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const COUNTRY = /^[A-Z]{2}$/;
 
 export function parseShareVisit(raw: unknown): ShareVisitWire | null {

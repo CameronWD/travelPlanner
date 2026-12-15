@@ -14,6 +14,7 @@ export type ShareVisitsLinkReport = {
   visitors: number;
   returningVisitors: number;
   albumOpens: number;
+  snackOpens: number;
   travellerOpens: number;
   byDay: { day: string; opens: number }[];
   byCountry: Tally<string | null>[];
@@ -23,8 +24,9 @@ export type ShareVisitsLinkReport = {
 export type ShareVisitsBefore = {
   from: string;
   to: string;
-  opens: number;
+  pageViews: number;
   albumOpens: number;
+  snackOpens: number;
   visitorDays: number;
   byCountry: Tally<string | null>[];
   byDevice: Tally<ShareDevice>[];
@@ -60,19 +62,21 @@ export function summariseBackfill(rows: BackfillRow[], visitorDays: number): Sha
   if (rows.length === 0) return null;
   const byCountry = new Map<string | null, number>();
   const byDevice = new Map<ShareDevice, number>();
-  let opens = 0;
+  let pageViews = 0;
   let albumOpens = 0;
+  let snackOpens = 0;
   let from = rows[0].day;
   let to = rows[0].day;
   for (const row of rows) {
+    pageViews += row.opens;
     if (row.page === "journey") albumOpens += row.opens;
-    else if (row.page === "share") opens += row.opens;
+    else if (row.page === "snacks") snackOpens += row.opens;
     add(byCountry, row.country, row.opens);
     add(byDevice, row.device as ShareDevice, row.opens);
     if (row.day < from) from = row.day;
     if (row.day > to) to = row.day;
   }
-  return { from, to, opens, albumOpens, visitorDays, byCountry: tallies(byCountry), byDevice: tallies(byDevice) };
+  return { from, to, pageViews, albumOpens, snackOpens, visitorDays, byCountry: tallies(byCountry), byDevice: tallies(byDevice) };
 }
 
 export async function readShareVisitsReport(timeZone: string): Promise<ShareVisitsReport> {
@@ -113,6 +117,7 @@ export async function readShareVisitsReport(timeZone: string): Promise<ShareVisi
     const byDevice = new Map<ShareDevice, number>();
     let opens = 0;
     let albumOpens = 0;
+    let snackOpens = 0;
     let travellerOpens = 0;
 
     for (const row of rows) {
@@ -122,6 +127,7 @@ export async function readShareVisitsReport(timeZone: string): Promise<ShareVisi
       }
       visitors.add(row.visitorCode);
       if (row.page === "journey") albumOpens++;
+      else if (row.page === "snacks") snackOpens++;
       if (!row.startsVisit) continue;
       opens++;
       add(byDay, row.day);
@@ -141,6 +147,7 @@ export async function readShareVisitsReport(timeZone: string): Promise<ShareVisi
       visitors: visitors.size,
       returningVisitors: [...startDays.values()].filter((days) => days.size > 1).length,
       albumOpens,
+      snackOpens,
       travellerOpens,
       byDay: [...byDay.entries()].map(([day, n]) => ({ day, opens: n })).sort((a, b) => a.day.localeCompare(b.day)),
       byCountry: tallies(byCountry),

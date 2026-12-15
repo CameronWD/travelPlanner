@@ -171,14 +171,15 @@ export default function PrivacyPage() {
               Share visits.
             </span>{" "}
             Opening a share link is counted, even when you are not signed
-            in. The count holds which link, which of its two pages, when, the
-            country, whether it was a phone, a tablet or a computer, whether
+            in. The count holds which link, which of its pages you opened (the
+            trip, its photo album or its snack board), when, the country, whether it was a phone, a tablet or a computer, whether
             it was one of the trip’s own travellers signed in (those opens
             are left out of the count of visitors), and a
             random code your browser makes up and keeps for that one link, so
             that two opens from the same browser count as one visitor. The
             code is kept in your browser’s local storage, not in a cookie,
-            and it is different on every link. It never holds your IP
+            and it is different on every link. Your browser also keeps when
+            you last visited that link. It never holds your IP
             address, your name or anything that says who you are. The Share
             page says so in its footer. The people on the trip see how many
             times their link was opened, by how many visitors, and when it

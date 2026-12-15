@@ -1,12 +1,8 @@
+import { MONTHS, startOfLocalDay } from "@/lib/share/last-visit";
+
 export type ShareLinkVisits = { opens: number; visitors: number; lastOpenedAt: string | null };
 
 export const NO_SHARE_VISITS: ShareLinkVisits = { opens: 0, visitors: 0, lastOpenedAt: null };
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-function startOfLocalDay(d: Date): number {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-}
 
 export function shareVisitsCount(v: ShareLinkVisits): string {
   if (v.opens === 0) return "Not opened yet";

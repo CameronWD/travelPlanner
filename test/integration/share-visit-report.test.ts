@@ -54,6 +54,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Share visits report (real Post
       data: [
         { ...base, ...link, page: "share", visitorCode: "A", country: "AU", device: "phone", occurredAt: at("2026-12-01T03:00:00Z") },
         { ...base, ...link, page: "journey", startsVisit: false, visitorCode: "A", country: "AU", device: "phone", occurredAt: at("2026-12-01T03:05:00Z") },
+        { ...base, ...link, page: "snacks", startsVisit: false, visitorCode: "A", country: "AU", device: "phone", occurredAt: at("2026-12-01T03:10:00Z") },
         { ...base, ...link, page: "share", visitorCode: "A", country: "AU", device: "phone", occurredAt: at("2026-12-02T03:00:00Z") },
         { ...base, ...link, page: "share", visitorCode: "B", country: "GB", device: "computer", occurredAt: at("2026-12-01T05:00:00Z") },
         { ...base, ...link, page: "share", visitorCode: "T", country: "AU", device: "computer", byTraveller: true, occurredAt: at("2026-12-01T06:00:00Z") },
@@ -77,6 +78,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Share visits report (real Post
       visitors: 2,
       returningVisitors: 1,
       albumOpens: 1,
+      snackOpens: 1,
       travellerOpens: 1,
       byDay: [
         { day: "2026-12-01", opens: 2 },
@@ -105,12 +107,13 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Share visits report (real Post
     expect(link).toMatchObject({ label: null, tripName: "Share visits trip", opens: 1, visitors: 1 });
   });
 
-  it("sums the backfill into before, with share and journey apart", async () => {
+  it("sums the backfill into before, with the pages apart", async () => {
     await db.shareVisitBackfill.createMany({
       data: [
         { day: "2001-03-01", page: "share", country: "AU", device: "phone", opens: 5 },
         { day: "2001-03-01", page: "journey", country: "AU", device: "phone", opens: 2 },
         { day: "2001-03-02", page: "share", country: null, device: "computer", opens: 3 },
+        { day: "2001-03-02", page: "snacks", country: "AU", device: "phone", opens: 4 },
       ],
     });
     await db.shareVisitBackfillDay.createMany({
@@ -123,10 +126,11 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Share visits report (real Post
     expect(before).not.toBeNull();
     expect(before!.from <= "2001-03-01").toBe(true);
     expect(before!.to >= "2001-03-02").toBe(true);
-    expect(before!.opens).toBeGreaterThanOrEqual(8);
+    expect(before!.pageViews).toBeGreaterThanOrEqual(14);
     expect(before!.albumOpens).toBeGreaterThanOrEqual(2);
+    expect(before!.snackOpens).toBeGreaterThanOrEqual(4);
     expect(before!.visitorDays).toBeGreaterThanOrEqual(6);
-    expect(before!.byCountry.find((t) => t.key === "AU")!.opens).toBeGreaterThanOrEqual(7);
+    expect(before!.byCountry.find((t) => t.key === "AU")!.opens).toBeGreaterThanOrEqual(11);
     expect(before!.byDevice.find((t) => t.key === "computer")!.opens).toBeGreaterThanOrEqual(3);
   });
 
@@ -136,6 +140,20 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Share visits report (real Post
     if ((await db.shareVisitBackfill.count()) === 0) expect((await reports.readShareVisitsReport("UTC")).before).toBeNull();
   });
 
+  it("tallies countries and devices that add up to the page views", () => {
+    const before = reports.summariseBackfill(
+      [
+        { day: "2001-03-02", page: "share", country: "AU", device: "phone", opens: 5 },
+        { day: "2001-03-01", page: "journey", country: "GB", device: "tablet", opens: 2 },
+        { day: "2001-03-02", page: "snacks", country: null, device: "computer", opens: 4 },
+      ],
+      3,
+    )!;
+    expect(before.pageViews).toBe(11);
+    expect(before.byCountry.reduce((n, t) => n + t.opens, 0)).toBe(before.pageViews);
+    expect(before.byDevice.reduce((n, t) => n + t.opens, 0)).toBe(before.pageViews);
+  });
+
   it("sums the backfill exactly when summarised on its own", () => {
     expect(
       reports.summariseBackfill(
@@ -143,21 +161,23 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Share visits report (real Post
           { day: "2001-03-02", page: "share", country: "AU", device: "phone", opens: 5 },
           { day: "2001-03-01", page: "journey", country: "AU", device: "phone", opens: 2 },
           { day: "2001-03-02", page: "share", country: null, device: "computer", opens: 3 },
+          { day: "2001-03-02", page: "snacks", country: "AU", device: "phone", opens: 4 },
         ],
         6,
       ),
     ).toEqual({
       from: "2001-03-01",
       to: "2001-03-02",
-      opens: 8,
+      pageViews: 14,
       albumOpens: 2,
+      snackOpens: 4,
       visitorDays: 6,
       byCountry: [
-        { key: "AU", opens: 7 },
+        { key: "AU", opens: 11 },
         { key: null, opens: 3 },
       ],
       byDevice: [
-        { key: "phone", opens: 7 },
+        { key: "phone", opens: 11 },
         { key: "computer", opens: 3 },
       ],
     });

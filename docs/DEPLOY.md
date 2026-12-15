@@ -348,7 +348,7 @@ from beta and confirm both the panel chip and the pulled inbox show it as
 
 ## 4e. 2026-10-06 batch — deploy order (`chore/codebase-audit-2026-10-06`)
 
-This branch carries two migrations:
+This branch carries three migrations:
 
 - `prisma/migrations/20261006120000_add_plan_order_indexes` — five indexes,
   no column changes.
@@ -976,6 +976,8 @@ This branch carries two migrations:
   `ShareVisitBackfill` and `ShareVisitBackfillDay`.
 - `prisma/migrations/20261217130000_share_visit_backfill`: inserts Vercel Web Analytics'
   totals for the two Share routes into the two backfill tables.
+- `prisma/migrations/20261217140000_share_visit_backfill_snacks`: inserts the same totals
+  for the snack board route (`/share/[token]/snacks`) and corrects two visitor-day figures.
 
 Both add and drop nothing that already exists: no existing table or column is touched.
 
@@ -984,6 +986,10 @@ preview. Beta and previews share the production database (§4d) and do not migra
 Trip settings reads `ShareVisit` for each Share link's "Opened … times" line, so it would
 fail there with P2021 (table does not exist) until production has run the migrations.
 Deploy `main`, wait for its build to finish, then let beta or a preview pick this up.
+Until production has migrated, on beta or a preview running this code, besides Trip
+settings failing, the Share chooser cannot load Share links, Admin shows "Couldn't read
+Share visits", and every Share page open answers 503 and files one "Share visit was not
+stored" error report; all of it stops once production has deployed.
 
 Rolling back: reverting this branch's code after its migrations have run is safe. The
 three tables stay in the database, unused, and the old code neither reads nor writes

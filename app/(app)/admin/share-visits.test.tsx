@@ -20,8 +20,9 @@ const linkFigures = {
   visitors: 6,
   returningVisitors: 2,
   albumOpens: 12,
+  snackOpens: 7,
   travellerOpens: 3,
-  byDay: [{ day: "2026-12-01", opens: 40 }],
+  byDay: [{ day: "2026-12-06", opens: 5 }],
   byCountry: [
     { key: "AU", opens: 30 },
     { key: null, opens: 11 },
@@ -37,8 +38,9 @@ const report: ShareVisitsReport = {
   before: {
     from: "2026-10-01",
     to: "2026-11-30",
-    opens: 90,
+    pageViews: 110,
     albumOpens: 10,
+    snackOpens: 12,
     visitorDays: 30,
     byCountry: [{ key: "AU", opens: 100 }],
     byDevice: [{ key: "computer", opens: 100 }],
@@ -60,7 +62,8 @@ describe("ShareVisits", () => {
     render(<ShareVisits />);
     expect(await screen.findByText("Grandparents")).toBeInTheDocument();
     expect(screen.getByText("A removed link")).toBeInTheDocument();
-    expect(screen.getAllByText("41 opens · 6 visitors · 2 came back · 12 album opens · 3 by Travellers")).toHaveLength(2);
+    expect(screen.getAllByText("41 opens · 6 visitors · 2 came back · 12 album opens · 7 snack board opens · 3 by Travellers")).toHaveLength(2);
+    expect(screen.getAllByText("Sun 6 Dec · 5")).toHaveLength(2);
     expect(screen.getAllByText("AU 30")).toHaveLength(2);
     expect(screen.getAllByText("phone 41")).toHaveLength(2);
   });
@@ -69,6 +72,7 @@ describe("ShareVisits", () => {
     render(<ShareVisits />);
     expect(await screen.findByText("Before recording began")).toBeInTheDocument();
     expect(screen.getByText(/all links together, from Vercel/)).toBeInTheDocument();
+    expect(screen.getByText("110 page views · 10 album opens · 12 snack board opens · 30 visitor days")).toBeInTheDocument();
   });
 
   it("says so when no Share link has been opened", async () => {
