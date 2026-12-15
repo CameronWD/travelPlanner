@@ -1623,6 +1623,45 @@ model UsageSwitch {
   updatedAt   DateTime @updatedAt
 }
 
+/// CONTEXT.md "Share visit": one open of a Share link. Every column is a
+/// closed value or an opaque code, never free text. No relations: a record
+/// outlives its link and its Trip, as UsageRecord does.
+model ShareVisit {
+  id          String   @id @default(cuid())
+  shareLinkId String
+  tripId      String
+  page        String
+  startsVisit Boolean
+  visitorCode String
+  country     String?
+  device      String
+  byTraveller Boolean  @default(false)
+  occurredAt  DateTime @default(now())
+
+  @@index([shareLinkId, occurredAt])
+  @@index([tripId, occurredAt])
+  @@index([occurredAt])
+}
+
+/// Share opens counted before Share visits existed, rolled up per day (UTC).
+/// No relations: a record outlives its link and its Trip.
+model ShareVisitBackfill {
+  id      String  @id @default(cuid())
+  day     String
+  page    String
+  country String?
+  device  String
+  opens   Int
+
+  @@index([day])
+}
+
+/// Distinct visitors for a backfilled day (UTC). No relations.
+model ShareVisitBackfillDay {
+  day      String @id
+  visitors Int
+}
+
 // Global cache of Google Routes results (spec 2026-10-30-google-maps, Branch 3).
 // key = mode|lat,lng|lat,lng (TRANSIT adds |departureISO). No tripId, no Item
 // ids: a row reveals nothing about any plan. status OK carries the numbers;
