@@ -26,8 +26,8 @@ ADR 0078 stands for Usage. It is amended only so far as Share links are concerne
 ## Alternatives
 
 - **Count opens with no code.** Rejected. It cannot say how many people opened a link or whether they came back, which is the question Vercel could not answer.
-- **Vercel custom events.** Rejected. Vercel's visitor id resets daily and the token is stripped, so the same two gaps would remain, and the data would live outside TEEPEE.
-- **A first-open notice or banner.** Rejected. A banner on a page meant to be opened from a message adds friction for a count of this size. The Share page footer says it counts visits, with a link to the privacy page, and the privacy page says what is held.
+- **Vercel custom events.** Rejected. Custom events appear to need a paid Vercel plan (not verified). Vercel's visitor id resets daily, so returning visitors still could not be counted. And a second party would hold per-link figures.
+- **A first-open notice or banner.** Rejected. It puts a banner between a visitor and the photos for the sake of a visit count. The Share page footer says it counts visits, with a link to the privacy page, and the privacy page says what is held.
 - **Add Share visitors to Usage.** Rejected. Usage's promise is that it is only ever about a signed-in Traveller. Widening it would break that promise for every other Usage record; a separate record keeps both promises readable.
 
 ## Consequences

@@ -10,6 +10,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Share visit clean-up (real Pos
   let db: DbModule["db"];
   let purgeOldShareVisits: typeof import("@/lib/share-visits/purge").purgeOldShareVisits;
   let retentionDays: number;
+  let cutoffDayCreated: string | null = null;
 
   const now = new Date();
   const ago = (days: number) => new Date(now.getTime() - days * DAY_MS);
@@ -19,6 +20,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Share visit clean-up (real Pos
     await db.shareVisit.deleteMany({ where: { shareLinkId: LINK_ID } });
     await db.shareVisitBackfill.deleteMany({ where: { country: "ZZ" } });
     await db.shareVisitBackfillDay.deleteMany({ where: { day: { startsWith: "19" } } });
+    if (cutoffDayCreated) await db.shareVisitBackfillDay.deleteMany({ where: { day: cutoffDayCreated } });
   }
 
   const visit = (id: string, occurredAt: Date) => ({
@@ -59,13 +61,16 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Share visit clean-up (real Pos
         { id: "purge-bf-fresh", day: dayOf(ago(1)), page: "share", country: "ZZ", device: "phone", opens: 1 },
       ],
     });
+    // day is the primary key: if a real row already sits on the cutoff day, it is kept either way, so only create one that is ours.
+    const cutoffDayExisted = !!(await db.shareVisitBackfillDay.findUnique({ where: { day: cutoffDay } }));
+    cutoffDayCreated = cutoffDayExisted ? null : cutoffDay;
     await db.shareVisitBackfillDay.createMany({
       data: [
         { day: "1900-01-01", visitors: 1 },
         { day: "1900-01-02", visitors: 1 },
+        ...(cutoffDayExisted ? [] : [{ day: cutoffDay, visitors: 1 }]),
       ],
     });
-    const cutoffDayRow = await db.shareVisitBackfillDay.findUnique({ where: { day: cutoffDay } });
 
     const deleted = await purgeOldShareVisits(now);
 
@@ -75,6 +80,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Share visit clean-up (real Pos
     const backfill = await db.shareVisitBackfill.findMany({ where: { country: "ZZ" }, select: { id: true } });
     expect(backfill.map((r) => r.id).sort()).toEqual(["purge-bf-cutoff", "purge-bf-fresh"]);
     expect(await db.shareVisitBackfillDay.count({ where: { day: { startsWith: "19" } } })).toBe(0);
-    if (cutoffDayRow) expect(await db.shareVisitBackfillDay.findUnique({ where: { day: cutoffDay } })).not.toBeNull();
+    expect(await db.shareVisitBackfillDay.findUnique({ where: { day: cutoffDay } })).not.toBeNull();
   });
 });

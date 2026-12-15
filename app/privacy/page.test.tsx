@@ -313,7 +313,9 @@ describe("PrivacyPage", () => {
     expect(text).toContain("a random code your browser makes up and keeps for that one link");
     expect(text).toContain("It never holds your IP address, your name or anything that says who you are");
     expect(text).toContain("it is different on every link");
-    expect(text).toContain("The people on the trip see how many times their link was opened and by how many visitors");
+    expect(text).toContain("The people on the trip see how many times their link was opened, by how many visitors, and when it was last opened")
+    expect(text).not.toContain("and nothing more")
+    expect(text).toContain("those opens are left out of the count of visitors");
     expect(text).toContain("An Admin sees the counts by day, country and device");
     expect(text).toContain("The Share page says so in its footer");
   });
@@ -329,5 +331,11 @@ describe("PrivacyPage", () => {
     const text = document.body.textContent!.replace(/\s+/g, " ");
     expect(text).toContain("180 days");
     expect(text).toContain("Share visits are deleted 180 days after they were recorded");
+  });
+
+  it("lists Share visits among what the GitHub backup holds", async () => {
+    render(await PrivacyPage());
+    const text = document.body.textContent!.replace(/\s+/g, " ");
+    expect(text).toContain("error report, Usage record and Share visit in it");
   });
 });

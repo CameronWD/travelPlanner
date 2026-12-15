@@ -172,15 +172,17 @@ export default function PrivacyPage() {
             </span>{" "}
             Opening a share link is counted, even when you are not signed
             in. The count holds which link, which of its two pages, when, the
-            country, whether it was a phone, a tablet or a computer, and a
+            country, whether it was a phone, a tablet or a computer, whether
+            it was one of the trip’s own travellers signed in (those opens
+            are left out of the count of visitors), and a
             random code your browser makes up and keeps for that one link, so
             that two opens from the same browser count as one visitor. The
             code is kept in your browser’s local storage, not in a cookie,
             and it is different on every link. It never holds your IP
             address, your name or anything that says who you are. The Share
             page says so in its footer. The people on the trip see how many
-            times their link was opened and by how many visitors, and
-            nothing more. An Admin sees the counts by day, country and
+            times their link was opened, by how many visitors, and when it
+            was last opened. An Admin sees the counts by day, country and
             device. It is kept for 180 days.
           </li>
           <li>
@@ -310,8 +312,8 @@ export default function PrivacyPage() {
             backup (see “How long it is kept” below) is uploaded to
             GitHub as a GitHub Actions build artifact and stored there for
             up to 30 days. It is a complete copy of the database, with every
-            trip, note, email address, access request, error report and Usage
-            record in it. Who can download a GitHub Actions artifact is exactly who
+            trip, note, email address, access request, error report, Usage
+            record and Share visit in it. Who can download a GitHub Actions artifact is exactly who
             can read the repository it belongs to. That setting lives on
             GitHub, not in Teepee, and I can tell you what it is today.
           </li>
