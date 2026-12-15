@@ -118,7 +118,6 @@ describe("ItemFormDialog", () => {
     expect(createItem).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ title: "" }),
-      undefined,
     );
 
     // Server-returned field error is rendered
@@ -147,7 +146,6 @@ describe("ItemFormDialog", () => {
         startTime: undefined,
         endTime: undefined,
       }),
-      undefined,
     );
     expect(createItem).toHaveBeenCalledTimes(1);
   });
@@ -176,7 +174,6 @@ describe("ItemFormDialog", () => {
         date: "2026-07-10",
         startTime: "19:00",
       }),
-      undefined,
     );
   });
 
@@ -197,7 +194,6 @@ describe("ItemFormDialog", () => {
       expect(createItem).toHaveBeenCalledWith(
         "trip-1",
         expect.objectContaining({ hiddenFromShares: false }),
-        undefined,
       );
     });
 
@@ -213,7 +209,6 @@ describe("ItemFormDialog", () => {
       expect(createItem).toHaveBeenCalledWith(
         "trip-1",
         expect.objectContaining({ hiddenFromShares: true }),
-        undefined,
       );
     });
 
@@ -421,7 +416,6 @@ describe("ItemFormDialog", () => {
         costMinor: 12050,
         currency: "AUD",
       }),
-      undefined,
     );
   });
 
@@ -435,7 +429,6 @@ describe("ItemFormDialog", () => {
     expect(createItem).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ costMinor: 8000, settlement: "ON_TRIP" }),
-      undefined,
     );
   });
 
@@ -454,7 +447,6 @@ describe("ItemFormDialog", () => {
     expect(createItem).toHaveBeenCalledWith(
       "trip-1",
       expect.not.objectContaining({ costMinor: expect.anything() }),
-      undefined,
     );
   });
 
@@ -644,7 +636,6 @@ describe("ItemFormDialog", () => {
         paidMinor: 10000,
         paidAt: undefined,
       }),
-      undefined,
     );
   });
 
@@ -1342,7 +1333,7 @@ describe("Surprise for… (CONTEXT.md Surprise)", () => {
     await user.type(screen.getByPlaceholderText(/visit the night market/i), "Birthday dinner");
     await user.click(screen.getByRole("checkbox", { name: "Sam" }));
     await user.click(screen.getByRole("button", { name: /add item/i }));
-    expect(createItem).toHaveBeenCalledWith("trip-1", expect.objectContaining({ surpriseForIds: ["sam"] }), undefined);
+    expect(createItem).toHaveBeenCalledWith("trip-1", expect.objectContaining({ surpriseForIds: ["sam"] }));
   });
 
   it("edit starts from the Item's Surprise, and clearing every box sends an empty list", async () => {
@@ -1545,7 +1536,6 @@ describe("Ticket (Slot time, R3)", () => {
     expect(createItem).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ date: "2027-06-02", startTime: undefined, slotTime: "12:00", arriveByMinutes: 15, refundable: false }),
-      undefined,
     );
   });
 
@@ -1834,7 +1824,6 @@ describe("ItemFormDialog address search", () => {
     expect(createItem).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ address: "1-22-7 Jinnan, Shibuya, Tokyo", placeId: "ChIJIchiran", lat: 35.66, lng: 139.7, countryCode: "jp" }),
-      undefined,
     );
   });
 
@@ -1913,7 +1902,6 @@ describe("ItemFormDialog address search", () => {
     expect(createItem).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ link: "https://ichiran.test", businessStatus: "OPERATIONAL", openingHours: HOURS }),
-      undefined,
     );
   });
 
@@ -2039,11 +2027,6 @@ describe("ItemFormDialog: No ticket or file needed tick box", () => {
   it("shows on an existing thing that is Booked, with its stored value", () => {
     render(<ItemFormDialog {...baseProps} item={{ ...booked, nothingToAttach: true }} />);
     expect(screen.getByRole("checkbox", { name: "No ticket or file needed" })).toBeChecked();
-  });
-
-  it("is absent on a What-if (Fork) plan, where it could only fail", () => {
-    render(<ItemFormDialog {...baseProps} item={booked} forkId="fork-1" />);
-    expect(screen.queryByRole("checkbox", { name: "No ticket or file needed" })).not.toBeInTheDocument();
   });
 
   it("hides while the form's state is To book, and is never on a new thing", async () => {
@@ -2214,7 +2197,6 @@ describe("ItemFormDialog: the sections never change what a save sends (Task 12)"
           "stopId": undefined,
           "title": "Night market",
         },
-        undefined,
       ]
     `);
   });

@@ -97,7 +97,7 @@ describe("resolveTripDeadline (ADR 0068)", () => {
       .toEqual({ kind: "hard-end", date: "2027-01-20" });
   });
 
-  it("each plan (Fork) resolves from its own legs", () => {
+  it("a dated return leg sets the deadline, and with none the hard end date does", () => {
     const real = [leg({ fromStopId: "paris", depAt: "2027-01-08T09:00:00Z" })];
     const fork: DeadlineLeg[] = [];
     expect(resolveTripDeadline({ stops: [ROME, PARIS], transports: real, hardEndDate: "2027-01-20" })?.date).toBe("2027-01-08");

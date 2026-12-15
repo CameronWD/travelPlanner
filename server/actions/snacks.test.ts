@@ -107,7 +107,7 @@ describe("createSnack", () => {
     await createSnack(TRIP, input({ stopId: "a" }));
     expect(m.snackCreate.mock.calls[0][0].data.stopId).toBe("a");
     expect(m.stopFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tripId: TRIP, forkId: null, arriveDate: { not: null } } }),
+      expect.objectContaining({ where: { tripId: TRIP, arriveDate: { not: null } } }),
     );
 
     m.snackCreate.mockClear();

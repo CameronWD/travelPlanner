@@ -39,8 +39,6 @@ interface AccommodationCardProps {
   currentUserId?: string;
   /** Attachments for this accommodation */
   attachments?: AttachmentView[];
-  /** The Plan this accommodation's costs belong to — `null`/absent is the real plan */
-  forkId?: string | null;
   /**
    * Rendered inside another bordered wrapper (AccommodationRow's expansion):
    * drop the card's own border, fill, radius and shadow so it sits flush.
@@ -66,7 +64,6 @@ export function AccommodationCard({
   notes,
   currentUserId,
   attachments,
-  forkId,
   embedded = false,
   highlight,
 }: AccommodationCardProps) {
@@ -192,7 +189,6 @@ export function AccommodationCard({
             costs={costs}
             homeCurrency={homeCurrency}
             defaultCurrency={homeCurrency}
-            forkId={forkId}
           />
         </div>
       )}

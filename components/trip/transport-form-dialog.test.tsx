@@ -147,7 +147,6 @@ describe("TransportFormDialog", () => {
     expect(createTransport).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ mode: "FLIGHT" }),
-      undefined,
     );
 
     // Server-returned field error is rendered
@@ -184,7 +183,6 @@ describe("TransportFormDialog", () => {
         arrIsHome: false,
         arrPlace: "CDG Terminal 2",
       }),
-      undefined,
     );
     expect(createTransport).toHaveBeenCalledTimes(1);
   });
@@ -452,7 +450,6 @@ describe("TransportFormDialog", () => {
         costMinor: 12050,
         currency: "AUD",
       }),
-      undefined,
     );
   });
 
@@ -466,7 +463,6 @@ describe("TransportFormDialog", () => {
     expect(createTransport).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ costMinor: 3000, settlement: "ON_TRIP" }),
-      undefined,
     );
   });
 
@@ -482,7 +478,6 @@ describe("TransportFormDialog", () => {
     expect(createTransport).toHaveBeenCalledWith(
       "trip-1",
       expect.not.objectContaining({ costMinor: expect.anything() }),
-      undefined,
     );
   });
 
@@ -667,7 +662,6 @@ describe("TransportFormDialog", () => {
         paidMinor: 10000,
         paidAt: undefined,
       }),
-      undefined,
     );
   });
 
@@ -857,7 +851,6 @@ describe("TransportFormDialog: add-mode anchor (Task 12)", () => {
     expect(createTransport).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ anchorStopId: "stop-a" }),
-      undefined,
     );
   });
 
@@ -1070,7 +1063,6 @@ describe("TransportFormDialog: homeBaseName", () => {
         depIsHome: true,
         fromStopId: undefined,
       }),
-      undefined,
     );
   });
 });
@@ -1334,7 +1326,6 @@ describe("transport sheet (PLAN.md §7.5): Car drive estimate and Add times", ()
     expect(createTransport).toHaveBeenCalledWith(
       "t",
       expect.objectContaining({ mode: "CAR", depAt: "2026-12-22T09:00", arrAt: "2026-12-22T11:00" }),
-      undefined,
     );
   });
 });
@@ -1350,7 +1341,6 @@ describe("transport sheet (PLAN.md §7.5): collapsed cost submit and existing-co
     expect(createTransport).toHaveBeenCalledWith(
       "t",
       expect.not.objectContaining({ costMinor: expect.anything() }),
-      undefined,
     );
   });
 
@@ -1622,7 +1612,6 @@ describe("TransportFormDialog: defaultDate and the Home base hint (spec 2026-10-
     expect(createTransport).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ depAt: "2026-11-04T09:00" }),
-      undefined,
     );
   });
 
@@ -1651,7 +1640,6 @@ describe("TransportFormDialog: defaultDate and the Home base hint (spec 2026-10-
     expect(createTransport).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ mode: "FLIGHT" }),
-      undefined,
     );
   });
 
@@ -1935,7 +1923,6 @@ describe("TransportFormDialog: places on the ends", () => {
     expect(createTransport).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ depPlace: "Paris Charles de Gaulle Airport", depPlaceId: "ChIJCDG", depLat: 49.0097, depLng: 2.5479 }),
-      undefined,
     );
   });
 
@@ -1964,7 +1951,6 @@ describe("TransportFormDialog: places on the ends", () => {
     expect(createTransport).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ fromStopId: "stop-a", depPlace: "Gare du Nord", depPlaceId: "ChIJGDN", depLat: 48.8809, depLng: 2.3553 }),
-      undefined,
     );
   });
 
@@ -2018,11 +2004,6 @@ describe("TransportFormDialog: No ticket or file needed tick box", () => {
     expect(screen.queryByRole("checkbox", { name: "No ticket or file needed" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "ticket.pdf on DPS → BKK" })).toHaveAttribute("href", "/api/attachments/att-9");
     expect(screen.queryByRole("button", { name: "Delete ticket.pdf" })).toBeNull();
-  });
-
-  it("is absent on a What-if (Fork) plan, where it could only fail", () => {
-    render(<TransportFormDialog {...baseProps} transport={booked} forkId="fork-1" />);
-    expect(screen.queryByRole("checkbox", { name: "No ticket or file needed" })).not.toBeInTheDocument();
   });
 
   it("hides while the form's state is To book, and is never on a new thing", async () => {
@@ -2127,7 +2108,6 @@ describe("TransportFormDialog: Travel details", () => {
     expect(createTransport).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ serviceNumber: "ICE 9572", seat: "42" }),
-      undefined,
     );
   });
 
@@ -2334,7 +2314,6 @@ describe("TransportFormDialog: a place end's own zone", () => {
     expect(createTransport).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ fromStopId: "dps", depAt: "2026-12-05T20:00", arrPlace: "Suvarnabhumi Airport", arrLat: 13.69, arrAt: "2026-12-05T19:30" }),
-      undefined,
     );
   });
 });
@@ -2512,7 +2491,7 @@ describe("TransportFormDialog: a journey with a layover", () => {
     await user.click(box()!);
     await user.click(screen.getByRole("button", { name: "Add flight" }));
     expect(saveTransportWithLayover).not.toHaveBeenCalled();
-    expect(createTransport).toHaveBeenCalledWith("trip-1", expect.objectContaining({ toStopId: "muc", serviceNumber: "TG 440" }), undefined);
+    expect(createTransport).toHaveBeenCalledWith("trip-1", expect.objectContaining({ toStopId: "muc", serviceNumber: "TG 440" }));
     expect(vi.mocked(createTransport).mock.calls[0][1]).not.toHaveProperty("layover");
   });
 
@@ -2526,7 +2505,7 @@ describe("TransportFormDialog: a journey with a layover", () => {
     expect(screen.queryByLabelText("Layover at")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Add car" }));
     expect(saveTransportWithLayover).not.toHaveBeenCalled();
-    expect(createTransport).toHaveBeenCalledWith("trip-1", expect.objectContaining({ mode: "CAR", toStopId: "muc" }), undefined);
+    expect(createTransport).toHaveBeenCalledWith("trip-1", expect.objectContaining({ mode: "CAR", toStopId: "muc" }));
   });
 
   it("a Transport already in a Connection has no box", () => {
@@ -2617,7 +2596,7 @@ describe("TransportFormDialog: a drive's Travel time", () => {
     vi.mocked(driveTimeForEnds).mockResolvedValue(REAL);
     render(<TransportFormDialog {...fixtureProps} transport={savedDrive} />);
     expect(await screen.findByText("About 1h 12m · 95 km by road. Your times allow 1h.")).toBeInTheDocument();
-    expect(driveTimeForEnds).toHaveBeenCalledWith("trip-1", null, { stopId: "bne" }, { stopId: "twd" });
+    expect(driveTimeForEnds).toHaveBeenCalledWith("trip-1", { stopId: "bne" }, { stopId: "twd" });
   });
 
   it("Set arrival fills the arrival in its own zone and saving sends it", async () => {
@@ -2719,7 +2698,7 @@ describe("TransportFormDialog: a drive's Travel time", () => {
     await waitFor(() => expect(driveTimeForEnds).toHaveBeenCalledTimes(1));
     await openComboboxAndSelectStop(user, "^To:", "Gold Coast");
     expect(await screen.findByText("About 1h · 80 km by road")).toBeInTheDocument();
-    expect(driveTimeForEnds).toHaveBeenLastCalledWith("trip-1", null, { stopId: "bne" }, { stopId: "gcs" });
+    expect(driveTimeForEnds).toHaveBeenLastCalledWith("trip-1", { stopId: "bne" }, { stopId: "gcs" });
     await act(async () => answerFirst(REAL));
     expect(screen.getByText("About 1h · 80 km by road")).toBeInTheDocument();
     expect(screen.queryByText(/95 km/)).toBeNull();
@@ -2738,12 +2717,7 @@ describe("TransportFormDialog: a drive's Travel time", () => {
 
   it("a Stop end with its own saved point is looked up at that point", async () => {
     render(<TransportFormDialog {...fixtureProps} transport={{ ...savedDrive, depPlace: "Roma Street", depLat: -27.466, depLng: 153.019 }} />);
-    await waitFor(() => expect(driveTimeForEnds).toHaveBeenCalledWith("trip-1", null, { lat: -27.466, lng: 153.019 }, { stopId: "twd" }));
-  });
-
-  it("a Fork's drive is looked up in that Fork", async () => {
-    render(<TransportFormDialog {...fixtureProps} transport={savedDrive} forkId="fork-1" />);
-    await waitFor(() => expect(driveTimeForEnds).toHaveBeenCalledWith("trip-1", "fork-1", { stopId: "bne" }, { stopId: "twd" }));
+    await waitFor(() => expect(driveTimeForEnds).toHaveBeenCalledWith("trip-1", { lat: -27.466, lng: 153.019 }, { stopId: "twd" }));
   });
 
   it("a rejected lookup shows no line", async () => {
@@ -2994,7 +2968,6 @@ describe("TransportFormDialog: the sections never change what a save sends (Task
           "terminal": "5",
           "toStopId": "stop-b",
         },
-        undefined,
       ]
     `);
   });
@@ -3078,14 +3051,13 @@ describe("TransportFormDialog: a ready leg (J3)", () => {
         mode: "CAR", depPlace: "Sydney Airport (SYD)", depPlaceId: "ChIJSYD", depLat: -33.9399, depLng: 151.1753, depCountryCode: "au",
         arrIsHome: true, depAt: "2026-12-20T19:45", arrAt: "2026-12-20T19:16",
       }),
-      undefined,
     );
   });
 
   it("looks up the Travel time between the point and Home", async () => {
     render(<TransportFormDialog {...props} defaultReady={{ ...home, mode: "WALK" }} />);
     await waitFor(() =>
-      expect(driveTimeForEnds).toHaveBeenCalledWith("trip-1", null, { lat: -33.9399, lng: 151.1753 }, { home: true }, "WALK"),
+      expect(driveTimeForEnds).toHaveBeenCalledWith("trip-1", { lat: -33.9399, lng: 151.1753 }, { home: true }, "WALK"),
     );
   });
 });

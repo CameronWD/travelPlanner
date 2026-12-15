@@ -84,8 +84,7 @@ function activityRow(r: AboutRow) {
  * Guard against a cross-trip about id (Task 7, spec F8): without it a
  * Traveller on trip A could pass trip B's Stop / Item / leg id, linking the
  * two — trip A's Home card would render trip B's name, and a delete there
- * (onDelete: SetNull) would reach into trip A's Reminder. An Item or leg
- * must also be the real plan's (a Reminder hangs off the real plan only).
+ * (onDelete: SetNull) would reach into trip A's Reminder.
  * Returns null when nothing is named or all belong; else the field-error
  * dict for the caller.
  */
@@ -94,15 +93,15 @@ async function assertAboutOnTrip(
   tripId: string,
 ): Promise<FieldErrors | null> {
   if (about.stopId !== undefined) {
-    const stop = await db.stop.findFirst({ where: { id: about.stopId, tripId, forkId: null }, select: { id: true } });
+    const stop = await db.stop.findFirst({ where: { id: about.stopId, tripId }, select: { id: true } });
     if (!stop) return { stopId: ["That Stop isn't on this trip"] };
   }
   if (about.itemId !== undefined) {
-    const item = await db.item.findFirst({ where: { id: about.itemId, tripId, forkId: null }, select: { id: true } });
+    const item = await db.item.findFirst({ where: { id: about.itemId, tripId }, select: { id: true } });
     if (!item) return { itemId: ["That thing to do isn't on this trip"] };
   }
   if (about.transportId !== undefined) {
-    const leg = await db.transport.findFirst({ where: { id: about.transportId, tripId, forkId: null }, select: { id: true } });
+    const leg = await db.transport.findFirst({ where: { id: about.transportId, tripId }, select: { id: true } });
     if (!leg) return { transportId: ["That Transport leg isn't on this trip"] };
   }
   return null;
@@ -235,13 +234,11 @@ export async function updateReminder(
     select: ACTIVITY_SELECT,
   }));
 
-  // Checklists and Reminders sit outside any Plan (plan: null): always
-  // recorded. A Reminder moved off a Surprise keeps the BEFORE state's root,
+  // A Reminder moved off a Surprise keeps the BEFORE state's root,
   // so the surprised Traveller never reads where it came from; otherwise the
   // root is resolved from the saved row (one moved INTO a Surprise).
   await recordUpdate("REMINDER", {
     tripId: reminder.tripId,
-    plan: null,
     entityId: id,
     before: activityRow(reminder),
     after: activityRow(after),

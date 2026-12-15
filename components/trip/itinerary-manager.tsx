@@ -219,8 +219,6 @@ interface ItineraryManagerProps {
   currentUserId?: string;
   /** The Trip's Travellers (CONTEXT.md "Surprise": who a Surprise can be for). */
   members?: TravellerLike[];
-  /** Fork being edited (null = real plan). Threaded to all create actions. */
-  forkId?: string | null;
   /**
    * Plan-owned things to do keyed by stopId (ADR 0022).
    * Feeds each open stop's ideas box.
@@ -502,7 +500,6 @@ export function ItineraryManager({
   attachmentsByItemId,
   currentUserId,
   members,
-  forkId,
   thingsToDoByStopId,
   thingsToDoItemCostsById,
   needsConfirmationIds,
@@ -535,7 +532,7 @@ export function ItineraryManager({
     () => ({ stops: initialStops, chapters: effectiveChapters, transports: initialTransports }),
     [initialStops, effectiveChapters, initialTransports],
   );
-  const editor = usePlanEditor({ tripId, forkId: forkId ?? null, rows: serverRows });
+  const editor = usePlanEditor({ tripId, rows: serverRows });
   const { rows, newStopIds } = editor.state;
   const editorDispatch = editor.dispatch;
   // The drag-over preview (handleDragOver): the dragged Stop shown in the
@@ -942,7 +939,7 @@ export function ItineraryManager({
   // originally asked for, so the nudge isn't a dead end. The setState calls
   // are deferred inside a microtask (never synchronously in the effect body)
   // so react-hooks/set-state-in-effect is satisfied — same idiom used
-  // elsewhere in this codebase (e.g. promote-fork-dialog.tsx).
+  // elsewhere in this codebase.
   React.useEffect(() => {
     if (!pendingAccommodationStopId) return;
     const dated = stops.find(
@@ -1537,8 +1534,6 @@ export function ItineraryManager({
         moveInFlight: moveStopAction.pending,
         isOwner,
         chaptersEnabled,
-        // A Fork's Stop is not in the real plan, so no Reminder can hang off it.
-        canRemind: !forkId,
         notesCount: notesByStopId && currentUserId ? (notesByStopId.get(stop.id)?.length ?? 0) : null,
         filesCount: attachmentsByStopId ? (attachmentsByStopId.get(stop.id)?.length ?? 0) : null,
         surprise: stop.surprise ?? null,
@@ -1588,7 +1583,6 @@ export function ItineraryManager({
         notes={notesByAccommodationId?.get(acc.id) ?? []}
         attachments={attachmentsByAccommodationId?.get(acc.id) ?? []}
         currentUserId={currentUserId}
-        forkId={forkId ?? null}
       />
     ));
   }
@@ -1674,14 +1668,10 @@ export function ItineraryManager({
                         defaultDate: date,
                       })
                     }
-                    onAddReminder={
-                      forkId
-                        ? undefined
-                        : (date) => {
-                            setAddReminderDate(date);
-                            setAddReminderAbout({ stopId: stop.id });
-                          }
-                    }
+                    onAddReminder={(date) => {
+                      setAddReminderDate(date);
+                      setAddReminderAbout({ stopId: stop.id });
+                    }}
                     onEditItem={(it) => setItemForm({ mode: "edit", item: toItemCardItem(it) })}
                     onGiveDates={() => handleAdjustDates(stop)}
                     onOpenExtras={(kind) => setExtras({ stopId: stop.id, kind })}
@@ -2133,7 +2123,6 @@ export function ItineraryManager({
         open={addStopOpen}
         onOpenChange={setAddStopOpen}
         tripId={tripId}
-        forkId={forkId ?? null}
         stops={stops}
         hardEndDate={hardEndDate ?? null}
         chapters={planChapters}
@@ -2154,7 +2143,6 @@ export function ItineraryManager({
           tripStartDate={tripStartDate}
           tripEndDate={tripEndDate}
           chapters={effectiveChapters.map((c) => ({ id: c.id, name: c.name }))}
-          forkId={forkId ?? null}
           attachments={attachmentsByStopId?.get(editingStop.id) ?? []}
           loneOnDatedTrip={isLoneOnDatedTrip(stops.length, tripStartDate, tripEndDate)}
           inferredLocalMode={effectiveLocalMode({ id: editingStop.id, localTravelMode: null }, transports)}
@@ -2187,7 +2175,6 @@ export function ItineraryManager({
           onOpenChange={(open) => {
             if (!open) setAddTransportDefaults(null);
           }}
-          forkId={forkId ?? null}
           homeCurrency={homeCurrency}
           homeBaseName={homeBaseName}
           homeTimezone={homeTimezone}
@@ -2206,7 +2193,6 @@ export function ItineraryManager({
           onOpenChange={(open) => {
             if (!open) { setEditingTransport(null); setEditingTransportCosts(undefined); }
           }}
-          forkId={forkId ?? null}
           homeCurrency={homeCurrency}
           costs={editingTransportCosts}
           homeBaseName={homeBaseName}
@@ -2218,14 +2204,10 @@ export function ItineraryManager({
             setEditingTransport(null);
             void handleDeleteTransport(id);
           }}
-          reminders={forkId ? undefined : (remindersByTransportId?.get(editingTransport.id) ?? [])}
-          onAddReminder={
-            forkId
-              ? undefined
-              : // Opens on top of the edit sheet, which stays open: closing it
-                // here would skip its dirty guard and lose unsaved edits.
-                () => setAddReminderAbout({ transportId: editingTransport.id })
-          }
+          reminders={remindersByTransportId?.get(editingTransport.id) ?? []}
+          // Opens on top of the edit sheet, which stays open: closing it
+          // here would skip its dirty guard and lose unsaved edits.
+          onAddReminder={() => setAddReminderAbout({ transportId: editingTransport.id })}
         />
       )}
 
@@ -2241,7 +2223,6 @@ export function ItineraryManager({
           onOpenChange={(open) => {
             if (!open) setAddAccommodationStop(null);
           }}
-          forkId={forkId ?? null}
           homeCurrency={homeCurrency}
         />
       )}
@@ -2264,7 +2245,6 @@ export function ItineraryManager({
               setEditingAccStop(null);
             }
           }}
-          forkId={forkId ?? null}
           homeCurrency={homeCurrency}
           costs={editingAccommodationCosts}
           attachments={attachmentsByAccommodationId?.get(editingAccommodation.id) ?? []}
@@ -2299,7 +2279,6 @@ export function ItineraryManager({
           defaultStopId={itemForm.stopId}
           defaultDate={itemForm.date}
           defaultUnscheduled={itemForm.unscheduled ?? !itemForm.date}
-          forkId={forkId}
           homeCurrency={homeCurrency}
           members={members}
           currentUserId={currentUserId}
@@ -2316,19 +2295,14 @@ export function ItineraryManager({
           onOpenChange={(open) => {
             if (!open) setItemForm(null);
           }}
-          forkId={forkId}
           homeCurrency={homeCurrency}
           costs={thingsToDoItemCostsById?.get(itemForm.item.id)}
           attachments={attachmentsByItemId?.get(itemForm.item.id) ?? []}
           members={members}
           currentUserId={currentUserId}
-          reminders={forkId ? undefined : (remindersByItemId?.get(itemForm.item.id) ?? [])}
-          onAddReminder={
-            forkId
-              ? undefined
-              : // On top of the edit dialog, which stays open (see the leg's).
-                () => setAddReminderAbout({ itemId: itemForm.item.id })
-          }
+          reminders={remindersByItemId?.get(itemForm.item.id) ?? []}
+          // On top of the edit dialog, which stays open (see the leg's).
+          onAddReminder={() => setAddReminderAbout({ itemId: itemForm.item.id })}
         />
       )}
 
@@ -2351,7 +2325,6 @@ export function ItineraryManager({
           homeCurrency={homeCurrency}
           tripId={tripId}
           currentUserId={currentUserId}
-          forkId={forkId ?? null}
           pendingId={pendingId}
           onEdit={(acc) => {
             setEditingAccommodation(acc);
@@ -2433,14 +2406,10 @@ export function ItineraryManager({
           attachments={attachmentsByStopId?.get(extrasStop.id) ?? []}
           reminders={remindersByStopId?.get(extrasStop.id) ?? []}
           currentUserId={currentUserId}
-          onAddReminder={
-            forkId
-              ? undefined
-              : () => {
-                  setExtras(null);
-                  setAddReminderAbout({ stopId: extrasStop.id });
-                }
-          }
+          onAddReminder={() => {
+            setExtras(null);
+            setAddReminderAbout({ stopId: extrasStop.id });
+          }}
         />
       )}
 
@@ -2452,7 +2421,6 @@ export function ItineraryManager({
         defaultStart={chapterDialogDefaults.defaultStart}
         defaultEnd={chapterDialogDefaults.defaultEnd}
         originStopId={chapterDialogDefaults.originStopId}
-        forkId={forkId ?? null}
       />
 
       {/* Adjust dates (ripple path for already-dated stops) */}

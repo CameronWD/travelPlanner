@@ -4,7 +4,7 @@ import { expectAccessCheckedBeforeWrite } from "@/test/helpers/access-order";
 /**
  * Surprise (CONTEXT.md): setting who is surprised, and the planner's reveal.
  * recordActivity is mocked; recordPlanActivity (lib/activity-guard) runs for
- * real so the fork-silence rule is exercised too.
+ * real.
  */
 
 const {
@@ -35,12 +35,6 @@ const {
   tripMemberFindManyMock: vi.fn(),
 }));
 
-const whatIf = vi.hoisted(() => ({ hidden: false }));
-vi.mock("@/lib/what-if", () => ({
-  get WHAT_IF_PLANS_HIDDEN() {
-    return whatIf.hidden;
-  },
-}));
 vi.mock("@/lib/guards", () => ({ requireTripAccess: requireTripAccessMock }));
 vi.mock("@/lib/revalidate", () => ({ revalidateTrip: revalidateTripMock }));
 vi.mock("@/lib/activity-record", () => ({ recordActivity: recordActivityMock }));
@@ -65,10 +59,10 @@ const NOT_SURPRISE = { surprisePlannerId: null, surpriseForIds: null, surpriseRe
 const LIVE_BY_CAM = { surprisePlannerId: "cam", surpriseForIds: '["alex","sam"]', surpriseRevealedAt: null };
 
 function stopRow(over: Record<string, unknown> = {}) {
-  return { id: "stop-1", tripId: "trip-1", forkId: null, name: "Paris", departDate: null, timezone: "Europe/Paris", ...NOT_SURPRISE, ...over };
+  return { id: "stop-1", tripId: "trip-1", name: "Paris", departDate: null, timezone: "Europe/Paris", ...NOT_SURPRISE, ...over };
 }
 function itemRow(over: Record<string, unknown> = {}) {
-  return { id: "item-1", tripId: "trip-1", forkId: null, title: "Dinner", date: null, stopId: "stop-1", stop: { timezone: "Europe/Paris" }, ...NOT_SURPRISE, ...over };
+  return { id: "item-1", tripId: "trip-1", title: "Dinner", date: null, stopId: "stop-1", stop: { timezone: "Europe/Paris" }, ...NOT_SURPRISE, ...over };
 }
 function signedInAs(id: string) {
   requireTripAccessMock.mockResolvedValue({ user: { id }, membership: { role: "member" } });
@@ -273,13 +267,6 @@ describe("setSurprise", () => {
     itemFindUniqueMock.mockResolvedValue(itemRow({ stopId: null, date: "2099-01-01", stop: null }));
     expect(await setSurprise({ kind: "ITEM", id: "item-1", forIds: ["sam"] })).toEqual({ success: true });
   });
-
-  it("records nothing for a Fork's copy (forks are silent)", async () => {
-    stopFindUniqueMock.mockResolvedValue(stopRow({ forkId: "fork-1" }));
-    await setSurprise({ kind: "STOP", id: "stop-1" });
-    expect(stopUpdateMock).toHaveBeenCalled();
-    expect(recordActivityMock).not.toHaveBeenCalled();
-  });
 });
 
 describe("revealSurprise", () => {
@@ -354,24 +341,5 @@ describe("revealSurprise", () => {
     stopFindUniqueMock.mockResolvedValue(stopRow({ ...LIVE_BY_CAM, surpriseRevealedAt: new Date("2026-01-01") }));
     const result = await revealSurprise({ kind: "STOP", id: "stop-1" });
     expect(result).toEqual({ success: false, errors: { _: ["This isn't a surprise."] } });
-  });
-});
-
-describe("What-if plans hidden", () => {
-  beforeEach(() => {
-    whatIf.hidden = true;
-  });
-  afterEach(() => {
-    whatIf.hidden = false;
-  });
-
-  it("setSurprise and revealSurprise answer not-found for a Fork's Stop or Item and write nothing", async () => {
-    stopFindUniqueMock.mockResolvedValue(stopRow({ forkId: "fork-1" }));
-    itemFindUniqueMock.mockResolvedValue(itemRow({ forkId: "fork-1" }));
-
-    await expect(setSurprise({ kind: "STOP", id: "stop-1" })).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
-    await expect(revealSurprise({ kind: "ITEM", id: "item-1" })).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
-    expect(stopUpdateMock).not.toHaveBeenCalled();
-    expect(itemUpdateMock).not.toHaveBeenCalled();
   });
 });

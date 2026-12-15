@@ -9,8 +9,7 @@
  * startDate) rather than inventing a second notion of "over": the deadline
  * used throughout is `getTripProjection`'s `deadline` (ADR 0068 — a dated
  * return leg, not the plain Hard end date, when one is set), same as the
- * dialog's `deadlineDate` prop. Real plan only: stops are loaded with
- * `REAL_PLAN`; neither tool accepts or passes a `forkId`.
+ * dialog's `deadlineDate` prop.
  *
  * `make_it_fit_apply` takes exactly one of `trims` or `dropStopId` — a
  * combination that can't apply (both, or neither) is a tool error, not a
@@ -20,7 +19,7 @@
  * Dropping a Stop calls `deleteStop` directly — permanent, same as the app's
  * `performDrop` (~line 186): the tool description says so and asks Claude to
  * confirm with the person first. Every stopId (in `trims` or `dropStopId`)
- * must belong to this trip's real plan, checked against the stops just
+ * must belong to this trip, checked against the stops just
  * loaded — a foreign id (another trip's Stop, or a made-up one) reads as
  * `NOT_FOUND_TEXT`, same as a non-member trip id, and triggers no action.
  *
@@ -29,7 +28,7 @@
  * `stops.filter(isFlexible)` (make-it-fit.tsx ~121, ~149) — a Pinned Stop
  * never appears as an option in the app at all. A tool call can name one
  * directly, so both routes check every referenced id's `pinned` flag (from
- * the same real-plan stops already loaded for the id check) and refuse with
+ * the same stops already loaded for the id check) and refuse with
  * an explicit error rather than silently trimming or deleting it. This is
  * deliberately not `NOT_FOUND_TEXT`: the id is real and the caller is a
  * member, so the tool says exactly why the call can't apply. All ids (every
@@ -37,7 +36,7 @@
  * before any `setStopNights`/`deleteStop` call runs.
  *
  * What it returns (spec 2026-10-16 F6, through `runWrite`): trims return
- * `{ stops }`, every real-plan Stop the trims changed (a trim can push the
+ * `{ stops }`, every Stop the trims changed (a trim can push the
  * Stops after it), compared against a snapshot taken after the Trip access
  * check (lib/mcp/reads/stop-changes.ts); a drop returns `{ deleted }`.
  *
@@ -53,7 +52,6 @@ import { notFound } from "next/navigation";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { nightsOver, buildTrimPlan, buildDropCandidates, type FitStop } from "@/lib/make-it-fit";
 import { setStopNights, deleteStop } from "@/server/actions/stops";
 import { getTripProjection } from "@/lib/trip-projection-reads";
@@ -62,7 +60,7 @@ import { stopTracker } from "../reads/stop-changes";
 
 async function loadFitStops(tripId: string): Promise<FitStop[]> {
   return db.stop.findMany({
-    where: { tripId, ...REAL_PLAN },
+    where: { tripId },
     orderBy: { sortOrder: "asc" },
     select: { id: true, name: true, arriveDate: true, departDate: true, nights: true, pinned: true, sortOrder: true },
   });
@@ -105,7 +103,7 @@ const PINNED_ERROR: Failure = {
   errors: { _: ["Make it fit never changes a Pinned Stop. Unpin it first or pick a flexible Stop."] },
 };
 
-/** Looks up a referenced stopId against this trip's real-plan stops: a missing id reads as NOT_FOUND_TEXT (notFound() throws), a Pinned one as the explicit pinned error, else the Stop itself. */
+/** Looks up a referenced stopId against this trip's stops: a missing id reads as NOT_FOUND_TEXT (notFound() throws), a Pinned one as the explicit pinned error, else the Stop itself. */
 function requireFlexibleStop(stopsById: Map<string, FitStop>, stopId: string): FitStop | Failure {
   const stop = stopsById.get(stopId);
   if (!stop) notFound();

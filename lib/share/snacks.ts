@@ -1,5 +1,4 @@
 import { db } from "@/lib/db";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
 import type { SnackView, StopSpan } from "@/lib/snacks";
@@ -35,7 +34,7 @@ async function loadShareSnackViews(
     ctx
       ? ctx.stops
       : db.stop.findMany({
-          where: { tripId, ...REAL_PLAN, arriveDate: { not: null } },
+          where: { tripId, arriveDate: { not: null } },
           orderBy: { sortOrder: "asc" },
           select: { id: true, name: true, arriveDate: true, departDate: true, sortOrder: true },
         }),

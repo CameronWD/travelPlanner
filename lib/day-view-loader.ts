@@ -11,9 +11,6 @@
  * Travelling Home) and dressed for the page by `projectDayView`.
  * `getDayWeatherView` is separate so the page can await it inside a Suspense
  * boundary (DAY_VIEW §4) — weather never blocks the day's plan.
- *
- * Policy (not a BND-2 spelling exemption): the dated Day view always shows the
- * real plan and ignores `?plan=` — see docs/archive/architecture-sitrep-2026-09-22.md.
  */
 
 import { cache } from "react";
@@ -57,7 +54,6 @@ import {
   type StopLine,
   type SubLineInput,
 } from "@/lib/day-view-model";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { TRAVELLER_SELECT, type TravellerLike } from "@/lib/traveller";
 import type { TransportMode } from "@/lib/enum-values";
 import type { DayEntryEditor } from "@/lib/plan-entity-views";
@@ -185,7 +181,7 @@ async function readUndatedExtras(ctx: DayReadContext) {
   if (ctx.trip.endDate === null) return null;
   const [costs, stayFiles] = await Promise.all([
     db.cost.findMany({
-      where: { tripId: ctx.tripId, ...REAL_PLAN, ownerType: { in: ["ITEM", "TRANSPORT", "ACCOMMODATION"] }, ownerId: { not: null }, ...ctx.visibility.where.cost },
+      where: { tripId: ctx.tripId, ownerType: { in: ["ITEM", "TRANSPORT", "ACCOMMODATION"] }, ownerId: { not: null }, ...ctx.visibility.where.cost },
       orderBy: { createdAt: "asc" },
       select: {
         id: true, costMinor: true, paidMinor: true, paidCurrency: true, currency: true, rateToHome: true, paidAt: true, refundMinor: true, refundedAt: true, dueDate: true,

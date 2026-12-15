@@ -116,11 +116,11 @@ const requireRowAccessMock = vi.hoisted(() =>
   }),
 );
 // requirePlanAccess (ADR 0074 rule 1) — membership via the same
-// requireTripAccessMock, and the validated plan is the forkId passed.
+// requireTripAccessMock.
 const requirePlanAccessMock = vi.hoisted(() =>
-  vi.fn(async (tripId: string, forkId?: string | null) => {
+  vi.fn(async (tripId: string) => {
     const { user, membership } = await requireTripAccessMock(tripId);
-    return { user, membership, plan: forkId ?? null };
+    return { user, membership };
   }),
 );
 vi.mock("@/lib/guards", () => ({
@@ -195,8 +195,8 @@ beforeEach(() => {
     user: { id: "user-1" },
     membership: { role: "owner" },
   });
-  // Default: accommodation lookup returns a real-plan row
-  accFindUniqueMock.mockResolvedValue({ id: "acc-default", tripId: "trip-1", forkId: null });
+  // Default: accommodation lookup returns a row
+  accFindUniqueMock.mockResolvedValue({ id: "acc-default", tripId: "trip-1" });
   requireOutsideSurpriseMock.mockResolvedValue(null);
 });
 
@@ -212,89 +212,9 @@ afterEach(() => {
 // createAccommodation
 // ---------------------------------------------------------------------------
 
-describe("plan-scope: createAccommodation with forkId", () => {
-  it("creates accommodation in the given fork and writes forkId on the row", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-fork", tripId: "trip-1", forkId: "fork-9" });
-    accCreateMock.mockResolvedValue({ id: "acc-9" });
-
-    const result = await createAccommodation({ ...VALID_INPUT, stopId: "stop-fork" }, "fork-9");
-
-    expect(result.success).toBe(true);
-    expect(accCreateMock).toHaveBeenCalledWith({
-      data: expect.objectContaining({ forkId: "fork-9" }),
-    });
-  });
-
-  it("writes forkId: null on create when no forkId is passed (real plan)", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
-    accCreateMock.mockResolvedValue({ id: "acc-1" });
-
-    await createAccommodation(VALID_INPUT);
-
-    expect(accCreateMock).toHaveBeenCalledWith({
-      data: expect.objectContaining({ forkId: null }),
-    });
-  });
-
-  it("rejects a stop from a different plan when forkId is passed", async () => {
-    // Stop is real-plan (forkId: null) but we're creating in fork-9
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
-
-    const result = await createAccommodation(VALID_INPUT, "fork-9");
-
-    expect(result.success).toBe(false);
-    if (!result.success) expect(result.errors.stopId).toBeDefined();
-    expect(accCreateMock).not.toHaveBeenCalled();
-  });
-});
-
-describe("plan-scope: createAccommodation stop FK validation", () => {
-  it("selects forkId when looking up the stop and rejects a fork stop", async () => {
-    // A stop belonging to a fork (forkId non-null)
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: "fork-abc" });
-
-    const result = await createAccommodation(VALID_INPUT);
-
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.errors.stopId).toBeDefined();
-    }
-    expect(accCreateMock).not.toHaveBeenCalled();
-  });
-
-  it("selects forkId in the stop lookup select clause", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
-    accCreateMock.mockResolvedValue({ id: "acc-1" });
-
-    await createAccommodation(VALID_INPUT);
-
-    expect(stopFindUniqueMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        select: expect.objectContaining({ forkId: true }),
-      }),
-    );
-  });
-});
-
-describe("plan-scope: updateAccommodation stop FK validation", () => {
-  it("selects forkId when looking up the stop and rejects a fork stop", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null });
-    // Stop belongs to trip but is a fork row
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: "fork-abc" });
-
-    const result = await updateAccommodation("acc-1", VALID_INPUT);
-
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.errors.stopId).toBeDefined();
-    }
-    expect(accUpdateMock).not.toHaveBeenCalled();
-  });
-});
-
 describe("createAccommodation", () => {
   it("creates and revalidates (tripId derived from stop)", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accCreateMock.mockResolvedValue({ id: "acc-1" });
 
     const result = await createAccommodation(VALID_INPUT);
@@ -314,23 +234,13 @@ describe("createAccommodation", () => {
   });
 
   it("access-checks via the stop's tripId", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-2", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-2" });
     accCreateMock.mockResolvedValue({ id: "acc-1" });
 
     await createAccommodation(VALID_INPUT);
 
-    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-2", undefined);
+    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-2");
     expectAccessCheckedBeforeWrite(requirePlanAccessMock, accCreateMock);
-  });
-
-  it("ADR 0074 rule 1: a forkId that is not this Trip's Fork is not found, nothing written", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: "fork-x" });
-    requirePlanAccessMock.mockRejectedValueOnce(new Error("NEXT_HTTP_ERROR_FALLBACK;404"));
-
-    await expect(createAccommodation(VALID_INPUT, "fork-x")).rejects.toThrow(/404/);
-
-    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-1", "fork-x");
-    expect(accCreateMock).not.toHaveBeenCalled();
   });
 
   it("returns error when stop not found", async () => {
@@ -371,7 +281,7 @@ describe("createAccommodation", () => {
   });
 
   it("geocodes address on create and stores coords", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accCreateMock.mockResolvedValue({ id: "acc-1" });
     geocodePlaceMock.mockResolvedValue({ lat: 48.8566, lng: 2.3522, placeId: "rivoli-id" });
 
@@ -389,7 +299,7 @@ describe("createAccommodation", () => {
   });
 
   it("with a picked place stores placeId and coordinates and looks nothing up", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accCreateMock.mockResolvedValue({ id: "acc-1" });
 
     await createAccommodation({ ...VALID_INPUT, address: "Rue de Rivoli, Paris", placeId: "hotel-id", lat: 48.86, lng: 2.34 });
@@ -399,7 +309,7 @@ describe("createAccommodation", () => {
   });
 
   it("does not call geocode and stores null coords when no address", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accCreateMock.mockResolvedValue({ id: "acc-1" });
 
     const result = await createAccommodation(VALID_INPUT);
@@ -412,7 +322,7 @@ describe("createAccommodation", () => {
   });
 
   it("still creates when geocode returns null (null coords)", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accCreateMock.mockResolvedValue({ id: "acc-1" });
     geocodePlaceMock.mockResolvedValue(null);
 
@@ -429,7 +339,7 @@ describe("createAccommodation", () => {
   });
 
   it("records CREATED activity with accommodation name as entityLabel", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accCreateMock.mockResolvedValue({ id: "acc-1", name: "Grand Hotel" });
 
     await createAccommodation(VALID_INPUT);
@@ -440,7 +350,7 @@ describe("createAccommodation", () => {
   });
 
   it("returns the new Accommodation's id", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accCreateMock.mockResolvedValue({ id: "acc-new" });
     expect(await createAccommodation(VALID_INPUT)).toEqual({ success: true, id: "acc-new" });
   });
@@ -452,8 +362,8 @@ describe("createAccommodation", () => {
 
 describe("updateAccommodation", () => {
   it("updates and revalidates", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null });
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1" });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accUpdateMock.mockResolvedValue({});
 
     const result = await updateAccommodation("acc-1", {
@@ -470,7 +380,7 @@ describe("updateAccommodation", () => {
   });
 
   it("returns validation error and does not write", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null });
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1" });
 
     const result = await updateAccommodation("acc-1", { ...VALID_INPUT, name: "" });
 
@@ -479,8 +389,8 @@ describe("updateAccommodation", () => {
   });
 
   it("rejects stopId that belongs to a different trip", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null });
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-99", forkId: null });
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1" });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-99" });
 
     const result = await updateAccommodation("acc-1", VALID_INPUT);
 
@@ -492,8 +402,8 @@ describe("updateAccommodation", () => {
   });
 
   it("access-checks via accommodation's tripId", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-3", forkId: null });
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-3", forkId: null });
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-3" });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-3" });
     accUpdateMock.mockResolvedValue({});
 
     await updateAccommodation("acc-1", VALID_INPUT);
@@ -511,8 +421,8 @@ describe("updateAccommodation", () => {
   });
 
   it("geocodes address on update and stores coords", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null });
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1" });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accUpdateMock.mockResolvedValue({});
     geocodePlaceMock.mockResolvedValue({ lat: 51.5074, lng: -0.1278, placeId: "baker-id" });
 
@@ -531,8 +441,8 @@ describe("updateAccommodation", () => {
   });
 
   it("stores null coords on update when no address", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null });
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1" });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accUpdateMock.mockResolvedValue({});
 
     const result = await updateAccommodation("acc-1", VALID_INPUT);
@@ -547,9 +457,9 @@ describe("updateAccommodation", () => {
 
   it("records UPDATED activity with changes array", async () => {
     accFindUniqueMock
-      .mockResolvedValueOnce({ id: "acc-1", tripId: "trip-1", forkId: null }) // requireAccommodationAccess
+      .mockResolvedValueOnce({ id: "acc-1", tripId: "trip-1" }) // requireAccommodationAccess
       .mockResolvedValueOnce({ id: "acc-1", name: "Old Hotel", checkIn: "2026-07-01", checkOut: "2026-07-04" }); // before row
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accUpdateMock.mockResolvedValue({ id: "acc-1", name: "New Hotel", checkIn: "2026-07-01", checkOut: "2026-07-04" });
 
     await updateAccommodation("acc-1", { ...VALID_INPUT, name: "New Hotel" });
@@ -571,7 +481,7 @@ describe("updateAccommodation", () => {
 
 describe("deleteAccommodation", () => {
   it("deletes and revalidates", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null });
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1" });
     accDeleteMock.mockResolvedValue({});
 
     const result = await deleteAccommodation("acc-1");
@@ -582,7 +492,7 @@ describe("deleteAccommodation", () => {
   });
 
   it("access-checks via accommodation's tripId", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-4", forkId: null });
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-4" });
     accDeleteMock.mockResolvedValue({});
 
     await deleteAccommodation("acc-1");
@@ -593,7 +503,7 @@ describe("deleteAccommodation", () => {
 
   it("records DELETED activity with the snapshotted name as entityLabel", async () => {
     accFindUniqueMock
-      .mockResolvedValueOnce({ id: "acc-1", tripId: "trip-1", forkId: null }) // requireAccommodationAccess
+      .mockResolvedValueOnce({ id: "acc-1", tripId: "trip-1" }) // requireAccommodationAccess
       .mockResolvedValueOnce({ name: "Grand Hotel" }); // doomed label
     accDeleteMock.mockResolvedValue({});
 
@@ -605,7 +515,7 @@ describe("deleteAccommodation", () => {
   });
 
   it("runs delete, cost cleanup and side-data cleanup in one transaction", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null, name: "Grand Hotel" });
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", name: "Grand Hotel" });
     attachmentFindManyMock.mockResolvedValue([{ storageKey: "k1" }]);
     costFindManyMock.mockResolvedValue([]);
 
@@ -619,7 +529,7 @@ describe("deleteAccommodation", () => {
   });
 
   it("converts the accommodation's paid cost to an Other cost", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null, name: "Grand Hotel" });
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", name: "Grand Hotel" });
     costFindManyMock.mockResolvedValue([
       { id: "c1", paidMinor: 4000, paidAt: null, label: null, ownerType: "ACCOMMODATION", ownerId: "acc-1" },
     ]);
@@ -634,21 +544,12 @@ describe("deleteAccommodation", () => {
 });
 
 // ---------------------------------------------------------------------------
-// fork-silent: activity must NOT fire for fork-scoped mutations
+// activity is recorded for each mutation
 // ---------------------------------------------------------------------------
 
-describe("fork-silent: createAccommodation in a fork does NOT record activity", () => {
-  it("does not call recordActivity when forkId is set (fork-scoped create)", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: "fork-x" });
-    accCreateMock.mockResolvedValue({ id: "fa-1", name: "Grand Hotel" });
-
-    await createAccommodation(VALID_INPUT, "fork-x");
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
-  it("DOES call recordActivity when forkId is null (real-plan create)", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+describe("createAccommodation records activity", () => {
+  it("records activity on create", async () => {
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accCreateMock.mockResolvedValue({ id: "ra-1", name: "Grand Hotel" });
 
     await createAccommodation(VALID_INPUT);
@@ -659,20 +560,10 @@ describe("fork-silent: createAccommodation in a fork does NOT record activity", 
   });
 });
 
-describe("fork-silent: updateAccommodation in a fork does NOT record activity", () => {
-  it("does not call recordActivity when acc.forkId is non-null (fork-scoped update)", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "fa-2", tripId: "trip-1", forkId: "fork-x" });
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: "fork-x" });
-    accUpdateMock.mockResolvedValue({ id: "fa-2", name: "Grand Hotel" });
-
-    await updateAccommodation("fa-2", VALID_INPUT);
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
-  it("DOES call recordActivity when acc.forkId is null (real-plan update)", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "ra-2", tripId: "trip-1", forkId: null });
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+describe("updateAccommodation records activity", () => {
+  it("records activity on update", async () => {
+    accFindUniqueMock.mockResolvedValue({ id: "ra-2", tripId: "trip-1" });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accUpdateMock.mockResolvedValue({ id: "ra-2", name: "Grand Hotel" });
 
     await updateAccommodation("ra-2", VALID_INPUT);
@@ -683,21 +574,10 @@ describe("fork-silent: updateAccommodation in a fork does NOT record activity", 
   });
 });
 
-describe("fork-silent: deleteAccommodation in a fork does NOT record activity", () => {
-  it("does not call recordActivity when acc.forkId is non-null (fork-scoped delete)", async () => {
+describe("deleteAccommodation records activity", () => {
+  it("records activity on delete", async () => {
     accFindUniqueMock
-      .mockResolvedValueOnce({ id: "fa-3", tripId: "trip-1", forkId: "fork-x" }) // requireAccommodationAccess
-      .mockResolvedValueOnce({ name: "Grand Hotel" }); // doomed label
-    accDeleteMock.mockResolvedValue({});
-
-    await deleteAccommodation("fa-3");
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
-  it("DOES call recordActivity when acc.forkId is null (real-plan delete)", async () => {
-    accFindUniqueMock
-      .mockResolvedValueOnce({ id: "ra-3", tripId: "trip-1", forkId: null }) // requireAccommodationAccess
+      .mockResolvedValueOnce({ id: "ra-3", tripId: "trip-1" }) // requireAccommodationAccess
       .mockResolvedValueOnce({ name: "Grand Hotel" }); // doomed label
     accDeleteMock.mockResolvedValue({});
 
@@ -715,7 +595,7 @@ describe("fork-silent: deleteAccommodation in a fork does NOT record activity", 
 
 describe("createAccommodation: inline cost creation", () => {
   it("creates a Cost with ownerType ACCOMMODATION and the new accommodation id when costMinor+currency are provided", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accCreateMock.mockResolvedValue({ id: "acc-cost-1", name: "Grand Hotel" });
     tripFindUniqueMock.mockResolvedValue({ homeCurrency: "AUD" });
     resolveRateForTripMock.mockResolvedValue({ rate: 0.6, persist: null });
@@ -755,7 +635,7 @@ describe("createAccommodation: inline cost creation", () => {
   });
 
   it("does NOT create a Cost when no costMinor is provided", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accCreateMock.mockResolvedValue({ id: "acc-no-cost", name: "Grand Hotel" });
 
     await createAccommodation(VALID_INPUT);
@@ -765,7 +645,7 @@ describe("createAccommodation: inline cost creation", () => {
   });
 
   it("persists the FX rate inside the transaction when resolveRateForTrip returns a persist descriptor", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accCreateMock.mockResolvedValue({ id: "acc-persist", name: "Grand Hotel" });
     tripFindUniqueMock.mockResolvedValue({ homeCurrency: "AUD" });
     resolveRateForTripMock.mockResolvedValue({
@@ -794,9 +674,9 @@ describe("createAccommodation: inline cost creation", () => {
 describe("updateAccommodation: inline cost update/create", () => {
   it("creates a Cost when accommodation has 0 existing costs and costMinor is provided", async () => {
     accFindUniqueMock
-      .mockResolvedValueOnce({ id: "au-1", tripId: "trip-1", forkId: null }) // requireAccommodationAccess
+      .mockResolvedValueOnce({ id: "au-1", tripId: "trip-1" }) // requireAccommodationAccess
       .mockResolvedValueOnce({ id: "au-1", name: "Grand Hotel" }); // before snapshot
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accUpdateMock.mockResolvedValue({ id: "au-1", name: "Grand Hotel" });
     costFindManyMock.mockResolvedValue([]); // 0 existing costs
     tripFindUniqueMock.mockResolvedValue({ homeCurrency: "AUD" });
@@ -823,9 +703,9 @@ describe("updateAccommodation: inline cost update/create", () => {
 
   it("updates the existing Cost when accommodation has exactly 1 cost and costMinor is provided", async () => {
     accFindUniqueMock
-      .mockResolvedValueOnce({ id: "au-2", tripId: "trip-1", forkId: null }) // requireAccommodationAccess
+      .mockResolvedValueOnce({ id: "au-2", tripId: "trip-1" }) // requireAccommodationAccess
       .mockResolvedValueOnce({ id: "au-2", name: "Grand Hotel" }); // before snapshot
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accUpdateMock.mockResolvedValue({ id: "au-2", name: "Grand Hotel" });
     costFindManyMock.mockResolvedValue([
       { id: "existing-cost-1", ownerType: "ACCOMMODATION", ownerId: "au-2" },
@@ -859,9 +739,9 @@ describe("updateAccommodation: inline cost update/create", () => {
     // Paid is un-ticked — Prisma must not receive a `paidMinor` key at all
     // here, or it would null out the existing amount on save.
     accFindUniqueMock
-      .mockResolvedValueOnce({ id: "au-2b", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "au-2b", tripId: "trip-1" })
       .mockResolvedValueOnce({ id: "au-2b", name: "Grand Hotel" });
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accUpdateMock.mockResolvedValue({ id: "au-2b", name: "Grand Hotel" });
     costFindManyMock.mockResolvedValue([
       { id: "existing-cost-2b", ownerType: "ACCOMMODATION", ownerId: "au-2b" },
@@ -885,9 +765,9 @@ describe("updateAccommodation: inline cost update/create", () => {
 
   it("re-ticking Paid (paidMinor provided) writes the new paid amount", async () => {
     accFindUniqueMock
-      .mockResolvedValueOnce({ id: "au-2c", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "au-2c", tripId: "trip-1" })
       .mockResolvedValueOnce({ id: "au-2c", name: "Grand Hotel" });
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accUpdateMock.mockResolvedValue({ id: "au-2c", name: "Grand Hotel" });
     costFindManyMock.mockResolvedValue([
       { id: "existing-cost-2c", ownerType: "ACCOMMODATION", ownerId: "au-2c" },
@@ -912,9 +792,9 @@ describe("updateAccommodation: inline cost update/create", () => {
 
   it("refuses cost fields when accommodation has >1 existing costs (CostEditor authoritative)", async () => {
     accFindUniqueMock
-      .mockResolvedValueOnce({ id: "au-3", tripId: "trip-1", forkId: null }) // requireAccommodationAccess
+      .mockResolvedValueOnce({ id: "au-3", tripId: "trip-1" }) // requireAccommodationAccess
       .mockResolvedValueOnce({ id: "au-3", name: "Grand Hotel" }); // before snapshot
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accUpdateMock.mockResolvedValue({ id: "au-3", name: "Grand Hotel" });
     costFindManyMock.mockResolvedValue([
       { id: "c-a", ownerType: "ACCOMMODATION", ownerId: "au-3" },
@@ -938,9 +818,9 @@ describe("updateAccommodation: inline cost update/create", () => {
 
   it("does NOT create/update a Cost when costMinor is not provided (no cost fields)", async () => {
     accFindUniqueMock
-      .mockResolvedValueOnce({ id: "au-4", tripId: "trip-1", forkId: null }) // requireAccommodationAccess
+      .mockResolvedValueOnce({ id: "au-4", tripId: "trip-1" }) // requireAccommodationAccess
       .mockResolvedValueOnce({ id: "au-4", name: "Grand Hotel" }); // before snapshot
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accUpdateMock.mockResolvedValue({ id: "au-4", name: "Grand Hotel" });
     costFindManyMock.mockResolvedValue([]);
 
@@ -953,10 +833,10 @@ describe("updateAccommodation: inline cost update/create", () => {
 });
 
 describe("updateAccommodation (PATCH, ADR 0075)", () => {
-  const row = { id: "acc-1", tripId: "trip-1", forkId: null, stopId: "stop-1", name: "Hilton", address: "1 Via Roma", checkIn: "2026-05-01", checkOut: "2026-05-04", checkInTime: "15:00", checkOutTime: null, confirmation: "ABC", notes: "old", lat: 41.9, lng: 12.5, bookingState: "BOOKED", bookingStateSet: false, bookBy: null };
+  const row = { id: "acc-1", tripId: "trip-1", stopId: "stop-1", name: "Hilton", address: "1 Via Roma", checkIn: "2026-05-01", checkOut: "2026-05-04", checkInTime: "15:00", checkOutTime: null, confirmation: "ABC", notes: "old", lat: 41.9, lng: 12.5, bookingState: "BOOKED", bookingStateSet: false, bookBy: null };
   beforeEach(() => {
     accFindUniqueMock.mockResolvedValue(row); // guard row, then the held row
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accUpdateMock.mockResolvedValue({ ...row });
   });
   it("with only name keeps every other field, including stopId and dates, reading the row once", async () => {
@@ -1019,7 +899,7 @@ describe("updateAccommodation (PATCH, ADR 0075)", () => {
 
 describe("Surprise write guard", () => {
   it("refuses a surprised viewer before the write", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null });
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1" });
     requireOutsideSurpriseMock.mockRejectedValue(new Error("NEXT_NOT_FOUND"));
 
     await expect(deleteAccommodation("acc-1")).rejects.toThrow("NEXT_NOT_FOUND");
@@ -1029,7 +909,7 @@ describe("Surprise write guard", () => {
   });
 
   it("createAccommodation refuses a Stop the caller is surprised by", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     requireOutsideSurpriseMock.mockRejectedValue(new Error("NEXT_NOT_FOUND"));
 
     await expect(createAccommodation(VALID_INPUT)).rejects.toThrow("NEXT_NOT_FOUND");
@@ -1040,7 +920,7 @@ describe("Surprise write guard", () => {
 
   it("passes the Surprise root to the Activity record on delete", async () => {
     accFindUniqueMock
-      .mockResolvedValueOnce({ id: "acc-1", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "acc-1", tripId: "trip-1" })
       .mockResolvedValueOnce({ name: "Grand Hotel" });
     accDeleteMock.mockResolvedValue({});
     requireOutsideSurpriseMock.mockResolvedValue({ type: "STOP", id: "stop-1" });
@@ -1062,8 +942,8 @@ describe("a Stay moved into a live Surprise Stop takes its Activity with it", ()
   let txStamp: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null, stopId: "stop-1", name: "Grand Hotel" });
-    stopFindUniqueMock.mockImplementation(async ({ where }: { where: { id: string } }) => ({ id: where.id, tripId: "trip-1", forkId: null }));
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", stopId: "stop-1", name: "Grand Hotel" });
+    stopFindUniqueMock.mockImplementation(async ({ where }: { where: { id: string } }) => ({ id: where.id, tripId: "trip-1" }));
     accUpdateMock.mockResolvedValue({ id: "acc-1", name: "Grand Hotel" });
     insideSurpriseEntityIdsMock.mockResolvedValue(["acc-1", "attach-1", "note-1"]);
     requireOutsideSurpriseMock.mockImplementation(async (_v: string, ref: { stopId?: string }) =>
@@ -1097,7 +977,7 @@ describe("a Stay moved into a live Surprise Stop takes its Activity with it", ()
   });
 
   it("into an ordinary Stop (or a revealed Surprise, which resolves to none), stamps nothing and opens no transaction", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null, stopId: "stop-9", name: "Grand Hotel" });
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", stopId: "stop-9", name: "Grand Hotel" });
     await updateAccommodation("acc-1", { ...VALID_INPUT, stopId: "stop-1" });
     expect(transactionMock).not.toHaveBeenCalled();
     expect(txStamp).not.toHaveBeenCalled();
@@ -1105,24 +985,18 @@ describe("a Stay moved into a live Surprise Stop takes its Activity with it", ()
   });
 
   it("staying in the same Surprise Stop stamps nothing", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null, stopId: "stop-9", name: "Grand Hotel" });
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", stopId: "stop-9", name: "Grand Hotel" });
     await updateAccommodation("acc-1", { ...VALID_INPUT, stopId: "stop-9", name: "Renamed" });
     expect(txStamp).not.toHaveBeenCalled();
   });
 
-  it("a Fork's Stay has no Activity to stamp", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: "fork-1", stopId: "stop-1", name: "Grand Hotel" });
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-9", tripId: "trip-1", forkId: "fork-1" });
-    await updateAccommodation("acc-1", { ...VALID_INPUT, stopId: "stop-9" });
-    expect(txStamp).not.toHaveBeenCalled();
-  });
 });
 
 describe("deleteAccommodation with refund answers", () => {
   const paidCost = { id: "c1", paidMinor: 20000, paidAt: new Date("2026-06-01"), label: null, ownerType: "ACCOMMODATION", ownerId: "acc-1" };
 
   it("refuses a cost that is not this owner's, and deletes nothing", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null, name: "Grand Hotel" });
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", name: "Grand Hotel" });
     costFindManyMock.mockResolvedValue([]);
 
     const result = await deleteAccommodation("acc-1", [{ costId: "not-mine", refundMinor: 100, refundedAt: null }]);
@@ -1134,7 +1008,7 @@ describe("deleteAccommodation with refund answers", () => {
   });
 
   it("refuses more than was paid, and deletes nothing", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null, name: "Grand Hotel" });
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", name: "Grand Hotel" });
     costFindManyMock.mockResolvedValue([paidCost]);
 
     const result = await deleteAccommodation("acc-1", [{ costId: "c1", refundMinor: 25000, refundedAt: null }]);
@@ -1145,7 +1019,7 @@ describe("deleteAccommodation with refund answers", () => {
   });
 
   it("deletes and passes a valid answer through to the converted cost", async () => {
-    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", forkId: null, name: "Grand Hotel" });
+    accFindUniqueMock.mockResolvedValue({ id: "acc-1", tripId: "trip-1", name: "Grand Hotel" });
     costFindManyMock.mockResolvedValue([paidCost, { ...paidCost, id: "c2", paidMinor: null, paidAt: null }]);
 
     const result = await deleteAccommodation("acc-1", [{ costId: "c1", refundMinor: 15000, refundedAt: "2026-07-02" }]);
@@ -1175,7 +1049,7 @@ describe("the inline Cost on an Accommodation: paid currency", () => {
   const PAID_IN_HOME = { costMinor: 55_000, currency: "EUR", paidMinor: 90_512, paidAt: "2026-06-01" };
   const owning = (cost: Record<string, unknown>) => {
     accFindUniqueMock
-      .mockResolvedValueOnce({ id: "acc-pc", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "acc-pc", tripId: "trip-1" })
       .mockResolvedValueOnce({ id: "acc-pc", name: "Grand Hotel" });
     accUpdateMock.mockResolvedValue({ id: "acc-pc", name: "Grand Hotel" });
     costFindManyMock.mockResolvedValue([
@@ -1184,7 +1058,7 @@ describe("the inline Cost on an Accommodation: paid currency", () => {
   };
 
   beforeEach(() => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     accCreateMock.mockResolvedValue({ id: "acc-new", name: "Grand Hotel" });
     tripFindUniqueMock.mockResolvedValue({ homeCurrency: "AUD" });
     resolveRateForTripMock.mockResolvedValue({ rate: 0.6, persist: null });

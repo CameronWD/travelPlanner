@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { convertMinor, formatMinor } from "@/lib/money/money";
 
-const { requireTripAccess, requireRealPlanRow, tripFindUnique, costFindMany, exchangeRateFindMany, stopFindMany, itemFindMany, loadSurpriseVisibility } = vi.hoisted(
+const { requireTripAccess, requireRowAccess, tripFindUnique, costFindMany, exchangeRateFindMany, stopFindMany, itemFindMany, loadSurpriseVisibility } = vi.hoisted(
   () => ({
     loadSurpriseVisibility: vi.fn(),
     requireTripAccess: vi.fn(),
-    requireRealPlanRow: vi.fn(),
+    requireRowAccess: vi.fn(),
     tripFindUnique: vi.fn(),
     costFindMany: vi.fn(),
     exchangeRateFindMany: vi.fn(),
@@ -14,8 +14,7 @@ const { requireTripAccess, requireRealPlanRow, tripFindUnique, costFindMany, exc
   }),
 );
 
-vi.mock("@/lib/guards", () => ({ requireTripAccess }));
-vi.mock("../real-plan", () => ({ requireRealPlanRow }));
+vi.mock("@/lib/guards", () => ({ requireTripAccess, requireRowAccess }));
 vi.mock("@/lib/db", () => ({
   db: {
     trip: { findUnique: tripFindUnique },
@@ -79,7 +78,7 @@ describe("loadCostsForMcp", () => {
     loadSurpriseVisibility.mockResolvedValue(hiddenVisibility({ viewerId: "u1", hiddenStopIds: ["s1"] }));
     await loadCostsForMcp(TRIP_ID, {});
     expect(loadSurpriseVisibility).toHaveBeenCalledWith(TRIP_ID, "u1");
-    expect(costFindMany.mock.calls[0]![0].where).toEqual({ tripId: TRIP_ID, forkId: null, ...MARKER_WHERE.cost });
+    expect(costFindMany.mock.calls[0]![0].where).toEqual({ tripId: TRIP_ID, ...MARKER_WHERE.cost });
   });
 
   it("lists each cost with own-currency and home amounts (EUR 540.00 at rateToHome 1.6187 -> AUD home)", async () => {
@@ -237,7 +236,7 @@ describe("loadCostsForMcp", () => {
     ]);
     itemFindMany.mockImplementation(({ where }: { where: { id?: { in: string[] } } }) => {
       if (where?.id) {
-        return Promise.resolve([{ id: "item-live", title: "Vatican tour", stopId: null, date: null, forkId: null }]);
+        return Promise.resolve([{ id: "item-live", title: "Vatican tour", stopId: null, date: null }]);
       }
       return Promise.resolve([{ id: "item-live", category: "SIGHTSEEING" }]);
     });
@@ -308,15 +307,15 @@ describe("loadCostsForMcp", () => {
     ]);
   });
 
-  it("is real plan only and access-checked first", async () => {
+  it("is access-checked first", async () => {
     await loadCostsForMcp(TRIP_ID, {});
     const accessOrder = requireTripAccess.mock.invocationCallOrder[0]!;
     expect(costFindMany.mock.invocationCallOrder[0]!).toBeGreaterThan(accessOrder);
     expect(costFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID, forkId: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID }) }),
     );
     expect(stopFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID, forkId: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID }) }),
     );
   });
 });
@@ -324,7 +323,7 @@ describe("loadCostsForMcp", () => {
 describe("readMcpCosts / loadCostForMcp", () => {
   beforeEach(() => {
     requireTripAccess.mockResolvedValue({ user: { id: "u1" }, membership: {} });
-    requireRealPlanRow.mockResolvedValue({ tripId: TRIP_ID });
+    requireRowAccess.mockResolvedValue({ row: { tripId: TRIP_ID } });
     loadSurpriseVisibility.mockResolvedValue(NO_SURPRISES);
     tripFindUnique.mockResolvedValue({ homeCurrency: "AUD" });
     costFindMany.mockResolvedValue([]);
@@ -360,7 +359,7 @@ describe("readMcpCosts / loadCostForMcp", () => {
   it("readMcpCosts narrows the query to one owner and keeps the Surprise fragment", async () => {
     await readMcpCosts(TRIP_ID, NO_SURPRISES, { ownerType: "ITEM", ownerId: "i1" });
     expect(costFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID, forkId: null, ownerType: "ITEM", ownerId: "i1" }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID, ownerType: "ITEM", ownerId: "i1" }) }),
     );
   });
 
@@ -374,18 +373,18 @@ describe("readMcpCosts / loadCostForMcp", () => {
     expect(costs.map((c) => c.id)).toEqual(["c-due-soon", "c-due-later", "c-undated"]);
   });
 
-  it("loadCostForMcp checks the Cost is a real-plan row first, then reads it in list_costs' shape", async () => {
-    requireRealPlanRow.mockResolvedValue({ tripId: TRIP_ID });
+  it("loadCostForMcp checks access to the Cost first, then reads it in list_costs' shape", async () => {
+    requireRowAccess.mockResolvedValue({ row: { tripId: TRIP_ID } });
     costFindMany.mockResolvedValue([baseCost({ id: "c1" })]);
     const cost = await loadCostForMcp("c1");
-    expect(requireRealPlanRow).toHaveBeenCalledWith("cost", "c1");
+    expect(requireRowAccess).toHaveBeenCalledWith("cost", "c1");
     expect(costFindMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: "c1" }) }));
     expect(cost.id).toBe("c1");
     expect(cost.amount).toEqual(expect.objectContaining({ minor: expect.any(Number) }));
   });
 
-  it("loadCostForMcp on a Fork's (or hidden) Cost is notFound before any read", async () => {
-    requireRealPlanRow.mockRejectedValue(Object.assign(new Error("nf"), { digest: "NEXT_HTTP_ERROR_FALLBACK;404" }));
+  it("loadCostForMcp on a hidden Cost is notFound before any read", async () => {
+    requireRowAccess.mockRejectedValue(Object.assign(new Error("nf"), { digest: "NEXT_HTTP_ERROR_FALLBACK;404" }));
     await expect(loadCostForMcp("c1")).rejects.toMatchObject({ digest: expect.stringContaining("404") });
     expect(costFindMany).not.toHaveBeenCalled();
   });

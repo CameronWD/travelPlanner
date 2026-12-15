@@ -1,9 +1,7 @@
 import { cache } from "react";
 import { db } from "@/lib/db";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
 import { getUnreadActivityCount, getRecentActivity } from "@/lib/activity-reads";
-import { listForks } from "@/lib/fork-reads";
 
 /**
  * Per-request memoised reads shared by the trip layout and the pages under
@@ -18,7 +16,6 @@ import { listForks } from "@/lib/fork-reads";
  */
 export const readUnreadActivityCount = cache((tripId: string) => getUnreadActivityCount(tripId));
 export const readRecentActivity = cache((tripId: string, limit: number) => getRecentActivity(tripId, limit));
-export const readForks = cache((tripId: string) => listForks(tripId));
 
 /**
  * The trip layout's selection (now carrying the slug, spec 2026-10-06 §C),
@@ -45,7 +42,6 @@ export const TRIP_SHELL_SELECT = {
   homeTimezone: true,
   roundTrip: true,
   chaptersEnabled: true,
-  forksEnabled: true,
   whatsAroundEnabled: true,
   drivingWindingFactor: true,
   drivingAvgSpeedKph: true,
@@ -62,7 +58,7 @@ export const TRIP_SHELL_SELECT = {
     },
   },
   stops: {
-    where: { ...REAL_PLAN, arriveDate: { not: null } },
+    where: { arriveDate: { not: null } },
     orderBy: { sortOrder: "asc" as const },
     select: { id: true, sortOrder: true, timezone: true, arriveDate: true, departDate: true },
   },

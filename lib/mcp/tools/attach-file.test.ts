@@ -3,13 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({
   fileAttachment: vi.fn(),
   loadAttachmentIndexForMcp: vi.fn(),
-  requireRealPlanRows: vi.fn(),
+  requireRowAccess: vi.fn(),
 }));
 vi.mock("@/server/actions/attachments", () => ({ fileAttachment: m.fileAttachment }));
 vi.mock("../reads/attachments", () => ({ loadAttachmentIndexForMcp: m.loadAttachmentIndexForMcp }));
-vi.mock("../real-plan", () => ({ requireRealPlanRow: vi.fn(), requireRealPlanRows: m.requireRealPlanRows }));
 vi.mock("@/lib/db", () => ({ db: {} }));
-vi.mock("@/lib/guards", () => ({ requireTripAccess: vi.fn(), requireUser: vi.fn(), requireRowAccess: vi.fn(), isTripOwnerOrAdmin: vi.fn() }));
+vi.mock("@/lib/guards", () => ({ requireTripAccess: vi.fn(), requireUser: vi.fn(), requireRowAccess: m.requireRowAccess, isTripOwnerOrAdmin: vi.fn() }));
 vi.mock("@/lib/globe", () => ({ requireGlobeAccess: vi.fn() }));
 vi.mock("@/lib/error-sink", () => ({ reportError: vi.fn() }));
 
@@ -23,7 +22,7 @@ const file = (id: string) => ({ id, title: "Ticket", filename: "t.pdf", mime: "a
 describe("attach_file", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    m.requireRealPlanRows.mockResolvedValue(undefined);
+    m.requireRowAccess.mockResolvedValue({ row: { tripId: "trip-1" } });
     m.fileAttachment.mockResolvedValue({ success: true, tripId: "trip-1", attachmentIds: ["a1", "a2"] });
     m.loadAttachmentIndexForMcp.mockResolvedValue({ attachments: [file("a1"), file("a2"), file("other")] });
   });
@@ -34,13 +33,14 @@ describe("attach_file", () => {
       name: "attach_file",
       arguments: { attachmentId: "a1", targets: [{ kind: "STOP", id: "s1" }, { kind: "TRIP" }], title: "Boarding pass" },
     });
-    expect(m.requireRealPlanRows).toHaveBeenCalledWith([["stop", "s1"]]);
+    expect(m.requireRowAccess).toHaveBeenCalledTimes(1);
+    expect(m.requireRowAccess).toHaveBeenCalledWith("stop", "s1");
     expect(m.fileAttachment).toHaveBeenCalledWith("a1", [{ type: "STOP", id: "s1" }, { type: "TRIP" }], "Boarding pass");
     expect(m.loadAttachmentIndexForMcp).toHaveBeenCalledWith("trip-1");
     expect(JSON.parse(text(r))).toEqual({ attachments: [file("a1"), file("a2")] });
   });
 
-  it("checks each kind of target as the right plan row", async () => {
+  it("checks each kind of target as the right row", async () => {
     const c = await connectTestClient();
     await c.callTool({
       name: "attach_file",
@@ -49,7 +49,7 @@ describe("attach_file", () => {
         targets: [{ kind: "ITEM", id: "i1" }, { kind: "TRANSPORT", id: "t1" }, { kind: "ACCOMMODATION", id: "ac1" }],
       },
     });
-    expect(m.requireRealPlanRows).toHaveBeenCalledWith([["item", "i1"], ["transport", "t1"], ["accommodation", "ac1"]]);
+    expect(m.requireRowAccess.mock.calls).toEqual([["item", "i1"], ["transport", "t1"], ["accommodation", "ac1"]]);
     expect(m.fileAttachment).toHaveBeenCalledWith("a1", [
       { type: "ITEM", id: "i1" }, { type: "TRANSPORT", id: "t1" }, { type: "ACCOMMODATION", id: "ac1" },
     ], undefined);
@@ -71,10 +71,10 @@ describe("attach_file", () => {
     expect(m.fileAttachment).not.toHaveBeenCalled();
   });
 
-  it("a Fork's row reads as not found and nothing is filed", async () => {
-    m.requireRealPlanRows.mockRejectedValue(Object.assign(new Error("nf"), { digest: "NEXT_HTTP_ERROR_FALLBACK;404" }));
+  it("another Trip's row reads as not found and nothing is filed", async () => {
+    m.requireRowAccess.mockRejectedValue(Object.assign(new Error("nf"), { digest: "NEXT_HTTP_ERROR_FALLBACK;404" }));
     const c = await connectTestClient();
-    const r = await c.callTool({ name: "attach_file", arguments: { attachmentId: "a1", targets: [{ kind: "ITEM", id: "fork-item" }] } });
+    const r = await c.callTool({ name: "attach_file", arguments: { attachmentId: "a1", targets: [{ kind: "ITEM", id: "other-trip-item" }] } });
     expect(text(r)).toBe(NOT_FOUND_TEXT);
     expect(m.fileAttachment).not.toHaveBeenCalled();
   });

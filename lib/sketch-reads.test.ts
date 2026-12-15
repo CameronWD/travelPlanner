@@ -12,19 +12,19 @@ beforeEach(() => {
 });
 
 describe("readSketchingPlan (the Sketching Home's Route card)", () => {
-  it("scopes the stops query to the real plan, chapter order then plan order", async () => {
+  it("reads the stops in chapter order then plan order", async () => {
     await readSketchingPlan("trip-1", true);
     expect(stopFindMany).toHaveBeenCalledWith({
-      where: { tripId: "trip-1", forkId: null },
+      where: { tripId: "trip-1" },
       orderBy: [{ chapterSortOrder: "asc" }, { sortOrder: "asc" }],
       select: { id: true, name: true, country: true, nights: true, chapterId: true, arriveDate: true },
     });
   });
 
-  it("scopes the chapters query to the real plan", async () => {
+  it("reads the chapters by name", async () => {
     await readSketchingPlan("trip-1", true);
     expect(chapterFindMany).toHaveBeenCalledWith({
-      where: { tripId: "trip-1", forkId: null },
+      where: { tripId: "trip-1" },
       orderBy: { name: "asc" },
       select: { id: true, name: true, colour: true },
     });

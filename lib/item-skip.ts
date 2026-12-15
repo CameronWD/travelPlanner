@@ -1,7 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { requireRowAccess } from "@/lib/guards";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { todayISOInZone } from "@/lib/tz";
 import { tripTodayISO } from "@/lib/trip-today";
 import { type ActionResult, formFail } from "@/lib/action-result";
@@ -18,7 +17,7 @@ async function itemTodayISO(item: { tripId: string; stopId: string | null }): Pr
     select: {
       homeTimezone: true,
       stops: {
-        where: { ...REAL_PLAN, arriveDate: { not: null } },
+        where: { arriveDate: { not: null } },
         orderBy: { sortOrder: "asc" },
         select: { id: true, sortOrder: true, timezone: true, arriveDate: true, departDate: true },
       },

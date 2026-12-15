@@ -159,13 +159,11 @@ function rowsFrom({
 }): PlanRows {
   return planRows({
     trip: { ...tripRow, members: [], stops: [] } as unknown as PlanRows["trip"],
-    plan: null,
-    fork: null,
     visibility,
     stops: maskPlanStops(stops, visibility) as unknown as PlanRows["stops"],
     transports: transports as unknown as PlanRows["transports"],
     accommodations: accommodations as unknown as PlanRows["accommodations"],
-    items: mergePlanItems(items, visibility, null) as unknown as PlanRows["items"],
+    items: mergePlanItems(items, visibility) as unknown as PlanRows["items"],
     costs: costs as unknown as PlanRows["costs"],
     exchangeRates,
     chapters: [],
@@ -184,12 +182,11 @@ describe("Print view — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
     vi.clearAllMocks();
   });
 
-  it("prints a real-plan placeholder as an Item titled Surprise, and never a hidden Stop's notes", async () => {
+  it("prints a placeholder as an Item titled Surprise, and never a hidden Stop's notes", async () => {
     const visibility = hiddenVisibility({
       hiddenStopIds: ["s1"],
       placeholders: [
         placeholderItem({ id: "i-dinner", stopId: null, date: "2026-01-03", startTime: "19:30" }),
-        placeholderItem({ id: "i-fork", stopId: null, date: "2026-01-03", forkId: "fork-1" }),
       ],
     });
     readPlanMock.mockResolvedValue(
@@ -202,7 +199,7 @@ describe("Print view — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
 
     const html = await renderPrint();
     expect(html).toContain("Surprise");
-    expect(html.match(/>Surprise</g)).toHaveLength(1); // the Fork's placeholder stays in its Fork
+    expect(html.match(/>Surprise</g)).toHaveLength(1);
     expect(html).not.toContain("Balloon booked");
   });
 
@@ -211,7 +208,6 @@ describe("Print view — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
       hiddenStopIds: ["s1"],
       placeholders: [
         placeholderItem({ id: "i-dinner", stopId: null, date: "2026-01-03", startTime: "19:30" }),
-        placeholderItem({ id: "i-fork", stopId: null, date: "2026-01-03", forkId: "fork-1" }),
       ],
     });
     readPlanMock.mockResolvedValue(

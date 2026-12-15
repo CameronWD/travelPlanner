@@ -22,7 +22,7 @@ describe("plan-order indexes (spec 2026-10-06 §V, audit P23)", () => {
     expect(sql).not.toMatch(/DROP|ALTER TABLE/i);
   });
   it("is reflected in schema.prisma", () => {
-    for (const m of ["Stop", "Transport", "Item"]) expect(model(m)).toContain("@@index([tripId, forkId, sortOrder])");
+    for (const m of ["Stop", "Transport", "Item"]) expect(model(m)).toContain("@@index([tripId, sortOrder])");
     expect(model("Reminder")).toContain("@@index([tripId, date])");
     expect(model("AccessRequest")).toContain("@@index([resolvedAt])");
   });

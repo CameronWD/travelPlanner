@@ -34,19 +34,15 @@ export async function GET(
   // money, notes, confirmations and booking refs are never emitted. The
   // confirmation lives in the app, offline, behind the Traveller's account.
   //
-  // Policy (not a BND-2 spelling exemption): this dated view deliberately
-  // always shows the real plan and ignores `?plan=` — see
-  // docs/archive/architecture-sitrep-2026-09-22.md. Never wire in a variable plan here.
-  //
   // Surprise (CONTEXT.md, ADR 0051): one subscription per Trip with no viewer
   // identity, so a null viewer is surprised by every live Surprise and the
   // inside stays out of the feed for everyone until the reveal. A hidden
-  // real-plan Item keeps its slot as an event titled "Surprise".
+  // Item keeps its slot as an event titled "Surprise".
   //
   // The feed row above already proves the Trip exists and is not deleted, so
   // readPlan's notFound() (a Next 404 from a Route Handler) cannot fire here;
   // the unknown-token case keeps its explicit JSON 404 above.
-  const rows = await readPlan(tripId, null, null);
+  const rows = await readPlan(tripId, null);
 
   // Each row is narrowed to exactly the fields buildICS read before readPlan:
   // rows also carry notes / booking / reference / confirmation, and the
@@ -55,7 +51,7 @@ export async function GET(
   const stops = rows.stops
     .filter((s) => s.arriveDate)
     .map((s) => ({ id: s.id, name: s.name, timezone: s.timezone }));
-  // Placeholders are already merged and titled "Surprise" (real plan only).
+  // Placeholders are already merged and titled "Surprise".
   const items = rows.items
     .filter((i) => i.date)
     .map((i) => ({

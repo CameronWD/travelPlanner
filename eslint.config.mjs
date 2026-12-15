@@ -70,9 +70,6 @@ const S = {
   mustImportGuard: [
     { selector: "Program:not(:has(ImportDeclaration[source.value='@/lib/surprise-guard']))", message: "An Attachment-bytes reader must import lib/surprise-guard (ADR 0072)." },
   ],
-  mustUseRowAccess: [
-    { selector: "Program:not(:has(ImportDeclaration[source.value='@/lib/guards'] > ImportSpecifier[imported.name='requireRowAccess']))", message: "lib/mcp/real-plan.ts delegates its Surprise check to requireRowAccess from lib/guards (ADR 0072)." },
-  ],
   // Any mention of runAsTraveller (a dynamic import's property included) outside its module and the MCP route.
   runAsName: [
     { selector: "Identifier[name='runAsTraveller']", message: "runAsTraveller is reachable only from app/api/mcp/route.ts." },
@@ -145,7 +142,6 @@ export const SURPRISE_VISIBILITY_READERS = [
   "lib/mcp/tools/reads.ts",
   "server/actions/search.ts",
   "server/actions/ai.ts",
-  "server/actions/forks.ts",
   "app/(app)/trips/[tripId]/files/page.tsx",
   "app/(app)/trips/[tripId]/layout.tsx",
   "app/(app)/trips/[tripId]/activity/page.tsx",
@@ -229,8 +225,6 @@ const designScales = ["app", "components", "app-prefetch", "components-prefetch"
   return { name: `design/scales:${name}`, files: z.files.map((f) => `${f}/*.{ts,tsx}`), ignores: [...DESIGN_IGNORES, ...(z.ignores ?? [])], rules: rules(z.imports, [...z.syntax, ...S.design]) };
 });
 
-const REAL_PLAN_FILE = "lib/mcp/real-plan.ts";
-
 // TabBar forwards its own prefetch prop, MobileTabBar is the one caller that passes "auto", and AppLink hands its computed value to next/link.
 const PREFETCH_FORWARDERS = [
   { file: "components/ui/tab-bar.tsx", keep: [...S.prefetchLink, ...S.prefetchImport] },
@@ -249,20 +243,17 @@ const boundaries = [
   ...prefetchForwarders,
   ...SURPRISE_VISIBILITY_READERS.map((f) => mustImport("surprise-visibility", f, S.mustImportVisibility)),
   ...SURPRISE_GUARD_READERS.map((f) => mustImport("surprise-guard", f, S.mustImportGuard)),
-  mustImport("real-plan", REAL_PLAN_FILE, S.mustUseRowAccess),
 ];
 
 /**
  * Every ZONE_DEFS `files` entry that names one exact file rather than a
- * glob (no `*`), plus `lib/mcp/real-plan.ts`'s own single-file `mustImport`
- * block and the prefetch forwarders above — derived here, not hand-typed again in
+ * glob (no `*`), plus the prefetch forwarders above — derived here, not hand-typed again in
  * eslint.config.test.ts, so a path that moves without updating ZONE_DEFS
  * fails the "exists" check there instead of its zone silently matching
  * nothing.
  */
 export const SINGLE_FILE_BOUNDARY_PATHS = [
   ...ZONE_DEFS.flatMap((z) => z.files).filter((f) => !f.includes("*")),
-  REAL_PLAN_FILE,
   ...PREFETCH_FORWARDERS.map((f) => f.file),
 ];
 

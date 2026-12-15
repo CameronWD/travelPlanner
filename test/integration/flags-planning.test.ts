@@ -7,15 +7,14 @@ import { addDays } from "@/lib/dates";
 import { todayISOInZone } from "@/lib/tz";
 
 // Real Postgres (spec 2026-10-17 R7): the six planning Flags come out of the
-// one Flag read on the real plan only, Surprise-aware, never for a Wishlist
-// idea or a Fork's row, and Home's Next steps carry the same Flags.
+// one Flag read, Surprise-aware, never for a Wishlist
+// idea, and Home's Next steps carry the same Flags.
 // Dates are relative to the Trip's real today (lib/trip-today.ts reads the
 // clock in the current Stop's zone), so the book-by windows hold whenever
 // this runs.
 const OWNER = "it-fp-owner";
 const MEMBER = "it-fp-member";
 const TRIP_ID = "it-fp-trip";
-const FORK_ID = "it-fp-fork";
 const TZ = "Europe/Lisbon";
 const forMember = JSON.stringify([MEMBER]);
 const today = todayISOInZone(TZ);
@@ -43,14 +42,12 @@ describe.skipIf(process.env.INTEGRATION !== "1")("planning Flags (real Postgres)
   beforeEach(async () => {
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
     await db.trip.create({
-      data: { id: TRIP_ID, name: "IT Planning flags", homeCurrency: "EUR", createdById: OWNER, forksEnabled: true, startDate: D(3), endDate: D(10), roundTrip: false,
+      data: { id: TRIP_ID, name: "IT Planning flags", homeCurrency: "EUR", createdById: OWNER, startDate: D(3), endDate: D(10), roundTrip: false,
         members: { create: [{ userId: OWNER, role: "owner" }, { userId: MEMBER, role: "member" }] } },
     });
-    await db.fork.create({ data: { id: FORK_ID, tripId: TRIP_ID, name: "IT B", createdById: OWNER } });
     await db.stop.createMany({ data: [
       { id: "it-fp-porto", tripId: TRIP_ID, name: "IT Porto", timezone: TZ, arriveDate: D(3), departDate: D(6), nights: 3, sortOrder: 0 },
       { id: "it-fp-secret", tripId: TRIP_ID, name: "IT Secret", timezone: TZ, arriveDate: D(6), departDate: D(10), nights: 4, sortOrder: 1, surprisePlannerId: OWNER, surpriseForIds: forMember },
-      { id: "it-fp-fork-stop", tripId: TRIP_ID, forkId: FORK_ID, name: "IT Fork stop", timezone: TZ, arriveDate: D(3), departDate: D(6), nights: 3, sortOrder: 0 },
     ] });
     await db.transport.create({ data: {
       id: "it-fp-leg", tripId: TRIP_ID, mode: "TRAIN", fromStopId: "it-fp-porto", toStopId: "it-fp-secret", depAt: new Date(`${D(6)}T08:00:00Z`), sortOrder: 0,
@@ -69,7 +66,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("planning Flags (real Postgres)
       { id: "it-fp-pass", tripId: TRIP_ID, stopId: "it-fp-porto", title: "IT Tram pass", category: "GETTING_AROUND", sortOrder: 5, bookingState: "TO_BOOK", bookingStateSet: true, bookBy: D(2) },
       { id: "it-fp-gone", tripId: TRIP_ID, stopId: "it-fp-porto", title: "IT Trattoria", category: "FOOD", date: D(5), sortOrder: 7, businessStatus: "CLOSED_TEMPORARILY", statusCheckedAt: new Date("2026-11-02T10:00:00Z") },
       { id: "it-fp-idea", tripId: TRIP_ID, title: "IT Idea", category: "FOOD", sortOrder: 6, bookingState: "TO_BOOK", bookingStateSet: true, bookBy: D(-1) },
-      { id: "it-fp-fork-item", tripId: TRIP_ID, forkId: FORK_ID, stopId: "it-fp-fork-stop", title: "IT Fork museum", category: "SIGHTSEEING", date: D(4), sortOrder: 0, openingHours: closedOn(D(4)) },
     ] });
   });
 
@@ -77,7 +73,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("planning Flags (real Postgres)
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
   });
 
-  it("the planner sees all six kinds on the real plan, worded for them", async () => {
+  it("the planner sees all six kinds, worded for them", async () => {
     const flags = await flagIds(OWNER);
     const ids = flags.map((f) => f.id);
     expect(ids).toEqual(expect.arrayContaining([
@@ -96,9 +92,9 @@ describe.skipIf(process.env.INTEGRATION !== "1")("planning Flags (real Postgres)
     expect(flags.find((f) => f.id === "item-closed-it-fp-closed")).toMatchObject({ targetType: "ITEM", targetId: "it-fp-closed", date: D(4), stopId: "it-fp-porto" });
   });
 
-  it("never a Wishlist idea or a Fork's row", async () => {
+  it("never a Wishlist idea", async () => {
     const ids = (await flagIds(OWNER)).map((f) => f.id);
-    expect(ids.filter((id) => id.includes("it-fp-idea") || id.includes("it-fp-fork-item"))).toEqual([]);
+    expect(ids.filter((id) => id.includes("it-fp-idea"))).toEqual([]);
   });
 
   it("the Traveller a Surprise is for gets nothing about what's inside it; the leg into it still flags", async () => {

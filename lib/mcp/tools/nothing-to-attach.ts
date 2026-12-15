@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { setNothingToAttach } from "@/server/actions/booking-confirmation";
 import { runWrite } from "../run-tool";
-import { requireRealPlanRow } from "../real-plan";
+import { requireRowAccess } from "@/lib/guards";
 import { loadAccommodationForMcp, loadItemForMcp, loadTransportForMcp } from "../reads/entities";
 
 export function registerNothingToAttachTool(server: McpServer): void {
@@ -18,7 +18,7 @@ export function registerNothingToAttachTool(server: McpServer): void {
       runWrite(
         "set_nothing_to_attach",
         async () => {
-          await requireRealPlanRow(kind === "ITEM" ? "item" : kind === "TRANSPORT" ? "transport" : "accommodation", id);
+          await requireRowAccess(kind === "ITEM" ? "item" : kind === "TRANSPORT" ? "transport" : "accommodation", id);
           return setNothingToAttach(kind, id, nothingToAttach);
         },
         async () =>

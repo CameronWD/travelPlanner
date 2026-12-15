@@ -17,7 +17,6 @@ import { TRAVELLER_SELECT, travellerFirstName } from "@/lib/traveller";
 import { recordPlanActivity } from "@/lib/activity-guard";
 import { type ActionResult, fail } from "@/lib/action-result";
 import { revalidateTrip } from "@/lib/revalidate";
-import { WHAT_IF_PLANS_HIDDEN } from "@/lib/what-if";
 
 export type SurpriseKind = "STOP" | "ITEM";
 
@@ -25,13 +24,13 @@ async function loadRow(kind: SurpriseKind, id: string) {
   if (kind === "STOP") {
     const s = await db.stop.findUnique({
       where: { id },
-      select: { id: true, tripId: true, forkId: true, name: true, departDate: true, timezone: true, ...SURPRISE_SELECT },
+      select: { id: true, tripId: true, name: true, departDate: true, timezone: true, ...SURPRISE_SELECT },
     });
     return s && { ...s, label: s.name, over: { endDate: s.departDate, timezone: s.timezone }, enclosingStopId: null as string | null, wishlistIdea: false };
   }
   const i = await db.item.findUnique({
     where: { id },
-    select: { id: true, tripId: true, forkId: true, title: true, date: true, stopId: true, ...SURPRISE_SELECT, stop: { select: { timezone: true } } },
+    select: { id: true, tripId: true, title: true, date: true, stopId: true, ...SURPRISE_SELECT, stop: { select: { timezone: true } } },
   });
   return i && { ...i, label: i.title, over: { endDate: i.date, timezone: i.stop?.timezone ?? null }, enclosingStopId: i.stopId, wishlistIdea: i.stopId === null && i.date === null };
 }
@@ -46,7 +45,7 @@ async function writeColumns(kind: SurpriseKind, id: string, data: SurpriseWrite)
 /** Make a Stop or Item a Surprise, or (planner only) change who it surprises. `forIds` defaults to everyone else on the Trip. */
 export async function setSurprise(input: { kind: SurpriseKind; id: string; forIds?: string[] }): Promise<ActionResult> {
   const row = await loadRow(input.kind, input.id);
-  if (!row || (WHAT_IF_PLANS_HIDDEN && row.forkId)) notFound();
+  if (!row) notFound();
   const { user } = await requireTripAccess(row.tripId);
   if (row.enclosingStopId) await requireOutsideSurprise(user.id, { stopId: row.enclosingStopId });
 
@@ -74,12 +73,9 @@ export async function setSurprise(input: { kind: SurpriseKind; id: string; forId
   // Activity written before this was a Surprise (the Item form records its
   // CREATED line first, a Stop may already hold things) was stamped with
   // nothing, so stamp it now. Rows already inside a Surprise keep theirs.
-  // Forks write no Activity, so there is nothing to stamp.
-  if (row.forkId === null) {
-    await stampSurpriseActivity({ tripId: row.tripId, entityIds: await insideSurpriseEntityIds(input.kind, row.id), root: { type: input.kind, id: row.id } });
-  }
+  await stampSurpriseActivity({ tripId: row.tripId, entityIds: await insideSurpriseEntityIds(input.kind, row.id), root: { type: input.kind, id: row.id } });
   const forNames = forIds.map((id) => travellerFirstName(byId.get(id)!));
-  await recordPlanActivity(row.forkId, {
+  await recordPlanActivity({
     tripId: row.tripId,
     verb: "UPDATED",
     entityType: input.kind,
@@ -95,7 +91,7 @@ export async function setSurprise(input: { kind: SurpriseKind; id: string; forId
 /** The planner reveals their Surprise: one line in the feed, unstamped unless an Item's Stop is still a Surprise. */
 export async function revealSurprise(input: { kind: SurpriseKind; id: string }): Promise<ActionResult> {
   const row = await loadRow(input.kind, input.id);
-  if (!row || (WHAT_IF_PLANS_HIDDEN && row.forkId)) notFound();
+  if (!row) notFound();
   const { user } = await requireTripAccess(row.tripId);
   if (surpriseState(row, row.over, new Date()) !== "live") return fail({ _: ["This isn't a surprise."] });
   if (row.surprisePlannerId !== user.id) return fail({ _: ["Only the planner can reveal a surprise."] });
@@ -103,7 +99,7 @@ export async function revealSurprise(input: { kind: SurpriseKind; id: string }):
   await writeColumns(input.kind, row.id, { surpriseRevealedAt: new Date() });
   // An Item revealed inside a Stop that is still a Surprise stays inside it.
   const surpriseOf = row.enclosingStopId ? await surpriseRootFor({ stopId: row.enclosingStopId }) : null;
-  await recordPlanActivity(row.forkId, {
+  await recordPlanActivity({
     tripId: row.tripId,
     verb: "UPDATED",
     entityType: input.kind,

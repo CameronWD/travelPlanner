@@ -17,17 +17,8 @@ vi.mock("@/lib/activity-record", () => ({ recordActivity: vi.fn(async () => unde
 vi.mock("@/lib/guards", async () => ({
   isTripOwnerOrAdmin: (await import("@/lib/access")).isTripOwnerOrAdmin,
   requireUser: vi.fn(async () => ({ id: "it-user" })),
-  assertForkingAllowed: vi.fn(),
-  requireForkAccess: vi.fn(async (forkId: string) => {
-    const { db } = await import("@/lib/db");
-    const fork = await db.fork.findUniqueOrThrow({
-      where: { id: forkId },
-      select: { id: true, tripId: true, name: true, trip: { select: { id: true, startDate: true, endDate: true, forksEnabled: true } } },
-    });
-    return { user: { id: "it-user", email: "it@example.test" }, fork, trip: fork.trip };
-  }),
   requireTripAccess: vi.fn(async () => ({ user: { id: "it-user" }, membership: { role: "owner" } })),
-  requirePlanAccess: vi.fn(async (_t: string, forkId?: string | null) => ({ user: { id: "it-user" }, membership: { role: "owner" }, plan: forkId ?? null })),
+  requirePlanAccess: vi.fn(async () => ({ user: { id: "it-user" }, membership: { role: "owner" } })),
   requireRowAccess: vi.fn(async (kind: string, id: string) => {
     const { db } = await import("@/lib/db");
     const { notFound } = await import("next/navigation");
@@ -46,14 +37,13 @@ import { db } from "@/lib/db";
 import { growTripEndTx } from "@/server/actions/trip-window";
 import { createStop, updateStop } from "@/server/actions/stops";
 import { createTransport, updateTransport } from "@/server/actions/transport";
-import { promoteFork } from "@/server/actions/forks";
 
 const TRIP_ID = "it-trip-soft-end";
 const DATELESS_ID = "it-trip-soft-end-dateless";
 
 /** The spec scenario's Trip: home Brisbane, last Stop Tokyo departing 11 Dec, window ending 11 Dec. */
 async function seedTrip(): Promise<{ tokyoId: string }> {
-  await db.trip.deleteMany({ where: { id: { in: [TRIP_ID, DATELESS_ID] } } }); // cascades Stops, legs, Forks
+  await db.trip.deleteMany({ where: { id: { in: [TRIP_ID, DATELESS_ID] } } }); // cascades Stops, legs
   await db.trip.create({
     data: {
       id: TRIP_ID, name: "Soft end IT", homeCurrency: "AUD", createdById: "it-user",
@@ -87,29 +77,21 @@ describe.skipIf(process.env.INTEGRATION !== "1")("soft end date covers the retur
         tripId: TRIP_ID, mode: "FLIGHT", fromStopId: tokyoId, arrIsHome: true,
         depAt: new Date("2026-12-11T13:00:00Z"), arrAt: new Date("2026-12-11T22:30:00Z"),
       } });
-      expect(await db.$transaction((tx) => growTripEndTx(tx, TRIP_ID, null))).toBe("2026-12-12");
+      expect(await db.$transaction((tx) => growTripEndTx(tx, TRIP_ID))).toBe("2026-12-12");
       expect(await endDate()).toBe("2026-12-12");
-      expect(await growTripEndTx(db, TRIP_ID, null)).toBeNull();
+      expect(await growTripEndTx(db, TRIP_ID)).toBeNull();
     });
 
     it("never shrinks: an earlier plan leaves a later end alone", async () => {
       await db.trip.update({ where: { id: TRIP_ID }, data: { endDate: "2026-12-20" } });
-      expect(await growTripEndTx(db, TRIP_ID, null)).toBeNull();
+      expect(await growTripEndTx(db, TRIP_ID)).toBeNull();
       expect(await endDate()).toBe("2026-12-20");
-    });
-
-    it("reads the real plan only, and does nothing for a Fork", async () => {
-      const fork = await db.fork.create({ data: { tripId: TRIP_ID, name: "Plan B", createdById: "it-user" } });
-      await db.stop.create({ data: { tripId: TRIP_ID, forkId: fork.id, name: "Kyoto", timezone: "Asia/Tokyo", arriveDate: "2026-12-11", departDate: "2026-12-18", sortOrder: 2 } });
-      expect(await growTripEndTx(db, TRIP_ID, fork.id)).toBeNull();
-      expect(await growTripEndTx(db, TRIP_ID, null)).toBeNull();
-      expect(await endDate()).toBe("2026-12-11");
     });
 
     it("leaves a date-less Trip date-less", async () => {
       await db.trip.create({ data: { id: DATELESS_ID, name: "Idea", homeCurrency: "AUD", createdById: "it-user", members: { create: { userId: "it-user", role: "owner" } } } });
       await db.stop.create({ data: { tripId: DATELESS_ID, name: "Rome", timezone: "Europe/Rome", arriveDate: "2026-07-01", departDate: "2026-07-04", sortOrder: 0 } });
-      expect(await growTripEndTx(db, DATELESS_ID, null)).toBeNull();
+      expect(await growTripEndTx(db, DATELESS_ID)).toBeNull();
       expect(await endDate(DATELESS_ID)).toBeNull();
     });
   });
@@ -152,36 +134,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("soft end date covers the retur
       expect(await endDate()).toBe("2026-12-12");
       expect(await updateTransport(leg.id, { arrAt: "2026-12-11T20:00" })).toEqual({ success: true });
       expect(await endDate()).toBe("2026-12-12");
-    });
-
-    it("a Fork's return leg leaves the Trip window alone", async () => {
-      const fork = await db.fork.create({ data: { tripId: TRIP_ID, name: "Plan B", createdById: "it-user" } });
-      const forkTokyo = await db.stop.create({ data: { tripId: TRIP_ID, forkId: fork.id, name: "Tokyo", timezone: "Asia/Tokyo", arriveDate: "2026-12-05", departDate: "2026-12-13", sortOrder: 0 } });
-      expect(await createTransport(TRIP_ID, {
-        mode: "FLIGHT", fromStopId: forkTokyo.id, arrIsHome: true, arrAt: "2026-12-14T08:30",
-      }, fork.id)).toMatchObject({ success: true });
-      expect(await endDate()).toBe("2026-12-11");
-    });
-  });
-
-  describe("promoteFork", () => {
-    it("promoting a Fork whose return leg lands later grows the end to it", async () => {
-      await db.trip.update({ where: { id: TRIP_ID }, data: { forksEnabled: true } });
-      const fork = await db.fork.create({ data: { tripId: TRIP_ID, name: "Plan B", createdById: "it-user" } });
-      const forkTokyo = await db.stop.create({ data: { tripId: TRIP_ID, forkId: fork.id, name: "Tokyo", timezone: "Asia/Tokyo", arriveDate: "2026-12-05", departDate: "2026-12-13", sortOrder: 0 } });
-      await db.transport.create({ data: { tripId: TRIP_ID, forkId: fork.id, mode: "FLIGHT", fromStopId: forkTokyo.id, arrIsHome: true, arrAt: new Date("2026-12-13T22:30:00Z") } });
-      expect(await promoteFork(fork.id)).toEqual({ success: true });
-      expect(await endDate()).toBe("2026-12-14");
-    });
-
-    it("promoting onto a date-less Trip dates it from the promoted plan", async () => {
-      await db.trip.create({ data: { id: DATELESS_ID, name: "Idea", homeCurrency: "AUD", createdById: "it-user", forksEnabled: true, roughMonth: "2026-07", members: { create: { userId: "it-user", role: "owner" } } } });
-      const fork = await db.fork.create({ data: { tripId: DATELESS_ID, name: "Plan B", createdById: "it-user" } });
-      await db.stop.create({ data: { tripId: DATELESS_ID, forkId: fork.id, name: "Rome", timezone: "Europe/Rome", arriveDate: "2026-07-01", departDate: "2026-07-04", sortOrder: 0 } });
-      await db.stop.create({ data: { tripId: DATELESS_ID, forkId: fork.id, name: "Florence", timezone: "Europe/Rome", arriveDate: "2026-07-04", departDate: "2026-07-08", sortOrder: 1 } });
-      expect(await promoteFork(fork.id)).toEqual({ success: true });
-      expect(await db.trip.findUnique({ where: { id: DATELESS_ID }, select: { startDate: true, endDate: true, roughMonth: true } }))
-        .toEqual({ startDate: "2026-07-01", endDate: "2026-07-08", roughMonth: null });
     });
   });
 });

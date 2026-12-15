@@ -1,5 +1,4 @@
 import type { Prisma } from "@prisma/client";
-import { REAL_PLAN, type PlanId } from "@/lib/plan-scope";
 import { softEndDate, grownEndDate } from "@/lib/soft-end";
 import type { TripScope } from "@/lib/revalidate";
 
@@ -10,9 +9,6 @@ import type { TripScope } from "@/lib/revalidate";
  * (`lib/soft-end.ts`). Called inside (or straight after) every write that
  * dates or re-dates a Stop or a Home-bound leg, app and Claude alike.
  *
- * - Real plan only: a Fork's write leaves the Trip window alone (dated
- *   views read the real plan only — lib/day-reads.ts); `promoteFork` calls
- *   this once the Fork's rows are the real plan.
  * - A date-less Trip (no start) stays date-less.
  * - Never shrinks: the write is conditional on the stored end being earlier,
  *   so two racing grows can't pull it back. No Activity, no Flag; the Hard
@@ -26,9 +22,7 @@ import type { TripScope } from "@/lib/revalidate";
 export async function growTripEndTx(
   tx: Prisma.TransactionClient,
   tripId: string,
-  plan: PlanId,
 ): Promise<string | null> {
-  if (plan) return null;
   const trip = await tx.trip.findUnique({
     where: { id: tripId },
     select: { startDate: true, endDate: true, homeTimezone: true },
@@ -36,11 +30,11 @@ export async function growTripEndTx(
   if (!trip?.startDate) return null;
   const [stops, transports] = await Promise.all([
     tx.stop.findMany({
-      where: { tripId, ...REAL_PLAN },
+      where: { tripId },
       select: { id: true, sortOrder: true, arriveDate: true, departDate: true, timezone: true },
     }),
     tx.transport.findMany({
-      where: { tripId, ...REAL_PLAN, arrAt: { not: null } },
+      where: { tripId, arrAt: { not: null } },
       select: { fromStopId: true, toStopId: true, depIsHome: true, arrIsHome: true, arrAt: true, depTimezone: true, arrTimezone: true },
     }),
   ]);

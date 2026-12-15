@@ -4,7 +4,6 @@
  * `buildDayModel`, lib/day-reads.ts / lib/day-view-model.ts), so the two
  * agree by construction, Surprise masking included: a hidden Surprise Item
  * is a "Surprise" placeholder at its time, and a hidden Stop is its shell.
- * Real plan only: readDayRows never reads a Fork.
  */
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -13,7 +12,6 @@ import { readDayRows } from "@/lib/day-reads";
 import { buildDayModel, nightOfStay } from "@/lib/day-view-model";
 import { orderDayEntries, type ItemEntry } from "@/lib/itinerary";
 import { fail, type ActionFailure } from "@/lib/action-result";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import type { BookingState } from "@/lib/enum-values";
 import { resolvedPlanHops } from "@/lib/day-map";
 import { homePointOf } from "@/lib/travel-times/hops";
@@ -49,7 +47,7 @@ type McpDayEntry =
   | ({ kind: "arrival"; transportId: string; mode: string; time: string | null; from: string | null; to: string | null } & McpBooking)
   | ({ kind: "check-out" | "check-in"; accommodationId: string; name: string; time: string | null } & McpBooking);
 
-/** get_day: one dated day of the real plan, as the Day view shows it to the acting Traveller. */
+/** get_day: one dated day, as the Day view shows it to the acting Traveller. */
 export interface McpDay {
   /** YYYY-MM-DD */
   date: string;
@@ -80,12 +78,12 @@ export interface McpDay {
 export async function loadDayForMcp(tripId: string, date: string): Promise<McpDay | ActionFailure> {
   const { user } = await requireTripAccess(tripId);
   // Fix round 1 (controller ruling): readDayRows' own `rows.stops` holds only
-  // dated real-plan Stops (its stopRows query excludes rough ones), which
+  // dated Stops (its stopRows query excludes rough ones), which
   // made a rough Stop's owningStop.name resolve to nothing. Fetch every
-  // real-plan Stop's name here instead — the same query readMcpStops makes
+  // Stop's name here instead — the same query readMcpStops makes
   // (entities.ts) — so a thing owned by a rough Stop still gets its real name.
   const read = await readDayRows(tripId, user.id, async () =>
-    db.stop.findMany({ where: { tripId, ...REAL_PLAN }, select: { id: true, name: true } }),
+    db.stop.findMany({ where: { tripId }, select: { id: true, name: true } }),
     () => [date],
   );
   if (read === "missing") notFound();

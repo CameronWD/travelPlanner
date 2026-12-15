@@ -14,9 +14,8 @@ vi.mock("@/lib/db", () => ({ db: { hopMode: { upsert: upsertMock, deleteMany: de
 import { setHopMode } from "./hop-modes";
 
 function rowsOn(trips: Record<string, string>) {
-  requireRowAccessMock.mockImplementation(async (_kind: string, id: string, opts: unknown) => {
+  requireRowAccessMock.mockImplementation(async (_kind: string, id: string) => {
     if (!(id in trips)) throw new Error("NOT_FOUND");
-    expect(opts).toEqual({ realPlanOnly: true });
     return { row: { id, tripId: trips[id] }, user: { id: "user-1" } };
   });
 }
@@ -50,7 +49,7 @@ describe("setHopMode", () => {
     expect(upsertMock).not.toHaveBeenCalled();
   });
 
-  it("refuses a caller for whom either Item is a hidden Surprise or not on the real plan", async () => {
+  it("refuses a caller for whom either Item is a hidden Surprise", async () => {
     rowsOn({ a: "t1" });
     await expect(setHopMode("a", "hidden", "WALK")).rejects.toThrow("NOT_FOUND");
     await expect(setHopMode("hidden", "a", null)).rejects.toThrow("NOT_FOUND");

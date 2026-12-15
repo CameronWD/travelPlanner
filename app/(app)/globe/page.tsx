@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { requireGlobeAccess } from "@/lib/globe";
 import { db } from "@/lib/db";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { GlobeView } from "@/components/globe/globe-view";
 import type { MarkerView, GlobeMemberView, GlobeArrival } from "@/components/globe/types";
 import type { AttachmentView } from "@/components/trip/attachment-list";
@@ -77,7 +76,7 @@ export default async function GlobePage({
 }
 
 /**
- * The just-created Trip's located real-plan Stops, drawn as the Globe's
+ * The just-created Trip's located Stops, drawn as the Globe's
  * `?added=` arrival pins. The `added` id comes straight from the URL, so this
  * only loads a Trip the signed-in user is a member of — an unknown or foreign
  * id silently shows nothing (no error, no leak of another Trip's Stops).
@@ -92,7 +91,7 @@ async function loadArrival(userId: string, tripId: string): Promise<GlobeArrival
   });
   if (!member) return null;
   const stops = await db.stop.findMany({
-    where: { tripId, ...REAL_PLAN, lat: { not: null }, lng: { not: null } },
+    where: { tripId, lat: { not: null }, lng: { not: null } },
     orderBy: { sortOrder: "asc" },
     select: { id: true, name: true, lat: true, lng: true },
   });

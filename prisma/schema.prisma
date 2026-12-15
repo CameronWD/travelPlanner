@@ -73,7 +73,6 @@ model User {
 
   // Domain relations
   createdTrips         Trip[]             @relation("TripCreatedBy")
-  forksCreated         Fork[]             @relation("ForkCreatedBy")
   memberships          TripMember[]
   notes                Note[]
   votes                Vote[]
@@ -508,11 +507,6 @@ model Trip {
   // migration backfills true for trips that already have chapters.
   chaptersEnabled Boolean @default(false)
 
-  // Plan variants (Forks) are opt-in per trip (spec 2026-09-26 B3): off by
-  // default; the migration backfills true for trips that already have a Fork.
-  // Off leaves existing Forks dormant — they return when it is turned back on.
-  forksEnabled Boolean @default(false)
-
   // What's around (spec 2026-11-06 §D) is opt-in per trip: off by default,
   // no entry point renders and the search action refuses while off.
   whatsAroundEnabled Boolean @default(false)
@@ -553,8 +547,6 @@ model Trip {
   reviews           Review[]
   findings          Finding[]
 
-  forks Fork[]
-
   hopModes       HopMode[]
   flagDismissals FlagDismissal[]
 
@@ -575,29 +567,6 @@ model TripSlug {
   tripId    String?
   trip      Trip?    @relation(fields: [tripId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())
-
-  @@index([tripId])
-}
-
-model Fork {
-  id          String @id @default(cuid())
-  tripId      String
-  name        String
-  sortOrder   Int    @default(0)
-  createdById String
-
-  trip      Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  createdBy User @relation("ForkCreatedBy", fields: [createdById], references: [id])
-
-  stops          Stop[]
-  chapters       Chapter[]
-  transports     Transport[]
-  accommodations Accommodation[]
-  items          Item[]
-  costs          Cost[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
 
   @@index([tripId])
 }
@@ -646,7 +615,6 @@ model Invite {
 model Stop {
   id               String  @id @default(cuid())
   tripId           String
-  forkId           String?
   name             String
   country          String?
   countryCode      String? // auto-derived ISO 3166-1 alpha-2 (lowercase, from the geocoder); null while un-derived
@@ -673,7 +641,6 @@ model Stop {
   surpriseRevealedAt DateTime?
 
   trip             Trip            @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  fork             Fork?           @relation(fields: [forkId], references: [id], onDelete: Cascade)
   chapter          Chapter?        @relation(fields: [chapterId], references: [id], onDelete: SetNull)
   accommodations   Accommodation[]
   items            Item[]
@@ -688,16 +655,14 @@ model Stop {
   updatedAt DateTime @updatedAt
 
   @@index([tripId])
-  @@index([forkId])
   @@index([chapterId])
-  @@index([tripId, forkId, sortOrder])
+  @@index([tripId, sortOrder])
 }
 
 // CONTEXT.md "Day title": an optional name for one day of a Stop's stay.
 // Belongs to its owning Stop as that Stop's Nth day (dayIndex, 0-based
-// offset from arriveDate) — no forkId/tripId column, since the Plan is
-// whatever Plan the owning Stop is on (a Stop never changes Plan except by
-// promote retagging, which carries its DayTitle rows for free). ADR 0049: a
+// offset from arriveDate) — no tripId column, since the owning
+// Stop carries the Trip. ADR 0049: a
 // Changeover day carries at most one title, owned by whichever Stop set it.
 model DayTitle {
   id       String @id @default(cuid())
@@ -716,7 +681,6 @@ model DayTitle {
 model Chapter {
   id        String  @id @default(cuid())
   tripId    String
-  forkId    String?
   name      String
   colour    String // lib/chapter-colours.ts CHAPTER_COLOUR_VALUES
   startDate String? // "YYYY-MM-DD" — null while rough
@@ -724,20 +688,17 @@ model Chapter {
   sortOrder Int     @default(0)
 
   trip  Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  fork  Fork?  @relation(fields: [forkId], references: [id], onDelete: Cascade)
   stops Stop[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([tripId])
-  @@index([forkId])
 }
 
 model Transport {
   id             String    @id @default(cuid())
   tripId         String
-  forkId         String?
   fromStopId     String?
   toStopId       String?
   mode           String // lib/enums.ts TRANSPORT_MODES
@@ -783,7 +744,6 @@ model Transport {
   anchorStopId String?
 
   trip       Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  fork       Fork?      @relation(fields: [forkId], references: [id], onDelete: Cascade)
   fromStop   Stop?      @relation("TransportFromStop", fields: [fromStopId], references: [id], onDelete: SetNull)
   toStop     Stop?      @relation("TransportToStop", fields: [toStopId], references: [id], onDelete: SetNull)
   anchorStop Stop?      @relation("TransportAnchorStop", fields: [anchorStopId], references: [id], onDelete: SetNull)
@@ -793,15 +753,13 @@ model Transport {
   updatedAt DateTime @updatedAt
 
   @@index([tripId])
-  @@index([forkId])
   @@index([anchorStopId])
-  @@index([tripId, forkId, sortOrder])
+  @@index([tripId, sortOrder])
 }
 
 model Accommodation {
   id              String  @id @default(cuid())
   tripId          String
-  forkId          String?
   stopId          String
   name            String
   address         String?
@@ -822,21 +780,18 @@ model Accommodation {
   nothingToAttach Boolean @default(false)
 
   trip Trip  @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  fork Fork? @relation(fields: [forkId], references: [id], onDelete: Cascade)
   stop Stop  @relation(fields: [stopId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([tripId])
-  @@index([forkId])
   @@index([stopId])
 }
 
 model Item {
   id               String    @id @default(cuid())
   tripId           String
-  forkId           String?
   stopId           String?
   title            String
   category         String // lib/categories.ts CATEGORY_VALUES
@@ -900,13 +855,12 @@ model Item {
   /// (lib/item-photo.ts `itemPhotoUrl`): a stale id (its Attachment row
   /// deleted without going through removeItemPhoto/setItemPhoto) just misses
   /// the lookup and renders no photo, rather than a hard foreign-key error.
-  /// Scheduling a Wishlist idea (ADR 0019 copy-in) and forking both copy the
-  /// storage object and mint a NEW Attachment for the placed/forked Item —
+  /// Scheduling a Wishlist idea (ADR 0019 copy-in) copies the
+  /// storage object and mints a NEW Attachment for the placed Item —
   /// this column is never shared between two Items.
   photoAttachmentId String?
 
   trip         Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  fork         Fork?      @relation(fields: [forkId], references: [id], onDelete: Cascade)
   stop         Stop?      @relation(fields: [stopId], references: [id], onDelete: SetNull)
   sourceItem   Item?      @relation("ItemPlacedFrom", fields: [sourceItemId], references: [id], onDelete: SetNull)
   placements   Item[]     @relation("ItemPlacedFrom")
@@ -920,17 +874,15 @@ model Item {
   updatedAt DateTime @updatedAt
 
   @@index([tripId])
-  @@index([forkId])
   @@index([stopId])
   @@index([sourceItemId])
   @@index([sourceMarkerId])
-  @@index([tripId, forkId, sortOrder])
+  @@index([tripId, sortOrder])
 }
 
 model Cost {
   id         String    @id @default(cuid())
   tripId     String
-  forkId     String?
   costMinor  Int // minor units, always present
   paidMinor  Int? // minor units — what was actually charged; null until paid
   currency   String // ISO 4217
@@ -947,13 +899,11 @@ model Cost {
   category   String?
 
   trip Trip  @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  fork Fork? @relation(fields: [forkId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([tripId])
-  @@index([forkId])
   @@index([ownerType, ownerId])
   @@index([dueDate])
 }

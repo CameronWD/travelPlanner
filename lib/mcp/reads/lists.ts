@@ -5,20 +5,19 @@
  * A Packing item is personal (an owner) or Shared (owner null), and a
  * Private trip hides other Travellers' personal items from every read here.
  * Wishlist ideas carry the Surprise fragment anyway; a Vote's Item is
- * checked through `requireRealPlanRow`, which refuses one hidden from the
+ * checked through `requireRowAccess`, which refuses one hidden from the
  * caller.
  */
 import { notFound } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireRowAccess, requireTripAccess } from "@/lib/guards";
-import { REAL_PLAN, WISHLIST_IDEA_WHERE } from "@/lib/plan-scope";
+import { WISHLIST_IDEA_WHERE } from "@/lib/plan-scope";
 import { sortChecklist } from "@/lib/checklists";
 import { packingVisibleWhere, type PackingViewer } from "@/lib/packing-access";
 import { loadPackingViewer } from "@/lib/packing-viewer";
 import { travellerName, TRAVELLER_SELECT, type TravellerLike } from "@/lib/traveller";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
-import { requireRealPlanRow } from "../real-plan";
 
 // ---------------------------------------------------------------------------
 // Checklists
@@ -99,22 +98,22 @@ export const toMcpIdea = (i: {
   id: string; title: string; category: string; notes: string | null; link: string | null; votes: VoteRow[];
 }): McpIdea => ({ id: i.id, title: i.title, category: i.category, notes: i.notes, link: i.link, votes: toVotes(i.votes) });
 
-/** One real-plan Wishlist idea (no Stop, no date). A placed or scheduled Item is not an idea: notFound. */
+/** One Wishlist idea (no Stop, no date). A placed or scheduled Item is not an idea: notFound. */
 export async function loadWishlistIdeaForMcp(itemId: string): Promise<McpIdea> {
-  const { tripId } = await requireRealPlanRow("item", itemId);
+  const { row: { tripId } } = await requireRowAccess("item", itemId);
   const { user } = await requireTripAccess(tripId);
   const v = await loadSurpriseVisibility(tripId, user.id);
   const row = await db.item.findFirst({
-    where: { id: itemId, tripId, ...REAL_PLAN, ...WISHLIST_IDEA_WHERE, ...v.where.item },
+    where: { id: itemId, tripId, ...WISHLIST_IDEA_WHERE, ...v.where.item },
     select: WISHLIST_IDEA_SELECT,
   });
   if (!row) notFound();
   return toMcpIdea(row);
 }
 
-/** The Votes on one real-plan Item (set_vote / clear_vote's read-back): get_wishlist's `votes`. */
+/** The Votes on one Item (set_vote / clear_vote's read-back): get_wishlist's `votes`. */
 export async function loadVotesForMcp(itemId: string): Promise<{ itemId: string; votes: McpIdea["votes"] }> {
-  await requireRealPlanRow("item", itemId);
+  await requireRowAccess("item", itemId);
   const votes = await db.vote.findMany({ where: { itemId }, ...VOTE_SELECT });
   return { itemId, votes: toVotes(votes) };
 }

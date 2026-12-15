@@ -2,7 +2,6 @@ import "server-only";
 import { db } from "@/lib/db";
 import type { TransportMode } from "@/lib/enum-values";
 import { orderPlanStops } from "@/lib/plan-order";
-import { planScope } from "@/lib/plan-scope";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { resolveEndpointZones } from "@/lib/time-display";
 import { endZones } from "@/lib/leg-zones";
@@ -12,15 +11,14 @@ import type { MatchContext } from "./build";
 import type { ImportContext } from "./types";
 
 /**
- * What matching needs to know about the plan being viewed (the real plan or
- * the Fork), as the importing Traveller may see it (Surprise, CONTEXT.md).
+ * What matching needs to know about the plan being viewed, as the importing
+ * Traveller may see it (Surprise, CONTEXT.md).
  */
 export async function loadImportContext(
   tripId: string,
-  forkId: string | null,
   viewerId: string,
 ): Promise<{ match: MatchContext; context: ImportContext }> {
-  const scope = { tripId, ...planScope(forkId) };
+  const scope = { tripId };
   const [trip, stopRows, v] = await Promise.all([
     db.trip.findUnique({ where: { id: tripId }, select: { homeName: true, homeCountryCode: true, homeTimezone: true, homeCurrency: true } }),
     db.stop.findMany({

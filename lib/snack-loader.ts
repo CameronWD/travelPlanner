@@ -5,7 +5,6 @@
 
 import "server-only";
 import { db } from "@/lib/db";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { smallPhotoUrl } from "@/lib/attachment-url";
 import { TRAVELLER_SELECT, travellerImageUrl, travellerName, type TravellerLike } from "@/lib/traveller";
@@ -16,7 +15,7 @@ const person = (u: TravellerLike): SnackPerson => ({ id: u.id, name: travellerNa
 export async function readSnackStopContext(tripId: string, viewerId: string): Promise<SnackStopContext> {
   const [stops, visibility] = await Promise.all([
     db.stop.findMany({
-      where: { tripId, ...REAL_PLAN, arriveDate: { not: null } },
+      where: { tripId, arriveDate: { not: null } },
       orderBy: { sortOrder: "asc" },
       select: { id: true, name: true, arriveDate: true, departDate: true, sortOrder: true },
     }),

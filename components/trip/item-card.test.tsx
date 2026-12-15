@@ -200,17 +200,6 @@ describe("ItemCard — Playground kit wishlist card", () => {
     expect(card.className).toMatch(/\bbg-sun\b/);
   });
 
-  it("marks a placed idea with a success fill and an 'in this plan' status chip inside the card", () => {
-    render(<ItemCard item={baseItem} mode="wishlist" tone="sun" placed />);
-    const card = screen.getByTestId("item-card-item-1");
-    // Status, not identity: the kit's teal "in plan" card is --success here.
-    expect(card.className).toMatch(/\bbg-success\b/);
-    expect(card.className).not.toMatch(/\bbg-sun\b/);
-    const marker = screen.getByTestId("placed-marker-item-1");
-    expect(card).toContainElement(marker);
-    expect(marker).toHaveTextContent("in this plan");
-  });
-
   it("gives every icon-only action an accessible name", () => {
     render(
       <ItemCard

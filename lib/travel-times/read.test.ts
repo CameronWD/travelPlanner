@@ -33,7 +33,7 @@ vi.mock("@/lib/surprise-visibility", async (importOriginal) => {
     return {
       ...actual.NO_SURPRISES,
       hiddenItemIds: ids,
-      placeholderItems: ids.map((id) => ({ id, forkId: null, stopId: "tokyo", date: DAY, startTime: "12:30", endTime: "13:30", sortOrder: 0, lat: null, lng: null })),
+      placeholderItems: ids.map((id) => ({ id, stopId: "tokyo", date: DAY, startTime: "12:30", endTime: "13:30", sortOrder: 0, lat: null, lng: null })),
       where: { ...actual.NO_SURPRISES.where, item: ids.length ? { id: { notIn: ids } } : {} },
     };
   };
@@ -67,7 +67,7 @@ const TRIP = {
   homeName: null, homeLat: HOME.lat, homeLng: HOME.lng, homeCountryCode: null, homeTimezone: "Australia/Brisbane", roundTrip: true,
 };
 const stop = (id: string, at: Pt, timezone: string | null, localTravelMode: string | null, arriveDate: string | null) => ({
-  id, forkId: null, name: id, lat: at.lat, lng: at.lng, timezone, localTravelMode, arriveDate, departDate: arriveDate,
+  id, name: id, lat: at.lat, lng: at.lng, timezone, localTravelMode, arriveDate, departDate: arriveDate,
   sortOrder: 0, nights: 2, pinned: false,
 });
 const STOPS = [
@@ -77,7 +77,7 @@ const STOPS = [
   stop("fuji", FUJI, "Asia/Tokyo", "DRIVE", null),
 ];
 const item = (id: string, stopId: string, at: Pt, start: string | null, end: string | null, sortOrder: number, date = DAY) => ({
-  id, forkId: null, stopId, date, startTime: start, endTime: end, sortOrder, lat: at.lat, lng: at.lng,
+  id, stopId, date, startTime: start, endTime: end, sortOrder, lat: at.lat, lng: at.lng,
   category: "SIGHTSEEING", title: id, openingHours: null, slotTime: null, arriveByMinutes: null, bookingState: "NONE", bookBy: null,
 });
 const ITEMS = [
@@ -97,7 +97,7 @@ const ITEMS = [
   item("tower", "tokyo", SHRINE, "11:30", "12:30", 0, "2027-03-01"),
 ];
 const transport = (id: string, t: Record<string, unknown>) => ({
-  id, forkId: null, mode: "CAR", fromStopId: null, toStopId: null, depAt: null, arrAt: null,
+  id, mode: "CAR", fromStopId: null, toStopId: null, depAt: null, arrAt: null,
   depLat: null, depLng: null, arrLat: null, arrLng: null, depIsHome: false, arrIsHome: false, bookingState: "NONE", bookBy: null, ...t,
 });
 const POINT: Pt = { lat: 35.24, lng: 139.1 };
@@ -111,7 +111,6 @@ function project<T extends Record<string, unknown>>(rows: T[], args: { select?: 
   const notIn = (args.where?.id as { notIn?: string[] } | undefined)?.notIn ?? [];
   return rows
     .filter((r) => !notIn.includes(r.id as string))
-    .filter((r) => args.where?.forkId === undefined || r.forkId === args.where.forkId)
     .map((r) => (args.select ? Object.fromEntries(Object.keys(args.select).filter((k) => k in r).map((k) => [k, r[k]])) : r));
 }
 
@@ -214,7 +213,7 @@ describe("loadDriveTimes", () => {
   const serve = (transports: Record<string, unknown>[], rows: { key: string; status: string; minutes: number | null; distanceM: number | null }[] = []) => {
     db.trip.findUnique.mockResolvedValue(TRIP);
     db.stop.findMany.mockImplementation(async (args) =>
-      project([{ id: "bne", forkId: null, lat: BNE.lat, lng: BNE.lng }, { id: "twd", forkId: null, lat: TWD.lat, lng: TWD.lng }], args),
+      project([{ id: "bne", lat: BNE.lat, lng: BNE.lng }, { id: "twd", lat: TWD.lat, lng: TWD.lng }], args),
     );
     db.transport.findMany.mockResolvedValue(transports);
     db.travelTime.findMany.mockResolvedValue(rows.map((r) => ({ polyline: null, ...r })));

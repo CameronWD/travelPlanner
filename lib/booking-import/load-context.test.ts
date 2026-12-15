@@ -43,8 +43,8 @@ beforeEach(() => {
 
 describe("loadImportContext", () => {
   it("reads the plan being viewed and builds the matching context", async () => {
-    const { match, context } = await loadImportContext("trip-1", "fork-1", "u1");
-    expect(m.stops).toHaveBeenCalledWith(expect.objectContaining({ where: { tripId: "trip-1", forkId: "fork-1" } }));
+    const { match, context } = await loadImportContext("trip-1", "u1");
+    expect(m.stops).toHaveBeenCalledWith(expect.objectContaining({ where: { tripId: "trip-1" } }));
     expect(match.home).toEqual({ name: "Brisbane", countryCode: "au", timezone: "Australia/Brisbane" });
     expect(match.stops).toEqual([LISBON]);
     expect([...match.blockedStopIds]).toEqual(["s-hidden"]);
@@ -60,7 +60,7 @@ describe("loadImportContext", () => {
   });
 
   it("leaves Accommodation and Items hidden from the importer out of the duplicate check", async () => {
-    await loadImportContext("trip-1", null, "u1");
+    await loadImportContext("trip-1", "u1");
     expect(m.visibility).toHaveBeenCalledWith("trip-1", "u1");
     expect(m.accommodations).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining(MARKER_WHERE.accommodation) }));
     expect(m.items).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining(MARKER_WHERE.item) }));

@@ -107,8 +107,8 @@ describe("buildMcpStops", () => {
   });
 });
 
-const placeholder = (o: { id?: string; forkId?: string | null } = {}) => ({
-  id: "p1", tripId: "t", forkId: null, stopId: "s1", date: "2027-06-01", startTime: "19:00", endTime: null,
+const placeholder = (o: { id?: string } = {}) => ({
+  id: "p1", tripId: "t", stopId: "s1", date: "2027-06-01", startTime: "19:00", endTime: null,
   title: "Surprise" as const, category: "OTHER" as const, address: null, link: null, booking: null, notes: null,
   lat: null, lng: null, placeId: null, endAddress: null, endLat: null, endLng: null, endPlaceId: null, businessStatus: null, countryCode: null, hiddenFromShares: false, sortOrder: 0, photoAttachmentId: null,
   sourceItemId: null, bookingState: "NONE" as const, bookingStateSet: false as const, bookBy: null, nothingToAttach: false as const,
@@ -117,9 +117,9 @@ const placeholder = (o: { id?: string; forkId?: string | null } = {}) => ({
 });
 
 describe("withPlaceholders", () => {
-  it("adds a hidden real-plan Item as a 'Surprise' placeholder on its date, sorted by date", () => {
+  it("adds a hidden Item as a 'Surprise' placeholder on its date, sorted by date", () => {
     const out = withPlaceholders([item({ id: "i2", date: "2027-06-02" })], {
-      placeholderItems: [placeholder(), placeholder({ id: "p2", forkId: "f1" })],
+      placeholderItems: [placeholder()],
       views: { stops: new Map(), items: new Map() },
     });
     expect(out.map((i) => [i.id, i.title])).toEqual([["p1", "Surprise"], ["i2", "Tour"]]);

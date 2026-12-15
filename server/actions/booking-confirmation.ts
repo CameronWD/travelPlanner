@@ -17,7 +17,7 @@ export async function setNothingToAttach(
   id: string,
   nothingToAttach: boolean,
 ): Promise<ActionResult> {
-  const { row } = await requireRowAccess(ROW_KIND[kind], id, { realPlanOnly: true });
+  const { row } = await requireRowAccess(ROW_KIND[kind], id);
   const data = { nothingToAttach };
   switch (kind) {
     case "TRANSPORT":

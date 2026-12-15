@@ -487,7 +487,7 @@ describe("read tools", () => {
       ],
     });
     expect(itemFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null, stopId: null, date: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ stopId: null, date: null }) }),
     );
   });
 
@@ -710,10 +710,10 @@ describe("narrow reads (F7)", () => {
     expect(JSON.parse(text(r))).toEqual({ id: "row" });
   });
 
-  it("a refused id (Fork's, hidden Surprise, non-member's, made-up) is NOT_FOUND_TEXT", async () => {
+  it("a refused id (hidden Surprise, non-member's, made-up) is NOT_FOUND_TEXT", async () => {
     loadItemForMcp.mockRejectedValue(notFoundErr());
     const c = await connectTestClient();
-    const r = await c.callTool({ name: "get_item", arguments: { itemId: "fork-item" } });
+    const r = await c.callTool({ name: "get_item", arguments: { itemId: "refused-item" } });
     expect(r.isError).toBe(true);
     expect(text(r)).toBe(NOT_FOUND_TEXT);
   });

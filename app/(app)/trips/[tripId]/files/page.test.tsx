@@ -164,10 +164,10 @@ describe("Files — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
       expect.objectContaining({ where: { tripId: "t1", ...MARKER_WHERE.attachment } }),
     );
     expect(db.item.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ where: { tripId: "t1", forkId: null, stopId: { not: null }, ...MARKER_WHERE.item } }),
+      expect.objectContaining({ where: { tripId: "t1", stopId: { not: null }, ...MARKER_WHERE.item } }),
     );
     expect(db.stop.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ where: { tripId: "t1", forkId: null, id: { notIn: ["s-secret"] } } }),
+      expect.objectContaining({ where: { tripId: "t1", id: { notIn: ["s-secret"] } } }),
     );
   });
 });

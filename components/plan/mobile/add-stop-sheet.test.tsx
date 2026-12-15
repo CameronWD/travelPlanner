@@ -37,7 +37,7 @@ const STOPS = [
   { id: "rom", name: "Rome", sortOrder: 1, arriveDate: "2026-12-15", departDate: "2026-12-22", nights: null, pinned: false, lat: 41.9, lng: 12.5 },
 ];
 // The plan ends 22 Dec, so a 5-night stop after Rome lands exactly on the hard end.
-const base = { open: true, onOpenChange: vi.fn(), tripId: "t1", forkId: null, stops: STOPS, hardEndDate: "2026-12-27", tripStartDate: "2026-12-10" };
+const base = { open: true, onOpenChange: vi.fn(), tripId: "t1", stops: STOPS, hardEndDate: "2026-12-27", tripStartDate: "2026-12-10" };
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -141,12 +141,12 @@ describe("AddStopSheet (PLAN.md §7.4)", () => {
     await userEvent.click(screen.getByRole("button", { name: "pick Florence" }));
     await userEvent.click(screen.getByRole("button", { name: "Add Florence" }));
     expect(createStop).toHaveBeenCalledTimes(1);
-    expect(createStop).toHaveBeenCalledWith("t1", { mode: "rough", name: "Florence", country: "Italy", nights: 3, lat: 43.77, lng: 11.25, countryCode: "it", placeId: "ChIJFlorence", chapterId: null }, undefined, "rom");
+    expect(createStop).toHaveBeenCalledWith("t1", { mode: "rough", name: "Florence", country: "Italy", nights: 3, lat: 43.77, lng: 11.25, countryCode: "it", placeId: "ChIJFlorence", chapterId: null }, "rom");
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it("Exact dates: submits a scheduled stop with the zone left to the server (F3: createStop takes it at the picked point)", async () => {
-    render(<AddStopSheet {...base} forkId="fork-1" />);
+    render(<AddStopSheet {...base} />);
     await userEvent.click(screen.getByRole("radio", { name: "Exact dates" }));
     await userEvent.click(screen.getByRole("button", { name: "pick Florence" }));
     await userEvent.click(screen.getByRole("button", { name: "pick range" }));
@@ -155,7 +155,6 @@ describe("AddStopSheet (PLAN.md §7.4)", () => {
     expect(createStop).toHaveBeenCalledWith(
       "t1",
       { mode: "scheduled", name: "Florence", country: "Italy", timezone: "UTC", arriveDate: "2026-12-22", departDate: "2026-12-24", lat: 43.77, lng: 11.25, countryCode: "it", placeId: "ChIJFlorence" },
-      "fork-1",
       "rom",
     );
   });
@@ -166,7 +165,7 @@ describe("AddStopSheet (PLAN.md §7.4)", () => {
     await userEvent.click(screen.getByRole("button", { name: "pick Florence" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Place" }), "a");
     await userEvent.click(screen.getByRole("button", { name: "Add Florencea" }));
-    expect(createStop).toHaveBeenCalledWith("t1", { mode: "rough", name: "Florencea", nights: 3, chapterId: null }, undefined, "rom");
+    expect(createStop).toHaveBeenCalledWith("t1", { mode: "rough", name: "Florencea", nights: 3, chapterId: null }, "rom");
   });
 
   it("free text submits the name alone, and a failed save shows the error and stays open", async () => {
@@ -176,7 +175,7 @@ describe("AddStopSheet (PLAN.md §7.4)", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Roughly" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Place" }), "Lucca");
     await userEvent.click(screen.getByRole("button", { name: "Add Lucca" }));
-    expect(createStop).toHaveBeenCalledWith("t1", { mode: "rough", name: "Lucca", nights: 3, chapterId: null }, undefined, "rom");
+    expect(createStop).toHaveBeenCalledWith("t1", { mode: "rough", name: "Lucca", nights: 3, chapterId: null }, "rom");
     expect(await screen.findByRole("alert")).toHaveTextContent("Stop name is required");
     expect(onOpenChange).not.toHaveBeenCalled();
   });
@@ -187,7 +186,7 @@ describe("AddStopSheet (PLAN.md §7.4)", () => {
     await userEvent.click(screen.getByRole("radio", { name: "Roughly" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Place" }), "Lucca");
     await userEvent.click(screen.getByRole("button", { name: "Add Lucca" }));
-    expect(createStop).toHaveBeenCalledWith("t1", { mode: "rough", name: "Lucca", nights: 3, chapterId: null }, undefined, undefined);
+    expect(createStop).toHaveBeenCalledWith("t1", { mode: "rough", name: "Lucca", nights: 3, chapterId: null }, undefined);
   });
 
   it("Exact dates: GOES AFTER is read-only and follows the range; a rough stop between Paris and Rome stays put", async () => {
@@ -205,7 +204,7 @@ describe("AddStopSheet (PLAN.md §7.4)", () => {
     await userEvent.click(screen.getByRole("button", { name: "pick Florence" }));
     await userEvent.click(screen.getByRole("button", { name: "Add Florence" }));
     // After Rome, not after the rough Lyon: Lyon keeps its slot between Paris and Rome.
-    expect(createStop).toHaveBeenCalledWith("t1", expect.objectContaining({ mode: "scheduled" }), undefined, "rom");
+    expect(createStop).toHaveBeenCalledWith("t1", expect.objectContaining({ mode: "scheduled" }), "rom");
   });
 
   describe("stored sortOrder out of date order", () => {
@@ -225,7 +224,7 @@ describe("AddStopSheet (PLAN.md §7.4)", () => {
       expect(screen.getByTestId("goes-after")).toHaveTextContent(label);
       await userEvent.click(screen.getByRole("button", { name: "pick Florence" }));
       await userEvent.click(screen.getByRole("button", { name: "Add Florence" }));
-      expect(createStop).toHaveBeenCalledWith("t1", expect.objectContaining({ mode: "scheduled" }), undefined, afterId);
+      expect(createStop).toHaveBeenCalledWith("t1", expect.objectContaining({ mode: "scheduled" }), afterId);
     });
 
     it("Roughly after Rome (the last stop in the plan) sends the stop stored in Rome's slot", async () => {
@@ -234,7 +233,7 @@ describe("AddStopSheet (PLAN.md §7.4)", () => {
       expect(screen.getByRole("combobox", { name: "Goes after" })).toHaveTextContent("Rome");
       await userEvent.click(screen.getByRole("button", { name: "pick Florence" }));
       await userEvent.click(screen.getByRole("button", { name: "Add Florence" }));
-      expect(createStop).toHaveBeenCalledWith("t1", expect.objectContaining({ mode: "rough" }), undefined, "par");
+      expect(createStop).toHaveBeenCalledWith("t1", expect.objectContaining({ mode: "rough" }), "par");
     });
 
     it("Roughly sends the displayed neighbour's ROUGH chapter, and none for a dated one", async () => {
@@ -251,7 +250,7 @@ describe("AddStopSheet (PLAN.md §7.4)", () => {
       // Shown after Rome (Italy by its dates) — a DATED chapter, which a rough
       // stop can't join (reorderStops refuses it), so it joins none; never the
       // stored anchor "par"'s France either.
-      expect(createStop).toHaveBeenLastCalledWith("t1", expect.objectContaining({ chapterId: null }), undefined, "par");
+      expect(createStop).toHaveBeenLastCalledWith("t1", expect.objectContaining({ chapterId: null }), "par");
       unmount();
 
       // After the rough Lyon: its explicit rough chapter.
@@ -261,7 +260,7 @@ describe("AddStopSheet (PLAN.md §7.4)", () => {
       await userEvent.click(await screen.findByRole("option", { name: /Lyon/ }));
       await userEvent.click(screen.getByRole("button", { name: "pick Florence" }));
       await userEvent.click(screen.getByRole("button", { name: "Add Florence" }));
-      expect(createStop).toHaveBeenLastCalledWith("t1", expect.objectContaining({ chapterId: "ch-rough" }), undefined, "x");
+      expect(createStop).toHaveBeenLastCalledWith("t1", expect.objectContaining({ chapterId: "ch-rough" }), "x");
     });
   });
 

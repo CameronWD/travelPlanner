@@ -58,9 +58,6 @@ export async function importBooking(formData: FormData): Promise<BookingImportRe
   const { user } = await requireTripAccess(tripId);
   if (!isAiConfigured()) return importFail(M.disabled, "disabled");
 
-  const forkIdRaw = formData.get("forkId");
-  const forkId = typeof forkIdRaw === "string" && forkIdRaw ? forkIdRaw : null;
-  const { plan } = await requirePlanAccess(tripId, forkId);
   const file = formData.get("file");
   const text = formData.get("text");
 
@@ -107,7 +104,7 @@ export async function importBooking(formData: FormData): Promise<BookingImportRe
   let proposalCount = 0;
   let usageOutcome: "ok" | "error" = "error";
   try {
-    const { match, context } = await loadImportContext(tripId, plan, user.id);
+    const { match, context } = await loadImportContext(tripId, user.id);
     const { proposals, dropped } = buildProposals(outcome.extraction, match);
     proposalCount = proposals.length;
     usageOutcome = "ok";
@@ -122,9 +119,9 @@ export async function importBooking(formData: FormData): Promise<BookingImportRe
  * Confirm one Proposal into the plan being viewed (spec 2026-10-14
  * "Confirm"). Any Traveller on the Trip; never over MCP.
  */
-export async function confirmProposal(tripId: string, request: ConfirmRequest, forkId?: string | null): Promise<ConfirmProposalResult> {
-  const { user, plan } = await requirePlanAccess(tripId, forkId);
-  return confirmProposalFor(tripId, user.id, request, plan);
+export async function confirmProposal(tripId: string, request: ConfirmRequest): Promise<ConfirmProposalResult> {
+  const { user } = await requirePlanAccess(tripId);
+  return confirmProposalFor(tripId, user.id, request);
 }
 
 export async function attachImportedBooking(formData: FormData): Promise<AttachmentActionResult> {

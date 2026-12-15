@@ -135,8 +135,7 @@ export async function removeItemPhoto(itemId: string): Promise<ActionResult> {
   return ok();
 }
 
-// `copyItemPhoto` (scheduleItem's copy-in placement / createFork's item
-// copy) deliberately does NOT live here — see lib/item-photo-copy.ts's
+// `copyItemPhoto` (scheduleItem's copy-in placement) deliberately does NOT live here — see lib/item-photo-copy.ts's
 // docblock (fix round 1, security): every export of a "use server" module
 // like this one becomes a callable Server Action, and copyItemPhoto does no
 // auth/ownership check of its own (it trusts already-access-checked

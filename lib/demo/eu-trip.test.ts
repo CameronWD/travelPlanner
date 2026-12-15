@@ -1,9 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { buildEuTrip } from "./eu-trip";
 import { buildGlobe } from "./globe";
-import { planFlagInput, toProjectionStop, demoTripToggles } from "./types";
+import { planFlagInput, demoTripToggles } from "./types";
 import { detectFlags } from "@/lib/flags";
-import { computeProjectedEnd } from "@/lib/firm-up";
 import { hasOutboundLeg, hasReturnLeg } from "@/lib/home-base";
 
 describe("buildEuTrip", () => {
@@ -33,7 +32,7 @@ describe("buildEuTrip", () => {
     const validColours = new Set(["sky","amber","emerald","violet","rose","teal","orange","indigo"]);
     for (const c of t.chapters) expect(validColours.has(c.colour)).toBe(true);
   });
-  it("real plan is CLEAN — zero warning-severity flags", () => {
+  it("plan is CLEAN — zero warning-severity flags", () => {
     const flags = detectFlags(planFlagInput(realPlan, { tripStart: t.startDate!, tripEnd: t.endDate!, hardEndDate: t.hardEndDate, home: t.home, roundTrip: t.roundTrip, today: "2026-11-30" }));
     expect(flags.filter((f) => f.severity === "warning")).toEqual([]);
   });
@@ -55,22 +54,13 @@ describe("buildEuTrip", () => {
     expect(linked.length).toBeGreaterThanOrEqual(2);
     for (const i of linked) expect(markerKeys.has(i.sourceMarkerKey!)).toBe(true);
   });
-  it("has two forks; the '+ Switzerland' fork overruns the hard-end date", () => {
-    expect(t.forks).toHaveLength(2);
-    const ch = t.forks!.find((f) => f.name.includes("Switzerland"))!;
-    const projected = computeProjectedEnd(ch.stops.map(toProjectionStop), t.startDate);
-    expect(projected! > t.hardEndDate!).toBe(true);
-    const flags = detectFlags(planFlagInput(ch, { tripStart: t.startDate!, tripEnd: t.endDate!, hardEndDate: t.hardEndDate, projectedEnd: projected }));
-    expect(flags.some((f) => f.severity === "warning")).toBe(true);
-  });
-  it("records a FORK activity and leaves the two newest activities unread for 'you'", () => {
-    expect(t.activities!.some((a) => a.entityType === "FORK")).toBe(true);
+  it("leaves the two newest activities unread for 'you'", () => {
     const sorted = [...t.activities!].sort((a, b) => (a.at ?? "").localeCompare(b.at ?? ""));
     const newestTwo = sorted.slice(-2);
     expect(newestTwo.every((a) => a.actor === "partner")).toBe(true);
     expect(t.unreadFor).toBe("you");
   });
-  it("ships What-if plans and Chapters, so the seed switches both on (TC-09)", () => {
-    expect(demoTripToggles(t)).toEqual({ forksEnabled: true, chaptersEnabled: true });
+  it("ships Chapters, so the seed switches them on (TC-09)", () => {
+    expect(demoTripToggles(t)).toEqual({ chaptersEnabled: true });
   });
 });

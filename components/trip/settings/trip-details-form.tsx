@@ -4,8 +4,7 @@ import * as React from "react";
 import { useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
-import { WHAT_IF_PLANS_HIDDEN } from "@/lib/what-if";
-import { updateTrip, setForksEnabled, type UpdateTripResult } from "@/server/actions/trips";
+import { updateTrip, type UpdateTripResult } from "@/server/actions/trips";
 import { tripPath } from "@/lib/trip-path";
 import { CURRENCIES } from "@/lib/money/currencies";
 import { TIMEZONES } from "@/lib/tz";
@@ -14,7 +13,6 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PlaceCombobox, type PickedPlace } from "@/components/ui/place-combobox";
 import { DateField } from "@/components/ui/date-field";
-import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
@@ -36,8 +34,6 @@ interface TripDetailsFormProps {
     homeAddress?: string | null;
     homeTimezone?: string | null;
     roundTrip?: boolean;
-    /** Plan variants (Forks) on for this trip — opt-in, off by default (spec B3). */
-    forksEnabled?: boolean;
   };
 }
 
@@ -50,9 +46,6 @@ export function TripDetailsForm({ tripId, defaultValues }: TripDetailsFormProps)
   const [errors, setErrors] = React.useState<FieldErrors>({});
   const [saved, setSaved] = React.useState(false);
   const savedTimerRef = React.useRef<ReturnType<typeof setTimeout>>(undefined);
-  const [forksEnabled, setForksEnabledState] = React.useState(defaultValues.forksEnabled ?? false);
-  const [forksError, setForksError] = React.useState<string | undefined>(undefined);
-  const [forksPending, startForksTransition] = useTransition();
 
   // Home base timezone picker (spec 2026-10-14): only shown while a Home base
   // is set, and only submitted when the Traveller actually touched the
@@ -115,20 +108,6 @@ export function TripDetailsForm({ tripId, defaultValues }: TripDetailsFormProps)
           const next = tripPath(result.slug, "/settings");
           if (pathname !== next) router.replace(next);
         }
-      }
-    });
-  }
-
-  // Applies immediately (a Switch, not a form field): the Fork switcher and
-  // every fork-aware page read the flag, so it doesn't wait for "Save changes".
-  function handleForksToggle(next: boolean) {
-    setForksEnabledState(next);
-    setForksError(undefined);
-    startForksTransition(async () => {
-      const result = await setForksEnabled(tripId, next);
-      if (!result.success) {
-        setForksEnabledState(!next);
-        setForksError(result.errors._?.[0] ?? "Couldn’t change what-if plans. Try again.");
       }
     });
   }
@@ -274,28 +253,6 @@ export function TripDetailsForm({ tripId, defaultValues }: TripDetailsFormProps)
           label="Nudge me to book a flight home from the last stop."
         />
       </Field>
-
-      {!WHAT_IF_PLANS_HIDDEN && (
-        <div className="space-y-1.5">
-          <div className="flex min-h-11 items-center justify-between gap-3">
-            <label htmlFor="forksEnabled" className="min-w-0 flex-1 text-body font-semibold text-foreground">
-              What-if plans
-            </label>
-            <Switch
-              id="forksEnabled"
-              checked={forksEnabled}
-              disabled={forksPending}
-              aria-describedby="forksEnabled-description"
-              onCheckedChange={handleForksToggle}
-              className="disabled:opacity-45"
-            />
-          </div>
-          <p id="forksEnabled-description" className="text-meta text-muted-foreground">
-            Keep what-if plans beside the real plan. Off by default.
-          </p>
-          {forksError && <p className="text-meta text-destructive">{forksError}</p>}
-        </div>
-      )}
 
       <div className="flex items-center gap-3">
         <Button type="submit" loading={isPending}>

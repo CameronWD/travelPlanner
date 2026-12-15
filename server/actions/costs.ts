@@ -8,10 +8,8 @@ import type { Cost } from "@prisma/client";
 import { auditedUpdate, recordPlanActivity, recordUpdate } from "@/lib/activity-guard";
 import { requireOutsideSurprise, type SurpriseRoot } from "@/lib/surprise-guard";
 import { entityLabel } from "@/lib/activity";
-import { type PlanId } from "@/lib/plan-scope";
 import { type ActionResult, validationResult, formFail } from "@/lib/action-result";
 import { revalidateTrip } from "@/lib/revalidate";
-import { WHAT_IF_PLANS_HIDDEN } from "@/lib/what-if";
 import { notFound } from "next/navigation";
 import { mergeCostPatch, paidCurrencyMoved, refundGuard } from "@/lib/money/cost-patch";
 import { PAID_CURRENCY_MESSAGE, paidCurrencyProblem, storedPaidCurrency } from "@/lib/money/paid-currency";
@@ -46,7 +44,6 @@ function paidCurrencyRefusal(
 async function requireCostAccess(costId: string): Promise<{
   id: string;
   tripId: string;
-  forkId: string | null;
   currency: string;
   ownerType: string;
   ownerId: string | null;
@@ -129,9 +126,8 @@ async function verifyOwnerEntity(
 export async function createCost(
   tripId: string,
   input: CostRawInput,
-  forkId?: PlanId,
 ): Promise<CostActionResult> {
-  const { user, plan } = await requirePlanAccess(tripId, forkId);
+  const { user } = await requirePlanAccess(tripId);
 
   const refundBreak = refundProblem({
     paidMinor: input.paidMinor ?? null,
@@ -180,7 +176,6 @@ export async function createCost(
     return tx.cost.create({
       data: {
         tripId,
-        forkId: plan,
         costMinor: data.costMinor,
         paidMinor: data.paidMinor ?? null,
         ...(paidCurrency != null ? { paidCurrency } : {}),
@@ -200,7 +195,7 @@ export async function createCost(
     });
   });
 
-  await recordPlanActivity(plan, { tripId, verb: "CREATED", entityType: "COST", entityId: cost.id, entityLabel: entityLabel("COST", data) });
+  await recordPlanActivity({ tripId, verb: "CREATED", entityType: "COST", entityId: cost.id, entityLabel: entityLabel("COST", data) });
   revalidateTrip(tripId, "money");
   return { success: true, cost };
 }
@@ -294,7 +289,6 @@ export async function updateCost(
   // Recorded only once the transaction has committed.
   await recordUpdate("COST", {
     tripId: existing.tripId,
-    plan: existing.forkId ?? null,
     entityId: costId,
     before,
     after: updated,
@@ -311,7 +305,7 @@ export async function deleteCost(costId: string): Promise<CostActionResult> {
 
   const doomed = await db.cost.findUnique({ where: { id: costId }, select: { label: true } });
   await db.cost.delete({ where: { id: costId } });
-  await recordPlanActivity(existing.forkId, { tripId: existing.tripId, verb: "DELETED", entityType: "COST", entityId: costId, entityLabel: doomed?.label ?? "cost", surpriseOf: existing.surpriseOf });
+  await recordPlanActivity({ tripId: existing.tripId, verb: "DELETED", entityType: "COST", entityId: costId, entityLabel: doomed?.label ?? "cost", surpriseOf: existing.surpriseOf });
 
   revalidateTrip(existing.tripId, "money");
   return { success: true };
@@ -330,9 +324,9 @@ export async function markCostPaid(
 ): Promise<CostActionResult> {
   const cost = await db.cost.findUnique({
     where: { id: costId },
-    select: { id: true, tripId: true, forkId: true, ownerType: true, ownerId: true, refundMinor: true, refundedAt: true, currency: true, paidCurrency: true },
+    select: { id: true, tripId: true, ownerType: true, ownerId: true, refundMinor: true, refundedAt: true, currency: true, paidCurrency: true },
   });
-  if (!cost || (WHAT_IF_PLANS_HIDDEN && cost.forkId)) return formFail("Cost not found");
+  if (!cost) return formFail("Cost not found");
   const { user } = await requireTripAccess(cost.tripId);
   await requireOutsideSurprise(user.id, { costOwner: cost });
 
@@ -377,7 +371,6 @@ export async function markCostPaid(
     db.cost,
     costId,
     { paidMinor, paidAt: new Date(parsedDate.data), ...(nextPaidCurrency !== undefined && { paidCurrency: nextPaidCurrency }) },
-    cost.forkId ?? null,
   );
   revalidateTrip(cost.tripId, "money");
   return { success: true };
@@ -387,15 +380,15 @@ export async function markCostPaid(
 export async function markCostUnpaid(costId: string): Promise<CostActionResult> {
   const cost = await db.cost.findUnique({
     where: { id: costId },
-    select: { id: true, tripId: true, forkId: true, ownerType: true, ownerId: true, refundMinor: true },
+    select: { id: true, tripId: true, ownerType: true, ownerId: true, refundMinor: true },
   });
-  if (!cost || (WHAT_IF_PLANS_HIDDEN && cost.forkId)) return formFail("Cost not found");
+  if (!cost) return formFail("Cost not found");
   const { user } = await requireTripAccess(cost.tripId);
   await requireOutsideSurprise(user.id, { costOwner: cost });
 
   if (cost.refundMinor != null) return formFail(REFUND_MESSAGES.unpayBlocked);
 
-  await auditedUpdate("COST", db.cost, costId, { paidAt: null }, cost.forkId ?? null);
+  await auditedUpdate("COST", db.cost, costId, { paidAt: null });
   revalidateTrip(cost.tripId, "money");
   return { success: true };
 }
@@ -403,9 +396,9 @@ export async function markCostUnpaid(costId: string): Promise<CostActionResult> 
 async function loadRefundable(costId: string) {
   const cost = await db.cost.findUnique({
     where: { id: costId },
-    select: { id: true, tripId: true, forkId: true, ownerType: true, ownerId: true, paidMinor: true, paidAt: true, refundMinor: true, refundedAt: true },
+    select: { id: true, tripId: true, ownerType: true, ownerId: true, paidMinor: true, paidAt: true, refundMinor: true, refundedAt: true },
   });
-  if (!cost || (WHAT_IF_PLANS_HIDDEN && cost.forkId)) return null;
+  if (!cost) return null;
   const { user } = await requireTripAccess(cost.tripId);
   await requireOutsideSurprise(user.id, { costOwner: cost });
   return cost;
@@ -432,7 +425,7 @@ export async function recordRefund(
   const problem = refundProblem({ ...cost, refundMinor, refundedAt: received });
   if (problem) return formFail(problem);
 
-  await auditedUpdate("COST", db.cost, costId, { refundMinor, refundedAt: received }, cost.forkId ?? null);
+  await auditedUpdate("COST", db.cost, costId, { refundMinor, refundedAt: received });
   revalidateTrip(cost.tripId, "money");
   return { success: true };
 }
@@ -446,7 +439,7 @@ export async function markRefundReceived(costId: string, refundedAt: string): Pr
   const parsedDate = refundedAtStringSchema.safeParse(refundedAt);
   if (!parsedDate.success) return { success: false, errors: { refundedAt: ["Enter when it arrived"] } };
 
-  await auditedUpdate("COST", db.cost, costId, { refundedAt: new Date(parsedDate.data) }, cost.forkId ?? null);
+  await auditedUpdate("COST", db.cost, costId, { refundedAt: new Date(parsedDate.data) });
   revalidateTrip(cost.tripId, "money");
   return { success: true };
 }
@@ -455,7 +448,7 @@ export async function clearRefund(costId: string): Promise<CostActionResult> {
   const cost = await loadRefundable(costId);
   if (!cost) return formFail("Cost not found");
 
-  await auditedUpdate("COST", db.cost, costId, { refundMinor: null, refundedAt: null }, cost.forkId ?? null);
+  await auditedUpdate("COST", db.cost, costId, { refundMinor: null, refundedAt: null });
   revalidateTrip(cost.tripId, "money");
   return { success: true };
 }

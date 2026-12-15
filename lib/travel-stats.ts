@@ -2,7 +2,7 @@
  * "Your travels" — Travel stats (spec §M, CONTEXT.md "Your travels").
  *
  * PURE — no Prisma, no React, no network. Fully unit-testable. Aggregates
- * across EVERY Trip a Traveller is on (real plan only — the loader,
+ * across EVERY Trip a Traveller is on (the loader,
  * `lib/travel-stats-loader.ts`, is what enforces that scope and does the
  * Prisma queries; this module just crunches plain data).
  *

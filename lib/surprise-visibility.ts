@@ -18,7 +18,6 @@ import { TRAVELLER_SELECT } from "@/lib/traveller";
 export interface PlaceholderItem {
   id: string;
   tripId: string;
-  forkId: string | null;
   stopId: string | null;
   date: string | null;
   startTime: string | null;
@@ -116,7 +115,7 @@ async function readSurpriseRows(tripId: string) {
     db.item.findMany({
       where: { tripId, surprisePlannerId: { not: null }, surpriseRevealedAt: null },
       select: {
-        id: true, forkId: true, stopId: true, date: true, startTime: true, endTime: true, sortOrder: true,
+        id: true, stopId: true, date: true, startTime: true, endTime: true, sortOrder: true,
         hiddenFromShares: true,
         ...SURPRISE_SELECT,
         stop: { select: { timezone: true } },
@@ -216,7 +215,6 @@ async function deriveVisibility(
     .map((i) => ({
       id: i.id,
       tripId,
-      forkId: i.forkId,
       stopId: i.stopId,
       date: i.date,
       startTime: i.startTime,
@@ -289,9 +287,7 @@ const forViewer = cache((tripId: string, viewerId: string | null) =>
 
 /**
  * Loads what the viewer may not see on this Trip because of a live
- * Surprise, across every fork (no forkId filter — a reader that wants only
- * real-plan placeholders filters `placeholderItems` by `forkId === null`
- * itself). Runs two queries up front regardless of outcome (the pre-query),
+ * Surprise. Runs two queries up front regardless of outcome (the pre-query),
  * then — only when something is live — the Trip's members, and — only when
  * something is actually hidden from this viewer — the Items/Accommodations
  * inside each hidden Stop.

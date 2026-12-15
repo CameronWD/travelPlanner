@@ -19,7 +19,6 @@ const MAX_TITLE_LENGTH = 80;
 interface StopAccess {
   id: string;
   tripId: string;
-  forkId: string | null;
   name: string;
   arriveDate: string | null;
   departDate: string | null;
@@ -94,7 +93,6 @@ export async function setDayTitle(input: SetDayTitleInput): Promise<ActionResult
     const partner = await db.stop.findFirst({
       where: {
         tripId: stop.tripId,
-        forkId: stop.forkId,
         id: { not: stopId },
         OR: [{ arriveDate: date }, { departDate: date }],
       },
@@ -122,7 +120,7 @@ export async function setDayTitle(input: SetDayTitleInput): Promise<ActionResult
     });
     if (existing) {
       await db.dayTitle.delete({ where: { id: existing.id } });
-      await recordPlanActivity(stop.forkId, {
+      await recordPlanActivity({
         tripId: stop.tripId,
         verb: "DELETED",
         entityType: "DAY_TITLE",
@@ -145,7 +143,7 @@ export async function setDayTitle(input: SetDayTitleInput): Promise<ActionResult
     // The Stop the Traveller was editing names the day, even when a
     // Changeover redirected the write to the partner's row.
     if (before?.title !== trimmed) {
-      await recordPlanActivity(stop.forkId, {
+      await recordPlanActivity({
         tripId: stop.tripId,
         verb: before ? "UPDATED" : "CREATED",
         entityType: "DAY_TITLE",

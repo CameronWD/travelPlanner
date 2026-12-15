@@ -25,7 +25,7 @@ const IDEA: ItemCardItem = { id: "i1", title: "Louvre", category: "SIGHTSEEING",
 
 function setup(idea: ItemCardItem | null = IDEA) {
   const h = { onClose: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn(), onSchedule: vi.fn() };
-  render(<WishlistIdeaSheet tripId="t1" idea={idea} notes={[]} votes={[]} placed={false} forkId={null} {...h} />);
+  render(<WishlistIdeaSheet tripId="t1" idea={idea} notes={[]} votes={[]} {...h} />);
   return h;
 }
 

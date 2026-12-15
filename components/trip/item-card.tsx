@@ -8,7 +8,6 @@ import {
   Hash,
   StickyNote,
   Clock,
-  Check,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { safeWebHref } from "@/lib/url";
@@ -57,19 +56,11 @@ export interface ItemCardProps {
   currentUserId?: string;
   /** Attachments for this item */
   attachments?: AttachmentView[];
-  /** The Plan this item's costs belong to — `null`/absent is the real plan */
-  forkId?: string | null;
   /**
    * Kit card fill (DWishlist.jsx alternates white/sun). Decorative only —
-   * identity is the CategoryPill's hue, state is `placed`.
+   * identity is the CategoryPill's hue.
    */
   tone?: "white" | "sun";
-  /**
-   * Wishlist idea already has a scheduled copy in the active plan. Renders the
-   * kit's "in plan ✓" card: a --success fill (status token) plus a status chip.
-   * Wins over `tone`.
-   */
-  placed?: boolean;
   /** Booking import: field keys to mark as uncertain (components/trip/card-highlight.ts). */
   highlight?: readonly string[];
   // Inside a sheet titled with the idea: no frame, and the title is not said twice.
@@ -95,9 +86,7 @@ export function ItemCard({
   votes,
   currentUserId,
   attachments,
-  forkId,
   tone = "white",
-  placed = false,
   highlight,
   bare = false,
 }: ItemCardProps) {
@@ -113,16 +102,14 @@ export function ItemCard({
   return (
     <Card
       data-testid={`item-card-${item.id}`}
-      tone={placed || !wishlist ? "white" : tone}
+      tone={!wishlist ? "white" : tone}
       shadow={bare ? 0 : undefined}
       className={cn(
         "group flex min-w-0 flex-col gap-2.5 p-3.5 sm:p-gutter",
         wishlist && "h-full sm:min-h-[170px]",
-        // Status, not identity: the kit's teal "in plan" card, on --success.
-        placed && "island bg-success",
         // On a fill, the red delete glyph drops under 4.5:1 (dark sun) — the
         // kit keeps every glyph on an island in on-accent ink.
-        wishlist && (placed || tone !== "white") && "[&_.text-destructive]:text-foreground",
+        wishlist && tone !== "white" && "[&_.text-destructive]:text-foreground",
         isPending && "pointer-events-none opacity-60",
         bare && "border-0 bg-transparent p-0 shadow-none sm:min-h-0 sm:p-0",
       )}
@@ -135,15 +122,6 @@ export function ItemCard({
             <span {...highlightAttrs(highlight, "category", "inline-flex")}>
               <CategoryPill category={item.category as Category} size="sm" />
             </span>
-            {placed && (
-              <span
-                data-testid={`placed-marker-${item.id}`}
-                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border-2 border-border bg-card px-2 py-0.5 text-caption font-extrabold leading-tight text-foreground lg:px-2.5 lg:text-meta"
-              >
-                <Check className="size-3 shrink-0" strokeWidth={3} aria-hidden="true" />
-                in this plan
-              </span>
-            )}
             <BookingStateBadge state={item.bookingState} bookBy={item.bookBy} />
             {item.businessStatus === "CLOSED_PERMANENTLY" && <Badge variant="destructive">Closed for good</Badge>}
             {item.businessStatus === "CLOSED_TEMPORARILY" && <Badge variant="warning">Temporarily closed</Badge>}
@@ -322,7 +300,6 @@ export function ItemCard({
             costs={costs}
             homeCurrency={homeCurrency}
             defaultCurrency={homeCurrency}
-            forkId={forkId}
           />
         </div>
       )}

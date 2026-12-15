@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 // phase-travelling.tsx is a heavy async server component with DB calls.
 // We test the desktop grid className via an exported constant so we can assert
 // the correct rail width and two-col wrapper without standing up the full DB/RSC stack.
-// We also assert the fork-scoping of every plan-entity where-clause by mocking
+// We also assert the scoping of every plan-entity where-clause by mocking
 // db per-model methods directly (mirrors server/actions/search.test.ts).
 
 const {
@@ -148,7 +148,7 @@ vi.mock("@/lib/time-display", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/time-display")>()),
   zoneLabel: vi.fn(),
 }));
-vi.mock("@/lib/plan-scope", () => ({ WISHLIST_IDEA_WHERE: {}, THINGS_TO_DO_WHERE: {}, REAL_PLAN: { forkId: null } }));
+vi.mock("@/lib/plan-scope", () => ({ WISHLIST_IDEA_WHERE: {}, THINGS_TO_DO_WHERE: {} }));
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("next/link", () => ({ useLinkStatus: () => ({ pending: false }), default: ({ children }: { children: React.ReactNode }) => children }));
 const emptyStateMock = vi.hoisted(() => vi.fn<(props: { title: string }) => null>(() => null));
@@ -242,7 +242,7 @@ function findElementByType(node: unknown, type: unknown): { props: Record<string
   return findElementByType(children, type);
 }
 
-describe("PhaseTravelling fork-scoped plan queries", () => {
+describe("PhaseTravelling plan queries", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     tripFindUniqueMock.mockResolvedValue({
@@ -262,51 +262,16 @@ describe("PhaseTravelling fork-scoped plan queries", () => {
     buildItineraryMock.mockReturnValue([]);
   });
 
-  it("scopes the stops query to the real plan (dated views follow the real plan — CONTEXT.md)", async () => {
-    await PhaseTravelling({ tripId: "trip-1" });
-    expect(stopFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
-    );
-  });
-
-  it("scopes the scheduled-items query to the real plan (not the wishlist-idea query)", async () => {
+  it("scopes the scheduled-items query to the Trip (not the wishlist-idea query)", async () => {
     await PhaseTravelling({ tripId: "trip-1" });
     // First item.findMany call is the scheduled-items query for the itinerary;
     // the second is the wishlist-idea query, which is trip-wide (WISHLIST_IDEA_WHERE).
     expect(itemFindManyMock.mock.calls[0][0]).toEqual(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: "trip-1" }) }),
     );
   });
 
-  it("scopes the transports query to the real plan", async () => {
-    await PhaseTravelling({ tripId: "trip-1" });
-    expect(transportFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
-    );
-  });
-
-  it("scopes the accommodations query to the real plan", async () => {
-    await PhaseTravelling({ tripId: "trip-1" });
-    expect(accommodationFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
-    );
-  });
-
-  it("scopes the costs query to the real plan", async () => {
-    await PhaseTravelling({ tripId: "trip-1" });
-    expect(costFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
-    );
-  });
-
-  it("scopes the chapters query to the real plan", async () => {
-    await PhaseTravelling({ tripId: "trip-1" });
-    expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
-    );
-  });
-
-  it("leaves the trip-wide attachments query unscoped by forkId", async () => {
+  it("leaves the trip-wide attachments query by Trip only", async () => {
     await PhaseTravelling({ tripId: "trip-1" });
     expect(attachmentFindManyMock).toHaveBeenCalledWith(
       expect.objectContaining({ where: { tripId: "trip-1", targetType: { in: ["STOP", "ITEM", "TRANSPORT", "ACCOMMODATION"] } } }),
@@ -435,7 +400,7 @@ describe("PhaseTravelling Day ideas mount (Task 16)", () => {
     // Third item.findMany call: every Stop's things to do, in the main wave
     // (spec 2026-10-06 §C) — the day's Stop is picked in memory.
     const thingsToDoCall = itemFindManyMock.mock.calls[2][0];
-    expect(thingsToDoCall.where).toEqual(expect.objectContaining({ tripId: "trip-1", forkId: null }));
+    expect(thingsToDoCall.where).toEqual(expect.objectContaining({ tripId: "trip-1" }));
     expect(thingsToDoCall.where).not.toHaveProperty("stopId", "stop-1");
   });
 
@@ -489,7 +454,7 @@ describe("PhaseTravelling chapter gating (Task 13)", () => {
     });
     await PhaseTravelling({ tripId: "trip-1" });
     expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: "trip-1" }) }),
     );
   });
 });
@@ -1124,7 +1089,7 @@ describe("PhaseTravelling — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
     for (const [arg] of itemFindManyMock.mock.calls) expect(arg.where).toMatchObject(MARKER_WHERE.item);
     expect(accommodationFindManyMock.mock.calls[0][0].where).toMatchObject(MARKER_WHERE.accommodation);
     // Costs are read whole: money stays in spend so far (CONTEXT.md Surprise).
-    expect(costFindManyMock.mock.calls[0][0].where).toEqual({ tripId: "trip-1", forkId: null });
+    expect(costFindManyMock.mock.calls[0][0].where).toEqual({ tripId: "trip-1" });
     expect(attachmentFindManyMock.mock.calls[0][0].where).toEqual({ tripId: "trip-1", targetType: { in: ["STOP", "ITEM", "TRANSPORT", "ACCOMMODATION"] }, ...MARKER_WHERE.attachment });
     expect(dayTitleFindManyMock.mock.calls[0][0].where).toMatchObject(MARKER_WHERE.dayTitle);
     expect(JSON.stringify(stopFindManyMock.mock.calls[0][0])).not.toContain("surpriseMarker");
@@ -1177,13 +1142,12 @@ describe("PhaseTravelling — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
     loadSurpriseVisibilityMock.mockImplementation(async () => NO_SURPRISES);
   });
 
-  it("a hidden real-plan Item joins the itinerary as a placeholder titled Surprise; a Fork's does not", async () => {
+  it("a hidden Item joins the itinerary as a placeholder titled Surprise", async () => {
     const { hiddenVisibility, placeholderItem } = await import("@/test/helpers/surprise-visibility");
     loadSurpriseVisibilityMock.mockResolvedValueOnce(
       hiddenVisibility({
         placeholders: [
           placeholderItem({ id: "i-real", date: "2026-01-05", startTime: "19:30" }),
-          placeholderItem({ id: "i-fork", forkId: "f1", date: "2026-01-05" }),
         ],
       }),
     );

@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Dock, type DockItem } from "@/components/ui/dock";
 import { DOCK_STICKY_CLASS, tripRailItems } from "@/components/trip/trip-nav";
 import { DockAccountMenu, DockFeedbackButton, DockSearchButton } from "@/components/shell/dock-extras";
@@ -35,7 +35,6 @@ const APP_ITEMS: DockItem[] = [
  */
 export function AppShellRail() {
   const path = usePathname();
-  const planParam = useSearchParams().get("plan");
   const shell = useShellUser();
   const { trip, failedSeg } = useRailTrip();
   const urlSeg = isTripPath(path) ? path!.split("/")[2]! : null;
@@ -69,7 +68,7 @@ export function AppShellRail() {
   const ref = published?.slug ?? seg;
   const daysHref = published?.daysHref ?? null;
   const dockItems: DockItem[] = [
-    ...tripRailItems(ref, planParam, daysHref).map(({ label, href, match }) => ({ label, href, match })),
+    ...tripRailItems(ref, daysHref).map(({ label, href, match }) => ({ label, href, match })),
     { href: "/trips", label: "Trips", muted: true, match: (p) => p === "/trips" },
     { href: "/globe", label: "Globe", muted: true },
     { href: "/account", label: "You", muted: true },

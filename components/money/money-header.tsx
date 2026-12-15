@@ -13,18 +13,16 @@ export interface MoneyHeaderProps {
   meta: string;
   members: TravellerLike[];
   homeCurrency: string;
-  /** False on a fork — there's no cost to add to a fork (MONEY.md §2). */
-  showAddCost: boolean;
   /** Phase-aware starting values for a new cost (spec 2026-10-06 §K). */
   costDefaults?: OtherCostDefaults;
 }
 
-/** Money's PageHeader: eyebrow + "Money" + meta, bell/fork trailing, Split
+/** Money's PageHeader: eyebrow + "Money" + meta, bell trailing, Split
  * with N and + Add a cost in actions/mobileAction. Also owns `?add=cost`. */
-export function MoneyHeader({ tripId, slug, tripName, meta, members, homeCurrency, showAddCost, costDefaults }: MoneyHeaderProps) {
+export function MoneyHeader({ tripId, slug, tripName, meta, members, homeCurrency, costDefaults }: MoneyHeaderProps) {
   return (
     <>
-      {showAddCost ? <AddCostFromUrl tripId={tripId} homeCurrency={homeCurrency} defaults={costDefaults} /> : null}
+      <AddCostFromUrl tripId={tripId} homeCurrency={homeCurrency} defaults={costDefaults} />
       <PageHeader
         eyebrow={tripName}
         title="Money"
@@ -33,10 +31,10 @@ export function MoneyHeader({ tripId, slug, tripName, meta, members, homeCurrenc
         actions={
           <>
             <SplitWithPill slug={slug} members={members} />
-            {showAddCost ? <AddCostButton tripId={tripId} homeCurrency={homeCurrency} variant="pill" defaults={costDefaults} /> : null}
+            <AddCostButton tripId={tripId} homeCurrency={homeCurrency} variant="pill" defaults={costDefaults} />
           </>
         }
-        mobileAction={showAddCost ? <AddCostButton tripId={tripId} homeCurrency={homeCurrency} variant="round" defaults={costDefaults} /> : undefined}
+        mobileAction={<AddCostButton tripId={tripId} homeCurrency={homeCurrency} variant="round" defaults={costDefaults} />}
       />
     </>
   );

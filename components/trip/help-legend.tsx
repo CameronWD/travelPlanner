@@ -97,7 +97,7 @@ export const LEGEND_ENTRIES: readonly LegendEntry[] = [
   {
     group: "marker",
     specimen: <Check className="size-4 text-teal-text" />,
-    meaning: "Done, or already in this plan",
+    meaning: "Done",
   },
   {
     group: "marker",

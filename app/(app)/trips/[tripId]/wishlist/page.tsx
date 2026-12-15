@@ -2,13 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
-import { REAL_PLAN, planScope } from "@/lib/plan-scope";
-import { resolvePlanParam } from "@/lib/plan-reads";
 import { isAiConfigured } from "@/lib/ai";
 import { WishlistBoard } from "@/components/trip/wishlist-board";
 import { WishlistAddMenu } from "@/components/trip/wishlist-add-menu";
 import { AddItemFromUrl } from "@/components/trip/add-item-from-url";
-import { VariantBanner } from "@/components/trip/variant-banner";
 import { getUserGlobe } from "@/lib/globe";
 import { suggestMarkersForTrip } from "@/lib/globe-suggestions";
 import type { MarkerView } from "@/components/globe/types";
@@ -34,24 +31,19 @@ export const metadata: Metadata = { title: "Wishlist" };
 
 export default async function WishlistPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ tripId: string }>;
-  searchParams: Promise<{ plan?: string | string[] }>;
 }) {
   const { tripId } = await params;
-  const { plan } = await searchParams;
 
   const { user } = await requireTripAccess(tripId);
 
   // Wave 1 (spec 2026-10-06 §C): the Trip with its ideas, the slug and the
   // viewer's Globe markers — none depends on another. The markers chain on
   // the Globe membership. The Surprise visibility (ADR 0051) rides this wave
-  // too: only wave 2 reads through it, and so does the `?plan=` gate
-  // (lib/plan-reads.ts resolvePlanParam: Plan variants off, spec B3, or a
-  // Fork that isn't this Trip's → the real plan).
+  // too: only wave 2 reads through it.
   const globePromise = getUserGlobe(user.id);
-  const [trip, slug, globe, globeMarkerRows, v, { plan: activeForkId, fork: activeFork }] = await Promise.all([
+  const [trip, slug, globe, globeMarkerRows, v] = await Promise.all([
     db.trip.findUnique({
       where: { id: tripId },
       select: {
@@ -62,14 +54,7 @@ export default async function WishlistPage({
         homeCurrency: true,
         homeTimezone: true,
         _count: { select: { members: true } },
-        // Not for the gate (resolvePlanParam reads the shell): the "in this
-        // plan" placements and the board's Fork affordances still need it.
-        forksEnabled: true,
         stops: {
-          // The Wishlist's Stops are the real plan's (ideas are REAL_PLAN-scoped,
-          // line below): with Forks on, every Fork's copy of a Stop came back and
-          // the map filter showed each place three times (audit 2026-10-12 LA-155).
-          where: REAL_PLAN,
           orderBy: { sortOrder: "asc" },
           select: {
             id: true,
@@ -85,7 +70,7 @@ export default async function WishlistPage({
           },
         },
         items: {
-          where: { ...REAL_PLAN, date: null, stopId: null }, // Wishlist ideas only (ADR 0022)
+          where: { date: null, stopId: null }, // Wishlist ideas only (ADR 0022)
           orderBy: { sortOrder: "asc" },
           select: {
             id: true,
@@ -138,7 +123,6 @@ export default async function WishlistPage({
         : [],
     ),
     loadSurpriseVisibility(tripId, user.id),
-    resolvePlanParam(tripId, plan),
   ]);
 
   if (!trip) {
@@ -178,20 +162,17 @@ export default async function WishlistPage({
     .map((i) => i.photoAttachmentId)
     .filter((id): id is string => id !== null);
 
-  // Wave 2: the current Plan's Stops, plus ITEM costs, notes, votes,
-  // active-plan placements AND photo Attachments.
-  const [planStops, itemCosts, itemNotes, itemVotes, activePlacements, photoAttachments] = await Promise.all([
-    // Spec 2026-10-05 §E: Schedule offers the CURRENT Plan's days — a Fork's
-    // own Stops while one is active. `trip.stops` above is every Plan's.
+  // Wave 2: the current Plan's Stops, plus ITEM costs, notes, votes
+  // AND photo Attachments.
+  const [planStops, itemCosts, itemNotes, itemVotes, photoAttachments] = await Promise.all([
     db.stop.findMany({
-      where: { tripId, ...planScope(activeForkId) },
+      where: { tripId },
       orderBy: { sortOrder: "asc" },
       select: { id: true, name: true, lat: true, lng: true, arriveDate: true, departDate: true },
     }),
     itemIds.length > 0
       ? db.cost.findMany({
           where: {
-            ...REAL_PLAN,
             ownerType: "ITEM",
             ownerId: { in: itemIds },
           },
@@ -264,21 +245,6 @@ export default async function WishlistPage({
           user: TravellerLike;
         }>),
 
-    // Placements: idea ids that already have a scheduled copy in the active plan.
-    // Only a Fork affordance ("in this plan") reads them — skip when forks are off.
-    // A placed copy inside a Surprise the viewer may not see does not count.
-    trip.forksEnabled && itemIds.length > 0
-      ? db.item.findMany({
-          where: {
-            tripId,
-            forkId: activeForkId,
-            sourceItemId: { in: itemIds },
-            ...v.where.item,
-          },
-          select: { sourceItemId: true },
-        })
-      : Promise.resolve([] as Array<{ sourceItemId: string | null }>),
-
     photoAttachmentIds.length > 0
       ? db.attachment.findMany({
           where: { id: { in: photoAttachmentIds } },
@@ -324,11 +290,6 @@ export default async function WishlistPage({
     });
     votesByItemId.set(vote.itemId, existing);
   }
-
-  // Idea ids that already have a scheduled copy in the active plan
-  const placedIdeaIds = activePlacements
-    .map((p) => p.sourceItemId)
-    .filter((id): id is string => id !== null);
 
   // Shape items for the board: resolve stop name
   const items: ItemCardItem[] = trip.items.map((item) => ({
@@ -376,7 +337,6 @@ export default async function WishlistPage({
 
   return (
     <div className="flex flex-col gap-6">
-      {activeFork && <VariantBanner tripId={trip.id} variantName={activeFork.name} />}
       <PageHeader
         eyebrow={tripEyebrow(trip.name, trip.startDate)}
         title="Wishlist"
@@ -399,9 +359,6 @@ export default async function WishlistPage({
         currentUserId={user.id}
         travellerCount={trip._count.members}
         initialChip={travellingStop ? `near:${travellingStop.name}` : undefined}
-        activeForkId={activeForkId}
-        placedIdeaIds={placedIdeaIds}
-        forksEnabled={trip.forksEnabled}
       />
     </div>
   );

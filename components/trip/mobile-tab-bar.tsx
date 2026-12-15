@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
 import { AppLink } from "@/components/navigation/app-link";
 import { useNavState } from "@/components/navigation/navigation-pending";
@@ -24,21 +23,19 @@ import { OPEN_SHARE_EVENT } from "@/components/trip/share-events";
 import { cn } from "@/lib/cn";
 import { recordUsageAction, recordUsageMoreRow } from "@/lib/usage/client";
 
-// Plan-scoped surfaces keep the active variant (?plan=); dated views always follow the real plan.
 export function MobileTabBar({ tripId, phase }: { tripId: string; phase?: TripPhase }) {
   // The tapped target lights while its navigation is in flight (ADR 0063);
   // aria-current (and the More trigger's "selected" name) stays on the page
   // actually shown until the new one lands.
   const { pathname: realPathname, effectivePathname: pathname, pendingPathname } = useNavState();
-  const planParam = useSearchParams().get("plan");
   const daysHref = useDaysHref();
   const tripRef = useTripSlug(tripId);
   const base = tripPath(tripRef);
   const [open, setOpen] = React.useState(false);
   const moreRef = React.useRef<HTMLButtonElement>(null);
 
-  const nav = primaryNav(tripRef, planParam); // Home, Plan, Days, Calendar, Money, Summary, Reviews
-  const more = moreNav(tripRef, planParam); // Wishlist, Journal, Snacks, Checklists, Files, Activity, Settings, Help
+  const nav = primaryNav(tripRef); // Home, Plan, Days, Calendar, Money, Summary, Reviews
+  const more = moreNav(tripRef); // Wishlist, Journal, Snacks, Checklists, Files, Activity, Settings, Help
   const byLabel = (label: string) => nav.find((i) => i.label === label)!;
 
   // Unlike the desktop rail (trip-nav.tsx), which promotes Wishlist to its

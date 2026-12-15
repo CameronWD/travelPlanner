@@ -32,7 +32,7 @@ describe("loadOwners", () => {
   it("labels a Stop owner", async () => {
     stopFindMany.mockImplementation(({ where }: { where: { id: { in: string[] } } }) =>
       where.id.in.includes("s-rome")
-        ? Promise.resolve([{ id: "s-rome", name: "Rome", forkId: null }])
+        ? Promise.resolve([{ id: "s-rome", name: "Rome" }])
         : Promise.resolve([]),
     );
     const { owners } = await loadOwners(TRIP_ID, [{ kind: "STOP", id: "s-rome" }]);
@@ -46,9 +46,9 @@ describe("loadOwners", () => {
 
   it("labels an Accommodation owner with its Stop", async () => {
     accommodationFindMany.mockResolvedValue([
-      { id: "a1", name: "Hotel Raphael", stopId: "s-rome", forkId: null },
+      { id: "a1", name: "Hotel Raphael", stopId: "s-rome" },
     ]);
-    stopFindMany.mockResolvedValue([{ id: "s-rome", name: "Rome", forkId: null }]);
+    stopFindMany.mockResolvedValue([{ id: "s-rome", name: "Rome" }]);
     const { owners } = await loadOwners(TRIP_ID, [{ kind: "ACCOMMODATION", id: "a1" }]);
     expect(owners.get(ownerKey("ACCOMMODATION", "a1"))).toEqual({
       kind: "ACCOMMODATION",
@@ -69,12 +69,11 @@ describe("loadOwners", () => {
         arrIsHome: false,
         depPlace: null,
         arrPlace: null,
-        forkId: null,
       },
     ]);
     stopFindMany.mockResolvedValue([
-      { id: "s-dub", name: "Dublin", forkId: null },
-      { id: "s-como", name: "Como", forkId: null },
+      { id: "s-dub", name: "Dublin" },
+      { id: "s-como", name: "Como" },
     ]);
     const { owners } = await loadOwners(TRIP_ID, [{ kind: "TRANSPORT", id: "t1" }]);
     expect(owners.get(ownerKey("TRANSPORT", "t1"))).toEqual({
@@ -96,10 +95,9 @@ describe("loadOwners", () => {
         arrIsHome: false,
         depPlace: null,
         arrPlace: null,
-        forkId: null,
       },
     ]);
-    stopFindMany.mockResolvedValue([{ id: "s-lis", name: "Lisbon", forkId: null }]);
+    stopFindMany.mockResolvedValue([{ id: "s-lis", name: "Lisbon" }]);
     const { owners } = await loadOwners(TRIP_ID, [{ kind: "TRANSPORT", id: "t2" }]);
     expect(owners.get(ownerKey("TRANSPORT", "t2"))!.label).toBe("Transport: home → Lisbon");
     expect(owners.get(ownerKey("TRANSPORT", "t2"))!.stopId).toBeNull();
@@ -116,7 +114,6 @@ describe("loadOwners", () => {
         arrIsHome: false,
         depPlace: "Dublin Airport",
         arrPlace: "Bergamo",
-        forkId: null,
       },
     ]);
     const { owners } = await loadOwners(TRIP_ID, [{ kind: "TRANSPORT", id: "t3" }]);
@@ -125,9 +122,9 @@ describe("loadOwners", () => {
 
   it("labels an Item with a Stop and a date", async () => {
     itemFindMany.mockResolvedValue([
-      { id: "i1", title: "Vatican tour", stopId: "s-rome", date: "2026-12-19", forkId: null },
+      { id: "i1", title: "Vatican tour", stopId: "s-rome", date: "2026-12-19" },
     ]);
-    stopFindMany.mockResolvedValue([{ id: "s-rome", name: "Rome", forkId: null }]);
+    stopFindMany.mockResolvedValue([{ id: "s-rome", name: "Rome" }]);
     const { owners } = await loadOwners(TRIP_ID, [{ kind: "ITEM", id: "i1" }]);
     expect(owners.get(ownerKey("ITEM", "i1"))).toEqual({
       kind: "ITEM",
@@ -138,7 +135,7 @@ describe("loadOwners", () => {
   });
 
   it("labels a Wishlist Item (no Stop, no date) with the Wishlist suffix", async () => {
-    itemFindMany.mockResolvedValue([{ id: "i2", title: "Someday gelato", stopId: null, date: null, forkId: null }]);
+    itemFindMany.mockResolvedValue([{ id: "i2", title: "Someday gelato", stopId: null, date: null }]);
     const { owners } = await loadOwners(TRIP_ID, [{ kind: "ITEM", id: "i2" }]);
     expect(owners.get(ownerKey("ITEM", "i2"))).toEqual({
       kind: "ITEM",
@@ -148,29 +145,21 @@ describe("loadOwners", () => {
     });
   });
 
-  it("a ref to a fork-owned row lands in forkOwned and not in owners", async () => {
-    stopFindMany.mockResolvedValue([{ id: "s-fork", name: "Fork Rome", forkId: "fork-1" }]);
-    const { owners, forkOwned } = await loadOwners(TRIP_ID, [{ kind: "STOP", id: "s-fork" }]);
-    expect(owners.has(ownerKey("STOP", "s-fork"))).toBe(false);
-    expect(forkOwned.has(ownerKey("STOP", "s-fork"))).toBe(true);
-  });
-
-  it("a ref to a missing row is in neither map", async () => {
+  it("a ref to a missing row is not in owners", async () => {
     stopFindMany.mockResolvedValue([]);
-    const { owners, forkOwned } = await loadOwners(TRIP_ID, [{ kind: "STOP", id: "s-gone" }]);
+    const { owners } = await loadOwners(TRIP_ID, [{ kind: "STOP", id: "s-gone" }]);
     expect(owners.has(ownerKey("STOP", "s-gone"))).toBe(false);
-    expect(forkOwned.has(ownerKey("STOP", "s-gone"))).toBe(false);
   });
 
   it("REMOVED_LABEL is the exported '(removed)' constant", () => {
     expect(REMOVED_LABEL).toBe("(removed)");
   });
 
-  it("queries each owner table scoped to the trip with ids and forkId selected (fork-detection shape)", async () => {
+  it("queries each owner table scoped to the trip with ids selected", async () => {
     await loadOwners(TRIP_ID, [{ kind: "STOP", id: "s1" }]);
     expect(stopFindMany).toHaveBeenCalledWith({
       where: { tripId: TRIP_ID, id: { in: ["s1"] } },
-      select: expect.objectContaining({ forkId: true }),
+      select: { id: true, name: true },
     });
   });
 });

@@ -2,7 +2,6 @@ import "server-only";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { transportEndZones } from "@/lib/itinerary";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { instantToZonedDateISO } from "@/lib/tz";
 import { readHolidayFeeds, scheduleHolidayFeeds } from "./cache";
 import { holidayLine, holidaysOnDay, placesOnDay, type DayPlace, type PlacesOnDayInput } from "./day";
@@ -19,11 +18,11 @@ const readTripInput = cache(async (tripId: string): Promise<TripHolidayInput | n
   const [trip, stops, transports] = await Promise.all([
     db.trip.findUnique({ where: { id: tripId }, select: { startDate: true, endDate: true, homeTimezone: true, homeCountryCode: true, homeRegion: true } }),
     db.stop.findMany({
-      where: { tripId, ...REAL_PLAN },
+      where: { tripId },
       select: { id: true, timezone: true, arriveDate: true, departDate: true, countryCode: true, region: true },
     }),
     db.transport.findMany({
-      where: { tripId, ...REAL_PLAN },
+      where: { tripId },
       select: {
         fromStopId: true, toStopId: true, depAt: true, arrAt: true, depIsHome: true, arrIsHome: true, depTimezone: true, arrTimezone: true,
         depCountryCode: true, depRegion: true, arrCountryCode: true, arrRegion: true,

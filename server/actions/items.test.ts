@@ -98,10 +98,9 @@ const {
       user: { id: "user-1" },
       membership: { role: "owner" },
     }),
-    requirePlanAccessMock: vi.fn(async (_tripId: string, forkId?: string | null) => ({
+    requirePlanAccessMock: vi.fn(async () => ({
       user: { id: "user-1" },
       membership: { role: "owner" },
-      plan: forkId ?? null,
     })),
     revalidateTripMock: vi.fn(),
     geocodePlaceDetailedMock: vi.fn().mockResolvedValue(null),
@@ -287,8 +286,8 @@ afterEach(() => {
 // createItem
 // ---------------------------------------------------------------------------
 
-describe("plan-scope: createItem sortOrder", () => {
-  it("computes sortOrder within the real plan only (forkId null)", async () => {
+describe("createItem sortOrder", () => {
+  it("computes sortOrder within the trip", async () => {
     itemFindFirstMock.mockResolvedValue({ sortOrder: 4 });
     itemCreateMock.mockResolvedValue({ id: "item-1" });
 
@@ -296,97 +295,29 @@ describe("plan-scope: createItem sortOrder", () => {
 
     expect(itemFindFirstMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tripId: "trip-1", forkId: null }),
+        where: expect.objectContaining({ tripId: "trip-1" }),
       }),
     );
   });
 });
 
-describe("plan-scope: createItem stop FK validation", () => {
-  it("validates stopId is a real-plan stop (forkId null) when provided", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
-    itemFindFirstMock.mockResolvedValue(null);
-    itemCreateMock.mockResolvedValue({ id: "item-1" });
-
-    await createItem("trip-1", { ...VALID_INPUT, stopId: "stop-1" });
-
-    expect(stopFindUniqueMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ id: "stop-1" }),
-        select: expect.objectContaining({ forkId: true }),
-      }),
-    );
-  });
-
-  it("rejects a stop that belongs to a fork (forkId non-null)", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: "fork-abc" });
-    itemFindFirstMock.mockResolvedValue(null);
-
-    const result = await createItem("trip-1", { ...VALID_INPUT, stopId: "stop-1" });
-
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.errors.stopId).toBeDefined();
-    }
-    expect(itemCreateMock).not.toHaveBeenCalled();
-  });
-});
-
-describe("plan-scope: createItem with forkId", () => {
-  it("creates an item in the given fork with fork-scoped sortOrder", async () => {
-    itemFindFirstMock.mockResolvedValue({ sortOrder: 3 });
-    itemCreateMock.mockResolvedValue({ id: "item-9" });
-
-    await createItem("trip-1", VALID_INPUT, "fork-9");
-
-    expect(itemFindFirstMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: "trip-1", forkId: "fork-9" }) }),
-    );
-    expect(itemCreateMock).toHaveBeenCalledWith({
-      data: expect.objectContaining({ forkId: "fork-9", sortOrder: 4 }),
-    });
-  });
-
-  it("creates a plan-owned dateless stop thing-to-do (stopId set, date null, forkId carried) — ADR 0022", async () => {
-    // Stop belongs to the fork; item is attached to it with no date.
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: "fork-9" });
+describe("createItem: a dateless stop thing-to-do", () => {
+  it("creates a plan-owned dateless stop thing-to-do (stopId set, date null) — ADR 0022", async () => {
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "todo-1" });
 
-    const result = await createItem("trip-1", { ...VALID_INPUT, stopId: "stop-1" }, "fork-9");
+    const result = await createItem("trip-1", { ...VALID_INPUT, stopId: "stop-1" });
 
     expect(result.success).toBe(true);
     expect(itemCreateMock).toHaveBeenCalledWith({
       data: expect.objectContaining({
-        forkId: "fork-9",
         stopId: "stop-1",
         date: null,
       }),
     });
   });
 
-  it("writes forkId: null on create when no forkId is passed (real plan)", async () => {
-    itemFindFirstMock.mockResolvedValue(null);
-    itemCreateMock.mockResolvedValue({ id: "item-1" });
-
-    await createItem("trip-1", VALID_INPUT);
-
-    expect(itemCreateMock).toHaveBeenCalledWith({
-      data: expect.objectContaining({ forkId: null }),
-    });
-  });
-
-  it("rejects a stop from a different plan when forkId is passed", async () => {
-    // Stop is real-plan (forkId: null) but creating item in fork-9
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
-    itemFindFirstMock.mockResolvedValue(null);
-
-    const result = await createItem("trip-1", { ...VALID_INPUT, stopId: "stop-1" }, "fork-9");
-
-    expect(result.success).toBe(false);
-    if (!result.success) expect(result.errors.stopId).toBeDefined();
-    expect(itemCreateMock).not.toHaveBeenCalled();
-  });
 });
 
 describe("createItem", () => {
@@ -453,7 +384,7 @@ describe("createItem", () => {
 
     await createItem("trip-99", VALID_INPUT);
 
-    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-99", undefined);
+    expect(requirePlanAccessMock).toHaveBeenCalledWith("trip-99");
     expectAccessCheckedBeforeWrite(requirePlanAccessMock, itemCreateMock);
   });
 
@@ -474,7 +405,7 @@ describe("createItem", () => {
   });
 
   it("accepts a stopId that belongs to the same trip", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "item-1" });
 
@@ -675,41 +606,6 @@ describe("updateItem", () => {
     expect(itemUpdateMock).not.toHaveBeenCalled();
   });
 
-  // I2 — a fork item can be reassigned to a stop in its OWN plan (the fork).
-  it("allows reassigning a fork item to a fork stop (same plan)", async () => {
-    itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "fi-1", tripId: "trip-1", forkId: "fork-9" }) // requireItemAccess
-      .mockResolvedValueOnce({ id: "fi-1", title: "Old", category: "SIGHTSEEING" }); // before row
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-f", tripId: "trip-1", forkId: "fork-9" });
-    itemUpdateMock.mockResolvedValue({ id: "fi-1", title: "Visit the Museum", category: "SIGHTSEEING" });
-
-    const result = await updateItem("fi-1", { ...VALID_INPUT, stopId: "stop-f" });
-
-    expect(result.success).toBe(true);
-    expect(itemUpdateMock).toHaveBeenCalled();
-  });
-
-  it("rejects reassigning a fork item to a real-plan stop (cross-plan)", async () => {
-    itemFindUniqueMock.mockResolvedValue({ id: "fi-2", tripId: "trip-1", forkId: "fork-9" });
-    // Stop is real-plan (forkId null) but item lives in fork-9.
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-r", tripId: "trip-1", forkId: null });
-
-    const result = await updateItem("fi-2", { ...VALID_INPUT, stopId: "stop-r" });
-
-    expect(result.success).toBe(false);
-    expect(itemUpdateMock).not.toHaveBeenCalled();
-  });
-
-  it("rejects reassigning a real-plan item to a fork stop (cross-plan)", async () => {
-    itemFindUniqueMock.mockResolvedValue({ id: "ri-1", tripId: "trip-1", forkId: null });
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-f", tripId: "trip-1", forkId: "fork-9" });
-
-    const result = await updateItem("ri-1", { ...VALID_INPUT, stopId: "stop-f" });
-
-    expect(result.success).toBe(false);
-    expect(itemUpdateMock).not.toHaveBeenCalled();
-  });
-
   it("locates a new address on update", async () => {
     itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1" });
     itemUpdateMock.mockResolvedValue({});
@@ -770,10 +666,10 @@ describe("updateItem", () => {
 });
 
 describe("updateItem (PATCH, ADR 0075)", () => {
-  const row = { id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1", title: "Colosseum", category: "SIGHTSEEING", date: "2026-05-02", startTime: "09:00", endTime: "11:00", address: "Rome, Italy", link: null, booking: null, notes: "old notes", hiddenFromShares: true, bookingState: "NONE", bookingStateSet: false, bookBy: null };
+  const row = { id: "item-1", tripId: "trip-1", stopId: "stop-1", title: "Colosseum", category: "SIGHTSEEING", date: "2026-05-02", startTime: "09:00", endTime: "11:00", address: "Rome, Italy", link: null, booking: null, notes: "old notes", hiddenFromShares: true, bookingState: "NONE", bookingStateSet: false, bookBy: null };
   beforeEach(() => {
     itemFindUniqueMock.mockResolvedValue(row); // guard row, then the held row
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     itemUpdateMock.mockResolvedValue(row);
   });
   it("with only notes keeps the other fields, including hiddenFromShares and the times", async () => {
@@ -903,14 +799,14 @@ describe("deleteItem", () => {
 // ---------------------------------------------------------------------------
 
 describe("scheduleItem", () => {
-  // New behaviour (ADR 0019): scheduling a wishlist idea (date===null, forkId===null)
+  // New behaviour (ADR 0019): scheduling a wishlist idea (date===null, stopId===null)
   // creates a placed COPY; scheduling an already-placed item (date != null) keeps in-place update.
 
   it("scheduling a wishlist idea (date null) creates a placed copy with date and times", async () => {
     // Two findUnique calls: requireItemAccess (returns {id, tripId}), then full item fetch
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" })
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, date: null, stopId: null, title: "Visit the Museum", category: "SIGHTSEEING" });
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", date: null, stopId: null, title: "Visit the Museum", category: "SIGHTSEEING" });
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-1", title: "Visit the Museum" });
 
@@ -918,7 +814,7 @@ describe("scheduleItem", () => {
       date: "2026-08-10",
       startTime: "10:00",
       endTime: "12:00",
-    }, null);
+    });
 
     expect(result.success).toBe(true);
     expect(itemUpdateMock).not.toHaveBeenCalled(); // idea untouched
@@ -936,13 +832,13 @@ describe("scheduleItem", () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" })
       .mockResolvedValueOnce({
-        id: "item-1", tripId: "trip-1", forkId: null, date: null, stopId: null,
+        id: "item-1", tripId: "trip-1", date: null, stopId: null,
         title: "Anniversary dinner", category: "FOOD", hiddenFromShares: true,
       });
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-1" });
 
-    await scheduleItem("item-1", { date: "2026-08-10" }, null);
+    await scheduleItem("item-1", { date: "2026-08-10" });
 
     expect(itemCreateMock).toHaveBeenCalledWith({
       data: expect.objectContaining({ hiddenFromShares: true }),
@@ -954,13 +850,13 @@ describe("scheduleItem", () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" })
       .mockResolvedValueOnce({
-        id: "item-1", tripId: "trip-1", forkId: null, date: null, stopId: null,
+        id: "item-1", tripId: "trip-1", date: null, stopId: null,
         title: "Uffizi", category: "SIGHTSEEING", openingHours: hours,
       });
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-1" });
 
-    await scheduleItem("item-1", { date: "2026-08-10" }, null);
+    await scheduleItem("item-1", { date: "2026-08-10" });
 
     expect(itemCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ openingHours: hours }) });
   });
@@ -970,13 +866,13 @@ describe("scheduleItem", () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" })
       .mockResolvedValueOnce({
-        id: "item-1", tripId: "trip-1", forkId: null, date: null, stopId: null,
+        id: "item-1", tripId: "trip-1", date: null, stopId: null,
         title: "Christkindlesmarkt", category: "FOOD", tryList: list,
       });
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-1" });
 
-    await scheduleItem("item-1", { date: "2026-12-05" }, null);
+    await scheduleItem("item-1", { date: "2026-12-05" });
 
     expect(itemCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ tryList: list }) });
   });
@@ -984,14 +880,14 @@ describe("scheduleItem", () => {
   it("rescheduling an already-placed item (date non-null) keeps in-place update", async () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "placed-1", tripId: "trip-1" })
-      .mockResolvedValueOnce({ id: "placed-1", tripId: "trip-1", forkId: null, date: "2026-08-01", title: "Visit the Museum", category: "SIGHTSEEING" });
+      .mockResolvedValueOnce({ id: "placed-1", tripId: "trip-1", date: "2026-08-01", title: "Visit the Museum", category: "SIGHTSEEING" });
     itemUpdateMock.mockResolvedValue({ id: "placed-1", date: "2026-08-10", startTime: "10:00", endTime: "12:00" });
 
     const result = await scheduleItem("placed-1", {
       date: "2026-08-10",
       startTime: "10:00",
       endTime: "12:00",
-    }, null);
+    });
 
     expect(result.success).toBe(true);
     expect(itemCreateMock).not.toHaveBeenCalled(); // no copy created
@@ -1013,11 +909,11 @@ describe("scheduleItem", () => {
   it("allows scheduling without times (wishlist idea path)", async () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" })
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, date: null, stopId: null, title: "Visit the Museum", category: "SIGHTSEEING" });
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", date: null, stopId: null, title: "Visit the Museum", category: "SIGHTSEEING" });
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-1" });
 
-    const result = await scheduleItem("item-1", { date: "2026-08-10" }, null);
+    const result = await scheduleItem("item-1", { date: "2026-08-10" });
 
     expect(result.success).toBe(true);
     expect(itemCreateMock).toHaveBeenCalledWith({
@@ -1032,11 +928,11 @@ describe("scheduleItem", () => {
   it("revalidates the trip's plan scope", async () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" })
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, date: null, stopId: null, title: "Visit the Museum", category: "SIGHTSEEING" });
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", date: null, stopId: null, title: "Visit the Museum", category: "SIGHTSEEING" });
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-1" });
 
-    await scheduleItem("item-1", { date: "2026-08-10" }, null);
+    await scheduleItem("item-1", { date: "2026-08-10" });
 
     expect(revalidateTripMock).toHaveBeenCalledWith("trip-1", "plan");
   });
@@ -1044,11 +940,11 @@ describe("scheduleItem", () => {
   it("access-checks via item's tripId", async () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "item-1", tripId: "trip-3" })
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-3", forkId: null, date: null, stopId: null, title: "Visit the Museum", category: "SIGHTSEEING" });
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-3", date: null, stopId: null, title: "Visit the Museum", category: "SIGHTSEEING" });
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-1" });
 
-    await scheduleItem("item-1", { date: "2026-08-10" }, null);
+    await scheduleItem("item-1", { date: "2026-08-10" });
 
     expect(requireTripAccessMock).toHaveBeenCalledWith("trip-3");
     expectAccessCheckedBeforeWrite(requireTripAccessMock, itemCreateMock);
@@ -1059,7 +955,7 @@ describe("scheduleItem", () => {
 
     const result = await scheduleItem("item-1", {
       date: "not-a-date",
-    }, null);
+    });
 
     expect(result.success).toBe(false);
     if (!result.success) {
@@ -1071,7 +967,7 @@ describe("scheduleItem", () => {
 
   it("refuses a date that matches the format but is not a calendar date", async () => {
     itemFindUniqueMock.mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" });
-    const result = await scheduleItem("item-1", { date: "2026-02-30" }, null);
+    const result = await scheduleItem("item-1", { date: "2026-02-30" });
     expect(result).toMatchObject({ success: false, errors: { date: ["Date must be a real calendar date"] } });
     expect(itemCreateMock).not.toHaveBeenCalled();
     expect(itemUpdateMock).not.toHaveBeenCalled();
@@ -1082,14 +978,14 @@ describe("scheduleItem", () => {
   it("in-place reschedule onto a shared changeover day KEEPS the owning stop", async () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "i1", tripId: "trip-1" })
-      .mockResolvedValueOnce({ id: "i1", tripId: "trip-1", forkId: null, date: "2026-12-09", stopId: "munich", title: "Dinner" });
+      .mockResolvedValueOnce({ id: "i1", tripId: "trip-1", date: "2026-12-09", stopId: "munich", title: "Dinner" });
     stopFindManyMock.mockResolvedValue([
       { id: "munich", name: "Munich", timezone: "Europe/Berlin", arriveDate: "2026-12-05", departDate: "2026-12-10", sortOrder: 0 },
       { id: "strasbourg", name: "Strasbourg", timezone: "Europe/Paris", arriveDate: "2026-12-10", departDate: "2026-12-12", sortOrder: 1 },
     ]);
     itemUpdateMock.mockResolvedValue({ id: "i1" });
 
-    await scheduleItem("i1", { date: "2026-12-10" }, null);
+    await scheduleItem("i1", { date: "2026-12-10" });
 
     expect(itemUpdateMock).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ date: "2026-12-10", stopId: "munich" }) }),
@@ -1099,14 +995,14 @@ describe("scheduleItem", () => {
   it("in-place reschedule past the owner's stay re-files to the covering stop", async () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "i1", tripId: "trip-1" })
-      .mockResolvedValueOnce({ id: "i1", tripId: "trip-1", forkId: null, date: "2026-12-10", stopId: "munich", title: "Dinner" });
+      .mockResolvedValueOnce({ id: "i1", tripId: "trip-1", date: "2026-12-10", stopId: "munich", title: "Dinner" });
     stopFindManyMock.mockResolvedValue([
       { id: "munich", name: "Munich", timezone: "Europe/Berlin", arriveDate: "2026-12-05", departDate: "2026-12-10", sortOrder: 0 },
       { id: "strasbourg", name: "Strasbourg", timezone: "Europe/Paris", arriveDate: "2026-12-10", departDate: "2026-12-12", sortOrder: 1 },
     ]);
     itemUpdateMock.mockResolvedValue({ id: "i1" });
 
-    await scheduleItem("i1", { date: "2026-12-11" }, null);
+    await scheduleItem("i1", { date: "2026-12-11" });
 
     expect(itemUpdateMock).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ stopId: "strasbourg" }) }),
@@ -1125,7 +1021,7 @@ describe("unscheduleItem", () => {
     // Two findUnique calls: requireItemAccess (returns {id, tripId}), then full item fetch
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" })
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, date: "2026-08-10", sourceItemId: "idea-1" });
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", date: "2026-08-10", sourceItemId: "idea-1" });
     itemDeleteMock.mockResolvedValue({});
 
     const result = await unscheduleItem("item-1");
@@ -1138,7 +1034,7 @@ describe("unscheduleItem", () => {
   it("revalidates the trip's plan scope", async () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" })
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, date: "2026-08-10", sourceItemId: "idea-1" });
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", date: "2026-08-10", sourceItemId: "idea-1" });
     itemDeleteMock.mockResolvedValue({});
 
     await unscheduleItem("item-1");
@@ -1149,7 +1045,7 @@ describe("unscheduleItem", () => {
   it("access-checks via item's tripId", async () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "item-1", tripId: "trip-8" })
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-8", forkId: null, date: "2026-08-10", sourceItemId: null });
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-8", date: "2026-08-10", sourceItemId: null });
     itemDeleteMock.mockResolvedValue({});
     itemUpdateMock.mockResolvedValue({});
 
@@ -1164,7 +1060,7 @@ describe("unscheduleItem", () => {
   it("unscheduleItem records DELETED activity", async () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" }) // requireItemAccess
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, date: "2026-07-03", sourceItemId: "idea-1", title: "Louvre" }); // full item row
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", date: "2026-07-03", sourceItemId: "idea-1", title: "Louvre" }); // full item row
     itemDeleteMock.mockResolvedValue({});
 
     await unscheduleItem("item-1");
@@ -1248,14 +1144,14 @@ describe("unscheduleItem", () => {
 
 describe("scheduleItem records activity", () => {
   it("scheduleItem records an ITEM CREATED activity when scheduling a wishlist idea", async () => {
-    // New behaviour: scheduling a wishlist idea (date===null, forkId===null) creates a copy
+    // New behaviour: scheduling a wishlist idea (date===null, stopId===null) creates a copy
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" }) // requireItemAccess
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, date: null, stopId: null, title: "Louvre", category: "SIGHTSEEING" }); // full item row
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", date: null, stopId: null, title: "Louvre", category: "SIGHTSEEING" }); // full item row
     itemFindFirstMock.mockResolvedValue({ sortOrder: 0 });
     itemCreateMock.mockResolvedValue({ id: "placed-1", title: "Louvre" });
 
-    await scheduleItem("item-1", { date: "2026-07-03" }, null);
+    await scheduleItem("item-1", { date: "2026-07-03" });
 
     expect(recordActivity).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1270,10 +1166,10 @@ describe("scheduleItem records activity", () => {
     // fullItem is reused as the before snapshot (no second findUnique needed).
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "placed-1", tripId: "trip-1" }) // requireItemAccess
-      .mockResolvedValueOnce({ id: "placed-1", tripId: "trip-1", forkId: null, date: "2026-07-01", title: "Louvre", category: "SIGHTSEEING", startTime: null, endTime: null }); // full item (determines path AND serves as before)
+      .mockResolvedValueOnce({ id: "placed-1", tripId: "trip-1", date: "2026-07-01", title: "Louvre", category: "SIGHTSEEING", startTime: null, endTime: null }); // full item (determines path AND serves as before)
     itemUpdateMock.mockResolvedValue({ id: "placed-1", title: "Louvre", date: "2026-07-03", startTime: null, endTime: null });
 
-    await scheduleItem("placed-1", { date: "2026-07-03" }, null);
+    await scheduleItem("placed-1", { date: "2026-07-03" });
 
     expect(recordActivity).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1296,31 +1192,21 @@ describe("scheduleItem copy-in placement", () => {
   it("scheduling a wishlist idea creates a placed copy and leaves the idea", async () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" }) // requireItemAccess
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null, date: null, stopId: null, title: "Louvre", category: "SIGHTSEEING" }); // full item row
+      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", date: null, stopId: null, title: "Louvre", category: "SIGHTSEEING" }); // full item row
     itemFindFirstMock.mockResolvedValue({ sortOrder: 0 });
     itemCreateMock.mockResolvedValue({ id: "placed-1" });
-    const res = await scheduleItem("idea-1", { date: "2026-07-02" }, null);
+    const res = await scheduleItem("idea-1", { date: "2026-07-02" });
     expect(itemUpdateMock).not.toHaveBeenCalled();          // idea untouched
     expect(itemCreateMock).toHaveBeenCalledWith({
-      data: expect.objectContaining({ tripId: "trip-1", forkId: null, sourceItemId: "idea-1", date: "2026-07-02", title: "Louvre" }),
+      data: expect.objectContaining({ tripId: "trip-1", sourceItemId: "idea-1", date: "2026-07-02", title: "Louvre" }),
     });
     expect(res).toMatchObject({ success: true });
-  });
-
-  it("scheduling into a fork places the copy in that fork", async () => {
-    itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" }) // requireItemAccess
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null, date: null, stopId: null, title: "Louvre", category: "SIGHTSEEING" }); // full item row
-    itemFindFirstMock.mockResolvedValue(null);
-    itemCreateMock.mockResolvedValue({ id: "placed-2" });
-    await scheduleItem("idea-1", { date: "2026-07-02" }, "fork-9");
-    expect(itemCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ forkId: "fork-9", sourceItemId: "idea-1" }) });
   });
 
   it("unscheduling a placed item deletes the copy, not the idea", async () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "placed-1", tripId: "trip-1" }) // requireItemAccess
-      .mockResolvedValueOnce({ id: "placed-1", tripId: "trip-1", forkId: null, date: "2026-07-02", sourceItemId: "idea-1" }); // full item row
+      .mockResolvedValueOnce({ id: "placed-1", tripId: "trip-1", date: "2026-07-02", sourceItemId: "idea-1" }); // full item row
     itemDeleteMock.mockResolvedValue({});
     await unscheduleItem("placed-1");
     expect(itemDeleteMock).toHaveBeenCalledWith({ where: { id: "placed-1" } });
@@ -1334,14 +1220,14 @@ describe("scheduleItem copy-in placement", () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" }) // requireItemAccess
       .mockResolvedValueOnce({
-        id: "idea-1", tripId: "trip-1", forkId: null, date: null,
+        id: "idea-1", tripId: "trip-1", date: null,
         title: "Eiffel Tower", category: "SIGHTSEEING",
         stopId: null, lat: 48.8584, lng: 2.2945, countryCode: "fr",
         address: "Paris", link: "https://example.com", notes: "bring camera",
       }); // full item row
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-3" });
-    await scheduleItem("idea-1", { date: "2026-07-02", startTime: "10:00", endTime: "12:00" }, null);
+    await scheduleItem("idea-1", { date: "2026-07-02", startTime: "10:00", endTime: "12:00" });
     expect(itemCreateMock).toHaveBeenCalledWith({
       data: expect.objectContaining({
         stopId: null, lat: 48.8584, lng: 2.2945, countryCode: "fr",
@@ -1354,14 +1240,14 @@ describe("scheduleItem copy-in placement", () => {
   it("a wishlist placement is filed under the stop covering its date (ADR 0049)", async () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" })
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null, date: null, stopId: null, title: "Louvre", category: "SIGHTSEEING" });
+      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", date: null, stopId: null, title: "Louvre", category: "SIGHTSEEING" });
     stopFindManyMock.mockResolvedValue([
       { id: "munich", name: "Munich", timezone: "Europe/Berlin", arriveDate: "2026-12-05", departDate: "2026-12-10", sortOrder: 0 },
     ]);
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-1" });
 
-    await scheduleItem("idea-1", { date: "2026-12-07" }, null);
+    await scheduleItem("idea-1", { date: "2026-12-07" });
 
     expect(itemCreateMock).toHaveBeenCalledWith({
       data: expect.objectContaining({ stopId: "munich", date: "2026-12-07" }),
@@ -1371,14 +1257,14 @@ describe("scheduleItem copy-in placement", () => {
   it("a wishlist placement on a gap day no stop covers stays stop-less", async () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" })
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null, date: null, stopId: null, title: "Louvre", category: "SIGHTSEEING" });
+      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", date: null, stopId: null, title: "Louvre", category: "SIGHTSEEING" });
     stopFindManyMock.mockResolvedValue([
       { id: "munich", name: "Munich", timezone: "Europe/Berlin", arriveDate: "2026-12-05", departDate: "2026-12-10", sortOrder: 0 },
     ]);
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-2" });
 
-    await scheduleItem("idea-1", { date: "2026-12-20" }, null);
+    await scheduleItem("idea-1", { date: "2026-12-20" });
 
     expect(itemCreateMock).toHaveBeenCalledWith({
       data: expect.objectContaining({ stopId: null }),
@@ -1388,10 +1274,10 @@ describe("scheduleItem copy-in placement", () => {
   it("sortOrder for placed copy is max existing placed sortOrder + 1 (scoped to plan)", async () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" }) // requireItemAccess
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null, date: null, stopId: null, title: "X", category: "SIGHTSEEING" });
+      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", date: null, stopId: null, title: "X", category: "SIGHTSEEING" });
     itemFindFirstMock.mockResolvedValue({ sortOrder: 7 });
     itemCreateMock.mockResolvedValue({ id: "placed-4" });
-    await scheduleItem("idea-1", { date: "2026-07-02" }, null);
+    await scheduleItem("idea-1", { date: "2026-07-02" });
     expect(itemCreateMock).toHaveBeenCalledWith({
       data: expect.objectContaining({ sortOrder: 8 }),
     });
@@ -1401,14 +1287,14 @@ describe("scheduleItem copy-in placement", () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" }) // requireItemAccess
       .mockResolvedValueOnce({
-        id: "idea-1", tripId: "trip-1", forkId: null, date: null, stopId: null,
+        id: "idea-1", tripId: "trip-1", date: null, stopId: null,
         title: "Louvre", category: "SIGHTSEEING", photoAttachmentId: "idea-att-1",
       }); // full item row
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-5" });
     copyItemPhotoMock.mockResolvedValue("placed-att-1");
 
-    await scheduleItem("idea-1", { date: "2026-07-02" }, null);
+    await scheduleItem("idea-1", { date: "2026-07-02" });
 
     expect(copyItemPhotoMock).toHaveBeenCalledWith({
       tripId: "trip-1",
@@ -1428,14 +1314,14 @@ describe("scheduleItem copy-in placement", () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" }) // requireItemAccess
       .mockResolvedValueOnce({
-        id: "idea-1", tripId: "trip-1", forkId: null, date: null, stopId: null,
+        id: "idea-1", tripId: "trip-1", date: null, stopId: null,
         title: "Louvre", category: "SIGHTSEEING", photoAttachmentId: "idea-att-1",
       }); // full item row
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-6" });
     copyItemPhotoMock.mockResolvedValue(null); // storage.copy failed, best-effort
 
-    const res = await scheduleItem("idea-1", { date: "2026-07-02" }, null);
+    const res = await scheduleItem("idea-1", { date: "2026-07-02" });
 
     expect(res).toMatchObject({ success: true });
     expect(copyItemPhotoMock).toHaveBeenCalled();
@@ -1447,13 +1333,13 @@ describe("scheduleItem copy-in placement", () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" })
       .mockResolvedValueOnce({
-        id: "idea-1", tripId: "trip-1", forkId: null, date: null, stopId: null,
+        id: "idea-1", tripId: "trip-1", date: null, stopId: null,
         title: "Louvre", category: "SIGHTSEEING", photoAttachmentId: null,
       });
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-7" });
 
-    await scheduleItem("idea-1", { date: "2026-07-02" }, null);
+    await scheduleItem("idea-1", { date: "2026-07-02" });
 
     expect(copyItemPhotoMock).not.toHaveBeenCalled();
   });
@@ -1466,7 +1352,7 @@ describe("scheduleItem copy-in placement", () => {
     // below for the full mode-classification coverage.
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "placed-direct", tripId: "trip-1" }) // requireItemAccess
-      .mockResolvedValueOnce({ id: "placed-direct", tripId: "trip-1", forkId: null, date: "2026-07-02", sourceItemId: null, stopId: null }); // full item row
+      .mockResolvedValueOnce({ id: "placed-direct", tripId: "trip-1", date: "2026-07-02", sourceItemId: null, stopId: null }); // full item row
     itemUpdateMock.mockResolvedValue({});
     const result = await unscheduleItem("placed-direct");
     expect(result).toMatchObject({ success: true, mode: "unslotted", sourceItemId: null });
@@ -1477,7 +1363,7 @@ describe("scheduleItem copy-in placement", () => {
 
 describe("scheduleItem classification", () => {
   it("treats a stop-attached thing-to-do as in-place scheduling, not copy-in", async () => {
-    itemFindUniqueMock.mockResolvedValue({ id: "todo-1", date: null, stopId: "stop-1", forkId: null, title: "Dinner" });
+    itemFindUniqueMock.mockResolvedValue({ id: "todo-1", date: null, stopId: "stop-1", title: "Dinner" });
     await scheduleItem("todo-1", { date: "2026-07-02" });
     expect(itemCreateMock).not.toHaveBeenCalled();       // no copy
     expect(itemUpdateMock).toHaveBeenCalledWith(
@@ -1486,7 +1372,7 @@ describe("scheduleItem classification", () => {
   });
 
   it("still copies in a true wishlist idea (no date, no stop)", async () => {
-    itemFindUniqueMock.mockResolvedValue({ id: "idea-1", date: null, stopId: null, forkId: null, title: "Idea", category: "SIGHTSEEING" });
+    itemFindUniqueMock.mockResolvedValue({ id: "idea-1", date: null, stopId: null, title: "Idea", category: "SIGHTSEEING" });
     itemFindFirstMock.mockResolvedValue({ sortOrder: 4 });
     await scheduleItem("idea-1", { date: "2026-07-02" });
     expect(itemCreateMock).toHaveBeenCalledWith(
@@ -1505,7 +1391,6 @@ describe("placeIdeaAtStop", () => {
     tripId: "trip-1",
     date: null,
     stopId: null,
-    forkId: null,
     lat: 41.89,
     lng: 12.49,
     address: null,
@@ -1517,7 +1402,7 @@ describe("placeIdeaAtStop", () => {
 
   it("copies the idea onto the Stop's things to do with no date", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null }) // requireItemAccess
+      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" }) // requireItemAccess
       .mockResolvedValueOnce(IDEA); // full item row
     stopFindFirstMock.mockResolvedValue({ id: "s1" });
     itemFindFirstMock.mockResolvedValue(null); // no existing things-to-do
@@ -1534,7 +1419,6 @@ describe("placeIdeaAtStop", () => {
         lng: 12.49,
         address: null,
         hiddenFromShares: true,
-        forkId: null,
       }),
     });
     expect(copyItemPhotoMock).toHaveBeenCalledWith(
@@ -1546,7 +1430,7 @@ describe("placeIdeaAtStop", () => {
   it("carries the idea's Opening hours onto the thing to do; none copies as null", async () => {
     const hours = '{"week":{"tue":[["10:00","18:00"]]},"seasons":[],"closed":[]}';
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" })
       .mockResolvedValueOnce({ ...IDEA, openingHours: hours });
     stopFindFirstMock.mockResolvedValue({ id: "s1" });
     itemFindFirstMock.mockResolvedValue(null);
@@ -1555,7 +1439,7 @@ describe("placeIdeaAtStop", () => {
     expect(itemCreateMock).toHaveBeenLastCalledWith({ data: expect.objectContaining({ openingHours: hours }) });
 
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" })
       .mockResolvedValueOnce(IDEA); // no openingHours on the row
     await placeIdeaAtStop("idea-1", "s1");
     expect(itemCreateMock).toHaveBeenLastCalledWith({ data: expect.objectContaining({ openingHours: null }) });
@@ -1564,7 +1448,7 @@ describe("placeIdeaAtStop", () => {
   it("carries the idea's Try list onto the thing to do; none copies as null", async () => {
     const list = JSON.stringify([{ id: "aaaa1111", text: "Lebkuchen", tried: false }]);
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" })
       .mockResolvedValueOnce({ ...IDEA, tryList: list });
     stopFindFirstMock.mockResolvedValue({ id: "s1" });
     itemFindFirstMock.mockResolvedValue(null);
@@ -1573,7 +1457,7 @@ describe("placeIdeaAtStop", () => {
     expect(itemCreateMock).toHaveBeenLastCalledWith({ data: expect.objectContaining({ tryList: list }) });
 
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" })
       .mockResolvedValueOnce(IDEA); // no tryList on the row
     await placeIdeaAtStop("idea-1", "s1");
     expect(itemCreateMock).toHaveBeenLastCalledWith({ data: expect.objectContaining({ tryList: null }) });
@@ -1581,7 +1465,7 @@ describe("placeIdeaAtStop", () => {
 
   it("refuses a Stop from another trip (no create)", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" })
       .mockResolvedValueOnce(IDEA);
     stopFindFirstMock.mockResolvedValue(null); // query scoped to trip-1 found nothing
 
@@ -1591,26 +1475,9 @@ describe("placeIdeaAtStop", () => {
     expect(itemCreateMock).not.toHaveBeenCalled();
   });
 
-  it("refuses a Stop whose forkId does not match the passed forkId (no create)", async () => {
-    itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null })
-      .mockResolvedValueOnce(IDEA);
-    stopFindFirstMock.mockResolvedValue(null); // scoped query excludes the mismatched fork
-
-    const result = await placeIdeaAtStop("idea-1", "s1", "fork-9");
-
-    expect(result.success).toBe(false);
-    expect(itemCreateMock).not.toHaveBeenCalled();
-    expect(stopFindFirstMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ id: "s1", tripId: "trip-1", forkId: "fork-9" }),
-      }),
-    );
-  });
-
   it("refuses an item that is not a Wishlist idea (already has a date)", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "placed-1", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "placed-1", tripId: "trip-1" })
       .mockResolvedValueOnce({ ...IDEA, id: "placed-1", date: "2026-07-02" });
 
     const result = await placeIdeaAtStop("placed-1", "s1");
@@ -1622,7 +1489,7 @@ describe("placeIdeaAtStop", () => {
 
   it("refuses an item that is not a Wishlist idea (already a thing-to-do with a stopId)", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "todo-1", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "todo-1", tripId: "trip-1" })
       .mockResolvedValueOnce({ ...IDEA, id: "todo-1", stopId: "s0" });
 
     const result = await placeIdeaAtStop("todo-1", "s1");
@@ -1631,20 +1498,9 @@ describe("placeIdeaAtStop", () => {
     expect(itemCreateMock).not.toHaveBeenCalled();
   });
 
-  it("refuses an item that is not a Wishlist idea (already has a forkId)", async () => {
-    itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "fork-item-1", tripId: "trip-1", forkId: "fork-1" })
-      .mockResolvedValueOnce({ ...IDEA, id: "fork-item-1", forkId: "fork-1" });
-
-    const result = await placeIdeaAtStop("fork-item-1", "s1", "fork-1");
-
-    expect(result.success).toBe(false);
-    expect(itemCreateMock).not.toHaveBeenCalled();
-  });
-
   it("access-checks via the item's tripId before writing", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" })
       .mockResolvedValueOnce(IDEA);
     stopFindFirstMock.mockResolvedValue({ id: "s1" });
     itemFindFirstMock.mockResolvedValue(null);
@@ -1658,7 +1514,7 @@ describe("placeIdeaAtStop", () => {
 
   it("sortOrder is max existing thing-to-do sortOrder on that Stop + 1", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" })
       .mockResolvedValueOnce(IDEA);
     stopFindFirstMock.mockResolvedValue({ id: "s1" });
     itemFindFirstMock.mockResolvedValue({ sortOrder: 3 });
@@ -1673,7 +1529,7 @@ describe("placeIdeaAtStop", () => {
 
   it("records a CREATED/ITEM activity", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" })
       .mockResolvedValueOnce(IDEA);
     stopFindFirstMock.mockResolvedValue({ id: "s1" });
     itemFindFirstMock.mockResolvedValue(null);
@@ -1686,20 +1542,6 @@ describe("placeIdeaAtStop", () => {
     );
   });
 
-  it("places the copy into the given fork", async () => {
-    itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null })
-      .mockResolvedValueOnce(IDEA);
-    stopFindFirstMock.mockResolvedValue({ id: "s1" });
-    itemFindFirstMock.mockResolvedValue(null);
-    itemCreateMock.mockResolvedValue({ id: "placed-1" });
-
-    await placeIdeaAtStop("idea-1", "s1", "fork-9");
-
-    expect(itemCreateMock).toHaveBeenCalledWith({
-      data: expect.objectContaining({ forkId: "fork-9" }),
-    });
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1732,20 +1574,11 @@ describe("rescheduleItem", () => {
 });
 
 // ---------------------------------------------------------------------------
-// fork-silent: activity must NOT fire for fork-scoped mutations
+// activity is recorded for each mutation
 // ---------------------------------------------------------------------------
 
-describe("fork-silent: createItem in a fork does NOT record activity", () => {
-  it("does not call recordActivity when forkId is set (fork-scoped create)", async () => {
-    itemFindFirstMock.mockResolvedValue(null);
-    itemCreateMock.mockResolvedValue({ id: "fi-1" });
-
-    await createItem("trip-1", VALID_INPUT, "fork-x");
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
-  it("DOES call recordActivity when forkId is null (real-plan create)", async () => {
+describe("createItem records activity", () => {
+  it("records activity on create", async () => {
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "ri-1", title: "Visit the Museum" });
 
@@ -1757,22 +1590,11 @@ describe("fork-silent: createItem in a fork does NOT record activity", () => {
   });
 });
 
-describe("fork-silent: updateItem in a fork does NOT record activity", () => {
-  it("does not call recordActivity when item.forkId is non-null (fork-scoped update)", async () => {
+describe("updateItem records activity", () => {
+  it("records activity on update", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "fi-2", tripId: "trip-1", forkId: "fork-x" }) // requireItemAccess
-      .mockResolvedValueOnce({ id: "fi-2", title: "Old", forkId: "fork-x" }); // before snapshot
-    itemUpdateMock.mockResolvedValue({ id: "fi-2", title: "New" });
-
-    await updateItem("fi-2", VALID_INPUT);
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
-  it("DOES call recordActivity when item.forkId is null (real-plan update)", async () => {
-    itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "ri-2", tripId: "trip-1", forkId: null }) // requireItemAccess
-      .mockResolvedValueOnce({ id: "ri-2", title: "Old", forkId: null }); // before snapshot
+      .mockResolvedValueOnce({ id: "ri-2", tripId: "trip-1" }) // requireItemAccess
+      .mockResolvedValueOnce({ id: "ri-2", title: "Old" }); // before snapshot
     itemUpdateMock.mockResolvedValue({ id: "ri-2", title: "New" });
 
     await updateItem("ri-2", VALID_INPUT);
@@ -1783,21 +1605,10 @@ describe("fork-silent: updateItem in a fork does NOT record activity", () => {
   });
 });
 
-describe("fork-silent: deleteItem in a fork does NOT record activity", () => {
-  it("does not call recordActivity when item.forkId is non-null (fork-scoped delete)", async () => {
+describe("deleteItem records activity", () => {
+  it("records activity on delete", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "fi-3", tripId: "trip-1", forkId: "fork-x" }) // requireItemAccess
-      .mockResolvedValueOnce({ title: "Visit the Museum" }); // label fetch
-    itemDeleteMock.mockResolvedValue({});
-
-    await deleteItem("fi-3");
-
-    expect(recordActivity).not.toHaveBeenCalled();
-  });
-
-  it("DOES call recordActivity when item.forkId is null (real-plan delete)", async () => {
-    itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "ri-3", tripId: "trip-1", forkId: null }) // requireItemAccess
+      .mockResolvedValueOnce({ id: "ri-3", tripId: "trip-1" }) // requireItemAccess
       .mockResolvedValueOnce({ title: "Visit the Museum" }); // label fetch
     itemDeleteMock.mockResolvedValue({});
 
@@ -1922,7 +1733,7 @@ describe("createItem: inline cost creation", () => {
 describe("updateItem: inline cost update/create", () => {
   it("creates a Cost when item has 0 existing costs and costMinor is provided", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "iu-1", tripId: "trip-1", forkId: null }) // requireItemAccess
+      .mockResolvedValueOnce({ id: "iu-1", tripId: "trip-1" }) // requireItemAccess
       .mockResolvedValueOnce({ id: "iu-1", title: "Visit the Museum", category: "SIGHTSEEING" }); // before snapshot
     itemUpdateMock.mockResolvedValue({ id: "iu-1", title: "Visit the Museum", category: "SIGHTSEEING" });
     costFindManyMock.mockResolvedValue([]); // 0 existing costs
@@ -1950,7 +1761,7 @@ describe("updateItem: inline cost update/create", () => {
 
   it("updates the existing Cost when item has exactly 1 cost and costMinor is provided", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "iu-2", tripId: "trip-1", forkId: null }) // requireItemAccess
+      .mockResolvedValueOnce({ id: "iu-2", tripId: "trip-1" }) // requireItemAccess
       .mockResolvedValueOnce({ id: "iu-2", title: "Visit the Museum", category: "SIGHTSEEING" }); // before snapshot
     itemUpdateMock.mockResolvedValue({ id: "iu-2", title: "Visit the Museum", category: "SIGHTSEEING" });
     costFindManyMock.mockResolvedValue([
@@ -1985,7 +1796,7 @@ describe("updateItem: inline cost update/create", () => {
     // Paid is un-ticked — Prisma must not receive a `paidMinor` key at all
     // here, or it would null out the existing amount on save.
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "iu-2b", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "iu-2b", tripId: "trip-1" })
       .mockResolvedValueOnce({ id: "iu-2b", title: "Visit the Museum", category: "SIGHTSEEING" });
     itemUpdateMock.mockResolvedValue({ id: "iu-2b", title: "Visit the Museum", category: "SIGHTSEEING" });
     costFindManyMock.mockResolvedValue([
@@ -2010,7 +1821,7 @@ describe("updateItem: inline cost update/create", () => {
 
   it("refuses cost fields when item has >1 existing costs (CostEditor authoritative)", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "iu-3", tripId: "trip-1", forkId: null }) // requireItemAccess
+      .mockResolvedValueOnce({ id: "iu-3", tripId: "trip-1" }) // requireItemAccess
       .mockResolvedValueOnce({ id: "iu-3", title: "Visit the Museum", category: "SIGHTSEEING" }); // before snapshot
     itemUpdateMock.mockResolvedValue({ id: "iu-3", title: "Visit the Museum", category: "SIGHTSEEING" });
     costFindManyMock.mockResolvedValue([
@@ -2034,7 +1845,7 @@ describe("updateItem: inline cost update/create", () => {
 
   it("does NOT create or update costs when costMinor is absent (even with 0 existing costs)", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "iu-4", tripId: "trip-1", forkId: null }) // requireItemAccess
+      .mockResolvedValueOnce({ id: "iu-4", tripId: "trip-1" }) // requireItemAccess
       .mockResolvedValueOnce({ id: "iu-4", title: "Visit the Museum", category: "SIGHTSEEING" }); // before snapshot
     itemUpdateMock.mockResolvedValue({ id: "iu-4", title: "Visit the Museum", category: "SIGHTSEEING" });
     costFindManyMock.mockResolvedValue([]); // 0 existing costs
@@ -2099,7 +1910,6 @@ describe("addMarkerToWishlist", () => {
     const data = itemCreateMock.mock.calls[0][0].data;
     expect(data).toMatchObject({
       tripId: "t1",
-      forkId: null,
       stopId: null,
       date: null,
       sourceMarkerId: "m1",
@@ -2149,7 +1959,7 @@ describe("addMarkerToWishlist", () => {
 
 describe("Item place on save (Google)", () => {
   const PICK = { placeId: "ichiran-id", lat: 35.6614, lng: 139.7006, countryCode: "JP", businessStatus: "OPERATIONAL" as const };
-  const STOP = { id: "stop-1", tripId: "trip-1", forkId: null, timezone: "Asia/Tokyo", lat: 35.68, lng: 139.76 };
+  const STOP = { id: "stop-1", tripId: "trip-1", timezone: "Asia/Tokyo", lat: 35.68, lng: 139.76 };
   const FOUND = { name: "Ichiran Shibuya", lat: 35.661, lng: 139.701, city: "Tokyo", country: "Japan", countryCode: "JP", placeId: "found-id", address: "1-22-7 Jinnan, Shibuya" };
 
   it("createItem with a picked place stores placeId and coordinates and looks nothing up", async () => {
@@ -2240,7 +2050,7 @@ describe("Item place on save (Google)", () => {
 
     describe("updateItem", () => {
       const row = {
-        id: "item-1", tripId: "trip-1", forkId: null, stopId: null, title: "Walk", category: "ACTIVITY",
+        id: "item-1", tripId: "trip-1", stopId: null, title: "Walk", category: "ACTIVITY",
         date: null, startTime: null, endTime: null, address: null, link: null, booking: null, notes: null,
         hiddenFromShares: false, bookingState: "NONE", bookingStateSet: false, bookBy: null,
         lat: null, lng: null, countryCode: null, placeId: null, businessStatus: null,
@@ -2275,7 +2085,7 @@ describe("Item place on save (Google)", () => {
 
   describe("updateItem", () => {
     const row = {
-      id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1", title: "Colosseum", category: "SIGHTSEEING",
+      id: "item-1", tripId: "trip-1", stopId: "stop-1", title: "Colosseum", category: "SIGHTSEEING",
       date: null, startTime: null, endTime: null, address: "Piazza del Colosseo, Rome", link: null, booking: null, notes: null,
       hiddenFromShares: false, bookingState: "NONE", bookingStateSet: false, bookBy: null,
       lat: 41.8902, lng: 12.4922, countryCode: "it", placeId: "colosseum-id", businessStatus: "OPERATIONAL",
@@ -2369,8 +2179,8 @@ describe("Item place on save (Google)", () => {
 
   it("placing an idea keeps its placeId and businessStatus", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null })
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null, date: null, stopId: null, title: "Ichiran", category: "FOOD", lat: 35.66, lng: 139.7, placeId: "ichiran-id", businessStatus: "OPERATIONAL" });
+      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" })
+      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", date: null, stopId: null, title: "Ichiran", category: "FOOD", lat: 35.66, lng: 139.7, placeId: "ichiran-id", businessStatus: "OPERATIONAL" });
     stopFindFirstMock.mockResolvedValue({ id: "s1" });
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-1" });
@@ -2385,11 +2195,11 @@ describe("Item place on save (Google)", () => {
   it("scheduling an idea keeps its placeId", async () => {
     itemFindUniqueMock
       .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1" })
-      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", forkId: null, date: null, stopId: null, title: "Ichiran", category: "FOOD", placeId: "ichiran-id" });
+      .mockResolvedValueOnce({ id: "idea-1", tripId: "trip-1", date: null, stopId: null, title: "Ichiran", category: "FOOD", placeId: "ichiran-id" });
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-1" });
 
-    await scheduleItem("idea-1", { date: "2026-07-02" }, null);
+    await scheduleItem("idea-1", { date: "2026-07-02" });
 
     expect(itemCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ placeId: "ichiran-id", businessStatus: null }) });
   });
@@ -2412,7 +2222,7 @@ describe("Item place on save (Google)", () => {
 
 describe("Surprise write guard", () => {
   it("refuses a surprised viewer before the write (the Item is inside a Surprise)", async () => {
-    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", forkId: null });
+    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1" });
     requireOutsideSurpriseMock.mockRejectedValue(new Error("NEXT_NOT_FOUND"));
 
     await expect(deleteItem("item-1")).rejects.toThrow("NEXT_NOT_FOUND");
@@ -2423,7 +2233,7 @@ describe("Surprise write guard", () => {
   });
 
   it("createItem refuses filing into a Stop the caller is surprised by", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-9", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-9", tripId: "trip-1" });
     requireOutsideSurpriseMock.mockRejectedValue(new Error("NEXT_NOT_FOUND"));
 
     await expect(createItem("trip-1", { ...VALID_INPUT, stopId: "stop-9" })).rejects.toThrow("NEXT_NOT_FOUND");
@@ -2433,8 +2243,8 @@ describe("Surprise write guard", () => {
   });
 
   it("updateItem refuses moving an Item into a Stop the caller is surprised by", async () => {
-    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", forkId: null });
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-9", tripId: "trip-1", forkId: null });
+    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1" });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-9", tripId: "trip-1" });
     requireOutsideSurpriseMock.mockImplementation(async (_v: string, ref: { stopId?: string }) => {
       if (ref.stopId === "stop-9") throw new Error("NEXT_NOT_FOUND");
       return null;
@@ -2446,7 +2256,7 @@ describe("Surprise write guard", () => {
   });
 
   it("placeIdeaAtStop refuses a target Stop the caller is surprised by", async () => {
-    itemFindUniqueMock.mockResolvedValue({ id: "idea-1", tripId: "trip-1", forkId: null, date: null, stopId: null });
+    itemFindUniqueMock.mockResolvedValue({ id: "idea-1", tripId: "trip-1", date: null, stopId: null });
     stopFindFirstMock.mockResolvedValue({ id: "stop-9" });
     requireOutsideSurpriseMock.mockImplementation(async (_v: string, ref: { stopId?: string }) => {
       if (ref.stopId === "stop-9") throw new Error("NEXT_NOT_FOUND");
@@ -2460,7 +2270,7 @@ describe("Surprise write guard", () => {
 
   it("passes the Surprise root to the Activity record on delete", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null }) // requireItemAccess
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" }) // requireItemAccess
       .mockResolvedValueOnce({ title: "Dinner" }); // doomed label
     itemDeleteMock.mockResolvedValue({});
     requireOutsideSurpriseMock.mockResolvedValue({ type: "STOP", id: "stop-1" });
@@ -2474,7 +2284,7 @@ describe("Surprise write guard", () => {
 
   it("a Surprise Item's delete takes its Reminders, before the row goes", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" })
       .mockResolvedValueOnce({ title: "Dinner" });
     itemDeleteMock.mockResolvedValue({});
     requireOutsideSurpriseMock.mockResolvedValue({ type: "ITEM", id: "item-1" });
@@ -2487,7 +2297,7 @@ describe("Surprise write guard", () => {
 
   it("an ordinary Item's delete leaves its Reminders alone", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" })
       .mockResolvedValueOnce({ title: "Dinner" });
     itemDeleteMock.mockResolvedValue({});
     requireOutsideSurpriseMock.mockResolvedValue(null);
@@ -2499,7 +2309,7 @@ describe("Surprise write guard", () => {
 
   it("a Surprise Item's own delete is unstamped", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" })
       .mockResolvedValueOnce({ title: "Dinner" });
     itemDeleteMock.mockResolvedValue({});
     requireOutsideSurpriseMock.mockResolvedValue({ type: "ITEM", id: "item-1" });
@@ -2528,19 +2338,19 @@ describe("an Item moved into a live Surprise Stop takes its Activity with it", (
   beforeEach(() => {
     insideSurpriseEntityIdsMock.mockResolvedValue(["item-1", "attach-1", "note-1"]);
     requireOutsideSurpriseMock.mockImplementation(async (_v: string, ref: { stopId?: string }) => (ref.stopId === "stop-9" ? ROOT : null));
-    stopFindUniqueMock.mockImplementation(async ({ where }: { where: { id: string } }) => ({ id: where.id, tripId: "trip-1", forkId: null }));
+    stopFindUniqueMock.mockImplementation(async ({ where }: { where: { id: string } }) => ({ id: where.id, tripId: "trip-1" }));
     itemUpdateMock.mockResolvedValue({ id: "item-1" });
   });
 
   it("updateItem: a new stopId inside a live Surprise stamps the Item's and its attachments' unstamped rows", async () => {
-    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1" });
+    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", stopId: "stop-1" });
     await updateItem("item-1", { ...VALID_INPUT, stopId: "stop-9" });
     expect(insideSurpriseEntityIdsMock).toHaveBeenCalledWith("ITEM", "item-1");
     expect(activityUpdateManyMock).toHaveBeenCalledWith(STAMP);
   });
 
   it("updateItem: the move and the stamp are one transaction, so a stamp that fails records no move", async () => {
-    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1" });
+    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", stopId: "stop-1" });
     const txUpdate = vi.fn().mockResolvedValue({ id: "item-1" });
     transactionMock.mockImplementationOnce(async (cb: unknown) =>
       (cb as (tx: unknown) => Promise<unknown>)({ item: { update: txUpdate }, activity: { updateMany: vi.fn().mockRejectedValue(new Error("stamp failed")) } }),
@@ -2552,40 +2362,33 @@ describe("an Item moved into a live Surprise Stop takes its Activity with it", (
   });
 
   it("updateItem: a new ordinary Stop stamps nothing", async () => {
-    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-9" });
+    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", stopId: "stop-9" });
     await updateItem("item-1", { ...VALID_INPUT, stopId: "stop-1" });
-    expect(activityUpdateManyMock).not.toHaveBeenCalled();
-  });
-
-  it("updateItem: a Fork's Item has no Activity to stamp", async () => {
-    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", forkId: "fork-1", stopId: "stop-1" });
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-9", tripId: "trip-1", forkId: "fork-1" });
-    await updateItem("item-1", { ...VALID_INPUT, stopId: "stop-9" });
     expect(activityUpdateManyMock).not.toHaveBeenCalled();
   });
 
   it("scheduleItem: re-dating a placed Item into a live Surprise Stop stamps the same rows", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1" })
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1", date: "2026-07-02", title: "Louvre", startTime: null, endTime: null });
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", stopId: "stop-1" })
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", stopId: "stop-1", date: "2026-07-02", title: "Louvre", startTime: null, endTime: null });
     stopFindManyMock.mockResolvedValue(STOPS);
-    await scheduleItem("item-1", { date: "2026-07-07" }, null);
+    await scheduleItem("item-1", { date: "2026-07-07" });
     expect(itemUpdateMock).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ stopId: "stop-9" }) }));
     expect(activityUpdateManyMock).toHaveBeenCalledWith(STAMP);
   });
 
   it("scheduleItem: re-dating within an ordinary Stop stamps nothing", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1" })
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1", date: "2026-07-02", title: "Louvre", startTime: null, endTime: null });
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", stopId: "stop-1" })
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", stopId: "stop-1", date: "2026-07-02", title: "Louvre", startTime: null, endTime: null });
     stopFindManyMock.mockResolvedValue(STOPS);
-    await scheduleItem("item-1", { date: "2026-07-03" }, null);
+    await scheduleItem("item-1", { date: "2026-07-03" });
     expect(activityUpdateManyMock).not.toHaveBeenCalled();
   });
 
   it("rescheduleItem: dragging an Item into a live Surprise Stop stamps the same rows", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1" })
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", stopId: "stop-1" })
       .mockResolvedValueOnce({ id: "item-1", title: "Louvre", date: "2026-07-02", stopId: "stop-1", startTime: null, endTime: null });
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: "2026-07-10" });
     stopFindManyMock.mockResolvedValue(STOPS);
@@ -2617,7 +2420,7 @@ describe("createItem / updateItem with surpriseForIds", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-12T12:00:00Z"));
     itemFindFirstMock.mockResolvedValue(null);
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null, timezone: "Europe/Paris" });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", timezone: "Europe/Paris" });
     const result = await createItem("trip-1", { ...VALID_INPUT, stopId: "stop-1", date: "2026-10-11", surpriseForIds: ["sam"] });
     expect(result).toEqual({ success: false, errors: { surpriseForIds: ["This is already over."] } });
     expect(itemCreateMock).not.toHaveBeenCalled();
@@ -2741,7 +2544,7 @@ describe("createItem: Slot time (R3)", () => {
 
 describe("updateItem: Slot time (R3, PATCH)", () => {
   const row = {
-    id: "item-1", tripId: "trip-1", forkId: null, stopId: null, title: "Lodge tour", category: "ACTIVITY", date: "2027-06-02",
+    id: "item-1", tripId: "trip-1", stopId: null, title: "Lodge tour", category: "ACTIVITY", date: "2027-06-02",
     startTime: "11:00", endTime: null, address: null, link: null, booking: null, notes: null, hiddenFromShares: false,
     slotTime: "12:00", arriveByMinutes: 15, refundable: false,
   };
@@ -2778,14 +2581,14 @@ describe("updateItem: Slot time (R3, PATCH)", () => {
 
 describe("scheduleItem: Slot time (R3)", () => {
   const idea = {
-    id: "item-1", tripId: "trip-1", forkId: null, date: null, stopId: null, title: "Fado night", category: "NIGHTLIFE",
+    id: "item-1", tripId: "trip-1", date: null, stopId: null, title: "Fado night", category: "NIGHTLIFE",
     slotTime: "20:00", arriveByMinutes: 10, refundable: false, photoAttachmentId: null,
   };
   it("a placed copy carries the idea's slot and starts at slot − arrive-by when no start is given", async () => {
     itemFindUniqueMock.mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" }).mockResolvedValueOnce(idea);
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-1", title: "Fado night" });
-    await scheduleItem("item-1", { date: "2027-06-02" }, null);
+    await scheduleItem("item-1", { date: "2027-06-02" });
     expect(itemCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({
       sourceItemId: "item-1", date: "2027-06-02", startTime: "19:50", slotTime: "20:00", arriveByMinutes: 10, refundable: false,
     }) });
@@ -2794,7 +2597,7 @@ describe("scheduleItem: Slot time (R3)", () => {
     itemFindUniqueMock.mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" }).mockResolvedValueOnce(idea);
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-1" });
-    await scheduleItem("item-1", { date: "2027-06-02", startTime: "19:00", slotTime: "21:00" }, null);
+    await scheduleItem("item-1", { date: "2027-06-02", startTime: "19:00", slotTime: "21:00" });
     expect(itemCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ startTime: "19:00", slotTime: "21:00", arriveByMinutes: 10 }) });
   });
   it("an idea without a slot places with no start, as before", async () => {
@@ -2802,7 +2605,7 @@ describe("scheduleItem: Slot time (R3)", () => {
       .mockResolvedValueOnce({ ...idea, slotTime: null, arriveByMinutes: null, refundable: null });
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-1" });
-    await scheduleItem("item-1", { date: "2027-06-02" }, null);
+    await scheduleItem("item-1", { date: "2027-06-02" });
     expect(itemCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({
       startTime: null, slotTime: null, arriveByMinutes: null, refundable: null,
     }) });
@@ -2811,37 +2614,37 @@ describe("scheduleItem: Slot time (R3)", () => {
     const placed = { ...idea, id: "placed-1", date: "2027-06-01", stopId: null, startTime: null };
     itemFindUniqueMock.mockResolvedValueOnce({ id: "placed-1", tripId: "trip-1" }).mockResolvedValueOnce(placed);
     itemUpdateMock.mockResolvedValue({ ...placed, date: "2027-06-02", startTime: "19:50" });
-    await scheduleItem("placed-1", { date: "2027-06-02" }, null);
+    await scheduleItem("placed-1", { date: "2027-06-02" });
     expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "placed-1" }, data: { date: "2027-06-02", stopId: null, startTime: "19:50", endTime: null, skipped: false } });
   });
   it("an in-place move that names a slot writes it", async () => {
     const placed = { ...idea, id: "placed-1", date: "2027-06-01", stopId: null, startTime: null };
     itemFindUniqueMock.mockResolvedValueOnce({ id: "placed-1", tripId: "trip-1" }).mockResolvedValueOnce(placed);
     itemUpdateMock.mockResolvedValue(placed);
-    await scheduleItem("placed-1", { date: "2027-06-02", slotTime: "18:00", arriveByMinutes: 30 }, null);
+    await scheduleItem("placed-1", { date: "2027-06-02", slotTime: "18:00", arriveByMinutes: 30 });
     expect(itemUpdateMock).toHaveBeenCalledWith({ where: { id: "placed-1" }, data: {
       date: "2027-06-02", stopId: null, startTime: "17:30", endTime: null, slotTime: "18:00", arriveByMinutes: 30, skipped: false,
     } });
   });
   it("refuses a malformed slot or an out-of-range margin", async () => {
     itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1" });
-    expect((await scheduleItem("item-1", { date: "2027-06-02", slotTime: "25:00" }, null)).success).toBe(false);
-    expect((await scheduleItem("item-1", { date: "2027-06-02", slotTime: "12:00", arriveByMinutes: 999 }, null)).success).toBe(false);
+    expect((await scheduleItem("item-1", { date: "2027-06-02", slotTime: "25:00" })).success).toBe(false);
+    expect((await scheduleItem("item-1", { date: "2027-06-02", slotTime: "12:00", arriveByMinutes: 999 })).success).toBe(false);
     // a margin with no slot on the call or the row
     itemFindUniqueMock.mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" })
       .mockResolvedValueOnce({ ...idea, slotTime: null, arriveByMinutes: null });
-    expect(await scheduleItem("item-1", { date: "2027-06-02", arriveByMinutes: 15 }, null)).toEqual({
+    expect(await scheduleItem("item-1", { date: "2027-06-02", arriveByMinutes: 15 })).toEqual({
       success: false, errors: { arriveByMinutes: ["Be there early needs a slot time"] },
     });
     expect(itemCreateMock).not.toHaveBeenCalled();
     expect(itemUpdateMock).not.toHaveBeenCalled();
   });
   it("placeIdeaAtStop copies the slot fields (no date, so no start)", async () => {
-    itemFindUniqueMock.mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null }).mockResolvedValueOnce(idea);
+    itemFindUniqueMock.mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" }).mockResolvedValueOnce(idea);
     stopFindFirstMock.mockResolvedValue({ id: "stop-1" });
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-2" });
-    await placeIdeaAtStop("item-1", "stop-1", null);
+    await placeIdeaAtStop("item-1", "stop-1");
     expect(itemCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ startTime: null, slotTime: "20:00", arriveByMinutes: 10, refundable: false }) });
   });
 });
@@ -2861,7 +2664,7 @@ describe("Slot time with an end time and no start (R3, fix round 1)", () => {
   });
   it("updateItem: clearing the start on a row with an end re-defaults it", async () => {
     const row = {
-      id: "item-1", tripId: "trip-1", forkId: null, stopId: null, title: "Tour", category: "ACTIVITY", date: "2027-06-02",
+      id: "item-1", tripId: "trip-1", stopId: null, title: "Tour", category: "ACTIVITY", date: "2027-06-02",
       startTime: "11:00", endTime: "14:00", address: null, link: null, booking: null, notes: null, hiddenFromShares: false,
       slotTime: "12:00", arriveByMinutes: 15, refundable: null,
     };
@@ -2871,25 +2674,25 @@ describe("Slot time with an end time and no start (R3, fix round 1)", () => {
     expect(itemUpdateMock).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ startTime: "11:45", endTime: "14:00" }) }));
   });
   const idea = {
-    id: "item-1", tripId: "trip-1", forkId: null, date: null, stopId: null, title: "Tour", category: "ACTIVITY",
+    id: "item-1", tripId: "trip-1", date: null, stopId: null, title: "Tour", category: "ACTIVITY",
     slotTime: "12:00", arriveByMinutes: 15, refundable: null, photoAttachmentId: null,
   };
   it("scheduleItem: an end with the idea's slot and no start places at 11:45", async () => {
     itemFindUniqueMock.mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" }).mockResolvedValueOnce(idea);
     itemFindFirstMock.mockResolvedValue(null);
     itemCreateMock.mockResolvedValue({ id: "placed-1" });
-    const r = await scheduleItem("item-1", { date: "2027-06-02", endTime: "14:00" }, null);
+    const r = await scheduleItem("item-1", { date: "2027-06-02", endTime: "14:00" });
     expect(r.success).toBe(true);
     expect(itemCreateMock).toHaveBeenCalledWith({ data: expect.objectContaining({ startTime: "11:45", endTime: "14:00" }) });
   });
   it("scheduleItem: an end earlier than the defaulted start, or an end with no start and no slot, is refused", async () => {
     itemFindUniqueMock.mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" }).mockResolvedValueOnce(idea);
-    expect(await scheduleItem("item-1", { date: "2027-06-02", endTime: "11:30" }, null)).toEqual({
+    expect(await scheduleItem("item-1", { date: "2027-06-02", endTime: "11:30" })).toEqual({
       success: false, errors: { endTime: ["End time must be on or after start time"] },
     });
     itemFindUniqueMock.mockResolvedValueOnce({ id: "item-1", tripId: "trip-1" })
       .mockResolvedValueOnce({ ...idea, slotTime: null, arriveByMinutes: null });
-    expect(await scheduleItem("item-1", { date: "2027-06-02", endTime: "14:00" }, null)).toEqual({
+    expect(await scheduleItem("item-1", { date: "2027-06-02", endTime: "14:00" })).toEqual({
       success: false, errors: { startTime: ["Start time is required when an end time is set"] },
     });
     expect(itemCreateMock).not.toHaveBeenCalled();
@@ -2919,14 +2722,14 @@ describe("opening hours (CONTEXT.md Opening hours: shared by a thing to do and i
   const HOURS = { week: { sun: [], mon: span, tue: span, wed: span, thu: span, fri: span, sat: span }, seasons: [], closed: [] };
   const STORED_HOURS = serializeOpeningHours(HOURS);
   const row = {
-    id: "copy-1", tripId: "trip-1", forkId: null, stopId: "stop-1", sourceItemId: "idea-1", title: "Lello", category: "SIGHTSEEING",
+    id: "copy-1", tripId: "trip-1", stopId: "stop-1", sourceItemId: "idea-1", title: "Lello", category: "SIGHTSEEING",
     date: "2027-06-02", startTime: null, endTime: null, address: null, link: null, booking: null, notes: null,
     hiddenFromShares: false, openingHours: null,
   };
 
   beforeEach(() => {
     itemFindUniqueMock.mockResolvedValue(row);
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     itemUpdateMock.mockResolvedValue(row);
     // The family's only other member, as db.item.findMany would return it
     // (id only — itemFamilyRecipients (lib/item-family.ts) selects nothing else).
@@ -3071,7 +2874,7 @@ describe("Try list (CONTEXT.md Try list: shared by a thing to do and its placed 
   ];
   const STORED = serializeTryList(LIST);
   const row = {
-    id: "copy-1", tripId: "trip-1", forkId: null, stopId: "stop-1", sourceItemId: "idea-1", title: "Nuremberg market", category: "FOOD",
+    id: "copy-1", tripId: "trip-1", stopId: "stop-1", sourceItemId: "idea-1", title: "Nuremberg market", category: "FOOD",
     date: "2027-12-02", startTime: null, endTime: null, address: null, link: null, booking: null, notes: null,
     hiddenFromShares: false, openingHours: null, tryList: STORED,
   };
@@ -3082,7 +2885,7 @@ describe("Try list (CONTEXT.md Try list: shared by a thing to do and its placed 
 
   beforeEach(() => {
     itemFindUniqueMock.mockResolvedValue(row);
-    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "stop-1", tripId: "trip-1" });
     itemUpdateMock.mockResolvedValue(row);
     itemFindManyMock.mockResolvedValue([{ id: "idea-1" }]); // the family's other member
     itemQueryRawMock.mockResolvedValue([{ id: "copy-1", tryList: STORED }, { id: "idea-1", tryList: STORED }]);
@@ -3143,7 +2946,7 @@ describe("Try list (CONTEXT.md Try list: shared by a thing to do and its placed 
   });
 
   it("a save that also moves the Item into a live Surprise's Stop keeps its list and hours off the family (I1)", async () => {
-    stopFindUniqueMock.mockResolvedValue({ id: "hidden-stop", tripId: "trip-1", forkId: null });
+    stopFindUniqueMock.mockResolvedValue({ id: "hidden-stop", tripId: "trip-1" });
     surpriseRootForMock.mockImplementation(async (ref: { stopId?: string }) => (ref.stopId === "hidden-stop" ? { type: "STOP", id: "hidden-stop" } : null));
     await updateItem("copy-1", {
       stopId: "hidden-stop",
@@ -3407,7 +3210,7 @@ describe("the inline Cost on a thing to do: paid currency", () => {
   const PAID_IN_HOME = { costMinor: 55_000, currency: "EUR", paidMinor: 90_512, paidAt: "2026-06-01" };
   const owning = (cost: Record<string, unknown>) => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "item-pc", tripId: "trip-1", forkId: null })
+      .mockResolvedValueOnce({ id: "item-pc", tripId: "trip-1" })
       .mockResolvedValueOnce({ id: "item-pc", title: "Visit the Museum", category: "SIGHTSEEING" });
     itemUpdateMock.mockResolvedValue({ id: "item-pc", title: "Visit the Museum", category: "SIGHTSEEING" });
     costFindManyMock.mockResolvedValue([
@@ -3536,7 +3339,7 @@ describe("the inline Cost on a thing to do: paid currency", () => {
 // ---------------------------------------------------------------------------
 
 describe("setItemSkipped", () => {
-  const guardRow = (over: Record<string, unknown> = {}) => ({ id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1", date: "2026-07-03", ...over });
+  const guardRow = (over: Record<string, unknown> = {}) => ({ id: "item-1", tripId: "trip-1", stopId: "stop-1", date: "2026-07-03", ...over });
   const fullRow = (over: Record<string, unknown> = {}) => ({ ...guardRow(), title: "Louvre", category: "SIGHTSEEING", skipped: false, ...over });
 
   beforeEach(() => {
@@ -3641,7 +3444,7 @@ describe("setItemSkipped", () => {
 describe("a Skipped Item moved off its day is no longer Skipped", () => {
   it("rescheduleItem clears it", async () => {
     itemFindUniqueMock
-      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", forkId: null, stopId: null, date: "2026-07-03" })
+      .mockResolvedValueOnce({ id: "item-1", tripId: "trip-1", stopId: null, date: "2026-07-03" })
       .mockResolvedValueOnce({ id: "item-1", title: "Louvre", date: "2026-07-03", skipped: true });
     tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: "2026-07-10" });
     stopFindManyMock.mockResolvedValue([]);
@@ -3653,14 +3456,14 @@ describe("a Skipped Item moved off its day is no longer Skipped", () => {
   });
 
   it("scheduleItem onto another day clears it; a time change on the same day keeps it", async () => {
-    const row = { id: "item-1", tripId: "trip-1", forkId: null, stopId: null, date: "2026-07-03", title: "Louvre", category: "SIGHTSEEING", startTime: null, endTime: null, skipped: true };
+    const row = { id: "item-1", tripId: "trip-1", stopId: null, date: "2026-07-03", title: "Louvre", category: "SIGHTSEEING", startTime: null, endTime: null, skipped: true };
     itemFindUniqueMock.mockResolvedValue(row);
     itemUpdateMock.mockResolvedValue(row);
 
-    await scheduleItem("item-1", { date: "2026-07-04" }, null);
+    await scheduleItem("item-1", { date: "2026-07-04" });
     expect(itemUpdateMock).toHaveBeenLastCalledWith(expect.objectContaining({ data: expect.objectContaining({ date: "2026-07-04", skipped: false }) }));
 
-    await scheduleItem("item-1", { date: "2026-07-03", startTime: "10:00" }, null);
+    await scheduleItem("item-1", { date: "2026-07-03", startTime: "10:00" });
     expect(itemUpdateMock.mock.lastCall![0].data).not.toHaveProperty("skipped");
   });
 
@@ -3675,7 +3478,7 @@ describe("a Skipped Item moved off its day is no longer Skipped", () => {
   });
 
   it("updateItem onto another day clears it; an edit that keeps the day keeps it", async () => {
-    const row = { id: "item-1", tripId: "trip-1", forkId: null, stopId: null, title: "Louvre", category: "SIGHTSEEING", date: "2026-07-03", startTime: null, endTime: null, address: null, link: null, booking: null, notes: null, hiddenFromShares: false, bookingState: "NONE", bookingStateSet: false, bookBy: null, skipped: true };
+    const row = { id: "item-1", tripId: "trip-1", stopId: null, title: "Louvre", category: "SIGHTSEEING", date: "2026-07-03", startTime: null, endTime: null, address: null, link: null, booking: null, notes: null, hiddenFromShares: false, bookingState: "NONE", bookingStateSet: false, bookBy: null, skipped: true };
     itemFindUniqueMock.mockResolvedValue(row);
     itemUpdateMock.mockResolvedValue(row);
 

@@ -59,15 +59,12 @@ describe("demoLegAnchorKeys (spec 2026-10-04 §D)", () => {
 
 describe("demoTripToggles", () => {
   it("is off when the trip ships neither", () => {
-    expect(demoTripToggles({ chapters: [], forks: [] })).toEqual({ forksEnabled: false, chaptersEnabled: false });
-    expect(demoTripToggles({ chapters: [] })).toEqual({ forksEnabled: false, chaptersEnabled: false });
+    expect(demoTripToggles({ chapters: [] })).toEqual({ chaptersEnabled: false });
   });
 
   it("switches on what the trip ships", () => {
-    const fork = { chapters: [] } as unknown as NonNullable<DemoTrip["forks"]>[number];
     const chapter = {} as DemoTrip["chapters"][number];
-    expect(demoTripToggles({ chapters: [chapter], forks: [] })).toEqual({ forksEnabled: false, chaptersEnabled: true });
-    expect(demoTripToggles({ chapters: [], forks: [fork] })).toEqual({ forksEnabled: true, chaptersEnabled: false });
+    expect(demoTripToggles({ chapters: [chapter] })).toEqual({ chaptersEnabled: true });
   });
 });
 

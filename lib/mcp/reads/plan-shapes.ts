@@ -386,7 +386,7 @@ export function toMcpSurprise(view: SurpriseView | null | undefined): McpSurpris
 /**
  * The Stop a day item is owned by (R5): null for no Stop. Fix round 1
  * (controller ruling): every caller passes a `names` map covering every
- * real-plan Stop of the trip, rough ones included (get_day's own fix), so a
+ * Stop of the trip, rough ones included (get_day's own fix), so a
  * known stopId should always resolve; if a name is somehow still missing,
  * this returns null rather than inventing prose.
  */
@@ -465,7 +465,7 @@ export function toMcpItem(i: DatedItem, filesFor: FilesFor, stopNameById: Readon
 }
 
 /**
- * The real plan's dated Items with each hidden Surprise Item joined as a
+ * The trip's dated Items with each hidden Surprise Item joined as a
  * placeholder titled "Surprise" on its date and time (ADR 0051), date order,
  * same-day order kept. Each scheduled row's `openingHours` is parsed once
  * here (`withOpeningHours`), at the row edge — see `DatedItem`.
@@ -477,7 +477,7 @@ export function withPlaceholders(
   return [
     ...scheduled.map((i) => ({ ...withTryList(withOpeningHours(i)), surprise: v.views.items.get(i.id) ?? null })),
     ...v.placeholderItems
-      .filter((p) => p.forkId === null && p.date !== null)
+      .filter((p) => p.date !== null)
       .map((p) => ({
         id: p.id, title: p.title, category: p.category, date: p.date, startTime: p.startTime, endTime: p.endTime,
         address: p.address, link: p.link, booking: p.booking, notes: p.notes, stopId: p.stopId,
@@ -507,9 +507,9 @@ export function buildMcpStops(input: {
   itemView: (id: string) => SurpriseView | null;
   filesFor: FilesFor;
   needsConfirmation: NeedsConfirmation;
-  /** Every real-plan Stop's name, for `owningStop` (R5); a hidden Surprise Stop keeps its name (its shell). */
+  /** Every Stop's name, for `owningStop` (R5); a hidden Surprise Stop keeps its name (its shell). */
   stopNameById: ReadonlyMap<string, string>;
-  /** The real plan's Transports: a Car leg at a Stop makes its inferred mode Drive. */
+  /** The trip's Transports: a Car leg at a Stop makes its inferred mode Drive. */
   planTransports: { mode: string; fromStopId: string | null; toStopId: string | null }[];
 }): { stops: McpStop[]; coveredItemIds: Set<string> } {
   const { stops, thingsToDo, datedItems, dayTitles, hiddenStopIds, itemView, filesFor, needsConfirmation, stopNameById, planTransports } = input;

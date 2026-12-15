@@ -44,8 +44,6 @@ export interface ChapterFormDialogProps {
   defaultEnd?: string;
   /** When creating from a stop, the originating stop's id — linked to the new chapter if rough. */
   originStopId?: string;
-  /** Fork to create the chapter in (null = real plan). */
-  forkId?: string | null;
 }
 
 /**
@@ -67,7 +65,6 @@ export function ChapterFormDialog({
   defaultStart,
   defaultEnd,
   originStopId,
-  forkId,
 }: ChapterFormDialogProps) {
   return (
     <FormDialog
@@ -84,7 +81,6 @@ export function ChapterFormDialog({
         defaultStart={defaultStart}
         defaultEnd={defaultEnd}
         originStopId={originStopId}
-        forkId={forkId}
       />
     </FormDialog>
   );
@@ -102,7 +98,6 @@ interface ChapterFormProps {
   defaultStart?: string;
   defaultEnd?: string;
   originStopId?: string;
-  forkId?: string | null;
 }
 
 function ChapterForm({
@@ -113,7 +108,6 @@ function ChapterForm({
   defaultStart,
   defaultEnd,
   originStopId,
-  forkId,
 }: ChapterFormProps) {
   const isEdit = Boolean(chapter);
 
@@ -153,7 +147,6 @@ function ChapterForm({
         tripId,
         setDatesNow ? { name, colour, startDate, endDate } : { name, colour },
         originStopId,
-        forkId ?? undefined,
       );
     },
     onClose,

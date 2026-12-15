@@ -73,9 +73,7 @@ vi.mock("@/lib/db", () => ({
 // stubbing keeps buildMcpServer's full registration side-effect-free here
 // without reproducing every property.
 //
-// requireRealPlanRow (lib/mcp/real-plan.ts) is now a thin wrapper over
-// requireRowAccess (lib/guards.ts, card C); this mock stands in for that
-// guard exactly as the pre-Task-5 real-plan.ts used to do it directly —
+// This mock stands in for requireRowAccess (lib/guards.ts, card C):
 // same db.<kind>.findUnique call shape (so every existing assertion on it
 // keeps working unchanged), same requireTripAccess, and — for accommodation
 // and cost, which carry a Surprise ref — the real (unmocked)
@@ -84,7 +82,7 @@ vi.mock("@/lib/db", () => ({
 // refusal on a booking, but this stays faithful to production.
 const requireRowAccessMock = vi.hoisted(() =>
   vi.fn(async (kind: string, id: string) => {
-    const args = { where: { id, forkId: null }, select: { tripId: true } };
+    const args = { where: { id }, select: { tripId: true } };
     let row: Record<string, unknown> | null = null;
     if (kind === "accommodation") row = await accommodationFindUnique(args);
     else if (kind === "transport") row = await transportFindUnique(args);
@@ -179,7 +177,7 @@ describe("bookings write tools", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     requireTripAccess.mockResolvedValue({ user: { id: "u1" }, membership: {} });
-    // Real-plan pre-check default: every id names a real-plan row on TRIP_ID.
+    // Access pre-check default: every id names a row on TRIP_ID.
     stopFindUnique.mockResolvedValue({ tripId: TRIP_ID });
     accommodationFindUnique.mockResolvedValue(accommodationRow());
     transportFindUnique.mockResolvedValue(transportRow());
@@ -190,7 +188,7 @@ describe("bookings write tools", () => {
     loadCostForMcp.mockImplementation(async (id: string) => ({ id }));
   });
 
-  it("registers every write tool, none accepting a forkId", async () => {
+  it("registers every write tool", async () => {
     const c = await connectTestClient();
     const tools = (await c.listTools()).tools;
     const names = tools.map((t) => t.name);
@@ -212,10 +210,6 @@ describe("bookings write tools", () => {
         "remove_refund",
       ]),
     );
-    for (const t of tools) {
-      const props = (t.inputSchema as { properties?: Record<string, unknown> }).properties ?? {};
-      expect(Object.keys(props)).not.toContain("forkId");
-    }
   });
 
   it("add_accommodation and update_accommodation accept no lat/lng (action ignores them)", async () => {
@@ -233,7 +227,7 @@ describe("bookings write tools", () => {
   // Accommodation
   // -------------------------------------------------------------------------
 
-  it("add_accommodation calls createAccommodation with a single argument, no forkId", async () => {
+  it("add_accommodation calls createAccommodation with a single argument", async () => {
     createAccommodation.mockResolvedValue({ success: true });
     const c = await connectTestClient();
     await c.callTool({
@@ -249,7 +243,7 @@ describe("bookings write tools", () => {
   });
 
   describe("update_accommodation (PATCH)", () => {
-    it("checks the Accommodation and any new Stop are real-plan, then forwards only the fields passed", async () => {
+    it("checks access to the Accommodation and any new Stop, then forwards only the fields passed", async () => {
       accommodationFindUnique.mockResolvedValue(accommodationRow());
       updateAccommodation.mockResolvedValue({ success: true });
       const c = await connectTestClient();
@@ -304,7 +298,7 @@ describe("bookings write tools", () => {
   // Transport
   // -------------------------------------------------------------------------
 
-  it("add_transport calls createTransport with tripId and a single input argument, no forkId", async () => {
+  it("add_transport calls createTransport with tripId and a single input argument", async () => {
     createTransport.mockResolvedValue({ success: true });
     const c = await connectTestClient();
     await c.callTool({
@@ -386,7 +380,7 @@ describe("bookings write tools", () => {
     expect(createTransport).not.toHaveBeenCalled();
   });
 
-  it("add_transport with fromStopId \"\" and depPlace succeeds without the real-plan stop check, and forwards both", async () => {
+  it("add_transport with fromStopId \"\" and depPlace succeeds without the stop check, and forwards both", async () => {
     createTransport.mockResolvedValue({ success: true });
     const c = await connectTestClient();
     const r = await c.callTool({
@@ -476,12 +470,12 @@ describe("bookings write tools", () => {
     });
 
     // The endpoint merge is lib/transport-patch.ts's (its tests); the inline Cost and the held row are the action's.
-    it("checks the Transport and any named Stops are real-plan, then forwards only the fields passed", async () => {
+    it("checks access to the Transport and any named Stops, then forwards only the fields passed", async () => {
       updateTransport.mockResolvedValue({ success: true });
       const c = await connectTestClient();
       await c.callTool({ name: "update_transport", arguments: { transportId: TRANSPORT_ID, reference: "FR 9514", depPlace: "" } });
       expect(updateTransport).toHaveBeenCalledWith(TRANSPORT_ID, { reference: "FR 9514", depPlace: "" });
-      expect(transportFindUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: TRANSPORT_ID, forkId: null } }));
+      expect(transportFindUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: TRANSPORT_ID } }));
       expect(costFindMany).not.toHaveBeenCalled();
     });
 
@@ -551,7 +545,7 @@ describe("bookings write tools", () => {
   // Cost
   // -------------------------------------------------------------------------
 
-  it("add_cost calls createCost with tripId and a single input argument, no forkId", async () => {
+  it("add_cost calls createCost with tripId and a single input argument", async () => {
     createCost.mockResolvedValue({ success: true, cost: { id: "c1" } });
     const c = await connectTestClient();
     await c.callTool({
@@ -575,12 +569,12 @@ describe("bookings write tools", () => {
   });
 
   describe("update_cost (PATCH)", () => {
-    it("checks the Cost is real-plan, then forwards only the fields passed", async () => {
+    it("checks access to the Cost, then forwards only the fields passed", async () => {
       costFindUnique.mockResolvedValue(costRow());
       updateCost.mockResolvedValue({ success: true });
       const c = await connectTestClient();
       await c.callTool({ name: "update_cost", arguments: { costId: COST_ID, category: "Tours" } });
-      expect(requireRowAccessMock).toHaveBeenCalledWith("cost", COST_ID, { realPlanOnly: true });
+      expect(requireRowAccessMock).toHaveBeenCalledWith("cost", COST_ID);
       expect(updateCost).toHaveBeenCalledWith(COST_ID, { category: "Tours" });
     });
 
@@ -767,20 +761,26 @@ describe("bookings write tools", () => {
     const r = await c.callTool({ name: "update_cost", arguments: { costId: COST_ID, costMinor: 100 } });
     expect(r.isError).toBe(true);
   });
-  describe("real plan only: a Fork's row reads as not found", () => {
-    // A Fork-owned row exists, but only a query not scoped to forkId: null finds it.
-    const forkOnly = (row: Record<string, unknown>) => ({ where }: { where: { forkId?: unknown } }) =>
-      Promise.resolve(where.forkId === null ? null : row);
+  describe("a row on another Trip reads as not found", () => {
+    const OTHER_TRIP_ID = "trip-other";
+    const inOtherTrip = (row: Record<string, unknown>) => () => Promise.resolve({ ...row, tripId: OTHER_TRIP_ID });
 
-    it("delete_accommodation, delete_transport and delete_cost with a Fork's id are NOT_FOUND_TEXT and delete nothing", async () => {
-      accommodationFindUnique.mockImplementation(forkOnly(accommodationRow()));
-      transportFindUnique.mockImplementation(forkOnly(transportRow()));
-      costFindUnique.mockImplementation(forkOnly(costRow()));
+    beforeEach(() => {
+      requireTripAccess.mockImplementation(async (tripId: string) => {
+        if (tripId === OTHER_TRIP_ID) throw notFoundErr();
+        return { user: { id: "u1" }, membership: {} };
+      });
+    });
+
+    it("delete_accommodation, delete_transport and delete_cost with another Trip's id are NOT_FOUND_TEXT and delete nothing", async () => {
+      accommodationFindUnique.mockImplementation(inOtherTrip(accommodationRow()));
+      transportFindUnique.mockImplementation(inOtherTrip(transportRow()));
+      costFindUnique.mockImplementation(inOtherTrip(costRow()));
       const c = await connectTestClient();
       for (const [name, args] of [
-        ["delete_accommodation", { accommodationId: "fork-acc" }],
-        ["delete_transport", { transportId: "fork-transport" }],
-        ["delete_cost", { costId: "fork-cost" }],
+        ["delete_accommodation", { accommodationId: "other-trip-acc" }],
+        ["delete_transport", { transportId: "other-trip-transport" }],
+        ["delete_cost", { costId: "other-trip-cost" }],
       ] as const) {
         const r = await c.callTool({ name, arguments: args });
         expect(r.isError).toBe(true);
@@ -792,15 +792,15 @@ describe("bookings write tools", () => {
     });
 
     const stopCases: [string, Record<string, unknown>, () => unknown][] = [
-      ["add_accommodation", { stopId: "fork-stop", name: "H", checkIn: "2026-05-01", checkOut: "2026-05-04" }, () => createAccommodation],
-      ["update_accommodation", { accommodationId: ACCOMMODATION_ID, stopId: "fork-stop" }, () => updateAccommodation],
-      ["add_transport", { tripId: TRIP_ID, mode: "FLIGHT", fromStopId: "fork-stop", depAt: "2026-05-01T08:00", arrAt: "2026-05-01T10:00" }, () => createTransport],
-      ["add_transport", { tripId: TRIP_ID, mode: "FLIGHT", toStopId: "fork-stop", depAt: "2026-05-01T08:00", arrAt: "2026-05-01T10:00" }, () => createTransport],
-      ["update_transport", { transportId: TRANSPORT_ID, toStopId: "fork-stop" }, () => updateTransport],
+      ["add_accommodation", { stopId: "other-trip-stop", name: "H", checkIn: "2026-05-01", checkOut: "2026-05-04" }, () => createAccommodation],
+      ["update_accommodation", { accommodationId: ACCOMMODATION_ID, stopId: "other-trip-stop" }, () => updateAccommodation],
+      ["add_transport", { tripId: TRIP_ID, mode: "FLIGHT", fromStopId: "other-trip-stop", depAt: "2026-05-01T08:00", arrAt: "2026-05-01T10:00" }, () => createTransport],
+      ["add_transport", { tripId: TRIP_ID, mode: "FLIGHT", toStopId: "other-trip-stop", depAt: "2026-05-01T08:00", arrAt: "2026-05-01T10:00" }, () => createTransport],
+      ["update_transport", { transportId: TRANSPORT_ID, toStopId: "other-trip-stop" }, () => updateTransport],
     ];
     for (const [tool, args, action] of stopCases) {
-      it(`${tool} with a Fork's stop id (${Object.keys(args).find((k) => args[k] === "fork-stop")}) is NOT_FOUND_TEXT and calls no action`, async () => {
-        stopFindUnique.mockImplementation(forkOnly({ tripId: TRIP_ID }));
+      it(`${tool} with another Trip's stop id (${Object.keys(args).find((k) => args[k] === "other-trip-stop")}) is NOT_FOUND_TEXT and calls no action`, async () => {
+        stopFindUnique.mockImplementation(inOtherTrip({ tripId: TRIP_ID }));
         const c = await connectTestClient();
         const r = await c.callTool({ name: tool, arguments: args });
         expect(r.isError).toBe(true);
@@ -818,38 +818,38 @@ describe("bookings write tools", () => {
     });
 
     // add_cost/update_cost: ownerId names a Transport/Accommodation/Item, so
-    // a Fork's id on the same trip must be rejected too (the gap this fixes
-    // — verifyOwnerEntity in server/actions/costs.ts only checks tripId).
+    // an id on another Trip must be rejected too (verifyOwnerEntity in
+    // server/actions/costs.ts only checks tripId).
     const ownerCases: [string, string][] = [
-      ["TRANSPORT", "fork-transport"],
-      ["ACCOMMODATION", "fork-acc"],
-      ["ITEM", "fork-item"],
+      ["TRANSPORT", "other-trip-transport"],
+      ["ACCOMMODATION", "other-trip-acc"],
+      ["ITEM", "other-trip-item"],
     ];
 
-    for (const [ownerType, forkId] of ownerCases) {
-      it(`add_cost with a Fork's ${ownerType} ownerId is NOT_FOUND_TEXT and calls no action`, async () => {
-        transportFindUnique.mockImplementation(forkOnly(transportRow()));
-        accommodationFindUnique.mockImplementation(forkOnly(accommodationRow()));
-        itemFindUnique.mockImplementation(forkOnly({ tripId: TRIP_ID }));
+    for (const [ownerType, otherTripId] of ownerCases) {
+      it(`add_cost with another Trip's ${ownerType} ownerId is NOT_FOUND_TEXT and calls no action`, async () => {
+        transportFindUnique.mockImplementation(inOtherTrip(transportRow()));
+        accommodationFindUnique.mockImplementation(inOtherTrip(accommodationRow()));
+        itemFindUnique.mockImplementation(inOtherTrip({ tripId: TRIP_ID }));
         const c = await connectTestClient();
         const r = await c.callTool({
           name: "add_cost",
-          arguments: { tripId: TRIP_ID, costMinor: 500, currency: "USD", ownerType, ownerId: forkId },
+          arguments: { tripId: TRIP_ID, costMinor: 500, currency: "USD", ownerType, ownerId: otherTripId },
         });
         expect(r.isError).toBe(true);
         expect((r.content as { text: string }[])[0].text).toBe(NOT_FOUND_TEXT);
         expect(createCost).not.toHaveBeenCalled();
       });
 
-      it(`update_cost with a Fork's ${ownerType} ownerId is NOT_FOUND_TEXT and calls no action`, async () => {
+      it(`update_cost with another Trip's ${ownerType} ownerId is NOT_FOUND_TEXT and calls no action`, async () => {
         costFindUnique.mockResolvedValue(costRow());
-        transportFindUnique.mockImplementation(forkOnly(transportRow()));
-        accommodationFindUnique.mockImplementation(forkOnly(accommodationRow()));
-        itemFindUnique.mockImplementation(forkOnly({ tripId: TRIP_ID }));
+        transportFindUnique.mockImplementation(inOtherTrip(transportRow()));
+        accommodationFindUnique.mockImplementation(inOtherTrip(accommodationRow()));
+        itemFindUnique.mockImplementation(inOtherTrip({ tripId: TRIP_ID }));
         const c = await connectTestClient();
         const r = await c.callTool({
           name: "update_cost",
-          arguments: { costId: COST_ID, ownerType, ownerId: forkId },
+          arguments: { costId: COST_ID, ownerType, ownerId: otherTripId },
         });
         expect(r.isError).toBe(true);
         expect((r.content as { text: string }[])[0].text).toBe(NOT_FOUND_TEXT);
@@ -857,7 +857,7 @@ describe("bookings write tools", () => {
       });
     }
 
-    it("add_cost with a real-plan owner still works (TRANSPORT)", async () => {
+    it("add_cost with a TRANSPORT owner still works", async () => {
       createCost.mockResolvedValue({ success: true, cost: { id: "c1" } });
       transportFindUnique.mockResolvedValue({ tripId: TRIP_ID });
       const c = await connectTestClient();
@@ -869,7 +869,7 @@ describe("bookings write tools", () => {
       expect(createCost).toHaveBeenCalledTimes(1);
     });
 
-    it("update_cost with a real-plan owner still works (ACCOMMODATION)", async () => {
+    it("update_cost with an ACCOMMODATION owner still works", async () => {
       costFindUnique.mockResolvedValue(costRow());
       updateCost.mockResolvedValue({ success: true });
       accommodationFindUnique.mockResolvedValue({ tripId: TRIP_ID });
@@ -882,7 +882,7 @@ describe("bookings write tools", () => {
       expect(updateCost).toHaveBeenCalledTimes(1);
     });
 
-    it("add_cost with ownerType OTHER and no ownerId is unaffected (no real-plan check attempted)", async () => {
+    it("add_cost with ownerType OTHER and no ownerId is unaffected (no owner check attempted)", async () => {
       createCost.mockResolvedValue({ success: true, cost: { id: "c1" } });
       const c = await connectTestClient();
       const r = await c.callTool({

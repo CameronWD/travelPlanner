@@ -73,13 +73,11 @@ function rowsFrom({
 }): PlanRows {
   return planRows({
     trip: { ...tripRow, members: [], stops: [] } as unknown as PlanRows["trip"],
-    plan: null,
-    fork: null,
     visibility,
     stops: maskPlanStops(stops, visibility) as unknown as PlanRows["stops"],
     transports: [],
     accommodations: [],
-    items: mergePlanItems([], visibility, null) as unknown as PlanRows["items"],
+    items: mergePlanItems([], visibility) as unknown as PlanRows["items"],
     costs: [],
     exchangeRates: [],
     chapters: [],
@@ -210,7 +208,6 @@ describe("CalendarPage — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => 
       hiddenStopIds: ["s-secret"],
       placeholders: [
         placeholderItem({ id: "i-dinner", stopId: "s1", date: "2026-01-03", startTime: "19:30" }),
-        placeholderItem({ id: "i-fork", stopId: "s1", date: "2026-01-03", forkId: "fork-1" }),
       ],
     });
     return rowsFrom({
@@ -229,7 +226,7 @@ describe("CalendarPage — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => 
     expect(dayTitleFindManyMock).toHaveBeenCalledWith(expect.objectContaining({ where: { stopId: { in: ["s1"] } } }));
   });
 
-  it("a real-plan placeholder lands on its day titled Surprise", async () => {
+  it("a placeholder lands on its day titled Surprise", async () => {
     readPlanMock.mockResolvedValue(surprisedRows());
     await renderPage();
     const days = calendarViewsCapture.props!.days as Array<{ dateISO: string; timedItems: Array<{ item: Record<string, unknown> }> }>;

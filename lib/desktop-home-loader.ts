@@ -10,16 +10,14 @@
  *
  * Deliberately NO auth import: every caller is a page that has already run
  * `requireTripAccess` (the projection is computed from the rows read here,
- * spec 2026-10-06 §C). Policy (not a BND-2 spelling exemption): Home is a
- * dated view and always reads the real plan, ignoring `?plan=` — never wire
- * a variable plan in here.
+ * spec 2026-10-06 §C).
  *
  * Surprise (ADR 0051): `viewerId` is the Traveller reading Home. The
  * visibility loader runs before the wave and its fragments go into the Item
  * and Accommodation reads, so nothing inside a Surprise hidden from the
  * viewer leaves the database. Costs are read whole: money stays in the totals
  * (CONTEXT.md Surprise), and only the lines (upcoming payments) drop the
- * Costs owned by hidden Items and Accommodation. Their hidden real-plan Items
+ * Costs owned by hidden Items and Accommodation. Their hidden Items
  * join as placeholders, so the slot still counts. Flags skip the hidden Stops. The planner's own Surprises
  * whose day has come become the reveal nudge (CONTEXT.md Surprise).
  */
@@ -28,7 +26,6 @@ import { packingMineOrSharedWhere } from "@/lib/packing-access";
 import { db } from "@/lib/db";
 import { tripSlugFor } from "@/lib/trip-slug-read";
 import { tripPath } from "@/lib/trip-path";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import type { TripPhase } from "@/lib/trip-phase";
 import type { FlagTransport, FlagAccommodation, FlagItem } from "@/lib/flags";
 import { withOpeningHours } from "@/lib/opening-hours-stored";
@@ -136,7 +133,7 @@ interface HomeChapter {
 export interface HomePlanningData {
   /** Dated Stops, canonical plan order (ADR 0038). */
   datedStops: HomeDatedStop[];
-  /** Every real-plan Stop (dated + rough), canonical plan order. */
+  /** Every Stop (dated + rough), canonical plan order. */
   planStops: HomePlanStop[];
   datedChapters: HomeChapter[];
   /** Rough (date-less) Chapters — 0 when Chapters are off, and while Travelling (not read). */
@@ -146,7 +143,7 @@ export interface HomePlanningData {
   upcomingPayments: UpcomingPayment[];
   /** Every Flag and nudge, ranked; lib/home-next-steps.ts builds Home's list from them. */
   steps: NextStep[];
-  /** CONTEXT.md "Booking state": everything still To book, soonest book-by first (lib/still-to-book.ts). Real plan; nothing hidden by a Surprise. */
+  /** CONTEXT.md "Booking state": everything still To book, soonest book-by first (lib/still-to-book.ts). Nothing hidden by a Surprise. */
   stillToBook: StillToBookRow[];
   confirmations: BookingConfirmationToAdd[];
 }
@@ -165,7 +162,7 @@ async function load(
   // as "nothing to nudge".
   const nudgesShown = phase !== "travelling";
 
-  // One wave (spec 2026-10-06 §C): every real-plan Stop in ONE read — the
+  // One wave (spec 2026-10-06 §C): every Stop in ONE read — the
   // dated list, the rough count and plan order all come from it — and the
   // projection below reuses these rows instead of reading them again.
   const [
@@ -184,7 +181,7 @@ async function load(
     hopModes,
   ] = await Promise.all([
     db.stop.findMany({
-      where: { tripId, ...REAL_PLAN },
+      where: { tripId },
       orderBy: { sortOrder: "asc" },
       select: {
         id: true, name: true, country: true, countryCode: true, lat: true, lng: true, timezone: true,
@@ -192,7 +189,7 @@ async function load(
       },
     }),
     db.transport.findMany({
-      where: { tripId, ...REAL_PLAN },
+      where: { tripId },
       orderBy: { sortOrder: "asc" },
       select: {
         id: true,
@@ -221,11 +218,11 @@ async function load(
       },
     }),
     db.accommodation.findMany({
-      where: { tripId, ...REAL_PLAN, ...v.where.accommodation },
+      where: { tripId, ...v.where.accommodation },
       select: { id: true, stopId: true, name: true, checkIn: true, checkOut: true, bookingState: true, bookBy: true, nothingToAttach: true },
     }),
     db.item.findMany({
-      where: { tripId, ...REAL_PLAN, ...v.where.item },
+      where: { tripId, ...v.where.item },
       orderBy: [...ITEM_HOP_ORDER],
       select: {
         id: true,
@@ -253,7 +250,7 @@ async function load(
       },
     }),
     db.cost.findMany({
-      where: { tripId, ...REAL_PLAN },
+      where: { tripId },
       orderBy: { createdAt: "asc" },
       select: COST_SELECT,
     }),
@@ -262,13 +259,13 @@ async function load(
     // chapter queries entirely rather than fetch-then-discard.
     trip.chaptersEnabled
       ? db.chapter.findMany({
-          where: { tripId, ...REAL_PLAN, startDate: { not: null } },
+          where: { tripId, startDate: { not: null } },
           orderBy: { startDate: "asc" },
           select: { id: true, name: true, colour: true, startDate: true, endDate: true },
         })
       : Promise.resolve([]),
     trip.chaptersEnabled && nudgesShown
-      ? db.chapter.count({ where: { tripId, ...REAL_PLAN, startDate: null } })
+      ? db.chapter.count({ where: { tripId, startDate: null } })
       : Promise.resolve(0),
     nudgesShown ? db.checklistItem.count({ where: { tripId, ...packingMineOrSharedWhere(viewerId) } }) : Promise.resolve(1),
     nudgesShown ? db.checklistItem.count({ where: { tripId, kind: "PRETRIP" } }) : Promise.resolve(1),
@@ -285,12 +282,12 @@ async function load(
     visibility: v,
   });
   const base = tripPath(slug);
-  // A hidden real-plan Item still holds its slot: a placeholder titled
+  // A hidden Item still holds its slot: a placeholder titled
   // "Surprise", with its date and times only.
   const items = [
     ...itemRows.map(withOpeningHours),
     ...v.placeholderItems
-      .filter((p) => p.forkId === null && p.date !== null)
+      .filter((p) => p.date !== null)
       .map((p) => ({
         id: p.id, title: p.title, stopId: p.stopId, category: p.category, date: p.date,
         startTime: p.startTime, endTime: p.endTime, sortOrder: p.sortOrder, lat: p.lat, lng: p.lng,

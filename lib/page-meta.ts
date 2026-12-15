@@ -10,7 +10,3 @@ export function activityMeta(n: number, cap = 100): string {
   if (n >= cap) return `Last ${cap} changes`;
   return n === 1 ? "1 change" : `${n} changes`;
 }
-
-export function comparePlansMeta(n: number): string | null {
-  return n < 2 ? null : `${n} plans`;
-}

@@ -26,7 +26,6 @@ export interface StopActionFlags {
   moveInFlight: boolean;
   isOwner: boolean;
   chaptersEnabled: boolean;
-  canRemind: boolean;
   notesCount: number | null;
   filesCount: number | null;
   /** The Stop's live Surprise as this viewer sees it (CONTEXT.md **Surprise**), or null. */
@@ -77,7 +76,7 @@ export function buildStopActions(
   h: StopActionHandlers,
 ): CardActionItem[][] {
   const rough = !stop.arriveDate || !stop.departDate;
-  const { isFirst, isLast, isPending, moveInFlight, isOwner, chaptersEnabled, canRemind, notesCount, filesCount, surprise, loneOnDatedTrip } = flags;
+  const { isFirst, isLast, isPending, moveInFlight, isOwner, chaptersEnabled, notesCount, filesCount, surprise, loneOnDatedTrip } = flags;
   // A surprised Traveller can look at the outside but not touch it: no menu at all.
   if (surprise?.youAreSurprised) return [];
 
@@ -163,15 +162,13 @@ export function buildStopActions(
       });
     }
   }
-  if (canRemind) {
-    group2.push({
-      key: "add-reminder",
-      label: "Add a reminder",
-      icon: icon(Bell),
-      onSelect: h.onAddReminder,
-      disabled: isPending,
-    });
-  }
+  group2.push({
+    key: "add-reminder",
+    label: "Add a reminder",
+    icon: icon(Bell),
+    onSelect: h.onAddReminder,
+    disabled: isPending,
+  });
   if (notesCount !== null) {
     group2.push({
       key: "notes",

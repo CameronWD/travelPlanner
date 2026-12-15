@@ -101,7 +101,7 @@ describe("aiSuggestActivities", () => {
 
     expect(loadSurpriseVisibilityMock).toHaveBeenCalledWith("trip-1", "user-1");
     expect(itemFindManyMock).toHaveBeenCalledWith({
-      where: { tripId: "trip-1", stopId: "stop-1", forkId: null, ...MARKER_WHERE.item },
+      where: { tripId: "trip-1", stopId: "stop-1", ...MARKER_WHERE.item },
       select: { title: true },
     });
   });
@@ -173,7 +173,7 @@ describe("aiSuggestActivities", () => {
     });
   });
 
-  it("scopes existing-item dedup read to real plan (forkId: null)", async () => {
+  it("scopes existing-item dedup read to the stop on this trip", async () => {
     stopFindUniqueMock.mockResolvedValue({
       id: "stop-1",
       name: "Paris",
@@ -187,7 +187,7 @@ describe("aiSuggestActivities", () => {
 
     expect(itemFindManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tripId: "trip-1", stopId: "stop-1", forkId: null }),
+        where: expect.objectContaining({ tripId: "trip-1", stopId: "stop-1" }),
       }),
     );
   });

@@ -8,10 +8,8 @@ import { readPlan } from "@/lib/plan-reads";
 const OWNER = "it-plan-owner";
 const MEMBER = "it-plan-member";
 const TRIP_ID = "it-plan-trip";
-const FORK_ID = "it-plan-fork";
 const STOP_A = "it-plan-porto";
 const STOP_B = "it-plan-secret";
-const FORK_STOP = "it-plan-fork-seville";
 const LEG_ID = "it-plan-leg";
 const STAY_ID = "it-plan-stay";
 const TOUR_ID = "it-plan-tour";
@@ -23,15 +21,14 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readPlan (real Postgres)", () 
   });
 
   beforeEach(async () => {
-    await db.trip.deleteMany({ where: { id: TRIP_ID } }); // cascades members, forks, stops
+    await db.trip.deleteMany({ where: { id: TRIP_ID } }); // cascades members, stops
     await db.trip.create({
       data: {
-        id: TRIP_ID, name: "IT Plan", homeCurrency: "AUD", createdById: OWNER, forksEnabled: true,
+        id: TRIP_ID, name: "IT Plan", homeCurrency: "AUD", createdById: OWNER,
         startDate: "2027-06-01", endDate: "2027-06-07",
         members: { create: [{ userId: OWNER, role: "owner" }, { userId: MEMBER, role: "member" }] },
       },
     });
-    await db.fork.create({ data: { id: FORK_ID, tripId: TRIP_ID, name: "IT Plan B", createdById: OWNER } });
     await db.stop.createMany({
       data: [
         {
@@ -43,10 +40,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readPlan (real Postgres)", () 
           id: STOP_B, tripId: TRIP_ID, name: "IT Secret", timezone: "Europe/Lisbon",
           arriveDate: "2027-06-04", departDate: "2027-06-07", nights: 3, sortOrder: 1, notes: "the secret",
           surprisePlannerId: OWNER, surpriseForIds: JSON.stringify([MEMBER]),
-        },
-        {
-          id: FORK_STOP, tripId: TRIP_ID, forkId: FORK_ID, name: "IT Seville", timezone: "Europe/Madrid",
-          arriveDate: "2027-06-01", departDate: "2027-06-07", nights: 6, sortOrder: 0,
         },
       ],
     });
@@ -75,10 +68,8 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readPlan (real Postgres)", () 
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
   });
 
-  it("the real plan, as the surprised member: the Surprise Stop's notes masked, the Fork's Stop excluded", async () => {
-    const rows = await readPlan(TRIP_ID, MEMBER, null);
-    expect(rows.plan).toBeNull();
-    expect(rows.fork).toBeNull();
+  it("the Plan, as the surprised member: the Surprise Stop's notes masked", async () => {
+    const rows = await readPlan(TRIP_ID, MEMBER);
     expect(rows.stops.map((s) => s.id)).toEqual([STOP_A, STOP_B]);
     const secret = rows.stops.find((s) => s.id === STOP_B)!;
     expect(secret.notes).toBeNull();
@@ -88,19 +79,12 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readPlan (real Postgres)", () 
   });
 
   it("the planner sees the Surprise Stop's notes", async () => {
-    const rows = await readPlan(TRIP_ID, OWNER, null);
+    const rows = await readPlan(TRIP_ID, OWNER);
     expect(rows.stops.find((s) => s.id === STOP_B)!.notes).toBe("the secret");
   });
 
-  it("a Fork reads that Fork's Stop only", async () => {
-    const rows = await readPlan(TRIP_ID, OWNER, FORK_ID);
-    expect(rows.plan).toBe(FORK_ID);
-    expect(rows.fork).toEqual({ id: FORK_ID, name: "IT Plan B" });
-    expect(rows.stops.map((s) => s.id)).toEqual([FORK_STOP]);
-  });
-
   it("carries Booking state on Transport, Accommodation and Items (spec R2)", async () => {
-    const plan = await readPlan(TRIP_ID, OWNER, null);
+    const plan = await readPlan(TRIP_ID, OWNER);
     expect(plan.transports.find((t) => t.id === LEG_ID)).toMatchObject({ bookingState: "TO_BOOK", bookingStateSet: false, bookBy: "2027-05-01" });
     expect(plan.accommodations.find((a) => a.id === STAY_ID)).toMatchObject({ bookingState: "TO_BOOK", bookBy: null });
     expect(plan.items.find((i) => i.id === TOUR_ID)).toMatchObject({ bookingState: "BOOKED" });
@@ -108,7 +92,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readPlan (real Postgres)", () 
 
   it("an Item's Slot time comes back in readPlan's items (R3)", async () => {
     await db.item.create({ data: { id: "it-plan-slot", tripId: TRIP_ID, stopId: STOP_A, title: "IT Lodge tour", category: "ACTIVITY", date: "2027-06-02", startTime: "11:45", slotTime: "12:00", arriveByMinutes: 15, refundable: false, sortOrder: 0 } });
-    const rows = await readPlan(TRIP_ID, OWNER, null);
+    const rows = await readPlan(TRIP_ID, OWNER);
     expect(rows.items.find((i) => i.id === "it-plan-slot")).toMatchObject({ slotTime: "12:00", arriveByMinutes: 15, refundable: false });
   });
 
@@ -118,7 +102,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readPlan (real Postgres)", () 
     await db.item.create({
       data: { id: "it-plan-lello", tripId: TRIP_ID, stopId: STOP_A, title: "IT Lello", category: "SIGHTSEEING", date: "2027-06-02", sortOrder: 0, openingHours: JSON.stringify(hours) },
     });
-    const rows = await readPlan(TRIP_ID, OWNER, null);
+    const rows = await readPlan(TRIP_ID, OWNER);
     expect(rows.items.find((i) => i.id === "it-plan-lello")!.openingHours).toEqual(hours);
   });
 
@@ -134,8 +118,8 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readPlan (real Postgres)", () 
         surprisePlannerId: OWNER, surpriseForIds: JSON.stringify([MEMBER]),
       },
     });
-    expect((await readPlan(TRIP_ID, OWNER, null)).items.find((i) => i.id === "it-plan-cafe")!.tryList).toEqual(list);
-    const memberPlan = await readPlan(TRIP_ID, MEMBER, null);
+    expect((await readPlan(TRIP_ID, OWNER)).items.find((i) => i.id === "it-plan-cafe")!.tryList).toEqual(list);
+    const memberPlan = await readPlan(TRIP_ID, MEMBER);
     const surprised = memberPlan.items.find((i) => i.id === "it-plan-surprise-tl")!;
     expect(surprised.tryList).toBeNull();
     // Nowhere in the member's whole payload: not on the placeholder, not anywhere else.
@@ -153,12 +137,12 @@ describe.skipIf(process.env.INTEGRATION !== "1")("readPlan (real Postgres)", () 
         surprisePlannerId: OWNER, surpriseForIds: JSON.stringify([MEMBER]),
       },
     });
-    const surprised = (await readPlan(TRIP_ID, MEMBER, null)).items.find((i) => i.id === "it-plan-surprise")!;
+    const surprised = (await readPlan(TRIP_ID, MEMBER)).items.find((i) => i.id === "it-plan-surprise")!;
     expect(surprised.surprise?.youAreSurprised).toBe(true);
     expect(surprised).toMatchObject({ slotTime: null, arriveByMinutes: null, refundable: null, openingHours: null, bookingState: "NONE" });
     expect(surprised.bookBy ?? null).toBeNull();
     // The planner still reads every fact.
-    const planner = (await readPlan(TRIP_ID, OWNER, null)).items.find((i) => i.id === "it-plan-surprise")!;
+    const planner = (await readPlan(TRIP_ID, OWNER)).items.find((i) => i.id === "it-plan-surprise")!;
     expect(planner).toMatchObject({ slotTime: "20:00", arriveByMinutes: 15, refundable: false, openingHours: hours, bookBy: "2027-05-20" });
   });
 });

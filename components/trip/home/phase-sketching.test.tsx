@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // phase-sketching.tsx is a lightweight async server component that reads its
 // plan rows through lib/sketch-reads (card 3.N); the query-shape assertions
-// (fork-scoping, ordering, the Task-13 chapter skip) live in
+// (ordering, the Task-13 chapter skip) live in
 // lib/sketch-reads.test.ts now. This file only asserts the component calls
 // the reader with the right arguments and renders what it returns.
 

@@ -13,7 +13,6 @@ import { ProposalPreview } from "./proposal-card";
 
 interface ProposalEditorProps {
   tripId: string;
-  forkId: string | null;
   context: ImportContext;
   /** The live version: every draft comes back through `onDraft` and in here again. */
   proposal: Proposal;
@@ -28,7 +27,7 @@ interface ProposalEditorProps {
 }
 
 /** Opens the matching existing form dialog in Proposal mode (spec 2026-10-14 "Edit"). */
-export function ProposalEditor({ tripId, forkId, context, proposal, original, stopProposals, stops, onDraft, onConfirm, onClose }: ProposalEditorProps) {
+export function ProposalEditor({ tripId, context, proposal, original, stopProposals, stops, onDraft, onConfirm, onClose }: ProposalEditorProps) {
   const onOpenChange = (open: boolean) => {
     if (!open) onClose();
   };
@@ -56,7 +55,6 @@ export function ProposalEditor({ tripId, forkId, context, proposal, original, st
           onOpenChange={onOpenChange}
           tripId={tripId}
           stops={stopOptions}
-          forkId={forkId}
           homeCurrency={context.homeCurrency}
           homeBaseName={context.homeName}
           homeTimezone={context.homeTimezone}
@@ -77,7 +75,6 @@ export function ProposalEditor({ tripId, forkId, context, proposal, original, st
           tripId={tripId}
           stopId={proposal.input.stopId}
           stopDateRange={stayRange(proposal.input, stops)}
-          forkId={forkId}
           homeCurrency={context.homeCurrency}
           initialValues={proposal.input}
           preview={preview}
@@ -94,7 +91,6 @@ export function ProposalEditor({ tripId, forkId, context, proposal, original, st
           onOpenChange={onOpenChange}
           tripId={tripId}
           stops={stopOptions}
-          forkId={forkId}
           homeCurrency={context.homeCurrency}
           defaultUnscheduled={!proposal.input.date}
           initialValues={proposal.input}
@@ -112,7 +108,6 @@ export function ProposalEditor({ tripId, forkId, context, proposal, original, st
           open
           onOpenChange={onOpenChange}
           tripId={tripId}
-          forkId={forkId}
           initialValues={proposal.input}
           onDraftChange={(input) => onDraft(edit(input))}
           onSubmitOverride={async (input) => toActionResult(await onConfirm(edit(input)))}

@@ -48,9 +48,9 @@ import { updateAccommodation } from "@/server/actions/accommodation";
 import { addChecklistItem, deleteChecklistItem, setBuyState } from "@/server/actions/checklists";
 import { packingMineOrSharedWhere } from "@/lib/packing-access";
 
-type FixRowWithPlan = FixRow & { tripId: string; forkId: string | null };
+type FixRowWithPlan = FixRow & { tripId: string };
 
-const BOOKING_COLUMNS = { tripId: true, forkId: true, bookingState: true, bookingStateSet: true, bookBy: true } as const;
+const BOOKING_COLUMNS = { tripId: true, bookingState: true, bookingStateSet: true, bookBy: true } as const;
 
 /** The columns a fix touches, read fresh. */
 async function loadFixRow(target: FixTarget): Promise<FixRowWithPlan | null> {
@@ -69,18 +69,18 @@ async function loadFixRow(target: FixTarget): Promise<FixRowWithPlan | null> {
 
 /**
  * The fix's row, if the clicking Traveller may still change it: it exists,
- * on this Trip's real plan, outside any Surprise hidden from them
+ * on this Trip, outside any Surprise hidden from them
  * (requireRowAccess, the actions' own guard). Null otherwise, never a throw.
  */
 async function reachableRow(target: FixTarget, tripId: string): Promise<FixRowWithPlan | null> {
   try {
-    await requireRowAccess(target.kind, target.id, { realPlanOnly: true });
+    await requireRowAccess(target.kind, target.id);
   } catch (err) {
     if (isNextControlFlow(err)) return null;
     throw err;
   }
   const row = await loadFixRow(target);
-  return row && row.tripId === tripId && row.forkId === null ? row : null;
+  return row && row.tripId === tripId ? row : null;
 }
 
 /** An action's own notFound() (its guard) is a clean "gone" failure, not a 404 page. */

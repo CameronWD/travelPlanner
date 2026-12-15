@@ -189,15 +189,13 @@ function rowsFrom({
 }): PlanRows {
   return planRows({
     trip: { ...tripRow, members: [], stops: [] } as unknown as PlanRows["trip"],
-    plan: null,
-    fork: null,
     visibility,
     stops: stops.map((s) => ({ ...s, surprise: visibility.views.stops.get(s.id) ?? null })) as unknown as PlanRows["stops"],
     transports: transports as unknown as PlanRows["transports"],
     accommodations: accommodations as unknown as PlanRows["accommodations"],
     items: [
       ...items.map((i) => ({ ...i, surprise: visibility.views.items.get(i.id) ?? null })),
-      ...visibility.placeholderItems.filter((p) => p.forkId === null),
+      ...visibility.placeholderItems,
     ] as unknown as PlanRows["items"],
     costs: costs as unknown as PlanRows["costs"],
     exchangeRates,
@@ -496,7 +494,6 @@ describe("SummaryPage — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
           hiddenStopIds: ["s1"],
           placeholders: [
             placeholderItem({ id: "i-dinner", stopId: "s1", date: "2026-01-03", startTime: "19:30" }),
-            placeholderItem({ id: "i-fork", stopId: "s1", date: "2026-01-03", forkId: "fork-1" }),
           ],
         }),
       }),
@@ -505,7 +502,7 @@ describe("SummaryPage — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
     render(await renderSummary());
 
     const input = vi.mocked(buildBudget).mock.calls[0][0] as unknown as { surpriseOwnerIds: string[] };
-    expect(input.surpriseOwnerIds).toEqual(["i-dinner", "i-fork"]);
+    expect(input.surpriseOwnerIds).toEqual(["i-dinner"]);
   });
 
   it("a hidden Accommodation's row still reaches buildBudget (via rows.budgetAccommodations) so byStop/byDay can place its cost correctly, and its name never renders", async () => {

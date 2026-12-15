@@ -64,7 +64,7 @@ describe("loadTripsPage", () => {
     m.findMany.mockResolvedValue([]);
     await loadTripsPage("u", TODAY);
     expect(m.findMany.mock.calls[0][0].select.trip.select.transports).toEqual({
-      where: { forkId: null }, orderBy: { sortOrder: "asc" }, select: { fromStopId: true, toStopId: true, depAt: true, arrAt: true },
+      orderBy: { sortOrder: "asc" }, select: { fromStopId: true, toStopId: true, depAt: true, arrAt: true },
     });
   });
 

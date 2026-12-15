@@ -26,7 +26,6 @@ export function BreakdownCard({
   rows,
   segments,
   homeCurrency,
-  showPaid,
   className,
   style,
 }: {
@@ -35,7 +34,6 @@ export function BreakdownCard({
   rows: BreakdownRow[];
   segments: BarSegment[];
   homeCurrency: string;
-  showPaid: boolean;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -97,7 +95,7 @@ export function BreakdownCard({
                 </span>
 
                 <span className="hidden text-right text-meta font-semibold tabular-nums text-teal-text md:block">
-                  {showPaid && r.paidMinor > 0 ? `${formatMoneyWhole(r.paidMinor, homeCurrency)} paid` : ""}
+                  {r.paidMinor > 0 ? `${formatMoneyWhole(r.paidMinor, homeCurrency)} paid` : ""}
                 </span>
 
                 <span className="text-right text-body font-extrabold tabular-nums">{formatMoneyWhole(r.costMinor, homeCurrency)}</span>

@@ -65,8 +65,8 @@ const ITEM_ID = "item-1";
 
 afterEach(() => vi.clearAllMocks());
 
-function arrangeTrip(forkId: string | null = null) {
-  itemFindUniqueMock.mockResolvedValue({ id: ITEM_ID, tripId: TRIP_ID, forkId });
+function arrangeTrip() {
+  itemFindUniqueMock.mockResolvedValue({ id: ITEM_ID, tripId: TRIP_ID });
   tripFindUniqueMock.mockResolvedValue({ startDate: "2026-07-01", endDate: "2026-07-31" });
   stopFindManyMock.mockResolvedValue([
     { id: "stop-paris", arriveDate: "2026-07-01", departDate: "2026-07-10", sortOrder: 0 },
@@ -117,7 +117,7 @@ describe("rescheduleItem", () => {
 
   it("keeps the current owning Stop on a Changeover day it still covers (ADR 0049 rule 4)", async () => {
     arrangeTrip();
-    itemFindUniqueMock.mockResolvedValue({ id: ITEM_ID, tripId: TRIP_ID, forkId: null, stopId: "stop-paris" });
+    itemFindUniqueMock.mockResolvedValue({ id: ITEM_ID, tripId: TRIP_ID, stopId: "stop-paris" });
     stopFindManyMock.mockResolvedValue([
       { id: "stop-paris", arriveDate: "2026-07-01", departDate: "2026-07-10", sortOrder: 0 },
       { id: "stop-rome", arriveDate: "2026-07-10", departDate: "2026-07-20", sortOrder: 1 },
@@ -144,23 +144,12 @@ describe("rescheduleItem", () => {
     expect(itemUpdateMock).not.toHaveBeenCalled();
   });
 
-  it("scopes stop lookup to real plan (forkId: null) when item is in real plan", async () => {
-    arrangeTrip(null); // real-plan item
+  it("scopes stop lookup to the item's trip", async () => {
+    arrangeTrip();
     await rescheduleItem(ITEM_ID, "2026-07-15");
     expect(stopFindManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tripId: TRIP_ID, forkId: null }),
-      }),
-    );
-  });
-
-  it("scopes stop lookup to fork when item belongs to a fork", async () => {
-    const FORK_ID = "fork-abc";
-    arrangeTrip(FORK_ID);
-    await rescheduleItem(ITEM_ID, "2026-07-15");
-    expect(stopFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ tripId: TRIP_ID, forkId: FORK_ID }),
+        where: expect.objectContaining({ tripId: TRIP_ID }),
       }),
     );
   });

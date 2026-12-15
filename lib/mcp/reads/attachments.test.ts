@@ -85,7 +85,7 @@ describe("loadTripAttachments / loadAttachmentIndexForMcp", () => {
         targetId: "item-1",
       }),
     ]);
-    itemFindMany.mockResolvedValue([{ id: "item-1", title: "Neuschwanstein tour", stopId: "stop-1", date: "2026-12-18", forkId: null }]);
+    itemFindMany.mockResolvedValue([{ id: "item-1", title: "Neuschwanstein tour", stopId: "stop-1", date: "2026-12-18" }]);
     stopFindMany.mockResolvedValue([{ id: "stop-1", name: "Füssen" }]);
 
     const { attachments } = await loadTripAttachments(TRIP_ID);
@@ -106,15 +106,6 @@ describe("loadTripAttachments / loadAttachmentIndexForMcp", () => {
     attachmentFindMany.mockResolvedValue([row({ title: null, filename: "boarding-pass.pdf" })]);
     const { attachments } = await loadTripAttachments(TRIP_ID);
     expect(attachments[0]!.title).toBe("boarding-pass.pdf");
-  });
-
-  it("excludes files whose owner is on a What-if plan", async () => {
-    attachmentFindMany.mockResolvedValue([row({ id: "att-fork", targetType: "STOP", targetId: "stop-fork" })]);
-    stopFindMany.mockResolvedValue([{ id: "stop-fork", name: "Forked Stop", forkId: "fork-1" }]);
-
-    const { attachments, byOwner } = await loadTripAttachments(TRIP_ID);
-    expect(attachments).toEqual([]);
-    expect(byOwner.size).toBe(0);
   });
 
   it("keeps a file whose owner was deleted, named (removed)", async () => {

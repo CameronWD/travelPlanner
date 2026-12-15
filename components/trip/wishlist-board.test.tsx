@@ -1,6 +1,6 @@
 /**
- * Tests for WishlistBoard — Schedule button, List/Map toggle, fork threading,
- * placed-idea markers, edit-dialog cost forwarding, and the Globe suggestions
+ * Tests for WishlistBoard — Schedule button, List/Map toggle,
+ * edit-dialog cost forwarding, and the Globe suggestions
  * strip. The Unschedule affordance was removed from this component (Task 7):
  * it now lives on the day-view Timeline row instead, so this file also
  * verifies WishlistBoard never renders it.
@@ -50,23 +50,17 @@ vi.mock("@/server/actions/costs", () => ({
 // Task 7: ItemCard no longer takes an onUnschedule prop at all — the real
 // Unschedule control now lives on the day-view Timeline row instead, so this
 // stub deliberately has nothing left to surface for it.
-// Task 11 (phase 3): the "in this plan" marker moved INSIDE the card (the
-// kit's "in plan ✓" card), so the board now hands ItemCard `placed` and the
-// kit's decorative `tone`; the stub renders both so the board's wiring stays
-// pinned here and ItemCard's rendering of them is pinned in item-card.test.
 vi.mock("./item-card", () => ({
-  ItemCard: ({ item, onSchedule, onEdit, onDelete, placed, tone }: {
+  ItemCard: ({ item, onSchedule, onEdit, onDelete, tone }: {
     item: { id: string; title: string; stopName?: string | null };
     onSchedule?: (item: { id: string; title: string }) => void;
     onEdit?: (item: { id: string; title: string }) => void;
     onDelete?: (itemId: string) => void;
-    placed?: boolean;
     tone?: string;
   }) => (
     <div data-testid={`stub-card-${item.id}`} data-tone={tone ?? "white"}>
       <span>{item.title}</span>
       {item.stopName && <span>{item.stopName}</span>}
-      {placed && <span data-testid={`placed-marker-${item.id}`}>in this plan</span>}
       {onEdit && (
         <button onClick={() => onEdit(item)}>Edit {item.title}</button>
       )}
@@ -101,22 +95,19 @@ vi.mock("./item-form-dialog", () => ({
   ),
 }));
 
-// Capture forkId / day options so tests can inspect what was passed to the dialog.
+// Capture day options so tests can inspect what was passed to the dialog.
 const lastScheduleDialogProps: {
-  forkId?: string | null;
   dayOptions?: unknown;
   onAddToThingsToDo?: (stopId: string) => Promise<unknown>;
 } = {};
 
 vi.mock("./schedule-item-dialog", () => ({
-  ScheduleItemDialog: ({ open, itemTitle, forkId, dayOptions, onAddToThingsToDo }: {
+  ScheduleItemDialog: ({ open, itemTitle, dayOptions, onAddToThingsToDo }: {
     open: boolean;
     itemTitle: string;
-    forkId?: string | null;
     dayOptions?: unknown;
     onAddToThingsToDo?: (stopId: string) => Promise<unknown>;
   }) => {
-    lastScheduleDialogProps.forkId = forkId;
     lastScheduleDialogProps.dayOptions = dayOptions;
     lastScheduleDialogProps.onAddToThingsToDo = onAddToThingsToDo;
     return open ? <div role="dialog" aria-label="Schedule Item"><h2>Schedule Item</h2><p>{itemTitle}</p></div> : null;
@@ -245,113 +236,6 @@ describe("WishlistBoard — List/Map toggle", () => {
     expect(screen.getByTestId("wishlist-map")).toBeInTheDocument();
     // Unlocated count line
     expect(screen.getByText(/1 not on the map/i)).toBeInTheDocument();
-  });
-});
-
-describe("WishlistBoard — activeForkId threading to ScheduleItemDialog", () => {
-  it("passes activeForkId to ScheduleItemDialog when a fork is active", async () => {
-    const user = userEvent.setup();
-    const item = makeItem({ id: "item-20", date: null, startTime: null, endTime: null });
-    render(
-      <WishlistBoard
-        tripId={TRIP_ID}
-        stops={[baseStop]}
-        items={[item]}
-        activeForkId="fork-abc"
-      />,
-    );
-
-    const scheduleBtn = await screen.findByRole("button", { name: `Schedule ${item.title}` });
-    await user.click(scheduleBtn);
-
-    await screen.findByRole("dialog", { name: "Schedule Item" });
-    expect(lastScheduleDialogProps.forkId).toBe("fork-abc");
-  });
-
-  it("passes undefined forkId to ScheduleItemDialog when no fork is active", async () => {
-    const user = userEvent.setup();
-    const item = makeItem({ id: "item-21", date: null, startTime: null, endTime: null });
-    render(
-      <WishlistBoard
-        tripId={TRIP_ID}
-        stops={[baseStop]}
-        items={[item]}
-      />,
-    );
-
-    const scheduleBtn = await screen.findByRole("button", { name: `Schedule ${item.title}` });
-    await user.click(scheduleBtn);
-
-    await screen.findByRole("dialog", { name: "Schedule Item" });
-    // activeForkId not passed → undefined
-    expect(lastScheduleDialogProps.forkId).toBeUndefined();
-  });
-});
-
-describe("WishlistBoard — placed idea marker", () => {
-  it("shows the 'in this plan' marker for ideas in placedIdeaIds", async () => {
-    const item = makeItem({ id: "item-30", date: null, startTime: null, endTime: null });
-    render(
-      <WishlistBoard
-        tripId={TRIP_ID}
-        stops={[baseStop]}
-        items={[item]}
-        placedIdeaIds={["item-30"]}
-        forksEnabled
-      />,
-    );
-
-    expect(await screen.findByTestId("placed-marker-item-30")).toBeInTheDocument();
-    expect(screen.getByTestId("placed-marker-item-30")).toHaveTextContent("in this plan");
-  });
-
-  it("does not show the marker for ideas NOT in placedIdeaIds", async () => {
-    const item = makeItem({ id: "item-31", date: null, startTime: null, endTime: null });
-    render(
-      <WishlistBoard
-        tripId={TRIP_ID}
-        stops={[baseStop]}
-        items={[item]}
-        placedIdeaIds={[]}
-        forksEnabled
-      />,
-    );
-
-    // Wait for the item to render
-    await screen.findByText(item.title);
-    expect(screen.queryByTestId("placed-marker-item-31")).not.toBeInTheDocument();
-  });
-
-  it("shows marker only for placed ideas when multiple items present", async () => {
-    const placed = makeItem({ id: "item-40", bookingStateSet: false, endAddress: null, title: "Placed Idea", date: null, startTime: null, endTime: null });
-    const unplaced = makeItem({ id: "item-41", bookingStateSet: false, endAddress: null, title: "Unplaced Idea", date: null, startTime: null, endTime: null, stopId: "stop-1", stopName: "Paris" });
-    render(
-      <WishlistBoard
-        tripId={TRIP_ID}
-        stops={[baseStop]}
-        items={[placed, unplaced]}
-        placedIdeaIds={["item-40"]}
-        forksEnabled
-      />,
-    );
-
-    expect(await screen.findByTestId("placed-marker-item-40")).toBeInTheDocument();
-    expect(screen.queryByTestId("placed-marker-item-41")).not.toBeInTheDocument();
-  });
-  it("hides the marker when plan variants are off — 'in this plan' is a Fork affordance", async () => {
-    const item = makeItem({ id: "item-32", date: null, startTime: null, endTime: null });
-    render(
-      <WishlistBoard
-        tripId={TRIP_ID}
-        stops={[baseStop]}
-        items={[item]}
-        placedIdeaIds={["item-32"]}
-        forksEnabled={false}
-      />,
-    );
-
-    await screen.findByText(item.title);
-    expect(screen.queryByTestId("placed-marker-item-32")).not.toBeInTheDocument();
   });
 });
 
@@ -581,7 +465,7 @@ describe("WishlistBoard — Schedule offers that place's days (spec 2026-10-05 �
   // `stops` (every Plan's, unfiltered) and `planStops` (the current Plan's)
   // deliberately disagree, so the test proves which one the dialog reads.
   const REAL_ROME = { id: "real-rome", name: "Rome", arriveDate: "2026-09-01", departDate: "2026-09-02" };
-  const FORK_ROME = { id: "fork-rome", name: "Rome", lat: 41.9, lng: 12.5, arriveDate: "2026-09-19", departDate: "2026-09-21" };
+  const PLAN_ROME = { id: "plan-rome", name: "Rome", lat: 41.9, lng: 12.5, arriveDate: "2026-09-19", departDate: "2026-09-21" };
   const FLORENCE_ROUGH = { id: "flo", name: "Florence", lat: 43.77, lng: 11.25, arriveDate: null, departDate: null };
   const COLOSSEUM = makeItem({ id: "idea-col", bookingStateSet: false, endAddress: null, title: "Colosseum", date: null, startTime: null, endTime: null, stopId: null, stopName: null, lat: 41.89, lng: 12.49 });
   const UFFIZI = makeItem({
@@ -589,15 +473,14 @@ describe("WishlistBoard — Schedule offers that place's days (spec 2026-10-05 �
     lat: 43.768, lng: 11.255, address: "Piazzale degli Uffizi", link: "https://uffizi.it", notes: "Book ahead",
   });
 
-  it("hands the dialog day options built from the current Plan's Stops (Fork active)", async () => {
+  it("hands the dialog day options built from the current Plan's Stops", async () => {
     const user = userEvent.setup();
     render(
       <WishlistBoard
         tripId={TRIP_ID}
         stops={[REAL_ROME]}
-        planStops={[FORK_ROME]}
+        planStops={[PLAN_ROME]}
         items={[COLOSSEUM]}
-        activeForkId="fork-abc"
       />,
     );
     await user.click(await screen.findByRole("button", { name: "Schedule Colosseum" }));
@@ -605,7 +488,7 @@ describe("WishlistBoard — Schedule offers that place's days (spec 2026-10-05 �
     expect(lastScheduleDialogProps.dayOptions).toEqual({
       near: true,
       roughStop: null,
-      stays: [{ stopId: "fork-rome", stopName: "Rome", days: ["2026-09-19", "2026-09-20", "2026-09-21"] }],
+      stays: [{ stopId: "plan-rome", stopName: "Rome", days: ["2026-09-19", "2026-09-20", "2026-09-21"] }],
     });
   });
 
@@ -629,9 +512,8 @@ describe("WishlistBoard — Schedule offers that place's days (spec 2026-10-05 �
         <WishlistBoard
           tripId={TRIP_ID}
           stops={[REAL_ROME]}
-          planStops={[FLORENCE_ROUGH, FORK_ROME]}
+          planStops={[FLORENCE_ROUGH, PLAN_ROME]}
           items={[UFFIZI]}
-          activeForkId="fork-abc"
         />
       </>,
     );
@@ -642,30 +524,8 @@ describe("WishlistBoard — Schedule offers that place's days (spec 2026-10-05 �
     await act(async () => {
       await lastScheduleDialogProps.onAddToThingsToDo!("flo");
     });
-    expect(placeIdeaAtStop).toHaveBeenCalledWith("idea-uff", "flo", "fork-abc");
+    expect(placeIdeaAtStop).toHaveBeenCalledWith("idea-uff", "flo");
     expect(await screen.findByText("Added to Florence's things to do")).toBeInTheDocument();
-  });
-
-  it("Add to a rough Stop's things to do with no active fork calls placeIdeaAtStop with undefined forkId", async () => {
-    render(
-      <>
-        <Toaster />
-        <WishlistBoard
-          tripId={TRIP_ID}
-          stops={[REAL_ROME]}
-          planStops={[FLORENCE_ROUGH]}
-          items={[UFFIZI]}
-        />
-      </>,
-    );
-    const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Schedule Uffizi" }));
-    await screen.findByRole("dialog", { name: "Schedule Item" });
-
-    await act(async () => {
-      await lastScheduleDialogProps.onAddToThingsToDo!("flo");
-    });
-    expect(placeIdeaAtStop).toHaveBeenCalledWith("idea-uff", "flo", undefined);
   });
 });
 

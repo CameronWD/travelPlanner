@@ -125,17 +125,6 @@ Global pass criteria for every screen:
 
 ---
 
-## Compare (`/trips/[id]/compare`)
-
-- [ ] On mobile (320 px and 390 px) plans render as **stacked per-plan cards** — NOT a wide table.
-- [ ] Each card shows the plan name, key metrics, and promote/delete actions.
-- [ ] Plan names in cards truncate if long.
-- [ ] Card action buttons (~44 px) are fully visible and tappable.
-- [ ] On desktop (≥ 640 px breakpoint) the wide metric table is visible; it is hidden on mobile.
-- [ ] No horizontal page scroll on mobile.
-
----
-
 ## Wishlist — list (`/trips/[id]/wishlist`)
 
 - [ ] Wishlist header stacks on mobile (title + controls do not overflow in a single row).
@@ -311,7 +300,6 @@ screen.
 After the full 320 px run, reload each screen at 390 px and confirm:
 
 - [ ] Nothing that was borderline at 320 px regresses at 390 px.
-- [ ] Stacked Compare cards are still stacked (breakpoint is `sm:` = 640 px, so 390 px stays on cards).
 - [ ] Calendar month-grid box still scrolls inside its container.
 - [ ] All safe-area, truncation, and overflow rules still hold.
 - [ ] Both light and dark themes still correct.

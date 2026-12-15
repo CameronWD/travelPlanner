@@ -182,8 +182,6 @@ export interface TransportFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved?: () => void;
-  /** Fork to create the transport in (null = real plan). */
-  forkId?: string | null;
   /** Trip's home currency — used as default for the cost currency picker. */
   homeCurrency?: string;
   /**
@@ -202,9 +200,9 @@ export interface TransportFormDialogProps {
   /** Existing attachments for this transport (edit mode only). */
   attachments?: AttachmentView[];
   partnerFiles?: AttachmentView[];
-  /** Reminders about this leg (edit mode, real plan only — spec F8). */
+  /** Reminders about this leg (edit mode — spec F8). */
   reminders?: ReminderItem[];
-  /** Opens Add a Reminder about this leg; omitted on a Fork's leg. */
+  /** Opens Add a Reminder about this leg. */
   onAddReminder?: () => void;
   /** Edit mode only: shows a "Delete leg" button in the footer that calls this. */
   onDelete?: () => void;
@@ -266,7 +264,6 @@ export function TransportFormDialog({
   open,
   onOpenChange,
   onSaved,
-  forkId,
   homeCurrency,
   costs,
   homeBaseName,
@@ -318,7 +315,6 @@ export function TransportFormDialog({
         defaultReady={defaultReady}
         onClose={() => onOpenChange(false)}
         onSaved={onSaved}
-        forkId={forkId}
         homeCurrency={homeCurrency}
         costs={costs}
         homeBaseName={homeBaseName}
@@ -355,16 +351,15 @@ interface TransportFormProps {
   defaultReady?: ReadyLegDraft;
   onClose: () => void;
   onSaved?: () => void;
-  forkId?: string | null;
   homeCurrency?: string;
   costs?: CostRow[];
   homeBaseName?: string | null;
   homeTimezone?: string | null;
   attachments?: AttachmentView[];
   partnerFiles?: AttachmentView[];
-  /** Reminders about this leg (edit mode, real plan only — spec F8). */
+  /** Reminders about this leg (edit mode — spec F8). */
   reminders?: ReminderItem[];
-  /** Opens Add a Reminder about this leg; omitted on a Fork's leg. */
+  /** Opens Add a Reminder about this leg. */
   onAddReminder?: () => void;
   onDelete?: () => void;
   bookend?: boolean;
@@ -406,7 +401,6 @@ function TransportForm({
   defaultReady,
   onClose,
   onSaved,
-  forkId,
   homeCurrency,
   costs,
   homeBaseName,
@@ -744,12 +738,12 @@ function TransportForm({
       const input = buildInput();
       if (onSubmitOverride) return onSubmitOverride(input);
       if (withLayover) {
-        const target = isEdit && transport ? { transportId: transport.id } : forkId ? { tripId, forkId } : { tripId };
+        const target = isEdit && transport ? { transportId: transport.id } : { tripId };
         return saveTransportWithLayover(target, input, layoverInput());
       }
       return isEdit && transport
         ? updateTransport(transport.id, toPatch(input, transportClearable(input)))
-        : createTransport(tripId, input, forkId ?? undefined);
+        : createTransport(tripId, input);
     },
     onClose,
     onSaved,
@@ -819,13 +813,13 @@ function TransportForm({
     let current = true;
     const [legMode, from, to] = JSON.parse(driveKey) as ["CAR" | "WALK", DriveEnd, DriveEnd];
     React.startTransition(async () => {
-      const drive = await driveTimeForEnds(tripId, forkId ?? null, from, to, ...(legMode === "WALK" ? (["WALK"] as const) : [])).catch(() => null);
+      const drive = await driveTimeForEnds(tripId, from, to, ...(legMode === "WALK" ? (["WALK"] as const) : [])).catch(() => null);
       if (current) setDriveReply({ key: driveKey, drive });
     });
     return () => {
       current = false;
     };
-  }, [driveKey, tripId, forkId]);
+  }, [driveKey, tripId]);
   const drivePending = driveKey !== null && driveReply?.key !== driveKey;
   const drive = driveKey !== null && driveReply?.key === driveKey ? driveReply.drive : null;
   const fit = drive ? driveFit(drive, depInstant, arrInstant) : null;
@@ -1273,7 +1267,7 @@ function TransportForm({
               </p>
             )}
           </Field>
-          {!forkId && transport?.id && bookingField.shown === "BOOKED" && (nothingToAttach || !hasBookingConfirmation([...(attachments ?? []), ...(partnerFiles ?? [])].map((a) => a.id))) && (
+          {transport?.id && bookingField.shown === "BOOKED" && (nothingToAttach || !hasBookingConfirmation([...(attachments ?? []), ...(partnerFiles ?? [])].map((a) => a.id))) && (
             <NothingToAttachSwitch kind="TRANSPORT" id={transport.id} value={nothingToAttach} onChange={setNothingToAttach} />
           )}
 

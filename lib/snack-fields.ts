@@ -1,7 +1,6 @@
 import { db } from "@/lib/db";
 import { canWriteJournal } from "@/lib/journal-window";
 import { loadJournalWindow } from "@/lib/journal-window-loader";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { stopsCovering } from "@/lib/snacks";
 import { snackSchema } from "@/lib/validations/snacks";
 import { fail, validationResult } from "@/lib/action-result";
@@ -38,7 +37,7 @@ export async function checkedSnackFields(tripId: string, input: SnackInput, stor
   let keptStopId: string | null = null;
   if (wanted) {
     const stops = await db.stop.findMany({
-      where: { tripId, ...REAL_PLAN, arriveDate: { not: null } },
+      where: { tripId, arriveDate: { not: null } },
       orderBy: { sortOrder: "asc" },
       select: { id: true, name: true, arriveDate: true, departDate: true, sortOrder: true },
     });

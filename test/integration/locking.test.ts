@@ -20,16 +20,15 @@ vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND
 vi.mock("@/lib/guards", () => ({
   requireUser: vi.fn(async () => ({ id: "it-user" })),
   requireTripAccess: vi.fn(async () => ({ user: { id: "it-user" }, membership: { role: "owner" } })),
-  requirePlanAccess: vi.fn(async (_tripId: string, forkId?: string | null) => ({
+  requirePlanAccess: vi.fn(async () => ({
     user: { id: "it-user" },
     membership: { role: "owner" },
-    plan: forkId ?? null,
   })),
   requireRowAccess: vi.fn(async (kind: string, id: string) => {
     const { db } = await import("@/lib/db");
     const { notFound } = await import("next/navigation");
     const STOP_SELECT = {
-      id: true, tripId: true, forkId: true, name: true, sortOrder: true,
+      id: true, tripId: true, name: true, sortOrder: true,
       arriveDate: true, departDate: true, nights: true, pinned: true, chapterId: true,
     };
     const row = kind === "stop" ? await db.stop.findUnique({ where: { id }, select: STOP_SELECT }) : null;
@@ -77,7 +76,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("reorder locking (real Postgres
         .reverse()
         .map((s) => ({ id: s.id, chapterId: null }));
       const results = await Promise.all([
-        reorderStops(TRIP_ID, reversed, undefined),
+        reorderStops(TRIP_ID, reversed),
         moveStop("it-stop-2", "up"),
         moveStop("it-stop-4", "down"),
       ]);

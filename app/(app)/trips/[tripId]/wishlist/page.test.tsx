@@ -4,10 +4,9 @@ import { render, screen } from "@testing-library/react";
 // Wishlist page is an async server component with DB calls — pin the
 // PageHeader wiring (Task 22, AUDIT.md): the h1 and the eyebrow.
 
-const { tripFindUniqueMock, forkFindFirstMock, markerFindManyMock, costFindManyMock, noteFindManyMock, voteFindManyMock, itemFindManyMock, attachmentFindManyMock, stopFindManyMock, boardProps, menuProps } =
+const { tripFindUniqueMock, markerFindManyMock, costFindManyMock, noteFindManyMock, voteFindManyMock, itemFindManyMock, attachmentFindManyMock, stopFindManyMock, boardProps, menuProps } =
   vi.hoisted(() => ({
     tripFindUniqueMock: vi.fn(),
-    forkFindFirstMock: vi.fn(),
     markerFindManyMock: vi.fn().mockResolvedValue([]),
     costFindManyMock: vi.fn().mockResolvedValue([]),
     noteFindManyMock: vi.fn().mockResolvedValue([]),
@@ -22,7 +21,6 @@ const { tripFindUniqueMock, forkFindFirstMock, markerFindManyMock, costFindManyM
 vi.mock("@/lib/db", () => ({
   db: {
     trip: { findUnique: tripFindUniqueMock },
-    fork: { findFirst: forkFindFirstMock },
     marker: { findMany: markerFindManyMock },
     cost: { findMany: costFindManyMock },
     note: { findMany: noteFindManyMock },
@@ -47,14 +45,8 @@ vi.mock("@/lib/surprise-visibility", async (importOriginal) => {
 vi.mock("@/lib/globe", () => ({ getUserGlobe: async () => null }));
 const { suggestMock } = vi.hoisted(() => ({ suggestMock: vi.fn() }));
 vi.mock("@/lib/globe-suggestions", () => ({ suggestMarkersForTrip: suggestMock }));
-vi.mock("@/components/trip/variant-banner", () => ({ VariantBanner: () => null }));
 vi.mock("@/components/trip/trip-header-trailing", () => ({ TripHeaderTrailing: () => null }));
 vi.mock("@/lib/trip-slug-read", () => ({ tripSlugFor: async () => "t1" }));
-// The `?plan=` gate (lib/plan-reads.ts resolvePlanParam) runs for real over
-// this Trip shell and `db.fork`; the page's own Trip read (ideas + Stops for
-// the map filter) stays on `db.trip`.
-const shell = vi.hoisted(() => ({ current: { forksEnabled: false } }));
-vi.mock("@/lib/trip-shell-reads", () => ({ readTripShell: vi.fn(async () => shell.current), readTripHeader: vi.fn(async () => shell.current) }));
 vi.mock("@/components/trip/add-item-from-url", () => ({ AddItemFromUrl: () => null }));
 vi.mock("@/components/trip/wishlist-board", () => ({
   WishlistBoard: (props: Record<string, unknown>) => {
@@ -72,15 +64,10 @@ vi.mock("@/components/trip/wishlist-add-menu", () => ({
 
 import WishlistPage from "./page";
 import { NO_SURPRISES } from "@/lib/surprise-visibility";
-import { hiddenVisibility, MARKER_WHERE } from "@/test/helpers/surprise-visibility";
+import { hiddenVisibility } from "@/test/helpers/surprise-visibility";
 
-vi.mock("@/lib/what-if", () => ({ WHAT_IF_PLANS_HIDDEN: false }));
-
-async function renderPage(searchParams: { plan?: string } = {}) {
-  render(await WishlistPage({
-    params: Promise.resolve({ tripId: "t1" }),
-    searchParams: Promise.resolve(searchParams),
-  }));
+async function renderPage() {
+  render(await WishlistPage({ params: Promise.resolve({ tripId: "t1" }) }));
 }
 
 beforeEach(() => {
@@ -96,15 +83,12 @@ beforeEach(() => {
   suggestMock.mockReturnValue([]);
   for (const k of Object.keys(boardProps)) delete boardProps[k];
   for (const k of Object.keys(menuProps)) delete menuProps[k];
-  shell.current = { forksEnabled: false };
-  forkFindFirstMock.mockResolvedValue(null);
   tripFindUniqueMock.mockResolvedValue({
     id: "t1",
     name: "Europe",
     startDate: "2026-07-01",
     endDate: "2026-07-20",
     homeCurrency: "USD",
-    forksEnabled: false,
     _count: { members: 2 },
     stops: [],
     items: [],
@@ -144,44 +128,23 @@ describe("WishlistPage — Globe places on this route", () => {
   });
 });
 
-describe("WishlistPage — Stops for the chips and the item form (spec 2026-10-12 W18, LA-155)", () => {
-  it("loads only the real plan's Stops, so a trip with Forks shows each place once", async () => {
-    await renderPage();
-    const arg = tripFindUniqueMock.mock.calls[0][0] as { select: { stops: { where?: unknown } } };
-    expect(arg.select.stops.where).toEqual({ forkId: null });
-  });
-});
-
 describe("WishlistPage — the current Plan's Stops for Schedule (spec 2026-10-05 §E)", () => {
   const ROW = { id: "s1", name: "Rome", lat: 41.9, lng: 12.5, arriveDate: "2026-07-01", departDate: "2026-07-04" };
 
-  it("real plan: loads forkId-null Stops and hands them to the board", async () => {
+  it("loads the Trip's Stops and hands them to the board", async () => {
     stopFindManyMock.mockResolvedValue([ROW]);
     await renderPage();
     expect(stopFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tripId: "t1", forkId: null }, orderBy: { sortOrder: "asc" } }),
+      expect.objectContaining({ where: { tripId: "t1" }, orderBy: { sortOrder: "asc" } }),
     );
     expect(boardProps.planStops).toEqual([ROW]);
-  });
-
-  it("Fork active: loads that Fork's Stops", async () => {
-    tripFindUniqueMock.mockResolvedValue({
-      id: "t1", name: "Europe", startDate: "2026-07-01", endDate: "2026-07-20",
-      homeCurrency: "USD", forksEnabled: true, _count: { members: 2 }, stops: [], items: [],
-    });
-    shell.current = { forksEnabled: true };
-    forkFindFirstMock.mockResolvedValue({ id: "fork-1", name: "Italy first" });
-    await renderPage({ plan: "fork-1" });
-    expect(stopFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tripId: "t1", forkId: "fork-1" } }),
-    );
   });
 });
 
 describe("WishlistPage reads (spec 2026-10-06 §C)", () => {
   it("loads the current Plan's Stops in the same wave as the ideas' costs, notes and votes", async () => {
     tripFindUniqueMock.mockResolvedValue({
-      id: "t1", name: "Europe", startDate: "2026-07-01", endDate: "2026-07-20", homeCurrency: "USD", forksEnabled: false, _count: { members: 2 }, stops: [],
+      id: "t1", name: "Europe", startDate: "2026-07-01", endDate: "2026-07-20", homeCurrency: "USD", _count: { members: 2 }, stops: [],
       items: [{
         id: "i1", title: "Louvre", category: "SIGHTSEEING", date: null, startTime: null, endTime: null, address: null, link: null,
         booking: null, notes: null, stopId: null, lat: null, lng: null, sourceMarkerId: null, hiddenFromShares: false,
@@ -190,7 +153,7 @@ describe("WishlistPage reads (spec 2026-10-06 §C)", () => {
     });
     let release!: (v: unknown) => void;
     stopFindManyMock.mockImplementationOnce(() => new Promise((r) => { release = r; }));
-    const pending = WishlistPage({ params: Promise.resolve({ tripId: "t1" }), searchParams: Promise.resolve({}) });
+    const pending = WishlistPage({ params: Promise.resolve({ tripId: "t1" }) });
     await vi.waitFor(() => {
       expect(costFindManyMock).toHaveBeenCalled();
       expect(noteFindManyMock).toHaveBeenCalled();
@@ -202,28 +165,6 @@ describe("WishlistPage reads (spec 2026-10-06 §C)", () => {
 });
 
 describe("WishlistPage — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
-  const IDEA = {
-    id: "i1", title: "Louvre", category: "SIGHTSEEING", date: null, startTime: null, endTime: null, address: null, link: null,
-    booking: null, notes: null, stopId: null, lat: null, lng: null, sourceMarkerId: null, hiddenFromShares: false,
-    photoAttachmentId: null, stop: null,
-  };
-
-  it("a placed copy inside a Surprise does not mark the idea: the \"in this plan\" query carries the Item fragment", async () => {
-    tripFindUniqueMock.mockResolvedValue({
-      id: "t1", name: "Europe", startDate: "2026-07-01", endDate: "2026-07-20",
-      homeCurrency: "USD", forksEnabled: true, _count: { members: 2 }, stops: [], items: [IDEA],
-    });
-    shell.current = { forksEnabled: true };
-    loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ viewerId: "u1", hiddenStopIds: ["s-secret"] }));
-    await renderPage();
-    expect(loadSurpriseVisibilityMock).toHaveBeenCalledWith("t1", "u1");
-    expect(itemFindManyMock).toHaveBeenCalledTimes(1);
-    expect(itemFindManyMock).toHaveBeenCalledWith({
-      where: { tripId: "t1", forkId: null, sourceItemId: { in: ["i1"] }, ...MARKER_WHERE.item },
-      select: { sourceItemId: true },
-    });
-  });
-
   it("the ideas themselves are trip-wide and never inside a Surprise: the Trip read carries no fragment", async () => {
     loadSurpriseVisibilityMock.mockResolvedValue(hiddenVisibility({ viewerId: "u1", hiddenStopIds: ["s-secret"] }));
     await renderPage();
@@ -231,26 +172,18 @@ describe("WishlistPage — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => 
   });
 });
 
-describe("WishlistPage — the ?plan= gate (resolvePlanParam)", () => {
-  it("ignores ?plan= when Plan variants are off", async () => {
-    await renderPage({ plan: "fork-1" });
-    expect(forkFindFirstMock).not.toHaveBeenCalled();
-    expect(boardProps.activeForkId).toBeNull();
-  });
-
-  it("falls back to the real plan for a Fork that isn't this Trip's", async () => {
-    shell.current = { forksEnabled: true };
-    await renderPage({ plan: "stranger" });
-    expect(forkFindFirstMock).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "stranger", tripId: "t1" } }));
-    expect(boardProps.activeForkId).toBeNull();
-    expect(stopFindManyMock).toHaveBeenCalledWith(expect.objectContaining({ where: { tripId: "t1", forkId: null } }));
+describe("WishlistPage — old ?plan= links", () => {
+  it("opens the Plan when the address carries an old ?plan= value", async () => {
+    const props = { params: Promise.resolve({ tripId: "t1" }), searchParams: Promise.resolve({ plan: "fork-1" }) };
+    render(await WishlistPage(props));
+    expect(stopFindManyMock).toHaveBeenCalledWith(expect.objectContaining({ where: { tripId: "t1" } }));
   });
 });
 
 describe("WishlistPage — place IDs", () => {
   it("hands an idea's placeId to the board and selects it", async () => {
     tripFindUniqueMock.mockResolvedValue({
-      id: "t1", name: "Europe", startDate: "2026-07-01", endDate: "2026-07-20", homeCurrency: "USD", forksEnabled: false, _count: { members: 2 }, stops: [],
+      id: "t1", name: "Europe", startDate: "2026-07-01", endDate: "2026-07-20", homeCurrency: "USD", _count: { members: 2 }, stops: [],
       items: [{
         id: "i1", title: "Louvre", category: "SIGHTSEEING", date: null, startTime: null, endTime: null, address: null, link: null,
         booking: null, notes: null, stopId: null, lat: 48.86, lng: 2.34, placeId: "ChIJlouvre", sourceMarkerId: null,
@@ -267,7 +200,7 @@ describe("WishlistPage — place IDs", () => {
 describe("WishlistPage — Ends at", () => {
   it("hands an idea's end address to the board, so editing it does not clear it", async () => {
     tripFindUniqueMock.mockResolvedValue({
-      id: "t1", name: "Europe", startDate: "2026-07-01", endDate: "2026-07-20", homeCurrency: "USD", forksEnabled: false, _count: { members: 2 }, stops: [],
+      id: "t1", name: "Europe", startDate: "2026-07-01", endDate: "2026-07-20", homeCurrency: "USD", _count: { members: 2 }, stops: [],
       items: [{
         id: "i1", title: "River walk", category: "ACTIVITY", date: null, startTime: null, endTime: null, address: "Tower Bridge", endAddress: "Westminster Bridge",
         link: null, booking: null, notes: null, stopId: null, lat: null, lng: null, placeId: null, sourceMarkerId: null,
@@ -286,7 +219,7 @@ describe("WishlistPage — Travelling preselects the current Stop's chip", () =>
     { id: "s2", name: "Paris", sortOrder: 1, timezone: "UTC", arriveDate: "2026-07-05", departDate: "2026-07-10", country: null, countryCode: null, lat: 48.8, lng: 2.3 },
   ];
   const trip = (startDate: string, endDate: string) => ({
-    id: "t1", name: "Europe", startDate, endDate, homeCurrency: "USD", homeTimezone: null, forksEnabled: false,
+    id: "t1", name: "Europe", startDate, endDate, homeCurrency: "USD", homeTimezone: null,
     _count: { members: 3 }, stops: STOPS, items: [],
   });
 

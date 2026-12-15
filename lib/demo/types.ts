@@ -43,7 +43,6 @@ export interface DemoItem {
   bookingState?: BookingState; bookBy?: string | null; openingHours?: OpeningHours | null; slotTime?: string | null; arriveByMinutes?: number | null;
 }
 export interface DemoPlan { stops: DemoStop[]; chapters: DemoChapter[]; transports: DemoTransport[]; accommodations: DemoAccommodation[]; items: DemoItem[]; costs: DemoCost[]; }
-export interface DemoFork extends DemoPlan { key: Key; name: string; sortOrder: number; createdBy: Who; }
 
 interface DemoNote { author: Who; targetType: "TRIP" | "STOP" | "ITEM" | "TRANSPORT" | "ACCOMMODATION" | "JOURNAL" | "MARKER"; targetKey: Key | "TRIP"; body: string; }
 export interface DemoChecklistItem { kind: "PRETRIP" | "PACKING"; text: string; done: boolean; dueDate?: string | null; assignedTo?: Who | null; }
@@ -59,7 +58,7 @@ export interface DemoTrip extends DemoPlan {
   hardEndDate?: string | null; homeCurrency: string; home?: HomeBase | null; roundTrip?: boolean;
   coverGradient?: [string, string] | null; drivingWindingFactor?: number; drivingAvgSpeedKph?: number;
   exchangeRates?: { base: string; quote: string; rate: number; manual: boolean; fetchedAt: string }[];
-  forks?: DemoFork[]; notes?: DemoNote[]; checklist?: DemoChecklistItem[]; reminders?: DemoReminder[];
+  notes?: DemoNote[]; checklist?: DemoChecklistItem[]; reminders?: DemoReminder[];
   journal?: DemoJournalEntry[]; attachments?: DemoAttachment[]; activities?: DemoActivity[]; invites?: DemoInvite[];
   shareLink?: boolean; calendarFeed?: { includeTransport?: boolean; includeAccommodation?: boolean; includeActivities?: boolean } | null;
   packingTemplates?: { name: string; items: string[]; owner: Who }[]; unreadFor?: Who | null;
@@ -155,17 +154,14 @@ export function demoLegAnchorKeys(plan: Pick<DemoPlan, "stops" | "transports">):
 }
 
 /**
- * TC-09: a demo trip that ships What-if plans or Chapters must have them
- * switched on, or the app hides data the seed went to the trouble of making.
- * Worked out from the data — there is no flag on DemoTrip.
+ * TC-09: a demo trip that ships Chapters must have them switched on, or the
+ * app hides data the seed went to the trouble of making. Worked out from the
+ * data — there is no flag on DemoTrip.
  */
-export function demoTripToggles(trip: Pick<DemoTrip, "chapters" | "forks">): {
-  forksEnabled: boolean;
+export function demoTripToggles(trip: Pick<DemoTrip, "chapters">): {
   chaptersEnabled: boolean;
 } {
-  const forks = trip.forks ?? [];
   return {
-    forksEnabled: forks.length > 0,
-    chaptersEnabled: trip.chapters.length > 0 || forks.some((f) => f.chapters.length > 0),
+    chaptersEnabled: trip.chapters.length > 0,
   };
 }

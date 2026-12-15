@@ -6,8 +6,7 @@
  * — keyed on the primitive (tripId, userId) — is free.
  *
  * Deliberately NO auth import: the only caller is the trip Home page, which
- * has already run `requireTripAccess`. Policy (not a BND-2 spelling
- * exemption): a dated view — always the real plan, ignoring `?plan=`.
+ * has already run `requireTripAccess`.
  *
  * Its day is read by `readDayRows` (lib/day-reads.ts) and assembled by
  * `buildDayModel` (lib/day-view-model.ts) — the Day view's own read and
@@ -38,7 +37,6 @@ import { buildSpendSoFar, type SpendCost } from "@/lib/money/spend-so-far";
 import { TRANSPORT_MODE_META } from "@/lib/transport";
 import { zoneLabel } from "@/lib/time-display";
 import type { TransportMode } from "@/lib/enum-values";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { withPaidRates } from "@/lib/money/budget";
 import { loadTodaysJournal } from "@/lib/journal-loader";
 import { countSnacksWaiting, visibleSnackStopOptions } from "@/lib/snack-loader";
@@ -69,7 +67,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
     );
     const [costs, slug, holidays, open] = await Promise.all([
       db.cost.findMany({
-        where: { tripId, ...REAL_PLAN },
+        where: { tripId },
         select: {
           id: true, costMinor: true, paidMinor: true, paidCurrency: true, currency: true, rateToHome: true, paidAt: true, refundMinor: true, refundedAt: true, dueDate: true,
           ownerType: true, ownerId: true, label: true, category: true, settlement: true,
@@ -97,7 +95,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
   const base = tripPath(slug);
 
   // Trip's reference-timezone "today" (things-to-fix P0-2); every read above
-  // is the real plan (dated views follow the real plan — CONTEXT.md).
+  // is the Plan.
   const today = tripTodayISO(stops, trip.homeTimezone);
   const effectiveDate = effectiveTodayISO(today, startDate, endDate);
   const day = buildDayModel(rows, effectiveDate, { fromHere: effectiveDate === today });

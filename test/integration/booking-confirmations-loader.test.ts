@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { loadBookingConfirmationsToAdd, type BookingConfirmationRows } from "@/lib/booking-confirmations-loader";
 
@@ -8,7 +7,6 @@ const A = "it-bcl-planner";
 const B = "it-bcl-member";
 const TRIP_ID = "it-bcl-trip";
 const PAST_TRIP_ID = "it-bcl-past-trip";
-const FORK_ID = "it-bcl-fork";
 const LISBON = "it-bcl-lisbon";
 const SECRET = "it-bcl-secret";
 const PAST_STOP = "it-bcl-past-stop";
@@ -27,12 +25,11 @@ describe.skipIf(process.env.INTEGRATION !== "1")("loadBookingConfirmationsToAdd 
     await db.trip.deleteMany({ where: { id: { in: [TRIP_ID, PAST_TRIP_ID] } } });
     await db.trip.create({
       data: {
-        id: TRIP_ID, name: "IT Booking confirmations", homeCurrency: "AUD", createdById: A, forksEnabled: true,
+        id: TRIP_ID, name: "IT Booking confirmations", homeCurrency: "AUD", createdById: A,
         startDate: "2030-06-01", endDate: "2030-06-10",
         members: { create: [{ userId: A, role: "owner" }, { userId: B, role: "member" }] },
       },
     });
-    await db.fork.create({ data: { id: FORK_ID, tripId: TRIP_ID, name: "IT Plan B", createdById: A } });
     await db.stop.createMany({
       data: [
         { id: LISBON, tripId: TRIP_ID, name: "IT Lisbon", timezone: "Europe/Lisbon", arriveDate: "2030-06-01", departDate: "2030-06-05", nights: 4, sortOrder: 0 },
@@ -45,7 +42,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("loadBookingConfirmationsToAdd 
     await db.transport.createMany({
       data: [
         { id: "it-bcl-train", tripId: TRIP_ID, mode: "TRAIN", fromStopId: LISBON, toStopId: SECRET, sortOrder: 0, bookingState: "BOOKED", depAt: new Date("2030-06-05T09:00:00Z") },
-        { id: "it-bcl-fork-leg", tripId: TRIP_ID, forkId: FORK_ID, mode: "TRAIN", sortOrder: 0, bookingState: "BOOKED", depAt: new Date("2030-06-05T09:00:00Z") },
       ],
     });
     await db.accommodation.create({
@@ -72,7 +68,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("loadBookingConfirmationsToAdd 
     await db.trip.deleteMany({ where: { id: { in: [TRIP_ID, PAST_TRIP_ID] } } });
   });
 
-  it("lists Booked real-plan things with no file, ordered by last day, skipping photo-only exclusions", async () => {
+  it("lists Booked things with no file, ordered by last day, skipping photo-only exclusions", async () => {
     const rows = await loadBookingConfirmationsToAdd(TRIP_ID, A);
     expect(rows).toEqual([
       { kind: "ITEM", id: "it-bcl-photo-only", label: "IT Photo only", href: expect.stringContaining("/day/2030-06-02") },
@@ -91,11 +87,11 @@ describe.skipIf(process.env.INTEGRATION !== "1")("loadBookingConfirmationsToAdd 
     const rows: BookingConfirmationRows = {
       trip: await db.trip.findUniqueOrThrow({ where: { id: TRIP_ID }, select: { startDate: true, endDate: true, homeTimezone: true } }),
       stops: await db.stop.findMany({
-        where: { tripId: TRIP_ID, ...REAL_PLAN }, orderBy: { sortOrder: "asc" },
+        where: { tripId: TRIP_ID }, orderBy: { sortOrder: "asc" },
         select: { id: true, timezone: true, arriveDate: true, departDate: true, sortOrder: true },
       }),
       transports: await db.transport.findMany({
-        where: { tripId: TRIP_ID, ...REAL_PLAN },
+        where: { tripId: TRIP_ID },
         select: {
           id: true, mode: true, bookingState: true, nothingToAttach: true, reference: true,
           depPlace: true, arrPlace: true, depPlaceId: true, arrPlaceId: true, depAt: true, arrAt: true,
@@ -103,11 +99,11 @@ describe.skipIf(process.env.INTEGRATION !== "1")("loadBookingConfirmationsToAdd 
         },
       }),
       accommodations: await db.accommodation.findMany({
-        where: { tripId: TRIP_ID, ...REAL_PLAN, bookingState: "BOOKED", ...visibility.where.accommodation },
+        where: { tripId: TRIP_ID, bookingState: "BOOKED", ...visibility.where.accommodation },
         select: { id: true, nothingToAttach: true, checkOut: true },
       }),
       items: await db.item.findMany({
-        where: { tripId: TRIP_ID, ...REAL_PLAN, bookingState: "BOOKED", stopId: { not: null }, ...visibility.where.item },
+        where: { tripId: TRIP_ID, bookingState: "BOOKED", stopId: { not: null }, ...visibility.where.item },
         orderBy: { sortOrder: "asc" },
         select: { id: true, nothingToAttach: true, date: true, photoAttachmentId: true },
       }),

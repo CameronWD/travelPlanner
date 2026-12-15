@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { tripSlugFor } from "@/lib/trip-slug-read";
 import { tripPath } from "@/lib/trip-path";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { requireTripAccess } from "@/lib/guards";
 import { WhatsNewBanner } from "@/components/whats-new/whats-new-banner";
 import { currentTripTimezone, instantToZonedDateISO } from "@/lib/tz";
@@ -64,10 +63,6 @@ export default async function TripHomePage({
   // is in the docblock on requireTripAccess in lib/guards.ts (RM-15).
   const { user, membership } = await requireTripAccess(tripId);
 
-  // Policy (not a BND-2 spelling exemption): this dated view deliberately
-  // always shows the real plan and ignores `?plan=` — see
-  // docs/archive/architecture-sitrep-2026-09-22.md. Never wire in a variable plan here.
-
   // One wave after the gate (spec 2026-10-06 §C): the Trip, its located
   // Stops for the cover, the viewer's Trips (for the hue — the same cache()d
   // read the app layout makes) and the Reminders, which wait only for the
@@ -77,7 +72,7 @@ export default async function TripHomePage({
   const [trip, coverStopsRaw, myTrips, reminders, latest, running, slug] = await Promise.all([
     tripPromise,
     db.stop.findMany({
-      where: { tripId, ...REAL_PLAN, lat: { not: null }, lng: { not: null } },
+      where: { tripId, lat: { not: null }, lng: { not: null } },
       orderBy: { sortOrder: "asc" },
       select: { id: true, name: true, sortOrder: true, arriveDate: true, departDate: true, lat: true, lng: true },
     }),
@@ -408,7 +403,7 @@ async function renderDesktopHome({
     // The first Transport leg: earliest departure; legs with no time yet
     // after those, in their own order.
     db.transport.findFirst({
-      where: { tripId, ...REAL_PLAN },
+      where: { tripId },
       orderBy: [{ depAt: { sort: "asc", nulls: "last" } }, { sortOrder: "asc" }],
       select: {
         depAt: true,

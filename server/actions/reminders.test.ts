@@ -38,7 +38,7 @@ const {
   // Task 7 fix: addReminder/updateReminder look this up to verify a given
   // stopId actually belongs to the trip being written to.
   stopFindFirstMock: vi.fn(),
-  // Spec F8: and an itemId / transportId, real plan only.
+  // Spec F8: and an itemId / transportId.
   itemFindFirstMock: vi.fn(),
   transportFindFirstMock: vi.fn(),
   recordActivityMock: vi.fn(),
@@ -209,7 +209,7 @@ describe("addReminder", () => {
     reminderCreateMock.mockResolvedValue({ id: "r1" });
     await addReminder(TRIP_ID, { ...VALID_INPUT, stopId: "cst0p00000000000000000000" });
     expect(stopFindFirstMock).toHaveBeenCalledWith({
-      where: { id: "cst0p00000000000000000000", tripId: TRIP_ID, forkId: null },
+      where: { id: "cst0p00000000000000000000", tripId: TRIP_ID },
       select: { id: true },
     });
     expect(reminderCreateMock).toHaveBeenCalledWith({
@@ -249,20 +249,13 @@ describe("addReminder", () => {
       stopId: "cst0p00000000000000000000",
     });
     expect(stopFindFirstMock).toHaveBeenCalledWith({
-      where: { id: "cst0p00000000000000000000", tripId: TRIP_ID, forkId: null },
+      where: { id: "cst0p00000000000000000000", tripId: TRIP_ID },
       select: { id: true },
     });
     expect(result).toEqual({
       success: false,
       errors: { stopId: ["That Stop isn't on this trip"] },
     });
-    expect(reminderCreateMock).not.toHaveBeenCalled();
-  });
-
-  it("refuses a Reminder about a What-if copy of a Stop", async () => {
-    stopFindFirstMock.mockImplementation(async ({ where }: { where: { forkId?: null } }) => (where.forkId === null ? null : { id: "cst0p00000000000000000000" }));
-    const result = await addReminder(TRIP_ID, { ...VALID_INPUT, stopId: "cst0p00000000000000000000" });
-    expect(result).toEqual({ success: false, errors: { stopId: ["That Stop isn't on this trip"] } });
     expect(reminderCreateMock).not.toHaveBeenCalled();
   });
 });
@@ -347,7 +340,7 @@ describe("updateReminder", () => {
     });
 
     expect(stopFindFirstMock).toHaveBeenCalledWith({
-      where: { id: "cst0p00000000000000000000", tripId: TRIP_ID, forkId: null },
+      where: { id: "cst0p00000000000000000000", tripId: TRIP_ID },
       select: { id: true },
     });
     expect(reminderUpdateMock).toHaveBeenCalledWith({
@@ -378,7 +371,7 @@ describe("updateReminder", () => {
     });
 
     expect(stopFindFirstMock).toHaveBeenCalledWith({
-      where: { id: "cst0p00000000000000000000", tripId: TRIP_ID, forkId: null },
+      where: { id: "cst0p00000000000000000000", tripId: TRIP_ID },
       select: { id: true },
     });
     expect(result).toEqual({
@@ -679,12 +672,12 @@ describe("notes and about (F8)", () => {
   const STOP_ID = "cst0p00000000000000000001";
   const ROW = { id: "r1", tripId: TRIP_ID, title: "Book table", date: "2026-07-02", notes: null, stopId: STOP_ID, itemId: null, transportId: null, stop: { name: "Lyon" }, item: null, transport: null };
 
-  it("addReminder writes notes and the Item, after checking it is a real-plan Item on this trip and the caller isn't surprised by it", async () => {
+  it("addReminder writes notes and the Item, after checking it is an Item on this trip and the caller isn't surprised by it", async () => {
     itemFindFirstMock.mockResolvedValue({ id: ITEM_ID });
     reminderCreateMock.mockResolvedValue({ id: "r9" });
     const r = await addReminder(TRIP_ID, { title: "Book table", date: "2026-07-02", notes: "  window  ", itemId: ITEM_ID });
     expect(r).toEqual({ success: true, id: "r9" });
-    expect(itemFindFirstMock).toHaveBeenCalledWith({ where: { id: ITEM_ID, tripId: TRIP_ID, forkId: null }, select: { id: true } });
+    expect(itemFindFirstMock).toHaveBeenCalledWith({ where: { id: ITEM_ID, tripId: TRIP_ID }, select: { id: true } });
     expect(requireOutsideSurpriseMock).toHaveBeenCalledWith("user-1", { itemId: ITEM_ID });
     expect(reminderCreateMock).toHaveBeenCalledWith({
       data: { tripId: TRIP_ID, title: "Book table", date: "2026-07-02", notes: "window", itemId: ITEM_ID },
@@ -692,25 +685,25 @@ describe("notes and about (F8)", () => {
     });
   });
 
-  it("addReminder writes a real-plan leg on this trip", async () => {
+  it("addReminder writes a leg on this trip", async () => {
     transportFindFirstMock.mockResolvedValue({ id: LEG_ID });
     reminderCreateMock.mockResolvedValue({ id: "r9" });
     await addReminder(TRIP_ID, { title: "Seats", date: "2026-07-02", transportId: LEG_ID });
-    expect(transportFindFirstMock).toHaveBeenCalledWith({ where: { id: LEG_ID, tripId: TRIP_ID, forkId: null }, select: { id: true } });
+    expect(transportFindFirstMock).toHaveBeenCalledWith({ where: { id: LEG_ID, tripId: TRIP_ID }, select: { id: true } });
     expect(reminderCreateMock).toHaveBeenCalledWith({
       data: { tripId: TRIP_ID, title: "Seats", date: "2026-07-02", transportId: LEG_ID },
       select: { id: true },
     });
   });
 
-  it("addReminder refuses a leg that isn't this trip's real plan's, and writes nothing", async () => {
+  it("addReminder refuses a leg that isn't this trip's, and writes nothing", async () => {
     transportFindFirstMock.mockResolvedValue(null);
     const r = await addReminder(TRIP_ID, { title: "Seats", date: "2026-07-02", transportId: LEG_ID });
     expect(r).toEqual({ success: false, errors: { transportId: ["That Transport leg isn't on this trip"] } });
     expect(reminderCreateMock).not.toHaveBeenCalled();
   });
 
-  it("addReminder refuses an Item that isn't this trip's real plan's, and writes nothing", async () => {
+  it("addReminder refuses an Item that isn't this trip's, and writes nothing", async () => {
     itemFindFirstMock.mockResolvedValue(null);
     const r = await addReminder(TRIP_ID, { title: "Book", date: "2026-07-02", itemId: ITEM_ID });
     expect(r).toEqual({ success: false, errors: { itemId: ["That thing to do isn't on this trip"] } });

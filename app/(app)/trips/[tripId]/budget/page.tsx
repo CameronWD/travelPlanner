@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Wallet } from "lucide-react";
 import { requireTripAccess } from "@/lib/guards";
-import { readPlan, resolvePlanParam } from "@/lib/plan-reads";
+import { readPlan } from "@/lib/plan-reads";
 import { tripPath } from "@/lib/trip-path";
 import { chapterForStop } from "@/lib/chapters";
-import { VariantBanner } from "@/components/trip/variant-banner";
 import { NeedsDatesEmpty } from "@/components/trip/needs-dates-empty";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
@@ -47,13 +46,10 @@ export const metadata: Metadata = { title: "Money" };
 export const MONEY_PAGE_CLASS = "flex flex-col gap-3.5 md:gap-5";
 const GRID_BASE = "grid grid-cols-1 gap-3.5 lg:grid-cols-12 lg:gap-gutter";
 export const MONEY_DESKTOP_GRID_CLASS = `${GRID_BASE} lg:grid-rows-[auto_1fr]`;
-/** Kept as an alias: a fork's tile sizes itself like every other row now. */
-export const MONEY_DESKTOP_GRID_FORK_CLASS = MONEY_DESKTOP_GRID_CLASS;
 const SPAN = {
   tile: "lg:col-span-8 lg:row-start-1",
   right: "flex flex-col gap-3.5 lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1 lg:gap-gutter",
   where: "lg:col-span-8 lg:row-start-2 lg:self-start",
-  full: "lg:col-span-12",
 };
 
 // ---------------------------------------------------------------------------
@@ -65,23 +61,18 @@ export default async function BudgetPage({
   searchParams,
 }: {
   params: Promise<{ tripId: string }>;
-  searchParams: Promise<{ plan?: string | string[]; by?: string | string[] }>;
+  searchParams: Promise<{ by?: string | string[] }>;
 }) {
   const { tripId } = await params;
-  const { plan, by: rawBy } = await searchParams;
+  const { by: rawBy } = await searchParams;
   const { user } = await requireTripAccess(tripId);
 
-  // One fork gate (lib/plan-reads.ts): Plan variants off (spec B3) or a Fork
-  // that isn't this Trip's → the real plan. Then every Plan row in one read,
-  // the viewer's Surprises applied (ADR 0072).
-  const { plan: activeForkId, fork: activeFork } = await resolvePlanParam(tripId, plan);
-  const planRows = await readPlan(tripId, user.id, activeForkId);
+  // Every Plan row in one read, the viewer's Surprises applied (ADR 0072).
+  const planRows = await readPlan(tripId, user.id);
   const trip = planRows.trip;
   const slug = trip.slug ?? tripId;
   const members = trip.members.map((m) => m.user);
 
-  // Cost creation writes to the real plan (createCost carries no fork
-  // context), so a variant gets no + Add a cost rather than misfiled data.
   const header = (meta: string, costDefaults?: OtherCostDefaults) => (
     <MoneyHeader
       tripId={tripId}
@@ -90,11 +81,9 @@ export default async function BudgetPage({
       meta={meta}
       members={members}
       homeCurrency={trip.homeCurrency}
-      showAddCost={!activeFork}
       costDefaults={costDefaults}
     />
   );
-  const banner = activeFork ? <VariantBanner tripId={tripId} variantName={activeFork.name} /> : null;
 
   // The budget roll-up enumerates every trip day; a date-less trip has no
   // dated window to spread costs across yet.
@@ -102,7 +91,6 @@ export default async function BudgetPage({
     return (
       <div className="flex flex-col gap-5">
         {header(`In ${trip.homeCurrency}`)}
-        {banner}
         <NeedsDatesEmpty
           firmable={trip.startDate != null && planRows.stops.length > 0}
           planHref={tripPath(slug, "/plan")}
@@ -303,7 +291,6 @@ export default async function BudgetPage({
     return (
       <div className={MONEY_PAGE_CLASS}>
         {header(meta, costDefaults)}
-        {banner}
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12 lg:gap-gutter">
           <section
             aria-labelledby="nothing-costed"
@@ -315,7 +302,7 @@ export default async function BudgetPage({
             <p className="max-w-[46ch] text-body font-semibold">
               Costs show up here as you add flights, stays and things to do.
             </p>
-            {!activeFork && <AddCostButton tripId={tripId} homeCurrency={homeCurrency} variant="pill" defaults={costDefaults} />}
+            <AddCostButton tripId={tripId} homeCurrency={homeCurrency} variant="pill" defaults={costDefaults} />
           </section>
           <div className="grid min-h-32 place-items-center rounded-xl border-2 border-dashed border-border-soft p-6 text-center text-body font-semibold text-muted-foreground lg:col-span-4">
             Due dates will line up here
@@ -357,9 +344,6 @@ export default async function BudgetPage({
       <RatesStrip tripId={tripId} homeCurrency={homeCurrency} rates={rateEntries} note={ratesNote} missingLine={missingLine} />
     ) : null;
   const waitingRefunds = mergeToPay(toPayInputs, { today, homeCurrency }).filter((r) => r.refund?.state === "expected");
-  // Paid tracking is real-plan-only, so a variant has no To pay.
-  const showToPay = !activeFork;
-  const hasRight = showToPay || ratesStrip != null;
 
   // DOM order is the phone order (MONEY.md §8): Cost tile, To pay, Where it
   // goes. Travelling, the phone lifts the Rates card to sit under the tile:
@@ -368,10 +352,9 @@ export default async function BudgetPage({
   return (
     <div className={MONEY_PAGE_CLASS}>
       {header(meta, costDefaults)}
-      {banner}
-      <div className={activeFork ? MONEY_DESKTOP_GRID_FORK_CLASS : MONEY_DESKTOP_GRID_CLASS} data-testid="money-grid">
+      <div className={MONEY_DESKTOP_GRID_CLASS} data-testid="money-grid">
         <CostTile
-          className={cn(hasRight ? SPAN.tile : SPAN.full, "tp-rise-in", liftRates && "max-lg:order-[-3]")}
+          className={cn(SPAN.tile, "tp-rise-in", liftRates && "max-lg:order-[-3]")}
           style={{ animationDelay: "0ms" }}
           tripId={tripId}
           homeCurrency={homeCurrency}
@@ -379,55 +362,47 @@ export default async function BudgetPage({
           paidSoFarMinor={spend.paidSoFarMinor}
           nights={nights}
           memberCount={members.length}
-          showPaid={!activeFork}
         />
         <SplitWithPill slug={slug} members={members} className={cn("md:hidden justify-self-start", liftRates && "max-lg:order-[-2]")} />
-        {hasRight ? (
-          <div className={cn(SPAN.right, liftRates && "max-lg:contents")}>
-            {showToPay ? (
-              <RefundsWaitingCard
-                rows={waitingRefunds}
-                costs={visibleCosts}
-                homeCurrency={homeCurrency}
-              />
-            ) : null}
-            {showToPay ? (
-              <ToPayCard
+        <div className={cn(SPAN.right, liftRates && "max-lg:contents")}>
+          <RefundsWaitingCard
+            rows={waitingRefunds}
+            costs={visibleCosts}
+            homeCurrency={homeCurrency}
+          />
+          <ToPayCard
+            className="tp-rise-in"
+            style={{ animationDelay: "60ms" }}
+            tripId={tripId}
+            homeCurrency={homeCurrency}
+            today={today}
+            costs={toPayInputs}
+            costRows={visibleCosts}
+            recentIds={recentIds}
+          />
+          {ratesStrip ? (
+            <div className={cn("lg:flex-none", liftRates && "max-lg:order-[-1]")}>
+              <RatesStrip
                 className="tp-rise-in"
-                style={{ animationDelay: "60ms" }}
+                style={{ animationDelay: "180ms" }}
                 tripId={tripId}
                 homeCurrency={homeCurrency}
-                today={today}
-                costs={toPayInputs}
-                costRows={visibleCosts}
-                recentIds={recentIds}
+                rates={rateEntries}
+                note={ratesNote}
+                missingLine={missingLine}
+                leadCurrency={travelling ? costDefaults.currency : undefined}
               />
-            ) : null}
-            {ratesStrip ? (
-              <div className={cn("lg:flex-none", liftRates && "max-lg:order-[-1]")}>
-                <RatesStrip
-                  className="tp-rise-in"
-                  style={{ animationDelay: "180ms" }}
-                  tripId={tripId}
-                  homeCurrency={homeCurrency}
-                  rates={rateEntries}
-                  note={ratesNote}
-                  missingLine={missingLine}
-                  leadCurrency={travelling ? costDefaults.currency : undefined}
-                />
-              </div>
-            ) : null}
-          </div>
-        ) : null}
+            </div>
+          ) : null}
+        </div>
         <BreakdownCard
-          className={cn(hasRight ? SPAN.where : SPAN.full, "tp-rise-in")}
+          className={cn(SPAN.where, "tp-rise-in")}
           style={{ animationDelay: "120ms" }}
           by={by}
           options={options}
           rows={rows}
           segments={segments}
           homeCurrency={homeCurrency}
-          showPaid={!activeFork}
         />
       </div>
     </div>

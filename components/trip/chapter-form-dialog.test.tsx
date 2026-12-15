@@ -70,7 +70,6 @@ describe("ChapterFormDialog", () => {
       "trip-1",
       expect.objectContaining({ name: "Germany" }),
       undefined,
-      undefined,
     );
     expect(createChapter).toHaveBeenCalledTimes(1);
   });
@@ -87,7 +86,6 @@ describe("ChapterFormDialog", () => {
     expect(createChapter).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ name: "" }),
-      undefined,
       undefined,
     );
   });
@@ -141,7 +139,7 @@ describe("ChapterFormDialog", () => {
     render(<ChapterFormDialog {...baseProps} />);
     await user.type(screen.getByPlaceholderText(/e\.g\. france/i), "Spain");
     await user.click(screen.getByRole("button", { name: /add chapter/i }));
-    expect(createChapter).toHaveBeenCalledWith("trip-1", { name: "Spain", colour: expect.any(String) }, undefined, undefined);
+    expect(createChapter).toHaveBeenCalledWith("trip-1", { name: "Spain", colour: expect.any(String) }, undefined);
     expect(screen.queryByText("This Chapter will no longer group its dated stops.")).not.toBeInTheDocument();
   });
 
@@ -184,26 +182,6 @@ describe("ChapterFormDialog", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Something went wrong on the server");
-  });
-
-  // -------------------------------------------------------------------------
-  // Case 8: forkId is forwarded to createChapter
-  // -------------------------------------------------------------------------
-  it("forwards forkId to createChapter when provided", async () => {
-    const user = userEvent.setup();
-    render(<ChapterFormDialog {...baseProps} forkId="fork-42" />);
-
-    const nameInput = screen.getByPlaceholderText(/e\.g\. france/i);
-    await user.type(nameInput, "Italy");
-
-    await user.click(screen.getByRole("button", { name: /add chapter/i }));
-
-    expect(createChapter).toHaveBeenCalledWith(
-      "trip-1",
-      expect.objectContaining({ name: "Italy" }),
-      undefined,
-      "fork-42",
-    );
   });
 
   it("asks before discarding typed changes on Escape (spec 2026-10-06 §M)", async () => {

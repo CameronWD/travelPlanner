@@ -11,7 +11,7 @@ describe("buildDemo", () => {
   });
   it("every sourceMarkerKey used by a trip resolves to a real globe marker", () => {
     const markerKeys = new Set(data.globe.markers.map((m) => m.key));
-    const used = data.trips.flatMap((t) => [...t.items, ...(t.forks ?? []).flatMap((f) => f.items)]).map((i) => i.sourceMarkerKey).filter(Boolean) as string[];
+    const used = data.trips.flatMap((t) => t.items).map((i) => i.sourceMarkerKey).filter(Boolean) as string[];
     expect(used.length).toBeGreaterThanOrEqual(2);
     for (const k of used) expect(markerKeys.has(k)).toBe(true);
   });
@@ -21,7 +21,7 @@ describe("buildDemo", () => {
     for (const n of names) expect(DEMO_TRIP_NAMES).toContain(n);
   });
   it("the suite covers all six transport modes", () => {
-    const modes = new Set(data.trips.flatMap((t) => [...t.transports, ...(t.forks ?? []).flatMap((f) => f.transports)].map((x) => x.mode)));
+    const modes = new Set(data.trips.flatMap((t) => t.transports.map((x) => x.mode)));
     const requiredModes = ["FLIGHT", "TRAIN", "BUS", "CAR", "FERRY", "OTHER"] as const;
     for (const m of requiredModes) expect(modes.has(m)).toBe(true);
   });

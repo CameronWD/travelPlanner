@@ -39,7 +39,7 @@ describe("loadTravelStats", () => {
     expect(stats.longestTrip).toBeNull();
   });
 
-  it("scopes every query to REAL_PLAN (forkId: null)", async () => {
+  it("scopes every query to the member Trips", async () => {
     tripMemberFindManyMock.mockResolvedValue([{ tripId: "t1" }]);
     tripFindManyMock.mockResolvedValue([
       { id: "t1", name: "Japan", startDate: "2026-06-10", endDate: "2026-06-20", homeLat: -33.8688, homeLng: 151.2093 },
@@ -51,13 +51,13 @@ describe("loadTravelStats", () => {
     await loadTravelStats("user1", TODAY);
 
     expect(stopFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
+      expect.objectContaining({ where: { tripId: { in: ["t1"] } } }),
     );
     expect(transportFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
+      expect.objectContaining({ where: { tripId: { in: ["t1"] } } }),
     );
     expect(accommodationFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
+      expect.objectContaining({ where: { tripId: { in: ["t1"] } } }),
     );
   });
 

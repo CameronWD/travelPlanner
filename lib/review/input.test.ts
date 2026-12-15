@@ -38,7 +38,7 @@ beforeEach(() => {
 });
 
 describe("buildReviewInput", () => {
-  it("reads the plan and the Flags as a Share link's null viewer, on the real plan, with the Trip's today", async () => {
+  it("reads the plan and the Flags as a Share link's null viewer, on the Plan, with the Trip's today", async () => {
     const input = await buildReviewInput("trip-1");
     expect(m.loadTripPlanView).toHaveBeenCalledWith("trip-1", null);
     expect(m.loadFlagRows).toHaveBeenCalledWith("trip-1", null);

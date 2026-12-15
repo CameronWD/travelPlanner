@@ -33,7 +33,7 @@ export interface RouteMapTileProps {
   /** Located Stops, in plan order. */
   stops: RouteMapTileStop[];
   tripId: string;
-  /** How many real-plan Stops exist, located or not (tunes the empty state). */
+  /** How many Stops exist, located or not (tunes the empty state). */
   stopCount?: number;
   /** Spec 2026-10-06 §D: the breakpoint this tile is shown at; elsewhere the map never loads. */
   mountWhen?: MapMountWhen;

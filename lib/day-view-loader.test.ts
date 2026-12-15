@@ -344,7 +344,7 @@ describe("getDays — one day", () => {
     expect(d.weatherInput).toEqual({ lat: STRASBOURG.lat, lng: STRASBOURG.lng, timezone: "Europe/Paris" });
 
     expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tripId: TRIP_ID, forkId: null } }),
+      expect.objectContaining({ where: { tripId: TRIP_ID } }),
     );
 
     expect(d.strip.dates).toHaveLength(36);
@@ -447,7 +447,7 @@ describe("getDays — one day", () => {
     expect(d.freeForm).toBe(true);
     expect(itemFindManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tripId: TRIP_ID, forkId: null, stopId: { not: null }, date: null }),
+        where: expect.objectContaining({ tripId: TRIP_ID, stopId: { not: null }, date: null }),
       }),
     );
     expect(d.ideas.rows.map((r) => r.id)).toEqual(["t-cathedral", "t-market", "w-petite"]);
@@ -704,7 +704,6 @@ describe("getDays — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
         hiddenStopIds: [STRASBOURG.id],
         placeholders: [
           placeholderItem({ id: "i-dinner", stopId: COLMAR.id, date: "2026-12-14", startTime: "19:30" }),
-          placeholderItem({ id: "i-fork", stopId: COLMAR.id, date: "2026-12-14", forkId: "fork-1" }),
         ],
       }),
     );
@@ -756,11 +755,11 @@ describe("getDays — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
     expect(d.strip.dates.find((s) => s.iso === "2026-12-12")?.count).toBe(1);
   });
 
-  it("a real-plan placeholder shows on its day titled Surprise, counts in the strip, and real Items carry their badge", async () => {
+  it("a placeholder shows on its day titled Surprise, counts in the strip, and real Items carry their badge", async () => {
     surprised();
     const d = await loadDay("2026-12-14");
     const items = [...d.plan.timedItems, ...d.plan.untimedItems].map((e) => e.item);
-    expect(items.map((i) => i.id)).toEqual(["i-dinner"]); // the Fork's placeholder stays in its Fork
+    expect(items.map((i) => i.id)).toEqual(["i-dinner"]);
     expect(items[0]).toMatchObject({ title: "Surprise", category: "OTHER", startTime: "19:30", surprise: SURPRISED_VIEW });
     expect(d.strip.dates.find((s) => s.iso === "2026-12-14")?.count).toBe(2); // the placeholder + the check-out
 

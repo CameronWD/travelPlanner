@@ -77,11 +77,11 @@ describe("readDayRows (card 3.M)", () => {
   it("selects Day titles and things to do by the Trip, not by a list of Stop ids", async () => {
     await readDayRows("trip-1", "u-1", none);
     expect(db.dayTitle.findMany).toHaveBeenCalledWith({
-      where: { stop: { tripId: "trip-1", forkId: null } },
+      where: { stop: { tripId: "trip-1" } },
       select: { stopId: true, dayIndex: true, title: true },
     });
     expect(db.item.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tripId: "trip-1", forkId: null, stopId: { not: null }, date: null } }),
+      expect.objectContaining({ where: { tripId: "trip-1", stopId: { not: null }, date: null } }),
     );
   });
 
@@ -106,8 +106,8 @@ describe("readDayRows (card 3.M)", () => {
     expectAccessCheckedBeforeWrite(loadSurpriseVisibilityMock, db.stop.findMany);
     expectAccessCheckedBeforeWrite(loadSurpriseVisibilityMock, db.item.findMany);
     expect(whereOf(db.item.findMany)).toHaveLength(3); // dated, Wishlist ideas, things to do — in that order
-    for (const w of whereOf(db.item.findMany)) expect(w).toMatchObject({ tripId: "trip-1", forkId: null, ...MARKER_WHERE.item });
-    expect(whereOf(db.accommodation.findMany)[0]).toMatchObject({ forkId: null, ...MARKER_WHERE.accommodation });
+    for (const w of whereOf(db.item.findMany)) expect(w).toMatchObject({ tripId: "trip-1", ...MARKER_WHERE.item });
+    expect(whereOf(db.accommodation.findMany)[0]).toMatchObject({...MARKER_WHERE.accommodation });
     expect(whereOf(db.attachment.findMany)[0]).toEqual({ tripId: "trip-1", targetType: { in: ["STOP", "ITEM", "TRANSPORT", "ACCOMMODATION"] }, ...MARKER_WHERE.attachment });
     expect(whereOf(db.dayTitle.findMany)[0]).toMatchObject(MARKER_WHERE.dayTitle);
     expect(JSON.stringify(db.stop.findMany.mock.calls[0][0])).not.toContain("surpriseMarker");
@@ -126,7 +126,7 @@ describe("readDayRows (card 3.M)", () => {
     if (typeof read === "string") throw new Error(read);
     expect(read.rows.items.map((i) => [i.id, i.notes])).toEqual([["i-a", "A note"], ["i-b", null]]);
     const heavy = whereOf(db.item.findMany).find((w) => w.date && "in" in (w.date as object));
-    expect(heavy).toMatchObject({ tripId: "trip-1", forkId: null, date: { in: ["2026-12-05"] }, ...MARKER_WHERE.item });
+    expect(heavy).toMatchObject({ tripId: "trip-1", date: { in: ["2026-12-05"] }, ...MARKER_WHERE.item });
   });
 
   it("runs the caller's reads in the same wave, handing them the Trip, its range and the viewer's fragments", async () => {
@@ -147,14 +147,13 @@ describe("readDayRows (card 3.M)", () => {
     expect(seen[0]).toEqual({ tripId: "trip-1", start: "2026-12-04", end: "2026-12-10", where: NO_SURPRISES.where });
   });
 
-  it("Surprise: a hidden Stop keeps its shell with its view; a hidden dated real-plan Item becomes a placeholder; a Fork's or an undated one does not", async () => {
+  it("Surprise: a hidden Stop keeps its shell with its view; a hidden dated Item becomes a placeholder; an undated one does not", async () => {
     loadSurpriseVisibilityMock.mockResolvedValue(
       hiddenVisibility({
         viewerId: "u-1",
         hiddenStopIds: [PARIS.id],
         placeholders: [
           placeholderItem({ id: "i-dinner", stopId: PARIS.id, date: "2026-12-06", startTime: "19:30" }),
-          placeholderItem({ id: "i-fork", stopId: PARIS.id, date: "2026-12-06", forkId: "fork-1" }),
           placeholderItem({ id: "i-todo", stopId: PARIS.id, date: null }),
         ],
       }),

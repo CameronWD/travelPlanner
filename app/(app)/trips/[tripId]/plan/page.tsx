@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { requireTripAccess, isTripOwnerOrAdmin } from "@/lib/guards";
-import { planScope } from "@/lib/plan-scope";
-import { readPlan, resolvePlanParam } from "@/lib/plan-reads";
+import { readPlan } from "@/lib/plan-reads";
 import { orderPlanStops } from "@/lib/plan-order";
 import { chapterForStop } from "@/lib/chapters";
 import { stopHue } from "@/lib/stop-colours";
@@ -19,7 +18,6 @@ import { loadTravelLookupFor } from "@/lib/travel-times/read";
 import { readyLegsFor } from "@/lib/flags-loader";
 import { summarizePlan, showFitTile } from "@/lib/plan-overview";
 import { resolveTripDeadline } from "@/lib/trip-deadline";
-import { VariantBanner } from "@/components/trip/variant-banner";
 import { groupScheduledItemsByStop } from "@/lib/stop-days";
 import { itemPhotoUrl } from "@/lib/item-photo";
 import { titlesByDate } from "@/lib/day-titles";
@@ -64,26 +62,16 @@ export const PLAN_GRID_CLASS =
 export const PLAN_ASIDE_CLASS =
   "hidden lg:sticky lg:top-6 lg:flex lg:max-h-[calc(100dvh-3rem)] lg:flex-col lg:gap-4 lg:overflow-y-auto";
 
-export default async function TripPlanPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ tripId: string }>;
-  searchParams: Promise<{ plan?: string | string[] }>;
-}) {
+export default async function TripPlanPage({ params }: { params: Promise<{ tripId: string }> }) {
   const { tripId } = await params;
-  const { plan } = await searchParams;
 
   const { user, membership } = await requireTripAccess(tripId);
   // ARCH-DAT-1b: deleting a Stop is owner-only — this drives whether the
   // delete control renders at all (deleteStop's own gate is the real check).
   const isOwner = isTripOwnerOrAdmin(membership, user.email);
 
-  // Plan variants off (spec B3) → `?plan=` is ignored and this is the real
-  // plan; a Fork id that is not this Trip's falls back to it too.
-  const { plan: activeForkId, fork: activeFork } = await resolvePlanParam(tripId, plan);
   // The Plan's rows, read once with this viewer's Surprises applied (ADR 0072).
-  const rows = await readPlan(tripId, user.id, activeForkId);
+  const rows = await readPlan(tripId, user.id);
   const v = rows.visibility;
   const today = tripTodayISO(rows.stops, rows.trip?.homeTimezone);
 
@@ -132,13 +120,12 @@ export default async function TripPlanPage({
     }),
     // Selected through the Stop so they don't wait for `stops` (spec 2026-10-06 §C).
     db.dayTitle.findMany({
-      where: { stop: { tripId, ...planScope(activeForkId) }, ...v.where.dayTitle },
+      where: { stop: { tripId }, ...v.where.dayTitle },
       select: { stopId: true, dayIndex: true, title: true },
     }),
     // Every Reminder about a Stop, Item or leg, any date, grouped by the thing (spec F8).
     readRemindersAbout(tripId, v, today),
-    // Real plan only: a what-if plan has no Booking confirmations to chase.
-    activeForkId ? Promise.resolve([]) : loadBookingConfirmationsToAdd(tripId, user.id),
+    loadBookingConfirmationsToAdd(tripId, user.id),
   ]);
   const needsConfirmationIds = confirmationsToAdd.map((c) => c.id);
 
@@ -388,15 +375,14 @@ export default async function TripPlanPage({
   return (
     <PlanBody initialOpen={initialOpen} today={today} todayStopId={todayStopId}>
       <div className="flex flex-col gap-5">
-        {activeFork && <VariantBanner tripId={tripId} variantName={activeFork.name} />}
         {/* MOTION.md P1: header 0, then the rail's map 60, Fit 120, jump list 180ms. */}
         <PlanRiseIn index={0}>
           <PageHeader
             eyebrow={tripEyebrow(trip?.name ?? "", trip?.startDate ?? null)}
             title="Plan"
             meta={planHeaderMeta(planSummary, trip?.startDate ?? null, trip?.endDate ?? null)}
-            actions={<PlanHeaderActions tripId={tripId} forkId={activeForkId} chaptersEnabled={chaptersEnabled} aiConfigured={aiConfigured} />}
-            mobileAction={<PlanAddSheet tripId={tripId} forkId={activeForkId} chaptersEnabled={chaptersEnabled} aiConfigured={aiConfigured} />}
+            actions={<PlanHeaderActions tripId={tripId} chaptersEnabled={chaptersEnabled} aiConfigured={aiConfigured} />}
+            mobileAction={<PlanAddSheet tripId={tripId} chaptersEnabled={chaptersEnabled} aiConfigured={aiConfigured} />}
             trailing={<TripHeaderTrailing tripId={tripId} slug={slug} />}
           />
         </PlanRiseIn>
@@ -415,7 +401,6 @@ export default async function TripPlanPage({
               homeTimezone={trip?.homeTimezone}
               roundTrip={trip?.roundTrip}
               readyLegs={readyLegs}
-              forkId={activeForkId}
               tripStartDate={tripStartDate}
               tripEndDate={tripEndDate}
               hardEndDate={planDeadline?.date ?? null}

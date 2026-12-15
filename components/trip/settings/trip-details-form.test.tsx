@@ -3,21 +3,12 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TripDetailsForm } from "./trip-details-form";
 
-const whatIf = vi.hoisted(() => ({ hidden: false }));
-vi.mock("@/lib/what-if", () => ({
-  get WHAT_IF_PLANS_HIDDEN() {
-    return whatIf.hidden;
-  },
-}));
-
 const mock = await vi.hoisted(async () => (await import("@/test/google-maps-mock")).createGoogleMapsMock());
 vi.mock("@vis.gl/react-google-maps", () => mock.module);
 
 const updateMock = vi.fn();
-const setForksEnabledMock = vi.fn();
 vi.mock("@/server/actions/trips", () => ({
   updateTrip: (...args: unknown[]) => updateMock(...args),
-  setForksEnabled: (...args: unknown[]) => setForksEnabledMock(...args),
 }));
 
 const replaceMock = vi.fn();
@@ -118,75 +109,6 @@ describe("TripDetailsForm", () => {
     expect(drawn.className).toMatch(/\bsize-6\b/);
     expect(drawn.className).toMatch(/\bborder-2\b/);
     expect(drawn.className).toMatch(/\bpeer-checked:bg-primary\b/);
-  });
-
-  describe("while What-if plans are hidden", () => {
-    beforeEach(() => {
-      whatIf.hidden = true;
-    });
-    afterEach(() => {
-      whatIf.hidden = false;
-    });
-
-    it("renders no What-if plans switch, even when the trip has them on", () => {
-      render(
-        <TripDetailsForm
-          tripId="t1"
-          defaultValues={{ name: "Trip", startDate: "", endDate: "", hardEndDate: "", homeCurrency: "AUD", forksEnabled: true }}
-        />,
-      );
-      expect(screen.queryByRole("switch", { name: /what-if plans/i })).not.toBeInTheDocument();
-      expect(screen.queryByText(/what-if/i)).not.toBeInTheDocument();
-    });
-  });
-
-  describe("Plan variants switch", () => {
-    beforeEach(() => setForksEnabledMock.mockReset().mockResolvedValue({ success: true }));
-
-    it("is off by default and turning it on calls setForksEnabled(tripId, true)", async () => {
-      render(
-        <TripDetailsForm
-          tripId="t1"
-          defaultValues={{ name: "Trip", startDate: "", endDate: "", hardEndDate: "", homeCurrency: "AUD" }}
-        />,
-      );
-      const toggle = screen.getByRole("switch", { name: /what-if plans/i });
-      expect(toggle).toHaveAttribute("aria-checked", "false");
-      expect(screen.getByText("Keep what-if plans beside the real plan. Off by default.")).toBeInTheDocument();
-
-      await userEvent.click(toggle);
-
-      await waitFor(() => expect(setForksEnabledMock).toHaveBeenCalledWith("t1", true));
-      expect(updateMock).not.toHaveBeenCalled();
-      await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "true"));
-    });
-
-    it("turning it off calls setForksEnabled(tripId, false)", async () => {
-      render(
-        <TripDetailsForm
-          tripId="t1"
-          defaultValues={{ name: "Trip", startDate: "", endDate: "", hardEndDate: "", homeCurrency: "AUD", forksEnabled: true }}
-        />,
-      );
-      const toggle = screen.getByRole("switch", { name: /what-if plans/i });
-      expect(toggle).toHaveAttribute("aria-checked", "true");
-      await userEvent.click(toggle);
-      await waitFor(() => expect(setForksEnabledMock).toHaveBeenCalledWith("t1", false));
-    });
-
-    it("reverts the switch and shows the error when the action fails", async () => {
-      setForksEnabledMock.mockResolvedValue({ success: false, errors: { _: ["Nope"] } });
-      render(
-        <TripDetailsForm
-          tripId="t1"
-          defaultValues={{ name: "Trip", startDate: "", endDate: "", hardEndDate: "", homeCurrency: "AUD" }}
-        />,
-      );
-      const toggle = screen.getByRole("switch", { name: /what-if plans/i });
-      await userEvent.click(toggle);
-      expect(await screen.findByText("Nope")).toBeInTheDocument();
-      expect(toggle).toHaveAttribute("aria-checked", "false");
-    });
   });
 
   it("after a rename, moves the address bar to the new slug without a second refresh (ADR 0064)", async () => {

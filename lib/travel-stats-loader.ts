@@ -3,8 +3,7 @@
  * module — NOT a Server Action — because it takes `userId` from the caller
  * (the /trips page, which already has the session from its own
  * `requireUser()` call) rather than establishing its own. Loads every Trip
- * the user is a TripMember of, real plan only (`REAL_PLAN` — Stops/
- * Transports/Accommodations are Fork-scoped; Trip itself isn't).
+ * the user is a TripMember of.
  *
  * `loadYourTravels` is the one entry point that does the actual queries: it
  * feeds the SAME fetched rows to both the pure `computeTravelStats`
@@ -14,7 +13,6 @@
  * it (same signature as before) for any caller that only wants the stats.
  */
 import { db } from "@/lib/db";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { instantToZonedDateISO } from "@/lib/tz";
 import { orderPlanStops } from "@/lib/plan-order";
 import { formatDateRange, formatDayLabel, todayISO } from "@/lib/dates";
@@ -80,7 +78,7 @@ export async function loadYourTravels(userId: string, today?: string): Promise<Y
       select: { id: true, name: true, startDate: true, endDate: true, homeLat: true, homeLng: true, homeTimezone: true },
     }),
     db.stop.findMany({
-      where: { tripId: { in: tripIds }, ...REAL_PLAN },
+      where: { tripId: { in: tripIds } },
       select: {
         id: true,
         tripId: true,
@@ -95,7 +93,7 @@ export async function loadYourTravels(userId: string, today?: string): Promise<Y
       },
     }),
     db.transport.findMany({
-      where: { tripId: { in: tripIds }, ...REAL_PLAN },
+      where: { tripId: { in: tripIds } },
       select: {
         tripId: true,
         mode: true,
@@ -108,7 +106,7 @@ export async function loadYourTravels(userId: string, today?: string): Promise<Y
       },
     }),
     db.accommodation.findMany({
-      where: { tripId: { in: tripIds }, ...REAL_PLAN },
+      where: { tripId: { in: tripIds } },
       select: { tripId: true, checkIn: true, checkOut: true },
     }),
   ]);

@@ -2,7 +2,7 @@
  * Persister for the real "Christmas in Europe 2026" trip.
  *
  * A focused subset of prisma/demo/persist.ts: one trip, one owner member, no
- * forks or globe, and none of the demo's multi-user "partner" upsert/vote
+ * globe, and none of the demo's multi-user "partner" upsert/vote
  * machinery. `addExistingUserAsMember` below adds Cam's real partner as a
  * plain TripMember — her account already exists, so it's a lookup-and-upsert,
  * never a User creation. Reuses the demo storage + cover helpers and the
@@ -145,7 +145,7 @@ export async function wipeRealTrip(): Promise<void> {
  * Persist a DemoTrip under a single owner member. Handles the full DemoPlan
  * shape (chapters, stops, transports+costs, accommodations+costs, items+votes+
  * costs, standalone costs) plus exchange rates, cover gradient and the pre-trip
- * checklist. No forks. Votes and checklist assignments resolve to the single owner.
+ * checklist. Votes and checklist assignments resolve to the single owner.
  */
 export async function persistRealTrip(trip: DemoTrip, user: User, now: Date = new Date()): Promise<string> {
   const db = await loadDb();

@@ -14,13 +14,13 @@ describe("defaultStopNights", () => {
 });
 
 describe("roughStopRows", () => {
-  it("builds rough real-plan rows in order", () => {
+  it("builds rough rows in order", () => {
     const rows = roughStopRows(
       [{ name: "Kyoto", lat: 35, lng: 135.7, countryCode: "JP" }, { name: "Nara", nights: 1 }],
       { startDate: "2026-04-01", endDate: "2026-04-07" },
     );
     expect(rows).toEqual([
-      expect.objectContaining({ name: "Kyoto", lat: 35, lng: 135.7, countryCode: "jp", nights: 3, sortOrder: 0, forkId: null, arriveDate: null, departDate: null, timezone: null, pinned: false, chapterId: null }),
+      expect.objectContaining({ name: "Kyoto", lat: 35, lng: 135.7, countryCode: "jp", nights: 3, sortOrder: 0, arriveDate: null, departDate: null, timezone: null, pinned: false, chapterId: null }),
       expect.objectContaining({ name: "Nara", lat: null, lng: null, countryCode: null, nights: 1, sortOrder: 1 }),
     ]);
   });

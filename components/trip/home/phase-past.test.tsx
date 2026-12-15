@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // phase-past.tsx is a heavy async server component with DB calls.
-// We assert the fork-scoping of every plan-entity where-clause by mocking
+// We assert every plan-entity where-clause by mocking
 // db per-model methods directly (mirrors server/actions/search.test.ts and
 // the sibling phase-planning.test.tsx / phase-travelling.test.tsx).
 
@@ -113,7 +113,7 @@ describe("PhasePast CTA row (mobile overflow fix)", () => {
   });
 });
 
-describe("PhasePast fork-scoped plan queries", () => {
+describe("PhasePast plan queries", () => {
   const baseTrip = {
     id: "trip-1",
     name: "Test Trip",
@@ -150,49 +150,7 @@ describe("PhasePast fork-scoped plan queries", () => {
     await PhasePast({ tripId: "trip-1", userId: "u-viewer", trip: { ...baseTrip, ...tripOverrides } });
   }
 
-  it("scopes the stops query to the real plan", async () => {
-    await renderPast();
-    expect(stopFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
-    );
-  });
-
-  it("scopes the transports query to the real plan", async () => {
-    await renderPast();
-    expect(transportFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
-    );
-  });
-
-  it("scopes the accommodations query to the real plan", async () => {
-    await renderPast();
-    expect(accommodationFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
-    );
-  });
-
-  it("scopes the items query to the real plan", async () => {
-    await renderPast();
-    expect(itemFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
-    );
-  });
-
-  it("scopes the costs query to the real plan", async () => {
-    await renderPast();
-    expect(costFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
-    );
-  });
-
-  it("scopes the chapters query to the real plan", async () => {
-    await renderPast();
-    expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
-    );
-  });
-
-  it("leaves the trip-wide exchange-rate and journal queries unscoped by forkId", async () => {
+  it("leaves the trip-wide exchange-rate and journal queries by Trip only", async () => {
     await renderPast();
     expect(exchangeRateFindManyMock).toHaveBeenCalledWith(
       expect.objectContaining({ where: { tripId: "trip-1" } }),
@@ -359,7 +317,7 @@ describe("PhasePast chapter gating (Task 13)", () => {
   it("runs the chapters query when chaptersEnabled is true and feeds it into the budget build", async () => {
     await renderPast({ chaptersEnabled: true });
     expect(chapterFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: "trip-1" }) }),
     );
     expect(buildBudgetMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -701,10 +659,10 @@ describe("PhasePast — Surprise (CONTEXT.md Surprise, ADR 0051)", () => {
 
     expect(loadSurpriseVisibilityMock).toHaveBeenCalledWith("trip-1", "u-viewer");
     expect(loadSurpriseVisibilityMock.mock.invocationCallOrder[0]).toBeLessThan(itemFindManyMock.mock.invocationCallOrder[0]);
-    expect(itemFindManyMock.mock.calls[0][0].where).toEqual({ tripId: "trip-1", forkId: null, ...MARKER_WHERE.item });
-    expect(accommodationFindManyMock.mock.calls[0][0].where).toEqual({ tripId: "trip-1", forkId: null, ...MARKER_WHERE.accommodation });
+    expect(itemFindManyMock.mock.calls[0][0].where).toEqual({ tripId: "trip-1", ...MARKER_WHERE.item });
+    expect(accommodationFindManyMock.mock.calls[0][0].where).toEqual({ tripId: "trip-1", ...MARKER_WHERE.accommodation });
     // Costs are read whole: money stays in the trip cost (CONTEXT.md Surprise).
-    expect(costFindManyMock.mock.calls[0][0].where).toEqual({ tripId: "trip-1", forkId: null });
+    expect(costFindManyMock.mock.calls[0][0].where).toEqual({ tripId: "trip-1" });
     expect(JSON.stringify(stopFindManyMock.mock.calls[0][0])).not.toContain("surpriseMarker");
   });
 

@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata, Route, Viewport } from "next";
 import { db } from "@/lib/db";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import type { ShareScope, ShareSection, ShareStage } from "@/lib/share/view";
 import {
   buildRouteListStops,
@@ -157,10 +156,6 @@ export default async function SharePage({
     includeDailyPlans: shareLink.includeDailyPlans,
   };
 
-  // Policy (not a BND-2 spelling exemption): this dated view deliberately
-  // always shows the real plan and ignores `?plan=` — see
-  // docs/archive/architecture-sitrep-2026-09-22.md. Never wire in a variable plan here.
-
   // Surprise (CONTEXT.md, ADR 0051): a Share link shows every audience the
   // outside only, so it reads as a null viewer, surprised by every live
   // Surprise. A hidden Stop keeps its shell (name, dates); what is inside it
@@ -210,7 +205,7 @@ export default async function SharePage({
     Promise.resolve(
       scope.includeTransport
       ? db.transport.findMany({
-          where: { tripId, ...REAL_PLAN },
+          where: { tripId },
           orderBy: { sortOrder: "asc" },
           select: {
             id: true,
@@ -248,7 +243,7 @@ export default async function SharePage({
     })),
     scope.includeAccommodation
       ? db.accommodation.findMany({
-          where: { tripId, ...REAL_PLAN, ...v.where.accommodation },
+          where: { tripId, ...v.where.accommodation },
           orderBy: { checkIn: "asc" },
           select: {
             id: true,
@@ -270,7 +265,7 @@ export default async function SharePage({
           // an Item marked hidden never reaches the public page, even when
           // includeDailyPlans is on. A Skipped Item did not happen, so no
           // share surface tells of it (CONTEXT.md Skipped).
-          where: { tripId, ...REAL_PLAN, hiddenFromShares: false, skipped: false, ...v.where.item },
+          where: { tripId, hiddenFromShares: false, skipped: false, ...v.where.item },
           orderBy: [{ date: "asc" }, { sortOrder: "asc" }],
           select: {
             id: true,
@@ -317,13 +312,13 @@ export default async function SharePage({
       : { snacks: [], chips: [] },
   ]);
 
-  // A hidden real-plan Item keeps its slot as "Surprise" (the shared merge,
+  // A hidden Item keeps its slot as "Surprise" (the shared merge,
   // lib/plan-reads.ts), under the same dial and the same hiddenFromShares
   // floor as the real row. Real rows never select hiddenFromShares (the
   // where already holds the floor), so only a placeholder carries the flag.
   // Undated rows never reach the itinerary, so dropping them changes nothing.
   const items = scope.includeDailyPlans
-    ? mergePlanItems(itemRows, v, null).filter(
+    ? mergePlanItems(itemRows, v).filter(
         (i) => i.date !== null && !("hiddenFromShares" in i && i.hiddenFromShares),
       )
     : [];

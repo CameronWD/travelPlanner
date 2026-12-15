@@ -13,7 +13,7 @@ import { scheduleTravelTimes } from "@/lib/travel-times/schedule";
 export type TripScope = "plan" | "money" | "lists" | "journal" | "snacks" | "travellers" | "trip" | "reviews";
 
 export type TripPage =
-  | "" | "/plan" | "/budget" | "/calendar" | "/summary" | "/print" | "/compare"
+  | "" | "/plan" | "/budget" | "/calendar" | "/summary" | "/print"
   | "/day" | "/journal" | "/checklists" | "/wishlist" | "/files" | "/settings" | "/reviews" | "/snacks";
 
 /**
@@ -24,8 +24,8 @@ export type TripPage =
 const DAY_ROUTE = "/trips/[tripId]/day";
 
 export const SCOPE_PAGES: Record<TripScope, readonly TripPage[] | "layout"> = {
-  plan: ["", "/plan", "/budget", "/calendar", "/summary", "/print", "/compare", "/day", "/wishlist", "/files", "/checklists", "/settings", "/snacks"],
-  money: ["", "/plan", "/budget", "/calendar", "/summary", "/print", "/compare", "/day", "/wishlist"],
+  plan: ["", "/plan", "/budget", "/calendar", "/summary", "/print", "/day", "/wishlist", "/files", "/checklists", "/settings", "/snacks"],
+  money: ["", "/plan", "/budget", "/calendar", "/summary", "/print", "/day", "/wishlist"],
   lists: ["", "/checklists"],
   journal: ["", "/plan", "/day", "/journal", "/wishlist", "/files", "/snacks"],
   snacks: ["", "/day", "/snacks", "/files"],
@@ -37,7 +37,7 @@ export const SCOPE_PAGES: Record<TripScope, readonly TripPage[] | "layout"> = {
 
 /** The tables each scope's writers write. Read by the coverage test. */
 export const SCOPE_TABLES: Record<TripScope, readonly string[]> = {
-  plan: ["stop", "item", "transport", "accommodation", "chapter", "dayTitle", "fork", "note", "vote", "reminder", "hopMode", "flagDismissal"],
+  plan: ["stop", "item", "transport", "accommodation", "chapter", "dayTitle", "note", "vote", "reminder", "hopMode", "flagDismissal"],
   money: ["cost", "exchangeRate"],
   lists: ["checklistItem", "packingTemplate"],
   journal: ["journalEntry", "attachment"],

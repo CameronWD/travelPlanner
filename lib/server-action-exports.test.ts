@@ -89,15 +89,6 @@ const ALLOWLIST: Record<string, string[]> = {
     "listFeedbackNotes",
   ],
   "flag-dismissals.ts": ["markFlagFine", "unmarkFlagFine"],
-  "forks.ts": [
-    "createFork",
-    "discardFork",
-    "getComparison",
-    "getPromotionPreview",
-    "moveFork",
-    "promoteFork",
-    "renameFork",
-  ],
   "globe.ts": [
     "createMarker",
     "deleteMarker",
@@ -172,7 +163,6 @@ const ALLOWLIST: Record<string, string[]> = {
     "removeTripMember",
     "restoreTrip",
     "setChaptersEnabled",
-    "setForksEnabled",
     "setPackingListsOpen",
     "setTripHardEndDate",
     "setWhatsAroundEnabled",

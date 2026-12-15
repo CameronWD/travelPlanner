@@ -10,7 +10,7 @@ export interface TripCoverInput {
   hue: Hue;
   /** Uploaded photo, or null → generated cover. `url` already carries `?v=`. */
   photo: { url: string; focalX: number | null; focalY: number | null; version?: string | null } | null;
-  /** Located real-plan Stops in plan order, Home base excluded. */
+  /** Located Stops in plan order, Home base excluded. */
   stops: SketchStop[];
   startDate: string | null;
   /** Replaces the stamp's date line — a Rough month's "APR 27". */

@@ -90,7 +90,6 @@ const CASES: [string, string, string, boolean][] = [
   ["a visibility reader is still a lib file", "lib/day-reads.ts", `${VIS}\nimport type { A } from "@/components/x";`, true],
   ["an app visibility reader without the import", "app/(app)/trips/[tripId]/layout.tsx", "export const x = 1;", true],
   ["an attachment-bytes reader without the guard", "app/api/attachments/[id]/route.ts", "export const x = 1;", true],
-  ["real-plan without requireRowAccess", "lib/mcp/real-plan.ts", 'import { requireUser } from "@/lib/guards";\nexport const x = requireUser;', true],
   // spec 3.P: one spelling of a UTC calendar date
   ["toISOString().slice in lib", "lib/probe.ts", "export const d = (x: Date) => x.toISOString().slice(0, 10);", true],
   ["toISOString().slice in a narrow zone", "lib/guards.ts", `export const d = (x: Date) => x.toISOString().slice(0, 10);\n${GUARD}`, true],
@@ -229,7 +228,7 @@ describe("import boundaries (eslint.config.mjs, card 3.N)", { timeout: 30_000 },
   });
 
   // SINGLE_FILE_BOUNDARY_PATHS (derived in eslint.config.mjs from the zone
-  // definitions, lib/mcp/real-plan.ts included) covers every ZONES/mustImport
+  // definitions) covers every ZONES/mustImport
   // block whose `files` names one exact file rather than a glob — a rename
   // or move would silently stop that block matching anything.
   it.each([...SURPRISE_VISIBILITY_READERS, ...SURPRISE_GUARD_READERS, ...SINGLE_FILE_BOUNDARY_PATHS])(

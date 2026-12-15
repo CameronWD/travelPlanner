@@ -12,7 +12,7 @@ export interface PageHeaderProps {
   actions?: React.ReactNode;
   /** Below md, the single 44px round ink button that replaces `actions`. */
   mobileAction?: React.ReactNode;
-  /** The layout-provided cluster (bell, fork switcher) — every width, before the actions. */
+  /** The layout-provided cluster (bell, share) — every width, before the actions. */
   trailing?: React.ReactNode;
 }
 
@@ -24,7 +24,7 @@ export interface PageHeaderProps {
 export function PageHeader({ eyebrow, title, meta, metaOnMobile, actions, mobileAction, trailing }: PageHeaderProps) {
   const hasSide = Boolean(trailing || actions || mobileAction);
   // Below md: a 2-column grid. The title column dissolves into it so the
-  // eyebrow (trip name) shares row 1 with the layout cluster (fork pill, share,
+  // eyebrow (trip name) shares row 1 with the layout cluster (share,
   // bell) in column 2; the h1 takes row 2, the meta line the row after. With no
   // eyebrow and no cluster the h1 takes row 1 so nothing reserves an empty row.
   // The h1 and the round action both span the two columns (a spanning item

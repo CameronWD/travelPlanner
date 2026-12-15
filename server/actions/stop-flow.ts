@@ -2,7 +2,6 @@ import { Prisma } from "@prisma/client";
 import { type FlowConflict } from "@/lib/firm-up";
 import { daysBetween } from "@/lib/dates";
 import { shiftItemDates, shiftAccommodationDates, type PayloadShiftResult } from "@/lib/payload-shift";
-import { planScope, type PlanId } from "@/lib/plan-scope";
 import { reflowArrangement } from "@/lib/reorder";
 import { chapterSpan } from "@/lib/chapter-span";
 import { spanContributors } from "@/lib/chapters";
@@ -31,7 +30,6 @@ import { growTripEndTx } from "@/server/actions/trip-window";
 export async function lockPlanStopsTx(
   tx: Prisma.TransactionClient,
   tripId: string,
-  forkId: PlanId,
 ): Promise<Array<{ id: string; sortOrder: number; chapterId: string | null; chapterSortOrder: number | null; arriveDate: string | null }>> {
   const rows = await tx.$queryRaw<
     Array<{ id: string; sortOrder: number; chapterId: string | null; chapterSortOrder: number | null; arriveDate: string | null }>
@@ -39,7 +37,6 @@ export async function lockPlanStopsTx(
     SELECT "id", "sortOrder", "chapterId", "chapterSortOrder", "arriveDate"
     FROM "Stop"
     WHERE "tripId" = ${tripId}
-      AND "forkId" ${forkId ? Prisma.sql`= ${forkId}` : Prisma.sql`IS NULL`}
     ORDER BY "id" ASC
     FOR UPDATE
   `;
@@ -50,13 +47,11 @@ export async function lockPlanStopsTx(
 export async function lockPlanTransportsTx(
   tx: Prisma.TransactionClient,
   tripId: string,
-  forkId: PlanId,
 ): Promise<Array<{ id: string; sortOrder: number }>> {
   return tx.$queryRaw<Array<{ id: string; sortOrder: number }>>`
     SELECT "id", "sortOrder"
     FROM "Transport"
     WHERE "tripId" = ${tripId}
-      AND "forkId" ${forkId ? Prisma.sql`= ${forkId}` : Prisma.sql`IS NULL`}
     ORDER BY "id" ASC
     FOR UPDATE
   `;
@@ -83,15 +78,14 @@ export async function lockPlanTransportsTx(
 export async function recomputeChapterSpans(
   tx: Prisma.TransactionClient,
   tripId: string,
-  forkId: PlanId,
 ): Promise<void> {
   const [chapters, stops] = await Promise.all([
     tx.chapter.findMany({
-      where: { tripId, ...planScope(forkId) },
+      where: { tripId },
       select: { id: true, startDate: true, endDate: true },
     }),
     tx.stop.findMany({
-      where: { tripId, ...planScope(forkId) },
+      where: { tripId },
       select: { id: true, chapterId: true, arriveDate: true, departDate: true, sortOrder: true },
     }),
   ]);
@@ -120,19 +114,17 @@ export type LoneStopMode = "fill" | "follow";
  *
  * "fill": only a rough lone Stop is scheduled (Stop create, make rough,
  * delete leaving one). "follow": the lone Stop takes the Trip's dates even
- * when already scheduled (Trip dates set or changed). Per plan: a Fork's
- * Stops are counted on their own. Returns true when a Stop was rewritten.
+ * when already scheduled (Trip dates set or changed). Returns true when a Stop was rewritten.
  */
 export async function scheduleLoneStopTx(
   tx: Prisma.TransactionClient,
   tripId: string,
-  forkId: PlanId,
   mode: LoneStopMode,
 ): Promise<boolean> {
   const trip = await tx.trip.findUnique({ where: { id: tripId }, select: { startDate: true, endDate: true } });
   if (!trip?.startDate || !trip.endDate) return false;
   const stops = await tx.stop.findMany({
-    where: { tripId, ...planScope(forkId) },
+    where: { tripId },
     select: { id: true, arriveDate: true, departDate: true, timezone: true, country: true, countryCode: true, lat: true, lng: true },
   });
   if (stops.length !== 1) return false;
@@ -153,7 +145,7 @@ export async function scheduleLoneStopTx(
   if (stop.arriveDate) {
     await shiftStopPayloadTx(tx, { id: stop.id, arriveDate: stop.arriveDate }, trip.startDate, trip.endDate);
   }
-  await recomputeChapterSpans(tx, tripId, forkId);
+  await recomputeChapterSpans(tx, tripId);
   return true;
 }
 
@@ -180,15 +172,15 @@ export async function shiftStopPayloadTx(
 ): Promise<PayloadShiftResult> {
   const self = await tx.stop.findUnique({
     where: { id: stop.id },
-    select: { tripId: true, forkId: true },
+    select: { tripId: true },
   });
-  // Scheduled Stops of this Stop's own plan, with the re-dated Stop carrying
+  // Scheduled Stops of this Stop's own Trip, with the re-dated Stop carrying
   // its NEW span — so it is never chosen as the new owner of a day it has
   // just stopped covering (ADR 0055).
   const coveringStops = self
     ? (
         await tx.stop.findMany({
-          where: { tripId: self.tripId, ...planScope(self.forkId), arriveDate: { not: null } },
+          where: { tripId: self.tripId, arriveDate: { not: null } },
           select: { id: true, arriveDate: true, departDate: true },
         })
       )
@@ -234,11 +226,10 @@ export async function shiftStopPayloadTx(
 export async function reflowSpanTx(
   tx: Prisma.TransactionClient,
   tripId: string,
-  forkId: PlanId,
   movedIds: ReadonlySet<string>,
 ): Promise<{ changed: { id: string; arriveDate: string; departDate: string }[]; conflicts: FlowConflict[]; payload: PayloadShiftResult; grownTo: string | null }> {
   const orderedStops = await tx.stop.findMany({
-    where: { tripId, ...planScope(forkId) },
+    where: { tripId },
     orderBy: { sortOrder: "asc" },
     select: { id: true, arriveDate: true, departDate: true, pinned: true, sortOrder: true },
   });
@@ -253,9 +244,9 @@ export async function reflowSpanTx(
     payload.items.push(...shifted.items);
     payload.accommodations.push(...shifted.accommodations);
   }
-  await recomputeChapterSpans(tx, tripId, forkId);
-  // F4: the soft end covers the re-dated plan (real plan only; never shrinks).
-  const grownTo = await growTripEndTx(tx, tripId, forkId);
+  await recomputeChapterSpans(tx, tripId);
+  // F4: the soft end covers the re-dated plan (never shrinks).
+  const grownTo = await growTripEndTx(tx, tripId);
   return {
     changed: changedResults.map((r) => ({ id: r.id, arriveDate: r.arriveDate, departDate: r.departDate })),
     conflicts,

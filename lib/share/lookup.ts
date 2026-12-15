@@ -9,7 +9,6 @@
 
 import { cache } from "react";
 import { db } from "@/lib/db";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { orderPlanStops } from "@/lib/plan-order";
 import { shareTokenFromSegment } from "./address";
 
@@ -70,7 +69,7 @@ export type ScheduledShareStop = ShareStop & { arriveDate: string; departDate: s
 export async function loadShareStops(tripId: string): Promise<ShareStop[]> {
   const rawStops = await db.stop.findMany({
     // ADR 0073: rough Stops are part of the shared route; dated sections filter with scheduledShareStops.
-    where: { tripId, ...REAL_PLAN },
+    where: { tripId },
     orderBy: { sortOrder: "asc" },
     select: {
       id: true,

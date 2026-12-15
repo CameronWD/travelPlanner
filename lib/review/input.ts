@@ -10,7 +10,7 @@ import { reviewInputFromPlan, type ReviewChecklistEntry, type ReviewInput } from
 
 /**
  * Load a Review's input (spec 2026-10-17 R8, R9; spec 2026-10-18 A4): the
- * real plan, its current Flags as everyone on the Trip sees them, and the
+ * Plan, its current Flags as everyone on the Trip sees them, and the
  * trip's Packing list and Pre-trip checklist, read as a Share link's null
  * viewer, so every live Surprise is hidden. No access check and no session
  * (every read here is an unguarded one): the job runs after startReview's

@@ -1,18 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 
-vi.mock("@/lib/what-if", () => ({ WHAT_IF_PLANS_HIDDEN: false }));
-
 // The Money page's Plan data comes from one `readPlan` call (lib/plan-reads.ts)
 // — mocked here with the `PlanRows` a real call would hand back for the
 // scenario (`planRows()`); `readPlan`'s query shapes, plan scoping and
-// Surprise masking are pinned in lib/plan-reads.test.ts. The `?plan=` gate
-// (`resolvePlanParam`) runs for real over a mocked Trip shell and `db.fork`.
-const mockDb = vi.hoisted(() => ({
-  fork: { findFirst: vi.fn() },
-}));
+// Surprise masking are pinned in lib/plan-reads.test.ts.
 const MEMBERS = [{ user: { id: "u1", name: "Cam", image: null } }, { user: { id: "u2", name: "Sam", image: null } }];
-const TRIP_BASE = { name: "Christmas in Europe", slug: null, homeCurrency: "GBP", startDate: "2026-01-01", endDate: "2026-01-10", chaptersEnabled: true, forksEnabled: true, homeTimezone: null, members: MEMBERS, deletedAt: null };
+const TRIP_BASE = { name: "Christmas in Europe", slug: null, homeCurrency: "GBP", startDate: "2026-01-01", endDate: "2026-01-10", chaptersEnabled: true, homeTimezone: null, members: MEMBERS, deletedAt: null };
 /** The scenario a test sets; `readPlan` hands back the PlanRows a real call would have produced for it. */
 const scenario = vi.hoisted(() => ({
   trip: {} as Record<string, unknown>,
@@ -31,7 +25,7 @@ vi.mock("@/lib/plan-reads", async (importOriginal) => {
 
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...p }: { href: string; children?: React.ReactNode }) => <a href={href} {...p}>{children}</a> }));
-vi.mock("@/lib/db", () => ({ db: mockDb }));
+vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("@/lib/guards", () => ({ requireTripAccess: vi.fn().mockResolvedValue({ user: { id: "u1" }, membership: {} }) }));
 vi.mock("@/lib/trip-shell-reads", () => ({ readTripShell: vi.fn(async () => scenario.trip), readTripHeader: vi.fn(async () => scenario.trip) }));
 vi.mock("@/lib/money/fx", () => ({ isRateStale: vi.fn(() => false) }));
@@ -40,9 +34,6 @@ vi.mock("@/lib/dates", async (orig) => ({ ...(await orig<typeof import("@/lib/da
 vi.mock("@/lib/money/budget", async (orig) => ({ ...(await orig<typeof import("@/lib/money/budget")>()), buildBudget: vi.fn() }));
 vi.mock("@/lib/money/spend-so-far", () => ({ buildSpendSoFar: vi.fn(() => ({ paidSoFarMinor: 0 })) }));
 vi.mock("@/components/trip/trip-header-trailing", () => ({ TripHeaderTrailing: () => <div data-testid="trip-header-trailing" /> }));
-vi.mock("@/components/trip/variant-banner", () => ({
-  VariantBanner: ({ variantName }: { variantName: string }) => <div data-testid="variant-banner">{variantName}</div>,
-}));
 vi.mock("@/components/money/add-cost-from-url", () => ({
   AddCostFromUrl: ({ defaults }: { defaults?: { currency: string; settlement: string } }) => (
     <div data-testid="add-cost-from-url" data-currency={defaults?.currency ?? "none"} data-settlement={defaults?.settlement ?? "none"} />
@@ -97,12 +88,10 @@ const ONE_COST = [
 ];
 const TRIP = TRIP_BASE;
 
-function rowsFor(plan: string | null) {
+function rowsFor() {
   const v = (scenario.visibility ?? NO_SURPRISES) as typeof NO_SURPRISES;
   return planRows({
     trip: scenario.trip as never,
-    plan,
-    fork: plan ? { id: plan, name: "Plus Switzerland" } : null,
     visibility: v,
     stops: maskPlanStops(scenario.stops as { id: string }[], v) as never,
     transports: [],
@@ -130,15 +119,14 @@ beforeEach(() => {
   scenario.budgetItems = [];
   scenario.budgetAccommodations = [];
   scenario.visibility = NO_SURPRISES;
-  readPlanMock.mockImplementation(async (_tripId: string, _viewer: string | null, plan: string | null) => rowsFor(plan));
-  mockDb.fork.findFirst.mockResolvedValue(null);
+  readPlanMock.mockImplementation(async () => rowsFor());
 });
 
 describe("Money page — reads the Plan once (buildBudgetFromRows takes the rows readPlan handed back)", () => {
   it("calls readPlan exactly once per render, for this viewer", async () => {
     await renderPage();
     expect(readPlanMock).toHaveBeenCalledTimes(1);
-    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "u1", null);
+    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "u1");
   });
 });
 
@@ -183,43 +171,18 @@ describe("Money page — today", () => {
 });
 
 describe("Money page — plan scoping", () => {
-  it("reads the active fork's Plan", async () => {
-    mockDb.fork.findFirst.mockResolvedValue({ id: "fork-9", name: "Plus Switzerland" });
-    await renderPage({ plan: "fork-9" });
-    expect(mockDb.fork.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "fork-9", tripId: "trip-1" } }));
-    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "u1", "fork-9");
-  });
-
-  it("a fork hides To pay, Add a cost and the paid bar, and says why", async () => {
-    mockDb.fork.findFirst.mockResolvedValue({ id: "fork-9", name: "Plus Switzerland" });
-    await renderPage({ plan: "fork-9" });
-    expect(screen.getByTestId("variant-banner")).toHaveTextContent("Plus Switzerland");
-    expect(screen.getByText(/Paid tracking lives on the real plan/)).toBeInTheDocument();
-    expect(screen.queryByTestId("to-pay-panel")).toBeNull();
-    expect(screen.queryByTestId("paid-bar")).toBeNull();
-    expect(screen.queryByText("Add a cost")).toBeNull();
-  });
-
-  it("the real plan shows To pay, the paid bar and Add a cost", async () => {
+  it("the Plan shows To pay, the paid bar and Add a cost", async () => {
     await renderPage();
-    expect(mockDb.fork.findFirst).not.toHaveBeenCalled();
     expect(screen.getByTestId("to-pay-panel")).toHaveAttribute("data-ids", "cost-1");
     expect(screen.getByTestId("paid-bar")).toBeInTheDocument();
     expect(screen.getByTestId("add-cost-pill")).toBeInTheDocument();
     expect(screen.getByTestId("add-cost-round")).toBeInTheDocument();
   });
 
-  it("falls back to the real plan for a fork of another trip, and takes the first of a repeated ?plan= (AB-02)", async () => {
-    await renderPage({ plan: ["a", "b"] });
-    expect(mockDb.fork.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "a", tripId: "trip-1" } }));
-    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "u1", null);
-  });
-
-  it("ignores ?plan= when plan variants are off", async () => {
-    scenario.trip = { ...TRIP, forksEnabled: false };
+  it("ignores an old ?plan= value and reads the Plan", async () => {
     await renderPage({ plan: "fork-9" });
-    expect(mockDb.fork.findFirst).not.toHaveBeenCalled();
-    expect(screen.queryByTestId("variant-banner")).toBeNull();
+    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "u1");
+    expect(screen.getByTestId("to-pay-panel")).toBeInTheDocument();
   });
 });
 
@@ -355,14 +318,6 @@ describe("Money page — states (MONEY.md §9)", () => {
     expect(screen.getByText("Due dates will line up here")).toBeInTheDocument();
     expect(screen.queryByTestId("paid-bar")).toBeNull();
   });
-
-  it("no costs on a fork: no Add a cost", async () => {
-    mockDb.fork.findFirst.mockResolvedValue({ id: "fork-9", name: "Plus Switzerland" });
-    scenario.costs = [];
-    await renderPage({ plan: "fork-9" });
-    expect(screen.getByTestId("variant-banner")).toBeInTheDocument();
-    expect(screen.queryByText("Add a cost")).toBeNull();
-  });
 });
 
 describe("Money page — ?add=cost defaults (spec 2026-10-06 §K)", () => {
@@ -392,7 +347,7 @@ describe("Money page — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
   it("reads the Plan for this viewer and passes its hiddenOwnerIds through as surpriseOwnerIds", async () => {
     surprised();
     await renderPage();
-    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "u1", null);
+    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "u1");
     expect(vi.mocked(buildBudget)).toHaveBeenCalledWith(expect.objectContaining({ surpriseOwnerIds: ["cost-hidden-owner"] }));
   });
 

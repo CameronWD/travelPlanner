@@ -101,7 +101,6 @@ describe("AccommodationFormDialog", () => {
         checkIn: stopDateRange.arriveDate,
         checkOut: stopDateRange.departDate,
       }),
-      undefined,
     );
   });
 
@@ -487,7 +486,6 @@ describe("AccommodationFormDialog", () => {
         costMinor: 15000,
         currency: "AUD",
       }),
-      undefined,
     );
   });
 
@@ -500,7 +498,6 @@ describe("AccommodationFormDialog", () => {
     await user.click(screen.getByRole("button", { name: /add accommodation/i }));
     expect(createAccommodation).toHaveBeenCalledWith(
       expect.objectContaining({ costMinor: 15000, settlement: "ON_TRIP" }),
-      undefined,
     );
   });
 
@@ -626,7 +623,6 @@ describe("AccommodationFormDialog", () => {
         paidMinor: 10000,
         paidAt: undefined,
       }),
-      undefined,
     );
   });
 
@@ -897,7 +893,6 @@ describe("AccommodationFormDialog address search", () => {
     await fillAndSave();
     expect(createAccommodation).toHaveBeenCalledWith(
       expect.objectContaining({ address: "500 Congress Ave, Austin, TX", placeId: "ChIJHilton", lat: 30.27, lng: -97.74 }),
-      undefined,
     );
   });
 
@@ -940,11 +935,6 @@ describe("AccommodationFormDialog: No ticket or file needed tick box", () => {
   it("shows on an existing thing that is Booked, with its stored value", () => {
     render(<AccommodationFormDialog {...baseProps} accommodation={{ ...booked, nothingToAttach: true }} />);
     expect(screen.getByRole("checkbox", { name: "No ticket or file needed" })).toBeChecked();
-  });
-
-  it("is absent on a What-if (Fork) plan, where it could only fail", () => {
-    render(<AccommodationFormDialog {...baseProps} accommodation={booked} forkId="fork-1" />);
-    expect(screen.queryByRole("checkbox", { name: "No ticket or file needed" })).not.toBeInTheDocument();
   });
 
   it("hides while the form's state is To book, and is never on a new thing", async () => {
@@ -1087,7 +1077,6 @@ describe("AccommodationFormDialog: the sections never change what a save sends (
           "settlement": "BEFORE",
           "stopId": "stop-1",
         },
-        undefined,
       ]
     `);
   });

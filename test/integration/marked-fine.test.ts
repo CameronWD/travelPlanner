@@ -13,7 +13,7 @@ vi.mock("@/lib/guards", async () => {
     requireTripAccess: vi.fn(async () => ({ user, membership: { role: "owner" } })),
     requireRowAccess: vi.fn(async (_kind: string, id: string) => {
       const { db } = await import("@/lib/db");
-      const row = await db.item.findFirst({ where: { id, forkId: null }, select: { id: true, tripId: true } });
+      const row = await db.item.findFirst({ where: { id }, select: { id: true, tripId: true } });
       if (!row) throw new Error("NOT_FOUND");
       return { row, user, membership: { role: "owner" }, surpriseOf: null };
     }),
@@ -42,7 +42,7 @@ const DAY = "2099-06-02";
 const FLAG_ID_PREFIX = "tight-";
 
 async function summaryFlags() {
-  const rows = await readPlan(TRIP_ID, USER, null);
+  const rows = await readPlan(TRIP_ID, USER);
   const { trip } = rows;
   const [hopModes, markedFine] = await Promise.all([loadHopModes(TRIP_ID), loadMarkedFineRows(TRIP_ID)]);
   const travel = await loadTravelLookupFor({ items: rows.items, stops: rows.stops, transports: rows.transports, home: homePointOf(trip), hopModes });

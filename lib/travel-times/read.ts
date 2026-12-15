@@ -1,6 +1,5 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { driveTimeOf, type DriveTime } from "@/lib/travel-times/drive-fit";
 import {
   routedLegs,
@@ -55,9 +54,9 @@ export async function loadRouteLegPaths(
 export async function loadDriveTimes(tripId: string, hiddenStopIds: readonly string[]): Promise<Map<string, DriveTime>> {
   const [trip, stopRows, transports] = await Promise.all([
     db.trip.findUnique({ where: { id: tripId }, select: { homeLat: true, homeLng: true, homeAddressLat: true, homeAddressLng: true, drivingWindingFactor: true, drivingAvgSpeedKph: true } }),
-    db.stop.findMany({ where: { tripId, ...REAL_PLAN, id: { notIn: [...hiddenStopIds] } }, select: { id: true, lat: true, lng: true } }),
+    db.stop.findMany({ where: { tripId, id: { notIn: [...hiddenStopIds] } }, select: { id: true, lat: true, lng: true } }),
     db.transport.findMany({
-      where: { tripId, ...REAL_PLAN, mode: { in: ["CAR", "WALK"] } },
+      where: { tripId, mode: { in: ["CAR", "WALK"] } },
       select: { id: true, mode: true, fromStopId: true, toStopId: true, depLat: true, depLng: true, arrLat: true, arrLng: true, depIsHome: true, arrIsHome: true },
     }),
   ]);

@@ -132,7 +132,7 @@ describe("SettingsPage chapter gating (Task 13)", () => {
     await renderSettings();
 
     expect(mockDb.chapter.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tripId: "trip-1", forkId: null } }),
+      expect.objectContaining({ where: { tripId: "trip-1" } }),
     );
     expect(screen.getByText("Chapters")).toBeInTheDocument();
     expect(screen.getByTestId("chapters-manager")).toBeInTheDocument();

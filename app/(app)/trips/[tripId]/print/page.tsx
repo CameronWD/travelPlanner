@@ -69,10 +69,7 @@ export default async function PrintPage({
   const { tripId } = await params;
   const { user } = await requireTripAccess(tripId);
 
-  // Policy (not a BND-2 spelling exemption): this dated view deliberately
-  // always shows the real plan and ignores `?plan=` — see
-  // docs/archive/architecture-sitrep-2026-09-22.md. Never wire in a variable plan here.
-  const rows = await readPlan(tripId, user.id, null);
+  const rows = await readPlan(tripId, user.id);
   const { trip } = rows;
   // The printable itinerary and budget are both anchored to the trip window;
   // a date-less trip has no dated plan to print yet.
@@ -82,7 +79,7 @@ export default async function PrintPage({
   const v = rows.visibility;
   const transports = rows.transports;
   const accommodations = rows.accommodations;
-  // A hidden real-plan Item prints as its placeholder titled "Surprise" (date
+  // A hidden Item prints as its placeholder titled "Surprise" (date
   // and time only); every Item already carries its Surprise view (readPlan).
   const items = rows.items;
   const exchangeRates = rows.exchangeRates;

@@ -38,7 +38,6 @@ export interface AddStopSheetProps {
   open: boolean;
   onOpenChange(o: boolean): void;
   tripId: string;
-  forkId: string | null;
   /** The plan's stops in plan (display) order, each with its stored sortOrder. */
   stops: AddStopSheetStop[];
   hardEndDate: string | null;
@@ -69,7 +68,7 @@ export function AddStopSheet({ open, onOpenChange, ...rest }: AddStopSheetProps)
   );
 }
 
-function AddStopForm({ tripId, forkId, stops, hardEndDate, chapters = [], tripStartDate, tripEndDate, defaultRange, onDone }: Omit<AddStopSheetProps, "open" | "onOpenChange"> & { onDone(): void }) {
+function AddStopForm({ tripId, stops, hardEndDate, chapters = [], tripStartDate, tripEndDate, defaultRange, onDone }: Omit<AddStopSheetProps, "open" | "onOpenChange"> & { onDone(): void }) {
   const last = stops.at(-1) ?? null;
   const [text, setText] = React.useState("");
   const [picked, setPicked] = React.useState<PickedPlace | null>(null);
@@ -92,7 +91,7 @@ function AddStopForm({ tripId, forkId, stops, hardEndDate, chapters = [], tripSt
   const afterId = mode === "rough" ? storedAnchorFor(stops, roughAfterId) : (placement?.afterId ?? null);
   const storedLast = stops.reduce<AddStopSheetStop | null>((m, s) => (m === null || s.sortOrder > m.sortOrder ? s : m), null);
   const { run, isPending: pending, errors } = useServerAction(
-    (input: StopInput) => createStop(tripId, input, forkId ?? undefined, afterId ?? undefined),
+    (input: StopInput) => createStop(tripId, input, afterId ?? undefined),
     { onSuccess: onDone },
   );
 

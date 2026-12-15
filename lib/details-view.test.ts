@@ -176,7 +176,7 @@ describe("itemDetails", () => {
 
   it("a Surprise the viewer is being surprised with stays its masked title, whatever the context holds", () => {
     const masked: PlaceholderItem = {
-      id: "i9", tripId: "t1", forkId: null, stopId: "s1", date: "2026-12-07", startTime: "19:00", endTime: null,
+      id: "i9", tripId: "t1", stopId: "s1", date: "2026-12-07", startTime: "19:00", endTime: null,
       title: "Surprise", category: "OTHER", address: null, link: null, booking: null, notes: null,
       lat: null, lng: null, placeId: null, endAddress: null, endLat: null, endLng: null, endPlaceId: null, businessStatus: null, countryCode: null, hiddenFromShares: false,
       sortOrder: 0, photoAttachmentId: null, sourceItemId: null, bookingState: "NONE", bookingStateSet: false,

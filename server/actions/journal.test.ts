@@ -249,7 +249,7 @@ describe("saveJournalEntry", () => {
       expect(journalUpdateMock).not.toHaveBeenCalled();
     });
 
-    it("loads the real plan's dated stops (forkId null) to compute the trip's current timezone", async () => {
+    it("loads the dated stops to compute the trip's current timezone", async () => {
       await saveJournalEntry(TRIP_ID, DATE, "Entry");
       expect(tripFindUniqueMock).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id: TRIP_ID } }),

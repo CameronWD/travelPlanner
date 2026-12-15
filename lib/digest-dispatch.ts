@@ -37,7 +37,6 @@
  */
 import { db } from "@/lib/db";
 import { packingVisibleWhere } from "@/lib/packing-access";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { loadHolidayLines } from "@/lib/holidays/trip-days";
 import { loadSurpriseVisibility, type SurpriseVisibility } from "@/lib/surprise-visibility";
 import {
@@ -86,9 +85,6 @@ function isUniqueViolation(err: unknown): boolean {
 
 /**
  * Gather everything that is true for one Trip on one local date.
- *
- * Only `forkId: null` rows are read: a Fork is a what-if variant Plan and must
- * never drive reminders (CONTEXT.md **Fork**).
  */
 export async function collectDigestInput(opts: {
   /** The recipient: the Digest is per recipient, so a Surprise hides its inside from the surprised (CONTEXT.md **Surprise**). */
@@ -140,7 +136,7 @@ export async function collectDigestInput(opts: {
 
   // Surprise (ADR 0051): known before any read it filters, so a surprised
   // recipient's hidden Items, Stays, Reminders and due payments never leave
-  // the database. A hidden real-plan Item keeps its slot as "Surprise".
+  // the database. A hidden Item keeps its slot as "Surprise".
   const v = await loadSurpriseVisibility(tripId, userId);
 
   const phase = computeTripPhase({
@@ -193,7 +189,6 @@ export async function collectDigestInput(opts: {
       ? db.cost.findMany({
           where: {
             tripId,
-            ...REAL_PLAN,
             paidAt: null,
             dueDate: { gte: localDate, lte: windowEnd },
             // Upcoming payments only concern the Before you go kind (CONTEXT.md
@@ -252,7 +247,7 @@ export async function collectDigestInput(opts: {
   // reading a departure's wall clock.
   const stops = needStopsAndTransports
     ? await db.stop.findMany({
-        where: { tripId, ...REAL_PLAN },
+        where: { tripId },
         orderBy: { sortOrder: "asc" },
         select: {
           id: true,
@@ -282,7 +277,7 @@ export async function collectDigestInput(opts: {
   // Likewise one transport lookup, with the union of the fields both jobs need.
   const transportRows = needStopsAndTransports
     ? await db.transport.findMany({
-        where: { tripId, ...REAL_PLAN },
+        where: { tripId },
         orderBy: { depAt: "asc" },
         select: {
           id: true,
@@ -425,11 +420,11 @@ async function buildPaymentLines(args: {
   if (hasOwnedCosts) {
     const [items, accommodations] = await Promise.all([
       db.item.findMany({
-        where: { tripId, ...REAL_PLAN, ...v.where.item },
+        where: { tripId, ...v.where.item },
         select: { id: true, title: true },
       }),
       db.accommodation.findMany({
-        where: { tripId, ...REAL_PLAN, ...v.where.accommodation },
+        where: { tripId, ...v.where.accommodation },
         select: { id: true, name: true },
       }),
     ]);
@@ -506,7 +501,6 @@ async function collectSchedule(args: {
     db.accommodation.findMany({
       where: {
         tripId,
-        ...REAL_PLAN,
         OR: [{ checkIn: targetDate }, { checkOut: targetDate }],
         ...v.where.accommodation,
       },
@@ -521,7 +515,7 @@ async function collectSchedule(args: {
       },
     }),
     db.item.findMany({
-      where: { tripId, ...REAL_PLAN, date: targetDate, ...v.where.item },
+      where: { tripId, date: targetDate, ...v.where.item },
       orderBy: [{ startTime: "asc" }, { sortOrder: "asc" }],
       select: { id: true, title: true, startTime: true },
     }),
@@ -561,10 +555,10 @@ async function collectSchedule(args: {
       })),
   ];
 
-  // A hidden real-plan Item keeps its slot as "Surprise" (CONTEXT.md
+  // A hidden Item keeps its slot as "Surprise" (CONTEXT.md
   // **Surprise**), merged in the query's own order: timed by start, untimed last.
   const placeholders = v.placeholderItems
-    .filter((p) => p.forkId === null && p.date === targetDate)
+    .filter((p) => p.date === targetDate)
     .map((p) => ({ id: p.id, title: p.title, startTime: p.startTime }));
   const items: DigestItemLine[] = [...itemRows, ...placeholders]
     .sort((a, b) => byStartTime(a.startTime) - byStartTime(b.startTime))

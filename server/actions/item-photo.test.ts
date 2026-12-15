@@ -324,7 +324,7 @@ describe("removeItemPhoto", () => {
 // its top) becomes a callable Server Action with its own action id, whether
 // or not any client code imports it. copyItemPhoto does no auth/ownership
 // check of its own — it trusts an already-access-checked caller
-// (scheduleItem / createFork) — so leaving it here meant any client holding
+// (scheduleItem) — so leaving it here meant any client holding
 // its action id could copy ANY Attachment (another Trip's passport scan,
 // say) into a Trip/Item of its own choosing. It now lives in
 // lib/item-photo-copy.ts, a plain module with no "use server" directive, so

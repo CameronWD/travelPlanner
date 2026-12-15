@@ -4,8 +4,7 @@
  * planner leaves or is removed from the Trip, since nobody else could.
  *
  * recordActivity needs a signed-in Traveller, so these write the one reveal
- * line themselves with the planner as its actor. A Fork's copy is revealed
- * too but writes no line: Forks are silent (lib/activity-guard.ts). An Item's
+ * line themselves with the planner as its actor. An Item's
  * line is stamped with its Stop while the Stop is still a Surprise, so the
  * reveal does not name the Item to those the Stop still surprises.
  */
@@ -15,7 +14,7 @@ import { surpriseSummary } from "@/lib/activity";
 import { surpriseRootFor, type SurpriseRoot } from "@/lib/surprise-guard";
 
 type Kind = "STOP" | "ITEM";
-type Row = SurpriseColumns & { id: string; tripId: string; forkId: string | null; stopId?: string | null };
+type Row = SurpriseColumns & { id: string; tripId: string; stopId?: string | null };
 type SurpriseWrite = { surpriseForIds?: string; surpriseRevealedAt?: Date };
 type Update = (id: string, data: SurpriseWrite) => Promise<unknown>;
 
@@ -28,7 +27,7 @@ async function enclosingRoot(row: Row, kindOf: Kind, now: Date): Promise<Surpris
 }
 
 async function writeRevealLine(row: Row, kindOf: Kind, label: string, surpriseOf: SurpriseRoot | null) {
-  if (!row.surprisePlannerId || row.forkId !== null) return;
+  if (!row.surprisePlannerId) return;
   await db.activity.create({
     data: {
       tripId: row.tripId,
@@ -56,11 +55,11 @@ export async function revealDueSurprises(opts: { now?: Date } = {}): Promise<{ r
   const [stops, items] = await Promise.all([
     db.stop.findMany({
       where: { ...live, departDate: { not: null } },
-      select: { id: true, tripId: true, forkId: true, name: true, departDate: true, timezone: true, ...SURPRISE_SELECT },
+      select: { id: true, tripId: true, name: true, departDate: true, timezone: true, ...SURPRISE_SELECT },
     }),
     db.item.findMany({
       where: { ...live, date: { not: null } },
-      select: { id: true, tripId: true, forkId: true, title: true, date: true, stopId: true, ...SURPRISE_SELECT, stop: { select: { timezone: true } } },
+      select: { id: true, tripId: true, title: true, date: true, stopId: true, ...SURPRISE_SELECT, stop: { select: { timezone: true } } },
     }),
   ]);
   const due: { row: Row; over: SurpriseOver; kindOf: Kind; label: string; update: Update }[] = [
@@ -89,8 +88,8 @@ export async function revealSurprisesPlannedBy(tripId: string, userId: string): 
   const now = new Date();
   const where = { tripId, surprisePlannerId: { not: null }, surpriseRevealedAt: null };
   const [stops, items] = await Promise.all([
-    db.stop.findMany({ where, select: { id: true, tripId: true, forkId: true, name: true, ...SURPRISE_SELECT } }),
-    db.item.findMany({ where, select: { id: true, tripId: true, forkId: true, title: true, stopId: true, ...SURPRISE_SELECT } }),
+    db.stop.findMany({ where, select: { id: true, tripId: true, name: true, ...SURPRISE_SELECT } }),
+    db.item.findMany({ where, select: { id: true, tripId: true, title: true, stopId: true, ...SURPRISE_SELECT } }),
   ]);
   const rows: { row: Row; kindOf: Kind; label: string; update: Update }[] = [
     ...stops.map((s) => ({ row: s, kindOf: "STOP" as const, label: s.name, update: updateStop })),

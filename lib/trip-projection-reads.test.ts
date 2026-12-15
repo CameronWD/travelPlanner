@@ -32,11 +32,11 @@ it("checks Trip access before reading", async () => {
   expect(requireTripAccessMock).toHaveBeenCalledWith("trip-1");
 });
 
-it("getTripProjection(t) and getTripProjection(t, null) read once, and access is checked", async () => {
+it("getTripProjection(t) called twice reads once, and access is checked", async () => {
   tripFindUniqueMock.mockResolvedValue({ startDate: null, hardEndDate: null });
   stopFindManyMock.mockResolvedValue([]);
   await getTripProjection("trip-1");
-  await getTripProjection("trip-1", null);
+  await getTripProjection("trip-1");
   expect(tripFindUniqueMock).toHaveBeenCalledTimes(1);
   expect(requireTripAccessMock).toHaveBeenCalledTimes(1);
   expect(requireTripAccessMock).toHaveBeenCalledWith("trip-1");
@@ -85,21 +85,12 @@ describe("getTripProjection", () => {
     expect(r).toEqual({ projectedEnd: null, hardEndDate: null, deadline: null });
   });
 
-  it("scopes stop query to forkId: null (real plan) when no forkId is provided", async () => {
+  it("scopes the stop query to the Trip", async () => {
     tripFindUniqueMock.mockResolvedValue({ startDate: null, hardEndDate: null });
     stopFindManyMock.mockResolvedValue([]);
     await getTripProjection("trip-1");
     expect(stopFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: null }) }),
-    );
-  });
-
-  it("scopes stop query to the given forkId when one is supplied", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: null, hardEndDate: null });
-    stopFindManyMock.mockResolvedValue([]);
-    await getTripProjection("trip-1", "fork-9");
-    expect(stopFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ forkId: "fork-9" }) }),
+      expect.objectContaining({ where: expect.objectContaining({ tripId: "trip-1" }) }),
     );
   });
 
@@ -124,12 +115,4 @@ describe("getTripProjection", () => {
     expect((await getTripProjection("trip-1")).deadline).toEqual({ kind: "hard-end", date: "2026-07-20" });
   });
 
-  it("reads a Fork's own transports", async () => {
-    tripFindUniqueMock.mockResolvedValue({ startDate: null, hardEndDate: null });
-    stopFindManyMock.mockResolvedValue([]);
-    await getTripProjection("trip-1", "fork-9");
-    expect(transportFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ tripId: "trip-1", forkId: "fork-9" }) }),
-    );
-  });
 });

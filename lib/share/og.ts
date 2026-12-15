@@ -26,7 +26,7 @@ export interface ShareOgModel {
 
 /**
  * `stops` are the dated Stops that draw the sketch (scheduledShareStops);
- * `stopCount` counts every Stop of the real plan, rough ones too (spec
+ * `stopCount` counts every Stop of the Plan, rough ones too (spec
  * 2026-10-13 D4), so the sub line matches the hero.
  */
 export function shareOgModel({

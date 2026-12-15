@@ -12,12 +12,10 @@ const ROW = "flex min-h-12 w-full items-center gap-3 px-3.5 text-left text-body 
 
 export function PlanAddSheet({
   tripId,
-  forkId,
   chaptersEnabled,
   aiConfigured,
 }: {
   tripId: string;
-  forkId?: string | null;
   chaptersEnabled: boolean;
   aiConfigured: boolean;
 }) {
@@ -87,7 +85,7 @@ export function PlanAddSheet({
           </div>
         </DragSheetContent>
       </Sheet>
-      {aiConfigured && <BookingImportSheet tripId={tripId} forkId={forkId ?? null} open={importOpen} onOpenChange={setImportOpen} />}
+      {aiConfigured && <BookingImportSheet tripId={tripId} open={importOpen} onOpenChange={setImportOpen} />}
     </>
   );
 }

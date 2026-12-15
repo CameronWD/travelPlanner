@@ -3,7 +3,6 @@ import { DefaultOgCard, OG_SIZE, ShareOgCard, ogFonts } from "@/lib/og-card";
 import { db } from "@/lib/db";
 import { staticMapId } from "@/lib/map/google-config";
 import { fetchStaticMapDataUrl } from "@/lib/map/static-map-fetch";
-import { REAL_PLAN } from "@/lib/plan-scope";
 import { homeMapPoint } from "@/lib/route-map";
 import { loadRouteLegPaths } from "@/lib/travel-times/read";
 import { findShareLink, loadShareStops } from "@/lib/share/lookup";
@@ -42,7 +41,7 @@ export default async function Image({ params }: { params: Promise<{ token: strin
     const home = homeMapPoint(link.trip);
     const transports = link.includeTransport
       ? await db.transport.findMany({
-          where: { tripId: link.trip.id, ...REAL_PLAN },
+          where: { tripId: link.trip.id },
           orderBy: { sortOrder: "asc" },
           select: {
             id: true,

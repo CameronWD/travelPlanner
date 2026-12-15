@@ -20,8 +20,8 @@ vi.mock("@/lib/guards", async () => {
     isTripOwnerOrAdmin: (await import("@/lib/access")).isTripOwnerOrAdmin,
     requireUser: vi.fn(async () => ({ id: "it-user" })),
     requireTripAccess: vi.fn(async () => ({ user: { id: "it-user" }, membership: { role: "owner" } })),
-    requirePlanAccess: vi.fn(async (_t: string, forkId?: string | null) => ({ user: { id: "it-user" }, membership: { role: "owner" }, plan: forkId ?? null })),
-    // The actions only read id/tripId/forkId (+ the reminder's own fields) off the guard's row.
+    requirePlanAccess: vi.fn(async () => ({ user: { id: "it-user" }, membership: { role: "owner" } })),
+    // The actions only read id/tripId (+ the reminder's own fields) off the guard's row.
     requireRowAccess: vi.fn(async (kind: string, id: string) => {
       const { db } = await import("@/lib/db");
       const { notFound } = await import("next/navigation");
@@ -122,7 +122,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("update actions take a PATCH (A
       expect(await db.stop.findUnique({ where: { id: rough.id } })).toMatchObject({ arriveDate: null, chapterId: ch.id });
 
       // Any later Stop write runs this self-heal; it must not re-date the Chapter.
-      await db.$transaction((tx) => recomputeChapterSpans(tx, TRIP_ID, null));
+      await db.$transaction((tx) => recomputeChapterSpans(tx, TRIP_ID));
       expect(await db.chapter.findUnique({ where: { id: ch.id } })).toMatchObject({ startDate: null, endDate: null });
 
       await db.stop.deleteMany({ where: { id: { in: [linked.id, byDate.id, rough.id] } } });

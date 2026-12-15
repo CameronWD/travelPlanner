@@ -275,7 +275,6 @@ export function buildPreviewPlan(
     homeAddressLng: t.homeAddressLng,
     roundTrip: t.roundTrip,
     chaptersEnabled: t.chaptersEnabled,
-    forksEnabled: false,
     whatsAroundEnabled: t.whatsAroundEnabled,
     packingListsOpen: t.packingListsOpen,
     drivingWindingFactor: t.drivingWindingFactor,
@@ -290,7 +289,7 @@ export function buildPreviewPlan(
     counts.chapters.copied++;
     return {
       ...omit(c, ROW_META),
-      id, tripId: newTripId, forkId: null,
+      id, tripId: newTripId,
       startDate: sd(c.startDate), endDate: sd(c.endDate),
     };
   });
@@ -311,7 +310,7 @@ export function buildPreviewPlan(
     stops.push({
       ...omit(s, ROW_META),
       ...NO_SURPRISE,
-      id, tripId: newTripId, forkId: null,
+      id, tripId: newTripId,
       arriveDate: sd(s.arriveDate), departDate: sd(s.departDate),
       chapterId: s.chapterId ? (chapterIds.get(s.chapterId) ?? null) : null,
     });
@@ -322,7 +321,7 @@ export function buildPreviewPlan(
     surpriseStopNewIds.add(id);
     counts.stops.copied++;
     stops.push({
-      id, tripId: newTripId, forkId: null,
+      id, tripId: newTripId,
       name: s.name, country: s.country, countryCode: s.countryCode, region: s.region, placeId: s.placeId,
       lat: s.lat, lng: s.lng, timezone: s.timezone,
       arriveDate: sd(s.arriveDate), departDate: sd(s.departDate), nights: s.nights,
@@ -352,7 +351,7 @@ export function buildPreviewPlan(
     counts.transports.copied++;
     return {
       ...omit(x, ROW_META),
-      id, tripId: newTripId, forkId: null,
+      id, tripId: newTripId,
       fromStopId: remapStop(x.fromStopId),
       toStopId: remapStop(x.toStopId),
       anchorStopId: remapStop(x.anchorStopId),
@@ -372,7 +371,7 @@ export function buildPreviewPlan(
     counts.accommodations.copied++;
     accommodations.push({
       ...omit(a, ROW_META),
-      id, tripId: newTripId, forkId: null, stopId,
+      id, tripId: newTripId, stopId,
       checkIn: addDays(a.checkIn, shiftDays), checkOut: addDays(a.checkOut, shiftDays),
       bookBy: sd(a.bookBy),
     });
@@ -390,7 +389,7 @@ export function buildPreviewPlan(
     itemRows.set(i.id, {
       ...omit(i, ROW_META),
       ...NO_SURPRISE,
-      id: itemIds.get(i.id)!, tripId: newTripId, forkId: null,
+      id: itemIds.get(i.id)!, tripId: newTripId,
       stopId: remapStop(i.stopId),
       sourceItemId: i.sourceItemId ? (itemIds.get(i.sourceItemId) ?? null) : null,
       sourceMarkerId: null,
@@ -437,7 +436,7 @@ export function buildPreviewPlan(
     counts.costs.copied++;
     costs.push({
       ...omit(c, ROW_META),
-      id: newId(), tripId: newTripId, forkId: null,
+      id: newId(), tripId: newTripId,
       ownerId: ownerIdNew,
       paidAt: si(c.paidAt), refundedAt: si(c.refundedAt),
       dueDate: sd(c.dueDate),
@@ -576,40 +575,40 @@ interface SourceSkips {
 async function loadSource(db: Db, tripId: string): Promise<{ snapshot: SourceSnapshot; skips: SourceSkips }> {
   const trip = await db.trip.findFirst({ where: { id: tripId, deletedAt: null } });
   if (!trip) throw new Error(`No live Trip ${tripId}`);
-  const realPlan = { tripId: trip.id, forkId: null };
+  const tripScope = { tripId: trip.id };
 
   const surpriseStops = await db.stop.findMany({
-    where: { ...realPlan, ...SURPRISE },
+    where: { ...tripScope, ...SURPRISE },
     select: SURPRISE_STOP_OUTSIDE,
   });
   const surpriseStopIds = surpriseStops.map((s) => s.id);
   const outsideSurpriseStop = { OR: [{ stopId: null }, { stopId: { notIn: surpriseStopIds } }] };
 
   const [chapters, stops, transports, accommodations, items, dayTitles, checklistItems, exchangeRates] = await Promise.all([
-    db.chapter.findMany({ where: realPlan }),
-    db.stop.findMany({ where: { ...realPlan, NOT: SURPRISE } }),
-    db.transport.findMany({ where: realPlan }),
-    db.accommodation.findMany({ where: { ...realPlan, stopId: { notIn: surpriseStopIds } } }),
-    db.item.findMany({ where: { ...realPlan, NOT: SURPRISE, ...outsideSurpriseStop } }),
-    db.dayTitle.findMany({ where: { stop: { ...realPlan }, stopId: { notIn: surpriseStopIds } } }),
+    db.chapter.findMany({ where: tripScope }),
+    db.stop.findMany({ where: { ...tripScope, NOT: SURPRISE } }),
+    db.transport.findMany({ where: tripScope }),
+    db.accommodation.findMany({ where: { ...tripScope, stopId: { notIn: surpriseStopIds } } }),
+    db.item.findMany({ where: { ...tripScope, NOT: SURPRISE, ...outsideSurpriseStop } }),
+    db.dayTitle.findMany({ where: { stop: { ...tripScope }, stopId: { notIn: surpriseStopIds } } }),
     db.checklistItem.findMany({ where: { tripId: trip.id } }),
     db.exchangeRate.findMany({ where: { tripId: trip.id } }),
   ]);
 
   // Surprise insides: ids only, to count and to keep their Costs out.
   const [surpriseItemIds, insideItemIds, insideAccIds, insideDayTitles] = await Promise.all([
-    db.item.findMany({ where: { ...realPlan, ...SURPRISE }, select: { id: true } }),
-    db.item.findMany({ where: { ...realPlan, NOT: SURPRISE, stopId: { in: surpriseStopIds } }, select: { id: true } }),
-    db.accommodation.findMany({ where: { ...realPlan, stopId: { in: surpriseStopIds } }, select: { id: true } }),
+    db.item.findMany({ where: { ...tripScope, ...SURPRISE }, select: { id: true } }),
+    db.item.findMany({ where: { ...tripScope, NOT: SURPRISE, stopId: { in: surpriseStopIds } }, select: { id: true } }),
+    db.accommodation.findMany({ where: { ...tripScope, stopId: { in: surpriseStopIds } }, select: { id: true } }),
     db.dayTitle.count({ where: { stopId: { in: surpriseStopIds } } }),
   ]);
   const surpriseOwnerIds = [...surpriseItemIds, ...insideItemIds, ...insideAccIds].map((r) => r.id);
 
   const copiedOwnerIds = [...transports, ...accommodations, ...items].map((r) => r.id);
   const [costs, costTotal, surpriseCostCount] = await Promise.all([
-    db.cost.findMany({ where: { ...realPlan, OR: [{ ownerType: "OTHER" }, { ownerId: { in: copiedOwnerIds } }] } }),
-    db.cost.count({ where: realPlan }),
-    db.cost.count({ where: { ...realPlan, ownerId: { in: surpriseOwnerIds } } }),
+    db.cost.findMany({ where: { ...tripScope, OR: [{ ownerType: "OTHER" }, { ownerId: { in: copiedOwnerIds } }] } }),
+    db.cost.count({ where: tripScope }),
+    db.cost.count({ where: { ...tripScope, ownerId: { in: surpriseOwnerIds } } }),
   ]);
   const itemIdSet = new Set(items.map((i) => i.id));
   const hopModes = (await db.hopMode.findMany({ where: { tripId: trip.id } }))
@@ -810,7 +809,7 @@ async function main() {
       console.log(`  ${model.padEnd(15)} ${String(c.copied).padStart(4)} / ${c.skippedSurprise} / ${c.skippedOther}`);
     }
     console.log(`  Surprise Stops copied as outside only: ${surpriseStops.length}`);
-    console.log("  Not copied by design: Attachments, Notes, Votes, Activity, Reviews/Findings, Reminders, Share links, Forks, Invites, Feedback, Push/Digest, TravelTime, JournalEntries, FlagDismissals, cover photo");
+    console.log("  Not copied by design: Attachments, Notes, Votes, Activity, Reviews/Findings, Reminders, Share links, Invites, Feedback, Push/Digest, TravelTime, JournalEntries, FlagDismissals, cover photo");
 
     console.log("\nStops (shifted):");
     const sortedStops = [...plan.stops].sort((a, b) => a.sortOrder - b.sortOrder);

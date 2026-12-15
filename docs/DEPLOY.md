@@ -881,6 +881,42 @@ merge, so merge the branch with a merge commit.
 
 Rollback is redeploying the previous build. The columns can stay: nothing else reads them.
 
+## 4p. 2026-12-14 Forks removed (`chore/remove-forks`) — deploy order
+
+This branch carries one migration:
+
+- `prisma/migrations/20261215120000_delete_fork_rows` — `DELETE FROM "Fork"` and nothing
+  else. Deleting a Fork cascades to its rows. It adds, alters and drops nothing.
+  Production held 0 Forks on 2026-12-14.
+
+`prisma/schema.prisma` on this branch no longer declares the `Fork` table, the `forkId`
+columns (`Stop`, `Chapter`, `Transport`, `Accommodation`, `Item`, `Cost`) or
+`Trip.forksEnabled`, while the database still has them. That mismatch is intended until
+the drop below.
+
+Order for this branch: either order is safe. The old build against the migrated database
+only sees no Forks. The new build neither reads nor writes the leftover columns, so beta
+or a preview may run this branch before `main` has deployed.
+
+The column drop is a separate branch, `chore/remove-forks-drop-columns`, carrying
+`prisma/migrations/20261222120000_drop_fork_columns`. It must not merge until both of
+these hold:
+
+1. `main` has been live on this branch's code for a few quiet days.
+2. Beta and every live preview are also on Fork-free code. They share the production
+   database (§4d) and do not migrate, and the old code selects `forkId` and
+   `forksEnabled` on every Trip page, so it would fail with P2022 once the columns are
+   gone.
+
+Rolling back: reverting this branch's code after its migration has run is safe, for the
+same reason (no Forks existed). Rolling code back after the drop migration has run is not
+possible without restoring the columns, so roll forward.
+
+Backups: a dump taken before the drop has the old column layout. The restore runbook's
+§4 loads each table with `\copy … CSV HEADER` after a `SELECT *` export; `HEADER` only
+skips the first line, so the load is positional and a pre-drop dump will not load into
+the post-drop tables without an explicit column list.
+
 ## 5. GitHub Actions cron (reminder delivery)
 
 In the GitHub repo settings:

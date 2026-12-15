@@ -12,8 +12,6 @@ Activity feed marked **via Claude**, same as any other change, so your travel
 partner always sees what happened and who (really) did it. A little personal
 bookkeeping, listed below, deliberately doesn't.
 
-It only ever works on the real plan.
-
 ## Connect from claude.ai or the phone app
 
 1. Settings → Connectors → Add custom connector.
@@ -74,7 +72,7 @@ owner can; nothing more.
 
 It can read:
 
-- your Trips and a Trip's real plan — Stops with nights and dates and their
+- your Trips and a Trip's plan — Stops with nights and dates and their
   own timezone, Transport (where it actually leaves from and arrives at, and
   local times at each end in that end's own timezone), Accommodation, things
   to do by Stop and day (plus any dated thing to do that falls on no Stop's

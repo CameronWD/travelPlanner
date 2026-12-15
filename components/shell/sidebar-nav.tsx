@@ -2,7 +2,6 @@
 
 import type { Route } from "next";
 import { Fragment, type ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { AppLink } from "@/components/navigation/app-link";
 import { useNavState, type NavState } from "@/components/navigation/navigation-pending";
@@ -15,7 +14,7 @@ import { cn } from "@/lib/cn";
 
 /**
  * Optional count beside a trip nav row (Task 12 fills these: Plan = Flags on
- * the real plan, Wishlist = ideas; hidden at 0). Money = costs due within 14
+ * the Plan, Wishlist = ideas; hidden at 0). Money = costs due within 14
  * days (Phase 1 Task 7). Fetched by useNavCounts.
  */
 export type SidebarNavCounts = Partial<Record<"Plan" | "Wishlist" | "Money", number>>;
@@ -75,9 +74,9 @@ const EYEBROW = "mx-3 mb-1 mt-4 text-label text-muted-foreground";
 /**
  * The sidebar's navigation (≥1280px): thirteen trip rows in three groups
  * (Plan it, Keep, and a heading-less Settings/Help pair) when inside a
- * Trip — built from tripSidebarGroups, so ?plan= threading and the active
+ * Trip — built from tripSidebarGroups, so the active
  * rules match the Dock's tripRailItems — then the "Across trips" section
- * with Trips and Globe. Active state reads the live pathname and ?plan= on
+ * with Trips and Globe. Active state reads the live pathname on
  * the client, since the layouts that mount the sidebar are preserved across
  * navigations.
  */
@@ -98,13 +97,12 @@ export function SidebarNav({
   tripCount?: number;
 }) {
   const nav = useNavState();
-  const planParam = useSearchParams().get("plan");
   // Both hooks run unconditionally (rules of hooks); the props win when given.
   const ctxDaysHref = useDaysHref();
   const ctxRef = useTripSlug(tripId ?? "");
   const daysHref = daysHrefProp ?? ctxDaysHref;
   const tripRef = tripRefProp ?? ctxRef;
-  const groups = tripId ? tripSidebarGroups(tripRef, planParam, daysHref) : [];
+  const groups = tripId ? tripSidebarGroups(tripRef, daysHref) : [];
 
   return (
     <nav aria-label="Main" className="flex flex-col">

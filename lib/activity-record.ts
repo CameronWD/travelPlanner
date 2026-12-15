@@ -8,7 +8,7 @@ import { surpriseRootForEntity, type SurpriseRoot } from "@/lib/surprise-guard";
 
 /**
  * The one writer of Activity rows the app's actions use (lib/activity-guard.ts
- * wraps it for plan entities; Forks stay silent there). A plain lib module,
+ * wraps it for plan entities). A plain lib module,
  * not a "use server" action (spec 2026-10-14 card 3.N): nothing outside the
  * server ever needed to call it, and as a published action any client could
  * name any tripId (ARCH-TEN-2).

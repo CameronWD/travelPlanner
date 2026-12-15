@@ -32,7 +32,6 @@ import {
 } from "@/lib/validations/trip";
 import { type ActionResult, fail, formFail, validationResult } from "@/lib/action-result";
 import { applyPatch, type Patch } from "@/lib/patch";
-import { REAL_PLAN, WHAT_IF_PLANS_HIDDEN } from "@/lib/plan-scope";
 import { revalidateTrip, revalidateTripsList } from "@/lib/revalidate";
 
 export type CreateTripResult = ActionResult<{ tripId: string; href: Route }>;
@@ -163,7 +162,7 @@ export async function createTrip(
       await tx.stop.create({ data: { tripId: newTrip.id, ...row } });
     }
     // ADR 0073: a dated Trip's only Stop takes the Trip's dates.
-    await scheduleLoneStopTx(tx, newTrip.id, null, "fill");
+    await scheduleLoneStopTx(tx, newTrip.id, "fill");
 
     const slug = await assignTripSlug(tx, newTrip.id, name);
     return { trip: newTrip, slug };
@@ -247,7 +246,7 @@ type HomeCoordFields = { homeLat: number | null; homeLng: number | null; homeCou
  * (the settings form's empty date input) is cleared.
  *
  * A save that changes `homeTimezone` keeps every Home-end Transport time at
- * the local time it showed, in the real plan and every Fork, in the same
+ * the local time it showed, in the same
  * transaction (ADR 0030 amendment 2026-10-16).
  *
  * Note: changing homeCurrency doesn't retro-convert already-snapshotted cost
@@ -445,18 +444,14 @@ export async function updateTrip(
       // (the Home base is trip-wide). After the zone write, in the same tx.
       if (zoneMove) homeEndsKept = await refileHomeEndsTx(tx, tripId, zoneMove.from, zoneMove.to);
       if (datesChanged) {
-        // ADR 0073: new Trip dates pull the only Stop along, in the real plan and
-        // every Fork (the lone-Stop count is per plan; Trip dates are trip-wide).
-        const forks = await tx.fork.findMany({ where: { tripId }, select: { id: true } });
-        for (const forkId of [null, ...forks.map((f) => f.id)]) {
-          await scheduleLoneStopTx(tx, tripId, forkId, "follow");
-        }
+        // ADR 0073: new Trip dates pull the only Stop along.
+        await scheduleLoneStopTx(tx, tripId, "follow");
       }
       // F4: the return leg's landing, read in the new Home zone, may grow the
       // soft end — unless this save set the end date itself (CF-04). The
       // Settings form re-sends endDate on every save, so the test is
       // "unchanged", not "not sent": an end the Traveller just pulled in stays.
-      if (zoneMove && (endDate ?? null) === (before.endDate ?? null)) await growTripEndTx(tx, tripId, null);
+      if (zoneMove && (endDate ?? null) === (before.endDate ?? null)) await growTripEndTx(tx, tripId);
     });
   } else {
     await db.trip.update(update);
@@ -470,7 +465,7 @@ export async function updateTrip(
 
   // One trip-level line for a Home timezone change (ADR 0030 amendment
   // 2026-10-16). "TRIP" isn't an ActivityEntityType; TRANSPORT is the closest
-  // fit, as CHAPTER/FORK are for the toggles below. It names no Surprise thing.
+  // fit, as CHAPTER is for the toggle below. It names no Surprise thing.
   if (zoneMove) {
     await recordActivity({
       tripId,
@@ -637,16 +632,14 @@ export async function duplicateTrip(
     return formFail("Only the trip owner can duplicate the trip.");
   }
 
-  // Forks are frozen (open-follow-ups, settled 2026-10-14); the copy is the
-  // real plan and has no Forks.
   const source = await db.trip.findUnique({
     where: { id: sourceTripId },
     include: {
       members: { select: { userId: true, role: true } },
-      chapters: { where: REAL_PLAN },
-      stops: { where: REAL_PLAN },
-      items: { where: REAL_PLAN },
-      transports: { where: REAL_PLAN },
+      chapters: true,
+      stops: true,
+      items: true,
+      transports: true,
       checklistItems: true,
     },
   });
@@ -781,7 +774,7 @@ export type SetChaptersEnabledResult = UpdateTripResult;
  * chapters (see the 20260824000000_chapters_enabled migration).
  *
  * Turning chapters back ON self-heals stale date bands (ADR 0021 §4) by
- * recomputing chapter spans for the real plan and every fork — chapters may
+ * recomputing chapter spans — chapters may
  * have kept changing underneath a hidden band while the toggle was off.
  * Turning chapters OFF only flips the flag; no data is touched.
  */
@@ -792,12 +785,8 @@ export async function setChaptersEnabled(tripId: string, enabled: boolean): Prom
     await tx.trip.update({ where: { id: tripId }, data: { chaptersEnabled: enabled } });
 
     if (enabled) {
-      // Bands may have gone stale while hidden — self-heal every plan (ADR 0021 §4).
-      await recomputeChapterSpans(tx, tripId, null);
-      const forks = await tx.fork.findMany({ where: { tripId }, select: { id: true } });
-      for (const fork of forks) {
-        await recomputeChapterSpans(tx, tripId, fork.id);
-      }
+      // Bands may have gone stale while hidden — self-heal (ADR 0021 §4).
+      await recomputeChapterSpans(tx, tripId);
     }
   });
 
@@ -861,45 +850,6 @@ export async function setPackingListsOpen(tripId: string, open: boolean): Promis
 }
 
 // ---------------------------------------------------------------------------
-// setForksEnabled
-// ---------------------------------------------------------------------------
-
-export type SetForksEnabledResult = UpdateTripResult;
-
-/**
- * Turn plan variants (Forks) on/off for a trip. Opt-in (spec 2026-09-26 B3):
- * off by default for new trips, backfilled true for trips that already had a
- * Fork (see the 20260927000004_trip_forks_enabled migration).
- *
- * Only the flag flips — no data is touched. Turning it off leaves every Fork
- * dormant (hidden, and `?plan=` ignored); turning it back on brings them back.
- */
-export async function setForksEnabled(tripId: string, enabled: boolean): Promise<SetForksEnabledResult> {
-  await requireTripAccess(tripId);
-  if (enabled && WHAT_IF_PLANS_HIDDEN) return formFail("What-if plans are switched off.");
-
-  await db.trip.update({ where: { id: tripId }, data: { forksEnabled: enabled } });
-
-  // "TRIP" isn't a valid ActivityEntityType (see duplicateTrip above); FORK is
-  // the closest fit for this Fork-domain trip setting, as CHAPTER is for
-  // setChaptersEnabled.
-  await recordActivity({
-    tripId,
-    verb: "UPDATED",
-    entityType: "FORK",
-    entityId: null,
-    entityLabel: "",
-    changes: { summary: enabled ? "Turned what-if plans on" : "Turned what-if plans off" },
-  });
-
-  // The Fork switcher lives in the trip layout and every fork-aware page reads
-  // the flag, so revalidate the whole trip subtree.
-  revalidateTrip(tripId, "trip");
-
-  return { success: true };
-}
-
-// ---------------------------------------------------------------------------
 // removeTripMember / leaveTrip
 // ---------------------------------------------------------------------------
 //
@@ -952,8 +902,7 @@ export async function removeTripMember(
   // admits an ADMIN_EMAILS operator, and the self-check just above protects
   // only the caller — so an admin who is not the owner could remove the
   // Trip's owner and strand the Trip permanently: with members but no owner,
-  // nothing can ever delete it, duplicate it, invite to it, delete a Stop or
-  // promote a fork again, and there is no ownership transfer to recover with.
+  // nothing can ever delete it, duplicate it, invite to it or delete a Stop, and there is no ownership transfer to recover with.
   // The settings UI hides the control, but this repo's own principle
   // (server/actions/access-requests.ts) is that hiding a control is not
   // access control. Uncached, direct lookup for the same reason as the

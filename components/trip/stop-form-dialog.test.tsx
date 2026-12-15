@@ -44,7 +44,6 @@ describe("StopFormDialog", () => {
     expect(createStop).toHaveBeenCalledWith(
       "trip-1",
       expect.objectContaining({ mode: "rough", name: "" }),
-      undefined,
     );
   });
 
@@ -64,7 +63,6 @@ describe("StopFormDialog", () => {
         mode: "rough",
         name: "Paris",
       }),
-      undefined,
     );
   });
 
@@ -237,7 +235,7 @@ describe("StopFormDialog", () => {
       await user.click(await screen.findByRole("option", { name: /Kyoto/ }));
       await waitFor(() => expect(place).toHaveValue("Kyoto"));
       await user.click(screen.getByRole("button", { name: /add stop/i }));
-      expect(createStop).toHaveBeenLastCalledWith("trip-1", expect.objectContaining({ name: "Kyoto", placeId: "ChIJKyoto", lat: 35.01, lng: 135.77, countryCode: "jp" }), undefined);
+      expect(createStop).toHaveBeenLastCalledWith("trip-1", expect.objectContaining({ name: "Kyoto", placeId: "ChIJKyoto", lat: 35.01, lng: 135.77, countryCode: "jp" }));
 
       await user.type(place, " Station");
       await user.click(screen.getByRole("button", { name: /add stop/i }));

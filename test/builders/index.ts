@@ -18,19 +18,19 @@ export type TripRow = {
   id: string; name: string; slug: string | null; startDate: string | null; endDate: string | null;
   hardEndDate: string | null; homeCurrency: string; homeName: string | null; homeLat: number | null;
   homeLng: number | null; homeCountryCode: string | null; homeTimezone: string | null; roundTrip: boolean;
-  drivingWindingFactor: number; drivingAvgSpeedKph: number; chaptersEnabled: boolean; forksEnabled: boolean;
+  drivingWindingFactor: number; drivingAvgSpeedKph: number; chaptersEnabled: boolean;
   coverImageKey: string | null; coverSmallKey: string | null; coverAspect: number | null;
   createdById: string; deletedAt: Date | null; createdAt: Date; updatedAt: Date;
 };
 export type StopRow = {
-  id: string; tripId: string; forkId: string | null; name: string; country: string | null; countryCode: string | null;
+  id: string; tripId: string; name: string; country: string | null; countryCode: string | null;
   lat: number | null; lng: number | null; placeId: string | null; timezone: string | null; localTravelMode: string | null; arriveDate: string | null; departDate: string | null;
   nights: number | null; pinned: boolean; sortOrder: number; notes: string | null; chapterId: string | null;
   chapterSortOrder: number; surprisePlannerId: string | null; surpriseRevealedAt: Date | null;
   createdAt: Date; updatedAt: Date;
 };
 export type TransportRow = {
-  id: string; tripId: string; forkId: string | null; mode: string; fromStopId: string | null; toStopId: string | null;
+  id: string; tripId: string; mode: string; fromStopId: string | null; toStopId: string | null;
   anchorStopId: string | null; depPlace: string | null; arrPlace: string | null; depAt: Date | null; arrAt: Date | null;
   depLat: number | null; depLng: number | null; arrLat: number | null; arrLng: number | null; depPlaceId: string | null; arrPlaceId: string | null;
   depCountryCode: string | null; arrCountryCode: string | null; depIsHome: boolean;
@@ -40,13 +40,13 @@ export type TransportRow = {
   notes: string | null; sortOrder: number; createdAt: Date; updatedAt: Date;
 };
 export type StayRow = {
-  id: string; tripId: string; forkId: string | null; stopId: string; name: string; address: string | null;
+  id: string; tripId: string; stopId: string; name: string; address: string | null;
   checkIn: string; checkOut: string; checkInTime: string | null; checkOutTime: string | null; confirmation: string | null;
   bookingState: BookingState; bookingStateSet: boolean; nothingToAttach: boolean; bookBy: string | null;
   notes: string | null; lat: number | null; lng: number | null; placeId: string | null; createdAt: Date; updatedAt: Date;
 };
 export type ItemRow = {
-  id: string; tripId: string; forkId: string | null; stopId: string | null; date: string | null; title: string;
+  id: string; tripId: string; stopId: string | null; date: string | null; title: string;
   category: string; startTime: string | null; endTime: string | null; address: string | null; link: string | null;
   booking: string | null; bookingState: BookingState; bookingStateSet: boolean; nothingToAttach: boolean; bookBy: string | null;
   /** CONTEXT.md "Slot time" (R3) — the ticket's time, how early to be there, and whether it can be refunded. */
@@ -61,12 +61,12 @@ export type ItemRow = {
   surprisePlannerId: string | null; surpriseRevealedAt: Date | null; createdAt: Date; updatedAt: Date;
 };
 export type CostRow = {
-  id: string; tripId: string; forkId: string | null; ownerType: string; ownerId: string | null; costMinor: number;
+  id: string; tripId: string; ownerType: string; ownerId: string | null; costMinor: number;
   paidMinor: number | null; currency: string; rateToHome: number | null; paidAt: Date | null; paidCurrency: string | null; refundMinor: number | null; refundedAt: Date | null; dueDate: string | null;
   settlement: string; label: string | null; category: string | null; createdAt: Date; updatedAt: Date;
 };
 export type ChapterRow = {
-  id: string; tripId: string; forkId: string | null; name: string; colour: string; startDate: string | null;
+  id: string; tripId: string; name: string; colour: string; startDate: string | null;
   endDate: string | null; sortOrder: number; createdAt: Date; updatedAt: Date;
 };
 export type TravellerRow = {
@@ -81,13 +81,13 @@ export function trip(o: Partial<TripRow> = {}): TripRow {
     id: "trip-1", name: "Iberia", slug: "iberia", startDate: "2026-11-01", endDate: "2026-11-10", hardEndDate: null,
     homeCurrency: "AUD", homeName: "Sydney", homeLat: -33.87, homeLng: 151.21, homeCountryCode: "AU",
     homeTimezone: "Australia/Sydney", roundTrip: true, drivingWindingFactor: 1.3, drivingAvgSpeedKph: 70,
-    chaptersEnabled: false, forksEnabled: false, coverImageKey: null, coverSmallKey: null, coverAspect: null,
+    chaptersEnabled: false, coverImageKey: null, coverSmallKey: null, coverAspect: null,
     createdById: "u1", deletedAt: null, createdAt: NOW, updatedAt: NOW, ...o,
   };
 }
 export function stop(o: Partial<StopRow> = {}): StopRow {
   return {
-    id: "stop-1", tripId: "trip-1", forkId: null, name: "Lisbon", country: "Portugal", countryCode: "PT",
+    id: "stop-1", tripId: "trip-1", name: "Lisbon", country: "Portugal", countryCode: "PT",
     lat: 38.72, lng: -9.14, placeId: null, timezone: "Europe/Lisbon", localTravelMode: null, arriveDate: "2026-11-01", departDate: "2026-11-04", nights: 3,
     pinned: false, sortOrder: 0, notes: null, chapterId: null, chapterSortOrder: 0, surprisePlannerId: null,
     surpriseRevealedAt: null, createdAt: NOW, updatedAt: NOW, ...o,
@@ -95,7 +95,7 @@ export function stop(o: Partial<StopRow> = {}): StopRow {
 }
 export function transport(o: Partial<TransportRow> = {}): TransportRow {
   return {
-    id: "tr-1", tripId: "trip-1", forkId: null, mode: "TRAIN", fromStopId: "stop-1", toStopId: "stop-2", anchorStopId: "stop-1",
+    id: "tr-1", tripId: "trip-1", mode: "TRAIN", fromStopId: "stop-1", toStopId: "stop-2", anchorStopId: "stop-1",
     depPlace: null, arrPlace: null, depAt: new Date("2026-11-04T09:00:00Z"), arrAt: new Date("2026-11-04T12:30:00Z"),
     depLat: null, depLng: null, arrLat: null, arrLng: null, depPlaceId: null, arrPlaceId: null, depCountryCode: null, arrCountryCode: null, depIsHome: false, arrIsHome: false, depTimezone: null, arrTimezone: null, reference: null,
     carrier: null, serviceNumber: null, seat: null, terminal: null, gate: null, coach: null, platform: null,
@@ -104,7 +104,7 @@ export function transport(o: Partial<TransportRow> = {}): TransportRow {
 }
 export function stay(o: Partial<StayRow> = {}): StayRow {
   return {
-    id: "acc-1", tripId: "trip-1", forkId: null, stopId: "stop-1", name: "Hotel Avenida", address: null,
+    id: "acc-1", tripId: "trip-1", stopId: "stop-1", name: "Hotel Avenida", address: null,
     checkIn: "2026-11-01", checkOut: "2026-11-04", checkInTime: null, checkOutTime: null, confirmation: null,
     bookingState: "TO_BOOK", bookingStateSet: false, nothingToAttach: false, bookBy: null, notes: null, lat: null, lng: null, placeId: null,
     createdAt: NOW, updatedAt: NOW, ...o,
@@ -112,7 +112,7 @@ export function stay(o: Partial<StayRow> = {}): StayRow {
 }
 export function item(o: Partial<ItemRow> = {}): ItemRow {
   return {
-    id: "item-1", tripId: "trip-1", forkId: null, stopId: "stop-1", date: "2026-11-02", title: "Belém Tower",
+    id: "item-1", tripId: "trip-1", stopId: "stop-1", date: "2026-11-02", title: "Belém Tower",
     category: "SIGHTSEEING", startTime: "10:00", endTime: "11:30", address: null, link: null, booking: null,
     bookingState: "NONE", bookingStateSet: false, nothingToAttach: false, bookBy: null, slotTime: null, arriveByMinutes: null, refundable: null,
     openingHours: null, tryList: null,
@@ -123,14 +123,14 @@ export function item(o: Partial<ItemRow> = {}): ItemRow {
 }
 export function cost(o: Partial<CostRow> = {}): CostRow {
   return {
-    id: "cost-1", tripId: "trip-1", forkId: null, ownerType: "ITEM", ownerId: "item-1", costMinor: 1200, paidMinor: null,
+    id: "cost-1", tripId: "trip-1", ownerType: "ITEM", ownerId: "item-1", costMinor: 1200, paidMinor: null,
     currency: "EUR", rateToHome: 1.6, paidAt: null, paidCurrency: null, refundMinor: null, refundedAt: null, dueDate: null, settlement: "BEFORE", label: null, category: null,
     createdAt: NOW, updatedAt: NOW, ...o,
   };
 }
 export function chapter(o: Partial<ChapterRow> = {}): ChapterRow {
   return {
-    id: "ch-1", tripId: "trip-1", forkId: null, name: "Portugal", colour: "teal", startDate: "2026-11-01",
+    id: "ch-1", tripId: "trip-1", name: "Portugal", colour: "teal", startDate: "2026-11-01",
     endDate: "2026-11-04", sortOrder: 0, createdAt: NOW, updatedAt: NOW, ...o,
   };
 }

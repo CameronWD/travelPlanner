@@ -49,7 +49,6 @@ vi.mock("@/lib/db", () => ({
 
 // The shell now mounts the Feedback launcher, a client component that reads the
 // current route — so this mock has to cover usePathname as well as redirect.
-// The sidebar's nav reads ?plan= as well.
 //
 // usePathname is hoisted and overridable per test (Task 12): outside a Trip
 // the phone top bar is gone (OnTripPath) and the AppTabBar takes its place,

@@ -18,7 +18,7 @@ vi.mock("@/lib/guards", async () => {
     ...actual,
     requireUser: vi.fn(async () => ({ id: "it-tl-user" })),
     requireTripAccess: vi.fn(async () => ({ user: { id: "it-tl-user" }, membership: { role: "owner" } })),
-    requirePlanAccess: vi.fn(async (_t: string, forkId?: string | null) => ({ user: { id: "it-tl-user" }, membership: { role: "owner" }, plan: forkId ?? null })),
+    requirePlanAccess: vi.fn(async () => ({ user: { id: "it-tl-user" }, membership: { role: "owner" } })),
     requireRowAccess: vi.fn(async (kind: string, id: string) => {
       const { db } = await import("@/lib/db");
       const delegate = (db as unknown as Record<string, { findUnique(a: unknown): Promise<unknown> }>)[kind];
@@ -43,11 +43,9 @@ import { parseTryList } from "@/lib/validations/try-list";
 const USER = "it-tl-user";
 const OTHER_USER = "it-tl-partner";
 const TRIP_ID = "it-tl-trip";
-const FORK_ID = "it-tl-fork";
 const NUREMBERG = "it-tl-nuremberg";
 const IDEA = "it-tl-idea";
-const COPY = "it-tl-copy"; // real-plan placement of IDEA
-const FORK_COPY = "it-tl-fork-copy"; // a Fork's placement of IDEA
+const COPY = "it-tl-copy"; // placement of IDEA
 const SURPRISE_COPY = "it-tl-surprise-copy"; // a placement of IDEA that is a live Surprise
 const OTHER = "it-tl-other"; // unrelated
 const listOf = async (id: string) => parseTryList((await db.item.findUnique({ where: { id } }))!.tryList);
@@ -62,18 +60,16 @@ describe.skipIf(process.env.INTEGRATION !== "1")("a Try list is shared by an ide
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
     await db.trip.create({
       data: {
-        id: TRIP_ID, name: "IT Try list", homeCurrency: "AUD", createdById: USER, forksEnabled: true,
+        id: TRIP_ID, name: "IT Try list", homeCurrency: "AUD", createdById: USER,
         startDate: "2027-12-01", endDate: "2027-12-05",
         members: { create: [{ userId: USER, role: "owner" }, { userId: OTHER_USER, role: "member" }] },
       },
     });
-    await db.fork.create({ data: { id: FORK_ID, tripId: TRIP_ID, name: "IT Plan B", createdById: USER } });
     await db.stop.create({ data: { id: NUREMBERG, tripId: TRIP_ID, name: "IT Nuremberg", timezone: "Europe/Berlin", arriveDate: "2027-12-01", departDate: "2027-12-05", nights: 4, sortOrder: 0 } });
     await db.item.createMany({
       data: [
         { id: IDEA, tripId: TRIP_ID, title: "IT Christkindlesmarkt", category: "FOOD", sortOrder: 0 },
         { id: COPY, tripId: TRIP_ID, stopId: NUREMBERG, sourceItemId: IDEA, title: "IT Christkindlesmarkt", category: "FOOD", date: "2027-12-02", sortOrder: 1 },
-        { id: FORK_COPY, tripId: TRIP_ID, forkId: FORK_ID, sourceItemId: IDEA, title: "IT Christkindlesmarkt", category: "FOOD", date: "2027-12-03", sortOrder: 0 },
         {
           id: SURPRISE_COPY, tripId: TRIP_ID, stopId: NUREMBERG, sourceItemId: IDEA, title: "IT Christkindlesmarkt", category: "FOOD", date: "2027-12-04", sortOrder: 2,
           surprisePlannerId: USER, surpriseForIds: JSON.stringify([OTHER_USER]),
@@ -87,11 +83,11 @@ describe.skipIf(process.env.INTEGRATION !== "1")("a Try list is shared by an ide
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
   });
 
-  it("a list set on a placed copy reaches the idea and the Fork's copy; not the Surprise copy, not an unrelated Item", async () => {
+  it("a list set on a placed copy reaches the idea; not the Surprise copy, not an unrelated Item", async () => {
     expect(await setTryList(COPY, [{ text: "IT Lebkuchen" }, { text: "IT Drei im Weggla" }])).toEqual({ success: true });
     const list = await listOf(COPY);
     expect(list?.map((e) => e.text)).toEqual(["IT Lebkuchen", "IT Drei im Weggla"]);
-    for (const id of [IDEA, FORK_COPY]) expect(await listOf(id)).toEqual(list);
+    expect(await listOf(IDEA)).toEqual(list);
     expect(await listOf(SURPRISE_COPY)).toBeNull();
     expect(await listOf(OTHER)).toBeNull();
   });
@@ -102,10 +98,10 @@ describe.skipIf(process.env.INTEGRATION !== "1")("a Try list is shared by an ide
     await updateItem(COPY, { notes: "IT cash only" });
     expect((await listOf(COPY))![0]).toEqual(lebkuchen);
     await updateItem(COPY, { tryList: [{ id: lebkuchen.id, text: "IT Elisenlebkuchen" }] });
-    expect(await listOf(FORK_COPY)).toEqual([{ id: lebkuchen.id, text: "IT Elisenlebkuchen", tried: true }]);
+    expect(await listOf(IDEA)).toEqual([{ id: lebkuchen.id, text: "IT Elisenlebkuchen", tried: true }]);
     await updateItem(COPY, { tryList: null });
     const raw = await db.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM "Item" WHERE "tripId" = ${TRIP_ID} AND "tryList" IS NULL`;
-    expect(Number(raw[0].n)).toBe(5);
+    expect(Number(raw[0].n)).toBe(4);
   });
 
   it("a refused list writes nothing", async () => {
@@ -113,13 +109,13 @@ describe.skipIf(process.env.INTEGRATION !== "1")("a Try list is shared by an ide
     expect(await listOf(IDEA)).toBeNull();
   });
 
-  it("ticks on three rows of one family at once all land, on every row (five rounds)", async () => {
+  it("ticks on the rows of one family at once all land, on every row (five rounds)", async () => {
     for (let round = 0; round < 5; round++) {
       await setTryList(IDEA, [{ text: "IT Lebkuchen", tried: false }, { text: "IT Drei im Weggla", tried: false }, { text: "IT Glühwein", tried: false }]);
       const [a, b, c] = (await listOf(IDEA))!;
-      const results = await Promise.all([tickTryEntry(COPY, a.id, true), tickTryEntry(IDEA, b.id, true), tickTryEntry(FORK_COPY, c.id, true)]);
+      const results = await Promise.all([tickTryEntry(COPY, a.id, true), tickTryEntry(IDEA, b.id, true), tickTryEntry(COPY, c.id, true)]);
       expect(results).toEqual([{ success: true }, { success: true }, { success: true }]);
-      for (const id of [IDEA, COPY, FORK_COPY]) expect((await listOf(id))!.map((e) => e.tried)).toEqual([true, true, true]);
+      for (const id of [IDEA, COPY]) expect((await listOf(id))!.map((e) => e.tried)).toEqual([true, true, true]);
     }
   });
 
@@ -131,7 +127,7 @@ describe.skipIf(process.env.INTEGRATION !== "1")("a Try list is shared by an ide
         tickTryEntry(COPY, a.id, true),
         updateItem(IDEA, { tryList: [{ id: a.id, text: "IT Lebkuchen" }, { id: b.id, text: "IT Drei im Weggla (Bratwurst)" }] }),
       ]);
-      expect(await listOf(FORK_COPY)).toEqual([
+      expect(await listOf(IDEA)).toEqual([
         { id: a.id, text: "IT Lebkuchen", tried: true },
         { id: b.id, text: "IT Drei im Weggla (Bratwurst)", tried: false },
       ]);
@@ -159,7 +155,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("a Try list is shared by an ide
     expect(r).toEqual({ success: true });
     expect((await listOf(COPY))!.map((e) => e.text)).toEqual(["IT Lebkuchen", "IT Secret birthday stall"]);
     expect(await listOf(IDEA)).toEqual(before);
-    expect(await listOf(FORK_COPY)).toEqual(before);
     expect((await db.item.findUnique({ where: { id: COPY } }))!.surprisePlannerId).toBe(USER);
   });
 

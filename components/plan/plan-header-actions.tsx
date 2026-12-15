@@ -15,7 +15,6 @@ import { usePlanBody } from "./plan-body";
 
 interface PlanExtrasProps {
   tripId: string;
-  forkId?: string | null;
   chaptersEnabled: boolean;
   aiConfigured: boolean;
 }
@@ -46,11 +45,11 @@ function ChaptersMenu() {
 }
 
 /** PLAN.md §1.1 header pills: Chapters · Import a booking · the ink "Add a stop". */
-export function PlanHeaderActions({ tripId, forkId, chaptersEnabled, aiConfigured }: PlanExtrasProps) {
+export function PlanHeaderActions({ tripId, chaptersEnabled, aiConfigured }: PlanExtrasProps) {
   return (
     <>
       {chaptersEnabled && <ChaptersMenu />}
-      {aiConfigured && <BookingImportButton tripId={tripId} forkId={forkId ?? null} />}
+      {aiConfigured && <BookingImportButton tripId={tripId} />}
       <PlanAddStopButton />
     </>
   );

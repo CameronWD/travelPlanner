@@ -24,7 +24,7 @@ screen and component — enough to redesign **look *and* layout** with confidenc
 
 - **Part A — Foundations:** [A1 Product](#a1--the-product-in-a-paragraph) · [A2 Deliverables](#a2--what-to-deliver-the-two-tiers) · [A3 Tokens](#a3--design-tokens-current-values) · [A4 Type](#a4--typography) · [A5 Layout & shell](#a5--layout-spacing-elevation--the-shell) · [A6 Primitives](#a6--ui-primitive-library) · [A7 Category colours](#a7--category-colour-system) · [A8 Constraints](#a8--hard-constraints)
 - **Part B — [Domain model](#part-b--domain-model)**
-- **Part C — Screen & component anatomy:** [C1 Shell/nav](#c1--app-shell--navigation) · [C2 Globe & maps](#c2--globe--maps) · [C3 Trips list](#c3--trips-list--new-trip) · [C4 Trip Home / phases](#c4--trip-home-phase-adaptive) · [C5 Itinerary/Plan](#c5--itinerary--plan-editor) · [C6 Day & Calendar](#c6--day--calendar) · [C7 Budget & costs](#c7--budget--costs) · [C8 Wishlist](#c8--wishlist) · [C9 Journal/Files/Checklists](#c9--journal-files-checklists) · [C10 Summary/Compare/Activity/Settings/Share](#c10--summary-compare-activity-settings-share-print) · [C11 Cross-cutting](#c11--cross-cutting-patterns)
+- **Part C — Screen & component anatomy:** [C1 Shell/nav](#c1--app-shell--navigation) · [C2 Globe & maps](#c2--globe--maps) · [C3 Trips list](#c3--trips-list--new-trip) · [C4 Trip Home / phases](#c4--trip-home-phase-adaptive) · [C5 Itinerary/Plan](#c5--itinerary--plan-editor) · [C6 Day & Calendar](#c6--day--calendar) · [C7 Budget & costs](#c7--budget--costs) · [C8 Wishlist](#c8--wishlist) · [C9 Journal/Files/Checklists](#c9--journal-files-checklists) · [C10 Summary/Activity/Settings/Share](#c10--summary-activity-settings-share-print) · [C11 Cross-cutting](#c11--cross-cutting-patterns)
 
 ---
 
@@ -323,7 +323,7 @@ What the nouns are and how they nest — so any redesigned layout still presents
 
 - **Trip** — one named travel project; may be **date-less** early on. Has a **Home currency**, an optional **Home base** (origin/return point, shown as bookend cards), an optional **Hard end date** (a ceiling) vs the computed **soft/projected end**, and a **cover image** (photo → route snapshot, a Google static map of the main cluster of Stops → passport stamp fallback).
 - **Phase** (derived, never stored): **Sketching** (date-less ideas) → **Planning** → **Final prep** (imminent) → **Travelling** → **Past**. Drives what the **Home** screen leads with.
-- **Plan** — the itinerary *arrangement*. A Trip has one **real plan** (what all dated views/summary/sharing follow) + zero-or-more **Forks** (what-if variant plans, compared then one **Promoted**). Trip-wide things (Wishlist, Checklists, Journal, Notes, rates, home base, cover, members) are shared across all plans.
+- **Plan** — the itinerary *arrangement*. A Trip has one plan, which all dated views, the summary and sharing follow. Trip-wide things (Wishlist, Checklists, Journal, Notes, rates, home base, cover, members) sit beside it.
 - **Stop** — a place you're based for a stretch; **rough** (place + rough nights, no dates) or **scheduled** (arrive/depart dates); can be **Pinned** (fixed). **Firm up** flows dates forward from an anchor. Ordered sequence; drag-reorder re-flows dates.
 - **Chapter** — a named, coloured date-range grouping a run of Stops (e.g. "Italy"); optional, non-overlapping; itinerary/budget/summary roll up per chapter.
 - **Transport** — a movement between two Stops (or Home base): mode, places, times, reference, cost. **Accommodation** — a stay attached to a Stop: dates, address, confirmation, cost.
@@ -345,15 +345,13 @@ Compact per-surface reference: **what it shows · data it must present · states
 
 **Top bar** (`app/(app)/layout.tsx`) — sticky, translucent, `max-w-5xl`. Left: 🛖 TEEPEE wordmark. Right: ⌘K command-palette trigger, Globe link, avatar dropdown (name/email, help, sign out).
 
-**Trip header + shell** (`trips/[tripId]/layout.tsx`) — Trip name (h1, display), date range (or "No dates yet"), currency **Badge** (mono), member **Avatar** stack (`-space-x-2`, "+N" overflow), **ForkSwitcher** (hidden when travelling/past), **NotificationBell**. Content area pads bottom for the mobile tab bar + safe-area.
+**Trip header + shell** (`trips/[tripId]/layout.tsx`) — Trip name (h1, display), date range (or "No dates yet"), currency **Badge** (mono), member **Avatar** stack (`-space-x-2`, "+N" overflow), **NotificationBell**. Content area pads bottom for the mobile tab bar + safe-area.
 
 **TripNav** (desktop, `hidden md:flex`) — horizontal, scrollable tab row with an active **underline** (primary). Primary tabs: Home · Plan · Calendar · Budget · Summary. **NavMoreMenu** dropdown holds Wishlist · Journal · Checklists · Files · Activity · Settings.
 
 **MobileTabBar** (`md:hidden`) — fixed bottom, `bg-background/95` + blur, safe-area inset. Four icon tabs (Home/Plan/Calendar/Budget) + a **More** button opening a bottom **Sheet** with the rest. Active tab = primary colour.
 
-**ForkSwitcher** — outline button (GitBranch + active plan label + chevron) → dropdown listing the real plan + forks, each with rename/duplicate/discard icons; "New variant" (disabled at ~4-fork cap) and "Compare plans". Uses rename/discard/create **Dialogs**. Sets `?plan=<forkId>`.
 
-**VariantBanner** — amber banner shown when editing a fork: "Editing variant "X" — not live…" + "Switch to real plan" / "Compare".
 
 **NotificationBell** — bell + count badge (caps at "9+"). Dropdown: "Notifications" + "Mark all read", a scrollable recent-activity list (actor · headline · relative time), and "See all activity".
 
@@ -448,11 +446,10 @@ Compact per-surface reference: **what it shows · data it must present · states
 
 **Checklists** (`/checklists`) — **Tabs**: Pre-trip · Packing · Shopping. Items = checkbox + text (strikethrough when done) + (pre-trip) due-date badge (normal/soon-amber/overdue-red) + assignee avatar; inline add row; drag-reorder. Packing adds a **templates bar** (apply/save template). Shopping holds Packing items marked **Need to buy** plus standalone items (CONTEXT.md **Shopping list**).
 
-## C10 · Summary, Compare, Activity, Settings, Share, Print
+## C10 · Summary, Activity, Settings, Share, Print
 
 **Summary** (`/summary`) — read-only: **PlanOverview** (stops/nights/date span/hard-end status), interactive **RouteMap**, **FlagList** (severity icon + description + action link), **CostSummary** totals + by category/stop/day, and per-stop breakdown (accommodation/transport/items). **MakeItFit** appears when projected end > hard end.
 
-**Compare** (`/compare`, `CompareTable`) — real plan vs forks side-by-side (desktop: sticky-left scroll table; mobile: stacked cards). Rows: Route (with **diff** — added/dropped/reordered/re-nighted, colour-coded), Projected end + hard-end badge, Budget, Flags, Stops, Nights, Transit, Driving, Flights. Fork columns show **delta badges** (emerald + / rose −). Reorder arrows + **Promote** per fork.
 
 **Activity** (`/activity`, `ActivityFeed`) — chronological (newest first): actor avatar + name + verb/entity headline + relative time; UPDATED rows show field old→new; NOTED rows show an excerpt. Marks all read on view.
 

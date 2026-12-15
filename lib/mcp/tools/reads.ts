@@ -7,23 +7,21 @@
  * one's contents). The narrow reads (spec 2026-10-16 F7) re-check one thing
  * as get_trip_plan shows it: `get_stop`, `get_item`, `get_transport` and
  * `get_accommodation` are keyed by the row's own id (checked through its
- * `tripId`, real plan only); `get_day` reads one dated day as the Day view
+ * `tripId`); `get_day` reads one dated day as the Day view
  * assembles it.
  *
  * Every trip-scoped read starts with `requireTripAccess(tripId)` (directly,
  * or through a reused loader/action that itself starts with it), so a
  * non-member's trip id reads as `NOT_FOUND_TEXT`, same as a made-up one.
  * `get_attachment` is keyed by attachmentId instead, and checks access
- * through the Attachment's own `tripId`. Every plan query is scoped to the
- * real plan (`REAL_PLAN` / `forkId: null`) — this never accepts or passes a
- * `forkId`.
+ * through the Attachment's own `tripId`.
  */
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
 import { requireGlobeAccess } from "@/lib/globe";
-import { REAL_PLAN, WISHLIST_IDEA_WHERE } from "@/lib/plan-scope";
+import { WISHLIST_IDEA_WHERE } from "@/lib/plan-scope";
 import { todayISO } from "@/lib/dates";
 import { sortChecklist } from "@/lib/checklists";
 import { listTemplates } from "@/server/actions/checklists";
@@ -53,7 +51,7 @@ import { runTool, runToolContent } from "../run-tool";
 async function loadWishlist(tripId: string) {
   await requireTripAccess(tripId);
   const items = await db.item.findMany({
-    where: { tripId, ...REAL_PLAN, ...WISHLIST_IDEA_WHERE },
+    where: { tripId, ...WISHLIST_IDEA_WHERE },
     orderBy: { sortOrder: "asc" },
     select: WISHLIST_IDEA_SELECT,
   });
@@ -187,7 +185,7 @@ export function registerReadTools(server: McpServer): void {
     {
       title: "Get trip plan",
       description:
-        "Reads the trip's real plan: Stops in order with their nights and dates, Accommodation, Transport, Day titles, things to do or see, and Chapters, each day's things naming their owningStop: on a Changeover day (one day two Stops share) a thing is listed under both Stops but is owned by, and costed against, that one Stop. Each thing's openingHours (same shape as set_opening_hours) is null when not known. Each thing's tryList is its Try list (things to try, see or buy there, each with an id and whether it's been tried; null when it has none). Transport with departure/arrival places and local times (each end in its own zone; a Home end is read in the trip's Home timezone, homeTimezone, when it's set), each Stop's timezone, and the trip's Travellers. A drive (mode CAR) also has travelTime: its minutes, road distance in km and whether it is estimated, or null when its ends are not located. A dated thing to do or see that falls on no Stop's days is listed in unplacedDatedItems. Each thing lists its files by title. A Transport also lists the files of the other Transports of its booking (the same booking reference, one arriving where the next leaves), each with filedOn naming the Transport it is filed on. Read one with get_attachment, or see them all with list_attachments. To re-check one thing, use get_stop, get_item, get_transport, get_accommodation or get_day instead of reading the whole plan again.",
+        "Reads the trip's plan: Stops in order with their nights and dates, Accommodation, Transport, Day titles, things to do or see, and Chapters, each day's things naming their owningStop: on a Changeover day (one day two Stops share) a thing is listed under both Stops but is owned by, and costed against, that one Stop. Each thing's openingHours (same shape as set_opening_hours) is null when not known. Each thing's tryList is its Try list (things to try, see or buy there, each with an id and whether it's been tried; null when it has none). Transport with departure/arrival places and local times (each end in its own zone; a Home end is read in the trip's Home timezone, homeTimezone, when it's set), each Stop's timezone, and the trip's Travellers. A drive (mode CAR) also has travelTime: its minutes, road distance in km and whether it is estimated, or null when its ends are not located. A dated thing to do or see that falls on no Stop's days is listed in unplacedDatedItems. Each thing lists its files by title. A Transport also lists the files of the other Transports of its booking (the same booking reference, one arriving where the next leaves), each with filedOn naming the Transport it is filed on. Read one with get_attachment, or see them all with list_attachments. To re-check one thing, use get_stop, get_item, get_transport, get_accommodation or get_day instead of reading the whole plan again.",
       inputSchema: { tripId: z.string() },
       annotations: { readOnlyHint: true },
     },
@@ -199,7 +197,7 @@ export function registerReadTools(server: McpServer): void {
     {
       title: "Get stop",
       description:
-        "Reads one Stop of the real plan exactly as get_trip_plan shows it: nights or dates, timezone, Pinned, Chapter, its Accommodation, its things to do, and each of its days with the Day title and the things to do scheduled on it. Each day's things name their owningStop, which on a Changeover day may be the neighbouring Stop. Each thing to do carries its openingHours and tryList (same shape as set_opening_hours / set_try_list). Use it to re-check one Stop instead of reading the whole trip.",
+        "Reads one Stop exactly as get_trip_plan shows it: nights or dates, timezone, Pinned, Chapter, its Accommodation, its things to do, and each of its days with the Day title and the things to do scheduled on it. Each day's things name their owningStop, which on a Changeover day may be the neighbouring Stop. Each thing to do carries its openingHours and tryList (same shape as set_opening_hours / set_try_list). Use it to re-check one Stop instead of reading the whole trip.",
       inputSchema: { stopId: z.string() },
       annotations: { readOnlyHint: true },
     },
@@ -347,7 +345,7 @@ export function registerReadTools(server: McpServer): void {
     {
       title: "List costs",
       description:
-        "Lists the trip's individual Costs on the real plan: amount in its own currency and in the home currency (null when no exchange rate is known), paid or unpaid with due date, Before you go or On the trip, and what it belongs to. On a Cost, amount is its cost amount and paid is what was paid, both before any Refund, in paid.currency: the Cost's own currency or the Trip's Home currency, whichever the payment was recorded in; refund is the Refund, in the currency that was paid; net is what it has actually cost so far (paid less a received Refund, or the cost amount while unpaid; in net.currency); home is the cost amount less a received Refund, in the Home currency. unpaidOnly keeps unpaid Costs; dueWithinDays keeps unpaid Costs due within that many days (overdue included). Soonest due first.",
+        "Lists the trip's individual Costs: amount in its own currency and in the home currency (null when no exchange rate is known), paid or unpaid with due date, Before you go or On the trip, and what it belongs to. On a Cost, amount is its cost amount and paid is what was paid, both before any Refund, in paid.currency: the Cost's own currency or the Trip's Home currency, whichever the payment was recorded in; refund is the Refund, in the currency that was paid; net is what it has actually cost so far (paid less a received Refund, or the cost amount while unpaid; in net.currency); home is the cost amount less a received Refund, in the Home currency. unpaidOnly keeps unpaid Costs; dueWithinDays keeps unpaid Costs due within that many days (overdue included). Soonest due first.",
       inputSchema: {
         tripId: z.string(),
         unpaidOnly: z.boolean().optional(),
@@ -363,7 +361,7 @@ export function registerReadTools(server: McpServer): void {
     {
       title: "List attachments",
       description:
-        "Lists the trip's files (tickets, confirmations, screenshots) on the real plan: title, type, size, who uploaded it, and what it's attached to: the trip itself, a Stop, Transport, Accommodation or thing to do. Read one with get_attachment.",
+        "Lists the trip's files (tickets, confirmations, screenshots): title, type, size, who uploaded it, and what it's attached to: the trip itself, a Stop, Transport, Accommodation or thing to do. Read one with get_attachment.",
       inputSchema: { tripId: z.string() },
       annotations: { readOnlyHint: true },
     },

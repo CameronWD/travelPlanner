@@ -299,7 +299,7 @@ describe("guideLabelOnScreen", () => {
 
   it("does NOT match a label that is only the head of a longer phrase", () => {
     // The whole bug: "Booking reference" passed on the strength of
-    // "Booking reference / number", and "Editing variant" passed on the
+    // "Booking reference / number", and a misquoted banner passed on the
     // strength of the banner's interpolated string.
     expect(guideLabelOnScreen('"Booking reference / number"', "Booking reference")).toBe(false);
   });

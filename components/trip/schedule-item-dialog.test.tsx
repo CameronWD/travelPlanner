@@ -1,5 +1,5 @@
 /**
- * Tests for ScheduleItemDialog — focused on forkId threading.
+ * Tests for ScheduleItemDialog.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, cleanup, fireEvent } from "@testing-library/react";
@@ -44,8 +44,8 @@ afterEach(() => {
 // Tests
 // ---------------------------------------------------------------------------
 
-describe("ScheduleItemDialog — forkId threading", () => {
-  it("calls scheduleItem without forkId when forkId is not provided", async () => {
+describe("ScheduleItemDialog", () => {
+  it("calls scheduleItem with the picked date", async () => {
     const user = userEvent.setup();
     renderDialog();
 
@@ -57,39 +57,6 @@ describe("ScheduleItemDialog — forkId threading", () => {
       expect(scheduleItem).toHaveBeenCalledWith(
         "item-1",
         expect.objectContaining({ date: "2026-07-10" }),
-        undefined,
-      );
-    });
-  });
-
-  it("calls scheduleItem with undefined forkId when forkId is null", async () => {
-    const user = userEvent.setup();
-    renderDialog({ forkId: null });
-
-    const scheduleBtn = screen.getByRole("button", { name: /schedule/i });
-    await user.click(scheduleBtn);
-
-    await waitFor(() => {
-      expect(scheduleItem).toHaveBeenCalledWith(
-        "item-1",
-        expect.objectContaining({ date: "2026-07-10" }),
-        undefined,
-      );
-    });
-  });
-
-  it("calls scheduleItem with the forkId as 3rd arg when forkId is set", async () => {
-    const user = userEvent.setup();
-    renderDialog({ forkId: "fork-99" });
-
-    const scheduleBtn = screen.getByRole("button", { name: /schedule/i });
-    await user.click(scheduleBtn);
-
-    await waitFor(() => {
-      expect(scheduleItem).toHaveBeenCalledWith(
-        "item-1",
-        expect.objectContaining({ date: "2026-07-10" }),
-        "fork-99",
       );
     });
   });
@@ -131,7 +98,7 @@ describe("ScheduleItemDialog — Wishlist day chips (spec 2026-10-05 §E)", () =
     expect(screen.getByLabelText(/start time/i)).toBeEnabled();
     await user.click(screen.getByRole("button", { name: /^schedule$/i }));
     await waitFor(() => {
-      expect(scheduleItem).toHaveBeenCalledWith("item-1", expect.objectContaining({ date: "2026-09-20" }), undefined);
+      expect(scheduleItem).toHaveBeenCalledWith("item-1", expect.objectContaining({ date: "2026-09-20" }));
     });
   });
 
@@ -210,7 +177,7 @@ describe("ScheduleItemDialog — Wishlist day chips (spec 2026-10-05 §E)", () =
     fireEvent.change(screen.getByLabelText(/^date/i), { target: { value: "2026-09-25" } });
     await user.click(screen.getByRole("button", { name: /^schedule$/i }));
     await waitFor(() => {
-      expect(scheduleItem).toHaveBeenCalledWith("item-1", expect.objectContaining({ date: "2026-09-25" }), undefined);
+      expect(scheduleItem).toHaveBeenCalledWith("item-1", expect.objectContaining({ date: "2026-09-25" }));
     });
   });
 

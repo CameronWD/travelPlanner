@@ -5,20 +5,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { PLAN_RANGE_DASH } from "@/lib/plan/plan-model";
 
-vi.mock("@/lib/what-if", () => ({ WHAT_IF_PLANS_HIDDEN: false }));
-
 // plan/page.tsx is a heavy async server component. Its Plan data (since
 // Task 15) comes from one `readPlan` call — mocked here with the `PlanRows` a
 // real call would have produced for the scenario (built with the reader's own
 // pure `maskPlanStops`/`mergePlanItems`). `readPlan`'s masking, placeholder
-// and query-shape behaviour is pinned in lib/plan-reads.test.ts. The `?plan=`
-// gate (`resolvePlanParam`) runs for real over a mocked Trip shell and
-// `db.fork`. The page's own reads — attachments, notes, Day titles — stay
+// and query-shape behaviour is pinned in lib/plan-reads.test.ts. The page's own reads — attachments, notes, Day titles — stay
 // mocked at the `db` level; the Reminders about its things come from
 // `readRemindersAbout` (pinned in lib/reminder-reads.test.ts and integration).
 
 const mockDb = vi.hoisted(() => ({
-  fork: { findFirst: vi.fn() },
   attachment: { findMany: vi.fn() },
   note: { findMany: vi.fn() },
   dayTitle: { findMany: vi.fn() },
@@ -126,7 +121,6 @@ const BASE_TRIP = {
   drivingWindingFactor: 1.3,
   drivingAvgSpeedKph: 80,
   chaptersEnabled: true,
-  forksEnabled: true,
   members: [] as Array<{ user: Record<string, unknown> }>,
   stops: [],
 };
@@ -149,7 +143,7 @@ const scenario: {
   visibility: ReturnType<typeof hiddenVisibility>;
 } = { trip: BASE_TRIP, stops: [], transports: [], items: [], costs: [], chapters: [], visibility: NO_SURPRISES };
 
-function rowsFor(plan: string | null) {
+function rowsFor() {
   const v = scenario.visibility;
   const flat = scenario.stops.map((st) => {
     const rest: StopRow = { ...st };
@@ -158,13 +152,11 @@ function rowsFor(plan: string | null) {
   });
   return planRows({
     trip: scenario.trip as never,
-    plan,
-    fork: plan ? { id: plan, name: "Plan B" } : null,
     visibility: v,
     stops: maskPlanStops(flat, v) as never,
     transports: scenario.transports as never,
     accommodations: scenario.stops.flatMap((st) => st.accommodations ?? []) as never,
-    items: mergePlanItems(scenario.items, v, plan) as never,
+    items: mergePlanItems(scenario.items, v) as never,
     costs: scenario.costs as never,
     chapters: scenario.chapters as never,
   });
@@ -179,9 +171,8 @@ beforeEach(() => {
   scenario.costs = [];
   scenario.chapters = [];
   scenario.visibility = NO_SURPRISES;
-  readPlanMock.mockImplementation(async (_tripId: string, _viewer: string | null, plan: string | null) => rowsFor(plan));
+  readPlanMock.mockImplementation(async () => rowsFor());
   readTripShellMock.mockImplementation(async () => scenario.trip);
-  mockDb.fork.findFirst.mockResolvedValue(null);
   mockDb.attachment.findMany.mockResolvedValue([]);
   mockDb.note.findMany.mockResolvedValue([]);
   mockDb.dayTitle.findMany.mockResolvedValue([]);
@@ -191,7 +182,6 @@ beforeEach(() => {
 async function renderPlan() {
   const tree = await TripPlanPage({
     params: Promise.resolve({ tripId: "trip-1" }),
-    searchParams: Promise.resolve({}),
   });
   const div = document.createElement("div");
   div.innerHTML = renderToStaticMarkup(tree as Parameters<typeof renderToStaticMarkup>[0]);
@@ -537,7 +527,7 @@ describe("Plan page with stops (LA-038)", () => {
     await renderPlan();
 
     expect(mockDb.dayTitle.findMany).toHaveBeenCalledWith({
-      where: { stop: { tripId: "trip-1", forkId: null } },
+      where: { stop: { tripId: "trip-1" } },
       select: { stopId: true, dayIndex: true, title: true },
     });
     expect(itineraryManagerCapture.props?.dayTitles).toEqual({
@@ -554,34 +544,23 @@ describe("Plan page with stops (LA-038)", () => {
   });
 });
 
-describe("Plan page — plan variants opt-in", () => {
-  async function renderWithPlan(plan: string) {
-    const tree = await TripPlanPage({
-      params: Promise.resolve({ tripId: "trip-1" }),
-      searchParams: Promise.resolve({ plan }),
-    });
-    renderToStaticMarkup(tree as Parameters<typeof renderToStaticMarkup>[0]);
-  }
+describe("Plan page — old ?plan= links", () => {
+  it("opens the Plan when the address carries an old ?plan= value", async () => {
+    scenario.stops = [{ id: "s1", name: "Rome", timezone: "Europe/Rome", arriveDate: "2026-01-01", departDate: "2026-01-05", sortOrder: 0, notes: null, lat: null, lng: null, nights: 4, pinned: false, chapterId: null, chapterSortOrder: 0, accommodations: [] }];
+    const stopIdsFor = async (searchParams: Promise<Record<string, string>>) => {
+      const props = { params: Promise.resolve({ tripId: "trip-1" }), searchParams };
+      const tree = await TripPlanPage(props);
+      renderToStaticMarkup(tree as Parameters<typeof renderToStaticMarkup>[0]);
+      return (itineraryManagerCapture.props!.initialStops as Array<{ id: string }>).map((s) => s.id);
+    };
 
-  it("an old ?plan=<forkId> link shows the real plan when plan variants are off", async () => {
-    scenario.trip = { ...BASE_TRIP, forksEnabled: false };
-    mockDb.fork.findFirst.mockResolvedValue({ id: "fork-1", name: "Plan B" });
+    const withOld = await stopIdsFor(Promise.resolve({ plan: "old-fork-id" }));
+    const without = await stopIdsFor(Promise.resolve({}));
 
-    await renderWithPlan("fork-1");
-
-    expect(mockDb.fork.findFirst).not.toHaveBeenCalled();
-    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "owner-1", null);
-  });
-
-  it("?plan=<forkId> selects the Fork when plan variants are on", async () => {
-    mockDb.fork.findFirst.mockResolvedValue({ id: "fork-1", name: "Plan B" });
-
-    await renderWithPlan("fork-1");
-
-    expect(mockDb.fork.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "fork-1", tripId: "trip-1" } }),
-    );
-    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "owner-1", "fork-1");
+    expect(withOld).toEqual(without);
+    expect(withOld).toEqual(["s1"]);
+    for (const call of readPlanMock.mock.calls) expect(call).toHaveLength(2);
+    expect(JSON.stringify(mockDb.dayTitle.findMany.mock.calls)).not.toContain("old-fork-id");
   });
 });
 
@@ -592,7 +571,6 @@ describe("?add=stop", () => {
   it("is not threaded through as a prop any more", async () => {
     const tree = await TripPlanPage({
       params: Promise.resolve({ tripId: "trip-1" }),
-      searchParams: Promise.resolve({ add: "stop" } as { plan?: string }),
     });
     renderToStaticMarkup(tree as Parameters<typeof renderToStaticMarkup>[0]);
     expect(itineraryManagerCapture.props).not.toHaveProperty("openAddStop");
@@ -633,7 +611,6 @@ describe("Plan page — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
       hiddenStopIds: ["s1"],
       placeholders: [
         placeholderItem({ id: "i-real-plan", stopId: "s2", date: "2026-01-06", startTime: "19:00" }),
-        placeholderItem({ id: "i-fork", stopId: "s2", date: "2026-01-06", forkId: "fork-1" }),
       ],
     });
   }
@@ -642,7 +619,7 @@ describe("Plan page — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
     surprised();
     await renderPlan();
     // The visibility now comes inside the PlanRows, so every filtered read waits for readPlan.
-    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "owner-1", null);
+    expect(readPlanMock).toHaveBeenCalledWith("trip-1", "owner-1");
     expectAccessCheckedBeforeWrite(readPlanMock, mockDb.attachment.findMany);
     expectAccessCheckedBeforeWrite(readPlanMock, mockDb.note.findMany);
   });
@@ -673,7 +650,7 @@ describe("Plan page — Surprise (CONTEXT.md \"Surprise\", ADR 0051)", () => {
 
     const dayItems = itineraryManagerCapture.props!.dayItemsByStopId as Map<string, Array<{ id: string; title: string; surprise: unknown }>>;
     const florence = dayItems.get("s2")!;
-    expect(florence.map((i) => i.id)).toEqual(["i-real-plan"]); // the Fork's placeholder stays in its Fork
+    expect(florence.map((i) => i.id)).toEqual(["i-real-plan"]);
     expect(florence[0]).toMatchObject({ title: "Surprise", category: "OTHER", surprise: SURPRISED_VIEW });
     expect(dayItems.get("s1")!.find((i) => i.id === "i-real")).toMatchObject({ surprise: null });
   });

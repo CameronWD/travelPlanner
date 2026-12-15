@@ -499,7 +499,7 @@ describe("firm-up (Firm up)", () => {
     await user.click(within(dialog).getByRole("button", { name: /^firm up$/i }));
 
     await waitFor(() => {
-      expect(firmUpSegment).toHaveBeenCalledWith({ tripId: TRIP_ID, chapterId: "ch-1", forkId: undefined });
+      expect(firmUpSegment).toHaveBeenCalledWith({ tripId: TRIP_ID, chapterId: "ch-1" });
     });
     expect(vi.mocked(toast)).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -597,7 +597,7 @@ describe("optimistic pending state", () => {
     // ARCH-DAT-4: the delete confirmation is now DeleteStopDialog (it fetches
     // a loss preview before deleting), so the in-flight indicator moved from
     // the StopCard row itself (the old plain useConfirm flow) to the dialog's
-    // own Delete button — same place PromoteForkDialog shows its spinner.
+    // own Delete button.
     let resolveDelete!: (v: { success: true }) => void;
     const pendingPromise = new Promise<{ success: true }>((res) => {
       resolveDelete = res;
@@ -843,7 +843,7 @@ describe("whole-trip firm-up confirm dialog", () => {
     await user.click(confirmBtn);
 
     await waitFor(() => {
-      expect(firmUpTrip).toHaveBeenCalledWith(TRIP_ID, undefined, undefined);
+      expect(firmUpTrip).toHaveBeenCalledWith(TRIP_ID);
     });
   });
 
@@ -929,7 +929,7 @@ describe("per-chapter firm-up confirm dialog", () => {
     await user.click(confirmBtn);
 
     await waitFor(() => {
-      expect(firmUpSegment).toHaveBeenCalledWith({ tripId: TRIP_ID, chapterId: "ch-1", forkId: undefined });
+      expect(firmUpSegment).toHaveBeenCalledWith({ tripId: TRIP_ID, chapterId: "ch-1" });
     });
   });
 
@@ -962,41 +962,11 @@ describe("per-chapter firm-up confirm dialog", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 10. Fork-aware action forwarding
+// 10. Action forwarding
 // ---------------------------------------------------------------------------
 
-const FORK_ID = "fork-abc";
-
-describe("fork-aware firmUpSegment", () => {
-  it("calls firmUpSegment with forkId when ItineraryManager has forkId prop", async () => {
-    const user = userEvent.setup();
-    const stop = makeStop({ id: "s-1", name: "Paris", arriveDate: null, departDate: null, chapterId: "ch-1" });
-
-    renderPlan(
-      <ItineraryManager
-        {...baseProps}
-        initialStops={[stop]}
-        chapters={[ROUGH_CHAPTER]}
-        forkId={FORK_ID}
-      />,
-    );
-
-    await user.click(desktop().getByRole("button", { name: /^firm up$/i }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: /^firm up$/i }));
-
-    await waitFor(() => {
-      expect(firmUpSegment).toHaveBeenCalledWith({
-        tripId: TRIP_ID,
-        chapterId: "ch-1",
-        forkId: FORK_ID,
-      });
-    });
-  });
-});
-
-describe("fork-aware firmUpTrip", () => {
-  it("calls firmUpTrip with forkId as the third arg when ItineraryManager has forkId prop", async () => {
+describe("firmUpTrip", () => {
+  it("calls firmUpTrip with the trip id", async () => {
     const user = userEvent.setup();
     const stop = makeStop({ id: "s-1", name: "Paris", arriveDate: null, departDate: null });
 
@@ -1004,7 +974,6 @@ describe("fork-aware firmUpTrip", () => {
       <ItineraryManager
         {...baseProps}
         initialStops={[stop]}
-        forkId={FORK_ID}
         tripStartDate="2026-08-01"
       />,
     );
@@ -1016,13 +985,13 @@ describe("fork-aware firmUpTrip", () => {
     await user.click(within(dialog).getByRole("button", { name: /^firm up$/i }));
 
     await waitFor(() => {
-      expect(firmUpTrip).toHaveBeenCalledWith(TRIP_ID, undefined, FORK_ID);
+      expect(firmUpTrip).toHaveBeenCalledWith(TRIP_ID);
     });
   });
 });
 
-describe("fork-aware createStop", () => {
-  it("calls createStop with forkId (and after the last stop) when the Add a stop sheet is submitted with a forkId prop", async () => {
+describe("createStop", () => {
+  it("calls createStop (after the last stop) when the Add a stop sheet is submitted", async () => {
     const user = userEvent.setup();
 
     renderPlan(
@@ -1031,7 +1000,6 @@ describe("fork-aware createStop", () => {
         <ItineraryManager
           {...baseProps}
           initialStops={[makeStop()]}
-          forkId={FORK_ID}
         />
       </>,
     );
@@ -1047,7 +1015,6 @@ describe("fork-aware createStop", () => {
       expect(createStop).toHaveBeenCalledWith(
         TRIP_ID,
         { mode: "rough", name: "Berlin", country: "Germany", nights: 3, lat: 52.52, lng: 13.4, countryCode: "de", chapterId: null },
-        FORK_ID,
         "stop-1",
       );
     });
@@ -1109,8 +1076,8 @@ describe("Suggest from countries says it is working", () => {
   });
 });
 
-describe("fork-aware createChapter", () => {
-  it("calls createChapter with forkId when the New chapter dialog is submitted with a forkId prop", async () => {
+describe("createChapter", () => {
+  it("calls createChapter when the New chapter dialog is submitted", async () => {
     const user = userEvent.setup();
 
     function Trigger() {
@@ -1120,7 +1087,7 @@ describe("fork-aware createChapter", () => {
     render(
       <PlanBody initialOpen={[]} today="2030-01-01">
         <Trigger />
-        <ItineraryManager {...baseProps} initialStops={[]} forkId={FORK_ID} />
+        <ItineraryManager {...baseProps} initialStops={[]} />
       </PlanBody>,
     );
 
@@ -1140,14 +1107,13 @@ describe("fork-aware createChapter", () => {
         TRIP_ID,
         expect.objectContaining({ name: "Germany" }),
         undefined, // originStopId
-        FORK_ID,
       );
     });
   });
 });
 
-describe("fork-aware createTransport", () => {
-  it("calls createTransport with forkId when the Add transport dialog is submitted with a forkId prop", async () => {
+describe("createTransport", () => {
+  it("calls createTransport when the Add transport dialog is submitted", async () => {
     const user = userEvent.setup();
 
     renderPlan(
@@ -1157,7 +1123,6 @@ describe("fork-aware createTransport", () => {
           makeStop({ id: "s-1", name: "Paris", arriveDate: "2026-08-01", departDate: "2026-08-04", sortOrder: 0 }),
           makeStop({ id: "s-2", name: "Berlin", arriveDate: "2026-08-04", departDate: "2026-08-07", sortOrder: 1 }),
         ]}
-        forkId={FORK_ID}
       />,
     );
 
@@ -1169,14 +1134,13 @@ describe("fork-aware createTransport", () => {
       expect(createTransport).toHaveBeenCalledWith(
         TRIP_ID,
         expect.anything(),
-        FORK_ID,
       );
     });
   });
 });
 
-describe("fork-aware createAccommodation", () => {
-  it("calls createAccommodation with forkId when the Add accommodation dialog is submitted with a forkId prop", async () => {
+describe("createAccommodation", () => {
+  it("calls createAccommodation when the Add accommodation dialog is submitted", async () => {
     const user = userEvent.setup();
 
     // Need a dated stop to show the "Add accommodation" button
@@ -1191,7 +1155,6 @@ describe("fork-aware createAccommodation", () => {
       <ItineraryManager
         {...baseProps}
         initialStops={[datedStop]}
-        forkId={FORK_ID}
       />,
       ["s-dated"],
     );
@@ -1210,7 +1173,6 @@ describe("fork-aware createAccommodation", () => {
     await waitFor(() => {
       expect(createAccommodation).toHaveBeenCalledWith(
         expect.objectContaining({ stopId: "s-dated", name: "Hotel Berlin" }),
-        FORK_ID,
       );
     });
   });
@@ -1701,7 +1663,7 @@ describe("Task 12: prominent firm-up control at top of plan editor", () => {
     await user.click(confirmBtn);
 
     await waitFor(() => {
-      expect(firmUpTrip).toHaveBeenCalledWith(TRIP_ID, undefined, undefined);
+      expect(firmUpTrip).toHaveBeenCalledWith(TRIP_ID);
     });
   });
 
@@ -2099,7 +2061,6 @@ describe("Task 12 / Task 9: context-aware Add transport pill", () => {
       expect(createTransport).toHaveBeenCalledWith(
         TRIP_ID,
         expect.objectContaining({ fromStopId: "s-a", toStopId: "s-b", anchorStopId: "s-a" }),
-        undefined,
       );
     });
   });
@@ -2515,18 +2476,6 @@ describe("Add a reminder from a Stop's overflow menu (Task 7)", () => {
     });
   });
 
-  it("offers no 'Add a reminder' on a Fork's Stop — it is not in the real plan", async () => {
-    const user = userEvent.setup();
-    const stop = makeStop({ id: "s1", name: "Denpasar" });
-
-    renderPlan(<ItineraryManager {...baseProps} initialStops={[stop]} forkId={FORK_ID} />);
-
-    expect(screen.queryByRole("button", { name: "Add a reminder" })).not.toBeInTheDocument();
-    await user.click(desktop().getByRole("button", { name: "More actions for Denpasar" }));
-    const menu = await screen.findByRole("menu");
-    expect(within(menu).queryByRole("menuitem", { name: "Add a reminder" })).not.toBeInTheDocument();
-  });
-
   it("the open body's '1 reminder' link opens a dialog listing it", async () => {
     const user = userEvent.setup();
     const stop = makeStop({ id: "s1", name: "Denpasar" });
@@ -2617,15 +2566,6 @@ describe("Add a reminder from a Stop's overflow menu (Task 7)", () => {
     expect(screen.queryByText("Discard changes?")).toBeNull();
   });
 
-  it("a Fork's leg offers no Add a reminder", async () => {
-    const user = userEvent.setup();
-    const stopA = makeStop({ id: "s-a", name: "Sydney", sortOrder: 0 });
-    const stopB = makeStop({ id: "s-b", name: "Paris", sortOrder: 1 });
-    renderPlan(<ItineraryManager {...baseProps} forkId={FORK_ID} initialStops={[stopA, stopB]} initialTransports={[makeTransportBetweenStops("s-a", "s-b")]} />);
-    await user.click(desktop().getByRole("button", { name: /^Flight from Sydney to Paris/ }));
-    await screen.findByRole("dialog");
-    expect(screen.queryByRole("button", { name: "Add a reminder" })).not.toBeInTheDocument();
-  });
 });
 
 // Task 15: /plan?add=stop (the desktop Home's "+ Add a stop") opens the
@@ -3772,14 +3712,6 @@ describe("Day add card (spec P1)", () => {
     await waitFor(() => {
       expect(addReminder).toHaveBeenCalledWith(TRIP_ID, { title: "Print tickets", date: "2026-12-11", stopId: "par" });
     });
-  });
-
-  it("a What-if plan's add menu has no Reminder entry", async () => {
-    const user = userEvent.setup();
-    renderPlan(<ItineraryManager {...baseProps} initialStops={[PARIS]} forkId={FORK_ID} />, [PARIS.id]);
-    await user.click(desktop().getAllByRole("button", { name: "Add to Fri 11" })[0]);
-    expect(await screen.findByRole("menuitem", { name: "Transport" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Reminder" })).toBeNull();
   });
 
   it("Transport opens the Transport form on that day", async () => {

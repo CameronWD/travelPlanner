@@ -34,14 +34,14 @@ describe("/globe", () => {
     expect(viewProps).toHaveBeenCalledWith(expect.objectContaining({ arrival: null }));
     expect(stopFind).not.toHaveBeenCalled();
   });
-  it("?added= a trip you're on: its located real-plan stops, in order", async () => {
+  it("?added= a trip you're on: its located stops, in order", async () => {
     await page({ added: "t9" });
     expect(memberFind).toHaveBeenCalledWith({
       where: { tripId: "t9", userId: "u1", trip: { deletedAt: null } },
       select: { id: true },
     });
     expect(stopFind).toHaveBeenCalledWith(expect.objectContaining({
-      where: { tripId: "t9", forkId: null, lat: { not: null }, lng: { not: null } },
+      where: { tripId: "t9", lat: { not: null }, lng: { not: null } },
       orderBy: { sortOrder: "asc" },
     }));
     expect(viewProps).toHaveBeenCalledWith(expect.objectContaining({ arrival: { tripId: "t9", pins: [{ id: "s1", name: "Kyoto", lat: 35.01, lng: 135.77 }] } }));

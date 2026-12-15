@@ -49,7 +49,7 @@ describe("loadTripCurrencies", () => {
     const out = await loadTripCurrencies("trip-1", "AUD", v);
     expect(out).toEqual(["AUD", "EUR"]);
     expect(db.stop.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { tripId: "trip-1", forkId: null, id: { notIn: ["s-jp"] } } }),
+      expect.objectContaining({ where: { tripId: "trip-1", id: { notIn: ["s-jp"] } } }),
     );
   });
 

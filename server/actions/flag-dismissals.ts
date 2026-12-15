@@ -12,21 +12,21 @@ const NOT_MARKABLE = "Only a travel-time warning or a very short stay can be mar
 async function requireMarkableFlag(tripId: string, flagId: string): Promise<{ userId: string } | string> {
   const transportId = driveShortFlagTransport(flagId);
   if (transportId) {
-    const { row, user } = await requireRowAccess("transport", transportId, { realPlanOnly: true });
+    const { row, user } = await requireRowAccess("transport", transportId);
     if (row.tripId !== tripId) return "That drive is not on this trip.";
     return { userId: user.id };
   }
   const stopId = shortStayFlagStop(flagId);
   if (stopId) {
-    const { row, user } = await requireRowAccess("stop", stopId, { realPlanOnly: true });
+    const { row, user } = await requireRowAccess("stop", stopId);
     if (row.tripId !== tripId) return "That Stop is not on this trip.";
     return { userId: user.id };
   }
   const pair = tightFlagItems(flagId);
   if (!pair) return NOT_MARKABLE;
   const [from, to] = [
-    await requireRowAccess("item", pair.fromItemId, { realPlanOnly: true }),
-    await requireRowAccess("item", pair.toItemId, { realPlanOnly: true }),
+    await requireRowAccess("item", pair.fromItemId),
+    await requireRowAccess("item", pair.toItemId),
   ];
   if (from.row.tripId !== tripId || to.row.tripId !== tripId) return "Those two things are not on this trip.";
   return { userId: from.user.id };

@@ -60,31 +60,18 @@ describe("revalidateTrip", () => {
 /**
  * Which tables each page under /trips/{id} reads. Keep in step with the pages'
  * loaders (readPlan, getDays, readTripShell, …). "" is Home.
- *
- * Verified against each page's loader (task 4, 2026-10-15):
- * - "/calendar", "/summary", "/print" read the real plan directly
- *   (`readPlan(tripId, user.id, null)`), never `resolvePlanParam` — grepping
- *   their page.tsx files for `resolvePlanParam`/`readFork` finds nothing, so
- *   they never read the `fork` table. Dropped from the brief's draft list
- *   (an inert correction: `plan` scope already includes all three via their
- *   stop/item/transport/accommodation/chapter reads).
- * - "/wishlist" DOES call `resolvePlanParam(tripId, plan)`
- *   (app/(app)/trips/[tripId]/wishlist/page.tsx), which conditionally reads
- *   `fork` via `readFork` — added (also inert: `plan` scope already includes
- *   it via stop/item).
  */
 const PAGE_READS: Record<TripPage, readonly string[]> = {
   "": ["trip", "stop", "item", "transport", "accommodation", "cost", "exchangeRate", "chapter", "checklistItem", "reminder", "review", "finding", "hopMode", "flagDismissal", "snack", "snackVerdict"],
-  "/plan": ["stop", "item", "transport", "accommodation", "chapter", "cost", "exchangeRate", "fork", "attachment", "note", "dayTitle", "reminder", "tripMember"],
-  "/budget": ["stop", "item", "transport", "accommodation", "chapter", "cost", "exchangeRate", "fork"],
+  "/plan": ["stop", "item", "transport", "accommodation", "chapter", "cost", "exchangeRate", "attachment", "note", "dayTitle", "reminder", "tripMember"],
+  "/budget": ["stop", "item", "transport", "accommodation", "chapter", "cost", "exchangeRate"],
   "/calendar": ["stop", "item", "transport", "accommodation", "chapter", "cost", "exchangeRate", "dayTitle"],
   "/summary": ["stop", "item", "transport", "accommodation", "chapter", "cost", "exchangeRate", "trip", "hopMode", "flagDismissal"],
   "/print": ["stop", "item", "transport", "accommodation", "chapter", "cost", "exchangeRate"],
-  "/compare": ["fork", "stop", "item", "transport", "accommodation", "chapter", "cost", "exchangeRate", "hopMode", "flagDismissal"],
   "/day": ["accommodation", "attachment", "chapter", "cost", "dayTitle", "item", "journalEntry", "stop", "transport", "trip", "hopMode", "flagDismissal", "snack", "snackVerdict"],
   "/journal": ["journalEntry", "attachment", "trip", "tripMember"],
   "/checklists": ["checklistItem", "packingTemplate", "trip", "tripMember", "stop", "reminder"],
-  "/wishlist": ["trip", "item", "cost", "note", "vote", "stop", "attachment", "tripMember", "fork"],
+  "/wishlist": ["trip", "item", "cost", "note", "vote", "stop", "attachment", "tripMember"],
   "/files": ["attachment", "item", "stop", "transport", "accommodation", "snack"],
   "/snacks": ["snack", "snackVerdict", "attachment", "trip", "tripMember", "stop", "item", "accommodation"],
   "/settings": ["trip", "tripMember", "invite", "shareLink", "calendarFeed", "digest", "chapter"],

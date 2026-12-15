@@ -50,11 +50,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   user += 1; // a fresh Traveller per test: the limiter is module state
   m.requireTripAccess.mockResolvedValue({ user: { id: `u${user}` }, membership: { role: "owner" } });
-  m.requirePlanAccess.mockImplementation(async (_tripId: string, forkId?: string | null) => ({
-    user: { id: `u${user}` },
-    membership: { role: "owner" },
-    plan: forkId ?? null,
-  }));
+  m.requirePlanAccess.mockResolvedValue({ user: { id: `u${user}` }, membership: { role: "owner" } });
   m.isAiConfigured.mockReturnValue(true);
   m.prepare.mockResolvedValue({ ok: true, source: "text", parts: [{ type: "text", text: "booking" }] });
   m.extract.mockResolvedValue({ kind: "ok", model: "claude-haiku-5-5", usage: USAGE, extraction: SAMPLE_EXTRACTION });
@@ -63,11 +59,11 @@ beforeEach(() => {
 
 describe("importBooking", () => {
   it("checks access before reading anything, then returns Proposals and logs one usage row", async () => {
-    const result = await importBooking(form({ tripId: "trip-1", forkId: "fork-1", text: "booking" }));
+    const result = await importBooking(form({ tripId: "trip-1", text: "booking" }));
     expect(m.requireTripAccess).toHaveBeenCalledWith("trip-1");
     expectAccessCheckedBeforeWrite(m.requireTripAccess, m.extract);
     expect(m.prepare).toHaveBeenCalledWith({ file: null, text: "booking" });
-    expect(m.load).toHaveBeenCalledWith("trip-1", "fork-1", `u${user}`);
+    expect(m.load).toHaveBeenCalledWith("trip-1", `u${user}`);
     expect(result).toMatchObject({ success: true, partial: false, context: CONTEXT });
     if (result.success) expect(result.proposals.map((p) => p.clientId)).toEqual(["p1", "p2", "p3"]);
     expect(m.record).toHaveBeenCalledWith(expect.objectContaining({ tripId: "trip-1", userId: `u${user}`, model: "claude-haiku-5-5", usage: USAGE, proposalCount: 3, outcome: "ok" }));
@@ -77,7 +73,7 @@ describe("importBooking", () => {
     const file = new File(["%PDF"], "ticket.pdf", { type: "application/pdf" });
     await importBooking(form({ tripId: "trip-1", file }));
     expect(m.prepare.mock.calls[0][0].file).toBeInstanceOf(File);
-    expect(m.load).toHaveBeenCalledWith("trip-1", null, `u${user}`);
+    expect(m.load).toHaveBeenCalledWith("trip-1", `u${user}`);
   });
 
   it("is refused when AI isn't configured, without reading anything", async () => {
@@ -172,8 +168,8 @@ describe("confirmProposal", () => {
   it("checks access, then confirms as the signed-in Traveller", async () => {
     m.confirm.mockResolvedValue({ success: true, createdId: "t-new", createdStops: {} });
     const request = { proposal: { clientId: "p1" }, proposedStops: [], resolvedStops: {} } as never;
-    expect(await confirmProposal("trip-1", request, "fork-1")).toEqual({ success: true, createdId: "t-new", createdStops: {} });
-    expect(m.confirm).toHaveBeenCalledWith("trip-1", `u${user}`, request, "fork-1");
+    expect(await confirmProposal("trip-1", request)).toEqual({ success: true, createdId: "t-new", createdStops: {} });
+    expect(m.confirm).toHaveBeenCalledWith("trip-1", `u${user}`, request);
     expectAccessCheckedBeforeWrite(m.requirePlanAccess, m.confirm);
   });
 });

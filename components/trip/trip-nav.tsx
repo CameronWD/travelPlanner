@@ -1,7 +1,6 @@
 "use client";
 
 import type { Route } from "next";
-import { useSearchParams } from "next/navigation";
 import { Dock, type DockItem } from "@/components/ui/dock";
 import { DockAccountMenu, DockFeedbackButton, DockSearchButton } from "@/components/shell/dock-extras";
 import { useDaysHref } from "@/components/trip/days-href-context";
@@ -14,33 +13,28 @@ export interface NavItem {
   href: Route;
 }
 
-// Plan-scoped surfaces keep the active variant (?plan=); dated views always follow the real plan.
-//
 // "Days" opens the Day view (/day) and "Calendar" opens the month grid +
 // agenda (/calendar); "Money" (not "Budget") keeps the /budget segment. The
 // labels live here, not as display-only renames in the wrappers, so that
 // lib/help-guide.test.ts's nav-label drift guard actually covers them: it
 // checks these functions' output, so a future rename fails the guide and the
 // ⌘K palette instead of silently drifting past them.
-export function primaryNav(tripRef: string, planParam?: string | null): NavItem[] {
+export function primaryNav(tripRef: string): NavItem[] {
   const base = tripPath(tripRef);
-  const plan = planParam ? `?plan=${encodeURIComponent(planParam)}` : "";
   return [
     { label: "Home", href: base },
-    { label: "Plan", href: tripPath(tripRef, `/plan${plan}`) },
+    { label: "Plan", href: tripPath(tripRef, "/plan") },
     { label: "Days", href: tripPath(tripRef, "/day") },
     { label: "Calendar", href: tripPath(tripRef, "/calendar") },
-    { label: "Money", href: tripPath(tripRef, `/budget${plan}`) },
+    { label: "Money", href: tripPath(tripRef, "/budget") },
     { label: "Summary", href: tripPath(tripRef, "/summary") },
     { label: "Reviews", href: tripPath(tripRef, "/reviews") },
   ];
 }
 
-// Plan-scoped surfaces keep the active variant (?plan=); dated views always follow the real plan.
-export function moreNav(tripRef: string, planParam?: string | null): NavItem[] {
-  const plan = planParam ? `?plan=${encodeURIComponent(planParam)}` : "";
+export function moreNav(tripRef: string): NavItem[] {
   return [
-    { label: "Wishlist", href: tripPath(tripRef, `/wishlist${plan}`) },
+    { label: "Wishlist", href: tripPath(tripRef, "/wishlist") },
     { label: "Journal", href: tripPath(tripRef, "/journal") },
     { label: "Snacks", href: tripPath(tripRef, "/snacks") },
     { label: "Checklists", href: tripPath(tripRef, "/checklists") },
@@ -77,7 +71,7 @@ export interface TripRailItem {
 /**
  * The kit's trip-section ordering — Home, Plan, Days, Calendar, Money,
  * Wishlist, More — reshaped from primaryNav/moreNav (still the source of
- * truth for labels, hrefs and the ?plan= fork threading, ADR 0020). Shared by the Dock
+ * truth for labels and hrefs). Shared by the Dock
  * (768–1279px) and the full sidebar (≥1280px) so the two can never disagree
  * about what is lit. Each item carries its own active check via isNavActive,
  * so Home's exact-match rule and query-string hrefs both work — a plain
@@ -87,10 +81,10 @@ export interface TripRailItem {
  *
  * Seven rows — Home, Plan, Days, Calendar, Money, Wishlist, More.
  */
-export function tripRailItems(tripRef: string, planParam?: string | null, daysHref?: Route | null): TripRailItem[] {
+export function tripRailItems(tripRef: string, daysHref?: Route | null): TripRailItem[] {
   const base = tripPath(tripRef);
-  const nav = primaryNav(tripRef, planParam); // Home, Plan, Days, Calendar, Money, Summary, Reviews
-  const more = moreNav(tripRef, planParam); // Wishlist, Journal, Snacks, Checklists, Files, Activity, Settings, Help
+  const nav = primaryNav(tripRef); // Home, Plan, Days, Calendar, Money, Summary, Reviews
+  const more = moreNav(tripRef); // Wishlist, Journal, Snacks, Checklists, Files, Activity, Settings, Help
   const byLabel = (label: string) => [...nav, ...more].find((i) => i.label === label)!;
 
   // Wishlist gets its own slot in the kit's ordering; the rest of moreNav
@@ -138,14 +132,14 @@ export interface TripSidebarGroup {
 
 /**
  * The ≥1280px sidebar's full list (Feedback cmumd26ny000104jywgykrva2): every
- * section, no More. Hrefs and ?plan= threading still come from
+ * section, no More. Hrefs still come from
  * primaryNav/moreNav; matching mirrors tripRailItems (Home exact, Days on the
  * /day prefix, everything else on its own prefix). The Dock keeps
  * tripRailItems — a 96px strip has no room for fifteen rows.
  */
-export function tripSidebarGroups(tripRef: string, planParam?: string | null, daysHref?: Route | null): TripSidebarGroup[] {
+export function tripSidebarGroups(tripRef: string, daysHref?: Route | null): TripSidebarGroup[] {
   const base = tripPath(tripRef);
-  const all = [...primaryNav(tripRef, planParam), ...moreNav(tripRef, planParam)];
+  const all = [...primaryNav(tripRef), ...moreNav(tripRef)];
   const byLabel = (label: NavLabel) => all.find((i) => i.label === label)!;
   const item = (label: Exclude<NavLabel, "Days" | "More">): TripSidebarItem => {
     const href = byLabel(label).href;
@@ -187,13 +181,12 @@ interface TripNavProps {
  */
 export function TripNav({ tripId, tripRef: tripRefProp, daysHref: daysHrefProp }: TripNavProps) {
   const ctxRef = useTripSlug(tripId);
-  const planParam = useSearchParams().get("plan");
   const ctxDaysHref = useDaysHref();
   const tripRef = tripRefProp ?? ctxRef;
   const daysHref = daysHrefProp ?? ctxDaysHref;
 
   const items: DockItem[] = [
-    ...tripRailItems(tripRef, planParam, daysHref).map(({ label, href, match }) => ({ label, href, match })),
+    ...tripRailItems(tripRef, daysHref).map(({ label, href, match }) => ({ label, href, match })),
     { href: "/trips", label: "Trips", muted: true, match: (p) => p === "/trips" },
     { href: "/globe", label: "Globe", muted: true },
     { href: "/account", label: "You", muted: true },

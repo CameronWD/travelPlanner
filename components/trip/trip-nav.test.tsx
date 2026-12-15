@@ -1,7 +1,7 @@
 import type { Route } from "next";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
-import { TripNav, primaryNav, moreNav, isNavActive, isDaysActive, tripRailItems, tripSidebarGroups } from "./trip-nav";
+import { TripNav, moreNav, isNavActive, isDaysActive, tripRailItems, tripSidebarGroups } from "./trip-nav";
 import { NAV_ICONS } from "./nav-icons";
 import { ShellUserProvider } from "@/components/shell/shell-user";
 import { DaysHrefProvider } from "@/components/trip/days-href-context";
@@ -104,9 +104,6 @@ describe("TripNav", () => {
     expect(getByText("Home").getAttribute("aria-current")).toBeNull();
   });
 
-  // Named for the reason, not the mechanism: losing this silently drops a
-  // Traveller working in a fork back to the real plan (ADR 0020) — the UI
-  // gives no other sign it happened.
   // Task 10 extra requirement (a): usePathname() returns the slug URL (ADR
   // 0064) once the shell's trip list knows one — TripNav must build its own
   // hrefs from that same slug (useTripSlug) so isNavActive's comparison
@@ -131,40 +128,18 @@ describe("TripNav", () => {
     expect(plan).toHaveAttribute("aria-current", "page");
   });
 
-  it("keeps a fork's ?plan= alive across navigation, in the Plan and Money hrefs but not Days or Calendar", () => {
+  it("never writes ?plan= into a href, even when the address carries one", () => {
     mockUsePathname.mockReturnValue("/trips/t1/plan");
     mockUseSearchParams.mockReturnValue(new URLSearchParams("plan=abc"));
     const { getByText } = render(<TripNav tripId="t1" />);
-    expect(getByText("Plan").getAttribute("href")).toBe("/trips/t1/plan?plan=abc");
-    expect(getByText("Money").getAttribute("href")).toBe("/trips/t1/budget?plan=abc");
+    expect(getByText("Plan").getAttribute("href")).toBe("/trips/t1/plan");
+    expect(getByText("Money").getAttribute("href")).toBe("/trips/t1/budget");
     expect(getByText("Days").getAttribute("href")).toBe("/trips/t1/day");
     expect(getByText("Calendar").getAttribute("href")).toBe("/trips/t1/calendar");
   });
 
-  it("carries ?plan= on plan-scoped surfaces only", () => {
-    const hrefs = Object.fromEntries(
-      [...primaryNav("t1", "fork-9"), ...moreNav("t1", "fork-9")].map((i) => [i.label, i.href]),
-    );
-    expect(hrefs["Plan"]).toBe("/trips/t1/plan?plan=fork-9");
-    expect(hrefs["Money"]).toBe("/trips/t1/budget?plan=fork-9");
-    expect(hrefs["Wishlist"]).toBe("/trips/t1/wishlist?plan=fork-9");
-    expect(hrefs["Days"]).toBe("/trips/t1/day");
-    expect(hrefs["Calendar"]).toBe("/trips/t1/calendar");
-    expect(hrefs["Summary"]).toBe("/trips/t1/summary");
-    expect(hrefs["Reviews"]).toBe("/trips/t1/reviews");
-    expect(hrefs["Home"]).toBe("/trips/t1");
-  });
-
   it("stays active when the href carries a query string", () => {
-    expect(isNavActive("/trips/t1/plan?plan=fork-9", "/trips/t1/plan", "/trips/t1")).toBe(true);
-  });
-
-  it("includes Help in the More menu without a ?plan= param", () => {
-    const hrefs = Object.fromEntries(
-      moreNav("t1", "fork-9").map((i) => [i.label, i.href]),
-    );
-    // Help is not plan-scoped — the guide is the same for every plan.
-    expect(hrefs["Help"]).toBe("/trips/t1/help");
+    expect(isNavActive("/trips/t1/plan?tab=1", "/trips/t1/plan", "/trips/t1")).toBe(true);
   });
 
   it("puts Help last in the More menu", () => {
@@ -290,32 +265,19 @@ describe("tripRailItems", () => {
     expect(more.match("/trips/t1/reviews")).toBe(true);
   });
 
-  it("threads ?plan= through Plan, Money and Wishlist only", () => {
-    const hrefs = Object.fromEntries(tripRailItems("t1", "f1").map((i) => [i.label, i.href]));
-    expect(hrefs).toEqual({
-      Home: "/trips/t1",
-      Plan: "/trips/t1/plan?plan=f1",
-      Days: "/trips/t1/day",
-      Calendar: "/trips/t1/calendar",
-      Money: "/trips/t1/budget?plan=f1",
-      Wishlist: "/trips/t1/wishlist?plan=f1",
-      More: "/trips/t1/more",
-    });
-  });
-
   it("tripRailItems points Days at the default day when given one, and still lights Days on any other date (ADR 0063)", () => {
-    const items = tripRailItems("t1", null, "/trips/t1/day/2026-12-04" as Route);
+    const items = tripRailItems("t1", "/trips/t1/day/2026-12-04" as Route);
     const days = items.find((i) => i.label === "Days")!;
     expect(days.href).toBe("/trips/t1/day/2026-12-04");
     expect(days.match("/trips/t1/day/2026-12-09")).toBe(true);
     expect(days.match("/trips/t1/calendar")).toBe(false);
-    expect(tripRailItems("t1", null, null).find((i) => i.label === "Days")!.href).toBe("/trips/t1/day");
+    expect(tripRailItems("t1", null).find((i) => i.label === "Days")!.href).toBe("/trips/t1/day");
   });
 });
 
 describe("tripSidebarGroups (Feedback cmumd26ny000104jywgykrva2)", () => {
   it("lists all fifteen sections in three groups with no More", () => {
-    const groups = tripSidebarGroups("t1", null, null);
+    const groups = tripSidebarGroups("t1", null);
     expect(groups.map((g) => g.heading)).toEqual(["Plan it", "Keep", null]);
     expect(groups.flatMap((g) => g.items.map((i) => i.label))).toEqual([
       "Home", "Plan", "Days", "Calendar", "Money", "Wishlist",
@@ -324,22 +286,15 @@ describe("tripSidebarGroups (Feedback cmumd26ny000104jywgykrva2)", () => {
     ]);
   });
   it("lists Snacks after Journal", () => {
-    const items = tripSidebarGroups("t1", null, null).flatMap((g) => g.items);
+    const items = tripSidebarGroups("t1", null).flatMap((g) => g.items);
     const labels = items.map((i) => i.label);
     expect(labels.indexOf("Snacks")).toBe(labels.indexOf("Journal") + 1);
     expect(items.find((i) => i.label === "Snacks")!.href).toBe("/trips/t1/snacks");
     const more = moreNav("t1").map((i) => i.label);
     expect(more.indexOf("Snacks")).toBe(more.indexOf("Journal") + 1);
   });
-  it("threads ?plan= onto Plan, Money and Wishlist only", () => {
-    const items = tripSidebarGroups("t1", "f1", null).flatMap((g) => g.items);
-    const href = (l: string) => items.find((i) => i.label === l)!.href;
-    expect(href("Plan")).toBe("/trips/t1/plan?plan=f1");
-    expect(href("Wishlist")).toBe("/trips/t1/wishlist?plan=f1");
-    expect(href("Journal")).toBe("/trips/t1/journal");
-  });
   it("Settings lights only on settings; Home only on the base", () => {
-    const items = tripSidebarGroups("t1", null, null).flatMap((g) => g.items);
+    const items = tripSidebarGroups("t1", null).flatMap((g) => g.items);
     const m = (l: string, p: string) => items.find((i) => i.label === l)!.match(p);
     expect(m("Settings", "/trips/t1/settings")).toBe(true);
     expect(m("Settings", "/trips/t1/more")).toBe(false);
@@ -347,6 +302,6 @@ describe("tripSidebarGroups (Feedback cmumd26ny000104jywgykrva2)", () => {
     expect(m("Home", "/trips/t1/plan")).toBe(false);
   });
   it("every label has an icon", () => {
-    for (const g of tripSidebarGroups("t1", null, null)) for (const i of g.items) expect(NAV_ICONS[i.label]).toBeTypeOf("object");
+    for (const g of tripSidebarGroups("t1", null)) for (const i of g.items) expect(NAV_ICONS[i.label]).toBeTypeOf("object");
   });
 });

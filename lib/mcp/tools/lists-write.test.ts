@@ -84,16 +84,14 @@ vi.mock("@/lib/db", () => ({
 // tools are *called*; stubbing keeps buildMcpServer's full registration
 // side-effect-free here without reproducing every property.
 //
-// requireRealPlanRow (lib/mcp/real-plan.ts) is now a thin wrapper over
-// requireRowAccess (lib/guards.ts, card C); this mock stands in for that
-// guard exactly as the pre-Task-5 real-plan.ts used to do it directly —
+// This mock stands in for requireRowAccess (lib/guards.ts, card C):
 // same db.stop.findUnique call shape (so every existing assertion on it
 // keeps working unchanged), same requireTripAccess, and the real (unmocked)
 // requireOutsideSurprise so a Surprise-carrying row would still be refused
 // (no test here exercises that, but it stays faithful to production).
 const requireRowAccessMock = vi.hoisted(() =>
   vi.fn(async (kind: string, id: string) => {
-    const args = { where: { id, forkId: null }, select: { tripId: true } };
+    const args = { where: { id }, select: { tripId: true } };
     const finder = ({ stop: stopFindUnique, item: itemFindUnique, transport: transportFindUnique } as Record<string, typeof stopFindUnique>)[kind];
     const row = finder ? await finder(args) : null;
     if (!row) {
@@ -137,7 +135,7 @@ describe("reminder and checklist write tools", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     requireTripAccess.mockResolvedValue({ user: { id: "u1" }, membership: {} });
-    // Real-plan pre-check default: every stop/item/transport id names a real-plan row on TRIP_ID.
+    // Access pre-check default: every stop/item/transport id names a row on TRIP_ID.
     stopFindUnique.mockResolvedValue({ tripId: TRIP_ID });
     itemFindUnique.mockResolvedValue({ tripId: TRIP_ID });
     transportFindUnique.mockResolvedValue({ tripId: TRIP_ID });
@@ -149,7 +147,7 @@ describe("reminder and checklist write tools", () => {
     listTemplates.mockResolvedValue([{ id: "tpl-1", name: "Europe winter", itemCount: 3 }]);
   });
 
-  it("registers every write tool, none accepting a forkId", async () => {
+  it("registers every write tool", async () => {
     const c = await connectTestClient();
     const tools = (await c.listTools()).tools;
     const names = tools.map((t) => t.name);
@@ -170,10 +168,6 @@ describe("reminder and checklist write tools", () => {
         "leave_feedback",
       ]),
     );
-    for (const t of tools) {
-      const props = (t.inputSchema as { properties?: Record<string, unknown> }).properties ?? {};
-      expect(Object.keys(props)).not.toContain("forkId");
-    }
   });
 
   // -------------------------------------------------------------------------
@@ -241,18 +235,22 @@ describe("reminder and checklist write tools", () => {
   });
 
   describe("notes and about (F8)", () => {
-    it("add_reminder forwards notes and an itemId after a real-plan check on the Item", async () => {
+    it("add_reminder forwards notes and an itemId after an access check on the Item", async () => {
       addReminder.mockResolvedValue({ success: true, id: "r1" });
       const c = await connectTestClient();
       await c.callTool({ name: "add_reminder", arguments: { tripId: TRIP_ID, title: "Book table", date: "2026-07-02", notes: "window", itemId: ITEM_ID } });
-      expect(itemFindUnique).toHaveBeenCalledWith({ where: { id: ITEM_ID, forkId: null }, select: { tripId: true } });
+      expect(itemFindUnique).toHaveBeenCalledWith({ where: { id: ITEM_ID }, select: { tripId: true } });
       expect(addReminder).toHaveBeenCalledWith(TRIP_ID, { title: "Book table", date: "2026-07-02", notes: "window", itemId: ITEM_ID });
     });
 
-    it("add_reminder with a Fork's transportId is NOT_FOUND_TEXT and adds nothing", async () => {
-      transportFindUnique.mockImplementation(({ where }: { where: { forkId?: unknown } }) => Promise.resolve(where.forkId === null ? null : { tripId: TRIP_ID }));
+    it("add_reminder with another Trip's transportId is NOT_FOUND_TEXT and adds nothing", async () => {
+      transportFindUnique.mockResolvedValue({ tripId: "trip-other" });
+      requireTripAccess.mockImplementation(async (tripId: string) => {
+        if (tripId === "trip-other") throw notFoundErr();
+        return { user: { id: "u1" }, membership: {} };
+      });
       const c = await connectTestClient();
-      const r = await c.callTool({ name: "add_reminder", arguments: { tripId: TRIP_ID, title: "Seats", date: "2026-07-02", transportId: "fork-leg" } });
+      const r = await c.callTool({ name: "add_reminder", arguments: { tripId: TRIP_ID, title: "Seats", date: "2026-07-02", transportId: "other-trip-leg" } });
       expect((r.content as { text: string }[])[0].text).toBe(NOT_FOUND_TEXT);
       expect(addReminder).not.toHaveBeenCalled();
     });
@@ -276,11 +274,11 @@ describe("reminder and checklist write tools", () => {
       expect(updateReminder).toHaveBeenCalledWith(REMINDER_ID, { notes: null, stopId: null });
     });
 
-    it("update_reminder moves a Reminder to a leg, checking the leg is the real plan's", async () => {
+    it("update_reminder moves a Reminder to a leg, checking access to the leg", async () => {
       updateReminder.mockResolvedValue({ success: true });
       const c = await connectTestClient();
       await c.callTool({ name: "update_reminder", arguments: { reminderId: REMINDER_ID, transportId: "leg-1" } });
-      expect(transportFindUnique).toHaveBeenCalledWith({ where: { id: "leg-1", forkId: null }, select: { tripId: true } });
+      expect(transportFindUnique).toHaveBeenCalledWith({ where: { id: "leg-1" }, select: { tripId: true } });
       expect(updateReminder).toHaveBeenCalledWith(REMINDER_ID, { transportId: "leg-1" });
     });
   });
@@ -539,26 +537,32 @@ describe("reminder and checklist write tools", () => {
     });
   });
 
-  describe("real plan only: a Fork's stop reads as not found", () => {
-    const forkOnly = ({ where }: { where: { forkId?: unknown } }) =>
-      Promise.resolve(where.forkId === null ? null : { tripId: TRIP_ID });
+  describe("another Trip's stop reads as not found", () => {
+    const inOtherTrip = () => Promise.resolve({ tripId: "trip-other" });
 
-    it("add_reminder with a Fork's stopId is NOT_FOUND_TEXT and adds nothing", async () => {
-      stopFindUnique.mockImplementation(forkOnly);
+    beforeEach(() => {
+      requireTripAccess.mockImplementation(async (tripId: string) => {
+        if (tripId === "trip-other") throw notFoundErr();
+        return { user: { id: "u1" }, membership: {} };
+      });
+    });
+
+    it("add_reminder with another Trip's stopId is NOT_FOUND_TEXT and adds nothing", async () => {
+      stopFindUnique.mockImplementation(inOtherTrip);
       const c = await connectTestClient();
       const r = await c.callTool({
         name: "add_reminder",
-        arguments: { tripId: TRIP_ID, title: "x", date: "2026-07-02", stopId: "fork-stop" },
+        arguments: { tripId: TRIP_ID, title: "x", date: "2026-07-02", stopId: "other-trip-stop" },
       });
       expect((r.content as { text: string }[])[0].text).toBe(NOT_FOUND_TEXT);
       expect(addReminder).not.toHaveBeenCalled();
     });
 
-    it("update_reminder with a Fork's stopId is NOT_FOUND_TEXT and updates nothing", async () => {
+    it("update_reminder with another Trip's stopId is NOT_FOUND_TEXT and updates nothing", async () => {
       reminderFindUnique.mockResolvedValue(reminderRow());
-      stopFindUnique.mockImplementation(forkOnly);
+      stopFindUnique.mockImplementation(inOtherTrip);
       const c = await connectTestClient();
-      const r = await c.callTool({ name: "update_reminder", arguments: { reminderId: REMINDER_ID, stopId: "fork-stop" } });
+      const r = await c.callTool({ name: "update_reminder", arguments: { reminderId: REMINDER_ID, stopId: "other-trip-stop" } });
       expect((r.content as { text: string }[])[0].text).toBe(NOT_FOUND_TEXT);
       expect(updateReminder).not.toHaveBeenCalled();
     });

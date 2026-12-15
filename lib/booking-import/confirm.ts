@@ -3,7 +3,6 @@ import { z } from "zod";
 import { fail, FORM_ERROR_KEY } from "@/lib/action-result";
 import { db } from "@/lib/db";
 import { orderPlanStops, type OrderableStop } from "@/lib/plan-order";
-import { planScope } from "@/lib/plan-scope";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { creationAnchor } from "@/lib/transport-anchor";
 import type { AccommodationInput } from "@/lib/validations/accommodation";
@@ -62,13 +61,11 @@ export async function confirmProposalFor(
   tripId: string,
   viewerId: string,
   raw: unknown,
-  forkId: string | null,
 ): Promise<ConfirmProposalResult> {
   const createdStops: Record<string, string> = {};
   if (!ConfirmRequestSchema.safeParse(raw).success) return failWith(M.generic, createdStops);
   const request = raw as ConfirmRequest;
   const proposal = request.proposal;
-  const plan = forkId ?? undefined;
 
   const stopIds: Record<string, string> = { ...request.resolvedStops };
   const given = new Map(request.proposedStops.map((s) => [s.clientId, s]));
@@ -85,7 +82,7 @@ export async function confirmProposalFor(
   const stopsOnPlan = async (): Promise<PlanStop[]> =>
     (planStops ??= orderPlanStops(
       await db.stop.findMany({
-        where: { tripId, ...planScope(forkId) },
+        where: { tripId },
         orderBy: { sortOrder: "asc" },
         select: { id: true, sortOrder: true, arriveDate: true, departDate: true, timezone: true },
       }),
@@ -107,7 +104,7 @@ export async function confirmProposalFor(
   const toCreate = proposal.kind === "stop" ? [proposal] : proposalStopRefs(proposal).filter((id) => !stopIds[id]).map((id) => given.get(id)!);
   for (const stop of toCreate) {
     if (stopIds[stop.clientId]) continue;
-    const res = await createStop(tripId, stop.input as StopInput, plan);
+    const res = await createStop(tripId, stop.input as StopInput);
     if (!res.success) return fail(res.errors, { createdStops });
     if (!res.id) return failWith(M.generic, createdStops);
     stopIds[stop.clientId] = res.id;
@@ -157,11 +154,11 @@ export async function confirmProposalFor(
       if (converted) input.arrAt = converted;
     }
     const anchorStopId = creationAnchor({ fromStopId: input.fromStopId, toStopId: input.toStopId }, ordered) ?? undefined;
-    result = await createTransport(tripId, { ...input, anchorStopId } as TransportInput, plan, importZones);
+    result = await createTransport(tripId, { ...input, anchorStopId } as TransportInput, importZones);
   } else if (proposal.kind === "accommodation") {
-    result = await createAccommodation({ ...proposal.input, stopId: real(proposal.input.stopId) } as AccommodationInput, plan);
+    result = await createAccommodation({ ...proposal.input, stopId: real(proposal.input.stopId) } as AccommodationInput);
   } else {
-    result = await createItem(tripId, { ...proposal.input, stopId: real(proposal.input.stopId) } as ItemInput, plan);
+    result = await createItem(tripId, { ...proposal.input, stopId: real(proposal.input.stopId) } as ItemInput);
   }
 
   return result.success

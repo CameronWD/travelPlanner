@@ -14,7 +14,7 @@ const STALE_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 export async function refreshVenueStatuses(tripId: string, now = new Date()): Promise<{ checked: number; skippedQuota: boolean }> {
   const trip = await db.trip.findUnique({
     where: { id: tripId, deletedAt: null },
-    select: { startDate: true, endDate: true, homeTimezone: true, stops: { where: { forkId: null }, orderBy: { sortOrder: "asc" }, select: { id: true, sortOrder: true, arriveDate: true, departDate: true, timezone: true } } },
+    select: { startDate: true, endDate: true, homeTimezone: true, stops: { orderBy: { sortOrder: "asc" }, select: { id: true, sortOrder: true, arriveDate: true, departDate: true, timezone: true } } },
   });
   if (!trip) return { checked: 0, skippedQuota: false };
   const end = trip.endDate ?? trip.startDate;

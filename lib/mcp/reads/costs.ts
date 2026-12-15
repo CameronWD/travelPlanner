@@ -1,16 +1,14 @@
 /**
- * `list_costs`'s loader (spec 2026-10-11 Task 2): every Cost on the real
- * plan, in its own currency and the trip's home currency (via
+ * `list_costs`'s loader (spec 2026-10-11 Task 2): every Cost on the
+ * trip, in its own currency and the trip's home currency (via
  * `convertCostToHome`, from the cost's own stored `rateToHome` — the same
  * source of truth the Budget page and `get_budget` use, with no
  * ExchangeRate-table fallback), paid-or-due, and what it belongs to
- * (`loadOwners`). Real plan only: scoped with `REAL_PLAN`, never accepts a
- * `forkId`.
+ * (`loadOwners`).
  */
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireTripAccess } from "@/lib/guards";
-import { REAL_PLAN } from "@/lib/plan-scope";
+import { requireRowAccess, requireTripAccess } from "@/lib/guards";
 import { convertCostToHome, effectiveCategory, withPaidRates, type BudgetCost } from "@/lib/money/budget";
 import { formatMinor } from "@/lib/money/money";
 import { receivedRefundMinor } from "@/lib/money/refund";
@@ -20,7 +18,6 @@ import { isOnTrip } from "@/lib/enum-values";
 import { daysBetween, formatISODate } from "@/lib/dates";
 import { tripTodayISO } from "@/lib/trip-today";
 import { loadSurpriseVisibility, type SurpriseVisibility } from "@/lib/surprise-visibility";
-import { requireRealPlanRow } from "../real-plan";
 import { loadOwners, ownerKey, REMOVED_LABEL, type OwnerKind } from "./owners";
 
 export interface McpCost {
@@ -63,7 +60,7 @@ function compareCosts(a: McpCost, b: McpCost): number {
   return 0;
 }
 
-/** Every real-plan Cost matching `where`, in list_costs' shape and order (`compareCosts`). Callers have checked access. */
+/** Every Cost matching `where`, in list_costs' shape and order (`compareCosts`). Callers have checked access. */
 export async function readMcpCosts(
   tripId: string,
   v: SurpriseVisibility,
@@ -72,7 +69,7 @@ export async function readMcpCosts(
   const [trip, rawCosts, exchangeRates, stops, items] = await Promise.all([
     db.trip.findUnique({ where: { id: tripId }, select: { homeCurrency: true, homeTimezone: true } }),
     db.cost.findMany({
-      where: { tripId, ...REAL_PLAN, ...where, ...v.where.cost },
+      where: { tripId, ...where, ...v.where.cost },
       orderBy: { createdAt: "asc" },
       select: {
         id: true,
@@ -93,8 +90,8 @@ export async function readMcpCosts(
       },
     }),
     db.exchangeRate.findMany({ where: { tripId }, select: { base: true, quote: true, rate: true } }),
-    db.stop.findMany({ where: { tripId, ...REAL_PLAN }, orderBy: { sortOrder: "asc" }, select: { id: true, sortOrder: true, timezone: true, arriveDate: true, departDate: true } }),
-    db.item.findMany({ where: { tripId, ...REAL_PLAN }, select: { id: true, category: true } }),
+    db.stop.findMany({ where: { tripId }, orderBy: { sortOrder: "asc" }, select: { id: true, sortOrder: true, timezone: true, arriveDate: true, departDate: true } }),
+    db.item.findMany({ where: { tripId }, select: { id: true, category: true } }),
   ]);
 
   const homeCurrency = trip?.homeCurrency ?? "AUD";
@@ -185,9 +182,9 @@ export async function loadCostsForMcp(
   return { homeCurrency, today, costs: filtered };
 }
 
-/** One Cost in list_costs' shape (a Cost write's read-back, F6). A Fork's Cost, or one the caller is surprised by, is notFound. */
+/** One Cost in list_costs' shape (a Cost write's read-back, F6). One the caller is surprised by is notFound. */
 export async function loadCostForMcp(costId: string): Promise<McpCost> {
-  const { tripId } = await requireRealPlanRow("cost", costId);
+  const { row: { tripId } } = await requireRowAccess("cost", costId);
   const { user } = await requireTripAccess(tripId);
   const v = await loadSurpriseVisibility(tripId, user.id);
   const {

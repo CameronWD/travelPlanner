@@ -229,7 +229,7 @@ function MakeItFitDialog({
         </DialogHeader>
 
         {/* I5 (final fix wave): the Drop half is owner-only, same as Delete in
-            ItineraryManager and Promote in CompareTable. Task 10 gated
+            ItineraryManager. Task 10 gated
             deleteStop server-side and Task 19 added the loss preview here, but
             nothing gated the affordance — so a non-owner got a confirm dialog
             whose body was the raw server string "Only the trip owner can

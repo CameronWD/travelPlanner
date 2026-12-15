@@ -1,5 +1,7 @@
 # Forks stored as a nullable `forkId` discriminator on Plan entities
 
+> **Superseded by ADR 0085 (2026-12-14).** Forks are removed.
+
 A **Fork** is a variant **Plan** over six entities that currently hang directly off `tripId`: Stop, Chapter, Transport, Accommodation, Item, Cost. We considered three storage shapes and chose a **nullable `forkId` discriminator**: a small `Fork` table (id, tripId, name, createdAt, author) plus a nullable `forkId` column on those six entities, where **`forkId = null` *is* the real plan**.
 
 ## Considered Options
