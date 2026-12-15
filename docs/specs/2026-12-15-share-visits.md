@@ -100,7 +100,7 @@ been removed is listed as "A removed link" with its counts and no label.
 
 - A one-off import of what Vercel Web Analytics holds for the three Share routes on
   production: opens per UTC day, per page, per country, per device, and distinct
-  visitors per UTC day across both pages (Vercel's visitor id is per day, so that figure
+  visitors per UTC day across all three pages (Vercel's visitor id is per day, so that figure
   is visitor-days).
 - It covers whole UTC days up to the day before this is merged. Opens on the day of the
   deploy before it goes live are in neither place; Vercel still has them.

@@ -348,7 +348,7 @@ from beta and confirm both the panel chip and the pulled inbox show it as
 
 ## 4e. 2026-10-06 batch — deploy order (`chore/codebase-audit-2026-10-06`)
 
-This branch carries three migrations:
+This branch carries two migrations:
 
 - `prisma/migrations/20261006120000_add_plan_order_indexes` — five indexes,
   no column changes.
@@ -970,7 +970,7 @@ without an explicit column list.
 
 ## 4r. 2026-12-15 Share visits (`feat/share-visits`) — deploy order
 
-This branch carries two migrations:
+This branch carries three migrations:
 
 - `prisma/migrations/20261217120000_share_visits`: creates three tables: `ShareVisit`,
   `ShareVisitBackfill` and `ShareVisitBackfillDay`.
