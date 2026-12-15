@@ -19,6 +19,7 @@ import { toastRejected } from "@/components/ui/action-failure";
 import { shareUrl } from "@/lib/share/share-url";
 import { sharePath } from "@/lib/share/address";
 import { useOrigin } from "@/lib/use-origin";
+import { shareVisitsCount, shareVisitsLastOpened } from "@/lib/share-visits/line";
 
 // ---------------------------------------------------------------------------
 // Share links panel — one row per audience (ADR 0051).
@@ -203,6 +204,19 @@ function CopyUrlBar({ tripName, token }: { tripName: string; token: string }) {
   );
 }
 
+const noSubscription = () => () => {};
+
+function VisitsLine({ visits }: { visits: ShareLinkView["visits"] }) {
+  const mounted = React.useSyncExternalStore(noSubscription, () => true, () => false);
+  const lastOpened = mounted && visits.opens > 0 && visits.lastOpenedAt ? shareVisitsLastOpened(visits.lastOpenedAt, new Date()) : null;
+  return (
+    <p data-slot="share-visits-line" className="text-meta text-muted-foreground">
+      {shareVisitsCount(visits)}
+      {lastOpened ? ` · ${lastOpened}` : ""}
+    </p>
+  );
+}
+
 function LinkRow({
   tripId,
   tripName,
@@ -301,6 +315,7 @@ function LinkRow({
           <p className="text-meta text-muted-foreground">
             {scopeCaption(link)}
           </p>
+          <VisitsLine visits={link.visits} />
         </div>
         {/* LA-140: pairs, not loose buttons — the row wraps between [Edit] and
             [Regenerate Revoke], so Revoke is never a lone orphan. Always under

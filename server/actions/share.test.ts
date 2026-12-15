@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectAccessCheckedBeforeWrite } from "@/test/helpers/access-order";
 
 const {
@@ -9,6 +9,7 @@ const {
   shareCreateMock,
   shareUpdateManyMock,
   shareDeleteManyMock,
+  readShareLinkVisitsMock,
 } = vi.hoisted(() => ({
   requireTripAccessMock: vi.fn().mockResolvedValue({
     user: { id: "user-1" },
@@ -20,9 +21,11 @@ const {
   shareCreateMock: vi.fn(),
   shareUpdateManyMock: vi.fn(),
   shareDeleteManyMock: vi.fn(),
+  readShareLinkVisitsMock: vi.fn(),
 }));
 
 vi.mock("@/lib/guards", () => ({ requireTripAccess: requireTripAccessMock }));
+vi.mock("@/lib/share-visits/summary", () => ({ readShareLinkVisits: readShareLinkVisitsMock }));
 vi.mock("@/lib/revalidate", () => ({ revalidateTrip: revalidateTripMock }));
 vi.mock("@/lib/db", () => ({
   db: {
@@ -61,6 +64,14 @@ const row = (over: Partial<Record<string, unknown>> = {}) => ({
   ...over,
 });
 
+const VISITS = { opens: 41, visitors: 6, lastOpenedAt: "2026-12-14T09:00:00.000Z" };
+
+beforeEach(() => {
+  readShareLinkVisitsMock.mockImplementation(async (ids: string[]) =>
+    Object.fromEntries(ids.map((id) => [id, VISITS])),
+  );
+});
+
 afterEach(() => {
   vi.clearAllMocks();
 });
@@ -81,8 +92,35 @@ describe("listShareLinks", () => {
         id: LINK_ID,
         label: "Mum & Dad",
         createdAt: "2026-09-20T00:00:00.000Z",
+        visits: VISITS,
       }),
     ]);
+    expect(readShareLinkVisitsMock).toHaveBeenCalledWith([LINK_ID]);
+  });
+});
+
+describe("visits on a link view", () => {
+  it("a new link has none", async () => {
+    shareCreateMock.mockResolvedValue(row());
+    const result = await createShareLink(TRIP_ID, { label: "Mum & Dad" });
+    expect(result.success && result.link.visits).toEqual({ opens: 0, visitors: 0, lastOpenedAt: null });
+    expect(readShareLinkVisitsMock).not.toHaveBeenCalled();
+  });
+
+  it("an updated link carries its visits, with or without changes", async () => {
+    shareUpdateManyMock.mockResolvedValue({ count: 1 });
+    shareFindFirstMock.mockResolvedValue(row());
+    const renamed = await updateShareLink(TRIP_ID, LINK_ID, { label: "Nana" });
+    const untouched = await updateShareLink(TRIP_ID, LINK_ID, {});
+    expect(renamed.success && renamed.link.visits).toEqual(VISITS);
+    expect(untouched.success && untouched.link.visits).toEqual(VISITS);
+  });
+
+  it("a rotated link carries its visits", async () => {
+    shareUpdateManyMock.mockResolvedValue({ count: 1 });
+    shareFindFirstMock.mockResolvedValue(row());
+    const result = await rotateShareLink(TRIP_ID, LINK_ID);
+    expect(result.success && result.link.visits).toEqual(VISITS);
   });
 });
 

@@ -5,6 +5,8 @@ import { requireTripAccess } from "@/lib/guards";
 import { type ActionResult, ok, fail } from "@/lib/action-result";
 import { revalidateTrip } from "@/lib/revalidate";
 import { newShareCode } from "@/lib/share/address";
+import { NO_SHARE_VISITS, type ShareLinkVisits } from "@/lib/share-visits/line";
+import { readShareLinkVisits } from "@/lib/share-visits/summary";
 
 // ---------------------------------------------------------------------------
 // Share link actions (ADR 0051)
@@ -27,6 +29,7 @@ export interface ShareLinkView {
   showTravellers: boolean;
   includeContacts: boolean;
   createdAt: string; // ISO
+  visits: ShareLinkVisits;
 }
 
 export interface ShareScopeInput {
@@ -69,8 +72,13 @@ type LinkRow = {
   createdAt: Date;
 };
 
-function toView(row: LinkRow): ShareLinkView {
-  return { ...row, createdAt: row.createdAt.toISOString() };
+function toView(row: LinkRow, visits: ShareLinkVisits): ShareLinkView {
+  return { ...row, createdAt: row.createdAt.toISOString(), visits };
+}
+
+async function toViewWithVisits(row: LinkRow): Promise<ShareLinkView> {
+  const visits = await readShareLinkVisits([row.id]);
+  return toView(row, visits[row.id]);
 }
 
 /** Trimmed label, or null when blank/too long — the caller turns null into a field error. */
@@ -105,7 +113,8 @@ export async function listShareLinks(tripId: string): Promise<ShareLinkView[]> {
     orderBy: { createdAt: "asc" },
     select: LINK_SELECT,
   });
-  return rows.map(toView);
+  const visits = await readShareLinkVisits(rows.map((r) => r.id));
+  return rows.map((r) => toView(r, visits[r.id]));
 }
 
 /** Create a labelled, scoped link. Dials default on. Access-checked. */
@@ -136,7 +145,7 @@ export async function createShareLink(
   });
 
   revalidateTrip(tripId, "trip");
-  return ok({ link: toView(row) });
+  return ok({ link: toView(row, NO_SHARE_VISITS) });
 }
 
 /** Rename a link and/or move its dials. Access-checked; scoped to the trip. */
@@ -160,7 +169,7 @@ export async function updateShareLink(
       select: LINK_SELECT,
     });
     if (!row) return fail({ form: ["Share link not found."] });
-    return ok({ link: toView(row) });
+    return ok({ link: await toViewWithVisits(row) });
   }
 
   const { count } = await db.shareLink.updateMany({
@@ -176,7 +185,7 @@ export async function updateShareLink(
   if (!row) return fail({ form: ["Share link not found."] });
 
   revalidateTrip(tripId, "trip");
-  return ok({ link: toView(row) });
+  return ok({ link: await toViewWithVisits(row) });
 }
 
 /** Replace one link's token. The old URL dies immediately; siblings are untouched. */
@@ -199,7 +208,7 @@ export async function rotateShareLink(
   if (!row) return fail({ form: ["Share link not found."] });
 
   revalidateTrip(tripId, "trip");
-  return ok({ link: toView(row) });
+  return ok({ link: await toViewWithVisits(row) });
 }
 
 /** Delete one link. No-op-safe: revoking an already-gone link still returns ok(). */

@@ -1,9 +1,11 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { SOMETHING_WENT_WRONG } from "@/components/ui/action-failure";
 import { renderToString } from "react-dom/server";
+import { hydrateRoot } from "react-dom/client";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import type { ShareLinkView } from "@/server/actions/share";
+import { NO_SHARE_VISITS } from "@/lib/share-visits/line";
 
 const createShareLink = vi.fn();
 const updateShareLink = vi.fn();
@@ -40,6 +42,7 @@ const link = (over: Partial<ShareLinkView> = {}): ShareLinkView => ({
   showTravellers: false,
   includeContacts: false,
   createdAt: "2026-09-20T00:00:00.000Z",
+  visits: NO_SHARE_VISITS,
   ...over,
 });
 
@@ -57,6 +60,33 @@ describe("ShareLinksPanel", () => {
     expect(renderToString(panel)).toContain(">/share/euro-trip-tok-1<");
     render(panel);
     expect(screen.getByText(`${window.location.origin}/share/euro-trip-tok-1`)).toBeInTheDocument();
+  });
+
+  it("says Not opened yet for a link nobody has opened", () => {
+    render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[link()]} />);
+    expect(document.querySelector('[data-slot="share-visits-line"]')).toHaveTextContent("Not opened yet");
+  });
+
+  it("renders the count part on the server and the last-opened part only after mount, with no hydration warning", async () => {
+    const visits = { opens: 3, visitors: 2, lastOpenedAt: new Date().toISOString() };
+    const panel = <ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[link({ visits })]} />;
+    const html = renderToString(panel);
+    expect(html).toContain("Opened 3 times by 2 visitors");
+    expect(html).not.toContain("last opened");
+
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    document.body.appendChild(container);
+    await act(async () => {
+      hydrateRoot(container, panel);
+    });
+    expect(container.querySelector('[data-slot="share-visits-line"]')).toHaveTextContent(
+      "Opened 3 times by 2 visitors · last opened today",
+    );
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+    container.remove();
   });
 
   it("renders each link with its label and scope caption", () => {
