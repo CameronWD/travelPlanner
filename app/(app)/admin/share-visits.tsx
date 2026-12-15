@@ -68,13 +68,13 @@ function DayBars({ byDay }: { byDay: ShareVisitsLinkReport["byDay"] }) {
   const first = bars[0];
   const last = bars[bars.length - 1];
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div className="flex w-fit min-w-0 max-w-full flex-col gap-1.5">
       <div aria-hidden="true" className="flex h-14 items-end gap-0.5">
         {bars.map((b) => (
           <div
             key={b.day}
             title={`${formatDayLabel(b.day)}: ${plural(b.opens, "open")}`}
-            className="flex h-full min-w-0 max-w-7 flex-1 items-end"
+            className="flex h-full w-7 min-w-0 shrink items-end"
           >
             {b.opens === 0 ? (
               <span className="h-0.5 w-full bg-border" />
@@ -91,7 +91,7 @@ function DayBars({ byDay }: { byDay: ShareVisitsLinkReport["byDay"] }) {
             <li key={b.day}>{`${formatDayLabel(b.day)}, ${plural(b.opens, "open")}`}</li>
           ))}
       </ul>
-      <div aria-hidden="true" className="flex justify-between gap-3 text-caption text-muted-foreground">
+      <div aria-hidden="true" className="flex justify-between gap-3 whitespace-nowrap text-caption text-muted-foreground">
         <span>{formatDayLabel(first.day)}</span>
         {last !== first && <span>{formatDayLabel(last.day)}</span>}
       </div>
