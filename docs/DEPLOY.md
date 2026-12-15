@@ -981,6 +981,12 @@ This branch carries three migrations:
 
 All three add and drop nothing that already exists: no existing table or column is touched.
 
+A fourth migration followed on its own branch (`chore/share-visit-backfill-15-dec`), after
+the three above were live: `prisma/migrations/20261217150000_share_visit_backfill_15_dec`
+inserts Vercel's totals for 2026-12-15 from 00:00 UTC to 16:15 UTC, when recording began,
+so the backfill and the first recorded Share visit meet. It only inserts rows, and either
+order between `main` and beta is safe for it.
+
 Order for this branch: production must deploy before this code reaches beta or a
 preview. Beta and previews share the production database (§4d) and do not migrate, and
 Trip settings reads `ShareVisit` for each Share link's "Opened … times" line, so it would
