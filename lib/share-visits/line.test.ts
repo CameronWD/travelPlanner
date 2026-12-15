@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NO_SHARE_VISITS, shareVisitsLine } from "./line";
+import { NO_SHARE_VISITS, shareVisitsLine, shareVisitsOpenedToday, shareVisitsParts } from "./line";
 
 const now = new Date(2026, 11, 15, 12);
 const at = (d: Date) => d.toISOString();
@@ -37,5 +37,24 @@ describe("shareVisitsLine", () => {
   it("reads yesterday for an open at 23:50 the night before", () => {
     const v = { opens: 2, visitors: 1, lastOpenedAt: new Date(2026, 11, 14, 23, 50).toISOString() };
     expect(shareVisitsLine(v, new Date(2026, 11, 15, 0, 0))).toBe("Opened twice by 1 visitor · last opened yesterday");
+  });
+});
+
+describe("shareVisitsParts", () => {
+  it("is null for a link nobody has opened", () => {
+    expect(shareVisitsParts(NO_SHARE_VISITS)).toBeNull();
+  });
+
+  it("gives the two figures as words", () => {
+    expect(shareVisitsParts({ opens: 1, visitors: 1, lastOpenedAt: null })).toEqual({ times: "once", visitors: "1 visitor" });
+    expect(shareVisitsParts({ opens: 2, visitors: 2, lastOpenedAt: null })).toEqual({ times: "twice", visitors: "2 visitors" });
+    expect(shareVisitsParts({ opens: 40, visitors: 7, lastOpenedAt: null })).toEqual({ times: "40 times", visitors: "7 visitors" });
+  });
+});
+
+describe("shareVisitsOpenedToday", () => {
+  it("is true for an open today and false from yesterday", () => {
+    expect(shareVisitsOpenedToday(at(new Date(2026, 11, 15, 0, 5)), now)).toBe(true);
+    expect(shareVisitsOpenedToday(at(new Date(2026, 11, 14, 23, 50)), now)).toBe(false);
   });
 });

@@ -71,7 +71,8 @@ describe("ShareLinksPanel", () => {
     const visits = { opens: 3, visitors: 2, lastOpenedAt: new Date().toISOString() };
     const panel = <ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[link({ visits })]} />;
     const html = renderToString(panel);
-    expect(html).toContain("Opened 3 times by 2 visitors");
+    expect(html).toContain("3 times</b> by <b");
+    expect(html).toContain("2 visitors</b>");
     expect(html).not.toContain("last opened");
 
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -82,11 +83,30 @@ describe("ShareLinksPanel", () => {
       hydrateRoot(container, panel);
     });
     expect(container.querySelector('[data-slot="share-visits-line"]')).toHaveTextContent(
-      "Opened 3 times by 2 visitors · last opened today",
+      "Opened 3 times by 2 visitors last opened today",
     );
+    const line = container.querySelector('[data-slot="share-visits-line"]')!;
+    expect([...line.querySelectorAll("b")].map((b) => b.textContent)).toEqual(["3 times", "2 visitors"]);
+    expect(line.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByText("·", { exact: false })).toBeNull();
+    expect(line.querySelector("span.font-bold")).toHaveTextContent("last opened today");
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
     container.remove();
+  });
+
+  it("keeps any other day than today quiet", async () => {
+    const visits = { opens: 3, visitors: 2, lastOpenedAt: new Date(Date.now() - 3 * 86_400_000).toISOString() };
+    const { container } = render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[link({ visits })]} />);
+    const line = container.querySelector('[data-slot="share-visits-line"]')!;
+    expect(line.textContent).toMatch(/last opened /);
+    expect(line.querySelector("span.font-bold")).toBeNull();
+    expect(line.querySelector("svg")).not.toBeNull();
+  });
+
+  it("shows no icon for a link nobody has opened", () => {
+    const { container } = render(<ShareLinksPanel tripId="t" tripName="Euro Trip" initialLinks={[link()]} />);
+    expect(container.querySelector('[data-slot="share-visits-line"] svg')).toBeNull();
   });
 
   it("renders each link with its label and scope caption", () => {

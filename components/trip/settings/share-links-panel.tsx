@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useTransition } from "react";
-import { Copy, Check, RefreshCw, Trash2, Pencil, Plus } from "lucide-react";
+import { Copy, Check, RefreshCw, Trash2, Pencil, Plus, Eye } from "lucide-react";
 import {
   createShareLink,
   updateShareLink,
@@ -19,7 +19,7 @@ import { toastRejected } from "@/components/ui/action-failure";
 import { shareUrl } from "@/lib/share/share-url";
 import { sharePath } from "@/lib/share/address";
 import { useOrigin } from "@/lib/use-origin";
-import { shareVisitsCount, shareVisitsLastOpened } from "@/lib/share-visits/line";
+import { shareVisitsCount, shareVisitsLastOpened, shareVisitsOpenedToday, shareVisitsParts } from "@/lib/share-visits/line";
 
 // ---------------------------------------------------------------------------
 // Share links panel — one row per audience (ADR 0051).
@@ -208,11 +208,25 @@ const noSubscription = () => () => {};
 
 function VisitsLine({ visits }: { visits: ShareLinkView["visits"] }) {
   const mounted = React.useSyncExternalStore(noSubscription, () => true, () => false);
-  const lastOpened = mounted && visits.opens > 0 && visits.lastOpenedAt ? shareVisitsLastOpened(visits.lastOpenedAt, new Date()) : null;
+  const parts = shareVisitsParts(visits);
+  if (!parts) return <p data-slot="share-visits-line" className="mt-1.5 text-meta text-muted-foreground">{shareVisitsCount(visits)}</p>;
+  const now = new Date();
+  const lastOpened = mounted && visits.lastOpenedAt ? shareVisitsLastOpened(visits.lastOpenedAt, now) : null;
+  const today = mounted && visits.lastOpenedAt ? shareVisitsOpenedToday(visits.lastOpenedAt, now) : false;
   return (
-    <p data-slot="share-visits-line" className="text-meta text-muted-foreground">
-      {shareVisitsCount(visits)}
-      {lastOpened ? ` · ${lastOpened}` : ""}
+    <p data-slot="share-visits-line" className="mt-1.5 flex flex-col text-meta text-muted-foreground sm:flex-row sm:flex-wrap sm:gap-x-3">
+      <span className="flex items-center gap-1.5">
+        <Eye className="size-3.5 shrink-0 text-coral-text" aria-hidden="true" />
+        <span>
+          Opened <b className="font-bold text-foreground">{parts.times}</b> by <b className="font-bold text-foreground">{parts.visitors}</b>
+        </span>
+      </span>
+      {lastOpened ? (
+        <>
+          {" "}
+          <span className={today ? "font-bold text-teal-text" : undefined}>{lastOpened}</span>
+        </>
+      ) : null}
     </p>
   );
 }
