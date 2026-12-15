@@ -979,7 +979,7 @@ This branch carries three migrations:
 - `prisma/migrations/20261217140000_share_visit_backfill_snacks`: inserts the same totals
   for the snack board route (`/share/[token]/snacks`) and corrects two visitor-day figures.
 
-Both add and drop nothing that already exists: no existing table or column is touched.
+All three add and drop nothing that already exists: no existing table or column is touched.
 
 Order for this branch: production must deploy before this code reaches beta or a
 preview. Beta and previews share the production database (§4d) and do not migrate, and
