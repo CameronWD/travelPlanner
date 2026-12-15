@@ -102,8 +102,9 @@ been removed is listed as "A removed link" with its counts and no label.
   production: opens per UTC day, per page, per country, per device, and distinct
   visitors per UTC day across all three pages (Vercel's visitor id is per day, so that figure
   is visitor-days).
-- It covers whole UTC days up to the day before this is merged. Opens on the day of the
-  deploy before it goes live are in neither place; Vercel still has them.
+- It covers whole UTC days up to the day before this is merged. Amended 2026-12-15: a
+  further migration adds the deploy day itself, 2026-12-15, from 00:00 UTC to 16:15 UTC
+  when recording went live, so nothing falls between the two.
 - It ships as data in a migration, so it deploys with the code and is reviewed in the
   diff. It is kept apart from Share visits: Vercel cannot say which link.
 - Admin shows it as one line, "Before recording began", for all links together, with its
