@@ -95,8 +95,32 @@ describe("ShareVisits", () => {
     expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Sun 6 Dec, 5 opens", "Tue 8 Dec, 2 opens"]);
     expect(screen.getAllByTitle("Mon 7 Dec: 0 opens").length).toBeGreaterThan(0);
     expect(screen.getAllByTitle("Sun 6 Dec: 5 opens").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Sun 6 Dec").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Tue 8 Dec").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Sun 6 Dec to Tue 8 Dec").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Showing the last 30 days")).toBeNull();
+  });
+
+  it("shows two labels from five days up, and a note when only the last 30 days are drawn", async () => {
+    const days = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ day: new Date(Date.UTC(2026, 10, 1 + i)).toISOString().slice(0, 10), opens: 1 }));
+    listShareVisits.mockResolvedValue({
+      links: [{ ...linkFigures, shareLinkId: "l1", tripName: "Northvale", label: "Five", byDay: days(5) }],
+      before: null,
+    });
+    const { unmount } = render(<ShareVisits />);
+    await screen.findByText("Five");
+    expect(screen.getByText("Sun 1 Nov")).toBeInTheDocument();
+    expect(screen.getByText("Thu 5 Nov")).toBeInTheDocument();
+    unmount();
+
+    listShareVisits.mockResolvedValue({
+      links: [{ ...linkFigures, shareLinkId: "l1", tripName: "Northvale", label: "Long", byDay: days(45) }],
+      before: null,
+    });
+    render(<ShareVisits />);
+    await screen.findByText("Long");
+    expect(screen.getByText("Showing the last 30 days")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Opens per day" }).children).toHaveLength(45);
+    expect(screen.getByText("Mon 16 Nov")).toBeInTheDocument();
   });
 
   it("gives each country and device a legend with its count", async () => {

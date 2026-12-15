@@ -4,7 +4,7 @@ import * as React from "react";
 import { formatDayLabel, formatDayMonth } from "@/lib/dates";
 import { HUE_CLASSES, type Hue } from "@/lib/hues";
 import { plural } from "@/lib/plural";
-import { countryHues, dayBars, deviceHue } from "@/lib/share-visits/chart";
+import { MAX_DAY_BARS, countryHues, dayBars, deviceHue } from "@/lib/share-visits/chart";
 import type { ShareVisitsBefore, ShareVisitsLinkReport, ShareVisitsReport, Tally } from "@/lib/share-visits/report";
 import { deviceTimeZone } from "@/lib/tz";
 import { listShareVisits } from "@/server/actions/share-visits";
@@ -63,13 +63,14 @@ function Strip({ label, listLabel, slices }: { label: string; listLabel: string;
 }
 
 function DayBars({ byDay }: { byDay: ShareVisitsLinkReport["byDay"] }) {
-  const bars = dayBars(byDay);
+  const { bars, cut } = dayBars(byDay);
   if (bars.length === 0) return null;
   const first = bars[0];
   const last = bars[bars.length - 1];
+  const short = bars.length < 5;
   return (
     <div className="flex w-fit min-w-0 max-w-full flex-col gap-1.5">
-      <div aria-hidden="true" className="flex h-14 items-end gap-0.5">
+      <div aria-hidden="true" className="flex h-14 items-end gap-0.5 overflow-hidden">
         {bars.map((b) => (
           <div
             key={b.day}
@@ -85,16 +86,23 @@ function DayBars({ byDay }: { byDay: ShareVisitsLinkReport["byDay"] }) {
         ))}
       </div>
       <ul aria-label="Opens per day" className="sr-only">
-        {bars
-          .filter((b) => b.opens > 0)
-          .map((b) => (
-            <li key={b.day}>{`${formatDayLabel(b.day)}, ${plural(b.opens, "open")}`}</li>
-          ))}
+        {byDay.map((d) => (
+          <li key={d.day}>{`${formatDayLabel(d.day)}, ${plural(d.opens, "open")}`}</li>
+        ))}
       </ul>
       <div aria-hidden="true" className="flex justify-between gap-3 whitespace-nowrap text-caption text-muted-foreground">
-        <span>{formatDayLabel(first.day)}</span>
-        {last !== first && <span>{formatDayLabel(last.day)}</span>}
+        {short ? (
+          <span>
+            {last === first ? formatDayLabel(first.day) : `${formatDayLabel(first.day)} to ${formatDayLabel(last.day)}`}
+          </span>
+        ) : (
+          <>
+            <span>{formatDayLabel(first.day)}</span>
+            <span>{formatDayLabel(last.day)}</span>
+          </>
+        )}
       </div>
+      {cut && <p className="text-caption text-muted-foreground">{`Showing the last ${MAX_DAY_BARS} days`}</p>}
     </div>
   );
 }
