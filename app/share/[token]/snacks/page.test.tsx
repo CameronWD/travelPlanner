@@ -17,8 +17,16 @@ vi.mock("@/lib/share/lookup", async (orig) => ({
   ...(await orig<typeof import("@/lib/share/lookup")>()),
   findShareLink: findShareLinkMock,
 }));
+const { visitRecorderSpy } = vi.hoisted(() => ({ visitRecorderSpy: vi.fn() }));
+vi.mock("@/components/share-visits/share-visit-recorder", () => ({
+  ShareVisitRecorder: (props: unknown) => {
+    visitRecorderSpy(props);
+    return null;
+  },
+}));
 vi.mock("@/lib/share/snacks", () => ({ loadShareSnacks: loadShareSnacksMock }));
 
+import { shareRefParam } from "@/lib/share/ref";
 import SnackPage, { generateMetadata } from "./page";
 
 const link = (over: Record<string, unknown> = {}, trip: Record<string, unknown> = {}) => ({
@@ -62,6 +70,15 @@ describe("snacks page", () => {
     await run();
     expect(screen.getByRole("link", { name: "Back to the trip" })).toHaveAttribute("href", "/share/tok");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Snack scoreboard");
+  });
+
+  it("mounts the recorder for the snack board", async () => {
+    await run();
+    expect(visitRecorderSpy).toHaveBeenCalledWith({
+      token: "stored-code",
+      refKey: shareRefParam("stored-code"),
+      page: "snacks",
+    });
   });
 
   it("metadata is noindex and titled by the trip", async () => {

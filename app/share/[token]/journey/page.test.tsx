@@ -31,6 +31,13 @@ vi.mock("../share-visit", async (orig) => {
   const actual = await orig<typeof import("../share-visit")>();
   return { ...actual, ShareVisitProvider: (props: Parameters<typeof actual.ShareVisitProvider>[0]) => { visitProviderSpy(props); return actual.ShareVisitProvider(props); } };
 });
+const { visitRecorderSpy } = vi.hoisted(() => ({ visitRecorderSpy: vi.fn() }));
+vi.mock("@/components/share-visits/share-visit-recorder", () => ({
+  ShareVisitRecorder: (props: unknown) => {
+    visitRecorderSpy(props);
+    return null;
+  },
+}));
 vi.mock("@/components/ui/traveller-avatar", () => ({
   TravellerAvatar: ({ traveller }: { traveller: { name: string; image: string | null } }) => (
     <span data-testid="avatar" data-image={traveller.image ?? ""}>
@@ -90,6 +97,15 @@ describe("journey page", () => {
   it("attributes the visit by the stored token, not the address segment", async () => {
     await run();
     expect(visitProviderSpy).toHaveBeenCalledWith(expect.objectContaining({ refKey: shareRefParam("stored-code") }));
+  });
+
+  it("mounts the recorder for the journey page", async () => {
+    await run();
+    expect(visitRecorderSpy).toHaveBeenCalledWith({
+      token: "stored-code",
+      refKey: shareRefParam("stored-code"),
+      page: "journey",
+    });
   });
 
   it("notFound for an unknown token, a dial that is off, and a dateless Trip", async () => {

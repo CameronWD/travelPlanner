@@ -14,6 +14,7 @@ import { ErrorReportsPanel } from "./error-reports";
 import { FeedbackReviewPanel } from "./feedback-review";
 import { PeoplePanel } from "./people";
 import { ReviewPermissionsPanel } from "./review-permissions";
+import { ShareVisits } from "./share-visits";
 import { UsagePanel } from "./usage";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -124,6 +125,10 @@ export default async function AdminPage() {
 
       <Section id="adm-usage" title="Usage" hint="Counts only, never single records">
         <UsagePanel initial={usage} recording={usageRecording} now={now} />
+      </Section>
+
+      <Section id="adm-share-visits" title="Share visits" hint="Counts only, never single visitors">
+        <ShareVisits />
       </Section>
     </div>
   );

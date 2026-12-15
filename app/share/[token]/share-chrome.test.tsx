@@ -2,7 +2,7 @@ import type { Route } from "next";
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { ShareTopBar } from "./share-top-bar";
-import { ShareCta, ShareFooter, SHARE_FOOTER_COPY } from "./share-cta";
+import { ShareCta, ShareFooter, SHARE_FOOTER_COPY, SHARE_VISITS_FOOTER_COPY } from "./share-cta";
 
 const hrefs = { requestAccess: "/?panel=request&ref=share&t=abc" as Route, useRoute: "/?panel=sign-in&callbackUrl=x" as Route, fromScratch: "/?panel=sign-in&callbackUrl=y" as Route };
 
@@ -55,5 +55,11 @@ describe("ShareFooter", () => {
     render(<ShareFooter />);
     expect(screen.getByText(SHARE_FOOTER_COPY)).toBeInTheDocument();
     expect(screen.queryByText(/Made with Teepee/)).not.toBeInTheDocument();
+  });
+
+  it("says the page counts visits and links to the privacy page", () => {
+    render(<ShareFooter />);
+    expect(screen.getByText(SHARE_VISITS_FOOTER_COPY, { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
   });
 });

@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const { purgeExpiredDeletedTripsMock, purgeOldUsageMock, deleteManyMock, reportErrorMock } = vi.hoisted(() => ({
+const { purgeExpiredDeletedTripsMock, purgeOldUsageMock, purgeOldShareVisitsMock, deleteManyMock, reportErrorMock } = vi.hoisted(() => ({
   purgeExpiredDeletedTripsMock: vi.fn(),
   purgeOldUsageMock: vi.fn(),
+  purgeOldShareVisitsMock: vi.fn(),
   deleteManyMock: vi.fn(),
   reportErrorMock: vi.fn().mockResolvedValue(undefined),
 }));
@@ -12,6 +13,7 @@ vi.mock("@/lib/trip-purge", () => ({
   purgeExpiredDeletedTrips: purgeExpiredDeletedTripsMock,
 }));
 vi.mock("@/lib/usage/purge", () => ({ purgeOldUsage: purgeOldUsageMock }));
+vi.mock("@/lib/share-visits/purge", () => ({ purgeOldShareVisits: purgeOldShareVisitsMock }));
 vi.mock("@/lib/db", () => ({ db: { usageRecord: { deleteMany: deleteManyMock } } }));
 vi.mock("@/lib/error-sink", () => ({ reportError: reportErrorMock }));
 
@@ -23,6 +25,7 @@ describe("GET /api/cron/purge-trips", () => {
   beforeEach(() => {
     purgeExpiredDeletedTripsMock.mockReset();
     purgeOldUsageMock.mockReset().mockResolvedValue(0);
+    purgeOldShareVisitsMock.mockReset().mockResolvedValue(0);
     deleteManyMock.mockReset();
     reportErrorMock.mockReset().mockResolvedValue(undefined);
     process.env.CRON_SECRET = "shh";
@@ -44,12 +47,13 @@ describe("GET /api/cron/purge-trips", () => {
   it("purges and returns the count when authorized", async () => {
     purgeExpiredDeletedTripsMock.mockResolvedValue({ purged: ["a", "b"] });
     purgeOldUsageMock.mockResolvedValue(3);
+    purgeOldShareVisitsMock.mockResolvedValue(5);
     const req = new NextRequest("https://example.com/api/cron/purge-trips", {
       headers: { authorization: "Bearer shh" },
     });
     const res = await GET(req);
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ purged: 2, usagePurged: 3 });
+    await expect(res.json()).resolves.toEqual({ purged: 2, usagePurged: 3, shareVisitsPurged: 5 });
     expect(purgeExpiredDeletedTripsMock).toHaveBeenCalled();
   });
 
@@ -62,7 +66,24 @@ describe("GET /api/cron/purge-trips", () => {
     });
     const res = await GET(req);
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ purged: 1, usagePurged: null });
+    await expect(res.json()).resolves.toEqual({ purged: 1, usagePurged: null, shareVisitsPurged: 0 });
+    expect(reportErrorMock).toHaveBeenCalledWith(err, {
+      route: "/api/cron/purge-trips",
+      source: "server",
+    });
+  });
+
+  it("still purges Usage and answers 200 when the Share visit purge throws", async () => {
+    const err = new Error("no such table");
+    purgeExpiredDeletedTripsMock.mockResolvedValue({ purged: [] });
+    purgeOldUsageMock.mockResolvedValue(2);
+    purgeOldShareVisitsMock.mockRejectedValue(err);
+    const req = new NextRequest("https://example.com/api/cron/purge-trips", {
+      headers: { authorization: "Bearer shh" },
+    });
+    const res = await GET(req);
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ purged: 0, usagePurged: 2, shareVisitsPurged: null });
     expect(reportErrorMock).toHaveBeenCalledWith(err, {
       route: "/api/cron/purge-trips",
       source: "server",
@@ -76,6 +97,7 @@ describe("GET /api/cron/purge-trips", () => {
     });
     await GET(req);
     expect(purgeOldUsageMock).not.toHaveBeenCalled();
+    expect(purgeOldShareVisitsMock).not.toHaveBeenCalled();
   });
 
   it("reports the error and returns 500 when the purge throws", async () => {

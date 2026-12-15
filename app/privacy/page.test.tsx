@@ -276,6 +276,8 @@ describe("PrivacyPage", () => {
     expect(text).toContain("whether it came from the main Teepee site or the beta");
     expect(text).toContain("never holds anything you typed");
     expect(text).toContain("opening a trip’s share link while you are signed in is noted, with no trip attached");
+    expect(text).toContain("Usage records nothing while you are signed out");
+    expect(text).not.toContain("Nothing is recorded while you are signed out");
     expect(text).toContain("Inside Teepee, only an Admin can see Usage, and only as counts, never record by record");
     expect(text).toContain("I, as the person who runs Teepee, can read the records in the database like everything else there");
     expect(text).toContain("stored with the same database host as your trips and is included in the same nightly backups");
@@ -291,7 +293,7 @@ describe("PrivacyPage", () => {
   it("no longer claims there is no other analytics without naming Usage", async () => {
     render(await PrivacyPage());
     const text = document.body.textContent!.replace(/\s+/g, " ");
-    expect(text).toContain("and Teepee’s own Usage record below, there is no other analytics");
+    expect(text).toContain("and Teepee’s own Usage record and Share visits, there is no other analytics");
     expect(text).not.toContain("page timings, there is no other analytics");
   });
 
@@ -302,5 +304,41 @@ describe("PrivacyPage", () => {
     expect(text).toContain("counted from when it arrived");
     expect(text).toContain("until that backup itself expires");
     expect(text).toContain("pointing at a trip or an account that no longer exists");
+  });
+
+  it("says what a Share visit holds, what it never holds and who reads it", async () => {
+    render(await PrivacyPage());
+    const text = document.body.textContent!.replace(/\s+/g, " ");
+    expect(text).toContain("Share visits.");
+    expect(text).toContain("which of its pages you opened (the trip, its photo album or its snack board)");
+    expect(text).not.toContain("two pages");
+    expect(text).toContain("Your browser also keeps when you last visited that link");
+    expect(text).toContain("a random code your browser makes up and keeps for that one link");
+    expect(text).toContain("It never holds your IP address, your name or anything that says who you are");
+    expect(text).toContain("it is different on every link");
+    expect(text).toContain("The people on the trip see how many times their link was opened, by how many visitors, and when it was last opened")
+    expect(text).not.toContain("and nothing more")
+    expect(text).toContain("those opens are left out of the count of visitors");
+    expect(text).toContain("An Admin sees the counts by day, country and device");
+    expect(text).toContain("The Share page says so in its footer");
+  });
+
+  it("says where the Share visit code lives and that it is not a cookie", async () => {
+    render(await PrivacyPage());
+    const text = document.body.textContent!.replace(/\s+/g, " ");
+    expect(text).toContain("kept in your browser’s local storage, not in a cookie");
+  });
+
+  it("says how long Share visits are kept", async () => {
+    render(await PrivacyPage());
+    const text = document.body.textContent!.replace(/\s+/g, " ");
+    expect(text).toContain("180 days");
+    expect(text).toContain("Share visits are deleted 180 days after they were recorded");
+  });
+
+  it("lists Share visits among what the GitHub backup holds", async () => {
+    render(await PrivacyPage());
+    const text = document.body.textContent!.replace(/\s+/g, " ");
+    expect(text).toContain("error report, Usage record and Share visit in it");
   });
 });

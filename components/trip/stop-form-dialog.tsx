@@ -353,7 +353,7 @@ function StopForm({
       </div>
 
       {mode === "rough" ? (
-        <div data-pair="rough" className="grid gap-4 sm:grid-cols-2">
+        <div data-pair="rough" className="grid gap-4">
           {/* Nights */}
           <Field label="Nights (rough)" error={errors.nights?.[0]}>
             <Input

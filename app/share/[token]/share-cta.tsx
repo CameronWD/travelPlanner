@@ -35,10 +35,18 @@ export function ShareCta({
 export const SHARE_FOOTER_COPY =
   "View only. Costs, notes and booking references stay private to the people on the trip.";
 
+export const SHARE_VISITS_FOOTER_COPY = "Teepee counts visits to this page.";
+
 export function ShareFooter() {
   return (
     <footer className="py-4 text-center text-meta font-semibold text-muted-foreground">
-      {SHARE_FOOTER_COPY}
+      <p>{SHARE_FOOTER_COPY}</p>
+      <p>
+        {SHARE_VISITS_FOOTER_COPY}{" "}
+        <Link href="/privacy" className="underline underline-offset-2">
+          Privacy
+        </Link>
+      </p>
     </footer>
   );
 }

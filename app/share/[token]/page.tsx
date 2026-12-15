@@ -65,6 +65,7 @@ import { Lately } from "./lately";
 import { buildLately } from "@/lib/share/lately";
 import { ShareCta, ShareFooter } from "./share-cta";
 import { ShareRefresh, ShareVisitProvider } from "./share-visit";
+import { ShareVisitRecorder } from "@/components/share-visits/share-visit-recorder";
 import { ShareReveal } from "./share-reveal";
 import { SnackScoreboard } from "./snack-scoreboard";
 import { buildShareRows, MODE_LABELS, type ShareRowModel } from "./share-rows";
@@ -943,6 +944,7 @@ export default async function SharePage({
       <UsageShareOpened />
       <ShareRefresh />
       <ShareVisitProvider refKey={shareRefParam(shareLink.token)}>
+      <ShareVisitRecorder token={shareLink.token} refKey={shareRefParam(shareLink.token)} page="share" />
       <main className="mx-auto w-full max-w-page-wide overflow-x-clip px-4 pb-5 pt-2 sm:px-6 lg:px-12 lg:pt-8">
         <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[7fr_5fr] lg:gap-6">
           {sections.map((key, i) => (

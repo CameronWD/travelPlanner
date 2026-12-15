@@ -10,6 +10,7 @@ import { MAP_INK } from "@/lib/map/palette";
 import { ShareTopBar } from "../share-top-bar";
 import { ShareFooter } from "../share-cta";
 import { ShareRefresh, ShareVisitProvider } from "../share-visit";
+import { ShareVisitRecorder } from "@/components/share-visits/share-visit-recorder";
 import { SnackBoard } from "./snack-board";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,7 @@ export default async function SnackPage({ params }: { params: Promise<{ token: s
       <ShareTopBar />
       <ShareVisitProvider refKey={shareRefParam(shareLink.token)}>
         <ShareRefresh />
+        <ShareVisitRecorder token={shareLink.token} refKey={shareRefParam(shareLink.token)} page="snacks" />
         <main className="mx-auto w-full max-w-page-wide overflow-x-clip px-4 pb-5 pt-4 sm:px-6 lg:px-12 lg:pt-8">
           <div className="mx-auto w-full max-w-[1100px]">
             <div
