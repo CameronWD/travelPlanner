@@ -27,7 +27,7 @@ export interface ReleaseNote {
 /** Newest first. Add new notes at the top. */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
-    publishedAt: "2026-12-14T12:01:00Z",
+    publishedAt: "2026-12-15T07:50:00Z",
     text: "Chapters are gone: a trip now reads as one plan, start to finish.",
   },
   {
