@@ -39,6 +39,8 @@ export const metadata: Metadata = {
  *   - lib/usage/lists.ts, lib/usage/validate.ts, lib/usage/rows.ts,
  *     app/api/usage/route.ts, lib/usage/purge.ts (Usage: what a record can
  *     hold, who reads it, 180 days)
+ *   - lib/share-visits/ (Share visits: what a record holds, the browser
+ *     code in local storage, who reads the counts, 180 days)
  *   - vercel.json (the migration only runs when VERCEL_ENV=production)
  *   - lib/admin-notify.ts, lib/admin.ts (Admin push needs ADMIN_EMAILS set
  *     and only fires on a new error signature, never a repeat)
@@ -163,6 +165,23 @@ export default function PrivacyPage() {
             Which screens you open and a short list of things you do, tied to
             your account. What it holds, and what it never holds, is under
             “Analytics, advertising and trackers” below.
+          </li>
+          <li>
+            <span className="font-bold">
+              Share visits.
+            </span>{" "}
+            Opening a share link is counted, even when you are not signed
+            in. The count holds which link, which of its two pages, when, the
+            country, whether it was a phone, a tablet or a computer, and a
+            random code your browser makes up and keeps for that one link, so
+            that two opens from the same browser count as one visitor. The
+            code is kept in your browser’s local storage, not in a cookie,
+            and it is different on every link. It never holds your IP
+            address, your name or anything that says who you are. The Share
+            page says so in its footer. The people on the trip see how many
+            times their link was opened and by how many visitors, and
+            nothing more. An Admin sees the counts by day, country and
+            device. It is kept for 180 days.
           </li>
           <li>
             <span className="font-bold">
@@ -336,7 +355,7 @@ export default function PrivacyPage() {
           in the analytics on purpose, so page views can be broken down per
           trip. A trip id is useless to anyone without an account on that
           trip. Beyond those page views and page timings, and Teepee’s own
-          Usage record below, there is no other analytics.
+          Usage record and Share visits, there is no other analytics.
         </p>
         <p>
           Teepee also keeps its own record of how it is used, which I call{" "}
@@ -354,10 +373,11 @@ export default function PrivacyPage() {
           many days from today the day you opened was, unless a surprise on
           that trip is being kept from you. It never holds anything you
           typed, the name of anything in a trip, a place, an amount, a file
-          name or a page address. Nothing is recorded while you are signed
+          name or a page address. Usage records nothing while you are signed
           out, and on a public page nothing at all, except that opening a
           trip’s share link while you are signed in is noted, with no trip
-          attached. Inside Teepee, only an Admin can see Usage, and only as
+          attached. (A visit to a share link is counted separately, as a Share
+          visit; see “What Teepee collects” above.) Inside Teepee, only an Admin can see Usage, and only as
           counts, never record by record. I, as the person who runs Teepee,
           can read the records in the database like everything else there,
           and I have a script that sums them up. Usage is stored with the
@@ -413,6 +433,17 @@ export default function PrivacyPage() {
             itself expires. Deleting a trip or your account does not remove
             its Usage records straight away: they stay, pointing at a trip or
             an account that no longer exists, until their 180 days are up.
+          </li>
+          <li>
+            <span className="font-bold">
+              Share visits
+            </span>{" "}
+            are deleted 180 days after they were recorded, by the same
+            nightly job. Removing a share link or deleting a trip does not
+            remove its Share visits straight away: they stay, pointing at a
+            link or a trip that no longer exists, until their 180 days are
+            up. A deleted record can remain in a backup taken before it was
+            deleted, until that backup itself expires.
           </li>
         </ul>
       </LegalSection>

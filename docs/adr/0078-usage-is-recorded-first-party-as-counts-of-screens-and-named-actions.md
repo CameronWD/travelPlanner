@@ -4,7 +4,7 @@ Date: 2026-11-20
 
 ## Status
 
-Accepted. Amended 2026-11-20 (below).
+Accepted. Amended 2026-11-20 (below). Amended by ADR 0086 for Share links only.
 
 ## Context
 
