@@ -616,7 +616,7 @@ describe("updateItem", () => {
 
     await updateItem("item-1", { ...VALID_INPUT, title: "Church" });
 
-    expect(itemUpdateMock.mock.calls[0][0].data.unplanned).not.toBe(false);
+    expect(itemUpdateMock.mock.calls[0][0].data.unplanned).toBe(true);
   });
 
   it("access-checks via item's tripId", async () => {
