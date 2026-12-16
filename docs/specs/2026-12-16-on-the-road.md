@@ -15,16 +15,30 @@ Europe 2026 Trip (all written on main) and one thing raised in the session.
 ## R1. Nothing wholly past is Flagged
 
 1. A **Flag** is not raised when everything it is about is before the Trip's own today
-   (`tripTodayISO`): a day before today, a Stop whose depart date is before today, a
-   leg whose arrival day is before today, a night before today.
-2. A Flag about two things (a missing connection between two Stops, backtracking) is
-   dropped only when both are wholly past.
-3. Anything touching today or a later day is Flagged as now. A **Past** Trip raises none.
-4. The rule lives in the flag engine, so every reader follows: the Day view, the
-   Summary, Next steps, Reviews, the Claude connection.
-5. The Day view's tight-connection warnings follow the same rule. On a day before today
-   a **Hop** still shows its Travel time and way of travel; it carries no warning, no
-   Mark fine prompt and no "marked fine" line.
+   (`tripTodayISO`). What "wholly past" means, by what the Flag is about:
+   - **A day** (empty, overlap, packed, spread out, long driving day, tight connection,
+     and every Flag about an Item that has a day): the day is before today.
+   - **A Stop's stay** (very short stay, backtracking, a late-for-slot Item with no day):
+     the Stop's depart date is before today. Backtracking is judged by its middle Stop.
+   - **A Stop's nights** (no Accommodation, a coverage gap): no night of the stay is
+     today or later, that is, the depart date is today or earlier. A coverage gap on a
+     Stop the Travellers are still at counts only the uncovered nights from today on,
+     and is not raised when none are left.
+   - **A leg** (times that do not match Stop dates, a drive shorter than its Travel
+     time, anything to book on a leg): its arrival day is before today (its departure
+     day when it has no arrival time).
+   - **A missing connection** between two Stops: the Stop it leads to was arrived at
+     before today. The missing leg out from Home: the first Stop was arrived at before
+     today. The missing leg home is dropped only by rule 2.
+2. A **Past** Trip (its end date is before today) raises no Flag at all. Flags about the
+   Trip as a whole (rough Stops, the Hard end date, the return leg) are dropped only so.
+3. Anything touching today or a later day is Flagged as now.
+4. The rule lives in the flag engine (`detectFlags`), so every reader follows: the Day
+   view, the Summary, Next steps, Reviews, the Claude connection.
+5. The Day view's and Today view's tight-connection warnings are built apart from the
+   engine and follow the same rule. On a day before today a **Hop** still shows its
+   Travel time and way of travel; it carries no warning, no Mark fine prompt and no
+   "marked fine" line.
 6. When no today is supplied to the engine, nothing is dropped (as before).
 
 ## R2. Unplanned Items
@@ -35,13 +49,15 @@ Europe 2026 Trip (all written on main) and one thing raised in the session.
 2. It is set only by adding the Item through the quick add (R2.2). The full Item form
    never sets it on create.
 3. It stays set when the Item is edited (a time, a place, a photo added later).
-4. The Item's edit form shows a checkbox, "Unplanned", only on an Item that is or was
-   added Unplanned, so the mark can be taken off or put back. It does not appear when
-   creating an Item through the full form.
+4. The Item's edit form shows a checkbox, "Unplanned", only on an Item that was added
+   through the quick add (it has an added-by, R2.3.7), so the mark can be taken off or
+   put back. It does not appear when creating an Item through the full form.
 5. An Unplanned Item is an Item in every other way: it counts toward its day, shows on
    the Day map when it has a place, and appears on Share links as any Item does.
 6. An Unplanned Item raises no Flag and is left out of every Flag about its day (packed
-   day, spread out, overlap, tight connection, closed, opening hours, late for slot).
+   day, spread out, overlap, closed, opening hours, late for slot, book-by). A hop with
+   an Unplanned Item at either end raises no tight-connection Flag; the Hop itself still
+   shows. It still counts for "empty day": a day with only Unplanned Items is not empty.
 7. In a day's plan its row carries a small tag reading "Unplanned".
 
 ### R2.2 The quick add
@@ -77,7 +93,15 @@ Europe 2026 Trip (all written on main) and one thing raised in the session.
    any Share link, and other Travellers do not see it.
 4. With no connection the place search offers nothing, so the Item is saved as a name.
 5. Once sent it is an ordinary Item and the waiting row is replaced by the real one.
-6. ADR 0082 is amended: a new Unplanned Item is a third carve-out, the only piece of a
+6. An Item records no author today, and the Outbox's repeat rule needs one. An Item
+   gains an optional added-by (the Traveller's id), set only by the quick add. A send
+   whose id already exists for the same Trip and the same added-by is success and
+   writes nothing; an id that exists for anyone or anything else is refused, never
+   overwritten.
+7. The send refuses a day later than the Trip's today, a day outside the Trip, a Stop
+   that is not the Trip's, and a Stop that is a Surprise for the sender. It does no
+   server-side place lookup: the place is what the phone sent, or nothing.
+8. ADR 0082 is amended: a new Unplanned Item is a third carve-out, the only piece of a
    Plan in the Outbox, safe because a brand-new Item that only its author can see
    cannot conflict with anyone. ADR 0016 still refuses queued edits to plan state.
 
@@ -122,6 +146,8 @@ the stay, hop to hop on the Day map, and the day route.
    waypoint IDs are sent.
 4. **Apple.** The address when there is one, otherwise the coordinates, otherwise the
    name. Apple has no place ID.
+   A `|` in any text sent as a Google waypoint is replaced by a space, since Google
+   splits waypoints on it.
 5. Directions from here still send no origin.
 6. The plain "open in Maps" links (`mapsUrl`, `appleMapsUrl`) are unchanged.
 
@@ -134,7 +160,8 @@ the stay, hop to hop on the Day map, and the day route.
 
 ## Shipping
 
-- One schema change: `Item.unplanned Boolean @default(false)`, a hand-written
+- One schema change: `Item.unplanned Boolean @default(false)` and
+  `Item.addedById String?` (a plain id, no relation), a hand-written
   migration applied with `migrate deploy` (local `migrate dev` wants a reset).
 - The Outbox's stored item shape gains a kind; existing stored items are unaffected.
 - The help guide and a Release note describe R2 and R3.
