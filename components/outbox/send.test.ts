@@ -4,11 +4,12 @@ import { UNREADABLE_PHOTO, WAIT_FOR_AUTHOR, type OutboxItem } from "@/lib/outbox
 
 const sendOutboxVerdict = vi.hoisted(() => vi.fn());
 const sendOutboxSnack = vi.hoisted(() => vi.fn());
+const sendOutboxUnplanned = vi.hoisted(() => vi.fn());
 const noteStaleApp = vi.hoisted(() => vi.fn<(error: unknown) => boolean>());
 vi.mock("@/lib/stale-app", () => ({ noteStaleApp }));
 const explainSendFailure = vi.hoisted(() => vi.fn());
 vi.mock("@/components/outbox/send-failure", () => ({ explainSendFailure }));
-vi.mock("@/server/actions/outbox", () => ({ sendOutboxSnack, sendOutboxJournal: vi.fn(), sendOutboxVerdict }));
+vi.mock("@/server/actions/outbox", () => ({ sendOutboxSnack, sendOutboxJournal: vi.fn(), sendOutboxUnplanned, sendOutboxVerdict }));
 
 import { sendOutboxItem } from "@/components/outbox/send";
 
@@ -40,6 +41,19 @@ const item: OutboxItem = {
     snack: { date: "2026-12-09", name: "Glühwein", where: "", stopId: null },
     photo: null,
     verdict: { score: null, comment: "" },
+  };
+
+  const unplannedItem: OutboxItem = {
+    kind: "unplanned",
+    id: "u1-item",
+    userId: "u1",
+    tripId: "t1",
+    createdAt: 1,
+    status: "sending",
+    error: null,
+    attempts: 0,
+    nextAttemptAt: 0,
+    item: { date: "2026-12-09", title: "Street parade", stopId: null, place: null },
   };
 
 describe("sendOutboxItem", () => {
@@ -132,5 +146,39 @@ describe("sendOutboxItem", () => {
     const fd = sendOutboxSnack.mock.calls[0][0] as FormData;
     expect(fd.get("skipped")).toBe("1");
     expect(fd.has("score")).toBe(false);
+  });
+
+  it("sends an Unplanned Item with its place", async () => {
+    sendOutboxUnplanned.mockReset().mockResolvedValue({ success: true });
+    const place = { address: "Soi 38", lat: 13.72, lng: 100.58, placeId: "pl1", countryCode: "th" };
+    expect(await sendOutboxItem({ ...unplannedItem, item: { ...unplannedItem.item, stopId: "st1", place } })).toEqual({ ok: true });
+    const fd = sendOutboxUnplanned.mock.calls[0][0] as FormData;
+    expect(Object.fromEntries(fd.entries())).toEqual({
+      tripId: "t1",
+      id: "u1-item",
+      userId: "u1",
+      date: "2026-12-09",
+      title: "Street parade",
+      stopId: "st1",
+      address: "Soi 38",
+      lat: "13.72",
+      lng: "100.58",
+      placeId: "pl1",
+      countryCode: "th",
+    });
+  });
+
+  it("sends an Unplanned Item with no place, and no place fields at all", async () => {
+    sendOutboxUnplanned.mockReset().mockResolvedValue({ success: true });
+    await sendOutboxItem(unplannedItem);
+    const fd = sendOutboxUnplanned.mock.calls[0][0] as FormData;
+    expect(Object.fromEntries(fd.entries())).toEqual({
+      tripId: "t1",
+      id: "u1-item",
+      userId: "u1",
+      date: "2026-12-09",
+      title: "Street parade",
+      stopId: "",
+    });
   });
 });

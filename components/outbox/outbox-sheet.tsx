@@ -21,6 +21,8 @@ function describe(item: OutboxItem): { title: string; detail: string } {
       return { title: item.caption || "Photo of the day", detail: `Journal · ${formatDayLabel(item.date)}` };
     case "verdict":
       return { title: `Your Verdict: ${item.score === null ? SKIPPED_VERDICT : `${item.score}/10`}`, detail: "Verdict" };
+    case "unplanned":
+      return { title: item.item.title, detail: `Unplanned · ${formatDayLabel(item.item.date)}` };
   }
 }
 

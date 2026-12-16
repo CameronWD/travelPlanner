@@ -19,12 +19,15 @@ vi.mock("@/lib/guards", async () => {
 import { db } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
 import { newClientId } from "@/lib/outbox/client-id";
-import { sendOutboxJournal, sendOutboxSnack, sendOutboxVerdict } from "@/server/actions/outbox";
+import { addDays } from "@/lib/dates";
+import { serializeSurpriseFor } from "@/lib/surprise";
+import { sendOutboxJournal, sendOutboxSnack, sendOutboxUnplanned, sendOutboxVerdict } from "@/server/actions/outbox";
 
 const A = "it-obx-a";
 const B = "it-obx-b";
 const OUTSIDER = "it-obx-c";
 const TRIP_ID = "it-obx-trip";
+const OTHER_TRIP_ID = "it-obx-trip-2";
 const DATE = "2026-11-05";
 const REFUSED_ID = "That didn't send. Discard it and add it again.";
 
@@ -87,6 +90,36 @@ function verdictForm(snackId: string, score: number | null) {
   return fd;
 }
 
+const PLACE = { address: "Soi 38, Sukhumvit", lat: "13.7215", lng: "100.5797", placeId: "ChIJsoi38", countryCode: "TH" };
+
+function unplannedForm(o: { id: string; title?: string; date?: string; stopId?: string; place?: Partial<Record<keyof typeof PLACE, string>> }) {
+  const fd = new FormData();
+  fd.set("tripId", TRIP_ID);
+  fd.set("userId", session.userId!);
+  fd.set("id", o.id);
+  fd.set("date", o.date ?? DATE);
+  fd.set("title", o.title ?? "Night market");
+  fd.set("stopId", o.stopId ?? "");
+  for (const [key, value] of Object.entries(o.place ?? {})) fd.set(key, value);
+  return fd;
+}
+
+const refusal = (message: string) => ({ success: false, errors: { _: [message] } });
+
+async function addItem(o: { id?: string; tripId?: string; addedById?: string | null; sortOrder?: number }) {
+  return db.item.create({
+    data: {
+      id: o.id ?? newClientId(),
+      tripId: o.tripId ?? TRIP_ID,
+      title: "Planned",
+      category: "FOOD",
+      date: DATE,
+      addedById: o.addedById ?? null,
+      sortOrder: o.sortOrder ?? 0,
+    },
+  });
+}
+
 async function counts() {
   const [snacks, attachments, verdicts, entries] = await Promise.all([
     db.snack.count({ where: { tripId: TRIP_ID } }),
@@ -103,7 +136,7 @@ async function clean() {
   const keys = [...atts.flatMap((a) => [a.storageKey, a.smallKey]), ...swept.map((r) => r.storageKey)].filter((k): k is string => !!k);
   await Promise.all(keys.map((k) => getStorage().delete(k).catch(() => undefined)));
   await db.deletedBlob.deleteMany({ where: { storageKey: { startsWith: `trips/${TRIP_ID}/` } } });
-  await db.trip.deleteMany({ where: { id: TRIP_ID } });
+  await db.trip.deleteMany({ where: { id: { in: [TRIP_ID, OTHER_TRIP_ID] } } });
 }
 
 describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)", () => {
@@ -452,5 +485,164 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
     expect(await sendOutboxJournal(journalForm({ id, photoId, caption: "  Sunset over the bay  ", hidden: true }))).toEqual({ success: true });
     expect(await db.journalEntry.findUniqueOrThrow({ where: { id } })).toMatchObject({ body: "Sunset over the bay", hiddenFromShares: true });
     expect(await counts()).toEqual(before);
+  });
+
+  describe("an Unplanned Item", () => {
+    const TITLE_MISSING = "Give it a name.";
+    const TITLE_TOO_LONG = "Its name must be 140 characters or fewer.";
+    const BAD_PLACE = "Its place didn’t come through. Discard it and add it again.";
+    const BAD_STOP = "That Stop isn’t part of this Trip.";
+    const NOT_ARRIVED = "That day hasn’t arrived yet.";
+    const NOT_IN_TRIP = "That day isn’t part of this Trip.";
+    const items = () => db.item.count({ where: { tripId: TRIP_ID } });
+
+    it("a first send creates the Item with the phone's id, marked Unplanned and added by the sender", async () => {
+      await addItem({ sortOrder: 7 });
+      const stop = await db.stop.create({
+        data: { tripId: TRIP_ID, name: "Bangkok", timezone: "Asia/Bangkok", arriveDate: "2026-11-01", departDate: "2026-11-10", sortOrder: 0 },
+      });
+      const id = newClientId();
+      expect(await sendOutboxUnplanned(unplannedForm({ id, stopId: stop.id, place: PLACE }))).toEqual({ success: true });
+
+      expect(await db.item.findUniqueOrThrow({ where: { id } })).toMatchObject({
+        tripId: TRIP_ID,
+        title: "Night market",
+        unplanned: true,
+        addedById: A,
+        category: "SIGHTSEEING",
+        date: DATE,
+        stopId: stop.id,
+        startTime: null,
+        sortOrder: 8,
+        address: "Soi 38, Sukhumvit",
+        lat: 13.7215,
+        lng: 100.5797,
+        placeId: "ChIJsoi38",
+        countryCode: "th",
+      });
+    });
+
+    it("a first send with no place and no Stop creates an Item with neither", async () => {
+      const id = newClientId();
+      expect(await sendOutboxUnplanned(unplannedForm({ id, title: "  Street parade  " }))).toEqual({ success: true });
+      expect(await db.item.findUniqueOrThrow({ where: { id } })).toMatchObject({
+        title: "Street parade",
+        stopId: null,
+        sortOrder: 0,
+        address: null,
+        lat: null,
+        lng: null,
+        placeId: null,
+        countryCode: null,
+      });
+    });
+
+    it("the same send again creates nothing, changes nothing and is ok", async () => {
+      const id = newClientId();
+      const fd = () => unplannedForm({ id, place: PLACE });
+      expect(await sendOutboxUnplanned(fd())).toEqual({ success: true });
+      const before = await db.item.findUniqueOrThrow({ where: { id } });
+
+      expect(await sendOutboxUnplanned(fd())).toEqual({ success: true });
+      expect(await items()).toBe(1);
+      expect(await db.item.findUniqueOrThrow({ where: { id } })).toEqual(before);
+    });
+
+    it("a repeat is ok ahead of every other refusal", async () => {
+      const id = newClientId();
+      expect(await sendOutboxUnplanned(unplannedForm({ id }))).toEqual({ success: true });
+      const before = await db.item.findUniqueOrThrow({ where: { id } });
+      await db.trip.update({ where: { id: TRIP_ID }, data: { startDate: "2026-11-06" } });
+
+      expect(await sendOutboxUnplanned(unplannedForm({ id, title: "   ", stopId: "nope", place: { lat: "x" } }))).toEqual({ success: true });
+      expect(await db.item.findUniqueOrThrow({ where: { id } })).toEqual(before);
+    });
+
+    it("refuses an id already used by another Trip's Item, someone else's or one with no author, leaving it alone", async () => {
+      await db.trip.create({
+        data: { id: OTHER_TRIP_ID, name: "IT Outbox 2", homeCurrency: "AUD", createdById: A, members: { create: [{ userId: A, role: "owner" }] } },
+      });
+      const taken = [
+        await addItem({ tripId: OTHER_TRIP_ID, addedById: A }),
+        await addItem({ addedById: B }),
+        await addItem({ addedById: null }),
+      ];
+      for (const item of taken) {
+        expect(await sendOutboxUnplanned(unplannedForm({ id: item.id }))).toEqual(refusal(REFUSED_ID));
+        expect(await db.item.findUniqueOrThrow({ where: { id: item.id } })).toEqual(item);
+      }
+    });
+
+    it("refuses an id not in the cuid() shape", async () => {
+      expect(await sendOutboxUnplanned(unplannedForm({ id: "not-a-cuid" }))).toEqual(refusal(REFUSED_ID));
+      expect(await items()).toBe(0);
+    });
+
+    it("waits, creating nothing, when the sender isn't the signed-in user", async () => {
+      const waiting = { success: false, errors: { _: ["Waiting for its author to sign in."] }, code: "wait-for-author" };
+      const fd = unplannedForm({ id: newClientId() });
+      session.userId = B;
+      expect(await sendOutboxUnplanned(fd)).toEqual(waiting);
+      session.userId = null;
+      expect(await sendOutboxUnplanned(fd)).toEqual(waiting);
+      expect(await items()).toBe(0);
+    });
+
+    it("refuses a title of only spaces, and one over 140 characters", async () => {
+      expect(await sendOutboxUnplanned(unplannedForm({ id: newClientId(), title: "   " }))).toEqual(refusal(TITLE_MISSING));
+      expect(await sendOutboxUnplanned(unplannedForm({ id: newClientId(), title: "x".repeat(141) }))).toEqual(refusal(TITLE_TOO_LONG));
+      expect(await items()).toBe(0);
+    });
+
+    it("refuses a day after the Trip's today", async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      await db.trip.update({ where: { id: TRIP_ID }, data: { endDate: addDays(today, 30) } });
+      expect(await sendOutboxUnplanned(unplannedForm({ id: newClientId(), date: addDays(today, 2) }))).toEqual(refusal(NOT_ARRIVED));
+      expect(await items()).toBe(0);
+    });
+
+    it("refuses a day outside the Trip, and any day on a Trip with no dates", async () => {
+      expect(await sendOutboxUnplanned(unplannedForm({ id: newClientId(), date: "2026-10-31" }))).toEqual(refusal(NOT_IN_TRIP));
+      expect(await sendOutboxUnplanned(unplannedForm({ id: newClientId(), date: "2026-11-11" }))).toEqual(refusal(NOT_IN_TRIP));
+      expect(await sendOutboxUnplanned(unplannedForm({ id: newClientId(), date: "someday" }))).toEqual(refusal(NOT_IN_TRIP));
+      await db.trip.update({ where: { id: TRIP_ID }, data: { startDate: null, endDate: null } });
+      expect(await sendOutboxUnplanned(unplannedForm({ id: newClientId() }))).toEqual(refusal(NOT_IN_TRIP));
+      expect(await items()).toBe(0);
+    });
+
+    it("refuses a Stop that isn't the Trip's, and one that is a Surprise for the sender", async () => {
+      await db.trip.create({
+        data: { id: OTHER_TRIP_ID, name: "IT Outbox 2", homeCurrency: "AUD", createdById: A, members: { create: [{ userId: A, role: "owner" }] } },
+      });
+      const elsewhere = await db.stop.create({ data: { tripId: OTHER_TRIP_ID, name: "Elsewhere", sortOrder: 0 } });
+      const today = new Date().toISOString().slice(0, 10);
+      const surprise = await db.stop.create({
+        data: {
+          tripId: TRIP_ID,
+          name: "Secret beach",
+          sortOrder: 0,
+          surprisePlannerId: B,
+          surpriseForIds: serializeSurpriseFor([A]),
+          arriveDate: addDays(today, -1),
+          departDate: addDays(today, 5),
+          timezone: "UTC",
+        },
+      });
+
+      expect(await sendOutboxUnplanned(unplannedForm({ id: newClientId(), stopId: elsewhere.id }))).toEqual(refusal(BAD_STOP));
+      expect(await sendOutboxUnplanned(unplannedForm({ id: newClientId(), stopId: "c" + "z".repeat(24) }))).toEqual(refusal(BAD_STOP));
+      expect(await sendOutboxUnplanned(unplannedForm({ id: newClientId(), stopId: surprise.id }))).toEqual(refusal(BAD_STOP));
+      expect(await items()).toBe(0);
+
+      session.userId = B;
+      expect(await sendOutboxUnplanned(unplannedForm({ id: newClientId(), stopId: surprise.id }))).toEqual({ success: true });
+    });
+
+    it("refuses a point with no place id, or one that isn't a number", async () => {
+      expect(await sendOutboxUnplanned(unplannedForm({ id: newClientId(), place: { lat: PLACE.lat, lng: PLACE.lng } }))).toEqual(refusal(BAD_PLACE));
+      expect(await sendOutboxUnplanned(unplannedForm({ id: newClientId(), place: { ...PLACE, lat: "north" } }))).toEqual(refusal(BAD_PLACE));
+      expect(await sendOutboxUnplanned(unplannedForm({ id: newClientId(), place: { ...PLACE, lng: "" } }))).toEqual(refusal(BAD_PLACE));
+      expect(await items()).toBe(0);
+    });
   });
 });

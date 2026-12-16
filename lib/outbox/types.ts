@@ -28,14 +28,25 @@ export type OutboxItem =
       verdict: { score: number | null; comment: string } | null;
     })
   | (Base & { kind: "journal"; date: string; caption: string; hiddenFromShares: boolean; photo: OutboxPhoto })
-  | (Base & { kind: "verdict"; snackId: string; score: number | null; comment: string });
+  | (Base & { kind: "verdict"; snackId: string; score: number | null; comment: string })
+  | (Base & {
+      kind: "unplanned";
+      item: {
+        date: string;
+        title: string;
+        stopId: string | null;
+        place: { address: string | null; lat: number; lng: number; placeId: string; countryCode: string | null } | null;
+      };
+    });
+
+export type UnplannedOutboxItem = Extract<OutboxItem, { kind: "unplanned" }>;
 
 export type SendResult = { ok: true } | { ok: false; retry: false; message: string } | { ok: false; stale: true };
 
 export const UNREADABLE_PHOTO = "This phone can’t read the photo any more.";
 
 export function photoUnreadable(item: OutboxItem): boolean {
-  return item.kind !== "verdict" && item.photo !== null && item.photo.file.size === 0;
+  return "photo" in item && item.photo !== null && item.photo.file.size === 0;
 }
 
 // The refusal code for a send whose author isn't the signed-in user: the item waits and retries.

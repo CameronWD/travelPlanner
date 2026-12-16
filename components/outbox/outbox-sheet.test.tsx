@@ -6,6 +6,7 @@ import { UNREADABLE_PHOTO, type OutboxItem, type SendResult } from "@/lib/outbox
 import { OutboxProvider } from "./outbox-provider";
 import { markAppStale, resetStaleAppForTests } from "@/lib/stale-app";
 import { OutboxSheet } from "./outbox-sheet";
+import { formatDayLabel } from "@/lib/dates";
 
 const updateApp = vi.fn();
 vi.mock("@/lib/stale-app", async (importOriginal) => ({
@@ -77,6 +78,22 @@ describe("OutboxSheet", () => {
     expect(missed).toHaveTextContent("Your Verdict: Skipped");
     expect(missed).not.toHaveTextContent("null");
     expect(scored).toHaveTextContent("Your Verdict: 7/10");
+  });
+
+  it("an Unplanned Item shows its title, and Unplanned with its day", async () => {
+    await mount([
+      {
+        ...BASE,
+        kind: "unplanned",
+        id: "u1-item",
+        createdAt: 3,
+        status: "waiting",
+        item: { date: "2026-12-07", title: "Street parade", stopId: null, place: null },
+      },
+    ]);
+    const [row] = within(screen.getByRole("dialog")).getAllByRole("listitem");
+    expect(row).toHaveTextContent("Street parade");
+    expect(row).toHaveTextContent(`Unplanned · ${formatDayLabel("2026-12-07")}`);
   });
 
   it("lists items with Try again and Discard on failed ones", async () => {
