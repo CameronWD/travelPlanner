@@ -1017,10 +1017,13 @@ This branch carries one migration:
   `unplanned` (`BOOLEAN NOT NULL DEFAULT false`) and `addedById` (nullable `TEXT`). Both are
   additive, so the old code runs against the migrated database unchanged.
 
-Order for this branch: production migrates before it builds (`vercel.json` runs
-`prisma migrate deploy && next build`), but a non-production deploy (beta) does not. Run
-`DATABASE_URL=<beta-url> npx prisma migrate deploy` against beta's database before this
-branch is deployed there, or every Item read fails with P2022 (column does not exist).
+Order for this branch: **deploy production, the migration included, before this code
+reaches beta or any preview**, as in §4d. Production migrates before it builds
+(`vercel.json` runs `prisma migrate deploy && next build`); beta and previews do not
+migrate, and they share the production database. New code against the unmigrated schema
+fails every Item read with P2022 (column does not exist), because the Item selects now
+include `unplanned` and `addedById`. Once `main` has deployed, merging `main` into `beta`
+is safe: the columns already exist.
 
 Before this branch is merged, re-date the Release note for On the road in
 `lib/release-notes.ts`, as §4q describes: set its `publishedAt` to the time of the merge,
