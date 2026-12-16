@@ -24,10 +24,14 @@ import type {
 export type { DayEntryEditor };
 
 // CONTEXT.md Skipped: "today" is read as setItemSkipped reads it, so the offer and the server agree.
-function itemToday(stop: DayEntryEditor["stops"][number] | undefined, editor: DayEntryEditor): string {
-  if (stop?.timezone) return todayISOInZone(stop.timezone);
+function editorTripToday(editor: DayEntryEditor): string {
   const stops = editor.stops.map((s, i) => ({ id: s.id, sortOrder: i, arriveDate: s.arriveDate ?? null, departDate: s.departDate ?? null, timezone: s.timezone ?? null }));
   return tripTodayISO(stops, editor.homeTimezone);
+}
+
+function itemToday(stop: DayEntryEditor["stops"][number] | undefined, editor: DayEntryEditor): string {
+  if (stop?.timezone) return todayISOInZone(stop.timezone);
+  return editorTripToday(editor);
 }
 
 export function didntDoFor(item: ItemCardItem, editor: DayEntryEditor): DidntDo | undefined {
@@ -140,6 +144,7 @@ export function DayEntryLink({ target, editor, attachments, className, children 
           costs={costs}
           attachments={attachments}
           didntDo={formFromSheet ? undefined : didntDoFor(target.item, editor)}
+          todayISO={editorTripToday(editor)}
         />
       )}
       {open && target.kind === "transport" && (

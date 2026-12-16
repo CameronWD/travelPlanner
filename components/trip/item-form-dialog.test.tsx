@@ -228,7 +228,7 @@ describe("ItemFormDialog", () => {
   describe("Unplanned checkbox", () => {
     it("on an Item added through the quick add, shows the mark and sends it", async () => {
       const user = userEvent.setup();
-      render(<ItemFormDialog {...baseProps} item={{ ...existingItem, unplanned: true, addedById: "u1" }} />);
+      render(<ItemFormDialog {...baseProps} item={{ ...existingItem, date: "2026-12-16", unplanned: true, addedById: "u1" }} />);
       const box = screen.getByRole("checkbox", { name: "Unplanned" });
       expect(box).toBeChecked();
       await user.click(box);
@@ -242,6 +242,43 @@ describe("ItemFormDialog", () => {
       unmount();
       render(<ItemFormDialog {...baseProps} />);
       expect(screen.queryByRole("checkbox", { name: "Unplanned" })).toBeNull();
+    });
+  });
+
+  describe("Unplanned checkbox against the Trip's today", () => {
+    const added = { ...existingItem, date: "2026-12-16", unplanned: true, addedById: "u1" };
+    const box = () => screen.queryByRole("checkbox", { name: "Unplanned" });
+
+    it("is shown when the Item's day is today", () => {
+      render(<ItemFormDialog {...baseProps} item={added} todayISO="2026-12-16" />);
+      expect(box()).not.toBeNull();
+    });
+
+    it("is not shown when the Item's day is after today", () => {
+      render(<ItemFormDialog {...baseProps} item={added} todayISO="2026-12-15" />);
+      expect(box()).toBeNull();
+    });
+
+    it("is not shown on an Item with no date", () => {
+      render(<ItemFormDialog {...baseProps} item={{ ...added, date: null }} todayISO="2026-12-16" />);
+      expect(box()).toBeNull();
+    });
+
+    it("goes away, and is not sent, when the date is moved past today", async () => {
+      const user = userEvent.setup();
+      render(<ItemFormDialog {...baseProps} item={added} todayISO="2026-12-16" />);
+      expect(box()).toBeChecked();
+      const date = screen.getByLabelText(/^date$/i);
+      await user.clear(date);
+      await user.type(date, "2026-12-20");
+      expect(box()).toBeNull();
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
+      expect(updateItem).toHaveBeenCalledWith("item-99", expect.not.objectContaining({ unplanned: true }));
+    });
+
+    it("without todayISO is shown whenever the Item has a date", () => {
+      render(<ItemFormDialog {...baseProps} item={{ ...added, date: "2099-01-01" }} />);
+      expect(box()).not.toBeNull();
     });
   });
 
