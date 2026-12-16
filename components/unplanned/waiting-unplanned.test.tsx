@@ -114,4 +114,40 @@ describe("WaitingUnplanned", () => {
     expect(screen.getByText("Still waiting")).toBeInTheDocument();
     expect(outbox.pruneSeen).toHaveBeenCalledWith(["a", "x"]);
   });
+
+  it("draws the row as a plan row, not a box, with a semibold title", () => {
+    outbox.items = [unplanned({ id: "a" })];
+    render(<WaitingUnplanned date={DATE} serverItemIds={[]} />);
+    const row = screen.getByText("Cool church thing").closest("li")!;
+    expect(row).toHaveAttribute("data-waiting-unplanned");
+    for (const cls of ["border-2", "bg-card", "rounded-md"]) expect(row).not.toHaveClass(cls);
+    const title = screen.getByText("Cool church thing");
+    expect(title).toHaveClass("text-body", "font-semibold", "break-words");
+    expect(title).not.toHaveClass("font-display");
+  });
+
+  it("holds the badge, Outbox mark and Discard on one line, with Try again and the reason beneath a failure", () => {
+    outbox.items = [unplanned({ id: "a", status: "failed", error: "Nope" })];
+    render(<WaitingUnplanned date={DATE} serverItemIds={[]} />);
+    const line = screen.getByText("Unplanned").parentElement!;
+    expect(within(line).getByText("Couldn't send")).toBeInTheDocument();
+    expect(within(line).getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(within(line).getByRole("button", { name: "Discard" })).toBeInTheDocument();
+    expect(within(line).queryByText("Nope")).toBeNull();
+    expect(screen.getByText("Nope")).toBeInTheDocument();
+  });
+
+  it("labels the list Any time only when asked and something waits", () => {
+    outbox.items = [unplanned({ id: "a" })];
+    const { unmount } = render(<WaitingUnplanned date={DATE} serverItemIds={[]} anyTimeLabel />);
+    expect(screen.getByText("Any time")).toBeInTheDocument();
+    unmount();
+    render(<WaitingUnplanned date={DATE} serverItemIds={[]} />);
+    expect(screen.queryByText("Any time")).toBeNull();
+  });
+
+  it("shows no Any time label when nothing waits", () => {
+    const { container } = render(<WaitingUnplanned date={DATE} serverItemIds={[]} anyTimeLabel />);
+    expect(container).toBeEmptyDOMElement();
+  });
 });

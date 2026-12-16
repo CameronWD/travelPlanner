@@ -22,9 +22,9 @@ const MADELEINE: PickedPlace = { name: "Église de la Madeleine", address: "Pl. 
 const BARE: PickedPlace = { name: "Fountain", lat: 1, lng: 2, placeId: "pF" };
 
 vi.mock("@/components/ui/place-combobox", () => ({
-  PlaceCombobox: (p: { value: string; onValueChange: (t: string) => void; onPick: (x: PickedPlace) => void; rankNear?: unknown; "aria-label"?: string; id?: string }) => (
+  PlaceCombobox: (p: { value: string; onValueChange: (t: string) => void; onPick: (x: PickedPlace) => void; rankNear?: unknown; "aria-label"?: string; id?: string; placeholder?: string }) => (
     <>
-      <input aria-label="What was it?" id={p.id} value={p.value} data-near={JSON.stringify(p.rankNear ?? null)} onChange={(e) => p.onValueChange(e.target.value)} />
+      <input aria-label="What was it?" id={p.id} placeholder={p.placeholder} value={p.value} data-near={JSON.stringify(p.rankNear ?? null)} onChange={(e) => p.onValueChange(e.target.value)} />
       <button
         type="button"
         onClick={() => {
@@ -65,6 +65,11 @@ describe("UnplannedSheet", () => {
     expect(screen.getByRole("dialog", { name: "Something unplanned" })).toBeInTheDocument();
     expect(screen.getByLabelText("What was it?")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+  });
+
+  it("hints that a name is enough", () => {
+    renderSheet();
+    expect(screen.getByPlaceholderText("A place, or just a name")).toBeInTheDocument();
   });
 
   it("cannot save empty or spaces-only text", async () => {
