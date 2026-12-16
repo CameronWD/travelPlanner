@@ -45,6 +45,7 @@ function addProps(day: DayViewData, s: DaySlotShared) {
     homeBaseName: day.trip.homeName,
     homeTimezone: day.trip.homeTimezone,
     snack: { open: day.snacks.open, stopOptions: day.snacks.stopOptions },
+    unplanned: { open: day.snacks.open },
   };
 }
 

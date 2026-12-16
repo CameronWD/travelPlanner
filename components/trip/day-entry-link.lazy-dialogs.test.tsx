@@ -49,7 +49,7 @@ describe("Day and Trip home initial import graph", () => {
           <DayEntryLink editor={editor} attachments={[]} target={{ kind: "item", item: { ...item, id: "i2" } }}>Bridge</DayEntryLink>
           <DayAddMenu
             tripId="t1" slug="trip" date="2026-11-04" stop={null} stopOptions={[]} homeCurrency="AUD" homeBaseName={null}
-            snack={{ open: false, stopOptions: [] }} label="Add to this day" variant="primary" size="md"
+            snack={{ open: false, stopOptions: [] }} unplanned={{ open: false }} label="Add to this day" variant="primary" size="md"
           />
         </>,
       );

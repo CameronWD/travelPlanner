@@ -38,6 +38,7 @@ import { TodayTile } from "@/components/trip/home/desktop/today-tile";
 import { HOME_STACK } from "@/components/trip/home/spacing";
 import { NowNextCard } from "@/components/trip/home/now-next-card";
 import { QuickActions } from "@/components/trip/home/quick-actions";
+import { WaitingUnplanned } from "@/components/unplanned/waiting-unplanned";
 import { NextTransportCard } from "@/components/trip/home/next-transport-card";
 import { ComingUp } from "@/components/trip/home/coming-up";
 import { TonightCompactCard } from "@/components/trip/home/tonight-compact-card";
@@ -224,7 +225,7 @@ export async function PhaseTravelling({
       <Suspense fallback={<HomeSectionSkeleton />}>{awaitable(nextSteps)}</Suspense>
 
       <div data-testid="quick-actions">
-        <QuickActions tripId={tripId} phase="travelling" />
+        <QuickActions tripId={tripId} phase="travelling" unplanned={unplannedQuickAdd(model)} />
       </div>
 
       {/* Day ideas on free-form days; Nearby Wishlist on planned days */}
@@ -245,9 +246,19 @@ export async function PhaseTravelling({
   );
 }
 
+function unplannedQuickAdd({ effectiveDate, today, effectiveStop }: TravellingLeadView) {
+  if (effectiveDate !== today) return undefined;
+  const stop = effectiveStop?.surprise?.youAreSurprised ? null : effectiveStop;
+  return {
+    date: effectiveDate,
+    stopId: stop?.id ?? null,
+    rankNear: stop?.lat != null && stop.lng != null ? { lat: stop.lat, lng: stop.lng } : undefined,
+  };
+}
+
 async function TodaysPlanSection({
   tripId,
-  model: { dayPlan, hasEntries, itemDirections, attachmentsByTarget, editor, today },
+  model: { dayPlan, hasEntries, itemDirections, attachmentsByTarget, editor, today, effectiveDate },
   extras,
 }: {
   tripId: string;
@@ -272,6 +283,11 @@ async function TodaysPlanSection({
             className="py-5"
           />
         )}
+        <WaitingUnplanned
+          date={effectiveDate}
+          serverItemIds={[...(dayPlan?.timedItems ?? []), ...(dayPlan?.untimedItems ?? [])].map((entry) => entry.item.id)}
+          className="mt-2.5"
+        />
       </div>
     </Card>
   );

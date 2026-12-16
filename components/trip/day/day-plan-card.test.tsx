@@ -27,6 +27,14 @@ vi.mock("@/components/trip/day/day-map-dialog", () => ({
     model.points.length > 0 ? <button data-size={size}>Day map</button> : null,
 }));
 
+const { waitingMock } = vi.hoisted(() => ({ waitingMock: vi.fn() }));
+vi.mock("@/components/unplanned/waiting-unplanned", () => ({
+  WaitingUnplanned: (p: { date: string; serverItemIds: string[] }) => {
+    waitingMock(p);
+    return <div data-testid="waiting-unplanned" />;
+  },
+}));
+
 const { DayPlanCard } = await import("./day-plan-card");
 
 const starts = [
@@ -44,6 +52,7 @@ function data(over: Partial<DayViewData> & { enabled?: boolean } = {}) {
     phase: "travelling",
     stop: { id: "s1", name: "Lisbon" },
     hasEntries: true,
+    plan: { timedItems: [{ item: { id: "i1" } }], untimedItems: [{ item: { id: "i2" } }] },
     planCount: 1,
     ideas: { rows: [], all: [], eyebrow: "" },
     feasibility: [],
@@ -240,5 +249,34 @@ describe("DayPlanCard on a day of only Skipped Items", () => {
     render(<DayPlanCard data={data()} size="desktop" />);
     expect(screen.getByTestId("timeline")).toBeInTheDocument();
     expect(screen.queryByTestId("day-ideas")).toBeNull();
+  });
+});
+
+describe("DayPlanCard waiting Unplanned Items", () => {
+  const surprise = (whole: boolean) => ({ plannedByName: "Xanthia", whole, dayStopHidden: whole });
+
+  it("shows them directly under the Timeline, given the day's Item ids", () => {
+    waitingMock.mockClear();
+    render(<DayPlanCard data={data()} size="phone" />);
+    const waiting = screen.getByTestId("waiting-unplanned");
+    expect(screen.getByTestId("timeline").compareDocumentPosition(waiting) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(waitingMock).toHaveBeenCalledWith(expect.objectContaining({ date: "2026-12-08", serverItemIds: ["i1", "i2"] }));
+  });
+
+  it("shows them under Nothing planned on an empty day", () => {
+    render(<DayPlanCard data={data({ hasEntries: false, planCount: 0 })} size="phone" />);
+    expect(screen.getByText("Nothing planned").compareDocumentPosition(screen.getByTestId("waiting-unplanned")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows them once on a day with ideas and no entries", () => {
+    render(<DayPlanCard data={data({ hasEntries: false, planCount: 0, ideas: { rows: [{}], all: [{}], eyebrow: "" } } as never)} size="phone" />);
+    expect(screen.getAllByTestId("waiting-unplanned")).toHaveLength(1);
+  });
+
+  it("shows none on a day that is wholly a Surprise", () => {
+    render(<DayPlanCard data={data({ surprise: surprise(true) })} size="phone" />);
+    expect(screen.queryByTestId("waiting-unplanned")).toBeNull();
+    render(<DayPlanCard data={data({ surprise: surprise(true), hasEntries: false })} size="phone" />);
+    expect(screen.queryByTestId("waiting-unplanned")).toBeNull();
   });
 });

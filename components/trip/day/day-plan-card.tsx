@@ -9,6 +9,7 @@ import { DayMapButton } from "@/components/trip/day/day-map-dialog";
 import { WhatsAroundSheet } from "@/components/trip/whats-around-sheet";
 import { SurpriseShell } from "@/components/plan/surprise-badge";
 import { DayFlagLines } from "@/components/trip/day/day-flags";
+import { WaitingUnplanned } from "@/components/unplanned/waiting-unplanned";
 
 /**
  * The Day plan card (DAY_VIEW §2 "Left", §3.6): "Day plan" h2 with the count;
@@ -31,6 +32,9 @@ export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; s
       The rest of today is a surprise, planned by {surprise.plannedByName}.
     </p>
   ) : null;
+  const waiting = whole ? null : (
+    <WaitingUnplanned date={data.date} serverItemIds={[...data.plan.timedItems, ...data.plan.untimedItems].map((entry) => entry.item.id)} className="w-full text-left" />
+  );
   const whatsAround = !whole && data.whatsAround.enabled && (data.whatsAround.starts.length > 0 || allowNearMe) ? (
     <WhatsAroundSheet
       tripId={data.tripId}
@@ -65,6 +69,7 @@ export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; s
         // the line and the add action centred, sized by their own content.
         <div data-slot="day-plan-empty" className="flex flex-col items-center gap-3.5 py-2 text-center">
           <p className="text-body font-semibold text-muted-foreground">Nothing planned</p>
+          {waiting}
           {restSurprise}
         </div>
       ) : (
@@ -83,6 +88,7 @@ export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; s
                 hops={{ tripId: data.tripId, view: { hops: data.hops, feasibility: data.feasibility, markedFine: data.markedFine } }}
                 itemFlags={data.itemFlags}
               />
+              {waiting}
               {data.freeForm ? null : <NearbyWishlist tripId={data.tripId} date={data.date} items={data.nearby} />}
               {data.freeForm && data.ideas.all.length > 0 ? (
                 <DayIdeasRows
@@ -105,6 +111,7 @@ export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; s
               size={size}
             />
           )}
+          {data.hasEntries ? null : waiting}
           {restSurprise}
         </div>
       )}
