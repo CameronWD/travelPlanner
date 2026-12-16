@@ -113,18 +113,23 @@ whole day is one tap away in the footer instead.
 
 ### R3.1 The phone footer while Travelling
 
+Amended again the same day: five tabs were cramped ("Tomorrow" does not fit a fifth of
+the bar), so Money moves into More as well.
+
 1. On a phone, while the Trip is **Travelling**, the footer is **Today, Tomorrow, Days,
-   Money, More**, in that order.
+   More**, in that order.
 2. **Today** is the Trip home (the **Today view**) under that label: same place, same
    slot, same icon.
 3. **Tomorrow** opens the **Day view** of the day after the Trip's own today. The day
    after that is one swipe on, as the Day view already works.
 4. **Tomorrow** is the lit tab while the Day view shows that day. **Days** is lit on
    every other day of the Day view, and still opens on today.
-5. On the Trip's last day there is no tomorrow in the Trip, so there is no Tomorrow tab
-   and the footer is Today, Days, Money, More.
-6. Plan is a row in the More sheet, directly after the four rows promoted while
-   Travelling (Files, Checklists, Journal, Snacks).
+5. Plan and Money are rows in the More sheet, in that order, directly after the four
+   rows promoted while Travelling (Files, Checklists, Journal, Snacks). More is the lit
+   tab on either page. "Add a cost" stays a quick action on the Today view.
+6. On the Trip's last day there is no tomorrow in the Trip, so there is no Tomorrow tab.
+   Money takes the slot back: the footer is Today, Days, Money, More, and Money is not a
+   row in the More sheet that day.
 7. In every other Phase the footer is unchanged (Home, Plan, Days, Money, More), and so
    is the wide-screen rail in every Phase.
 
