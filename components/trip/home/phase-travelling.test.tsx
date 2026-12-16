@@ -1672,12 +1672,14 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
   });
 
   it("on the wide screen, the Today tile has the Something unplanned button and the waiting rows when the day is open", async () => {
+    vi.mocked(spendMod.buildSpendSoFar).mockReturnValue({ costTotalMinor: 0, paidSoFarMinor: 0, paidCostMinor: 0, varianceMinor: 0, costRemainingMinor: 0, recordedCount: 0, tripElapsedPct: 0 });
     const dom = await toSettledDom(await PhaseTravelling({ tripId: "trip-1", layout: "desktop", cover: null }));
     expect(dom.textContent).toContain("Something unplanned");
     expect(dom.querySelector('[data-testid="waiting-unplanned"]')).not.toBeNull();
   });
 
   it("on the wide screen, a day that is wholly a Surprise to the viewer has no Something unplanned button and no waiting rows", async () => {
+    vi.mocked(spendMod.buildSpendSoFar).mockReturnValue({ costTotalMinor: 0, paidSoFarMinor: 0, paidCostMinor: 0, varianceMinor: 0, costRemainingMinor: 0, recordedCount: 0, tripElapsedPct: 0 });
     const { hiddenVisibility, SURPRISED_VIEW } = await import("@/test/helpers/surprise-visibility");
     const { NO_SURPRISES } = await import("@/lib/surprise-visibility");
     onTestFinished(() => {
