@@ -56,6 +56,7 @@ import {
   useDialogDirty,
 } from "@/components/ui/dialog";
 import { LG_UP, useMediaQuery } from "@/components/ui/use-media-query";
+import { tripTodayISO } from "@/lib/trip-today";
 import { moveStop, toggleStopPin, makeStopRough } from "@/server/actions/stops";
 import { scheduleItem } from "@/server/actions/items";
 import { useUndoableAction } from "@/components/ui/use-undoable-action";
@@ -1819,6 +1820,7 @@ export function ItineraryManager({
           members={members}
           currentUserId={currentUserId}
           reminders={remindersByItemId?.get(itemForm.item.id) ?? []}
+          todayISO={tripTodayISO(stops, homeTimezone)}
           // On top of the edit dialog, which stays open (see the leg's).
           onAddReminder={() => setAddReminderAbout({ itemId: itemForm.item.id })}
         />

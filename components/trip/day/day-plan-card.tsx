@@ -33,7 +33,7 @@ export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; s
     </p>
   ) : null;
   const waiting = whole ? null : (
-    <WaitingUnplanned date={data.date} serverItemIds={[...data.plan.timedItems, ...data.plan.untimedItems].map((entry) => entry.item.id)} className="w-full text-left" />
+    <WaitingUnplanned date={data.date} serverItemIds={[...data.plan.timedItems, ...data.plan.untimedItems].map((entry) => entry.item.id)} anyTimeLabel={data.hasEntries && data.plan.untimedItems.length === 0} large className="w-full text-left" />
   );
   const whatsAround = !whole && data.whatsAround.enabled && (data.whatsAround.starts.length > 0 || allowNearMe) ? (
     <WhatsAroundSheet

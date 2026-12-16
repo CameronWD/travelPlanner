@@ -38,6 +38,7 @@ import type { OpeningHours } from "@/lib/opening-hours";
 import { itemFamilyRecipients, itemFamilyRecipientsForSave, writeItemFamily, type ItemFamilyData } from "@/lib/item-family";
 import { applyTryListInput, withEntryTried, type TryEntryInput } from "@/lib/try-list";
 import { parseTryList, serializeTryList, tryListInputSchema } from "@/lib/validations/try-list";
+import { unplannedAfterMove } from "@/lib/unplanned";
 
 // ---------------------------------------------------------------------------
 // Result types
@@ -474,6 +475,9 @@ export async function updateItem(
   const sharesWithFamily = Object.keys(familyData).length > 0 || patch.tryList !== undefined;
   // Lines written while it sat outside the Surprise (about it, its files, Notes, Costs, Reminders) would still name it.
   const moveStamp = (data.stopId ?? null) !== before.stopId ? await stampForMoveInto("ITEM", item, stopSurprise) : null;
+  const unplanned = before.addedById && data.unplanned !== undefined
+    ? { unplanned: await unplannedAfterMove(db, item.tripId, data.unplanned, data.date ?? null) }
+    : {};
 
   const itemData = {
     stopId: data.stopId ?? null,
@@ -503,7 +507,7 @@ export async function updateItem(
     refundable: data.refundable ?? null,
     ...booking,
     ...((data.date ?? null) !== before.date && { skipped: false }),
-    ...(before.addedById && data.unplanned !== undefined && { unplanned: data.unplanned }),
+    ...unplanned,
   };
 
   // The Item row's update is recorded as soon as it lands; the inline Cost
@@ -1022,6 +1026,7 @@ export async function scheduleItem(
   const owningStopId = resolveOwningStop(fullItem.stopId ?? null, date, planStops);
   const stopSurprise = await requireOutsideSurprise(accessItem.viewerId, { stopId: owningStopId });
   const moveStamp = owningStopId !== (fullItem.stopId ?? null) ? await stampForMoveInto("ITEM", accessItem, stopSurprise) : null;
+  const unplanned = fullItem.unplanned && { unplanned: await unplannedAfterMove(db, accessItem.tripId, true, date) };
 
   const updated = await withSurpriseStamp(moveStamp, (c) => c.item.update({
     where: { id: itemId },
@@ -1033,6 +1038,7 @@ export async function scheduleItem(
       ...(slotTime !== undefined && { slotTime }),
       ...(arriveByMinutes !== undefined && { arriveByMinutes }),
       ...(date !== fullItem.date && { skipped: false }),
+      ...unplanned,
     },
   }));
 
@@ -1147,7 +1153,7 @@ export async function unscheduleItem(itemId: string): Promise<UnscheduleResult> 
     });
     mode = "placement-removed";
   } else {
-    await db.item.update({ where: { id: itemId }, data: { date: null, skipped: false } });
+    await db.item.update({ where: { id: itemId }, data: { date: null, skipped: false, ...(fullItem.unplanned && { unplanned: false }) } });
     mode = "unslotted";
   }
 
@@ -1212,7 +1218,8 @@ export async function rescheduleItem(
   const moveStamp = owningStopId !== (item.stopId ?? null) ? await stampForMoveInto("ITEM", item, stopSurprise) : null;
 
   const before = await db.item.findUnique({ where: { id: itemId } });
-  const after = await withSurpriseStamp(moveStamp, (c) => c.item.update({ where: { id: itemId }, data: { date: targetDateISO, stopId: owningStopId, ...(targetDateISO !== item.date && { skipped: false }) } }));
+  const unplanned = before?.unplanned && { unplanned: await unplannedAfterMove(db, item.tripId, true, targetDateISO) };
+  const after = await withSurpriseStamp(moveStamp, (c) => c.item.update({ where: { id: itemId }, data: { date: targetDateISO, stopId: owningStopId, ...(targetDateISO !== item.date && { skipped: false }), ...unplanned } }));
   await recordUpdate("ITEM", { tripId: item.tripId, entityId: itemId, before, after });
 
   revalidateTrip(item.tripId, "plan");

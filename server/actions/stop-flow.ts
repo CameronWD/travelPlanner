@@ -5,6 +5,7 @@ import { shiftItemDates, shiftAccommodationDates, type PayloadShiftResult } from
 import { reflowArrangement } from "@/lib/reorder";
 import { resolveStopTimezone } from "@/lib/tz-point";
 import { growTripEndTx } from "@/server/actions/trip-window";
+import { staysUnplanned, tripToday } from "@/lib/unplanned";
 
 // ---------------------------------------------------------------------------
 // lockPlanStopsTx / lockPlanTransportsTx — canonical lock acquisition (ADR 0007)
@@ -143,17 +144,24 @@ export async function shiftStopPayloadTx(
   const [items, accommodations] = await Promise.all([
     // `stopId` is selected so a re-file can report the owner it moved the Item
     // OFF (`prevStopId`), which is what makes the re-file Undo-reversible.
-    tx.item.findMany({ where: { stopId: stop.id, date: { not: null } }, select: { id: true, date: true, stopId: true } }),
+    tx.item.findMany({ where: { stopId: stop.id, date: { not: null } }, select: { id: true, date: true, stopId: true, unplanned: true } }),
     tx.accommodation.findMany({ where: { stopId: stop.id }, select: { id: true, checkIn: true, checkOut: true } }),
   ]);
   const itemShifts = shiftItemDates(items, stop.arriveDate, newArrive, newDepart, coveringStops);
   const accShifts = shiftAccommodationDates(accommodations, daysBetween(stop.arriveDate, newArrive));
+  const unplannedIds = new Set(items.filter((i) => i.unplanned).map((i) => i.id));
+  const today = self && itemShifts.some((s) => unplannedIds.has(s.id) && s.date !== null) ? await tripToday(tx, self.tripId) : "";
   for (const s of itemShifts) {
     await tx.item.update({
       where: { id: s.id },
       // `stopId` is written only on a re-file, so a plain date shift keeps the
       // Item on its current Stop's Budget line exactly as before.
-      data: { date: s.date, ...(s.stopId ? { stopId: s.stopId } : {}), ...(s.date !== s.prevDate && { skipped: false }) },
+      data: {
+        date: s.date,
+        ...(s.stopId ? { stopId: s.stopId } : {}),
+        ...(s.date !== s.prevDate && { skipped: false }),
+        ...(unplannedIds.has(s.id) && { unplanned: staysUnplanned(true, s.date, today) }),
+      },
     });
   }
   for (const s of accShifts) {

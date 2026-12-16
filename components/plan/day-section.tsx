@@ -6,6 +6,7 @@ import { Check, ChevronDown, ChevronRight, EyeOff, GripVertical, Paperclip, Penc
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { AnimatePresence } from "motion/react";
 import { cn } from "@/lib/cn";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useDayTitleEditor, DAY_TITLE_MAX_LENGTH } from "@/components/trip/day-title-editor";
 import { useTripHref } from "@/components/trip/use-trip-href";
@@ -280,6 +281,7 @@ function DayRow({ stopId, dateISO, item, costs, homeCurrency, owner, attached, i
               · {owner}
             </span>
           )}
+          {item.unplanned && <Badge variant="muted" className="shrink-0">Unplanned</Badge>}
           <span className="min-w-0 flex-1 basis-0 truncate text-meta text-muted-foreground">
             {[slotLabel(item), item.address ?? item.notes?.split("\n")[0]].filter(Boolean).join(" · ")}
           </span>

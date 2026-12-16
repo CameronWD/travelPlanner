@@ -91,7 +91,7 @@ function UnplannedForm({ tripId, date, stopId, rankNear, onDone }: Omit<Unplanne
           onValueChange={changeText}
           onPick={setPlace}
           rankNear={rankNear}
-          placeholder="A church, a market, a bar"
+          placeholder="A place, or just a name"
           aria-label="What was it?"
         />
       </Field>

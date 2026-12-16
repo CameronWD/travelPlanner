@@ -562,3 +562,23 @@ describe("DaySection: Open day (perf batch 3)", () => {
     expect(begin).toHaveBeenCalledWith(link.getAttribute("href"));
   });
 });
+
+describe("DaySection Unplanned tag", () => {
+  it("tags an Unplanned plan, not a planned one", () => {
+    renderDay({ items: [{ ...ITEMS[0], unplanned: true }, { ...ITEMS[1], unplanned: false }, ITEMS[2]] });
+    const tagged = screen.getByRole("button", { name: "Edit Café Kitsuné" });
+    expect(within(tagged).getByText("Unplanned")).toBeInTheDocument();
+    expect(screen.getAllByText("Unplanned")).toHaveLength(1);
+  });
+
+  it("still tags a Skipped Unplanned plan", () => {
+    renderDay({ items: [{ ...ITEMS[0], unplanned: true, skipped: true }] });
+    expect(screen.getByText("Unplanned")).toBeInTheDocument();
+  });
+
+  it("never tags a Surprise placeholder", () => {
+    const placeholder = { id: "s", bookingStateSet: false, title: "Surprise", category: "OTHER", date: "2026-12-11", startTime: "19:00", unplanned: true, surprise: { plannerId: "cam", plannerName: "Cam", forIds: ["sam"], forNames: ["Sam"], youAreSurprised: true } };
+    renderDay({ items: [placeholder] });
+    expect(screen.queryByText("Unplanned")).toBeNull();
+  });
+});

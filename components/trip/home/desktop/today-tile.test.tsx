@@ -105,3 +105,22 @@ describe("TodayTile: Full day view (perf batch 3)", () => {
     expect(begin).toHaveBeenCalledWith(link.getAttribute("href"));
   });
 });
+
+describe("TodayTile: Something unplanned", () => {
+  it("renders the quick add and the waiting rows", () => {
+    renderTile({ unplanned: <button type="button">Something unplanned</button>, waiting: <p>Waiting row</p> });
+    expect(screen.getByRole("button", { name: "Something unplanned" })).toBeInTheDocument();
+    expect(screen.getByText("Waiting row")).toBeInTheDocument();
+  });
+
+  it("still renders the waiting rows when nothing is planned", () => {
+    renderTile({ plan: null, waiting: <p>Waiting row</p> });
+    expect(screen.getByText("Nothing planned")).toBeInTheDocument();
+    expect(screen.getByText("Waiting row")).toBeInTheDocument();
+  });
+
+  it("renders neither without them", () => {
+    renderTile();
+    expect(screen.queryByRole("button", { name: "Something unplanned" })).toBeNull();
+  });
+});

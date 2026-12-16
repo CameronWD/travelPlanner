@@ -38,6 +38,7 @@ import { TodayTile } from "@/components/trip/home/desktop/today-tile";
 import { HOME_STACK } from "@/components/trip/home/spacing";
 import { NowNextCard } from "@/components/trip/home/now-next-card";
 import { QuickActions } from "@/components/trip/home/quick-actions";
+import { UnplannedButton } from "@/components/unplanned/unplanned-button";
 import { WaitingUnplanned } from "@/components/unplanned/waiting-unplanned";
 import { NextTransportCard } from "@/components/trip/home/next-transport-card";
 import { TonightCompactCard } from "@/components/trip/home/tonight-compact-card";
@@ -273,7 +274,7 @@ async function TodaysPlanSection({
           <WaitingUnplanned
             date={unplannedAdd.date}
             serverItemIds={[...(dayPlan?.timedItems ?? []), ...(dayPlan?.untimedItems ?? [])].map((entry) => entry.item.id)}
-            className="mt-2.5"
+            anyTimeLabel={hasEntries && (dayPlan?.untimedItems.length ?? 0) === 0}
           />
         ) : null}
       </div>
@@ -411,6 +412,16 @@ function TravellingDesktop({
           nextTransport={model.nextTransport}
           tonight={model.tonightAccom ? { name: model.tonightAccom.name, address: model.tonightAccom.address } : null}
           whatsAround={whatsAround}
+          unplanned={model.unplannedAdd ? <UnplannedButton tripId={tripId} {...model.unplannedAdd} /> : undefined}
+          waiting={
+            model.unplannedAdd ? (
+              <WaitingUnplanned
+                date={model.unplannedAdd.date}
+                serverItemIds={[...(model.dayPlan?.timedItems ?? []), ...(model.dayPlan?.untimedItems ?? [])].map((entry) => entry.item.id)}
+                anyTimeLabel={model.hasEntries && (model.dayPlan?.untimedItems.length ?? 0) === 0}
+              />
+            ) : undefined
+          }
         />
       }
       nextSteps={nextSteps}

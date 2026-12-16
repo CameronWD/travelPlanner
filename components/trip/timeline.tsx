@@ -48,7 +48,7 @@ import { placeHopConnectors } from "@/lib/hop-connectors";
 import { HopConnector } from "@/components/trip/hop-connector";
 import { DayFlagLines } from "@/components/trip/day/day-flags";
 import type { DayFlag } from "@/lib/day-view-loader";
-import { Tile, NEUTRAL_TILE, TRANSPORT_TILE_LARGE } from "@/components/trip/timeline-tile";
+import { Tile, NEUTRAL_TILE, TRANSPORT_TILE_LARGE, TimeGutter, dayRowLayout } from "@/components/trip/timeline-tile";
 
 export { Tile, NEUTRAL_TILE, TRANSPORT_TILE_LARGE };
 
@@ -295,23 +295,6 @@ function DirectionsLink({
 // Row sub-components
 // ---------------------------------------------------------------------------
 
-function TimeGutter({ time, large }: { time?: string | null; large?: boolean }) {
-  // Kit Days.jsx: a 44px `--type-label` column in muted ink. Large (Day
-  // view): a 46px 13px/800 column in ink, centred on the 40px tile.
-  return (
-    <span
-      className={cn(
-        "shrink-0 tabular-nums",
-        large
-          ? "w-[46px] text-meta leading-10 font-extrabold text-foreground max-md:w-[38px]"
-          : "w-11 text-caption leading-7 font-bold text-muted-foreground",
-      )}
-    >
-      {time ?? ""}
-    </span>
-  );
-}
-
 /** Kit day-timeline row: time · 28px tile · body. Rows are split by a 2px dotted rule. */
 function DayRow({
   time,
@@ -341,7 +324,7 @@ function DayRow({
         "data-[focused]:rounded-xl data-[focused]:bg-sun/25 data-[focused]:ring-2 data-[focused]:ring-ring",
         // Large (Day view): the time, the 40px tile and the title block share
         // one centre line, as in the handoff's rows.
-        large ? cn("gap-3 py-3 max-md:gap-2", alignTop ? "items-start" : "items-center") : "items-start gap-2.5 border-dotted py-2.5",
+        dayRowLayout(large, alignTop),
       )}
     >
       {large && alignTop ? (

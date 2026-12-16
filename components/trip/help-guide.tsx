@@ -793,7 +793,8 @@ export function HelpGuide({
               top for something new. From the day itself onward it also offers{" "}
               <strong className="font-semibold">Something unplanned</strong>, and
               an Item added that way is tagged{" "}
-              <strong className="font-semibold">Unplanned</strong>.{" "}
+              <strong className="font-semibold">Unplanned</strong>. Move it to a
+              later day and it stops being Unplanned.{" "}
               <strong className="font-semibold">Day map</strong>, a button in the
               Day plan&rsquo;s header, opens the day&rsquo;s places as a route in a
               dialog (full screen on a phone), with buttons to open the day&rsquo;s
@@ -1162,7 +1163,8 @@ export function HelpGuide({
               opens tomorrow&rsquo;s day, with a swipe on to the day after.{" "}
               <strong className="font-semibold">Something unplanned</strong>{" "}
               adds a place you wandered into to today. Its name is enough if
-              that&rsquo;s all you have, and it works even with no signal.
+              that&rsquo;s all you have, and it works even with no signal. On a laptop it&rsquo;s a button on the
+              Home&rsquo;s Today tile.
             </p>
             <p>
               <Go tripId={tripId} segment="journal">
@@ -1539,7 +1541,8 @@ export function HelpGuide({
                 <strong className="font-semibold">More</strong> opens a sheet
                 with everything else. While you&rsquo;re travelling it has
                 Today, Tomorrow and Days instead, and Plan and Money move into{" "}
-                <strong className="font-semibold">More</strong>.
+                <strong className="font-semibold">More</strong>. On the last day
+                there&rsquo;s no Tomorrow, so Money takes its place.
               </li>
             </ul>
             <p>

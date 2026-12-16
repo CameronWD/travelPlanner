@@ -2782,7 +2782,7 @@ describe("shiftStopPayloadTx", () => {
     // The item read must carry stopId — it is the pre-image a re-file's Undo
     // needs, and a re-file leaves no date difference to infer it from.
     expect(itemFindManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({ select: { id: true, date: true, stopId: true } }),
+      expect.objectContaining({ select: expect.objectContaining({ id: true, date: true, stopId: true }) }),
     );
     expect(itemUpdateMock).toHaveBeenCalledWith({
       where: { id: "dinner" },

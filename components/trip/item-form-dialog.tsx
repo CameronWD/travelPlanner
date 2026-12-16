@@ -129,6 +129,8 @@ export interface ItemFormDialogProps {
   preview?: React.ReactNode;
   /** Edit mode: offers Didn't do it (Skipped / Not today / Un-skip) in the footer. */
   didntDo?: DidntDo;
+  /** The Trip's own today; the Unplanned checkbox shows only on this day or earlier. */
+  todayISO?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -398,6 +400,7 @@ export function ItemFormDialog({
   onSubmitOverride,
   preview,
   didntDo,
+  todayISO,
 }: ItemFormDialogProps) {
   return (
     <FormDialog
@@ -429,6 +432,7 @@ export function ItemFormDialog({
         onSubmitOverride={onSubmitOverride}
         preview={preview}
         didntDo={didntDo}
+        todayISO={todayISO}
       />
     </FormDialog>
   );
@@ -519,6 +523,7 @@ interface ItemFormProps {
   onSubmitOverride?: (input: ProposedItemInput) => Promise<ActionResult>;
   preview?: React.ReactNode;
   didntDo?: DidntDo;
+  todayISO?: string;
 }
 
 function ItemForm({
@@ -543,6 +548,7 @@ function ItemForm({
   onSubmitOverride,
   preview,
   didntDo,
+  todayISO,
 }: ItemFormProps) {
   const isEdit = Boolean(item);
   // Booking import (Proposal mode) seeds a new Item only; a saved one always wins.
@@ -598,7 +604,7 @@ function ItemForm({
   const [notes, setNotes] = React.useState(item?.notes ?? proposed?.notes ?? "");
   const [hiddenFromShares, setHiddenFromShares] = React.useState(item?.hiddenFromShares ?? false);
   const [unplanned, setUnplanned] = React.useState(item?.unplanned ?? false);
-  const offersUnplanned = !!item?.addedById;
+  const offersUnplanned = !!item?.addedById && date !== "" && (todayISO === undefined || date <= todayISO);
   // CONTEXT.md "Opening hours" — sent only when changed, like the Surprise:
   // an edit that never loaded them can't wipe the place's hours.
   const [openingHours, setOpeningHours] = React.useState<OpeningHours | null>(item?.openingHours ?? null);

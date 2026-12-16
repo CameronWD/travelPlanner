@@ -24,6 +24,10 @@ export interface TodayTileProps {
   tonight: { name: string; address: string | null } | null;
   /** The "What's around" entry point — absent when the Trip has it off. */
   whatsAround?: ReactNode;
+  /** The "Something unplanned" quick add. */
+  unplanned?: ReactNode;
+  /** Waiting Unplanned rows from the Outbox, under the plan. */
+  waiting?: ReactNode;
 }
 
 const SECTION_HEADING = "text-label text-muted-foreground";
@@ -33,7 +37,7 @@ const SECTION_HEADING = "text-label text-muted-foreground";
  * Transport and tonight's stay in one white card, headed by the day label and
  * today's Day title. Links on to the full day view.
  */
-export function TodayTile({ dayHref, dateISO, dayTitle, holidays = [], plan, nextTransport, tonight, whatsAround }: TodayTileProps) {
+export function TodayTile({ dayHref, dateISO, dayTitle, holidays = [], plan, nextTransport, tonight, whatsAround, unplanned, waiting }: TodayTileProps) {
   const ModeIcon = TRANSPORT_MODE_META[nextTransport?.mode as TransportMode]?.icon ?? Plane;
   const leaves = nextTransport?.depTimeLabel
     ? `Leaves ${nextTransport.depTimeLabel}${nextTransport.depZone ? ` ${nextTransport.depZone}` : ""}`
@@ -48,6 +52,7 @@ export function TodayTile({ dayHref, dateISO, dayTitle, holidays = [], plan, nex
         </div>
         <div className="flex flex-wrap items-center gap-x-3">
           {whatsAround}
+          {unplanned}
           <AppLink
             href={dayHref}
             className="inline-flex min-h-11 items-center gap-1 text-body font-bold underline-offset-2 hover:underline"
@@ -74,6 +79,7 @@ export function TodayTile({ dayHref, dateISO, dayTitle, holidays = [], plan, nex
               Nothing planned
             </p>
           )}
+          {waiting}
         </div>
       </section>
 

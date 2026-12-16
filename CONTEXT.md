@@ -199,7 +199,7 @@ Said of two things that did not happen: a scheduled **Item** that did not happen
 _Avoid_: Cancelled, missed, deleted, done/undone
 
 **Unplanned**:
-Said of a scheduled **Item** a **Traveller** added as something that happened without being planned: a place wandered into, an event gone to on the day. It is an Item like any other and counts as part of its day; often it is only a name, with no time and no place, and sits under **Any time**. The mark is the Traveller's say-so, set by how the Item was added, never worked out from when: something planned late, on its own day, is not Unplanned. It can be added only from its day onward (never ahead of it), it stays Unplanned when a time, place or photo is filled in later, and a Traveller can take the mark off.
+Said of a scheduled **Item** a **Traveller** added as something that happened without being planned: a place wandered into, an event gone to on the day. It is an Item like any other and counts as part of its day; often it is only a name, with no time and no place, and sits under **Any time**. The mark is the Traveller's say-so, set by how the Item was added, never worked out from when: something planned late, on its own day, is not Unplanned. It can be added only from its day onward (never ahead of it), and nothing is Unplanned ahead of its day: moved to a later day, or out of its day altogether, it stops being Unplanned. It stays Unplanned when a time, place or photo is filled in later, and a Traveller can take the mark off, or put it back while the Item's day is today or earlier.
 _Avoid_: Find, stumbled on, spontaneous
 
 **Today view**:

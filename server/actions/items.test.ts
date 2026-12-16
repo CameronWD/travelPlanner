@@ -610,12 +610,13 @@ describe("updateItem", () => {
   });
 
   it("leaves an Unplanned Item unplanned when the edit does not mention it", async () => {
-    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", addedById: "u1", unplanned: true });
+    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", addedById: "u1", unplanned: true, date: "2026-01-01" });
+    tripFindUniqueMock.mockResolvedValueOnce({ homeTimezone: null, stops: [] });
     itemUpdateMock.mockResolvedValue({});
 
     await updateItem("item-1", { ...VALID_INPUT, title: "Church" });
 
-    expect(itemUpdateMock.mock.calls[0][0].data.unplanned).not.toBe(false);
+    expect(itemUpdateMock.mock.calls[0][0].data.unplanned).toBe(true);
   });
 
   it("access-checks via item's tripId", async () => {
@@ -1609,6 +1610,72 @@ describe("rescheduleItem", () => {
         ]),
       }),
     );
+  });
+});
+
+describe("a move ahead of the Trip's today clears Unplanned", () => {
+  const UNPLANNED = { id: "item-1", tripId: "trip-1", addedById: "u1", unplanned: true, date: "2026-12-14", stopId: null, sourceItemId: null, title: "Night market", category: "FOOD" };
+  const todayRead = expect.objectContaining({ where: { id: "trip-1" }, select: expect.objectContaining({ homeTimezone: true }) });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-16T12:00:00Z"));
+    tripFindUniqueMock.mockResolvedValue({ homeCurrency: "AUD", homeTimezone: "UTC", stops: [], startDate: "2026-12-10", endDate: "2026-12-24" });
+    stopFindManyMock.mockResolvedValue([]);
+    itemUpdateMock.mockResolvedValue({});
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const written = () => itemUpdateMock.mock.calls[0][0].data;
+
+  it("rescheduleItem to a day after today clears it; to an earlier day keeps it", async () => {
+    itemFindUniqueMock.mockResolvedValue(UNPLANNED);
+    await rescheduleItem("item-1", "2026-12-17");
+    expect(written().unplanned).toBe(false);
+
+    itemUpdateMock.mockClear();
+    await rescheduleItem("item-1", "2026-12-12");
+    expect(written().unplanned).toBe(true);
+  });
+
+  it("scheduleItem moving it in place to a later day clears it", async () => {
+    itemFindUniqueMock.mockResolvedValue(UNPLANNED);
+    await scheduleItem("item-1", { date: "2026-12-20" });
+    expect(written().unplanned).toBe(false);
+  });
+
+  it("unscheduleItem taking it out of its day clears it", async () => {
+    itemFindUniqueMock.mockResolvedValue(UNPLANNED);
+    const result = await unscheduleItem("item-1");
+    expect(result).toMatchObject({ mode: "unslotted" });
+    expect(written()).toEqual({ date: null, skipped: false, unplanned: false });
+  });
+
+  it("updateItem to a later day clears it even when the input says unplanned", async () => {
+    itemFindUniqueMock.mockResolvedValue(UNPLANNED);
+    await updateItem("item-1", { ...VALID_INPUT, date: "2026-12-17", unplanned: true });
+    expect(written().unplanned).toBe(false);
+  });
+
+  it("updateItem on today or earlier keeps the mark on an Item added through the quick add", async () => {
+    itemFindUniqueMock.mockResolvedValue(UNPLANNED);
+    await updateItem("item-1", { ...VALID_INPUT, date: "2026-12-16", unplanned: true });
+    expect(written().unplanned).toBe(true);
+  });
+
+  it("updateItem taking away its day clears it", async () => {
+    itemFindUniqueMock.mockResolvedValue(UNPLANNED);
+    await updateItem("item-1", { ...VALID_INPUT, date: null, unplanned: true });
+    expect(written().unplanned).toBe(false);
+  });
+
+  it("an Item that is not Unplanned is moved as before, with no read of the Trip's today", async () => {
+    itemFindUniqueMock.mockResolvedValue({ ...UNPLANNED, addedById: null, unplanned: false });
+    await rescheduleItem("item-1", "2026-12-20");
+    await scheduleItem("item-1", { date: "2026-12-21" });
+    await unscheduleItem("item-1");
+    for (const [call] of itemUpdateMock.mock.calls) expect(call.data).not.toHaveProperty("unplanned");
+    expect(tripFindUniqueMock).not.toHaveBeenCalledWith(todayRead);
   });
 });
 
