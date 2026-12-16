@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { scheduleLoneStopTx, shiftStopPayloadTx } from "./stop-flow";
 
 function tx(opts: {
@@ -122,5 +122,29 @@ describe("shiftStopPayloadTx and Skipped (CONTEXT.md Skipped)", () => {
     await shiftStopPayloadTx(t.client, { id: "s1", arriveDate: "2026-11-04" }, "2026-11-05", "2026-11-07");
     expect(t.itemUpdate).toHaveBeenCalledWith({ where: { id: "kept" }, data: { date: "2026-11-07", stopId: "s2" } });
     expect(t.itemUpdate).toHaveBeenCalledWith({ where: { id: "moved" }, data: { date: "2026-11-06", skipped: false } });
+  });
+});
+
+describe("shiftStopPayloadTx and Unplanned", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-06T12:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("a shift past the Trip's today clears the mark; one that stays on or before today keeps it", async () => {
+    const t = tx({
+      trip: { homeTimezone: "UTC", stops: [] } as never,
+      stops: [{ ...rough, arriveDate: "2026-11-04", departDate: "2026-11-10", timezone: "UTC" }],
+      items: [
+        { id: "ahead", date: "2026-11-06", stopId: "s1", unplanned: true },
+        { id: "kept", date: "2026-11-05", stopId: "s1", unplanned: true },
+        { id: "plain", date: "2026-11-04", stopId: "s1", unplanned: false },
+      ] as never,
+    });
+    await shiftStopPayloadTx(t.client, { id: "s1", arriveDate: "2026-11-04" }, "2026-11-05", "2026-11-11");
+    expect(t.itemUpdate).toHaveBeenCalledWith({ where: { id: "ahead" }, data: { date: "2026-11-07", skipped: false, unplanned: false } });
+    expect(t.itemUpdate).toHaveBeenCalledWith({ where: { id: "kept" }, data: { date: "2026-11-06", skipped: false, unplanned: true } });
+    expect(t.itemUpdate).toHaveBeenCalledWith({ where: { id: "plain" }, data: { date: "2026-11-05", skipped: false } });
   });
 });
