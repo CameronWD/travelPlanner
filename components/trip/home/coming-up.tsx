@@ -12,8 +12,8 @@ export function ComingUp({ days, slug }: { days: ComingUpDay[]; slug: string }) 
       <span className="text-label text-muted-foreground">Coming up</span>
       <div className={cn("grid gap-3", days.length > 1 ? "grid-cols-2" : "grid-cols-1")}>
         {days.map((day) => (
-          <Card key={day.date} className="h-full min-w-0 bg-hue-lilac/15 p-3.5">
-            <Link prefetch={false} href={tripPath(slug, `/day/${day.date}`)} className="flex min-w-0 flex-col gap-1">
+          <Card key={day.date} className="h-full min-w-0 bg-hue-lilac/15">
+            <Link prefetch={false} href={tripPath(slug, `/day/${day.date}`)} className="flex h-full min-w-0 flex-col gap-1 p-3.5">
               <span className="block text-label text-muted-foreground">{day.label}</span>
               {day.surprise ? (
                 <span className="block break-words text-body font-bold text-foreground">{`A surprise, planned by ${day.surprise.plannedByName}`}</span>

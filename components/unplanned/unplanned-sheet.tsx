@@ -25,7 +25,7 @@ export interface UnplannedSheetProps {
 export function UnplannedSheet({ open, onOpenChange, ...rest }: UnplannedSheetProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent aria-describedby={undefined} className="sm:max-w-[560px]">
+      <DialogContent aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle className="font-display text-page">Something unplanned</DialogTitle>
         </DialogHeader>

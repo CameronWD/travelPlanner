@@ -70,6 +70,7 @@ export interface ItineraryItem {
   tryList?: TryList | null;
   skipped?: boolean;
   unplanned?: boolean;
+  addedById?: string | null;
 }
 
 export interface ItineraryTransport extends TransportDetails {

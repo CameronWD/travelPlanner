@@ -44,6 +44,7 @@ export interface PlaceholderItem {
   // A placeholder is never Skipped; absent so the masking builders stay as they are.
   skipped?: false;
   unplanned?: false;
+  addedById?: null;
   // Spec 2026-10-17 R2–R4: masked like the title — a Surprise is never "To book", ticketed or hours-bearing to its audience.
   bookingState: "NONE";
   bookingStateSet: false;

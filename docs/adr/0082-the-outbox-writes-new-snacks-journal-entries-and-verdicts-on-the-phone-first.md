@@ -97,3 +97,4 @@ Spec `docs/specs/2026-12-16-on-the-road.md` R2.3. The quick add saves an **Unpla
 4. **A waiting one can only be discarded.** It cannot be opened, edited, timed, Skipped or moved, and it shows only in its day's plan on that phone.
 5. **ADR 0016 still refuses queued edits to plan state.** Only the creation of this one kind of Item is queued; every change to an Item the server has still needs a connection.
 6. **The place is taken as the phone sent it, with no lookup on the server.** It is the place the Traveller picked, or nothing.
+7. **A build from before this amendment cannot send an Unplanned item.** It assumes every item that is not a Verdict has a photo, so on such a build one Unplanned item holds up the items behind it until the app updates. As with the 2026-12-14 amendment, roll forward rather than back.

@@ -42,6 +42,17 @@ describe("WaitingUnplanned", () => {
     outbox.pruneSeen.mockReset();
   });
 
+  it("a sent item not yet in the server data keeps its title and badge but offers neither Discard nor Try again", () => {
+    outbox.items = [unplanned({ id: "s", status: "sent" }), unplanned({ id: "w", item: { date: DATE, title: "Still waiting", stopId: null, place: null } })];
+    render(<WaitingUnplanned date={DATE} serverItemIds={[]} />);
+    const sent = screen.getByText("Cool church thing").closest("li")!;
+    expect(within(sent).getByText("Unplanned")).toBeInTheDocument();
+    expect(within(sent).queryByRole("button", { name: "Discard" })).toBeNull();
+    expect(within(sent).queryByRole("button", { name: "Try again" })).toBeNull();
+    const waiting = screen.getByText("Still waiting").closest("li")!;
+    expect(within(waiting).getByRole("button", { name: "Discard" })).toBeInTheDocument();
+  });
+
   it("renders nothing when no item waits for the day", () => {
     outbox.items = [unplanned({ id: "a", item: { date: "2026-12-06", title: "Elsewhere", stopId: null, place: null } })];
     const { container } = render(<WaitingUnplanned date={DATE} serverItemIds={[]} />);

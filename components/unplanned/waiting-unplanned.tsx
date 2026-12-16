@@ -63,23 +63,25 @@ function WaitingRow({ item }: { item: UnplannedOutboxItem }) {
     <li data-waiting-unplanned className="flex min-w-0 flex-col gap-2 rounded-md border-2 border-border bg-card p-3">
       {dialog}
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <p className="min-w-0 break-words font-display text-title font-extrabold leading-tight tracking-[-0.02em] text-foreground">{item.item.title}</p>
+        <p className="min-w-0 break-words font-display text-title font-extrabold leading-tight text-foreground">{item.item.title}</p>
         <Badge variant="muted" className="shrink-0">Unplanned</Badge>
       </div>
       <OutboxChip item={item} className="self-start" />
       <LastTry item={item} />
       {item.status === "failed" ? <FormError>{item.error ?? undefined}</FormError> : null}
       <FormError>{error ?? undefined}</FormError>
-      <div className="flex flex-wrap items-center gap-2">
-        {item.status === "failed" ? (
-          <Button variant="secondary" size="sm" onClick={handleRetry}>
-            Try again
+      {item.status === "sent" ? null : (
+        <div className="flex flex-wrap items-center gap-2">
+          {item.status === "failed" ? (
+            <Button variant="secondary" size="sm" onClick={handleRetry}>
+              Try again
+            </Button>
+          ) : null}
+          <Button variant="ghost" size="sm" onClick={handleDiscard}>
+            Discard
           </Button>
-        ) : null}
-        <Button variant="ghost" size="sm" onClick={handleDiscard}>
-          Discard
-        </Button>
-      </div>
+        </div>
+      )}
     </li>
   );
 }

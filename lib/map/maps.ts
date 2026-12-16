@@ -90,7 +90,7 @@ function coordsText(p: DirectionsPoint): string | null {
   return p.lat != null && p.lng != null ? `${p.lat},${p.lng}` : null;
 }
 
-/** Google shows the text it is given when it cannot resolve a place ID, so a known place leads with its name. */
+/** Google shows the text it is given when it cannot resolve a place ID, so it leads with the address, then the name, then coordinates (coordinates before the name when there is no place ID). */
 function googleText(p: DirectionsPoint): string | null {
   if (p.placeId) return p.address || p.label || coordsText(p);
   return p.address || coordsText(p) || p.label || null;

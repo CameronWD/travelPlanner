@@ -1604,6 +1604,6 @@ export function detectFlags({
     ...(today
       ? flagStillToBookSoon({ transports, accommodations: planning.accommodations, today, stops, stopNames, home, homeTimezone })
       : []),
-    ];
+  ];
   return dropWhollyPast(flags, { today, tripEnd, stops, transports, homeTimezone });
 }
