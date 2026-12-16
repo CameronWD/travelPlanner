@@ -104,8 +104,12 @@ export function NowNextCard({
   } else {
     eyebrow = "Next";
     headline = nowNext.startsAt ? `${instantToZonedTime(nowNext.startsAt, nowNext.zone)} · ${nowNext.title}` : nowNext.title;
-    const dest = nowNext.place ?? (nowNext.address ? { address: nowNext.address } : null);
-    if (dest) directions = directionsFromHereUrl(dest, localMode).google;
+    if (nowNext.place || nowNext.address) {
+      directions = directionsFromHereUrl(
+        { ...nowNext.place, address: nowNext.address, label: nowNext.title, placeId: nowNext.placeId },
+        localMode,
+      )?.google ?? null;
+    }
   }
 
   return (

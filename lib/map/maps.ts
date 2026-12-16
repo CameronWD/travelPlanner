@@ -86,31 +86,47 @@ export interface DirectionsPoint {
   placeId?: string | null;
 }
 
-/** A point renders as "lat,lng" when coords exist, else its address/label text. Null if neither. */
-function pointToken(p: DirectionsPoint): string | null {
-  if (p.lat != null && p.lng != null) return `${p.lat},${p.lng}`;
-  return p.address || p.label || null;
+function coordsText(p: DirectionsPoint): string | null {
+  return p.lat != null && p.lng != null ? `${p.lat},${p.lng}` : null;
+}
+
+/** Google shows the text it is given when it cannot resolve a place ID, so a known place leads with its name. */
+function googleText(p: DirectionsPoint): string | null {
+  if (p.placeId) return p.address || p.label || coordsText(p);
+  return p.address || coordsText(p) || p.label || null;
+}
+
+function googleWaypointText(p: DirectionsPoint, allHavePlaceIds: boolean): string | null {
+  if (allHavePlaceIds) return googleText(p);
+  return coordsText(p) || p.address || p.label || null;
+}
+
+function appleText(p: DirectionsPoint): string | null {
+  return p.address || coordsText(p) || p.label || null;
 }
 
 /**
  * Google Maps multi-stop directions URL through the points in order
  * (origin = first, destination = last, waypoints = the middle). Returns null
- * if fewer than 2 points resolve to a usable token.
+ * if fewer than 2 points resolve to usable text. A place ID travels with the
+ * point's name or address so Google opens the place, not an anonymous pin; a
+ * waypoint list is only given place IDs when every waypoint has one, because
+ * the two lists must stay aligned.
  */
 export function googleDirectionsUrl(points: DirectionsPoint[]): string | null {
-  const usable = points.map((p) => ({ token: pointToken(p), placeId: p.placeId ?? "" })).filter((p) => p.token != null);
+  const usable = points.filter((p) => googleText(p) != null);
   if (usable.length < 2) return null;
-  const tokens = usable.map((p) => p.token as string);
-  const origin = tokens[0];
-  const destination = tokens[tokens.length - 1];
-  const waypoints = tokens.slice(1, -1);
-  const params = new URLSearchParams({ api: "1", origin, destination });
-  if (usable[0].placeId) params.set("origin_place_id", usable[0].placeId);
-  if (usable[usable.length - 1].placeId) params.set("destination_place_id", usable[usable.length - 1].placeId);
-  if (waypoints.length) {
-    params.set("waypoints", waypoints.join("|"));
-    const ids = usable.slice(1, -1).map((p) => p.placeId);
-    if (ids.every(Boolean)) params.set("waypoint_place_ids", ids.join("|"));
+  const first = usable[0];
+  const last = usable[usable.length - 1];
+  const middle = usable.slice(1, -1);
+  const params = new URLSearchParams({ api: "1", origin: googleText(first)!, destination: googleText(last)! });
+  if (first.placeId) params.set("origin_place_id", first.placeId);
+  if (last.placeId) params.set("destination_place_id", last.placeId);
+  if (middle.length) {
+    const allHavePlaceIds = middle.every((p) => p.placeId);
+    const texts = middle.map((p) => googleWaypointText(p, allHavePlaceIds)!.replaceAll("|", " "));
+    params.set("waypoints", texts.join("|"));
+    if (allHavePlaceIds) params.set("waypoint_place_ids", middle.map((p) => p.placeId).join("|"));
   }
   return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
@@ -121,9 +137,9 @@ export function googleDirectionsUrl(points: DirectionsPoint[]): string | null {
  * Returns null if fewer than 2 points resolve.
  */
 export function appleDirectionsUrl(points: DirectionsPoint[]): string | null {
-  const tokens = points.map(pointToken).filter((t): t is string => t != null);
-  if (tokens.length < 2) return null;
-  const params = new URLSearchParams({ saddr: tokens[0], daddr: tokens[tokens.length - 1] });
+  const texts = points.map(appleText).filter((t): t is string => t != null);
+  if (texts.length < 2) return null;
+  const params = new URLSearchParams({ saddr: texts[0], daddr: texts[texts.length - 1] });
   return `https://maps.apple.com/?${params.toString()}`;
 }
 
@@ -133,14 +149,19 @@ const GOOGLE_TRAVEL_MODE: Record<LocalMode, string> = { DRIVE: "driving", TRANSI
  * Directions to a destination from wherever the Traveller is standing: no
  * origin is sent, so both apps start from the device's current location.
  * An unset Local travel mode is transit, the same default the travel times use.
+ * Null when the destination has no coordinates, address or label.
  */
 export function directionsFromHereUrl(
-  dest: { lat: number; lng: number } | { address: string },
+  dest: DirectionsPoint,
   mode: LocalMode | null,
-): { google: string; apple: string } {
-  const destination = "address" in dest ? dest.address : `${dest.lat},${dest.lng}`;
-  const google = new URLSearchParams({ api: "1", destination, travelmode: GOOGLE_TRAVEL_MODE[mode ?? "TRANSIT"] });
-  const apple = new URLSearchParams({ daddr: destination, dirflg: mode === "DRIVE" ? "d" : mode === "WALK" ? "w" : "r" });
+): { google: string; apple: string } | null {
+  const googleDestination = googleText(dest);
+  const appleDestination = appleText(dest);
+  if (!googleDestination || !appleDestination) return null;
+  const google = new URLSearchParams({ api: "1", destination: googleDestination });
+  if (dest.placeId) google.set("destination_place_id", dest.placeId);
+  google.set("travelmode", GOOGLE_TRAVEL_MODE[mode ?? "TRANSIT"]);
+  const apple = new URLSearchParams({ daddr: appleDestination, dirflg: mode === "DRIVE" ? "d" : mode === "WALK" ? "w" : "r" });
   return {
     google: `https://www.google.com/maps/dir/?${google.toString()}`,
     apple: `https://maps.apple.com/?${apple.toString()}`,
@@ -148,13 +169,16 @@ export function directionsFromHereUrl(
 }
 
 export function directionsBackUrl(
-  accommodation: { lat?: number | null; lng?: number | null; address?: string | null } | null,
+  accommodation: {
+    lat?: number | null;
+    lng?: number | null;
+    address?: string | null;
+    name?: string | null;
+    placeId?: string | null;
+  } | null,
   mode: LocalMode | null,
 ): string | null {
   if (!accommodation) return null;
-  if (accommodation.lat != null && accommodation.lng != null) {
-    return directionsFromHereUrl({ lat: accommodation.lat, lng: accommodation.lng }, mode).google;
-  }
-  if (accommodation.address) return directionsFromHereUrl({ address: accommodation.address }, mode).google;
-  return null;
+  const { name, ...rest } = accommodation;
+  return directionsFromHereUrl({ ...rest, label: name }, mode)?.google ?? null;
 }

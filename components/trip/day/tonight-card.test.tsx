@@ -146,7 +146,7 @@ describe("TonightCard (spec 2026-09-29 D1)", () => {
       expect(screen.getByText("Check-in from 15:00")).toBeInTheDocument();
       expect(screen.getByText("HX-4471")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Copy confirmation number" })).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: /Directions/ })).toHaveAttribute("href", expect.stringContaining("https://www.google.com/maps/dir/?api=1&destination=48.5795%2C7.7498"));
+      expect(screen.getByRole("link", { name: /Directions/ })).toHaveAttribute("href", expect.stringContaining("https://www.google.com/maps/dir/?api=1&destination=6+Rue+des+Couples%2C+Strasbourg"));
       expect(screen.getByRole("link", { name: /booking\.pdf/ })).toBeInTheDocument();
       expect(document.querySelector("[aria-expanded]")).toBeNull();
     });

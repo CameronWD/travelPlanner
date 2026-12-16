@@ -183,7 +183,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
       const row = itemById.get(item.id);
       return [{
         type: "item" as const, id: item.id, title: item.title, date: item.date!, time: item.startTime!,
-        stopId: item.stopId ?? null, place: located(row), address: item.address ?? null,
+        stopId: item.stopId ?? null, place: located(row), address: item.address ?? null, placeId: row?.placeId ?? null,
       }];
     }),
     ...(day.dayPlan?.accommodationEntries ?? []).flatMap(({ kind, accommodation: a }) => {
@@ -192,7 +192,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
       if (!time) return [];
       return [{
         type: "accommodation" as const, id: a.id, title: `${checkIn ? "Check-in" : "Check-out"}: ${a.name}`,
-        date: checkIn ? a.checkIn : a.checkOut, time, stopId: a.stopId, place: located(accomById.get(a.id)), address: a.address ?? null,
+        date: checkIn ? a.checkIn : a.checkOut, time, stopId: a.stopId, place: located(accomById.get(a.id)), address: a.address ?? null, placeId: accomById.get(a.id)?.placeId ?? null,
       }];
     }),
   ];
@@ -200,7 +200,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
   const tomorrows: NowNextTimed[] = [
     ...items.flatMap((i) =>
       i.date === tomorrowISO && i.startTime && !i.skipped
-        ? [{ type: "item" as const, id: i.id, title: i.title, date: i.date, time: i.startTime, stopId: i.stopId ?? null, place: located(i), address: i.address ?? null }]
+        ? [{ type: "item" as const, id: i.id, title: i.title, date: i.date, time: i.startTime, stopId: i.stopId ?? null, place: located(i), address: i.address ?? null, placeId: i.placeId ?? null }]
         : [],
     ),
     ...accommodations.flatMap((a) =>
@@ -209,7 +209,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
         { date: a.checkOut, time: a.checkOutTime, title: `Check-out: ${a.name}` },
       ].flatMap(({ date, time, title }) =>
         date === tomorrowISO && time
-          ? [{ type: "accommodation" as const, id: a.id, title, date, time, stopId: a.stopId, place: located(a), address: a.address ?? null }]
+          ? [{ type: "accommodation" as const, id: a.id, title, date, time, stopId: a.stopId, place: located(a), address: a.address ?? null, placeId: a.placeId ?? null }]
           : [],
       ),
     ),
@@ -390,7 +390,7 @@ export function buildNextTransportCard(i: {
 export function buildTonightCard(i: {
   accommodation: {
     id: string; name: string; address: string | null; checkIn: string; checkOut: string; checkInTime: string | null;
-    confirmation: string | null; lat: number | null; lng: number | null;
+    confirmation: string | null; lat: number | null; lng: number | null; placeId: string | null;
   } | null;
   date: string;
   localMode: LocalMode | null;

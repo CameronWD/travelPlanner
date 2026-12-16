@@ -290,20 +290,102 @@ describe("place IDs", () => {
   });
 });
 
-describe("directionsFromHereUrl", () => {
-  it("sends coordinates as the destination with no origin", () => {
-    const { google } = directionsFromHereUrl({ lat: 48.8566, lng: 2.3522 }, "TRANSIT");
-    expect(google).toBe("https://www.google.com/maps/dir/?api=1&destination=48.8566%2C2.3522&travelmode=transit");
-    expect(google).not.toContain("origin");
+describe("directions text rules", () => {
+  const a = { lat: 1, lng: 2, address: "1 Rue A", label: "Cafe A", placeId: "pA" };
+
+  it("google, place ID known: address else label, with the place ID", () => {
+    const q = new URL(googleDirectionsUrl([a, { lat: 3, lng: 4, address: null, label: "Madeleine", placeId: "pB" }])!).searchParams;
+    expect(q.get("origin")).toBe("1 Rue A");
+    expect(q.get("origin_place_id")).toBe("pA");
+    expect(q.get("destination")).toBe("Madeleine");
+    expect(q.get("destination_place_id")).toBe("pB");
   });
 
-  it("URL-encodes an address destination", () => {
-    const { google } = directionsFromHereUrl({ address: "10 Downing Street, London" }, "DRIVE");
-    expect(google).toBe("https://www.google.com/maps/dir/?api=1&destination=10+Downing+Street%2C+London&travelmode=driving");
+  it("google, place ID known, no address or label: coordinates", () => {
+    const q = new URL(googleDirectionsUrl([a, { lat: 3, lng: 4, placeId: "pB" }])!).searchParams;
+    expect(q.get("destination")).toBe("3,4");
+  });
+
+  it("google, no place ID: address, then coordinates, then label", () => {
+    const q = new URL(googleDirectionsUrl([
+      { lat: 1, lng: 2, address: "1 Rue A", label: "Cafe A" },
+      { lat: 1, lng: 2, label: "Cafe A" },
+    ])!).searchParams;
+    expect(q.get("origin")).toBe("1 Rue A");
+    expect(q.get("destination")).toBe("1,2");
+    expect(new URL(googleDirectionsUrl([{ label: "X" }, { label: "Cafe A" }])!).searchParams.get("destination")).toBe("Cafe A");
+  });
+
+  it("google waypoints, every one has a place ID: names, with waypoint_place_ids in order", () => {
+    const q = new URL(googleDirectionsUrl([
+      { lat: 0, lng: 0 },
+      { lat: 1, lng: 1, address: "1 Rue A", label: "A", placeId: "pA" },
+      { lat: 2, lng: 2, label: "B", placeId: "pB" },
+      { lat: 3, lng: 3, label: "C", placeId: "pC" },
+      { lat: 4, lng: 4 },
+    ])!).searchParams;
+    expect(q.get("waypoints")).toBe("1 Rue A|B|C");
+    expect(q.get("waypoint_place_ids")).toBe("pA|pB|pC");
+  });
+
+  it("google waypoints, one lacks a place ID: coordinates first and no waypoint_place_ids", () => {
+    const q = new URL(googleDirectionsUrl([
+      { lat: 0, lng: 0 },
+      { lat: 1, lng: 1, address: "1 Rue A", label: "A", placeId: "pA" },
+      { address: "2 Rue B", label: "B" },
+      { label: "C" },
+      { lat: 4, lng: 4 },
+    ])!).searchParams;
+    expect(q.get("waypoints")).toBe("1,1|2 Rue B|C");
+    expect(q.has("waypoint_place_ids")).toBe(false);
+  });
+
+  it("a pipe inside a waypoint is replaced by a space so the waypoints still split", () => {
+    const q = new URL(googleDirectionsUrl([
+      { lat: 0, lng: 0 },
+      { address: "A | B & C", placeId: "pA" },
+      { address: "D", placeId: "pD" },
+      { lat: 4, lng: 4 },
+    ])!).searchParams;
+    expect(q.get("waypoints")).toBe("A   B & C|D");
+    expect(q.get("waypoints")!.split("|")).toHaveLength(2);
+  });
+
+  it("apple: address, then coordinates, then label", () => {
+    const q = new URL(appleDirectionsUrl([
+      { lat: 1, lng: 2, address: "1 Rue A", label: "Cafe A" },
+      { lat: 3, lng: 4, label: "Madeleine" },
+    ])!).searchParams;
+    expect(q.get("saddr")).toBe("1 Rue A");
+    expect(q.get("daddr")).toBe("3,4");
+    expect(new URL(appleDirectionsUrl([{ label: "X" }, { label: "Madeleine" }])!).searchParams.get("daddr")).toBe("Madeleine");
+  });
+});
+
+describe("directionsFromHereUrl", () => {
+  it("names the place: address and place ID for Google, address for Apple, no origin", () => {
+    const { google, apple } = directionsFromHereUrl(
+      { lat: 3, lng: 4, address: "2 Rue B", label: "Le Comptoir", placeId: "pB" },
+      "WALK",
+    )!;
+    const g = new URL(google).searchParams;
+    expect(g.get("destination")).toBe("2 Rue B");
+    expect(g.get("destination_place_id")).toBe("pB");
+    expect(g.get("travelmode")).toBe("walking");
+    expect(g.has("origin")).toBe(false);
+    const a = new URL(apple).searchParams;
+    expect(a.get("daddr")).toBe("2 Rue B");
+    expect(a.get("dirflg")).toBe("w");
+  });
+
+  it("sends coordinates when that is all there is", () => {
+    const { google, apple } = directionsFromHereUrl({ lat: 48.8566, lng: 2.3522 }, "TRANSIT")!;
+    expect(google).toBe("https://www.google.com/maps/dir/?api=1&destination=48.8566%2C2.3522&travelmode=transit");
+    expect(apple).toBe("https://maps.apple.com/?daddr=48.8566%2C2.3522&dirflg=r");
   });
 
   it("encodes ampersands and non-ASCII in an address", () => {
-    const { google } = directionsFromHereUrl({ address: "Marienplatz 1, 80331 München & Co" }, null);
+    const { google } = directionsFromHereUrl({ address: "Marienplatz 1, 80331 München & Co" }, null)!;
     expect(google).toBe(
       "https://www.google.com/maps/dir/?api=1&destination=Marienplatz+1%2C+80331+M%C3%BCnchen+%26+Co&travelmode=transit",
     );
@@ -311,33 +393,32 @@ describe("directionsFromHereUrl", () => {
 
   it("maps the Local travel mode to a Google travelmode, unset meaning transit", () => {
     const at = { lat: 1, lng: 2 };
-    expect(directionsFromHereUrl(at, "DRIVE").google).toContain("travelmode=driving");
-    expect(directionsFromHereUrl(at, "TRANSIT").google).toContain("travelmode=transit");
-    expect(directionsFromHereUrl(at, "WALK").google).toContain("travelmode=walking");
-    expect(directionsFromHereUrl(at, "WALK").apple).toContain("dirflg=w");
-    expect(directionsFromHereUrl(at, null).google).toContain("travelmode=transit");
+    expect(directionsFromHereUrl(at, "DRIVE")!.google).toContain("travelmode=driving");
+    expect(directionsFromHereUrl(at, "TRANSIT")!.google).toContain("travelmode=transit");
+    expect(directionsFromHereUrl(at, "WALK")!.google).toContain("travelmode=walking");
+    expect(directionsFromHereUrl(at, null)!.google).toContain("travelmode=transit");
+    expect(directionsFromHereUrl(at, "DRIVE")!.apple).toBe("https://maps.apple.com/?daddr=1%2C2&dirflg=d");
   });
 
-  it("returns an Apple URL with no source address", () => {
-    const { apple } = directionsFromHereUrl({ lat: 1, lng: 2 }, "DRIVE");
-    expect(apple).toBe("https://maps.apple.com/?daddr=1%2C2&dirflg=d");
+  it("is null when the point has no coordinates, address or label", () => {
+    expect(directionsFromHereUrl({}, null)).toBeNull();
   });
 });
 
 describe("directionsBackUrl", () => {
-  it("uses coordinates over the address", () => {
+  it("names the Accommodation with its place ID", () => {
+    const q = new URL(directionsBackUrl({ lat: 1, lng: 2, address: null, name: "Hotel X", placeId: "pH" }, null)!).searchParams;
+    expect(q.get("destination")).toBe("Hotel X");
+    expect(q.get("destination_place_id")).toBe("pH");
+  });
+
+  it("prefers the address when there is no place ID", () => {
     expect(directionsBackUrl({ lat: 41.8977, lng: 12.4731, address: "Corso Vittorio Emanuele II 184, Roma" }, "WALK")).toBe(
-      "https://www.google.com/maps/dir/?api=1&destination=41.8977%2C12.4731&travelmode=walking",
+      "https://www.google.com/maps/dir/?api=1&destination=Corso+Vittorio+Emanuele+II+184%2C+Roma&travelmode=walking",
     );
   });
 
-  it("falls back to the address, unset mode meaning transit", () => {
-    expect(directionsBackUrl({ lat: null, lng: null, address: "Corso Vittorio Emanuele II 184, Roma" }, null)).toBe(
-      "https://www.google.com/maps/dir/?api=1&destination=Corso+Vittorio+Emanuele+II+184%2C+Roma&travelmode=transit",
-    );
-  });
-
-  it("is null with neither coordinates nor address, or without an Accommodation", () => {
+  it("is null with nothing to point at, or without an Accommodation", () => {
     expect(directionsBackUrl({ lat: null, lng: null, address: null }, "WALK")).toBeNull();
     expect(directionsBackUrl(null, "WALK")).toBeNull();
   });

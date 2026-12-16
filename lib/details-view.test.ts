@@ -22,7 +22,7 @@ function cost(over: Partial<CostRow> = {}): CostRow {
 const ctx: DetailsContext = { attachments: [], costs: [] };
 
 const EMPTY: Omit<DetailsView, "title"> = {
-  subtitle: null, times: [], files: [], travelDetails: null, reference: null, referenceLabel: "Reference", address: null, place: null,
+  subtitle: null, times: [], files: [], travelDetails: null, reference: null, referenceLabel: "Reference", address: null, place: null, placeId: null,
   notes: null, link: null, tryList: null, openingHours: null, cost: null,
 };
 
@@ -120,7 +120,7 @@ describe("itemDetails", () => {
       {
         ...bare,
         stopName: "Munich", date: "2026-12-07", startTime: "10:00", endTime: "12:00",
-        slotTime: "10:30", arriveByMinutes: 15, booking: "TK-9", address: "Marienplatz 1", lat: 48.1, lng: 11.5,
+        slotTime: "10:30", arriveByMinutes: 15, booking: "TK-9", address: "Marienplatz 1", lat: 48.1, lng: 11.5, placeId: "pTower",
         notes: "Bring ID", link: "https://example.com/tower",
         tryList: [{ id: "e1", text: "Pretzel", tried: true }],
         openingHours: { week: { mon: [["09:00", "18:00"]] }, seasons: [], closed: [] },
@@ -147,6 +147,7 @@ describe("itemDetails", () => {
       referenceLabel: "Reference",
       address: "Marienplatz 1",
       place: { lat: 48.1, lng: 11.5 },
+      placeId: "pTower",
       notes: "Bring ID",
       link: "https://example.com/tower",
       tryList: [{ id: "e1", text: "Pretzel", tried: true }],

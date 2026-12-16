@@ -31,6 +31,7 @@ export interface DetailsView {
   referenceLabel: "Reference" | "Confirmation";
   address: string | null;
   place: LatLng | null;
+  placeId: string | null;
   notes: string | null;
   link: string | null;
   tryList: TryList | null;
@@ -83,7 +84,7 @@ function hoursText(hours: OpeningHours | null | undefined, date: string | null |
 
 function bare(title: string): DetailsView {
   return {
-    title, subtitle: null, times: [], files: [], travelDetails: null, reference: null, referenceLabel: "Reference", address: null, place: null,
+    title, subtitle: null, times: [], files: [], travelDetails: null, reference: null, referenceLabel: "Reference", address: null, place: null, placeId: null,
     notes: null, link: null, tryList: null, openingHours: null, cost: null,
   };
 }
@@ -131,6 +132,7 @@ export function accommodationDetails(a: AccommodationCardAccommodation, ctx: Det
     referenceLabel: "Confirmation",
     address: text(a.address),
     place: point(a.lat, a.lng),
+    placeId: text(a.placeId),
     notes: text(a.notes),
     cost: costSummary(ctx.costs),
   };
@@ -154,6 +156,7 @@ export function itemDetails(i: ItemCardItem, ctx: DetailsContext): DetailsView {
     reference: text(i.booking),
     address: text(i.address),
     place: point(i.lat, i.lng),
+    placeId: text(i.placeId),
     notes: text(i.notes),
     link: safeWebHref(i.link),
     tryList: i.tryList?.length ? i.tryList : null,

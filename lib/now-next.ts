@@ -9,7 +9,7 @@ import type { LatLng } from "@/lib/geo";
 
 export type NowNext =
   | { kind: "in-transit"; transportId: string; mode: TransportMode; routeLabel: string; arrivesName: string | null; arrivesAt: string; arrivesZone: string }
-  | { kind: "next-thing"; target: { type: "item" | "transport" | "accommodation"; id: string }; title: string; startsAt: string | null; zone: string; place: LatLng | null; address: string | null }
+  | { kind: "next-thing"; target: { type: "item" | "transport" | "accommodation"; id: string }; title: string; startsAt: string | null; zone: string; place: LatLng | null; address: string | null; placeId: string | null }
   | { kind: "next-departure"; transportId: string; mode: TransportMode; routeLabel: string; departsAt: string; departsZone: string; withinDay: boolean }
   | { kind: "nothing"; tomorrow: { transportId: string; mode: TransportMode; routeLabel: string; departsAt: string; departsZone: string } | null };
 
@@ -46,6 +46,7 @@ export interface NowNextTimed {
   stopId: string | null;
   place: LatLng | null;
   address: string | null;
+  placeId: string | null;
 }
 
 export interface NowNextInput {
@@ -110,6 +111,7 @@ export function nowNext(input: NowNextInput, now: Date): NowNext {
       zone: thing.zone,
       place: thing.place,
       address: thing.address,
+      placeId: thing.placeId,
     };
   }
 

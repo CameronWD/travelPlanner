@@ -25,6 +25,7 @@ const full: DetailsView = {
   referenceLabel: "Reference",
   address: "Marienplatz 1",
   place: { lat: 48.1, lng: 11.5 },
+  placeId: "pMarien",
   notes: "Coach 7",
   link: "https://example.com/booking",
   tryList: [
@@ -36,7 +37,7 @@ const full: DetailsView = {
 };
 
 const bare: DetailsView = {
-  title: "Tower", subtitle: null, times: [], files: [], travelDetails: null, reference: null, referenceLabel: "Reference", address: null, place: null,
+  title: "Tower", subtitle: null, times: [], files: [], travelDetails: null, reference: null, referenceLabel: "Reference", address: null, place: null, placeId: null,
   notes: null, link: null, tryList: null, openingHours: null, cost: null,
 };
 
@@ -125,7 +126,10 @@ describe("DetailsSheet", () => {
     expect(within(dialog).getByRole("link", { name: "Marienplatz 1" }).getAttribute("href")).toContain("google.com/maps");
     expect(within(dialog).getByRole("link", { name: "Directions" })).toHaveAttribute(
       "href",
-      directionsFromHereUrl({ lat: 48.1, lng: 11.5 }, "DRIVE").google,
+      directionsFromHereUrl(
+        { lat: 48.1, lng: 11.5, address: "Marienplatz 1", label: "Paris → Munich", placeId: "pMarien" },
+        "DRIVE",
+      )!.google,
     );
     expect(within(dialog).getByRole("link", { name: "https://example.com/booking" })).toHaveAttribute(
       "href",
@@ -140,7 +144,7 @@ describe("DetailsSheet", () => {
     expect(dialog).not.toHaveTextContent("Address");
     expect(within(dialog).getByRole("link", { name: "Directions" })).toHaveAttribute(
       "href",
-      directionsFromHereUrl({ lat: 48.1, lng: 11.5 }, "DRIVE").google,
+      directionsFromHereUrl({ lat: 48.1, lng: 11.5, label: "Tower" }, "DRIVE")!.google,
     );
   });
 

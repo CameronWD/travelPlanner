@@ -39,7 +39,7 @@ const input = (over: Partial<NowNextInput> = {}): NowNextInput => ({
 
 const LOUVRE: NowNextTimed = {
   type: "item", id: "louvre", title: "Louvre", date: "2026-12-16", time: "10:00", stopId: "par",
-  place: { lat: 48.86, lng: 2.34 }, address: "Rue de Rivoli, Paris",
+  place: { lat: 48.86, lng: 2.34 }, address: "Rue de Rivoli, Paris", placeId: "pLouvre",
 };
 
 describe("nowNext", () => {
@@ -64,6 +64,7 @@ describe("nowNext", () => {
       zone: "Europe/Paris",
       place: { lat: 48.86, lng: 2.34 },
       address: "Rue de Rivoli, Paris",
+      placeId: "pLouvre",
     });
   });
 
@@ -74,7 +75,7 @@ describe("nowNext", () => {
   it("a timed Accommodation check-in is a next thing too", () => {
     const checkIn: NowNextTimed = {
       type: "accommodation", id: "acc-lon", title: "Check-in: The Hoxton", date: "2026-12-19", time: "15:00", stopId: "lon",
-      place: null, address: "81 Great Eastern St",
+      place: null, address: "81 Great Eastern St", placeId: null,
     };
     expect(nowNext(input({ todays: [checkIn] }), new Date("2026-12-19T10:00:00Z"))).toMatchObject({
       kind: "next-thing", target: { type: "accommodation", id: "acc-lon" }, startsAt: "2026-12-19T15:00:00.000Z", zone: "Europe/London",
@@ -86,23 +87,23 @@ describe("nowNext", () => {
   });
 
   it("shows a departure that leaves before today's next timed Item, not the Item after it", () => {
-    const lunch: NowNextTimed = { type: "item", id: "lunch", title: "Borough Market", date: "2026-12-19", time: "14:00", stopId: "lon", place: null, address: null };
+    const lunch: NowNextTimed = { type: "item", id: "lunch", title: "Borough Market", date: "2026-12-19", time: "14:00", stopId: "lon", place: null, address: null, placeId: null };
     expect(nowNext(input({ today: "2026-12-19", todays: [lunch] }), new Date("2026-12-19T05:00:00Z"))).toMatchObject({ kind: "next-departure", transportId: "par-lon" });
   });
 
   it("shows a timed Item that starts before the departure", () => {
-    const breakfast: NowNextTimed = { type: "item", id: "cafe", title: "Breakfast", date: "2026-12-19", time: "06:15", stopId: "par", place: null, address: null };
+    const breakfast: NowNextTimed = { type: "item", id: "cafe", title: "Breakfast", date: "2026-12-19", time: "06:15", stopId: "par", place: null, address: null, placeId: null };
     expect(nowNext(input({ today: "2026-12-19", todays: [breakfast] }), new Date("2026-12-19T04:30:00Z"))).toMatchObject({ kind: "next-thing", target: { id: "cafe" } });
   });
 
   it("times a dated Item with no Stop in the zone of the Stop covering that day, not UTC", () => {
-    const walk: NowNextTimed = { type: "item", id: "walk", title: "Walk", date: "2026-12-16", time: "10:00", stopId: null, place: null, address: null };
+    const walk: NowNextTimed = { type: "item", id: "walk", title: "Walk", date: "2026-12-16", time: "10:00", stopId: null, place: null, address: null, placeId: null };
     expect(nowNext(input({ todays: [walk] }), new Date("2026-12-16T09:30:00Z"))).toMatchObject({ kind: "nothing" });
     expect(nowNext(input({ todays: [walk] }), new Date("2026-12-16T08:30:00Z"))).toMatchObject({ kind: "next-thing", target: { id: "walk" }, startsAt: "2026-12-16T09:00:00.000Z", zone: "Europe/Paris" });
   });
 
   it("falls back to UTC for a dated Item with no Stop on a day no Stop covers", () => {
-    const gap: NowNextTimed = { type: "item", id: "gap", title: "Gap", date: "2026-12-14", time: "10:00", stopId: null, place: null, address: null };
+    const gap: NowNextTimed = { type: "item", id: "gap", title: "Gap", date: "2026-12-14", time: "10:00", stopId: null, place: null, address: null, placeId: null };
     expect(nowNext(input({ todays: [gap] }), new Date("2026-12-14T08:00:00Z"))).toMatchObject({ kind: "next-thing", startsAt: "2026-12-14T10:00:00.000Z", zone: "UTC" });
   });
 
@@ -159,7 +160,7 @@ describe("nowNext is about today only", () => {
   const NOW = new Date("2026-12-07T15:33:00Z");
   const train = (depAt: string) => leg({ id: "muc-sxb", mode: "TRAIN", fromStopId: "muc", toStopId: "sxb", depAt: new Date(depAt) });
   const tomorrowAt = (time: string): NowNextTimed => ({
-    type: "item", id: `t-${time}`, title: "Breakfast", date: "2026-12-08", time, stopId: "muc", place: null, address: null,
+    type: "item", id: `t-${time}`, title: "Breakfast", date: "2026-12-08", time, stopId: "muc", place: null, address: null, placeId: null,
   });
   const munich = (over: Partial<NowNextInput>) => input({ today: "2026-12-07", ...over });
 

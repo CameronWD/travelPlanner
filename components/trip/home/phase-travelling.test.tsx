@@ -1583,7 +1583,7 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     expect(card.textContent).toContain("1 Main St");
     expect(card.textContent).toContain("Check-in from 15:00");
     const link = [...card.querySelectorAll("a")].find((a) => a.textContent?.trim() === "Directions");
-    expect(link?.getAttribute("href")).toBe("https://www.google.com/maps/dir/?api=1&destination=48.1%2C11.6&travelmode=transit");
+    expect(link?.getAttribute("href")).toBe("https://www.google.com/maps/dir/?api=1&destination=1+Main+St&travelmode=transit");
   });
 
   it("tonight's card has no confirmation row when there is none", async () => {

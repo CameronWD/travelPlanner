@@ -88,7 +88,10 @@ export function DetailsSheet({
   }
 
   const { own, partner } = splitBookingFiles(view.files);
-  const destination = view.place ?? (view.address ? { address: view.address } : null);
+  const directionsHref =
+    view.place || view.address
+      ? (directionsFromHereUrl({ ...view.place, address: view.address, label: view.title, placeId: view.placeId }, mode)?.google ?? null)
+      : null;
   const mapHref = view.address
     ? mapsUrl({ lat: view.place?.lat, lng: view.place?.lng, address: view.address, label: view.title })
     : null;
@@ -149,16 +152,16 @@ export function DetailsSheet({
           </Row>
         ) : null}
 
-        {view.address && mapHref && destination ? (
+        {view.address && mapHref ? (
           <Row row="address" label="Address">
             <a href={mapHref} target="_blank" rel="noopener noreferrer" className="self-start text-body font-semibold underline underline-offset-2">
               {view.address}
             </a>
-            <DirectionsLink href={directionsFromHereUrl(destination, mode).google} />
+            {directionsHref ? <DirectionsLink href={directionsHref} /> : null}
           </Row>
-        ) : destination ? (
+        ) : directionsHref ? (
           <div data-row="directions">
-            <DirectionsLink href={directionsFromHereUrl(destination, mode).google} />
+            <DirectionsLink href={directionsHref} />
           </div>
         ) : null}
 
