@@ -133,7 +133,7 @@ describe("MobileTabBar", () => {
     expect(days).toHaveAttribute("aria-current", "page");
   });
 
-  it("lists Files, Checklists, Journal and Snacks first while Travelling, then the rest in order, plus Share", async () => {
+  it("lists Files, Checklists, Journal and Snacks first while Travelling, then Plan and the rest in order, plus Share", async () => {
     const user = userEvent.setup();
     render(<MobileTabBar tripId="t1" phase="travelling" />);
     await user.click(screen.getByRole("button", { name: "More" }));
@@ -141,8 +141,32 @@ describe("MobileTabBar", () => {
       .map((el) => el.textContent)
       .filter((t) => t !== "Close");
     expect(rows).toEqual([
-      "Feedback", "Files", "Checklists", "Journal", "Snacks", "Calendar", "Summary", "Reviews", "Wishlist", "Activity", "Settings", "Help", "Share",
+      "Feedback", "Files", "Checklists", "Journal", "Snacks", "Plan", "Calendar", "Summary", "Reviews", "Wishlist", "Activity", "Settings", "Help", "Share",
     ]);
+  });
+
+  it("while Travelling the footer is Home, Days, Money, More, with no Plan tab", () => {
+    render(<MobileTabBar tripId="t1" phase="travelling" />);
+    const nav = screen.getByRole("navigation", { name: "Trip sections" });
+    const tabs = Array.from(nav.querySelectorAll("a, button")).map((el) => el.textContent?.trim());
+    expect(tabs).toEqual(["Home", "Days", "Money", "More"]);
+  });
+
+  it.each(["planning", undefined] as const)("in phase %s the footer is still Home, Plan, Days, Money, More", (phase) => {
+    render(<MobileTabBar tripId="t1" phase={phase} />);
+    const nav = screen.getByRole("navigation", { name: "Trip sections" });
+    const tabs = Array.from(nav.querySelectorAll("a, button")).map((el) => el.textContent?.trim());
+    expect(tabs).toEqual(["Home", "Plan", "Days", "Money", "More"]);
+  });
+
+  it("while Travelling on the Plan route, More is the active tab and the Plan row is current", async () => {
+    mockUsePathname.mockReturnValue("/trips/t1/plan");
+    const user = userEvent.setup();
+    render(<MobileTabBar tripId="t1" phase="travelling" />);
+    const more = screen.getByRole("button", { name: "More trip sections, Plan selected" });
+    expect(more.className).toContain("text-on-accent");
+    await user.click(more);
+    expect(within(screen.getByRole("dialog")).getByRole("link", { name: "Plan" })).toHaveAttribute("aria-current", "page");
   });
 
   it("is a dialog named More with Close in its header row and 48px rows", async () => {
