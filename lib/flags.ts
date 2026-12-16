@@ -10,7 +10,8 @@
 import { countsTowardDay } from "@/lib/itinerary";
 import { tightFlagId, tightFlagItems } from "@/lib/tight-flag-id";
 import { nightsBetween, isDateWithin, addDays, daysBetween, formatLongDate, formatISODate, formatDayLabel, parseISODate } from "@/lib/dates";
-import { uncoveredNights } from "@/lib/accommodation-coverage";
+import { uncoveredNightDates } from "@/lib/accommodation-coverage";
+import { arrivalDayInZone, departureDayInZone, dropWhollyPast } from "@/lib/flags-past";
 import { HARD_END_APPROACHING_NIGHTS } from "@/lib/firm-up"; // threshold lives alongside computeProjectedEnd
 import { instantToZonedDateISO } from "@/lib/tz";
 import { resolveEndpointZones } from "@/lib/time-display";
@@ -338,20 +339,10 @@ export function flagEmptyDays(
   // Transport: departure days (tz-aware) + arrival days
   const stopById = new Map(stops.map((s) => [s.id, s]));
   for (const t of transports) {
-    const depDate = toDate(t.depAt);
-    if (depDate) {
-      const fromStop = t.fromStopId ? stopById.get(t.fromStopId) : undefined;
-      const depTz = (t.depIsHome && homeTimezone) || (!fromStop && t.depTimezone) || tzOf(fromStop);
-      const depDay = instantToZonedDateISO(depDate, depTz);
-      if (depDay >= tripStart && depDay <= tripEnd) activeDays.add(depDay);
-    }
-    const arrDate = toDate(t.arrAt);
-    if (arrDate) {
-      const toStop = t.toStopId ? stopById.get(t.toStopId) : undefined;
-      const arrTz = (t.arrIsHome && homeTimezone) || (!toStop && t.arrTimezone) || tzOf(toStop ?? (t.fromStopId ? stopById.get(t.fromStopId) : undefined));
-      const arrDay = instantToZonedDateISO(arrDate, arrTz);
-      if (arrDay >= tripStart && arrDay <= tripEnd) activeDays.add(arrDay);
-    }
+    const depDay = departureDayInZone(t, stopById, homeTimezone);
+    if (depDay && depDay >= tripStart && depDay <= tripEnd) activeDays.add(depDay);
+    const arrDay = arrivalDayInZone(t, stopById, homeTimezone);
+    if (arrDay && arrDay >= tripStart && arrDay <= tripEnd) activeDays.add(arrDay);
   }
 
   // Walk every day in the trip and collect empty ones
@@ -1028,6 +1019,7 @@ export function flagHardEndDate(
 export function flagAccommodationCoverageGaps(
   stops: FlagStop[],
   accommodations: FlagAccommodation[],
+  today?: string | null,
 ): Flag[] {
   const byStop = new Map<string, FlagAccommodation[]>();
   for (const a of accommodations) {
@@ -1041,7 +1033,7 @@ export function flagAccommodationCoverageGaps(
     if (nights < 1) continue;
     const accoms = byStop.get(stop.id) ?? [];
     if (accoms.length === 0) continue; // zero-accommodation handled elsewhere
-    const uncovered = uncoveredNights(stop, accoms);
+    const uncovered = uncoveredNightDates(stop, accoms).filter((night) => !today || night >= today).length;
     if (uncovered > 0) {
       flags.push({
         id: `accom-gap-${stop.id}`,
@@ -1574,7 +1566,7 @@ export function detectFlags({
     travelStops: travelStops ?? stops,
     hopModes,
   };
-  return [
+  const flags = [
     ...flagStopsWithoutAccommodation(insideVisible, accommodations),
     ...outsideHidden(flagEmptyDays(stops, transports, accommodations, items, tripStart, tripEnd, homeTimezone, today)),
     ...flagTransportDateMismatches(stops, transports),
@@ -1589,7 +1581,7 @@ export function detectFlags({
     ...flagLongDrivingDays(stops, transports, { ...travelOpts, home: homePoint ?? null, homeTimezone }),
     ...flagHardEndDate(projectedEnd, effectiveDeadline),
     ...flagMissingConnections(stops, transports),
-    ...flagAccommodationCoverageGaps(insideVisible, accommodations),
+    ...flagAccommodationCoverageGaps(insideVisible, accommodations, today),
     ...flagMissingHomeConnection(stops, transports, home ?? null, roundTrip ?? true, {
       firstStop: homeFirstStop ?? null,
       lastStop: homeLastStop ?? null,
@@ -1607,5 +1599,6 @@ export function detectFlags({
     ...(today
       ? flagStillToBookSoon({ transports, accommodations: planning.accommodations, today, stops, stopNames, home, homeTimezone })
       : []),
-  ];
+    ];
+  return dropWhollyPast(flags, { today, tripEnd, stops, transports, homeTimezone });
 }

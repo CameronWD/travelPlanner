@@ -304,7 +304,7 @@ async function loadTravellingExtrasUncached(tripId: string, userId: string | nul
   return {
     spend,
     dayMapModel: withDayMapHops(lead.forExtras.day.dayMap, rows, effectiveDate, travel, hopModes),
-    hopsView: buildDayHopsView({ rows, date: effectiveDate, travel, hopModes, markedFine }),
+    hopsView: buildDayHopsView({ rows, date: effectiveDate, travel, hopModes, markedFine, today: lead.today }),
     todaysJournal,
     todaysSnacks,
   };

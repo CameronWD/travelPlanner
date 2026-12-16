@@ -479,7 +479,7 @@ function projectDayView(
     line: shared.line,
   };
 
-  const { hops, feasibility, markedFine } = buildDayHopsView({ rows, date, travel: shared.travel, hopModes: shared.hopModes, markedFine: shared.markedFine });
+  const { hops, feasibility, markedFine } = buildDayHopsView({ rows, date, travel: shared.travel, hopModes: shared.hopModes, markedFine: shared.markedFine, today: shared.today });
 
   const stopTimezone = dayStop?.timezone ?? "UTC";
   const isFirst = date === startDate;

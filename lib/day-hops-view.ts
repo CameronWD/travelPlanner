@@ -44,9 +44,10 @@ export interface DayHopsViewInput {
   travel: TravelLookup;
   hopModes: Map<string, HopModeChoice>;
   markedFine: MarkedFineRow[];
+  today?: string | null;
 }
 
-export function buildDayHopsView({ rows, date, travel, hopModes, markedFine: markedFineRows }: DayHopsViewInput): DayHopsView {
+export function buildDayHopsView({ rows, date, travel, hopModes, markedFine: markedFineRows, today }: DayHopsViewInput): DayHopsView {
   const { trip, items, stops, transports, accommodations } = rows;
   const dayItems = items.filter((it) => it.date === date && countsTowardDay(it));
 
@@ -58,13 +59,14 @@ export function buildDayHopsView({ rows, date, travel, hopModes, markedFine: mar
     ),
     markedFineRows,
   );
-  const feasibility = tight.shown.map((f) => ({
+  const wholePast = !!today && date < today;
+  const feasibility = wholePast ? [] : tight.shown.map((f) => ({
     fine: { flagId: f.id, fingerprint: f.fingerprint, between: f.between },
     severity: f.severity,
     message: flagDisplayMessage(f),
     hop: f.hop,
   }));
-  const markedFine = tight.markedFine.map((f) => ({ flagId: f.id, message: flagDisplayMessage(f), markedByName: f.markedByName, between: f.between }));
+  const markedFine = wholePast ? [] : tight.markedFine.map((f) => ({ flagId: f.id, message: flagDisplayMessage(f), markedByName: f.markedByName, between: f.between }));
 
   const titleById = new Map(items.map((it) => [it.id, it.title]));
   const hopInput = {

@@ -1702,6 +1702,53 @@ describe("flagAccommodationCoverageGaps", () => {
   });
 });
 
+describe("detectFlags — nothing wholly past (spec 2026-12-16 R1)", () => {
+  it("returns nothing once today is after the Trip's end", () => {
+    const base = {
+      travel: new Map() as TravelLookup,
+      stops: [makeStop({ id: "paris", name: "Paris", arriveDate: "2026-12-10", departDate: "2026-12-11", sortOrder: 0 })],
+      transports: [],
+      accommodations: [],
+      items: [],
+      tripStart: "2026-12-10",
+      tripEnd: "2026-12-12",
+      roughStopCount: 2,
+    };
+    expect(detectFlags(base).length).toBeGreaterThan(2);
+    expect(detectFlags({ ...base, today: "2026-12-13" })).toEqual([]);
+  });
+
+  describe("coverage gap on a Stop still being stayed at", () => {
+    const stay = makeStop({ id: "rome", name: "Rome", arriveDate: "2026-12-14", departDate: "2026-12-18", sortOrder: 0 });
+    const input = (accommodations: FlagAccommodation[], today?: string) => ({
+      travel: new Map() as TravelLookup,
+      stops: [stay],
+      transports: [],
+      accommodations,
+      items: [],
+      tripStart: "2026-12-14",
+      tripEnd: "2026-12-18",
+      today,
+    });
+    const gapOf = (flags: ReturnType<typeof detectFlags>) => flags.find((f) => f.id === "accom-gap-rome");
+
+    it("counts only the nights from today on, and is not raised when none are left uncovered", () => {
+      const lateNights = [makeAccom({ id: "a", stopId: "rome", checkIn: "2026-12-16", checkOut: "2026-12-18" })];
+      expect(gapOf(detectFlags(input(lateNights)))).toBeDefined();
+      expect(gapOf(detectFlags(input(lateNights, "2026-12-16")))).toBeUndefined();
+    });
+
+    it("still raises it for the uncovered nights ahead, counting only those", () => {
+      const earlyNights = [makeAccom({ id: "a", stopId: "rome", checkIn: "2026-12-14", checkOut: "2026-12-16" })];
+      const flag = gapOf(detectFlags(input(earlyNights, "2026-12-16")));
+      expect(flag?.message).toContain("2 nights");
+      const middleNight = [makeAccom({ id: "a", stopId: "rome", checkIn: "2026-12-16", checkOut: "2026-12-17" })];
+      expect(gapOf(detectFlags(input(middleNight)))?.message).toContain("3 nights");
+      expect(gapOf(detectFlags(input(middleNight, "2026-12-16")))?.message).toContain("1 night ");
+    });
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Surprise (CONTEXT.md Surprise, ADR 0051): hidden Stops raise nothing about their inside
 // ---------------------------------------------------------------------------

@@ -75,6 +75,19 @@ describe("buildDayHopsView", () => {
     expect(view.markedFine).toEqual([{ flagId: flag.fine.flagId, message: flag.message, markedByName: "Sam", between: flag.fine.between }]);
   });
 
+  it("on a day before today keeps the hops but carries no warning and no marked-fine line", () => {
+    const [flag] = buildDayHopsView(input(three)).feasibility;
+    const fine = [{ flagId: flag.fine.flagId, fingerprint: flag.fine.fingerprint, createdAt: new Date(0), markedByName: "Sam" }];
+    const live = buildDayHopsView(input(three, { markedFine: fine }));
+    expect(live.markedFine).toHaveLength(1);
+    const past = buildDayHopsView(input(three, { markedFine: fine, today: "2026-12-12" }));
+    expect(past.feasibility).toEqual([]);
+    expect(past.markedFine).toEqual([]);
+    expect(past.hops).toEqual(live.hops);
+    expect(buildDayHopsView(input(three, { today: DATE })).feasibility).toHaveLength(1);
+    expect(buildDayHopsView(input(three, { today: null })).feasibility).toHaveLength(1);
+  });
+
   it("returns three empty arrays for a day with no located Items", () => {
     expect(buildDayHopsView(input([item("a", "09:00", "10:00", null), item("b", "10:05", "11:00", null)]))).toEqual({ hops: [], feasibility: [], markedFine: [] });
   });
