@@ -303,3 +303,23 @@ describe("StopSheet, busy", () => {
     expect(screen.getByRole("button", { name: "Actions for Paris" })).toBeEnabled();
   });
 });
+
+describe("StopSheet Unplanned tag", () => {
+  it("tags an Unplanned plan, not a planned one", () => {
+    renderSheet({ dayItems: [{ ...ITEMS[0], unplanned: true }, { ...ITEMS[1], unplanned: false }] });
+    expect(within(screen.getByRole("button", { name: "15:00 Check in" })).getByText("Unplanned")).toBeInTheDocument();
+    expect(within(screen.getByRole("button", { name: "10:00 Louvre" })).queryByText("Unplanned")).toBeNull();
+    expect(screen.getAllByText("Unplanned")).toHaveLength(1);
+  });
+
+  it("still tags a Skipped Unplanned plan", () => {
+    renderSheet({ dayItems: [{ ...ITEMS[1], unplanned: true, skipped: true }] });
+    expect(screen.getByText("Unplanned")).toBeInTheDocument();
+  });
+
+  it("never tags a Surprise placeholder", () => {
+    const placeholder = { id: "s1", bookingStateSet: false, title: "Surprise", category: "OTHER", date: "2026-12-11", startTime: "19:00", unplanned: true, surprise: { plannerId: "cam", plannerName: "Cam", forIds: ["sam"], forNames: ["Sam"], youAreSurprised: true } };
+    renderSheet({ dayItems: [placeholder] });
+    expect(screen.queryByText("Unplanned")).toBeNull();
+  });
+});

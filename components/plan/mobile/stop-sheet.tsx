@@ -3,6 +3,7 @@
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ArrowLeft, Check, ChevronRight, Ellipsis, Paperclip, Plus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { m } from "motion/react";
 import { LayoutMotion } from "@/components/ui/layout-motion";
@@ -309,6 +310,7 @@ export function StopSheet({
                                     · {owner}
                                   </span>
                                 )}
+                                {it.unplanned && <Badge variant="muted" className="shrink-0">Unplanned</Badge>}
                               </span>
                             </button>
                             {attachedItemIds?.has(it.id) && (
