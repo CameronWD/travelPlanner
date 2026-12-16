@@ -27,6 +27,10 @@ export interface ReleaseNote {
 /** Newest first. Add new notes at the top. */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    publishedAt: "2026-12-16T20:43:00Z",
+    text: "On a trip: add something unplanned in one tap, see the next two days from Home, and past days stop warning you.",
+  },
+  {
     publishedAt: "2026-12-15T16:07:00Z",
     text: "Each Share link now says how many times it has been opened, and by how many visitors.",
   },
