@@ -8,6 +8,13 @@ describe("toItemCardItem", () => {
     ).toMatchObject({ bookingState: "TO_BOOK", bookingStateSet: true, bookBy: "2027-05-01" });
   });
 
+  it("hands the edit dialog the Unplanned mark and who added it, so the form can offer the checkbox", () => {
+    expect(
+      toItemCardItem({ id: "i1", title: "Church", category: "SIGHTSEEING", bookingStateSet: false, unplanned: true, addedById: "u1" }),
+    ).toMatchObject({ unplanned: true, addedById: "u1" });
+    expect(toItemCardItem({ id: "i2", title: "Walk", category: "OTHER", bookingStateSet: false })).toMatchObject({ unplanned: false, addedById: null });
+  });
+
   it("carries the stored business status to the idea card", () => {
     expect(toItemCardItem({ id: "i", title: "T", category: "FOOD", bookingStateSet: false, businessStatus: "CLOSED_PERMANENTLY" }).businessStatus).toBe("CLOSED_PERMANENTLY");
     expect(toItemCardItem({ id: "i", title: "T", category: "FOOD", bookingStateSet: false }).businessStatus).toBeNull();

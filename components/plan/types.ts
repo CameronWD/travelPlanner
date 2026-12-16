@@ -72,6 +72,8 @@ export interface ThingToDo {
   photoUrl?: string | null;
   /** CONTEXT.md "Surprise" — the live Surprise this Item is (planner's badge or a placeholder's shell); null/absent = none. */
   surprise?: SurpriseView | null;
+  unplanned?: boolean;
+  addedById?: string | null;
 }
 
 /** The edit dialog's item shape from a day row or an idea (moved from components/trip/stop-day-list.tsx). */
@@ -102,5 +104,7 @@ export function toItemCardItem(it: StopDayItem | ThingToDo): ItemCardItem {
     hiddenFromShares: it.hiddenFromShares ?? false,
     photoUrl: it.photoUrl ?? null,
     surprise: it.surprise ?? null,
+    unplanned: it.unplanned ?? false,
+    addedById: it.addedById ?? null,
   };
 }

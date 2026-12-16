@@ -150,6 +150,7 @@ const PLAN_ITEM_SELECT = {
   sourceItemId: true,
   skipped: true,
   unplanned: true,
+  addedById: true,
 } as const;
 
 /** The one Cost selection (union of the private copies it replaces: the Budget/Plan/Home copies carry `dueDate`). */
