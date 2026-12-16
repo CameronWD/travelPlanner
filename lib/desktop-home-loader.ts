@@ -231,6 +231,7 @@ async function load(
         businessStatus: true,
         statusCheckedAt: true,
         skipped: true,
+        unplanned: true,
         nothingToAttach: true,
         photoAttachmentId: true,
       },

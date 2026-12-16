@@ -118,7 +118,7 @@ export async function readDayRows<X>(
     id: true, title: true, category: true, date: true, startTime: true, endTime: true, sortOrder: true, stopId: true,
     lat: true, lng: true, placeId: true, endLat: true, endLng: true, endPlaceId: true, address: true, hiddenFromShares: true, photoAttachmentId: true,
     slotTime: true, arriveByMinutes: true, refundable: true,
-    bookingState: true, bookingStateSet: true, nothingToAttach: true, bookBy: true, skipped: true,
+    bookingState: true, bookingStateSet: true, nothingToAttach: true, bookBy: true, skipped: true, unplanned: true, addedById: true,
   } as const;
   const datedItems = db.item.findMany({
     where: { tripId, date: { not: null }, ...v.where.item },
@@ -191,7 +191,7 @@ export async function readDayRows<X>(
       booking: p.booking, notes: p.notes, hiddenFromShares: p.hiddenFromShares, photoAttachmentId: p.photoAttachmentId,
       slotTime: p.slotTime, arriveByMinutes: p.arriveByMinutes, refundable: p.refundable, openingHours: p.openingHours, tryList: p.tryList,
       bookingState: p.bookingState, bookingStateSet: p.bookingStateSet, nothingToAttach: p.nothingToAttach, bookBy: p.bookBy,
-      surprise: p.surprise, skipped: false,
+      surprise: p.surprise, skipped: false, unplanned: false,
     })),
   ];
 

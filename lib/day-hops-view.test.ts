@@ -58,6 +58,12 @@ describe("buildDayHopsView", () => {
     expect(JSON.stringify(mid)).not.toContain("Item b");
   });
 
+  it("keeps the hop into an Unplanned Item but raises no feasibility warning for it", () => {
+    const view = buildDayHopsView(input([three[0], { ...three[1], unplanned: true }, three[2]] as never));
+    expect(view.hops.filter((h) => !h.start).map((h) => [h.fromItemId, h.toItemId])).toEqual([["a", "b"], ["b", "c"]]);
+    expect(view.feasibility).toEqual([]);
+  });
+
   it("lists a tight pair in feasibility with its between", () => {
     const { feasibility, markedFine } = buildDayHopsView(input(three));
     expect(markedFine).toEqual([]);

@@ -56,6 +56,10 @@ export interface ItemCardItem {
   surprise?: SurpriseView | null;
   /** CONTEXT.md "Skipped"; absent on rows that don't read it. */
   skipped?: boolean;
+  /** CONTEXT.md "Unplanned"; absent on rows that don't read it. */
+  unplanned?: boolean;
+  /** Who added it through the quick add; set only on those Items, and the edit form's Unplanned checkbox shows only then. */
+  addedById?: string | null;
 }
 
 export interface TransportCardTransport extends TransportDetails {

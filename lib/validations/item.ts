@@ -91,6 +91,8 @@ export const itemSchema = z
     countryCode: z.string().trim().regex(/^[a-zA-Z]{2}$/, "Country code must be two letters").transform((c) => c.toLowerCase()).optional(),
     /** CONTEXT.md "Share link" — never leaves via a share link (ADR 0051 floor); still fully visible to every Traveller. Omitted = false. */
     hiddenFromShares: z.boolean().optional(),
+    /** CONTEXT.md "Unplanned" — written on update only for an Item added through the quick add; never on create. */
+    unplanned: z.boolean().optional(),
     /**
      * CONTEXT.md "Surprise" — who the Item is a surprise for, from the form's "Surprise for…".
      * Omitted = leave the Surprise alone; non-empty = set it; empty on a live Surprise = reveal it.

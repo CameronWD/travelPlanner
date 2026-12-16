@@ -8,6 +8,7 @@ import {
   flagLateForSlot,
   flagOutsideOpeningHours,
   flagStillToBookSoon,
+  PACKED_DAY_THRESHOLD,
   STILL_TO_BOOK_WITHIN_DAYS,
   type FlagAccommodation,
   type FlagItem,
@@ -351,5 +352,53 @@ describe("detectFlags: a Skipped Item raises no Flag (CONTEXT.md Skipped)", () =
     const only = item({ id: "a", date: "2026-12-07" });
     expect(run([only]).includes("empty-day-2026-12-07")).toBe(false);
     expect(run([{ ...only, skipped: true }]).includes("empty-day-2026-12-07")).toBe(true);
+  });
+});
+
+describe("detectFlags: an Unplanned Item raises no Flag and is left out of its day's Flags (CONTEXT.md Unplanned)", () => {
+  const nbg = stop({ id: "nbg", arriveDate: "2026-12-06", departDate: "2026-12-10" });
+  const run = (items: FlagItem[]) =>
+    detectFlags({ stops: [nbg], transports: [], accommodations: [], items, tripStart: "2026-12-06", tripEnd: "2026-12-10", today: "2026-12-01", travel: new Map() })
+      .map((f) => f.id);
+  const closedDay = hours({ week: { ...everyDay([["09:00", "18:00"]]), tue: [] } });
+  const at = (id: string, lng: number, startTime: string, endTime: string, o: Partial<FlagItem> = {}) =>
+    item({ id, lat: 48.5795, lng, startTime, endTime, ...o });
+  const unplanned = (o: FlagItem): FlagItem => ({ ...o, unplanned: true });
+
+  it("a closed place raises no closed Flag", () => {
+    const a = item({ id: "a", openingHours: closedDay });
+    expect(run([a]).some((id) => id.startsWith("item-closed-"))).toBe(true);
+    expect(run([unplanned(a)]).some((id) => id.startsWith("item-closed-"))).toBe(false);
+  });
+
+  it("a packed day is not packed once enough of its Items are Unplanned", () => {
+    const packed = Array.from({ length: PACKED_DAY_THRESHOLD + 1 }, (_, n) =>
+      item({ id: `p${n}`, startTime: `${String(8 + n).padStart(2, "0")}:00`, endTime: `${String(8 + n).padStart(2, "0")}:30` }));
+    expect(run(packed).includes("packed-day-2026-12-08")).toBe(true);
+    expect(run(packed.map((p, n) => (n === 0 ? unplanned(p) : p))).includes("packed-day-2026-12-08")).toBe(false);
+  });
+
+  it("two overlapping Items raise no overlap when one is Unplanned", () => {
+    const a = item({ id: "a", startTime: "10:00", endTime: "12:00" });
+    const b = item({ id: "b", startTime: "11:00", endTime: "13:00" });
+    expect(run([a, b]).some((id) => id.includes("overlap"))).toBe(true);
+    expect(run([a, unplanned(b)]).some((id) => id.includes("overlap"))).toBe(false);
+  });
+
+  it("a tight hop raises no Flag when either end is Unplanned, and the pairs either side are unchanged", () => {
+    const a = at("a", 7.75, "09:00", "10:00");
+    const u = at("u", 7.9, "10:05", "10:30");
+    const c = at("c", 7.75, "10:35", "11:00");
+    const d = at("d", 8.1, "11:05", "12:00");
+    const tight = (items: FlagItem[]) => run(items).filter((id) => id.startsWith("tight-"));
+    expect(tight([a, at("u", 7.9, "10:05", "10:30"), c]).length).toBe(2);
+    expect(tight([a, unplanned(u), c])).toEqual([]);
+    expect(tight([a, unplanned(u), c, d])).toEqual(tight([c, d]));
+    expect(tight([c, d]).length).toBe(1);
+  });
+
+  it("a day whose only Item is Unplanned is not empty", () => {
+    const only = item({ id: "a", date: "2026-12-07" });
+    expect(run([unplanned(only)]).includes("empty-day-2026-12-07")).toBe(false);
   });
 });

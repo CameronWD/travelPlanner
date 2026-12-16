@@ -267,6 +267,7 @@ const FLAG_ACCOMMODATION_SELECT = {
 const FLAG_ITEM_SELECT = {
   id: true,
   skipped: true,
+  unplanned: true,
   stopId: true,
   category: true,
   date: true,

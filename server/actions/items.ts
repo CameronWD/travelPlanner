@@ -389,7 +389,7 @@ export async function updateItem(
       {
         title: before.title, category: before.category as ItemInput["category"], stopId: before.stopId, date: before.date,
         startTime: before.startTime, endTime: before.endTime, address: before.address, endAddress: before.endAddress, link: before.link,
-        booking: before.booking, notes: before.notes, hiddenFromShares: before.hiddenFromShares,
+        booking: before.booking, notes: before.notes, hiddenFromShares: before.hiddenFromShares, unplanned: before.unplanned,
         slotTime: before.slotTime, arriveByMinutes: before.arriveByMinutes, refundable: before.refundable,
         openingHours: parseOpeningHours(before.openingHours),
       },
@@ -503,6 +503,7 @@ export async function updateItem(
     refundable: data.refundable ?? null,
     ...booking,
     ...((data.date ?? null) !== before.date && { skipped: false }),
+    ...(before.addedById && data.unplanned !== undefined && { unplanned: data.unplanned }),
   };
 
   // The Item row's update is recorded as soon as it lands; the inline Cost

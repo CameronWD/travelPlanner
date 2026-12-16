@@ -180,6 +180,8 @@ export interface FlagItem {
   statusCheckedAt?: Date | string | null;
   /** CONTEXT.md "Skipped": a Skipped Item raises no Flag. */
   skipped?: boolean | null;
+  /** CONTEXT.md "Unplanned": an Unplanned Item raises no Flag and is left out of every Flag about its day (it still counts for an empty day). */
+  unplanned?: boolean | null;
 }
 
 export interface DetectFlagsInput {
@@ -907,6 +909,8 @@ export function flagTightConnections(
       const prev = sorted[i - 1];
       const next = sorted[i];
 
+      if (prev.unplanned || next.unplanned) continue;
+
       // Skip pairs that are at different stops connected by a transport leg —
       // changing location mid-day is the transport's job, not a walk-feasibility problem.
       if (
@@ -1544,13 +1548,14 @@ export function detectFlags({
   readyLegs,
 }: DetectFlagsInput): Flag[] {
   const items = allItems.filter(countsTowardDay);
+  const planned = items.filter((i) => !i.unplanned);
   const hidden = new Set(hiddenStopIds ?? []);
   const hiddenStops = stops.filter((s) => hidden.has(s.id));
   const insideVisible = stops.filter((s) => !hidden.has(s.id));
   const onHiddenDay = (f: Flag) =>
     f.date !== undefined && hiddenStops.some((s) => s.arriveDate <= f.date! && f.date! <= s.departDate);
   const outsideHidden = (flags: Flag[]) => (hiddenStops.length === 0 ? flags : flags.filter((f) => !onHiddenDay(f)));
-  const planning = planningSubjects(items, accommodations, hidden, hiddenItemIds);
+  const planning = planningSubjects(planned, accommodations, hidden, hiddenItemIds);
   // Same last-Stop derivation flagMissingHomeConnection uses: the caller-supplied
   // override (all stops, dated + rough) when given, else the last of the
   // supplied `stops` by sortOrder.
@@ -1572,10 +1577,10 @@ export function detectFlags({
     ...flagTransportDateMismatches(stops, transports),
     ...flagVeryShortStays(stops),
     ...flagRouteBacktracking(stops),
-    ...outsideHidden(flagItemTimeOverlaps(items)),
-    ...outsideHidden(flagPackedDays(items)),
+    ...outsideHidden(flagItemTimeOverlaps(planned)),
+    ...outsideHidden(flagPackedDays(planned)),
     ...flagRoughStops(roughStopCount ?? 0),
-    ...outsideHidden(flagSpreadDays(items)),
+    ...outsideHidden(flagSpreadDays(planned)),
     ...outsideHidden(flagTightConnections(items, transports, travelOpts)),
     ...outsideHidden(flagDrivesShorterThanTimes(stops, transports, { ...travelOpts, home, homePoint: homePoint ?? null, homeTimezone, stopNames })),
     ...flagLongDrivingDays(stops, transports, { ...travelOpts, home: homePoint ?? null, homeTimezone }),
