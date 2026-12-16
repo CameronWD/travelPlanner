@@ -752,4 +752,18 @@ describe("HelpGuide — Playground kit shape", () => {
     );
     expect(legend?.closest("[class*='shadow-hard-2']")).toBeTruthy();
   });
+
+  it("explains the last day's footer, Unplanned on a move, and the laptop quick add", () => {
+    const { container } = render(<HelpGuide tripId="t1" />);
+    const text = (container.textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toContain(
+      "On the last day there’s no Tomorrow, so Money takes its place.",
+    );
+    expect(text).toContain(
+      "Move it to a later day and it stops being Unplanned.",
+    );
+    expect(text).toContain(
+      "it works even with no signal. On a laptop it’s a button on the Home’s Today tile.",
+    );
+  });
 });
