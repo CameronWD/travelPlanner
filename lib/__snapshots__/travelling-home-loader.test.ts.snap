@@ -159,6 +159,7 @@ exports[`the travelling Home loader > loadTravellingHome keeps its whole model 1
           "surprise": null,
           "title": "Item i-photo",
           "tryList": null,
+          "unplanned": undefined,
         },
         "kind": "item",
       },
