@@ -644,5 +644,38 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Outbox sends (real Postgres)",
       expect(await sendOutboxUnplanned(unplannedForm({ id: newClientId(), place: { ...PLACE, lng: "" } }))).toEqual(refusal(BAD_PLACE));
       expect(await items()).toBe(0);
     });
+
+    it("refuses a place the Item form would refuse: a point off the globe, a blank number, a blank or overlong place id", async () => {
+      for (const bad of [
+        { lat: "999" },
+        { lng: "-5000" },
+        { lat: " " },
+        { placeId: "   " },
+        { placeId: "p".repeat(301) },
+        { countryCode: "THA" },
+      ]) {
+        expect(await sendOutboxUnplanned(unplannedForm({ id: newClientId(), place: { ...PLACE, ...bad } }))).toEqual(refusal(BAD_PLACE));
+      }
+      expect(await items()).toBe(0);
+    });
+
+    it("trims the place it keeps", async () => {
+      const id = newClientId();
+      const place = { address: "  Soi 38  ", lat: " 13.7215 ", lng: " 100.5797 ", placeId: " ChIJsoi38 ", countryCode: " TH " };
+      expect(await sendOutboxUnplanned(unplannedForm({ id, place }))).toEqual({ success: true });
+      expect(await db.item.findUniqueOrThrow({ where: { id } })).toMatchObject({
+        address: "Soi 38",
+        lat: 13.7215,
+        lng: 100.5797,
+        placeId: "ChIJsoi38",
+        countryCode: "th",
+      });
+    });
+
+    it("refuses a day that is not on the calendar, even between the Trip's dates", async () => {
+      await db.trip.update({ where: { id: TRIP_ID }, data: { startDate: "2026-11-20", endDate: "2026-12-05" } });
+      expect(await sendOutboxUnplanned(unplannedForm({ id: newClientId(), date: "2026-11-99" }))).toEqual(refusal(NOT_IN_TRIP));
+      expect(await items()).toBe(0);
+    });
   });
 });

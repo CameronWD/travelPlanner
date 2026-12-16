@@ -24,6 +24,8 @@ import { recordPlanActivity } from "@/lib/activity-guard";
 import { entityLabel } from "@/lib/activity";
 import { isSurprisedBy, SURPRISE_SELECT } from "@/lib/surprise";
 import { tripTodayISO } from "@/lib/trip-today";
+import { isoDate, placeId } from "@/lib/validations/primitives";
+import { z } from "zod";
 
 const BAD_ID = "That didn't send. Discard it and add it again.";
 const DAY_TAKEN = "You already have a photo for this day.";
@@ -210,19 +212,26 @@ export async function sendOutboxSnack(fd: FormData): Promise<ActionResult> {
   return ok();
 }
 
-type UnplannedPlace = { address: string | null; lat: number; lng: number; placeId: string; countryCode: string | null };
+const coordinate = (limit: number) => z.string().trim().min(1).transform(Number).pipe(z.number().min(-limit).max(limit));
+
+const unplannedPlaceSchema = z.object({
+  address: z.string().trim().transform((address) => address || null),
+  lat: coordinate(90),
+  lng: coordinate(180),
+  placeId,
+  countryCode: z
+    .string()
+    .trim()
+    .regex(/^([a-zA-Z]{2})?$/)
+    .transform((code) => code.toLowerCase() || null),
+});
+
+type UnplannedPlace = z.infer<typeof unplannedPlaceSchema>;
 
 function unplannedPlace(fd: FormData): UnplannedPlace | null | "bad" {
-  const [lat, lng, placeId] = [text(fd, "lat"), text(fd, "lng"), text(fd, "placeId")];
-  if (!lat && !lng && !placeId) return null;
-  if (!lat || !lng || !placeId || !Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) return "bad";
-  return {
-    address: text(fd, "address") || null,
-    lat: Number(lat),
-    lng: Number(lng),
-    placeId,
-    countryCode: text(fd, "countryCode").toLowerCase() || null,
-  };
+  if (!text(fd, "lat") && !text(fd, "lng") && !text(fd, "placeId")) return null;
+  const parsed = unplannedPlaceSchema.safeParse(Object.fromEntries(["address", "lat", "lng", "placeId", "countryCode"].map((key) => [key, text(fd, key)])));
+  return parsed.success ? parsed.data : "bad";
 }
 
 async function unplannedDayRefusal(tripId: string, date: string): Promise<string | null> {
@@ -235,7 +244,7 @@ async function unplannedDayRefusal(tripId: string, date: string): Promise<string
       stops: { orderBy: { sortOrder: "asc" }, select: { id: true, sortOrder: true, arriveDate: true, departDate: true, timezone: true } },
     },
   });
-  const outside = !trip.startDate || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < trip.startDate || date > (trip.endDate ?? trip.startDate);
+  const outside = !trip.startDate || !isoDate.safeParse(date).success || date < trip.startDate || date > (trip.endDate ?? trip.startDate);
   if (outside) return "That day isn’t part of this Trip.";
   if (date > tripTodayISO(trip.stops, trip.homeTimezone)) return "That day hasn’t arrived yet.";
   return null;
