@@ -9,6 +9,8 @@ import { LastTry } from "@/components/outbox/last-try";
 import { OutboxChip } from "@/components/outbox/outbox-chip";
 import { useOutbox } from "@/components/outbox/outbox-context";
 import { SM_HIT } from "@/components/ui/touch-target";
+import { TimeGutter, dayRowLayout, tileSize } from "@/components/trip/timeline-tile";
+import { cn } from "@/lib/cn";
 import { waitingUnplanned } from "@/lib/outbox/merge-unplanned";
 import type { UnplannedOutboxItem } from "@/lib/outbox/types";
 
@@ -16,11 +18,13 @@ export function WaitingUnplanned({
   date,
   serverItemIds,
   anyTimeLabel = false,
+  large = false,
   className,
 }: {
   date: string;
   serverItemIds: readonly string[];
   anyTimeLabel?: boolean;
+  large?: boolean;
   className?: string;
 }) {
   const { items, pruneSeen } = useOutbox();
@@ -31,19 +35,28 @@ export function WaitingUnplanned({
   }, [serverItemIds, items, pruneSeen]);
 
   if (waiting.length === 0) return null;
+  const list = (
+    <ul data-slot="waiting-unplanned" className="flex flex-col">
+      {waiting.map((item, i) => (
+        <WaitingRow key={item.id} item={item} large={large} underLabel={anyTimeLabel && i === 0} />
+      ))}
+    </ul>
+  );
   return (
     <div className={className}>
-      {anyTimeLabel ? <p className="text-label text-muted-foreground">Any time</p> : null}
-      <ul data-slot="waiting-unplanned" className="flex flex-col">
-        {waiting.map((item) => (
-          <WaitingRow key={item.id} item={item} />
-        ))}
-      </ul>
+      {anyTimeLabel ? (
+        <div className={cn("flex flex-col border-t-2 border-border-soft pt-2.5", !large && "border-dotted")}>
+          <p className="text-label text-muted-foreground">Any time</p>
+          {list}
+        </div>
+      ) : (
+        list
+      )}
     </div>
   );
 }
 
-function WaitingRow({ item }: { item: UnplannedOutboxItem }) {
+function WaitingRow({ item, large, underLabel }: { item: UnplannedOutboxItem; large: boolean; underLabel: boolean }) {
   const outbox = useOutbox();
   const { confirm, dialog } = useConfirm();
   const [error, setError] = React.useState<string | null>(null);
@@ -73,8 +86,11 @@ function WaitingRow({ item }: { item: UnplannedOutboxItem }) {
   }
 
   return (
-    <li data-waiting-unplanned className="flex min-w-0 flex-col border-t-2 border-dotted border-border-soft py-2.5 first:border-t-0 first:pt-0">
+    <li data-waiting-unplanned className={cn("flex min-w-0 border-t-2 border-border-soft", dayRowLayout(large, true), underLabel && "border-t-0 pt-1.5")}>
       {dialog}
+      <TimeGutter large={large} />
+      <span aria-hidden="true" className={cn("shrink-0", tileSize(large))} />
+      <div className="min-w-0 flex-1">
       <p className="min-w-0 break-words text-body font-semibold leading-tight text-foreground">{item.item.title}</p>
       <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-meta font-semibold text-muted-foreground">
         <Badge variant="muted" className="shrink-0">Unplanned</Badge>
@@ -95,6 +111,7 @@ function WaitingRow({ item }: { item: UnplannedOutboxItem }) {
       </div>
       {item.status === "failed" ? <FormError>{item.error ?? undefined}</FormError> : null}
       <FormError>{error ?? undefined}</FormError>
+      </div>
     </li>
   );
 }

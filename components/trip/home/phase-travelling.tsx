@@ -275,7 +275,6 @@ async function TodaysPlanSection({
             date={unplannedAdd.date}
             serverItemIds={[...(dayPlan?.timedItems ?? []), ...(dayPlan?.untimedItems ?? [])].map((entry) => entry.item.id)}
             anyTimeLabel={hasEntries && (dayPlan?.untimedItems.length ?? 0) === 0}
-            className="mt-2.5"
           />
         ) : null}
       </div>
@@ -420,7 +419,6 @@ function TravellingDesktop({
                 date={model.unplannedAdd.date}
                 serverItemIds={[...(model.dayPlan?.timedItems ?? []), ...(model.dayPlan?.untimedItems ?? [])].map((entry) => entry.item.id)}
                 anyTimeLabel={model.hasEntries && (model.dayPlan?.untimedItems.length ?? 0) === 0}
-                className="mt-2.5"
               />
             ) : undefined
           }

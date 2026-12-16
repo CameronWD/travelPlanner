@@ -1671,6 +1671,24 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     expect(dom.querySelector('[data-testid="waiting-unplanned"]')).toBeNull();
   });
 
+  it("on the wide screen, the Today tile has the Something unplanned button and the waiting rows when the day is open", async () => {
+    const dom = await toSettledDom(await PhaseTravelling({ tripId: "trip-1", layout: "desktop", cover: null }));
+    expect(dom.textContent).toContain("Something unplanned");
+    expect(dom.querySelector('[data-testid="waiting-unplanned"]')).not.toBeNull();
+  });
+
+  it("on the wide screen, a day that is wholly a Surprise to the viewer has no Something unplanned button and no waiting rows", async () => {
+    const { hiddenVisibility, SURPRISED_VIEW } = await import("@/test/helpers/surprise-visibility");
+    const { NO_SURPRISES } = await import("@/lib/surprise-visibility");
+    onTestFinished(() => {
+      loadSurpriseVisibilityMock.mockResolvedValue(NO_SURPRISES);
+    });
+    loadSurpriseVisibilityMock.mockResolvedValue({ ...hiddenVisibility({ hiddenStopIds: ["stop-1"] }), views: { stops: new Map([["stop-1", SURPRISED_VIEW]]), items: new Map() } });
+    const dom = await toSettledDom(await PhaseTravelling({ tripId: "trip-1", userId: "u-viewer", layout: "desktop", cover: null }));
+    expect(dom.textContent).not.toContain("Something unplanned");
+    expect(dom.querySelector('[data-testid="waiting-unplanned"]')).toBeNull();
+  });
+
   it("Something unplanned is not offered when the day shown is not today", async () => {
     vi.mocked(itineraryMod.effectiveTodayISO).mockReturnValue("2026-01-01");
     quickActionsMock.mockClear();

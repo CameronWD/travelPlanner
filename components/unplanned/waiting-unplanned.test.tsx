@@ -150,4 +150,33 @@ describe("WaitingUnplanned", () => {
     const { container } = render(<WaitingUnplanned date={DATE} serverItemIds={[]} anyTimeLabel />);
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("every waiting row carries the plan's top rule and the first one has none when under the Any time label", () => {
+    outbox.items = [unplanned({ id: "a" }), unplanned({ id: "b", item: { date: DATE, title: "Second", stopId: null, place: null } })];
+    const { unmount } = render(<WaitingUnplanned date={DATE} serverItemIds={[]} />);
+    for (const row of document.querySelectorAll("[data-waiting-unplanned]")) expect(row).toHaveClass("border-t-2", "border-dotted", "border-border-soft", "py-2.5");
+    unmount();
+    render(<WaitingUnplanned date={DATE} serverItemIds={[]} anyTimeLabel />);
+    const wrapper = screen.getByText("Any time").parentElement!;
+    expect(wrapper).toHaveClass("border-t-2", "border-dotted", "border-border-soft", "pt-2.5");
+    const [first, second] = [...document.querySelectorAll("[data-waiting-unplanned]")];
+    expect(first).toHaveClass("border-t-0");
+    expect(second).not.toHaveClass("border-t-0");
+  });
+
+  it("puts the title in the column right of the time gutter and the empty icon slot, as the Timeline does", () => {
+    outbox.items = [unplanned({ id: "a" })];
+    const { unmount } = render(<WaitingUnplanned date={DATE} serverItemIds={[]} />);
+    let row = document.querySelector("[data-waiting-unplanned]")!;
+    expect(row.children[0]).toHaveClass("w-11");
+    expect(row.children[1]).toHaveClass("size-7");
+    expect(row.children[2]).toContainElement(screen.getByText("Cool church thing"));
+    unmount();
+    render(<WaitingUnplanned date={DATE} serverItemIds={[]} large anyTimeLabel />);
+    row = document.querySelector("[data-waiting-unplanned]")!;
+    expect(row.children[0]).toHaveClass("w-[46px]");
+    expect(row.children[1]).toHaveClass("size-10");
+    expect(row).toHaveClass("py-3");
+    expect(screen.getByText("Any time").parentElement).not.toHaveClass("border-dotted");
+  });
 });
