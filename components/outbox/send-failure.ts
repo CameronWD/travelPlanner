@@ -36,7 +36,7 @@ function describeBlob(label: string, blob: Blob | null | undefined, state: Photo
 }
 
 export async function explainSendFailure(item: OutboxItem, error: unknown, opts: { checkPhoto?: boolean } = {}): Promise<Error> {
-  const photo = item.kind === "verdict" ? null : item.photo;
+  const photo = "photo" in item ? item.photo : null;
   const check = (opts.checkPhoto ?? true) && photo !== null;
   const fileState = check ? await checkBlob(photo.file) : null;
   const smallState = check && photo.small ? await checkBlob(photo.small) : null;

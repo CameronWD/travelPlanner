@@ -60,6 +60,8 @@ export interface StopDayItem {
   photoUrl?: string | null;
   /** CONTEXT.md "Surprise" — the live Surprise this Item is (planner's badge or a placeholder's shell); null/absent = none. */
   surprise?: SurpriseView | null;
+  unplanned?: boolean;
+  addedById?: string | null;
 }
 
 export interface StopDay {

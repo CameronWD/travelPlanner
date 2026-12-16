@@ -76,6 +76,7 @@ describe("NowNextCard", () => {
       zone: "Europe/Paris",
       place: { lat: 48.86, lng: 2.34 },
       address: null,
+      placeId: null,
     };
     render(<NowNextCard nowNext={nowNext} {...props} />);
     const directions = screen.getByRole("link", { name: /Directions/ });
@@ -96,6 +97,7 @@ describe("NowNextCard", () => {
       zone: "Europe/Paris",
       place: null,
       address: "1 Rue de Rivoli",
+      placeId: null,
     };
     render(<NowNextCard nowNext={nowNext} {...props} localMode="DRIVE" />);
     expect(screen.getByRole("link", { name: /Directions/ })).toHaveAttribute(
@@ -113,6 +115,7 @@ describe("NowNextCard", () => {
       zone: "Europe/Paris",
       place: null,
       address: null,
+      placeId: null,
     };
     render(<NowNextCard nowNext={nowNext} {...props} />);
     expect(screen.getByText(/Free afternoon/)).toBeInTheDocument();
@@ -214,6 +217,7 @@ describe("NowNextCard Directions is recorded", () => {
       zone: "Europe/Paris",
       place: { lat: 48.86, lng: 2.34 },
       address: null,
+      placeId: null,
     };
     render(<NowNextCard nowNext={nowNext} {...props} />);
     const directions = screen.getByRole("link", { name: /Directions/ });
@@ -244,6 +248,7 @@ describe("NowNextCard Back to stay", () => {
     zone: "Europe/Paris",
     place: { lat: 48.86, lng: 2.33 },
     address: null,
+    placeId: null,
   };
 
   beforeEach(() => {

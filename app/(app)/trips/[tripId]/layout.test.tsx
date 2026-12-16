@@ -95,7 +95,13 @@ vi.mock("@/lib/activity-reads", () => ({
 vi.mock("@/server/actions/activity", () => ({}));
 vi.mock("@/components/trip/trip-refresher", () => ({ TripRefresher: () => null }));
 vi.mock("@/components/trip/home-preloader", () => ({ HomePreloader: () => null }));
-vi.mock("@/components/trip/mobile-tab-bar", () => ({ MobileTabBar: () => null }));
+const tabBarProps = vi.hoisted(() => ({ last: null as { phase?: string; tomorrow?: string | null } | null }));
+vi.mock("@/components/trip/mobile-tab-bar", () => ({
+  MobileTabBar: (props: { phase?: string; tomorrow?: string | null }) => {
+    tabBarProps.last = props;
+    return null;
+  },
+}));
 vi.mock("@/components/trip/notification-bell", () => ({
   NotificationBell: ({ className }: { className?: string }) => <div data-testid="bell" className={className} />,
 }));
@@ -373,6 +379,25 @@ describe("TripLayout", () => {
       mockUsePathname.mockReturnValue("/trips/trip-1");
       await renderLayout();
       expect(screen.queryByTestId("portrait-cover") !== null).toBe(shown);
+    });
+  });
+
+  describe("the phone footer's tomorrow", () => {
+    const today = todayISOInZone("UTC");
+    it("is passed while Travelling with a later end date", async () => {
+      mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: addDays(today, -5), endDate: addDays(today, 5) });
+      await renderLayout();
+      expect(tabBarProps.last).toMatchObject({ phase: "travelling", tomorrow: addDays(today, 1) });
+    });
+    it("is none on the last day", async () => {
+      mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: addDays(today, -5), endDate: today });
+      await renderLayout();
+      expect(tabBarProps.last).toMatchObject({ phase: "travelling", tomorrow: null });
+    });
+    it("is none while Planning", async () => {
+      mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: addDays(today, 60), endDate: addDays(today, 70) });
+      await renderLayout();
+      expect(tabBarProps.last).toMatchObject({ phase: "planning", tomorrow: null });
     });
   });
 

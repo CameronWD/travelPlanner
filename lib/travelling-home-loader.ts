@@ -23,7 +23,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { tripTodayISO } from "@/lib/trip-today";
 import { effectiveTodayISO, type TransportDepartureEntry } from "@/lib/itinerary";
-import { buildDayModel, buildDayEntryEditor, buildEditorBase, nightOfStay } from "@/lib/day-view-model";
+import { buildDayModel, daySurprise, buildDayEntryEditor, buildEditorBase, nightOfStay } from "@/lib/day-view-model";
 import { computeTripPhase } from "@/lib/trip-phase";
 import { withDayMapHops } from "@/lib/day-map";
 import { effectiveLocalMode, homePointOf, type LocalMode } from "@/lib/travel-times/hops";
@@ -173,6 +173,17 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
   const hereId = whereYouAre(stops, transports, now)?.stopId;
   const here = stops.find((s) => s.id === hereId) ?? null;
 
+  const daySurpriseView = daySurprise(stops, effectiveDate, day.dayStop?.id ?? null);
+  const quickAddStop = daySurpriseView?.dayStopHidden ? null : day.dayStop;
+  const unplannedAdd =
+    effectiveDate !== today || daySurpriseView?.whole
+      ? null
+      : {
+          date: effectiveDate,
+          stopId: quickAddStop?.id ?? null,
+          rankNear: quickAddStop?.lat != null && quickAddStop.lng != null ? { lat: quickAddStop.lat, lng: quickAddStop.lng } : undefined,
+        };
+
   const itemById = new Map(items.map((i) => [i.id, i] as const));
   const accomById = new Map(accommodations.map((a) => [a.id, a] as const));
   const located = (p: { lat: number | null; lng: number | null } | undefined) =>
@@ -183,7 +194,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
       const row = itemById.get(item.id);
       return [{
         type: "item" as const, id: item.id, title: item.title, date: item.date!, time: item.startTime!,
-        stopId: item.stopId ?? null, place: located(row), address: item.address ?? null,
+        stopId: item.stopId ?? null, place: located(row), address: item.address ?? null, placeId: row?.placeId ?? null,
       }];
     }),
     ...(day.dayPlan?.accommodationEntries ?? []).flatMap(({ kind, accommodation: a }) => {
@@ -192,7 +203,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
       if (!time) return [];
       return [{
         type: "accommodation" as const, id: a.id, title: `${checkIn ? "Check-in" : "Check-out"}: ${a.name}`,
-        date: checkIn ? a.checkIn : a.checkOut, time, stopId: a.stopId, place: located(accomById.get(a.id)), address: a.address ?? null,
+        date: checkIn ? a.checkIn : a.checkOut, time, stopId: a.stopId, place: located(accomById.get(a.id)), address: a.address ?? null, placeId: accomById.get(a.id)?.placeId ?? null,
       }];
     }),
   ];
@@ -200,7 +211,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
   const tomorrows: NowNextTimed[] = [
     ...items.flatMap((i) =>
       i.date === tomorrowISO && i.startTime && !i.skipped
-        ? [{ type: "item" as const, id: i.id, title: i.title, date: i.date, time: i.startTime, stopId: i.stopId ?? null, place: located(i), address: i.address ?? null }]
+        ? [{ type: "item" as const, id: i.id, title: i.title, date: i.date, time: i.startTime, stopId: i.stopId ?? null, place: located(i), address: i.address ?? null, placeId: i.placeId ?? null }]
         : [],
     ),
     ...accommodations.flatMap((a) =>
@@ -209,7 +220,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
         { date: a.checkOut, time: a.checkOutTime, title: `Check-out: ${a.name}` },
       ].flatMap(({ date, time, title }) =>
         date === tomorrowISO && time
-          ? [{ type: "accommodation" as const, id: a.id, title, date, time, stopId: a.stopId, place: located(a), address: a.address ?? null }]
+          ? [{ type: "accommodation" as const, id: a.id, title, date, time, stopId: a.stopId, place: located(a), address: a.address ?? null, placeId: a.placeId ?? null }]
           : [],
       ),
     ),
@@ -254,6 +265,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
     tonightCard: buildTonightCard({ accommodation: day.tonight, date: effectiveDate, localMode: here ? effectiveLocalMode(here, transports) : null }),
     dayWeatherInput: buildDayWeatherInput(day.dayStop),
     nowNext: nowNextCard,
+    unplannedAdd,
     effectiveStop: here,
     stopLocated: here ?? undefined,
     localMode: here ? effectiveLocalMode(here, transports) : null,
@@ -304,7 +316,7 @@ async function loadTravellingExtrasUncached(tripId: string, userId: string | nul
   return {
     spend,
     dayMapModel: withDayMapHops(lead.forExtras.day.dayMap, rows, effectiveDate, travel, hopModes),
-    hopsView: buildDayHopsView({ rows, date: effectiveDate, travel, hopModes, markedFine }),
+    hopsView: buildDayHopsView({ rows, date: effectiveDate, travel, hopModes, markedFine, today: lead.today }),
     todaysJournal,
     todaysSnacks,
   };
@@ -390,7 +402,7 @@ export function buildNextTransportCard(i: {
 export function buildTonightCard(i: {
   accommodation: {
     id: string; name: string; address: string | null; checkIn: string; checkOut: string; checkInTime: string | null;
-    confirmation: string | null; lat: number | null; lng: number | null;
+    confirmation: string | null; lat: number | null; lng: number | null; placeId: string | null;
   } | null;
   date: string;
   localMode: LocalMode | null;

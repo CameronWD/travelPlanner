@@ -76,13 +76,14 @@ describe("buildNextTransportCard", () => {
   });
 });
 
-const stay = { id: "a1", name: "Hotel Roma", address: "1 Via Roma", checkIn: "2026-06-10", checkOut: "2026-06-13", checkInTime: "15:00", confirmation: "XYZ", lat: null, lng: null };
+const stay = { id: "a1", name: "Hotel Roma", address: "1 Via Roma", checkIn: "2026-06-10", checkOut: "2026-06-13", checkInTime: "15:00", confirmation: "XYZ", lat: null, lng: null, placeId: "pRoma" };
 
 describe("buildTonightCard", () => {
   it("is the check-in day on night 1 only", () => {
     const first = buildTonightCard({ accommodation: stay, date: "2026-06-10", localMode: null });
     expect(first).toMatchObject({ id: "a1", name: "Hotel Roma", night: 1, of: 3, isCheckInDay: true, address: "1 Via Roma", checkInTime: "15:00", confirmation: "XYZ" });
     expect(first?.directionsHref).toContain("google");
+    expect(new URL(first!.directionsHref!).searchParams.get("destination_place_id")).toBe("pRoma");
     const second = buildTonightCard({ accommodation: stay, date: "2026-06-11", localMode: null });
     expect(second).toMatchObject({ night: 2, of: 3, isCheckInDay: false });
   });

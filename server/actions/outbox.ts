@@ -20,10 +20,17 @@ import { attachmentName } from "@/lib/attachment-name";
 import { revalidateTrip } from "@/lib/revalidate";
 import { writeVerdict } from "@/lib/verdict-write";
 import { attachmentBlobKeys } from "@/lib/attachment-blob-keys";
+import { recordPlanActivity } from "@/lib/activity-guard";
+import { entityLabel } from "@/lib/activity";
+import { isSurprisedBy, SURPRISE_SELECT } from "@/lib/surprise";
+import { tripTodayISO } from "@/lib/trip-today";
+import { isoDate, placeId } from "@/lib/validations/primitives";
+import { z } from "zod";
 
 const BAD_ID = "That didn't send. Discard it and add it again.";
 const DAY_TAKEN = "You already have a photo for this day.";
 const NOT_ON_TRIP = "You're no longer on this Trip.";
+const ITEM_TITLE_MAX = 140;
 
 const refuse = (message: string) => formFail(message);
 const refuseFailure = (failure: ActionFailure) => refuse(Object.values(failure.errors).flat()[0] ?? BAD_ID);
@@ -202,6 +209,95 @@ export async function sendOutboxSnack(fd: FormData): Promise<ActionResult> {
   }
 
   revalidateTrip(tripId, "journal", "snacks");
+  return ok();
+}
+
+const coordinate = (limit: number) => z.string().trim().min(1).transform(Number).pipe(z.number().min(-limit).max(limit));
+
+const unplannedPlaceSchema = z.object({
+  address: z.string().trim().transform((address) => address || null),
+  lat: coordinate(90),
+  lng: coordinate(180),
+  placeId,
+  countryCode: z
+    .string()
+    .trim()
+    .regex(/^([a-zA-Z]{2})?$/)
+    .transform((code) => code.toLowerCase() || null),
+});
+
+type UnplannedPlace = z.infer<typeof unplannedPlaceSchema>;
+
+function unplannedPlace(fd: FormData): UnplannedPlace | null | "bad" {
+  if (!text(fd, "lat") && !text(fd, "lng") && !text(fd, "placeId")) return null;
+  const parsed = unplannedPlaceSchema.safeParse(Object.fromEntries(["address", "lat", "lng", "placeId", "countryCode"].map((key) => [key, text(fd, key)])));
+  return parsed.success ? parsed.data : "bad";
+}
+
+async function unplannedDayRefusal(tripId: string, date: string): Promise<string | null> {
+  const trip = await db.trip.findUniqueOrThrow({
+    where: { id: tripId },
+    select: {
+      startDate: true,
+      endDate: true,
+      homeTimezone: true,
+      stops: { orderBy: { sortOrder: "asc" }, select: { id: true, sortOrder: true, arriveDate: true, departDate: true, timezone: true } },
+    },
+  });
+  const outside = !trip.startDate || !isoDate.safeParse(date).success || date < trip.startDate || date > (trip.endDate ?? trip.startDate);
+  if (outside) return "That day isn’t part of this Trip.";
+  if (date > tripTodayISO(trip.stops, trip.homeTimezone)) return "That day hasn’t arrived yet.";
+  return null;
+}
+
+async function unplannedStopRefusal(tripId: string, stopId: string, userId: string): Promise<string | null> {
+  const stop = await db.stop.findUnique({ where: { id: stopId }, select: { tripId: true, departDate: true, timezone: true, ...SURPRISE_SELECT } });
+  // A Surprise Stop is refused as if it were not there, as requireOutsideSurprise refuses createItem.
+  const hidden = stop && isSurprisedBy(stop, { endDate: stop.departDate, timezone: stop.timezone }, userId, new Date());
+  return !stop || stop.tripId !== tripId || hidden ? "That Stop isn’t part of this Trip." : null;
+}
+
+export async function sendOutboxUnplanned(fd: FormData): Promise<ActionResult> {
+  const tripId = text(fd, "tripId");
+  const who = await sender(fd);
+  if ("refusal" in who) return who.refusal;
+  const { user } = who;
+  const id = fd.get("id");
+  if (!isClientId(id)) return refuse(BAD_ID);
+
+  const existing = await db.item.findUnique({ where: { id }, select: { tripId: true, addedById: true } });
+  if (existing) return existing.tripId === tripId && existing.addedById === user.id ? ok() : refuse(BAD_ID);
+
+  const title = text(fd, "title").trim();
+  if (!title) return refuse("Give it a name.");
+  if (title.length > ITEM_TITLE_MAX) return refuse(`Its name must be ${ITEM_TITLE_MAX} characters or fewer.`);
+  const place = unplannedPlace(fd);
+  if (place === "bad") return refuse("Its place didn’t come through. Discard it and add it again.");
+  const date = text(fd, "date");
+  const dayRefusal = await unplannedDayRefusal(tripId, date);
+  if (dayRefusal) return refuse(dayRefusal);
+  const stopId = text(fd, "stopId") || null;
+  const stopRefusal = stopId && (await unplannedStopRefusal(tripId, stopId, user.id));
+  if (stopRefusal) return refuse(stopRefusal);
+
+  const highest = await db.item.findFirst({ where: { tripId }, orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
+  const created = await db.item.create({
+    data: {
+      id,
+      tripId,
+      stopId,
+      title,
+      category: "SIGHTSEEING",
+      date,
+      unplanned: true,
+      addedById: user.id,
+      sortOrder: (highest?.sortOrder ?? -1) + 1,
+      ...place,
+    },
+  });
+
+  await recordPlanActivity({ tripId, verb: "CREATED", entityType: "ITEM", entityId: created.id, entityLabel: entityLabel("ITEM", created) });
+  revalidateTrip(tripId, "plan");
   return ok();
 }
 

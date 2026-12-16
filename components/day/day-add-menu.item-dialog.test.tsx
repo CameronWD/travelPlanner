@@ -25,6 +25,7 @@ const props = {
   stopOptions: [{ id: "s1", name: "Cairns", arriveDate: "2026-11-04", departDate: "2026-11-05", timezone: "Australia/Brisbane", sortOrder: 0 }],
   homeCurrency: "AUD", homeBaseName: null, label: "Add to this day", variant: "primary" as const, size: "md" as const,
   snack: { open: false, stopOptions: [] },
+  unplanned: { open: false },
 };
 
 describe("DayAddMenu's Item dialog across close and reopen", () => {

@@ -597,6 +597,8 @@ function ItemForm({
   const [nothingToAttach, setNothingToAttach] = React.useState(item?.nothingToAttach ?? false);
   const [notes, setNotes] = React.useState(item?.notes ?? proposed?.notes ?? "");
   const [hiddenFromShares, setHiddenFromShares] = React.useState(item?.hiddenFromShares ?? false);
+  const [unplanned, setUnplanned] = React.useState(item?.unplanned ?? false);
+  const offersUnplanned = !!item?.addedById;
   // CONTEXT.md "Opening hours" — sent only when changed, like the Surprise:
   // an edit that never loaded them can't wipe the place's hours.
   const [openingHours, setOpeningHours] = React.useState<OpeningHours | null>(item?.openingHours ?? null);
@@ -658,7 +660,7 @@ function ItemForm({
   const [costSeed] = React.useState(() => seedCostFormState(singleCost, proposed, defaultCurrency));
   const cost = useCostFields(costSeed);
 
-  useFormDirty({ title, category, stopId, date, startTime, endTime, slotTime, arriveBy, refundable, address, endAddress, link, booking, bookingState: bookingField.dirtyValues, notes, hiddenFromShares, openingHours, tryList, surpriseForIds, cost: cost.dirtyValues });
+  useFormDirty({ title, category, stopId, date, startTime, endTime, slotTime, arriveBy, refundable, address, endAddress, link, booking, bookingState: bookingField.dirtyValues, notes, hiddenFromShares, unplanned, openingHours, tryList, surpriseForIds, cost: cost.dirtyValues });
 
   // Disable time inputs when no date is set
   const timesDisabled = !date;
@@ -689,6 +691,7 @@ function ItemForm({
       ...bookingField.payload(),
       notes: notes.trim() || undefined,
       hiddenFromShares,
+      ...(offersUnplanned && { unplanned }),
       // Only a change is sent: an unchanged set leaves the Surprise alone (and lets a helper edit the Item).
       ...(surpriseOthers && surpriseChanged && { surpriseForIds }),
       // An invalid Cost is left out of the draft; submit refuses it first.
@@ -1059,6 +1062,18 @@ function ItemForm({
               Still visible to everyone on the trip.
             </p>
           </div>
+
+          {offersUnplanned && (
+            <div className="sm:col-span-2">
+              <Checkbox
+                label="Unplanned"
+                strike={false}
+                checked={unplanned}
+                onChange={(e) => setUnplanned(e.target.checked)}
+                disabled={isPending}
+              />
+            </div>
+          )}
 
           {/* Surprise for… (CONTEXT.md Surprise) — the ticked Travellers see only that something is planned. */}
           {surpriseOthers && surpriseOthers.length > 0 && (

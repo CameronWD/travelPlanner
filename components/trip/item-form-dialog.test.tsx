@@ -225,6 +225,26 @@ describe("ItemFormDialog", () => {
     });
   });
 
+  describe("Unplanned checkbox", () => {
+    it("on an Item added through the quick add, shows the mark and sends it", async () => {
+      const user = userEvent.setup();
+      render(<ItemFormDialog {...baseProps} item={{ ...existingItem, unplanned: true, addedById: "u1" }} />);
+      const box = screen.getByRole("checkbox", { name: "Unplanned" });
+      expect(box).toBeChecked();
+      await user.click(box);
+      await user.click(screen.getByRole("button", { name: /save changes/i }));
+      expect(updateItem).toHaveBeenCalledWith("item-99", expect.objectContaining({ unplanned: false }));
+    });
+
+    it("is not offered on an Item with no addedById, nor when creating", () => {
+      const { unmount } = render(<ItemFormDialog {...baseProps} item={{ ...existingItem, unplanned: false, addedById: null }} />);
+      expect(screen.queryByRole("checkbox", { name: "Unplanned" })).toBeNull();
+      unmount();
+      render(<ItemFormDialog {...baseProps} />);
+      expect(screen.queryByRole("checkbox", { name: "Unplanned" })).toBeNull();
+    });
+  });
+
   // -------------------------------------------------------------------------
   // Case 3: edit mode — updateItem is called, not createItem
   // -------------------------------------------------------------------------

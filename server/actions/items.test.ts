@@ -321,6 +321,15 @@ describe("createItem: a dateless stop thing-to-do", () => {
 });
 
 describe("createItem", () => {
+  it("never writes unplanned", async () => {
+    itemFindFirstMock.mockResolvedValue(null);
+    itemCreateMock.mockResolvedValue({ id: "item-1" });
+
+    await createItem("trip-1", { ...VALID_INPUT, unplanned: true });
+
+    expect(itemCreateMock.mock.calls[0][0].data).not.toHaveProperty("unplanned");
+  });
+
   // Task 9 review fix: cheap action-level coverage alongside the update test.
   it("persists hiddenFromShares: true to db.item.create", async () => {
     itemFindFirstMock.mockResolvedValue(null);
@@ -577,6 +586,36 @@ describe("updateItem", () => {
       where: { id: "item-1" },
       data: expect.objectContaining({ hiddenFromShares: false }),
     });
+  });
+
+  it("writes unplanned on an Item added through the quick add", async () => {
+    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", addedById: "u1", unplanned: true });
+    itemUpdateMock.mockResolvedValue({});
+
+    await updateItem("item-1", { ...VALID_INPUT, unplanned: false });
+
+    expect(itemUpdateMock).toHaveBeenCalledWith({
+      where: { id: "item-1" },
+      data: expect.objectContaining({ unplanned: false }),
+    });
+  });
+
+  it("ignores unplanned on an Item with no addedById", async () => {
+    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", addedById: null, unplanned: false });
+    itemUpdateMock.mockResolvedValue({});
+
+    await updateItem("item-1", { ...VALID_INPUT, unplanned: true });
+
+    expect(itemUpdateMock.mock.calls[0][0].data).not.toHaveProperty("unplanned");
+  });
+
+  it("leaves an Unplanned Item unplanned when the edit does not mention it", async () => {
+    itemFindUniqueMock.mockResolvedValue({ id: "item-1", tripId: "trip-1", addedById: "u1", unplanned: true });
+    itemUpdateMock.mockResolvedValue({});
+
+    await updateItem("item-1", { ...VALID_INPUT, title: "Church" });
+
+    expect(itemUpdateMock.mock.calls[0][0].data.unplanned).not.toBe(false);
   });
 
   it("access-checks via item's tripId", async () => {

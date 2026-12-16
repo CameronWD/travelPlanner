@@ -366,7 +366,8 @@ export function buildItemDirections(
   for (const p of model.points) {
     if (p.kind !== "item") continue;
     if (opts?.fromHere) {
-      out[p.id] = directionsFromHereUrl({ lat: p.lat, lng: p.lng }, opts.mode);
+      const here = directionsFromHereUrl(p, opts.mode);
+      if (here) out[p.id] = here;
       continue;
     }
     const prev = model.perItemPrev[p.id];

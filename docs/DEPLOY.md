@@ -1009,6 +1009,35 @@ test suite runs and later than every other note's.
 Counts start on the day this deploys. A current link's line starts at "Not opened yet";
 the earlier opens appear only in Admin's "Before recording began" line.
 
+## 4s. 2026-12-16 On the road (`feat/on-the-road`) — deploy order
+
+This branch carries one migration:
+
+- `prisma/migrations/20261217160000_item_unplanned`: adds two columns to `Item`:
+  `unplanned` (`BOOLEAN NOT NULL DEFAULT false`) and `addedById` (nullable `TEXT`). Both are
+  additive, so the old code runs against the migrated database unchanged.
+
+Order for this branch: **deploy production, the migration included, before this code
+reaches beta or any preview**, as in §4d. Production migrates before it builds
+(`vercel.json` runs `prisma migrate deploy && next build`); beta and previews do not
+migrate, and they share the production database. New code against the unmigrated schema
+fails every Item read with P2022 (column does not exist), because the Item selects now
+include `unplanned` and `addedById`. Once `main` has deployed, merging `main` into `beta`
+is safe: the columns already exist.
+
+Before this branch is merged, re-date the Release note for On the road in
+`lib/release-notes.ts`, as §4q describes: set its `publishedAt` to the time of the merge,
+already in the past when the test suite runs and later than every other note's.
+
+Rolling back: reverting this branch's code is safe for the database, since the two columns
+stay and the old code ignores them. Once phones hold Unplanned items in the Outbox, roll
+forward rather than back: a build from before this branch cannot send them (ADR 0082's
+2026-12-16 amendment).
+
+Feedback notes `cmxpzlyqr000108l0mmpll74o`, `cmxpzmm3t000008l5wiby88te` and
+`cmxpznu5l000108jtmw9x0el6` are resolved only after Cam confirms the deploy is live, not on
+the branch.
+
 ## 5. GitHub Actions cron (reminder delivery)
 
 In the GitHub repo settings:

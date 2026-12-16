@@ -334,11 +334,14 @@ describe("HelpGuide", () => {
     expect(everyday.querySelector("[data-slot='help-topic-grid']")!.compareDocumentPosition(expand) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   });
 
-  it("While you're away: changes need a connection, except a Feedback note; Saved for offline lives in Settings (HG-03)", () => {
+  it("While you're away: changes need a connection, except what the Outbox holds; Saved for offline lives in Settings (HG-03)", () => {
     const { container } = render(<HelpGuide tripId="t1" />);
     const body = container.querySelector("details#away")?.textContent ?? "";
     expect(body).toContain("Changes do need a connection to save");
-    expect(body).toContain("The one exception is a Feedback note");
+    expect(body).toContain(
+      "A few things do wait to send later: a Feedback note, a new Snack, a new Journal entry, your own Verdict on a Snack, and Something unplanned.",
+    );
+    expect(body).toContain("Changing or deleting something already saved still needs a connection.");
     expect(body).toContain("sends itself when you’re back");
     expect(body).toContain("Saved for offline");
     expect(body).toContain("Save again");

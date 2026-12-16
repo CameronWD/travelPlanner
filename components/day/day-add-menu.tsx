@@ -8,6 +8,7 @@ import { DragSheetContent } from "@/components/plan/drag-sheet-content";
 import { useMediaQuery } from "@/components/ui/use-media-query";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SnackFormSheet } from "@/components/snacks/snack-form-sheet";
+import { UnplannedSheet } from "@/components/unplanned/unplanned-sheet";
 import { usePreloadWhenIdle } from "@/components/ui/lazy-loader";
 import { EDIT_DIALOGS, ItemFormDialog, TransportFormDialog } from "@/components/trip/edit-dialogs";
 import { HOME_ENDPOINT } from "@/components/trip/transport-endpoints";
@@ -27,6 +28,7 @@ export type DayAddMenuProps = {
   homeBaseName: string | null;
   homeTimezone?: string | null;
   snack: { open: boolean; stopOptions: SnackStopRef[] };
+  unplanned: { open: boolean };
   label: string;
   variant: "primary" | "dashed" | "round";
   size: "md";
@@ -38,16 +40,19 @@ export type DayAddMenuProps = {
  * The Day view's add button (spec 2026-10-13 D5–D7): a menu. Something
  * to do opens the Item form with the day and its covering Stop; A flight,
  * train or drive opens the Transport form with the day-derived endpoints and
- * the departure date set; A snack, once the day has arrived, opens the Snack sheet.
+ * the departure date set; Something unplanned and A snack, once the day has arrived,
+ * open their sheets.
  */
-export function DayAddMenu({ tripId, slug, date, stop, stopOptions, homeCurrency, homeBaseName, homeTimezone, snack, label, variant, size, className, placement }: DayAddMenuProps) {
+export function DayAddMenu({ tripId, slug, date, stop, stopOptions, homeCurrency, homeBaseName, homeTimezone, snack, unplanned, label, variant, size, className, placement }: DayAddMenuProps) {
   usePreloadWhenIdle(EDIT_DIALOGS);
-  const [which, setWhich] = React.useState<"item" | "transport" | "snack" | null>(null);
+  const [which, setWhich] = React.useState<"item" | "transport" | "unplanned" | "snack" | null>(null);
   const [itemOpens, setItemOpens] = React.useState(0);
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const picked = React.useRef(false);
   const wide = useMediaQuery("(min-width: 768px)");
   const defaults = dayTransportDefaults(date, stop, HOME_ENDPOINT, stopOptions);
+  const stopPoint = stopOptions.find((s) => s.id === stop?.id);
+  const rankNear = stopPoint?.lat != null && stopPoint.lng != null ? { lat: stopPoint.lat, lng: stopPoint.lng } : undefined;
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const closeForm = () => {
     setWhich(null);
@@ -75,11 +80,11 @@ export function DayAddMenu({ tripId, slug, date, stop, stopOptions, homeCurrency
         {label}
       </Button>
     );
-  const openForm = (next: "item" | "transport" | "snack") => {
+  const openForm = (next: "item" | "transport" | "unplanned" | "snack") => {
     if (next === "item") setItemOpens((n) => n + 1);
     setWhich(next);
   };
-  const pick = (next: "item" | "transport" | "snack") => {
+  const pick = (next: "item" | "transport" | "unplanned" | "snack") => {
     picked.current = true;
     setSheetOpen(false);
     openForm(next);
@@ -111,6 +116,11 @@ export function DayAddMenu({ tripId, slug, date, stop, stopOptions, homeCurrency
               <button type="button" onClick={() => pick("item")} className={rowClass}>
                 Something to do
               </button>
+              {unplanned.open ? (
+                <button type="button" onClick={() => pick("unplanned")} className={rowClass}>
+                  Something unplanned
+                </button>
+              ) : null}
               <button type="button" onClick={() => pick("transport")} className={rowClass}>
                 A flight, train or drive
               </button>
@@ -131,6 +141,7 @@ export function DayAddMenu({ tripId, slug, date, stop, stopOptions, homeCurrency
           <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
           <DropdownMenuContent align="start">
             <DropdownMenuItem onSelect={() => openForm("item")}>Something to do</DropdownMenuItem>
+            {unplanned.open ? <DropdownMenuItem onSelect={() => openForm("unplanned")}>Something unplanned</DropdownMenuItem> : null}
             <DropdownMenuItem onSelect={() => openForm("transport")}>A flight, train or drive</DropdownMenuItem>
             {snack.open ? <DropdownMenuItem onSelect={() => openForm("snack")}>A snack</DropdownMenuItem> : null}
           </DropdownMenuContent>
@@ -154,6 +165,16 @@ export function DayAddMenu({ tripId, slug, date, stop, stopOptions, homeCurrency
           homeCurrency={homeCurrency}
         />
       )}
+      <UnplannedSheet
+        tripId={tripId}
+        date={date}
+        stopId={stop?.id ?? null}
+        rankNear={rankNear}
+        open={which === "unplanned"}
+        onOpenChange={(o) => {
+          if (!o) closeForm();
+        }}
+      />
       <SnackFormSheet
         tripId={tripId}
         open={which === "snack"}

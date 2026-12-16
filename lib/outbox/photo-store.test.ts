@@ -90,6 +90,26 @@ function verdict(): OutboxItem {
   };
 }
 
+function unplanned(): OutboxItem {
+  return {
+    kind: "unplanned",
+    id: "u-item-1",
+    userId: "u1",
+    tripId: "t1",
+    createdAt: 1,
+    status: "waiting",
+    error: null,
+    attempts: 0,
+    nextAttemptAt: 0,
+    item: {
+      date: "2026-12-14",
+      title: "Night market",
+      stopId: "st1",
+      place: { address: "Main St", lat: 1.5, lng: 2.5, placeId: "pl1", countryCode: "th" },
+    },
+  };
+}
+
 function legacy(file: Blob, overrides: Record<string, unknown> = {}): StoredItem {
   return { ...snack(), photo: { id: "p1", file, small: null, name: "a.webp", type: "image/webp" }, ...overrides };
 }
@@ -102,7 +122,7 @@ async function bytesOf(blob: Blob): Promise<number[]> {
 }
 
 function photoAt(item: OutboxItem): OutboxPhoto {
-  if (item.kind === "verdict" || !item.photo) throw new Error("no photo");
+  if (!("photo" in item) || !item.photo) throw new Error("no photo");
   return item.photo;
 }
 
@@ -221,6 +241,14 @@ describe("outbox store over a backend", () => {
     const store = createOutboxStore(memory.backend);
     await store.put(verdict());
     expect(await store.listFor("u1", "t1")).toEqual([verdict()]);
+    expect(memory.counts.putPhoto).toBe(0);
+  });
+
+  it("an Unplanned Item has no photo to store and lists unchanged", async () => {
+    const memory = memoryBackend();
+    const store = createOutboxStore(memory.backend);
+    await store.put(unplanned());
+    expect(await store.listFor("u1", "t1")).toEqual([unplanned()]);
     expect(memory.counts.putPhoto).toBe(0);
   });
 
@@ -435,6 +463,10 @@ describe("photoUnreadable", () => {
     expect(photoUnreadable(verdict())).toBe(false);
     expect(photoUnreadable(snack({ photo: null }))).toBe(false);
     expect(photoUnreadable(snack())).toBe(false);
+  });
+
+  it("is false for an Unplanned Item", () => {
+    expect(photoUnreadable(unplanned())).toBe(false);
   });
 
   it("is true for an empty photo", () => {

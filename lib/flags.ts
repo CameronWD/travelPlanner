@@ -10,7 +10,8 @@
 import { countsTowardDay } from "@/lib/itinerary";
 import { tightFlagId, tightFlagItems } from "@/lib/tight-flag-id";
 import { nightsBetween, isDateWithin, addDays, daysBetween, formatLongDate, formatISODate, formatDayLabel, parseISODate } from "@/lib/dates";
-import { uncoveredNights } from "@/lib/accommodation-coverage";
+import { uncoveredNightDates } from "@/lib/accommodation-coverage";
+import { arrivalDayInZone, departureDayInZone, dropWhollyPast } from "@/lib/flags-past";
 import { HARD_END_APPROACHING_NIGHTS } from "@/lib/firm-up"; // threshold lives alongside computeProjectedEnd
 import { instantToZonedDateISO } from "@/lib/tz";
 import { resolveEndpointZones } from "@/lib/time-display";
@@ -179,6 +180,8 @@ export interface FlagItem {
   statusCheckedAt?: Date | string | null;
   /** CONTEXT.md "Skipped": a Skipped Item raises no Flag. */
   skipped?: boolean | null;
+  /** CONTEXT.md "Unplanned": an Unplanned Item raises no Flag and is left out of every Flag about its day (it still counts for an empty day). */
+  unplanned?: boolean | null;
 }
 
 export interface DetectFlagsInput {
@@ -338,20 +341,10 @@ export function flagEmptyDays(
   // Transport: departure days (tz-aware) + arrival days
   const stopById = new Map(stops.map((s) => [s.id, s]));
   for (const t of transports) {
-    const depDate = toDate(t.depAt);
-    if (depDate) {
-      const fromStop = t.fromStopId ? stopById.get(t.fromStopId) : undefined;
-      const depTz = (t.depIsHome && homeTimezone) || (!fromStop && t.depTimezone) || tzOf(fromStop);
-      const depDay = instantToZonedDateISO(depDate, depTz);
-      if (depDay >= tripStart && depDay <= tripEnd) activeDays.add(depDay);
-    }
-    const arrDate = toDate(t.arrAt);
-    if (arrDate) {
-      const toStop = t.toStopId ? stopById.get(t.toStopId) : undefined;
-      const arrTz = (t.arrIsHome && homeTimezone) || (!toStop && t.arrTimezone) || tzOf(toStop ?? (t.fromStopId ? stopById.get(t.fromStopId) : undefined));
-      const arrDay = instantToZonedDateISO(arrDate, arrTz);
-      if (arrDay >= tripStart && arrDay <= tripEnd) activeDays.add(arrDay);
-    }
+    const depDay = departureDayInZone(t, stopById, homeTimezone);
+    if (depDay && depDay >= tripStart && depDay <= tripEnd) activeDays.add(depDay);
+    const arrDay = arrivalDayInZone(t, stopById, homeTimezone);
+    if (arrDay && arrDay >= tripStart && arrDay <= tripEnd) activeDays.add(arrDay);
   }
 
   // Walk every day in the trip and collect empty ones
@@ -916,6 +909,8 @@ export function flagTightConnections(
       const prev = sorted[i - 1];
       const next = sorted[i];
 
+      if (prev.unplanned || next.unplanned) continue;
+
       // Skip pairs that are at different stops connected by a transport leg —
       // changing location mid-day is the transport's job, not a walk-feasibility problem.
       if (
@@ -1028,6 +1023,7 @@ export function flagHardEndDate(
 export function flagAccommodationCoverageGaps(
   stops: FlagStop[],
   accommodations: FlagAccommodation[],
+  today?: string | null,
 ): Flag[] {
   const byStop = new Map<string, FlagAccommodation[]>();
   for (const a of accommodations) {
@@ -1041,7 +1037,7 @@ export function flagAccommodationCoverageGaps(
     if (nights < 1) continue;
     const accoms = byStop.get(stop.id) ?? [];
     if (accoms.length === 0) continue; // zero-accommodation handled elsewhere
-    const uncovered = uncoveredNights(stop, accoms);
+    const uncovered = uncoveredNightDates(stop, accoms).filter((night) => !today || night >= today).length;
     if (uncovered > 0) {
       flags.push({
         id: `accom-gap-${stop.id}`,
@@ -1552,13 +1548,14 @@ export function detectFlags({
   readyLegs,
 }: DetectFlagsInput): Flag[] {
   const items = allItems.filter(countsTowardDay);
+  const planned = items.filter((i) => !i.unplanned);
   const hidden = new Set(hiddenStopIds ?? []);
   const hiddenStops = stops.filter((s) => hidden.has(s.id));
   const insideVisible = stops.filter((s) => !hidden.has(s.id));
   const onHiddenDay = (f: Flag) =>
     f.date !== undefined && hiddenStops.some((s) => s.arriveDate <= f.date! && f.date! <= s.departDate);
   const outsideHidden = (flags: Flag[]) => (hiddenStops.length === 0 ? flags : flags.filter((f) => !onHiddenDay(f)));
-  const planning = planningSubjects(items, accommodations, hidden, hiddenItemIds);
+  const planning = planningSubjects(planned, accommodations, hidden, hiddenItemIds);
   // Same last-Stop derivation flagMissingHomeConnection uses: the caller-supplied
   // override (all stops, dated + rough) when given, else the last of the
   // supplied `stops` by sortOrder.
@@ -1574,22 +1571,22 @@ export function detectFlags({
     travelStops: travelStops ?? stops,
     hopModes,
   };
-  return [
+  const flags = [
     ...flagStopsWithoutAccommodation(insideVisible, accommodations),
     ...outsideHidden(flagEmptyDays(stops, transports, accommodations, items, tripStart, tripEnd, homeTimezone, today)),
     ...flagTransportDateMismatches(stops, transports),
     ...flagVeryShortStays(stops),
     ...flagRouteBacktracking(stops),
-    ...outsideHidden(flagItemTimeOverlaps(items)),
-    ...outsideHidden(flagPackedDays(items)),
+    ...outsideHidden(flagItemTimeOverlaps(planned)),
+    ...outsideHidden(flagPackedDays(planned)),
     ...flagRoughStops(roughStopCount ?? 0),
-    ...outsideHidden(flagSpreadDays(items)),
+    ...outsideHidden(flagSpreadDays(planned)),
     ...outsideHidden(flagTightConnections(items, transports, travelOpts)),
     ...outsideHidden(flagDrivesShorterThanTimes(stops, transports, { ...travelOpts, home, homePoint: homePoint ?? null, homeTimezone, stopNames })),
     ...flagLongDrivingDays(stops, transports, { ...travelOpts, home: homePoint ?? null, homeTimezone }),
     ...flagHardEndDate(projectedEnd, effectiveDeadline),
     ...flagMissingConnections(stops, transports),
-    ...flagAccommodationCoverageGaps(insideVisible, accommodations),
+    ...flagAccommodationCoverageGaps(insideVisible, accommodations, today),
     ...flagMissingHomeConnection(stops, transports, home ?? null, roundTrip ?? true, {
       firstStop: homeFirstStop ?? null,
       lastStop: homeLastStop ?? null,
@@ -1608,4 +1605,5 @@ export function detectFlags({
       ? flagStillToBookSoon({ transports, accommodations: planning.accommodations, today, stops, stopNames, home, homeTimezone })
       : []),
   ];
+  return dropWhollyPast(flags, { today, tripEnd, stops, transports, homeTimezone });
 }

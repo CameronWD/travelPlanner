@@ -1730,3 +1730,19 @@ describe("Timeline — a Skipped Item (CONTEXT.md Skipped)", () => {
     expect(screen.queryByText(/\(skipped\)/)).toBeNull();
   });
 });
+
+describe("Timeline — the Unplanned tag", () => {
+  const dayWith = (extra: Record<string, unknown>): DayPlan => ({
+    ...dayPlanWithUntimedItemAddress,
+    untimedItems: [
+      { kind: "item", item: { id: "i-1", bookingStateSet: false, title: "Wandered-into church", category: "SIGHTSEEING", date: "2025-07-01", ...extra } },
+      { kind: "item", item: { id: "i-2", bookingStateSet: false, title: "Planned museum", category: "SIGHTSEEING", date: "2025-07-01" } },
+    ],
+  });
+
+  it("shows Unplanned in an Unplanned Item's row and not in an ordinary one", () => {
+    render(<Timeline day={dayWith({ unplanned: true })} variant="day" />);
+    expect(within(screen.getByText("Wandered-into church").closest("[data-timeline-row]") as HTMLElement).getByText("Unplanned")).toBeInTheDocument();
+    expect(within(screen.getByText("Planned museum").closest("[data-timeline-row]") as HTMLElement).queryByText("Unplanned")).toBeNull();
+  });
+});

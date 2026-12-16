@@ -38,6 +38,7 @@ import { TodayTile } from "@/components/trip/home/desktop/today-tile";
 import { HOME_STACK } from "@/components/trip/home/spacing";
 import { NowNextCard } from "@/components/trip/home/now-next-card";
 import { QuickActions } from "@/components/trip/home/quick-actions";
+import { WaitingUnplanned } from "@/components/unplanned/waiting-unplanned";
 import { NextTransportCard } from "@/components/trip/home/next-transport-card";
 import { TonightCompactCard } from "@/components/trip/home/tonight-compact-card";
 import { DayWeather } from "@/components/trip/day/day-weather";
@@ -220,7 +221,7 @@ export async function PhaseTravelling({
       <Suspense fallback={<HomeSectionSkeleton />}>{awaitable(nextSteps)}</Suspense>
 
       <div data-testid="quick-actions">
-        <QuickActions tripId={tripId} phase="travelling" />
+        <QuickActions tripId={tripId} phase="travelling" unplanned={model.unplannedAdd ?? undefined} />
       </div>
 
       {/* Day ideas on free-form days; Nearby Wishlist on planned days */}
@@ -243,7 +244,7 @@ export async function PhaseTravelling({
 
 async function TodaysPlanSection({
   tripId,
-  model: { dayPlan, hasEntries, itemDirections, attachmentsByTarget, editor, today },
+  model: { dayPlan, hasEntries, itemDirections, attachmentsByTarget, editor, today, unplannedAdd },
   extras,
 }: {
   tripId: string;
@@ -268,6 +269,13 @@ async function TodaysPlanSection({
             className="py-5"
           />
         )}
+        {unplannedAdd ? (
+          <WaitingUnplanned
+            date={unplannedAdd.date}
+            serverItemIds={[...(dayPlan?.timedItems ?? []), ...(dayPlan?.untimedItems ?? [])].map((entry) => entry.item.id)}
+            className="mt-2.5"
+          />
+        ) : null}
       </div>
     </Card>
   );

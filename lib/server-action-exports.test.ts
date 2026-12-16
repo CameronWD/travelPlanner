@@ -108,7 +108,7 @@ const ALLOWLIST: Record<string, string[]> = {
   "journal.ts": ["deleteJournalEntry", "saveJournalEntry", "setJournalShareHidden"],
   "last-trip.ts": ["rememberLastTrip"],
   "notes.ts": ["addNote", "deleteNote"],
-  "outbox.ts": ["sendOutboxJournal", "sendOutboxSnack", "sendOutboxVerdict"],
+  "outbox.ts": ["sendOutboxJournal", "sendOutboxSnack", "sendOutboxUnplanned", "sendOutboxVerdict"],
   "people.ts": ["listPeople"],
   "profile.ts": ["removeProfilePhoto", "setDisplayName", "setProfilePhoto", "setProfilePhotoFocal"],
   "push.ts": ["healRotatedSubscription", "subscribeToPush", "unsubscribeFromPush"],

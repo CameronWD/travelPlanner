@@ -14,6 +14,7 @@ import { CATEGORY_ICON } from "@/lib/category-icons";
 import { CategoryPill } from "./category-pill";
 import { CATEGORIES, categoryClasses, type Category } from "@/lib/categories";
 import { groupByCategory } from "@/lib/group-by-category";
+import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TRANSPORT_MODE_META } from "@/lib/transport";
 import { transportDetailsLine } from "@/lib/transport-details";
@@ -700,6 +701,7 @@ function DayItemBody({
       </div>
       <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-meta font-semibold text-muted-foreground">
         <CategoryPill category={item.category as Category} size="sm" />
+        {item.unplanned && <Badge variant="muted" className="shrink-0">Unplanned</Badge>}
         {timeLabel && <span className="tabular-nums">{timeLabel}</span>}
         <SlotFacts item={item} />
         {item.address && <span className="min-w-0 break-words">{item.address}</span>}

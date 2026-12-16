@@ -44,27 +44,29 @@ export interface DayHopsViewInput {
   travel: TravelLookup;
   hopModes: Map<string, HopModeChoice>;
   markedFine: MarkedFineRow[];
+  today?: string | null;
 }
 
-export function buildDayHopsView({ rows, date, travel, hopModes, markedFine: markedFineRows }: DayHopsViewInput): DayHopsView {
+export function buildDayHopsView({ rows, date, travel, hopModes, markedFine: markedFineRows, today }: DayHopsViewInput): DayHopsView {
   const { trip, items, stops, transports, accommodations } = rows;
   const dayItems = items.filter((it) => it.date === date && countsTowardDay(it));
 
   const tight = applyMarkedFine(
     flagTightConnections(
-      dayItems.map((it) => ({ id: it.id, title: it.title, stopId: it.stopId, date: it.date, startTime: it.startTime, endTime: it.endTime, sortOrder: it.sortOrder, lat: it.lat, lng: it.lng, endLat: it.endLat, endLng: it.endLng })),
+      dayItems.map((it) => ({ id: it.id, title: it.title, stopId: it.stopId, date: it.date, startTime: it.startTime, endTime: it.endTime, sortOrder: it.sortOrder, lat: it.lat, lng: it.lng, endLat: it.endLat, endLng: it.endLng, unplanned: it.unplanned })),
       transports.map((t) => ({ id: t.id, fromStopId: t.fromStopId, toStopId: t.toStopId, mode: t.mode })),
       { windingFactor: trip.drivingWindingFactor, avgSpeedKph: trip.drivingAvgSpeedKph, lookup: travel, travelStops: stops, hopModes },
     ),
     markedFineRows,
   );
-  const feasibility = tight.shown.map((f) => ({
+  const wholePast = !!today && date < today;
+  const feasibility = wholePast ? [] : tight.shown.map((f) => ({
     fine: { flagId: f.id, fingerprint: f.fingerprint, between: f.between },
     severity: f.severity,
     message: flagDisplayMessage(f),
     hop: f.hop,
   }));
-  const markedFine = tight.markedFine.map((f) => ({ flagId: f.id, message: flagDisplayMessage(f), markedByName: f.markedByName, between: f.between }));
+  const markedFine = wholePast ? [] : tight.markedFine.map((f) => ({ flagId: f.id, message: flagDisplayMessage(f), markedByName: f.markedByName, between: f.between }));
 
   const titleById = new Map(items.map((it) => [it.id, it.title]));
   const hopInput = {

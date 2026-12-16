@@ -13,6 +13,16 @@ vi.mock("@/components/trip/transport-form-dialog", () => ({
     p.open ? <div data-testid="transport-dialog">{p.defaultFromStopId}|{p.defaultToStopId}|{p.defaultDate}|{p.settingsHref}</div> : null,
 }));
 
+vi.mock("@/components/unplanned/unplanned-sheet", () => ({
+  UnplannedSheet: (p: { open: boolean; onOpenChange: (o: boolean) => void; date: string; stopId: string | null; rankNear?: { lat: number; lng: number } }) =>
+    p.open ? (
+      <div data-testid="unplanned-sheet">
+        {p.date}|{p.stopId}|{p.rankNear ? `${p.rankNear.lat},${p.rankNear.lng}` : "none"}
+        <button type="button" aria-label="Close unplanned sheet" onClick={() => p.onOpenChange(false)} />
+      </div>
+    ) : null,
+}));
+
 vi.mock("@/components/snacks/snack-form-sheet", () => ({
   SnackFormSheet: (p: { open: boolean; onOpenChange: (o: boolean) => void; date: string; dates: string[]; stopOptionsByDate: Record<string, { id: string }[]> }) =>
     p.open ? (
@@ -32,6 +42,7 @@ const base = {
   stopOptions: [{ id: "s1", name: "Cairns", arriveDate: "2026-11-04", departDate: "2026-11-05", timezone: "Australia/Brisbane", sortOrder: 0 }],
   homeCurrency: "AUD", homeBaseName: null, label: "Add to this day", variant: "primary" as const, size: "md" as const,
   snack: { open: true, stopOptions: [{ id: "s1", name: "Cairns" }, { id: "s2", name: "Port Douglas" }] },
+  unplanned: { open: true },
 };
 
 describe("DayAddMenu (spec 2026-10-13 D5)", () => {
@@ -84,15 +95,28 @@ describe("DayAddMenu (spec 2026-10-13 D5)", () => {
     render(<DayAddMenu {...base} />);
     await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
     const items = screen.getAllByRole("menuitem").map((i) => i.textContent);
-    expect(items).toEqual(["Something to do", "A flight, train or drive", "A snack"]);
+    expect(items).toEqual(["Something to do", "Something unplanned", "A flight, train or drive", "A snack"]);
     await userEvent.click(screen.getByRole("menuitem", { name: "A snack" }));
     expect(screen.getByTestId("snack-sheet")).toHaveTextContent("2026-11-04|2026-11-04|s1,s2");
   });
   it("does not offer A snack on a day still ahead", async () => {
-    render(<DayAddMenu {...base} snack={{ open: false, stopOptions: [] }} />);
+    render(<DayAddMenu {...base} snack={{ open: false, stopOptions: [] }} unplanned={{ open: false }} />);
     await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
     expect(screen.queryByRole("menuitem", { name: "A snack" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Something unplanned" })).toBeNull();
     expect(screen.getAllByRole("menuitem")).toHaveLength(2);
+  });
+  it("Something unplanned opens its sheet for the day and its Stop, ranked near the Stop", async () => {
+    render(<DayAddMenu {...base} stopOptions={[{ ...base.stopOptions[0], lat: 1.5, lng: 2.5 }]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Something unplanned" }));
+    expect(screen.getByTestId("unplanned-sheet")).toHaveTextContent("2026-11-04|s1|1.5,2.5");
+  });
+  it("Something unplanned on a gap day has no Stop and nothing to rank near", async () => {
+    render(<DayAddMenu {...base} stop={null} />);
+    await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Something unplanned" }));
+    expect(screen.getByTestId("unplanned-sheet")).toHaveTextContent("2026-11-04||none");
   });
   describe("a gap day with no Stop (final review F7)", () => {
     it("Something to do opens the Item dialog with no Stop", async () => {
@@ -159,6 +183,19 @@ describe("DayAddMenu (spec 2026-10-13 D5)", () => {
       await userEvent.click(screen.getByRole("button", { name: "Something to do" }));
       await userEvent.click(await screen.findByRole("button", { name: "Close form" }));
       await waitFor(() => expect(trigger).toHaveFocus());
+    });
+    it("Something unplanned is the second row, closes the sheet and opens its sheet, and only while the day has arrived", async () => {
+      const { unmount } = render(<DayAddMenu {...base} />);
+      await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
+      const rows = within(screen.getByRole("group", { name: "What to add" })).getAllByRole("button");
+      expect(rows.map((r) => r.textContent)).toEqual(["Something to do", "Something unplanned", "A flight, train or drive", "A snack"]);
+      await userEvent.click(screen.getByRole("button", { name: "Something unplanned" }));
+      expect(screen.getByTestId("unplanned-sheet")).toHaveTextContent("2026-11-04|s1|none");
+      await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add to this day" })).toBeNull());
+      unmount();
+      render(<DayAddMenu {...base} unplanned={{ open: false }} />);
+      await userEvent.click(screen.getByRole("button", { name: "Add to this day" }));
+      expect(screen.queryByRole("button", { name: "Something unplanned" })).toBeNull();
     });
     it("A snack closes the sheet and opens the add sheet, and only while the day has arrived", async () => {
       const { unmount } = render(<DayAddMenu {...base} />);

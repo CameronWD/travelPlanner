@@ -1,0 +1,117 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { OutboxItem, UnplannedOutboxItem } from "@/lib/outbox/types";
+
+const outbox = vi.hoisted(() => ({
+  userId: "u1",
+  items: [] as OutboxItem[],
+  enqueue: vi.fn(),
+  update: vi.fn(),
+  discard: vi.fn(),
+  retry: vi.fn(),
+  sendNow: vi.fn(),
+  pruneSeen: vi.fn(),
+}));
+vi.mock("@/components/outbox/outbox-context", () => ({ useOutbox: () => ({ ...outbox }) }));
+
+import { WaitingUnplanned } from "./waiting-unplanned";
+
+const DATE = "2026-12-05";
+
+function unplanned(over: Partial<UnplannedOutboxItem> & { id: string }): UnplannedOutboxItem {
+  return {
+    kind: "unplanned",
+    userId: "u1",
+    tripId: "t1",
+    createdAt: 1,
+    status: "waiting",
+    error: null,
+    attempts: 0,
+    nextAttemptAt: 0,
+    item: { date: DATE, title: "Cool church thing", stopId: null, place: null },
+    ...over,
+  };
+}
+
+describe("WaitingUnplanned", () => {
+  beforeEach(() => {
+    outbox.items = [];
+    outbox.discard.mockReset().mockResolvedValue(undefined);
+    outbox.retry.mockReset().mockResolvedValue(undefined);
+    outbox.pruneSeen.mockReset();
+  });
+
+  it("a sent item not yet in the server data keeps its title and badge but offers neither Discard nor Try again", () => {
+    outbox.items = [unplanned({ id: "s", status: "sent" }), unplanned({ id: "w", item: { date: DATE, title: "Still waiting", stopId: null, place: null } })];
+    render(<WaitingUnplanned date={DATE} serverItemIds={[]} />);
+    const sent = screen.getByText("Cool church thing").closest("li")!;
+    expect(within(sent).getByText("Unplanned")).toBeInTheDocument();
+    expect(within(sent).queryByRole("button", { name: "Discard" })).toBeNull();
+    expect(within(sent).queryByRole("button", { name: "Try again" })).toBeNull();
+    const waiting = screen.getByText("Still waiting").closest("li")!;
+    expect(within(waiting).getByRole("button", { name: "Discard" })).toBeInTheDocument();
+  });
+
+  it("renders nothing when no item waits for the day", () => {
+    outbox.items = [unplanned({ id: "a", item: { date: "2026-12-06", title: "Elsewhere", stopId: null, place: null } })];
+    const { container } = render(<WaitingUnplanned date={DATE} serverItemIds={[]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("shows a waiting item with its title, an Unplanned badge and the Outbox mark, and no link or edit control", () => {
+    outbox.items = [unplanned({ id: "a" })];
+    render(<WaitingUnplanned date={DATE} serverItemIds={[]} />);
+    const row = screen.getByText("Cool church thing").closest("li")!;
+    expect(within(row).getByText("Unplanned")).toBeInTheDocument();
+    expect(within(row).getByText("In queue")).toBeInTheDocument();
+    expect(within(row).queryByRole("link")).toBeNull();
+    expect(within(row).getAllByRole("button").map((b) => b.textContent)).toEqual(["Discard"]);
+  });
+
+  it("shows when the last try failed", () => {
+    outbox.items = [unplanned({ id: "a", error: "No signal", attempts: 1 })];
+    render(<WaitingUnplanned date={DATE} serverItemIds={[]} />);
+    expect(screen.getByText("Last try: No signal")).toBeInTheDocument();
+  });
+
+  it("discards after a confirm", async () => {
+    outbox.items = [unplanned({ id: "a" })];
+    render(<WaitingUnplanned date={DATE} serverItemIds={[]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(outbox.discard).not.toHaveBeenCalled();
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(outbox.discard).toHaveBeenCalledWith("a"));
+  });
+
+  it("does not discard when the confirm is cancelled", async () => {
+    outbox.items = [unplanned({ id: "a" })];
+    render(<WaitingUnplanned date={DATE} serverItemIds={[]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /cancel|keep/i }));
+    expect(outbox.discard).not.toHaveBeenCalled();
+  });
+
+  it("a failed item shows its error and Try again", async () => {
+    outbox.items = [unplanned({ id: "a", status: "failed", error: "That day isn’t part of this Trip." })];
+    render(<WaitingUnplanned date={DATE} serverItemIds={[]} />);
+    expect(screen.getByText("That day isn’t part of this Trip.")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't send")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(outbox.retry).toHaveBeenCalledWith("a");
+  });
+
+  it("a sent item the server has not shown yet still appears", () => {
+    outbox.items = [unplanned({ id: "a", status: "sent" })];
+    render(<WaitingUnplanned date={DATE} serverItemIds={[]} />);
+    expect(screen.getByText("Cool church thing")).toBeInTheDocument();
+  });
+
+  it("hides an item the server shows, and tells the Outbox which ids it has seen", () => {
+    outbox.items = [unplanned({ id: "a", status: "sent" }), unplanned({ id: "b", item: { date: DATE, title: "Still waiting", stopId: null, place: null } })];
+    render(<WaitingUnplanned date={DATE} serverItemIds={["a", "x"]} />);
+    expect(screen.queryByText("Cool church thing")).toBeNull();
+    expect(screen.getByText("Still waiting")).toBeInTheDocument();
+    expect(outbox.pruneSeen).toHaveBeenCalledWith(["a", "x"]);
+  });
+});

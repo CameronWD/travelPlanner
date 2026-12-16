@@ -1,4 +1,4 @@
-import { sendOutboxJournal, sendOutboxSnack, sendOutboxVerdict } from "@/server/actions/outbox";
+import { sendOutboxJournal, sendOutboxSnack, sendOutboxUnplanned, sendOutboxVerdict } from "@/server/actions/outbox";
 import type { ActionResult } from "@/lib/action-result";
 import { noteStaleApp } from "@/lib/stale-app";
 import { explainSendFailure } from "@/components/outbox/send-failure";
@@ -76,6 +76,21 @@ async function dispatch(item: OutboxItem): Promise<ActionResult> {
       fd.set("snackId", item.snackId);
       appendVerdict(fd, item);
       return sendOutboxVerdict(fd);
+    }
+    case "unplanned": {
+      const fd = formFor(item);
+      fd.set("date", item.item.date);
+      fd.set("title", item.item.title);
+      fd.set("stopId", item.item.stopId ?? "");
+      const { place } = item.item;
+      if (place) {
+        fd.set("address", place.address ?? "");
+        fd.set("lat", String(place.lat));
+        fd.set("lng", String(place.lng));
+        fd.set("placeId", place.placeId);
+        fd.set("countryCode", place.countryCode ?? "");
+      }
+      return sendOutboxUnplanned(fd);
     }
   }
 }

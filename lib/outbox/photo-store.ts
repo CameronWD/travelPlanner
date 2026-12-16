@@ -42,7 +42,7 @@ function refOf({ id, name, type }: PhotoRef): PhotoRef {
 }
 
 function toRecord(item: OutboxItem): StoredItem {
-  if (item.kind === "verdict") return { ...item };
+  if (!("photo" in item)) return { ...item };
   return { ...item, photo: item.photo && refOf(item.photo) };
 }
 
@@ -155,7 +155,7 @@ export function createOutboxStore(backend: OutboxBackend): OutboxStore {
     },
 
     async put(item) {
-      const photo = item.kind === "verdict" ? null : item.photo;
+      const photo = "photo" in item ? item.photo : null;
       if (photo && gaveUp.get(item.id) === photo.id) throw new Error(UNREADABLE_PHOTO);
       const previous = await backend.getItem(item.id);
       const previousPhotoId = storedPhoto(previous)?.id ?? null;

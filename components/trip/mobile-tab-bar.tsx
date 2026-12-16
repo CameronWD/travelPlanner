@@ -23,7 +23,7 @@ import { OPEN_SHARE_EVENT } from "@/components/trip/share-events";
 import { cn } from "@/lib/cn";
 import { recordUsageAction, recordUsageMoreRow } from "@/lib/usage/client";
 
-export function MobileTabBar({ tripId, phase }: { tripId: string; phase?: TripPhase }) {
+export function MobileTabBar({ tripId, phase, tomorrow }: { tripId: string; phase?: TripPhase; tomorrow?: string | null }) {
   // The tapped target lights while its navigation is in flight (ADR 0063);
   // aria-current (and the More trigger's "selected" name) stays on the page
   // actually shown until the new one lands.
@@ -43,20 +43,31 @@ export function MobileTabBar({ tripId, phase }: { tripId: string; phase?: TripPh
   // Money) plus More as the fifth — so all eleven routes that have no other
   // mobile entry point (Calendar, Summary, Reviews, Wishlist, Journal, Snacks,
   // Checklists, Files, Activity, Settings, Help) stay behind this one sheet.
+  // While Travelling Plan drops out of the row and into the sheet instead,
+  // Home reads Today, and Tomorrow opens the next day's Day view; Money goes
+  // into the sheet too while Tomorrow takes its slot.
   const travelling = phase === "travelling";
+  const tomorrowHref = travelling && tomorrow ? tripPath(tripRef, `/day/${tomorrow}`) : null;
+  const moneyInSheet = tomorrowHref !== null;
   const ordered = [byLabel("Calendar"), byLabel("Summary"), byLabel("Reviews"), ...more];
   const promoted = ["Files", "Checklists", "Journal", "Snacks"];
   const sheetItems = travelling
-    ? [...promoted.map((label) => ordered.find((i) => i.label === label)!), ...ordered.filter((i) => !promoted.includes(i.label))]
+    ? [
+        ...promoted.map((label) => ordered.find((i) => i.label === label)!),
+        byLabel("Plan"),
+        ...(moneyInSheet ? [byLabel("Money")] : []),
+        ...ordered.filter((i) => !promoted.includes(i.label)),
+      ]
     : ordered;
   const sheetActive = sheetItems.some((item) => isNavActive(item.href, pathname, base));
   const sheetActiveItem = sheetItems.find((item) => isNavActive(item.href, realPathname, base));
 
   const items: TabItem[] = [
-    { href: byLabel("Home").href, label: "Home", icon: NAV_ICONS.Home, match: (p) => isNavActive(byLabel("Home").href, p, base) },
-    { href: byLabel("Plan").href, label: "Plan", icon: NAV_ICONS.Plan, match: (p) => isNavActive(byLabel("Plan").href, p, base) },
-    { href: daysHref ?? byLabel("Days").href, label: "Days", icon: NAV_ICONS.Days, match: (p) => isDaysActive(byLabel("Days").href, p, base) },
-    { href: byLabel("Money").href, label: "Money", icon: NAV_ICONS.Money, match: (p) => isNavActive(byLabel("Money").href, p, base) },
+    { href: byLabel("Home").href, label: travelling ? "Today" : "Home", icon: NAV_ICONS.Home, match: (p) => isNavActive(byLabel("Home").href, p, base) },
+    ...(tomorrowHref ? [{ href: tomorrowHref, label: "Tomorrow", icon: NAV_ICONS.Tomorrow, match: (p: string) => p === tomorrowHref }] : []),
+    ...(travelling ? [] : [{ href: byLabel("Plan").href, label: "Plan", icon: NAV_ICONS.Plan, match: (p: string) => isNavActive(byLabel("Plan").href, p, base) }]),
+    { href: daysHref ?? byLabel("Days").href, label: "Days", icon: NAV_ICONS.Days, match: (p) => isDaysActive(byLabel("Days").href, p, base) && p !== tomorrowHref },
+    ...(moneyInSheet ? [] : [{ href: byLabel("Money").href, label: "Money", icon: NAV_ICONS.Money, match: (p: string) => isNavActive(byLabel("Money").href, p, base) }]),
     {
       href: tripPath(tripRef, "/more"),
       label: "More",

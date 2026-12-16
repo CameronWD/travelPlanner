@@ -58,6 +58,12 @@ describe("buildDayHopsView", () => {
     expect(JSON.stringify(mid)).not.toContain("Item b");
   });
 
+  it("keeps the hop into an Unplanned Item but raises no feasibility warning for it", () => {
+    const view = buildDayHopsView(input([three[0], { ...three[1], unplanned: true }, three[2]] as never));
+    expect(view.hops.filter((h) => !h.start).map((h) => [h.fromItemId, h.toItemId])).toEqual([["a", "b"], ["b", "c"]]);
+    expect(view.feasibility).toEqual([]);
+  });
+
   it("lists a tight pair in feasibility with its between", () => {
     const { feasibility, markedFine } = buildDayHopsView(input(three));
     expect(markedFine).toEqual([]);
@@ -73,6 +79,19 @@ describe("buildDayHopsView", () => {
     );
     expect(view.feasibility).toEqual([]);
     expect(view.markedFine).toEqual([{ flagId: flag.fine.flagId, message: flag.message, markedByName: "Sam", between: flag.fine.between }]);
+  });
+
+  it("on a day before today keeps the hops but carries no warning and no marked-fine line", () => {
+    const [flag] = buildDayHopsView(input(three)).feasibility;
+    const fine = [{ flagId: flag.fine.flagId, fingerprint: flag.fine.fingerprint, createdAt: new Date(0), markedByName: "Sam" }];
+    const live = buildDayHopsView(input(three, { markedFine: fine }));
+    expect(live.markedFine).toHaveLength(1);
+    const past = buildDayHopsView(input(three, { markedFine: fine, today: "2026-12-12" }));
+    expect(past.feasibility).toEqual([]);
+    expect(past.markedFine).toEqual([]);
+    expect(past.hops).toEqual(live.hops);
+    expect(buildDayHopsView(input(three, { today: DATE })).feasibility).toHaveLength(1);
+    expect(buildDayHopsView(input(three, { today: null })).feasibility).toHaveLength(1);
   });
 
   it("returns three empty arrays for a day with no located Items", () => {

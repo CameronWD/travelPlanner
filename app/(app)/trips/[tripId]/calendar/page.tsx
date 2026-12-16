@@ -141,6 +141,8 @@ export default async function CalendarPage({
         hiddenFromShares: item.hiddenFromShares,
         surprise: item.surprise,
         skipped: item.skipped,
+        unplanned: item.unplanned,
+        addedById: item.addedById,
       })),
       transports: transports.map((t) => ({
         id: t.id,

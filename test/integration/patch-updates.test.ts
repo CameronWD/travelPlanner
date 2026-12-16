@@ -146,6 +146,22 @@ describe.skipIf(process.env.INTEGRATION !== "1")("update actions take a PATCH (A
     });
   });
 
+  describe("Item: Unplanned", () => {
+    const read = async (id: string) => db.item.findUnique({ where: { id }, select: { unplanned: true, addedById: true } });
+
+    it("an edit keeps the mark, and a patch takes it off only on an Item added through the quick add", async () => {
+      const added = await db.item.create({ data: { tripId: TRIP_ID, title: "Church", category: "SIGHTSEEING", date: "2026-05-02", unplanned: true, addedById: "it-user", sortOrder: 0 } });
+      await updateItem(added.id, { notes: "lovely" });
+      expect(await read(added.id)).toEqual({ unplanned: true, addedById: "it-user" });
+      await updateItem(added.id, { unplanned: false });
+      expect(await read(added.id)).toEqual({ unplanned: false, addedById: "it-user" });
+
+      const plain = await db.item.create({ data: { tripId: TRIP_ID, title: "Museum", category: "SIGHTSEEING", date: "2026-05-02", sortOrder: 1 } });
+      await updateItem(plain.id, { unplanned: true });
+      expect(await read(plain.id)).toEqual({ unplanned: false, addedById: null });
+    });
+  });
+
   describe("Transport", () => {
     it("a reference-only patch keeps both ends and the instants; null clears the notes", async () => {
       const a = await db.stop.create({ data: { tripId: TRIP_ID, name: "Rome", arriveDate: "2026-05-01", departDate: "2026-05-04", timezone: "Europe/Rome", sortOrder: 2 } });

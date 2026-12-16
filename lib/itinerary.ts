@@ -69,6 +69,8 @@ export interface ItineraryItem {
   /** CONTEXT.md "Try list": things to try there, ticked on the day; null/absent = none. */
   tryList?: TryList | null;
   skipped?: boolean;
+  unplanned?: boolean;
+  addedById?: string | null;
 }
 
 export interface ItineraryTransport extends TransportDetails {

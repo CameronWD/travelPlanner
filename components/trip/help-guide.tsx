@@ -790,7 +790,10 @@ export function HelpGuide({
               <strong className="font-semibold">Tonight</strong> (where
               you&rsquo;re sleeping), and your Journal box, with{" "}
               <strong className="font-semibold">Add to this day</strong> at the
-              top for something new.{" "}
+              top for something new. From the day itself onward it also offers{" "}
+              <strong className="font-semibold">Something unplanned</strong>, and
+              an Item added that way is tagged{" "}
+              <strong className="font-semibold">Unplanned</strong>.{" "}
               <strong className="font-semibold">Day map</strong>, a button in the
               Day plan&rsquo;s header, opens the day&rsquo;s places as a route in a
               dialog (full screen on a phone), with buttons to open the day&rsquo;s
@@ -1153,6 +1156,15 @@ export function HelpGuide({
               built to be read one-handed.
             </p>
             <p>
+              While you&rsquo;re travelling, the bar along the bottom has{" "}
+              <strong className="font-semibold">Today</strong> and{" "}
+              <strong className="font-semibold">Tomorrow</strong>. Tomorrow
+              opens tomorrow&rsquo;s day, with a swipe on to the day after.{" "}
+              <strong className="font-semibold">Something unplanned</strong>{" "}
+              adds a place you wandered into to today. Its name is enough if
+              that&rsquo;s all you have, and it works even with no signal.
+            </p>
+            <p>
               <Go tripId={tripId} segment="journal">
                 Journal
               </Go>{" "}
@@ -1177,9 +1189,11 @@ export function HelpGuide({
               connection to save, though, so don&rsquo;t count on editing while
               you&rsquo;re offline: if a save fails, what you typed stays put and
               the app tells you why, so you can save it once you&rsquo;re back
-              online. Nothing waits to send later. The one exception is a
-              Feedback note: write it offline and it waits, then sends itself
-              when you&rsquo;re back.
+              online. A few things do wait to send later: a Feedback note, a new
+              Snack, a new Journal entry, your own Verdict on a Snack, and
+              Something unplanned. Save one offline and it waits on your phone,
+              then sends itself when you&rsquo;re back. Changing or deleting
+              something already saved still needs a connection.
             </p>
             <p>
               If you&rsquo;d rather see the trip alongside the rest of your life,
@@ -1243,6 +1257,10 @@ export function HelpGuide({
                 Summary
               </Go>
               .
+            </p>
+            <p>
+              Nothing that has already happened is warned about, and a finished
+              trip shows no flags at all.
             </p>
             <p>What a flag can be:</p>
             <ul className={`list-disc ${LIST_CLASS}`}>
@@ -1519,7 +1537,9 @@ export function HelpGuide({
                 <strong className="font-semibold">On a phone</strong>, the bar
                 along the bottom has Home, Plan, Days and Money, and{" "}
                 <strong className="font-semibold">More</strong> opens a sheet
-                with everything else.
+                with everything else. While you&rsquo;re travelling it has
+                Today, Tomorrow and Days instead, and Plan and Money move into{" "}
+                <strong className="font-semibold">More</strong>.
               </li>
             </ul>
             <p>

@@ -38,7 +38,7 @@ const COULD_NOT_OPEN = { variant: "destructive", title: "Couldn’t open that. T
 const editor = { tripId: "t1", stops: [], homeCurrency: "AUD", homeBaseName: null, items: {}, transports: {}, accommodations: {}, costsByOwner: {}, readFirst: false };
 const menuProps = {
   tripId: "t1", slug: "trip", date: "2026-11-04", stop: null, stopOptions: [], homeCurrency: "AUD", homeBaseName: null,
-  snack: { open: false, stopOptions: [] }, label: "Add to this day", variant: "primary" as const, size: "md" as const,
+  snack: { open: false, stopOptions: [] }, unplanned: { open: false }, label: "Add to this day", variant: "primary" as const, size: "md" as const,
 };
 
 beforeEach(async () => {
