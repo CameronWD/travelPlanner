@@ -132,6 +132,7 @@ vi.mock("@/lib/itinerary", async (importOriginal) => {
     isFreeFormDay: isFreeFormDayMock,
     dayHasEntries: actual.dayHasEntries,
     countsTowardDay: actual.countsTowardDay,
+    orderDayEntries: actual.orderDayEntries,
     stopForDate: actual.stopForDate,
   };
 });
@@ -1347,7 +1348,7 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     depAt: new Date("2026-01-08T09:00:00Z"), arrAt: new Date("2026-01-08T13:00:00Z"), reference: null, notes: null,
     depIsHome: false, arrIsHome: false, anchorStopId: null, bookingState: "BOOKED", bookBy: null,
   };
-  const ORDER = ["day-line", "now-next", "next-transport-card", "tonight-compact-card", "todays-plan", "next-steps", "quick-actions"];
+  const ORDER = ["day-line", "now-next", "next-transport-card", "tonight-compact-card", "todays-plan", "coming-up", "next-steps", "quick-actions"];
   const DEPARTURE = [{ dateISO: "2026-01-06", stop: null, timedItems: [], untimedItems: [], accommodationEntries: [], transportEntries: [{ kind: "transport-departure", transport: { ...TRAIN, depAt: new Date("2026-01-06T09:00:00Z"), arrAt: null }, arrivesSameDay: false, depTimeLabel: "10:00" }] }];
 
   beforeEach(() => {
@@ -1387,6 +1388,12 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
       .map((el) => el.getAttribute("data-testid")!)
       .filter((id) => ORDER.includes(id));
     expect(ids).toEqual(ORDER);
+  });
+
+  it("has no Coming up on the Trip's last day", async () => {
+    vi.mocked(itineraryMod.effectiveTodayISO).mockReturnValue("2026-01-10");
+    const dom = await toSettledDom(await PhaseTravelling({ tripId: "trip-1" }));
+    expect(section(dom, "coming-up")).toBeNull();
   });
 
   it("streams Next steps, ideas and What's around behind their own fallbacks", async () => {

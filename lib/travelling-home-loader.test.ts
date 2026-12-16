@@ -184,6 +184,14 @@ describe("the travelling Home loader", () => {
     expect(await loadTravellingHome("trip-1", "u-1")).toMatchSnapshot();
   });
 
+  it("carries Coming up as plain days, with no rows inside", async () => {
+    const lead = await loadTravellingLead("trip-1", "u-1");
+    if (lead.kind !== "dated") throw new Error("expected a dated lead");
+    expect(lead.comingUp.map((d) => [d.date, d.label])).toEqual([["2026-12-12", "Tomorrow"], ["2026-12-13", "Sun 13 Dec"]]);
+    expect(JSON.parse(JSON.stringify(lead.comingUp))).toEqual(lead.comingUp);
+    expect(Object.keys(lead.comingUp[0]).sort()).toEqual(["count", "date", "first", "label", "stops", "surprise", "title"]);
+  });
+
   it("a Skipped Item is never Now / next (CONTEXT.md Skipped)", async () => {
     tweakRows = (rows) => ({
       ...rows,

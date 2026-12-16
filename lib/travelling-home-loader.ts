@@ -48,6 +48,7 @@ import { tripPath } from "@/lib/trip-path";
 import { nowNext, whereYouAre, type NowNextTimed } from "@/lib/now-next";
 import { addDays } from "@/lib/dates";
 import { directionsBackUrl } from "@/lib/map/maps";
+import { buildComingUp } from "@/lib/coming-up";
 
 async function loadTravellingLeadUncached(tripId: string, userId: string | null) {
   // Reminders are NOT read here: the trip Home page reads them once for Next
@@ -265,6 +266,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
     nearby: day.nearby,
     nearbyStarts: day.nearbyStarts,
     revealNudges,
+    comingUp: buildComingUp(rows, effectiveDate),
     forExtras: { rows, day, costs, openDay, hiddenStopIds: v.hiddenStopIds },
   };
 }
