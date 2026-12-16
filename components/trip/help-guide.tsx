@@ -1161,8 +1161,7 @@ export function HelpGuide({
               next two days, and a tap opens that day.{" "}
               <strong className="font-semibold">Something unplanned</strong>{" "}
               adds a place you wandered into to today. Its name is enough if
-              that&rsquo;s all you have, and it works even with no signal: it
-              waits on your phone and sends itself when you&rsquo;re back.
+              that&rsquo;s all you have, and it works even with no signal.
             </p>
             <p>
               <Go tripId={tripId} segment="journal">
@@ -1189,9 +1188,11 @@ export function HelpGuide({
               connection to save, though, so don&rsquo;t count on editing while
               you&rsquo;re offline: if a save fails, what you typed stays put and
               the app tells you why, so you can save it once you&rsquo;re back
-              online. Nothing waits to send later. The one exception is a
-              Feedback note: write it offline and it waits, then sends itself
-              when you&rsquo;re back.
+              online. A few things do wait to send later: a Feedback note, a new
+              Snack, a new Journal entry, your own Verdict on a Snack, and
+              Something unplanned. Save one offline and it waits on your phone,
+              then sends itself when you&rsquo;re back. Changing or deleting
+              something already saved still needs a connection.
             </p>
             <p>
               If you&rsquo;d rather see the trip alongside the rest of your life,
