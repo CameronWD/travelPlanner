@@ -133,9 +133,21 @@ describe("MobileTabBar", () => {
     expect(days).toHaveAttribute("aria-current", "page");
   });
 
-  it("lists Files, Checklists, Journal and Snacks first while Travelling, then Plan and the rest in order, plus Share", async () => {
+  it("lists Files, Checklists, Journal and Snacks first while Travelling, then Plan, Money and the rest in order, plus Share", async () => {
     const user = userEvent.setup();
-    render(<MobileTabBar tripId="t1" phase="travelling" />);
+    render(<MobileTabBar tripId="t1" phase="travelling" tomorrow="2026-12-17" />);
+    await user.click(screen.getByRole("button", { name: "More" }));
+    const rows = Array.from(screen.getByRole("dialog").querySelectorAll("a, button"))
+      .map((el) => el.textContent)
+      .filter((t) => t !== "Close");
+    expect(rows).toEqual([
+      "Feedback", "Files", "Checklists", "Journal", "Snacks", "Plan", "Money", "Calendar", "Summary", "Reviews", "Wishlist", "Activity", "Settings", "Help", "Share",
+    ]);
+  });
+
+  it.each([undefined, null] as const)("on the last day (tomorrow %s) Money is not a row in the More sheet", async (tomorrow) => {
+    const user = userEvent.setup();
+    render(<MobileTabBar tripId="t1" phase="travelling" tomorrow={tomorrow} />);
     await user.click(screen.getByRole("button", { name: "More" }));
     const rows = Array.from(screen.getByRole("dialog").querySelectorAll("a, button"))
       .map((el) => el.textContent)
@@ -145,12 +157,28 @@ describe("MobileTabBar", () => {
     ]);
   });
 
+  it("while Travelling on the Money route, More is lit and the Money row is current", async () => {
+    mockUsePathname.mockReturnValue("/trips/t1/budget");
+    const user = userEvent.setup();
+    render(<MobileTabBar tripId="t1" phase="travelling" tomorrow="2026-12-17" />);
+    const more = screen.getByRole("button", { name: "More trip sections, Money selected" });
+    expect(more.className).toContain("text-on-accent");
+    await user.click(more);
+    expect(within(screen.getByRole("dialog")).getByRole("link", { name: "Money" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("on the last day the Money tab is lit on the Money route", () => {
+    mockUsePathname.mockReturnValue("/trips/t1/budget");
+    render(<MobileTabBar tripId="t1" phase="travelling" />);
+    expect(screen.getByRole("link", { name: "Money" })).toHaveAttribute("aria-current", "page");
+  });
+
   const tabNames = () =>
     Array.from(screen.getByRole("navigation", { name: "Trip sections" }).querySelectorAll("a, button")).map((el) => el.textContent?.trim());
 
-  it("while Travelling the footer is Today, Tomorrow, Days, Money, More, with no Home or Plan tab", () => {
+  it("while Travelling the footer is Today, Tomorrow, Days, More, with no Home, Plan or Money tab", () => {
     render(<MobileTabBar tripId="t1" phase="travelling" tomorrow="2026-12-17" />);
-    expect(tabNames()).toEqual(["Today", "Tomorrow", "Days", "Money", "More"]);
+    expect(tabNames()).toEqual(["Today", "Tomorrow", "Days", "More"]);
     expect(screen.getByRole("link", { name: "Tomorrow" }).getAttribute("href")).toMatch(/\/day\/2026-12-17$/);
     expect(screen.getByRole("link", { name: "Today" })).toHaveAttribute("href", "/trips/t1");
   });

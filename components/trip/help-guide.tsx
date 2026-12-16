@@ -1538,7 +1538,7 @@ export function HelpGuide({
                 along the bottom has Home, Plan, Days and Money, and{" "}
                 <strong className="font-semibold">More</strong> opens a sheet
                 with everything else. While you&rsquo;re travelling it has
-                Today, Tomorrow, Days and Money instead, and Plan moves into{" "}
+                Today, Tomorrow and Days instead, and Plan and Money move into{" "}
                 <strong className="font-semibold">More</strong>.
               </li>
             </ul>
