@@ -225,7 +225,7 @@ export async function PhaseTravelling({
       <Suspense fallback={<HomeSectionSkeleton />}>{awaitable(nextSteps)}</Suspense>
 
       <div data-testid="quick-actions">
-        <QuickActions tripId={tripId} phase="travelling" unplanned={unplannedQuickAdd(model)} />
+        <QuickActions tripId={tripId} phase="travelling" unplanned={model.unplannedAdd ?? undefined} />
       </div>
 
       {/* Day ideas on free-form days; Nearby Wishlist on planned days */}
@@ -246,19 +246,9 @@ export async function PhaseTravelling({
   );
 }
 
-function unplannedQuickAdd({ effectiveDate, today, effectiveStop }: TravellingLeadView) {
-  if (effectiveDate !== today) return undefined;
-  const stop = effectiveStop?.surprise?.youAreSurprised ? null : effectiveStop;
-  return {
-    date: effectiveDate,
-    stopId: stop?.id ?? null,
-    rankNear: stop?.lat != null && stop.lng != null ? { lat: stop.lat, lng: stop.lng } : undefined,
-  };
-}
-
 async function TodaysPlanSection({
   tripId,
-  model: { dayPlan, hasEntries, itemDirections, attachmentsByTarget, editor, today, effectiveDate },
+  model: { dayPlan, hasEntries, itemDirections, attachmentsByTarget, editor, today, unplannedAdd },
   extras,
 }: {
   tripId: string;
@@ -283,11 +273,13 @@ async function TodaysPlanSection({
             className="py-5"
           />
         )}
-        <WaitingUnplanned
-          date={effectiveDate}
-          serverItemIds={[...(dayPlan?.timedItems ?? []), ...(dayPlan?.untimedItems ?? [])].map((entry) => entry.item.id)}
-          className="mt-2.5"
-        />
+        {unplannedAdd ? (
+          <WaitingUnplanned
+            date={unplannedAdd.date}
+            serverItemIds={[...(dayPlan?.timedItems ?? []), ...(dayPlan?.untimedItems ?? [])].map((entry) => entry.item.id)}
+            className="mt-2.5"
+          />
+        ) : null}
       </div>
     </Card>
   );

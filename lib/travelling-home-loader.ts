@@ -23,7 +23,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { tripTodayISO } from "@/lib/trip-today";
 import { effectiveTodayISO, type TransportDepartureEntry } from "@/lib/itinerary";
-import { buildDayModel, buildDayEntryEditor, buildEditorBase, nightOfStay } from "@/lib/day-view-model";
+import { buildDayModel, daySurprise, buildDayEntryEditor, buildEditorBase, nightOfStay } from "@/lib/day-view-model";
 import { computeTripPhase } from "@/lib/trip-phase";
 import { withDayMapHops } from "@/lib/day-map";
 import { effectiveLocalMode, homePointOf, type LocalMode } from "@/lib/travel-times/hops";
@@ -174,6 +174,17 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
   const hereId = whereYouAre(stops, transports, now)?.stopId;
   const here = stops.find((s) => s.id === hereId) ?? null;
 
+  const daySurpriseView = daySurprise(stops, effectiveDate, day.dayStop?.id ?? null);
+  const quickAddStop = daySurpriseView?.dayStopHidden ? null : day.dayStop;
+  const unplannedAdd =
+    effectiveDate !== today || daySurpriseView?.whole
+      ? null
+      : {
+          date: effectiveDate,
+          stopId: quickAddStop?.id ?? null,
+          rankNear: quickAddStop?.lat != null && quickAddStop.lng != null ? { lat: quickAddStop.lat, lng: quickAddStop.lng } : undefined,
+        };
+
   const itemById = new Map(items.map((i) => [i.id, i] as const));
   const accomById = new Map(accommodations.map((a) => [a.id, a] as const));
   const located = (p: { lat: number | null; lng: number | null } | undefined) =>
@@ -255,6 +266,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
     tonightCard: buildTonightCard({ accommodation: day.tonight, date: effectiveDate, localMode: here ? effectiveLocalMode(here, transports) : null }),
     dayWeatherInput: buildDayWeatherInput(day.dayStop),
     nowNext: nowNextCard,
+    unplannedAdd,
     effectiveStop: here,
     stopLocated: here ?? undefined,
     localMode: here ? effectiveLocalMode(here, transports) : null,

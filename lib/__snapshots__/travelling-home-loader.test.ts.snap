@@ -607,6 +607,14 @@ exports[`the travelling Home loader > loadTravellingHome keeps its whole model 1
     "startDate": "2026-12-04",
     "whatsAroundEnabled": false,
   },
+  "unplannedAdd": {
+    "date": "2026-12-11",
+    "rankNear": {
+      "lat": 48.57,
+      "lng": 7.75,
+    },
+    "stopId": "s-stras",
+  },
   "wishlistIdeas": [
     {
       "category": "SIGHTSEEING",

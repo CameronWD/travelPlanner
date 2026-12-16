@@ -1635,18 +1635,47 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     expect(section(await phone(), "quick-actions")!.textContent).toBe("Add a costSomething unplannedJournalFilesChecklists");
   });
 
-  it("Something unplanned adds to today, at the Stop of the day and ranked near it", async () => {
+  it("Something unplanned adds to today at the day's Stop, not the Stop you are at, ranked near it", async () => {
+    pickDayPlanMock.mockReturnValue({ ...EMPTY_DAY, dateISO: "2026-01-05", stop: { id: "stop-2" } });
     quickActionsMock.mockClear();
     await toSettledDom(await PhaseTravelling({ tripId: "trip-1" }));
-    expect(quickActionsMock).toHaveBeenCalledWith(expect.objectContaining({ unplanned: { date: "2026-01-05", stopId: "stop-1", rankNear: { lat: 48.1, lng: 11.6 } } }));
+    expect(quickActionsMock).toHaveBeenCalledWith(expect.objectContaining({ unplanned: { date: "2026-01-05", stopId: "stop-2", rankNear: { lat: 48.2, lng: 16.3 } } }));
   });
 
-  it("Something unplanned adds to no Stop, and ranks near none, when the Stop is a Surprise hidden from the viewer", async () => {
+  it("Something unplanned adds to no Stop, and ranks near none, when the day has none", async () => {
+    pickDayPlanMock.mockReturnValue(null);
+    quickActionsMock.mockClear();
+    await toSettledDom(await PhaseTravelling({ tripId: "trip-1" }));
+    expect(quickActionsMock).toHaveBeenCalledWith(expect.objectContaining({ unplanned: { date: "2026-01-05", stopId: null, rankNear: undefined } }));
+  });
+
+  it("Something unplanned adds to no Stop when the day's Stop is a Surprise hidden from the viewer but another Stop shares the day", async () => {
     const { hiddenVisibility, SURPRISED_VIEW } = await import("@/test/helpers/surprise-visibility");
+    vi.setSystemTime(new Date("2026-01-08T12:00:00Z"));
+    vi.mocked(itineraryMod.effectiveTodayISO).mockReturnValue("2026-01-08");
+    pickDayPlanMock.mockReturnValue({ ...EMPTY_DAY, dateISO: "2026-01-08", stop: { id: "stop-1" } });
+    const { NO_SURPRISES } = await import("@/lib/surprise-visibility");
+    onTestFinished(() => {
+      loadSurpriseVisibilityMock.mockResolvedValue(NO_SURPRISES);
+    });
     loadSurpriseVisibilityMock.mockResolvedValue({ ...hiddenVisibility({ hiddenStopIds: ["stop-1"] }), views: { stops: new Map([["stop-1", SURPRISED_VIEW]]), items: new Map() } });
     quickActionsMock.mockClear();
     await toSettledDom(await PhaseTravelling({ tripId: "trip-1", userId: "u-viewer" }));
-    expect(quickActionsMock).toHaveBeenCalledWith(expect.objectContaining({ unplanned: { date: "2026-01-05", stopId: null, rankNear: undefined } }));
+    expect(quickActionsMock).toHaveBeenCalledWith(expect.objectContaining({ unplanned: { date: "2026-01-08", stopId: null, rankNear: undefined } }));
+  });
+
+  it("offers no Something unplanned and no waiting rows when today is wholly a Surprise to the viewer", async () => {
+    const { hiddenVisibility, SURPRISED_VIEW } = await import("@/test/helpers/surprise-visibility");
+    const { NO_SURPRISES } = await import("@/lib/surprise-visibility");
+    onTestFinished(() => {
+      loadSurpriseVisibilityMock.mockResolvedValue(NO_SURPRISES);
+    });
+    loadSurpriseVisibilityMock.mockResolvedValue({ ...hiddenVisibility({ hiddenStopIds: ["stop-1"] }), views: { stops: new Map([["stop-1", SURPRISED_VIEW]]), items: new Map() } });
+    quickActionsMock.mockClear();
+    const dom = await toSettledDom(await PhaseTravelling({ tripId: "trip-1", userId: "u-viewer" }));
+    expect(quickActionsMock).toHaveBeenCalledWith(expect.objectContaining({ unplanned: undefined }));
+    expect(section(dom, "quick-actions")!.textContent).toBe("Add a costJournalFilesChecklists");
+    expect(dom.querySelector('[data-testid="waiting-unplanned"]')).toBeNull();
   });
 
   it("Something unplanned is not offered when the day shown is not today", async () => {
@@ -1658,7 +1687,7 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
   });
 
   it("shows the waiting Unplanned rows inside today's plan, under the plan, with the day's Item ids", async () => {
-    pickDayPlanMock.mockReturnValue({ ...EMPTY_DAY, dateISO: "2026-01-05", timedItems: [{ item: { id: "i1" } }], untimedItems: [{ item: { id: "i2" } }] });
+    pickDayPlanMock.mockReturnValue({ ...EMPTY_DAY, dateISO: "2026-01-05", timedItems: [{ kind: "item", item: { id: "i1", title: "Museum", category: "SIGHTSEEING", startTime: "10:00" } }], untimedItems: [{ kind: "item", item: { id: "i2", title: "Walk", category: "SIGHTSEEING", startTime: null } }] });
     waitingUnplannedMock.mockClear();
     const dom = await toSettledDom(await PhaseTravelling({ tripId: "trip-1" }));
     const plan = section(dom, "todays-plan")!;
