@@ -390,7 +390,6 @@ export const GUIDE_UI_STRINGS = [
   "Cover photo",
   // The Day view
   "Day plan",
-  "Coming up",
   "Something unplanned",
   "Unplanned",
   // Account

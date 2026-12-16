@@ -1156,9 +1156,10 @@ export function HelpGuide({
               built to be read one-handed.
             </p>
             <p>
-              Under today&rsquo;s plan,{" "}
-              <strong className="font-semibold">Coming up</strong> shows the
-              next two days, and a tap opens that day.{" "}
+              While you&rsquo;re travelling, the bar along the bottom has{" "}
+              <strong className="font-semibold">Today</strong> and{" "}
+              <strong className="font-semibold">Tomorrow</strong>. Tomorrow
+              opens tomorrow&rsquo;s day, with a swipe on to the day after.{" "}
               <strong className="font-semibold">Something unplanned</strong>{" "}
               adds a place you wandered into to today. Its name is enough if
               that&rsquo;s all you have, and it works even with no signal.
@@ -1536,8 +1537,9 @@ export function HelpGuide({
                 <strong className="font-semibold">On a phone</strong>, the bar
                 along the bottom has Home, Plan, Days and Money, and{" "}
                 <strong className="font-semibold">More</strong> opens a sheet
-                with everything else. While you&rsquo;re travelling, Plan moves
-                into <strong className="font-semibold">More</strong>.
+                with everything else. While you&rsquo;re travelling it has
+                Today, Tomorrow, Days and Money instead, and Plan moves into{" "}
+                <strong className="font-semibold">More</strong>.
               </li>
             </ul>
             <p>

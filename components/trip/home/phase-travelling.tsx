@@ -40,7 +40,6 @@ import { NowNextCard } from "@/components/trip/home/now-next-card";
 import { QuickActions } from "@/components/trip/home/quick-actions";
 import { WaitingUnplanned } from "@/components/unplanned/waiting-unplanned";
 import { NextTransportCard } from "@/components/trip/home/next-transport-card";
-import { ComingUp } from "@/components/trip/home/coming-up";
 import { TonightCompactCard } from "@/components/trip/home/tonight-compact-card";
 import { DayWeather } from "@/components/trip/day/day-weather";
 import { WeatherCardSkeleton } from "@/components/weather/WeatherCardSkeleton";
@@ -125,7 +124,6 @@ export async function PhaseTravelling({
     nearby,
     revealNudges,
     holidays,
-    comingUp,
   } = model;
   const directionsBack = directionsBackUrl(model.tonightAccom, localMode);
   const nextTransportCard = nextTransportTile && nextTransportTile.id !== nowNextTransportId(nowNext) ? nextTransportTile : null;
@@ -213,8 +211,6 @@ export async function PhaseTravelling({
       <Suspense fallback={<HomeSectionSkeleton />}>
         <TodaysPlanSection tripId={tripId} model={model} extras={extras} />
       </Suspense>
-
-      <ComingUp days={comingUp} slug={slug} />
 
       {userId ? (
         <Suspense fallback={<HomeSectionSkeleton />}>

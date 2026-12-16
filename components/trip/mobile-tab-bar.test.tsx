@@ -145,15 +145,60 @@ describe("MobileTabBar", () => {
     ]);
   });
 
-  it("while Travelling the footer is Home, Days, Money, More, with no Plan tab", () => {
-    render(<MobileTabBar tripId="t1" phase="travelling" />);
-    const nav = screen.getByRole("navigation", { name: "Trip sections" });
-    const tabs = Array.from(nav.querySelectorAll("a, button")).map((el) => el.textContent?.trim());
-    expect(tabs).toEqual(["Home", "Days", "Money", "More"]);
+  const tabNames = () =>
+    Array.from(screen.getByRole("navigation", { name: "Trip sections" }).querySelectorAll("a, button")).map((el) => el.textContent?.trim());
+
+  it("while Travelling the footer is Today, Tomorrow, Days, Money, More, with no Home or Plan tab", () => {
+    render(<MobileTabBar tripId="t1" phase="travelling" tomorrow="2026-12-17" />);
+    expect(tabNames()).toEqual(["Today", "Tomorrow", "Days", "Money", "More"]);
+    expect(screen.getByRole("link", { name: "Tomorrow" }).getAttribute("href")).toMatch(/\/day\/2026-12-17$/);
+    expect(screen.getByRole("link", { name: "Today" })).toHaveAttribute("href", "/trips/t1");
   });
 
-  it.each(["planning", undefined] as const)("in phase %s the footer is still Home, Plan, Days, Money, More", (phase) => {
-    render(<MobileTabBar tripId="t1" phase={phase} />);
+  it("lights Tomorrow, and not Days, on tomorrow's Day view", () => {
+    mockUsePathname.mockReturnValue("/trips/t1/day/2026-12-17");
+    render(<MobileTabBar tripId="t1" phase="travelling" tomorrow="2026-12-17" />);
+    expect(screen.getByRole("link", { name: "Tomorrow" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Days" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("lights Tomorrow on the slug URL too", () => {
+    const shell: ShellUser = {
+      user: { id: "u1", name: "Cam", email: "c@x", image: null },
+      isAdmin: false,
+      adminQueue: EMPTY_ADMIN_QUEUE,
+      trips: [{ id: "t1", slug: "christmas-in-europe-2026", name: "Christmas in Europe", statusLine: "" }],
+      lastTrip: null,
+    };
+    mockUsePathname.mockReturnValue("/trips/christmas-in-europe-2026/day/2026-12-17");
+    render(
+      <ShellUserProvider value={shell}>
+        <MobileTabBar tripId="t1" phase="travelling" tomorrow="2026-12-17" />
+      </ShellUserProvider>,
+    );
+    expect(screen.getByRole("link", { name: "Tomorrow" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Days" })).not.toHaveAttribute("aria-current");
+  });
+
+  it.each(["2026-12-16", "2026-12-18"])("lights Days, and not Tomorrow, on the Day view of %s", (date) => {
+    mockUsePathname.mockReturnValue(`/trips/t1/day/${date}`);
+    render(<MobileTabBar tripId="t1" phase="travelling" tomorrow="2026-12-17" />);
+    expect(screen.getByRole("link", { name: "Days" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Tomorrow" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("lights Today on the Trip home while Travelling", () => {
+    render(<MobileTabBar tripId="t1" phase="travelling" tomorrow="2026-12-17" />);
+    expect(screen.getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it.each([undefined, null] as const)("while Travelling with tomorrow %s the footer is Today, Days, Money, More", (tomorrow) => {
+    render(<MobileTabBar tripId="t1" phase="travelling" tomorrow={tomorrow} />);
+    expect(tabNames()).toEqual(["Today", "Days", "Money", "More"]);
+  });
+
+  it.each(["planning", undefined] as const)("in phase %s the footer is still Home, Plan, Days, Money, More, whatever tomorrow is", (phase) => {
+    render(<MobileTabBar tripId="t1" phase={phase} tomorrow="2026-12-17" />);
     const nav = screen.getByRole("navigation", { name: "Trip sections" });
     const tabs = Array.from(nav.querySelectorAll("a, button")).map((el) => el.textContent?.trim());
     expect(tabs).toEqual(["Home", "Plan", "Days", "Money", "More"]);

@@ -17,36 +17,6 @@ exports[`the travelling Home loader > loadTravellingHome keeps its whole model 1
       },
     ],
   },
-  "comingUp": [
-    {
-      "count": 1,
-      "date": "2026-12-12",
-      "first": {
-        "time": "19:00",
-        "title": "Item i-dinner",
-      },
-      "label": "Tomorrow",
-      "stops": [
-        "Strasbourg",
-      ],
-      "surprise": null,
-      "title": null,
-    },
-    {
-      "count": 1,
-      "date": "2026-12-13",
-      "first": {
-        "time": "11:00",
-        "title": "Check-out: Hôtel Cour du Corbeau",
-      },
-      "label": "Sun 13 Dec",
-      "stops": [
-        "Strasbourg",
-      ],
-      "surprise": null,
-      "title": null,
-    },
-  ],
   "dayMapModel": {
     "hops": [
       {

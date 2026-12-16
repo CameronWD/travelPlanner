@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { cn } from "@/lib/cn";
 import { requireTripAccess } from "@/lib/guards";
 import { tripPath } from "@/lib/trip-path";
-import { formatDateRange, formatDateRangeShort } from "@/lib/dates";
+import { addDays, formatDateRange, formatDateRangeShort } from "@/lib/dates";
 import { formatTripSpan, tripSpan } from "@/lib/trip-span";
 import { tripTitle } from "@/lib/page-title";
 import { orderPlanStops } from "@/lib/plan-order";
@@ -113,6 +113,8 @@ export default async function TripLayout({
     endDate: trip.endDate,
     today,
   });
+  const tomorrowISO = addDays(today, 1);
+  const tomorrow = tripPhase === "travelling" && trip.endDate && tomorrowISO <= trip.endDate ? tomorrowISO : null;
 
   // A date-less trip shows a placeholder instead of a range.
   const roughStops =
@@ -263,7 +265,7 @@ export default async function TripLayout({
           </div>
 
           {/* ── Mobile bottom tab bar ── */}
-          <MobileTabBar tripId={tripId} phase={tripPhase} />
+          <MobileTabBar tripId={tripId} phase={tripPhase} tomorrow={tomorrow} />
         </div>
       </TripCurrenciesProvider>
     </DaysHrefProvider>

@@ -1,11 +1,11 @@
 import {
   Activity, BookOpen, Calendar, CalendarDays, CircleHelp, Cookie, FileText, Heart, Home, ListChecks,
-  Map, Menu, Paperclip, SearchCheck, Settings, Wallet, type LucideIcon,
+  Map, Menu, Paperclip, SearchCheck, Settings, Sunrise, Wallet, type LucideIcon,
 } from "lucide-react";
 
 export type NavLabel =
   | "Home" | "Plan" | "Days" | "Calendar" | "Money" | "Wishlist" | "Summary" | "Reviews"
-  | "Journal" | "Snacks" | "Checklists" | "Files" | "Activity" | "Settings" | "Help" | "More";
+  | "Tomorrow" | "Journal" | "Snacks" | "Checklists" | "Files" | "Activity" | "Settings" | "Help" | "More";
 
 /**
  * One icon per Trip section, shared by the desktop sidebar, the phone tab bar
@@ -15,5 +15,5 @@ export type NavLabel =
  */
 export const NAV_ICONS: Record<NavLabel, LucideIcon> = {
   Home, Plan: Map, Days: CalendarDays, Calendar, Money: Wallet, Wishlist: Heart, Summary: FileText, Reviews: SearchCheck,
-  Journal: BookOpen, Snacks: Cookie, Checklists: ListChecks, Files: Paperclip, Activity, Settings, Help: CircleHelp, More: Menu,
+  Tomorrow: Sunrise, Journal: BookOpen, Snacks: Cookie, Checklists: ListChecks, Files: Paperclip, Activity, Settings, Help: CircleHelp, More: Menu,
 };
