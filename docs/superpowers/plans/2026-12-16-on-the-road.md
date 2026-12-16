@@ -302,3 +302,48 @@
 1. `npm test` (filter out `.claude/worktrees` if present), `npm run build:local`, `npm run test:integration` when the local database is up.
 2. Screenshots for Cam, with the Maps and Anthropic keys blanked and their hosts blocked: the "Something unplanned" sheet, a waiting row and a sent Unplanned row in a day's plan, Coming up on the Today view, and the four-slot footer with Plan in More.
 3. Add `docs/DEPLOY.md` notes for the migration and the Release note re-date; nothing is resolved in Feedback until Cam confirms the deploy.
+---
+
+## Amendment (2026-12-16, after screenshots)
+
+Task 6's Coming up section is superseded by Task 9; Task 7's footer gains Today and Tomorrow.
+
+### Task 9: Today and Tomorrow in the phone footer; Coming up removed (spec R3, amended)
+
+Cam saw the built "Coming up" cards and wants tomorrow's whole day instead. The Day view is already that, so the footer gets a tab that opens it, and the cards go.
+
+**Files:**
+- Modify: `components/trip/mobile-tab-bar.tsx`, `components/trip/mobile-tab-bar.test.tsx`, `app/(app)/trips/[tripId]/layout.tsx`
+- Delete: `lib/coming-up.ts`, `lib/coming-up.test.ts`, `components/trip/home/coming-up.tsx`, `components/trip/home/coming-up.test.tsx`
+- Modify: `lib/travelling-home-loader.ts` (+ its test and snapshot), `components/trip/home/phase-travelling.tsx` (+ its test), `components/trip/help-guide.tsx`, `components/trip/help-guide.test.tsx` (only if a pinned sentence changes), `lib/help-guide.ts`, `lib/release-notes.ts`
+
+**Interfaces:**
+- `MobileTabBar({ tripId, phase, tomorrow }: { tripId: string; phase?: TripPhase; tomorrow?: string | null })`. `tomorrow` is the ISO date ("YYYY-MM-DD") of the day after the Trip's own today, or null/undefined when there is none to show.
+- The layout passes `tomorrow` only when the Trip is Travelling and that date is on or before the Trip's end date: `addDays(today, 1)` (from `lib/dates.ts`) using the same `today` the layout already computes for `tripPhase`.
+
+**Behaviour (spec R3.1, verbatim):**
+1. On a phone, while the Trip is Travelling, the footer is **Today, Tomorrow, Days, Money, More**, in that order.
+2. **Today** is the Trip home under that label: same href, same slot, same icon as Home.
+3. **Tomorrow** opens the Day view of `tomorrow`: `tripPath(tripRef, "/day/" + tomorrow)`. Icon: `Sunrise` from `lucide-react`, added to `components/trip/nav-icons.ts*` the way the other icons are, under the key "Tomorrow".
+4. **Tomorrow** is the lit tab (and carries `aria-current`) while the path is exactly that day's Day view. **Days** is lit on every other `/day` path and is NOT lit on tomorrow's. Days' href is unchanged (`useDaysHref()` or the Days index).
+5. When `tomorrow` is null or absent while Travelling, there is no Tomorrow tab: Today, Days, Money, More.
+6. Plan stays out of the footer while Travelling and stays a row in the More sheet directly after Files, Checklists, Journal, Snacks (already built; do not change).
+7. In every other Phase the footer is unchanged: Home, Plan, Days, Money, More, whatever `tomorrow` is. `components/trip/trip-nav.tsx` is not changed (the wide-screen rail and the help guide's nav-label guard read it); "Today" is a label the phone bar gives Home while Travelling, set in `mobile-tab-bar.tsx`.
+
+- [ ] **Step 1: Failing tests** in `components/trip/mobile-tab-bar.test.tsx` (update the existing Travelling-footer test from the earlier task rather than leaving a contradicting one):
+  - `phase="travelling"`, `tomorrow="2026-12-17"`: the tabs are exactly Today, Tomorrow, Days, Money, More in order; there is no tab named Home or Plan; the Tomorrow tab's href ends `/day/2026-12-17`; the Today tab's href is the Trip home.
+  - same props, on path `<trip>/day/2026-12-17`: Tomorrow has `aria-current="page"` and Days does not.
+  - same props, on path `<trip>/day/2026-12-16` and on `<trip>/day/2026-12-18`: Days has `aria-current="page"` and Tomorrow does not.
+  - same props, on the Trip home: Today has `aria-current="page"`.
+  - `phase="travelling"` with no `tomorrow` (and with `tomorrow={null}`): the tabs are exactly Today, Days, Money, More.
+  - `phase="planning"` with `tomorrow="2026-12-17"`, and no phase: the tabs are exactly Home, Plan, Days, Money, More.
+  - the Travelling More-sheet rows test is unchanged and still passes.
+- [ ] **Step 2: Run** `npx vitest run components/trip/mobile-tab-bar.test.tsx`; the new cases FAIL.
+- [ ] **Step 3: Implement** in `MobileTabBar`, and pass `tomorrow` from the layout. If the layout has a test that pins `MobileTabBar`'s props, extend it with: Travelling with a later end date passes tomorrow; Travelling on the last day passes none.
+- [ ] **Step 4: Remove Coming up.** Delete the four files. Remove the `comingUp` field from `lib/travelling-home-loader.ts` and its test assertion; regenerate the loader snapshot with `npx vitest run lib/travelling-home-loader.test.ts -u` and confirm the snapshot diff is only the removed `comingUp` block. Remove `<ComingUp>` from `phase-travelling.tsx`; in `phase-travelling.test.tsx` remove `"coming-up"` from the `ORDER` list, remove the last-day absence case, and remove `orderDayEntries` from the `@/lib/itinerary` mock if nothing else needs it (run the file to find out). Grep for `coming-up`, `comingUp`, `ComingUp`, `buildComingUp` and "Coming up" across `app`, `components`, `lib`, `test` afterwards: nothing may remain.
+- [ ] **Step 5: Help guide and Release note.**
+  - In `components/trip/help-guide.tsx`: remove the Coming up sentence from the "away" section and say instead, in the guide's style, that while you are travelling the bar along the bottom has **Today** and **Tomorrow**, and Tomorrow opens tomorrow's day, with a swipe on to the day after. Make the phone-bar sentence in "trip-settings" true: outside a trip in progress the bar has Home, Plan, Days and Money; while travelling it has Today, Tomorrow, Days and Money, and Plan moves into More.
+  - In `lib/help-guide.ts` `GUIDE_UI_STRINGS`: remove "Coming up"; add any newly quoted label the drift guard requires and can find in `components/` or `app/`.
+  - In `lib/release-notes.ts`: change the newest note's `text` to exactly `On a trip: add something unplanned in one tap, jump to tomorrow from the bottom bar, and past days stop warning you.` and set its `publishedAt` to the current UTC time (`date -u +%Y-%m-%dT%H:%M:00Z`).
+- [ ] **Step 6: Run** `npx vitest related --run` on every changed source file, `npx vitest run lib/help-guide.test.ts components/trip/help-guide.test.tsx lib/release-notes.test.ts scripts/design-drift.baseline.test.ts`, `npx tsc --noEmit`, `npx eslint` on changed files. All pass.
+- [ ] **Step 7: Commit** `feat(nav): Today and Tomorrow in the phone footer while Travelling; Coming up removed` (use `git rm` for the deleted files; commit only your own paths).

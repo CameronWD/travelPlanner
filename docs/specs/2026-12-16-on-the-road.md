@@ -107,28 +107,31 @@ Europe 2026 Trip (all written on main) and one thing raised in the session.
 
 ## R3. Looking ahead while Travelling
 
-### R3.1 Coming up
+Amended 2026-12-16 after Cam saw the screenshots: the "Coming up" cards on the Today
+view (first built as R3.1) showed highlights, not the day. They are removed; tomorrow's
+whole day is one tap away in the footer instead.
 
-1. The Today view gains a section, "Coming up", directly under Today's plan and above
-   the Journal and Snacks.
-2. It shows the next two days of the Trip after today: one when only one is left, and
-   no section at all on the Trip's last day or when the Trip is not Travelling.
-3. Each day is a compact card: the day's label ("Tomorrow" for the next day, otherwise
-   the weekday and date), its **Day title** when it has one, the Stop (both on a
-   Changeover day), the first timed thing with its time, and how many things are
-   planned ("3 things", "1 thing", "Nothing planned yet"). Skipped Items are not counted.
-4. Tapping a card opens that day's **Day view**.
-5. A day that is wholly a **Surprise** to the viewer shows as a Surprise shows
-   elsewhere and reveals nothing of its plan; a Surprise Item is never the "first
-   timed thing" and is not counted for a viewer it is hidden from.
+### R3.1 The phone footer while Travelling
 
-### R3.2 The phone footer
-
-1. On a phone, while the Trip is **Travelling**, the footer is Home, Days, Money, More.
-   Plan is a row in the More sheet, directly after the four rows promoted while
+1. On a phone, while the Trip is **Travelling**, the footer is **Today, Tomorrow, Days,
+   Money, More**, in that order.
+2. **Today** is the Trip home (the **Today view**) under that label: same place, same
+   slot, same icon.
+3. **Tomorrow** opens the **Day view** of the day after the Trip's own today. The day
+   after that is one swipe on, as the Day view already works.
+4. **Tomorrow** is the lit tab while the Day view shows that day. **Days** is lit on
+   every other day of the Day view, and still opens on today.
+5. On the Trip's last day there is no tomorrow in the Trip, so there is no Tomorrow tab
+   and the footer is Today, Days, Money, More.
+6. Plan is a row in the More sheet, directly after the four rows promoted while
    Travelling (Files, Checklists, Journal, Snacks).
-2. In every other Phase the footer is unchanged, and so is the wide-screen rail in
-   every Phase.
+7. In every other Phase the footer is unchanged (Home, Plan, Days, Money, More), and so
+   is the wide-screen rail in every Phase.
+
+### R3.2 No Coming up section
+
+1. The Today view has no "Coming up" section, and the Travelling home loads nothing for
+   it.
 
 ## R4. Directions name the place
 
@@ -164,6 +167,6 @@ the stay, hop to hop on the Day map, and the day route.
   `Item.addedById String?` (a plain id, no relation), a hand-written
   migration applied with `migrate deploy` (local `migrate dev` wants a reset).
 - The Outbox's stored item shape gains a kind; existing stored items are unaffected.
-- The help guide and a Release note describe R2 and R3.
+- The help guide and a Release note describe R2 and R3. The Release note reads: "On a trip: add something unplanned in one tap, jump to tomorrow from the bottom bar, and past days stop warning you."
 - Commits carry `Resolves-Feedback:` trailers for the three notes; nothing is resolved
   until Cam confirms the deploy.
