@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StrictMode } from "react";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 
 const requestTripRefresh = vi.fn();
 vi.mock("@/lib/trip-refresh", () => ({ requestTripRefresh: () => requestTripRefresh() }));
@@ -72,5 +72,36 @@ describe("TomorrowDayGuard", () => {
     );
     expect(screen.getByText("Tomorrow body")).toBeTruthy();
     expect(screen.queryByText("This saved copy is from an earlier day.")).toBeNull();
+  });
+  it("on screen across the Trip zone's midnight, drops the copy without waiting to be remounted", () => {
+    vi.setSystemTime(new Date("2026-12-17T22:59:50Z"));
+    render(
+      <StrictMode>
+        <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day">
+          <p>Tomorrow body</p>
+        </TomorrowDayGuard>
+      </StrictMode>,
+    );
+    expect(screen.getByText("Tomorrow body")).toBeTruthy();
+    act(() => vi.advanceTimersByTime(20_000));
+    expect(screen.queryByText("Tomorrow body")).toBeNull();
+    expect(screen.getByLabelText("Loading Home")).toBeTruthy();
+    expect(requestTripRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-reads the network state when the phone goes offline", () => {
+    vi.setSystemTime(new Date("2026-12-17T23:30:00Z"));
+    render(
+      <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day">
+        <p>Tomorrow body</p>
+      </TomorrowDayGuard>,
+    );
+    expect(screen.getByLabelText("Loading Home")).toBeTruthy();
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+    expect(screen.queryByLabelText("Loading Home")).toBeNull();
+    expect(screen.getByText("This saved copy is from an earlier day.")).toBeTruthy();
   });
 });

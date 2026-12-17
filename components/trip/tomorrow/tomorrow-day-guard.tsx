@@ -1,23 +1,45 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import type { Route } from "next";
 import { addDays } from "@/lib/dates";
-import { todayISOInZone } from "@/lib/tz";
+import { todayISOInZone, zonedWallTimeToInstant } from "@/lib/tz";
 import { requestTripRefresh } from "@/lib/trip-refresh";
 import { HomeSkeleton } from "@/components/trip/home/home-skeleton";
 import { AppLink } from "@/components/navigation/app-link";
 
-const noopSubscribe = () => () => {};
+function subscribeToDay(zone: string, onChange: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout>;
+  const armMidnight = () => {
+    const midnight = zonedWallTimeToInstant(addDays(todayISOInZone(zone), 1), "00:00", zone).getTime();
+    timer = setTimeout(() => {
+      onChange();
+      armMidnight();
+    }, Math.max(midnight - Date.now(), 0));
+  };
+  armMidnight();
+  window.addEventListener("pageshow", onChange);
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  document.addEventListener("visibilitychange", onChange);
+  return () => {
+    clearTimeout(timer);
+    window.removeEventListener("pageshow", onChange);
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+    document.removeEventListener("visibilitychange", onChange);
+  };
+}
 
 export function TomorrowDayGuard({ date, zone, dayHrefBase, children }: { date: string; zone: string; dayHrefBase: string; children: ReactNode }) {
+  const subscribe = useCallback((onChange: () => void) => subscribeToDay(zone, onChange), [zone]);
   const realTomorrow = useSyncExternalStore(
-    noopSubscribe,
+    subscribe,
     () => addDays(todayISOInZone(zone), 1),
     () => date,
   );
   const offline = useSyncExternalStore(
-    noopSubscribe,
+    subscribe,
     () => navigator.onLine === false,
     () => false,
   );
