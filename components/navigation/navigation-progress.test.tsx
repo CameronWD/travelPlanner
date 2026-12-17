@@ -75,5 +75,6 @@ describe("NavigationProgress", () => {
     fireEvent.click(screen.getByText("go to plan"));
     act(() => { vi.advanceTimersByTime(500); });
     expect(document.querySelector("[data-nav-progress]")).toHaveAttribute("data-nav-progress", "hidden");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading the next page");
   });
 });

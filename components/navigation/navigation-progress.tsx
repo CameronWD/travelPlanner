@@ -27,7 +27,8 @@ export function NavigationProgress({ delayMs = NAVIGATION_PROGRESS_DELAY_MS }: {
     return () => clearTimeout(t);
   }, [pending, delayMs]);
 
-  const visible = pending != null && shownFor === pending.startedAt && skeletonFor(pathname, pending.pathname) == null;
+  const waiting = pending != null && shownFor === pending.startedAt;
+  const visible = waiting && skeletonFor(pathname, pending.pathname) == null;
   return (
     <>
       <div
@@ -39,7 +40,7 @@ export function NavigationProgress({ delayMs = NAVIGATION_PROGRESS_DELAY_MS }: {
         <span className="tp-nav-progress block h-full w-1/3 rounded-full bg-coral" />
       </div>
       <span role="status" aria-live="polite" className="sr-only">
-        {visible ? "Loading the next page" : ""}
+        {waiting ? "Loading the next page" : ""}
       </span>
     </>
   );
