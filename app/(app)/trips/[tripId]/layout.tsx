@@ -17,6 +17,7 @@ import { DaysHrefProvider } from "@/components/trip/days-href-context";
 import { TripCurrenciesProvider } from "@/components/money/trip-currencies-context";
 import { loadTripCurrencies } from "@/lib/money/trip-currencies-loader";
 import { SectionTransition } from "@/components/navigation/section-transition";
+import { PendingSkeleton } from "@/components/navigation/pending-skeleton";
 import { TripHeaderFrame } from "@/components/trip/trip-header-frame";
 import { RailTripPublisher } from "@/components/shell/rail-trip";
 import { TripSwitcherFromContext } from "@/components/shell/trip-switcher";
@@ -258,7 +259,9 @@ export default async function TripLayout({
                 <RememberLastTrip tripId={tripId} />
                 <UsageTrip tripId={tripId} startDate={trip.startDate} endDate={trip.endDate} zone={tripZone} />
                 <OutboxProvider userId={user.id} tripId={trip.id}>
-                  <SectionTransition>{children}</SectionTransition>
+                  <PendingSkeleton>
+                    <SectionTransition>{children}</SectionTransition>
+                  </PendingSkeleton>
                 </OutboxProvider>
               </div>
             </div>

@@ -1,18 +1,22 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
 import { useNavigationPending } from "@/components/navigation/navigation-pending";
+import { skeletonFor } from "@/lib/navigation/skeleton-for";
 
 const NAVIGATION_PROGRESS_DELAY_MS = 300;
 
 /**
  * A 2px bar across the top of the viewport that appears only once a
  * navigation has been pending longer than `delayMs` (ADR 0063): a fast
- * network never sees it; a slow one gets a signal without a skeleton.
+ * network never sees it. A move between a Trip's sections shows
+ * PendingSkeleton instead, so the bar stays hidden for it.
  * Mounted once by app/(app)/layout.tsx. The sr-only status line gives screen
  * readers the same "still loading" cue.
  */
 export function NavigationProgress({ delayMs = NAVIGATION_PROGRESS_DELAY_MS }: { delayMs?: number }) {
+  const pathname = usePathname() ?? "";
   const pending = useNavigationPending();
   const [shownFor, setShownFor] = React.useState<number | null>(null);
 
@@ -23,7 +27,7 @@ export function NavigationProgress({ delayMs = NAVIGATION_PROGRESS_DELAY_MS }: {
     return () => clearTimeout(t);
   }, [pending, delayMs]);
 
-  const visible = pending != null && shownFor === pending.startedAt;
+  const visible = pending != null && shownFor === pending.startedAt && skeletonFor(pathname, pending.pathname) == null;
   return (
     <>
       <div
