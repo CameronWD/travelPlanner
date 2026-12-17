@@ -59,6 +59,27 @@ export function editorCosts<C extends { ownerId: string | null; ownerType: strin
   return costs.filter((c) => c.ownerId && !hidden.has(c.ownerId) && (c.ownerType === "ITEM" || c.ownerType === "TRANSPORT" || c.ownerType === "ACCOMMODATION"));
 }
 
+export function earliestDeparture<E extends { transport: { depAt?: Date | string | null } }>(departures: E[], now: Date): E | null {
+  return departures
+    .filter((e) => e.transport.depAt != null && new Date(e.transport.depAt) > now)
+    .sort((a, b) => new Date(a.transport.depAt!).getTime() - new Date(b.transport.depAt!).getTime())[0] ?? null;
+}
+
+export function departureZone(
+  transport: { depIsHome?: boolean | null; fromStopId?: string | null; depTimezone?: string | null },
+  stops: readonly { id: string; timezone: string | null }[],
+  homeTimezone: string | null,
+  date: string,
+): string {
+  // A Home departure has no fromStop of its own (CONTEXT.md "Home base"): its
+  // zone is the Trip's own `homeTimezone` when set — otherwise unchanged (a
+  // Stop's own zone, else no "→ UTC").
+  return zoneLabel(
+    (transport.depIsHome && homeTimezone) || stops.find((s) => s.id === transport.fromStopId)?.timezone || transport.depTimezone,
+    date,
+  );
+}
+
 async function loadTravellingLeadUncached(tripId: string, userId: string | null) {
   // Reminders are NOT read here: the trip Home page reads them once for Next
   // steps in every Phase.
@@ -125,14 +146,13 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
 
   // The next departure that hasn't left yet, from today's entries onward.
   const now = new Date();
-  const nextTransportDep =
+  const nextTransportDeps =
     day.itinerary
       .filter((d) => d.dateISO >= effectiveDate)
       .flatMap((d) => d.transportEntries.map((e) => ({ e, dateISO: d.dateISO })))
       .filter((x): x is { e: TransportDepartureEntry; dateISO: string } => x.e.kind === "transport-departure")
-      .map(({ e, dateISO }) => Object.assign({}, e, { dateISO }))
-      .filter((e) => e.transport.depAt != null && new Date(e.transport.depAt) > now)
-      .sort((a, b) => new Date(a.transport.depAt!).getTime() - new Date(b.transport.depAt!).getTime())[0] ?? null;
+      .map(({ e, dateISO }) => Object.assign({}, e, { dateISO }));
+  const nextTransportDep = earliestDeparture(nextTransportDeps, now);
 
   // The next departure, resolved for display (TransportCountdown on the
   // phone, the desktop Today tile).
@@ -142,15 +162,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
           id: nextTransportDep.transport.id,
           depAt: new Date(nextTransportDep.transport.depAt).toISOString(),
           depTimeLabel: nextTransportDep.depTimeLabel,
-          // A Home departure has no fromStop of its own (CONTEXT.md "Home
-          // base"): its zone is the Trip's own `homeTimezone` when set —
-          // otherwise unchanged (a Stop's own zone, else no "→ UTC").
-          depZone: zoneLabel(
-            (nextTransportDep.transport.depIsHome && trip.homeTimezone) ||
-              stops.find((s) => s.id === nextTransportDep.transport.fromStopId)?.timezone ||
-              nextTransportDep.transport.depTimezone,
-            effectiveDate,
-          ),
+          depZone: departureZone(nextTransportDep.transport, stops, trip.homeTimezone, effectiveDate),
           label: buildTransportLabel(nextTransportDep.transport),
           mode: nextTransportDep.transport.mode,
         }

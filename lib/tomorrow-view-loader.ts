@@ -12,13 +12,14 @@ import { loadMarkedFineRows } from "@/lib/flag-dismissals-read";
 import { loadTravelLookupFor } from "@/lib/travel-times/read";
 import { buildDayHopsView } from "@/lib/day-hops-view";
 import { effectiveLocalMode, homePointOf } from "@/lib/travel-times/hops";
-import { zoneLabel } from "@/lib/time-display";
 import type { TransportDepartureEntry } from "@/lib/itinerary";
 import type { NowNextTimed } from "@/lib/now-next";
 import { firstUpTomorrow, type FirstUp } from "@/lib/tomorrow-first-up";
 import {
   TRIP_COST_SELECT,
   editorCosts,
+  earliestDeparture,
+  departureZone,
   buildNextTransportCard,
   buildTonightCard,
   buildDayWeatherInput,
@@ -92,23 +93,17 @@ async function loadTomorrowViewUncached(tripId: string, userId: string | null): 
   );
 
   const now = new Date();
-  const departure =
-    (day.dayPlan?.transportEntries ?? [])
-      .filter((e): e is TransportDepartureEntry => e.kind === "transport-departure")
-      .filter((e) => e.transport.depAt != null && new Date(e.transport.depAt) > now)
-      .sort((a, b) => new Date(a.transport.depAt!).getTime() - new Date(b.transport.depAt!).getTime())[0] ?? null;
+  const departure = earliestDeparture(
+    (day.dayPlan?.transportEntries ?? []).filter((e): e is TransportDepartureEntry => e.kind === "transport-departure"),
+    now,
+  );
   const transportCard = departure
     ? buildNextTransportCard({
         id: departure.transport.id,
         depAt: new Date(departure.transport.depAt!),
         dateISO: date,
         depTimeLabel: departure.depTimeLabel,
-        depZone: zoneLabel(
-          (departure.transport.depIsHome && trip.homeTimezone) ||
-            stops.find((s) => s.id === departure.transport.fromStopId)?.timezone ||
-            departure.transport.depTimezone,
-          date,
-        ),
+        depZone: departureZone(departure.transport, stops, trip.homeTimezone, date),
         transport: editor.transports[departure.transport.id] ?? null,
         effectiveDate: today,
         homeName: trip.homeName,
