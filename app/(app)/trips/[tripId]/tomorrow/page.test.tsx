@@ -38,7 +38,7 @@ describe("Tomorrow page", () => {
     expect(redirectMock).not.toHaveBeenCalled();
     expect(el.props).toMatchObject({ tripId: "t1", slug: "europe", view, zone: "Europe/Paris" });
     expect(el.props.renderedAt).toEqual(expect.any(Number));
-    expect(loadTripNextStepsMock).toHaveBeenCalledWith("t1", "u1");
+    expect(loadTripNextStepsMock).toHaveBeenCalledWith("TomorrowPage", "t1", "u1");
   });
 
   it("is titled Tomorrow", () => {

@@ -178,6 +178,7 @@ export default async function TripHomePage({
   if (phase === "travelling") loadTravellingHome(tripId, user.id).catch(() => {});
   const planning = phase === "past" ? null : loadHomePlanningData(tripId, today, phase, trip, user.id);
   const nextStepsElPromise = homeNextSteps({
+    page: "TripHomePage",
     tripId,
     userId: user.id,
     today,

@@ -15,6 +15,7 @@ import { ReviewHomeLine } from "@/components/trip/home/review-home-line";
 import { NextStepsList } from "@/components/trip/home/next-steps-list";
 
 export function homeNextSteps({
+  page,
   tripId,
   userId,
   today,
@@ -26,6 +27,7 @@ export function homeNextSteps({
   planning,
   reminders,
 }: {
+  page: string;
   tripId: string;
   userId: string;
   today: string;
@@ -43,18 +45,19 @@ export function homeNextSteps({
     (nextSteps) =>
       nextSteps.all.length > 0 || reviewLineEl ? <NextStepsList tripId={tripId} steps={nextSteps} reviewLine={reviewLineEl} /> : null,
     (err) => {
-      console.error("[TripHomePage] failed to load Next steps:", err);
+      console.error(`[${page}] failed to load Next steps:`, err);
       return reviewLineEl;
     },
   );
 }
 
-export async function loadTripNextSteps(tripId: string, userId: string): Promise<ReactNode> {
+export async function loadTripNextSteps(page: string, tripId: string, userId: string): Promise<ReactNode> {
   const [trip, slug, latest, running] = await Promise.all([readTripShell(tripId), tripSlugFor(tripId), latestReviewOpenCount(tripId), runningReview(tripId)]);
   if (!trip) return null;
   const today = tripTodayISO(trip.stops, trip.homeTimezone);
   const phase = computeTripPhase({ startDate: trip.startDate, endDate: trip.endDate, today });
   return homeNextSteps({
+    page,
     tripId,
     userId,
     today,

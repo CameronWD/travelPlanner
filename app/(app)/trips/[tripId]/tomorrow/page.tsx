@@ -23,7 +23,7 @@ export default async function TomorrowPage({ params }: { params: Promise<{ tripI
       tripId={tripId}
       slug={slug}
       view={view}
-      nextSteps={loadTripNextSteps(tripId, user.id)}
+      nextSteps={loadTripNextSteps("TomorrowPage", tripId, user.id)}
       renderedAt={new Date().getTime()}
       zone={currentTripTimezone(orderPlanStops(trip.stops), trip.homeTimezone)}
     />
