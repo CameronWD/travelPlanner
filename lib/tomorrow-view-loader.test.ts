@@ -187,6 +187,7 @@ describe("loadTomorrowView", () => {
       tweakRows = changeover;
       const view = await loadTomorrowView("trip-1", "u-1");
       expect(view).toMatchObject({ stopName: buildDayModel(changeover(dayRows()), "2026-12-18").dayStop!.name });
+      expect(view).toMatchObject({ stopName: "Strasbourg" });
       expect(view).toMatchObject({
         transportCard: { id: "t-ice", mode: "TRAIN", serviceNumber: "ICE 9", fromLabel: "Munich", toLabel: "Strasbourg", depTimeLabel: "06:51", isTomorrow: true },
       });

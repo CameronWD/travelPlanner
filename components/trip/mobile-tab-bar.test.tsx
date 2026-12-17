@@ -188,6 +188,9 @@ describe("MobileTabBar", () => {
     render(<MobileTabBar tripId="t1" phase="travelling" tomorrow="2026-12-17" />);
     expect(screen.getByRole("link", { name: "Tomorrow" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Days" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Tomorrow" }).className).toContain("text-on-accent");
+    expect(screen.getByRole("link", { name: "Today" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Today" }).className).not.toContain("text-on-accent");
   });
 
   it("lights Days, and not Tomorrow, on tomorrow's Day view", () => {
