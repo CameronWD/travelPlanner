@@ -10,6 +10,11 @@ Amended 2026-12-07: the client router cache for dynamic pages rises from 30 seco
 5 minutes. On a travelling phone with a patchy connection, stepping back to Trip home after
 30 seconds re-rendered the heaviest page in the app on the server; Feedback `cmxdg19v3`.
 
+Amended 2026-12-17: past about 300ms, a move between a Trip's sections shows a
+client-drawn skeleton shaped like the destination in place of the progress bar. Day-to-day
+moves and same-page moves are unchanged, and the `loading.tsx` whitelist stands. The hold
+alone read as a stall at two to three seconds from Europe.
+
 ## Decision
 
 Moving between siblings — one day to the next, one trip section to another, one rail
