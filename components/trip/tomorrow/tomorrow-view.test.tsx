@@ -23,8 +23,8 @@ vi.mock("@/components/trip/home/home-freshness", () => ({
     React.createElement("span", { "data-testid": "freshness", "data-rendered-at": p.renderedAt, "data-storage-key": p.storageKey }),
 }));
 vi.mock("@/components/trip/tomorrow/tomorrow-day-guard", () => ({
-  TomorrowDayGuard: (p: { date: string; zone: string; children: React.ReactNode }) =>
-    React.createElement("div", { "data-testid": "day-guard", "data-date": p.date, "data-zone": p.zone }, p.children),
+  TomorrowDayGuard: (p: { date: string; zone: string; dayHrefBase: string; children: React.ReactNode }) =>
+    React.createElement("div", { "data-testid": "day-guard", "data-date": p.date, "data-zone": p.zone, "data-day-href-base": p.dayHrefBase }, p.children),
 }));
 vi.mock("@/components/trip/day-ideas", () => ({ DayIdeas: () => React.createElement("p", null, "Day ideas") }));
 vi.mock("@/components/trip/nearby-wishlist", () => ({ NearbyWishlist: () => React.createElement("p", null, "Nearby wishlist") }));
@@ -118,6 +118,7 @@ describe("TomorrowView", () => {
     const guard = root.querySelector('[data-testid="day-guard"]')!;
     expect(guard.getAttribute("data-date")).toBe("2026-12-18");
     expect(guard.getAttribute("data-zone")).toBe("Europe/Paris");
+    expect(guard.getAttribute("data-day-href-base")).toBe("/trips/europe/day");
     expect(guard.contains(freshness)).toBe(false);
     expect(freshness.compareDocumentPosition(guard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     for (const id of ["tomorrow-title", "first-up", "tomorrows-plan", "open-full-day"]) {
