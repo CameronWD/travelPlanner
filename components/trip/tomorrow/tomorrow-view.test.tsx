@@ -18,6 +18,14 @@ vi.mock("@/components/trip/home/next-transport-card", () => ({
 vi.mock("@/components/trip/home/tonight-compact-card", () => ({
   TonightCompactCard: (p: { card: { id: string }; label?: string }) => React.createElement("div", { "data-testid": "stay-card", "data-label": p.label }, p.card.id),
 }));
+vi.mock("@/components/trip/home/home-freshness", () => ({
+  HomeFreshness: (p: { renderedAt: number; storageKey: string }) =>
+    React.createElement("span", { "data-testid": "freshness", "data-rendered-at": p.renderedAt, "data-storage-key": p.storageKey }),
+}));
+vi.mock("@/components/trip/tomorrow/tomorrow-day-guard", () => ({
+  TomorrowDayGuard: (p: { date: string; zone: string; children: React.ReactNode }) =>
+    React.createElement("div", { "data-testid": "day-guard", "data-date": p.date, "data-zone": p.zone }, p.children),
+}));
 vi.mock("@/components/trip/day-ideas", () => ({ DayIdeas: () => React.createElement("p", null, "Day ideas") }));
 vi.mock("@/components/trip/nearby-wishlist", () => ({ NearbyWishlist: () => React.createElement("p", null, "Nearby wishlist") }));
 
@@ -90,20 +98,35 @@ describe("TomorrowView", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("is titled Tomorrow with the long date, the day of the Trip and the Stop under it", async () => {
-    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
     const title = root.querySelector('[data-testid="tomorrow-title"]')!;
     expect(title.querySelector("h2")!.textContent).toBe("Tomorrow");
     expect(title.textContent).toContain("Fri 18 Dec 2026 · Day 13 of 35 · Strasbourg");
   });
 
   it("carries the page hooks", async () => {
-    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
     const top = root.querySelector("[data-trip-tomorrow]")!;
     expect(top.getAttribute("data-tomorrow-date")).toBe("2026-12-18");
   });
 
+  it("shows the freshness line above the title, outside the day guard that holds the rest", async () => {
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
+    const freshness = root.querySelector('[data-testid="freshness"]')!;
+    expect(freshness.getAttribute("data-rendered-at")).toBe("1234");
+    expect(freshness.getAttribute("data-storage-key")).toBe("teepee:tomorrow-refresh-asked");
+    const guard = root.querySelector('[data-testid="day-guard"]')!;
+    expect(guard.getAttribute("data-date")).toBe("2026-12-18");
+    expect(guard.getAttribute("data-zone")).toBe("Europe/Paris");
+    expect(guard.contains(freshness)).toBe(false);
+    expect(freshness.compareDocumentPosition(guard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (const id of ["tomorrow-title", "first-up", "tomorrows-plan", "open-full-day"]) {
+      expect(guard.querySelector(`[data-testid="${id}"]`)).not.toBeNull();
+    }
+  });
+
   it("lays the sections out in the spec's order", async () => {
-    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
     const order = ["tomorrow-title", "first-up", "tomorrow-cards", "tomorrows-plan", "add-to-tomorrow", "next-steps", "ideas", "open-full-day"];
     const seen = [...root.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid")).filter((id) => order.includes(id!));
     expect(seen).toEqual(order);
@@ -112,7 +135,7 @@ describe("TomorrowView", () => {
 
   it("shows tomorrow's plan with the same Timeline props as Today", async () => {
     const view = fixture();
-    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={view} nextSteps={nextSteps} />);
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={view} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
     expect(root.querySelector('[data-testid="tomorrows-plan"] h3')!.textContent).toBe("Tomorrow’s plan");
     expect(timelineMock).toHaveBeenCalledWith(
       expect.objectContaining({ day: view.dayPlan, variant: "day", editor: view.editor, todayISO: "2026-12-17", hops: { tripId: "t1", view: view.hopsView } }),
@@ -121,13 +144,13 @@ describe("TomorrowView", () => {
   });
 
   it("says Nothing planned when tomorrow has no entries", async () => {
-    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture({ hasEntries: false })} nextSteps={nextSteps} />);
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture({ hasEntries: false })} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
     expect(root.querySelector('[data-testid="tomorrows-plan"]')!.textContent).toContain("Nothing planned");
     expect(timelineMock).not.toHaveBeenCalled();
   });
 
   it("Add to tomorrow opens the Day view's add menu on tomorrow's date, without unplanned or snacks", async () => {
-    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
     expect(root.querySelector('[data-testid="add-to-tomorrow"]')!.textContent).toBe("Add to tomorrow");
     expect(dayAddMenuMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -146,44 +169,44 @@ describe("TomorrowView", () => {
   });
 
   it("offers no Add to tomorrow on a day wholly hidden by a Surprise", async () => {
-    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture({ addHidden: true, addStop: null })} nextSteps={nextSteps} />);
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture({ addHidden: true, addStop: null })} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
     expect(root.querySelector('[data-testid="add-to-tomorrow"]')).toBeNull();
     expect(dayAddMenuMock).not.toHaveBeenCalled();
   });
 
   it("passes no Stop when tomorrow's Stop must not be preselected", async () => {
-    await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture({ addStop: null })} nextSteps={nextSteps} />);
+    await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture({ addStop: null })} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
     expect(dayAddMenuMock).toHaveBeenCalledWith(expect.objectContaining({ stop: null }), undefined);
   });
 
   it("Open the full day links to tomorrow's Day view", async () => {
-    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
     const link = root.querySelector('[data-testid="open-full-day"]')!;
     expect(link.textContent).toContain("Open the full day");
     expect(link.getAttribute("href")).toBe("/trips/europe/day/2026-12-18");
   });
 
   it("the lead card's Day map opens tomorrow's map", async () => {
-    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
     expect(root.querySelector('[data-testid="first-up"] a')!.getAttribute("href")).toBe("/trips/europe/day/2026-12-18?map=1");
   });
 
   it("shows the Transport and stay cards, and leaves the row out when there are none", async () => {
-    let root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
+    let root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
     expect(root.querySelector('[data-testid="transport-card"]')!.textContent).toBe("tr1");
     expect(root.querySelector('[data-testid="stay-card"]')!.textContent).toBe("acc1");
     expect(root.querySelector('[data-testid="stay-card"]')!.getAttribute("data-label")).toBe("Tomorrow night");
-    root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture({ transportCard: null, stayCard: null })} nextSteps={nextSteps} />);
+    root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture({ transportCard: null, stayCard: null })} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
     expect(root.querySelector('[data-testid="tomorrow-cards"]')).toBeNull();
   });
 
   it("streams tomorrow's weather for tomorrow's date", async () => {
-    await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
+    await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
     expect(dayWeatherMock).toHaveBeenCalledWith(expect.objectContaining({ dateISO: "2026-12-18", today: "2026-12-17", size: "compact" }), undefined);
   });
 
   it("carries nothing about a day that has not happened", async () => {
-    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
     const text = root.textContent ?? "";
     for (const absent of ["Now", "Next", "Journal", "Snacks", "Something unplanned", "What’s around", "What's around"]) {
       expect(text).not.toMatch(new RegExp(`\\b${absent}\\b`));

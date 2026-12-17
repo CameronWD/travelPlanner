@@ -10,6 +10,9 @@ const { redirectMock, loadTomorrowViewMock, loadTripNextStepsMock, tomorrowViewM
 }));
 vi.mock("next/navigation", () => ({ redirect: redirectMock, notFound: vi.fn() }));
 vi.mock("@/lib/guards", () => ({ requireTripAccess: vi.fn(async () => ({ user: { id: "u1" } })) }));
+vi.mock("@/lib/trip-shell-reads", () => ({
+  readTripShell: vi.fn(async () => ({ homeTimezone: null, stops: [{ id: "s1", timezone: "Europe/Paris", arriveDate: "2026-12-10", departDate: "2026-12-20", sortOrder: 0 }] })),
+}));
 vi.mock("@/lib/trip-slug-read", () => ({ tripSlugFor: vi.fn(async () => "europe") }));
 vi.mock("@/lib/tomorrow-view-loader", () => ({ loadTomorrowView: loadTomorrowViewMock }));
 vi.mock("@/components/trip/home/home-next-steps", () => ({ loadTripNextSteps: loadTripNextStepsMock }));
@@ -33,7 +36,8 @@ describe("Tomorrow page", () => {
     loadTomorrowViewMock.mockResolvedValue(view);
     const el = await TomorrowPage({ params });
     expect(redirectMock).not.toHaveBeenCalled();
-    expect(el.props).toMatchObject({ tripId: "t1", slug: "europe", view });
+    expect(el.props).toMatchObject({ tripId: "t1", slug: "europe", view, zone: "Europe/Paris" });
+    expect(el.props.renderedAt).toEqual(expect.any(Number));
     expect(loadTripNextStepsMock).toHaveBeenCalledWith("t1", "u1");
   });
 
