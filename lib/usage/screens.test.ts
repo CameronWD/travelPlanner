@@ -30,6 +30,7 @@ describe("screenForPath", () => {
     ["/trips/x/snacks", "snacks"],
     ["/trips/x/settings", "settings"],
     ["/trips/x/help", "trip-help"],
+    ["/trips/x/tomorrow", "tomorrow"],
     ["/trips/x/more", "more"],
   ])("%s is %s", (path, screen) => {
     expect(screenForPath(path)).toBe(screen);

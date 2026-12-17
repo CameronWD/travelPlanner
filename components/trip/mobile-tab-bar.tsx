@@ -44,10 +44,10 @@ export function MobileTabBar({ tripId, phase, tomorrow }: { tripId: string; phas
   // mobile entry point (Calendar, Summary, Reviews, Wishlist, Journal, Snacks,
   // Checklists, Files, Activity, Settings, Help) stay behind this one sheet.
   // While Travelling Plan drops out of the row and into the sheet instead,
-  // Home reads Today, and Tomorrow opens the next day's Day view; Money goes
+  // Home reads Today, and Tomorrow opens the Tomorrow view; Money goes
   // into the sheet too while Tomorrow takes its slot.
   const travelling = phase === "travelling";
-  const tomorrowHref = travelling && tomorrow ? tripPath(tripRef, `/day/${tomorrow}`) : null;
+  const tomorrowHref = travelling && tomorrow ? tripPath(tripRef, "/tomorrow") : null;
   const moneyInSheet = tomorrowHref !== null;
   const ordered = [byLabel("Calendar"), byLabel("Summary"), byLabel("Reviews"), ...more];
   const promoted = ["Files", "Checklists", "Journal", "Snacks"];
@@ -64,9 +64,9 @@ export function MobileTabBar({ tripId, phase, tomorrow }: { tripId: string; phas
 
   const items: TabItem[] = [
     { href: byLabel("Home").href, label: travelling ? "Today" : "Home", icon: NAV_ICONS.Home, match: (p) => isNavActive(byLabel("Home").href, p, base) },
-    ...(tomorrowHref ? [{ href: tomorrowHref, label: "Tomorrow", icon: NAV_ICONS.Tomorrow, match: (p: string) => p === tomorrowHref }] : []),
+    ...(tomorrowHref ? [{ href: tomorrowHref, label: "Tomorrow", icon: NAV_ICONS.Tomorrow, match: (p: string) => isNavActive(tomorrowHref, p, base) }] : []),
     ...(travelling ? [] : [{ href: byLabel("Plan").href, label: "Plan", icon: NAV_ICONS.Plan, match: (p: string) => isNavActive(byLabel("Plan").href, p, base) }]),
-    { href: daysHref ?? byLabel("Days").href, label: "Days", icon: NAV_ICONS.Days, match: (p) => isDaysActive(byLabel("Days").href, p, base) && p !== tomorrowHref },
+    { href: daysHref ?? byLabel("Days").href, label: "Days", icon: NAV_ICONS.Days, match: (p) => isDaysActive(byLabel("Days").href, p, base) },
     ...(moneyInSheet ? [] : [{ href: byLabel("Money").href, label: "Money", icon: NAV_ICONS.Money, match: (p: string) => isNavActive(byLabel("Money").href, p, base) }]),
     {
       href: tripPath(tripRef, "/more"),

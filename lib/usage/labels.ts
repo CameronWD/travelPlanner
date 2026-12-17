@@ -11,6 +11,7 @@ export const SCREEN_LABELS: Record<UsageScreen, string> = {
   "trip-home": "Trip home",
   plan: "Plan",
   day: "Day view",
+  tomorrow: "Tomorrow",
   money: "Money",
   calendar: "Calendar",
   checklists: "Checklists",

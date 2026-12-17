@@ -179,15 +179,22 @@ describe("MobileTabBar", () => {
   it("while Travelling the footer is Today, Tomorrow, Days, More, with no Home, Plan or Money tab", () => {
     render(<MobileTabBar tripId="t1" phase="travelling" tomorrow="2026-12-17" />);
     expect(tabNames()).toEqual(["Today", "Tomorrow", "Days", "More"]);
-    expect(screen.getByRole("link", { name: "Tomorrow" }).getAttribute("href")).toMatch(/\/day\/2026-12-17$/);
+    expect(screen.getByRole("link", { name: "Tomorrow" })).toHaveAttribute("href", "/trips/t1/tomorrow");
     expect(screen.getByRole("link", { name: "Today" })).toHaveAttribute("href", "/trips/t1");
   });
 
-  it("lights Tomorrow, and not Days, on tomorrow's Day view", () => {
-    mockUsePathname.mockReturnValue("/trips/t1/day/2026-12-17");
+  it("lights Tomorrow, and not Days, on the Tomorrow view", () => {
+    mockUsePathname.mockReturnValue("/trips/t1/tomorrow");
     render(<MobileTabBar tripId="t1" phase="travelling" tomorrow="2026-12-17" />);
     expect(screen.getByRole("link", { name: "Tomorrow" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Days" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("lights Days, and not Tomorrow, on tomorrow's Day view", () => {
+    mockUsePathname.mockReturnValue("/trips/t1/day/2026-12-17");
+    render(<MobileTabBar tripId="t1" phase="travelling" tomorrow="2026-12-17" />);
+    expect(screen.getByRole("link", { name: "Days" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Tomorrow" })).not.toHaveAttribute("aria-current");
   });
 
   it("lights Tomorrow on the slug URL too", () => {
@@ -198,7 +205,7 @@ describe("MobileTabBar", () => {
       trips: [{ id: "t1", slug: "christmas-in-europe-2026", name: "Christmas in Europe", statusLine: "" }],
       lastTrip: null,
     };
-    mockUsePathname.mockReturnValue("/trips/christmas-in-europe-2026/day/2026-12-17");
+    mockUsePathname.mockReturnValue("/trips/christmas-in-europe-2026/tomorrow");
     render(
       <ShellUserProvider value={shell}>
         <MobileTabBar tripId="t1" phase="travelling" tomorrow="2026-12-17" />
