@@ -128,7 +128,7 @@ describe("loadTomorrowView", () => {
 
   it("is the day after the Trip's today", async () => {
     const view = await loadTomorrowView("trip-1", "u-1");
-    expect(view).toMatchObject({ kind: "tomorrow", date: "2026-12-18", today: "2026-12-17", dayNum: 13, totalDays: 35, stopName: "Munich", holidays: ["Holiday on 2026-12-18"] });
+    expect(view).toMatchObject({ kind: "tomorrow", date: "2026-12-18", endDate: "2027-01-09", today: "2026-12-17", dayNum: 13, totalDays: 35, stopName: "Munich", holidays: ["Holiday on 2026-12-18"] });
     expect(m.loadHolidayLines).toHaveBeenCalledWith("trip-1", ["2026-12-18"]);
   });
 

@@ -29,6 +29,7 @@ import {
 
 export type TomorrowView = {
   date: string;
+  endDate: string;
   dayNum: number;
   totalDays: number;
   stopName: string | null;
@@ -138,6 +139,7 @@ async function loadTomorrowViewUncached(tripId: string, userId: string | null): 
   return {
     kind: "tomorrow",
     date,
+    endDate,
     dayNum: day.dayNumber,
     totalDays: day.totalDays,
     stopName: day.dayStop?.name ?? null,

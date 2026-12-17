@@ -23,10 +23,10 @@ vi.mock("@/components/trip/home/home-freshness", () => ({
     React.createElement("span", { "data-testid": "freshness", "data-rendered-at": p.renderedAt, "data-storage-key": p.storageKey }),
 }));
 vi.mock("@/components/trip/tomorrow/tomorrow-day-guard", () => ({
-  TomorrowDayGuard: (p: { date: string; zone: string; dayHrefBase: string; freshness?: React.ReactNode; children: React.ReactNode }) =>
+  TomorrowDayGuard: (p: { date: string; zone: string; dayHrefBase: string; endDate: string; homeHref: string; freshness?: React.ReactNode; children: React.ReactNode }) =>
     React.createElement(
       "div",
-      { "data-testid": "day-guard", "data-date": p.date, "data-zone": p.zone, "data-day-href-base": p.dayHrefBase },
+      { "data-testid": "day-guard", "data-date": p.date, "data-zone": p.zone, "data-day-href-base": p.dayHrefBase, "data-end-date": p.endDate, "data-home-href": p.homeHref },
       React.createElement("div", { "data-testid": "guard-freshness-slot" }, p.freshness),
       p.children,
     ),
@@ -71,6 +71,7 @@ const dayPlan = {
 function fixture(over: Partial<TomorrowViewData> = {}): TomorrowViewData {
   return {
     date: "2026-12-18",
+    endDate: "2027-01-10",
     dayNum: 13,
     totalDays: 35,
     stopName: "Strasbourg",
@@ -124,6 +125,8 @@ describe("TomorrowView", () => {
     expect(guard.getAttribute("data-date")).toBe("2026-12-18");
     expect(guard.getAttribute("data-zone")).toBe("Europe/Paris");
     expect(guard.getAttribute("data-day-href-base")).toBe("/trips/europe/day");
+    expect(guard.getAttribute("data-end-date")).toBe("2027-01-10");
+    expect(guard.getAttribute("data-home-href")).toBe("/trips/europe");
     expect(root.querySelector('[data-testid="guard-freshness-slot"]')!.contains(freshness)).toBe(true);
     expect(freshness.compareDocumentPosition(guard.querySelector('[data-testid="tomorrow-title"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     for (const id of ["tomorrow-title", "first-up", "tomorrows-plan", "open-full-day"]) {

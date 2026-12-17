@@ -25,7 +25,7 @@ describe("TomorrowDayGuard", () => {
   it("shows the held copy while its date is still the Trip zone's tomorrow", () => {
     vi.setSystemTime(new Date("2026-12-17T22:30:00Z"));
     render(
-      <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day">
+      <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day" endDate="2027-01-10" homeHref="/trips/europe">
         <p>Tomorrow body</p>
       </TomorrowDayGuard>,
     );
@@ -38,7 +38,7 @@ describe("TomorrowDayGuard", () => {
     vi.setSystemTime(new Date("2026-12-17T23:30:00Z"));
     render(
       <StrictMode>
-        <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day">
+        <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day" endDate="2027-01-10" homeHref="/trips/europe">
           <p>Tomorrow body</p>
         </TomorrowDayGuard>
       </StrictMode>,
@@ -52,7 +52,7 @@ describe("TomorrowDayGuard", () => {
     vi.setSystemTime(new Date("2026-12-17T23:30:00Z"));
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     render(
-      <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day">
+      <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day" endDate="2027-01-10" homeHref="/trips/europe">
         <p>Tomorrow body</p>
       </TomorrowDayGuard>,
     );
@@ -67,7 +67,7 @@ describe("TomorrowDayGuard", () => {
     vi.setSystemTime(new Date("2026-12-17T22:30:00Z"));
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     render(
-      <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day">
+      <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day" endDate="2027-01-10" homeHref="/trips/europe">
         <p>Tomorrow body</p>
       </TomorrowDayGuard>,
     );
@@ -78,7 +78,7 @@ describe("TomorrowDayGuard", () => {
     vi.setSystemTime(new Date("2026-12-17T22:59:50Z"));
     render(
       <StrictMode>
-        <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day">
+        <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day" endDate="2027-01-10" homeHref="/trips/europe">
           <p>Tomorrow body</p>
         </TomorrowDayGuard>
       </StrictMode>,
@@ -93,7 +93,7 @@ describe("TomorrowDayGuard", () => {
   it("re-reads the network state when the phone goes offline", () => {
     vi.setSystemTime(new Date("2026-12-17T23:30:00Z"));
     render(
-      <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day">
+      <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day" endDate="2027-01-10" homeHref="/trips/europe">
         <p>Tomorrow body</p>
       </TomorrowDayGuard>,
     );
@@ -108,7 +108,7 @@ describe("TomorrowDayGuard", () => {
   it("online but unanswered, gives up on the refresh after the give-up window and points to the real tomorrow", () => {
     vi.setSystemTime(new Date("2026-12-17T23:30:00Z"));
     render(
-      <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day">
+      <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day" endDate="2027-01-10" homeHref="/trips/europe">
         <p>Tomorrow body</p>
       </TomorrowDayGuard>,
     );
@@ -125,7 +125,7 @@ describe("TomorrowDayGuard", () => {
   it("shows the freshness line only with the held copy, never over a copy it is hiding", () => {
     vi.setSystemTime(new Date("2026-12-17T22:59:50Z"));
     render(
-      <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day" freshness={<p>Freshness line</p>}>
+      <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day" endDate="2027-01-10" homeHref="/trips/europe" freshness={<p>Freshness line</p>}>
         <p>Tomorrow body</p>
       </TomorrowDayGuard>,
     );
@@ -135,5 +135,28 @@ describe("TomorrowDayGuard", () => {
     act(() => vi.advanceTimersByTime(GIVE_UP_AFTER_MS));
     expect(screen.getByText("This saved copy is from an earlier day.")).toBeTruthy();
     expect(screen.queryByText("Freshness line")).toBeNull();
+  });
+  it("past the Trip's last day, sends the note's link to the Trip's Home instead of a day outside the Trip", () => {
+    vi.setSystemTime(new Date("2026-12-17T23:30:00Z"));
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    render(
+      <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day" endDate="2026-12-18" homeHref="/trips/europe">
+        <p>Tomorrow body</p>
+      </TomorrowDayGuard>,
+    );
+    expect(screen.getByText("This saved copy is from an earlier day.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Open the full day" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Back to the trip" }).getAttribute("href")).toBe("/trips/europe");
+  });
+
+  it("on the Trip's last day itself, still opens that day", () => {
+    vi.setSystemTime(new Date("2026-12-17T23:30:00Z"));
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    render(
+      <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day" endDate="2026-12-19" homeHref="/trips/europe">
+        <p>Tomorrow body</p>
+      </TomorrowDayGuard>,
+    );
+    expect(screen.getByRole("link", { name: "Open the full day" }).getAttribute("href")).toBe("/trips/europe/day/2026-12-19");
   });
 });

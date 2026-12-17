@@ -32,13 +32,15 @@ export function TomorrowView({
   renderedAt: number;
   zone: string;
 }) {
-  const { date, today, editor, transportCard, stayCard, attachmentsByTarget } = view;
+  const { date, endDate, today, editor, transportCard, stayCard, attachmentsByTarget } = view;
   return (
     <div className="mx-auto w-full max-w-xl" data-trip-tomorrow="" data-tomorrow-date={date}>
       <TomorrowDayGuard
         date={date}
         zone={zone}
         dayHrefBase={tripPath(slug, "/day")}
+        endDate={endDate}
+        homeHref={tripPath(slug)}
         freshness={<HomeFreshness renderedAt={renderedAt} storageKey="teepee:tomorrow-refresh-asked" />}
       >
         <div className={HOME_STACK}>

@@ -36,12 +36,16 @@ export function TomorrowDayGuard({
   date,
   zone,
   dayHrefBase,
+  endDate,
+  homeHref,
   freshness,
   children,
 }: {
   date: string;
   zone: string;
   dayHrefBase: string;
+  endDate: string;
+  homeHref: string;
   freshness?: ReactNode;
   children: ReactNode;
 }) {
@@ -79,11 +83,12 @@ export function TomorrowDayGuard({
     );
   }
   if (!offline && gaveUpFor !== date) return <HomeSkeleton />;
+  const pastTheTrip = realTomorrow > endDate;
   return (
     <div className="flex flex-col items-start gap-2 rounded-md border border-border bg-muted px-3 py-2 text-body text-foreground">
       <p>This saved copy is from an earlier day.</p>
-      <AppLink href={`${dayHrefBase}/${realTomorrow}` as Route} className="font-bold underline">
-        Open the full day
+      <AppLink href={(pastTheTrip ? homeHref : `${dayHrefBase}/${realTomorrow}`) as Route} className="font-bold underline">
+        {pastTheTrip ? "Back to the trip" : "Open the full day"}
       </AppLink>
     </div>
   );
