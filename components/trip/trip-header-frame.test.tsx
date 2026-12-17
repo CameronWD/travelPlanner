@@ -22,6 +22,7 @@ describe("TripHeaderFrame", () => {
     ["/trips/t1/calendar", null],
     ["/trips/t1/budget", "hidden"],
     ["/trips/t1/budget/", "hidden"],
+    ["/trips/t1/tomorrow", null],
   ])("%s → %s", (path, hiddenClass) => {
     pathname.current = path;
     render(<TripHeaderFrame>header</TripHeaderFrame>);
@@ -45,6 +46,13 @@ describe("TripHeaderFrame", () => {
     pathname.current = "/trips/t1";
     render(<TripHeaderFrame>h</TripHeaderFrame>);
     expect(screen.getByText("h")).toHaveAttribute("data-trip-home");
+  });
+  it("gives the Tomorrow view Home's compact phone header", () => {
+    pathname.current = "/trips/t1/tomorrow";
+    render(<TripHeaderFrame>h</TripHeaderFrame>);
+    expect(screen.getByText("h")).toHaveAttribute("data-trip-home");
+    expect(screen.getByText("h")).not.toHaveAttribute("data-trip-day");
+    expect(screen.getByText("h")).not.toHaveAttribute("data-trip-page-header");
   });
   it("marks a PageHeader route with data-trip-page-header", () => {
     pathname.current = "/trips/t1/budget";
