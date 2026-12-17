@@ -141,10 +141,14 @@ export function tripOfflinePaths(
   ];
   const days = warmDayDates(startDate, endDate, dayWindow);
   const nowDays: string[] = [];
+  const nowPages: string[] = [];
   if (dayWindow.today && days.includes(dayWindow.today)) {
     nowDays.push(dayWindow.today);
     const tomorrow = addDays(dayWindow.today, 1);
-    if (days.includes(tomorrow)) nowDays.push(tomorrow);
+    if (days.includes(tomorrow)) {
+      nowDays.push(tomorrow);
+      if (dayWindow.phase === 'travelling') nowPages.push(`${base}/tomorrow`);
+    }
   }
   // Newest-first (undefined createdAt sorts last), capped at
   // MAX_WARM_TRIP_BYTES per Trip (ADR 0043, amended 2026-10-02). A file that
@@ -167,6 +171,7 @@ export function tripOfflinePaths(
   const paths = [
     base,
     ...nowDays.map((date) => `${base}/day/${date}`),
+    ...nowPages,
     ...files,
     ...sections,
     ...days.filter((date) => !nowDays.includes(date)).map((date) => `${base}/day/${date}`),
@@ -175,12 +180,12 @@ export function tripOfflinePaths(
   return paths;
 }
 
-/** Of a `tripOfflinePaths` list, the pages a change re-saves at once: Trip home, Plan, today and tomorrow. */
+/** Of a `tripOfflinePaths` list, the pages a change re-saves at once: Trip home, Plan, today, tomorrow and the Tomorrow view. */
 export function tripNowPaths(paths: readonly string[], today: string | null): string[] {
   const home = paths.find(isCachedTripHome);
   if (home === undefined) return [];
   const wanted = [home, `${home}/plan`];
-  if (today) wanted.push(`${home}/day/${today}`, `${home}/day/${addDays(today, 1)}`);
+  if (today) wanted.push(`${home}/day/${today}`, `${home}/day/${addDays(today, 1)}`, `${home}/tomorrow`);
   return wanted.filter((path) => paths.includes(path));
 }
 

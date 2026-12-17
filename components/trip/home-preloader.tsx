@@ -14,19 +14,22 @@ function mayPreload() {
   return document.visibilityState === "visible" && navigator.onLine !== false && connection?.saveData !== true;
 }
 
-export function HomePreloader({ homeHref }: { homeHref: string }) {
-  const router = useRouter();
+export function HomePreloader({ hrefs }: { hrefs: string[] }) {
   const pathname = usePathname();
-  const onHome = pathname === homeHref;
+  return hrefs.map((href) => <Preload key={href} href={href} active={pathname !== href} />);
+}
+
+function Preload({ href, active }: { href: string; active: boolean }) {
+  const router = useRouter();
 
   useEffect(() => {
-    if (onHome) return;
+    if (!active) return;
     let cancelled = false;
     let lastAt = 0;
     const preload = () => {
       if (cancelled || !mayPreload() || Date.now() - lastAt < PRELOAD_AT_MOST_EVERY_MS) return;
       lastAt = Date.now();
-      (router.prefetch as FullPrefetch)(homeHref, { kind: "full" as PrefetchKind });
+      (router.prefetch as FullPrefetch)(href, { kind: "full" as PrefetchKind });
     };
     const onVisible = () => {
       if (Date.now() - lastAt > PRELOAD_EVERY_MS) preload();
@@ -39,7 +42,7 @@ export function HomePreloader({ homeHref }: { homeHref: string }) {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [onHome, homeHref, router]);
+  }, [active, href, router]);
 
   return null;
 }

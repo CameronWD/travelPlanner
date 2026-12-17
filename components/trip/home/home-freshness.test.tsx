@@ -91,4 +91,11 @@ describe("HomeFreshness", () => {
     expect(requestTripRefresh).toHaveBeenCalledTimes(2);
     expect(screen.getByRole("status").textContent).toBe("Updating…");
   });
+
+  it("keeps Home's ask under its own key and another screen's under the key it is given", () => {
+    render(<HomeFreshness renderedAt={NOW - 60_000} />).unmount();
+    render(<HomeFreshness renderedAt={NOW - 90_000} storageKey="teepee:tomorrow-refresh-asked" />);
+    expect(sessionStorage.getItem("teepee:home-refresh-asked")).toBe(String(NOW - 60_000));
+    expect(sessionStorage.getItem("teepee:tomorrow-refresh-asked")).toBe(String(NOW - 90_000));
+  });
 });

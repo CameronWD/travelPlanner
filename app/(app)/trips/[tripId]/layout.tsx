@@ -29,6 +29,7 @@ import { OfflineWarmer } from "@/components/offline-warmer";
 import { SavedCopyLine } from "@/components/trip/saved-copy-line";
 import { TripRefresher } from "@/components/trip/trip-refresher";
 import { HomePreloader } from "@/components/trip/home-preloader";
+import { heldCopyHrefs } from "@/lib/held-copy-hrefs";
 import { FeedbackTripMarker } from "@/components/feedback/feedback-trip-marker";
 import { RememberLastTrip } from "@/components/shell/remember-last-trip";
 import { UsageTrip } from "@/components/usage/usage-trip";
@@ -168,7 +169,7 @@ export default async function TripLayout({
           <div data-trip-content className="flex min-w-0 flex-1 flex-col px-4 pt-6 max-sm:has-[[data-trip-header]:not([data-trip-page-header])]:pt-2.5 sm:px-6 md:px-8">
             <div className="mx-auto flex w-full max-w-page-wide flex-col">
               <TripRefresher />
-              <HomePreloader homeHref={tripPath(slug)} />
+              <HomePreloader hrefs={heldCopyHrefs(slug, tomorrow)} />
               <SavedCopyLine
                 tripRef={slug}
                 startDate={trip.startDate}

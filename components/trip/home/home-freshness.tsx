@@ -11,24 +11,24 @@ const noopSubscribe = () => () => {};
 // A failed refresh reloads the page; a reload into the same copy must not ask
 // again, or a refusing server loops. Per tab, keyed on the render's stamp, and
 // read only on a page's first ask: going back to Home in the app asks again.
-const ASKED_KEY = "teepee:home-refresh-asked";
+const HOME_ASKED_KEY = "teepee:home-refresh-asked";
 let firstAskInPage = true;
 
-function askedBefore(renderedAt: number): boolean {
+function askedBefore(storageKey: string, renderedAt: number): boolean {
   try {
-    return sessionStorage.getItem(ASKED_KEY) === String(renderedAt);
+    return sessionStorage.getItem(storageKey) === String(renderedAt);
   } catch {
     return false;
   }
 }
 
-function rememberAsked(renderedAt: number) {
+function rememberAsked(storageKey: string, renderedAt: number) {
   try {
-    sessionStorage.setItem(ASKED_KEY, String(renderedAt));
+    sessionStorage.setItem(storageKey, String(renderedAt));
   } catch {}
 }
 
-export function HomeFreshness({ renderedAt }: { renderedAt: number }) {
+export function HomeFreshness({ renderedAt, storageKey = HOME_ASKED_KEY }: { renderedAt: number; storageKey?: string }) {
   const [failedFor, setFailedFor] = useState<number | null>(null);
   const requestedFor = useRef<number | null>(null);
   const reloadedFor = useRef<number | null>(null);
@@ -47,18 +47,18 @@ export function HomeFreshness({ renderedAt }: { renderedAt: number }) {
     if (!stale) return;
     if (requestedFor.current !== renderedAt) {
       requestedFor.current = renderedAt;
-      const reloaded = firstAskInPage && askedBefore(renderedAt);
+      const reloaded = firstAskInPage && askedBefore(storageKey, renderedAt);
       firstAskInPage = false;
       if (reloaded) {
         reloadedFor.current = renderedAt;
       } else {
-        rememberAsked(renderedAt);
+        rememberAsked(storageKey, renderedAt);
         requestTripRefresh();
       }
     }
     const timer = setTimeout(() => setFailedFor(renderedAt), reloadedFor.current === renderedAt ? 0 : GIVE_UP_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [stale, renderedAt]);
+  }, [stale, renderedAt, storageKey]);
 
   if (!stale || offline) return null;
   return (
