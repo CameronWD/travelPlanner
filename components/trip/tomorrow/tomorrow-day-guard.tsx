@@ -12,11 +12,12 @@ import { AppLink } from "@/components/navigation/app-link";
 function subscribeToDay(zone: string, onChange: () => void): () => void {
   let timer: ReturnType<typeof setTimeout>;
   const armMidnight = () => {
-    const midnight = zonedWallTimeToInstant(addDays(todayISOInZone(zone), 1), "00:00", zone).getTime();
+    const wait = zonedWallTimeToInstant(addDays(todayISOInZone(zone), 1), "00:00", zone).getTime() - Date.now();
+    // Where a DST gap starts at local midnight, "00:00" resolves to 23:00 the day before.
     timer = setTimeout(() => {
       onChange();
       armMidnight();
-    }, Math.max(midnight - Date.now(), 0));
+    }, wait > 0 ? wait : 60_000);
   };
   armMidnight();
   window.addEventListener("pageshow", onChange);

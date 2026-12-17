@@ -5,6 +5,18 @@ import { act, render, screen } from "@testing-library/react";
 const requestTripRefresh = vi.fn();
 vi.mock("@/lib/trip-refresh", () => ({ requestTripRefresh: () => requestTripRefresh() }));
 
+const midnightReads = vi.hoisted(() => ({ count: 0 }));
+vi.mock("@/lib/tz", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/tz")>();
+  return {
+    ...actual,
+    zonedWallTimeToInstant: (...args: Parameters<typeof actual.zonedWallTimeToInstant>) => {
+      midnightReads.count += 1;
+      return actual.zonedWallTimeToInstant(...args);
+    },
+  };
+});
+
 vi.mock("next/link", async () => (await import("@/test/app-link-mock")).nextLinkMock);
 
 import { TomorrowDayGuard } from "./tomorrow-day-guard";
@@ -158,5 +170,20 @@ describe("TomorrowDayGuard", () => {
       </TomorrowDayGuard>,
     );
     expect(screen.getByRole("link", { name: "Open the full day" }).getAttribute("href")).toBe("/trips/europe/day/2026-12-19");
+  });
+  it("where the DST gap starts at local midnight, waits for the real day change instead of spinning", () => {
+    vi.setSystemTime(new Date("2026-09-06T03:30:00Z"));
+    render(
+      <TomorrowDayGuard date="2026-09-06" zone="America/Santiago" dayHrefBase="/trips/chile/day" endDate="2026-09-30" homeHref="/trips/chile">
+        <p>Tomorrow body</p>
+      </TomorrowDayGuard>,
+    );
+    midnightReads.count = 0;
+    act(() => vi.advanceTimersByTime(5_000));
+    expect(midnightReads.count).toBeLessThanOrEqual(1);
+    expect(screen.getByText("Tomorrow body")).toBeTruthy();
+    act(() => vi.advanceTimersByTime(32 * 60_000));
+    expect(screen.queryByText("Tomorrow body")).toBeNull();
+    expect(screen.getByLabelText("Loading Home")).toBeTruthy();
   });
 });
