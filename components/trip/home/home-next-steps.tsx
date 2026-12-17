@@ -6,7 +6,6 @@ import { orderPlanStops } from "@/lib/plan-order";
 import { tripTodayISO } from "@/lib/trip-today";
 import { computeTripPhase, type TripPhase } from "@/lib/trip-phase";
 import { readTripShell } from "@/lib/trip-shell-reads";
-import { listRemindersForTrip } from "@/lib/reminder-reads";
 import { latestReviewOpenCount, runningReview } from "@/lib/review-reads";
 import { homeReviewLine } from "@/lib/review/view";
 import { loadHomeNextSteps, type HomeNextStepsPreloaded } from "@/lib/home-next-steps-loader";
@@ -37,7 +36,7 @@ export function homeNextSteps({
   latest: Parameters<typeof homeReviewLine>[0];
   running: Parameters<typeof homeReviewLine>[2];
   planning: Promise<HomePlanningData> | null;
-  reminders: NonNullable<HomeNextStepsPreloaded["reminders"]>;
+  reminders?: HomeNextStepsPreloaded["reminders"];
 }): Promise<ReactNode> {
   const reviewLine = homeReviewLine(latest, { base: tripPath(slug), timeZone, now: new Date() }, running);
   const reviewLineEl = reviewLine ? <ReviewHomeLine text={reviewLine.text} href={reviewLine.href} /> : null;
@@ -52,7 +51,14 @@ export function homeNextSteps({
 }
 
 export async function loadTripNextSteps(page: string, tripId: string, userId: string): Promise<ReactNode> {
-  const [trip, slug, latest, running] = await Promise.all([readTripShell(tripId), tripSlugFor(tripId), latestReviewOpenCount(tripId), runningReview(tripId)]);
+  let reads;
+  try {
+    reads = await Promise.all([readTripShell(tripId), tripSlugFor(tripId), latestReviewOpenCount(tripId), runningReview(tripId)]);
+  } catch (err) {
+    console.error(`[${page}] failed to load Next steps:`, err);
+    return null;
+  }
+  const [trip, slug, latest, running] = reads;
   if (!trip) return null;
   const today = tripTodayISO(trip.stops, trip.homeTimezone);
   const phase = computeTripPhase({ startDate: trip.startDate, endDate: trip.endDate, today });
@@ -67,6 +73,5 @@ export async function loadTripNextSteps(page: string, tripId: string, userId: st
     latest,
     running,
     planning: phase === "past" ? null : loadHomePlanningData(tripId, today, phase, trip, userId),
-    reminders: await listRemindersForTrip(tripId, today),
   });
 }
