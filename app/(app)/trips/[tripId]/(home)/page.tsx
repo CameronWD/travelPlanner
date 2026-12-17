@@ -40,10 +40,7 @@ import { loadHomePlanningData, type HomePlanningData } from "@/lib/desktop-home-
 import { buildHomeMapStops } from "@/lib/home-map-stops";
 import type { TripPhase } from "@/lib/trip-phase";
 import { latestReviewOpenCount, runningReview } from "@/lib/review-reads";
-import { homeReviewLine } from "@/lib/review/view";
-import { ReviewHomeLine } from "@/components/trip/home/review-home-line";
-import { NextStepsList } from "@/components/trip/home/next-steps-list";
-import { loadHomeNextSteps } from "@/lib/home-next-steps-loader";
+import { homeNextSteps } from "@/components/trip/home/home-next-steps";
 import { loadTravellingHome } from "@/lib/travelling-home-loader";
 import { HomeFreshness } from "@/components/trip/home/home-freshness";
 import { HomeSectionSkeleton } from "@/components/trip/home/home-section-skeleton";
@@ -94,12 +91,6 @@ export default async function TripHomePage({
   // ADR 0038: a scheduled stop's position IS its dates — the cover map's
   // route order must follow canonical plan order, not raw sortOrder.
   const coverStops = orderPlanStops(coverStopsRaw);
-
-  const reviewLine = homeReviewLine(
-    latest,
-    { base: tripPath(slug), timeZone: currentTripTimezone(orderPlanStops(trip.stops), trip.homeTimezone), now: new Date() },
-    running,
-  );
 
   // Same canonical order for the "current timezone" pick — trip.stops is
   // fetched by sortOrder, which no longer tracks date order under ADR 0038.
@@ -186,15 +177,18 @@ export default async function TripHomePage({
   // the Phase awaits the same promise and sees any failure.
   if (phase === "travelling") loadTravellingHome(tripId, user.id).catch(() => {});
   const planning = phase === "past" ? null : loadHomePlanningData(tripId, today, phase, trip, user.id);
-  const reviewLineEl = reviewLine ? <ReviewHomeLine text={reviewLine.text} href={reviewLine.href} /> : null;
-  const nextStepsElPromise = loadHomeNextSteps(tripId, today, phase, user.id, { planning: planning ?? undefined, reminders }).then(
-    (nextSteps) =>
-      nextSteps.all.length > 0 || reviewLineEl ? <NextStepsList tripId={tripId} steps={nextSteps} reviewLine={reviewLineEl} /> : null,
-    (err) => {
-      console.error("[TripHomePage] failed to load Next steps:", err);
-      return reviewLineEl;
-    },
-  );
+  const nextStepsElPromise = homeNextSteps({
+    tripId,
+    userId: user.id,
+    today,
+    phase,
+    slug,
+    timeZone: currentTripTimezone(orderPlanStops(trip.stops), trip.homeTimezone),
+    latest,
+    running,
+    planning,
+    reminders,
+  });
   const desktopProps: DesktopHomeProps = {
     tripId,
     trip,

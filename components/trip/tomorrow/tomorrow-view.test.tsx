@@ -1,0 +1,178 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import * as React from "react";
+import type { TomorrowView as TomorrowViewData } from "@/lib/tomorrow-view-loader";
+
+vi.mock("next/link", async () => (await import("@/test/app-link-mock")).nextLinkMock);
+
+const { timelineMock, dayAddMenuMock, dayWeatherMock } = vi.hoisted(() => ({
+  timelineMock: vi.fn<(p: Record<string, unknown>) => null>(() => null),
+  dayAddMenuMock: vi.fn((p: { label: string }) => React.createElement("button", { type: "button" }, p.label)),
+  dayWeatherMock: vi.fn<(p: Record<string, unknown>) => null>(() => null),
+}));
+vi.mock("@/components/trip/timeline", () => ({ Timeline: timelineMock }));
+vi.mock("@/components/day/day-add-menu", () => ({ DayAddMenu: dayAddMenuMock }));
+vi.mock("@/components/trip/day/day-weather", () => ({ DayWeather: dayWeatherMock }));
+vi.mock("@/components/trip/home/next-transport-card", () => ({
+  NextTransportCard: (p: { card: { id: string } }) => React.createElement("div", { "data-testid": "transport-card" }, p.card.id),
+}));
+vi.mock("@/components/trip/home/tonight-compact-card", () => ({
+  TonightCompactCard: (p: { card: { id: string } }) => React.createElement("div", { "data-testid": "stay-card" }, p.card.id),
+}));
+vi.mock("@/components/trip/day-ideas", () => ({ DayIdeas: () => React.createElement("p", null, "Day ideas") }));
+vi.mock("@/components/trip/nearby-wishlist", () => ({ NearbyWishlist: () => React.createElement("p", null, "Nearby wishlist") }));
+
+const { TomorrowView } = await import("./tomorrow-view");
+const { prerender } = await import("react-dom/static");
+
+async function renderSettled(tree: React.ReactElement): Promise<HTMLElement> {
+  const { prelude } = await prerender(tree);
+  const div = document.createElement("div");
+  div.innerHTML = await new Response(prelude).text();
+  document.body.replaceChildren(div);
+  return div;
+}
+
+const editor = {
+  tripId: "t1",
+  stops: [{ id: "s1", name: "Strasbourg", timezone: "Europe/Paris", arriveDate: "2026-12-18", departDate: "2026-12-20", lat: 48.5, lng: 7.7 }],
+  homeCurrency: "GBP",
+  homeBaseName: "London",
+  homeTimezone: "Europe/London",
+  items: {},
+  transports: {},
+  accommodations: {},
+  costsByOwner: {},
+  readFirst: true,
+  localMode: null,
+};
+
+const dayPlan = {
+  dateISO: "2026-12-18",
+  stop: { id: "s1", name: "Strasbourg", timezone: "Europe/Paris", arriveDate: "2026-12-18", departDate: "2026-12-20", sortOrder: 0 },
+  timedItems: [],
+  untimedItems: [],
+  transportEntries: [],
+  accommodationEntries: [],
+};
+
+function fixture(over: Partial<TomorrowViewData> = {}): TomorrowViewData {
+  return {
+    date: "2026-12-18",
+    dayNum: 13,
+    totalDays: 35,
+    stopName: "Strasbourg",
+    dayTitle: null,
+    holidays: [],
+    dayWeatherInput: { lat: 48.5, lng: 7.7, timezone: "Europe/Paris", placeName: "Strasbourg" },
+    firstUp: { kind: "departure", transportId: "tr1", time: "06:51", label: "Munich → Strasbourg" },
+    transportCard: { id: "tr1", mode: "TRAIN", serviceNumber: null, fromLabel: "Munich", toLabel: "Strasbourg", depTimeLabel: "06:51", depZone: null, isTomorrow: true },
+    stayCard: { id: "acc1", name: "Hotel", night: 1, of: 2, isCheckInDay: true, address: "1 Rue", checkInTime: "15:00", confirmation: null, directionsHref: null },
+    dayPlan,
+    hasEntries: true,
+    hopsView: { hops: [] },
+    itemDirections: {},
+    attachmentsByTarget: {},
+    editor,
+    today: "2026-12-17",
+    freeForm: false,
+    thingsToDo: [],
+    wishlistIdeas: [],
+    nearby: [],
+    ...over,
+  } as unknown as TomorrowViewData;
+}
+
+const nextSteps = Promise.resolve(React.createElement("p", null, "Book the ferry"));
+
+describe("TomorrowView", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("is titled Tomorrow with the long date, the day of the Trip and the Stop under it", async () => {
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
+    const title = root.querySelector('[data-testid="tomorrow-title"]')!;
+    expect(title.querySelector("h2")!.textContent).toBe("Tomorrow");
+    expect(title.textContent).toContain("Fri 18 Dec 2026 · Day 13 of 35 · Strasbourg");
+  });
+
+  it("carries the page hooks", async () => {
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
+    const top = root.querySelector("[data-trip-tomorrow]")!;
+    expect(top.getAttribute("data-tomorrow-date")).toBe("2026-12-18");
+  });
+
+  it("lays the sections out in the spec's order", async () => {
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
+    const order = ["tomorrow-title", "first-up", "tomorrow-cards", "tomorrows-plan", "add-to-tomorrow", "next-steps", "ideas", "open-full-day"];
+    const seen = [...root.querySelectorAll("[data-testid]")].map((el) => el.getAttribute("data-testid")).filter((id) => order.includes(id!));
+    expect(seen).toEqual(order);
+    expect(root.querySelector('[data-testid="next-steps"]')!.textContent).toBe("Book the ferry");
+  });
+
+  it("shows tomorrow's plan with the same Timeline props as Today", async () => {
+    const view = fixture();
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={view} nextSteps={nextSteps} />);
+    expect(root.querySelector('[data-testid="tomorrows-plan"] h3')!.textContent).toBe("Tomorrow’s plan");
+    expect(timelineMock).toHaveBeenCalledWith(
+      expect.objectContaining({ day: view.dayPlan, variant: "day", editor: view.editor, todayISO: "2026-12-17", hops: { tripId: "t1", view: view.hopsView } }),
+      undefined,
+    );
+  });
+
+  it("says Nothing planned when tomorrow has no entries", async () => {
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture({ hasEntries: false })} nextSteps={nextSteps} />);
+    expect(root.querySelector('[data-testid="tomorrows-plan"]')!.textContent).toContain("Nothing planned");
+    expect(timelineMock).not.toHaveBeenCalled();
+  });
+
+  it("Add to tomorrow opens the Day view's add menu on tomorrow's date, without unplanned or snacks", async () => {
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
+    expect(root.querySelector('[data-testid="add-to-tomorrow"]')!.textContent).toBe("Add to tomorrow");
+    expect(dayAddMenuMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tripId: "t1",
+        slug: "europe",
+        date: "2026-12-18",
+        label: "Add to tomorrow",
+        snack: { open: false, stopOptions: [] },
+        unplanned: { open: false },
+        homeCurrency: "GBP",
+        stopOptions: [expect.objectContaining({ id: "s1", sortOrder: 0 })],
+      }),
+      undefined,
+    );
+  });
+
+  it("Open the full day links to tomorrow's Day view", async () => {
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
+    const link = root.querySelector('[data-testid="open-full-day"]')!;
+    expect(link.textContent).toContain("Open the full day");
+    expect(link.getAttribute("href")).toBe("/trips/europe/day/2026-12-18");
+  });
+
+  it("the lead card's Day map opens tomorrow's map", async () => {
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
+    expect(root.querySelector('[data-testid="first-up"] a')!.getAttribute("href")).toBe("/trips/europe/day/2026-12-18?map=1");
+  });
+
+  it("shows the Transport and stay cards, and leaves the row out when there are none", async () => {
+    let root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
+    expect(root.querySelector('[data-testid="transport-card"]')!.textContent).toBe("tr1");
+    expect(root.querySelector('[data-testid="stay-card"]')!.textContent).toBe("acc1");
+    root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture({ transportCard: null, stayCard: null })} nextSteps={nextSteps} />);
+    expect(root.querySelector('[data-testid="tomorrow-cards"]')).toBeNull();
+  });
+
+  it("streams tomorrow's weather for tomorrow's date", async () => {
+    await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
+    expect(dayWeatherMock).toHaveBeenCalledWith(expect.objectContaining({ dateISO: "2026-12-18", today: "2026-12-17", size: "compact" }), undefined);
+  });
+
+  it("carries nothing about a day that has not happened", async () => {
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
+    const text = root.textContent ?? "";
+    for (const absent of ["Now", "Next", "Journal", "Snacks", "Something unplanned", "What’s around", "What's around"]) {
+      expect(text).not.toMatch(new RegExp(`\\b${absent}\\b`));
+    }
+    expect(root.querySelector('[data-testid="now-next"], [data-testid="todays-journal"], [data-testid="quick-actions"]')).toBeNull();
+  });
+});
