@@ -215,6 +215,32 @@ describe("loadTomorrowView", () => {
     expect(await loadTomorrowView("trip-1", "u-1")).toMatchObject({ transportCard: null, firstUp: { kind: "item" } });
   });
 
+  describe("Add to tomorrow under Surprises (ADR 0072)", () => {
+    it("preselects tomorrow's Stop when nothing is hidden", async () => {
+      expect(await loadTomorrowView("trip-1", "u-1")).toMatchObject({
+        addStop: { id: "s-munich", arriveDate: "2026-12-06", departDate: "2026-12-20" },
+        addHidden: false,
+      });
+    });
+
+    it("does not preselect a Surprise Stop hidden from the viewer that covers tomorrow", async () => {
+      tweakRows = (rows) => ({
+        ...rows,
+        stops: [
+          { ...rows.stops[0], departDate: "2026-12-18" },
+          { ...rows.stops[1], arriveDate: "2026-12-18", surprise: surpriseView },
+        ],
+      });
+      const view = await loadTomorrowView("trip-1", "u-1");
+      expect(view).toMatchObject({ addHidden: false, addStop: null });
+    });
+
+    it("hides the add on a whole-Surprise day", async () => {
+      tweakRows = (rows) => ({ ...rows, stops: [{ ...rows.stops[0], surprise: surpriseView }, rows.stops[1]] });
+      expect(await loadTomorrowView("trip-1", "u-1")).toMatchObject({ addHidden: true, addStop: null });
+    });
+  });
+
   it("is not the check-in day mid-stay", async () => {
     expect(await loadTomorrowView("trip-1", "u-1")).toMatchObject({ stayCard: { id: "a-munich", night: 13, isCheckInDay: false } });
   });

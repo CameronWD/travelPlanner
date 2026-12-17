@@ -78,6 +78,8 @@ function fixture(over: Partial<TomorrowViewData> = {}): TomorrowViewData {
     thingsToDo: [],
     wishlistIdeas: [],
     nearby: [],
+    addStop: { id: "s1", arriveDate: "2026-12-18", departDate: "2026-12-20" },
+    addHidden: false,
     ...over,
   } as unknown as TomorrowViewData;
 }
@@ -136,10 +138,22 @@ describe("TomorrowView", () => {
         snack: { open: false, stopOptions: [] },
         unplanned: { open: false },
         homeCurrency: "GBP",
+        stop: { id: "s1", arriveDate: "2026-12-18", departDate: "2026-12-20" },
         stopOptions: [expect.objectContaining({ id: "s1", sortOrder: 0 })],
       }),
       undefined,
     );
+  });
+
+  it("offers no Add to tomorrow on a day wholly hidden by a Surprise", async () => {
+    const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture({ addHidden: true, addStop: null })} nextSteps={nextSteps} />);
+    expect(root.querySelector('[data-testid="add-to-tomorrow"]')).toBeNull();
+    expect(dayAddMenuMock).not.toHaveBeenCalled();
+  });
+
+  it("passes no Stop when tomorrow's Stop must not be preselected", async () => {
+    await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture({ addStop: null })} nextSteps={nextSteps} />);
+    expect(dayAddMenuMock).toHaveBeenCalledWith(expect.objectContaining({ stop: null }), undefined);
   });
 
   it("Open the full day links to tomorrow's Day view", async () => {

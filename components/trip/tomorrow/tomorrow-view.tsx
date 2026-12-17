@@ -81,30 +81,32 @@ export function TomorrowView({
         </div>
       </Card>
 
-      <div data-testid="add-to-tomorrow">
-        <DayAddMenu
-          tripId={tripId}
-          slug={slug}
-          date={date}
-          stop={null}
-          stopOptions={editor.stops.map((s, sortOrder) => ({
-            ...s,
-            arriveDate: s.arriveDate ?? null,
-            departDate: s.departDate ?? null,
-            timezone: s.timezone ?? null,
-            sortOrder,
-          }))}
-          homeCurrency={editor.homeCurrency!}
-          homeBaseName={editor.homeBaseName ?? null}
-          homeTimezone={editor.homeTimezone}
-          snack={{ open: false, stopOptions: [] }}
-          unplanned={{ open: false }}
-          label="Add to tomorrow"
-          variant="primary"
-          size="md"
-          className="h-11 w-full rounded-full text-body font-extrabold"
-        />
-      </div>
+      {!view.addHidden && (
+        <div data-testid="add-to-tomorrow">
+          <DayAddMenu
+            tripId={tripId}
+            slug={slug}
+            date={date}
+            stop={view.addStop}
+            stopOptions={editor.stops.map((s, sortOrder) => ({
+              ...s,
+              arriveDate: s.arriveDate ?? null,
+              departDate: s.departDate ?? null,
+              timezone: s.timezone ?? null,
+              sortOrder,
+            }))}
+            homeCurrency={editor.homeCurrency!}
+            homeBaseName={editor.homeBaseName ?? null}
+            homeTimezone={editor.homeTimezone}
+            snack={{ open: false, stopOptions: [] }}
+            unplanned={{ open: false }}
+            label="Add to tomorrow"
+            variant="primary"
+            size="md"
+            className="h-11 w-full rounded-full text-body font-extrabold"
+          />
+        </div>
+      )}
 
       <Suspense fallback={<HomeSectionSkeleton />}>
         <NextSteps node={nextSteps} />

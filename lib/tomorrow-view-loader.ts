@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { tripTodayISO } from "@/lib/trip-today";
 import { addDays } from "@/lib/dates";
 import { readDayRows, type DayReadContext } from "@/lib/day-reads";
-import { buildDayModel, buildDayEntryEditor, buildEditorBase } from "@/lib/day-view-model";
+import { buildDayModel, buildDayEntryEditor, buildEditorBase, dayAddTarget, daySurprise } from "@/lib/day-view-model";
 import { computeTripPhase } from "@/lib/trip-phase";
 import { loadHolidayLines } from "@/lib/holidays/trip-days";
 import { loadHopModes } from "@/lib/hop-modes";
@@ -49,6 +49,8 @@ export type TomorrowView = {
   thingsToDo: DatedTravellingLead["thingsToDo"];
   wishlistIdeas: DatedTravellingLead["wishlistIdeas"];
   nearby: DatedTravellingLead["nearby"];
+  addStop: ReturnType<typeof dayAddTarget>["addStop"];
+  addHidden: boolean;
 };
 
 async function tomorrowOf(ctx: DayReadContext): Promise<{ today: string; date: string } | null> {
@@ -156,6 +158,10 @@ async function loadTomorrowViewUncached(tripId: string, userId: string | null): 
     thingsToDo: day.thingsToDo,
     wishlistIdeas: day.ideasWishlist,
     nearby: day.nearby,
+    ...dayAddTarget(
+      day.dayStop && { id: day.dayStop.id, arriveDate: day.dayStop.arriveDate!, departDate: day.dayStop.departDate! },
+      daySurprise(stops, date, day.dayStop?.id ?? null),
+    ),
   };
 }
 

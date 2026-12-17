@@ -347,6 +347,17 @@ export function daySurprise(stops: DayRows["stops"], date: string, dayStopId: st
   return { plannedByName: hidden.surprise!.plannerName, whole: covering.every((s) => s.surprise?.youAreSurprised), dayStopHidden: dayStopId !== null && covering.some((s) => s.id === dayStopId && s.surprise?.youAreSurprised === true) };
 }
 
+/** The Stop a dated add preselects, and whether the add is offered at all: never a Surprise Stop hidden from the viewer, and no add on a day wholly hidden. */
+export function dayAddTarget(
+  stop: { id: string; arriveDate: string; departDate: string } | null,
+  surprise: { whole: boolean; dayStopHidden: boolean } | null,
+): { addStop: { id: string; arriveDate: string; departDate: string } | null; addHidden: boolean } {
+  return {
+    addStop: stop && !surprise?.dayStopHidden ? { id: stop.id, arriveDate: stop.arriveDate, departDate: stop.departDate } : null,
+    addHidden: surprise?.whole ?? false,
+  };
+}
+
 /** One dated day, from the rows `lib/day-reads.ts` read — the Day view's and Today's shared core. */
 export function buildDayModel(rows: DayRows, date: string, opts?: { fromHere: boolean }): DayModel {
   const trip = deriveTrip(rows);
