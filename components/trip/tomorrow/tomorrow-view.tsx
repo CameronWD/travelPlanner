@@ -7,6 +7,7 @@ import { AppLink } from "@/components/navigation/app-link";
 import { Button } from "@/components/ui/button";
 import { HomeSectionSkeleton } from "@/components/trip/home/home-section-skeleton";
 import { HOME_STACK } from "@/components/trip/home/spacing";
+import { DAY_HEADING } from "@/components/trip/home/heading-classes";
 import { DayAddMenu } from "@/components/day/day-add-menu";
 import { DayIdeas } from "@/components/trip/day-ideas";
 import { NearbyWishlist } from "@/components/trip/nearby-wishlist";
@@ -45,7 +46,7 @@ export function TomorrowView({
       >
         <div className={HOME_STACK}>
           <div className="flex flex-col gap-1 pt-0 sm:pt-2" data-testid="tomorrow-title">
-            <h2 className="font-display text-page font-extrabold leading-none tracking-[-0.04em] text-foreground">Tomorrow</h2>
+            <h2 className={DAY_HEADING}>Tomorrow</h2>
             <p className="text-label text-muted-foreground">
               {[formatDayLabel(date), `Day ${view.dayNum} of ${view.totalDays}`, view.stopName].filter(Boolean).join(" · ")}
             </p>

@@ -36,6 +36,7 @@ import { CountdownTile, type CountdownTileProps } from "@/components/trip/home/d
 import { SpendSoFarTile } from "@/components/trip/home/desktop/spend-so-far-tile";
 import { TodayTile } from "@/components/trip/home/desktop/today-tile";
 import { HOME_STACK } from "@/components/trip/home/spacing";
+import { DAY_HEADING } from "@/components/trip/home/heading-classes";
 import { NowNextCard } from "@/components/trip/home/now-next-card";
 import { QuickActions } from "@/components/trip/home/quick-actions";
 import { UnplannedButton } from "@/components/unplanned/unplanned-button";
@@ -154,7 +155,7 @@ export async function PhaseTravelling({
         {todaysDayTitle && (
           <p className="text-body font-bold text-muted-foreground">{todaysDayTitle}</p>
         )}
-        <h2 className="font-display text-page font-extrabold leading-none tracking-[-0.04em] text-foreground lg:text-display">
+        <h2 className={`${DAY_HEADING} lg:text-display`}>
           <span className="sr-only">Today, </span>
           {formatLongDate(effectiveDate)}
         </h2>

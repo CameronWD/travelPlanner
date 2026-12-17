@@ -4,6 +4,7 @@ import { AppLink } from "@/components/navigation/app-link";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { FirstUp } from "@/lib/tomorrow-first-up";
+import { LEAD_HEADLINE } from "@/components/trip/home/heading-classes";
 
 export function FirstUpCard({ firstUp, dayMapHref }: { firstUp: FirstUp; dayMapHref: Route }) {
   const headline =
@@ -12,7 +13,7 @@ export function FirstUpCard({ firstUp, dayMapHref }: { firstUp: FirstUp; dayMapH
     <Card tone={headline ? "coral" : undefined} shadow={headline ? 4 : undefined} radius="xl" className="p-gutter" data-testid="first-up">
       <p className="text-label">First up tomorrow</p>
       {headline ? (
-        <p className="mt-1.5 font-display text-section font-extrabold leading-[1.1] tracking-[-0.03em] text-balance">{headline}</p>
+        <p className={LEAD_HEADLINE}>{headline}</p>
       ) : (
         <p className="mt-1.5 text-body font-bold text-muted-foreground">Nothing timed tomorrow</p>
       )}
