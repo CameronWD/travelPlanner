@@ -59,7 +59,7 @@ function targets(): { run: Target[]; skipped: string[] } {
   const redirecting = [200, 302];
   const all: (Target & { needs: string | undefined; flag: string })[] = [
     { name: "Trip home", path: `${trip}`, needs: trip, flag: "--trip" },
-    { name: "Tomorrow", path: `${trip}/tomorrow`, needs: trip, flag: "--trip" },
+    { name: "Tomorrow", path: `${trip}/tomorrow`, okStatuses: redirecting, needs: trip, flag: "--trip" },
     { name: "Day", path: `${trip}/day/${values.day}`, needs: values.day, flag: "--day" },
     { name: "Plan", path: `${trip}/plan`, needs: trip, flag: "--trip" },
     { name: "Budget", path: `${trip}/budget`, needs: trip, flag: "--trip" },
