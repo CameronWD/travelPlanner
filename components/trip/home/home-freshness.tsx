@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { requestTripRefresh } from "@/lib/trip-refresh";
 
 const STALE_AFTER_MS = 30_000;
-const GIVE_UP_AFTER_MS = 15_000;
+export const GIVE_UP_AFTER_MS = 15_000;
 
 const noopSubscribe = () => () => {};
 

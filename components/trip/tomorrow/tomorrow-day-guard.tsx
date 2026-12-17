@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Route } from "next";
 import { addDays } from "@/lib/dates";
 import { todayISOInZone, zonedWallTimeToInstant } from "@/lib/tz";
 import { requestTripRefresh } from "@/lib/trip-refresh";
 import { HomeSkeleton } from "@/components/trip/home/home-skeleton";
+import { GIVE_UP_AFTER_MS } from "@/components/trip/home/home-freshness";
 import { AppLink } from "@/components/navigation/app-link";
 
 function subscribeToDay(zone: string, onChange: () => void): () => void {
@@ -31,7 +32,19 @@ function subscribeToDay(zone: string, onChange: () => void): () => void {
   };
 }
 
-export function TomorrowDayGuard({ date, zone, dayHrefBase, children }: { date: string; zone: string; dayHrefBase: string; children: ReactNode }) {
+export function TomorrowDayGuard({
+  date,
+  zone,
+  dayHrefBase,
+  freshness,
+  children,
+}: {
+  date: string;
+  zone: string;
+  dayHrefBase: string;
+  freshness?: ReactNode;
+  children: ReactNode;
+}) {
   const subscribe = useCallback((onChange: () => void) => subscribeToDay(zone, onChange), [zone]);
   const realTomorrow = useSyncExternalStore(
     subscribe,
@@ -45,15 +58,27 @@ export function TomorrowDayGuard({ date, zone, dayHrefBase, children }: { date: 
   );
   const stillTomorrow = realTomorrow === date;
   const requestedFor = useRef<string | null>(null);
+  const [gaveUpFor, setGaveUpFor] = useState<string | null>(null);
 
   useEffect(() => {
-    if (stillTomorrow || offline || requestedFor.current === date) return;
-    requestedFor.current = date;
-    requestTripRefresh();
+    if (stillTomorrow || offline) return;
+    if (requestedFor.current !== date) {
+      requestedFor.current = date;
+      requestTripRefresh();
+    }
+    const timer = setTimeout(() => setGaveUpFor(date), GIVE_UP_AFTER_MS);
+    return () => clearTimeout(timer);
   }, [stillTomorrow, offline, date]);
 
-  if (stillTomorrow) return children;
-  if (!offline) return <HomeSkeleton />;
+  if (stillTomorrow) {
+    return (
+      <>
+        {freshness}
+        {children}
+      </>
+    );
+  }
+  if (!offline && gaveUpFor !== date) return <HomeSkeleton />;
   return (
     <div className="flex flex-col items-start gap-2 rounded-md border border-border bg-muted px-3 py-2 text-body text-foreground">
       <p>This saved copy is from an earlier day.</p>

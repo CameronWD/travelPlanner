@@ -35,8 +35,12 @@ export function TomorrowView({
   const { date, today, editor, transportCard, stayCard, attachmentsByTarget } = view;
   return (
     <div className="mx-auto w-full max-w-xl" data-trip-tomorrow="" data-tomorrow-date={date}>
-      <HomeFreshness renderedAt={renderedAt} storageKey="teepee:tomorrow-refresh-asked" />
-      <TomorrowDayGuard date={date} zone={zone} dayHrefBase={tripPath(slug, "/day")}>
+      <TomorrowDayGuard
+        date={date}
+        zone={zone}
+        dayHrefBase={tripPath(slug, "/day")}
+        freshness={<HomeFreshness renderedAt={renderedAt} storageKey="teepee:tomorrow-refresh-asked" />}
+      >
         <div className={HOME_STACK}>
           <div className="flex flex-col gap-1 pt-0 sm:pt-2" data-testid="tomorrow-title">
             <h2 className="font-display text-page font-extrabold leading-none tracking-[-0.04em] text-foreground">Tomorrow</h2>

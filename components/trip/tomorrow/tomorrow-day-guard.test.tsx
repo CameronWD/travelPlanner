@@ -8,6 +8,7 @@ vi.mock("@/lib/trip-refresh", () => ({ requestTripRefresh: () => requestTripRefr
 vi.mock("next/link", async () => (await import("@/test/app-link-mock")).nextLinkMock);
 
 import { TomorrowDayGuard } from "./tomorrow-day-guard";
+import { GIVE_UP_AFTER_MS } from "@/components/trip/home/home-freshness";
 
 const ZONE = "Europe/Paris";
 
@@ -103,5 +104,36 @@ describe("TomorrowDayGuard", () => {
     });
     expect(screen.queryByLabelText("Loading Home")).toBeNull();
     expect(screen.getByText("This saved copy is from an earlier day.")).toBeTruthy();
+  });
+  it("online but unanswered, gives up on the refresh after the give-up window and points to the real tomorrow", () => {
+    vi.setSystemTime(new Date("2026-12-17T23:30:00Z"));
+    render(
+      <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day">
+        <p>Tomorrow body</p>
+      </TomorrowDayGuard>,
+    );
+    act(() => vi.advanceTimersByTime(GIVE_UP_AFTER_MS - 1));
+    expect(screen.getByLabelText("Loading Home")).toBeTruthy();
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.queryByLabelText("Loading Home")).toBeNull();
+    expect(screen.queryByText("Tomorrow body")).toBeNull();
+    expect(screen.getByText("This saved copy is from an earlier day.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open the full day" }).getAttribute("href")).toBe("/trips/europe/day/2026-12-19");
+    expect(requestTripRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the freshness line only with the held copy, never over a copy it is hiding", () => {
+    vi.setSystemTime(new Date("2026-12-17T22:59:50Z"));
+    render(
+      <TomorrowDayGuard date="2026-12-18" zone={ZONE} dayHrefBase="/trips/europe/day" freshness={<p>Freshness line</p>}>
+        <p>Tomorrow body</p>
+      </TomorrowDayGuard>,
+    );
+    expect(screen.getByText("Freshness line")).toBeTruthy();
+    act(() => vi.advanceTimersByTime(20_000));
+    expect(screen.queryByText("Freshness line")).toBeNull();
+    act(() => vi.advanceTimersByTime(GIVE_UP_AFTER_MS));
+    expect(screen.getByText("This saved copy is from an earlier day.")).toBeTruthy();
+    expect(screen.queryByText("Freshness line")).toBeNull();
   });
 });
