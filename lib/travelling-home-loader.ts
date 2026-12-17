@@ -49,6 +49,37 @@ import { nowNext, whereYouAre, type NowNextTimed } from "@/lib/now-next";
 import { addDays } from "@/lib/dates";
 import { directionsBackUrl } from "@/lib/map/maps";
 
+export const TRIP_COST_SELECT = {
+  id: true, costMinor: true, paidMinor: true, paidCurrency: true, currency: true, rateToHome: true, paidAt: true, refundMinor: true, refundedAt: true, dueDate: true,
+  ownerType: true, ownerId: true, label: true, category: true, settlement: true,
+} as const;
+
+export function editorCosts<C extends { ownerId: string | null; ownerType: string }>(costs: C[], hiddenOwnerIds: readonly string[]) {
+  const hidden = new Set(hiddenOwnerIds);
+  return costs.filter((c) => c.ownerId && !hidden.has(c.ownerId) && (c.ownerType === "ITEM" || c.ownerType === "TRANSPORT" || c.ownerType === "ACCOMMODATION"));
+}
+
+export function earliestDeparture<E extends { transport: { depAt?: Date | string | null } }>(departures: E[], now: Date): E | null {
+  return departures
+    .filter((e) => e.transport.depAt != null && new Date(e.transport.depAt) > now)
+    .sort((a, b) => new Date(a.transport.depAt!).getTime() - new Date(b.transport.depAt!).getTime())[0] ?? null;
+}
+
+export function departureZone(
+  transport: { depIsHome?: boolean | null; fromStopId?: string | null; depTimezone?: string | null },
+  stops: readonly { id: string; timezone: string | null }[],
+  homeTimezone: string | null,
+  date: string,
+): string {
+  // A Home departure has no fromStop of its own (CONTEXT.md "Home base"): its
+  // zone is the Trip's own `homeTimezone` when set — otherwise unchanged (a
+  // Stop's own zone, else no "→ UTC").
+  return zoneLabel(
+    (transport.depIsHome && homeTimezone) || stops.find((s) => s.id === transport.fromStopId)?.timezone || transport.depTimezone,
+    date,
+  );
+}
+
 async function loadTravellingLeadUncached(tripId: string, userId: string | null) {
   // Reminders are NOT read here: the trip Home page reads them once for Next
   // steps in every Phase.
@@ -66,13 +97,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
       loadHolidayLines(tripId, [effectiveTodayISO(tripTodayISO(rows, ctx.trip.homeTimezone), ctx.startDate, ctx.endDate)]),
     );
     const [costs, slug, holidays, open] = await Promise.all([
-      db.cost.findMany({
-        where: { tripId },
-        select: {
-          id: true, costMinor: true, paidMinor: true, paidCurrency: true, currency: true, rateToHome: true, paidAt: true, refundMinor: true, refundedAt: true, dueDate: true,
-          ownerType: true, ownerId: true, label: true, category: true, settlement: true,
-        },
-      }),
+      db.cost.findMany({ where: { tripId }, select: TRIP_COST_SELECT }),
       // For the reveal nudges' links; cache()d, so the Phase's own read is free.
       tripSlugFor(tripId),
       holidayLines,
@@ -108,15 +133,9 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
     : [];
 
   // The Day view's own editor for today, so Today's plan rows open the same details. Costs inside a Surprise hidden from the viewer are left out, as the Day view's read does.
-  const hiddenOwners = new Set(v.hiddenOwnerIds);
   const editor = buildDayEntryEditor(
     rows,
-    buildEditorBase(
-      tripId,
-      rows,
-      costs.filter((c) => c.ownerId && !hiddenOwners.has(c.ownerId) && (c.ownerType === "ITEM" || c.ownerType === "TRANSPORT" || c.ownerType === "ACCOMMODATION")),
-      heavyIdsRead,
-    ),
+    buildEditorBase(tripId, rows, editorCosts(costs, v.hiddenOwnerIds), heavyIdsRead),
     day,
     computeTripPhase({ startDate, endDate, today }),
   );
@@ -127,14 +146,13 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
 
   // The next departure that hasn't left yet, from today's entries onward.
   const now = new Date();
-  const nextTransportDep =
+  const nextTransportDeps =
     day.itinerary
       .filter((d) => d.dateISO >= effectiveDate)
       .flatMap((d) => d.transportEntries.map((e) => ({ e, dateISO: d.dateISO })))
       .filter((x): x is { e: TransportDepartureEntry; dateISO: string } => x.e.kind === "transport-departure")
-      .map(({ e, dateISO }) => Object.assign({}, e, { dateISO }))
-      .filter((e) => e.transport.depAt != null && new Date(e.transport.depAt) > now)
-      .sort((a, b) => new Date(a.transport.depAt!).getTime() - new Date(b.transport.depAt!).getTime())[0] ?? null;
+      .map(({ e, dateISO }) => Object.assign({}, e, { dateISO }));
+  const nextTransportDep = earliestDeparture(nextTransportDeps, now);
 
   // The next departure, resolved for display (TransportCountdown on the
   // phone, the desktop Today tile).
@@ -144,15 +162,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
           id: nextTransportDep.transport.id,
           depAt: new Date(nextTransportDep.transport.depAt).toISOString(),
           depTimeLabel: nextTransportDep.depTimeLabel,
-          // A Home departure has no fromStop of its own (CONTEXT.md "Home
-          // base"): its zone is the Trip's own `homeTimezone` when set —
-          // otherwise unchanged (a Stop's own zone, else no "→ UTC").
-          depZone: zoneLabel(
-            (nextTransportDep.transport.depIsHome && trip.homeTimezone) ||
-              stops.find((s) => s.id === nextTransportDep.transport.fromStopId)?.timezone ||
-              nextTransportDep.transport.depTimezone,
-            effectiveDate,
-          ),
+          depZone: departureZone(nextTransportDep.transport, stops, trip.homeTimezone, effectiveDate),
           label: buildTransportLabel(nextTransportDep.transport),
           mode: nextTransportDep.transport.mode,
         }

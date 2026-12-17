@@ -13,6 +13,7 @@ import { zoneLabel } from "@/lib/time-display";
 import { directionsFromHereUrl } from "@/lib/map/maps";
 import type { LocalMode } from "@/lib/travel-times/hops";
 import type { NowNext } from "@/lib/now-next";
+import { LEAD_HEADLINE } from "@/components/trip/home/heading-classes";
 
 const ROW = "grid grid-flow-col auto-cols-fr gap-2";
 const TILE = "h-auto min-h-14 flex-col gap-1 whitespace-normal rounded-xl px-1 py-2 text-center text-meta font-bold leading-tight";
@@ -115,7 +116,7 @@ export function NowNextCard({
   return (
     <Card tone="coral" shadow={4} radius="xl" className="p-gutter">
       <p className="text-label">{eyebrow}</p>
-      <p className="mt-1.5 font-display text-section font-extrabold leading-[1.1] tracking-[-0.03em] text-balance">
+      <p className={LEAD_HEADLINE}>
         {headline}
       </p>
       {detail && <p className="mt-1 text-meta font-semibold">{detail}</p>}

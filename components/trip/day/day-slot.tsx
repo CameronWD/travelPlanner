@@ -5,6 +5,7 @@ import type { DayViewData, getDays } from "@/lib/day-view-loader";
 import type { TravellerLike } from "@/lib/traveller";
 import type { RecentActivity } from "@/components/trip/notification-bell";
 import { DayAddMenu } from "@/components/day/day-add-menu";
+import { dayAddTarget } from "@/lib/day-view-model";
 import { WeatherCardSkeleton } from "@/components/weather/WeatherCardSkeleton";
 import { RegisterDayChrome } from "@/components/trip/day/day-chrome-registry";
 import { DaySlotSkeleton } from "@/components/trip/day/day-slot-skeleton";
@@ -39,7 +40,7 @@ function addProps(day: DayViewData, s: DaySlotShared) {
     tripId: s.tripId,
     slug: s.slug,
     date: day.date,
-    stop: day.stop && !day.surprise?.dayStopHidden ? { id: day.stop.id, arriveDate: day.stop.arriveDate, departDate: day.stop.departDate } : null,
+    stop: dayAddTarget(day.stop, day.surprise).addStop,
     stopOptions: day.stopOptions,
     homeCurrency: day.trip.homeCurrency,
     homeBaseName: day.trip.homeName,
@@ -50,7 +51,7 @@ function addProps(day: DayViewData, s: DaySlotShared) {
 }
 
 export function dayAdd(day: DayViewData, s: DaySlotShared) {
-  return day.surprise?.whole ? null : <DayAddMenu key={day.date} {...addProps(day, s)} label="Add to this day" variant="round" size="md" placement="top-bar" />;
+  return dayAddTarget(day.stop, day.surprise).addHidden ? null : <DayAddMenu key={day.date} {...addProps(day, s)} label="Add to this day" variant="round" size="md" placement="top-bar" />;
 }
 
 // Weather needs a located Stop; a gap day (no Stop) has none.
@@ -89,7 +90,7 @@ function tonight(day: DayViewData, s: DaySlotShared, size: "desktop" | "phone") 
 export function dayChrome(day: DayViewData, s: DaySlotShared) {
   const prevHref = day.prevDate ? tripPath(s.slug, `/day/${day.prevDate}`) : null;
   const nextHref = day.nextDate ? tripPath(s.slug, `/day/${day.nextDate}`) : null;
-  const addButton = day.surprise?.whole ? null : (
+  const addButton = dayAddTarget(day.stop, day.surprise).addHidden ? null : (
     <DayAddMenu key={day.date} {...addProps(day, s)} label="Add to this day" variant="primary" size="md" className="h-11 whitespace-nowrap rounded-full px-5 text-body font-extrabold" />
   );
   return (

@@ -16,3 +16,5 @@ export function tripTitle(name: string): { default: string; template: string } {
 export function dayTitle(dateISO: string): string {
   return formatDayLabel(dateISO);
 }
+
+export const tomorrowTitle = "Tomorrow";

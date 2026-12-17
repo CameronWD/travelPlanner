@@ -1160,7 +1160,11 @@ export function HelpGuide({
               While you&rsquo;re travelling, the bar along the bottom has{" "}
               <strong className="font-semibold">Today</strong> and{" "}
               <strong className="font-semibold">Tomorrow</strong>. Tomorrow
-              opens tomorrow&rsquo;s day, with a swipe on to the day after.{" "}
+              opens a screen of its own, laid out like Today: what&rsquo;s
+              first up tomorrow, tomorrow&rsquo;s plan and where you sleep.
+              &ldquo;Open the full day&rdquo; at the bottom leads on to the
+              day itself and the days after. A page that takes a moment shows
+              a placeholder until it arrives.{" "}
               <strong className="font-semibold">Something unplanned</strong>{" "}
               adds a place you wandered into to today. Its name is enough if
               that&rsquo;s all you have, and it works even with no signal. On a laptop it&rsquo;s a button on the

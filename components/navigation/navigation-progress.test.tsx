@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, act, fireEvent } from "@testing-library/react";
 
-const mockUsePathname = vi.fn(() => "/trips/t1");
+const mockUsePathname = vi.fn(() => "/trips/t1/day/2026-12-17");
 vi.mock("next/navigation", () => ({
   usePathname: () => mockUsePathname(),
   useSearchParams: () => new URLSearchParams(),
@@ -12,10 +12,18 @@ import { NavigationPendingProvider, useBeginNavigation } from "./navigation-pend
 
 function Go() {
   const begin = useBeginNavigation();
-  return <button onClick={() => begin("/trips/t1/plan")}>go</button>;
+  return (
+    <>
+      <button onClick={() => begin("/trips/t1/day/2026-12-18")}>go</button>
+      <button onClick={() => begin("/trips/t1/plan")}>go to plan</button>
+    </>
+  );
 }
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  mockUsePathname.mockReturnValue("/trips/t1/day/2026-12-17");
+});
 
 describe("NavigationProgress", () => {
   // Each render/rerender below builds its OWN element (rather than reusing one
@@ -45,7 +53,7 @@ describe("NavigationProgress", () => {
     act(() => { vi.advanceTimersByTime(150); });
     expect(bar()).toHaveAttribute("data-nav-progress", "visible");
     expect(bar()).not.toHaveAttribute("hidden");
-    mockUsePathname.mockReturnValue("/trips/t1/plan");
+    mockUsePathname.mockReturnValue("/trips/t1/day/2026-12-18");
     rerender(renderUi());
     expect(bar()).toHaveAttribute("data-nav-progress", "hidden");
   });
@@ -55,9 +63,18 @@ describe("NavigationProgress", () => {
     const { rerender } = render(renderUi());
     fireEvent.click(screen.getByText("go"));
     act(() => { vi.advanceTimersByTime(100); });
-    mockUsePathname.mockReturnValue("/trips/t1/plan");
+    mockUsePathname.mockReturnValue("/trips/t1/day/2026-12-18");
     rerender(renderUi());
     act(() => { vi.advanceTimersByTime(500); });
     expect(document.querySelector("[data-nav-progress]")).toHaveAttribute("data-nav-progress", "hidden");
+  });
+
+  it("stays hidden past the delay for a move between sections, which shows a skeleton instead", () => {
+    vi.useFakeTimers();
+    render(renderUi());
+    fireEvent.click(screen.getByText("go to plan"));
+    act(() => { vi.advanceTimersByTime(500); });
+    expect(document.querySelector("[data-nav-progress]")).toHaveAttribute("data-nav-progress", "hidden");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading the next page");
   });
 });

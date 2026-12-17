@@ -232,9 +232,15 @@ describe('cacheStrategyFor', () => {
 // ---------------------------------------------------------------------------
 
 describe('tripNowPaths', () => {
-  it('picks Home, Plan, today and tomorrow out of the warm set, in that order', () => {
+  it('picks Home, Plan, today, tomorrow and the Tomorrow view out of the warm set, in that order', () => {
     const paths = tripOfflinePaths('rome', '2026-07-01', '2026-07-05', [{ url: '/api/attachments/a1', size: 1 }], null, { phase: 'travelling', today: '2026-07-03' });
-    expect(tripNowPaths(paths, '2026-07-03')).toEqual(['/trips/rome', '/trips/rome/plan', '/trips/rome/day/2026-07-03', '/trips/rome/day/2026-07-04']);
+    expect(tripNowPaths(paths, '2026-07-03')).toEqual(['/trips/rome', '/trips/rome/plan', '/trips/rome/day/2026-07-03', '/trips/rome/day/2026-07-04', '/trips/rome/tomorrow']);
+  });
+
+  it('has no Tomorrow view on the Trip\'s last day', () => {
+    const paths = tripOfflinePaths('rome', '2026-07-01', '2026-07-05', [], null, { phase: 'travelling', today: '2026-07-05' });
+    expect(paths).not.toContain('/trips/rome/tomorrow');
+    expect(tripNowPaths(paths, '2026-07-05')).toEqual(['/trips/rome', '/trips/rome/plan', '/trips/rome/day/2026-07-05']);
   });
 
   it('leaves out a today or tomorrow the warm set does not hold', () => {
@@ -400,10 +406,11 @@ describe('tripOfflinePaths order', () => {
     ];
     const dayWindow = { phase: 'travelling' as const, today: '2026-07-20' };
     const ordered = tripOfflinePaths('t1', '2026-07-01', '2026-08-30', atts, '/api/trips/t1/cover?v=k', dayWindow);
-    expect(ordered.slice(0, 5)).toEqual([
+    expect(ordered.slice(0, 6)).toEqual([
       '/trips/t1',
       '/trips/t1/day/2026-07-20',
       '/trips/t1/day/2026-07-21',
+      '/trips/t1/tomorrow',
       '/api/attachments/new',
       '/api/attachments/old',
     ]);
@@ -411,7 +418,7 @@ describe('tripOfflinePaths order', () => {
     const days = Array.from({ length: 15 }, (_, i) => `/trips/t1/day/2026-07-${String(13 + i).padStart(2, '0')}`);
     expect([...ordered].sort()).toEqual(
       [
-        '/trips/t1', '/trips/t1/plan', '/trips/t1/summary', '/trips/t1/budget', '/trips/t1/calendar',
+        '/trips/t1', '/trips/t1/tomorrow', '/trips/t1/plan', '/trips/t1/summary', '/trips/t1/budget', '/trips/t1/calendar',
         '/trips/t1/checklists', '/trips/t1/files', '/trips/t1/journal', '/trips/t1/help', '/whats-new', '/trips',
         ...days,
         '/api/attachments/new', '/api/attachments/old',
@@ -424,6 +431,12 @@ describe('tripOfflinePaths order', () => {
   it('puts the attachments straight after the Trip home when today is not a warmed day', () => {
     const ordered = tripOfflinePaths('t1', '2026-07-01', '2026-07-03', [{ url: '/api/attachments/a', size: 10 }]);
     expect(ordered.slice(0, 3)).toEqual(['/trips/t1', '/api/attachments/a', '/trips/t1/plan']);
+  });
+
+  it('has no Tomorrow view when not Travelling', () => {
+    const paths = tripOfflinePaths('t1', '2026-07-01', '2026-07-05', [], null, { today: '2026-07-03' });
+    expect(paths).toContain('/trips/t1/day/2026-07-04');
+    expect(paths).not.toContain('/trips/t1/tomorrow');
   });
 
   it('has no tomorrow when today is the last warmed day', () => {

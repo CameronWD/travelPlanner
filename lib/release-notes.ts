@@ -27,6 +27,10 @@ export interface ReleaseNote {
 /** Newest first. Add new notes at the top. */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    publishedAt: "2026-12-17T12:00:00Z",
+    text: "Tomorrow has its own screen, laid out like Today, and a slow page now shows where you're headed while it loads.",
+  },
+  {
     publishedAt: "2026-12-16T22:10:00Z",
     text: "On a trip: add something unplanned in one tap, jump to tomorrow from the bottom bar, and past days stop warning you.",
   },

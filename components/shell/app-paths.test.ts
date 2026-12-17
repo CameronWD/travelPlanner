@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isTripHomePath, isTripPath, isTripsActive, isGlobeActive, isTripDayPath, isPageHeaderPath } from "./app-paths";
+import { isTripHomePath, isTripPath, isTripsActive, isGlobeActive, isTripDayPath, isTripTomorrowPath, isPageHeaderPath } from "./app-paths";
 
 describe("app-paths", () => {
   it.each([
@@ -26,6 +26,17 @@ describe("app-paths", () => {
     expect(isTripsActive("/trips/t1")).toBe(false);
     expect(isGlobeActive("/globe/g1")).toBe(true);
     expect(isGlobeActive("/globetrotter")).toBe(false);
+  });
+  it("isTripTomorrowPath", () => {
+    expect(isTripTomorrowPath("/trips/t1/tomorrow")).toBe(true);
+    expect(isTripTomorrowPath("/trips/t1/tomorrow/")).toBe(true);
+    expect(isTripTomorrowPath("/trips/t1")).toBe(false);
+    expect(isTripTomorrowPath("/trips/t1/tomorrow/x")).toBe(false);
+    expect(isTripTomorrowPath("/trips/t1/day/2026-12-18")).toBe(false);
+    expect(isTripTomorrowPath(null)).toBe(false);
+  });
+  it("the Tomorrow view is not Home", () => {
+    expect(isTripHomePath("/trips/t1/tomorrow")).toBe(false);
   });
   it("isTripDayPath", () => {
     expect(isTripDayPath("/trips/t1/day")).toBe(true);

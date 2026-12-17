@@ -12,15 +12,17 @@ export function TonightCompactCard({
   card,
   editor,
   attachments,
+  label = "Tonight",
 }: {
   card: NonNullable<DatedTravellingHome["tonightCard"]>;
   editor: DayEntryEditor;
   attachments: AttachmentView[];
+  label?: string;
 }) {
   const entry = editor.accommodations[card.id];
   const body = (
     <>
-      <span className="block text-label text-muted-foreground">Tonight</span>
+      <span className="block text-label text-muted-foreground">{label}</span>
       <span className="mt-1 line-clamp-2 break-words text-body font-bold text-foreground" title={card.name}>{card.name}</span>
       <span className="mt-0.5 block text-meta font-semibold text-muted-foreground">{`night ${card.night} of ${card.of}`}</span>
     </>

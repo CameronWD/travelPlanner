@@ -3,6 +3,7 @@ export const TRIP_SCREENS = [
   "trip-home",
   "plan",
   "day",
+  "tomorrow",
   "money",
   "calendar",
   "checklists",

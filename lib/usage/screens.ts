@@ -13,6 +13,7 @@ const APP_PATHS: Record<string, UsageScreen> = {
 const TRIP_SEGMENTS: Record<string, UsageScreen> = {
   plan: "plan",
   day: "day",
+  tomorrow: "tomorrow",
   budget: "money",
   calendar: "calendar",
   checklists: "checklists",

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { isTripDayPath, isTripHomePath, isPageHeaderPath } from "@/components/shell/app-paths";
+import { isTripDayPath, isTripHomePath, isTripTomorrowPath, isPageHeaderPath } from "@/components/shell/app-paths";
 import { cn } from "@/lib/cn";
 
 /**
@@ -24,6 +24,8 @@ export function TripHeaderFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isHome = isTripHomePath(pathname);
   const isDay = isTripDayPath(pathname);
+  // The Tomorrow view is the Today view's companion, so it sits under Home's compact phone header; only the desktop Home has its own header.
+  const homeHeader = isHome || isTripTomorrowPath(pathname);
   const isPageHeader = isPageHeaderPath(pathname);
   // The Day view hides it at every width: its own header carries the
   // switcher pill and bell below lg, so the date stays the page's only h1.
@@ -31,7 +33,7 @@ export function TripHeaderFrame({ children }: { children: React.ReactNode }) {
   return (
     <div
       data-trip-header
-      data-trip-home={isHome ? "" : undefined}
+      data-trip-home={homeHeader ? "" : undefined}
       data-trip-day={isDay ? "" : undefined}
       data-trip-page-header={isPageHeader ? "" : undefined}
       className={cn("pb-0 pt-0 sm:pb-4 sm:pt-2", hideAtLg && "lg:hidden", (isDay || isPageHeader) && "hidden")}

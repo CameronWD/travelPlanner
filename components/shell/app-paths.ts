@@ -33,6 +33,13 @@ export function isTripDayPath(path: string | null): boolean {
   return seg[3] === "day" && seg.length <= 5;
 }
 
+/** The Tomorrow view: /trips/:id/tomorrow exactly. */
+export function isTripTomorrowPath(path: string | null): boolean {
+  if (!isTripPath(path)) return false;
+  const seg = path!.replace(/\/+$/, "").split("/");
+  return seg.length === 4 && seg[3] === "tomorrow";
+}
+
 /**
  * Trip sub-routes whose page renders its own PageHeader (AUDIT.md §1), so
  * TripHeaderFrame hides the layout's trip header there at every width, the
