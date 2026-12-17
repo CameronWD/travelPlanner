@@ -97,11 +97,11 @@ const nextSteps = Promise.resolve(React.createElement("p", null, "Book the ferry
 describe("TomorrowView", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("is titled Tomorrow with the long date, the day of the Trip and the Stop under it", async () => {
+  it("is titled Tomorrow with the day label, the day of the Trip and the Stop under it", async () => {
     const root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
     const title = root.querySelector('[data-testid="tomorrow-title"]')!;
     expect(title.querySelector("h2")!.textContent).toBe("Tomorrow");
-    expect(title.textContent).toContain("Fri 18 Dec 2026 · Day 13 of 35 · Strasbourg");
+    expect(title.textContent).toContain("Fri 18 Dec · Day 13 of 35 · Strasbourg");
   });
 
   it("carries the page hooks", async () => {

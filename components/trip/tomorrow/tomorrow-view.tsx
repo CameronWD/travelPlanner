@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
-import { formatLongDate } from "@/lib/dates";
+import { formatDayLabel } from "@/lib/dates";
 import { tripPath } from "@/lib/trip-path";
 import type { TomorrowView as TomorrowViewData } from "@/lib/tomorrow-view-loader";
 import { AppLink } from "@/components/navigation/app-link";
@@ -41,7 +41,7 @@ export function TomorrowView({
           <div className="flex flex-col gap-1 pt-0 sm:pt-2" data-testid="tomorrow-title">
             <h2 className="font-display text-page font-extrabold leading-none tracking-[-0.04em] text-foreground">Tomorrow</h2>
             <p className="text-label text-muted-foreground">
-              {[formatLongDate(date), `Day ${view.dayNum} of ${view.totalDays}`, view.stopName].filter(Boolean).join(" · ")}
+              {[formatDayLabel(date), `Day ${view.dayNum} of ${view.totalDays}`, view.stopName].filter(Boolean).join(" · ")}
             </p>
             {view.dayTitle && <p className="text-body font-bold text-muted-foreground">{view.dayTitle}</p>}
             <DayWeatherLines input={view.dayWeatherInput} date={date} today={today} holidays={view.holidays} />
