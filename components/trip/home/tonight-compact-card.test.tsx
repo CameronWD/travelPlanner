@@ -29,6 +29,16 @@ describe("TonightCompactCard", () => {
     expect(screen.getByText("Check-in from 15:00")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Directions" })).toHaveAttribute("href", "https://maps.example/d");
   });
+  it("takes another label, for tomorrow night's stay", () => {
+    render(<TonightCompactCard card={{ ...card, night: 2, isCheckInDay: false }} editor={editor} attachments={[]} label="Tomorrow night" />);
+    expect(screen.getByText("Tomorrow night")).toBeInTheDocument();
+    expect(screen.queryByText("Tonight")).toBeNull();
+    expect(screen.getByRole("button", { name: "Tomorrow night Hotel Roma night 2 of 3" })).toBeInTheDocument();
+  });
+  it("is labelled Tonight by default", () => {
+    render(<TonightCompactCard card={card} editor={editor} attachments={[]} />);
+    expect(screen.getByRole("button", { name: "Tonight Hotel Roma night 1 of 3" })).toBeInTheDocument();
+  });
   it("wears the stay lilac", () => {
     render(<TonightCompactCard card={card} editor={editor} attachments={[]} />);
     expect(screen.getByTestId("tonight-compact-card")).toHaveClass("bg-hue-lilac/15");

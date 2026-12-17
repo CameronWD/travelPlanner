@@ -16,7 +16,7 @@ vi.mock("@/components/trip/home/next-transport-card", () => ({
   NextTransportCard: (p: { card: { id: string } }) => React.createElement("div", { "data-testid": "transport-card" }, p.card.id),
 }));
 vi.mock("@/components/trip/home/tonight-compact-card", () => ({
-  TonightCompactCard: (p: { card: { id: string } }) => React.createElement("div", { "data-testid": "stay-card" }, p.card.id),
+  TonightCompactCard: (p: { card: { id: string }; label?: string }) => React.createElement("div", { "data-testid": "stay-card", "data-label": p.label }, p.card.id),
 }));
 vi.mock("@/components/trip/day-ideas", () => ({ DayIdeas: () => React.createElement("p", null, "Day ideas") }));
 vi.mock("@/components/trip/nearby-wishlist", () => ({ NearbyWishlist: () => React.createElement("p", null, "Nearby wishlist") }));
@@ -172,6 +172,7 @@ describe("TomorrowView", () => {
     let root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} />);
     expect(root.querySelector('[data-testid="transport-card"]')!.textContent).toBe("tr1");
     expect(root.querySelector('[data-testid="stay-card"]')!.textContent).toBe("acc1");
+    expect(root.querySelector('[data-testid="stay-card"]')!.getAttribute("data-label")).toBe("Tomorrow night");
     root = await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture({ transportCard: null, stayCard: null })} nextSteps={nextSteps} />);
     expect(root.querySelector('[data-testid="tomorrow-cards"]')).toBeNull();
   });

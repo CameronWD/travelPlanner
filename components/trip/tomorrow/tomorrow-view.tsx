@@ -58,7 +58,7 @@ export function TomorrowView({
       {(transportCard || stayCard) && (
         <div className={cn("grid items-stretch gap-3", transportCard && stayCard ? "grid-cols-2" : "grid-cols-1")} data-testid="tomorrow-cards">
           {transportCard && <NextTransportCard card={transportCard} editor={editor} attachments={attachmentsByTarget[transportCard.id] ?? []} />}
-          {stayCard && <TonightCompactCard card={stayCard} editor={editor} attachments={attachmentsByTarget[stayCard.id] ?? []} />}
+          {stayCard && <TonightCompactCard card={stayCard} editor={editor} attachments={attachmentsByTarget[stayCard.id] ?? []} label="Tomorrow night" />}
         </div>
       )}
 
