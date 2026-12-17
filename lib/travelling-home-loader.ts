@@ -49,6 +49,16 @@ import { nowNext, whereYouAre, type NowNextTimed } from "@/lib/now-next";
 import { addDays } from "@/lib/dates";
 import { directionsBackUrl } from "@/lib/map/maps";
 
+export const TRIP_COST_SELECT = {
+  id: true, costMinor: true, paidMinor: true, paidCurrency: true, currency: true, rateToHome: true, paidAt: true, refundMinor: true, refundedAt: true, dueDate: true,
+  ownerType: true, ownerId: true, label: true, category: true, settlement: true,
+} as const;
+
+export function editorCosts<C extends { ownerId: string | null; ownerType: string }>(costs: C[], hiddenOwnerIds: readonly string[]) {
+  const hidden = new Set(hiddenOwnerIds);
+  return costs.filter((c) => c.ownerId && !hidden.has(c.ownerId) && (c.ownerType === "ITEM" || c.ownerType === "TRANSPORT" || c.ownerType === "ACCOMMODATION"));
+}
+
 async function loadTravellingLeadUncached(tripId: string, userId: string | null) {
   // Reminders are NOT read here: the trip Home page reads them once for Next
   // steps in every Phase.
@@ -66,13 +76,7 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
       loadHolidayLines(tripId, [effectiveTodayISO(tripTodayISO(rows, ctx.trip.homeTimezone), ctx.startDate, ctx.endDate)]),
     );
     const [costs, slug, holidays, open] = await Promise.all([
-      db.cost.findMany({
-        where: { tripId },
-        select: {
-          id: true, costMinor: true, paidMinor: true, paidCurrency: true, currency: true, rateToHome: true, paidAt: true, refundMinor: true, refundedAt: true, dueDate: true,
-          ownerType: true, ownerId: true, label: true, category: true, settlement: true,
-        },
-      }),
+      db.cost.findMany({ where: { tripId }, select: TRIP_COST_SELECT }),
       // For the reveal nudges' links; cache()d, so the Phase's own read is free.
       tripSlugFor(tripId),
       holidayLines,
@@ -108,15 +112,9 @@ async function loadTravellingLeadUncached(tripId: string, userId: string | null)
     : [];
 
   // The Day view's own editor for today, so Today's plan rows open the same details. Costs inside a Surprise hidden from the viewer are left out, as the Day view's read does.
-  const hiddenOwners = new Set(v.hiddenOwnerIds);
   const editor = buildDayEntryEditor(
     rows,
-    buildEditorBase(
-      tripId,
-      rows,
-      costs.filter((c) => c.ownerId && !hiddenOwners.has(c.ownerId) && (c.ownerType === "ITEM" || c.ownerType === "TRANSPORT" || c.ownerType === "ACCOMMODATION")),
-      heavyIdsRead,
-    ),
+    buildEditorBase(tripId, rows, editorCosts(costs, v.hiddenOwnerIds), heavyIdsRead),
     day,
     computeTripPhase({ startDate, endDate, today }),
   );
