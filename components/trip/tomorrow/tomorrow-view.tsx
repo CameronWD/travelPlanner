@@ -1,24 +1,19 @@
 import { Suspense, type ReactNode } from "react";
-import { ArrowRight, CalendarDays, CalendarHeart } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { formatLongDate } from "@/lib/dates";
 import { tripPath } from "@/lib/trip-path";
-import { cn } from "@/lib/cn";
 import type { TomorrowView as TomorrowViewData } from "@/lib/tomorrow-view-loader";
 import { AppLink } from "@/components/navigation/app-link";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Timeline } from "@/components/trip/timeline";
-import { DayWeather } from "@/components/trip/day/day-weather";
-import { WeatherCardSkeleton } from "@/components/weather/WeatherCardSkeleton";
-import { NextTransportCard } from "@/components/trip/home/next-transport-card";
-import { TonightCompactCard } from "@/components/trip/home/tonight-compact-card";
 import { HomeSectionSkeleton } from "@/components/trip/home/home-section-skeleton";
 import { HOME_STACK } from "@/components/trip/home/spacing";
 import { DayAddMenu } from "@/components/day/day-add-menu";
 import { DayIdeas } from "@/components/trip/day-ideas";
 import { NearbyWishlist } from "@/components/trip/nearby-wishlist";
 import { FirstUpCard } from "@/components/trip/tomorrow/first-up-card";
+import { CompactCardsRow } from "@/components/trip/home/compact-cards-row";
+import { HomePlanCard } from "@/components/trip/home/home-plan-card";
+import { DayWeatherLines } from "@/components/trip/home/day-weather-lines";
 import { HomeFreshness } from "@/components/trip/home/home-freshness";
 import { TomorrowDayGuard } from "@/components/trip/tomorrow/tomorrow-day-guard";
 
@@ -49,46 +44,32 @@ export function TomorrowView({
               {[formatLongDate(date), `Day ${view.dayNum} of ${view.totalDays}`, view.stopName].filter(Boolean).join(" · ")}
             </p>
             {view.dayTitle && <p className="text-body font-bold text-muted-foreground">{view.dayTitle}</p>}
-            {view.dayWeatherInput && (
-              <Suspense fallback={<WeatherCardSkeleton size="compact" />}>
-                <DayWeather input={view.dayWeatherInput} dateISO={date} today={today} placeName={view.dayWeatherInput.placeName} size="compact" />
-              </Suspense>
-            )}
-            {view.holidays.map((line) => (
-              <p key={line} role="note" className="flex items-start gap-1.5 text-meta font-semibold leading-5 text-muted-foreground">
-                <CalendarHeart aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                {line}
-              </p>
-            ))}
+            <DayWeatherLines input={view.dayWeatherInput} date={date} today={today} holidays={view.holidays} />
           </div>
 
           <FirstUpCard firstUp={view.firstUp} dayMapHref={tripPath(slug, `/day/${date}?map=1`)} />
 
-          {(transportCard || stayCard) && (
-            <div className={cn("grid items-stretch gap-3", transportCard && stayCard ? "grid-cols-2" : "grid-cols-1")} data-testid="tomorrow-cards">
-              {transportCard && <NextTransportCard card={transportCard} editor={editor} attachments={attachmentsByTarget[transportCard.id] ?? []} />}
-              {stayCard && <TonightCompactCard card={stayCard} editor={editor} attachments={attachmentsByTarget[stayCard.id] ?? []} label="Tomorrow night" />}
-            </div>
-          )}
+          <CompactCardsRow
+            transportCard={transportCard}
+            stayCard={stayCard}
+            stayLabel="Tomorrow night"
+            editor={editor}
+            attachmentsByTarget={attachmentsByTarget}
+            testId="tomorrow-cards"
+          />
 
-          <Card className="p-3.5" data-testid="tomorrows-plan">
-            <h3 className="font-display text-title font-extrabold leading-tight tracking-[-0.03em] text-foreground">Tomorrow’s plan</h3>
-            <div className="mt-2.5">
-              {view.dayPlan && view.hasEntries ? (
-                <Timeline
-                  day={view.dayPlan}
-                  variant="day"
-                  itemDirections={view.itemDirections}
-                  attachmentsByTarget={attachmentsByTarget}
-                  editor={editor}
-                  todayISO={today}
-                  hops={{ tripId, view: view.hopsView }}
-                />
-              ) : (
-                <EmptyState icon={CalendarDays} tone="sun" title="Nothing planned" description="Nothing is scheduled for this day yet." className="py-5" />
-              )}
-            </div>
-          </Card>
+          <HomePlanCard
+            heading="Tomorrow’s plan"
+            testId="tomorrows-plan"
+            tripId={tripId}
+            dayPlan={view.dayPlan}
+            hasEntries={view.hasEntries}
+            itemDirections={view.itemDirections}
+            attachmentsByTarget={attachmentsByTarget}
+            editor={editor}
+            today={today}
+            hopsView={view.hopsView}
+          />
 
           {!view.addHidden && (
             <div data-testid="add-to-tomorrow">

@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
-import { CalendarDays, CalendarHeart, ArrowRight } from "lucide-react";
+import { CalendarDays, ArrowRight } from "lucide-react";
 import { formatDayLabel, formatLongDate } from "@/lib/dates";
 import { tripSlugFor } from "@/lib/trip-slug-read";
 import { tripPath } from "@/lib/trip-path";
@@ -40,12 +40,10 @@ import { NowNextCard } from "@/components/trip/home/now-next-card";
 import { QuickActions } from "@/components/trip/home/quick-actions";
 import { UnplannedButton } from "@/components/unplanned/unplanned-button";
 import { WaitingUnplanned } from "@/components/unplanned/waiting-unplanned";
-import { NextTransportCard } from "@/components/trip/home/next-transport-card";
-import { TonightCompactCard } from "@/components/trip/home/tonight-compact-card";
-import { DayWeather } from "@/components/trip/day/day-weather";
-import { WeatherCardSkeleton } from "@/components/weather/WeatherCardSkeleton";
+import { CompactCardsRow } from "@/components/trip/home/compact-cards-row";
+import { HomePlanCard } from "@/components/trip/home/home-plan-card";
+import { DayWeatherLines } from "@/components/trip/home/day-weather-lines";
 import { HomeSectionSkeleton } from "@/components/trip/home/home-section-skeleton";
-import { cn } from "@/lib/cn";
 import { nowNextTransportId } from "@/lib/now-next";
 
 export async function PhaseTravelling({
@@ -160,17 +158,7 @@ export async function PhaseTravelling({
           <span className="sr-only">Today, </span>
           {formatLongDate(effectiveDate)}
         </h2>
-        {dayWeatherInput && (
-          <Suspense fallback={<WeatherCardSkeleton size="compact" />}>
-            <DayWeather input={dayWeatherInput} dateISO={effectiveDate} today={today} placeName={dayWeatherInput.placeName} size="compact" />
-          </Suspense>
-        )}
-        {holidays.map((line) => (
-          <p key={line} role="note" className="flex items-start gap-1.5 text-meta font-semibold leading-5 text-muted-foreground">
-            <CalendarHeart aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            {line}
-          </p>
-        ))}
+        <DayWeatherLines input={dayWeatherInput} date={effectiveDate} today={today} holidays={holidays} />
 
         {/* Out-of-trip notice */}
         {isBeforeTrip && (
@@ -198,16 +186,7 @@ export async function PhaseTravelling({
         {nowNextFiles.length > 0 && <AttachmentLinks attachments={nowNextFiles} />}
       </div>
 
-      {(nextTransportCard || tonightCard) && (
-        <div className={cn("grid items-stretch gap-3", nextTransportCard && tonightCard ? "grid-cols-2" : "grid-cols-1")}>
-          {nextTransportCard && (
-            <NextTransportCard card={nextTransportCard} editor={editor} attachments={attachmentsByTarget[nextTransportCard.id] ?? []} />
-          )}
-          {tonightCard && (
-            <TonightCompactCard card={tonightCard} editor={editor} attachments={attachmentsByTarget[tonightCard.id] ?? []} />
-          )}
-        </div>
-      )}
+      <CompactCardsRow transportCard={nextTransportCard} stayCard={tonightCard} editor={editor} attachmentsByTarget={attachmentsByTarget} />
 
       <Suspense fallback={<HomeSectionSkeleton />}>
         <TodaysPlanSection tripId={tripId} model={model} extras={extras} />
@@ -254,31 +233,26 @@ async function TodaysPlanSection({
 }) {
   const { hopsView } = (await extras)!;
   return (
-    <Card className="p-3.5 lg:p-5" data-testid="todays-plan">
-      <h3 className="font-display text-title font-extrabold leading-tight tracking-[-0.03em] text-foreground">
-        Today’s plan
-      </h3>
-      <div className="mt-2.5">
-        {dayPlan && hasEntries ? (
-          <Timeline day={dayPlan} variant="day" itemDirections={itemDirections} attachmentsByTarget={attachmentsByTarget} editor={editor} todayISO={today} hops={{ tripId, view: hopsView }} />
-        ) : (
-          <EmptyState
-            icon={CalendarDays}
-            tone="sun"
-            title="Nothing planned"
-            description="Nothing is scheduled for this day yet."
-            className="py-5"
-          />
-        )}
-        {unplannedAdd ? (
-          <WaitingUnplanned
-            date={unplannedAdd.date}
-            serverItemIds={[...(dayPlan?.timedItems ?? []), ...(dayPlan?.untimedItems ?? [])].map((entry) => entry.item.id)}
-            anyTimeLabel={hasEntries && (dayPlan?.untimedItems.length ?? 0) === 0}
-          />
-        ) : null}
-      </div>
-    </Card>
+    <HomePlanCard
+      heading="Today’s plan"
+      testId="todays-plan"
+      tripId={tripId}
+      dayPlan={dayPlan}
+      hasEntries={hasEntries}
+      itemDirections={itemDirections}
+      attachmentsByTarget={attachmentsByTarget}
+      editor={editor}
+      today={today}
+      hopsView={hopsView}
+    >
+      {unplannedAdd ? (
+        <WaitingUnplanned
+          date={unplannedAdd.date}
+          serverItemIds={[...(dayPlan?.timedItems ?? []), ...(dayPlan?.untimedItems ?? [])].map((entry) => entry.item.id)}
+          anyTimeLabel={hasEntries && (dayPlan?.untimedItems.length ?? 0) === 0}
+        />
+      ) : null}
+    </HomePlanCard>
   );
 }
 
