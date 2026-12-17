@@ -1,0 +1,126 @@
+{
+  "at": "2026-12-17T12:24:37.156Z",
+  "baseUrl": "http://localhost:3100",
+  "results": [
+    {
+      "name": "Trip home",
+      "path": "/trips/eu-christmas-2026-15",
+      "ok": true,
+      "queries": 59,
+      "repeated": 1,
+      "dbMs": 1173,
+      "serverMs": 421,
+      "unstable": false
+    },
+    {
+      "name": "Tomorrow",
+      "path": "/trips/eu-christmas-2026-15/tomorrow",
+      "ok": true,
+      "queries": 52,
+      "repeated": 1,
+      "dbMs": 1063,
+      "serverMs": 319,
+      "unstable": false
+    },
+    {
+      "name": "Day",
+      "path": "/trips/eu-christmas-2026-15/day/2026-12-18",
+      "ok": true,
+      "queries": 51,
+      "repeated": 1,
+      "dbMs": 2480,
+      "serverMs": 1307,
+      "unstable": false
+    },
+    {
+      "name": "Plan",
+      "path": "/trips/eu-christmas-2026-15/plan",
+      "ok": true,
+      "queries": 41,
+      "repeated": 0,
+      "dbMs": 833,
+      "serverMs": 267,
+      "unstable": false
+    },
+    {
+      "name": "Budget",
+      "path": "/trips/eu-christmas-2026-15/budget",
+      "ok": true,
+      "queries": 23,
+      "repeated": 0,
+      "dbMs": 441,
+      "serverMs": 286,
+      "unstable": false
+    },
+    {
+      "name": "Calendar",
+      "path": "/trips/eu-christmas-2026-15/calendar",
+      "ok": true,
+      "queries": 30,
+      "repeated": 1,
+      "dbMs": 470,
+      "serverMs": 203,
+      "unstable": false
+    },
+    {
+      "name": "Summary",
+      "path": "/trips/eu-christmas-2026-15/summary",
+      "ok": true,
+      "queries": 26,
+      "repeated": 0,
+      "dbMs": 569,
+      "serverMs": 282,
+      "unstable": false
+    },
+    {
+      "name": "Checklists",
+      "path": "/trips/eu-christmas-2026-15/checklists",
+      "ok": true,
+      "queries": 26,
+      "repeated": 0,
+      "dbMs": 545,
+      "serverMs": 224,
+      "unstable": false
+    },
+    {
+      "name": "Files",
+      "path": "/trips/eu-christmas-2026-15/files",
+      "ok": true,
+      "queries": 36,
+      "repeated": 0,
+      "dbMs": 671,
+      "serverMs": 221,
+      "unstable": false
+    },
+    {
+      "name": "Journal",
+      "path": "/trips/eu-christmas-2026-15/journal",
+      "ok": true,
+      "queries": 16,
+      "repeated": 0,
+      "dbMs": 212,
+      "serverMs": 216,
+      "unstable": false
+    },
+    {
+      "name": "Snacks",
+      "path": "/trips/eu-christmas-2026-15/snacks",
+      "ok": true,
+      "queries": 17,
+      "repeated": 0,
+      "dbMs": 249,
+      "serverMs": 169,
+      "unstable": false
+    },
+    {
+      "name": "Trips",
+      "path": "/trips",
+      "ok": true,
+      "queries": 35,
+      "repeated": 0,
+      "dbMs": 411,
+      "serverMs": 295,
+      "unstable": false
+    }
+  ]
+}
