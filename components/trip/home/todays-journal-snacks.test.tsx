@@ -18,6 +18,8 @@ vi.mock("@/server/actions/snacks", () => ({
   deleteVerdict: vi.fn(),
 }));
 vi.mock("@/server/actions/attachments", () => ({ uploadAttachment: vi.fn(), deleteAttachment: vi.fn() }));
+const { useWaitingMock } = vi.hoisted(() => ({ useWaitingMock: vi.fn() }));
+vi.mock("@/components/trip/waiting/waiting-context", () => ({ useWaiting: useWaitingMock }));
 vi.mock("next/link", () => ({
   default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
@@ -46,6 +48,7 @@ async function renderBlock(items: OutboxItem[] = [], waitingCount = 2) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  useWaitingMock.mockReturnValue({ snacks: 0, journalDays: 0 });
   loadTodaysJournalMock.mockResolvedValue({ mine: null, minePhoto: null, others: [] });
   loadSnacksMock.mockResolvedValue([]);
 });
@@ -80,5 +83,11 @@ describe("TodaysJournalSnacks", () => {
     expect(screen.queryByRole("region", { name: "Snacks" })).toBeNull();
     expect(screen.getByRole("button", { name: "Add a snack" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /waiting on you/ })).toBeNull();
+  });
+
+  it("offers the Journal days to catch up on the journal card", async () => {
+    useWaitingMock.mockReturnValue({ snacks: 0, journalDays: 2 });
+    await renderBlock();
+    expect(screen.getByRole("link", { name: "2 days to catch up" }).getAttribute("href")).toContain("/journal");
   });
 });
