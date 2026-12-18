@@ -78,6 +78,24 @@ describe("WaitingProvider", () => {
     expect(screen.getByTestId("out")).toHaveTextContent("1/1");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it("keeps a sent item counted as done while the next fetch is pending", async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ snackIds: ["a", "b"], journalDates: [] }) });
+    const { rerender } = render(tree(1, [{ ...verdictItem, status: "sent" } as OutboxItem]));
+    await waitFor(() => expect(screen.getByTestId("out")).toHaveTextContent("1/0"));
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    rerender(tree(2, []));
+    expect(screen.getByTestId("out")).toHaveTextContent("1/0");
+  });
+
+  it("brings the count back when a waiting item is discarded", async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ snackIds: ["a", "b"], journalDates: [] }) });
+    const { rerender } = render(tree(1, [verdictItem]));
+    await waitFor(() => expect(screen.getByTestId("out")).toHaveTextContent("1/0"));
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    rerender(tree(2, []));
+    expect(screen.getByTestId("out")).toHaveTextContent("2/0");
+  });
 });
 
 describe("useWaiting", () => {
