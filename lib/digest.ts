@@ -79,7 +79,6 @@ export interface DigestInput {
     stays: DigestStayLine[];
     items: DigestItemLine[];
   };
-  /** EVENING, while the Trip is under way: what this Traveller still has to do. */
   waiting: { snacks: number; journalDays: number };
 }
 
