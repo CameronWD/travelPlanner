@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { AnimatedList, AnimatedItem } from "@/components/ui/animated-list";
 import { PageHeader } from "@/components/ui/page-header";
 import { TripHeaderTrailing } from "@/components/trip/trip-header-trailing";
+import { WaitingCount } from "@/components/trip/waiting/waiting-count";
 import { FeedbackCard } from "./feedback-card";
 
 export const metadata: Metadata = {
@@ -67,6 +68,9 @@ export default async function TripMorePage({
               <Card interactive className="flex h-full flex-col gap-1 p-4">
                 <span className="font-display text-title font-extrabold tracking-[-0.02em]">{s.label}</span>
                 <span className="text-meta font-semibold text-muted-foreground">{s.description}</span>
+                {s.segment === "journal" || s.segment === "snacks" ? (
+                  <WaitingCount kind={s.segment} className="text-meta font-extrabold text-foreground" />
+                ) : null}
               </Card>
             </Link>
           </AnimatedItem>

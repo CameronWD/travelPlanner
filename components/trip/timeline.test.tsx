@@ -386,6 +386,15 @@ describe("Timeline — long-name wrapping (LA-021)", () => {
       expect(span).not.toHaveAttribute("title");
     }
   });
+
+  it("a long booking reference is cut short on one line instead of pushing the page sideways", () => {
+    const REF = "GORSHUTTLE-2026-12-000417-NONREFUNDABLE";
+    const entry = dayPlanWithTransport.transportEntries[0] as TransportDepartureEntry;
+    render(<Timeline day={{ ...dayPlanWithTransport, transportEntries: [{ ...entry, transport: { ...entry.transport, reference: REF } }] }} variant="day" />);
+    const pill = screen.getByText(REF);
+    expect(pill.className).toContain("max-w-full");
+    expect(pill.className).toContain("truncate");
+  });
 });
 
 // ---------------------------------------------------------------------------

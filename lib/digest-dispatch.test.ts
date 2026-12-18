@@ -161,7 +161,11 @@ vi.mock("@/lib/surprise-visibility", async (importOriginal) => ({
   loadSurpriseVisibility: loadSurpriseVisibilityMock,
 }));
 
-const { loadHolidayLinesMock } = vi.hoisted(() => ({ loadHolidayLinesMock: vi.fn() }));
+const { loadHolidayLinesMock, loadWaitingOnMeMock } = vi.hoisted(() => ({
+  loadHolidayLinesMock: vi.fn(),
+  loadWaitingOnMeMock: vi.fn(),
+}));
+vi.mock("@/lib/waiting-on-me", () => ({ loadWaitingOnMe: loadWaitingOnMeMock }));
 vi.mock("@/lib/holidays/trip-days", () => ({ loadHolidayLines: loadHolidayLinesMock }));
 
 // Import after the mocks.
@@ -206,6 +210,7 @@ function seedSubscription(id: string, userId = USER_ID) {
 beforeEach(() => {
   loadHolidayLinesMock.mockResolvedValue(new Map());
   vi.clearAllMocks();
+  loadWaitingOnMeMock.mockResolvedValue({ snackIds: [], journalDates: [] });
   loadSurpriseVisibilityMock.mockResolvedValue(NO_SURPRISES);
   resetDb();
   seedPlanningTrip();
@@ -1681,6 +1686,7 @@ describe("collectDigestInput", () => {
       reminders: [],
       publicHolidays: [],
       schedule: { transports: [], stays: [], items: [] },
+      waiting: { snacks: 0, journalDays: 0 },
     });
   });
 
@@ -1702,7 +1708,70 @@ describe("collectDigestInput", () => {
       reminders: [],
       publicHolidays: [],
       schedule: { transports: [], stays: [], items: [] },
+      waiting: { snacks: 0, journalDays: 0 },
     });
+  });
+});
+
+describe("collectDigestInput — waiting on you", () => {
+  beforeEach(() => {
+    loadWaitingOnMeMock.mockResolvedValue({ snackIds: ["s1", "s2"], journalDates: ["2026-12-01", "2026-12-02", "2026-12-03"] });
+  });
+
+  function tripOn(startDate: string, endDate: string) {
+    dbData.trip = [{ id: TRIP_ID, startDate, endDate, homeName: "Sydney", homeCurrency: "AUD" }];
+  }
+
+  it("reads what is waiting once, counting today, while the Trip is under way", async () => {
+    seedTravellingTrip();
+
+    const input = await collect();
+
+    expect(loadWaitingOnMeMock).toHaveBeenCalledTimes(1);
+    expect(loadWaitingOnMeMock).toHaveBeenCalledWith(TRIP_ID, USER_ID, { includeToday: true });
+    expect(input.waiting).toEqual({ snacks: 2, journalDays: 3 });
+  });
+
+  it("sends the rest of the input when the read of what is waiting fails", async () => {
+    seedTravellingTrip();
+    loadWaitingOnMeMock.mockRejectedValue(new Error("db down"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const input = await collect();
+
+    expect(input.waiting).toEqual({ snacks: 0, journalDays: 0 });
+    expect(input.reminders).toEqual([{ id: "rem-1", title: "Print insurance docs" }]);
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+    errorSpy.mockRestore();
+  });
+
+  it("reads it on the first and last day of the Trip", async () => {
+    tripOn(LOCAL_DATE, "2026-12-10");
+    await collect();
+    tripOn("2026-11-25", LOCAL_DATE);
+    await collect();
+
+    expect(loadWaitingOnMeMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not read it the day after the Trip ends or the day before it starts", async () => {
+    tripOn("2026-11-20", "2026-11-30");
+    const after = await collect();
+    tripOn("2026-12-02", "2026-12-10");
+    const before = await collect();
+
+    expect(loadWaitingOnMeMock).not.toHaveBeenCalled();
+    expect(after.waiting).toEqual({ snacks: 0, journalDays: 0 });
+    expect(before.waiting).toEqual({ snacks: 0, journalDays: 0 });
+  });
+
+  it("does not read it for a MORNING Digest", async () => {
+    seedTravellingTrip();
+
+    const input = await collect({ slot: "MORNING" });
+
+    expect(loadWaitingOnMeMock).not.toHaveBeenCalled();
+    expect(input.waiting).toEqual({ snacks: 0, journalDays: 0 });
   });
 });
 

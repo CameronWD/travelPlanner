@@ -74,3 +74,21 @@ describe("a Connection leg's files", () => {
     expect(screen.queryByText("Rest of this booking")).toBeNull();
   });
 });
+
+it("lets a long unbroken file name wrap inside its own element", () => {
+  const name = "Eurostar_eTicket_9014_LONDON-PARIS_2026-12-18_CONFIRMED.pdf";
+  render(<AttachmentLinks attachments={[{ ...att, filename: name }]} />);
+  const link = screen.getByRole("link", { name });
+  const label = within(link).getByText(name);
+  expect(label).not.toBe(link);
+  expect(label.className).toContain("min-w-0");
+  expect(label.className).toContain("[overflow-wrap:anywhere]");
+});
+
+it("keeps the filed-on date whole beside a long file name", () => {
+  const name = "Eurostar_eTicket_9014_LONDON-PARIS_2026-12-18_CONFIRMED.pdf";
+  render(<AttachmentLinks attachments={[att, { ...att, id: "a2", filename: name, filedOn: "Denpasar → Bangkok" }]} />);
+  const date = screen.getByText("Denpasar → Bangkok");
+  expect(date.className).toContain("shrink-0");
+  expect(date.className).toContain("whitespace-nowrap");
+});

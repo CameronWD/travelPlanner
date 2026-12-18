@@ -79,6 +79,7 @@ export interface DigestInput {
     stays: DigestStayLine[];
     items: DigestItemLine[];
   };
+  waiting: { snacks: number; journalDays: number };
 }
 
 export interface DigestPayload {
@@ -133,6 +134,15 @@ function formatStay(line: DigestStayLine): string {
     : `Check in at ${line.name} from ${line.localTime}`;
 }
 
+function formatWaiting({ snacks, journalDays }: DigestInput["waiting"]): string | null {
+  const parts: string[] = [];
+  if (snacks > 0) parts.push(`${snacks} ${snacks === 1 ? "Snack" : "Snacks"} waiting on your Verdict`);
+  if (journalDays > 0) {
+    parts.push(`${journalDays} Journal ${journalDays === 1 ? "day" : "days"} to catch up`);
+  }
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
 function formatItem(line: DigestItemLine): string {
   return line.localTime === null ? line.title : `${line.localTime} ${line.title}`;
 }
@@ -155,6 +165,8 @@ function formatItem(line: DigestItemLine): string {
  *      before and on the day, so a truncated one returns tomorrow.
  *   4. Checklist — persists until done and reappears nightly, so it gives way
  *      first, and is capped besides.
+ *   5. Waiting on you — Snacks and Journal days, which return every night
+ *      until done, so it is the cheapest of all to lose.
  */
 function collectLines(input: DigestInput): {
   lines: string[];
@@ -184,6 +196,8 @@ function collectLines(input: DigestInput): {
     for (const item of input.checklist.slice(0, DIGEST_MAX_CHECKLIST_LINES)) {
       lines.push(formatChecklist(item));
     }
+    const waiting = formatWaiting(input.waiting);
+    if (waiting) lines.push(waiting);
   }
 
   return { lines, paymentLineCount, droppedCount };

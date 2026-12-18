@@ -428,7 +428,7 @@ function TransportRow({
           </span>
         </EntryTitle>
         {t.reference && (
-          <span className="rounded-full border-2 border-border bg-card px-1.5 text-caption font-extrabold leading-4 text-foreground lg:text-meta">
+          <span className="min-w-0 max-w-full truncate rounded-full border-2 border-border bg-card px-1.5 text-caption font-extrabold leading-4 text-foreground lg:text-meta">
             {t.reference}
           </span>
         )}

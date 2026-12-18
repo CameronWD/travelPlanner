@@ -500,6 +500,15 @@ export function buildTravellingTrip(today: string): DemoTrip {
     accommodations,
     items,
     costs: [],
+    attachments: [
+      {
+        targetType: "ITEM",
+        targetKey: "tv:item:nelson-estuary-sunset",
+        filename: "Great_Ocean_Road_Helicopter_Tour_Booking_Confirmation_GOR-2026-000417.pdf",
+        mime: "application/pdf",
+        body: "Great Ocean Road helicopter tour - booking confirmation GOR-2026-000417",
+      },
+    ],
   };
 }
 

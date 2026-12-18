@@ -40,6 +40,7 @@ import { PortraitCoverFrame } from "@/components/trip/home/portrait-cover-frame"
 import { TripHomeOnly } from "@/components/trip/trip-home-only";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { OutboxProvider } from "@/components/outbox/outbox-provider";
+import { WaitingProvider } from "@/components/trip/waiting/waiting-context";
 
 const PHONE_SMALL_BUTTON = "size-9 tap-target sm:size-11";
 
@@ -166,110 +167,112 @@ export default async function TripLayout({
             switcher={<TripSwitcherFromContext tripId={trip.id} fallbackName={trip.name} variant="card" />}
           />
 
-          <div data-trip-content className="flex min-w-0 flex-1 flex-col px-4 pt-6 max-sm:has-[[data-trip-header]:not([data-trip-page-header])]:pt-2.5 sm:px-6 md:px-8">
-            <div className="mx-auto flex w-full max-w-page-wide flex-col">
-              <TripRefresher />
-              <HomePreloader hrefs={heldCopyHrefs(slug, tomorrow)} />
-              <SavedCopyLine
-                tripRef={slug}
-                startDate={trip.startDate}
-                endDate={trip.endDate}
-                renderedToday={today}
-                zone={tripZone}
-                renderedAt={renderedAt}
-              />
-              {/* ── Trip header ── (lg:hidden on Home only — see TripHeaderFrame) */}
-              <TripHeaderFrame>
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-                  {/* Name block + (Home, below lg, portrait photo) the cover
-                      frame on its right — spec 2026-10-05 §I. lg:hidden on
-                      the frame itself, so from lg this row is the name block. */}
-                  <div className="flex min-w-0 items-start justify-between gap-3">
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <h1
-                        className={cn(
-                          "font-display text-section sm:text-page font-semibold leading-tight tracking-tight text-foreground break-words",
-                          tripPhase === "sketching" && "max-md:[[data-trip-home]_&]:sr-only",
-                        )}
-                      >
-                        {trip.name}
-                      </h1>
-                      <div className="hidden flex-wrap items-center gap-2 text-body text-muted-foreground sm:flex">
-                        <span>{dateRange}</span>
-                        <Badge variant="outline" className="font-mono text-meta">
-                          {trip.homeCurrency}
-                        </Badge>
-                      </div>
-                      {/* Compact switcher pill (768–1279px only): the full sidebar
-                          (xl+) already carries the switcher, and below md there's no
-                          room for it beside the tab bar. */}
-                      <div className="hidden md:flex xl:hidden">
-                        <TripSwitcherFromContext tripId={trip.id} fallbackName={trip.name} variant="pill" />
-                      </div>
-                    </div>
-                    {coverUrl && showsPortraitCoverFrame(trip) && (tripPhase === "sketching" || tripPhase === "past") ? (
-                      <TripHomeOnly>
-                        <PortraitCoverFrame url={coverUrl} name={trip.name} focalX={trip.coverFocalX} focalY={trip.coverFocalY} />
-                      </TripHomeOnly>
-                    ) : null}
-                  </div>
-
-                  {/* Phones: dates and the actions share one wrapping line; sm+: contents, so the actions sit right of the name block. */}
-                  <div data-trip-header-line className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:contents">
-                    <div className="flex flex-wrap items-center gap-2 text-body text-muted-foreground sm:hidden">
-                      <span>{dateRangeShort}</span>
-                    </div>
-                    {/* Traveller avatars + notification bell */}
-                    <div className="ml-auto flex items-center gap-2 sm:ml-0">
-                      {trip.members.length > 0 && (
-                        <TravellersSheet
-                          members={trip.members.map((m) => m.user)}
-                          settingsHref={tripPath(slug, "/settings#travellers")}
-                          label={`Travellers (${trip.members.length})`}
-                          className="inline-flex min-h-11 items-center rounded-full px-1 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
-                        >
-                          <div className="flex -space-x-1.5">
-                            {trip.members.slice(0, 6).map(({ user }) => (
-                              <TravellerAvatar key={user.id} traveller={user} size={32} ring className="size-7 sm:size-8" />
-                            ))}
-                            {trip.members.length > 6 && (
-                              <div className="flex size-7 items-center justify-center rounded-full bg-muted ring-2 ring-background text-meta font-semibold text-muted-foreground sm:size-8">
-                                +{trip.members.length - 6}
-                              </div>
+          <OutboxProvider userId={user.id} tripId={trip.id}>
+            <WaitingProvider tripId={trip.id} stamp={renderedAt}>
+              <div data-trip-content className="flex min-w-0 flex-1 flex-col overflow-x-clip px-4 pt-6 max-sm:has-[[data-trip-header]:not([data-trip-page-header])]:pt-2.5 sm:px-6 md:px-8">
+                <div className="mx-auto flex w-full max-w-page-wide flex-col">
+                  <TripRefresher />
+                  <HomePreloader hrefs={heldCopyHrefs(slug, tomorrow)} />
+                  <SavedCopyLine
+                    tripRef={slug}
+                    startDate={trip.startDate}
+                    endDate={trip.endDate}
+                    renderedToday={today}
+                    zone={tripZone}
+                    renderedAt={renderedAt}
+                  />
+                  {/* ── Trip header ── (lg:hidden on Home only — see TripHeaderFrame) */}
+                  <TripHeaderFrame>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                      {/* Name block + (Home, below lg, portrait photo) the cover
+                          frame on its right — spec 2026-10-05 §I. lg:hidden on
+                          the frame itself, so from lg this row is the name block. */}
+                      <div className="flex min-w-0 items-start justify-between gap-3">
+                        <div className="flex min-w-0 flex-1 flex-col gap-1">
+                          <h1
+                            className={cn(
+                              "font-display text-section sm:text-page font-semibold leading-tight tracking-tight text-foreground break-words",
+                              tripPhase === "sketching" && "max-md:[[data-trip-home]_&]:sr-only",
                             )}
+                          >
+                            {trip.name}
+                          </h1>
+                          <div className="hidden flex-wrap items-center gap-2 text-body text-muted-foreground sm:flex">
+                            <span>{dateRange}</span>
+                            <Badge variant="outline" className="font-mono text-meta">
+                              {trip.homeCurrency}
+                            </Badge>
                           </div>
-                        </TravellersSheet>
-                      )}
-                      <ShareTripButton className={PHONE_SMALL_BUTTON} />
-                      <NotificationBell
-                        tripId={tripId}
-                        unreadCount={unreadCount}
-                        recent={recent}
-                        className={PHONE_SMALL_BUTTON}
-                      />
+                          {/* Compact switcher pill (768–1279px only): the full sidebar
+                              (xl+) already carries the switcher, and below md there's no
+                              room for it beside the tab bar. */}
+                          <div className="hidden md:flex xl:hidden">
+                            <TripSwitcherFromContext tripId={trip.id} fallbackName={trip.name} variant="pill" />
+                          </div>
+                        </div>
+                        {coverUrl && showsPortraitCoverFrame(trip) && (tripPhase === "sketching" || tripPhase === "past") ? (
+                          <TripHomeOnly>
+                            <PortraitCoverFrame url={coverUrl} name={trip.name} focalX={trip.coverFocalX} focalY={trip.coverFocalY} />
+                          </TripHomeOnly>
+                        ) : null}
+                      </div>
+
+                      {/* Phones: dates and the actions share one wrapping line; sm+: contents, so the actions sit right of the name block. */}
+                      <div data-trip-header-line className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:contents">
+                        <div className="flex flex-wrap items-center gap-2 text-body text-muted-foreground sm:hidden">
+                          <span>{dateRangeShort}</span>
+                        </div>
+                        {/* Traveller avatars + notification bell */}
+                        <div className="ml-auto flex items-center gap-2 sm:ml-0">
+                          {trip.members.length > 0 && (
+                            <TravellersSheet
+                              members={trip.members.map((m) => m.user)}
+                              settingsHref={tripPath(slug, "/settings#travellers")}
+                              label={`Travellers (${trip.members.length})`}
+                              className="inline-flex min-h-11 items-center rounded-full px-1 focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            >
+                              <div className="flex -space-x-1.5">
+                                {trip.members.slice(0, 6).map(({ user }) => (
+                                  <TravellerAvatar key={user.id} traveller={user} size={32} ring className="size-7 sm:size-8" />
+                                ))}
+                                {trip.members.length > 6 && (
+                                  <div className="flex size-7 items-center justify-center rounded-full bg-muted ring-2 ring-background text-meta font-semibold text-muted-foreground sm:size-8">
+                                    +{trip.members.length - 6}
+                                  </div>
+                                )}
+                              </div>
+                            </TravellersSheet>
+                          )}
+                          <ShareTripButton className={PHONE_SMALL_BUTTON} />
+                          <NotificationBell
+                            tripId={tripId}
+                            unreadCount={unreadCount}
+                            recent={recent}
+                            className={PHONE_SMALL_BUTTON}
+                          />
+                        </div>
+                      </div>
                     </div>
+                  </TripHeaderFrame>
+
+                  {/* ── Page content ── */}
+                  <div className="pt-4 sm:pt-6 max-sm:[[data-trip-home]+&]:pt-3 max-sm:[[data-trip-day]+&]:pt-1 [[data-trip-page-header]+&]:pt-0 pb-[calc(var(--tp-tab-bar-h)+1rem+env(safe-area-inset-bottom))] md:pb-6 print:pb-6">
+                    <OfflineWarmer tripId={tripId} paths={offlinePaths} changeStamp={recent[0]?.id ?? null} today={today} />
+                    <ShareChooserMount tripId={tripId} tripName={trip.name} />
+                    <FeedbackTripMarker tripId={tripId} tripName={trip.name} />
+                    <RememberLastTrip tripId={tripId} />
+                    <UsageTrip tripId={tripId} startDate={trip.startDate} endDate={trip.endDate} zone={tripZone} />
+                    <PendingSkeleton>
+                      <SectionTransition>{children}</SectionTransition>
+                    </PendingSkeleton>
                   </div>
                 </div>
-              </TripHeaderFrame>
-
-              {/* ── Page content ── */}
-              <div className="pt-4 sm:pt-6 max-sm:[[data-trip-home]+&]:pt-3 max-sm:[[data-trip-day]+&]:pt-1 [[data-trip-page-header]+&]:pt-0 pb-[calc(var(--tp-tab-bar-h)+1rem+env(safe-area-inset-bottom))] md:pb-6 print:pb-6">
-                <OfflineWarmer tripId={tripId} paths={offlinePaths} changeStamp={recent[0]?.id ?? null} today={today} />
-                <ShareChooserMount tripId={tripId} tripName={trip.name} />
-                <FeedbackTripMarker tripId={tripId} tripName={trip.name} />
-                <RememberLastTrip tripId={tripId} />
-                <UsageTrip tripId={tripId} startDate={trip.startDate} endDate={trip.endDate} zone={tripZone} />
-                <OutboxProvider userId={user.id} tripId={trip.id}>
-                  <PendingSkeleton>
-                    <SectionTransition>{children}</SectionTransition>
-                  </PendingSkeleton>
-                </OutboxProvider>
               </div>
-            </div>
-          </div>
 
-          {/* ── Mobile bottom tab bar ── */}
-          <MobileTabBar tripId={tripId} phase={tripPhase} tomorrow={tomorrow} />
+              {/* ── Mobile bottom tab bar ── */}
+              <MobileTabBar tripId={tripId} phase={tripPhase} tomorrow={tomorrow} />
+            </WaitingProvider>
+          </OutboxProvider>
         </div>
       </TripCurrenciesProvider>
     </DaysHrefProvider>

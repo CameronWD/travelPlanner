@@ -64,4 +64,14 @@ describe("SidebarNav", () => {
     expect(screen.getByRole("link", { name: /Wishlist/ })).toHaveTextContent(/^Wishlist$/);
     expect(screen.getByRole("link", { name: /Money/ })).toHaveTextContent(/^Money$/);
   });
+
+  it("shows the Journal and Snacks counts beside their rows, and no count at 0", () => {
+    mockUsePathname.mockReturnValue("/trips/t1/plan");
+    const { rerender } = render(<SidebarNav tripId="t1" counts={{ Journal: 3, Snacks: 2 }} />);
+    expect(within(screen.getByRole("link", { name: /Journal/ })).getByText("3")).toHaveClass(COUNT_CLASS);
+    expect(within(screen.getByRole("link", { name: /Snacks/ })).getByText("2")).toHaveClass(COUNT_CLASS);
+    rerender(<SidebarNav tripId="t1" counts={{ Journal: 0, Snacks: 0 }} />);
+    expect(screen.getByRole("link", { name: /Journal/ })).toHaveTextContent(/^Journal$/);
+    expect(screen.getByRole("link", { name: /Snacks/ })).toHaveTextContent(/^Snacks$/);
+  });
 });

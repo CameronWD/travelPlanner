@@ -26,6 +26,14 @@ describe("phase trips", () => {
     const flags = detectFlags(planFlagInput(t, { tripStart: t.startDate!, tripEnd: t.endDate! }));
     expect(flags.some((f) => f.severity === "warning" && /driv/i.test(f.message))).toBe(true);
   });
+  it("travelling trip carries a long-named file on a timed Item of today for the layout audit", () => {
+    const t = buildTravellingTrip(today);
+    const att = (t.attachments ?? []).find((a) => a.filename === "Great_Ocean_Road_Helicopter_Tour_Booking_Confirmation_GOR-2026-000417.pdf");
+    expect(att?.targetType).toBe("ITEM");
+    const item = t.items.find((i) => i.key === att?.targetKey);
+    expect(item?.date).toBe(today);
+    expect(item?.startTime).toBeTruthy();
+  });
   it("past trip is over and has paid costs + journal for spend-so-far", () => {
     const t = buildPastTrip(today);
     expect(computeTripPhase({ startDate: t.startDate, endDate: t.endDate, today })).toBe("past");

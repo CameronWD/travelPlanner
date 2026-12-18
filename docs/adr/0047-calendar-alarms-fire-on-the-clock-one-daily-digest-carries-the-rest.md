@@ -166,3 +166,14 @@ Spec 2026-10-16 F8. `Reminder.notes`,
 `Reminder.itemId`, `Reminder.transportId` added. A DB CHECK
 (`Reminder_about_one_thing_check`) holds at most one of
 `stopId`/`itemId`/`transportId`. The Digest still reads `{ id, title }` only.
+
+## Amendment — 2026-12-18: the Digest carries what is waiting on you
+
+Spec 2026-12-18 W10. The evening Digest gains one line for the recipient's
+**Waiting on you**: Snacks with no Verdict from them, and Journal days to catch
+up, today included when its Journal is still empty. It is the last line, because
+it returns every night and so is the cheapest to lose to the line budget. It is
+read only for the EVENING slot and only from the Trip's first day to its last,
+so it adds one read per recipient while Travelling and none otherwise. No new
+push was added for it: this ADR's rule stands, that what is not on the clock
+goes in the Digest.
