@@ -40,6 +40,7 @@ import { PortraitCoverFrame } from "@/components/trip/home/portrait-cover-frame"
 import { TripHomeOnly } from "@/components/trip/trip-home-only";
 import { loadSurpriseVisibility } from "@/lib/surprise-visibility";
 import { OutboxProvider } from "@/components/outbox/outbox-provider";
+import { WaitingProvider } from "@/components/trip/waiting/waiting-context";
 
 const PHONE_SMALL_BUTTON = "size-9 tap-target sm:size-11";
 
@@ -166,6 +167,8 @@ export default async function TripLayout({
             switcher={<TripSwitcherFromContext tripId={trip.id} fallbackName={trip.name} variant="card" />}
           />
 
+          <OutboxProvider userId={user.id} tripId={trip.id}>
+          <WaitingProvider tripId={trip.id} stamp={renderedAt}>
           <div data-trip-content className="flex min-w-0 flex-1 flex-col overflow-x-clip px-4 pt-6 max-sm:has-[[data-trip-header]:not([data-trip-page-header])]:pt-2.5 sm:px-6 md:px-8">
             <div className="mx-auto flex w-full max-w-page-wide flex-col">
               <TripRefresher />
@@ -259,17 +262,17 @@ export default async function TripLayout({
                 <FeedbackTripMarker tripId={tripId} tripName={trip.name} />
                 <RememberLastTrip tripId={tripId} />
                 <UsageTrip tripId={tripId} startDate={trip.startDate} endDate={trip.endDate} zone={tripZone} />
-                <OutboxProvider userId={user.id} tripId={trip.id}>
-                  <PendingSkeleton>
-                    <SectionTransition>{children}</SectionTransition>
-                  </PendingSkeleton>
-                </OutboxProvider>
+                <PendingSkeleton>
+                  <SectionTransition>{children}</SectionTransition>
+                </PendingSkeleton>
               </div>
             </div>
           </div>
 
           {/* ── Mobile bottom tab bar ── */}
           <MobileTabBar tripId={tripId} phase={tripPhase} tomorrow={tomorrow} />
+          </WaitingProvider>
+          </OutboxProvider>
         </div>
       </TripCurrenciesProvider>
     </DaysHrefProvider>

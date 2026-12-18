@@ -15,6 +15,7 @@ import { TabBar, type TabItem } from "@/components/ui/tab-bar";
 import { primaryNav, moreNav, isNavActive, isDaysActive } from "@/components/trip/trip-nav";
 import { NAV_ICONS } from "@/components/trip/nav-icons";
 import { useDaysHref } from "@/components/trip/days-href-context";
+import { useWaiting } from "@/components/trip/waiting/waiting-context";
 import { useTripSlug } from "@/components/trip/use-trip-href";
 import { tripPath } from "@/lib/trip-path";
 import type { TripPhase } from "@/lib/trip-phase";
@@ -32,6 +33,14 @@ export function MobileTabBar({ tripId, phase, tomorrow }: { tripId: string; phas
   const tripRef = useTripSlug(tripId);
   const base = tripPath(tripRef);
   const [open, setOpen] = React.useState(false);
+  const { snacks, journalDays } = useWaiting();
+  const waitingCount = (label: string) =>
+    label === "Journal" && journalDays > 0
+      ? `${journalDays} to catch up`
+      : label === "Snacks" && snacks > 0
+        ? `${snacks} waiting on you`
+        : null;
+  const somethingWaiting = snacks + journalDays > 0;
   const moreRef = React.useRef<HTMLButtonElement>(null);
 
   const nav = primaryNav(tripRef); // Home, Plan, Days, Calendar, Money, Summary, Reviews
@@ -86,13 +95,26 @@ export function MobileTabBar({ tripId, phase, tomorrow }: { tripId: string; phas
           // and the real current item inside the sheet already carries
           // aria-current (below). The accessible name carries the same
           // "a route behind this trigger is current" signal instead.
-          aria-label={sheetActiveItem ? `More trip sections, ${sheetActiveItem.label} selected` : undefined}
+          aria-label={
+            [sheetActiveItem ? `More trip sections, ${sheetActiveItem.label} selected` : null, somethingWaiting ? "things waiting on you" : null]
+              .filter(Boolean)
+              .join(", ") || undefined
+          }
           className={cn(
             "relative flex h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 truncate rounded-md text-meta transition-colors duration-fast",
             active ? "font-extrabold text-on-accent" : "font-semibold text-muted-foreground",
           )}
         >
-          <NAV_ICONS.More className="size-4" aria-hidden="true" />
+          <span className="relative">
+            <NAV_ICONS.More className="size-4" aria-hidden="true" />
+            {somethingWaiting && (
+              <span
+                aria-hidden="true"
+                data-testid="more-waiting-dot"
+                className="pointer-events-none absolute -right-1.5 -top-1 size-3 rounded-full border-2 border-background bg-destructive"
+              />
+            )}
+          </span>
           More
         </button>
       ),
@@ -134,9 +156,12 @@ export function MobileTabBar({ tripId, phase, tomorrow }: { tripId: string; phas
                 }}
                 aria-current={isNavActive(item.href, realPathname, base) ? "page" : undefined}
                 data-pending={pendingPathname != null && isNavActive(item.href, pendingPathname, base) ? "true" : undefined}
-                className="flex min-h-12 w-full items-center px-3.5 text-left text-body font-bold aria-[current=page]:bg-muted"
+                className="flex min-h-12 w-full items-center justify-between px-3.5 text-left text-body font-bold aria-[current=page]:bg-muted"
               >
                 {item.label}
+                {waitingCount(item.label) && (
+                  <span className="text-meta font-semibold text-muted-foreground">{waitingCount(item.label)}</span>
+                )}
               </AppLink>
             ))}
             {travelling && (

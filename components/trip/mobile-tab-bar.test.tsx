@@ -8,6 +8,8 @@ import { MobileTabBar } from "./mobile-tab-bar";
 import { DaysHrefProvider } from "@/components/trip/days-href-context";
 import { ShellUserProvider, type ShellUser } from "@/components/shell/shell-user";
 import { EMPTY_ADMIN_QUEUE } from "@/lib/admin-queue";
+const waiting = vi.hoisted(() => ({ value: { snacks: 0, journalDays: 0 } }));
+vi.mock("@/components/trip/waiting/waiting-context", () => ({ useWaiting: () => waiting.value }));
 vi.mock("@/lib/usage/client", () => ({ recordUsageAction: vi.fn(), recordUsageMoreRow: vi.fn() }));
 const linkPrefetch = vi.hoisted(() => new Map<string, unknown>());
 vi.mock("next/link", async (importOriginal) => {
@@ -31,6 +33,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 beforeEach(() => {
+  waiting.value = { snacks: 0, journalDays: 0 };
   // Reset to a base (non-More) route before each test.
   mockUsePathname.mockReturnValue("/trips/t1");
   mockUseSearchParams.mockReturnValue(new URLSearchParams());
@@ -385,5 +388,46 @@ describe("MobileTabBar records the More sheet", () => {
     for (const name of ["Home", "Plan", "Days", "Money"]) {
       expect(linkPrefetch.get(screen.getByRole("link", { name }).getAttribute("href")!)).toBe("auto");
     }
+  });
+});
+
+describe("MobileTabBar says what is waiting", () => {
+  it("shows no dot and keeps the More name when nothing is waiting", () => {
+    render(<MobileTabBar tripId="t1" />);
+    expect(screen.queryByTestId("more-waiting-dot")).toBeNull();
+    expect(screen.getByRole("button", { name: "More" })).toBeTruthy();
+  });
+
+  it("shows a decorative dot and names the waiting in More's accessible name", () => {
+    waiting.value = { snacks: 2, journalDays: 0 };
+    render(<MobileTabBar tripId="t1" />);
+    expect(screen.getByTestId("more-waiting-dot")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("button", { name: /things waiting on you$/ })).toBeTruthy();
+  });
+
+  it("keeps the selected section in the name when a sheet route is current", () => {
+    waiting.value = { snacks: 0, journalDays: 3 };
+    mockUsePathname.mockReturnValue("/trips/t1/journal");
+    render(<MobileTabBar tripId="t1" />);
+    expect(screen.getByRole("button", { name: "More trip sections, Journal selected, things waiting on you" })).toBeTruthy();
+  });
+
+  it("counts on the Journal and Snacks rows only", async () => {
+    waiting.value = { snacks: 2, journalDays: 3 };
+    const user = userEvent.setup();
+    render(<MobileTabBar tripId="t1" />);
+    await user.click(screen.getByRole("button", { name: /things waiting on you$/ }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByRole("link", { name: /Journal/ })).toHaveTextContent("Journal3 to catch up");
+    expect(dialog.getByRole("link", { name: /Snacks/ })).toHaveTextContent("Snacks2 waiting on you");
+    expect(dialog.getByRole("link", { name: "Wishlist" })).toHaveTextContent(/^Wishlist$/);
+    expect(dialog.getAllByText(/to catch up|waiting on you/)).toHaveLength(2);
+  });
+
+  it("shows no count text on a row at zero", async () => {
+    const user = userEvent.setup();
+    render(<MobileTabBar tripId="t1" />);
+    await user.click(screen.getByRole("button", { name: "More" }));
+    expect(within(screen.getByRole("dialog")).queryByText(/to catch up|waiting on you/)).toBeNull();
   });
 });
