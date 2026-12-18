@@ -17,9 +17,9 @@ import { cn } from "@/lib/cn";
  * the Plan, Wishlist = ideas; hidden at 0). Money = costs due within 14
  * days (Phase 1 Task 7). Fetched by useNavCounts.
  */
-export type SidebarNavCounts = Partial<Record<"Plan" | "Wishlist" | "Money", number>>;
+export type SidebarNavCounts = Partial<Record<"Plan" | "Wishlist" | "Money" | "Journal" | "Snacks", number>>;
 
-/** Shared style for every sidebar nav row's trailing count (Plan, Wishlist, Money, Trips). */
+/** Shared style for every sidebar nav row's trailing count (Plan, Wishlist, Money, Journal, Snacks, Trips). */
 export const COUNT_CLASS = "text-caption font-extrabold";
 
 function countSpan(n: number | undefined) {
@@ -122,7 +122,7 @@ export function SidebarNav({
                 match={item.match}
                 nav={nav}
                 icon={NAV_ICONS[item.label]}
-                count={item.label === "Plan" || item.label === "Wishlist" || item.label === "Money" ? countSpan(counts?.[item.label]) : undefined}
+                count={item.label === "Plan" || item.label === "Wishlist" || item.label === "Money" || item.label === "Journal" || item.label === "Snacks" ? countSpan(counts?.[item.label]) : undefined}
               />
             ))}
           </ul>
