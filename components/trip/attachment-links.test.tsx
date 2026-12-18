@@ -74,3 +74,13 @@ describe("a Connection leg's files", () => {
     expect(screen.queryByText("Rest of this booking")).toBeNull();
   });
 });
+
+it("lets a long unbroken file name wrap inside its own element", () => {
+  const name = "Eurostar_eTicket_9014_LONDON-PARIS_2026-12-18_CONFIRMED.pdf";
+  render(<AttachmentLinks attachments={[{ ...att, filename: name }]} />);
+  const link = screen.getByRole("link", { name });
+  const label = within(link).getByText(name);
+  expect(label).not.toBe(link);
+  expect(label.className).toContain("min-w-0");
+  expect(label.className).toContain("[overflow-wrap:anywhere]");
+});
