@@ -38,6 +38,7 @@
 import { db } from "@/lib/db";
 import { packingVisibleWhere } from "@/lib/packing-access";
 import { loadHolidayLines } from "@/lib/holidays/trip-days";
+import { loadWaitingOnMe } from "@/lib/waiting-on-me";
 import { loadSurpriseVisibility, type SurpriseVisibility } from "@/lib/surprise-visibility";
 import {
   asTestDigest,
@@ -131,6 +132,7 @@ export async function collectDigestInput(opts: {
       reminders: [],
       publicHolidays: [],
       schedule: { transports: [], stays: [], items: [] },
+      waiting: { snacks: 0, journalDays: 0 },
     };
   }
 
@@ -184,7 +186,10 @@ export async function collectDigestInput(opts: {
   // argument is denominated in CU-hours.
   const needEveningContent = slot === "EVENING";
 
-  const [dueCosts, checklistRows, reminderRows] = await Promise.all([
+  const waitingIsRelevant =
+    slot === "EVENING" && !!tripStart && localDate >= tripStart && localDate <= tripEnd!;
+
+  const [dueCosts, checklistRows, reminderRows, waitingOnMe] = await Promise.all([
     needEveningContent
       ? db.cost.findMany({
           where: {
@@ -235,6 +240,9 @@ export async function collectDigestInput(opts: {
           select: { id: true, title: true },
         })
       : Promise.resolve([]),
+    waitingIsRelevant
+      ? loadWaitingOnMe(tripId, userId, { includeToday: true })
+      : Promise.resolve({ snackIds: [], journalDates: [] }),
   ]);
 
   const ownedCosts = dueCosts.filter((c) => c.ownerType !== "OTHER");
@@ -333,7 +341,18 @@ export async function collectDigestInput(opts: {
   const publicHolidays =
     slot === "MORNING" && targetIsInTrip ? ((await loadHolidayLines(tripId, [localDate])).get(localDate) ?? []) : [];
 
-  return { tripId, tripRef: trip?.slug ?? tripId, slot, phase, payments, checklist, reminders, publicHolidays, schedule };
+  return {
+    tripId,
+    tripRef: trip?.slug ?? tripId,
+    slot,
+    phase,
+    payments,
+    checklist,
+    reminders,
+    publicHolidays,
+    schedule,
+    waiting: { snacks: waitingOnMe.snackIds.length, journalDays: waitingOnMe.journalDates.length },
+  };
 }
 
 type TransportRow = {

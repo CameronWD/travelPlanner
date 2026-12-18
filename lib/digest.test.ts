@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { asTestDigest, buildDigest, type DigestInput, type DigestPayload } from "@/lib/digest";
+import { tripPath } from "@/lib/trip-path";
 
 function input(over: Partial<DigestInput> = {}): DigestInput {
   return {
@@ -11,11 +12,85 @@ function input(over: Partial<DigestInput> = {}): DigestInput {
     reminders: [],
     publicHolidays: [],
     schedule: { transports: [], stays: [], items: [] },
+    waiting: { snacks: 0, journalDays: 0 },
     ...over,
   };
 }
 
 describe("buildDigest", () => {
+  describe("waiting on you", () => {
+    it("says both counts on one line, titled 'Coming up'", () => {
+      const d = buildDigest(input({ waiting: { snacks: 2, journalDays: 3 } }));
+      expect(d?.body).toBe("2 Snacks waiting on your Verdict · 3 Journal days to catch up");
+      expect(d?.title).toBe("Coming up");
+    });
+
+    it("uses the singular for one", () => {
+      expect(buildDigest(input({ waiting: { snacks: 1, journalDays: 0 } }))?.body).toBe(
+        "1 Snack waiting on your Verdict",
+      );
+      expect(buildDigest(input({ waiting: { snacks: 0, journalDays: 1 } }))?.body).toBe(
+        "1 Journal day to catch up",
+      );
+    });
+
+    it("is silent when nothing is waiting", () => {
+      expect(buildDigest(input({ waiting: { snacks: 0, journalDays: 0 } }))).toBeNull();
+    });
+
+    it("comes last, after a transport and a Reminder", () => {
+      const d = buildDigest(
+        input({
+          schedule: {
+            transports: [{ id: "t1", mode: "TRAIN", route: "Vienna → Prague", localTime: "09:40" }],
+            stays: [],
+            items: [],
+          },
+          reminders: [{ id: "r", title: "Ring the landlord" }],
+          waiting: { snacks: 2, journalDays: 0 },
+        }),
+      );
+      const lines = d?.body.split("\n") ?? [];
+      expect(lines).toHaveLength(3);
+      expect(lines[2]).toBe("2 Snacks waiting on your Verdict");
+    });
+
+    it("is cut and counted when the line budget is spent", () => {
+      const d = buildDigest(
+        input({
+          schedule: {
+            transports: [],
+            stays: [],
+            items: ["a", "b", "c", "d", "e", "f", "g"].map((t) => ({ id: t, title: t, localTime: null })),
+          },
+          waiting: { snacks: 2, journalDays: 0 },
+        }),
+      );
+      const lines = d?.body.split("\n") ?? [];
+      expect(lines).toEqual(["a", "b", "c", "d", "e", "f", "+2 more"]);
+    });
+
+    it("is not part of a MORNING digest", () => {
+      const d = buildDigest(
+        input({
+          slot: "MORNING",
+          schedule: {
+            transports: [{ id: "t1", mode: "TRAIN", route: "Vienna → Prague", localTime: "09:40" }],
+            stays: [],
+            items: [],
+          },
+          waiting: { snacks: 2, journalDays: 3 },
+        }),
+      );
+      expect(d?.body).not.toMatch(/Snack|Journal/);
+    });
+
+    it("links to the Trip home, not the budget", () => {
+      const d = buildDigest(input({ tripRef: "lisbon", waiting: { snacks: 2, journalDays: 0 } }));
+      expect(d?.url).toBe(tripPath("lisbon"));
+    });
+  });
+
   it("returns null when there is nothing to say", () => {
     expect(buildDigest(input())).toBeNull();
   });
