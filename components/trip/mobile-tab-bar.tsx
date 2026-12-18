@@ -107,7 +107,7 @@ export function MobileTabBar({ tripId, phase, tomorrow }: { tripId: string; phas
             active ? "font-extrabold text-on-accent" : "font-semibold text-muted-foreground",
           )}
         >
-          <span className="relative">
+          <span className="relative inline-flex">
             <NAV_ICONS.More className="size-4" aria-hidden="true" />
             {somethingWaiting && (
               <span
