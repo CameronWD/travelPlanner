@@ -8,7 +8,7 @@ Feedback `cmxsv0exn000008jvvwg8cup4`: "In mobile, seems I can move the page left
 
 The cause was not reproduced. Nothing on a Trip page clips sideways overflow, so one element past the right edge makes the whole page pannable. The likeliest element is a long unbroken file name on an attached ticket.
 
-- S1. An attached file's name, the lead card's headline and a Transport's booking reference pill wrap inside their row, however long and unbroken the text is.
+- S1. An attached file's name and the lead card's headline wrap inside their row, however long and unbroken the text is. A Transport's booking reference stays a one-line pill and is cut short with an ellipsis when it does not fit (Cam, on seeing a wrapped pill: "a bit weird").
 - S2. The Trip's content area clips sideways overflow (`overflow-x: clip`, so sticky headers keep working).
 - S3. The layout audit's Travelling fixture holds a file with a long unbroken name on today's plan, so the audit's existing sideways check covers this.
 - S4. If the page still slides after the deploy, the cause is Safari zoom and a separate piece of work.
