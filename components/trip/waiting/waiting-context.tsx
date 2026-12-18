@@ -35,17 +35,15 @@ export function WaitingProvider({ tripId, stamp, children }: { tripId: string; s
     return () => controller.abort();
   }, [tripId, stamp]);
 
-  React.useEffect(() => {
-    if (!last) return;
-    const sent = items.filter((i) => i.status === "sent");
-    const rest = stillWaiting(last.waiting, sent, userId, last.tripId);
+  if (last) {
+    const rest = stillWaiting(last.waiting, items.filter((i) => i.status === "sent"), userId, last.tripId);
     if (
       rest.snackIds.length !== last.waiting.snackIds.length ||
       rest.journalDates.length !== last.waiting.journalDates.length
     ) {
       setLast({ tripId: last.tripId, waiting: rest });
     }
-  }, [items, last, userId]);
+  }
 
   const waiting = stillWaiting(last && last.tripId === tripId ? last.waiting : EMPTY, items, userId, tripId);
   const value = React.useMemo(
