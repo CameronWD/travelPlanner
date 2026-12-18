@@ -402,7 +402,7 @@ describe("MobileTabBar says what is waiting", () => {
     waiting.value = { snacks: 2, journalDays: 0 };
     render(<MobileTabBar tripId="t1" />);
     expect(screen.getByTestId("more-waiting-dot")).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByRole("button", { name: /things waiting on you$/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "More, things waiting on you" })).toBeTruthy();
   });
 
   it("keeps the selected section in the name when a sheet route is current", () => {
@@ -416,7 +416,7 @@ describe("MobileTabBar says what is waiting", () => {
     waiting.value = { snacks: 2, journalDays: 3 };
     const user = userEvent.setup();
     render(<MobileTabBar tripId="t1" />);
-    await user.click(screen.getByRole("button", { name: /things waiting on you$/ }));
+    await user.click(screen.getByRole("button", { name: "More, things waiting on you" }));
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByRole("link", { name: /Journal/ })).toHaveTextContent("Journal3 to catch up");
     expect(dialog.getByRole("link", { name: /Snacks/ })).toHaveTextContent("Snacks2 waiting on you");

@@ -96,9 +96,11 @@ export function MobileTabBar({ tripId, phase, tomorrow }: { tripId: string; phas
           // aria-current (below). The accessible name carries the same
           // "a route behind this trigger is current" signal instead.
           aria-label={
-            [sheetActiveItem ? `More trip sections, ${sheetActiveItem.label} selected` : null, somethingWaiting ? "things waiting on you" : null]
-              .filter(Boolean)
-              .join(", ") || undefined
+            somethingWaiting
+              ? `${sheetActiveItem ? `More trip sections, ${sheetActiveItem.label} selected` : "More"}, things waiting on you`
+              : sheetActiveItem
+                ? `More trip sections, ${sheetActiveItem.label} selected`
+                : undefined
           }
           className={cn(
             "relative flex h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 truncate rounded-md text-meta transition-colors duration-fast",
