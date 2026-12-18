@@ -241,7 +241,14 @@ export async function collectDigestInput(opts: {
         })
       : Promise.resolve([]),
     waitingIsRelevant
-      ? loadWaitingOnMe(tripId, userId, { includeToday: true })
+      ? loadWaitingOnMe(tripId, userId, { includeToday: true }).catch((err) => {
+          console.error(
+            "[digest] could not read what is waiting on the recipient — sending without that line:",
+            { userId, tripId, localDate, slot },
+            err,
+          );
+          return { snackIds: [], journalDates: [] };
+        })
       : Promise.resolve({ snackIds: [], journalDates: [] }),
   ]);
 

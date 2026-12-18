@@ -1732,6 +1732,19 @@ describe("collectDigestInput — waiting on you", () => {
     expect(input.waiting).toEqual({ snacks: 2, journalDays: 3 });
   });
 
+  it("sends the rest of the input when the read of what is waiting fails", async () => {
+    seedTravellingTrip();
+    loadWaitingOnMeMock.mockRejectedValue(new Error("db down"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const input = await collect();
+
+    expect(input.waiting).toEqual({ snacks: 0, journalDays: 0 });
+    expect(input.reminders).toEqual([{ id: "rem-1", title: "Print insurance docs" }]);
+    expect(errorSpy).toHaveBeenCalledTimes(1);
+    errorSpy.mockRestore();
+  });
+
   it("reads it on the first and last day of the Trip", async () => {
     tripOn(LOCAL_DATE, "2026-12-10");
     await collect();
