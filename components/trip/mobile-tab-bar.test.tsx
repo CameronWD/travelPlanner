@@ -402,6 +402,7 @@ describe("MobileTabBar says what is waiting", () => {
     waiting.value = { snacks: 2, journalDays: 0 };
     render(<MobileTabBar tripId="t1" />);
     expect(screen.getByTestId("more-waiting-dot")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByTestId("more-waiting-dot").parentElement).toHaveClass("relative", "inline-flex");
     expect(screen.getByRole("button", { name: "More, things waiting on you" })).toBeTruthy();
   });
 
