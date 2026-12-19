@@ -27,7 +27,7 @@ export interface ReleaseNote {
 /** Newest first. Add new notes at the top. */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
-    publishedAt: "2026-12-19T12:00:00Z",
+    publishedAt: "2026-12-19T17:14:00Z",
     text: "Search, Print and What's around are gone, and the weather card is now one size on every screen.",
   },
   {
