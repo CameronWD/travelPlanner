@@ -178,7 +178,6 @@ exports[`the travelling Home loader > loadTravellingHome keeps its whole model 1
   "dayWeatherInput": {
     "lat": 48.57,
     "lng": 7.75,
-    "placeName": "Strasbourg",
     "timezone": "Europe/Paris",
   },
   "editor": {

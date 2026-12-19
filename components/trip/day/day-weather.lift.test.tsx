@@ -12,8 +12,8 @@ const day = { source: "forecast", highC: 9, lowC: 5, code: 61, label: "Rain", pr
 
 async function renderCard() {
   const theme = getWeatherTheme({ daysOut: 3, isToday: false, monthShort: "Dec", now: () => 2 * 3600 * 1000, day });
-  viewMock.mockResolvedValue({ theme, day, daylight: { sunrise: "08:12", sunset: "16:33", dayLengthMin: 501, polarDay: false, polarNight: false }, nowLocal: null, forecastOpensOn: null, dateLabel: "Sat 12 Dec", placeName: "Strasbourg" });
-  render(await DayWeather({ input, dateISO: "2026-12-12", today: "2026-12-01", placeName: "Strasbourg" }));
+  viewMock.mockResolvedValue({ theme, day, daylight: { sunrise: "08:12", sunset: "16:33", dayLengthMin: 501, polarDay: false, polarNight: false }, nowLocal: null, forecastOpensOn: null });
+  render(await DayWeather({ input, dateISO: "2026-12-12", today: "2026-12-01" }));
   return screen.getByRole("region", { name: "Weather" });
 }
 

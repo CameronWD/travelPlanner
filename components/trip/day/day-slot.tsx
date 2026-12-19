@@ -58,7 +58,7 @@ export function dayAdd(day: DayViewData, s: DaySlotShared) {
 function weather(day: DayViewData) {
   return day.weatherInput && day.stop ? (
     <Suspense fallback={<WeatherCardSkeleton />}>
-      <DayWeather input={day.weatherInput} dateISO={day.date} today={day.today} placeName={day.stop.name} />
+      <DayWeather input={day.weatherInput} dateISO={day.date} today={day.today} />
     </Suspense>
   ) : null;
 }

@@ -97,8 +97,8 @@ describe("buildTonightCard", () => {
 
 describe("buildDayWeatherInput", () => {
   it("needs coordinates", () => {
-    expect(buildDayWeatherInput({ name: "Rome", lat: 41.9, lng: 12.5, timezone: "Europe/Rome" })).toEqual({ lat: 41.9, lng: 12.5, timezone: "Europe/Rome", placeName: "Rome" });
-    expect(buildDayWeatherInput({ name: "Rome", lat: null, lng: null, timezone: "Europe/Rome" })).toBeNull();
+    expect(buildDayWeatherInput({ lat: 41.9, lng: 12.5, timezone: "Europe/Rome" })).toEqual({ lat: 41.9, lng: 12.5, timezone: "Europe/Rome" });
+    expect(buildDayWeatherInput({ lat: null, lng: null, timezone: "Europe/Rome" })).toBeNull();
     expect(buildDayWeatherInput(null)).toBeNull();
   });
 });

@@ -301,7 +301,7 @@ describe("Day page", () => {
     expect(screen.queryByText("Weather by Open-Meteo")).toBeNull();
     // Weather: the one card, on phone (above the plan) and in the right column.
     expect(screen.getAllByRole("region", { name: "Weather" })).toHaveLength(2);
-    expect(dayWeatherMock).toHaveBeenCalledWith(expect.objectContaining({ dateISO: "2026-12-12", today: "2026-11-01", placeName: "Strasbourg" }));
+    expect(dayWeatherMock).toHaveBeenCalledWith(expect.objectContaining({ dateISO: "2026-12-12", today: "2026-11-01" }));
     // Arrows link to the neighbouring days.
     expect(screen.getByRole("link", { name: "Previous day: Fri 11 Dec" })).toHaveAttribute("href", "/trips/t1/day/2026-12-11");
     expect(screen.getByRole("link", { name: "Next day: Sun 13 Dec" })).toHaveAttribute("href", "/trips/t1/day/2026-12-13");

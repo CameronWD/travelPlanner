@@ -11,7 +11,6 @@ export interface ShareWeatherInput {
   timezone: string;
   dateISO: string;
   today: string;
-  placeName: string;
 }
 
 export async function ShareWeather({ input }: { input: ShareWeatherInput }) {

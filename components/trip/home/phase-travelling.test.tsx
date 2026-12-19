@@ -1460,7 +1460,7 @@ describe("PhaseTravelling phone Today view (spec C)", () => {
     const dom = await phone();
     expect(dom.textContent).not.toContain("Weather by Open-Meteo");
     expect(dayWeatherMock).toHaveBeenCalled();
-    expect(dayWeatherMock.mock.calls[0][0]).toMatchObject({ input: { lat: 48.1, lng: 11.6 }, placeName: "Munich" });
+    expect(dayWeatherMock.mock.calls[0][0]).toMatchObject({ input: { lat: 48.1, lng: 11.6 } });
     expect(dayWeatherMock.mock.calls[0][0]).not.toHaveProperty("mini");
   });
 

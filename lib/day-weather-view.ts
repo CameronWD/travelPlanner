@@ -12,8 +12,6 @@ export interface DayWeatherView {
   daylight: DaylightView;
   nowLocal: string | null;
   forecastOpensOn: string | null;
-  dateLabel: string;
-  placeName: string;
 }
 
 export async function getDayWeatherView(i: {
@@ -22,9 +20,8 @@ export async function getDayWeatherView(i: {
   timezone: string;
   dateISO: string;
   today: string;
-  placeName: string;
 }): Promise<DayWeatherView> {
-  const { lat, lng, timezone, dateISO, today, placeName } = i;
+  const { lat, lng, timezone, dateISO, today } = i;
   const dateLabel = formatDayLabel(dateISO);
   const daysOut = daysBetween(today, dateISO);
   const isToday = daysOut === 0;
@@ -49,7 +46,5 @@ export async function getDayWeatherView(i: {
     daylight: daylightView,
     nowLocal: isToday ? instantToZonedTime(new Date(), timezone) : null,
     forecastOpensOn: theme.key === "too-far" ? forecastOpensOnFor(dateISO) : null,
-    dateLabel,
-    placeName,
   };
 }

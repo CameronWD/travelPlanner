@@ -2318,7 +2318,7 @@ describe("SharePage — travel legs", () => {
       edgeAt("2026-12-06T12:00:00Z", [OUT_TO_SINGAPORE, ON_TO_MUNICH]);
       const { container } = await renderPage();
       expect(rightNowSpy.mock.calls.at(-1)![0].weather).toBeTruthy();
-      expect(weatherSpy.mock.calls.at(-1)![0]).toEqual({ lat: 48.1, lng: 11.6, timezone: "Europe/Berlin", dateISO: "2026-12-06", today: "2026-12-06", placeName: "Munich" });
+      expect(weatherSpy.mock.calls.at(-1)![0]).toEqual({ lat: 48.1, lng: 11.6, timezone: "Europe/Berlin", dateISO: "2026-12-06", today: "2026-12-06" });
       expect(card(container).querySelectorAll("[data-testid='share-weather']")).toHaveLength(1);
       expect(container.querySelector("[data-slot='right-now-panel'] [data-testid='share-weather']")).not.toBeNull();
       expect(weatherSpy.mock.calls.every(([input]) => input === weatherSpy.mock.calls[0][0])).toBe(true);

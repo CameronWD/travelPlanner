@@ -3,7 +3,7 @@ import { skyBands, type SceneKey } from "@/lib/weather/theme";
 import { CREDIT_LIFT, rainAngleDeg, sceneClip, sceneFade, SCATTER_W, SCENE_H as H, STRIP_TOP } from "@/lib/weather/scene-math";
 
 // Every scene is drawn on a 236-unit-tall canvas and scales with the card, so
-// the compact card shows the same picture. Two canvases: the subject, anchored
+// every card width shows the same picture. Two canvases: the subject, anchored
 // to the card's right edge, and a wide world strip anchored left, for the
 // layers that cross the whole card.
 //
@@ -12,7 +12,7 @@ import { CREDIT_LIFT, rainAngleDeg, sceneClip, sceneFade, SCATTER_W, SCENE_H as 
 // and the daylight strip. Pieces that stay put, bobbing clouds included, are
 // placed clear of both and say where with `data-box` (x y w h, in their own
 // canvas's units, motion included), which the tests check at the narrowest
-// card of each height.
+// card.
 const MOTIF_W = 240;
 const WORLD_W = 2400;
 

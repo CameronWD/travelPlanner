@@ -77,7 +77,7 @@ function fixture(over: Partial<TomorrowViewData> = {}): TomorrowViewData {
     stopName: "Strasbourg",
     dayTitle: null,
     holidays: [],
-    dayWeatherInput: { lat: 48.5, lng: 7.7, timezone: "Europe/Paris", placeName: "Strasbourg" },
+    dayWeatherInput: { lat: 48.5, lng: 7.7, timezone: "Europe/Paris" },
     firstUp: { kind: "departure", transportId: "tr1", time: "06:51", label: "Munich → Strasbourg" },
     transportCard: { id: "tr1", mode: "TRAIN", serviceNumber: null, fromLabel: "Munich", toLabel: "Strasbourg", depTimeLabel: "06:51", depZone: null, isTomorrow: true },
     stayCard: { id: "acc1", name: "Hotel", night: 1, of: 2, isCheckInDay: true, address: "1 Rue", checkInTime: "15:00", confirmation: null, directionsHref: null },

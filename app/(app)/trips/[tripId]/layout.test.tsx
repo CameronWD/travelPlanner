@@ -232,7 +232,7 @@ describe("TripLayout", () => {
     expect(content.filter((c) => /^(sm|md|lg|xl):pt-/.test(c))).toEqual([]);
   });
 
-  it("marks the trip header block with data-trip-header (hook for the print route's hide list)", async () => {
+  it("marks the trip header block with data-trip-header (hook for the max-sm:has-[[data-trip-header]…] padding rule)", async () => {
     await renderLayout();
     const header = document.querySelector("[data-trip-header]");
     expect(header).toBeInTheDocument();

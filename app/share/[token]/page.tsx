@@ -582,7 +582,6 @@ export default async function SharePage({
           timezone: currentStop.timezone,
           dateISO: clock.localDateISO,
           today: clock.localDateISO,
-          placeName: currentStop.name,
         }
       : null;
 

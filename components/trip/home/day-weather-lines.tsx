@@ -9,7 +9,7 @@ export function DayWeatherLines({
   today,
   holidays,
 }: {
-  input: (ComponentProps<typeof DayWeather>["input"] & { placeName: string }) | null;
+  input: ComponentProps<typeof DayWeather>["input"] | null;
   date: string;
   today: string;
   holidays: string[];
@@ -18,7 +18,7 @@ export function DayWeatherLines({
     <>
       {input && (
         <Suspense fallback={<WeatherCardSkeleton />}>
-          <DayWeather input={input} dateISO={date} today={today} placeName={input.placeName} />
+          <DayWeather input={input} dateISO={date} today={today} />
         </Suspense>
       )}
       {holidays.map((line) => (

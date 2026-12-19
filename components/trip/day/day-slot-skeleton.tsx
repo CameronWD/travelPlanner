@@ -8,7 +8,7 @@ export function DaySlotSkeleton() {
       className="grid grid-cols-1 gap-3.5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-gutter"
     >
       <div className="tp-pulse h-72 rounded-lg border-2 border-border bg-card shadow-hard-2 md:rounded-xl md:shadow-hard-3" />
-      <div className="tp-pulse order-first h-[140px] rounded-lg border-2 border-border bg-card shadow-hard-2 md:order-none md:rounded-xl" />
+      <div className="tp-pulse order-first h-[140px] rounded-lg border-2 border-border bg-card shadow-hard-2 md:order-none" />
     </div>
   );
 }

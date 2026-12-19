@@ -12,14 +12,12 @@ export async function DayWeather({
   input,
   dateISO,
   today,
-  placeName,
 }: {
   input: { lat: number; lng: number; timezone: string };
   dateISO: string;
   today: string;
-  placeName: string;
 }) {
-  const v = await getDayWeatherView({ ...input, dateISO, today, placeName });
+  const v = await getDayWeatherView({ ...input, dateISO, today });
   return (
     <WeatherCard
       theme={v.theme}

@@ -34,7 +34,7 @@ export const canvasUnits = (cardPx: number) => ((cardPx - 4) * SCENE_H) / CANVAS
 export const SCATTER_W = Math.ceil(canvasUnits(CARD_WIDTHS.widest) / 20) * 20 + 40;
 
 // The daylight row sits on a plain strip from here down: nothing is drawn in
-// it. Today's sun marker rides above the compact arc to about 168.
+// it. Today's sun marker rides above the arc to about 168.
 export const STRIP_TOP = 166;
 
 // The Share page's compact card also shows the Open-Meteo credit, a 14px row

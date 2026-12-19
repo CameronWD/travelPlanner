@@ -139,7 +139,7 @@ describe("loadTomorrowView", () => {
     expect(view.hasEntries).toBe(true);
     expect(Object.keys(view.editor.items)).toEqual(["i-museum"]);
     expect(view.editor.readFirst).toBe(true);
-    expect(view.dayWeatherInput).toMatchObject({ placeName: "Munich", timezone: "Europe/Berlin" });
+    expect(view.dayWeatherInput).toMatchObject({ timezone: "Europe/Berlin" });
     expect(view.hopsView).toMatchObject({ hops: expect.any(Array) });
   });
 

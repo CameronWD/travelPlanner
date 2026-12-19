@@ -256,7 +256,7 @@ export interface CaptureSpec {
   /** The profile's viewport width, kept on the spec for readers of the manifest. */
   width: number;
   theme: Theme;
-  media: "screen" | "print";
+  media: "screen";
   overlay?: string; // OverlayRecipe.id
   keyboard?: boolean; // simulated on-screen keyboard (viewport height − 300, focused input)
 }
@@ -310,14 +310,13 @@ function makeCapture(params: {
   trip: TripKey;
   profile: string;
   theme: Theme;
-  media?: "screen" | "print";
   overlay?: string;
   keyboard?: boolean;
 }): CaptureSpec {
-  const { set, route, trip, profile, theme, media = "screen", overlay, keyboard } = params;
+  const { set, route, trip, profile, theme, overlay, keyboard } = params;
   const where = overlay !== undefined ? `overlay/${overlay}` : `${set}/${route.label}/${trip}`;
   const id = `${where}/${profile}-${theme}${keyboard ? "-kbd" : ""}`;
-  const spec: CaptureSpec = { id, set, route, trip, profile, width: profileFor(profile).width, theme, media };
+  const spec: CaptureSpec = { id, set, route, trip, profile, width: profileFor(profile).width, theme, media: "screen" };
   if (overlay !== undefined) spec.overlay = overlay;
   if (keyboard !== undefined) spec.keyboard = keyboard;
   return spec;
