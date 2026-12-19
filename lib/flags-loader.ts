@@ -312,9 +312,7 @@ export type FlagRows = {
  *
  * Does NOT call `requireTripAccess` — every caller already has (or is) the
  * access check for its own page/action.
- * `viewerId` null reads as a Share link does (every live Surprise hidden):
- * the Review's restated Flags, as everyone on the Trip sees them (spec
- * 2026-10-17 R8/R9, lib/review/input.ts).
+ * `viewerId` null reads as a Share link does (every live Surprise hidden).
  */
 export function loadFlagRows(tripId: string, viewerId: string | null): Promise<FlagRows | null> {
   return readFlagRows(tripId, viewerId);

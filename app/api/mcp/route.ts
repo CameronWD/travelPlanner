@@ -20,7 +20,7 @@ import { createRateLimiter } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
-/** Segment config is read statically, so this must stay a literal. It was raised for Review runs and is left as it was, which also gives slow tool calls (a long PDF read) the room. */
+/** Segment config is read statically, so this must stay a literal. */
 export const maxDuration = 300;
 
 /** Per Traveller, across all their tokens. */

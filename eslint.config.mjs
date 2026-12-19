@@ -30,9 +30,6 @@ const I = {
   acting: { regex: ACTING, message: "Only lib/guards.ts, lib/activity-record.ts, lib/mcp/run-tool.ts and app/api/mcp/route.ts may import lib/mcp/acting-traveller." },
   runAs: { regex: ACTING, importNames: ["runAsTraveller"], message: "runAsTraveller is reachable only from app/api/mcp/route.ts." },
   zod: { group: ["zod", "zod/*"], message: "lib/enum-values.ts stays zod-free (spec 2026-10-06 §R)." },
-  // The unguarded reads behind loadTripPlanForMcp and getTripProjection: no access check, so nothing outside tests may call them.
-  planView: { regex: "(?:^|/)trip-plan$", importNames: ["loadTripPlanView"], message: "loadTripPlanView makes no access check: call loadTripPlanForMcp." },
-  projection: { regex: "(?:^|/)trip-projection-reads$", importNames: ["loadTripProjection"], message: "loadTripProjection makes no access check: call getTripProjection." },
 };
 
 const TRIP_LINK = "Build internal Trip links with tripPath() from lib/trip-path.ts (ADR 0064).";
@@ -188,12 +185,10 @@ const ZONE_DEFS = [
 
 /**
  * Every zone also bans `export * from` the module, and every zone but the module and the route bans the name runAsTraveller.
- * Every zone bans the unguarded plan and projection reads.
  */
 const RUN_AS_OWNERS = new Set(["acting-module", "mcp-route"]);
 const ZONES = ZONE_DEFS.map((z) => ({
   ...z,
-  imports: [...z.imports, I.planView, I.projection],
   syntax: [...z.syntax, ...S.exportAllActing, ...(RUN_AS_OWNERS.has(z.name) ? [] : S.runAsName)],
 }));
 

@@ -68,17 +68,7 @@ export interface McpTripPlan {
 
 export async function loadTripPlanForMcp(tripId: string): Promise<McpTripPlan> {
   const { user } = await requireTripAccess(tripId);
-  return loadTripPlanView(tripId, user.id);
-}
-
-/**
- * The plan as `viewerId` sees it: the loader behind `get_trip_plan`, with
- * no access check of its own (the caller has made one). `null` reads it as
- * a Share link does (ADR 0051/0072; lib/surprise.ts isSurprisedBy): every
- * live Surprise hidden, a hidden Stop keeping only its shell, a hidden
- * Item showing as its "Surprise" placeholder.
- */
-export async function loadTripPlanView(tripId: string, viewerId: string | null): Promise<McpTripPlan> {
+  const viewerId = user.id;
   const v = await loadSurpriseVisibility(tripId, viewerId);
 
   const [trip, stopsRaw, transportsRaw, thingsToDoItems, scheduledItems, members, { byOwner }, needsConfirmation, driveTimes] = await Promise.all([

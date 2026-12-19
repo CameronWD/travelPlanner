@@ -21,14 +21,6 @@ export async function getTripProjection(
 
 const readProjection = cache(async (tripId: string): Promise<TripProjectionRead> => {
   await requireTripAccess(tripId);
-  return loadTripProjection(tripId);
-});
-
-/**
- * getTripProjection's read with no access check of its own: the caller has
- * made one.
- */
-export async function loadTripProjection(tripId: string): Promise<TripProjectionRead> {
   const [trip, stops, transports] = await Promise.all([
     db.trip.findUnique({ where: { id: tripId }, select: { startDate: true, hardEndDate: true, roundTrip: true } }),
     db.stop.findMany({
@@ -42,4 +34,4 @@ export async function loadTripProjection(tripId: string): Promise<TripProjection
     }),
   ]);
   return computeProjection({ trip, stops, transports });
-}
+});
