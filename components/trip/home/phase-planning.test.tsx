@@ -545,7 +545,6 @@ describe("PhasePlanning Playground kit restyle (Task 10b)", () => {
     expect(order[order.length - 1]).toBe(QuickActions);
     const div = document.createElement("div");
     div.innerHTML = renderToStaticMarkup(tree as Parameters<typeof renderToStaticMarkup>[0]);
-    expect(div.querySelector("[data-stat-tile]")).toBeNull();
     expect(div.querySelector("[data-home-money]")!.className).toContain("lg:hidden");
   });
 

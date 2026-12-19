@@ -22,6 +22,7 @@ vi.mock("@/server/actions/items", () => ({
   tickTryEntry: vi.fn(),
 }));
 vi.mock("@/server/actions/flag-dismissals", () => ({ markFlagFine: vi.fn(), unmarkFlagFine: vi.fn() }));
+vi.mock("@/server/actions/transport", () => ({ setTransportArrival: vi.fn() }));
 vi.mock("@/server/actions/hop-modes", () => ({ setHopMode: vi.fn() }));
 vi.mock("@/server/actions/booking-confirmation", () => ({ setNothingToAttach: vi.fn() }));
 // The day page's click-to-open island — stubbed so these tests see only

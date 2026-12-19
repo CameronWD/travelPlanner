@@ -176,7 +176,7 @@ describe("TripNav", () => {
     expect(screen.getByRole("link", { name: "More" })).toHaveAttribute("href", "/trips/t1/more");
   });
 
-  it.each(["/trips/t1/more", "/trips/t1/journal", "/trips/t1/reviews", "/trips/t1/help"])(
+  it.each(["/trips/t1/more", "/trips/t1/journal", "/trips/t1/help"])(
     "lights More on %s",
     (path) => {
       mockUsePathname.mockReturnValue(path);

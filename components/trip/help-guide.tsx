@@ -1198,8 +1198,8 @@ export function HelpGuide({
               <strong className="font-semibold">flag</strong> when something
               looks wrong or missing. You&rsquo;ll find them in{" "}
               <strong className="font-semibold">Next steps</strong> on the
-              trip&rsquo;s Home, and on the day each one touches. &ldquo;See
-              all&rdquo; lists every one.
+              trip&rsquo;s Home. Amber flags and tight connections also show on
+              the day they touch. &ldquo;See all&rdquo; lists every one.
             </p>
             <p>
               Nothing that has already happened is warned about, and a finished
@@ -1225,8 +1225,8 @@ export function HelpGuide({
               A flag is always something you can do something about, and they come
               in two strengths. Amber is the loud one: the app thinks this wants
               fixing. Blue is just for information, worth knowing but not a
-              problem. Flags themselves are only ever amber or blue. A flag is never red, a nudge rather
-              than a failure. But the app does turn red when the plan runs past
+              problem. Flags themselves are only ever amber or
+              blue. A flag is never red, a nudge rather than a failure. But the app does turn red when the plan runs past
               the day you have to be home: that shows on the Plan, again in the
               Make it fit dialog. (Red shows up elsewhere too, wherever
               something&rsquo;s about to be deleted or a form has a problem.
@@ -1239,8 +1239,10 @@ export function HelpGuide({
               things still to book, payments due soon, Reminders due today or
               tomorrow and gentler nudges like places that still have no dates
               or a packing list you haven&rsquo;t started. Each line takes you to
-              the screen where you fix it. When the list is empty, it leaves
-              Home: you really are done.
+              the screen where you fix it. While you&rsquo;re planning, an empty
+              list leaves Home: you really are done. On the road the card can
+              stay with &ldquo;Nothing to sort out right now&rdquo;, and &ldquo;See
+              all&rdquo; still lists anything flagged.
             </p>
           </Section>
 

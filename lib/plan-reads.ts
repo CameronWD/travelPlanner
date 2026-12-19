@@ -27,7 +27,7 @@ import type { TryList } from "@/lib/try-list";
  * the viewer's Surprises applied (ADR 0072). The viewer is a required
  * argument, so a Plan reader cannot forget it.
  *
- * Each select is the union of what the Plan, Summary, Calendar,
+ * Each select is the union of what the Plan, Calendar,
  * Budget and Compare pages select today, so a page migrating onto
  * `readPlan` never needs a second read of these tables.
  */

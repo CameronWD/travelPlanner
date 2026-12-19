@@ -10,7 +10,7 @@ const TOMORROW = "2026-12-13";
 const day = (date: string) => `${HOME}/day/${date}`;
 const SECTIONS = ["plan", "budget", "calendar", "checklists", "files", "journal", "help"].map((s) => `${HOME}/${s}`).concat(["/whats-new", "/trips"]);
 const PLAN = `${HOME}/plan`;
-const SUMMARY = `${HOME}/budget`;
+const BUDGET = `${HOME}/budget`;
 const OTHER_DAYS = Array.from({ length: 13 }, (_, i) => day(`2026-12-${String(14 + i).padStart(2, "0")}`));
 const PAGES = [HOME, day(TODAY), day(TOMORROW), ...SECTIONS, ...OTHER_DAYS];
 const NOW_SET = [HOME, day(TODAY), day(TOMORROW), PLAN];
@@ -117,13 +117,13 @@ describe("planWarm", () => {
   });
 
   it("one section page missing from the cache, nothing changed: that page, partial", () => {
-    const cached = new Set(PAGES.filter((p) => p !== SUMMARY));
-    expect(planWarm(input({ cached }))).toEqual({ fetch: [SUMMARY], full: false });
+    const cached = new Set(PAGES.filter((p) => p !== BUDGET));
+    expect(planWarm(input({ cached }))).toEqual({ fetch: [BUDGET], full: false });
   });
 
   it("changed and a section page missing, saved 1 hour ago: five pages in page order, partial", () => {
-    const cached = new Set(PAGES.filter((p) => p !== SUMMARY));
-    expect(planWarm(input({ cached, changeStamp: "b2" }))).toEqual({ fetch: [HOME, day(TODAY), day(TOMORROW), PLAN, SUMMARY], full: false });
+    const cached = new Set(PAGES.filter((p) => p !== BUDGET));
+    expect(planWarm(input({ cached, changeStamp: "b2" }))).toEqual({ fetch: [HOME, day(TODAY), day(TOMORROW), PLAN, BUDGET], full: false });
   });
 
   it("a Trip with no Activity, saved 7 hours ago: nothing", () => {

@@ -1,7 +1,7 @@
 /**
  * The Trip's deadline (ADR 0068, amending ADR 0013): the departure of a dated
  * return leg, else the Hard end date, else none. Every "when am I home"
- * reader goes through this — the Fit tile, Summary, Plan overview, Flags,
+ * reader goes through this — the Fit tile, Plan overview, Flags,
  * Make it fit and Compare — so only one deadline is ever shown. Pure.
  *
  * R2 (controller ruling, 2026-10-05): `findReturnLeg` (lib/home-base.ts)

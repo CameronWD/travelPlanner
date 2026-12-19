@@ -348,7 +348,7 @@ describe("loadFlagRows — Surprise placeholders (TB-01 follow-up)", () => {
     ]);
   });
 
-  it("the badge (flagsForRows) counts exactly what the Summary assembly counts", async () => {
+  it("the badge (flagsForRows) counts exactly what flagsFromRows counts", async () => {
     const actual = await vi.importActual<typeof import("./flags")>("./flags");
     detectFlags.mockImplementation(actual.detectFlags);
     const projection = { projectedEnd: null, hardEndDate: null, deadline: null };
@@ -363,13 +363,13 @@ describe("loadFlagRows — Surprise placeholders (TB-01 follow-up)", () => {
 
     const rows = await loadFlagRows(TRIP_ID, "u-viewer");
     const badge = flagsForRows(rows!, projection);
-    // The Summary page: readPlan's items (visible rows + mergePlanItems' placeholders).
-    const summary = flagsFromRows({ travel: new Map(), markedFine: [],
+    // flagsFromRows with readPlan's items (visible rows + mergePlanItems' placeholders).
+    const assembled = flagsFromRows({ travel: new Map(), markedFine: [],
       trip: BASE_TRIP,
       allStops: [STOP],
       transports: [],
       accommodations: [STAY],
-      // readPlan hands Summary its Items with the hours already parsed.
+      // readPlan hands its Items with the hours already parsed.
       items: mergePlanItems([VISIBLE, { ...CLOSED, openingHours: closedHours }] as never, v) as never,
       tripStart: BASE_TRIP.startDate,
       tripEnd: BASE_TRIP.endDate,
@@ -379,8 +379,8 @@ describe("loadFlagRows — Surprise placeholders (TB-01 follow-up)", () => {
       hiddenItemIds: v.hiddenItemIds,
     });
 
-    expect(badge.map((f) => f.id).sort()).toEqual(summary.map((f) => f.id).sort());
-    expect(badge.length).toBe(summary.length);
+    expect(badge.map((f) => f.id).sort()).toEqual(assembled.map((f) => f.id).sort());
+    expect(badge.length).toBe(assembled.length);
     // The placeholder's slot is counted: its overlap with the visible Item is raised.
     expect(badge.some((f) => f.id.includes("2026-01-03") && /overlap/i.test(f.id))).toBe(true);
     // The equality covers the planning kinds as well.
@@ -478,7 +478,7 @@ describe("Marked fine (spec 2026-11-18 T5)", () => {
     expect((await loadFlagRows(TRIP_ID, "u1"))?.markedFine).toEqual([ROW]);
   });
 
-  it("Summary count drops by one when a tight Flag is Marked fine", () => {
+  it("the Flag count drops by one when a tight Flag is Marked fine", () => {
     detectFlags.mockReturnValue([TIGHT, PACKED]);
     const input: FlagsAssemblyInput = {
       trip: BASE_TRIP, allStops: [], transports: [], accommodations: [], items: [], tripStart: "2026-01-01", tripEnd: "2026-01-10",

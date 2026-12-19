@@ -25,7 +25,7 @@ import { loadHopModes } from "@/lib/hop-modes";
 import { loadMarkedFineRows } from "@/lib/flag-dismissals-read";
 import { flagsForRows, loadFlagRows } from "@/lib/flags-loader";
 import { getTripProjection } from "@/lib/trip-projection-reads";
-import { flagDisplayMessage, isTightFlag, type Flag } from "@/lib/flags";
+import { canMarkFine, flagDisplayMessage, isTightFlag, type Flag } from "@/lib/flags";
 import { isWarningToCheck } from "@/lib/home-next-steps";
 import type { MarkedFineRow } from "@/lib/flag-dismissals";
 import { homePointOf, type HopModeChoice, type TravelLookup } from "@/lib/travel-times/hops";
@@ -70,6 +70,8 @@ export type { DayHopEntry };
 export interface DayFlag {
   id: string;
   message: string;
+  fine?: { flagId: string; fingerprint: string } & ({ between: { from: string; to: string } } | { message: string });
+  rearrive?: NonNullable<Flag["rearrive"]>;
 }
 
 export interface DayViewData {
@@ -567,7 +569,10 @@ function dayFlagLines(flags: Flag[], date: string, dayPlan: DayPlan): { itemFlag
   const dayFlags: DayFlag[] = [];
   for (const f of flags) {
     if (f.date !== date) continue;
-    const line = { id: f.id, message: flagDisplayMessage(f) };
+    const message = flagDisplayMessage(f);
+    const line: DayFlag = { id: f.id, message };
+    if (canMarkFine(f)) line.fine = f.between ? { flagId: f.id, fingerprint: f.fingerprint, between: f.between } : { flagId: f.id, fingerprint: f.fingerprint, message };
+    if (f.rearrive) line.rearrive = f.rearrive;
     if (f.targetType === "ITEM" && f.targetId && planItemIds.has(f.targetId)) (itemFlags[f.targetId] ??= []).push(line);
     else dayFlags.push(line);
   }

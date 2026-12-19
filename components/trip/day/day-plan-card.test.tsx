@@ -16,6 +16,9 @@ vi.mock("@/components/trip/day/day-map-dialog", () => ({
     model.points.length > 0 ? <button data-size={size}>Day map</button> : null,
 }));
 
+vi.mock("@/server/actions/flag-dismissals", () => ({ markFlagFine: vi.fn(), unmarkFlagFine: vi.fn() }));
+vi.mock("@/server/actions/transport", () => ({ setTransportArrival: vi.fn() }));
+
 const { waitingMock } = vi.hoisted(() => ({ waitingMock: vi.fn() }));
 vi.mock("@/components/unplanned/waiting-unplanned", () => ({
   WaitingUnplanned: (p: { date: string; serverItemIds: string[] }) => {
