@@ -27,7 +27,7 @@ export interface ReleaseNote {
 /** Newest first. Add new notes at the top. */
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
-    publishedAt: "2026-12-19T18:42:00Z",
+    publishedAt: "2026-12-19T19:14:00Z",
     text: "Reviews, Booking import and suggested activities are gone. To have Claude check a plan or read a booking, use the Claude connection.",
   },
   {
