@@ -32,7 +32,7 @@ describe("OVERLAYS", () => {
 
   it("has unique ids", () => expect(new Set(OVERLAYS.map((o) => o.id)).size).toBe(OVERLAYS.length));
   // A changed count is a prompt to re-read the list, not a contract.
-  it("covers the 57 recipes last walked against the app", () => expect(OVERLAYS).toHaveLength(57));
+  it("covers the 55 recipes last walked against the app", () => expect(OVERLAYS).toHaveLength(55));
   it("drops the recipes whose surface is gone: What-if plans (hidden), Chapters and the trips list's Trip actions", () => {
     const ids = OVERLAYS.map((o) => o.id);
     for (const gone of ["fork-switcher", "new-variant", "promote-fork", "trip-actions", "chapters-menu", "chapter-add", "chapter-add-phone"]) expect(ids).not.toContain(gone);
@@ -42,7 +42,6 @@ describe("OVERLAYS", () => {
     expect(within.map((o) => o.id).sort()).toEqual(
       [
         "feedback-phone",
-        "feedback-reviews-phone",
         "stop-add-phone",
         "import-booking-phone",
         "stop-menu-phone",
@@ -125,7 +124,6 @@ describe("recipes that differ by form", () => {
     ["add-from-globe", "add-from-globe-phone"],
     ["checklist-edit", "checklist-edit-phone"],
     ["feedback", "feedback-phone"],
-    ["feedback-reviews", "feedback-reviews-phone"],
     ["schedule-item", "schedule-item-phone"],
   ])("%s is desktop-only and %s is its phone pair", (desktop, phone) => {
     expect(byId(desktop).only).toBe("desktop");

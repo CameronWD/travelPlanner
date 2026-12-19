@@ -2,18 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({ db: { $extends: () => ({}) } }));
 vi.mock("@/lib/home-next-steps-loader", () => ({ loadHomeNextSteps: vi.fn(async () => { throw new Error("boom"); }) }));
-vi.mock("@/lib/trip-slug-read", () => ({ tripSlugFor: vi.fn() }));
 vi.mock("@/lib/trip-shell-reads", () => ({ readTripShell: vi.fn() }));
 vi.mock("@/lib/reminder-reads", () => ({ listRemindersForTrip: vi.fn() }));
-vi.mock("@/lib/review-reads", () => ({ latestReviewOpenCount: vi.fn(), runningReview: vi.fn() }));
 vi.mock("@/lib/desktop-home-loader", () => ({ loadHomePlanningData: vi.fn() }));
 
 import { homeNextSteps, loadTripNextSteps } from "./home-next-steps";
 import { loadHomeNextSteps } from "@/lib/home-next-steps-loader";
 import { readTripShell } from "@/lib/trip-shell-reads";
-import { tripSlugFor } from "@/lib/trip-slug-read";
 import { listRemindersForTrip } from "@/lib/reminder-reads";
-import { latestReviewOpenCount, runningReview } from "@/lib/review-reads";
 import { loadHomePlanningData } from "@/lib/desktop-home-loader";
 
 afterEach(() => vi.restoreAllMocks());
@@ -27,10 +23,6 @@ describe("homeNextSteps", () => {
       userId: "u1",
       today: "2026-12-17",
       phase: "travelling",
-      slug: "europe",
-      timeZone: "Europe/Paris",
-      latest: null,
-      running: null,
       planning: null,
       reminders: [],
     });
@@ -48,9 +40,6 @@ describe("loadTripNextSteps", () => {
 
   function readsAnswer() {
     vi.mocked(readTripShell).mockResolvedValue(trip as never);
-    vi.mocked(tripSlugFor).mockResolvedValue("europe");
-    vi.mocked(latestReviewOpenCount).mockResolvedValue(null as never);
-    vi.mocked(runningReview).mockResolvedValue(null as never);
   }
 
   it("degrades to no Next steps, not the page's error boundary, when the Trip's own reads fail", async () => {

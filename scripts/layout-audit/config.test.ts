@@ -82,10 +82,10 @@ describe("buildCaptureMatrix", () => {
     expect(m.filter((c) => c.set === "deep").every((c) => c.theme === "light" && c.media === "screen")).toBe(true);
     expect(profilesOf("deep", "plan")).toEqual(["iphone12-pwa", "iphone17-pwa", "iphone17-browser", "768", "1024", "1280", "1440", "1920", "mbp14"]);
   });
-  it("the hidden What-if compare page is gone; Reviews, More and the check-in day are in", () => {
+  it("the hidden What-if compare page is gone; More and the check-in day are in", () => {
     const labels = ROUTES.map((r) => r.label);
     expect(labels).not.toContain("compare");
-    expect(labels).toEqual(expect.arrayContaining(["reviews", "more", "day-checkin"]));
+    expect(labels).toEqual(expect.arrayContaining(["more", "day-checkin"]));
   });
   it("phase: phase-sensitive routes × 4 trips × iphone17-pwa and mbp14", () =>
     expect(count("phase")).toBe(ROUTES.filter((r) => r.phaseSensitive).length * 4 * 2));

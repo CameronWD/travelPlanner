@@ -80,7 +80,7 @@ describe("HelpLegend", () => {
     expect(screen.getByText("Across trips", { exact: false })).toBeInTheDocument();
     for (const label of [
       "Home", "Plan", "Days", "Calendar", "Money", "Wishlist",
-      "Journal", "Snacks", "Checklists", "Files", "Reviews", "Activity",
+      "Journal", "Snacks", "Checklists", "Files", "Activity",
       "Settings", "Help",
     ]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);

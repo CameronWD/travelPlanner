@@ -5,7 +5,6 @@ import { listAccessRequests } from "@/server/actions/access-requests";
 import { listPeople } from "@/server/actions/people";
 import { listErrorReports } from "@/server/actions/error-reports";
 import { listFeedbackNeedingReview } from "@/server/actions/feedback";
-import { listReviewPermissions } from "@/server/actions/review-permission";
 import { readUsageRecording } from "@/lib/usage/switch";
 import { listUsageOverview } from "@/server/actions/usage";
 import { CountBadge } from "@/components/ui/count-badge";
@@ -13,7 +12,6 @@ import { AccessRequestsPanel } from "./access-requests";
 import { ErrorReportsPanel } from "./error-reports";
 import { FeedbackReviewPanel } from "./feedback-review";
 import { PeoplePanel } from "./people";
-import { ReviewPermissionsPanel } from "./review-permissions";
 import { ShareVisits } from "./share-visits";
 import { UsagePanel } from "./usage";
 
@@ -65,12 +63,11 @@ function Section({
 export default async function AdminPage() {
   const admin = await requireAdmin();
 
-  const [accessRequests, feedbackNeedingReview, people, errorReports, reviewPermissions, usage, usageRecording] = await Promise.all([
+  const [accessRequests, feedbackNeedingReview, people, errorReports, usage, usageRecording] = await Promise.all([
     listAccessRequests(),
     listFeedbackNeedingReview(),
     listPeople(),
     listErrorReports(),
-    listReviewPermissions(),
     listUsageOverview().catch(() => null),
     readUsageRecording().catch(() => null),
   ]);
@@ -111,11 +108,6 @@ export default async function AdminPage() {
 
       <Section id="adm-allow" title="People" hint="Everyone who can sign in or has an account">
         <PeoplePanel initial={people} now={now} viewerEmail={viewerEmail} />
-      </Section>
-
-      {/* Spec 2026-10-17 R12: who may start a Review (Off, Limited, Unlimited). */}
-      <Section id="adm-reviews" title="Reviews" hint="Who can start a Review">
-        <ReviewPermissionsPanel initial={reviewPermissions} />
       </Section>
 
       {/* Errors (ARCH-OBS-2) */}

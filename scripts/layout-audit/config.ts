@@ -182,7 +182,6 @@ export const ROUTES: RouteDef[] = [
   { label: "journal", sub: "/journal", auth: true, tripScoped: true },
   { label: "activity", sub: "/activity", auth: true, tripScoped: true },
   { label: "settings", sub: "/settings", auth: true, tripScoped: true },
-  { label: "reviews", sub: "/reviews", auth: true, tripScoped: true },
   { label: "more", sub: "/more", auth: true, tripScoped: true },
   { label: "trip-help", sub: "/help", auth: true, tripScoped: true },
   // Resolved per trip at run time (LAYOUT_AUDIT_DAY, or a derived in-range
@@ -284,7 +283,6 @@ export const LOADING_ROUTE_LABELS = [
   "calendar",
   "checklists",
   "wishlist",
-  "reviews",
   "files",
   "journal",
 ];

@@ -1,7 +1,7 @@
 "use client";
 
 import { AppLink } from "@/components/navigation/app-link";
-import { useEffect, useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { groupHomeSteps, type HomeNextSteps, type HomeStepRow } from "@/lib/home-next-steps";
@@ -108,7 +108,7 @@ function StepRow({
   );
 }
 
-export function NextStepsList({ tripId, steps, reviewLine }: { tripId: string; steps: HomeNextSteps; reviewLine?: ReactNode }) {
+export function NextStepsList({ tripId, steps }: { tripId: string; steps: HomeNextSteps }) {
   const headingId = useId();
   const gone = useDismissed(tripId);
   const [seeAll, setSeeAll] = useState(false);
@@ -134,7 +134,7 @@ export function NextStepsList({ tripId, steps, reviewLine }: { tripId: string; s
   const rows = groupHomeSteps(all);
   const total = steps.total - (steps.all.length - all.length);
   const more = steps.more ?? [];
-  if (steps.all.length === 0 && more.length === 0) return reviewLine ?? null;
+  if (steps.all.length === 0 && more.length === 0) return null;
 
   const onGotIt = (row: HomeStepRow) => {
     recordUsageAction("reminder-got-it");
@@ -173,7 +173,6 @@ export function NextStepsList({ tripId, steps, reviewLine }: { tripId: string; s
           <ArrowRight className="size-3.5" aria-hidden="true" />
         </button>
       ) : null}
-      {reviewLine ? <div className="mt-3">{reviewLine}</div> : null}
       <Dialog open={seeAll} onOpenChange={setSeeAll}>
         <DialogContent>
           <DialogHeader>

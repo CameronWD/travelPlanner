@@ -251,7 +251,7 @@ export function HelpLegend({
           {(
             [
               "Home", "Plan", "Days", "Calendar", "Money", "Wishlist",
-              "Journal", "Snacks", "Checklists", "Files", "Reviews", "Activity",
+              "Journal", "Snacks", "Checklists", "Files", "Activity",
               "Settings", "Help",
             ] as const
           ).map((label) => (

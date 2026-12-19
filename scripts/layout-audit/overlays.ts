@@ -261,29 +261,6 @@ export const OVERLAYS: OverlayRecipe[] = [
     ],
     expect: { role: "dialog", name: "Feedback" },
   },
-  {
-    // The Feedback panel over a long trip page, where its keyboard-up state
-    // was reported as cramped.
-    id: "feedback-reviews",
-    route: "/reviews",
-    tripScoped: true,
-    only: "desktop",
-    form: true,
-    steps: [{ click: { role: "button", name: "Feedback", exact: true } }],
-    expect: { role: "dialog", name: "Feedback" },
-  },
-  {
-    id: "feedback-reviews-phone",
-    route: "/reviews",
-    tripScoped: true,
-    only: "phone",
-    form: true,
-    steps: [
-      { click: { role: "button", name: "/^More( trip sections.*)?$/" } },
-      { click: { role: "button", name: "Feedback", exact: true, within: "dialog" } },
-    ],
-    expect: { role: "dialog", name: "Feedback" },
-  },
 
   // --- Reminders (a Checklists tab on phones, a Checklists card on desktop) ---
   {

@@ -71,9 +71,6 @@ const listRemindersMock = vi.hoisted(() => vi.fn(async () => [] as unknown[]));
 vi.mock("@/lib/reminder-reads", () => ({ listRemindersForTrip: listRemindersMock }));
 vi.mock("@/components/ui/use-toast", () => ({ toast: vi.fn() }));
 vi.mock("@/lib/usage/client", async (orig) => ({ ...(await orig<typeof import("@/lib/usage/client")>()), recordUsageAction: vi.fn() }));
-const latestReviewMock = vi.hoisted(() => vi.fn(async () => null as unknown));
-const runningReviewMock = vi.hoisted(() => vi.fn(async () => null as unknown));
-vi.mock("@/lib/review-reads", () => ({ latestReviewOpenCount: latestReviewMock, runningReview: runningReviewMock }));
 vi.mock("@/components/trips/trip-cover", () => ({
   CoverArt: (props: Record<string, unknown>) => {
     coverArtMock(props);
@@ -219,8 +216,6 @@ beforeEach(() => {
   mockDb.transport.findFirst.mockResolvedValue(null);
   mockDb.attachment.findMany.mockResolvedValue([]);
   mockDb.tripMember.findMany.mockResolvedValue([]);
-  latestReviewMock.mockResolvedValue(null);
-  runningReviewMock.mockResolvedValue(null);
   listRemindersMock.mockResolvedValue([]);
   loaderData.current = {
     datedStops: [],
@@ -289,81 +284,6 @@ describe("Trip Home, composed with its layout", () => {
   it("spaces the What's new banner below itself", async () => {
     await renderTripHome();
     expect(screen.getByTestId("whats-new")).toHaveClass("mb-6");
-  });
-
-  it("shows 'N open from the <date> review' when the latest finished Review has open Findings (R10)", async () => {
-    latestReviewMock.mockResolvedValue({ id: "r1", startedAt: new Date("2026-10-18T04:05:00Z"), openCount: 2 });
-    await renderTripHome();
-    expect(latestReviewMock).toHaveBeenCalledWith("trip-1");
-    for (const link of screen.getAllByRole("link", { name: "2 open from the 18 Oct review" })) {
-      expect(link).toHaveAttribute("href", "/trips/trip-1/reviews");
-    }
-  });
-
-  it("while Travelling the Review line sits inside the Phase, once per tree, not above them", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: "2020-01-01", endDate: "2035-01-01" });
-    latestReviewMock.mockResolvedValue({ id: "r1", startedAt: new Date("2026-10-18T04:05:00Z"), openCount: 2 });
-    await renderTripHome();
-    const links = screen.getAllByRole("link", { name: "2 open from the 18 Oct review" });
-    expect(links).toHaveLength(2);
-    expect(screen.getByTestId("phase-marker").contains(links[0])).toBe(true);
-    expect(screen.getByTestId("phase-desktop").contains(links[1])).toBe(true);
-  });
-
-  it.each([
-    ["Sketching", { startDate: null, endDate: null }],
-    ["Planning", { startDate: "2099-06-01", endDate: "2099-06-10" }],
-    ["Past", { startDate: "2020-01-01", endDate: "2020-01-10" }],
-  ])("while %s the Review line sits inside Next steps, once per tree, not above them", async (_phase, dates) => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, ...dates });
-    latestReviewMock.mockResolvedValue({ id: "r1", startedAt: new Date("2026-10-18T04:05:00Z"), openCount: 2 });
-    await renderTripHome();
-    const links = screen.getAllByRole("link", { name: "2 open from the 18 Oct review" });
-    expect(links).toHaveLength(2);
-    expect(screen.getByTestId("phase-marker").contains(links[0])).toBe(true);
-    expect(screen.getByTestId("desktop-home").contains(links[1])).toBe(true);
-  });
-
-  it("with steps, the Review line sits under the list's rows; with none, it stands bare with no heading", async () => {
-    mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: "2099-06-01", endDate: "2099-06-10" });
-    latestReviewMock.mockResolvedValue({ id: "r1", startedAt: new Date("2026-10-18T04:05:00Z"), openCount: 2 });
-    loaderData.current = { ...loaderData.current, planStops: [{ id: "s1" }] };
-    await renderTripHome();
-    for (const link of screen.getAllByRole("link", { name: "2 open from the 18 Oct review" })) {
-      expect(link.closest('[data-testid="next-steps"]')).toBeNull();
-    }
-    expect(screen.queryByRole("heading", { name: /^Next steps/ })).toBeNull();
-    cleanup();
-    loaderData.current = {
-      ...loaderData.current,
-      steps: [{ id: "nudge-packing", title: "Start your packing list", href: "/trips/trip-1/checklists", severity: "info", source: "nudge" }],
-    };
-    await renderTripHome();
-    for (const link of screen.getAllByRole("link", { name: "2 open from the 18 Oct review" })) {
-      expect(link.closest('[data-testid="next-steps"]')).not.toBeNull();
-    }
-  });
-
-  it("shows no Review line when there is nothing open", async () => {
-    await renderTripHome();
-    expect(screen.queryByRole("link", { name: /open from the/ })).toBeNull();
-  });
-
-  it("while a Review is running, Home's line says so and when to check back instead of a stale open count (spec 2026-10-18 A7)", async () => {
-    latestReviewMock.mockResolvedValue({ id: "r1", startedAt: new Date("2026-10-18T04:05:00Z"), openCount: 2 });
-    // Started just now (real time), so the check-back time is still ahead.
-    runningReviewMock.mockResolvedValue({ startedAt: new Date() });
-    await renderTripHome();
-    expect(runningReviewMock).toHaveBeenCalledWith("trip-1");
-    const [link] = screen.getAllByRole("link", { name: /^Review running, back around \d\d:\d\d$/ });
-    expect(link).toHaveAttribute("href", "/trips/trip-1/reviews");
-    expect(screen.queryByRole("link", { name: /open from the/ })).toBeNull();
-  });
-
-  it("a running Review past its check-back time says it is nearly done", async () => {
-    runningReviewMock.mockResolvedValue({ startedAt: new Date(Date.now() - 6 * 60_000) });
-    await renderTripHome();
-    expect(screen.getAllByRole("link", { name: "Review running, nearly done" })[0]).toHaveAttribute("href", "/trips/trip-1/reviews");
   });
 
   it("exposes the derived Phase as a hidden data-trip-phase marker (for the layout audit)", async () => {
@@ -560,7 +480,7 @@ describe("Trip Home, composed with its layout", () => {
     expect(count(phone())).toBe("Next steps, 2");
   });
 
-  it("renders no Next steps list in either tree when there is nothing to do and no Review line", async () => {
+  it("renders no Next steps list in either tree when there is nothing to do", async () => {
     mockDb.trip.findUnique.mockResolvedValue({ ...BASE_TRIP, startDate: "2020-01-01", endDate: "2020-01-10" });
     await renderTripHome();
     expect(screen.queryAllByTestId("next-steps")).toHaveLength(0);
