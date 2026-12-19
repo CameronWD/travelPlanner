@@ -37,7 +37,7 @@ const row = (id: string, extra: Partial<HomeStepRow> = {}): HomeStepRow => ({
 const reminder = (id: string, rank?: number): HomeStepRow =>
   row(`reminder-${id}`, { kind: "reminder", title: `Remind ${id}`, subtitle: "Due Tue 1 Dec", reminderId: id, tone: "coral", icon: "bell", ...(rank != null ? { rank } : {}) });
 
-const steps = (all: HomeStepRow[]): HomeNextSteps => ({ rows: groupHomeSteps(all), all, total: all.length });
+const steps = (all: HomeStepRow[], more: HomeStepRow[] = []): HomeNextSteps => ({ rows: groupHomeSteps(all), all, total: all.length, more });
 
 const named = (n: number) => new RegExp(`^Next steps\\s*, ${n}$`);
 const heading = () => screen.getByRole("heading", { level: 2, name: /^Next steps/ });
@@ -87,6 +87,47 @@ describe("NextStepsList", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "See all" }));
     const dialog = screen.getByRole("dialog", { name: "Next steps" });
     expect(within(dialog).getAllByRole("link")).toHaveLength(7);
+  });
+
+  it("offers See all when the only Flags are behind it", async () => {
+    const info = row("missing-connection-a-b", { title: "No way to get from A to B", tone: "stone" });
+    render(<NextStepsList tripId="t-more-only" steps={{ rows: [], all: [], total: 0, more: [info] }} />);
+    expect(screen.getByTestId("next-steps")).toBeInTheDocument();
+    expect(screen.getByText("Nothing to sort out right now.")).toBeInTheDocument();
+    expect(screen.getByTestId("next-steps")).not.toHaveTextContent(/\d/);
+    await userEvent.setup().click(screen.getByRole("button", { name: "See all" }));
+    const dialog = screen.getByRole("dialog", { name: "Next steps" });
+    expect(within(dialog).getByRole("heading", { level: 3, name: "Also flagged" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: /No way to get from A to B/ })).toBeInTheDocument();
+  });
+
+  it("lists the road rows first, then Also flagged", async () => {
+    render(<NextStepsList tripId="t-more-order" steps={steps([row("a", { title: "Road row" })], [row("m", { title: "Behind row", tone: "stone" })])} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "See all" }));
+    const dialog = screen.getByRole("dialog", { name: "Next steps" });
+    expect(within(dialog).getAllByRole("link").map((l) => l.textContent)).toEqual([expect.stringContaining("Road row"), expect.stringContaining("Behind row")]);
+    const heading3 = within(dialog).getByRole("heading", { level: 3, name: "Also flagged" });
+    expect(within(dialog).getByRole("link", { name: /Road row/ }).compareDocumentPosition(heading3) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows This is fine on a Flag behind See all", async () => {
+    const fine = { flagId: "short-stay-s1", fingerprint: "nights:1", message: "Only 1 night in Lisbon." };
+    render(<NextStepsList tripId="t-more-fine" steps={steps([], [row("short-stay-s1", { title: "Only 1 night in Lisbon.", tone: "stone", fine })])} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "See all" }));
+    await userEvent.setup().click(within(screen.getByRole("dialog")).getByRole("button", { name: "This is fine: Only 1 night in Lisbon." }));
+    expect(markFlagFine).toHaveBeenCalledWith("t-more-fine", "short-stay-s1", "nights:1");
+  });
+
+  it("treats a saved copy with no more field as nothing behind See all", () => {
+    const saved = { rows: [row("a")], all: [row("a")], total: 1 } as unknown as HomeNextSteps;
+    render(<NextStepsList tripId="t-saved" steps={saved} />);
+    expect(screen.getByTestId("next-steps")).toHaveTextContent("Step a");
+    expect(screen.queryByRole("button", { name: "See all" })).toBeNull();
+  });
+
+  it("keeps the review line under the card when only Flags behind See all are there", () => {
+    render(<NextStepsList tripId="t-more-review" steps={steps([], [row("m")])} reviewLine={<p>Review line</p>} />);
+    expect(screen.getByTestId("next-steps")).toHaveTextContent("Review line");
   });
 
   it("has no See all when every step is already a row", () => {

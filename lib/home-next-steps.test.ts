@@ -52,9 +52,21 @@ const rem = (id: string, date: string): ReminderItem => ({
 });
 const conf = (id: string) => ({ kind: "TRANSPORT", id, label: `Leg ${id}`, href: r(`${base}/plan`) });
 
-const empty = { steps: [], stillToBook: [], reminders: [], payments: [], confirmations: [], today, basePath: base };
+const empty = { steps: [], moreFlags: [], stillToBook: [], reminders: [], payments: [], confirmations: [], today, basePath: base };
 
 describe("buildHomeNextSteps", () => {
+  it("keeps the Flags behind See all out of the list and the count", () => {
+    const out = buildHomeNextSteps({
+      ...empty,
+      steps: [step("stop-no-accom-s1", { severity: "warning" })],
+      moreFlags: [step("missing-connection-a-b")],
+    });
+    expect(out.all).toHaveLength(1);
+    expect(out.total).toBe(1);
+    expect(out.more).toHaveLength(1);
+    expect(out.more[0]).toMatchObject({ id: "missing-connection-a-b", kind: "flag" });
+  });
+
   it("is empty with nothing at all", () => {
     const out = buildHomeNextSteps(empty);
     expect(out.rows).toEqual([]);

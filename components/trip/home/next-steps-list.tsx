@@ -133,7 +133,8 @@ export function NextStepsList({ tripId, steps, reviewLine }: { tripId: string; s
   const all = steps.all.filter((r) => !r.reminderId || !gone.has(r.reminderId));
   const rows = groupHomeSteps(all);
   const total = steps.total - (steps.all.length - all.length);
-  if (steps.all.length === 0) return reviewLine ?? null;
+  const more = steps.more ?? [];
+  if (steps.all.length === 0 && more.length === 0) return reviewLine ?? null;
 
   const onGotIt = (row: HomeStepRow) => {
     recordUsageAction("reminder-got-it");
@@ -162,7 +163,7 @@ export function NextStepsList({ tripId, steps, reviewLine }: { tripId: string; s
       ) : (
         <p className="mt-1.5 text-body text-muted-foreground">Nothing to sort out right now.</p>
       )}
-      {hasMore ? (
+      {hasMore || more.length > 0 ? (
         <button
           type="button"
           onClick={() => setSeeAll(true)}
@@ -183,6 +184,16 @@ export function NextStepsList({ tripId, steps, reviewLine }: { tripId: string; s
               <StepRow key={row.id} tripId={tripId} row={row} onGotIt={onGotIt} onOpenGroup={onOpenGroup} />
             ))}
           </ul>
+          {more.length > 0 ? (
+            <>
+              <h3 className="mt-3 text-body font-bold text-foreground">Also flagged</h3>
+              <ul className="flex flex-col">
+                {more.map((row) => (
+                  <StepRow key={row.id} tripId={tripId} row={row} onGotIt={onGotIt} onOpenGroup={onOpenGroup} />
+                ))}
+              </ul>
+            </>
+          ) : null}
         </DialogContent>
       </Dialog>
       <Dialog open={group != null} onOpenChange={(open) => (open ? null : setGroupRank(null))}>

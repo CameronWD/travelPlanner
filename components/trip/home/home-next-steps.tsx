@@ -42,7 +42,7 @@ export function homeNextSteps({
   const reviewLineEl = reviewLine ? <ReviewHomeLine text={reviewLine.text} href={reviewLine.href} /> : null;
   return loadHomeNextSteps(tripId, today, phase, userId, { planning: planning ?? undefined, reminders }).then(
     (nextSteps) =>
-      nextSteps.all.length > 0 || reviewLineEl ? <NextStepsList tripId={tripId} steps={nextSteps} reviewLine={reviewLineEl} /> : null,
+      nextSteps.all.length > 0 || nextSteps.more.length > 0 || reviewLineEl ? <NextStepsList tripId={tripId} steps={nextSteps} reviewLine={reviewLineEl} /> : null,
     (err) => {
       console.error(`[${page}] failed to load Next steps:`, err);
       return reviewLineEl;

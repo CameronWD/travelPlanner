@@ -51,6 +51,11 @@ function travellingStep(step: NextStep): boolean {
   return isBookFlagId(step.id) || (step.source === "flag" && step.severity === "warning");
 }
 
+function moreFlagsFor(phase: TripPhase, planning: HomePlanningData): NextStep[] {
+  if (phase !== "travelling") return [];
+  return planning.steps.filter((step) => step.source === "flag" && !travellingStep(step));
+}
+
 function stepsFor(phase: TripPhase, planning: HomePlanningData, basePath: string): NextStep[] {
   if (phase === "travelling") return planning.steps.filter(travellingStep);
   if ((phase === "planning" || phase === "final-prep") && planning.planStops.length === 0) {
@@ -79,6 +84,7 @@ async function load(
   const basePath = tripPath(slug);
   return buildHomeNextSteps({
     steps: planning ? stepsFor(phase, planning, basePath) : [],
+    moreFlags: planning ? moreFlagsFor(phase, planning) : [],
     stillToBook: planning?.stillToBook ?? [],
     reminders,
     payments: planning?.upcomingPayments ?? [],
