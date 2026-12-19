@@ -17,8 +17,8 @@ export function DayWeatherLines({
   return (
     <>
       {input && (
-        <Suspense fallback={<WeatherCardSkeleton size="compact" />}>
-          <DayWeather input={input} dateISO={date} today={today} placeName={input.placeName} size="compact" />
+        <Suspense fallback={<WeatherCardSkeleton />}>
+          <DayWeather input={input} dateISO={date} today={today} placeName={input.placeName} />
         </Suspense>
       )}
       {holidays.map((line) => (

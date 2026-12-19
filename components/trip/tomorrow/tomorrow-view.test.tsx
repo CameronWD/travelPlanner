@@ -211,7 +211,7 @@ describe("TomorrowView", () => {
 
   it("streams tomorrow's weather for tomorrow's date", async () => {
     await renderSettled(<TomorrowView tripId="t1" slug="europe" view={fixture()} nextSteps={nextSteps} renderedAt={1234} zone="Europe/Paris" />);
-    expect(dayWeatherMock).toHaveBeenCalledWith(expect.objectContaining({ dateISO: "2026-12-18", today: "2026-12-17", size: "compact" }), undefined);
+    expect(dayWeatherMock).toHaveBeenCalledWith(expect.objectContaining({ dateISO: "2026-12-18", today: "2026-12-17" }), undefined);
   });
 
   it("carries nothing about a day that has not happened", async () => {

@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { skyBands, type SceneKey } from "@/lib/weather/theme";
-import { CREDIT_LIFT, rainAngleDeg, sceneClip, sceneFade, SCATTER_W, SCENE_H as H, STRIP_TOP, type CardSize } from "@/lib/weather/scene-math";
+import { CREDIT_LIFT, rainAngleDeg, sceneClip, sceneFade, SCATTER_W, SCENE_H as H, STRIP_TOP } from "@/lib/weather/scene-math";
 
 // Every scene is drawn on a 236-unit-tall canvas and scales with the card, so
 // the compact card shows the same picture. Two canvases: the subject, anchored
@@ -355,7 +355,7 @@ function Burst({ cx, cy, outer, inner }: { cx: number; cy: number; outer: number
   );
 }
 
-function draw(scene: SceneKey, lean: number, ground: boolean, lifted = false): ReactNode {
+function draw(scene: SceneKey, lean: number, lifted = false): ReactNode {
   switch (scene) {
     case "sunny":
       return (
@@ -414,14 +414,14 @@ function draw(scene: SceneKey, lean: number, ground: boolean, lifted = false): R
               <Pill x={660} y={58} w={200} h={12} fill="wx-cloud" />
             </Pan>
           </Layer>
-          {ground ? <Layer name="far-town"><Town buildings={FAR_TOWN} fill="wx-overcast" outline={false} /></Layer> : null}
+          <Layer name="far-town"><Town buildings={FAR_TOWN} fill="wx-overcast" outline={false} /></Layer>
           <Layer name="mid-fog" world moving>
             <Pan tile={700} seconds={100}>
               <Pill x={20} y={140} w={240} h={14} fill="wx-cloud-back" outline />
               <Pill x={380} y={146} w={200} h={14} fill="wx-cloud-back" outline />
             </Pan>
           </Layer>
-          {ground ? <Layer name="near-town"><Town buildings={NEAR_TOWN} fill="wx-overcast" outline /></Layer> : null}
+          <Layer name="near-town"><Town buildings={NEAR_TOWN} fill="wx-overcast" outline /></Layer>
           <Layer name="near-fog" world moving>
             <Pan tile={560} seconds={60}>
               <Pill x={340} y={148} w={200} h={14} fill="wx-cloud" outline shadow={2} />
@@ -457,7 +457,7 @@ function draw(scene: SceneKey, lean: number, ground: boolean, lifted = false): R
               {scatter(Math.round((31 * SCATTER_W) / 680), SCATTER_W, H).map(([x, y], i) => <g key={i} transform={`translate(${x} ${y})`}><Flake r={2.2} /></g>)}
             </Drift>
           </Layer>
-          {ground && !lifted ? (
+          {!lifted ? (
             <Layer name="far-hills" world>
               <Still boxes={[[0, 157, WORLD_W, STRIP_TOP - 157]]}>
                 <path d={`${farHills(14, 160, 4)} V${STRIP_TOP} H0 Z`} fill={tok("wx-cloud-back")} />
@@ -470,13 +470,11 @@ function draw(scene: SceneKey, lean: number, ground: boolean, lifted = false): R
               {SNOW_MID.map(([x, y], i) => <g key={i} transform={`translate(${x} ${y})`}><Flake r={3.5} /></g>)}
             </Drift>
           </Layer>
-          {ground ? (
-            <Layer name="near-hill" moving={lifted}>
-              <Hill from={[60, STRIP_TOP - 1]} control={[180, 162]} to={[244, 124]} fill="wx-cloud" />
-              <Tree x={200} base={146} s={1} />
-              <Tree x={226} base={136} s={0.72} />
-            </Layer>
-          ) : null}
+          <Layer name="near-hill" moving={lifted}>
+            <Hill from={[60, STRIP_TOP - 1]} control={[180, 162]} to={[244, 124]} fill="wx-cloud" />
+            <Tree x={200} base={146} s={1} />
+            <Tree x={226} base={136} s={0.72} />
+          </Layer>
           <Layer name="near-snow" moving>
             {SNOW_NEAR.map(([x, y, kind], i) => (
               <Falling key={i} at={[x, y]} seconds={6 + (i % 2)} sway={3}>{kind === "star" ? <StarFlake size={7} /> : <Flake r={5.5} />}</Falling>
@@ -566,32 +564,20 @@ function draw(scene: SceneKey, lean: number, ground: boolean, lifted = false): R
   }
 }
 
-// The mini card is one flat fill with the motif on it: no sky bands, no
-// ground. Its words are smaller than the compact card's, so the compact clip
-// keeps moving pieces clear of them. Without the daylight strip the motif sits
-// high, so it moves down 15 of 236 units to the card's middle.
-export function Scene({ scene, isDay, gustsKph, size, clearOfCredit = false }: { scene: SceneKey; isDay: boolean; gustsKph: number | null; size: CardSize | "mini"; clearOfCredit?: boolean }) {
+export function Scene({ scene, isDay, gustsKph, clearOfCredit = false }: { scene: SceneKey; isDay: boolean; gustsKph: number | null; clearOfCredit?: boolean }) {
   const lean = rainAngleDeg(gustsKph);
-  const mini = size === "mini";
-  const clipSize = mini ? "compact" : size;
   return (
     <div
       aria-hidden="true"
       data-scene={scene}
       className="pointer-events-none absolute inset-0 overflow-hidden"
-      style={vars({ "--wx-rain-angle": `${lean}deg`, "--wx-clip": sceneClip(scene, clipSize), "--wx-fade": sceneFade(scene, clipSize) })}
+      style={vars({ "--wx-rain-angle": `${lean}deg`, "--wx-clip": sceneClip(scene), "--wx-fade": sceneFade(scene) })}
     >
-      {mini ? (
-        <div data-mini-frame className="absolute inset-0 origin-right translate-y-[6.4%] scale-120">{draw(scene, lean, false)}</div>
+      <Sky bands={skyBands(scene, isDay)} lift={clearOfCredit ? CREDIT_LIFT : 0} />
+      {clearOfCredit ? (
+        <div data-lift className="absolute inset-0" style={{ transform: `translateY(-${((CREDIT_LIFT / H) * 100).toFixed(2)}%)` }}>{draw(scene, lean, true)}</div>
       ) : (
-        <>
-          <Sky bands={skyBands(scene, isDay)} lift={clearOfCredit ? CREDIT_LIFT : 0} />
-          {clearOfCredit ? (
-            <div data-lift className="absolute inset-0" style={{ transform: `translateY(-${((CREDIT_LIFT / H) * 100).toFixed(2)}%)` }}>{draw(scene, lean, true, true)}</div>
-          ) : (
-            draw(scene, lean, true)
-          )}
-        </>
+        draw(scene, lean)
       )}
     </div>
   );

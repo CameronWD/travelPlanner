@@ -90,9 +90,9 @@ vi.mock("@/components/trip/day/day-ideas-rows", () => ({
 // DayWeather is an async Server Component (its own test below); here a
 // synchronous stand-in shows where it mounts.
 vi.mock("@/components/trip/day/day-weather", () => ({
-  DayWeather: (p: { size: string }) => {
+  DayWeather: (p: object) => {
     dayWeatherMock(p);
-    return <section aria-label="Weather" data-size={p.size} />;
+    return <section aria-label="Weather" />;
   },
 }));
 vi.mock("@/components/trip/journal-editor", () => ({
@@ -299,8 +299,8 @@ describe("Day page", () => {
     expect(within(shownPanel(container)).getByText("Opens on the day")).toBeInTheDocument();
     expect(within(shownPanel(container)).queryByTestId("journal-editor")).toBeNull();
     expect(screen.queryByText("Weather by Open-Meteo")).toBeNull();
-    // Weather: compact on phone (above the plan), regular in the right column.
-    expect(screen.getAllByRole("region", { name: "Weather" }).map((s) => s.dataset.size)).toEqual(["compact", "regular"]);
+    // Weather: the one card, on phone (above the plan) and in the right column.
+    expect(screen.getAllByRole("region", { name: "Weather" })).toHaveLength(2);
     expect(dayWeatherMock).toHaveBeenCalledWith(expect.objectContaining({ dateISO: "2026-12-12", today: "2026-11-01", placeName: "Strasbourg" }));
     // Arrows link to the neighbouring days.
     expect(screen.getByRole("link", { name: "Previous day: Fri 11 Dec" })).toHaveAttribute("href", "/trips/t1/day/2026-12-11");
