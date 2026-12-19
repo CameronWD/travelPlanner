@@ -76,7 +76,6 @@ export type UsageSite = (typeof USAGE_SITES)[number];
 
 export const MORE_ROW_BY_LABEL: Record<string, MoreRow> = {
   Calendar: "calendar",
-  Summary: "summary",
   Reviews: "reviews",
   Wishlist: "wishlist",
   Journal: "journal",

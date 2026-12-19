@@ -1196,11 +1196,10 @@ export function HelpGuide({
               You don&rsquo;t have to spot the problems yourself. The app reads
               the plan and raises a{" "}
               <strong className="font-semibold">flag</strong> when something
-              looks wrong or missing. They collect on{" "}
-              <Go tripId={tripId} segment="summary">
-                Summary
-              </Go>
-              .
+              looks wrong or missing. You&rsquo;ll find them in{" "}
+              <strong className="font-semibold">Next steps</strong> on the
+              trip&rsquo;s Home, and on the day each one touches. &ldquo;See
+              all&rdquo; lists every one.
             </p>
             <p>
               Nothing that has already happened is warned about, and a finished
@@ -1226,8 +1225,7 @@ export function HelpGuide({
               A flag is always something you can do something about, and they come
               in two strengths. Amber is the loud one: the app thinks this wants
               fixing. Blue is just for information, worth knowing but not a
-              problem. The Summary lists the amber ones first; flags themselves
-              are only ever amber or blue. A flag is never red, a nudge rather
+              problem. Flags themselves are only ever amber or blue. A flag is never red, a nudge rather
               than a failure. But the app does turn red when the plan runs past
               the day you have to be home: that shows on the Plan, again in the
               Make it fit dialog. (Red shows up elsewhere too, wherever
@@ -1235,8 +1233,8 @@ export function HelpGuide({
               It&rsquo;s not saved just for flags.)
             </p>
             <p>
-              The trip&rsquo;s Home screen carries the same information as{" "}
-              <strong className="font-semibold">Next steps</strong>: a short
+              On the trip&rsquo;s Home,{" "}
+              <strong className="font-semibold">Next steps</strong> is a short
               ranked list of what to deal with next, mixing the flags in with
               things still to book, payments due soon, Reminders due today or
               tomorrow and gentler nudges like places that still have no dates
@@ -1466,7 +1464,7 @@ export function HelpGuide({
                 groups: <strong className="font-semibold">Plan it</strong> (Home,
                 Plan, Days, Calendar, Money, Wishlist),{" "}
                 <strong className="font-semibold">Keep</strong> (Journal,
-                Checklists, Files, Summary, Activity), then Settings and Help.
+                Checklists, Files, Activity), then Settings and Help.
                 Trips and Globe sit under{" "}
                 <strong className="font-semibold">Across trips</strong>.
               </li>

@@ -235,19 +235,19 @@ describe("OfflineWarmer", () => {
     expect(fetchMock).toHaveBeenCalledWith("/fresh", { cache: "no-store" });
   });
 
-  it("still re-fetches a cached PAGE path (e.g. Summary) — only attachments/cover skip on cache hit", async () => {
+  it("still re-fetches a cached PAGE path (e.g. Money) — only attachments/cover skip on cache hit", async () => {
     stubNavigator({ onLine: true, hasController: true });
     // Every path answers as already cached — if the warmer only guarded
-    // attachment/cover routes, a page path like /trips/t1/summary must still
+    // attachment/cover routes, a page path like /trips/t1/budget must still
     // be fetched so "Save again" actually refreshes it.
     const matchMock = vi.fn(async () => new Response(""));
     vi.stubGlobal("caches", { match: matchMock });
 
-    render(<OfflineWarmer tripId="t1" paths={["/trips/t1/summary", "/api/attachments/abc"]} changeStamp={null} />);
+    render(<OfflineWarmer tripId="t1" paths={["/trips/t1/budget", "/api/attachments/abc"]} changeStamp={null} />);
 
     await vi.waitFor(() => expect(getStatus("t1").state).toBe("saved"));
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith("/trips/t1/summary", { cache: "no-store" });
+    expect(fetchMock).toHaveBeenCalledWith("/trips/t1/budget", { cache: "no-store" });
   });
 
   it("fetches Attachments and the cover with the offline=1 flag, and pages without it", async () => {
@@ -679,11 +679,11 @@ describe("OfflineWarmer", () => {
 
     it("fetches only the one page missing from the cache when nothing changed", async () => {
       stubNavigator({ onLine: true, hasController: true });
-      vi.stubGlobal("caches", { match: vi.fn(async (p: string) => (p === "/trips/t1/summary" ? undefined : new Response(""))) });
+      vi.stubGlobal("caches", { match: vi.fn(async (p: string) => (p === "/trips/t1/budget" ? undefined : new Response(""))) });
       markSaved("t1", Date.now() - HOUR);
-      render(<OfflineWarmer tripId="t1" paths={["/trips/t1", "/trips/t1/plan", "/trips/t1/summary"]} changeStamp={null} />);
+      render(<OfflineWarmer tripId="t1" paths={["/trips/t1", "/trips/t1/plan", "/trips/t1/budget"]} changeStamp={null} />);
       await vi.waitFor(() => expect(getStatus("t1").state).toBe("saved"));
-      await vi.waitFor(() => expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(["/trips/t1/summary"]));
+      await vi.waitFor(() => expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(["/trips/t1/budget"]));
     });
 
     it("does not fetch the pages when the save is fresh and every page is cached", async () => {
@@ -711,7 +711,7 @@ describe("OfflineWarmer", () => {
     describe("a change to the Trip (spec 2026-12-11 batch 4)", () => {
       const TODAY = "2026-12-12";
       const NOW_SET = ["/trips/t1", "/trips/t1/day/2026-12-12", "/trips/t1/day/2026-12-13", "/trips/t1/plan"];
-      const PAGES = [...NOW_SET, "/trips/t1/summary", "/trips/t1/day/2026-12-14"];
+      const PAGES = [...NOW_SET, "/trips/t1/budget", "/trips/t1/day/2026-12-14"];
       const fetched = () => fetchMock.mock.calls.map((c) => c[0]);
       const fullSave = (ago: number, stamp: string | null) => {
         const at = Date.now() - ago;
@@ -863,7 +863,7 @@ describe("OfflineWarmer", () => {
         await advance(0);
         expect(fetchMock).not.toHaveBeenCalled();
 
-        const rolled = ["/trips/t1", "/trips/t1/day/2026-12-13", "/trips/t1/day/2026-12-14", "/trips/t1/plan", "/trips/t1/summary", "/trips/t1/day/2026-12-12"];
+        const rolled = ["/trips/t1", "/trips/t1/day/2026-12-13", "/trips/t1/day/2026-12-14", "/trips/t1/plan", "/trips/t1/budget", "/trips/t1/day/2026-12-12"];
         rerender(<OfflineWarmer tripId="t1" paths={rolled} changeStamp="a" today="2026-12-13" />);
         await advance(0);
 
@@ -894,7 +894,7 @@ describe("OfflineWarmer", () => {
 
       it("the Trip's day rolling over fetches the new today and tomorrow", async () => {
         freshSave();
-        const paths = ["/trips/t1", "/trips/t1/day/2026-12-13", "/trips/t1/day/2026-12-14", "/trips/t1/plan", "/trips/t1/summary", "/trips/t1/day/2026-12-12"];
+        const paths = ["/trips/t1", "/trips/t1/day/2026-12-13", "/trips/t1/day/2026-12-14", "/trips/t1/plan", "/trips/t1/budget", "/trips/t1/day/2026-12-12"];
         render(<OfflineWarmer tripId="t1" paths={paths} changeStamp="a" today="2026-12-13" />);
         await advance(0);
         expect(fetched()).toEqual(["/trips/t1", "/trips/t1/day/2026-12-13", "/trips/t1/day/2026-12-14", "/trips/t1/plan"]);
@@ -1019,7 +1019,7 @@ describe("OfflineWarmer", () => {
     describe("a new build (spec 2026-12-12 §A)", () => {
       const TODAY = "2026-12-12";
       const NOW_SET = ["/trips/t1", "/trips/t1/day/2026-12-12", "/trips/t1/day/2026-12-13", "/trips/t1/plan"];
-      const PAGES = [...NOW_SET, "/trips/t1/summary", "/trips/t1/day/2026-12-14"];
+      const PAGES = [...NOW_SET, "/trips/t1/budget", "/trips/t1/day/2026-12-14"];
       const fetched = () => fetchMock.mock.calls.map((c) => c[0]);
       const oldBuildSave = (ago: number) => {
         stubNavigator({ onLine: true, hasController: true });

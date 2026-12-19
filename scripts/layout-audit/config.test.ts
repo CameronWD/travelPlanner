@@ -139,9 +139,9 @@ describe("buildCaptureMatrix", () => {
 });
 
 describe("cold-load shift coverage", () => {
-  it("measures every loading route plus eight more, all of them real routes", () => {
-    expect(CLS_ROUTE_LABELS).toEqual(expect.arrayContaining([...LOADING_ROUTE_LABELS, "globe", "account", "summary", "settings", "activity", "today", "more", "whats-new"]));
-    expect(CLS_ROUTE_LABELS).toHaveLength(LOADING_ROUTE_LABELS.length + 8);
+  it("measures every loading route plus seven more, all of them real routes", () => {
+    expect(CLS_ROUTE_LABELS).toEqual(expect.arrayContaining([...LOADING_ROUTE_LABELS, "globe", "account", "settings", "activity", "today", "more", "whats-new"]));
+    expect(CLS_ROUTE_LABELS).toHaveLength(LOADING_ROUTE_LABELS.length + 7);
     const labels = new Set(ROUTES.map((r) => r.label));
     expect(CLS_ROUTE_LABELS.filter((l) => !labels.has(l))).toEqual([]);
   });

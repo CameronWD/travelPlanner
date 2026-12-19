@@ -42,7 +42,6 @@ describe("PrivacyPage", () => {
     const item = screen.getByText("Google Maps").closest("li")!.textContent!.replace(/\s+/g, " ");
     for (const surface of [
       "the Trip",
-      "the Summary",
       "the Share page",
       "without an account",
       "Home",

@@ -430,7 +430,7 @@ describe("FeedbackLauncher", () => {
 
       // The page behind the (now non-modal) panel navigates while the draft
       // is still open — the note must not follow it.
-      pathnameMock.mockReturnValue("/trips/t1/summary");
+      pathnameMock.mockReturnValue("/trips/t1/budget");
       rerender(<FeedbackLauncher />);
 
       await user.click(screen.getByRole("button", { name: /send/i }));

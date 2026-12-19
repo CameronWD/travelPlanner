@@ -49,7 +49,7 @@
  * THREE TRAPS THIS PROJECT HAS ALREADY FALLEN INTO
  * -----------------
  *   1. The map renders after `networkidle`. Every map on this site
- *      (globe, wishlist, route/summary, day) loads Google Maps client-side,
+ *      (globe, wishlist, day) loads Google Maps client-side,
  *      and its pin layer finishes painting *after* the network goes idle —
  *      `networkidle` says "no more requests", not "the map is done". Measuring right after
  *      `page.goto(..., { waitUntil: "networkidle" })` reads the page before
@@ -432,7 +432,6 @@ function baseRoutes(tripId: string, shareToken: string): RouteSpec[] {
       isMap: true,
       reveal: "wishlist-map-tab",
     },
-    { path: trip("/summary"), label: "trip summary", auth: true, isMap: true },
     { path: trip("/today"), label: "trip today", auth: true },
     { path: trip("/checklists"), label: "trip checklists", auth: true },
     { path: trip("/files"), label: "trip files", auth: true },

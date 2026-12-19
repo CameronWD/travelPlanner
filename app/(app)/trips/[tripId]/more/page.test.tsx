@@ -66,12 +66,11 @@ describe("the trip's More page", () => {
     expect(screen.getByText("Christmas in Europe")).toBeInTheDocument();
   });
 
-  it("shows ten section tiles, each a link to its route, Calendar first and Help last", async () => {
+  it("shows nine section tiles, each a link to its route, Calendar first and Help last", async () => {
     await renderPage();
     const tiles = within(screen.getByRole("list", { name: "Trip sections" })).getAllByRole("link");
     expect(tiles.map((a) => a.getAttribute("href"))).toEqual([
       "/trips/t1/calendar",
-      "/trips/t1/summary",
       "/trips/t1/reviews",
       "/trips/t1/journal",
       "/trips/t1/snacks",
@@ -83,8 +82,8 @@ describe("the trip's More page", () => {
     ]);
     expect(tiles[0]).toHaveTextContent("Calendar");
     expect(tiles[0]).toHaveTextContent("Every day at once, as a month or a list");
-    expect(tiles[9]).toHaveTextContent("Help");
-    expect(tiles[9]).toHaveTextContent("How to use Teepee");
+    expect(tiles[8]).toHaveTextContent("Help");
+    expect(tiles[8]).toHaveTextContent("How to use Teepee");
   });
 
   it("lists Snacks after Journal", async () => {
@@ -100,7 +99,7 @@ describe("the trip's More page", () => {
   it("leads with a Feedback card that opens Feedback", async () => {
     await renderPage();
     const items = within(screen.getByRole("list", { name: "Trip sections" })).getAllByRole("listitem");
-    expect(items).toHaveLength(11);
+    expect(items).toHaveLength(10);
     const card = within(items[0]!).getByRole("button", { name: /Feedback/ });
     const opened = vi.fn();
     window.addEventListener(OPEN_FEEDBACK_EVENT, opened);
@@ -131,7 +130,7 @@ describe("the trip's More page", () => {
     // given tag (no extra wrapper element), so the accessible list is still
     // the same <ul> carrying the section <li>s.
     expect(list.tagName).toBe("UL");
-    expect(within(list).getAllByRole("listitem")).toHaveLength(11);
+    expect(within(list).getAllByRole("listitem")).toHaveLength(10);
     expect(capturedListProps?.as).toBe("ul");
     expect(capturedListProps?.staggerOnMount).toBe(true);
   });

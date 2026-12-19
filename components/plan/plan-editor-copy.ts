@@ -21,7 +21,7 @@ export function summariseReorder(
   return {
     title: `Moved ${movedName}${shifted}`,
     description: hasConflict
-      ? "Heads up: a pinned stop no longer fits (see flags)."
+      ? "Heads up: a pinned stop no longer fits (see Next steps)."
       : undefined,
   };
 }

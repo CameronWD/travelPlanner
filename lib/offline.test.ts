@@ -266,7 +266,6 @@ describe('tripOfflinePaths', () => {
   const FIXED = [
     '/trips/t1',
     '/trips/t1/plan',
-    '/trips/t1/summary',
     '/trips/t1/budget',
     '/trips/t1/calendar',
     '/trips/t1/checklists',
@@ -285,6 +284,10 @@ describe('tripOfflinePaths', () => {
       '/trips/t1/day/2026-07-02',
       '/trips/t1/day/2026-07-03',
     ]);
+  });
+
+  it('does not save a Summary page for offline', () => {
+    expect(tripOfflinePaths('t1', '2026-07-01', '2026-07-03').some((p) => p.endsWith('/summary'))).toBe(false);
   });
 
   it('returns only the fixed pages when dates are null', () => {
@@ -418,7 +421,7 @@ describe('tripOfflinePaths order', () => {
     const days = Array.from({ length: 15 }, (_, i) => `/trips/t1/day/2026-07-${String(13 + i).padStart(2, '0')}`);
     expect([...ordered].sort()).toEqual(
       [
-        '/trips/t1', '/trips/t1/tomorrow', '/trips/t1/plan', '/trips/t1/summary', '/trips/t1/budget', '/trips/t1/calendar',
+        '/trips/t1', '/trips/t1/tomorrow', '/trips/t1/plan', '/trips/t1/budget', '/trips/t1/calendar',
         '/trips/t1/checklists', '/trips/t1/files', '/trips/t1/journal', '/trips/t1/help', '/whats-new', '/trips',
         ...days,
         '/api/attachments/new', '/api/attachments/old',

@@ -8,9 +8,9 @@ const HOME = "/trips/rome";
 const TODAY = "2026-12-12";
 const TOMORROW = "2026-12-13";
 const day = (date: string) => `${HOME}/day/${date}`;
-const SECTIONS = ["plan", "summary", "budget", "calendar", "checklists", "files", "journal", "help"].map((s) => `${HOME}/${s}`).concat(["/whats-new", "/trips"]);
+const SECTIONS = ["plan", "budget", "calendar", "checklists", "files", "journal", "help"].map((s) => `${HOME}/${s}`).concat(["/whats-new", "/trips"]);
 const PLAN = `${HOME}/plan`;
-const SUMMARY = `${HOME}/summary`;
+const SUMMARY = `${HOME}/budget`;
 const OTHER_DAYS = Array.from({ length: 13 }, (_, i) => day(`2026-12-${String(14 + i).padStart(2, "0")}`));
 const PAGES = [HOME, day(TODAY), day(TOMORROW), ...SECTIONS, ...OTHER_DAYS];
 const NOW_SET = [HOME, day(TODAY), day(TOMORROW), PLAN];
@@ -40,8 +40,8 @@ const NOTHING = { fetch: [], full: false };
 const NOW_PAGES = { fetch: [HOME, day(TODAY), day(TOMORROW), PLAN], full: false };
 
 describe("planWarm", () => {
-  it("the fixture has 26 pages", () => {
-    expect(PAGES).toHaveLength(26);
+  it("the fixture has 25 pages", () => {
+    expect(PAGES).toHaveLength(25);
   });
 
   it("never saved: every page, full", () => {

@@ -332,7 +332,7 @@ async function main(): Promise<number> {
           lastRow = t;
           return /^Saved for offline · /.test(t) ? t : null;
         }, 180_000, 500);
-        const expected = [home, `${home}/plan`, `${home}/summary`, `${home}/budget`, `${home}/calendar`, `${home}/checklists`, `${home}/files`, `${home}/journal`, dayPath, "/trips", `/api/attachments/${seeded.pdf.id}`, `/api/attachments/${seeded.png.id}`];
+        const expected = [home, `${home}/plan`, `${home}/budget`, `${home}/calendar`, `${home}/checklists`, `${home}/files`, `${home}/journal`, dayPath, "/trips", `/api/attachments/${seeded.pdf.id}`, `/api/attachments/${seeded.png.id}`];
         const missing = await page.evaluate(async (paths) => {
           const out: string[] = [];
           for (const p of paths) if (!(await caches.match(p))) out.push(p);
@@ -493,7 +493,6 @@ async function main(): Promise<number> {
             heading: /^Journal$/,
             act: typeInJournal,
           },
-          { name: "Summary", kind: "shared header menu", path: `${home}/summary`, heading: /Trip summary/, act: header },
           {
             name: "Calendar",
             kind: "page's own",
@@ -640,92 +639,9 @@ async function main(): Promise<number> {
         await p.close();
       });
 
-      // 13. Offline Summary renders with a map fallback.
-      let sumPage: Page | null = null;
-      let failedChunk: string | null = null;
-      await phaseRun("check 13", async () => {
-        const p = await offlinePage();
-        const chunkMessages: string[] = [];
-        const uncaught: string[] = [];
-        const failedChunks: string[] = [];
-        p.on("console", (m) => {
-          if (/chunk/i.test(m.text()) || /error boundary/i.test(m.text())) chunkMessages.push(m.text().slice(0, 160));
-        });
-        p.on("pageerror", (e) => {
-          if (/ChunkLoadError/.test(e.message)) uncaught.push(e.message.slice(0, 160));
-        });
-        p.on("requestfailed", (r) => {
-          if (/\/_next\/static\/chunks\/.*\.js/.test(r.url())) failedChunks.push(r.url());
-        });
-        await p.goto(`${baseUrl}${home}/summary`, { waitUntil: "load" }).catch(() => {});
-        await sleep(2_500);
-        const s = await p.evaluate(() => ({
-          heading: Array.from(document.querySelectorAll("h2")).some((h) => /Trip summary/.test(h.textContent ?? "")),
-          content: /Itinerary at a glance/.test(document.body.innerText),
-          boundary: /That didn.t load/.test(document.body.innerText),
-          fallback: document.querySelectorAll("[data-map-fallback]").length,
-        }));
-        const boundaryLogged = chunkMessages.some((m) => /error boundary/i.test(m));
-        const ok = s.heading && s.content && !s.boundary && s.fallback > 0 && uncaught.length === 0 && !boundaryLogged;
-        failedChunk = (failedChunks[0] ?? /\/_next\/static\/chunks\/[^\s"']+\.js/.exec(chunkMessages.join(" "))?.[0] ?? null);
-        if (failedChunk && !failedChunk.startsWith("http")) failedChunk = `${baseUrl}${failedChunk}`;
-        record(
-          "13. Offline Summary renders its content with a map fallback and no error boundary",
-          ok,
-          `heading ${s.heading ? "present" : "MISSING"}; content ${s.content ? "present" : "MISSING"}; "That didn't load" ${s.boundary ? "SHOWN" : "absent"}; map fallbacks ${s.fallback}; uncaught ChunkLoadError ${uncaught.length}; boundary logged ${boundaryLogged}; chunk console messages: ${chunkMessages.length ? chunkMessages.join(" | ") : "none"}; failed chunk requests: ${failedChunks.length ? failedChunks.map((u) => new URL(u).pathname).join(", ") : "none"}`,
-        );
-        if (!ok) await shot(p, "13-summary");
-        sumPage = p;
-      });
-
       // ── Back online ──────────────────────────────────────────────────────
       phase = "slow";
       await ctx.setOffline(false);
-
-      // 14. The failed map chunk is asked for again once the connection is back.
-      await phaseRun("check 14", async () => {
-        const chunk = failedChunk;
-        const watchChunk = (p: Page, seen: { url: string; status: number }[]) =>
-          p.on("response", (r) => {
-            if (chunk && r.url() === chunk) seen.push({ url: r.url(), status: r.status() });
-          });
-        // Same document: the page of check 13 is still open and now online.
-        const sameDoc: { url: string; status: number }[] = [];
-        let sameDocNote = "FAILED: the failed chunk was not identified in check 13, nothing to watch";
-        if (sumPage && chunk) {
-          const sp2: Page = sumPage;
-          watchChunk(sp2, sameDoc);
-          const moved = await sp2
-            .evaluate(
-              async ({ a, b }) => {
-                const router = (window as unknown as { next?: { router?: { push: (u: string) => void } } }).next?.router;
-                if (!router) return false;
-                router.push(a);
-                await new Promise((r) => setTimeout(r, 2_000));
-                router.push(b);
-                await new Promise((r) => setTimeout(r, 3_000));
-                return true;
-              },
-              { a: home, b: `${home}/summary` },
-            )
-            .catch(() => false);
-          const fb = await sp2.evaluate(() => document.querySelectorAll("[data-map-fallback]").length).catch(() => -1);
-          sameDocNote = moved ? `same document, client navigation Home then Summary: chunk requested ${sameDoc.length}x (${sameDoc.map((s) => s.status).join(",") || "never"}), map fallbacks afterwards ${fb}` : "FAILED: window.next.router is not available, the same-document navigation could not be made";
-          await sp2.close();
-        }
-        // Fresh document, online.
-        const fresh = await ctx.newPage();
-        watch(fresh);
-        const seen: { url: string; status: number }[] = [];
-        watchChunk(fresh, seen);
-        await fresh.goto(`${baseUrl}${home}/summary`, { waitUntil: "load" });
-        await sleep(4_000);
-        const dom = await fresh.evaluate(() => ({ fallbacks: document.querySelectorAll("[data-map-fallback]").length, map: document.querySelectorAll(".gm-style, gmp-map, [data-map-ready]").length, boundary: /That didn.t load/.test(document.body.innerText) }));
-        const detail = `failed chunk watched: ${chunk ? new URL(chunk).pathname : "none identified in 13"}; ${sameDocNote}; extra, fresh online document: chunk requested ${seen.length}x (${seen.map((s) => s.status).join(",") || "never"}), real map nodes ${dom.map} (the local Maps key shows its key fallback instead), map fallbacks ${dom.fallbacks}, error boundary ${dom.boundary ? "SHOWN" : "absent"}`;
-        const retried = sameDoc.some((s) => s.status === 200);
-        record("14. Online again, the same document re-requests the failed map chunk and gets 200", retried, detail);
-        await fresh.close();
-      });
 
       // 8. Slow network.
       await phaseRun("checks 8", async () => {

@@ -176,7 +176,6 @@ export const ROUTES: RouteDef[] = [
   { label: "budget", sub: "/budget", auth: true, tripScoped: true },
   { label: "calendar", sub: "/calendar", auth: true, tripScoped: true },
   { label: "wishlist", sub: "/wishlist", auth: true, isMap: true, reveal: "wishlist-map-tab", tripScoped: true },
-  { label: "summary", sub: "/summary", auth: true, isMap: true, phaseSensitive: true, tripScoped: true },
   { label: "today", sub: "/today", auth: true, phaseSensitive: true, tripScoped: true },
   { label: "checklists", sub: "/checklists", auth: true, tripScoped: true },
   { label: "files", sub: "/files", auth: true, tripScoped: true },
@@ -292,7 +291,7 @@ export const LOADING_ROUTE_LABELS = [
 
 /** The routes whose cold-load layout shift is measured (cls.json): the
  * loading routes plus the rest of the pages a Traveller lands on. */
-export const CLS_ROUTE_LABELS = [...LOADING_ROUTE_LABELS, "globe", "account", "summary", "settings", "activity", "today", "more", "whats-new"];
+export const CLS_ROUTE_LABELS = [...LOADING_ROUTE_LABELS, "globe", "account", "settings", "activity", "today", "more", "whats-new"];
 
 export const SHIFT_PROFILE_IDS = ["iphone17-pwa", "1440"] as const;
 

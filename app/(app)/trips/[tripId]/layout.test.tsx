@@ -271,7 +271,7 @@ describe("TripLayout", () => {
     },
   );
 
-  it.each(["files", "activity", "journal", "more", "help", "budget", "plan", "checklists", "calendar", "wishlist", "settings", "summary"])(
+  it.each(["files", "activity", "journal", "more", "help", "budget", "plan", "checklists", "calendar", "wishlist", "settings"])(
     "hides the trip header at every width on the PageHeader route /%s",
     async (seg) => {
       mockUsePathname.mockReturnValue(`/trips/trip-1/${seg}`);

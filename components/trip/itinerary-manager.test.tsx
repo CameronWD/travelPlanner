@@ -1003,7 +1003,7 @@ describe("Task 10: summariseReorder (Undo toast copy)", () => {
       [{ stopId: "p", message: "pin can’t fit" }],
     );
     expect(description).toMatch(/pinned stop no longer fits/i);
-    expect(description).toMatch(/flags/i);
+    expect(description).toMatch(/next steps/i);
   });
 });
 
