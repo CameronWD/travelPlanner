@@ -992,6 +992,39 @@ Rolling back: reverting this branch's code is safe for the database, since nothi
 migrated. Rolling code back after the drop migration has run is not possible without
 restoring the column and table, so roll forward.
 
+## 4q-3. 2026-12-19 Second cuts: suggested activities, Reviews, Booking import, no model calls (`chore/cut-ai`) — deploy order
+
+This branch carries no migration.
+
+`prisma/schema.prisma` on this branch no longer declares the `Review` and `Finding` tables,
+the `AiUsage` table or the column `User.reviewPermission`, while the database still has all of
+them, with every row. That mismatch is intended: the code deploy leaves them in the database on
+purpose. The new build neither reads nor writes them, so either order between `main`, beta and a
+preview is safe. Deleting a Trip still removes its old Review and Finding rows through the
+database's own foreign keys.
+
+The drop is a separate branch, `chore/cut-ai-drop-columns`. It must not merge without the
+owner's say-so, and not until both of these hold:
+
+1. `main` has been live on this branch's code for a few quiet days.
+2. Beta and every live preview also run the new code. They share the production database
+   (§4d) and do not migrate, and the old code selects `reviewPermission`, so it would fail
+   with P2022 once the column is gone.
+
+`chore/cut-leaves-drop-columns` (§4q-2) follows the same rule. The two drops are independent.
+
+Before this branch is merged, re-date the Release note "Reviews, Booking import and suggested
+activities are gone. To have Claude check a plan or read a booking, use the Claude
+connection." in `lib/release-notes.ts`, as §4q describes: set its `publishedAt` to the time of
+the merge, already in the past when the test suite runs and later than every other note's.
+
+After the deploy is live, `ANTHROPIC_API_KEY`, `AI_MODEL`, `REVIEW_MODEL_STANDARD` and
+`REVIEW_MODEL_DEEP` can be removed from the Vercel project. Nothing in the code reads them.
+
+Rolling back: reverting this branch's code is safe for the database, since nothing was
+migrated. Rolling code back after the drop migration has run is not possible without
+restoring the tables and the column, so roll forward.
+
 ## 4r. 2026-12-15 Share visits (`feat/share-visits`) — deploy order
 
 This branch carries three migrations:

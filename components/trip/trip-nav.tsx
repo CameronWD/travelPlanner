@@ -131,7 +131,7 @@ export interface TripSidebarGroup {
  * section, no More. Hrefs still come from
  * primaryNav/moreNav; matching mirrors tripRailItems (Home exact, Days on the
  * /day prefix, everything else on its own prefix). The Dock keeps
- * tripRailItems — a 96px strip has no room for fifteen rows.
+ * tripRailItems — a 96px strip has no room for thirteen rows.
  */
 export function tripSidebarGroups(tripRef: string, daysHref?: Route | null): TripSidebarGroup[] {
   const base = tripPath(tripRef);

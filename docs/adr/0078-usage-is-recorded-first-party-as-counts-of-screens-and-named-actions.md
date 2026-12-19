@@ -64,3 +64,5 @@ What was built, which the decision above does not contradict:
 - The 180-day delete runs inside the existing nightly `purge-trips` job and goes by when the
   server received a record, so a device with a wrong clock can neither keep a record past
   180 days after it arrived nor lose a fresh one.
+
+> Since ADR 0087 (2026-12-19) some names in the closed list belong to removed features and are kept so stored records still read.

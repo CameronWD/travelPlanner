@@ -122,3 +122,5 @@ rather than trying to ask "surprised to whom".
 - The Home nudge ("Reveal the surprise in Paris?") appears on the arrive
   date, ahead of the automatic reveal the day after, so the planner who
   wants to reveal over the trip itself is prompted in time to do it by hand.
+
+> Since ADR 0087 (2026-12-19) Search and Print are removed; the list of readers is shorter.

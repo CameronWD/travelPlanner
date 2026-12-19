@@ -1601,7 +1601,9 @@ export function HelpGuide({
               day, tick off the checklist. Nothing it does is hidden. Every
               change shows in <strong className="font-semibold">Activity</strong>{" "}
               marked <strong className="font-semibold">via Claude</strong>, so
-              the others always know it was you, through Claude.
+              the others always know it was you, through Claude. To have
+              Claude check a plan or read a booking, use the Claude
+              connection.
             </p>
             <ul className={`list-disc ${LIST_CLASS}`}>
               <li>
