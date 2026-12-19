@@ -1003,7 +1003,7 @@ function ItemForm({
             />
           </Field>
 
-          {/* Opening hours (CONTEXT.md "Opening hours"). */}
+          {/* Opening hours and Try list (CONTEXT.md "Opening hours", "Try list"). */}
           <div className="sm:col-span-2">
             <OpeningHoursEditor value={openingHours} onChange={setOpeningHours} disabled={isPending} error={errors.openingHours?.[0]} />
           </div>
