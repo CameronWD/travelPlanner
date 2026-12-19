@@ -271,17 +271,6 @@ describe("TripLayout", () => {
     },
   );
 
-  it.each(["/trips/trip-1/print"])(
-    "keeps the trip header at every width on %s",
-    async (path) => {
-      mockUsePathname.mockReturnValue(path);
-      await renderLayout();
-      const header = document.querySelector("[data-trip-header]")!;
-      expect(header.className).not.toContain("hidden");
-      expect(header).toContainElement(screen.getByText("Test Trip", { selector: "h1" }));
-    },
-  );
-
   it.each(["files", "activity", "journal", "more", "help", "budget", "plan", "checklists", "calendar", "wishlist", "settings", "summary"])(
     "hides the trip header at every width on the PageHeader route /%s",
     async (seg) => {

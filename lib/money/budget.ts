@@ -283,7 +283,7 @@ export function withPaidRates<T extends PaidCurrencyFields>(
  * unresolved foreign costs keep a null rate.
  *
  * PURE — no Prisma, no network. Single source of truth for the FX assembly that
- * previously lived (duplicated) in summary/print/phase-planning/phase-past.
+ * previously lived (duplicated) in summary/phase-planning/phase-past.
  */
 export function applyFxRatesToCosts({
   costs, exchangeRates, homeCurrency,

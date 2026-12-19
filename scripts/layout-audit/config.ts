@@ -6,7 +6,7 @@
  * Pure — no Playwright calls, no network. See docs/specs/2026-09-24-layout-
  * audit.md §2 ("Coverage") for the spec this mirrors, and
  * scripts/contrast-audit.ts's BASE_ROUTES for the route list this extends
- * with trip phases, an "empty" trip, dark mode, print, and overlays.
+ * with trip phases, an "empty" trip, dark mode, and overlays.
  */
 
 import * as path from "node:path";
@@ -68,8 +68,6 @@ export const PROFILES: DeviceProfile[] = [
   desktop("1920", 1920, 1080),
   // A 14" MacBook Pro's default 1512×982 screen, less the browser's own chrome.
   desktop("mbp14", 1512, 860, 2),
-  // A4 at 96dpi, for the print capture only.
-  desktop("794", 794, 1123),
 ];
 
 export function profileFor(id: string): DeviceProfile {
@@ -188,7 +186,6 @@ export const ROUTES: RouteDef[] = [
   { label: "reviews", sub: "/reviews", auth: true, tripScoped: true },
   { label: "more", sub: "/more", auth: true, tripScoped: true },
   { label: "trip-help", sub: "/help", auth: true, tripScoped: true },
-  { label: "print", sub: "/print", auth: true, tripScoped: true },
   // Resolved per trip at run time (LAYOUT_AUDIT_DAY, or a derived in-range
   // date). Its map is a dialog now: the `day-map` overlay.
   {
@@ -207,11 +204,11 @@ export const ROUTES: RouteDef[] = [
 // Capture matrix
 // --------------------------------------------------------------------------
 
-export type SetName = "deep" | "phase" | "empty" | "dark" | "print" | "overlay" | "loading";
+export type SetName = "deep" | "phase" | "empty" | "dark" | "overlay" | "loading";
 
 /** Everything a run can do: the matrix's sets plus the modes that are not
  * per-capture (the resize crawl and the layout-shift measurements). */
-export const ALL_SETS = ["deep", "phase", "empty", "dark", "print", "overlay", "loading", "resize", "cls", "switch", "action"] as const;
+export const ALL_SETS = ["deep", "phase", "empty", "dark", "overlay", "loading", "resize", "cls", "switch", "action"] as const;
 export type RunSet = (typeof ALL_SETS)[number];
 
 /** What an unset LAYOUT_AUDIT_SETS runs: everything but "action", which
@@ -275,7 +272,6 @@ const DEEP_PROFILES = ["iphone12-pwa", "iphone17-pwa", "iphone17-browser", ...DE
 const PAIR_PROFILES = ["iphone17-pwa", "mbp14"];
 const OVERLAY_PROFILES = ["iphone17-browser", "iphone17-pwa", "iphone12-browser", "mbp14"];
 const OVERLAY_KEYBOARD_PROFILES = ["iphone17-browser", "iphone12-browser", "iphone17-pwa"];
-const PRINT_PROFILE = "794";
 
 export const PAID_HOST_PATTERN = /^https?:\/\/([^/?#:]*\.)?(googleapis\.com|gstatic\.com|maps\.google\.com|nominatim\.openstreetmap\.org|anthropic\.com)(:\d+)?([/?#]|$)/;
 
@@ -334,11 +330,9 @@ function makeCapture(params: {
  *   six desktop profiles × light.
  * - phase: every phase-sensitive route × each available phase trip ×
  *   [iphone17-pwa, mbp14] × light.
- * - empty: every trip-scoped route except /print and day-checkin × trip
+ * - empty: every trip-scoped route except day-checkin × trip
  *   "empty" × [iphone17-pwa, mbp14] × light.
  * - dark: the deep set's routes × [iphone17-pwa, mbp14] × dark.
- * - print: /print × trip "deep" × A4 × light × media "print" — on top of
- *   /print's on-screen captures, not instead of them.
  * - overlay: each overlay × [iphone17-browser, iphone17-pwa,
  *   iphone12-browser, mbp14] (filtered by `only`) × light; plus, for form
  *   overlays not desktop-only, the keyboard-up variant at both phone browser
@@ -360,7 +354,6 @@ export function buildCaptureMatrix(input: {
   const pairProfiles = input.profiles ?? PAIR_PROFILES;
   const overlayProfiles = input.profiles ?? OVERLAY_PROFILES;
   const keyboardProfiles = input.profiles?.filter((id) => profileFor(id).kind === "phone") ?? OVERLAY_KEYBOARD_PROFILES;
-  const printRoute = ROUTES.find((r) => r.sub === "/print");
 
   for (const route of ROUTES) {
     for (const profile of deepProfiles) {
@@ -377,7 +370,7 @@ export function buildCaptureMatrix(input: {
     }
   }
 
-  const emptyRoutes = ROUTES.filter((r) => r.tripScoped && r.sub !== "/print" && r.label !== "day-checkin");
+  const emptyRoutes = ROUTES.filter((r) => r.tripScoped && r.label !== "day-checkin");
   for (const route of emptyRoutes) {
     for (const profile of pairProfiles) {
       specs.push(makeCapture({ set: "empty", route, trip: "empty", profile, theme: "light" }));
@@ -388,12 +381,6 @@ export function buildCaptureMatrix(input: {
     for (const profile of pairProfiles) {
       specs.push(makeCapture({ set: "dark", route, trip: tripForRoute(route, "deep"), profile, theme: "dark" }));
     }
-  }
-
-  if (printRoute) {
-    specs.push(
-      makeCapture({ set: "print", route: printRoute, trip: "deep", profile: PRINT_PROFILE, theme: "light", media: "print" }),
-    );
   }
 
   for (const overlay of input.overlays) {

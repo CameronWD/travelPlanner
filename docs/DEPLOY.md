@@ -605,10 +605,10 @@ left room.
 
    Note on the Maps Static row: the console quota is one per-project pool shared
    by both keys. The app counts only Share-link-preview fetches
-   (`takeGoogleQuota("static-maps")`, UTC day); every Share page view and Print
-   page visit spends one uncounted load (the browser cache absorbs repeats). A
-   crawler burst can use the pool and break Share/Print images until Google's
-   Pacific-time reset; the images then fall back (the Share page shows the live map, Print omits the image).
+   (`takeGoogleQuota("static-maps")`, UTC day); every Share page view
+   spends one uncounted load (the browser cache absorbs repeats). A
+   crawler burst can use the pool and break Share images until Google's
+   Pacific-time reset; the images then fall back (the Share page shows the live map).
 
    Notes on the Places rows:
    - **Place Details is one cap.** Google quotas are per API method, not per SKU:
@@ -665,7 +665,7 @@ left room.
       **Autocomplete Session Usage** appears — proof that sessions terminate. If
       only "Autocomplete Requests" shows, every keystroke is billing per request:
       stop and fix before the push.
-    - **Static map images.** Open a Share link and a Print page locally; confirm
+    - **Static map images.** Open a Share link locally; confirm
       the image renders styled with the existing Map ID. If it renders unstyled
       or errors, create a Map ID of platform type Static with the same Map Style
       attached and set `NEXT_PUBLIC_GOOGLE_MAPS_STATIC_MAP_ID` (Vercel

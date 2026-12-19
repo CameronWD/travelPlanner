@@ -439,7 +439,6 @@ function baseRoutes(tripId: string, shareToken: string): RouteSpec[] {
     { path: trip("/journal"), label: "trip journal", auth: true },
     { path: trip("/activity"), label: "trip activity", auth: true },
     { path: trip("/settings"), label: "trip settings", auth: true },
-    { path: trip("/print"), label: "trip print", auth: true },
     { path: trip("/help"), label: "trip help", auth: true },
 
     // --- Not-found: authenticated context ---

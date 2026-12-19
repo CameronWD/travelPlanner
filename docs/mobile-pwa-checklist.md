@@ -230,15 +230,6 @@ Global pass criteria for every screen:
 
 ---
 
-## Print page (`/trips/[id]/print`)
-
-- [ ] Print layout is contained at 320 px viewport (for screen preview); no element bleeds off.
-- [ ] Images are `max-w-full`.
-- [ ] Text is ≥ 12 px.
-- [ ] No horizontal page scroll in the browser (pre-print).
-
----
-
 ## Keyboard in dialogs (2026-10-11)
 
 Real devices only — no headless browser shows an on-screen keyboard

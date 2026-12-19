@@ -23,7 +23,6 @@ describe("screenForPath", () => {
     ["/trips/x/files", "files"],
     ["/trips/x/activity", "activity"],
     ["/trips/x/summary", "summary"],
-    ["/trips/x/print", "print"],
     ["/trips/x/reviews", "reviews"],
     ["/trips/x/wishlist", "wishlist"],
     ["/trips/x/journal", "journal"],

@@ -20,7 +20,6 @@ const TRIP_SEGMENTS: Record<string, UsageScreen> = {
   files: "files",
   activity: "activity",
   summary: "summary",
-  print: "print",
   reviews: "reviews",
   wishlist: "wishlist",
   journal: "journal",

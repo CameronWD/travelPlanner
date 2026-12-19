@@ -267,7 +267,6 @@ Work the Next steps list until it's quiet. That's the loop.
   packing list that's reusable across trips via templates.
 - **Files** — tickets, confirmations, passport scans, attached to the trip or to
   individual bookings.
-- **Print** — a printable trip summary with the route map.
 
 ---
 

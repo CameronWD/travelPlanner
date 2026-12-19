@@ -88,8 +88,8 @@ describe("MobileTabBar", () => {
   // Regression: Home's href (the trip base path) is a prefix of every trip
   // route, and TabBar's pill-index fallback (Math.max(0, -1) === 0) used to
   // mark item 0 — Home — active whenever NOTHING matched, instead of nothing
-  // being active. A dated day view and /print are both routes with no
-  // TabBar slot at all, so they're exactly where that bug showed up.
+  // being active. A dated day view is a route with no
+  // TabBar slot at all, so it's exactly where that bug showed up.
   it("marks Days as current on a single day page, and not Home", () => {
     mockUsePathname.mockReturnValue("/trips/t1/day/2026-12-04");
     render(<MobileTabBar tripId="t1" />);
@@ -120,8 +120,8 @@ describe("MobileTabBar", () => {
     expect(plan).toHaveAttribute("aria-current", "page");
   });
 
-  it("marks nothing as current on an unlisted trip route (print) — Home does not light up", () => {
-    mockUsePathname.mockReturnValue("/trips/t1/print");
+  it("marks nothing as current on an unlisted trip route — Home does not light up", () => {
+    mockUsePathname.mockReturnValue("/trips/t1/unlisted");
     const { container } = render(<MobileTabBar tripId="t1" />);
     expect(container.querySelectorAll('[aria-current="page"]').length).toBe(0);
   });

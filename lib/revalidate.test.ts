@@ -67,7 +67,6 @@ const PAGE_READS: Record<TripPage, readonly string[]> = {
   "/budget": ["stop", "item", "transport", "accommodation", "cost", "exchangeRate"],
   "/calendar": ["stop", "item", "transport", "accommodation", "cost", "exchangeRate", "dayTitle"],
   "/summary": ["stop", "item", "transport", "accommodation", "cost", "exchangeRate", "trip", "hopMode", "flagDismissal"],
-  "/print": ["stop", "item", "transport", "accommodation", "cost", "exchangeRate"],
   "/day": ["accommodation", "attachment", "cost", "dayTitle", "item", "journalEntry", "stop", "transport", "trip", "hopMode", "flagDismissal", "snack", "snackVerdict"],
   "/journal": ["journalEntry", "attachment", "trip", "tripMember"],
   "/checklists": ["checklistItem", "packingTemplate", "trip", "tripMember", "stop", "reminder"],
