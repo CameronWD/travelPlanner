@@ -40,7 +40,6 @@ const ALLOWLIST: Record<string, string[]> = {
   "activity.ts": ["markAllRead"],
   "attachments.ts": ["deleteAttachment", "fileAttachment", "moveAttachment", "setAttachmentTitle", "uploadAttachment"],
   "booking-confirmation.ts": ["setNothingToAttach"],
-  "booking-import.ts": ["attachImportedBooking", "confirmProposal", "importBooking"],
   "calendar-feed.ts": [
     "createCalendarFeed",
     "getCalendarFeed",

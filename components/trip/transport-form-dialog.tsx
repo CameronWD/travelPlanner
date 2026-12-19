@@ -44,9 +44,7 @@ import { useCostFields } from "@/components/money/cost-fields/use-cost-fields";
 import { seedCostFormState } from "@/lib/money/cost-form-state";
 import type { TransportMode } from "@/lib/enum-values";
 import type { ReadyLegDraft } from "@/lib/home-journey";
-import { fail, type ActionResult } from "@/lib/action-result";
-import type { ProposedTransportInput } from "@/lib/booking-import/types";
-import { useDraftReporter } from "@/components/ui/use-draft-reporter";
+import { fail } from "@/lib/action-result";
 import { AttachmentList, type AttachmentView } from "@/components/trip/attachment-list";
 import { AttachmentLinks } from "@/components/trip/attachment-links";
 import { LocationCombobox, type LocationValue } from "@/components/trip/location-combobox";
@@ -58,7 +56,7 @@ import { formatDayLabel } from "@/lib/dates";
 import { resolveTransportSlot, canSitBeforeFirstStop, creationAnchor, HEAD_SLOT } from "@/lib/transport-anchor";
 import { toPatch } from "@/lib/patch";
 import { transportClearable } from "@/lib/transport-clearable";
-import { BookingStateField, seedFromProposal, useBookingStateField } from "./booking-state-field";
+import { BookingStateField, useBookingStateField } from "./booking-state-field";
 import { NothingToAttachSwitch } from "./nothing-to-attach-switch";
 import { hasBookingConfirmation } from "@/lib/booking-confirmation";
 import { transportBookingSubject } from "@/lib/booking-state";
@@ -222,14 +220,6 @@ export interface TransportFormDialogProps {
    * From/To pickers links there (spec 2026-10-13 D6).
    */
   settingsHref?: Route;
-  /** Booking import (Proposal mode): seeds a NEW record's fields. Ignored when editing a saved one. */
-  initialValues?: Partial<ProposedTransportInput>;
-  /** Proposal mode: told the would-be input on every change (live preview). */
-  onDraftChange?: (input: ProposedTransportInput) => void;
-  /** Proposal mode: replaces the create call; the save button reads "Confirm". */
-  onSubmitOverride?: (input: ProposedTransportInput) => Promise<ActionResult>;
-  /** Proposal mode: a live preview card shown at the top of the form. */
-  preview?: React.ReactNode;
   /** Edit mode: this Transport is already joined to a neighbour, so it offers no layover box. */
   inConnection?: boolean;
 }
@@ -276,10 +266,6 @@ export function TransportFormDialog({
   bookend,
   defaultDate,
   settingsHref,
-  initialValues,
-  onDraftChange,
-  onSubmitOverride,
-  preview,
   inConnection,
 }: TransportFormDialogProps) {
   const toName = transport
@@ -327,10 +313,6 @@ export function TransportFormDialog({
         bookend={bookend}
         defaultDate={defaultDate}
         settingsHref={settingsHref}
-        initialValues={initialValues}
-        onDraftChange={onDraftChange}
-        onSubmitOverride={onSubmitOverride}
-        preview={preview}
         inConnection={inConnection}
       />
     </FormDialog>
@@ -365,10 +347,6 @@ interface TransportFormProps {
   bookend?: boolean;
   defaultDate?: string;
   settingsHref?: Route;
-  initialValues?: Partial<ProposedTransportInput>;
-  onDraftChange?: (input: ProposedTransportInput) => void;
-  onSubmitOverride?: (input: ProposedTransportInput) => Promise<ActionResult>;
-  preview?: React.ReactNode;
   inConnection?: boolean;
 }
 
@@ -413,15 +391,9 @@ function TransportForm({
   bookend,
   defaultDate,
   settingsHref,
-  initialValues,
-  onDraftChange,
-  onSubmitOverride,
-  preview,
   inConnection,
 }: TransportFormProps) {
   const isEdit = Boolean(transport);
-  // Booking import (Proposal mode) seeds a new leg only; a saved leg always wins.
-  const proposed = transport ? undefined : initialValues;
 
   // Determine the single existing cost (if any) for prefill.
   // When >1 costs exist the CostEditor is authoritative — hide the inline fields.
@@ -431,7 +403,7 @@ function TransportForm({
   const defaultCurrency = homeCurrency ?? "AUD";
 
   const ready = transport ? undefined : defaultReady;
-  const [mode, setMode] = React.useState<string>(transport?.mode ?? proposed?.mode ?? ready?.mode ?? "FLIGHT");
+  const [mode, setMode] = React.useState<string>(transport?.mode ?? ready?.mode ?? "FLIGHT");
   const readyPoint: LocationValue | null = ready?.point
     ? {
         kind: "place",
@@ -455,12 +427,6 @@ function TransportForm({
       return { kind: "none" };
     }
     // Add mode
-    if (proposed?.depIsHome) return { kind: "home" };
-    if (proposed?.fromStopId) {
-      const stop = stops.find((s) => s.id === proposed.fromStopId);
-      return { kind: "stop", stopId: proposed.fromStopId, name: stop?.name ?? proposed.fromStopId };
-    }
-    if (proposed?.depPlace) return { kind: "place", name: proposed.depPlace };
     if (ready) return ready.direction === "out" ? { kind: "home" } : (readyPoint ?? { kind: "none" });
     if (defaultFromStopId === HOME_ENDPOINT) return { kind: "home" };
     if (defaultFromStopId) {
@@ -483,12 +449,6 @@ function TransportForm({
       return { kind: "none" };
     }
     // Add mode
-    if (proposed?.arrIsHome) return { kind: "home" };
-    if (proposed?.toStopId) {
-      const stop = stops.find((s) => s.id === proposed.toStopId);
-      return { kind: "stop", stopId: proposed.toStopId, name: stop?.name ?? proposed.toStopId };
-    }
-    if (proposed?.arrPlace) return { kind: "place", name: proposed.arrPlace };
     if (ready) return ready.direction === "home" ? { kind: "home" } : (readyPoint ?? { kind: "none" });
     if (defaultToStopId === HOME_ENDPOINT) return { kind: "home" };
     if (defaultToStopId) {
@@ -509,12 +469,12 @@ function TransportForm({
   const [depPoint, setDepPoint] = React.useState(
     transport?.fromStopId && !transport?.depIsHome
       ? (transport.depPlace ?? "")
-      : proposed?.fromStopId ? (proposed.depPlace ?? "") : "",
+      : "",
   );
   const [arrPoint, setArrPoint] = React.useState(
     transport?.toStopId && !transport?.arrIsHome
       ? (transport.arrPlace ?? "")
-      : proposed?.toStopId ? (proposed.arrPlace ?? "") : "",
+      : "",
   );
 
   // Re-picking the SAME Stop keeps the point; changing to a different Stop,
@@ -602,37 +562,32 @@ function TransportForm({
       )
     : null;
   const [depAt, setDepAt] = React.useState(
-    proposed?.depAt
-      ? proposed.depAt
-      : ready && readyZones
+    ready && readyZones
       ? instantToWallTimeInput(ready.depAt ? new Date(ready.depAt) : null, readyZones.depTz)
       : !transport && defaultDate
       ? `${defaultDate}T09:00`
       : instantToWallTimeInput(transport?.depAt, initialZones.depTz),
   );
   const [arrAt, setArrAt] = React.useState(
-    proposed?.arrAt
-      ? proposed.arrAt
-      : ready && readyZones
+    ready && readyZones
       ? instantToWallTimeInput(ready.arrAt ? new Date(ready.arrAt) : null, readyZones.arrTz)
       : instantToWallTimeInput(transport?.arrAt, initialZones.arrTz),
   );
-  const [reference, setReference] = React.useState(transport?.reference ?? proposed?.reference ?? "");
+  const [reference, setReference] = React.useState(transport?.reference ?? "");
   // Values of fields the current mode hides stay here and are still sent: toPatch clears what is absent.
   const [details, setDetails] = React.useState<Record<TransportDetailKey, string>>(() => {
-    const seed = transport ?? proposed;
-    return Object.fromEntries(TRANSPORT_DETAIL_KEYS.map((k) => [k, seed?.[k] ?? ""])) as Record<TransportDetailKey, string>;
+    return Object.fromEntries(TRANSPORT_DETAIL_KEYS.map((k) => [k, transport?.[k] ?? ""])) as Record<TransportDetailKey, string>;
   });
-  const bookingField = useBookingStateField(transportBookingSubject(mode), transport ?? seedFromProposal(proposed), reference);
+  const bookingField = useBookingStateField(transportBookingSubject(mode), transport, reference);
   const [nothingToAttach, setNothingToAttach] = React.useState(transport?.nothingToAttach ?? false);
-  const [notesText, setNotesText] = React.useState(transport?.notes ?? proposed?.notes ?? "");
+  const [notesText, setNotesText] = React.useState(transport?.notes ?? "");
   const [layoverTicked, setLayoverTicked] = React.useState(false);
   const [layoverPlace, setLayoverPlace] = React.useState("");
   const [layoverPick, setLayoverPick] = React.useState<EndPick | null>(null);
   const [landAt, setLandAt] = React.useState("");
   const [leaveAt, setLeaveAt] = React.useState("");
   const [second, setSecond] = React.useState({ serviceNumber: "", seat: "" });
-  const offersLayover = mode !== "CAR" && !inConnection && !onSubmitOverride;
+  const offersLayover = mode !== "CAR" && !inConnection;
   const withLayover = offersLayover && layoverTicked;
   const stopover = layoverCopy(mode as TransportMode);
   // Car with no times yet shows a drive estimate instead of empty Leaves/
@@ -643,12 +598,12 @@ function TransportForm({
   const [selectedAt, setSelectedAt] = React.useState(0);
   const { t: timing } = useMotionTiming();
 
-  // Inline cost fields: a saved single Cost, else a Proposal's Cost (Booking
-  // import), else empty — the rules are lib/money/cost-form-state.ts's (card 2.I).
-  const [costSeed] = React.useState(() => seedCostFormState(singleCost, proposed, defaultCurrency));
+  // Inline cost fields: a saved single Cost, else empty — the rules are
+  // lib/money/cost-form-state.ts's (card 2.I).
+  const [costSeed] = React.useState(() => seedCostFormState(singleCost, defaultCurrency));
   const cost = useCostFields(costSeed);
   // Cost starts collapsed behind "+ Add cost" unless a cost already exists.
-  const [costAtStart] = React.useState(() => Boolean(singleCost || hasMultipleCosts || proposed?.costMinor !== undefined));
+  const [costAtStart] = React.useState(() => Boolean(singleCost || hasMultipleCosts));
   const [showCost, setShowCost] = React.useState(costAtStart);
 
   // UI-only state (showTimes, selectedAt, showCost) is not input.
@@ -700,15 +655,12 @@ function TransportForm({
       ...Object.fromEntries(TRANSPORT_DETAIL_KEYS.map((k) => [k, details[k].trim() || undefined])) as Record<TransportDetailKey, string | undefined>,
       ...bookingField.payload(),
       notes: notesText.trim() || undefined,
-      // A proposed Stop id must never become an anchor: confirmProposal computes it.
-      anchorStopId: onSubmitOverride ? undefined : anchorForSubmit(),
+      anchorStopId: anchorForSubmit(),
       // An invalid Cost is left out of the draft; submit refuses it first.
       ...(c.kind === "ok" && c.fields),
     };
     return input;
   }
-
-  useDraftReporter(onDraftChange, buildInput);
 
   function missingLayover() {
     const missing = {
@@ -736,7 +688,6 @@ function TransportForm({
       const missing = withLayover ? missingLayover() : null;
       if (c.kind === "invalid" || missing) return fail({ ...(c.kind === "invalid" && c.errors), ...missing });
       const input = buildInput();
-      if (onSubmitOverride) return onSubmitOverride(input);
       if (withLayover) {
         const target = isEdit && transport ? { transportId: transport.id } : { tripId };
         return saveTransportWithLayover(target, input, layoverInput());
@@ -803,7 +754,7 @@ function TransportForm({
   const fromDriveEnd = driveEnd(fromValue, depPoint, depPick, saved?.dep ?? null, transport?.fromStopId ?? null);
   const toDriveEnd = driveEnd(toValue, arrPoint, arrPick, saved?.arr ?? null, transport?.toStopId ?? null);
   const driveKey =
-    (mode === "CAR" || mode === "WALK") && !onSubmitOverride && showLeavesArrives && fromDriveEnd && toDriveEnd &&
+    (mode === "CAR" || mode === "WALK") && showLeavesArrives && fromDriveEnd && toDriveEnd &&
     !("lat" in fromDriveEnd && "lat" in toDriveEnd && pointKey(fromDriveEnd) === pointKey(toDriveEnd))
       ? JSON.stringify([mode, fromDriveEnd, toDriveEnd])
       : null;
@@ -900,7 +851,6 @@ function TransportForm({
 
   return (
     <div className="flex flex-col gap-4">
-      {preview && <div data-testid="proposal-preview">{preview}</div>}
       <form id={formId} onSubmit={onSubmit} className="contents">
         {/* Context row: from-stop pill → to-stop pill, plus the change date */}
         {showContextRow && (
@@ -1300,7 +1250,7 @@ function TransportForm({
           </Button>
         </DialogClose>
         <Button type="submit" form={formId} variant="primary" loading={isPending}>
-          {onSubmitOverride ? "Confirm" : isEdit ? "Save" : `Add ${TRANSPORT_MODE_META[mode as TransportMode].label.toLowerCase()}`}
+          {isEdit ? "Save" : `Add ${TRANSPORT_MODE_META[mode as TransportMode].label.toLowerCase()}`}
         </Button>
       </DialogFooter>
     </div>

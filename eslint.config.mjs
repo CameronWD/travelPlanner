@@ -20,7 +20,7 @@ const ACTING = "(?:^|/)acting-traveller(?:\\.[cm]?[jt]s)?$";
 
 const I = {
   server: { regex: into("server"), message: "lib may not import server (Q8): move the pure read to lib/*-reads.ts and let the action call it." },
-  serverButActions: { regex: "^(?:@/|(?:\\.\\./)+)server(?:/(?!actions/[^/]+$)|$)", message: "lib/mcp/tools and lib/booking-import/confirm.ts adapt server/actions/* and import nothing else under server (Q14)." },
+  serverButActions: { regex: "^(?:@/|(?:\\.\\./)+)server(?:/(?!actions/[^/]+$)|$)", message: "lib/mcp/tools adapt server/actions/* and import nothing else under server (Q14)." },
   components: { regex: into("components"), message: "lib may not import components (Q8): the view type lives in lib and the component imports it." },
   app: { regex: into("app"), message: "lib and components may not import app (Q8)." },
   libDb: { regex: "^(?:@/|(?:\\.\\./)+)lib/db$", message: "components may not import lib/db (Q8): read through a lib/*-reads.ts module." },
@@ -176,7 +176,6 @@ const ZONE_DEFS = [
   { name: "lib-mcp", files: ["lib/mcp/**"], match: (f) => f.startsWith("lib/mcp/"), imports: MCP_I, syntax: LIB_S },
   // Q14: the adapters over the actions.
   { name: "lib-mcp-tools", files: ["lib/mcp/tools/**"], match: (f) => f.startsWith("lib/mcp/tools/"), imports: ADAPTER_I, syntax: LIB_S },
-  { name: "booking-confirm", files: ["lib/booking-import/confirm.ts"], match: (f) => f === "lib/booking-import/confirm.ts", imports: [...ADAPTER_I, I.enums], syntax: LIB_S },
   { name: "validations", files: ["lib/validations/**", "lib/enums.ts"], match: (f) => f.startsWith("lib/validations/") || f === "lib/enums.ts", imports: MCP_I, syntax: LIB_S },
   { name: "enum-values", files: ["lib/enum-values.ts"], match: (f) => f === "lib/enum-values.ts", imports: [...LIB_I, I.zod], syntax: LIB_S },
   { name: "trip-path", files: ["lib/trip-path.ts", "lib/revalidate.ts"], match: (f) => f === "lib/trip-path.ts" || f === "lib/revalidate.ts", imports: LIB_I, syntax: S.actingDynamic },

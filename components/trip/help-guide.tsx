@@ -994,13 +994,7 @@ export function HelpGuide({
               on it. You can see and add to each other&rsquo;s lists but only
               tick your own, unless the trip&rsquo;s settings make packing
               lists private. Save your list as a template to pull into your
-              next trip instead of starting from nothing. Pulling the details out
-              of a booking email lives on{" "}
-              <Go tripId={tripId} segment="plan">
-                Plan
-              </Go>{" "}
-              instead: <strong className="font-semibold">Import a booking</strong>,
-              near the top.
+              next trip instead of starting from nothing.
             </p>
             <p>
               <strong className="font-semibold">Reminders</strong> live here

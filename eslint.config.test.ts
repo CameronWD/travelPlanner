@@ -34,8 +34,6 @@ const CASES: [string, string, string, boolean][] = [
   // Q14: the adapters may import server/actions/<file>, nothing else under server
   ["MCP tool → server action", "lib/mcp/tools/probe.ts", 'import { createStop } from "@/server/actions/stops";', false],
   ["MCP tool → elsewhere under server", "lib/mcp/tools/probe.ts", 'import { x } from "@/server/internal/thing";', true],
-  ["booking confirm → server action", "lib/booking-import/confirm.ts", 'import "server-only";\nimport { createStop } from "@/server/actions/stops";', false],
-  ["another booking-import file → server action", "lib/booking-import/build.ts", 'import { createStop } from "@/server/actions/stops";', true],
   // Q8: lib may not import components or app
   ["lib → components (type)", "lib/probe.ts", 'import type { AttachmentView } from "@/components/trip/attachment-list";', true],
   ["lib → app", "lib/probe.ts", 'import { x } from "@/app/(app)/trips/[tripId]/files/page";', true],

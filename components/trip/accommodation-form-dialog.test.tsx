@@ -777,41 +777,52 @@ describe("dirty guard (spec 2026-10-06 §M)", () => {
   });
 });
 
-describe("AccommodationFormDialog: Proposal mode (Booking import)", () => {
+describe("AccommodationFormDialog: ordinary add and edit send exactly what was typed", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("confirms the seeded stay through the override", async () => {
+  it("an ordinary add sends the exact create input", async () => {
     const user = userEvent.setup();
-    const onSubmitOverride = vi.fn().mockResolvedValue({ success: true });
-    render(
-      <AccommodationFormDialog
-        stopId="proposed:s1" stopDateRange={{ arriveDate: "2026-12-02", departDate: "2026-12-15" }} open onOpenChange={vi.fn()}
-        initialValues={{ stopId: "proposed:s1", name: "Casa do Rio Lisboa", checkIn: "2026-12-02", checkOut: "2026-12-08", checkInTime: "15:00", confirmation: "CDR-55821" }}
-        onSubmitOverride={onSubmitOverride}
-      />,
-    );
-    expect(screen.getByDisplayValue("Casa do Rio Lisboa")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(onSubmitOverride).toHaveBeenCalledWith(expect.objectContaining({ stopId: "proposed:s1", name: "Casa do Rio Lisboa", checkIn: "2026-12-02", checkOut: "2026-12-08", checkInTime: "15:00", confirmation: "CDR-55821" }));
-    expect(createAccommodation).not.toHaveBeenCalled();
+    render(<AccommodationFormDialog {...baseProps} homeCurrency="AUD" />);
+    await user.type(screen.getByPlaceholderText(/hilton garden inn/i), "My Hotel");
+    await user.type(screen.getByLabelText(/^address$/i), "1 Rue de Rivoli");
+    await user.type(screen.getByPlaceholderText(/booking-abc123/i), "MH-1");
+    await user.click(screen.getByRole("radio", { name: "To book" }));
+    fireEvent.change(screen.getByLabelText(/^check-in time$/i), { target: { value: "15:00" } });
+    await user.type(screen.getByRole("textbox", { name: /^cost amount$/i }), "150.00");
+    await user.type(screen.getByLabelText(/^notes$/i), "Late arrival");
+    await user.click(screen.getByRole("button", { name: /add accommodation/i }));
+    expect(vi.mocked(createAccommodation).mock.calls).toStrictEqual([[{
+      stopId: "stop-1", name: "My Hotel", address: "1 Rue de Rivoli", checkIn: "2026-07-10", checkOut: "2026-07-15",
+      checkInTime: "15:00", confirmation: "MH-1", bookingState: "TO_BOOK", notes: "Late arrival",
+      costMinor: 15000, currency: "AUD", paidMinor: undefined, paidAt: undefined, settlement: "BEFORE",
+    }]]);
+    expect(updateAccommodation).not.toHaveBeenCalled();
   });
 
-  it("shows the preview and reports drafts", async () => {
+  it("an ordinary edit sends the exact patch", async () => {
     const user = userEvent.setup();
-    const onDraftChange = vi.fn();
+    const cost: CostRow = {
+      id: "c-1", ownerType: "ACCOMMODATION", ownerId: "acc-1", costMinor: 25000, paidMinor: null, currency: "EUR",
+      rateToHome: 0.6, paidAt: null, dueDate: null, settlement: "BEFORE", label: null, category: null,
+    };
     render(
       <AccommodationFormDialog
         {...baseProps}
-        initialValues={{ stopId: "stop-1", name: "Casa", checkIn: "2026-07-10", checkOut: "2026-07-12", costMinor: 30_000, currency: "EUR" }}
-        onDraftChange={onDraftChange}
-        onSubmitOverride={vi.fn()}
-        preview={<div>preview card</div>}
+        accommodation={{ ...existingAccommodation, bookingState: "BOOKED", bookingStateSet: true }}
+        costs={[cost]}
+        homeCurrency="AUD"
       />,
     );
-    expect(screen.getByTestId("proposal-preview")).toHaveTextContent("preview card");
-    expect(onDraftChange).toHaveBeenLastCalledWith(expect.objectContaining({ name: "Casa", costMinor: 30_000, currency: "EUR" }));
-    await user.type(screen.getByDisplayValue("Casa"), " Nova");
-    expect(onDraftChange).toHaveBeenLastCalledWith(expect.objectContaining({ name: "Casa Nova" }));
+    const notes = screen.getByLabelText(/^notes$/i);
+    await user.clear(notes);
+    await user.type(notes, "Breakfast and parking");
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+    expect(vi.mocked(updateAccommodation).mock.calls).toStrictEqual([["acc-1", {
+      stopId: "stop-1", name: "Hilton Garden Inn", address: "123 Main St", checkIn: "2026-07-10", checkOut: "2026-07-13",
+      checkInTime: null, checkOutTime: null, confirmation: "HGI-ABC", bookingState: "BOOKED", bookBy: null,
+      notes: "Breakfast and parking", costMinor: 25000, currency: "EUR", paidMinor: undefined, paidAt: null, settlement: "BEFORE",
+    }]]);
+    expect(createAccommodation).not.toHaveBeenCalled();
   });
 });
 
@@ -821,21 +832,6 @@ describe("AccommodationFormDialog: Booking state (spec 2026-10-17 R2)", () => {
   it("a stay with no confirmation is To book", () => {
     render(<AccommodationFormDialog {...baseProps} />);
     expect(screen.getByRole("radio", { name: "To book" })).toHaveAttribute("data-state", "on");
-  });
-
-  it("a Proposal opens Booked and confirms Booked", async () => {
-    const user = userEvent.setup();
-    const onSubmitOverride = vi.fn().mockResolvedValue({ success: true });
-    render(
-      <AccommodationFormDialog
-        {...baseProps}
-        initialValues={{ stopId: "stop-1", name: "Casa do Rio", checkIn: "2026-07-10", checkOut: "2026-07-13", bookingState: "BOOKED" }}
-        onSubmitOverride={onSubmitOverride}
-      />,
-    );
-    expect(screen.getByRole("radio", { name: "Booked" })).toHaveAttribute("data-state", "on");
-    await user.click(screen.getByRole("button", { name: /confirm/i }));
-    expect(onSubmitOverride).toHaveBeenCalledWith(expect.objectContaining({ bookingState: "BOOKED" }));
   });
 
   it("choosing No booking needed (a stay with friends) is sent as a choice", async () => {

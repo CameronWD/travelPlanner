@@ -9,16 +9,11 @@ import { effectiveBookingState, isBookingState, type BookingSubject } from "@/li
 import { BOOKING_STATE_LABELS } from "@/lib/booking-state-copy";
 import { BOOKING_STATES, type BookingState } from "@/lib/enum-values";
 
-/** A saved row's Booking state (the view types carry all three), or a Proposal's via `seedFromProposal`. */
+/** A saved row's Booking state (the view types carry all three). */
 export interface BookingStateSeed {
   bookingState?: BookingState | null;
   bookingStateSet?: boolean | null;
   bookBy?: string | null;
-}
-
-/** A Booking import Proposal's state is always a choice (it lands Booked, lib/booking-import/build.ts). */
-export function seedFromProposal(p: { bookingState?: BookingState; bookBy?: string } | undefined): BookingStateSeed | undefined {
-  return p?.bookingState ? { bookingState: p.bookingState, bookingStateSet: true, bookBy: p.bookBy ?? null } : undefined;
 }
 
 /**

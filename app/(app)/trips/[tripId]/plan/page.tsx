@@ -22,7 +22,6 @@ import { itemPhotoUrl } from "@/lib/item-photo";
 import { titlesByDate } from "@/lib/day-titles";
 import { readRemindersAbout } from "@/lib/reminder-reads";
 import { TRAVELLER_SELECT } from "@/lib/traveller";
-import { isAiConfigured } from "@/lib/ai";
 import { tripTodayISO } from "@/lib/trip-today";
 import { homeMapPoint } from "@/lib/route-map";
 import { planDateRange, planHeaderMeta, tripEyebrow } from "@/lib/plan/plan-model";
@@ -343,7 +342,6 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
     deadline: planDeadline,
   });
 
-  const aiConfigured = isAiConfigured();
   const planCounts = Object.fromEntries(
     [...dayItemsByStopId].map(([id, items]) => [id, items.filter((i) => i.stopId === id).length]),
   );
@@ -373,8 +371,8 @@ export default async function TripPlanPage({ params }: { params: Promise<{ tripI
             eyebrow={tripEyebrow(trip?.name ?? "", trip?.startDate ?? null)}
             title="Plan"
             meta={planHeaderMeta(planSummary, trip?.startDate ?? null, trip?.endDate ?? null)}
-            actions={<PlanHeaderActions tripId={tripId} aiConfigured={aiConfigured} />}
-            mobileAction={<PlanAddSheet tripId={tripId} aiConfigured={aiConfigured} />}
+            actions={<PlanHeaderActions />}
+            mobileAction={<PlanAddSheet />}
             trailing={<TripHeaderTrailing tripId={tripId} slug={slug} />}
           />
         </PlanRiseIn>

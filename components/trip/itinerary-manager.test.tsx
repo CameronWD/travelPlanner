@@ -13,7 +13,6 @@ import userEvent from "@testing-library/user-event";
 // Must be declared before the component import so vi.mock hoisting works.
 
 vi.mock("@/server/actions/booking-confirmation", () => ({ setNothingToAttach: vi.fn() }));
-vi.mock("@/components/booking-import/booking-import-sheet", () => ({ BookingImportButton: () => null }));
 vi.mock("@/components/trip/make-it-fit", () => ({ MakeItFit: () => null }));
 vi.mock("@/server/actions/trips", () => ({ setTripHardEndDate: vi.fn() }));
 vi.mock("@/server/actions/venue-details", () => ({ venueDetailsForPick: vi.fn().mockResolvedValue(null) }));

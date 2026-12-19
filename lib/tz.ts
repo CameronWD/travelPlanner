@@ -305,8 +305,7 @@ export const UNCHOSEN_TIMEZONE = "UTC";
  * (UNCHOSEN_TIMEZONE); then the zone at the Stop's point (`pointZone`,
  * looked up by `pointTimezone` in lib/tz-point.ts — server code calls
  * `resolveStopTimezone` there); then its country — two-letter code first,
- * then name. Nothing known: "UTC" (the Booking import warns on that,
- * `lib/booking-import/build.ts`). Pure and client-safe; read-side `?? "UTC"`
+ * then name. Nothing known: "UTC". Pure and client-safe; read-side `?? "UTC"`
  * fallbacks for a stored null are not this rule.
  */
 export function stopTimezone(stop: {

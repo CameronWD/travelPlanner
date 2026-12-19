@@ -366,26 +366,46 @@ describe("StopFormDialog", () => {
   });
 });
 
-describe("StopFormDialog: Proposal mode (Booking import)", () => {
+describe("StopFormDialog: ordinary add and edit send exactly what was typed", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("is scheduled only and confirms the proposed Stop through the override", async () => {
+  it("an ordinary add sends the exact create input", async () => {
     const user = userEvent.setup();
-    const onSubmitOverride = vi.fn().mockResolvedValue({ success: true });
-    const onDraftChange = vi.fn();
+    render(<StopFormDialog {...baseProps} />);
+    await user.type(screen.getByPlaceholderText(/e\.g\. london/i), "Paris");
+    await user.type(screen.getByPlaceholderText(/e\.g\. united kingdom/i), "France");
+    const nights = screen.getByLabelText(/nights \(rough\)/i);
+    await user.clear(nights);
+    await user.type(nights, "3");
+    await user.type(screen.getByPlaceholderText(/any notes about this stop/i), "Near the Seine");
+    await user.click(screen.getByRole("button", { name: /add stop/i }));
+    expect(vi.mocked(createStop).mock.calls).toStrictEqual([
+      ["trip-1", { mode: "rough", name: "Paris", country: "France", nights: 3, notes: "Near the Seine" }],
+    ]);
+    expect(updateStop).not.toHaveBeenCalled();
+  });
+
+  it("an ordinary edit sends the exact patch", async () => {
+    const user = userEvent.setup();
     render(
       <StopFormDialog
-        tripId="t" open onOpenChange={vi.fn()}
-        initialValues={{ mode: "scheduled", name: "Lisbon", country: "Portugal", timezone: "Europe/Lisbon", arriveDate: "2026-12-02", departDate: "2026-12-15" }}
-        onDraftChange={onDraftChange}
-        onSubmitOverride={onSubmitOverride}
+        {...baseProps}
+        stop={{
+          id: "stop-1", name: "London", country: "United Kingdom", timezone: "Europe/London",
+          arriveDate: "2026-07-01", departDate: "2026-07-05", nights: null, pinned: false, sortOrder: 0, notes: "Old note", lat: 51.5, lng: -0.12,
+        }}
       />,
     );
-    expect(screen.queryByText("Roughly")).toBeNull();
-    expect(screen.queryByText(/Your only Stop/)).toBeNull();
-    expect(onDraftChange).toHaveBeenLastCalledWith(expect.objectContaining({ mode: "scheduled", name: "Lisbon" }));
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(onSubmitOverride).toHaveBeenCalledWith(expect.objectContaining({ mode: "scheduled", name: "Lisbon", timezone: "Europe/Lisbon", arriveDate: "2026-12-02", departDate: "2026-12-15" }));
+    const notes = screen.getByDisplayValue("Old note");
+    await user.clear(notes);
+    await user.type(notes, "Near the station");
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+    expect(vi.mocked(updateStop).mock.calls).toStrictEqual([
+      ["stop-1", {
+        mode: "scheduled", name: "London", country: "United Kingdom", timezone: "Europe/London",
+        arriveDate: "2026-07-01", departDate: "2026-07-05", notes: "Near the station", localTravelMode: null,
+      }],
+    ]);
     expect(createStop).not.toHaveBeenCalled();
   });
 });

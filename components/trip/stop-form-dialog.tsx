@@ -31,9 +31,6 @@ import type { StopCardStop } from "@/components/plan/types";
 import { FormDialog, useFormDirty } from "@/components/ui/form-dialog";
 import { useEntityForm } from "@/components/ui/use-entity-form";
 import { AttachmentList, type AttachmentView } from "@/components/trip/attachment-list";
-import { useDraftReporter } from "@/components/ui/use-draft-reporter";
-import type { ActionResult } from "@/lib/action-result";
-import type { ProposedStopInput } from "@/lib/booking-import/types";
 
 /** An edit's empty fields are clears (ADR 0075). Not the point: an unpicked place is re-geocoded, never cleared. */
 const STOP_CLEARABLE = ["country", "notes", "localTravelMode"] as const;
@@ -62,14 +59,6 @@ export interface StopFormDialogProps {
   loneOnDatedTrip?: boolean;
   /** What Automatic means for this Stop: Drive when a Car Transport touches it, else Public transport. */
   inferredLocalMode?: LocalMode;
-  /** Booking import (Proposal mode): seeds a NEW record's fields. Ignored when editing a saved one. */
-  initialValues?: Partial<ProposedStopInput>;
-  /** Proposal mode: told the would-be input on every change (live preview). */
-  onDraftChange?: (input: ProposedStopInput) => void;
-  /** Proposal mode: replaces the create call; the save button reads "Confirm". A proposed Stop is always scheduled. */
-  onSubmitOverride?: (input: ProposedStopInput) => Promise<ActionResult>;
-  /** Proposal mode: a live preview card shown at the top of the form. */
-  preview?: React.ReactNode;
 }
 
 /**
@@ -96,10 +85,6 @@ export function StopFormDialog({
   attachments,
   loneOnDatedTrip,
   inferredLocalMode,
-  initialValues,
-  onDraftChange,
-  onSubmitOverride,
-  preview,
 }: StopFormDialogProps) {
   return (
     <FormDialog
@@ -121,10 +106,6 @@ export function StopFormDialog({
         attachments={attachments}
         loneOnDatedTrip={loneOnDatedTrip}
         inferredLocalMode={inferredLocalMode}
-        initialValues={initialValues}
-        onDraftChange={onDraftChange}
-        onSubmitOverride={onSubmitOverride}
-        preview={preview}
       />
     </FormDialog>
   );
@@ -148,10 +129,6 @@ interface StopFormProps {
   attachments?: AttachmentView[];
   loneOnDatedTrip?: boolean;
   inferredLocalMode?: LocalMode;
-  initialValues?: Partial<ProposedStopInput>;
-  onDraftChange?: (input: ProposedStopInput) => void;
-  onSubmitOverride?: (input: ProposedStopInput) => Promise<ActionResult>;
-  preview?: React.ReactNode;
 }
 
 function StopForm({
@@ -166,17 +143,10 @@ function StopForm({
   attachments,
   loneOnDatedTrip = false,
   inferredLocalMode = "TRANSIT",
-  initialValues,
-  onDraftChange,
-  onSubmitOverride,
-  preview,
 }: StopFormProps) {
   const isEdit = Boolean(stop);
-  // Booking import (Proposal mode) seeds a new Stop only; a saved one always wins.
-  const proposed = stop ? undefined : initialValues;
-  // ADR 0073: a dated Trip's only Stop is never rough, so its edit is
-  // scheduled. A proposed Stop is scheduled too: it has the booking's dates.
-  const lockedScheduled = (isEdit && loneOnDatedTrip) || Boolean(onSubmitOverride);
+  // ADR 0073: a dated Trip's only Stop is never rough, so its edit is scheduled.
+  const lockedScheduled = isEdit && loneOnDatedTrip;
 
   // Default mode: editing keeps the stop's current mode; adding starts rough.
   const initialMode: Mode = lockedScheduled
@@ -187,10 +157,10 @@ function StopForm({
   // State is initialised once from props when the component mounts.
   // The parent uses FormDialog which keys the inner form to force a remount
   // when the dialog re-opens.
-  const [name, setName] = React.useState(stop?.name ?? proposed?.name ?? "");
-  const [country, setCountry] = React.useState(stop?.country ?? proposed?.country ?? "");
+  const [name, setName] = React.useState(stop?.name ?? "");
+  const [country, setCountry] = React.useState(stop?.country ?? "");
   const [timezone, setTimezone] = React.useState(
-    stopTimezone({ timezone: stop?.timezone ?? proposed?.timezone, country: stop?.country }),
+    stopTimezone({ timezone: stop?.timezone, country: stop?.country }),
   );
   const [nights, setNights] = React.useState<string>(
     stop?.nights != null ? String(stop.nights) : "2",
@@ -198,12 +168,12 @@ function StopForm({
   // New stops default into the trip window (so the picker opens in the right
   // month); editing keeps the stop's own dates.
   const [arriveDate, setArriveDate] = React.useState(
-    stop?.arriveDate ?? proposed?.arriveDate ?? (lockedScheduled ? tripStartDate : undefined) ?? defaultArriveDate ?? "",
+    stop?.arriveDate ?? (lockedScheduled ? tripStartDate : undefined) ?? defaultArriveDate ?? "",
   );
   const [departDate, setDepartDate] = React.useState(
-    stop?.departDate ?? proposed?.departDate ?? (lockedScheduled ? tripEndDate : undefined) ?? defaultDepartDate ?? "",
+    stop?.departDate ?? (lockedScheduled ? tripEndDate : undefined) ?? defaultDepartDate ?? "",
   );
-  const [notes, setNotes] = React.useState(stop?.notes ?? proposed?.notes ?? "");
+  const [notes, setNotes] = React.useState(stop?.notes ?? "");
   const [localMode, setLocalMode] = React.useState<string>(
     stop?.localTravelMode === "DRIVE" || stop?.localTravelMode === "TRANSIT" || stop?.localTravelMode === "WALK" ? stop.localTravelMode : AUTOMATIC,
   );
@@ -246,13 +216,9 @@ function StopForm({
     return input;
   }
 
-  // Proposal mode is always scheduled (lockedScheduled), so the input is a ProposedStopInput.
-  useDraftReporter(onDraftChange as ((input: StopInput) => void) | undefined, buildInput);
-
   const { errors, isPending, onSubmit } = useEntityForm<Record<never, never>>({
     submit: () => {
       const input = buildInput();
-      if (onSubmitOverride) return onSubmitOverride(input as ProposedStopInput);
       // `toPatch` nulls only STOP_CLEARABLE's fields, each nullable in StopPatch.
       return isEdit && stop
         ? updateStop(stop.id, toPatch<StopPatch>(input, STOP_CLEARABLE) as StopPatch)
@@ -301,10 +267,8 @@ function StopForm({
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      {preview && <div data-testid="proposal-preview">{preview}</div>}
-      {/* Mode toggle — a dated Trip's only Stop has no rough mode (ADR 0073);
-          nor has a proposed Stop (Booking import), which needs no explanation. */}
-      {onSubmitOverride ? null : lockedScheduled ? (
+      {/* Mode toggle — a dated Trip's only Stop has no rough mode (ADR 0073). */}
+      {lockedScheduled ? (
         <p className="text-meta font-semibold text-muted-foreground">Your only Stop takes the Trip’s dates. Add a second Stop to split them.</p>
       ) : (
         <Segmented
@@ -416,23 +380,21 @@ function StopForm({
         </>
       )}
 
-      {onSubmitOverride ? null : (
-        <Field label="Local travel mode" description={localMode === "WALK" ? "Walk anything up to 30 minutes, public transport beyond." : undefined}>
-          <Select value={localMode} onValueChange={setLocalMode} disabled={isPending}>
-            <SelectTrigger aria-label="Local travel mode">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={AUTOMATIC}>
-                {inferredLocalMode === "DRIVE" ? "Automatic (Drive)" : "Automatic (Public transport)"}
-              </SelectItem>
-              <SelectItem value="DRIVE">Drive</SelectItem>
-              <SelectItem value="TRANSIT">Public transport</SelectItem>
-              <SelectItem value="WALK">Walk</SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
-      )}
+      <Field label="Local travel mode" description={localMode === "WALK" ? "Walk anything up to 30 minutes, public transport beyond." : undefined}>
+        <Select value={localMode} onValueChange={setLocalMode} disabled={isPending}>
+          <SelectTrigger aria-label="Local travel mode">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={AUTOMATIC}>
+              {inferredLocalMode === "DRIVE" ? "Automatic (Drive)" : "Automatic (Public transport)"}
+            </SelectItem>
+            <SelectItem value="DRIVE">Drive</SelectItem>
+            <SelectItem value="TRANSIT">Public transport</SelectItem>
+            <SelectItem value="WALK">Walk</SelectItem>
+          </SelectContent>
+        </Select>
+      </Field>
 
       {/* Notes */}
       <Field label="Notes" error={errors.notes?.[0]}>
@@ -471,7 +433,7 @@ function StopForm({
           </Button>
         </DialogClose>
         <Button type="submit" variant="primary" loading={isPending}>
-          {onSubmitOverride ? "Confirm" : isEdit ? "Save changes" : "Add stop"}
+          {isEdit ? "Save changes" : "Add stop"}
         </Button>
       </DialogFooter>
     </form>

@@ -63,7 +63,6 @@ const railCapture = vi.hoisted(() => ({
   fitTile: undefined as Record<string, unknown> | undefined,
 }));
 vi.mock("@/components/trip/trip-header-trailing", () => ({ TripHeaderTrailing: () => null }));
-vi.mock("@/lib/ai", () => ({ isAiConfigured: () => false }));
 vi.mock("@/components/plan/fit-tile", () => ({
   FitTile: (props: Record<string, unknown>) => {
     railCapture.fitTile = props;

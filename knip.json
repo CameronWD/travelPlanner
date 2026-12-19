@@ -1,7 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@latest/schema.json",
   "entry": [
-    "scripts/booking-import-smoke.ts",
     "scripts/verify-r2-presign.ts",
     "prisma/seed*.ts",
     "vitest.integration.config.ts"
