@@ -24,8 +24,6 @@ import { AppShellRail } from "@/components/shell/app-shell-rail";
 import { RailTripProvider } from "@/components/shell/rail-trip";
 import { LAST_TRIP_COOKIE, pickLastTrip } from "@/lib/last-trip";
 import { OfflineBanner } from "@/components/offline-banner";
-import { CommandPaletteMount } from "@/components/command-palette-mount";
-import { CommandPaletteTrigger } from "@/components/command-palette-trigger";
 import { FeedbackLauncher } from "@/components/feedback/feedback-launcher";
 import { NameDialog } from "@/components/welcome/name-dialog";
 import { DeviceSync } from "@/components/account/device-sync";
@@ -45,14 +43,14 @@ export async function generateMetadata(): Promise<Metadata> { return {}; }
  * App shell for all authenticated routes under (app).
  *
  * Keeps the server-side auth gate from the stub layout and adds:
- *   - Phones (<768px): inside a Trip, the sticky top bar (wordmark, search,
+ *   - Phones (<768px): inside a Trip, the sticky top bar (wordmark,
  *     Globe, traveller avatar menu) — unchanged. Outside a Trip
  *     (trips-level pages: /trips, /globe, /account, /help, /whats-new,
  *     /admin — spec D4), there is no top bar; a Trips / Globe / You tab bar
- *     (AppTabBar) sits at the bottom instead, and Search, Help, What's new,
+ *     (AppTabBar) sits at the bottom instead, and Help, What's new,
  *     Admin and Sign out move onto the account page
  *     (components/account/phone-extras.tsx). There is NO top bar from md up.
- *   - 768–1279px: the Dock, carrying search and the avatar menu itself;
+ *   - 768–1279px: the Dock, carrying the avatar menu itself;
  *     ≥1280px: the full Sidebar. Both are AppShellRail — one rail for every
  *     signed-in page, mounted here and never unmounted; inside a Trip its
  *     rows come from the URL and its switcher from the trip layout
@@ -146,7 +144,6 @@ export default async function AppLayout({
     <div className="flex min-h-full flex-col">
       <NavigationProgress />
       <OfflineBanner />
-      <CommandPaletteMount />
       <DeviceSync />
       <SessionKeepalive />
       <StaleAppWatcher />
@@ -177,7 +174,6 @@ export default async function AppLayout({
             there is no rail and the phone tab bar has no Globe.
           */}
           <div className="flex items-center gap-1 sm:gap-2">
-            <CommandPaletteTrigger />
             <AppLink
               href="/globe"
               className="inline-flex min-h-11 items-center rounded-md px-2 text-body font-semibold text-foreground/80 transition-colors hover:text-foreground md:hidden"

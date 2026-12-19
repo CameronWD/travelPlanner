@@ -117,7 +117,6 @@ const ALLOWLIST: Record<string, string[]> = {
   "reminders.ts": ["addReminder", "deleteReminder", "updateReminder"],
   "review-permission.ts": ["listReviewPermissions", "setReviewPermission"],
   "reviews.ts": ["applyFinding", "dismissFinding", "startReview", "undoFinding"],
-  "search.ts": ["listMyTrips", "searchTrip"],
   "share.ts": ["createShareLink", "listShareLinks", "revokeShareLink", "rotateShareLink", "updateShareLink"],
   "snacks.ts": ["createSnack", "deleteSnack", "deleteVerdict", "saveVerdict", "updateSnack"],
   "stops.ts": [

@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SearchField } from "@/components/shell/search-field";
 import { SidebarNav, type SidebarNavCounts } from "@/components/shell/sidebar-nav";
 import { SidebarFooter } from "@/components/shell/sidebar-footer";
 import type { TravellerLike } from "@/lib/traveller";
@@ -38,7 +37,7 @@ export interface SidebarProps {
  * The full app sidebar at ≥1280px (docs/specs/2026-09-27-desktop-home.md §1
  * as amended by beta-feedback §A): 248px, sticky at full height — the
  * only chrome there, since the top bar is gone from 768px up and the Dock
- * hands over at xl. Lockup → /trips, search, trip switcher, trip nav
+ * hands over at xl. Lockup → /trips, trip switcher, trip nav
  * (inside a Trip), ALL TRIPS, and the Traveller's footer.
  *
  * No server-only imports on purpose: AppShellRail (the app layout's one
@@ -61,9 +60,6 @@ export function Sidebar({ user, isAdmin, adminQueue, trip, switcher, counts, tri
         >
           <Logo variant="lockup" size={34} />
         </Link>
-        <div className={hideSwitcher ? "mb-6" : "mb-2.5"}>
-          <SearchField tripId={trip?.id ?? null} />
-        </div>
         {hideSwitcher ? null : <div className="mb-3.5">{switcher}</div>}
         {/* Controller ruling: the Trips row count is a trips-level affordance
             only — inside a Trip the row is just a plain nav link, so pass

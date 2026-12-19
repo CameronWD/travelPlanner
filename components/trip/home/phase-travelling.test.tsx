@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 // We test the desktop grid className via an exported constant so we can assert
 // the correct rail width and two-col wrapper without standing up the full DB/RSC stack.
 // We also assert the scoping of every plan-entity where-clause by mocking
-// db per-model methods directly (mirrors server/actions/search.test.ts).
+// db per-model methods directly.
 
 const {
   tripFindUniqueMock,

@@ -9,7 +9,7 @@ vi.mock("@/lib/hop-modes", () => ({ loadHopModes: vi.fn().mockResolvedValue(new 
 // We test the desktop grid className via an exported constant so we can assert
 // the correct rail width without standing up the full DB/RSC stack.
 // We also assert every plan-entity where-clause by mocking
-// db per-model methods directly (mirrors server/actions/search.test.ts).
+// db per-model methods directly.
 
 const {
   stopFindManyMock,

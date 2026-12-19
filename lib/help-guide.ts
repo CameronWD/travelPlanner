@@ -109,12 +109,6 @@ export const HELP_SECTIONS: readonly HelpSection[] = [
     group: "everyday",
   },
   {
-    id: "search",
-    title: "Finding things fast",
-    blurb: "One box that jumps to any screen, or finds anything you've added.",
-    group: "everyday",
-  },
-  {
     id: "away",
     title: "While you're away",
     blurb: "The one screen you'll actually use on the road.",
@@ -360,11 +354,8 @@ export const GUIDE_UI_STRINGS = [
   // Dates and pins
   "Firm up all stops",
   "Make rough",
-  // Search
-  "Search or jump",
-  "Search needs a connection",
+  // Trips
   "New trip",
-  "All trips",
   "Your travels",
   // Trip settings
   "Add a traveller by email",

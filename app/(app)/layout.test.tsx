@@ -110,9 +110,6 @@ vi.mock("@/server/actions/feedback", () => ({
 vi.mock("@/components/usage/usage-recorder", () => ({
   UsageRecorder: ({ userId }: { userId: string }) => <div data-testid="usage-recorder" data-user-id={userId} />,
 }));
-vi.mock("@/components/command-palette-mount", () => ({ CommandPaletteMount: () => null }));
-vi.mock("@/components/command-palette-trigger", () => ({ CommandPaletteTrigger: () => null }));
-vi.mock("@/components/shell/search-field", () => ({ SearchField: () => null }));
 
 // NameDialog (spec 2026-10-04 §E) opens a real Radix dialog on mount, which
 // this suite doesn't otherwise exercise — stub it to a plain marker so these
@@ -296,7 +293,7 @@ describe("AppLayout", () => {
   });
 
   it("fits the header's right-hand controls inside a 360px phone", async () => {
-    // Logo (~131px) + search, Globe and avatar must fit 360 - 2 x 16px:
+    // Logo (~131px) + Globe and avatar must fit 360 - 2 x 16px:
     // phones get the tighter gap.
     mockUsePathname.mockReturnValue("/trips/t1");
     const ui = await AppLayout({ children: <div /> });
@@ -482,11 +479,10 @@ describe("AppLayout", () => {
     expect(dock.className).not.toContain("3.5rem");
   });
 
-  // Controller ruling R1: at Dock widths the Dock carries search and the avatar menu.
-  it("gives the Dock a search button and the Traveller's avatar menu (no theme row — dark mode is parked)", async () => {
+  // Controller ruling R1: at Dock widths the Dock carries the avatar menu.
+  it("gives the Dock the Traveller's avatar menu (no theme row — dark mode is parked)", async () => {
     render(await AppLayout({ children: <div /> }));
     const dock = dockNav();
-    expect(within(dock).getByRole("button", { name: "Search" })).toBeInTheDocument();
     expect(within(dock).getByRole("button", { name: "Open traveller menu" })).toBeInTheDocument();
     expect(within(dock).getByRole("link", { name: /^account$/i }).getAttribute("href")).toBe("/account");
     expect(within(dock).queryByText(/switch to (dark|light) theme/i)).toBeNull();

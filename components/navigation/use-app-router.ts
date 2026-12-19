@@ -10,7 +10,7 @@ type Router = ReturnType<typeof useRouter>;
 /**
  * `useRouter` whose push/replace also report to NavigationPendingProvider
  * (ADR 0063) — for controls that navigate programmatically: the Day keyboard
- * arrows and swipe, the command palette, the route map.
+ * arrows and swipe, the route map.
  *
  * The navigation runs inside this hook's own transition, so isPending going
  * false marks its end even when the URL does not change (a server redirect

@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { Dock, type DockItem } from "@/components/ui/dock";
 import { DOCK_STICKY_CLASS, tripRailItems } from "@/components/trip/trip-nav";
-import { DockAccountMenu, DockFeedbackButton, DockSearchButton } from "@/components/shell/dock-extras";
+import { DockAccountMenu, DockFeedbackButton } from "@/components/shell/dock-extras";
 import { Sidebar, SidebarTripPlaceholder, SidebarTripSkeleton } from "@/components/shell/sidebar";
 import { BackToTripCard } from "@/components/shell/back-to-trip-card";
 import { useShellUser } from "@/components/shell/shell-user";
@@ -42,8 +42,8 @@ export function AppShellRail() {
   // (TripBoundaryRailShell) marks its segment failed and the rail shows the
   // trips-level branch rather than a skeleton that would never resolve.
   const seg = urlSeg && failedSeg === urlSeg ? null : urlSeg;
-  // Before the trip layout publishes, the segment may be a slug; the sidebar's
-  // search wants the real id (useTripIdFromRef hands an unknown ref back as-is).
+  // Before the trip layout publishes, the segment may be a slug; the sidebar
+  // wants the real id (useTripIdFromRef hands an unknown ref back as-is).
   const segId = useTripIdFromRef(seg);
   const published = seg && trip && (trip.id === seg || trip.slug === seg) ? trip : null;
   const counts = useNavCounts(published?.id ?? null, published?.countsStamp ?? null);
@@ -52,7 +52,7 @@ export function AppShellRail() {
   if (!seg) {
     return (
       <>
-        <Dock items={APP_ITEMS} aria-label="Teepee" search={<DockSearchButton />} className={DOCK_STICKY_CLASS}>
+        <Dock items={APP_ITEMS} aria-label="Teepee" className={DOCK_STICKY_CLASS}>
           <DockFeedbackButton />
           <DockAccountMenu />
         </Dock>
@@ -75,7 +75,7 @@ export function AppShellRail() {
   ];
   return (
     <>
-      <Dock items={dockItems} aria-label="Trip sections" search={<DockSearchButton />} className={DOCK_STICKY_CLASS}>
+      <Dock items={dockItems} aria-label="Trip sections" className={DOCK_STICKY_CLASS}>
         <DockFeedbackButton />
         <DockAccountMenu />
       </Dock>

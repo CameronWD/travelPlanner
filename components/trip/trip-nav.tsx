@@ -2,7 +2,7 @@
 
 import type { Route } from "next";
 import { Dock, type DockItem } from "@/components/ui/dock";
-import { DockAccountMenu, DockFeedbackButton, DockSearchButton } from "@/components/shell/dock-extras";
+import { DockAccountMenu, DockFeedbackButton } from "@/components/shell/dock-extras";
 import { useDaysHref } from "@/components/trip/days-href-context";
 import { useTripSlug } from "@/components/trip/use-trip-href";
 import { tripPath } from "@/lib/trip-path";
@@ -173,8 +173,8 @@ interface TripNavProps {
 /**
  * The Dock for a trip's sections at 768–1279px (see components/ui/dock.tsx
  * for the mobile-hidden breakpoint; xl:hidden hands over to the sidebar).
- * Search sits under the mark and the Traveller's avatar menu at the bottom
- * (controller ruling R1): at this width the Dock is the only chrome.
+ * The Traveller's avatar menu sits at the bottom (controller ruling R1): at
+ * this width the Dock is the only chrome.
  *
  * Keeps the muted app-scoped Trips/Globe/You after the seven trip items — at
  * this width the Dock is the only navigation there is.
@@ -196,7 +196,6 @@ export function TripNav({ tripId, tripRef: tripRefProp, daysHref: daysHrefProp }
     <Dock
       items={items}
       aria-label="Trip sections"
-      search={<DockSearchButton />}
       className={DOCK_STICKY_CLASS}
     >
       <DockFeedbackButton />

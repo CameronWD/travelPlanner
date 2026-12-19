@@ -30,11 +30,10 @@ export interface DockItem {
 }
 
 /**
- * Client Component. md+ left rail (96px). `search` renders directly
- * under the mark; `children` are pinned to the bottom (the Traveller's avatar
+ * Client Component. md+ left rail (96px). `children` are pinned to the bottom (the Traveller's avatar
  * menu, or member avatars).
  */
-function Dock({ items, children, search, className, "aria-label": ariaLabel = "Trip" }: { items: DockItem[]; children?: React.ReactNode; search?: React.ReactNode; className?: string; "aria-label"?: string }) {
+function Dock({ items, children, className, "aria-label": ariaLabel = "Trip" }: { items: DockItem[]; children?: React.ReactNode; className?: string; "aria-label"?: string }) {
   // The tapped target lights while its navigation is in flight (ADR 0063);
   // aria-current stays on the page actually shown until the new one lands.
   const { pathname, effectivePathname, pendingPathname } = useNavState();
@@ -45,7 +44,6 @@ function Dock({ items, children, search, className, "aria-label": ariaLabel = "T
         {/* /trips, not "/": "/" redirects to /trips, and a redirect that lands on the
             page already shown never changes the URL to settle the pending state on. */}
         <AppLink href="/trips" aria-label="Teepee home" className="mb-3.5 grid size-11 place-items-center rounded-md bg-[hsl(var(--on-accent))]"><Logo variant="mark" size={30} /></AppLink>
-        {search}
         {items.map(it => {
           const on = matches(it, effectivePathname);
           if (it.render) {
