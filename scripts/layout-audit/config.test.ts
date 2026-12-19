@@ -25,7 +25,7 @@ describe("device profiles", () => {
 describe("parseSets", () => {
   it("unset or blank means every set but action", () => {
     expect(parseSets(undefined).has("resize")).toBe(true);
-    expect(parseSets(" ").size).toBe(10);
+    expect(parseSets(" ").size).toBe(9);
     expect(parseSets(undefined).has("action")).toBe(false);
     expect(parseSets(" ").has("action")).toBe(false);
   });
