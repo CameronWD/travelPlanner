@@ -1,42 +1,6 @@
-/**
- * Tests for lib/ai.ts
- *
- * Strategy:
- *   - When ANTHROPIC_API_KEY is absent → all functions return { ok:false, reason:"disabled" }
- *     and the SDK is never imported/called.
- *   - When the key is set → the SDK is mocked; tests assert correct model selection,
- *     schema forwarding, and output mapping.
- *   - parsed_output: null → { ok:false, reason:"error" }
- *   - SDK throws → { ok:false, reason:"error" }
- */
+/** Tests for lib/ai.ts */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-
-// ---------------------------------------------------------------------------
-// Mock the Anthropic SDK
-// ---------------------------------------------------------------------------
-
-const mockParse = vi.fn();
-
-vi.mock("@anthropic-ai/sdk", () => {
-  function MockAnthropic() {
-    return {
-      messages: {
-        parse: mockParse,
-      },
-    };
-  }
-  return {
-    default: MockAnthropic,
-  };
-});
-
-vi.mock("@anthropic-ai/sdk/helpers/zod", () => ({
-  zodOutputFormat: vi.fn((schema) => ({
-    _schema: schema,
-    _isAutoParseableFormat: true,
-  })),
-}));
+import { describe, it, expect, afterEach } from "vitest";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -78,54 +42,20 @@ describe("isAiConfigured", () => {
 });
 
 // ---------------------------------------------------------------------------
-// suggestActivities
+// aiModel
 // ---------------------------------------------------------------------------
 
-describe("suggestActivities", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
+describe("aiModel", () => {
   afterEach(() => {
     delete process.env.ANTHROPIC_API_KEY;
     delete process.env.AI_MODEL;
   });
 
-  it("returns disabled when ANTHROPIC_API_KEY is not set", async () => {
-    setEnv(undefined);
-    const { suggestActivities } = await import("@/lib/ai");
-    const result = await suggestActivities({ stopName: "Paris" });
-    expect(result).toEqual({ ok: false, reason: "disabled" });
-    expect(mockParse).not.toHaveBeenCalled();
-  });
-
-  it("returns ok:true with mapped data on success", async () => {
-    setEnv("sk-test-key");
-    const mockOutput = {
-      suggestions: [
-        { title: "Eiffel Tower", category: "SIGHTSEEING", note: "Iconic landmark." },
-        { title: "Café de Flore", category: "FOOD", note: "Historic Parisian café." },
-      ],
-    };
-    mockParse.mockResolvedValueOnce({ parsed_output: mockOutput });
-
-    const { suggestActivities } = await import("@/lib/ai");
-    const result = await suggestActivities({ stopName: "Paris", country: "France" });
-
-    expect(result).toEqual({ ok: true, data: mockOutput });
-    expect(mockParse).toHaveBeenCalledOnce();
-  });
-
   it("uses default model claude-haiku-5-5 when AI_MODEL is not set", async () => {
     setEnv("sk-test-key", undefined);
-    mockParse.mockResolvedValueOnce({ parsed_output: { suggestions: [] } });
-
-    const { suggestActivities, aiModel, DEFAULT_AI_MODEL } = await import("@/lib/ai");
-    await suggestActivities({ stopName: "Tokyo" });
-
+    const { aiModel, DEFAULT_AI_MODEL } = await import("@/lib/ai");
     expect(DEFAULT_AI_MODEL).toBe("claude-haiku-5-5");
     expect(aiModel()).toBe("claude-haiku-5-5");
-    expect(mockParse).toHaveBeenCalledWith(expect.objectContaining({ model: "claude-haiku-5-5" }));
   });
 
   it("treats an empty AI_MODEL as unset", async () => {
@@ -136,76 +66,8 @@ describe("suggestActivities", () => {
 
   it("uses AI_MODEL override when set", async () => {
     setEnv("sk-test-key", "claude-sonnet-4-6");
-    mockParse.mockResolvedValueOnce({
-      parsed_output: { suggestions: [] },
-    });
-
-    const { suggestActivities } = await import("@/lib/ai");
-    await suggestActivities({ stopName: "Tokyo" });
-
-    expect(mockParse).toHaveBeenCalledWith(
-      expect.objectContaining({ model: "claude-sonnet-4-6" }),
-    );
-  });
-
-  it("forwards a zodOutputFormat schema in output_config", async () => {
-    setEnv("sk-test-key");
-    mockParse.mockResolvedValueOnce({
-      parsed_output: { suggestions: [] },
-    });
-
-    const { suggestActivities } = await import("@/lib/ai");
-    await suggestActivities({ stopName: "Paris" });
-
-    const call = mockParse.mock.calls[0][0] as Record<string, unknown>;
-    const outputConfig = call.output_config as { format: { _isAutoParseableFormat: boolean } };
-    expect(outputConfig.format._isAutoParseableFormat).toBe(true);
-  });
-
-  it("returns error when parsed_output is null", async () => {
-    setEnv("sk-test-key");
-    mockParse.mockResolvedValueOnce({ parsed_output: null });
-
-    const { suggestActivities } = await import("@/lib/ai");
-    const result = await suggestActivities({ stopName: "Berlin" });
-
-    expect(result).toEqual({
-      ok: false,
-      reason: "error",
-      message: "AI returned no output",
-    });
-  });
-
-  it("returns error when SDK throws", async () => {
-    setEnv("sk-test-key");
-    mockParse.mockRejectedValueOnce(new Error("network failure"));
-
-    const { suggestActivities } = await import("@/lib/ai");
-    const result = await suggestActivities({ stopName: "Rome" });
-
-    expect(result).toEqual({
-      ok: false,
-      reason: "error",
-      message: "network failure",
-    });
-  });
-
-  it("includes existingTitles avoidance in prompt", async () => {
-    setEnv("sk-test-key");
-    mockParse.mockResolvedValueOnce({
-      parsed_output: { suggestions: [] },
-    });
-
-    const { suggestActivities } = await import("@/lib/ai");
-    await suggestActivities({
-      stopName: "Paris",
-      existingTitles: ["Louvre", "Eiffel Tower"],
-    });
-
-    const call = mockParse.mock.calls[0][0] as { messages: Array<{ content: string }> };
-    const prompt = call.messages[0].content;
-    expect(prompt).toContain("Louvre");
-    expect(prompt).toContain("Eiffel Tower");
+    const { aiModel } = await import("@/lib/ai");
+    expect(aiModel()).toBe("claude-sonnet-4-6");
   });
 });
 

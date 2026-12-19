@@ -213,18 +213,6 @@ describe("PrivacyPage", () => {
     ).toBeInTheDocument();
   });
 
-  // Fix round 3, N1: the activity-suggestion payload was incomplete —
-  // server/actions/ai.ts:51-55 loads every existing Item title on the Stop
-  // and lib/ai.ts:97-100 inlines them into the prompt as "Avoid
-  // suggesting: …". That's Traveller-authored content and belongs in the
-  // colon-introduced exhaustive list of what leaves the system.
-  it("discloses that existing Item titles are sent with an activity suggestion", async () => {
-    render(await PrivacyPage());
-    expect(
-      screen.getByText(/titles of the Items already on that Stop/i),
-    ).toBeInTheDocument();
-  });
-
   // Fix round 3, second item: silence on who can read a GitHub Actions
   // artifact reads as an implicit "it's protected" in a section headed
   // "who it is shared with". This is a mechanism claim (stable under

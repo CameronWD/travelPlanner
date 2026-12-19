@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireTripAccess } from "@/lib/guards";
-import { isAiConfigured } from "@/lib/ai";
 import { WishlistBoard } from "@/components/trip/wishlist-board";
 import { WishlistAddMenu } from "@/components/trip/wishlist-add-menu";
 import { getUserGlobe } from "@/lib/globe";
@@ -331,7 +330,6 @@ export default async function WishlistPage({
     globeMarkers,
     addedMarkerIds,
     suggestedMarkers,
-    aiConfigured: isAiConfigured(),
   };
 
   return (

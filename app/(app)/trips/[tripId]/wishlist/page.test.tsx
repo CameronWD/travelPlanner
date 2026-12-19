@@ -34,7 +34,6 @@ vi.mock("next/navigation", () => ({ notFound: vi.fn() }));
 vi.mock("@/lib/guards", () => ({
   requireTripAccess: vi.fn().mockResolvedValue({ user: { id: "u1" } }),
 }));
-vi.mock("@/lib/ai", () => ({ isAiConfigured: () => false }));
 // Surprise (ADR 0051): the page asks the visibility loader and spreads its
 // fragments into its own queries; the loader itself is tested on its own.
 const { loadSurpriseVisibilityMock } = vi.hoisted(() => ({ loadSurpriseVisibilityMock: vi.fn() }));
@@ -104,10 +103,10 @@ describe("WishlistPage — PageHeader (Task 22, AUDIT.md)", () => {
 });
 
 describe("WishlistPage — the Add an idea menu", () => {
-  it("is in the header even when the Wishlist is empty, for md and for the phone, with the AI flag", async () => {
+  it("is in the header even when the Wishlist is empty, for md and for the phone", async () => {
     await renderPage();
     expect(screen.getAllByRole("button", { name: "Add an idea" })).toHaveLength(2);
-    expect(menuProps).toMatchObject({ tripId: "t1", hasGlobe: false, aiConfigured: false });
+    expect(menuProps).toMatchObject({ tripId: "t1", hasGlobe: false });
   });
 
   it("the phone header gets the round form of the same menu", async () => {

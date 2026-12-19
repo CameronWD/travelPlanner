@@ -38,7 +38,6 @@ const ALLOWLIST: Record<string, string[]> = {
   ],
   "accommodation.ts": ["createAccommodation", "deleteAccommodation", "updateAccommodation"],
   "activity.ts": ["markAllRead"],
-  "ai.ts": ["aiSuggestActivities"],
   "attachments.ts": ["deleteAttachment", "fileAttachment", "moveAttachment", "setAttachmentTitle", "uploadAttachment"],
   "booking-confirmation.ts": ["setNothingToAttach"],
   "booking-import.ts": ["attachImportedBooking", "confirmProposal", "importBooking"],

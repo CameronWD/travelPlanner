@@ -31,7 +31,7 @@ export const metadata: Metadata = {
  *     that depends on repo visibility, which lives outside this repo),
  *     lib/blob-retention.ts + scripts/sweep-deleted-blobs.ts (blob deletion
  *     is a manual sweep, not a scheduled job)
- *   - lib/ai.ts, server/actions/ai.ts, components/booking-import/ and
+ *   - lib/ai.ts, components/booking-import/ and
  *     server/actions/booking-import.ts, README.md's "AI (optional, paid)"
  *     step (Anthropic — env-gated on ANTHROPIC_API_KEY, off unless the Admin
  *     sets it, flippable without a code change — so this page describes the
@@ -54,13 +54,7 @@ export const metadata: Metadata = {
  * Markers were listed as Trip content when CONTEXT.md defines the Globe as
  * explicitly account-level, not Trip-owned.
  *
- * Fix round 3 corrected: the activity-suggestion payload was incomplete —
- * server/actions/ai.ts:51-55 loads every existing Item title on the Stop
- * and passes it as `existingTitles`, which lib/ai.ts:97-100 inlines
- * verbatim into the prompt ("Avoid suggesting: …") — Traveller-authored
- * content missing from a colon-introduced exhaustive list. The booking
- * parse path (since replaced by lib/booking-import/, spec 2026-10-14) sent
- * only the pasted text itself, length-capped. Also added a
+ * Fix round 3 added a
  * mechanism sentence on the GitHub artifact: who can download it is a repo
  * *visibility* setting on GitHub, invisible from this code (same shape as
  * the ANTHROPIC_API_KEY flip) — so the sentence states the mechanism
@@ -277,14 +271,11 @@ export default function PrivacyPage() {
             <span className="font-bold">
               Anthropic (Claude), an optional AI assist.
             </span>{" "}
-            It is off unless I turn it on. Teepee has an AI assist for two
-            things: suggesting activities and reading a booking you import (a
-            Booking import). It only runs if I
-            have set an API key for it. That is a deployment setting, so it
+            It is off unless I turn it on. Teepee has an AI assist for one
+            thing: reading a booking you import (a Booking import). It only
+            runs if I have set an API key for it. That is a deployment setting, so it
             can be switched on or off without any change to this page. When
-            it is on, Teepee sends: a stop’s name and country, plus the
-            titles of the items already on that stop (so it doesn’t
-            repeat them), for a suggestion; or, for a Booking import, the file you
+            it is on, Teepee sends, for a Booking import, the file you
             choose to import or the entire text you paste in, to be read.
             That can include names, addresses and booking or confirmation
             numbers, since it is whatever you chose. Teepee keeps it only if

@@ -1,24 +1,13 @@
 /**
- * AI assistant seam: the shared Anthropic client and model config, plus the
- * Wishlist call. The Booking import's call lives in
- * lib/booking-import/extract.ts.
+ * AI assistant seam: the shared Anthropic client and model config. The
+ * Booking import's call lives in lib/booking-import/extract.ts.
  *
- * One feature lives in this file: suggesting activities (suggestActivities).
- * The Booking import is a separate seam in lib/booking-import/ (extractBooking)
- * — it shares this module's aiModel(), isAiConfigured(), anthropicClient() and
- * zodOutputFormatHelper(), but its own prompt and schema live there.
- *
- * The module is env-gated:
- *   - When ANTHROPIC_API_KEY is absent every function returns { ok:false, reason:"disabled" }
- *     and the SDK is never imported.
- *   - When the key is present the SDK is lazy-imported inside each function so
- *     this module is safe to import unconditionally (no build-time SDK dependency
- *     when the package is absent / the key is not configured).
+ * The module is env-gated: the SDK is lazy-imported inside each function so
+ * this module is safe to import unconditionally (no build-time SDK dependency
+ * when the package is absent / the key is not configured).
  */
 
 import "server-only";
-import { z } from "zod";
-import { CATEGORY_VALUES } from "@/lib/categories";
 import type { ReviewKind } from "@/lib/review/types";
 
 // ---------------------------------------------------------------------------
@@ -61,14 +50,6 @@ export function reviewModel(kind: ReviewKind): string {
 }
 
 // ---------------------------------------------------------------------------
-// Result type
-// ---------------------------------------------------------------------------
-
-export type AiResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; reason: "disabled" | "error"; message?: string };
-
-// ---------------------------------------------------------------------------
 // Shared SDK helper
 // ---------------------------------------------------------------------------
 
@@ -84,71 +65,4 @@ export async function anthropicClient() {
 export async function zodOutputFormatHelper() {
   const { zodOutputFormat } = await import("@anthropic-ai/sdk/helpers/zod");
   return zodOutputFormat;
-}
-
-// ---------------------------------------------------------------------------
-// suggestActivities
-// ---------------------------------------------------------------------------
-
-const SuggestActivitiesOutputSchema = z.object({
-  suggestions: z.array(
-    z.object({
-      title: z.string(),
-      category: z.enum(CATEGORY_VALUES),
-      note: z.string(),
-    }),
-  ),
-});
-
-export type SuggestActivitiesOutput = z.infer<
-  typeof SuggestActivitiesOutputSchema
->;
-
-export async function suggestActivities(input: {
-  stopName: string;
-  country?: string;
-  existingTitles?: string[];
-}): Promise<AiResult<SuggestActivitiesOutput>> {
-  if (!isAiConfigured()) {
-    return { ok: false, reason: "disabled" };
-  }
-
-  try {
-    const client = await anthropicClient();
-    const zodOutputFormat = await zodOutputFormatHelper();
-
-    const location = input.country
-      ? `${input.stopName}, ${input.country}`
-      : input.stopName;
-
-    const avoidClause =
-      input.existingTitles && input.existingTitles.length > 0
-        ? `\nAvoid suggesting: ${input.existingTitles.join(", ")}.`
-        : "";
-
-    const response = await client.messages.parse({
-      model: aiModel(),
-      max_tokens: 2000,
-      messages: [
-        {
-          role: "user",
-          content: `Suggest approximately 6 things to do, see, or eat in ${location} for a traveller.${avoidClause}
-For each suggestion provide a short title, a category (one of: SIGHTSEEING, FOOD, ACTIVITY, NIGHTLIFE, SHOPPING, GETTING_AROUND, OTHER), and a concise one-sentence note.
-Be specific and practical. Only output via the schema.`,
-        },
-      ],
-      output_config: {
-        format: zodOutputFormat(SuggestActivitiesOutputSchema),
-      },
-    });
-
-    if (!response.parsed_output) {
-      return { ok: false, reason: "error", message: "AI returned no output" };
-    }
-
-    return { ok: true, data: response.parsed_output };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    return { ok: false, reason: "error", message };
-  }
 }
