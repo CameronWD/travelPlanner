@@ -17,8 +17,8 @@ export interface NavItem {
 // agenda (/calendar); "Money" (not "Budget") keeps the /budget segment. The
 // labels live here, not as display-only renames in the wrappers, so that
 // lib/help-guide.test.ts's nav-label drift guard actually covers them: it
-// checks these functions' output, so a future rename fails the guide and the
-// ⌘K palette instead of silently drifting past them.
+// checks these functions' output, so a future rename fails the guide instead of
+// silently drifting past them.
 export function primaryNav(tripRef: string): NavItem[] {
   const base = tripPath(tripRef);
   return [
