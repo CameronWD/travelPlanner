@@ -18,7 +18,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Usage report (real Postgres)",
 
   async function clean() {
     await db.usageRecord.deleteMany({ where: { tripId: TRIP_ID } });
-    await db.aiUsage.deleteMany({ where: { tripId: TRIP_ID } });
     await db.googleUsage.deleteMany({ where: { sku: SKU } });
     await db.trip.deleteMany({ where: { id: TRIP_ID } });
     await db.user.deleteMany({ where: { id: { in: [OWNER_ID, FRIEND_ID] } } });
@@ -63,12 +62,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Usage report (real Postgres)",
       ],
     });
 
-    await db.aiUsage.createMany({
-      data: [
-        { tripId: TRIP_ID, userId: OWNER_ID, model: "it-model", outcome: "ok", estimatedCostMicroUsd: 420000 },
-        { tripId: TRIP_ID, userId: OWNER_ID, model: "it-model", outcome: "ok", estimatedCostMicroUsd: null },
-      ],
-    });
     await db.googleUsage.createMany({
       data: [
         { day: INSIDE_DAY, sku: SKU, count: 7 },
@@ -119,11 +112,6 @@ describe.skipIf(process.env.INTEGRATION !== "1")("Usage report (real Postgres)",
     const report = await reports.readUsageTripReport(TRIP_ID, "UTC");
     expect(report.fromOtherSites).toBe(2);
     expect(daysOf(report, OWNER_ID)[0].screens.day).toBe(2);
-  });
-
-  it("adds up the AI runs and the ones with no price", async () => {
-    const report = await reports.readUsageTripReport(TRIP_ID, "UTC");
-    expect(report.ai).toEqual({ microUsd: 420000, runs: 2, unpriced: 1 });
   });
 
   it("counts Google calls inside the Trip's dates only", async () => {

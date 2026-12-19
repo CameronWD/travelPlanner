@@ -11,7 +11,6 @@ const overview: UsageOverview = {
 
 const report: UsageTripReport = {
   fromOtherSites: 0,
-  ai: { microUsd: 420_000, runs: 2, unpriced: 1 },
   google: { from: "2026-12-01", to: "2027-01-09", calls: [{ sku: "routes", count: 120 }] },
   travellers: [
     {
@@ -57,23 +56,21 @@ describe("renderUsageReport", () => {
     expect(text).toContain("Tue 1 Dec (2026-12-01), 1 screen, 0 actions");
   });
 
-  it("gives the AI and Google lines, Google labelled app-wide", () => {
-    expect(text).toContain("AI: US$0.42 across 2 runs, 1 with no price");
+  it("gives the Google line, Google labelled app-wide", () => {
     expect(text).toContain("Google calls, app-wide, 1 Dec to 9 Jan: routes 120");
-    expect(text).toContain("The AI and Google counts include beta, which they can’t tell apart.");
+    expect(text).toContain("The Google counts include beta, which they can’t tell apart.");
   });
 
   it("says there is no Usage for an empty Trip", () => {
     const empty = renderUsageReport(
       { name: "Northvale" },
       { recording: false, total: 0, fromOtherSites: 0, lastReceivedAt: null },
-      { travellers: [], fromOtherSites: 0, ai: { microUsd: 0, runs: 0, unpriced: 0 }, google: null },
+      { travellers: [], fromOtherSites: 0, google: null },
       "UTC",
     );
     expect(empty).toContain("No Usage for this Trip yet.");
     expect(empty).toContain("Recording: off");
     expect(empty).toContain("Last arrived: never");
-    expect(empty).toContain("AI: no runs");
   });
 });
 

@@ -49,7 +49,6 @@ const overview: UsageOverviewView = {
 
 const report: UsageTripReport = {
   fromOtherSites: 2,
-  ai: { microUsd: 420_000, runs: 2, unpriced: 1 },
   google: { from: "2026-12-01", to: "2027-01-09", calls: [{ sku: "routes", count: 120 }, { sku: "static maps", count: 40 }] },
   travellers: [
     {
@@ -183,14 +182,13 @@ describe("UsagePanel", () => {
     expect(document.body.textContent).not.toMatch(/hidden|surprise/i);
   });
 
-  it("shows the costs lines, with Google labelled as covering every Trip", async () => {
+  it("shows the Google line, with Google labelled as covering every Trip", async () => {
     render(<UsagePanel recording={true} initial={overview} now={NOW} />);
     await userEvent.selectOptions(screen.getByLabelText("Trip"), "t1");
 
-    expect(await screen.findByText("AI: US$0.42 across 2 runs, 1 with no price")).toBeInTheDocument();
-    expect(screen.getByText("Google calls on every Trip, 1 Dec to 9 Jan: routes 120, static maps 40")).toBeInTheDocument();
+    expect(await screen.findByText("Google calls on every Trip, 1 Dec to 9 Jan: routes 120, static maps 40")).toBeInTheDocument();
     expect(screen.getByText(/2 more records for this Trip came from beta or other sites/)).toBeInTheDocument();
-    expect(screen.getByText("The AI and Google counts include beta, which they can’t tell apart.")).toBeInTheDocument();
+    expect(screen.getByText("The Google counts include beta, which they can’t tell apart.")).toBeInTheDocument();
   });
 
   it("says when there were no Google calls, and shows nothing for a Trip without dates", async () => {

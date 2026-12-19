@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ACTION_DETAILS, USAGE_ACTIONS, USAGE_SCREENS } from "./lists";
-import { SCREEN_LABELS, actionLabel, formatMicroUsd } from "./labels";
+import { SCREEN_LABELS, actionLabel } from "./labels";
 
 describe("usage labels", () => {
   it("names every screen", () => {
@@ -35,10 +35,5 @@ describe("usage labels", () => {
     for (const action of ["search-opened", "booking-import-started", "review-started", "weather-detail-opened"] as const) {
       expect(actionLabel(action, null).length).toBeGreaterThan(0);
     }
-  });
-
-  it("formats millionths of a dollar", () => {
-    expect(formatMicroUsd(420_000)).toBe("US$0.42");
-    expect(formatMicroUsd(0)).toBe("US$0.00");
   });
 });

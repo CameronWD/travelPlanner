@@ -271,7 +271,7 @@ const PAIR_PROFILES = ["iphone17-pwa", "mbp14"];
 const OVERLAY_PROFILES = ["iphone17-browser", "iphone17-pwa", "iphone12-browser", "mbp14"];
 const OVERLAY_KEYBOARD_PROFILES = ["iphone17-browser", "iphone12-browser", "iphone17-pwa"];
 
-export const PAID_HOST_PATTERN = /^https?:\/\/([^/?#:]*\.)?(googleapis\.com|gstatic\.com|maps\.google\.com|nominatim\.openstreetmap\.org|anthropic\.com)(:\d+)?([/?#]|$)/;
+export const PAID_HOST_PATTERN = /^https?:\/\/([^/?#:]*\.)?(googleapis\.com|gstatic\.com|maps\.google\.com|nominatim\.openstreetmap\.org)(:\d+)?([/?#]|$)/;
 
 /** The routes whose loading state is captured (set "loading"). */
 export const LOADING_ROUTE_LABELS = [

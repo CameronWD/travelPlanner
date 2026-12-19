@@ -1,6 +1,6 @@
 import { formatDayLabel, formatDayMonth } from "@/lib/dates";
 import { plural } from "@/lib/plural";
-import { SCREEN_LABELS, actionLabel, formatMicroUsd } from "./labels";
+import { SCREEN_LABELS, actionLabel } from "./labels";
 import type { UsageScreen } from "./lists";
 import type { UsageOverview, UsageTripReport } from "./report";
 
@@ -40,12 +40,6 @@ export function renderUsageReport(
     lines.push(`Of those, for this Trip: ${report.fromOtherSites}`);
   }
 
-  const { microUsd, runs, unpriced } = report.ai;
-  lines.push(
-    runs === 0
-      ? "AI: no runs"
-      : `AI: ${formatMicroUsd(microUsd)} across ${plural(runs, "run")}${unpriced > 0 ? `, ${unpriced} with no price` : ""}`,
-  );
   if (report.google) {
     const range = `${formatDayMonth(report.google.from)} to ${formatDayMonth(report.google.to)}`;
     lines.push(
@@ -54,7 +48,7 @@ export function renderUsageReport(
         : `Google calls, app-wide, ${range}: ${report.google.calls.map((c) => `${c.sku} ${c.count}`).join(", ")}`,
     );
   }
-  lines.push("The AI and Google counts include beta, which they can’t tell apart.");
+  lines.push("The Google counts include beta, which they can’t tell apart.");
 
   if (report.travellers.length === 0) {
     lines.push("", "No Usage for this Trip yet.");

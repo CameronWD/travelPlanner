@@ -16,8 +16,6 @@ A collaborative trip planner built for two partners — plan a multi-stop journe
 
 **Docs & sharing** — pre-trip and packing Checklists with reusable templates; file Attachments (images, PDFs, text); printable Trip Summary with route map and auto-generated flags; read-only public share links.
 
-**AI** — optional Anthropic-powered activity suggestions and itinerary assistant (env-gated; app works fully without it).
-
 ## Tech stack
 
 | Layer | Choice |
@@ -30,7 +28,6 @@ A collaborative trip planner built for two partners — plan a multi-stop journe
 | Maps | Google Maps (`@vis.gl/react-google-maps`, Advanced Markers) + Places (New) / Geocoding |
 | FX rates | Frankfurter public API (no key) |
 | Push | web-push (VAPID) |
-| AI | Anthropic SDK (`@anthropic-ai/sdk`) |
 | Tests | Vitest + Testing Library (808 tests) |
 
 ## Local quickstart
@@ -167,5 +164,3 @@ Deploy. The build runs `prisma migrate deploy` (creating the Neon schema), then 
 **6. After the first deploy:** add the real Vercel domain to the Google redirect URI (step 4) and redeploy. Then in **GitHub → Settings → Secrets and variables → Actions**, add secret `CRON_SECRET` (same value) and variable `APP_URL` = `https://<your-vercel-domain>` (no trailing slash); run the **Reminders cron** workflow once to confirm a 200.
 
 **7. First sign-in:** open the URL, sign in with Google, create your trip, and invite your partner by email on the trip's Settings page. **Don't run `npm run db:seed` against production** — that's demo/sample data; in prod you just create your real trip.
-
-**AI (optional, paid):** add `ANTHROPIC_API_KEY` in Vercel env and redeploy — no code change. See [`docs/HANDOFF.md`](docs/HANDOFF.md) for the deeper external-services guide.

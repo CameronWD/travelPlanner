@@ -11,7 +11,7 @@ import { formatDayLabel, formatDayMonth } from "@/lib/dates";
 import { plural } from "@/lib/plural";
 import { relativeTime } from "@/lib/relative-time";
 import { deviceTimeZone } from "@/lib/tz";
-import { SCREEN_LABELS, actionLabel, formatMicroUsd } from "@/lib/usage/labels";
+import { SCREEN_LABELS, actionLabel } from "@/lib/usage/labels";
 import type { UsageScreen } from "@/lib/usage/lists";
 import type { UsageDayFigures, UsageTripReport } from "@/lib/usage/report";
 import { readUsageTrip, setUsageRecording, type UsageOverviewView } from "@/server/actions/usage";
@@ -34,13 +34,6 @@ function overviewSentence(o: UsageOverviewView, now: Date): string {
   }
   if (others > 0) return `No records from the main site yet. ${others} came from beta and other sites.`;
   return "No records yet.";
-}
-
-function costsLine(report: UsageTripReport): string {
-  const { microUsd, runs, unpriced } = report.ai;
-  if (runs === 0) return "AI: no runs";
-  const unpricedPart = unpriced > 0 ? `, ${unpriced} with no price` : "";
-  return `AI: ${formatMicroUsd(microUsd)} across ${plural(runs, "run")}${unpricedPart}`;
 }
 
 function googleLine(google: NonNullable<UsageTripReport["google"]>): string {
@@ -91,9 +84,8 @@ function TripReport({ report }: { report: UsageTripReport }) {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 flex-col gap-1 text-body text-muted-foreground">
-        <p className="min-w-0 break-words">{costsLine(report)}</p>
         {report.google && <p className="min-w-0 break-words">{googleLine(report.google)}</p>}
-        <p className="min-w-0 break-words text-meta">The AI and Google counts include beta, which they can’t tell apart.</p>
+        <p className="min-w-0 break-words text-meta">The Google counts include beta, which they can’t tell apart.</p>
         {report.fromOtherSites > 0 && (
           <p className="min-w-0 break-words">
             {plural(report.fromOtherSites, "more record")} for this Trip came from beta or other sites.

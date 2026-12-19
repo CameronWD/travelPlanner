@@ -190,7 +190,6 @@ describe("PAID_HOST_PATTERN", () => {
     "https://fonts.gstatic.com/x",
     "https://maps.google.com/maps",
     "https://nominatim.openstreetmap.org/search",
-    "https://api.anthropic.com/v1/messages",
   ])("matches %s", (url) => expect(PAID_HOST_PATTERN.test(url)).toBe(true));
   it.each(["http://localhost:3000/api/fx", "http://localhost:3000/?u=https://maps.googleapis.com/"])("does not match %s", (url) =>
     expect(PAID_HOST_PATTERN.test(url)).toBe(false),

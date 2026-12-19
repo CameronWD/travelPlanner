@@ -21,7 +21,6 @@ export type UsageDayFigures = {
 export type UsageTripReport = {
   travellers: { userId: string; name: string; days: UsageDayFigures[] }[];
   fromOtherSites: number;
-  ai: { microUsd: number; runs: number; unpriced: number };
   google: { from: string; to: string; calls: { sku: string; count: number }[] } | null;
 };
 
@@ -66,7 +65,7 @@ export async function readUsageOverview(): Promise<UsageOverview> {
 export async function readUsageTripReport(tripId: string, timeZone: string): Promise<UsageTripReport> {
   const tz = isValidTimeZone(timeZone) ? timeZone : "UTC";
 
-  const [figures, medians, members, otherSites, trip, aiSum, aiUnpriced] = await Promise.all([
+  const [figures, medians, members, otherSites, trip] = await Promise.all([
     db.$queryRaw<FigureRow[]>`
       SELECT "userId",
              to_char(("occurredAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz}, 'YYYY-MM-DD') AS "day",
@@ -89,12 +88,6 @@ export async function readUsageTripReport(tripId: string, timeZone: string): Pro
     db.tripMember.findMany({ where: { tripId }, select: { user: { select: { ...TRAVELLER_SELECT, email: true } } } }),
     db.usageRecord.count({ where: { tripId, site: { not: MAIN_SITE } } }),
     db.trip.findUnique({ where: { id: tripId }, select: { startDate: true, endDate: true } }),
-    db.aiUsage.aggregate({
-      where: { tripId },
-      _sum: { estimatedCostMicroUsd: true },
-      _count: { _all: true },
-    }),
-    db.aiUsage.count({ where: { tripId, estimatedCostMicroUsd: null } }),
   ]);
 
   const names = new Map(members.map((m) => [m.user.id, travellerName(m.user)]));
@@ -154,7 +147,6 @@ export async function readUsageTripReport(tripId: string, timeZone: string): Pro
   return {
     travellers,
     fromOtherSites: otherSites,
-    ai: { microUsd: aiSum._sum.estimatedCostMicroUsd ?? 0, runs: aiSum._count._all, unpriced: aiUnpriced },
     google,
   };
 }
