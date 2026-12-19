@@ -6,15 +6,15 @@
  * Plan count = number of Flags on the Plan. Reads through
  * `lib/flags-loader.ts`'s `loadFlagRows`/`flagsForRows` — the one place every
  * `detectFlags` caller's input is assembled (TB-01, spec 2026-10-14) — so the
- * sidebar number can never drift from what the Summary page's own Flags list
- * shows. (Deliberately NOT lib/next-steps-builder.ts's buildTripNextSteps,
+ * sidebar number can never drift from what the Claude connection's
+ * `get_flags` lists. (Deliberately NOT lib/next-steps-builder.ts's buildTripNextSteps,
  * which is phase-gated — this count is not.)
  *
  * Wishlist count reuses WISHLIST_IDEA_WHERE, the same predicate the Wishlist
  * page's own query is built from (ADR 0022), so the two can never disagree.
  *
  * Surprise (ADR 0051): the Flags count reads Accommodations and Items through
- * the viewer's visibility fragments, as the Summary page does, so the count
+ * the viewer's visibility fragments, as `get_flags` does, so the count
  * matches the Flags list that viewer sees. Stops (their names and dates are
  * outside) and Wishlist ideas (never inside a Surprise) are read whole.
  *
@@ -46,7 +46,7 @@ export const loadNavCounts = cache(async (tripId: string): Promise<NavCounts> =>
     getTripProjection(tripId),
   ]);
 
-  // A date-less trip's Summary shows no Flags at all (just the "no dates
+  // A date-less trip has no Flags at all (just the "no dates
   // yet" notice) — match that here rather than calling detectFlags with a
   // start/end it doesn't have.
   if (!rows) return { flags: 0, wishlist };

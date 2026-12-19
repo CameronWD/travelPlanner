@@ -19,7 +19,7 @@ export interface SwitchPair {
   to: string;
 }
 
-const TRIP_SECTIONS = ["home", "plan", "day", "budget", "calendar", "wishlist", "checklists", "files", "journal", "summary", "activity", "settings"];
+const TRIP_SECTIONS = ["home", "plan", "day", "budget", "calendar", "wishlist", "checklists", "files", "journal", "activity", "settings"];
 
 export const SWITCH_PAIRS: SwitchPair[] = [
   ...TRIP_SECTIONS.slice(1).flatMap((to, i) => [

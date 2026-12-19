@@ -2,21 +2,18 @@
  * `get_flags`'s loader (spec 2026-10-09, Task 10), split in two so a caller
  * that already has its own rows never pays for a second set of queries:
  *
- * - `flagsFromRows` — PURE. The Summary page's own `detectFlags` input
- *   assembly (app/(app)/trips/[tripId]/summary/page.tsx), extracted verbatim
- *   so the page and `get_flags` can never drift apart. Takes rows (and a
+ * - `flagsFromRows` — PURE. The one `detectFlags` input assembly, so Next
+ *   steps and `get_flags` can never drift apart. Takes rows (and a
  *   `TripProjection`) the caller already has; does no I/O of its own.
  * - `loadFlags` — does its own Prisma queries and its own
  *   `getTripProjection` round trip, then calls `flagsFromRows`. For a caller
  *   with no existing read to reuse (the Claude connection's `get_flags`
  *   tool).
  *
- * The Summary page does NOT call `loadFlags` — it computes the projection
- * from Stops/Transports it already fetched in one wave (spec 2026-10-06 §C,
- * pinned by its own "reads Stops once ... not with a second round of reads"
- * test) and passes that `TripProjection` straight to `flagsFromRows`, so
- * `getTripProjection` still never runs on that page. `loadFlags` is for a
- * caller that has no such existing read to reuse.
+ * A caller that computes the projection from Stops/Transports it already
+ * fetched passes that `TripProjection` straight to `flagsFromRows`, so
+ * `getTripProjection` never runs for it. `loadFlags` is for a caller that has
+ * no such existing read to reuse.
  *
  * A date-less trip has no day window that `detectFlags` can reason about, so
  * `loadFlags` returns `[]` for one — same as `loadHomePlanningData`'s
@@ -113,7 +110,7 @@ export interface FlagsAssemblyInput {
 /**
  * Assemble `detectFlags`'s input from raw (Prisma-shaped) rows and an
  * already-computed `TripProjection`, and run it. No I/O — callers that
- * already hold these rows (the Summary page) call this directly; `loadFlags`
+ * already hold these rows call this directly; `loadFlags`
  * below is for a caller that doesn't. It reads no clock: the caller passes
  * the Trip's today.
  */
@@ -357,7 +354,7 @@ async function loadFlagRowsUncached(tripId: string, viewerId: string | null): Pr
 
   // A hidden root Item still holds its slot (CONTEXT.md Surprise: the
   // surprised Traveller sees it from outside), so its placeholder counts here
-  // exactly as readPlan's mergePlanItems counts it on Summary — masked to the
+  // exactly as readPlan's mergePlanItems counts it — masked to the
   // Flag fields, no title/category/location.
   const placeholders = v.placeholderItems
     .map((p) => ({
@@ -424,12 +421,11 @@ function splitFlagsForRows(rows: FlagRows, projection: TripProjection, readyLegs
 
 /**
  * Load a Trip's Flags from just a `tripId`: its own access check, its own
- * `loadFlagRows` read, its own `getTripProjection` round trip. The Summary
- * page does NOT call this — see the file doc comment above.
+ * `loadFlagRows` read, its own `getTripProjection` round trip. See the file doc comment above for a caller that already holds its rows.
  *
  * Surprise (ADR 0051): `viewerId` is the Traveller asking (the acting
  * Traveller, for a Claude connection). Accommodations and Items are read
- * through their visibility fragments, as the Summary page reads them, so
+ * through their visibility fragments, as `flagsFromRows`' callers read them, so
  * nothing inside a Surprise hidden from them is read or named.
  */
 export async function loadFlags(tripId: string, viewerId: string): Promise<MarkedFineSplit> {

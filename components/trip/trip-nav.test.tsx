@@ -176,7 +176,7 @@ describe("TripNav", () => {
     expect(screen.getByRole("link", { name: "More" })).toHaveAttribute("href", "/trips/t1/more");
   });
 
-  it.each(["/trips/t1/more", "/trips/t1/journal", "/trips/t1/summary", "/trips/t1/help"])(
+  it.each(["/trips/t1/more", "/trips/t1/journal", "/trips/t1/help"])(
     "lights More on %s",
     (path) => {
       mockUsePathname.mockReturnValue(path);
@@ -247,7 +247,7 @@ describe("tripRailItems", () => {
     ]);
   });
 
-  it("lights More on the Reviews tab (it has no rail slot of its own, like Summary)", () => {
+  it("lights More on the Reviews tab (it has no rail slot of its own)", () => {
     const more = tripRailItems("t1").find((i) => i.label === "More")!;
     expect(more.match("/trips/t1/reviews")).toBe(true);
   });
@@ -268,7 +268,7 @@ describe("tripSidebarGroups (Feedback cmumd26ny000104jywgykrva2)", () => {
     expect(groups.map((g) => g.heading)).toEqual(["Plan it", "Keep", null]);
     expect(groups.flatMap((g) => g.items.map((i) => i.label))).toEqual([
       "Home", "Plan", "Days", "Calendar", "Money", "Wishlist",
-      "Journal", "Snacks", "Checklists", "Files", "Summary", "Reviews", "Activity",
+      "Journal", "Snacks", "Checklists", "Files", "Reviews", "Activity",
       "Settings", "Help",
     ]);
   });

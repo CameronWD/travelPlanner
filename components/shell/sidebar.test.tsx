@@ -107,7 +107,7 @@ describe("Sidebar", () => {
     renderSidebar();
     expect(navLinks().map((a) => a.textContent)).toEqual([
       "Home", "Plan", "Days", "Calendar", "Money", "Wishlist",
-      "Journal", "Snacks", "Checklists", "Files", "Summary", "Reviews", "Activity",
+      "Journal", "Snacks", "Checklists", "Files", "Reviews", "Activity",
       "Settings", "Help", "Trips", "Globe",
     ]);
   });

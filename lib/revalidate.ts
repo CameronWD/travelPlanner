@@ -13,7 +13,7 @@ import { scheduleTravelTimes } from "@/lib/travel-times/schedule";
 export type TripScope = "plan" | "money" | "lists" | "journal" | "snacks" | "travellers" | "trip" | "reviews";
 
 export type TripPage =
-  | "" | "/plan" | "/budget" | "/calendar" | "/summary"
+  | "" | "/plan" | "/budget" | "/calendar"
   | "/day" | "/journal" | "/checklists" | "/wishlist" | "/files" | "/settings" | "/reviews" | "/snacks";
 
 /**
@@ -24,8 +24,8 @@ export type TripPage =
 const DAY_ROUTE = "/trips/[tripId]/day";
 
 export const SCOPE_PAGES: Record<TripScope, readonly TripPage[] | "layout"> = {
-  plan: ["", "/plan", "/budget", "/calendar", "/summary", "/day", "/wishlist", "/files", "/checklists", "/settings", "/snacks"],
-  money: ["", "/plan", "/budget", "/calendar", "/summary", "/day", "/wishlist"],
+  plan: ["", "/plan", "/budget", "/calendar", "/day", "/wishlist", "/files", "/checklists", "/settings", "/snacks"],
+  money: ["", "/plan", "/budget", "/calendar", "/day", "/wishlist"],
   lists: ["", "/checklists"],
   journal: ["", "/plan", "/day", "/journal", "/wishlist", "/files", "/snacks"],
   snacks: ["", "/day", "/snacks", "/files"],

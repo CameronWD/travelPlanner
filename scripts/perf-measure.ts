@@ -64,7 +64,6 @@ function targets(): { run: Target[]; skipped: string[] } {
     { name: "Plan", path: `${trip}/plan`, needs: trip, flag: "--trip" },
     { name: "Budget", path: `${trip}/budget`, needs: trip, flag: "--trip" },
     { name: "Calendar", path: `${trip}/calendar`, needs: trip, flag: "--trip" },
-    { name: "Summary", path: `${trip}/summary`, needs: trip, flag: "--trip" },
     { name: "Checklists", path: `${trip}/checklists`, needs: trip, flag: "--trip" },
     { name: "Files", path: `${trip}/files`, needs: trip, flag: "--trip" },
     { name: "Journal", path: `${trip}/journal`, needs: trip, flag: "--trip" },

@@ -51,7 +51,7 @@ export function DayPlanCard({ data, size, shown = true }: { data: DayViewData; s
         </div>
       </div>
       {whole && surprise ? <SurpriseShell view={{ plannerName: surprise.plannedByName, forNames: [], youAreSurprised: true }} /> : null}
-      <DayFlagLines flags={data.dayFlags} />
+      <DayFlagLines tripId={data.tripId} flags={data.dayFlags} />
       {whole && !data.hasEntries ? null : empty ? (
         // An empty day is a small block, not a tall empty card (spec 2026-09-29 D5):
         // the line and the add action centred, sized by their own content.

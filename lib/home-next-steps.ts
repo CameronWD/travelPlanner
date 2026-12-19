@@ -47,6 +47,7 @@ export interface HomeNextSteps {
   rows: HomeStepRow[];
   all: HomeStepRow[];
   total: number;
+  more: HomeStepRow[];
 }
 
 export const HOME_NEXT_STEPS_LIMIT = 5;
@@ -68,6 +69,7 @@ const EMPTY_DAY = /^empty-day-(\d{4}-\d{2}-\d{2})$/;
 
 export interface BuildHomeNextStepsInput {
   steps: NextStep[];
+  moreFlags: NextStep[];
   stillToBook: StillToBookRow[];
   reminders: ReminderItem[];
   payments: UpcomingPayment[];
@@ -269,5 +271,6 @@ export function buildHomeNextSteps(input: BuildHomeNextStepsInput): HomeNextStep
 
   ranked.sort((a, b) => a.rank - b.rank);
   const all: HomeStepRow[] = ranked.map((x) => ({ ...x.row, rank: x.rank }));
-  return { rows: groupHomeSteps(all), all, total: all.length };
+  const more: HomeStepRow[] = input.moreFlags.map((step) => ({ ...stepRow(step, "flag"), rank: 5.9 }));
+  return { rows: groupHomeSteps(all), all, total: all.length, more };
 }

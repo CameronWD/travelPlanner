@@ -48,6 +48,24 @@ describe("loadHomeNextSteps", () => {
     expect(out.all.map((r) => r.id)).toEqual(["payment-c1", "book-t1", "stop-no-accom-s1"]);
   });
 
+  it("while Travelling, puts info Flags behind See all", async () => {
+    const info: NextStep = { ...flagStep, id: "missing-connection-a-b", severity: "info" };
+    loadHomePlanningData.mockResolvedValue(planning([flagStep, info, nudge]));
+    const out = await loadHomeNextSteps("trip-1", "2026-12-05", "travelling", "u1");
+    expect(out.all.map((r) => r.id)).toContain("stop-no-accom-s1");
+    expect(out.all.map((r) => r.id)).not.toContain("missing-connection-a-b");
+    expect(out.all.map((r) => r.id)).not.toContain("nudge-set-dates");
+    expect(out.more.map((r) => r.id)).toEqual(["missing-connection-a-b"]);
+  });
+
+  it("has nothing behind See all while Planning", async () => {
+    const info: NextStep = { ...flagStep, id: "missing-connection-a-b", severity: "info" };
+    loadHomePlanningData.mockResolvedValue(planning([flagStep, info, nudge]));
+    const out = await loadHomeNextSteps("trip-1", "2026-12-05", "planning", "u1");
+    expect(out.more).toEqual([]);
+    expect(out.all.map((r) => r.id)).toContain("missing-connection-a-b");
+  });
+
   it("Sketching with a To-book thing gets that row", async () => {
     loadHomePlanningData.mockResolvedValue(planning([nudge]));
     const out = await loadHomeNextSteps("trip-1", "2026-12-01", "sketching", "u1");

@@ -1155,6 +1155,30 @@ describe("getDays — the day's Flags (not only its travel-time ones)", () => {
     expect((await loadDay("2026-12-11")).dayFlags.map((f) => f.id)).toEqual([drive.id]);
   });
 
+  it("a drive shorter than its Travel time carries what Marking it fine needs; a packed day does not", async () => {
+    const drive = {
+      id: "drive-short-tr1",
+      severity: "warning" as const,
+      message: "Drive from Strasbourg to Colmar on 2026-12-11: too short.",
+      targetType: "DAY" as const,
+      date: "2026-12-11",
+      fingerprint: "fp-1",
+      between: { from: "Strasbourg", to: "Colmar" },
+      rearrive: { transportId: "tr1", arrAt: "2026-12-11T10:10:00.000Z", label: "Set arrival to 10:10" },
+    };
+    const packed = { id: "packed-day-2026-12-11", severity: "warning" as const, message: "A packed day.", targetType: "DAY" as const, date: "2026-12-11" };
+    detectFlagsSpy.mockReturnValueOnce([drive, packed]);
+    loadFlagRowsMock.mockResolvedValue(flagRows([]));
+    const lines = (await loadDay("2026-12-11")).dayFlags;
+    const driveLine = lines.find((f) => f.id === drive.id);
+    expect(driveLine?.fine).toEqual({ flagId: drive.id, fingerprint: "fp-1", between: drive.between });
+    expect(driveLine?.rearrive).toEqual(drive.rearrive);
+    const packedLine = lines.find((f) => f.id === packed.id);
+    expect(packedLine).toBeDefined();
+    expect(packedLine).not.toHaveProperty("fine");
+    expect(packedLine).not.toHaveProperty("rearrive");
+  });
+
   it("a Flag about an Item hidden from the viewer by a Surprise is absent", async () => {
     loadFlagRowsMock.mockResolvedValue(flagRows([lateI1], { hiddenItemIds: ["i1"] }));
     const d = await loadDay("2026-12-11");

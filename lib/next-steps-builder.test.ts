@@ -120,7 +120,7 @@ describe("buildTripNextSteps: a very short stay Marked fine", () => {
     travel: new Map(), today: "2026-12-01", markedFine: [], drivingWindingFactor: 1.5, drivingAvgSpeedKph: 80,
   };
   const home = (steps: ReturnType<typeof buildTripNextSteps>) =>
-    buildHomeNextSteps({ steps, stillToBook: [], reminders: [], payments: [], confirmations: [], today: input.today, basePath: input.tripBasePath });
+    buildHomeNextSteps({ steps, moreFlags: [], stillToBook: [], reminders: [], payments: [], confirmations: [], today: input.today, basePath: input.tripBasePath });
   const tidyCount = (steps: ReturnType<typeof buildTripNextSteps>) => {
     const group = home(steps).rows.find((r) => r.title.endsWith("things to tidy up"));
     return group?.members?.length ?? 0;

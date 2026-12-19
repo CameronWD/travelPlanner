@@ -97,7 +97,7 @@ export const MAX_WARM_TRIP_BYTES = 200 * 1024 * 1024;
 
 /**
  * The set of same-origin paths worth pre-caching for offline viewing of a trip:
- * the read-while-travelling essentials — Home, Plan, Summary, Money,
+ * the read-while-travelling essentials — Home, Plan, Money,
  * Calendar, Checklists, Files, Journal, the user guide, the What's new page
  * (ADR 0056) and the Trips list — + the Day pages from `warmDayDates` (around today while Travelling,
  * capped) + attachments under the size cap + the cover photo. Pure — no
@@ -129,7 +129,6 @@ export function tripOfflinePaths(
   // its own warm-set mechanism.
   const sections = [
     `${base}/plan`,
-    `${base}/summary`,
     `${base}/budget`,
     `${base}/calendar`,
     `${base}/checklists`,
