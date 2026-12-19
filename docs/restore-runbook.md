@@ -135,6 +135,12 @@ form instead of a plain `"tripId" = '…'` filter. `DayTitle` is the only one
 in this schema today — checked by grepping every model for a foreign key
 without also carrying its own `tripId`.
 
+A dump taken before the What's around drop has a `Trip.whatsAroundEnabled`
+column that the current `Trip` table no longer has, so a positional
+`\copy "Trip" FROM … CSV HEADER` fails; name the surviving columns explicitly
+(`\copy "Trip" (id, name, …) FROM 'trip.csv' CSV HEADER`). `NearbyCache` was a
+cache and is not restored.
+
 ## 5. Blobs
 
 `Attachment` rows and a Trip's cover photo point at R2 object keys, not at
