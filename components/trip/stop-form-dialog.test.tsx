@@ -385,6 +385,39 @@ describe("StopFormDialog: ordinary add and edit send exactly what was typed", ()
     expect(updateStop).not.toHaveBeenCalled();
   });
 
+  it("an ordinary add with exact dates sends the dates the form was opened with", async () => {
+    const user = userEvent.setup();
+    render(
+      <StopFormDialog
+        {...baseProps}
+        tripStartDate="2026-12-01"
+        tripEndDate="2026-12-20"
+        defaultArriveDate="2026-12-03"
+        defaultDepartDate="2026-12-06"
+      />,
+    );
+    await user.click(screen.getByRole("radio", { name: "Exact dates" }));
+    await user.type(screen.getByPlaceholderText(/e\.g\. london/i), "Lisbon");
+    await user.type(screen.getByPlaceholderText(/e\.g\. united kingdom/i), "Portugal");
+    await user.click(screen.getByRole("button", { name: /add stop/i }));
+    expect(vi.mocked(createStop).mock.calls).toStrictEqual([
+      ["trip-1", { mode: "scheduled", name: "Lisbon", country: "Portugal", timezone: "Europe/Lisbon", arriveDate: "2026-12-03", departDate: "2026-12-06", notes: undefined }],
+    ]);
+    expect(updateStop).not.toHaveBeenCalled();
+  });
+
+  it("an ordinary add with exact dates and no default dates sends empty dates and the unchosen zone", async () => {
+    const user = userEvent.setup();
+    render(<StopFormDialog {...baseProps} tripStartDate="2026-12-01" tripEndDate="2026-12-20" />);
+    await user.click(screen.getByRole("radio", { name: "Exact dates" }));
+    await user.type(screen.getByPlaceholderText(/e\.g\. london/i), "Lisbon");
+    await user.click(screen.getByRole("button", { name: /add stop/i }));
+    expect(vi.mocked(createStop).mock.calls).toStrictEqual([
+      ["trip-1", { mode: "scheduled", name: "Lisbon", country: undefined, timezone: "UTC", arriveDate: "", departDate: "", notes: undefined }],
+    ]);
+    expect(updateStop).not.toHaveBeenCalled();
+  });
+
   it("an ordinary edit sends the exact patch", async () => {
     const user = userEvent.setup();
     render(
